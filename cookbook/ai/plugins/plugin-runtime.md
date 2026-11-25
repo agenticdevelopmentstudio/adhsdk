@@ -776,7 +776,8 @@ but unused.
 
 | Platform | Location | Conformance |
 |----------|----------|-------------|
-| apple | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/AIPlugins/` | confirmed (1.4.0) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/Agents/Providers/` | confirmed (1.4.0) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/AIPlugins/` | unverified |
 
 ## Design Decisions
 
