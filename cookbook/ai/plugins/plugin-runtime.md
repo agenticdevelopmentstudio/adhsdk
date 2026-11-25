@@ -120,11 +120,12 @@ Settings panel: [adhsdk.ingredient.ai.plugins.ai-providers-panel](cookbook:d3863
   chunks — tool-use and end events from the underlying stream MUST be dropped
   for this form.
 - **chat-backend-send-messages-tools**: Sending messages (with tools) MUST
-  map every decoded stream event 1:1 onto a chat-backend stream event (a
-  text-delta event stays a text-delta event; a tool-use event carrying an id,
-  name, and arguments-JSON stays a tool-use event with the same fields; an
-  end event carrying a stop reason stays an end event with the same field)
-  with no other transformation.
+  map each text-delta, tool-use, and end event 1:1 onto a chat-backend
+  stream event (a text-delta event stays a text-delta event; a tool-use event
+  carrying an id, name, and arguments-JSON stays a tool-use event with the
+  same fields; an end event carrying a stop reason stays an end event with
+  the same field) with no other transformation, and MUST drop thinking-delta
+  and usage events, which the chat-backend stream event has no case for.
 - **chat-backend-cancellation**: Cancelling either returned stream's
   consuming task MUST cancel the backing unit of work created to drive the
   request.
@@ -417,7 +418,8 @@ Settings panel: [adhsdk.ingredient.ai.plugins.ai-providers-panel](cookbook:d3863
   text-delta chunk; it MUST collect every tool-use event into the
   pending-tools list and emit a tool-call event marked started for it; it
   MUST ignore end events from the stream (never surfacing the provider's stop
-  reason for that event).
+  reason for that event), and it MUST ignore thinking-delta and usage events
+  (neither opens the response nor contributes to the turn's text).
 - **local-session-cooperative-cancellation**: Running a turn MUST check for
   cancellation between stream events and break out of the inner event loop
   when cancelled, without cancelling mid-event.
@@ -452,7 +454,9 @@ Settings panel: [adhsdk.ingredient.ai.plugins.ai-providers-panel](cookbook:d3863
 - **local-session-with-tools**: Attaching tools to a chat request context
   MUST return a copy of the context with its tools replaced by the mapped
   tool specs and every other field (messages, model, system prompt, max
-  tokens, config) unchanged.
+  tokens, thinking budget, config) unchanged. The mapped tool specs reach
+  the plugin's request-building step as-is, so a plugin with native tool
+  calling sends them as the provider's own tool definitions.
 
 ### MCP Tool Source
 
@@ -538,6 +542,9 @@ Not applicable: the runtime types render no UI.
 | aiplugins-013 | mcp-tool-source-unknown-tool | Call the tool named "fs__nonexistent" where no registered pair namespaces to that name | Returns a result of "Unknown tool: fs__nonexistent" marked as an error |
 | aiplugins-014 | mcp-tool-source-namespacing | The registry returns one pair (server name "fs", tool name "read") with an encodable input schema | Listing tool definitions returns exactly one tool definition named "fs__read" |
 | aiplugins-015 | local-session-idle-before-ready | Run a turn that finishes, and one whose stream throws; observe the busy flag synchronously as each ready state-changed event is emitted | The busy flag reads false both times; a send made in answer to the ready event starts the next turn |
+| aiplugins-016 | local-session-stream-mapping | A plugin stream yielding a thinking-delta "hmm", a usage value, a text-delta "hi", and an end event, during one turn | The session emits a response-started event and one response-delta "hi"; nothing is emitted for the thinking-delta or usage event, and the assistant history entry reads "hi" |
+| aiplugins-017 | chat-backend-send-messages-tools | Sending messages with tools while the plugin stream yields a thinking-delta, a usage value, a text-delta "x", and an end event | The returned stream yields exactly a text-delta "x" and an end event |
+| aiplugins-018 | local-session-with-tools | A chat context with `thinkingBudgetTokens` 1024, given one tool definition | The copy carries the one mapped tool spec and `thinkingBudgetTokens` 1024 |
 ## Edge Cases
 
 - **Null/empty input**: An empty selected plugin identifier MUST make the
@@ -837,6 +844,15 @@ but unused.
   fix is to return a tool error (`isError: true`) for an undecodable
   argument payload so the model can correct itself; until then
   mcp-tool-source-argument-validation records the current behavior.
+  **Approved**: pending.
+
+- **Decision**: The tool-calling chat session and the chat-backend adapter
+  drop thinking-delta and usage events rather than surfacing them.
+  **Rationale**: neither the chat-session event vocabulary nor the
+  chat-backend stream event has a case for reasoning text or token usage,
+  and adding one changes a contract every chat surface renders. A host that
+  needs both consumes the plugin transport's stream directly; these two
+  runtimes stay answer-only until one of their consumers needs more.
   **Approved**: pending.
 
 ## Compliance
