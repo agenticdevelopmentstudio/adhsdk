@@ -246,6 +246,19 @@
       "holds": "AgenticDeveloperHubSDKHubSync. ADHSyncTransport: the sync engine's SyncTransport over the hub client's ADHSyncAPI (wire coding and error mapping). macOS and iOS."
     },
     {
+      "name": "apple-agents",
+      "paths": [
+        "packages/apple/AgenticDeveloperHubSDK/Agents/"
+      ],
+      "depends_on": [
+        "apple-core",
+        "apple-pluginkit",
+        "apple-database"
+      ],
+      "shared": true,
+      "holds": "AgenticDeveloperHubSDKAgents. Headless AI: provider configuration and chat engine, model registry, agent host and turn loop, HTTP-shaped handlers, MCP bridge."
+    },
+    {
       "name": "apple-activity",
       "paths": [
         "packages/apple/AgenticDeveloperHubSDK/Activity/"
@@ -276,7 +289,8 @@
         "apple-database",
         "apple-language",
         "apple-markdown",
-        "apple-displays"
+        "apple-displays",
+        "apple-agents"
       ],
       "shared": true,
       "holds": "AgenticDeveloperHubSDKMacOS. The feature-rich framework the host app, plugins, Whippet and Stenographer all consume."
@@ -468,7 +482,8 @@
         "apple-hubauth",
         "apple-chromium",
         "apple-menubar",
-        "apple-hubsync"
+        "apple-hubsync",
+        "apple-agents"
       ],
       "shared": false,
       "holds": "Test bundles. Nothing depends on these."
