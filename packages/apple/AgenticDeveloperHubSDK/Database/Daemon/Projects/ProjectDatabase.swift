@@ -537,17 +537,30 @@ public final class ProjectDatabase: @unchecked Sendable {
         try Self.schemaHistory.record(7, on: database)
     }
 
-    /// Fails the migration when any row points at a parent that is not
-    /// there — what a rebuild done wrong would leave behind.
+    /// Every table this store's migrations create, after the last one. The
+    /// foreign key check runs over these alone: in an app's one database the
+    /// other stores' tables are theirs to keep consistent, and a dangling row
+    /// in one of them must not stop the projects from opening.
+    static let ownedTables = [
+        "git_repo", "project_setting", "layout_nodes", "project_tabs", "project_state",
+        "project_directories", "pane_state", "browser_jars"
+    ]
+
+    /// Fails the migration when any row of this store's tables points at a
+    /// parent that is not there — what a rebuild done wrong would leave
+    /// behind.
     private func checkForeignKeys() throws {
-        var stmt: OpaquePointer?
-        defer { sqlite3_finalize(stmt) }
-        guard sqlite3_prepare_v2(database, "PRAGMA foreign_key_check", -1, &stmt, nil) == SQLITE_OK else {
-            throw ProjectDatabaseError.prepareFailed(lastErrorMessage)
-        }
-        if try stepRow(stmt) {
-            let table = columnText(stmt, 0) ?? "?"
-            throw ProjectDatabaseError.invalidSchema("foreign key check failed in \(table)")
+        for table in Self.ownedTables {
+            var stmt: OpaquePointer?
+            defer { sqlite3_finalize(stmt) }
+            guard sqlite3_prepare_v2(database, "PRAGMA foreign_key_check(\(table))", -1, &stmt, nil) == SQLITE_OK
+            else {
+                throw ProjectDatabaseError.prepareFailed(lastErrorMessage)
+            }
+            if try stepRow(stmt) {
+                let failing = columnText(stmt, 0) ?? table
+                throw ProjectDatabaseError.invalidSchema("foreign key check failed in \(failing)")
+            }
         }
     }
 

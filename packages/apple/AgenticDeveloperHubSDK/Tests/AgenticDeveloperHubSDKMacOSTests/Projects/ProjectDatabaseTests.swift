@@ -152,6 +152,35 @@ final class ProjectDatabaseTests: XCTestCase {
         XCTAssertEqual(try database.loadProjectDirectories(repoID: repo.id), [])
     }
 
+    // MARK: - Sharing a file
+
+    /// The foreign key check after the migrations covers this store's tables
+    /// only: a dangling row in another store's table in the same file is not
+    /// the projects' to judge, and must not stop them opening.
+    func testAnotherStoresDanglingForeignKeyDoesNotStopTheProjectsOpening() throws {
+        let path = tempRoot.appendingPathComponent("Shared.db").path
+        try executeRaw("""
+            CREATE TABLE other_parent (id TEXT PRIMARY KEY);
+            CREATE TABLE other_child (parent_id TEXT REFERENCES other_parent(id));
+            INSERT INTO other_child (parent_id) VALUES ('missing');
+            """, at: path)
+
+        let database = try ProjectDatabase(path: path)
+        XCTAssertTrue(try database.allRepos().isEmpty)
+    }
+
+    /// The scoped check still catches a dangling row in a table of its own.
+    func testADanglingForeignKeyInAProjectsTableStillFailsTheOpen() throws {
+        let path = tempRoot.appendingPathComponent("Dangling.db").path
+        try autoreleasepool { _ = try ProjectDatabase(path: path) }
+        try executeRaw("""
+            PRAGMA foreign_keys=OFF;
+            INSERT INTO project_setting (repo_id, key, value) VALUES ('missing', 'k', 'v');
+            """, at: path)
+
+        XCTAssertThrowsError(try ProjectDatabase(path: path))
+    }
+
     // MARK: - Opening a busy file
 
     /// The busy timeout is set before `journal_mode=WAL`, so a store opening
