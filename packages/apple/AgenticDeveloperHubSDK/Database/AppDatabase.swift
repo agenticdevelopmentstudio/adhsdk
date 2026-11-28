@@ -63,9 +63,9 @@ public final class AppDatabase: @unchecked Sendable {
     /// could truncate the database the first had just begun writing. Here the
     /// loser gets `EEXIST`, which means the file is there, and leaves it alone.
     static func createOwnerOnlyFileIfAbsent(atPath path: String) throws {
-        let fd = open(path, O_CREAT | O_EXCL | O_WRONLY, mode_t(ownerOnly))
-        if fd >= 0 {
-            close(fd)
+        let descriptor = open(path, O_CREAT | O_EXCL | O_WRONLY, mode_t(ownerOnly))
+        if descriptor >= 0 {
+            close(descriptor)
             return
         }
         let code = errno

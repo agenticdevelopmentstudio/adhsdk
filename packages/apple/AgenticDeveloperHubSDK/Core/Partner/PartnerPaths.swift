@@ -14,7 +14,10 @@ public struct PartnerPaths: Sendable, Equatable {
     /// `<home>/.<token>/partner`: the partner's folder in the app's dotfolder
     /// (`~/.adkitchen/partner`), as before the app had a support folder.
     public init(home: URL, token: String) {
-        self.init(home: home, directory: home.appendingPathComponent(".\(token)").appendingPathComponent("partner"), token: token)
+        self.init(
+            home: home,
+            directory: home.appendingPathComponent(".\(token)").appendingPathComponent("partner"),
+            token: token)
     }
 
     /// `<support folder>/partner`: the partner's folder beside the app's one
@@ -23,7 +26,10 @@ public struct PartnerPaths: Sendable, Equatable {
     /// skills go under (`<home>/.claude/skills`), since Claude Code reads
     /// them from there; under a test home both are the test home's.
     public init(supportDirectory: URL, home: URL) {
-        self.init(home: home, directory: supportDirectory.appendingPathComponent("partner", isDirectory: true), token: nil)
+        self.init(
+            home: home,
+            directory: supportDirectory.appendingPathComponent("partner", isDirectory: true),
+            token: nil)
     }
 
     private init(home: URL, directory: URL, token: String?) {

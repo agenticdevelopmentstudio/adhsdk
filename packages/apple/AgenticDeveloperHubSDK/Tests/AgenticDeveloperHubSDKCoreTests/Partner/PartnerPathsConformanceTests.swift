@@ -42,7 +42,8 @@ import Testing
         #expect(PartnerPaths(home: home, token: "a") == PartnerPaths(home: home, token: "a"))
         #expect(PartnerPaths(home: home, token: "a") != PartnerPaths(home: home, token: "b"))
         let support = URL(fileURLWithPath: "/s", isDirectory: true)
-        #expect(PartnerPaths(supportDirectory: support, home: home) == PartnerPaths(supportDirectory: support, home: home))
+        #expect(PartnerPaths(supportDirectory: support, home: home)
+            == PartnerPaths(supportDirectory: support, home: home))
         #expect(PartnerPaths(supportDirectory: support, home: home)
             != PartnerPaths(supportDirectory: URL(fileURLWithPath: "/t", isDirectory: true), home: home))
         // Same folder, one from a token and one from a support folder: different values.
