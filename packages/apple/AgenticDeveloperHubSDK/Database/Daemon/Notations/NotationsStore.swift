@@ -96,7 +96,7 @@ public final class NotationsStore: @unchecked Sendable {
         if !directory.isEmpty {
             try FileManager.default.createDirectory(atPath: directory, withIntermediateDirectories: true)
         }
-        try self.init(openingPath: path)
+        try self.init(openingPath: path, ownsFile: true)
         // Best effort, as it always was: a file whose mode cannot be changed
         // still opens. Called after the migration chain, once the WAL files exist.
         try? AppDatabase.restrictPermissions(ofDatabaseAt: path)
@@ -107,11 +107,17 @@ public final class NotationsStore: @unchecked Sendable {
     /// its history in `notations_schema_migrations`; the file's mode is the `AppDatabase`'s
     /// to set, not the store's.
     public convenience init(database: AppDatabase) throws {
-        try self.init(openingPath: database.path)
+        try self.init(openingPath: database.path, ownsFile: false)
     }
 
-    private init(openingPath path: String) throws {
+    /// Whether the file is this store's own `Notations.db` rather than an
+    /// app's shared database. Only then is each version mirrored into the
+    /// legacy `schema_migrations`, which older builds read (`SchemaHistory`).
+    private let ownsFile: Bool
+
+    private init(openingPath path: String, ownsFile: Bool) throws {
         databasePath = path
+        self.ownsFile = ownsFile
         try openDatabase()
         try runMigrations()
     }
@@ -318,11 +324,11 @@ public final class NotationsStore: @unchecked Sendable {
     }
 
     private func prepareHistory() throws {
-        try ledger { try Self.schemaHistory.prepare(on: database) }
+        try ledger { try Self.schemaHistory.prepare(on: database, mirroringLegacy: ownsFile) }
     }
 
     private func recordVersion(_ version: Int) throws {
-        try ledger { try Self.schemaHistory.record(version, on: database) }
+        try ledger { try Self.schemaHistory.record(version, on: database, mirroringLegacy: ownsFile) }
     }
 
     /// Runs a ledger operation, reporting its failure as this store's
@@ -358,10 +364,10 @@ public final class NotationsStore: @unchecked Sendable {
             CREATE UNIQUE INDEX IF NOT EXISTS idx_notations_one_active
                 ON notations(project_id, branch, fork_point) WHERE state = 'active'
             """,
-            "CREATE INDEX IF NOT EXISTS idx_notations_state ON notations(state, project_name, branch)",
-            "INSERT INTO \(Self.schemaHistory.table) (version) VALUES (1)"
+            "CREATE INDEX IF NOT EXISTS idx_notations_state ON notations(state, project_name, branch)"
         ]
         for sql in statements { try execute(sql) }
+        try recordVersion(1)
     }
 
     // MARK: - Rows

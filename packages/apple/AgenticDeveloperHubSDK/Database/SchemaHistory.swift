@@ -43,6 +43,18 @@ public enum SchemaHistoryError: Error, Equatable, LocalizedError {
 /// The old table is left where it is, never dropped: an older build opening
 /// its own legacy file reads its version from it, and dropping it would send
 /// that build back through every migration over tables that already exist.
+///
+/// **Keeping the old ledger current.** While a store owns its file (its own
+/// `Projects.db`, `Notations.db` or `Partner.db`, never the app's shared
+/// database), it passes `mirroringLegacy: true`: ``prepare(on:mirroringLegacy:)``
+/// creates `schema_migrations` if the file has none and copies in any version
+/// only the store's table holds, and ``record(_:on:mirroringLegacy:)`` writes
+/// each new version to both. An older build reads `MAX(version)` from
+/// `schema_migrations` and refuses a file newer than it knows; without the
+/// mirror, a file this build created or migrated would read as older than it
+/// is — or as empty — and that build would migrate over it. In a shared file
+/// the mirror is off: there `schema_migrations` could be any store's, and no
+/// older build opens that file.
 public struct SchemaHistory: Sendable, Equatable {
 
     /// The ledger every raw-sqlite store shared before it had its own.
@@ -64,21 +76,38 @@ public struct SchemaHistory: Sendable, Equatable {
     }
 
     /// Creates the ledger and, the first time, carries the legacy one over.
-    /// Run inside the store's migration transaction, so a failure leaves the
-    /// file as it was.
-    public func prepare(on connection: OpaquePointer?) throws {
+    /// With `mirroringLegacy` (the store owns its file), also makes sure
+    /// `schema_migrations` exists and holds every version the store's table
+    /// does (see the type's documentation). Run inside the store's migration
+    /// transaction, so a failure leaves the file as it was.
+    public func prepare(on connection: OpaquePointer?, mirroringLegacy: Bool = false) throws {
         let isNew = try !tableExists(table, on: connection)
+        try execute(Self.createLedger(named: table), on: connection)
+        // Decided before the mirror creates `schema_migrations`, so a fresh
+        // file's new, empty legacy table is never mistaken for a history.
+        if isNew, try shouldCarryOverLegacy(on: connection) {
+            try execute("""
+                INSERT OR IGNORE INTO \(table) (version, applied_at)
+                SELECT version, applied_at FROM \(Self.legacyTable)
+                """, on: connection)
+        }
+        guard mirroringLegacy else { return }
+        try execute(Self.createLedger(named: Self.legacyTable), on: connection)
         try execute("""
-            CREATE TABLE IF NOT EXISTS \(table) (
-                version INTEGER PRIMARY KEY,
-                applied_at TEXT NOT NULL DEFAULT (datetime('now'))
-            )
+            INSERT OR IGNORE INTO \(Self.legacyTable) (version, applied_at)
+            SELECT version, applied_at FROM \(table)
             """, on: connection)
-        guard isNew, try shouldCarryOverLegacy(on: connection) else { return }
-        try execute("""
-            INSERT OR IGNORE INTO \(table) (version, applied_at)
-            SELECT version, applied_at FROM \(Self.legacyTable)
-            """, on: connection)
+    }
+
+    /// Both ledgers have this shape: the store's own, and the legacy one
+    /// every raw-sqlite store created before it had its own.
+    private static func createLedger(named name: String) -> String {
+        """
+        CREATE TABLE IF NOT EXISTS \(name) (
+            version INTEGER PRIMARY KEY,
+            applied_at TEXT NOT NULL DEFAULT (datetime('now'))
+        )
+        """
     }
 
     /// Whether ``prepare(on:)`` would copy the legacy ledger: the rule in the
@@ -97,9 +126,14 @@ public struct SchemaHistory: Sendable, Equatable {
         Int(try integer("SELECT COALESCE(MAX(version), 0) FROM \(table)", on: connection))
     }
 
-    /// Records `version` as applied.
-    public func record(_ version: Int, on connection: OpaquePointer?) throws {
+    /// Records `version` as applied; with `mirroringLegacy` (the store owns
+    /// its file), in `schema_migrations` too, so an older build sees it.
+    /// `OR IGNORE` there because a migration re-run after its own row went
+    /// missing finds the legacy row still in place.
+    public func record(_ version: Int, on connection: OpaquePointer?, mirroringLegacy: Bool = false) throws {
         try execute("INSERT INTO \(table) (version) VALUES (\(version))", on: connection)
+        guard mirroringLegacy else { return }
+        try execute("INSERT OR IGNORE INTO \(Self.legacyTable) (version) VALUES (\(version))", on: connection)
     }
 
     // MARK: - SQLite

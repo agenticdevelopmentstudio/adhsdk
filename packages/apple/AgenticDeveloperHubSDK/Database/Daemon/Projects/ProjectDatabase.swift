@@ -63,6 +63,11 @@ public final class ProjectDatabase: @unchecked Sendable {
     /// tier, supplied by the tier that has them.
     private let upgrades: Upgrades
 
+    /// Whether the file is this store's own `Projects.db` rather than an
+    /// app's shared database. Only then is each version mirrored into the
+    /// legacy `schema_migrations`, which older builds read (`SchemaHistory`).
+    private let ownsFile: Bool
+
     public static let currentSchemaVersion = 7
 
     /// This store's migration ledger, its own table so the file can be an
@@ -128,9 +133,21 @@ public final class ProjectDatabase: @unchecked Sendable {
     /// - Parameter upgrades: The data steps of migrations this tier cannot
     ///   run itself. The app's own window-state file passes
     ///   `.windowState` (macOS tier).
-    public init(path: String, upgrades: Upgrades = .none) throws {
+    public convenience init(path: String, upgrades: Upgrades = .none) throws {
+        try self.init(path: path, upgrades: upgrades, ownsFile: true)
+    }
+
+    /// Opens the store as tables in the app's one database, on a connection
+    /// of its own to that file. The store migrates only its own tables, with
+    /// its history in `projects_schema_migrations`.
+    public convenience init(database: AppDatabase, upgrades: Upgrades = .none) throws {
+        try self.init(path: database.path, upgrades: upgrades, ownsFile: false)
+    }
+
+    private init(path: String, upgrades: Upgrades, ownsFile: Bool) throws {
         self.databasePath = path
         self.upgrades = upgrades
+        self.ownsFile = ownsFile
         let directory = (path as NSString).deletingLastPathComponent
         if !directory.isEmpty {
             try FileManager.default.createDirectory(
@@ -138,13 +155,6 @@ public final class ProjectDatabase: @unchecked Sendable {
         }
         try openDatabase()
         try runMigrations()
-    }
-
-    /// Opens the store as tables in the app's one database, on a connection
-    /// of its own to that file. The store migrates only its own tables, with
-    /// its history in `projects_schema_migrations`.
-    public convenience init(database: AppDatabase, upgrades: Upgrades = .none) throws {
-        try self.init(path: database.path, upgrades: upgrades)
     }
 
     /// The folder the file is in: the app's support folder when the file is
@@ -268,11 +278,15 @@ public final class ProjectDatabase: @unchecked Sendable {
     }
 
     private func prepareHistory() throws {
-        try ledger(as: ProjectDatabaseError.executionFailed) { try Self.schemaHistory.prepare(on: database) }
+        try ledger(as: ProjectDatabaseError.executionFailed) {
+            try Self.schemaHistory.prepare(on: database, mirroringLegacy: ownsFile)
+        }
     }
 
     private func recordVersion(_ version: Int) throws {
-        try ledger(as: ProjectDatabaseError.executionFailed) { try Self.schemaHistory.record(version, on: database) }
+        try ledger(as: ProjectDatabaseError.executionFailed) {
+            try Self.schemaHistory.record(version, on: database, mirroringLegacy: ownsFile)
+        }
     }
 
     /// Runs a ledger operation, reporting its failure as this store's error

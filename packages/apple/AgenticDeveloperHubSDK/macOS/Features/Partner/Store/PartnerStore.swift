@@ -73,7 +73,7 @@ public final class PartnerStore: @unchecked Sendable {
         if !directory.isEmpty {
             try FileManager.default.createDirectory(atPath: directory, withIntermediateDirectories: true)
         }
-        try self.init(openingPath: path)
+        try self.init(openingPath: path, ownsFile: true)
         // Best effort, as it always was: a file whose mode cannot be changed
         // still opens. Called after the migration chain, once the WAL files exist.
         try? AppDatabase.restrictPermissions(ofDatabaseAt: path)
@@ -84,11 +84,17 @@ public final class PartnerStore: @unchecked Sendable {
     /// its history in `partner_schema_migrations`; the file's mode is the `AppDatabase`'s
     /// to set, not the store's.
     public convenience init(database: AppDatabase) throws {
-        try self.init(openingPath: database.path)
+        try self.init(openingPath: database.path, ownsFile: false)
     }
 
-    private init(openingPath path: String) throws {
+    /// Whether the file is this store's own `Partner.db` rather than an
+    /// app's shared database. Only then is each version mirrored into the
+    /// legacy `schema_migrations`, which older builds read (`SchemaHistory`).
+    private let ownsFile: Bool
+
+    private init(openingPath path: String, ownsFile: Bool) throws {
         databasePath = path
+        self.ownsFile = ownsFile
         try openDatabase()
         try runMigrations()
     }
@@ -149,11 +155,11 @@ public final class PartnerStore: @unchecked Sendable {
     }
 
     private func prepareHistory() throws {
-        try ledger { try Self.schemaHistory.prepare(on: database) }
+        try ledger { try Self.schemaHistory.prepare(on: database, mirroringLegacy: ownsFile) }
     }
 
     private func recordVersion(_ version: Int) throws {
-        try ledger { try Self.schemaHistory.record(version, on: database) }
+        try ledger { try Self.schemaHistory.record(version, on: database, mirroringLegacy: ownsFile) }
     }
 
     /// Runs a ledger operation, reporting its failure as this store's
@@ -215,10 +221,10 @@ public final class PartnerStore: @unchecked Sendable {
                 id INTEGER PRIMARY KEY CHECK(id = 1), pid INTEGER NOT NULL, started_at TEXT NOT NULL
             )
             """,
-            "CREATE TABLE IF NOT EXISTS partner_setting (key TEXT PRIMARY KEY, value TEXT NOT NULL)",
-            "INSERT INTO \(Self.schemaHistory.table) (version) VALUES (1)"
+            "CREATE TABLE IF NOT EXISTS partner_setting (key TEXT PRIMARY KEY, value TEXT NOT NULL)"
         ]
         for sql in statements { try execute(sql) }
+        try recordVersion(1)
     }
 
     private func migration002_reviews() throws {
@@ -239,10 +245,10 @@ public final class PartnerStore: @unchecked Sendable {
                 repo_id TEXT NOT NULL, key TEXT NOT NULL, value TEXT NOT NULL,
                 PRIMARY KEY (repo_id, key)
             )
-            """,
-            "INSERT INTO \(Self.schemaHistory.table) (version) VALUES (2)"
+            """
         ]
         for sql in statements { try execute(sql) }
+        try recordVersion(2)
     }
 
     /// The Git window asks for reviews by path and sha on every history batch; the only

@@ -55,6 +55,25 @@ final class PartnerStoreTests: XCTestCase {
         return values
     }
 
+    /// A store that owns `Partner.db` keeps the legacy `schema_migrations`
+    /// current too, so an older build reads the file's real version.
+    func testItsOwnFileMirrorsEveryVersionIntoTheLegacyLedger() throws {
+        XCTAssertEqual(try rawQuery("SELECT MAX(version) FROM schema_migrations"),
+                       [String(PartnerStore.currentSchemaVersion)])
+        XCTAssertEqual(try rawQuery("SELECT version FROM schema_migrations ORDER BY version"),
+                       (1...PartnerStore.currentSchemaVersion).map(String.init))
+    }
+
+    /// A file a newer build made without the legacy ledger gains it, holding
+    /// every version the store's own ledger does, on the next open.
+    func testAFileWithoutTheLegacyLedgerGainsItOnOpen() throws {
+        store = nil
+        try rawQuery("DROP TABLE schema_migrations")
+        store = try PartnerStore(path: databasePath)
+        XCTAssertEqual(try rawQuery("SELECT MAX(version) FROM schema_migrations"),
+                       [String(PartnerStore.currentSchemaVersion)])
+    }
+
     func testStoredVersionMatchesCurrentSchemaVersion() throws {
         XCTAssertEqual(try rawQuery("SELECT MAX(version) FROM partner_schema_migrations"),
                        [String(PartnerStore.currentSchemaVersion)])

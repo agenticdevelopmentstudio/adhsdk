@@ -194,6 +194,30 @@ final class ProjectDatabaseTests: XCTestCase {
         }
     }
 
+    // MARK: - The legacy ledger
+
+    /// A store that owns `Projects.db` keeps the legacy `schema_migrations`
+    /// current too, so an older build reads the file's real version.
+    func testItsOwnFileMirrorsEveryVersionIntoTheLegacyLedger() throws {
+        let path = tempRoot.appendingPathComponent("Mirror.db").path
+        _ = try ProjectDatabase(path: path)
+        XCTAssertEqual(try scalar("SELECT MAX(version) FROM schema_migrations", at: path),
+                       Int64(ProjectDatabase.currentSchemaVersion))
+        XCTAssertEqual(try scalar("SELECT COUNT(*) FROM schema_migrations", at: path),
+                       try scalar("SELECT COUNT(*) FROM \(ProjectDatabase.schemaHistory.table)", at: path))
+    }
+
+    /// A file a newer build made without the legacy ledger gains it, holding
+    /// every version the store's own ledger does, on the next open.
+    func testAFileWithoutTheLegacyLedgerGainsItOnOpen() throws {
+        let path = tempRoot.appendingPathComponent("NoLegacy.db").path
+        do { _ = try ProjectDatabase(path: path) }
+        try executeRaw("DROP TABLE schema_migrations", at: path)
+        _ = try ProjectDatabase(path: path)
+        XCTAssertEqual(try scalar("SELECT MAX(version) FROM schema_migrations", at: path),
+                       Int64(ProjectDatabase.currentSchemaVersion))
+    }
+
     // MARK: - Opening a busy file
 
     /// The busy timeout is set before `journal_mode=WAL`, so a store opening
@@ -222,6 +246,18 @@ final class ProjectDatabaseTests: XCTestCase {
             sqlite3_close(handle)
         }
         locked.wait()
+    }
+
+    /// The first column of the first row of `sql`, read on a raw connection.
+    private func scalar(_ sql: String, at path: String) throws -> Int64 {
+        var handle: OpaquePointer?
+        XCTAssertEqual(sqlite3_open(path, &handle), SQLITE_OK)
+        defer { sqlite3_close(handle) }
+        var statement: OpaquePointer?
+        defer { sqlite3_finalize(statement) }
+        XCTAssertEqual(sqlite3_prepare_v2(handle, sql, -1, &statement, nil), SQLITE_OK, sql)
+        XCTAssertEqual(sqlite3_step(statement), SQLITE_ROW, sql)
+        return sqlite3_column_int64(statement, 0)
     }
 
     private func makeDatabase() throws -> ProjectDatabase {
