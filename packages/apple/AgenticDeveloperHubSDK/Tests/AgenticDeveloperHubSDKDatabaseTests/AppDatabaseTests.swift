@@ -91,6 +91,30 @@ final class AppDatabaseTests: XCTestCase {
         }
     }
 
+    /// A `chmod` that fails after the pool is open is logged, never thrown:
+    /// the database is usable, and the open must not fail over its mode.
+    func test_restrictPermissionsBestEffort_swallowsAFailure() {
+        struct Refused: Error {}
+        var asked: String?
+        let succeeded = AppDatabase.restrictPermissionsBestEffort(ofDatabaseAt: fileURL.path) { path in
+            asked = path
+            throw Refused()
+        }
+        XCTAssertFalse(succeeded)
+        XCTAssertEqual(asked, fileURL.path)
+    }
+
+    func test_restrictPermissionsBestEffort_restrictsAnOpenFile() throws {
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        FileManager.default.createFile(
+            atPath: fileURL.path, contents: nil, attributes: [.posixPermissions: 0o644])
+
+        XCTAssertTrue(AppDatabase.restrictPermissionsBestEffort(ofDatabaseAt: fileURL.path))
+        let mode = try XCTUnwrap(
+            FileManager.default.attributesOfItem(atPath: fileURL.path)[.posixPermissions] as? NSNumber)
+        XCTAssertEqual(mode.intValue & 0o777, AppDatabase.ownerOnly)
+    }
+
     func test_concurrentOpens_keepEveryWrite() throws {
         let page = URL(string: "https://example.com/")!
         do {

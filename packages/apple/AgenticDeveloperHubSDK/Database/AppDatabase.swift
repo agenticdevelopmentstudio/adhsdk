@@ -1,4 +1,5 @@
 import Foundation
+import os
 
 /// An app's one SQLite file — `~/Library/Application Support/<Name>/<Name>.db`
 /// (``AppStorageLocation/databaseURL``) — and the pool its GRDB stores share.
@@ -41,7 +42,7 @@ public final class AppDatabase: @unchecked Sendable {
         try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         try Self.createOwnerOnlyFileIfAbsent(atPath: url.path)
         pool = try BoundedDatabase(path: url.path)
-        try Self.restrictPermissions(ofDatabaseAt: url.path)
+        Self.restrictPermissionsBestEffort(ofDatabaseAt: url.path)
     }
 
     /// The running app's database, ``AppStorageLocation/databaseURL``
@@ -86,4 +87,27 @@ public final class AppDatabase: @unchecked Sendable {
             try FileManager.default.setAttributes([.posixPermissions: ownerOnly], ofItemAtPath: file)
         }
     }
+
+    /// ``restrictPermissions(ofDatabaseAt:)`` as the open applies it: best
+    /// effort, like every store's own re-assertion. The pool is already open
+    /// and usable, so a `chmod` that fails (a file another user owns, a
+    /// read-only volume) is logged rather than failing the whole open and
+    /// taking every store down with it. Returns whether it succeeded.
+    @discardableResult
+    static func restrictPermissionsBestEffort(
+        ofDatabaseAt path: String,
+        restrict: (String) throws -> Void = { try restrictPermissions(ofDatabaseAt: $0) }
+    ) -> Bool {
+        do {
+            try restrict(path)
+            return true
+        } catch {
+            logger.error(
+                "could not make \(path, privacy: .public) owner-only: \(error.localizedDescription, privacy: .public)")
+            return false
+        }
+    }
+
+    private static let logger = Logger(
+        subsystem: Bundle.main.bundleIdentifier ?? "adhsdk", category: "AppDatabase")
 }
