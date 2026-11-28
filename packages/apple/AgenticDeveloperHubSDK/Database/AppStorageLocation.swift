@@ -58,4 +58,81 @@ public enum AppStorageLocation {
     public static func directory(inHome home: URL, token: String = AppStorageLocation.token) -> URL {
         home.appendingPathComponent(".\(token.lowercased())")
     }
+
+    // MARK: - The app's support folder and its one database
+
+    /// The launch-environment variable naming the scratch home a test run
+    /// gives an app (`dev.py relaunch --home`, the UI tests). Everything the
+    /// app keeps on disk moves under it, the support folder included.
+    public static let testHomeVariable = "APP_TEST_HOME"
+
+    /// The home the app's storage hangs off: `APP_TEST_HOME` when it is set
+    /// to something, otherwise `home`. An empty value counts as unset, the
+    /// same rule every reader of the variable applies.
+    public static func home(
+        environment: [String: String] = ProcessInfo.processInfo.environment,
+        default home: URL = FileManager.default.homeDirectoryForCurrentUser
+    ) -> URL {
+        environment[testHomeVariable].flatMap { $0.isEmpty ? nil : URL(fileURLWithPath: $0) } ?? home
+    }
+
+    /// `"Coffee Grinder"` -> `"Coffee Grinder"`, `"A/B"` -> `"A-B"`: the
+    /// display name as a single path component. Unlike ``token(for:)`` it
+    /// keeps the spaces and the capitals: the support folder is the Finder's
+    /// to show, where the name should read as the app's name. Only what a
+    /// path cannot hold as one component (`/`, and `:`, which the Finder
+    /// shows as `/`) is replaced.
+    public static func folderName(for displayName: String) -> String {
+        let name = displayName
+            .replacingOccurrences(of: "/", with: "-")
+            .replacingOccurrences(of: ":", with: "-")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        return name.isEmpty || name == "." || name == ".." ? fallbackToken : name
+    }
+
+    /// `<home>/Library/Application Support/<display name>/`: the folder that
+    /// holds the app's one database (``databaseURL(inSupportDirectory:displayName:)``)
+    /// and every other file the app keeps — the Coding Partner's files, the
+    /// Safari extension library, the Chromium profile, the project caches.
+    ///
+    /// The macOS convention for an app's own data, rather than the dotfolder
+    /// ``directory(inHome:token:)`` names: one file per app is not a registry
+    /// the command line has to type its way to. Pass the test home as `home`
+    /// to get a scratch run's folder (``supportDirectory(environment:home:displayName:)``
+    /// does that from the environment).
+    public static func supportDirectory(inHome home: URL, displayName: String = AppStorageLocation.displayName) -> URL {
+        home.appendingPathComponent("Library", isDirectory: true)
+            .appendingPathComponent("Application Support", isDirectory: true)
+            .appendingPathComponent(folderName(for: displayName), isDirectory: true)
+    }
+
+    /// ``supportDirectory(inHome:displayName:)`` under ``home(environment:default:)``:
+    /// `<APP_TEST_HOME>/Library/Application Support/<name>/` in a scratch
+    /// run, the real one otherwise.
+    public static func supportDirectory(
+        environment: [String: String],
+        home: URL = FileManager.default.homeDirectoryForCurrentUser,
+        displayName: String = AppStorageLocation.displayName
+    ) -> URL {
+        supportDirectory(inHome: Self.home(environment: environment, default: home), displayName: displayName)
+    }
+
+    /// The running app's support folder, following `APP_TEST_HOME`.
+    public static var supportDirectory: URL {
+        supportDirectory(environment: ProcessInfo.processInfo.environment)
+    }
+
+    /// `<support folder>/<display name>.db`: the one SQLite file every store
+    /// of the app keeps its tables in (`AppDatabase` opens it). Named after
+    /// the app, so a file found on its own says whose it is.
+    public static func databaseURL(
+        inSupportDirectory directory: URL, displayName: String = AppStorageLocation.displayName
+    ) -> URL {
+        directory.appendingPathComponent(folderName(for: displayName) + ".db", isDirectory: false)
+    }
+
+    /// The running app's database, following `APP_TEST_HOME`.
+    public static var databaseURL: URL {
+        databaseURL(inSupportDirectory: supportDirectory)
+    }
 }

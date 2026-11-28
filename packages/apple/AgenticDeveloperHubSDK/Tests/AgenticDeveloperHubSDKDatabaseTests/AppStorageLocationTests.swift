@@ -35,4 +35,41 @@ final class AppStorageLocationTests: XCTestCase {
             AppStorageLocation.directory(inHome: home, token: "COFFEEgrinder").path,
             AppStorageLocation.directory(inHome: home, token: "CoffeeGrinder").path)
     }
+
+    // MARK: - Support folder and database
+
+    func testSupportDirectoryIsTheDisplayNameUnderApplicationSupport() {
+        let home = URL(fileURLWithPath: "/tmp/home")
+        XCTAssertEqual(
+            AppStorageLocation.supportDirectory(inHome: home, displayName: "Coffee Grinder").path,
+            "/tmp/home/Library/Application Support/Coffee Grinder")
+    }
+
+    func testDatabaseIsNamedForTheAppInsideItsSupportDirectory() {
+        let support = AppStorageLocation.supportDirectory(
+            inHome: URL(fileURLWithPath: "/tmp/home"), displayName: "ADKitchen")
+        XCTAssertEqual(
+            AppStorageLocation.databaseURL(inSupportDirectory: support, displayName: "ADKitchen").path,
+            "/tmp/home/Library/Application Support/ADKitchen/ADKitchen.db")
+    }
+
+    func testSupportDirectoryFollowsTheTestHome() {
+        let directory = AppStorageLocation.supportDirectory(
+            environment: ["APP_TEST_HOME": "/tmp/scratch"],
+            home: URL(fileURLWithPath: "/tmp/home"), displayName: "ADNotes")
+        XCTAssertEqual(directory.path, "/tmp/scratch/Library/Application Support/ADNotes")
+    }
+
+    func testAnEmptyTestHomeCountsAsUnset() {
+        let directory = AppStorageLocation.supportDirectory(
+            environment: ["APP_TEST_HOME": ""],
+            home: URL(fileURLWithPath: "/tmp/home"), displayName: "ADNotes")
+        XCTAssertEqual(directory.path, "/tmp/home/Library/Application Support/ADNotes")
+    }
+
+    func testFolderNameReplacesPathSeparatorsAndFallsBackWhenEmpty() {
+        XCTAssertEqual(AppStorageLocation.folderName(for: "Coffee/Grinder: 2"), "Coffee-Grinder- 2")
+        XCTAssertEqual(AppStorageLocation.folderName(for: "  "), "AgenticDeveloperHubSDK")
+        XCTAssertEqual(AppStorageLocation.folderName(for: ".."), "AgenticDeveloperHubSDK")
+    }
 }
