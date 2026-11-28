@@ -152,7 +152,35 @@ final class ProjectDatabaseTests: XCTestCase {
         XCTAssertEqual(try database.loadProjectDirectories(repoID: repo.id), [])
     }
 
+    // MARK: - Opening a busy file
+
+    /// The busy timeout is set before `journal_mode=WAL`, so a store opening
+    /// while another connection holds the file waits instead of failing.
+    func testOpeningWaitsForAnotherConnectionsLockInsteadOfFailing() throws {
+        let path = tempRoot.appendingPathComponent("Busy.db").path
+        holdExclusiveLock(at: path, forSeconds: 0.5)
+        let database = try ProjectDatabase(path: path)
+        XCTAssertTrue(try database.allRepos().isEmpty)
+    }
+
     // MARK: - Helpers
+
+    /// Creates a rollback-journal file at `path`, takes an exclusive lock on
+    /// it from another thread, and releases it after `seconds`. Returns once
+    /// the lock is held.
+    private func holdExclusiveLock(at path: String, forSeconds seconds: Double) {
+        let locked = DispatchSemaphore(value: 0)
+        DispatchQueue.global().async {
+            var handle: OpaquePointer?
+            sqlite3_open(path, &handle)
+            sqlite3_exec(handle, "CREATE TABLE holder (x); BEGIN EXCLUSIVE", nil, nil, nil)
+            locked.signal()
+            Thread.sleep(forTimeInterval: seconds)
+            sqlite3_exec(handle, "COMMIT", nil, nil, nil)
+            sqlite3_close(handle)
+        }
+        locked.wait()
+    }
 
     private func makeDatabase() throws -> ProjectDatabase {
         try ProjectDatabase(path: tempRoot.appendingPathComponent("Test.db").path)

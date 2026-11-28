@@ -102,9 +102,12 @@ public final class PartnerStore: @unchecked Sendable {
             databasePath, &database,
             SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE | SQLITE_OPEN_FULLMUTEX, nil)
         guard result == SQLITE_OK else { throw PartnerStoreError.openFailed(lastErrorMessage) }
+        // Before any pragma: switching to WAL takes a lock, and another store
+        // or process holding the file would otherwise fail this init with
+        // `SQLITE_BUSY` instead of waiting.
+        sqlite3_busy_timeout(database, 5_000)
         try execute("PRAGMA journal_mode=WAL")
         try execute("PRAGMA foreign_keys=ON")
-        sqlite3_busy_timeout(database, 5_000)
     }
 
     // MARK: - Migrations

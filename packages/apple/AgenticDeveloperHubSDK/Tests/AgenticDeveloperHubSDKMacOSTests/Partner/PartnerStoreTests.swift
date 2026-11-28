@@ -280,6 +280,34 @@ final class PartnerStoreTests: XCTestCase {
         try store.upsert(PartnerStore.SessionRecord(id: "s", title: "t", directory: "/", openedAt: Date()))
         XCTAssertEqual(received, [.attention, .transcript, .jobs, .settings, .sessions])
     }
+
+    // MARK: - Opening a busy file
+
+    /// The busy timeout is set before `journal_mode=WAL`, so a store opening
+    /// while another connection holds the file waits instead of failing.
+    func testOpeningWaitsForAnotherConnectionsLockInsteadOfFailing() throws {
+        let path = directory.appendingPathComponent("Busy.db").path
+        holdExclusiveLock(at: path, forSeconds: 0.5)
+        let busy = try PartnerStore(path: path)
+        XCTAssertEqual(try busy.schemaVersion(), PartnerStore.currentSchemaVersion)
+    }
+
+    /// Creates a rollback-journal file at `path`, takes an exclusive lock on
+    /// it from another thread, and releases it after `seconds`. Returns once
+    /// the lock is held.
+    private func holdExclusiveLock(at path: String, forSeconds seconds: Double) {
+        let locked = DispatchSemaphore(value: 0)
+        DispatchQueue.global().async {
+            var handle: OpaquePointer?
+            sqlite3_open(path, &handle)
+            sqlite3_exec(handle, "CREATE TABLE holder (x); BEGIN EXCLUSIVE", nil, nil, nil)
+            locked.signal()
+            Thread.sleep(forTimeInterval: seconds)
+            sqlite3_exec(handle, "COMMIT", nil, nil, nil)
+            sqlite3_close(handle)
+        }
+        locked.wait()
+    }
 }
 
 private final class LockedResults: @unchecked Sendable {

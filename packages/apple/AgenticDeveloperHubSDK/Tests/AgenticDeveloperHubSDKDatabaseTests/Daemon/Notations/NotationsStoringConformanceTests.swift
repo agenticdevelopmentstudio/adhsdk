@@ -1,3 +1,4 @@
+import SQLite3
 import XCTest
 import AgenticDeveloperHubSDKCore
 @testable import AgenticDeveloperHubSDKDatabase
@@ -192,5 +193,52 @@ final class NotationsStoringConformanceTests: XCTestCase {
         NotationKey(
             projectID: projectID, projectName: "whippet", projectPath: "/tmp/whippet",
             branch: branch, forkPoint: "0123456789abcdef0123456789abcdef01234567")
+    }
+}
+
+/// What `NotationsStore` does with its file beyond the `NotationsStoring`
+/// contract: how it opens and how it keeps its schema history.
+final class NotationsStoreFileTests: XCTestCase {
+
+    private var tempRoot: URL!
+
+    override func setUpWithError() throws {
+        try super.setUpWithError()
+        tempRoot = FileManager.default.temporaryDirectory
+            .appendingPathComponent("notations-store-file-test-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: tempRoot, withIntermediateDirectories: true)
+    }
+
+    override func tearDownWithError() throws {
+        try? FileManager.default.removeItem(at: tempRoot)
+        try super.tearDownWithError()
+    }
+
+    /// The busy timeout is set before `journal_mode=WAL`, so a store opening
+    /// while another connection holds the file waits instead of failing.
+    func testOpeningWaitsForAnotherConnectionsLockInsteadOfFailing() throws {
+        let path = tempRoot.appendingPathComponent("Busy.db").path
+        holdExclusiveLock(at: path, forSeconds: 0.5)
+        let store = try NotationsStore(path: path)
+        XCTAssertEqual(try store.schemaVersion(), NotationsStore.currentSchemaVersion)
+    }
+
+    // MARK: - Helpers
+
+    /// Creates a rollback-journal file at `path`, takes an exclusive lock on
+    /// it from another thread, and releases it after `seconds`. Returns once
+    /// the lock is held.
+    private func holdExclusiveLock(at path: String, forSeconds seconds: Double) {
+        let locked = DispatchSemaphore(value: 0)
+        DispatchQueue.global().async {
+            var handle: OpaquePointer?
+            sqlite3_open(path, &handle)
+            sqlite3_exec(handle, "CREATE TABLE holder (x); BEGIN EXCLUSIVE", nil, nil, nil)
+            locked.signal()
+            Thread.sleep(forTimeInterval: seconds)
+            sqlite3_exec(handle, "COMMIT", nil, nil, nil)
+            sqlite3_close(handle)
+        }
+        locked.wait()
     }
 }

@@ -168,14 +168,16 @@ public final class ProjectDatabase: @unchecked Sendable {
         guard result == SQLITE_OK else {
             throw ProjectDatabaseError.openFailed(lastErrorMessage)
         }
-        try execute("PRAGMA journal_mode=WAL")
-        try execute("PRAGMA foreign_keys=ON")
         // WAL allows one writer at a time, and more than one process can have
         // this file open — two copies of a Debug app, or an app and a command
-        // line tool. Without a busy timeout the loser of a race gets
-        // `SQLITE_BUSY` immediately, which surfaces as a lost save rather than
-        // a wait.
+        // line tool, or another store on the app's one database. Without a
+        // busy timeout the loser of a race gets `SQLITE_BUSY` immediately,
+        // which surfaces as a lost save rather than a wait. Set before any
+        // pragma: switching to WAL takes a lock too, and a store opening while
+        // another holds the file would otherwise fail its init outright.
         sqlite3_busy_timeout(database, 5_000)
+        try execute("PRAGMA journal_mode=WAL")
+        try execute("PRAGMA foreign_keys=ON")
     }
 
     /// Flushes the WAL into the main file so a file-level copy captures every
