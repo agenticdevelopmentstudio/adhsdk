@@ -140,6 +140,21 @@ public final class ProjectDatabase: @unchecked Sendable {
         try runMigrations()
     }
 
+    /// Opens the store as tables in the app's one database, on a connection
+    /// of its own to that file. The store migrates only its own tables, with
+    /// its history in `projects_schema_migrations`.
+    public convenience init(database: AppDatabase, upgrades: Upgrades = .none) throws {
+        try self.init(path: database.path, upgrades: upgrades)
+    }
+
+    /// The folder the file is in: the app's support folder when the file is
+    /// the app's one database, the dotfolder beside the other stores' files
+    /// when it is a `Projects.db` of its own. Files the projects keep beside
+    /// their data (`ProjectWorkspace`'s caches) go here.
+    public var supportDirectory: URL {
+        URL(fileURLWithPath: databasePath).deletingLastPathComponent()
+    }
+
     deinit {
         if let database { sqlite3_close(database) }
     }

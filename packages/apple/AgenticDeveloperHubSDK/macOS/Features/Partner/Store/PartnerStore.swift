@@ -66,15 +66,31 @@ public final class PartnerStore: @unchecked Sendable {
             .path
     }
 
-    public init(path: String) throws {
-        databasePath = path
+    /// Opens the store in its own file at `path` (`Partner.db`), which it
+    /// makes owner-only (it holds transcripts, tool arguments and screens).
+    public convenience init(path: String) throws {
         let directory = (path as NSString).deletingLastPathComponent
         if !directory.isEmpty {
             try FileManager.default.createDirectory(atPath: directory, withIntermediateDirectories: true)
         }
+        try self.init(openingPath: path)
+        // Best effort, as it always was: a file whose mode cannot be changed
+        // still opens. Called after the migration chain, once the WAL files exist.
+        try? AppDatabase.restrictPermissions(ofDatabaseAt: path)
+    }
+
+    /// Opens the store as tables in the app's one database, on a connection
+    /// of its own to that file. The store migrates only its own tables, with
+    /// its history in `partner_schema_migrations`; the file's mode is the `AppDatabase`'s
+    /// to set, not the store's.
+    public convenience init(database: AppDatabase) throws {
+        try self.init(openingPath: database.path)
+    }
+
+    private init(openingPath path: String) throws {
+        databasePath = path
         try openDatabase()
         try runMigrations()
-        restrictPermissions()
     }
 
     deinit {
@@ -122,14 +138,6 @@ public final class PartnerStore: @unchecked Sendable {
         } catch {
             _ = try? execute("ROLLBACK")
             throw error
-        }
-    }
-
-    /// The database holds transcripts, tool arguments and screens, so it and its WAL files are owner-only.
-    /// Called after the migration chain, once the WAL files exist.
-    private func restrictPermissions() {
-        for suffix in ["", "-wal", "-shm"] where FileManager.default.fileExists(atPath: databasePath + suffix) {
-            try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: databasePath + suffix)
         }
     }
 
