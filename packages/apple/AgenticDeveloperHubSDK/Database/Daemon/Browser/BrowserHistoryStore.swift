@@ -65,13 +65,22 @@ public final class BrowserHistoryStore: @unchecked Sendable {
     public let databasePath: String
     private let database: BoundedDatabase
 
-    public init(path: String) throws {
-        databasePath = path
+    /// Opens the store in its own file at `path` (`BrowserHistory.db`).
+    public convenience init(path: String) throws {
         let directory = (path as NSString).deletingLastPathComponent
         if !directory.isEmpty {
             try FileManager.default.createDirectory(atPath: directory, withIntermediateDirectories: true)
         }
-        database = try BoundedDatabase(path: path)
+        try self.init(database: BoundedDatabase(path: path))
+    }
+
+    /// Opens the store as tables in a file it shares with the app's other
+    /// stores — the app's one database, whose pool `database` is. Its one
+    /// table, `visit`, is created if missing; nothing else in the file is
+    /// touched.
+    public init(database: BoundedDatabase) throws {
+        databasePath = database.path
+        self.database = database
         try database.write { connection in
             try connection.execute(sql: """
                 CREATE TABLE IF NOT EXISTS visit (

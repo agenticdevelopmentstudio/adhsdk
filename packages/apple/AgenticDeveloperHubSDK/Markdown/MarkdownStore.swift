@@ -151,13 +151,26 @@ public final class MarkdownStore: @unchecked Sendable {
     /// call site has to answer the question out loud — including the ones
     /// whose answer really is `""` (a single-user local install, a test),
     /// which now say so at the call site where the reader can see it.
-    public init(path: String, customerID: String, ecosystemID: String) throws {
+    public convenience init(path: String, customerID: String, ecosystemID: String) throws {
         if path != ":memory:" {
             try FileManager.default.createDirectory(
                 at: URL(fileURLWithPath: path).deletingLastPathComponent(),
                 withIntermediateDirectories: true)
         }
-        self.database = try BoundedDatabase(path: path)
+        try self.init(database: BoundedDatabase(path: path), customerID: customerID, ecosystemID: ecosystemID)
+    }
+
+    /// A store whose tables live in a file the app shares among its stores —
+    /// the app's one database, whose pool `database` is. Unlike
+    /// ``init(database:syncStore:customerID:ecosystemID:)`` (adhd, which
+    /// prepares one sync store for every family it serves), the notes are
+    /// the only synced family in an app's file, so this store builds its own
+    /// `syncStore` on `database` and prepares it, as the path initializer
+    /// always has. Every table it creates is `markdown`-named or the sync
+    /// store's own, and its migration ids are `markdown-v…`, so nothing
+    /// collides with the other stores in the file.
+    public init(database: BoundedDatabase, customerID: String, ecosystemID: String) throws {
+        self.database = database
         self.customerID = customerID
         self.ecosystemID = ecosystemID
 
