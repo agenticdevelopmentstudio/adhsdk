@@ -66,12 +66,23 @@ public enum AppStorageLocation {
     /// app keeps on disk moves under it, the support folder included.
     public static let testHomeVariable = "APP_TEST_HOME"
 
+    /// The signed-in user's home, the default every home parameter falls back
+    /// to. `homeDirectoryForCurrentUser` is macOS only; iOS has no user home
+    /// outside the app's container, which `NSHomeDirectory()` names.
+    public static var currentUserHome: URL {
+        #if os(macOS)
+        FileManager.default.homeDirectoryForCurrentUser
+        #else
+        URL(fileURLWithPath: NSHomeDirectory(), isDirectory: true)
+        #endif
+    }
+
     /// The home the app's storage hangs off: `APP_TEST_HOME` when it is set
     /// to something, otherwise `home`. An empty value counts as unset, the
     /// same rule every reader of the variable applies.
     public static func home(
         environment: [String: String] = ProcessInfo.processInfo.environment,
-        default home: URL = FileManager.default.homeDirectoryForCurrentUser
+        default home: URL = AppStorageLocation.currentUserHome
     ) -> URL {
         environment[testHomeVariable].flatMap { $0.isEmpty ? nil : URL(fileURLWithPath: $0) } ?? home
     }
@@ -111,7 +122,7 @@ public enum AppStorageLocation {
     /// run, the real one otherwise.
     public static func supportDirectory(
         environment: [String: String],
-        home: URL = FileManager.default.homeDirectoryForCurrentUser,
+        home: URL = AppStorageLocation.currentUserHome,
         displayName: String = AppStorageLocation.displayName
     ) -> URL {
         supportDirectory(inHome: Self.home(environment: environment, default: home), displayName: displayName)
