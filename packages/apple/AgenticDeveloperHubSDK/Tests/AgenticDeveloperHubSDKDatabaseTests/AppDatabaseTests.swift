@@ -62,6 +62,48 @@ final class AppDatabaseTests: XCTestCase {
         }
     }
 
+    func test_createOwnerOnlyFile_createsAnEmptyOwnerOnlyFile() throws {
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        try AppDatabase.createOwnerOnlyFileIfAbsent(atPath: fileURL.path)
+
+        let attributes = try FileManager.default.attributesOfItem(atPath: fileURL.path)
+        XCTAssertEqual((attributes[.size] as? NSNumber)?.intValue, 0)
+        let mode = try XCTUnwrap(attributes[.posixPermissions] as? NSNumber)
+        XCTAssertEqual(mode.intValue & 0o777, AppDatabase.ownerOnly)
+    }
+
+    /// The race the create guards against: a second launch finding the file
+    /// another process has just made must leave its bytes alone, not replace it.
+    func test_createOwnerOnlyFile_leavesAnExistingFileUntouched() throws {
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let contents = Data("already written".utf8)
+        try contents.write(to: fileURL)
+
+        XCTAssertNoThrow(try AppDatabase.createOwnerOnlyFileIfAbsent(atPath: fileURL.path))
+        XCTAssertEqual(try Data(contentsOf: fileURL), contents)
+    }
+
+    func test_createOwnerOnlyFile_throwsWhenTheFolderIsMissing() {
+        let missing = directory.appendingPathComponent("absent/App.db")
+        XCTAssertThrowsError(try AppDatabase.createOwnerOnlyFileIfAbsent(atPath: missing.path)) { error in
+            XCTAssertEqual((error as NSError).domain, NSPOSIXErrorDomain)
+            XCTAssertEqual((error as NSError).code, Int(ENOENT))
+        }
+    }
+
+    func test_concurrentOpens_keepEveryWrite() throws {
+        let page = URL(string: "https://example.com/")!
+        do {
+            let app = try AppDatabase(url: fileURL)
+            _ = try BrowserHistoryStore(database: app.pool).record(page, title: "Example")
+        }
+        DispatchQueue.concurrentPerform(iterations: 8) { _ in
+            XCTAssertNoThrow(try AppDatabase(url: fileURL))
+        }
+        let app = try AppDatabase(url: fileURL)
+        XCTAssertEqual(try BrowserHistoryStore(database: app.pool).count(), 1)
+    }
+
     // MARK: - Raw-sqlite stores in one file
 
     func test_projectsAndNotations_shareOneFile_andKeepTheirDataAcrossAReopen() throws {

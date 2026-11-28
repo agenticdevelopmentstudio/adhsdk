@@ -39,15 +39,7 @@ public final class AppDatabase: @unchecked Sendable {
     public init(url: URL) throws {
         self.url = url
         try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        if !FileManager.default.fileExists(atPath: url.path) {
-            // Owner-only from the first byte: SQLite would otherwise create the
-            // file with the default mode, and the sidecars inherit whichever
-            // mode the database has.
-            guard FileManager.default.createFile(
-                atPath: url.path, contents: nil, attributes: [.posixPermissions: Self.ownerOnly]) else {
-                throw CocoaError(.fileWriteUnknown, userInfo: [NSFilePathErrorKey: url.path])
-            }
-        }
+        try Self.createOwnerOnlyFileIfAbsent(atPath: url.path)
         pool = try BoundedDatabase(path: url.path)
         try Self.restrictPermissions(ofDatabaseAt: url.path)
     }
@@ -59,6 +51,28 @@ public final class AppDatabase: @unchecked Sendable {
     }
 
     static let ownerOnly = 0o600
+
+    /// Creates an empty owner-only file at `path` unless one is already there.
+    ///
+    /// Owner-only from the first byte: SQLite would otherwise create the file
+    /// with the default mode, and the sidecars inherit whichever mode the
+    /// database has. One atomic `open(O_CREAT | O_EXCL)`, never a check and
+    /// then a create: two processes launching at once would both see no file,
+    /// and `FileManager.createFile` replaces an existing one, so the second
+    /// could truncate the database the first had just begun writing. Here the
+    /// loser gets `EEXIST`, which means the file is there, and leaves it alone.
+    static func createOwnerOnlyFileIfAbsent(atPath path: String) throws {
+        let fd = open(path, O_CREAT | O_EXCL | O_WRONLY, mode_t(ownerOnly))
+        if fd >= 0 {
+            close(fd)
+            return
+        }
+        let code = errno
+        if code == EEXIST { return }
+        throw NSError(
+            domain: NSPOSIXErrorDomain, code: Int(code),
+            userInfo: [NSFilePathErrorKey: path, NSLocalizedDescriptionKey: String(cString: strerror(code))])
+    }
 
     /// Sets the database file and its `-wal`/`-shm` sidecars, those that
     /// exist, to owner-only. The one statement of the rule: an
