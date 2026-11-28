@@ -106,8 +106,7 @@ public struct ConversationStore: Sendable {
                 consumedEveryMessage = false
                 break
             }
-            let lines = extractCache.lines(
-                messageId: message.id, role: message.role, text: message.text, attrsJSON: message.attrs)
+            let lines = extractCache.lines(message: message)
             guard !lines.isEmpty else { continue }
             let label = labels[message.sessionId] ?? SessionLabel()
 
@@ -288,9 +287,7 @@ public struct ConversationStore: Sendable {
             // is this session's own conversation (a headless `claude -p` writes
             // nothing else), so it is always kept; only a subagent's sidechain
             // waits for the work output.
-            let shown = extractCache.lines(
-                messageId: message.id, role: message.role, text: message.text, attrsJSON: message.attrs,
-                includeScripted: true)
+            let shown = extractCache.lines(message: message, includeScripted: true)
                 .enumerated()
                 .prefix(stride)
                 .filter { includeWorkOutput || !$0.element.kind.isWorkOutput }

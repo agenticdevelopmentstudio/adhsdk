@@ -11,8 +11,12 @@ import Foundation
 /// messages the previous poll parsed: ~1 of every 20 sampled daemon seconds went
 /// to re-parsing them while the window was open. `messages` rows are
 /// insert-only (`ON CONFLICT DO NOTHING`), so a message's parse never goes
-/// stale; the text and attrs lengths ride along in the key only so a rowid
-/// reused after retention can't be served another message's lines.
+/// stale. Its id, though, is a plain `INTEGER PRIMARY KEY`, which SQLite hands
+/// out again once the newest rows are deleted (a trim's untimed pass can), and
+/// one cache lives as long as the daemon's database. So the key carries the
+/// row's session and time and its text and attrs lengths beside the id: a
+/// reused rowid would need all of them to match to be served another
+/// message's lines.
 ///
 /// The bounded, lock-guarded store is the toolkit's `LRUCache`; what stays
 /// here is the key and the extractor. Its eviction is O(n) — about 15 µs per
@@ -26,7 +30,8 @@ public final class ConversationExtractCache: Sendable {
             /// A `transcript_lines` row read with the given filters.
             case transcriptLine(lineId: Int, rawLength: Int, includeSidechains: Bool, includeScripted: Bool)
             /// An event-store `messages` row.
-            case message(messageId: Int64, textLength: Int, attrsLength: Int, includeScripted: Bool)
+            case message(messageId: Int64, sessionId: String, time: Double,
+                         textLength: Int, attrsLength: Int, includeScripted: Bool)
         }
 
         let source: Source
@@ -56,15 +61,19 @@ public final class ConversationExtractCache: Sendable {
 
     /// The lines of one message — see
     /// ``ConversationExtractor/extract(role:text:attrsJSON:includeScripted:)``.
+    /// It takes the whole row so the key always carries the row's identity,
+    /// never the bare rowid.
     public func lines(
-        messageId: Int64, role: String, text: String, attrsJSON: String, includeScripted: Bool = false
+        message: ClaudeMessageRow, includeScripted: Bool = false
     ) -> [ConversationExtractor.Line] {
         let key = Key(source: .message(
-            messageId: messageId, textLength: text.utf8.count, attrsLength: attrsJSON.utf8.count,
+            messageId: message.id, sessionId: message.sessionId, time: message.time,
+            textLength: message.text.utf8.count, attrsLength: message.attrs.utf8.count,
             includeScripted: includeScripted))
         return cached(key) {
             ConversationExtractor.extract(
-                role: role, text: text, attrsJSON: attrsJSON, includeScripted: includeScripted)
+                role: message.role, text: message.text, attrsJSON: message.attrs,
+                includeScripted: includeScripted)
         }
     }
 
