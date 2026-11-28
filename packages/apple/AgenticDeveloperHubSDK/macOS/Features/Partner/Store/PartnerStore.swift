@@ -117,7 +117,7 @@ public final class PartnerStore: @unchecked Sendable {
     private func runMigrations() throws {
         try execute("BEGIN IMMEDIATE TRANSACTION")
         do {
-            try Self.schemaHistory.prepare(on: database)
+            try prepareHistory()
             let stored = try schemaVersion()
             guard stored <= Self.currentSchemaVersion else {
                 throw PartnerStoreError.newerSchema(found: stored, supported: Self.currentSchemaVersion)
@@ -145,7 +145,26 @@ public final class PartnerStore: @unchecked Sendable {
     }
 
     func schemaVersion() throws -> Int {
-        try Self.schemaHistory.version(on: database)
+        try ledger { try Self.schemaHistory.version(on: database) }
+    }
+
+    private func prepareHistory() throws {
+        try ledger { try Self.schemaHistory.prepare(on: database) }
+    }
+
+    private func recordVersion(_ version: Int) throws {
+        try ledger { try Self.schemaHistory.record(version, on: database) }
+    }
+
+    /// Runs a ledger operation, reporting its failure as this store's
+    /// `executionFailed` with SQLite's detail, as every other statement here
+    /// does, rather than as `SchemaHistoryError`.
+    private func ledger<T>(_ body: () throws -> T) throws -> T {
+        do {
+            return try body()
+        } catch SchemaHistoryError.statementFailed(_, let detail) {
+            throw PartnerStoreError.executionFailed(detail)
+        }
     }
 
     private func migration001_createSchema() throws {
@@ -230,7 +249,7 @@ public final class PartnerStore: @unchecked Sendable {
     /// other index on `review` leads with `repo_id`, so without this each ask is a full scan.
     private func migration003_reviewPathIndex() throws {
         try execute("CREATE INDEX IF NOT EXISTS idx_review_path_sha ON review(repo_path, sha)")
-        try Self.schemaHistory.record(3, on: database)
+        try recordVersion(3)
     }
 
     // MARK: - Settings

@@ -212,7 +212,7 @@ public final class ProjectDatabase: @unchecked Sendable {
         defer { _ = try? execute("PRAGMA foreign_keys=ON") }
         try execute("BEGIN IMMEDIATE TRANSACTION")
         do {
-            try Self.schemaHistory.prepare(on: database)
+            try prepareHistory()
             if try schemaVersion() < 1 {
                 try migration001_createSchema()
             }
@@ -264,7 +264,26 @@ public final class ProjectDatabase: @unchecked Sendable {
 
     @_spi(ProjectDatabaseStorage)
     public func schemaVersion() throws -> Int {
-        try Self.schemaHistory.version(on: database)
+        try ledger(as: ProjectDatabaseError.prepareFailed) { try Self.schemaHistory.version(on: database) }
+    }
+
+    private func prepareHistory() throws {
+        try ledger(as: ProjectDatabaseError.executionFailed) { try Self.schemaHistory.prepare(on: database) }
+    }
+
+    private func recordVersion(_ version: Int) throws {
+        try ledger(as: ProjectDatabaseError.executionFailed) { try Self.schemaHistory.record(version, on: database) }
+    }
+
+    /// Runs a ledger operation, reporting its failure as this store's error
+    /// (`wrap`) with SQLite's detail, as every other statement here does,
+    /// rather than as `SchemaHistoryError`.
+    private func ledger<T>(as wrap: (String) -> ProjectDatabaseError, _ body: () throws -> T) throws -> T {
+        do {
+            return try body()
+        } catch SchemaHistoryError.statementFailed(_, let detail) {
+            throw wrap(detail)
+        }
     }
 
     /// The original schema, left exactly as it shipped. Migrations are
@@ -346,7 +365,7 @@ public final class ProjectDatabase: @unchecked Sendable {
             )
         """)
 
-        try Self.schemaHistory.record(1, on: database)
+        try recordVersion(1)
     }
 
     /// Drops `missing_since`.
@@ -371,7 +390,7 @@ public final class ProjectDatabase: @unchecked Sendable {
         if try columnExists("missing_since", in: "git_repo") {
             try execute("ALTER TABLE git_repo DROP COLUMN missing_since")
         }
-        try Self.schemaHistory.record(2, on: database)
+        try recordVersion(2)
     }
 
     /// The two things a reopened window used to forget: how big each pane was,
@@ -407,7 +426,7 @@ public final class ProjectDatabase: @unchecked Sendable {
                 PRIMARY KEY (repo_id, node_id, key)
             )
         """)
-        try Self.schemaHistory.record(3, on: database)
+        try recordVersion(3)
     }
 
     /// Version 4: every tab remembers the directory its panes run in.
@@ -426,7 +445,7 @@ public final class ProjectDatabase: @unchecked Sendable {
         if try !columnExists("working_directory", in: "project_tabs") {
             try execute("ALTER TABLE project_tabs ADD COLUMN working_directory TEXT")
         }
-        try Self.schemaHistory.record(4, on: database)
+        try recordVersion(4)
     }
 
     /// Version 5: the browser's storage jars — which `WKWebsiteDataStore`
@@ -480,7 +499,7 @@ public final class ProjectDatabase: @unchecked Sendable {
             ON browser_jars(pane_node_id) WHERE pane_node_id IS NOT NULL
         """)
         try upgrades.browserJars?(self)
-        try Self.schemaHistory.record(5, on: database)
+        try recordVersion(5)
     }
 
     /// Version 6: a row's kind, `project` or `fileBrowser`
@@ -522,7 +541,7 @@ public final class ProjectDatabase: @unchecked Sendable {
             try execute("ALTER TABLE git_repo_v6 RENAME TO git_repo")
             try execute("CREATE INDEX IF NOT EXISTS idx_git_repo_name ON git_repo(name)")
         }
-        try Self.schemaHistory.record(6, on: database)
+        try recordVersion(6)
     }
 
     /// Every project saved before the global tab position existed follows it.
@@ -534,7 +553,7 @@ public final class ProjectDatabase: @unchecked Sendable {
     /// `UPDATE` is safe to re-run (`idempotency`).
     private func migration007_edgesFollowGlobal() throws {
         try execute("UPDATE project_state SET enabled_edges = '' WHERE enabled_edges = 'top'")
-        try Self.schemaHistory.record(7, on: database)
+        try recordVersion(7)
     }
 
     /// Every table this store's migrations create, after the last one. The

@@ -293,7 +293,7 @@ public final class NotationsStore: @unchecked Sendable {
     private func runMigrations() throws {
         try execute("BEGIN IMMEDIATE TRANSACTION")
         do {
-            try Self.schemaHistory.prepare(on: database)
+            try prepareHistory()
             let stored = try schemaVersion()
             guard stored <= Self.currentSchemaVersion else {
                 throw NotationsStoreError.newerSchema(found: stored, supported: Self.currentSchemaVersion)
@@ -314,7 +314,26 @@ public final class NotationsStore: @unchecked Sendable {
     }
 
     func schemaVersion() throws -> Int {
-        try Self.schemaHistory.version(on: database)
+        try ledger { try Self.schemaHistory.version(on: database) }
+    }
+
+    private func prepareHistory() throws {
+        try ledger { try Self.schemaHistory.prepare(on: database) }
+    }
+
+    private func recordVersion(_ version: Int) throws {
+        try ledger { try Self.schemaHistory.record(version, on: database) }
+    }
+
+    /// Runs a ledger operation, reporting its failure as this store's
+    /// `executionFailed` with SQLite's detail, as every other statement here
+    /// does, rather than as `SchemaHistoryError`.
+    private func ledger<T>(_ body: () throws -> T) throws -> T {
+        do {
+            return try body()
+        } catch SchemaHistoryError.statementFailed(_, let detail) {
+            throw NotationsStoreError.executionFailed(detail)
+        }
     }
 
     private func migration001_createSchema() throws {

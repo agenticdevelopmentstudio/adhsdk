@@ -181,6 +181,19 @@ final class ProjectDatabaseTests: XCTestCase {
         XCTAssertThrowsError(try ProjectDatabase(path: path))
     }
 
+    // MARK: - Schema history errors
+
+    /// A ledger that cannot be read fails the open with the store's own
+    /// error, as every other statement here does, not `SchemaHistoryError`.
+    func testAnUnreadableLedgerFailsWithTheProjectDatabasesOwnError() throws {
+        let path = tempRoot.appendingPathComponent("BadLedger.db").path
+        try executeRaw("CREATE TABLE projects_schema_migrations (x INTEGER)", at: path)
+
+        XCTAssertThrowsError(try ProjectDatabase(path: path)) { error in
+            XCTAssertTrue(error is ProjectDatabaseError, "expected a ProjectDatabaseError, got \(error)")
+        }
+    }
+
     // MARK: - Opening a busy file
 
     /// The busy timeout is set before `journal_mode=WAL`, so a store opening

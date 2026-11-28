@@ -223,6 +223,23 @@ final class NotationsStoreFileTests: XCTestCase {
         XCTAssertEqual(try store.schemaVersion(), NotationsStore.currentSchemaVersion)
     }
 
+    /// A ledger that cannot be read fails the open with the store's own
+    /// error, as every other statement here does, not `SchemaHistoryError`.
+    func testAnUnreadableLedgerFailsWithTheNotationsStoresOwnError() throws {
+        let path = tempRoot.appendingPathComponent("BadLedger.db").path
+        var handle: OpaquePointer?
+        XCTAssertEqual(sqlite3_open(path, &handle), SQLITE_OK)
+        XCTAssertEqual(sqlite3_exec(handle, "CREATE TABLE notations_schema_migrations (x INTEGER)", nil, nil, nil),
+                       SQLITE_OK)
+        sqlite3_close(handle)
+
+        XCTAssertThrowsError(try NotationsStore(path: path)) { error in
+            guard case .executionFailed = error as? NotationsStoreError else {
+                return XCTFail("expected NotationsStoreError.executionFailed, got \(error)")
+            }
+        }
+    }
+
     // MARK: - Helpers
 
     /// Creates a rollback-journal file at `path`, takes an exclusive lock on

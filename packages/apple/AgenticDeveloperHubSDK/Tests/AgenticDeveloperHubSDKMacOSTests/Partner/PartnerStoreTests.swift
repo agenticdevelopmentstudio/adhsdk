@@ -281,6 +281,25 @@ final class PartnerStoreTests: XCTestCase {
         XCTAssertEqual(received, [.attention, .transcript, .jobs, .settings, .sessions])
     }
 
+    // MARK: - Schema history errors
+
+    /// A ledger that cannot be read fails the open with the store's own
+    /// error, as every other statement here does, not `SchemaHistoryError`.
+    func testAnUnreadableLedgerFailsWithThePartnerStoresOwnError() throws {
+        let path = directory.appendingPathComponent("BadLedger.db").path
+        var handle: OpaquePointer?
+        XCTAssertEqual(sqlite3_open(path, &handle), SQLITE_OK)
+        XCTAssertEqual(sqlite3_exec(handle, "CREATE TABLE partner_schema_migrations (x INTEGER)", nil, nil, nil),
+                       SQLITE_OK)
+        sqlite3_close(handle)
+
+        XCTAssertThrowsError(try PartnerStore(path: path)) { error in
+            guard case .executionFailed = error as? PartnerStoreError else {
+                return XCTFail("expected PartnerStoreError.executionFailed, got \(error)")
+            }
+        }
+    }
+
     // MARK: - Opening a busy file
 
     /// The busy timeout is set before `journal_mode=WAL`, so a store opening
