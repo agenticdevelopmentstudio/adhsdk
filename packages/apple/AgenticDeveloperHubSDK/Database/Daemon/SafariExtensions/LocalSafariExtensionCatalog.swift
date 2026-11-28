@@ -25,6 +25,12 @@ public final class LocalSafariExtensionCatalog: SafariExtensionCatalog, @uncheck
         AppStorageLocation.directory(inHome: home).appendingPathComponent("SafariExtensions", isDirectory: true)
     }
 
+    /// The catalog's folder in the app's support folder
+    /// (`AppStorageLocation.supportDirectory`), beside the app's one database.
+    public static func root(inSupportDirectory supportDirectory: URL) -> URL {
+        supportDirectory.appendingPathComponent("SafariExtensions", isDirectory: true)
+    }
+
     /// `scope`'s records file.
     public func recordsFile(of scope: SafariExtensionScope) -> URL {
         directory(of: scope).appendingPathComponent("extensions.json")

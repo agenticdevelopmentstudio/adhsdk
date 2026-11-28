@@ -101,8 +101,22 @@ public enum ChromiumLauncher {
     /// password database rather than `$HOME`.
     public static var homeDirectory: URL = FileManager.default.homeDirectoryForCurrentUser
 
+    /// The app's support folder (`AppStorageLocation.supportDirectory`), when
+    /// the host keeps its files there: the profile root is then
+    /// `<support folder>/Chromium`, beside the app's one database, and
+    /// ``homeDirectory`` is not consulted. Nil (the default) keeps the root
+    /// in the app's dotfolder under ``homeDirectory``. Set before the first
+    /// Chromium use, as ``homeDirectory`` is.
+    public static var storageDirectory: URL?
+
+    /// The folder the `Chromium` profile root is in: ``storageDirectory``
+    /// when set, otherwise the dotfolder under ``homeDirectory``.
+    static func profileParentDirectory() -> URL {
+        storageDirectory ?? AppStorageLocation.directory(inHome: homeDirectory)
+    }
+
     static func profileDirectory() -> URL {
-        var root = AppStorageLocation.directory(inHome: homeDirectory)
+        var root = profileParentDirectory()
             .appendingPathComponent("Chromium")
         #if DEBUG
         let digest = SHA256.hash(data: Data(Bundle.main.bundlePath.utf8))

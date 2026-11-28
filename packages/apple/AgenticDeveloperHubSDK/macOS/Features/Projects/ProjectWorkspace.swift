@@ -146,8 +146,7 @@ public final class ProjectWorkspace {
     /// `project.cacheDirectoryURL` would expect. Whoever writes there first
     /// creates it (`explicit-over-implicit`).
     public var cacheDirectoryURL: URL {
-        URL(fileURLWithPath: database.databasePath)
-            .deletingLastPathComponent()
+        database.supportDirectory
             .appendingPathComponent("caches", isDirectory: true)
             .appendingPathComponent(repo.id.uuidString, isDirectory: true)
     }
