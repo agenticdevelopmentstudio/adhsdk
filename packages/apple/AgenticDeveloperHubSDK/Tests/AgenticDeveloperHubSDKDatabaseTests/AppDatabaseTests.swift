@@ -1,5 +1,6 @@
 import XCTest
 import GRDB
+import os
 @testable import AgenticDeveloperHubSDKDatabase
 
 /// One app, one file: every store opened over the same `AppDatabase`
@@ -121,9 +122,16 @@ final class AppDatabaseTests: XCTestCase {
             let app = try AppDatabase(url: fileURL)
             _ = try BrowserHistoryStore(database: app.pool).record(page, title: "Example")
         }
+        let url = fileURL
+        let failures = OSAllocatedUnfairLock(initialState: [String]())
         DispatchQueue.concurrentPerform(iterations: 8) { _ in
-            XCTAssertNoThrow(try AppDatabase(url: fileURL))
+            do {
+                _ = try AppDatabase(url: url)
+            } catch {
+                failures.withLock { $0.append(String(describing: error)) }
+            }
         }
+        XCTAssertEqual(failures.withLock { $0 }, [])
         let app = try AppDatabase(url: fileURL)
         XCTAssertEqual(try BrowserHistoryStore(database: app.pool).count(), 1)
     }
