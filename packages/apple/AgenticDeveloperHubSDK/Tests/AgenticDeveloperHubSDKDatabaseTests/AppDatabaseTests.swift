@@ -247,16 +247,56 @@ final class AppDatabaseTests: XCTestCase {
             _ = try store.add(BrowserHiddenItem(
                 list: .agent, site: "example.com/*", selector: "#banner", scope: .allLikeIt, label: "banner"))
         }
+        // A file written before the rename: only the legacy `v1` is applied.
         try execute(
-            "UPDATE grdb_migrations SET identifier = '\(BrowserHiddenItemsStore.legacyFirstMigrationID)' "
-                + "WHERE identifier = '\(BrowserHiddenItemsStore.firstMigrationID)'",
+            "DELETE FROM grdb_migrations WHERE identifier = '\(BrowserHiddenItemsStore.firstMigrationID)'",
             at: legacy)
+        XCTAssertEqual(
+            try strings("SELECT identifier FROM grdb_migrations", at: legacy),
+            [BrowserHiddenItemsStore.legacyFirstMigrationID])
 
         let store = try BrowserHiddenItemsStore.open(at: legacy)
         XCTAssertEqual(try store.allItems(list: .agent).map(\.selector), ["#banner"])
         XCTAssertEqual(
             Set(try strings("SELECT identifier FROM grdb_migrations", at: legacy)),
             [BrowserHiddenItemsStore.legacyFirstMigrationID, BrowserHiddenItemsStore.firstMigrationID])
+    }
+
+    /// A file of its own created fresh by this build also carries the legacy
+    /// `v1`, so an older build opening it does not run `CREATE TABLE
+    /// hidden_item` again.
+    func test_freshOwnFile_recordsTheLegacyV1ForOlderBuilds() throws {
+        let own = directory.appendingPathComponent(BrowserHiddenItemsStore.fileName)
+        _ = try BrowserHiddenItemsStore.open(at: own)
+
+        XCTAssertEqual(
+            Set(try strings("SELECT identifier FROM grdb_migrations", at: own)),
+            [BrowserHiddenItemsStore.legacyFirstMigrationID, BrowserHiddenItemsStore.firstMigrationID])
+
+        // What an older build does: its migrator has only `v1`, and must find
+        // nothing to run.
+        var older = DatabaseMigrator()
+        older.registerMigration(BrowserHiddenItemsStore.legacyFirstMigrationID) { connection in
+            try connection.execute(sql: "CREATE TABLE hidden_item (id INTEGER PRIMARY KEY)")
+        }
+        let queue = try DatabaseQueue(path: own.path)
+        XCTAssertNoThrow(try older.migrate(queue))
+
+        // Reopening by this build is unaffected.
+        let reopened = try BrowserHiddenItemsStore.open(at: own)
+        XCTAssertEqual(try reopened.allItems(list: .user), [])
+    }
+
+    /// In the app's shared database the store never writes a bare `v1`: it
+    /// would claim another store's first migration.
+    func test_sharedDatabase_doesNotRecordTheLegacyV1() throws {
+        do {
+            let app = try AppDatabase(url: fileURL)
+            _ = try BrowserHiddenItemsStore.open(database: app.pool)
+        }
+        let identifiers = try strings("SELECT identifier FROM grdb_migrations", at: fileURL)
+        XCTAssertTrue(identifiers.contains(BrowserHiddenItemsStore.firstMigrationID))
+        XCTAssertFalse(identifiers.contains(BrowserHiddenItemsStore.legacyFirstMigrationID))
     }
 
     func test_anotherStoresV1_isNotTakenForTheHiddenItemsMigration() throws {

@@ -180,10 +180,16 @@ public final class BrowserHiddenItemsStore: @unchecked Sendable {
     }
 
     /// Opens the store in its own file at `url` (`BrowserHiddenItems.db`).
+    /// The file is the store's alone, so it also records the legacy `v1`
+    /// (``recordLegacyMigrationID(in:)``) for an older build that opens it.
     public static func open(at url: URL) throws -> BrowserHiddenItemsStore {
         try FileManager.default.createDirectory(
             at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        return try BrowserHiddenItemsStore(database: BoundedDatabase(path: url.path))
+        let store = try BrowserHiddenItemsStore(database: BoundedDatabase(path: url.path))
+        try store.database.write { connection in
+            try Self.recordLegacyMigrationID(in: connection)
+        }
+        return store
     }
 
     /// Opens the store as tables in a file it shares with the app's other
@@ -229,6 +235,19 @@ public final class BrowserHiddenItemsStore: @unchecked Sendable {
         try connection.execute(
             sql: "INSERT OR IGNORE INTO grdb_migrations (identifier) VALUES (?)",
             arguments: [firstMigrationID])
+    }
+
+    /// Marks the legacy `v1` applied beside ``firstMigrationID`` in a file the
+    /// store owns, after it has migrated. A `BrowserHiddenItems.db` created
+    /// fresh by this build would otherwise carry only the new identifier, and
+    /// an older build opening it would run its `v1` again and fail on
+    /// `CREATE TABLE hidden_item`. Never in the app's shared database, where
+    /// a `v1` row would claim some other store's first migration.
+    static func recordLegacyMigrationID(in connection: Database) throws {
+        guard try connection.tableExists("grdb_migrations") else { return }
+        try connection.execute(
+            sql: "INSERT OR IGNORE INTO grdb_migrations (identifier) VALUES (?)",
+            arguments: [legacyFirstMigrationID])
     }
 
     private static func migrator() -> DatabaseMigrator {
