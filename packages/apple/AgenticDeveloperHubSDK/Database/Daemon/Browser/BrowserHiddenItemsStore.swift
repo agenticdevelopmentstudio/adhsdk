@@ -175,29 +175,65 @@ public final class BrowserHiddenItemsStore: @unchecked Sendable {
         home: URL = FileManager.default.homeDirectoryForCurrentUser,
         token: String = AppStorageLocation.token
     ) -> URL {
-        let testHome = environment["APP_TEST_HOME"].flatMap { $0.isEmpty ? nil : URL(fileURLWithPath: $0) }
-        return AppStorageLocation.directory(inHome: testHome ?? home, token: token)
+        AppStorageLocation.directory(inHome: AppStorageLocation.home(environment: environment, default: home), token: token)
             .appendingPathComponent(fileName)
     }
 
+    /// Opens the store in its own file at `url` (`BrowserHiddenItems.db`).
     public static func open(at url: URL) throws -> BrowserHiddenItemsStore {
-        try BrowserHiddenItemsStore(url: url)
+        try FileManager.default.createDirectory(
+            at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        return try BrowserHiddenItemsStore(database: BoundedDatabase(path: url.path))
+    }
+
+    /// Opens the store as tables in a file it shares with the app's other
+    /// stores — the app's one database, whose pool `database` is. The store
+    /// migrates its own tables and leaves the rest of the file alone.
+    public static func open(database: BoundedDatabase) throws -> BrowserHiddenItemsStore {
+        try BrowserHiddenItemsStore(database: database)
     }
 
     public let url: URL
     private let database: BoundedDatabase
 
-    private init(url: URL) throws {
-        self.url = url
-        try FileManager.default.createDirectory(
-            at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        database = try BoundedDatabase(path: url.path)
+    private init(database: BoundedDatabase) throws {
+        self.url = URL(fileURLWithPath: database.path)
+        self.database = database
+        try database.write { connection in
+            try Self.adoptLegacyMigrationID(in: connection)
+        }
         try Self.migrator().migrate(database.writer)
+    }
+
+    /// The store's one migration, named for the store: in a file shared with
+    /// other GRDB stores, GRDB's `grdb_migrations` is one ledger for all of
+    /// them, so a bare `v1` would be any store's first migration.
+    static let firstMigrationID = "browser-hidden-items-v1"
+
+    /// What ``firstMigrationID`` was called while the store had a file of its own.
+    static let legacyFirstMigrationID = "v1"
+
+    /// Counts an applied legacy `v1` as ``firstMigrationID``, so a
+    /// `BrowserHiddenItems.db` written before the rename does not run its
+    /// first migration again over the tables it already has (`CREATE TABLE
+    /// hidden_item` would fail). Only when `hidden_item` is in the file: in a
+    /// shared file a `v1` might be some other store's, and without the
+    /// store's own table there is nothing to adopt. The legacy row stays, so
+    /// an older build opening the file still sees its `v1` applied.
+    static func adoptLegacyMigrationID(in connection: Database) throws {
+        guard try connection.tableExists("grdb_migrations"), try connection.tableExists("hidden_item") else { return }
+        let applied = try Bool.fetchOne(
+            connection, sql: "SELECT COUNT(*) > 0 FROM grdb_migrations WHERE identifier = ?",
+            arguments: [legacyFirstMigrationID]) ?? false
+        guard applied else { return }
+        try connection.execute(
+            sql: "INSERT OR IGNORE INTO grdb_migrations (identifier) VALUES (?)",
+            arguments: [firstMigrationID])
     }
 
     private static func migrator() -> DatabaseMigrator {
         var migrator = DatabaseMigrator()
-        migrator.registerMigration("v1") { connection in
+        migrator.registerMigration(firstMigrationID) { connection in
             try connection.execute(sql: """
                 CREATE TABLE hidden_item (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,

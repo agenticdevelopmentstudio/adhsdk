@@ -69,6 +69,12 @@ public final class BoundedDatabase: @unchecked Sendable {
     /// `DatabaseQueue` for in-memory ones — for callers that want direct GRDB access.
     public let writer: any DatabaseWriter
 
+    /// The file this pool opened (`":memory:"` for an in-memory database).
+    /// Several stores can share one pool, so this is how a store opened over
+    /// someone else's pool says where its data is, and how a raw-sqlite store
+    /// opens its own connection to the same file.
+    public let path: String
+
     private let readDeadline: Duration
     private let writeDeadline: Duration
 
@@ -94,6 +100,7 @@ public final class BoundedDatabase: @unchecked Sendable {
         busyTimeout: TimeInterval = 5,
         prepare: (@Sendable (Database) throws -> Void)? = nil
     ) throws {
+        self.path = path
         self.readDeadline = readDeadline
         self.writeDeadline = writeDeadline
 
