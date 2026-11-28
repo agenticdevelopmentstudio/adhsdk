@@ -24,7 +24,8 @@ final class AppDatabaseStoresTests: XCTestCase {
 
     func test_partnerProjectsAndNotations_shareOneFile_andKeepTheirDataAcrossAReopen() throws {
         let repo = GitRepo(path: "/tmp/demo", name: "demo")
-        let key = NotationKey(projectID: repo.id, projectName: "demo", projectPath: "/tmp/demo", branch: "main", forkPoint: "abc")
+        let key = NotationKey(
+            projectID: repo.id, projectName: "demo", projectPath: "/tmp/demo", branch: "main", forkPoint: "abc")
         let notationID: UUID
         do {
             let app = try AppDatabase(url: fileURL)

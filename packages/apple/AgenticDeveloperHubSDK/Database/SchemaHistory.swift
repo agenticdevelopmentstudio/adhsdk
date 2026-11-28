@@ -7,7 +7,8 @@ public enum SchemaHistoryError: Error, Equatable, LocalizedError {
 
     public var errorDescription: String? {
         switch self {
-        case let .statementFailed(table, detail): "the schema history in \(table) could not be read or written: \(detail)"
+        case let .statementFailed(table, detail):
+            "the schema history in \(table) could not be read or written: \(detail)"
         }
     }
 }

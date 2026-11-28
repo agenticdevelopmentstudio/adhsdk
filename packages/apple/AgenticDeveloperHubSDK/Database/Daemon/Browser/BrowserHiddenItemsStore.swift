@@ -175,8 +175,8 @@ public final class BrowserHiddenItemsStore: @unchecked Sendable {
         home: URL = FileManager.default.homeDirectoryForCurrentUser,
         token: String = AppStorageLocation.token
     ) -> URL {
-        AppStorageLocation.directory(inHome: AppStorageLocation.home(environment: environment, default: home), token: token)
-            .appendingPathComponent(fileName)
+        let home = AppStorageLocation.home(environment: environment, default: home)
+        return AppStorageLocation.directory(inHome: home, token: token).appendingPathComponent(fileName)
     }
 
     /// Opens the store in its own file at `url` (`BrowserHiddenItems.db`).

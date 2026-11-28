@@ -21,7 +21,8 @@ final class AppDatabaseTests: XCTestCase {
     private var fileURL: URL { directory.appendingPathComponent("App.db") }
 
     private func key(_ projectID: UUID, branch: String = "main") -> NotationKey {
-        NotationKey(projectID: projectID, projectName: "demo", projectPath: "/tmp/demo", branch: branch, forkPoint: "abc")
+        NotationKey(
+            projectID: projectID, projectName: "demo", projectPath: "/tmp/demo", branch: branch, forkPoint: "abc")
     }
 
     /// Runs `sql` against `url` on a connection of its own.
@@ -182,7 +183,8 @@ final class AppDatabaseTests: XCTestCase {
         // Another store's ledger, at a version this store has never reached.
         try execute(
             """
-            CREATE TABLE schema_migrations (version INTEGER PRIMARY KEY, applied_at TEXT NOT NULL DEFAULT (datetime('now')));
+            CREATE TABLE schema_migrations (
+                version INTEGER PRIMARY KEY, applied_at TEXT NOT NULL DEFAULT (datetime('now')));
             INSERT INTO schema_migrations (version) VALUES (1), (99);
             """,
             at: fileURL)

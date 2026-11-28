@@ -129,7 +129,8 @@ final class PartnerStoreReviewsTests: XCTestCase {
         try store.upsert(PartnerJob(id: "j", name: "J", isEnabled: true, scheduleSeconds: nil, guidelines: "g",
                                     steps: [], isBuiltIn: false))
         store = nil
-        rawExec("DROP TABLE review; DROP TABLE review_setting; DELETE FROM partner_schema_migrations WHERE version >= 2")
+        rawExec(
+            "DROP TABLE review; DROP TABLE review_setting; DELETE FROM partner_schema_migrations WHERE version >= 2")
         store = try PartnerStore(path: databasePath)
         XCTAssertEqual(try store.schemaVersion(), PartnerStore.currentSchemaVersion)
         XCTAssertEqual(try store.value(forKey: "probe"), "keep")
