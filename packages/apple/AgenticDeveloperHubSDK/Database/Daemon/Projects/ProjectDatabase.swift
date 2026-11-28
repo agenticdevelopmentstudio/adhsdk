@@ -23,9 +23,10 @@ public enum ProjectDatabaseError: Error {
 /// row and the rows that reference it, which is what lets a repository move on
 /// disk without losing anything (`optimize-for-change`).
 ///
-/// One connection, one migration chain, one schema owner, and no other store
-/// in the file: the notes keep `Markdown.db` and the notations
-/// `Notations.db`, each beside this one.
+/// One connection and one migration chain, with its ledger in
+/// `projects_schema_migrations`, so the file may be its own `Projects.db` or
+/// an app's one database (`AppDatabase`, `init(database:upgrades:)`) that
+/// other stores keep their tables in too.
 ///
 /// It is also the local `ProjectRegistry` (`ProjectDatabase+Registry`): the
 /// `project` rows, which adhd keeps in its own copy of this file while each
@@ -63,6 +64,13 @@ public final class ProjectDatabase: @unchecked Sendable {
     private let upgrades: Upgrades
 
     public static let currentSchemaVersion = 7
+
+    /// This store's migration ledger, its own table so the file can be an
+    /// app's one database shared with other stores. A legacy `Projects.db`
+    /// (its `schema_migrations` beside `git_repo`) is carried over on the
+    /// first open; see `SchemaHistory`.
+    public static let schemaHistory = SchemaHistory(
+        table: "projects_schema_migrations", ownedTables: ["git_repo"])
 
     /// Migration steps that rewrite data this tier cannot read.
     ///
@@ -187,12 +195,7 @@ public final class ProjectDatabase: @unchecked Sendable {
         defer { _ = try? execute("PRAGMA foreign_keys=ON") }
         try execute("BEGIN IMMEDIATE TRANSACTION")
         do {
-            try execute("""
-                CREATE TABLE IF NOT EXISTS schema_migrations (
-                    version INTEGER PRIMARY KEY,
-                    applied_at TEXT NOT NULL DEFAULT (datetime('now'))
-                )
-            """)
+            try Self.schemaHistory.prepare(on: database)
             if try schemaVersion() < 1 {
                 try migration001_createSchema()
             }
@@ -244,16 +247,7 @@ public final class ProjectDatabase: @unchecked Sendable {
 
     @_spi(ProjectDatabaseStorage)
     public func schemaVersion() throws -> Int {
-        var stmt: OpaquePointer?
-        defer { sqlite3_finalize(stmt) }
-        let sql = "SELECT COALESCE(MAX(version), 0) FROM schema_migrations"
-        guard sqlite3_prepare_v2(database, sql, -1, &stmt, nil) == SQLITE_OK else {
-            throw ProjectDatabaseError.prepareFailed(lastErrorMessage)
-        }
-        // Not `?? 0`: a read that failed rather than found nothing would report
-        // a fresh database and re-run every migration over a populated one.
-        guard try stepRow(stmt) else { return 0 }
-        return Int(sqlite3_column_int(stmt, 0))
+        try Self.schemaHistory.version(on: database)
     }
 
     /// The original schema, left exactly as it shipped. Migrations are
@@ -335,7 +329,7 @@ public final class ProjectDatabase: @unchecked Sendable {
             )
         """)
 
-        try execute("INSERT INTO schema_migrations (version) VALUES (1)")
+        try Self.schemaHistory.record(1, on: database)
     }
 
     /// Drops `missing_since`.
@@ -360,7 +354,7 @@ public final class ProjectDatabase: @unchecked Sendable {
         if try columnExists("missing_since", in: "git_repo") {
             try execute("ALTER TABLE git_repo DROP COLUMN missing_since")
         }
-        try execute("INSERT INTO schema_migrations (version) VALUES (2)")
+        try Self.schemaHistory.record(2, on: database)
     }
 
     /// The two things a reopened window used to forget: how big each pane was,
@@ -396,7 +390,7 @@ public final class ProjectDatabase: @unchecked Sendable {
                 PRIMARY KEY (repo_id, node_id, key)
             )
         """)
-        try execute("INSERT INTO schema_migrations (version) VALUES (3)")
+        try Self.schemaHistory.record(3, on: database)
     }
 
     /// Version 4: every tab remembers the directory its panes run in.
@@ -415,7 +409,7 @@ public final class ProjectDatabase: @unchecked Sendable {
         if try !columnExists("working_directory", in: "project_tabs") {
             try execute("ALTER TABLE project_tabs ADD COLUMN working_directory TEXT")
         }
-        try execute("INSERT INTO schema_migrations (version) VALUES (4)")
+        try Self.schemaHistory.record(4, on: database)
     }
 
     /// Version 5: the browser's storage jars — which `WKWebsiteDataStore`
@@ -469,7 +463,7 @@ public final class ProjectDatabase: @unchecked Sendable {
             ON browser_jars(pane_node_id) WHERE pane_node_id IS NOT NULL
         """)
         try upgrades.browserJars?(self)
-        try execute("INSERT INTO schema_migrations (version) VALUES (5)")
+        try Self.schemaHistory.record(5, on: database)
     }
 
     /// Version 6: a row's kind, `project` or `fileBrowser`
@@ -511,7 +505,7 @@ public final class ProjectDatabase: @unchecked Sendable {
             try execute("ALTER TABLE git_repo_v6 RENAME TO git_repo")
             try execute("CREATE INDEX IF NOT EXISTS idx_git_repo_name ON git_repo(name)")
         }
-        try execute("INSERT INTO schema_migrations (version) VALUES (6)")
+        try Self.schemaHistory.record(6, on: database)
     }
 
     /// Every project saved before the global tab position existed follows it.
@@ -523,7 +517,7 @@ public final class ProjectDatabase: @unchecked Sendable {
     /// `UPDATE` is safe to re-run (`idempotency`).
     private func migration007_edgesFollowGlobal() throws {
         try execute("UPDATE project_state SET enabled_edges = '' WHERE enabled_edges = 'top'")
-        try execute("INSERT INTO schema_migrations (version) VALUES (7)")
+        try Self.schemaHistory.record(7, on: database)
     }
 
     /// Fails the migration when any row points at a parent that is not

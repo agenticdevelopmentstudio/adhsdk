@@ -46,6 +46,13 @@ public final class NotationsStore: @unchecked Sendable {
 
     public static let currentSchemaVersion = 1
 
+    /// This store's migration ledger, its own table so the file can be an
+    /// app's one database shared with other stores. A legacy `Notations.db`
+    /// (its `schema_migrations` beside `notations`) is carried over on the
+    /// first open; see `SchemaHistory`.
+    public static let schemaHistory = SchemaHistory(
+        table: "notations_schema_migrations", ownedTables: ["notations"])
+
     /// Sent after each committed write, on the calling thread. Private: what
     /// a consumer sees is `changes`, the `NotationsStoring` shape.
     private let changeSubject = PassthroughSubject<Void, Never>()
@@ -267,12 +274,7 @@ public final class NotationsStore: @unchecked Sendable {
     private func runMigrations() throws {
         try execute("BEGIN IMMEDIATE TRANSACTION")
         do {
-            try execute("""
-                CREATE TABLE IF NOT EXISTS schema_migrations (
-                    version INTEGER PRIMARY KEY,
-                    applied_at TEXT NOT NULL DEFAULT (datetime('now'))
-                )
-            """)
+            try Self.schemaHistory.prepare(on: database)
             let stored = try schemaVersion()
             guard stored <= Self.currentSchemaVersion else {
                 throw NotationsStoreError.newerSchema(found: stored, supported: Self.currentSchemaVersion)
@@ -302,8 +304,7 @@ public final class NotationsStore: @unchecked Sendable {
     }
 
     func schemaVersion() throws -> Int {
-        let rows = try runQuery("SELECT COALESCE(MAX(version), 0) FROM schema_migrations", []) { Int($0.int(0)) }
-        return rows.first ?? 0
+        try Self.schemaHistory.version(on: database)
     }
 
     private func migration001_createSchema() throws {
@@ -329,7 +330,7 @@ public final class NotationsStore: @unchecked Sendable {
                 ON notations(project_id, branch, fork_point) WHERE state = 'active'
             """,
             "CREATE INDEX IF NOT EXISTS idx_notations_state ON notations(state, project_name, branch)",
-            "INSERT INTO schema_migrations (version) VALUES (1)"
+            "INSERT INTO \(Self.schemaHistory.table) (version) VALUES (1)"
         ]
         for sql in statements { try execute(sql) }
     }

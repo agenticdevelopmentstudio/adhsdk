@@ -76,7 +76,7 @@ final class ProjectDatabaseTests: XCTestCase {
             try database.insert(repo)
         }
         // The schema is current; only the bookkeeping is behind it.
-        try executeRaw("DELETE FROM schema_migrations WHERE version = 4", at: path)
+        try executeRaw("DELETE FROM projects_schema_migrations WHERE version = 4", at: path)
 
         let reopened = try ProjectDatabase(path: path)
         XCTAssertEqual(try reopened.repo(id: repo.id)?.name, "half")
@@ -107,7 +107,7 @@ final class ProjectDatabaseTests: XCTestCase {
         let update = "UPDATE project_state SET enabled_edges"
         try executeRaw("\(update) = 'top' WHERE repo_id = '\(defaulted.id.uuidString)'", at: path)
         try executeRaw("\(update) = 'top,left' WHERE repo_id = '\(chosen.id.uuidString)'", at: path)
-        try executeRaw("DELETE FROM schema_migrations WHERE version = 7", at: path)
+        try executeRaw("DELETE FROM projects_schema_migrations WHERE version = 7", at: path)
 
         let reopened = try ProjectDatabase(path: path)
         XCTAssertNil(try reopened.loadTabs(repoID: defaulted.id).enabledEdges)
@@ -128,7 +128,7 @@ final class ProjectDatabaseTests: XCTestCase {
             let database = try ProjectDatabase(path: path)
             try database.insert(repo)
         }
-        try executeRaw("DELETE FROM schema_migrations", at: path)
+        try executeRaw("DELETE FROM projects_schema_migrations", at: path)
 
         let reopened = try ProjectDatabase(path: path)
         XCTAssertEqual(try reopened.repo(id: repo.id)?.name, "rewound")

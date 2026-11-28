@@ -129,7 +129,7 @@ final class PartnerStoreReviewsTests: XCTestCase {
         try store.upsert(PartnerJob(id: "j", name: "J", isEnabled: true, scheduleSeconds: nil, guidelines: "g",
                                     steps: [], isBuiltIn: false))
         store = nil
-        rawExec("DROP TABLE review; DROP TABLE review_setting; DELETE FROM schema_migrations WHERE version >= 2")
+        rawExec("DROP TABLE review; DROP TABLE review_setting; DELETE FROM partner_schema_migrations WHERE version >= 2")
         store = try PartnerStore(path: databasePath)
         XCTAssertEqual(try store.schemaVersion(), PartnerStore.currentSchemaVersion)
         XCTAssertEqual(try store.value(forKey: "probe"), "keep")
@@ -141,7 +141,7 @@ final class PartnerStoreReviewsTests: XCTestCase {
     func testVersionTwoDatabaseGainsThePathIndex() throws {
         try store.insertReview(makeReview("a"))
         store = nil
-        rawExec("DROP INDEX idx_review_path_sha; DELETE FROM schema_migrations WHERE version = 3")
+        rawExec("DROP INDEX idx_review_path_sha; DELETE FROM partner_schema_migrations WHERE version = 3")
         store = try PartnerStore(path: databasePath)
         XCTAssertEqual(try store.schemaVersion(), 3)
         let indexes = try store.locked {

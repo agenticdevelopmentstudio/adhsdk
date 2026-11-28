@@ -39,6 +39,13 @@ public final class PartnerStore: @unchecked Sendable {
 
     public static let currentSchemaVersion = 3
 
+    /// This store's migration ledger, its own table so the file can be an
+    /// app's one database shared with other stores. A legacy `Partner.db`
+    /// (its `schema_migrations` beside `attention_item`) is carried over on
+    /// the first open; see `SchemaHistory`.
+    public static let schemaHistory = SchemaHistory(
+        table: "partner_schema_migrations", ownedTables: ["attention_item", "partner_setting"])
+
     /// What kind of rows a committed write touched.
     public enum Change: Sendable, Equatable { case attention, transcript, jobs, sessions, reviews, settings }
 
@@ -91,12 +98,7 @@ public final class PartnerStore: @unchecked Sendable {
     private func runMigrations() throws {
         try execute("BEGIN IMMEDIATE TRANSACTION")
         do {
-            try execute("""
-                CREATE TABLE IF NOT EXISTS schema_migrations (
-                    version INTEGER PRIMARY KEY,
-                    applied_at TEXT NOT NULL DEFAULT (datetime('now'))
-                )
-            """)
+            try Self.schemaHistory.prepare(on: database)
             let stored = try schemaVersion()
             guard stored <= Self.currentSchemaVersion else {
                 throw PartnerStoreError.newerSchema(found: stored, supported: Self.currentSchemaVersion)
@@ -132,8 +134,7 @@ public final class PartnerStore: @unchecked Sendable {
     }
 
     func schemaVersion() throws -> Int {
-        let rows = try runQuery("SELECT COALESCE(MAX(version), 0) FROM schema_migrations", []) { Int($0.int(0)) }
-        return rows.first ?? 0
+        try Self.schemaHistory.version(on: database)
     }
 
     private func migration001_createSchema() throws {
@@ -185,7 +186,7 @@ public final class PartnerStore: @unchecked Sendable {
             )
             """,
             "CREATE TABLE IF NOT EXISTS partner_setting (key TEXT PRIMARY KEY, value TEXT NOT NULL)",
-            "INSERT INTO schema_migrations (version) VALUES (1)"
+            "INSERT INTO \(Self.schemaHistory.table) (version) VALUES (1)"
         ]
         for sql in statements { try execute(sql) }
     }
@@ -209,7 +210,7 @@ public final class PartnerStore: @unchecked Sendable {
                 PRIMARY KEY (repo_id, key)
             )
             """,
-            "INSERT INTO schema_migrations (version) VALUES (2)"
+            "INSERT INTO \(Self.schemaHistory.table) (version) VALUES (2)"
         ]
         for sql in statements { try execute(sql) }
     }
@@ -218,7 +219,7 @@ public final class PartnerStore: @unchecked Sendable {
     /// other index on `review` leads with `repo_id`, so without this each ask is a full scan.
     private func migration003_reviewPathIndex() throws {
         try execute("CREATE INDEX IF NOT EXISTS idx_review_path_sha ON review(repo_path, sha)")
-        try execute("INSERT INTO schema_migrations (version) VALUES (3)")
+        try Self.schemaHistory.record(3, on: database)
     }
 
     // MARK: - Settings

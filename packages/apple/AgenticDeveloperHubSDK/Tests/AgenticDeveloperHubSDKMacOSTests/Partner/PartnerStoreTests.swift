@@ -56,16 +56,16 @@ final class PartnerStoreTests: XCTestCase {
     }
 
     func testStoredVersionMatchesCurrentSchemaVersion() throws {
-        XCTAssertEqual(try rawQuery("SELECT MAX(version) FROM schema_migrations"),
+        XCTAssertEqual(try rawQuery("SELECT MAX(version) FROM partner_schema_migrations"),
                        [String(PartnerStore.currentSchemaVersion)])
         store = nil
         store = try PartnerStore(path: databasePath)
-        XCTAssertEqual(try rawQuery("SELECT COUNT(*) FROM schema_migrations"), ["3"])
+        XCTAssertEqual(try rawQuery("SELECT COUNT(*) FROM partner_schema_migrations"), ["3"])
     }
 
     func testNewerSchemaFileFailsToOpen() throws {
         store = nil
-        try rawQuery("INSERT INTO schema_migrations (version) VALUES (99)")
+        try rawQuery("INSERT INTO partner_schema_migrations (version) VALUES (99)")
         XCTAssertThrowsError(try PartnerStore(path: databasePath)) { error in
             guard case PartnerStoreError.newerSchema(let found, let supported) = error else {
                 return XCTFail("unexpected error \(error)")
@@ -112,7 +112,7 @@ final class PartnerStoreTests: XCTestCase {
     func testMigrationCreatesTablesAndVersion() throws {
         let expected: Set<String> = [
             "attention_item", "attention_action", "partner_message", "job", "partner_session",
-            "tool_call", "partner_lock", "partner_setting", "schema_migrations", "review", "review_setting"
+            "tool_call", "partner_lock", "partner_setting", "partner_schema_migrations", "review", "review_setting"
         ]
         XCTAssertTrue(expected.isSubset(of: try tableNames()))
         store = nil

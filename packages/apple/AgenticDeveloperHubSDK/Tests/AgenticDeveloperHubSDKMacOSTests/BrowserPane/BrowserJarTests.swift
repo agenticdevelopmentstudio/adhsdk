@@ -110,7 +110,7 @@ final class BrowserJarTests: XCTestCase {
         let first = try makeDatabase()
         let record = BrowserJarRecord(kind: .pane, repoID: UUID(), worktreePath: "/tmp/wt", paneNodeID: UUID())
         try first.insertBrowserJar(record)
-        try first.execute("DELETE FROM schema_migrations WHERE version >= 5")
+        try first.execute("DELETE FROM projects_schema_migrations WHERE version >= 5")
         XCTAssertEqual(try first.schemaVersion(), 4)
 
         let reopened = try makeDatabase()
@@ -129,7 +129,7 @@ final class BrowserJarTests: XCTestCase {
         try database.saveTabs([tab], activeTabID: tab.id, enabledEdges: [.top], repoID: repo.id)
         // Back to a file from before jars: no table, no version 5 or later.
         try database.execute("DROP TABLE browser_jars")
-        try database.execute("DELETE FROM schema_migrations WHERE version >= 5")
+        try database.execute("DELETE FROM projects_schema_migrations WHERE version >= 5")
 
         let upgraded = try makeDatabase()
         XCTAssertEqual(try upgraded.schemaVersion(), latestSchemaVersion)
