@@ -6,11 +6,15 @@ public struct PartnerPaths: Sendable, Equatable {
     public let home: URL
     /// The folder the partner's files are in.
     public let directory: URL
+    /// The app's storage token the folder was derived from
+    /// (`<home>/.<token>/partner`), or nil when the partner's folder is in
+    /// the app's support folder (`init(supportDirectory:home:)`).
+    public let token: String?
 
     /// `<home>/.<token>/partner`: the partner's folder in the app's dotfolder
     /// (`~/.adkitchen/partner`), as before the app had a support folder.
     public init(home: URL, token: String) {
-        self.init(home: home, directory: home.appendingPathComponent(".\(token)").appendingPathComponent("partner"))
+        self.init(home: home, directory: home.appendingPathComponent(".\(token)").appendingPathComponent("partner"), token: token)
     }
 
     /// `<support folder>/partner`: the partner's folder beside the app's one
@@ -19,12 +23,13 @@ public struct PartnerPaths: Sendable, Equatable {
     /// skills go under (`<home>/.claude/skills`), since Claude Code reads
     /// them from there; under a test home both are the test home's.
     public init(supportDirectory: URL, home: URL) {
-        self.init(home: home, directory: supportDirectory.appendingPathComponent("partner", isDirectory: true))
+        self.init(home: home, directory: supportDirectory.appendingPathComponent("partner", isDirectory: true), token: nil)
     }
 
-    private init(home: URL, directory: URL) {
+    private init(home: URL, directory: URL, token: String?) {
         self.home = home
         self.directory = directory
+        self.token = token
     }
 
     public var mcpConfig: URL { directory.appendingPathComponent("mcp.json") }

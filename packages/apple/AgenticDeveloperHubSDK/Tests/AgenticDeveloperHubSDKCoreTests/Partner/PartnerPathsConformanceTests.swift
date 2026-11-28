@@ -36,11 +36,26 @@ import Testing
         #expect(second.skillsDirectory.path == "/h/.claude/skills")
     }
 
-    @Test("V6: equality compares home and token")
+    @Test("V6: equality compares home, directory and token")
     func testV6_equality() {
         let home = URL(fileURLWithPath: "/h")
         #expect(PartnerPaths(home: home, token: "a") == PartnerPaths(home: home, token: "a"))
         #expect(PartnerPaths(home: home, token: "a") != PartnerPaths(home: home, token: "b"))
+        let support = URL(fileURLWithPath: "/s", isDirectory: true)
+        #expect(PartnerPaths(supportDirectory: support, home: home) == PartnerPaths(supportDirectory: support, home: home))
+        #expect(PartnerPaths(supportDirectory: support, home: home)
+            != PartnerPaths(supportDirectory: URL(fileURLWithPath: "/t", isDirectory: true), home: home))
+        // Same folder, one from a token and one from a support folder: different values.
+        let viaSupport = PartnerPaths(supportDirectory: home.appendingPathComponent(".a"), home: home)
+        #expect(viaSupport.directory.path == "/h/.a/partner")
+        #expect(viaSupport != PartnerPaths(home: home, token: "a"))
+    }
+
+    @Test("V9: the token is kept from the token initialiser and nil from the support folder one")
+    func testV9_token() {
+        let home = URL(fileURLWithPath: "/h")
+        #expect(PartnerPaths(home: home, token: "tok").token == "tok")
+        #expect(PartnerPaths(supportDirectory: URL(fileURLWithPath: "/s", isDirectory: true), home: home).token == nil)
     }
 
     @Test("V7: reading every property touches no file")
