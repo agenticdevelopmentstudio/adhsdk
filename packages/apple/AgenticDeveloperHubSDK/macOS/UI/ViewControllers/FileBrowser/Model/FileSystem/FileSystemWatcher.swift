@@ -23,13 +23,24 @@ public final class FileSystemWatcher: @unchecked Sendable {
     /// watched root that moved, was renamed or was deleted (`RootChanged`, one of
     /// ``rescanFlags``); without it that event never arrives and the watcher goes
     /// on watching a path that no longer exists.
-    static let createFlags = FSEventStreamCreateFlags(
-        kFSEventStreamCreateFlagFileEvents | kFSEventStreamCreateFlagUseCFTypes
-            | kFSEventStreamCreateFlagWatchRoot
-    )
+    static let createFlags = createFlags(watchingRoots: true)
+
+    /// The creation flags with or without `WatchRoot`. `WatchRoot` costs a
+    /// descriptor for **every component of every root's path** (FSEvents opens
+    /// `/`, `/Users`, … up to the root to notice one of them moving), so a
+    /// stream over many roots holds hundreds: one over 86 repositories held
+    /// about 860, past the 256 an app launched by `open` may have, and the app
+    /// was killed at launch. A watcher over many roots that does not need to
+    /// hear its roots move passes `watchingRoots: false`.
+    static func createFlags(watchingRoots: Bool) -> FSEventStreamCreateFlags {
+        var flags = kFSEventStreamCreateFlagFileEvents | kFSEventStreamCreateFlagUseCFTypes
+        if watchingRoots { flags |= kFSEventStreamCreateFlagWatchRoot }
+        return FSEventStreamCreateFlags(flags)
+    }
 
     private var streamRef: FSEventStreamRef?
     private let rootPaths: [String]
+    private let flags: FSEventStreamCreateFlags
     private let excludedPrefixes: [String]
     private let handler: ChangeHandler
     private let rescanHandler: ChangeHandler?
@@ -51,8 +62,13 @@ public final class FileSystemWatcher: @unchecked Sendable {
     /// watcher that reads meaning into a path can treat them as "anything
     /// under here changed". Without it, those paths go to `handler` like any
     /// other.
-    public init(rootPaths: [String], excludedPrefixes: [String],
+    ///
+    /// `watchingRoots: false` drops `WatchRoot` (see ``createFlags(watchingRoots:)``):
+    /// a moved or deleted root then goes unreported, which a watcher over many
+    /// roots that are tracked elsewhere can afford.
+    public init(rootPaths: [String], excludedPrefixes: [String], watchingRoots: Bool = true,
                 rescanHandler: ChangeHandler? = nil, handler: @escaping ChangeHandler) {
+        self.flags = Self.createFlags(watchingRoots: watchingRoots)
         self.rootPaths = Self.distinctRoots(rootPaths)
         self.excludedPrefixes = excludedPrefixes
         self.rescanHandler = rescanHandler
@@ -137,7 +153,7 @@ public final class FileSystemWatcher: @unchecked Sendable {
             nil, callback, &context,
             pathsToWatch, FSEventStreamEventId(kFSEventStreamEventIdSinceNow),
             0.5,
-            Self.createFlags
+            flags
         )
 
         guard let stream = streamRef else {

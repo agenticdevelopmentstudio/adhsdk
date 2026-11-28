@@ -430,6 +430,14 @@ struct GitRepositoryModelTests {
         #expect(FileSystemWatcher.createFlags & FSEventStreamCreateFlags(kFSEventStreamCreateFlagFileEvents) != 0)
     }
 
+    @Test("a watcher over many roots can drop WatchRoot, which holds a descriptor per path component")
+    func fileSystemWatcherCanSkipWatchingRoots() {
+        let flags = FileSystemWatcher.createFlags(watchingRoots: false)
+        #expect(flags & FSEventStreamCreateFlags(kFSEventStreamCreateFlagWatchRoot) == 0)
+        #expect(flags & FSEventStreamCreateFlags(kFSEventStreamCreateFlagFileEvents) != 0)
+        #expect(FileSystemWatcher.createFlags(watchingRoots: true) == FileSystemWatcher.createFlags)
+    }
+
     @Test("a file system watcher sends rescans to their own handler, and every path to one without")
     func fileSystemWatcherPartitionsRescans() {
         let rescan = FSEventStreamEventFlags(

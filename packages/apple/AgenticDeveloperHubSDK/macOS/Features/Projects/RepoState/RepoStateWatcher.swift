@@ -27,7 +27,11 @@ public final class RepoStateWatcher {
         refresher: RepoStateRefresher,
         debounce: Duration = .milliseconds(750),
         makeWatcher: @escaping WatcherFactory = { roots, handler in
-            FileSystemWatcher(rootPaths: roots, excludedPrefixes: [], handler: handler)
+            // One root per registered project, so no `WatchRoot`: it would hold
+            // a descriptor per component of every root's path (about 860 for 86
+            // projects, which killed the app at launch). A repository that moves
+            // is the project registry's to notice, not this watcher's.
+            FileSystemWatcher(rootPaths: roots, excludedPrefixes: [], watchingRoots: false, handler: handler)
         }
     ) {
         self.refresher = refresher
