@@ -280,7 +280,7 @@ describe("useRefreshAll conformance vectors", () => {
   });
 
   it("refresh-all-014 the module is marked client-only", () => {
-    const source = readFileSync(resolve(process.cwd(), "src/hooks/use-refresh-all.ts"), "utf8");
+    const source = readFileSync(resolve(__dirname, "use-refresh-all.ts"), "utf8");
     expect(source.split("\n")[0]!.trim()).toBe('"use client";');
   });
 });

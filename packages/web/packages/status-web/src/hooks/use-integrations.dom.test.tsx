@@ -130,7 +130,7 @@ describe("useIntegrations", () => {
   });
 
   it("use-integrations-011 the module is marked client-only", () => {
-    const source = readFileSync(resolve(process.cwd(), "src/hooks/use-integrations.ts"), "utf8");
+    const source = readFileSync(resolve(__dirname, "use-integrations.ts"), "utf8");
     expect(source.split("\n")[0]!.trim()).toBe('"use client";');
   });
 });

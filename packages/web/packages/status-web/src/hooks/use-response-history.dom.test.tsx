@@ -128,7 +128,7 @@ describe("useResponseHistory", () => {
   });
 
   it("use-response-history-012 the module is marked client-only", () => {
-    const source = readFileSync(resolve(process.cwd(), "src/hooks/use-response-history.ts"), "utf8");
+    const source = readFileSync(resolve(__dirname, "use-response-history.ts"), "utf8");
     expect(source.split("\n")[0]!.trim()).toBe('"use client";');
   });
 });
