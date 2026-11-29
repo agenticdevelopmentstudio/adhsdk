@@ -73,10 +73,15 @@ public enum SkillValidator {
     }
 
     /// A whole file set: the count, and no path twice.
+    ///
+    /// Two paths are the same only when their UTF-16 code units are, as JavaScript's `===` and
+    /// Postgres's unique index decide it. Swift's `String` equality is canonical equivalence, so a
+    /// `Set<String>` would call a precomposed "é" and a decomposed "e\u{301}" one path and refuse a
+    /// set the hub accepts.
     public static func fileSetProblem(_ paths: [String]) -> String? {
         if paths.count > filesMax { return "a skill may have at most \(filesMax) files" }
-        var seen = Set<String>()
-        for path in paths where !seen.insert(path).inserted {
+        var seen = Set<[UInt16]>()
+        for path in paths where !seen.insert(Array(path.utf16)).inserted {
             return "path \(path) appears twice"
         }
         return nil

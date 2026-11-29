@@ -50,5 +50,5 @@ File set (`fileSetProblem`, takes an array of paths and does not validate each p
 - **set-no-duplicates**: A path that occurs twice in the set MUST yield `path <the path> appears twice`, naming the first path found to repeat.
 - **set-case-sensitive**: Paths that differ only in letter case, such as `a.md` and `A.md`, MUST be treated as distinct and accepted.
 - **set-order**: The count check MUST run before the duplicate check.
-- **path-equality-parity**: NEEDS REVIEW: Not implemented in source. The duplicate check compares paths with Swift `String` equality, which treats canonically equivalent Unicode sequences as equal (a precomposed `é` and `e` plus U+0301), while the hub's `Set<string>` compares UTF-16 code units, so the device can reject a set the hub accepts. The golden set has no vector with equivalent but distinct paths; adding one, and deciding whether the Swift side should compare by UTF-16 units, would settle it.
+- **path-equality-parity**: The duplicate check MUST compare paths by their UTF-16 code units (a `Set<[UInt16]>` of `Array(path.utf16)`), as the hub's `Set<string>` and Postgres unique index do, so canonically equivalent but distinct paths, such as a precomposed `é.md` and `e` plus U+0301 `.md`, MUST be treated as two paths and accepted.
 
