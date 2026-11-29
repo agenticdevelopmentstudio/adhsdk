@@ -2,7 +2,7 @@
 id: 9515da86-97fd-40b8-b960-36b4eecc5e8d
 title: "Skill Validator"
 type: ingredient
-version: 1.0.1
+version: 1.0.2
 status: review
 language: en
 created: 2026-11-29
@@ -214,7 +214,7 @@ Not applicable: The source calls no logging API.
 
 | Platform | Location | Conformance |
 |----------|----------|-------------|
-| apple | `packages/apple/AgenticDeveloperHubSDK/Core/Text/SkillValidator.swift` | unverified |
+| apple | `packages/apple/AgenticDeveloperHubSDK/Core/Text/SkillValidator.swift` | confirmed (1.0.2) |
 
 ## Design Decisions
 
@@ -269,5 +269,6 @@ separation-of-concerns passes: the enum only decides validity; where the values 
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.0.2 | 2026-11-29 | Mike Fullerton | Separators are found by UTF-16 unit (separator-unit requirement, vectors 031 and 032); the overview says the validator is applied in adh-daemon's MirrorServer before staging, not on every push; unicode-support passed. |
 | 1.0.1 | 2026-11-29 | Mike Fullerton | Path equality in the file set compares UTF-16 code units, matching the hub; path-equality-parity resolved and vector 030 added. |
 | 1.0.0 | 2026-11-29 | Mike Fullerton | Initial creation |
