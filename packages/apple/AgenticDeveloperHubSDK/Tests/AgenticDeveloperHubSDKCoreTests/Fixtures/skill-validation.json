@@ -1,0 +1,68 @@
+{
+  "comment": "Golden set for the persona skill rules. adhbackend's lib/skills/validation.ts and adhsdk's SkillValidator must both agree with every vector. A value is a string or {\"repeat\": s, \"count\": n} (s repeated n times, built in the test so the file stays small). A file set is a list of paths, or {\"repeatPaths\": prefix, \"count\": n} for prefix0.md..prefix(n-1).md.",
+  "name": [
+    { "value": "a", "valid": true },
+    { "value": "code-review", "valid": true },
+    { "value": "v2-notes", "valid": true },
+    { "value": "123", "valid": true },
+    { "value": { "repeat": "a", "count": 64 }, "valid": true },
+    { "value": { "repeat": "a", "count": 65 }, "valid": false },
+    { "value": "", "valid": false },
+    { "value": "Code-Review", "valid": false },
+    { "value": "code--review", "valid": false },
+    { "value": "-code", "valid": false },
+    { "value": "code-", "valid": false },
+    { "value": "-", "valid": false },
+    { "value": "code review", "valid": false },
+    { "value": "code_review", "valid": false },
+    { "value": "café", "valid": false }
+  ],
+  "description": [
+    { "value": "Reviews a change.", "valid": true },
+    { "value": "x", "valid": true },
+    { "value": { "repeat": "a", "count": 1024 }, "valid": true },
+    { "value": { "repeat": "a", "count": 1025 }, "valid": false },
+    { "value": "  padded  ", "valid": true },
+    { "value": { "repeat": "😀", "count": 512 }, "valid": true },
+    { "value": { "repeat": "😀", "count": 513 }, "valid": false },
+    { "value": "", "valid": false },
+    { "value": " ", "valid": false },
+    { "value": " \t\n ", "valid": false }
+  ],
+  "body": [
+    { "value": "", "valid": true },
+    { "value": "# Steps\n\nDo the thing.", "valid": true },
+    { "value": { "repeat": "a", "count": 100000 }, "valid": true },
+    { "value": { "repeat": "a", "count": 100001 }, "valid": false }
+  ],
+  "filePath": [
+    { "value": "notes.md", "valid": true },
+    { "value": "docs/guide.md", "valid": true },
+    { "value": "a..b.md", "valid": true },
+    { "value": ".hidden", "valid": true },
+    { "value": "dir/.hidden/x", "valid": true },
+    { "value": { "repeat": "a", "count": 255 }, "valid": true },
+    { "value": { "repeat": "a", "count": 256 }, "valid": false },
+    { "value": "", "valid": false },
+    { "value": "/etc/passwd", "valid": false },
+    { "value": "..", "valid": false },
+    { "value": "../x", "valid": false },
+    { "value": "a/../b", "valid": false },
+    { "value": "a/..", "valid": false },
+    { "value": "a\\b.md", "valid": false }
+  ],
+  "fileContent": [
+    { "value": "", "valid": true },
+    { "value": "text", "valid": true },
+    { "value": { "repeat": "a", "count": 256000 }, "valid": true },
+    { "value": { "repeat": "a", "count": 256001 }, "valid": false }
+  ],
+  "fileSet": [
+    { "value": [], "valid": true },
+    { "value": ["a.md", "b.md"], "valid": true },
+    { "value": ["a.md", "A.md"], "valid": true },
+    { "value": { "repeatPaths": "f", "count": 32 }, "valid": true },
+    { "value": { "repeatPaths": "f", "count": 33 }, "valid": false },
+    { "value": ["a.md", "b.md", "a.md"], "valid": false }
+  ]
+}
