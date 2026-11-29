@@ -1224,8 +1224,11 @@ targets:
       - SwiftLint
     sources:
       - path: Tests/AgenticDeveloperHubSDKCoreTests
-        excludes: ["Partner/Fixtures/**"]
+        excludes: ["Partner/Fixtures/**", "Fixtures/**"]
       - path: Tests/AgenticDeveloperHubSDKCoreTests/Partner/Fixtures
+        buildPhase: resources
+      # The skill-rule golden set, shared with adhbackend's test/skill-validation-vectors.test.ts.
+      - path: Tests/AgenticDeveloperHubSDKCoreTests/Fixtures
         buildPhase: resources
     dependencies:
       - package: SharedRuntime
