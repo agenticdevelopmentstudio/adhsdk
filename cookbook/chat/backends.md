@@ -346,11 +346,18 @@ the rest of the package deals with is, in the end, a `Backend`.
   `error` MUST be ignored, so adh can add new event types without breaking
   older clients. The two device events are not unknown events: each has a
   named case of its own (next requirement).
-- **persona-device-events-ignored**: `device_tool_call` and `device_delegate`
-  SSE events MUST be ignored by a named no-op case each, emitting nothing and
-  letting the stream continue. They ask the user's own device to run a device
-  tool or the whole turn; a web chat runs no device tools, and the device
-  answers them. `ChatStreamEvent` does not grow a member for them.
+- **persona-device-events-wait-status**: `device_tool_call` and
+  `device_delegate` SSE events MUST each be handled by a named case that
+  emits no `InboundEvent` and lets the stream continue. They ask the user's
+  own device to run a device tool or the whole turn; a web chat runs no
+  device tools, and the device answers them. `ChatStreamEvent` does not grow
+  a member for them. While one is outstanding, `onStatus` MUST report
+  `'waitingOnDevice'` (once, however many arrive in a row), so a web user
+  sees why the reply has paused while adh holds the stream open with `: ping`
+  heartbeats until the device answers or adh times the call out. The next
+  `token`, `tool_call_started` or `tool_call_completed` MUST put the status
+  back to `'responding'` if a token has arrived this turn, otherwise
+  `'thinking'`; `done` and `error` end the turn and clear it to `null`.
 - **persona-sse-comment-ignored**: An SSE comment block (every line starting
   with `:`, such as adh's `: ping` heartbeat) MUST be ignored: `parseSseBlock`
   skips comment lines, so the block parses as the default `message` event
@@ -366,8 +373,10 @@ the rest of the package deals with is, in the end, a `Backend`.
   synthesized.
 - **persona-status-out-of-band**: `onStatus` transitions (`'thinking'` before
   the conversation/message request, `'responding'` on the first token,
-  `'retrying'` on a `status` event with `phase: 'retrying'`, and `null` on
-  every turn exit) MUST NOT be reflected as any `InboundEvent`; `TurnStatus`
+  `'retrying'` on a `status` event with `phase: 'retrying'`,
+  `'waitingOnDevice'` on a device event and back again after it, per
+  **persona-device-events-wait-status**, and `null` on every turn exit)
+  MUST NOT be reflected as any `InboundEvent`; `TurnStatus`
   is a side channel, not part of the transcript.
 - **persona-status-cleared-on-every-exit**: Every code path out of `runTurn`
   (success, `messageFailed`, `transportError`, or an uncaught throw handled
@@ -490,7 +499,7 @@ exposes no interactive control.
 | ccb-043 | persona-status-cleared-on-every-exit | A successful turn and a turn that ends in an `error` event, both drained fully | `onStatus`'s last call in both cases is `null`. (personaChatConformance.test.ts, "status clears when a turn ends, on success and on failure") |
 | ccb-044 | adapter-error-event-commits-partial | `ChatBackendAdapter` wrapping a `ChatBackend` whose `sendMessageStream` yields `{type:'token',text:'partial'}` then `{type:'error',message:'boom'}`; drain events | A `messageReceived` commits with `text: 'partial'` (the accumulated text, not `'boom'`), followed by `draftCleared`; traced to `ChatBackendAdapter.ts`'s `case 'error': this.commit(turn.text \|\| event.message, turn.display())` (`backends/__tests__/ChatBackendAdapter.test.ts`, "ccb-0NN"). |
 | ccb-045 | adapter-turn-throw-commits-generic-apology | `ChatBackendAdapter` wrapping a `ChatBackend` whose `sendMessage` rejects | A `messageReceived` commits with `text: "Sorry, something went wrong. Let's try again."`; traced to `ChatBackendAdapter.ts`'s `runTurn` catch block (`backends/__tests__/ChatBackendAdapter.test.ts`, "ccb-0NN"). |
-| ccb-046 | persona-device-events-ignored, persona-sse-comment-ignored | SSE stream `device_tool_call {callId, name, arguments, requiresApproval}`, a `: ping` comment block, `token 'Hel'`, `device_delegate {...}`, `token 'lo'`, `done` | Emitted event kinds are exactly `['draftUpdated', 'draftUpdated', 'messageReceived', 'draftCleared']`; the committed text is `'Hello'`; no `messageFailed` or `transportError`. (`backends/__tests__/personaChatConformance.test.ts`, "ccb-046") |
+| ccb-046 | persona-device-events-wait-status, persona-sse-comment-ignored | SSE stream `device_tool_call {callId, name, arguments, requiresApproval}`, a `: ping` comment block, `token 'Hel'`, `device_delegate {...}`, `token 'lo'`, `done` | Emitted event kinds are exactly `['draftUpdated', 'draftUpdated', 'messageReceived', 'draftCleared']`; the committed text is `'Hello'`; no `messageFailed` or `transportError`. (`backends/__tests__/personaChatConformance.test.ts`, "ccb-046") |
 
 ## Edge Cases
 
@@ -582,7 +591,7 @@ exposes no interactive control.
 | `PersonaChatBackendOptions.model` | `string \| null` | `undefined` (adh uses the persona's configured model) | Overrides the persona's configured model when set. |
 | `PersonaChatBackendOptions.baseURL` | `string` | `/api` | Root of the adh chat API; conversations live at `${baseURL}/chat/conversations`. |
 | `PersonaChatBackendOptions.authorize` | `(path: string, init: RequestInit) => Promise<Response>` | required | Host-injected, credential-attaching fetch wrapper; `PersonaChatBackend` never handles credentials itself. |
-| `PersonaChatBackendOptions.onStatus` | `(status: TurnStatus \| null) => void` | `undefined` | Receives out-of-band turn-phase transitions (`'thinking' \| 'responding' \| 'retrying' \| null`). |
+| `PersonaChatBackendOptions.onStatus` | `(status: TurnStatus \| null) => void` | `undefined` | Receives out-of-band turn-phase transitions (`'thinking' \| 'responding' \| 'retrying' \| 'waitingOnDevice' \| null`). |
 | `PersonaChatBackendOptions.participantID` | `string` | `personaSlug` | Sender id stamped on emitted events, when different from the persona's resolution slug. |
 | `ShuffleBag` constructor arg | `readonly T[]` | required | The item set to draw from; MUST be non-empty (**shufflebag-nonempty-construction**). |
 | `StreamTokensOptions.minMs` | `number` | `45` | Floor delay between emitted tokens. |

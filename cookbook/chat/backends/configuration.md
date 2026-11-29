@@ -12,7 +12,7 @@
 | `PersonaChatBackendOptions.model` | `string \| null` | `undefined` (adh uses the persona's configured model) | Overrides the persona's configured model when set. |
 | `PersonaChatBackendOptions.baseURL` | `string` | `/api` | Root of the adh chat API; conversations live at `${baseURL}/chat/conversations`. |
 | `PersonaChatBackendOptions.authorize` | `(path: string, init: RequestInit) => Promise<Response>` | required | Host-injected, credential-attaching fetch wrapper; `PersonaChatBackend` never handles credentials itself. |
-| `PersonaChatBackendOptions.onStatus` | `(status: TurnStatus \| null) => void` | `undefined` | Receives out-of-band turn-phase transitions (`'thinking' \| 'responding' \| 'retrying' \| null`). |
+| `PersonaChatBackendOptions.onStatus` | `(status: TurnStatus \| null) => void` | `undefined` | Receives out-of-band turn-phase transitions (`'thinking' \| 'responding' \| 'retrying' \| 'waitingOnDevice' \| null`). |
 | `PersonaChatBackendOptions.participantID` | `string` | `personaSlug` | Sender id stamped on emitted events, when different from the persona's resolution slug. |
 | `ShuffleBag` constructor arg | `readonly T[]` | required | The item set to draw from; MUST be non-empty (**shufflebag-nonempty-construction**). |
 | `StreamTokensOptions.minMs` | `number` | `45` | Floor delay between emitted tokens. |
