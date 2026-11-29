@@ -54,14 +54,14 @@ final class AppDatabaseStoresTests: XCTestCase {
             let settings = try SharedSettingsStore(database: app.pool)
             documentID = try notes.createDocument(content: "# Hello", markers: [.note]).id
             _ = try history.record(URL(string: "https://example.com/")!, title: "Example")
-            _ = try settings.set(Data("dark".utf8), forKey: "theme")
+            _ = try settings.set(Data(#""dark""#.utf8), forKey: "theme")
         }
 
         let app = try AppDatabase(url: fileURL)
         let notes = try MarkdownStore(database: app.pool, customerID: "cust-1", ecosystemID: "eco-1")
         XCTAssertEqual(try notes.document(id: documentID)?.content, "# Hello")
         XCTAssertEqual(try BrowserHistoryStore(database: app.pool).count(), 1)
-        XCTAssertEqual(try SharedSettingsStore(database: app.pool).value(forKey: "theme")?.value, Data("dark".utf8))
+        XCTAssertEqual(try SharedSettingsStore(database: app.pool).value(forKey: "theme")?.value, Data(#""dark""#.utf8))
     }
 
     func test_partnerPaths_inTheSupportFolder() {
