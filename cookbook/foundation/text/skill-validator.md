@@ -41,6 +41,7 @@ Shared contract:
 - **return-shape**: Every `…Problem` function MUST return `nil` when the value is valid and a short human-readable reason string when it is not.
 - **pure**: Every function MUST be free of side effects and MUST NOT mutate its argument.
 - **length-unit**: Every length limit MUST be measured in UTF-16 code units (`String.utf16.count`), not Swift `Character`s, because the hub counts JavaScript string length and a `Character` count would disagree on emoji and combining marks.
+- **separator-unit**: The name rule's hyphen split and the path rules' leading-slash test, backslash test, `/` split and `..` comparison MUST run on UTF-16 code units (`0x2D`, `0x2F`, `0x5C`, and `[0x2E, 0x2E]`), not Swift `Character`s, because a combining mark right after a separator joins it into a different `Character` and the hub's `startsWith`, `includes`, `split` and regular expression all see code units.
 - **public-limits**: The type MUST expose the limits as public constants: `nameMax` 64, `descriptionMax` 1024, `bodyMax` 100000, `filePathMax` 255, `fileContentMax` 256000 and `filesMax` 32.
 - **dependencies**: The component MUST depend only on Foundation.
 
@@ -220,6 +221,10 @@ Not applicable: The source calls no logging API.
 
 **Decision**: Lengths are counted in UTF-16 code units.
 **Rationale**: The hub counts JavaScript string length, and the source comment notes that a `Character` count would disagree on emoji and combining marks; vector 008 pins the case.
+**Approved**: pending
+
+**Decision**: Separators are found and compared on UTF-16 code units, not `Character`s.
+**Rationale**: Swift's `hasPrefix`, `contains` and `split` on a `String` compare grapheme clusters, so a combining mark after `/`, `\` or `-` hides the separator: `"/\u{301}etc".hasPrefix("/")` is false. The hub works on code units, and the path rules are the guard against writing outside a skill's folder, so the device must see every separator the hub sees.
 **Approved**: pending
 
 **Decision**: Blankness uses a hand-written JavaScript whitespace set in `isJavaScriptWhitespace`.

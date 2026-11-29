@@ -24,12 +24,11 @@ public enum SkillValidator {
         if name.isEmpty { return "name is required" }
         if name.utf16.count > nameMax { return "name must be at most \(nameMax) characters" }
         // Lowercase ASCII letters and digits in runs joined by single hyphens: an empty run means
-        // a leading, trailing or doubled hyphen.
-        let runs = name.split(separator: "-", omittingEmptySubsequences: false)
-        let runIsValid: (Substring) -> Bool = { run in
-            !run.isEmpty && run.unicodeScalars.allSatisfy {
-                ("a"..."z").contains($0) || ("0"..."9").contains($0)
-            }
+        // a leading, trailing or doubled hyphen. The split is on the hyphen's UTF-16 unit, as the
+        // hub's pattern sees it; a `Character` split misses a hyphen a combining mark has joined.
+        let runs = Array(name.utf16).split(separator: Unit.hyphen, omittingEmptySubsequences: false)
+        let runIsValid: (ArraySlice<UInt16>) -> Bool = { run in
+            !run.isEmpty && run.allSatisfy { (0x61...0x7A).contains($0) || (0x30...0x39).contains($0) }
         }
         guard runs.allSatisfy(runIsValid) else {
             return "name must be lowercase letters and digits joined by single hyphens"
@@ -56,12 +55,19 @@ public enum SkillValidator {
 
     /// A path relative to the skill's folder: no leading `/`, no `..` segment, no backslash. A
     /// segment that merely contains dots (`a..b.md`, `.hidden`) is fine.
+    ///
+    /// All three separator checks run on UTF-16 units, as the hub's `startsWith`, `includes` and
+    /// `split` do. Swift's `hasPrefix`, `contains` and `split` compare `Character`s, and a
+    /// combining mark right after `/` or `\` joins it into a different `Character`, so
+    /// `/\u{301}etc` or `../\u{301}x` would slip past them.
     public static func filePathProblem(_ path: String) -> String? {
         if path.isEmpty { return "path is required" }
-        if path.utf16.count > filePathMax { return "path must be at most \(filePathMax) characters" }
-        if path.hasPrefix("/") { return "path must be relative" }
-        if path.contains("\\") { return "path must not contain a backslash" }
-        if path.split(separator: "/", omittingEmptySubsequences: false).contains("..") {
+        let units = Array(path.utf16)
+        if units.count > filePathMax { return "path must be at most \(filePathMax) characters" }
+        if units.first == Unit.slash { return "path must be relative" }
+        if units.contains(Unit.backslash) { return "path must not contain a backslash" }
+        let segments = units.split(separator: Unit.slash, omittingEmptySubsequences: false)
+        if segments.contains(where: { $0.elementsEqual(Unit.dotDot) }) {
             return "path must not contain a .. segment"
         }
         return nil
@@ -85,6 +91,14 @@ public enum SkillValidator {
             return "path \(path) appears twice"
         }
         return nil
+    }
+
+    /// The UTF-16 units the name and path rules split and compare on.
+    private enum Unit {
+        static let hyphen: UInt16 = 0x2D
+        static let slash: UInt16 = 0x2F
+        static let backslash: UInt16 = 0x5C
+        static let dotDot: [UInt16] = [0x2E, 0x2E]
     }
 
     /// ECMAScript `String.prototype.trim` strips WhiteSpace and LineTerminator code points. That

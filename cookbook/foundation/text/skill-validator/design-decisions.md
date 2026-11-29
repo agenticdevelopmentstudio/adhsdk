@@ -7,6 +7,10 @@
 **Rationale**: The hub counts JavaScript string length, and the source comment notes that a `Character` count would disagree on emoji and combining marks; vector 008 pins the case.
 **Approved**: pending
 
+**Decision**: Separators are found and compared on UTF-16 code units, not `Character`s.
+**Rationale**: Swift's `hasPrefix`, `contains` and `split` on a `String` compare grapheme clusters, so a combining mark after `/`, `\` or `-` hides the separator: `"/\u{301}etc".hasPrefix("/")` is false. The hub works on code units, and the path rules are the guard against writing outside a skill's folder, so the device must see every separator the hub sees.
+**Approved**: pending
+
 **Decision**: Blankness uses a hand-written JavaScript whitespace set in `isJavaScriptWhitespace`.
 **Rationale**: ECMAScript `trim` strips WhiteSpace and LineTerminator code points, which includes U+FEFF and excludes U+0085, a different set from Foundation's `whitespacesAndNewlines`; the source spells the set out so the device agrees with the hub's `description.trim() === ''` and the database CHECK.
 **Approved**: pending
