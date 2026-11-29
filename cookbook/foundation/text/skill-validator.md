@@ -104,7 +104,7 @@ Not applicable — this is a set of pure validation functions, not a visual comp
 
 ## Conformance Test Vectors
 
-Vectors 001 to 025 and 030 are drawn from the golden set, which `SkillValidatorTests` runs as `nameVectorsAgree`, `descriptionVectorsAgree`, `bodyVectorsAgree`, `filePathVectorsAgree`, `fileContentVectorsAgree` and `fileSetVectorsAgree`. A repeat spec such as `a` times 64 means that character repeated 64 times.
+Vectors 001 to 025 and 030 to 032 are drawn from the golden set, which `SkillValidatorTests` runs as `nameVectorsAgree`, `descriptionVectorsAgree`, `bodyVectorsAgree`, `filePathVectorsAgree`, `fileContentVectorsAgree` and `fileSetVectorsAgree`. A repeat spec such as `a` times 64 means that character repeated 64 times.
 
 | ID | Requirements | Input | Expected |
 |----|-------------|-------|----------|
@@ -138,6 +138,8 @@ Vectors 001 to 025 and 030 are drawn from the golden set, which `SkillValidatorT
 | skill-validator-028 | path-order | `filePathProblem` of `/` followed by 255 `a` characters (derived from the check order; not in the golden set). | `path must be at most 255 characters`, not `path must be relative`. |
 | skill-validator-029 | set-order | `fileSetProblem` of 33 paths including a duplicate (derived from the check order; not in the golden set). | `a skill may have at most 32 files`. |
 | skill-validator-030 | path-equality-parity | `fileSetProblem(["\u{00E9}.md", "e\u{0301}.md"])`, a precomposed and a decomposed `é` (test: fileSetVectorsAgree). | `nil`: the two paths differ in UTF-16 units. |
+| skill-validator-031 | separator-unit, path-relative, path-no-backslash, path-no-dotdot | `filePathProblem` of `"/\u{301}etc/passwd"`, `"../\u{301}x"`, `"a/../\u{301}b"`, `"a\\\u{301}b"`, then `"a/\u{301}b.md"` and `"..\u{301}/x"` (test: filePathVectorsAgree). | `path must be relative`, `path must not contain a .. segment` twice, `path must not contain a backslash`, then `nil` for the last two. |
+| skill-validator-032 | separator-unit, name-shape | `nameProblem("a-\u{301}b")` and `nameProblem("code-\u{301}")` (test: nameVectorsAgree). | The shape reason for each. |
 
 ## Edge Cases
 
@@ -149,7 +151,8 @@ Vectors 001 to 025 and 030 are drawn from the golden set, which `SkillValidatorT
 - **Absolute paths**: Only a leading `/` marks a path absolute; a Windows drive prefix such as `C:` is accepted unless it also contains a backslash.
 - **Multiple problems**: Each function reports only the first failing rule in its fixed order and does not collect every problem (MUST).
 - **Duplicate paths**: The first path found to repeat is named in the reason, and the set is scanned in array order (MUST).
-- **Character-level matching**: The hyphen split, the `..` segment comparison and the `/` split run on Swift `Character`s, while the hub works on UTF-16 units. The golden set holds no vector with a combining mark beside a separator, so agreement in that case is untested. Path equality in the file set compares UTF-16 code units, like the hub, and the golden set checks it with a precomposed and a decomposed `é` path.
+- **Combining mark after a separator**: A combining mark such as U+0301 right after `-`, `/` or `\` joins the separator into one Swift `Character`, which hides it from `hasPrefix`, `contains` and `split`. The hyphen split, the leading-slash test, the backslash test, the `/` split and the `..` comparison therefore run on UTF-16 units, as the hub does (MUST): `/` U+0301 `etc/passwd`, `../` U+0301 `x`, `a/../` U+0301 `b` and `a\` U+0301 `b` are rejected, while `a/` U+0301 `b.md` and `..` U+0301 `/x` (whose first segment is not `..`) are accepted. The golden set checks each case (vectors 031 and 032).
+- **Canonically equivalent paths**: Path equality in the file set compares UTF-16 code units, like the hub, and the golden set checks it with a precomposed and a decomposed `é` path (vector 030).
 - **Concurrent access**: Not applicable: the functions are pure and share no state, and the type is a caseless enum with only constants.
 - **Error states**: Not applicable: no function throws; the failure channel is the returned reason string.
 - **Offline / disconnected state**: Not applicable: the functions perform no I/O.
@@ -258,9 +261,9 @@ Not applicable: The source calls no logging API.
 | [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
 | [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | passed | Best Practices |
 | [adc.check.security.input-sanitization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/d7d737e1-b124-5f9a-b1c2-0ca1b96eeb8a) | passed | Security |
-| [adc.check.internationalization.unicode-support](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/d255b8aa-7379-52ef-b4e8-b08386ba6aac) | partial | Internationalization |
+| [adc.check.internationalization.unicode-support](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/d255b8aa-7379-52ef-b4e8-b08386ba6aac) | passed | Internationalization |
 
-separation-of-concerns passes: the enum only decides validity; where the values come from, what happens to a rejected write and how a reason is shown belong to the caller, and the hub stays the authority. unit-test-coverage passes: `SkillValidatorTests` runs every golden-set vector for all six functions, and the backend test runs the same file; the whitespace-set and check-order vectors (010, 026 to 029) are derived from the source and are not in the golden set. input-sanitization passes: the path rules reject a leading slash, a backslash and a `..` segment before a device writes a mirror to disk, and the name rule admits only ASCII letters, digits and hyphens. unicode-support is partial: lengths and file-set path equality use UTF-16 units to match the hub, and the golden set checks canonically equivalent paths, but segment splitting runs on Swift `Character`s, which the golden set does not exercise beside a combining mark.
+separation-of-concerns passes: the enum only decides validity; where the values come from, what happens to a rejected write and how a reason is shown belong to the caller, and the hub stays the authority. unit-test-coverage passes: `SkillValidatorTests` runs every golden-set vector for all six functions, and the backend test runs the same file; the whitespace-set and check-order vectors (010, 026 to 029) are derived from the source and are not in the golden set. input-sanitization passes: the path rules reject a leading slash, a backslash and a `..` segment, found by UTF-16 unit so a combining mark after the separator cannot hide it, and the name rule admits only ASCII letters, digits and hyphens. The golden set holds a combining-mark vector for each path separator check (vector 031), which the earlier `Character`-level checks failed. adh-daemon's `MirrorServer` applies the rules to an offline skill write before staging it; the generic sync push does not, so the hub's push hooks remain the guard for any other path. unicode-support passes: lengths, separators and file-set path equality all use UTF-16 units to match the hub, and the golden set checks canonically equivalent paths (vector 030) and combining marks after `-`, `/` and `\` (vectors 031 and 032).
 
 ## Change History
 

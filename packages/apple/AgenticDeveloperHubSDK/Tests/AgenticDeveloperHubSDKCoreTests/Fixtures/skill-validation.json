@@ -1,5 +1,5 @@
 {
-  "comment": "Golden set for the persona skill rules. adhbackend's lib/skills/validation.ts and adhsdk's SkillValidator must both agree with every vector. A value is a string or {\"repeat\": s, \"count\": n} (s repeated n times, built in the test so the file stays small). A file set is a list of paths, or {\"repeatPaths\": prefix, \"count\": n} for prefix0.md..prefix(n-1).md. Paths are compared by UTF-16 code unit, never by canonical equivalence: a precomposed \u00e9 and a decomposed e\u0301 are two paths, written as escapes so no editor can normalize them.",
+  "comment": "Golden set for the persona skill rules. adhbackend's lib/skills/validation.ts and adhsdk's SkillValidator must both agree with every vector. A value is a string or {\"repeat\": s, \"count\": n} (s repeated n times, built in the test so the file stays small). A file set is a list of paths, or {\"repeatPaths\": prefix, \"count\": n} for prefix0.md..prefix(n-1).md. Paths are compared by UTF-16 code unit, never by canonical equivalence: a precomposed \u00e9 and a decomposed e\u0301 are two paths, written as escapes so no editor can normalize them. Separators are found by UTF-16 code unit too: a combining mark (U+0301) right after -, / or \\ does not hide the separator, though it joins it into one Swift Character.",
   "name": [
     { "value": "a", "valid": true },
     { "value": "code-review", "valid": true },
@@ -15,7 +15,9 @@
     { "value": "-", "valid": false },
     { "value": "code review", "valid": false },
     { "value": "code_review", "valid": false },
-    { "value": "café", "valid": false }
+    { "value": "café", "valid": false },
+    { "value": "a-́b", "valid": false },
+    { "value": "code-́", "valid": false }
   ],
   "description": [
     { "value": "Reviews a change.", "valid": true },
@@ -49,7 +51,13 @@
     { "value": "../x", "valid": false },
     { "value": "a/../b", "valid": false },
     { "value": "a/..", "valid": false },
-    { "value": "a\\b.md", "valid": false }
+    { "value": "a\\b.md", "valid": false },
+    { "value": "/́etc/passwd", "valid": false },
+    { "value": "../́x", "valid": false },
+    { "value": "a/../́b", "valid": false },
+    { "value": "a\\́b", "valid": false },
+    { "value": "a/́b.md", "valid": true },
+    { "value": "..́/x", "valid": true }
   ],
   "fileContent": [
     { "value": "", "valid": true },
