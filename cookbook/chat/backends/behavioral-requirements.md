@@ -271,8 +271,10 @@
   is a connection heartbeat, not a transcript event.
 - **persona-unknown-sse-events-ignored**: An SSE event whose `event` name
   matches none of `open`, `status`, `token`, `tool_call_started`,
-  `tool_call_completed`, `done`, or `error` MUST be ignored, so adh can add
-  new event types without breaking older clients.
+  `tool_call_completed`, `device_tool_call`, `device_delegate`, `done`, or
+  `error` MUST be ignored, so adh can add new event types without breaking
+  older clients. The two device events are not unknown events: each has a
+  named case of its own (next requirement).
 - **persona-device-events-ignored**: `device_tool_call` and `device_delegate`
   SSE events MUST be ignored by a named no-op case each, emitting nothing and
   letting the stream continue. They ask the user's own device to run a device
