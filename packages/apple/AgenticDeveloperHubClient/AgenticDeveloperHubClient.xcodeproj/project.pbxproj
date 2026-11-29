@@ -11,6 +11,8 @@
 		03C22C1BA04005F865834AB8 /* AgenticDeveloperHubClient.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 68FE29807BB376745D790A28 /* AgenticDeveloperHubClient.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		053600078FF2E16C078EB8E6 /* AuthWrappersTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0318E085AB7521A2E6EF33B /* AuthWrappersTests.swift */; };
 		06314D68526F09F6DD706324 /* ADHClient+API.swift in Sources */ = {isa = PBXBuildFile; fileRef = 41A978FD31C260EB81C1FF9B /* ADHClient+API.swift */; };
+		0897E009C6E6CC22773638A2 /* SyncStreamReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = AFFD3C86FE8C425D1DB8E894 /* SyncStreamReader.swift */; };
+		091F502E89038A560D660E2D /* SyncStreamReaderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6325C5C10266B96E9E1E781E /* SyncStreamReaderTests.swift */; };
 		0A6B0857AF49C39DE7C9595D /* HubSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8FC78F42F09920BAD4AAAED6 /* HubSession.swift */; };
 		0D2E62CD80FC6869E29C8ABB /* MockDaemonServer.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7B92ECC0CD4043B00429DFB /* MockDaemonServer.swift */; };
 		16F1AF38B1352E8E65BB2C51 /* TransportResolverTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D5A4C3D0EF7416A58FCCF96 /* TransportResolverTests.swift */; };
@@ -118,6 +120,7 @@
 		5CF768DB94D2B1AED4B062A7 /* RawJSONTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RawJSONTests.swift; sourceTree = "<group>"; };
 		5DA8E2CE77483E50E39F6883 /* push-request.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "push-request.json"; sourceTree = "<group>"; };
 		5FDCE7BCAC5C5E997DADBBD1 /* CredentialStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CredentialStore.swift; sourceTree = "<group>"; };
+		6325C5C10266B96E9E1E781E /* SyncStreamReaderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SyncStreamReaderTests.swift; sourceTree = "<group>"; };
 		639A5D82C7CA740D9EB2C047 /* swift-openapi-runtime */ = {isa = PBXFileReference; lastKnownFileType = folder; name = "swift-openapi-runtime"; path = "/Users/mfullerton/Library/Developer/SharedPackages/swift-openapi-runtime"; sourceTree = "<absolute>"; };
 		64ABF066F038C0DA77BF676B /* pull-response.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "pull-response.json"; sourceTree = "<group>"; };
 		68B4BB49F63126531E42280E /* Types.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Types.swift; sourceTree = "<group>"; };
@@ -132,6 +135,7 @@
 		92DC8ED107F6030B64840FB3 /* SessionRefreshMiddlewareTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionRefreshMiddlewareTests.swift; sourceTree = "<group>"; };
 		9FCA03B4C86407EB0041179E /* swift-openapi-urlsession */ = {isa = PBXFileReference; lastKnownFileType = folder; name = "swift-openapi-urlsession"; path = "/Users/mfullerton/Library/Developer/SharedPackages/swift-openapi-urlsession"; sourceTree = "<absolute>"; };
 		A7B92ECC0CD4043B00429DFB /* MockDaemonServer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MockDaemonServer.swift; sourceTree = "<group>"; };
+		AFFD3C86FE8C425D1DB8E894 /* SyncStreamReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SyncStreamReader.swift; sourceTree = "<group>"; };
 		B6A250C8D68ACB736BD73725 /* TestSupport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TestSupport.swift; sourceTree = "<group>"; };
 		B7273CAC95ABBDD2A659E2C6 /* EmbeddedDaemon.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmbeddedDaemon.swift; sourceTree = "<group>"; };
 		C0318E085AB7521A2E6EF33B /* AuthWrappersTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthWrappersTests.swift; sourceTree = "<group>"; };
@@ -250,6 +254,7 @@
 				92DC8ED107F6030B64840FB3 /* SessionRefreshMiddlewareTests.swift */,
 				5BA590B31AD71A3A2753B732 /* SessionStoreTests.swift */,
 				4CA54998D2FFFA0A1DBCBA24 /* SessionWrappersTests.swift */,
+				6325C5C10266B96E9E1E781E /* SyncStreamReaderTests.swift */,
 				B6A250C8D68ACB736BD73725 /* TestSupport.swift */,
 				7D5A4C3D0EF7416A58FCCF96 /* TransportResolverTests.swift */,
 				20463DC387FC06066FD59E8E /* Fixtures */,
@@ -326,6 +331,7 @@
 			isa = PBXGroup;
 			children = (
 				14FEAD9C30CF888C272B3527 /* ADHSyncAPI.swift */,
+				AFFD3C86FE8C425D1DB8E894 /* SyncStreamReader.swift */,
 			);
 			path = Sync;
 			sourceTree = "<group>";
@@ -483,6 +489,7 @@
 				06314D68526F09F6DD706324 /* ADHClient+API.swift in Sources */,
 				44CC828A5766639A64D358B5 /* ADHSyncAPI.swift in Sources */,
 				AC808F93EB6C561A71350DE7 /* Client.swift in Sources */,
+				0897E009C6E6CC22773638A2 /* SyncStreamReader.swift in Sources */,
 				69990850A86ED83E37C6A826 /* Types.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -503,6 +510,7 @@
 				3CB3F995E2DA8C34D79417FA /* SessionRefreshMiddlewareTests.swift in Sources */,
 				4F8BDBC50748C0EC62FF9F8B /* SessionStoreTests.swift in Sources */,
 				4C24CD4DA56A6A3044BE9B84 /* SessionWrappersTests.swift in Sources */,
+				091F502E89038A560D660E2D /* SyncStreamReaderTests.swift in Sources */,
 				78DD670E1FA4CF39EA99A1FB /* TestSupport.swift in Sources */,
 				16F1AF38B1352E8E65BB2C51 /* TransportResolverTests.swift in Sources */,
 			);

@@ -260,6 +260,17 @@ final class SyncEngineTests: XCTestCase {
         XCTAssertEqual(after.count, 2)
     }
 
+    func testRemoteAndLocalChangeDoNotLiftAuthPause() async throws {
+        let transport = ScriptedSyncTransport(pulls: [.failure(.unauthorized)])
+        let (engine, _) = engine(transport: transport)
+        await engine.syncNow(reason: .manual)
+        await engine.syncNow(reason: .remoteChange)
+        await engine.syncNow(reason: .localChange)
+        await engine.kick(reason: .remoteChange)
+        let cursors = await transport.pullCursors
+        XCTAssertEqual(cursors.count, 1)
+    }
+
     func testResyncRequiredResetsMirrorPreservingOutboxThenRepullsAndReplaysOutbox() async throws {
         let store = InMemorySyncStore()
         try await store.prepare(resources: [SyncResource(resource: "personal.notes", schemaVersion: 1)])

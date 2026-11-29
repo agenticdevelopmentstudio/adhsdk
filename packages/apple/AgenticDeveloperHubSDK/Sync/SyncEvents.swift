@@ -5,6 +5,10 @@ public enum SyncKickReason: Sendable, Equatable {
     case periodic
     case connectivityRestored
     case manual
+    /// The server's change stream said something changed remotely.
+    case remoteChange
+    /// A local write happened that should be pushed promptly.
+    case localChange
     case hostSpecific(String)
 }
 
