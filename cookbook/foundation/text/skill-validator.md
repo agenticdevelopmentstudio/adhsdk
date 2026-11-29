@@ -2,7 +2,7 @@
 id: 9515da86-97fd-40b8-b960-36b4eecc5e8d
 title: "Skill Validator"
 type: ingredient
-version: 1.0.0
+version: 1.0.1
 status: review
 language: en
 created: 2026-11-29
@@ -87,7 +87,7 @@ File set (`fileSetProblem`, takes an array of paths and does not validate each p
 - **set-no-duplicates**: A path that occurs twice in the set MUST yield `path <the path> appears twice`, naming the first path found to repeat.
 - **set-case-sensitive**: Paths that differ only in letter case, such as `a.md` and `A.md`, MUST be treated as distinct and accepted.
 - **set-order**: The count check MUST run before the duplicate check.
-- **path-equality-parity**: NEEDS REVIEW: Not implemented in source. The duplicate check compares paths with Swift `String` equality, which treats canonically equivalent Unicode sequences as equal (a precomposed `é` and `e` plus U+0301), while the hub's `Set<string>` compares UTF-16 code units, so the device can reject a set the hub accepts. The golden set has no vector with equivalent but distinct paths; adding one, and deciding whether the Swift side should compare by UTF-16 units, would settle it.
+- **path-equality-parity**: The duplicate check MUST compare paths by their UTF-16 code units (a `Set<[UInt16]>` of `Array(path.utf16)`), as the hub's `Set<string>` and Postgres unique index do, so canonically equivalent but distinct paths, such as a precomposed `é.md` and `e` plus U+0301 `.md`, MUST be treated as two paths and accepted.
 
 ## Appearance
 
@@ -103,7 +103,7 @@ Not applicable — this is a set of pure validation functions, not a visual comp
 
 ## Conformance Test Vectors
 
-Vectors 001 to 025 are drawn from the golden set, which `SkillValidatorTests` runs as `nameVectorsAgree`, `descriptionVectorsAgree`, `bodyVectorsAgree`, `filePathVectorsAgree`, `fileContentVectorsAgree` and `fileSetVectorsAgree`. A repeat spec such as `a` times 64 means that character repeated 64 times.
+Vectors 001 to 025 and 030 are drawn from the golden set, which `SkillValidatorTests` runs as `nameVectorsAgree`, `descriptionVectorsAgree`, `bodyVectorsAgree`, `filePathVectorsAgree`, `fileContentVectorsAgree` and `fileSetVectorsAgree`. A repeat spec such as `a` times 64 means that character repeated 64 times.
 
 | ID | Requirements | Input | Expected |
 |----|-------------|-------|----------|
@@ -136,6 +136,7 @@ Vectors 001 to 025 are drawn from the golden set, which `SkillValidatorTests` ru
 | skill-validator-027 | description-order | `descriptionProblem` of 1025 spaces (derived from the check order; not in the golden set). | `description is required`, not the length reason. |
 | skill-validator-028 | path-order | `filePathProblem` of `/` followed by 255 `a` characters (derived from the check order; not in the golden set). | `path must be at most 255 characters`, not `path must be relative`. |
 | skill-validator-029 | set-order | `fileSetProblem` of 33 paths including a duplicate (derived from the check order; not in the golden set). | `a skill may have at most 32 files`. |
+| skill-validator-030 | path-equality-parity | `fileSetProblem(["\u{00E9}.md", "e\u{0301}.md"])`, a precomposed and a decomposed `é` (test: fileSetVectorsAgree). | `nil`: the two paths differ in UTF-16 units. |
 
 ## Edge Cases
 
@@ -147,7 +148,7 @@ Vectors 001 to 025 are drawn from the golden set, which `SkillValidatorTests` ru
 - **Absolute paths**: Only a leading `/` marks a path absolute; a Windows drive prefix such as `C:` is accepted unless it also contains a backslash.
 - **Multiple problems**: Each function reports only the first failing rule in its fixed order and does not collect every problem (MUST).
 - **Duplicate paths**: The first path found to repeat is named in the reason, and the set is scanned in array order (MUST).
-- **Character-level matching**: The hyphen split, the `..` segment comparison and the `/` split run on Swift `Character`s, and path equality in the file set runs on canonical equivalence, while the hub works on UTF-16 units. The golden set holds no vector with a combining mark beside a separator or with canonically equivalent paths, so agreement in those cases is untested; see the open question on `path-equality-parity`.
+- **Character-level matching**: The hyphen split, the `..` segment comparison and the `/` split run on Swift `Character`s, while the hub works on UTF-16 units. The golden set holds no vector with a combining mark beside a separator, so agreement in that case is untested. Path equality in the file set compares UTF-16 code units, like the hub, and the golden set checks it with a precomposed and a decomposed `é` path.
 - **Concurrent access**: Not applicable: the functions are pure and share no state, and the type is a caseless enum with only constants.
 - **Error states**: Not applicable: no function throws; the failure channel is the returned reason string.
 - **Offline / disconnected state**: Not applicable: the functions perform no I/O.
@@ -203,7 +204,7 @@ Not applicable: The source calls no logging API.
 - **Compose**: An `object SkillValidator` with `const val` limits and functions returning `String?`. `String.length` already counts UTF-16 units, so it matches the hub directly. Use the explicit JavaScript whitespace set instead of `isBlank()` or `trim()`, which follow Unicode `White_Space` and differ on U+FEFF and U+0085. Split paths with `split('/')` on code units.
 - **React/Web**: The TypeScript twin is the hub's `lib/skills/validation.ts`, which uses `String.length`, `trim()`, a `/^[a-z0-9]+(-[a-z0-9]+)*$/` pattern and a `Set<string>` for duplicates. A browser port can reuse it and the same golden set through a JSON import in the test runner.
 - **AppKit / UIKit**: Identical to the SwiftUI note for the validator itself. A `NSTextField` delegate or a `UITextField` editing-changed action calls the function and shows its reason; the component has no view of its own.
-- **WinUI 3**: A `static class SkillValidator` of `const int` limits and static methods returning `string?` (nullable reference types). .NET `string.Length` counts UTF-16 units, matching the hub. `string.Trim()` strips Unicode `White_Space` and does not strip U+FEFF but does strip U+0085, so write the ECMAScript set as a `char` lookup. Use a `Regex` of `^[a-z0-9]+(-[a-z0-9]+)*$` with `RegexOptions.ECMAScript` (or ASCII ranges) so digits and letters stay ASCII. Use `path.Split('/')` and a `HashSet<string>` with `StringComparer.Ordinal`, which compares code units like the hub and avoids the canonical-equivalence difference in the Swift source. In a XAML form, surface the reason through `INotifyDataErrorInfo` or an `InfoBar`; run the golden set with MSTest or xUnit and `System.Text.Json`, expanding the repeat specs in the test as the Swift test does.
+- **WinUI 3**: A `static class SkillValidator` of `const int` limits and static methods returning `string?` (nullable reference types). .NET `string.Length` counts UTF-16 units, matching the hub. `string.Trim()` strips Unicode `White_Space` and does not strip U+FEFF but does strip U+0085, so write the ECMAScript set as a `char` lookup. Use a `Regex` of `^[a-z0-9]+(-[a-z0-9]+)*$` with `RegexOptions.ECMAScript` (or ASCII ranges) so digits and letters stay ASCII. Use `path.Split('/')` and a `HashSet<string>` with `StringComparer.Ordinal`, which compares code units like the hub and the Swift source. In a XAML form, surface the reason through `INotifyDataErrorInfo` or an `InfoBar`; run the golden set with MSTest or xUnit and `System.Text.Json`, expanding the repeat specs in the test as the Swift test does.
 
 ## Reference Implementations
 
@@ -254,10 +255,11 @@ Not applicable: The source calls no logging API.
 | [adc.check.security.input-sanitization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/d7d737e1-b124-5f9a-b1c2-0ca1b96eeb8a) | passed | Security |
 | [adc.check.internationalization.unicode-support](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/d255b8aa-7379-52ef-b4e8-b08386ba6aac) | partial | Internationalization |
 
-separation-of-concerns passes: the enum only decides validity; where the values come from, what happens to a rejected write and how a reason is shown belong to the caller, and the hub stays the authority. unit-test-coverage passes: `SkillValidatorTests` runs every golden-set vector for all six functions, and the backend test runs the same file; the whitespace-set and check-order vectors (010, 026 to 029) are derived from the source and are not in the golden set. input-sanitization passes: the path rules reject a leading slash, a backslash and a `..` segment before a device writes a mirror to disk, and the name rule admits only ASCII letters, digits and hyphens. unicode-support is partial: lengths use UTF-16 units to match the hub, but path equality and segment splitting run on Swift `Character`s and canonical equivalence, which the golden set does not exercise.
+separation-of-concerns passes: the enum only decides validity; where the values come from, what happens to a rejected write and how a reason is shown belong to the caller, and the hub stays the authority. unit-test-coverage passes: `SkillValidatorTests` runs every golden-set vector for all six functions, and the backend test runs the same file; the whitespace-set and check-order vectors (010, 026 to 029) are derived from the source and are not in the golden set. input-sanitization passes: the path rules reject a leading slash, a backslash and a `..` segment before a device writes a mirror to disk, and the name rule admits only ASCII letters, digits and hyphens. unicode-support is partial: lengths and file-set path equality use UTF-16 units to match the hub, and the golden set checks canonically equivalent paths, but segment splitting runs on Swift `Character`s, which the golden set does not exercise beside a combining mark.
 
 ## Change History
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.0.1 | 2026-11-29 | Mike Fullerton | Path equality in the file set compares UTF-16 code units, matching the hub; path-equality-parity resolved and vector 030 added. |
 | 1.0.0 | 2026-11-29 | Mike Fullerton | Initial creation |

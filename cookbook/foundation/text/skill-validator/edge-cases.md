@@ -7,7 +7,7 @@
 - **Absolute paths**: Only a leading `/` marks a path absolute; a Windows drive prefix such as `C:` is accepted unless it also contains a backslash.
 - **Multiple problems**: Each function reports only the first failing rule in its fixed order and does not collect every problem (MUST).
 - **Duplicate paths**: The first path found to repeat is named in the reason, and the set is scanned in array order (MUST).
-- **Character-level matching**: The hyphen split, the `..` segment comparison and the `/` split run on Swift `Character`s, and path equality in the file set runs on canonical equivalence, while the hub works on UTF-16 units. The golden set holds no vector with a combining mark beside a separator or with canonically equivalent paths, so agreement in those cases is untested; see the open question on `path-equality-parity`.
+- **Character-level matching**: The hyphen split, the `..` segment comparison and the `/` split run on Swift `Character`s, while the hub works on UTF-16 units. The golden set holds no vector with a combining mark beside a separator, so agreement in that case is untested. Path equality in the file set compares UTF-16 code units, like the hub, and the golden set checks it with a precomposed and a decomposed `é` path.
 - **Concurrent access**: Not applicable: the functions are pure and share no state, and the type is a caseless enum with only constants.
 - **Error states**: Not applicable: no function throws; the failure channel is the returned reason string.
 - **Offline / disconnected state**: Not applicable: the functions perform no I/O.

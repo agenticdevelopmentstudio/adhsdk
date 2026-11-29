@@ -1,5 +1,5 @@
 {
-  "comment": "Golden set for the persona skill rules. adhbackend's lib/skills/validation.ts and adhsdk's SkillValidator must both agree with every vector. A value is a string or {\"repeat\": s, \"count\": n} (s repeated n times, built in the test so the file stays small). A file set is a list of paths, or {\"repeatPaths\": prefix, \"count\": n} for prefix0.md..prefix(n-1).md.",
+  "comment": "Golden set for the persona skill rules. adhbackend's lib/skills/validation.ts and adhsdk's SkillValidator must both agree with every vector. A value is a string or {\"repeat\": s, \"count\": n} (s repeated n times, built in the test so the file stays small). A file set is a list of paths, or {\"repeatPaths\": prefix, \"count\": n} for prefix0.md..prefix(n-1).md. Paths are compared by UTF-16 code unit, never by canonical equivalence: a precomposed \u00e9 and a decomposed e\u0301 are two paths, written as escapes so no editor can normalize them.",
   "name": [
     { "value": "a", "valid": true },
     { "value": "code-review", "valid": true },
@@ -63,6 +63,7 @@
     { "value": ["a.md", "A.md"], "valid": true },
     { "value": { "repeatPaths": "f", "count": 32 }, "valid": true },
     { "value": { "repeatPaths": "f", "count": 33 }, "valid": false },
-    { "value": ["a.md", "b.md", "a.md"], "valid": false }
+    { "value": ["a.md", "b.md", "a.md"], "valid": false },
+    { "value": ["\u00e9.md", "e\u0301.md"], "valid": true }
   ]
 }
