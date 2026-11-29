@@ -17,8 +17,12 @@ import { EventQueue } from './EventQueue'
  * credentials.
  */
 
-/** Turn phase, for the status line. Not a transcript event (ci-status-out-of-band). */
-export type TurnStatus = 'thinking' | 'responding' | 'retrying'
+/**
+ * Turn phase, for the status line. Not a transcript event (ci-status-out-of-band).
+ * `waitingOnDevice`: adh has asked the user's own device to run a tool or the
+ * turn, and the reply waits on that device's answer.
+ */
+export type TurnStatus = 'thinking' | 'responding' | 'retrying' | 'waitingOnDevice'
 
 export interface PersonaChatBackendOptions {
   /** Persona to converse with. adh resolves everything else from this. */
@@ -274,6 +278,16 @@ export class PersonaChatBackend implements Backend {
     let accumulated = ''
     let responded = false
     let committed = false
+    // True while a device call or delegation is outstanding and the status
+    // line says so. The next event that shows the turn moving again puts the
+    // status back to where it was; `done` and `error` end the turn, and
+    // runTurn's `finally` clears it (persona-device-events-wait-status).
+    let waitingOnDevice = false
+    const resume = (): void => {
+      if (!waitingOnDevice) return
+      waitingOnDevice = false
+      status?.(responded ? 'responding' : 'thinking')
+    }
 
     try {
       for (;;) {
@@ -299,8 +313,9 @@ export class PersonaChatBackend implements Backend {
 
             case 'token': {
               const fragment = parseData<{ text: string }>(data)?.text ?? ''
-              if (!responded) {
+              if (!responded || waitingOnDevice) {
                 responded = true
+                waitingOnDevice = false
                 status?.('responding')
               }
               accumulated += fragment
@@ -314,6 +329,7 @@ export class PersonaChatBackend implements Backend {
             }
 
             case 'tool_call_started': {
+              resume()
               const d = parseData<{ name: string; arguments: string }>(data)
               if (!d) break
               this.emit({
@@ -325,6 +341,7 @@ export class PersonaChatBackend implements Backend {
             }
 
             case 'tool_call_completed': {
+              resume()
               const d = parseData<{ name: string; ok: boolean; result: string }>(data)
               if (!d) break
               const invocationID = this.closeInvocation(d.name)
@@ -377,9 +394,17 @@ export class PersonaChatBackend implements Backend {
             // adh asks the user's own device to run a device tool, or to run
             // the whole turn for a device role. A web chat runs no device
             // tools: the user's device answers these, and adh carries on the
-            // stream with its result (persona-device-events-ignored).
+            // stream with its result. Nothing enters the transcript, but the
+            // status line says the reply is waiting on the device, so a web
+            // user is not left looking at a stalled turn while adh holds the
+            // stream open with `: ping` heartbeats until the device answers
+            // or adh times the call out (persona-device-events-wait-status).
             case 'device_tool_call':
             case 'device_delegate':
+              if (!waitingOnDevice) {
+                waitingOnDevice = true
+                status?.('waitingOnDevice')
+              }
               break
 
             // Unknown events are ignored so adh can add some without

@@ -275,11 +275,18 @@
   `error` MUST be ignored, so adh can add new event types without breaking
   older clients. The two device events are not unknown events: each has a
   named case of its own (next requirement).
-- **persona-device-events-ignored**: `device_tool_call` and `device_delegate`
-  SSE events MUST be ignored by a named no-op case each, emitting nothing and
-  letting the stream continue. They ask the user's own device to run a device
-  tool or the whole turn; a web chat runs no device tools, and the device
-  answers them. `ChatStreamEvent` does not grow a member for them.
+- **persona-device-events-wait-status**: `device_tool_call` and
+  `device_delegate` SSE events MUST each be handled by a named case that
+  emits no `InboundEvent` and lets the stream continue. They ask the user's
+  own device to run a device tool or the whole turn; a web chat runs no
+  device tools, and the device answers them. `ChatStreamEvent` does not grow
+  a member for them. While one is outstanding, `onStatus` MUST report
+  `'waitingOnDevice'` (once, however many arrive in a row), so a web user
+  sees why the reply has paused while adh holds the stream open with `: ping`
+  heartbeats until the device answers or adh times the call out. The next
+  `token`, `tool_call_started` or `tool_call_completed` MUST put the status
+  back to `'responding'` if a token has arrived this turn, otherwise
+  `'thinking'`; `done` and `error` end the turn and clear it to `null`.
 - **persona-sse-comment-ignored**: An SSE comment block (every line starting
   with `:`, such as adh's `: ping` heartbeat) MUST be ignored: `parseSseBlock`
   skips comment lines, so the block parses as the default `message` event
@@ -295,8 +302,10 @@
   synthesized.
 - **persona-status-out-of-band**: `onStatus` transitions (`'thinking'` before
   the conversation/message request, `'responding'` on the first token,
-  `'retrying'` on a `status` event with `phase: 'retrying'`, and `null` on
-  every turn exit) MUST NOT be reflected as any `InboundEvent`; `TurnStatus`
+  `'retrying'` on a `status` event with `phase: 'retrying'`,
+  `'waitingOnDevice'` on a device event and back again after it, per
+  **persona-device-events-wait-status**, and `null` on every turn exit)
+  MUST NOT be reflected as any `InboundEvent`; `TurnStatus`
   is a side channel, not part of the transcript.
 - **persona-status-cleared-on-every-exit**: Every code path out of `runTurn`
   (success, `messageFailed`, `transportError`, or an uncaught throw handled
