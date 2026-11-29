@@ -57,10 +57,13 @@ public enum SkillValidator {
         body.utf16.count > bodyMax ? "body must be at most \(bodyMax) characters" : nil
     }
 
-    /// A path relative to the skill's folder: no leading `/`, no `..` segment, no backslash. A
-    /// segment that merely contains dots (`a..b.md`, `.hidden`) is fine.
+    /// A path relative to the skill's folder: no leading `/`, no `..` segment, no backslash, no
+    /// empty segment (`a//b`, a trailing `/`) and no `.` segment (`.`, `./x`, `a/./b`). The last
+    /// two name the same file on disk as a shorter path, so two accepted paths would collide in a
+    /// device's mirror. A segment that merely contains dots (`a..b.md`, `.hidden`, `...`) is fine.
+    /// Same checks, in the same order, as the hub's `skillFilePathProblem`.
     ///
-    /// All three separator checks run on UTF-16 units, as the hub's `startsWith`, `includes` and
+    /// All the separator checks run on UTF-16 units, as the hub's `startsWith`, `includes` and
     /// `split` do. Swift's `hasPrefix`, `contains` and `split` compare `Character`s, and a
     /// combining mark right after `/` or `\` joins it into a different `Character`, so
     /// `/\u{301}etc` or `../\u{301}x` would slip past them.
@@ -73,6 +76,12 @@ public enum SkillValidator {
         let segments = units.split(separator: Unit.slash, omittingEmptySubsequences: false)
         if segments.contains(where: { $0.elementsEqual(Unit.dotDot) }) {
             return "path must not contain a .. segment"
+        }
+        if segments.contains(where: \.isEmpty) {
+            return "path must not contain an empty segment or end with /"
+        }
+        if segments.contains(where: { $0.elementsEqual(Unit.dot) }) {
+            return "path must not contain a . segment"
         }
         return nil
     }
@@ -102,6 +111,7 @@ public enum SkillValidator {
         static let hyphen: UInt16 = 0x2D
         static let slash: UInt16 = 0x2F
         static let backslash: UInt16 = 0x5C
+        static let dot: [UInt16] = [0x2E]
         static let dotDot: [UInt16] = [0x2E, 0x2E]
     }
 

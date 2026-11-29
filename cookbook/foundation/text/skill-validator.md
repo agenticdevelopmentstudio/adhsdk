@@ -2,7 +2,7 @@
 id: 9515da86-97fd-40b8-b960-36b4eecc5e8d
 title: "Skill Validator"
 type: ingredient
-version: 1.0.2
+version: 1.0.3
 status: review
 language: en
 created: 2026-11-29
@@ -41,7 +41,7 @@ Shared contract:
 - **return-shape**: Every `…Problem` function MUST return `nil` when the value is valid and a short human-readable reason string when it is not.
 - **pure**: Every function MUST be free of side effects and MUST NOT mutate its argument.
 - **length-unit**: Every length limit MUST be measured in UTF-16 code units (`String.utf16.count`), not Swift `Character`s, because the hub counts JavaScript string length and a `Character` count would disagree on emoji and combining marks.
-- **separator-unit**: The name rule's hyphen split and the path rules' leading-slash test, backslash test, `/` split and `..` comparison MUST run on UTF-16 code units (`0x2D`, `0x2F`, `0x5C`, and `[0x2E, 0x2E]`), not Swift `Character`s, because a combining mark right after a separator joins it into a different `Character` and the hub's `startsWith`, `includes`, `split` and regular expression all see code units.
+- **separator-unit**: The name rule's hyphen split and the path rules' leading-slash test, backslash test, `/` split, `..` comparison and `.` comparison MUST run on UTF-16 code units (`0x2D`, `0x2F`, `0x5C`, `[0x2E, 0x2E]` and `[0x2E]`), not Swift `Character`s, because a combining mark right after a separator joins it into a different `Character` and the hub's `startsWith`, `includes`, `split` and regular expression all see code units.
 - **public-limits**: The type MUST expose the limits as public constants: `nameMax` 64, `descriptionMax` 1024, `bodyMax` 100000, `filePathMax` 255, `fileContentMax` 256000 and `filesMax` 32.
 - **dependencies**: The component MUST depend only on Foundation.
 
@@ -74,8 +74,10 @@ File path (`filePathProblem`):
 - **path-relative**: A path that begins with `/` MUST yield `path must be relative`.
 - **path-no-backslash**: A path containing a backslash MUST yield `path must not contain a backslash`.
 - **path-no-dotdot**: A path with a segment, split on `/`, equal to `..` MUST yield `path must not contain a .. segment`; this covers `..`, `../x`, `a/../b` and `a/..`.
-- **path-dots-allowed**: A segment that merely contains dots, such as `a..b.md`, `.hidden` or `dir/.hidden/x`, MUST be accepted.
-- **path-order**: The checks MUST run in this order: empty, length, leading slash, backslash, dot-dot segment.
+- **path-no-empty-segment**: A path with an empty segment, split on `/`, MUST yield `path must not contain an empty segment or end with /`; this covers `a//b`, `a/` and `dir/sub//`.
+- **path-no-dot-segment**: A path with a segment, split on `/`, equal to `.` MUST yield `path must not contain a . segment`; this covers `.`, `./x`, `a/./b` and `a/.`.
+- **path-dots-allowed**: A segment that merely contains dots, such as `a..b.md`, `.hidden`, `dir/.hidden/x`, `...` or `a/.../b`, MUST be accepted.
+- **path-order**: The checks MUST run in this order: empty, length, leading slash, backslash, dot-dot segment, empty segment, dot segment.
 
 File content (`fileContentProblem`):
 
@@ -140,6 +142,9 @@ Vectors 001 to 025 and 030 to 032 are drawn from the golden set, which `SkillVal
 | skill-validator-030 | path-equality-parity | `fileSetProblem(["\u{00E9}.md", "e\u{0301}.md"])`, a precomposed and a decomposed `é` (test: fileSetVectorsAgree). | `nil`: the two paths differ in UTF-16 units. |
 | skill-validator-031 | separator-unit, path-relative, path-no-backslash, path-no-dotdot | `filePathProblem` of `"/\u{301}etc/passwd"`, `"../\u{301}x"`, `"a/../\u{301}b"`, `"a\\\u{301}b"`, then `"a/\u{301}b.md"` and `"..\u{301}/x"` (test: filePathVectorsAgree). | `path must be relative`, `path must not contain a .. segment` twice, `path must not contain a backslash`, then `nil` for the last two. |
 | skill-validator-032 | separator-unit, name-shape | `nameProblem("a-\u{301}b")` and `nameProblem("code-\u{301}")` (test: nameVectorsAgree). | The shape reason for each. |
+| skill-validator-033 | path-no-empty-segment | `filePathProblem("a//b")`, `"a/"`, `"dir/sub//"` (test: filePathVectorsAgree). | `path must not contain an empty segment or end with /` for each. |
+| skill-validator-034 | path-no-dot-segment, separator-unit | `filePathProblem(".")`, `"./x"`, `"a/./b"`, `"a/."`, `"a/./\u{301}b"` (test: filePathVectorsAgree). | `path must not contain a . segment` for each. |
+| skill-validator-035 | path-dots-allowed, separator-unit | `filePathProblem("...")`, `"a/.../b"`, `".\u{301}/x"`, `"a/\u{301}/b"` (test: filePathVectorsAgree). | `nil` for each. |
 
 ## Edge Cases
 
@@ -147,7 +152,7 @@ Vectors 001 to 025 and 030 to 032 are drawn from the golden set, which `SkillVal
 - **Boundary values**: Each limit accepts exactly its maximum and rejects one more: 64, 1024, 100000, 255, 256000 and 32 (MUST).
 - **Surrogate pairs**: An emoji outside the Basic Multilingual Plane counts as two units, so 512 of them fill the 1024-unit description limit and 513 exceed it (MUST).
 - **Whitespace-only description**: A description of only JavaScript whitespace, including U+FEFF and the line separators U+2028 and U+2029, is blank; U+0085 is not whitespace and makes a description non-blank (MUST).
-- **Path segments**: Only a whole segment equal to `..` is rejected; `a..b.md` and `.hidden` are valid; a trailing `/` and a doubled `//` produce an empty segment, which is not rejected (MUST NOT reject). The path `a/..` is rejected.
+- **Path segments**: A whole segment equal to `..` or `.`, or an empty segment, is rejected; `a..b.md`, `.hidden` and `...` are valid. A trailing `/` and a doubled `//` produce an empty segment and are rejected (MUST). The paths `a/..` and `a/.` are rejected. A combining mark after a dot (`.` U+0301 `/x`) makes the segment something other than `.`, so it is accepted, while `a/./` U+0301 `b` still has a `.` segment and is rejected.
 - **Absolute paths**: Only a leading `/` marks a path absolute; a Windows drive prefix such as `C:` is accepted unless it also contains a backslash.
 - **Multiple problems**: Each function reports only the first failing rule in its fixed order and does not collect every problem (MUST).
 - **Duplicate paths**: The first path found to repeat is named in the reason, and the set is scanned in array order (MUST).
@@ -214,7 +219,7 @@ Not applicable: The source calls no logging API.
 
 | Platform | Location | Conformance |
 |----------|----------|-------------|
-| apple | `packages/apple/AgenticDeveloperHubSDK/Core/Text/SkillValidator.swift` | confirmed (1.0.2) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/Core/Text/SkillValidator.swift` | confirmed (1.0.3) |
 
 ## Design Decisions
 
@@ -242,8 +247,8 @@ Not applicable: The source calls no logging API.
 **Rationale**: The source comment explains that an empty run means a leading, trailing or doubled hyphen; the hub states the same rule as `SKILL_NAME_PATTERN`, so the two spellings must stay equivalent.
 **Approved**: pending
 
-**Decision**: A path is checked for a leading slash, a backslash and a `..` segment, and nothing more.
-**Rationale**: The hub's comment gives the reasons: a leading `/` makes a path absolute, a `..` segment could climb out of the folder when a device writes the mirror to disk, and a backslash separates on one platform and is a character on another. Dots inside a segment are allowed.
+**Decision**: A path is checked for a leading slash, a backslash, a `..` segment, an empty segment and a `.` segment, and nothing more.
+**Rationale**: The hub's comment gives the reasons: a leading `/` makes a path absolute, a `..` segment could climb out of the folder when a device writes the mirror to disk, and a backslash separates on one platform and is a character on another. An empty segment (`a//b`, a trailing `/`) or a `.` segment names the same file on disk as a shorter path, so two accepted paths would collide in a device's mirror while the hub's `(skill_id, path)` index saw two rows (adhbackend f9d3df71). Dots inside a segment are allowed.
 **Approved**: pending
 
 **Decision**: The first failing rule is reported, not all of them.
@@ -269,6 +274,7 @@ separation-of-concerns passes: the enum only decides validity; where the values 
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.0.3 | 2026-11-29 | Mike Fullerton | File paths refuse an empty segment (a//b, a trailing /) and a . segment, matching adhbackend f9d3df71 (path-no-empty-segment, path-no-dot-segment, vectors 033 to 035); path-order and separator-unit extended. |
 | 1.0.2 | 2026-11-29 | Mike Fullerton | Separators are found by UTF-16 unit (separator-unit requirement, vectors 031 and 032); the overview says the validator is applied in adh-daemon's MirrorServer before staging, not on every push; unicode-support passed. |
 | 1.0.1 | 2026-11-29 | Mike Fullerton | Path equality in the file set compares UTF-16 code units, matching the hub; path-equality-parity resolved and vector 030 added. |
 | 1.0.0 | 2026-11-29 | Mike Fullerton | Initial creation |

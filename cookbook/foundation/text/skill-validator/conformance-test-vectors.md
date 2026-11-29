@@ -35,4 +35,7 @@ Vectors 001 to 025 and 030 to 032 are drawn from the golden set, which `SkillVal
 | skill-validator-030 | path-equality-parity | `fileSetProblem(["\u{00E9}.md", "e\u{0301}.md"])`, a precomposed and a decomposed `é` (test: fileSetVectorsAgree). | `nil`: the two paths differ in UTF-16 units. |
 | skill-validator-031 | separator-unit, path-relative, path-no-backslash, path-no-dotdot | `filePathProblem` of `"/\u{301}etc/passwd"`, `"../\u{301}x"`, `"a/../\u{301}b"`, `"a\\\u{301}b"`, then `"a/\u{301}b.md"` and `"..\u{301}/x"` (test: filePathVectorsAgree). | `path must be relative`, `path must not contain a .. segment` twice, `path must not contain a backslash`, then `nil` for the last two. |
 | skill-validator-032 | separator-unit, name-shape | `nameProblem("a-\u{301}b")` and `nameProblem("code-\u{301}")` (test: nameVectorsAgree). | The shape reason for each. |
+| skill-validator-033 | path-no-empty-segment | `filePathProblem("a//b")`, `"a/"`, `"dir/sub//"` (test: filePathVectorsAgree). | `path must not contain an empty segment or end with /` for each. |
+| skill-validator-034 | path-no-dot-segment, separator-unit | `filePathProblem(".")`, `"./x"`, `"a/./b"`, `"a/."`, `"a/./\u{301}b"` (test: filePathVectorsAgree). | `path must not contain a . segment` for each. |
+| skill-validator-035 | path-dots-allowed, separator-unit | `filePathProblem("...")`, `"a/.../b"`, `".\u{301}/x"`, `"a/\u{301}/b"` (test: filePathVectorsAgree). | `nil` for each. |
 

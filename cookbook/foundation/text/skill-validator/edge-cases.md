@@ -3,7 +3,7 @@
 - **Boundary values**: Each limit accepts exactly its maximum and rejects one more: 64, 1024, 100000, 255, 256000 and 32 (MUST).
 - **Surrogate pairs**: An emoji outside the Basic Multilingual Plane counts as two units, so 512 of them fill the 1024-unit description limit and 513 exceed it (MUST).
 - **Whitespace-only description**: A description of only JavaScript whitespace, including U+FEFF and the line separators U+2028 and U+2029, is blank; U+0085 is not whitespace and makes a description non-blank (MUST).
-- **Path segments**: Only a whole segment equal to `..` is rejected; `a..b.md` and `.hidden` are valid; a trailing `/` and a doubled `//` produce an empty segment, which is not rejected (MUST NOT reject). The path `a/..` is rejected.
+- **Path segments**: A whole segment equal to `..` or `.`, or an empty segment, is rejected; `a..b.md`, `.hidden` and `...` are valid. A trailing `/` and a doubled `//` produce an empty segment and are rejected (MUST). The paths `a/..` and `a/.` are rejected. A combining mark after a dot (`.` U+0301 `/x`) makes the segment something other than `.`, so it is accepted, while `a/./` U+0301 `b` still has a `.` segment and is rejected.
 - **Absolute paths**: Only a leading `/` marks a path absolute; a Windows drive prefix such as `C:` is accepted unless it also contains a backslash.
 - **Multiple problems**: Each function reports only the first failing rule in its fixed order and does not collect every problem (MUST).
 - **Duplicate paths**: The first path found to repeat is named in the reason, and the set is scanned in array order (MUST).

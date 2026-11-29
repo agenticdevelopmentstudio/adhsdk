@@ -4,7 +4,7 @@
     "id": "9515da86-97fd-40b8-b960-36b4eecc5e8d",
     "title": "Skill Validator",
     "type": "ingredient",
-    "version": "1.0.2",
+    "version": "1.0.3",
     "status": "review",
     "language": "en",
     "created": "2026-11-29",
@@ -29,7 +29,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "0976530d5662b879",
+  "synced": "276dc0fb2b2a834b",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

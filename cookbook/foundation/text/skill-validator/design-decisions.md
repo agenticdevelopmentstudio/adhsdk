@@ -23,8 +23,8 @@
 **Rationale**: The source comment explains that an empty run means a leading, trailing or doubled hyphen; the hub states the same rule as `SKILL_NAME_PATTERN`, so the two spellings must stay equivalent.
 **Approved**: pending
 
-**Decision**: A path is checked for a leading slash, a backslash and a `..` segment, and nothing more.
-**Rationale**: The hub's comment gives the reasons: a leading `/` makes a path absolute, a `..` segment could climb out of the folder when a device writes the mirror to disk, and a backslash separates on one platform and is a character on another. Dots inside a segment are allowed.
+**Decision**: A path is checked for a leading slash, a backslash, a `..` segment, an empty segment and a `.` segment, and nothing more.
+**Rationale**: The hub's comment gives the reasons: a leading `/` makes a path absolute, a `..` segment could climb out of the folder when a device writes the mirror to disk, and a backslash separates on one platform and is a character on another. An empty segment (`a//b`, a trailing `/`) or a `.` segment names the same file on disk as a shorter path, so two accepted paths would collide in a device's mirror while the hub's `(skill_id, path)` index saw two rows (adhbackend f9d3df71). Dots inside a segment are allowed.
 **Approved**: pending
 
 **Decision**: The first failing rule is reported, not all of them.

@@ -57,7 +57,19 @@
     { "value": "a/../́b", "valid": false },
     { "value": "a\\́b", "valid": false },
     { "value": "a/́b.md", "valid": true },
-    { "value": "..́/x", "valid": true }
+    { "value": "..́/x", "valid": true },
+    { "value": "a//b", "valid": false },
+    { "value": "a/", "valid": false },
+    { "value": "dir/sub//", "valid": false },
+    { "value": ".", "valid": false },
+    { "value": "./x", "valid": false },
+    { "value": "a/./b", "valid": false },
+    { "value": "a/.", "valid": false },
+    { "value": "a/./́b", "valid": false },
+    { "value": "...", "valid": true },
+    { "value": "a/.../b", "valid": true },
+    { "value": ".́/x", "valid": true },
+    { "value": "a/́/b", "valid": true }
   ],
   "fileContent": [
     { "value": "", "valid": true },
