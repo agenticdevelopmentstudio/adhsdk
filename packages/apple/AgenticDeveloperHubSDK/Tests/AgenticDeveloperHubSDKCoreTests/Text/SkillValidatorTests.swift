@@ -46,19 +46,22 @@ struct SkillValidatorTests {
             }
         }
 
-        var string: String {
+        /// The value as a string, or `nil` when the vector holds a path list. Never a default: a
+        /// list put in a string field must fail the test, not run as the empty string.
+        var string: String? {
             switch self {
             case .text(let text): return text
             case .repeated(let unit, let count): return String(repeating: unit, count: count)
-            case .paths, .generatedPaths: return ""
+            case .paths, .generatedPaths: return nil
             }
         }
 
-        var pathList: [String] {
+        /// The value as a path list, or `nil` when the vector holds a string.
+        var pathList: [String]? {
             switch self {
             case .paths(let paths): return paths
             case .generatedPaths(let prefix, let count): return (0..<count).map { "\(prefix)\($0).md" }
-            case .text, .repeated: return []
+            case .text, .repeated: return nil
             }
         }
     }
@@ -72,36 +75,41 @@ struct SkillValidatorTests {
         return try JSONDecoder().decode(Golden.self, from: Data(contentsOf: url))
     }
 
-    private func check(_ vectors: [Vector], _ field: String, _ rule: (Value) -> String?) {
+    /// `rule` answers `nil` when the vector's value is the wrong type for the field, which fails the
+    /// test; otherwise it answers the validator's result (itself `nil` for a valid value).
+    private func check(_ vectors: [Vector], _ field: String, _ rule: (Value) -> String??) {
         #expect(!vectors.isEmpty)
         for vector in vectors {
-            let problem = rule(vector.value)
+            guard let problem = rule(vector.value) else {
+                Issue.record("\(field) vector \(vector.value) is the wrong type for this field")
+                continue
+            }
             #expect((problem == nil) == vector.valid,
                     "\(field) vector \(vector.value) expected valid=\(vector.valid), got \(problem ?? "valid")")
         }
     }
 
     @Test func nameVectorsAgree() throws {
-        check(try golden().name, "name") { SkillValidator.nameProblem($0.string) }
+        check(try golden().name, "name") { $0.string.map(SkillValidator.nameProblem) }
     }
 
     @Test func descriptionVectorsAgree() throws {
-        check(try golden().description, "description") { SkillValidator.descriptionProblem($0.string) }
+        check(try golden().description, "description") { $0.string.map(SkillValidator.descriptionProblem) }
     }
 
     @Test func bodyVectorsAgree() throws {
-        check(try golden().body, "body") { SkillValidator.bodyProblem($0.string) }
+        check(try golden().body, "body") { $0.string.map(SkillValidator.bodyProblem) }
     }
 
     @Test func filePathVectorsAgree() throws {
-        check(try golden().filePath, "filePath") { SkillValidator.filePathProblem($0.string) }
+        check(try golden().filePath, "filePath") { $0.string.map(SkillValidator.filePathProblem) }
     }
 
     @Test func fileContentVectorsAgree() throws {
-        check(try golden().fileContent, "fileContent") { SkillValidator.fileContentProblem($0.string) }
+        check(try golden().fileContent, "fileContent") { $0.string.map(SkillValidator.fileContentProblem) }
     }
 
     @Test func fileSetVectorsAgree() throws {
-        check(try golden().fileSet, "fileSet") { SkillValidator.fileSetProblem($0.pathList) }
+        check(try golden().fileSet, "fileSet") { $0.pathList.map(SkillValidator.fileSetProblem) }
     }
 }
