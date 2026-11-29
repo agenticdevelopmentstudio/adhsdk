@@ -408,7 +408,7 @@ describe('persona-chat-coordinator conformance', () => {
     expect(bad.statuses.at(-1)).toBeNull()
   })
 
-  it('ccb-046 / persona-device-events-ignored, persona-sse-comment-ignored: device events and a ping comment still commit the reply', async () => {
+  it('ccb-046 / persona-device-events-wait-status, persona-sse-comment-ignored: device events show a wait in the status, never the transcript', async () => {
     const f = fixture(() =>
       sse([
         ['open', {}],
@@ -417,6 +417,7 @@ describe('persona-chat-coordinator conformance', () => {
           { callId: 'call-1', name: 'calendar.read', arguments: '{"day":"today"}', requiresApproval: true },
         ],
         { comment: 'ping' },
+        ['device_tool_call', { callId: 'call-1b', name: 'reminders.list', arguments: '{}', requiresApproval: false }],
         ['token', { text: 'Hel' }],
         [
           'device_delegate',
@@ -442,7 +443,16 @@ describe('persona-chat-coordinator conformance', () => {
     // Let the turn's `finally` run first (its last act clears the status), so
     // anything it emits is queued before destroy() closes the queue.
     await settle()
-    expect(f.statuses.at(-1)).toBeNull()
+    // Each run of device events reports the wait once, and the next token
+    // ends it; the turn's exit clears the status.
+    expect(f.statuses).toEqual([
+      'thinking',
+      'waitingOnDevice',
+      'responding',
+      'waitingOnDevice',
+      'responding',
+      null,
+    ])
     f.backend.destroy()
     const kinds = [...events, ...(await f.drained())].map((e) => e.kind)
     expect(kinds).not.toContain('messageFailed')
