@@ -72,4 +72,13 @@ final class AppStorageLocationTests: XCTestCase {
         XCTAssertEqual(AppStorageLocation.folderName(for: "  "), "AgenticDeveloperHubSDK")
         XCTAssertEqual(AppStorageLocation.folderName(for: ".."), "AgenticDeveloperHubSDK")
     }
+
+    /// On macOS the platform switch must give the same home it replaced. The
+    /// iOS branch (`NSHomeDirectory()`) is guarded by adh-daemon's iOS build
+    /// of this framework, since this bundle is macOS only.
+    func testCurrentUserHomeIsTheUsersHomeOnMacOS() {
+        XCTAssertEqual(
+            AppStorageLocation.currentUserHome.standardizedFileURL.path,
+            FileManager.default.homeDirectoryForCurrentUser.standardizedFileURL.path)
+    }
 }
