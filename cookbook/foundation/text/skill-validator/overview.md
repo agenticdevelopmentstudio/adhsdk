@@ -1,0 +1,5 @@
+
+`SkillValidator` is a public caseless enum of static constants and pure functions that decide whether a persona skill, and the files that travel with it, meet the rules the hub enforces. The device runs it before a write reaches the hub, so a bad value is caught locally instead of surfacing as a 400 from a sync push. Every function answers `nil` for a valid value and a short reason string otherwise.
+
+It mirrors the backend's `src/adh/src/lib/skills/validation.ts`, which is the source of truth (its functions `skillNameProblem`, `skillDescriptionProblem`, `skillBodyProblem`, `skillFilePathProblem`, `skillFileContentProblem` and `skillFileSetProblem` and its `SKILL_*_MAX` constants correspond one to one). The two sides are held together by a shared golden set, `packages/apple/AgenticDeveloperHubSDK/Tests/AgenticDeveloperHubSDKCoreTests/Fixtures/skill-validation.json`. The Swift test `SkillValidatorTests` and the backend test `src/adh/test/skill-validation-vectors.test.ts` both read that one file, so a rule changed on one side without the other fails a test. A port is conformant when it agrees with every vector in the golden set.
+
