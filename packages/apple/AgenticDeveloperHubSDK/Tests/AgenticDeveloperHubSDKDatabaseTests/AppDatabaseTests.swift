@@ -178,7 +178,7 @@ final class AppDatabaseTests: XCTestCase {
             _ = try history.record(page, title: "Example")
             _ = try hidden.add(BrowserHiddenItem(
                 list: .user, site: "example.com/*", selector: ".ad", scope: .thisItem, label: "ad"))
-            _ = try settings.set(Data("dark".utf8), forKey: "theme")
+            _ = try settings.set(Data(#""dark""#.utf8), forKey: "theme")
             XCTAssertEqual(history.databasePath, fileURL.path)
             XCTAssertEqual(settings.databasePath, fileURL.path)
             XCTAssertEqual(hidden.url.path, fileURL.path)
@@ -190,7 +190,7 @@ final class AppDatabaseTests: XCTestCase {
         let settings = try SharedSettingsStore(database: app.pool)
         XCTAssertEqual(try history.count(), 1)
         XCTAssertEqual(try hidden.allItems(list: .user).map(\.selector), [".ad"])
-        XCTAssertEqual(try settings.value(forKey: "theme")?.value, Data("dark".utf8))
+        XCTAssertEqual(try settings.value(forKey: "theme")?.value, Data(#""dark""#.utf8))
     }
 
     func test_rawAndGRDBStores_shareOneFile() throws {
@@ -200,12 +200,12 @@ final class AppDatabaseTests: XCTestCase {
             let projects = try ProjectDatabase(database: app)
             let settings = try SharedSettingsStore(database: app.pool)
             try projects.insert(repo)
-            _ = try settings.set(Data("on".utf8), forKey: "flag")
+            _ = try settings.set(Data("true".utf8), forKey: "flag")
         }
 
         let app = try AppDatabase(url: fileURL)
         XCTAssertEqual(try ProjectDatabase(database: app).repo(id: repo.id)?.name, "both")
-        XCTAssertEqual(try SharedSettingsStore(database: app.pool).value(forKey: "flag")?.value, Data("on".utf8))
+        XCTAssertEqual(try SharedSettingsStore(database: app.pool).value(forKey: "flag")?.value, Data("true".utf8))
     }
 
     // MARK: - Legacy files
