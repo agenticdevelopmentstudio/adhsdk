@@ -14148,6 +14148,20 @@
       "path": "workspace/extensions/vscode-api",
       "rdid": "adhsdk.ingredient.workspace.extensions.vscode-api"
     },
+    "9515da86-97fd-40b8-b960-36b4eecc5e8d": {
+      "implementations": [
+        {
+          "conformance": {
+            "state": "unverified"
+          },
+          "location": "packages/apple/AgenticDeveloperHubSDK/Core/Text/SkillValidator.swift",
+          "platform": "apple"
+        }
+      ],
+      "kind": "ingredient",
+      "path": "foundation/text/skill-validator",
+      "rdid": "adhsdk.ingredient.foundation.text.skill-validator"
+    },
     "951b86ac-cf75-46ec-9746-d15fcb4618b4": {
       "implementations": [
         {
