@@ -2,7 +2,8 @@
 - **Empty outbox**: `pendingOps` returns nothing — the push loop MUST return without calling the transport.
 - **Empty pull page that advances the cursor**: MUST be applied (zero changes), emit a `pulledBatch` event with a change count of 0, and reset the no-progress count.
 - **Same-cursor page with changes**: MUST NOT count as no progress.
-- **Empty manifest on a non-fresh cursor**: every registered resource MUST be disabled — purged and its ops quarantined — because the manifest is read as complete.
+- **Empty manifest on a non-fresh cursor**: every registered resource MUST be disabled — its outbox pushed, then purged and the ops the push left quarantined — because the manifest is read as complete.
+- **Offline edits before the first pull**: an op staged against a pre-registered resource that the first manifest omits, or reports at another schema version, MUST be pushed before the purge (push-before-purge), so it is applied or rejected by the server rather than quarantined unsent.
 - **Change for an unregistered resource with no host resource list configured**: the engine MUST pass it to `apply` unfiltered; whatever error the store raises (an in-memory store raises an unknownResource error) MUST take the generic-failure path and back off. The server owns sending only manifest resources.
 - **Push result for an op outside the batch**: an applied or rejected result MUST be forwarded to `complete` unchanged; the engine does not check it against the attempted batch, so the store resolves whatever op carries that `opId`.
 - **Conflict for an op outside the batch**: MUST be counted as a conflict and forwarded, with nothing adopted.

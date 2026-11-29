@@ -71,3 +71,8 @@
 **Rationale**: The integer parser used is more permissive than the documented format, so a signed value reaches `apply` and could raise and re-push the op every cycle. Closing it takes a non-negative unsigned check at adoption, or a store contract that accepts signed text, plus a test for "-5" and "+5".
 **Approved**: pending
 
+### Push before purge
+
+**Decision**: When reconciliation is about to purge (a disabled or a bumped resource), it runs the push loop first, rather than keeping resources with pending ops out of the purge.
+**Rationale**: The outbox contract is that a user's edits reach the server: `resetForResync` keeps them and a 410 replays them. A purge that quarantines unpushed ops broke that for edits staged offline, including before the first pull against a pre-registered resource the first manifest leaves out or reports at another version (adh-daemon review f4). Pushing first lets the server decide: applied ops are saved, refused ones are quarantined as rejections. Keeping such resources out of the purge instead would leave a disabled resource registered, or a bumped one's old-schema rows in the mirror, against the frozen manifest-complete rule.
+**Approved**: pending

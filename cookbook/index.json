@@ -5163,49 +5163,63 @@
       "implementations": [
         {
           "conformance": {
-            "state": "unverified"
+            "hash": "sha256:a00fd637c4c2fed282c78cbf650a19a5cbfd7e611a039c8b0e9f83a521f34863",
+            "state": "confirmed",
+            "version": "1.3.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/Sync/ADHSyncCatalog.swift",
           "platform": "apple"
         },
         {
           "conformance": {
-            "state": "unverified"
+            "hash": "sha256:d7852b8c78d7bb2a4bbaf23f06f9a5788f8ae2fd06ad78e93a16f4690ca2c4b2",
+            "state": "confirmed",
+            "version": "1.3.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/Sync/JSONValue.swift",
           "platform": "apple"
         },
         {
           "conformance": {
-            "state": "unverified"
+            "hash": "sha256:2d8d4f2a65bff0b9c07173f9fecfbda7b498dabe9f28d4caa7a637a5261116d4",
+            "state": "confirmed",
+            "version": "1.3.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/Sync/SyncEngine.swift",
           "platform": "apple"
         },
         {
           "conformance": {
-            "state": "unverified"
+            "hash": "sha256:4b47cb30fc24c1515088774050d0b6517fa5cec3db9970da3d5693bca2b8bda6",
+            "state": "confirmed",
+            "version": "1.3.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/Sync/SyncEvents.swift",
           "platform": "apple"
         },
         {
           "conformance": {
-            "state": "unverified"
+            "hash": "sha256:8569fa3b44f54748c7b9459fa259d87ff41f9f53e7dc3c0343f8046a23e18e2c",
+            "state": "confirmed",
+            "version": "1.3.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/Sync/SyncID.swift",
           "platform": "apple"
         },
         {
           "conformance": {
-            "state": "unverified"
+            "hash": "sha256:b958bf05cf271df96693062942db91381ae082ecf0856e6c52e606419515c146",
+            "state": "confirmed",
+            "version": "1.3.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/Sync/SyncProtocols.swift",
           "platform": "apple"
         },
         {
           "conformance": {
-            "state": "unverified"
+            "hash": "sha256:d27125a1210a8e20c392bad651f00a2343941fb468a7eb3367594d80f1d54552",
+            "state": "confirmed",
+            "version": "1.3.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/Sync/SyncWire.swift",
           "platform": "apple"

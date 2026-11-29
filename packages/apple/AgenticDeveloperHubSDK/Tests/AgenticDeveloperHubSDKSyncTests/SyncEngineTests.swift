@@ -750,9 +750,10 @@ final class SyncEngineTests: XCTestCase {
     }
 
     /// A registered resource that leaves the effective manifest is an
-    /// enrollment-disable: its mirror rows are purged and its pending outbox
-    /// ops quarantined, but the cursor is left untouched (no resync — the
-    /// remaining resources' stream is still valid).
+    /// enrollment-disable: its mirror rows are purged and the outbox ops the
+    /// server refused are quarantined, but the cursor is left untouched (no
+    /// resync — the remaining resources' stream is still valid). The pending
+    /// op is pushed before the purge; here the server rejects it.
     func testDisappearancePurgesQuarantinesAndKeepsCursor() async throws {
         let alpha = SyncResource(resource: "a.x", schemaVersion: 1)
         let beta = SyncResource(resource: "b.y", schemaVersion: 1)
@@ -778,6 +779,9 @@ final class SyncEngineTests: XCTestCase {
         await transport.enqueuePull(.success(SyncPullResponse(
             manifest: [alpha], changes: [], cursor: "c2", hasMore: false
         )))
+        await transport.enqueuePush(.success(SyncPushResponse(
+            results: [SyncPushResult(opId: opId, status: .rejected, reason: "not_enrolled")], watermark: "0"
+        )))
         await engine.syncNow(reason: .manual)
         await engine.stop()
 
@@ -785,6 +789,8 @@ final class SyncEngineTests: XCTestCase {
         for await event in engine.events { events.append(event) }
         XCTAssertTrue(events.contains(.resourcesDisabled(["b.y"])))
         XCTAssertFalse(events.contains(.resyncPerformed)) // disappearance never resyncs
+        let pushedOpIds = await transport.pushedRequests.flatMap(\.ops).map(\.opId)
+        XCTAssertEqual(pushedOpIds, [opId]) // offered to the server before the purge
 
         let alphaCount = try await store.rowCount(resource: "a.x")
         XCTAssertEqual(alphaCount, 1) // the still-enrolled resource is untouched
@@ -897,6 +903,87 @@ final class SyncEngineTests: XCTestCase {
         XCTAssertNil(oldRow) // old-schema row gone
         let newRow = await store.row(resource: "a.x", id: "2")
         XCTAssertNotNil(newRow) // new-schema row present
+    }
+
+    /// Review f4: an edit staged offline before the very first pull, against a
+    /// resource the host pre-registered, must not be quarantined when that
+    /// first manifest leaves the resource out. The engine pushes the outbox
+    /// before it purges, so the server gets the edit and nothing is lost.
+    func testFirstPullDisablementPushesOfflineEditBeforePurge() async throws {
+        let store = InMemorySyncStore()
+        let skills = SyncResource(resource: "persona.skills", schemaVersion: 2)
+        let notes = SyncResource(resource: "personal.notes", schemaVersion: 1)
+        try await store.prepare(resources: [skills]) // host pre-registration, never pulled
+        try await store.stage(
+            LocalMutation(resource: "persona.skills", rowId: "s1", type: .upsert, data: ["name": .string("mine")])
+        )
+        let stagedOpId = await store.pendingOpId(resource: "persona.skills", rowId: "s1")
+        let opId = try XCTUnwrap(stagedOpId)
+
+        let transport = ScriptedSyncTransport(pulls: [
+            .success(SyncPullResponse(manifest: [notes], changes: [], cursor: "c1", hasMore: false))
+        ])
+        let (engine, _) = engine(store: store, transport: transport)
+        await engine.syncNow(reason: .manual)
+        await engine.stop()
+
+        var events: [SyncEvent] = []
+        for await event in engine.events { events.append(event) }
+        XCTAssertTrue(events.contains(.resourcesDisabled(["persona.skills"])))
+
+        let pushedOpIds = await transport.pushedRequests.flatMap(\.ops).map(\.opId)
+        XCTAssertEqual(pushedOpIds, [opId]) // pushed once, before the purge
+        let quarantined = await store.quarantined
+        XCTAssertTrue(quarantined.isEmpty) // the server applied it; nothing left to quarantine
+        let remaining = try await store.pendingOps(limit: 10)
+        XCTAssertTrue(remaining.isEmpty)
+        let registrations = try await store.registrations()
+        XCTAssertNil(registrations["persona.skills"]) // the disablement itself still happened
+    }
+
+    /// Review f4, bump half: a pending edit on a resource whose schema version
+    /// changes is pushed before the bump purges the resource and resyncs it.
+    func testSchemaBumpPushesPendingEditBeforePurge() async throws {
+        let alphaV1 = SyncResource(resource: "a.x", schemaVersion: 1)
+        let alphaV2 = SyncResource(resource: "a.x", schemaVersion: 2)
+        let transport = ScriptedSyncTransport(pulls: [
+            .success(SyncPullResponse(
+                manifest: [alphaV1],
+                changes: [SyncChange(resource: "a.x", id: "1", op: .upsert, syncVersion: "1", data: [:])],
+                cursor: "c1", hasMore: false
+            ))
+        ])
+        let (engine, store) = engine(transport: transport)
+        await engine.syncNow(reason: .manual) // registers a.x @ schema 1
+
+        try await store.stage(
+            LocalMutation(resource: "a.x", rowId: "1", type: .upsert, data: ["title": .string("edited")])
+        )
+        let stagedOpId = await store.pendingOpId(resource: "a.x", rowId: "1")
+        let opId = try XCTUnwrap(stagedOpId)
+
+        await transport.enqueuePull(.success(SyncPullResponse(
+            manifest: [alphaV2], changes: [], cursor: "c2", hasMore: false
+        )))
+        await transport.enqueuePull(.success(SyncPullResponse(
+            manifest: [alphaV2],
+            changes: [SyncChange(resource: "a.x", id: "1", op: .upsert, syncVersion: "2",
+                                 data: ["title": .string("edited")])],
+            cursor: "c3", hasMore: false
+        )))
+        await engine.syncNow(reason: .manual)
+        await engine.stop()
+
+        var events: [SyncEvent] = []
+        for await event in engine.events { events.append(event) }
+        XCTAssertTrue(events.contains(.resourcesSchemaBumped(["a.x"])))
+
+        let pushedOpIds = await transport.pushedRequests.flatMap(\.ops).map(\.opId)
+        XCTAssertEqual(pushedOpIds, [opId]) // pushed before the purge, and only once
+        let quarantined = await store.quarantined
+        XCTAssertTrue(quarantined.isEmpty)
+        let registrations = try await store.registrations()
+        XCTAssertEqual(registrations["a.x"], 2)
     }
 
     /// With `hostResources` set, the effective set is manifest ∩ hostResources:

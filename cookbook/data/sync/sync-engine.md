@@ -2,11 +2,11 @@
 id: 355a8f54-aee5-45cd-a28d-12c3b7a3085c
 title: "Sync Engine"
 type: ingredient
-version: 1.2.0
+version: 1.3.0
 status: review
 language: en
 created: 2026-09-24
-modified: 2026-10-04
+modified: 2026-11-29
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -121,6 +121,7 @@ being lost.
 
 - **reconcile-plan**: Reconciliation planning MUST be a pure computation over the registered and effective resource sets, returning three name lists, each sorted ascending: `disabled` (registered, absent from the effective set), `bumped` (registered at a `schemaVersion` different from the manifest's, higher or lower), and `appeared` (effective, not registered, and not in `bumped`).
 - **unregistered-event**: When `hostResources` is set, the engine MUST emit an `unregisteredManifestResources` event carrying the sorted manifest names outside the effective set, only when that list is non-empty and differs from the list last emitted in the same cycle.
+- **push-before-purge**: When the plan's `disabled` or `bumped` list is non-empty, reconciliation MUST run the push loop before it calls `purgeResources`, so the purge quarantines only the ops the server never resolved; a push failure MUST end the cycle before anything is purged.
 - **disable-purge**: A non-empty `disabled` list MUST be passed to `purgeResources`, removed from the snapshot, and reported as a `resourcesDisabled` event; disablement alone MUST NOT reset the cursor or resync.
 - **manifest-complete**: The engine MUST treat each page's manifest as complete: a registered resource missing from any single page MUST be disabled on that page, with no floor for an empty or partial manifest.
 - **bump-purge**: A non-empty `bumped` list MUST be passed to `purgeResources`, removed from the snapshot, and reported as a `resourcesSchemaBumped` event.
@@ -216,7 +217,7 @@ All engine vectors use a configuration with deviceId "test-device", pullLimit 10
 | sync-engine-019 | kick-paused, syncnow-paused, pause-drops-pending | `pause` while idle, then `kick` with reason periodic and `syncNow` with reason manual | 0 pulls |
 | sync-engine-020 | resume-no-sync, kick-start | `pause`, `kick` with reason periodic, `resume`, `kick` with reason manual | Exactly 1 pull |
 | sync-engine-021 | reconcile-resync, resync-preserves-outbox | Registered a.x at cursor c1; staged op on a.x; next manifest [a.x, b.y] | A resourcesEnabled event naming ["b.y"] and a resyncPerformed event; 3rd pull cursor cleared; staged op still pending; b.y has 1 row; cursor c3 |
-| sync-engine-022 | disable-purge, manifest-complete | Registered a.x and b.y; staged op on b.y; next manifest [a.x] | A resourcesDisabled event naming ["b.y"], no resyncPerformed event; a.x keeps 1 row; b.y unregistered; op quarantined; cursor c2 |
+| sync-engine-022 | disable-purge, manifest-complete, push-before-purge | Registered a.x and b.y; staged op on b.y; next manifest [a.x]; the push rejects the op "not_enrolled" | A resourcesDisabled event naming ["b.y"], no resyncPerformed event; the op was pushed; a.x keeps 1 row; b.y unregistered; op quarantined; cursor c2 |
 | sync-engine-023 | bump-purge, reconcile-resync | a.x registered at 1; manifest reports 2 | A resourcesSchemaBumped event naming ["a.x"], a resyncPerformed event; 3rd pull cursor cleared; registration a.x = 2 |
 | sync-engine-024 | bump-purge, reconcile-plan | a.x registered at 2; manifest reports 1 | Same bump path; registration a.x = 1; old row "1" gone, new row "2" present |
 | sync-engine-025 | effective-set, change-filter, unregistered-event | hostResources [a.x]; manifest [a.x, b.y] with a change for each | An unregisteredManifestResources event naming ["b.y"]; a.x 1 row; registrations exactly a.x = 1 |
@@ -231,13 +232,15 @@ All engine vectors use a configuration with deviceId "test-device", pullLimit 10
 | sync-engine-034 | catalog-shape | The generated resource catalog | 97 unique names, 44 pull-only, all schemaVersion 1; "social.follows" pull-only, "content.contacts" not |
 | sync-engine-035 | stop-during-cycle | A cycle is suspended mid-operation, the host calls `stop`, then the suspended cycle fails | A retry is still armed and later calls `kick` with reason `periodic`; its events are discarded by the finished stream |
 | sync-engine-036 | adopted-version-sign | A conflict result whose current row carries `sync_version` as the string "-5" (and, separately, the number -5) | The signed value is accepted by the integer parser and adopted as "-5", passed to `apply` rather than the op being treated as unadoptable and rejected |
-
+| sync-engine-037 | push-before-purge, disable-purge | Never-pulled store with persona.skills@2 prepared and a staged op on it; first manifest [personal.notes]; the push applies | A resourcesDisabled event naming ["persona.skills"]; exactly that op pushed once; nothing quarantined; outbox empty; persona.skills unregistered |
+| sync-engine-038 | push-before-purge, bump-purge | a.x registered at 1; staged op on a.x row 1; manifest reports 2; the push applies | A resourcesSchemaBumped event naming ["a.x"]; exactly that op pushed once; nothing quarantined; registration a.x = 2 |
 ## Edge Cases
 
 - **Empty outbox**: `pendingOps` returns nothing — the push loop MUST return without calling the transport.
 - **Empty pull page that advances the cursor**: MUST be applied (zero changes), emit a `pulledBatch` event with a change count of 0, and reset the no-progress count.
 - **Same-cursor page with changes**: MUST NOT count as no progress.
-- **Empty manifest on a non-fresh cursor**: every registered resource MUST be disabled — purged and its ops quarantined — because the manifest is read as complete.
+- **Empty manifest on a non-fresh cursor**: every registered resource MUST be disabled — its outbox pushed, then purged and the ops the push left quarantined — because the manifest is read as complete.
+- **Offline edits before the first pull**: an op staged against a pre-registered resource that the first manifest omits, or reports at another schema version, MUST be pushed before the purge (push-before-purge), so it is applied or rejected by the server rather than quarantined unsent.
 - **Change for an unregistered resource with no host resource list configured**: the engine MUST pass it to `apply` unfiltered; whatever error the store raises (an in-memory store raises an unknownResource error) MUST take the generic-failure path and back off. The server owns sending only manifest resources.
 - **Push result for an op outside the batch**: an applied or rejected result MUST be forwarded to `complete` unchanged; the engine does not check it against the attempted batch, so the store resolves whatever op carries that `opId`.
 - **Conflict for an op outside the batch**: MUST be counted as a conflict and forwarded, with nothing adopted.
@@ -318,13 +321,13 @@ Not applicable: the sources make no log call; every outcome is reported as an ev
 
 | Platform | Location | Conformance |
 |----------|----------|-------------|
-| apple | `packages/apple/AgenticDeveloperHubSDK/Sync/ADHSyncCatalog.swift` | unverified |
-| apple | `packages/apple/AgenticDeveloperHubSDK/Sync/JSONValue.swift` | unverified |
-| apple | `packages/apple/AgenticDeveloperHubSDK/Sync/SyncEngine.swift` | unverified |
-| apple | `packages/apple/AgenticDeveloperHubSDK/Sync/SyncEvents.swift` | unverified |
-| apple | `packages/apple/AgenticDeveloperHubSDK/Sync/SyncID.swift` | unverified |
-| apple | `packages/apple/AgenticDeveloperHubSDK/Sync/SyncProtocols.swift` | unverified |
-| apple | `packages/apple/AgenticDeveloperHubSDK/Sync/SyncWire.swift` | unverified |
+| apple | `packages/apple/AgenticDeveloperHubSDK/Sync/ADHSyncCatalog.swift` | confirmed (1.3.0) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/Sync/JSONValue.swift` | confirmed (1.3.0) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/Sync/SyncEngine.swift` | confirmed (1.3.0) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/Sync/SyncEvents.swift` | confirmed (1.3.0) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/Sync/SyncID.swift` | confirmed (1.3.0) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/Sync/SyncProtocols.swift` | confirmed (1.3.0) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/Sync/SyncWire.swift` | confirmed (1.3.0) |
 
 ## Design Decisions
 
@@ -400,6 +403,11 @@ Not applicable: the sources make no log call; every outcome is reported as an ev
 **Rationale**: The integer parser used is more permissive than the documented format, so a signed value reaches `apply` and could raise and re-push the op every cycle. Closing it takes a non-negative unsigned check at adoption, or a store contract that accepts signed text, plus a test for "-5" and "+5".
 **Approved**: pending
 
+### Push before purge
+
+**Decision**: When reconciliation is about to purge (a disabled or a bumped resource), it runs the push loop first, rather than keeping resources with pending ops out of the purge.
+**Rationale**: The outbox contract is that a user's edits reach the server: `resetForResync` keeps them and a 410 replays them. A purge that quarantines unpushed ops broke that for edits staged offline, including before the first pull against a pre-registered resource the first manifest leaves out or reports at another version (adh-daemon review f4). Pushing first lets the server decide: applied ops are saved, refused ones are quarantined as rejections. Keeping such resources out of the purge instead would leave a disabled resource registered, or a bumped one's old-schema rows in the mirror, against the frozen manifest-complete rule.
+**Approved**: pending
 ## Compliance
 
 | Check | Status | Category |
@@ -424,6 +432,7 @@ The engine depends only on the `SyncStore`, `SyncTransport` and `SyncTriggerSour
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.3.0 | 2026-11-29 | Mike Fullerton | Push the outbox before a disable or schema-bump purge, so offline edits reach the hub instead of being quarantined (review f4) |
 | 1.2.0 | 2026-10-04 | Mike Fullerton | Restate stop-during-cycle and adopted-version-sign as current behavior with vectors and pending decisions. |
 | 1.1.0 | 2026-09-27 | Mike Fullerton | Platform-neutral description; platform specifics in Platform Notes; moved to data/sync/. |
 | 1.0.1 | 2026-09-25 | Mike Fullerton | Moved into the library cookbook; added Reference Implementations. |

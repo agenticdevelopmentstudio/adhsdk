@@ -264,10 +264,11 @@ public actor SyncEngine {
     /// The registration diff for one page, split out as a pure function so it
     /// can be unit-tested directly (fix I6). Given the current registration
     /// snapshot and the page's effective manifest, classify every resource as:
-    ///   - `disabled`: registered but no longer in the effective set — purge +
-    ///     quarantine its unpushed edits.
+    ///   - `disabled`: registered but no longer in the effective set — push the
+    ///     outbox, then purge + quarantine whatever edits the push left.
     ///   - `bumped`: registered at a *different* schema_version than the
-    ///     manifest now reports — purge + resync. A version CHANGE in either
+    ///     manifest now reports — push the outbox, then purge + resync. A
+    ///     version CHANGE in either
     ///     direction counts (fix A2): a downgrade is as much a schema mismatch
     ///     as an upgrade, and mirror rows written under the old version can't be
     ///     trusted against the new one, so a rise OR a fall must purge + resync,
@@ -344,6 +345,24 @@ public actor SyncEngine {
         // disablement and will purge + quarantine the omitted resources; the
         // client cannot distinguish "server dropped it from the manifest" from
         // "server forgot to include it", so the omission IS the signal.
+        //
+        // Push before purge: the purge quarantines whatever is still in the
+        // outbox for these resources, so drain the outbox first. Edits staged
+        // offline (including before the very first pull, against a resource
+        // the host pre-registered at a version the server may not report) are
+        // the user's and the outbox contract is that they reach the server —
+        // `resetForResync` keeps them and `performResync` replays them for the
+        // same reason. Pushing hands the decision to the server: what it
+        // applies is saved, what it refuses is quarantined by `complete` as a
+        // rejection, and only ops it never answered fall to the purge below.
+        // The purge itself, and its frozen trust in the manifest, are
+        // unchanged — this only changes what is left for it to quarantine.
+        // A push failure throws out of the cycle before anything is purged,
+        // so the backoff retry finds the outbox and the mirror intact.
+        if !plan.disabled.isEmpty || !plan.bumped.isEmpty {
+            try await pushLoop()
+        }
+
         if !plan.disabled.isEmpty {
             try await store.purgeResources(plan.disabled)
             for name in plan.disabled { registered[name] = nil }

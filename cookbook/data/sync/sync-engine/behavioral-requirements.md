@@ -58,6 +58,7 @@
 
 - **reconcile-plan**: Reconciliation planning MUST be a pure computation over the registered and effective resource sets, returning three name lists, each sorted ascending: `disabled` (registered, absent from the effective set), `bumped` (registered at a `schemaVersion` different from the manifest's, higher or lower), and `appeared` (effective, not registered, and not in `bumped`).
 - **unregistered-event**: When `hostResources` is set, the engine MUST emit an `unregisteredManifestResources` event carrying the sorted manifest names outside the effective set, only when that list is non-empty and differs from the list last emitted in the same cycle.
+- **push-before-purge**: When the plan's `disabled` or `bumped` list is non-empty, reconciliation MUST run the push loop before it calls `purgeResources`, so the purge quarantines only the ops the server never resolved; a push failure MUST end the cycle before anything is purged.
 - **disable-purge**: A non-empty `disabled` list MUST be passed to `purgeResources`, removed from the snapshot, and reported as a `resourcesDisabled` event; disablement alone MUST NOT reset the cursor or resync.
 - **manifest-complete**: The engine MUST treat each page's manifest as complete: a registered resource missing from any single page MUST be disabled on that page, with no floor for an empty or partial manifest.
 - **bump-purge**: A non-empty `bumped` list MUST be passed to `purgeResources`, removed from the snapshot, and reported as a `resourcesSchemaBumped` event.
