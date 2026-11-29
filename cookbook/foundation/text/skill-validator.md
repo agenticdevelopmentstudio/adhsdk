@@ -30,7 +30,7 @@ approved-date: ""
 
 ## Overview
 
-`SkillValidator` is a public caseless enum of static constants and pure functions that decide whether a persona skill, and the files that travel with it, meet the rules the hub enforces. The device runs it before a write reaches the hub, so a bad value is caught locally instead of surfacing as a 400 from a sync push. Every function answers `nil` for a valid value and a short reason string otherwise.
+`SkillValidator` is a public caseless enum of static constants and pure functions that decide whether a persona skill, and the files that travel with it, meet the rules the hub enforces. It is applied in one place: adh-daemon's `MirrorServer` runs it, through `MirrorWriteValidators`, on an offline create or update of `persona.skills` or `persona.skill_files` before the write is staged, and answers a refused write with a 400. Nothing in this SDK calls it, and the generic sync push does not check rows, so a skill row staged by any other path is checked only by the hub's push hooks and a bad one comes back as that op's `invalid_data`. Every function answers `nil` for a valid value and a short reason string otherwise.
 
 It mirrors the backend's `src/adh/src/lib/skills/validation.ts`, which is the source of truth (its functions `skillNameProblem`, `skillDescriptionProblem`, `skillBodyProblem`, `skillFilePathProblem`, `skillFileContentProblem` and `skillFileSetProblem` and its `SKILL_*_MAX` constants correspond one to one). The two sides are held together by a shared golden set, `packages/apple/AgenticDeveloperHubSDK/Tests/AgenticDeveloperHubSDKCoreTests/Fixtures/skill-validation.json`. The Swift test `SkillValidatorTests` and the backend test `src/adh/test/skill-validation-vectors.test.ts` both read that one file, so a rule changed on one side without the other fails a test. A port is conformant when it agrees with every vector in the golden set.
 
@@ -216,7 +216,7 @@ Not applicable: The source calls no logging API.
 ## Design Decisions
 
 **Decision**: The hub's `lib/skills/validation.ts` is the source of truth and the Swift enum mirrors it, with a shared golden set as the contract.
-**Rationale**: The source doc comment says a rule changed on one side without the other should fail a test and not surface as a 400 from a sync push; both test suites read the same JSON file.
+**Rationale**: The source doc comment says a rule changed on one side without the other should fail a test; both test suites read the same JSON file.
 **Approved**: pending
 
 **Decision**: Lengths are counted in UTF-16 code units.
