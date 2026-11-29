@@ -407,4 +407,41 @@ describe('persona-chat-coordinator conformance', () => {
     await bad.events(2)
     expect(bad.statuses.at(-1)).toBeNull()
   })
+
+  it('ccb-046 / persona-device-events-ignored, persona-sse-comment-ignored: device events and a ping comment still commit the reply', async () => {
+    const f = fixture(() =>
+      sse([
+        ['open', {}],
+        [
+          'device_tool_call',
+          { callId: 'call-1', name: 'calendar.read', arguments: '{"day":"today"}', requiresApproval: true },
+        ],
+        { comment: 'ping' },
+        ['token', { text: 'Hel' }],
+        [
+          'device_delegate',
+          { callId: 'call-2', role: 'researcher', providerKind: 'ollama', model: 'llama3', task: 'summarise' },
+        ],
+        ['token', { text: 'lo' }],
+        ['done', {}],
+      ]),
+    )
+    await f.backend.send('hi', [])
+    const events = await f.events(4)
+
+    expect(events.map((e) => e.kind)).toEqual([
+      'draftUpdated',
+      'draftUpdated',
+      'messageReceived',
+      'draftCleared',
+    ])
+    const received = events[2]
+    expect(received?.kind === 'messageReceived' && received.message.text).toBe('Hello')
+
+    // Nothing after the commit either: the turn's own cleanup adds no failure.
+    f.backend.destroy()
+    const kinds = [...events, ...(await f.drained())].map((e) => e.kind)
+    expect(kinds).not.toContain('messageFailed')
+    expect(kinds).not.toContain('transportError')
+  })
 })

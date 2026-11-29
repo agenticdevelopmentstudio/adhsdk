@@ -3,14 +3,23 @@
  * for the recipe's end-to-end ones. Shared so both describe the same wire.
  */
 
-/** Build an SSE body from `[event, data]` pairs. */
-export function sse(blocks: Array<[string, unknown]>): ReadableStream<Uint8Array> {
+/** One SSE block: an `[event, data]` pair, or a comment block such as adh's `: ping` heartbeat. */
+export type SseBlock = [string, unknown] | { readonly comment: string }
+
+function encodeBlock(block: SseBlock): string {
+  if (Array.isArray(block)) {
+    const [event, data] = block
+    return `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`
+  }
+  return `: ${block.comment}\n\n`
+}
+
+/** Build an SSE body from `[event, data]` pairs and `{ comment }` blocks. */
+export function sse(blocks: SseBlock[]): ReadableStream<Uint8Array> {
   const encoder = new TextEncoder()
   return new ReadableStream({
     start(controller) {
-      for (const [event, data] of blocks) {
-        controller.enqueue(encoder.encode(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`))
-      }
+      for (const block of blocks) controller.enqueue(encoder.encode(encodeBlock(block)))
       controller.close()
     },
   })
