@@ -73,6 +73,12 @@ public struct PersonaChatCoordinatorOptions: Sendable {
     public var participantID: String?
     /// Receives turn-phase transitions. Cleared with `nil` when a turn ends.
     public var onStatus: (@Sendable (TurnStatus?) -> Void)?
+    /// Identifies this device to adh (1...64 characters). Sending it is what
+    /// makes adh offer device tools to the persona.
+    public var deviceID: String?
+    /// Runs the tools adh asks this device to run. With none set, every
+    /// request is answered with a `no_handler` failure.
+    public var deviceTools: DeviceToolHandler?
 
     public init(
         personaSlug: String,
@@ -80,7 +86,9 @@ public struct PersonaChatCoordinatorOptions: Sendable {
         authorize: @escaping Authorize,
         model: String? = nil,
         participantID: String? = nil,
-        onStatus: (@Sendable (TurnStatus?) -> Void)? = nil
+        onStatus: (@Sendable (TurnStatus?) -> Void)? = nil,
+        deviceID: String? = nil,
+        deviceTools: DeviceToolHandler? = nil
     ) {
         self.personaSlug = personaSlug
         self.baseURL = baseURL
@@ -88,6 +96,36 @@ public struct PersonaChatCoordinatorOptions: Sendable {
         self.model = model
         self.participantID = participantID
         self.onStatus = onStatus
+        self.deviceID = deviceID
+        self.deviceTools = deviceTools
+    }
+
+    /// Builds the transport from a credential source: every request carries
+    /// `Authorization: Bearer <token>` when the source has one.
+    public init(
+        personaSlug: String,
+        baseURL: URL,
+        credentials: any PersonaChatCredentials,
+        session: URLSession = .shared,
+        model: String? = nil,
+        participantID: String? = nil,
+        onStatus: (@Sendable (TurnStatus?) -> Void)? = nil,
+        deviceID: String? = nil,
+        deviceTools: DeviceToolHandler? = nil
+    ) {
+        self.init(
+            personaSlug: personaSlug,
+            baseURL: baseURL,
+            authorize: PersonaChatCoordinator.urlSessionAuthorize(
+                session: session,
+                bearerToken: { await credentials.bearerToken() }
+            ),
+            model: model,
+            participantID: participantID,
+            onStatus: onStatus,
+            deviceID: deviceID,
+            deviceTools: deviceTools
+        )
     }
 }
 
@@ -238,7 +276,7 @@ public actor PersonaChatCoordinator: Backend {
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "content-type")
         request.setValue("text/event-stream", forHTTPHeaderField: "Accept")
-        request.httpBody = try? JSONEncoder().encode(SendMessageBody(message: text))
+        request.httpBody = try? JSONEncoder().encode(SendMessageBody(message: text, deviceID: options.deviceID))
 
         let response: AuthorizedResponse
         do {
@@ -251,13 +289,14 @@ public actor PersonaChatCoordinator: Backend {
             return
         }
 
-        committed = await consumeStream(response.body, localID: localID, status: status)
+        committed = await consumeStream(response.body, chatID: id, localID: localID, status: status)
     }
 
     /// Read SSE blocks and translate them. Returns whether the turn committed
     /// a message, so the caller knows whether a draft is still outstanding.
     private func consumeStream(
         _ body: AsyncThrowingStream<Data, any Error>,
+        chatID: String,
         localID: String,
         status: (@Sendable (TurnStatus?) -> Void)?
     ) async -> Bool {
@@ -322,6 +361,14 @@ public actor PersonaChatCoordinator: Backend {
                             )
                         ))
 
+                    // The persona wants a tool run on this device. adh holds the
+                    // turn open for the result, so it runs beside the stream
+                    // rather than inside the read loop. A malformed payload is
+                    // ignored: there is no call id to answer.
+                    case "device_tool_call":
+                        guard let call = decode(DeviceToolCall.self, block.data) else { break }
+                        dispatchDeviceToolCall(call, chatID: chatID)
+
                     case "done":
                         // Commit exactly once, then clear the draft
                         // (ci-commit-once). An empty reply still commits, so
@@ -362,6 +409,37 @@ public actor PersonaChatCoordinator: Backend {
             }
         }
         return false
+    }
+
+    /// Run a device tool off the stream loop and post its result. A failed
+    /// post is dropped: adh settles an unanswered call itself, and the turn's
+    /// own events still decide how the turn ends.
+    private nonisolated func dispatchDeviceToolCall(_ call: DeviceToolCall, chatID: String) {
+        let handler = options.deviceTools
+        let authorize = options.authorize
+        let url = conversationsURL.appendingPathComponent(chatID).appendingPathComponent("tool_results")
+        Task {
+            let result: DeviceToolResult
+            if let handler {
+                result = await handler(call)
+            } else {
+                result = .failure(
+                    error: "This device has no handler for tool \"\(call.name)\".",
+                    code: "no_handler"
+                )
+            }
+            guard let body = DeviceToolResultBody.encode(callID: call.callID, result: result) else { return }
+            var request = URLRequest(url: url)
+            request.httpMethod = "POST"
+            request.setValue("application/json", forHTTPHeaderField: "content-type")
+            request.httpBody = body
+            do {
+                let response = try await authorize(request)
+                for try await _ in response.body {}
+            } catch {
+                // Nothing to do; see above.
+            }
+        }
     }
 
     /// Assign a fresh id per invocation (ci-invocation-ids). adh's
@@ -433,7 +511,20 @@ public extension PersonaChatCoordinator {
     /// needs auth wraps this rather than the coordinator reaching for a
     /// credential store it should not know about.
     static func urlSessionAuthorize(session: URLSession = .shared) -> Authorize {
-        { request in
+        urlSessionAuthorize(session: session, bearerToken: nil)
+    }
+
+    /// As above, attaching `Authorization: Bearer <token>` whenever
+    /// `bearerToken` yields one.
+    static func urlSessionAuthorize(
+        session: URLSession = .shared,
+        bearerToken: (@Sendable () async -> String?)?
+    ) -> Authorize {
+        { original in
+            var request = original
+            if let token = await bearerToken?() {
+                request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+            }
             let (bytes, response) = try await session.bytes(for: request)
             let status = (response as? HTTPURLResponse)?.statusCode ?? 0
             let body = AsyncThrowingStream<Data, any Error> { continuation in
@@ -541,6 +632,48 @@ private struct CreateConversationBody: Encodable {
 
 private struct SendMessageBody: Encodable {
     let message: String
+    /// Omitted when nil; its presence is what makes adh offer device tools.
+    let deviceID: String?
+
+    enum CodingKeys: String, CodingKey {
+        case message
+        case deviceID = "device_id"
+    }
+}
+
+/// The `tool_results` request body, snake_case, within adh's limits.
+private enum DeviceToolResultBody {
+    static let maxBytes = 65_536
+    static let maxErrorCharacters = 4000
+    static let maxCodeCharacters = 64
+
+    static func encode(callID: String, result: DeviceToolResult) -> Data? {
+        if let data = serialize(callID: callID, result: result) { return data }
+        // Too large, or the payload was not valid JSON: say so instead of
+        // leaving the persona waiting.
+        let fallback = DeviceToolResult.failure(
+            error: "The tool result was too large or not valid JSON.",
+            code: "result_too_large"
+        )
+        return serialize(callID: callID, result: fallback)
+    }
+
+    private static func serialize(callID: String, result: DeviceToolResult) -> Data? {
+        var inner: [String: Any] = ["ok": result.ok]
+        if let json = result.dataJSON {
+            guard let value = try? JSONSerialization.jsonObject(with: json, options: [.fragmentsAllowed]) else {
+                return nil
+            }
+            inner["data"] = value
+        }
+        if let error = result.error { inner["error"] = String(error.prefix(maxErrorCharacters)) }
+        if let code = result.code { inner["code"] = String(code.prefix(maxCodeCharacters)) }
+        // The limit applies to the serialized result alone.
+        guard let innerData = try? JSONSerialization.data(withJSONObject: inner),
+              innerData.count <= maxBytes
+        else { return nil }
+        return try? JSONSerialization.data(withJSONObject: ["call_id": callID, "result": inner])
+    }
 }
 
 private struct CreatedConversation: Decodable {
