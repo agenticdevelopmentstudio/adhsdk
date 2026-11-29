@@ -213,15 +213,35 @@ final class AppDatabaseTests: XCTestCase {
     /// Turns a store's own history back into the shared ledger every store
     /// wrote while it had a file of its own. A store that owns its file now
     /// mirrors its history into `schema_migrations` as well, so that mirror is
-    /// replaced, leaving only the legacy ledger an older build wrote.
+    /// replaced by the ledger an older build wrote, with that build's DDL
+    /// (`version` the primary key), and the store's own table dropped.
     private func makeLegacy(ownTable: String, at url: URL) throws {
         try execute(
             """
             DROP TABLE IF EXISTS schema_migrations;
-            CREATE TABLE schema_migrations AS SELECT * FROM \(ownTable);
+            CREATE TABLE schema_migrations (
+                version INTEGER PRIMARY KEY, applied_at TEXT NOT NULL DEFAULT (datetime('now')));
+            INSERT INTO schema_migrations (version, applied_at) SELECT version, applied_at FROM \(ownTable);
             DROP TABLE \(ownTable);
             """,
             at: url)
+    }
+
+    /// Both ledgers in a reopened legacy file hold each version exactly once,
+    /// up to the current one: the store's own the versions it carried over,
+    /// the legacy one the rows the older build wrote, never a second copy.
+    private func assertOneRowPerVersion(ownTable: String, currentVersion: Int, at url: URL,
+                                        file: StaticString = #filePath, line: UInt = #line) throws {
+        for table in [ownTable, "schema_migrations"] {
+            XCTAssertEqual(try int("SELECT COUNT(*) FROM \(table)", at: url),
+                           try int("SELECT COUNT(DISTINCT version) FROM \(table)", at: url),
+                           "\(table) holds each version once", file: file, line: line)
+            XCTAssertEqual(try int("SELECT MAX(version) FROM \(table)", at: url), currentVersion,
+                           "\(table) reaches the current version", file: file, line: line)
+        }
+        XCTAssertEqual(try int("SELECT COUNT(*) FROM \(ownTable)", at: url),
+                       try int("SELECT COUNT(*) FROM schema_migrations", at: url),
+                       "every legacy version was carried over", file: file, line: line)
     }
 
     func test_legacyNotationsFile_carriesItsHistoryOver_andKeepsItsData() throws {
@@ -240,6 +260,8 @@ final class AppDatabaseTests: XCTestCase {
         XCTAssertEqual(
             try int("SELECT MAX(version) FROM schema_migrations", at: legacy),
             NotationsStore.currentSchemaVersion, "the legacy ledger is left for older builds")
+        try assertOneRowPerVersion(ownTable: NotationsStore.schemaHistory.table,
+                                   currentVersion: NotationsStore.currentSchemaVersion, at: legacy)
     }
 
     func test_legacyProjectsFile_carriesItsHistoryOver_andKeepsItsData() throws {
@@ -256,6 +278,8 @@ final class AppDatabaseTests: XCTestCase {
         XCTAssertEqual(
             try int("SELECT MAX(version) FROM \(ProjectDatabase.schemaHistory.table)", at: legacy),
             ProjectDatabase.currentSchemaVersion)
+        try assertOneRowPerVersion(ownTable: ProjectDatabase.schemaHistory.table,
+                                   currentVersion: ProjectDatabase.currentSchemaVersion, at: legacy)
     }
 
     func test_legacyLedger_isNotCarriedOver_whenNoneOfTheStoresTablesIsInTheFile() throws {
