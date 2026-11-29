@@ -211,10 +211,16 @@ final class AppDatabaseTests: XCTestCase {
     // MARK: - Legacy files
 
     /// Turns a store's own history back into the shared ledger every store
-    /// wrote while it had a file of its own.
+    /// wrote while it had a file of its own. A store that owns its file now
+    /// mirrors its history into `schema_migrations` as well, so that mirror is
+    /// replaced, leaving only the legacy ledger an older build wrote.
     private func makeLegacy(ownTable: String, at url: URL) throws {
         try execute(
-            "CREATE TABLE schema_migrations AS SELECT * FROM \(ownTable); DROP TABLE \(ownTable);",
+            """
+            DROP TABLE IF EXISTS schema_migrations;
+            CREATE TABLE schema_migrations AS SELECT * FROM \(ownTable);
+            DROP TABLE \(ownTable);
+            """,
             at: url)
     }
 
