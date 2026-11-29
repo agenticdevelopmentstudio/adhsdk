@@ -13789,9 +13789,9 @@
       "implementations": [
         {
           "conformance": {
-            "hash": "sha256:5cc5f59ec8ecc7413efded3e7378e92dab81af106e79194de61fdaca8377c60c",
+            "hash": "sha256:a2666026169c625d300d2d34ddbbdd9b0222d841424e6bfb94387340f58512b5",
             "state": "confirmed",
-            "version": "1.0.3"
+            "version": "1.1.0"
           },
           "location": "packages/web/packages/chat/src/backends/",
           "platform": "web"

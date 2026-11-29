@@ -717,7 +717,7 @@ logging API.
 
 | Platform | Location | Conformance |
 |----------|----------|-------------|
-| web | `packages/web/packages/chat/src/backends/` | confirmed (1.0.3) |
+| web | `packages/web/packages/chat/src/backends/` | confirmed (1.1.0) |
 
 ## Design Decisions
 
