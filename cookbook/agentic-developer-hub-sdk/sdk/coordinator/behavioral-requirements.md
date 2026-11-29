@@ -9,7 +9,8 @@
 - **no-history-in-request**: The JSON body posted to
   `.../conversations/<id>/messages` MUST contain exactly one field,
   `message`, set to the text passed to `send` — no prior conversation
-  history is ever included.
+  history is ever included — plus `device_id` only when
+  `options.deviceID` is set (see the Device tools requirements).
 - **attachments-unsupported**: `send` MUST throw
   `PersonaChatError.attachmentsUnsupported` and MUST NOT perform any network
   request when `attachments` is non-empty.
@@ -189,6 +190,15 @@
   context without additional synchronization supplied by the coordinator.
 - **concurrent-turns**: NEEDS REVIEW: Not implemented in source. `TurnControl` tracks one task and `ensureConversation()` is reentrant across `await`, so overlapping `send()` calls have no defined behavior and no test (see Design Decisions).
 
+### Device tools
+
+- **device-id-in-send-body**: When `options.deviceID` is non-`nil`, the message body MUST carry it as `device_id` (snake_case); when it is `nil` the key MUST be omitted. Sending it is what makes adh offer device tools to the persona.
+- **device-tool-call-dispatch**: A `device_tool_call` SSE block MUST decode to a `DeviceToolCall` and be dispatched off the stream's read loop, so a slow tool does not stall the reply. A block that does not decode MUST be ignored, since there is no call id to answer.
+- **device-tool-call-decoding**: `DeviceToolCall` MUST accept both `callId`/`requiresApproval` and `call_id`/`requires_approval`, MUST default `arguments` to the empty string and `requiresApproval` to `false`, and MUST fail to decode without a call id or `name`.
+- **device-tool-result-post**: The result MUST be posted as JSON to `<baseURL>/chat/conversations/<id>/tool_results` with body `{"call_id": ..., "result": {"ok", "data"?, "error"?, "code"?}}`, through the injected `Authorize`. A failed post MUST be dropped, because adh settles an unanswered call itself.
+- **device-tool-no-handler**: With no `deviceTools` handler set, every call MUST be answered with a failure whose code is `no_handler`.
+- **device-tool-result-limits**: `error` MUST be truncated to 4000 characters and `code` to 64. When the serialized result exceeds 65,536 bytes, or `dataJSON` is not valid JSON, the coordinator MUST post a failure with code `result_too_large` instead of leaving the persona waiting.
+
 ### SSEParser
 
 - **sse-block-boundary**: `SSEParser.consume(_:)` MUST buffer partial input
@@ -212,8 +222,8 @@
 
 - **network-only-side-effect**: The coordinator's only side effect MUST be
   network I/O performed through the injected `Authorize` closure — a `POST`
-  to `<baseURL>/chat/conversations` and a `POST` to
-  `<baseURL>/chat/conversations/<id>/messages`. It MUST NOT read or write
+  to `<baseURL>/chat/conversations`, a `POST` to
+  `<baseURL>/chat/conversations/<id>/messages`, and, for each device tool call, a `POST` to `<baseURL>/chat/conversations/<id>/tool_results`. It MUST NOT read or write
   the file system, spawn a process, or post a system notification.
 - **no-persistent-storage**: The coordinator MUST NOT write any state to
   disk. `conversationID` and `openInvocations` MUST exist only in actor
@@ -223,6 +233,7 @@
   `urlSessionAuthorize(session:)`, a default `Authorize` built on
   `URLSession.bytes(for:)` that forwards each completed line (through its
   trailing `\n`, plus any final partial line at stream end) to the caller
-  as one `Data` chunk. It attaches no credentials; a host that needs auth
-  MUST wrap it rather than use it directly.
+  as one `Data` chunk. Called with no token source it attaches no credentials.
+- **credentials-init**: `PersonaChatCoordinatorOptions.init(personaSlug:baseURL:credentials:session:...)` MUST build the `Authorize` from a `PersonaChatCredentials` source (declared in the SDK target so it stays Foundation-only; the HubAuth target adapts a `CredentialProvider`), asking it for `bearerToken()` on every request and setting `Authorization: Bearer <token>` when it returns one, and sending the request unauthenticated when it returns `nil`. `urlSessionAuthorize(session:bearerToken:)` is the underlying factory.
+- **credential-provider-adapter**: A host using the hub's `CredentialProvider` MUST adapt it through `CredentialProviderChatCredentials` (HubAuth), whose `bearerToken()` MUST return `provider.currentCredentials()?.token`, read fresh on each call and `nil` when the provider holds no credential.
 

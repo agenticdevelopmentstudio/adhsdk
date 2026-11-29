@@ -37,6 +37,26 @@
   encode, or validate the body's shape; the caller supplies a pre-encoded
   `SyncPushRequest`.
 
+### Stream
+
+- **stream-http-method-and-path**: `stream(deviceId:)` MUST issue a `GET` request to `baseURL` with path `sync/stream` appended, with `Accept: text/event-stream`.
+- **stream-device-id-query-item**: `stream(deviceId:)` MUST include a `deviceId` query item with the exact string given when `deviceId` is non-`nil`, and MUST omit the query item entirely when it is `nil`.
+- **stream-timeout**: `stream(deviceId:)` MUST set the request's `timeoutInterval` to 90 seconds, so a stream survives a few missed 15-second server pings and no more.
+- **stream-status-mapping**: `stream(deviceId:)` MUST treat only status `200` as success; it MUST map `401` to `Failure.unauthorized`, `410` to `Failure.resyncRequired` and any other status (including other 2xx) to `Failure.http(statusCode)`, and a non-HTTP response to `Failure.transport("non-HTTP response")`. These are the same mappings `pull` and `push` use, through one shared private check.
+- **stream-signals**: `stream(deviceId:)` MUST yield one `SyncStreamSignal` per completed SSE block whose event name is `stale` or `ready`, and MUST ignore every other block. After the last line it MUST flush the reader, so a final block with no trailing blank line still yields.
+- **stream-clean-finish**: The stream MUST finish without an error when the server closes the connection (the server does so after at most five minutes, with no terminal event). A caller reconnects.
+- **stream-errors**: A `Failure` raised while opening or reading MUST finish the stream by throwing that `Failure`; any other error MUST finish it by throwing `Failure.transport(String(describing: error))`, except that an error raised after the consuming task was cancelled MUST finish the stream cleanly.
+- **stream-cancellation**: Terminating the consumer MUST cancel the underlying request task.
+- **stream-bearer-attached**: `stream(deviceId:)` MUST read `credentials.currentCredentials()` when it is called and attach `Authorization: Bearer <token>` when a token exists, as `pull` and `push` do.
+
+### SyncStreamReader
+
+- **reader-line-feed**: `SyncStreamReader.feed(line:)` MUST strip trailing CR and LF characters from the line, treat an empty line as the end of an event block, and ignore comment lines (a leading `:`).
+- **reader-field-parse**: The reader MUST split a field at its first `:`, drop one space after the colon, record only the `event` field's value, and ignore every other field, including multi-line `data:`.
+- **reader-flush**: A block end MUST yield `.stale` for event `stale` and `.ready` for event `ready`, and `nil` for an unknown or missing event name or a block with no field lines. Every block end MUST reset the event name and the field flag.
+- **reader-finish**: `finish()` MUST flush a final block that has no trailing blank line.
+- **reader-feed-text**: `feed(text:)` MUST split a chunk on LF, CRLF or CR (a CR followed by LF is one break), feed each line, and return the signals produced, feeding a trailing partial line too.
+
 ### Response Handling
 
 These requirements govern both `pull` and `push`.

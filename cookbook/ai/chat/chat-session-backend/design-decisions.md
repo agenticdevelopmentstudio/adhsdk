@@ -1,0 +1,37 @@
+
+**Decision**: Deltas are accumulated inside the bridge, and `draftUpdated` always carries the whole draft.
+**Rationale**: `InboundEvent.draftUpdated` replaces the previous draft while `ChatEvent.responseDelta` carries only the newest chunk. The source comment records that forwarding chunks verbatim leaves every reply with only its last token and no error to catch it.
+**Approved**: pending
+
+**Decision**: A `ChatEvent.userMessage` is not relayed as a `Message`; it resolves the pending `localID` with `messageAccepted` and `messageDelivered`.
+**Rationale**: The view model appends the user's message optimistically on submit, so relaying the session's echo would show every typed message twice. Pending ids form a FIFO queue because a second send can arrive while the first turn is still running.
+**Approved**: pending
+
+**Decision**: Sends made while a turn is in flight are queued and released one per `.ready`, rather than forwarded or refused.
+**Rationale**: `LocalChatSession.send` is a silent no-op during a turn, and the composer is not disabled, so a forwarded send would vanish. Releasing one per `.ready` lets each queued turn run to completion before the next starts. `interrupt()` clears the queue because an interrupt means the pending work no longer happens.
+**Approved**: pending
+
+**Decision**: A failed turn is reported through both `messageFailed` and `transportError`, and `lastLocalID` is retained past acknowledgement.
+**Rationale**: `messageFailed` is the only failure channel `InlineChatView` draws, while `transportError` is for hosts that observe it. The echo usually resolves the pending id before the turn fails, so a retained `lastLocalID` is what lets a failure still mark the message that caused it. A known imprecision follows: with several sends in flight, the failure marks the oldest pending id or the most recent one, not necessarily the turn that failed.
+**Approved**: pending
+
+**Decision**: Attachments are dropped, not refused.
+**Rationale**: `ChatSession.send` takes text only, and failing the send would lose the words as well as the files. The source comment says a session that grows an attachment channel is what fixes this. A caller gets no signal that attachments were discarded.
+**Approved**: pending
+
+**Decision**: Tool calls are bridged with `argumentsJSON` of `"{}"`, `ok` true and no result payload, and a `.other` invoker kind.
+**Rationale**: `ChatEvent.toolCall` carries only a name and a phase, so there is nothing to put in arguments or results. A completion is therefore always reported as successful, and a failed tool call is not distinguishable on this path.
+**Approved**: pending
+
+**Decision**: `setLocalTyping(_:)` is a silent no-op and `submitWidgetResponse(_:)` always throws.
+**Rationale**: Typing has no channel in a `ChatSession` and nobody watches for it, and an error there would be a failure the user caused by typing. A widget response can only exist if a widget was presented, which nothing on this side can do, so refusing is clearer than accepting and discarding.
+**Approved**: pending
+
+**Decision**: The type is an `actor`, and `inboundEvents` is unbounded.
+**Rationale**: It follows the toolkit's other `Backend` conformers (`PersonaChatCoordinator`, `ScriptedBackend`). `Backend` is `Sendable` and not `@MainActor`, and an actor holds that isolation rather than asserting it. An unbounded stream is the only policy that cannot drop a token from the middle of a reply.
+**Approved**: pending
+
+**Decision**: The component sits in the Core chat framework beside `ChatSession`, not in the host that first used it.
+**Rationale**: It moved here from Bitbag (adh-daemon), where it began internal. This framework already links and imports the SDK, so it is the lowest tier that can see both contracts, and the web twin `ChatBackendAdapter` sits next to `Backend` for the same reason.
+**Approved**: pending
+

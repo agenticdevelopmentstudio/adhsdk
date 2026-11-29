@@ -54,4 +54,4 @@
   *consuming* chat view model, not the coordinator itself, exactly as
   `ObservableChatViewModel` — not `PersonaChatCoordinator` — owns
   presentation state on Apple.
-
+- **Apple device tools**: `DeviceToolCall.swift` (same folder as `PersonaChatCoordinator.swift`) declares `PersonaChatCredentials`, `DeviceToolCall`, `DeviceToolResult` and the `DeviceToolHandler` typealias. `dispatchDeviceToolCall` is `nonisolated` and runs the handler in an unstructured `Task`; the `tool_results` body is built by a private `DeviceToolResultBody`. The HubAuth target adapts a `CredentialProvider` through `CredentialProviderChatCredentials.swift`.

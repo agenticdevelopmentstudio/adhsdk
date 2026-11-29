@@ -46,6 +46,11 @@
   `session.data(for:)` cannot be cast to `HTTPURLResponse`. `pull`/`push`
   throw `Failure.transport("non-HTTP response")`. MUST —
   `maps-non-http-response`.
+- **Stream closed by the server.** Input: the connection ends after the last event with no terminal event. `stream(deviceId:)` finishes cleanly; reconnecting is the caller's policy. MUST — `stream-clean-finish`.
+- **Stream ends mid-block.** Input: the last event has no trailing blank line. The reader's `finish()` flushes it. MUST — `stream-signals`, `reader-finish`.
+- **Unknown stream events and comments.** Input: `:ping` comments, `event: other`, `data:` lines. None yields a signal. MUST — `reader-flush`, `reader-field-parse`.
+- **Stream consumer cancelled.** Input: the consuming task is cancelled mid-read. The request task is cancelled and the stream finishes without an error. MUST — `stream-cancellation`, `stream-errors`.
+- **Non-200 stream status.** Input: a `204` or `503` from `/sync/stream`. Both throw (`Failure.http`), because only `200` is success for the stream. MUST — `stream-status-mapping`.
 - **Error body on a non-2xx, non-401, non-410 status.** Input: a `503`
   response body carrying a structured JSON error (as in
   `ADHSyncAPITests.errorMapping`'s `{"error":{"message":"x"}}` fixture).

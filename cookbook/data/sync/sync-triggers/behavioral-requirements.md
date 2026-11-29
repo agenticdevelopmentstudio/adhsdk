@@ -3,7 +3,7 @@
 
 - **trigger-protocol**: A trigger source MUST expose a read-only `kicks` stream of `SyncKickReason` values; this is the only member `SyncTriggerSource` requires.
 - **trigger-sendable**: Every trigger source type MUST be safe to share across concurrency domains; each source relies on its stream continuation (and, for connectivity, the monitor's serial queue) for thread safety.
-- **kick-reason-cases**: `SyncKickReason` MUST have exactly four cases: `periodic`, `connectivityRestored`, `manual`, and `hostSpecific` carrying one `String` payload.
+- **kick-reason-cases**: `SyncKickReason` MUST have exactly six cases: `periodic`, `connectivityRestored`, `manual`, `remoteChange`, `localChange`, and `hostSpecific` carrying one `String` payload.
 - **kick-reason-equality**: Two `SyncKickReason` values MUST compare equal only when they are the same case and, for `hostSpecific`, carry equal strings.
 - **stream-created-at-init**: Each source MUST create its `kicks` stream and its continuation in its initializer, so the stream exists before any consumer subscribes.
 - **unbounded-buffer**: Each source's stream MUST buffer every yielded reason until it is consumed; the streams are created with the default (unbounded) buffering policy, so no kick is dropped for a slow consumer.
@@ -48,3 +48,14 @@
 - **manual-no-stop**: The manual source MUST NOT provide a `stop()`; it holds no task or OS handle, and its stream is released with the instance.
 - **manual-no-validation**: `fire(_:)` MUST accept any `SyncKickReason`, including `.hostSpecific("")`, without validation; interpretation of the reason belongs to the engine.
 
+### StreamTriggerSource
+
+- **stream-wake-type**: The Sync module MUST declare its own `SyncStreamWake` (`stale`, `ready`) rather than import the client package's `SyncStreamSignal`; the host maps one to the other.
+- **stream-connect-injected**: `StreamTriggerSource(connect:)` MUST obtain each connection from the injected `connect` closure, which returns an `AsyncThrowingStream<SyncStreamWake, Error>`; `jitter`, `sleep` and `now` are injectable for tests.
+- **stream-stale-kicks**: Each `.stale` MUST yield `.remoteChange`, and no other reason is ever yielded.
+- **stream-clean-close-reconnect**: When a stream ends without an error and without `ready`, the source MUST wait `reconnectDelay` (1 s) and reconnect.
+- **stream-error-backoff**: When `connect` or the stream throws, the source MUST wait the current backoff plus jitter (default up to 25 %), then double the backoff up to `maxBackoff` (60 s).
+- **stream-backoff-reset**: The backoff MUST reset to 1 s after a connection that delivered at least one signal or stayed open longer than `stableAfter` (30 s).
+- **stream-ready-polls**: On `.ready` (the server has no change hub) the source MUST stop reading that stream and wait `readyDelay` (600 s) before reconnecting, relying on polling meanwhile.
+- **stream-stop**: `stop()` MUST cancel the task and finish the `kicks` stream; `deinit` calls `stop()`, and the task captures no `self`.
+- **stream-cancel-exits**: Cancellation, including a cancelled sleep, MUST end the loop and finish the stream.

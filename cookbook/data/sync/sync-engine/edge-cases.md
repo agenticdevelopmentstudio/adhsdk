@@ -10,7 +10,7 @@
 - **Negative or zero consecutive-failure count**: cannot occur — every retry is scheduled after an increment, so the exponent is at least 0 (2^0 × baseBackoff) and is capped at 15 (exponent `min(n,16) - 1`).
 - **Very large failure count**: the delay MUST NOT exceed `maxBackoff` (default 3600 seconds).
 - **Concurrent kicks**: MUST coalesce into the running cycle plus at most one follow-up cycle carrying the first coalesced reason.
-- **Kick while auth-paused**: a kick with reason periodic, and a retry's periodic kick, MUST return without a pull; only a manual or hostSpecific reason resumes.
+- **Kick while auth-paused**: a kick with reason periodic, remoteChange or localChange, and a retry's periodic kick, MUST return without a pull; only a manual or hostSpecific reason resumes.
 - **Pause during a cycle**: the running cycle MUST finish; any reason coalesced before or during the pause MUST be dropped.
 - **Event subscriber absent**: events past 256 MUST drop the oldest; the engine keeps running.
 - **Events after `stop`**: MUST be discarded silently by the finished stream.

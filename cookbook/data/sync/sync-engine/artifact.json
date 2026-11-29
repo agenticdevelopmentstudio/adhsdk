@@ -4,7 +4,7 @@
     "id": "355a8f54-aee5-45cd-a28d-12c3b7a3085c",
     "title": "Sync Engine",
     "type": "ingredient",
-    "version": "1.3.0",
+    "version": "1.4.0",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
@@ -40,7 +40,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "a32b1e9984921f1f",
+  "synced": "f94242408ff77e3e",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

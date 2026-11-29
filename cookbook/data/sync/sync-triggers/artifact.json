@@ -4,11 +4,11 @@
     "id": "82d3214f-620d-4fab-b817-f194d93ac296",
     "title": "SyncEngineTriggers",
     "type": "ingredient",
-    "version": "1.0.3",
+    "version": "2.0.0",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
-    "modified": "2026-10-04",
+    "modified": "2026-11-29",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -39,7 +39,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "de8b412948dd7574",
+  "synced": "a4db15989c3eda46",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

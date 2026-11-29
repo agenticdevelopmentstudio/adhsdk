@@ -7,5 +7,8 @@
 | `model` | `String?` | `nil` | Overrides the persona's configured model for the conversation this coordinator creates; omitted from the request entirely when `nil`. |
 | `participantID` | `String?` | `nil` (resolves to `personaSlug`) | Identifies the persona in every `InboundEvent` the coordinator emits. |
 | `onStatus` | `(@Sendable (TurnStatus?) -> Void)?` | `nil` | Receives turn-phase transitions in addition to the `statusChanged` event; cleared with `nil` when a turn ends. |
+| `deviceID` | `String?` | `nil` | Identifies this device to adh (1 to 64 characters); sent as `device_id`, which makes adh offer device tools. Omitted when `nil`. |
+| `deviceTools` | `DeviceToolHandler?` | `nil` | Runs each `DeviceToolCall` and returns a `DeviceToolResult`; with none set every call is answered with a `no_handler` failure. |
+| `credentials` (second initializer) | `any PersonaChatCredentials` | *(required for that initializer)* | Replaces `authorize`; supplies the bearer token per request. The initializer also takes `session` (default `.shared`). |
 | `session` (via `urlSessionAuthorize(session:)`) | `URLSession` | `.shared` | Underlying session used only when a host opts into the coordinator's own default `Authorize` factory instead of supplying one. |
 

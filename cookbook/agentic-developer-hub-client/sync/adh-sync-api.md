@@ -2,11 +2,11 @@
 id: e7262e09-e6f7-4152-acff-7fa09c242088
 title: "ADH Sync API Client"
 type: ingredient
-version: 2.0.0
+version: 2.1.0
 status: review
 language: en
 created: 2026-09-23
-modified: 2026-11-14
+modified: 2026-11-29
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -32,13 +32,13 @@ approved-date: ""
 ## Overview
 
 `ADHSyncAPI` is the authenticated wire client for the Agentic Developer Hub
-backend's offline-sync endpoints, `GET /sync/pull` and `POST /sync/push`. It
+backend's offline-sync endpoints, `GET /sync/pull`, `POST /sync/push` and the `GET /sync/stream` wake-up stream. It
 deliberately owns exactly three things — the request
 URLs, attaching the caller's bearer credential, and mapping HTTP status codes
 to a typed `Failure` — and decodes nothing: the wire shapes belong to the
 backend and to the native sync core, so this package needs no sync-core
 dependency. A host adapts `ADHSyncAPI` to the `SyncTransport` protocol the
-sync engine ([adhsdk.ingredient.data.sync.offline-sync-client](cookbook:d3a0b65f-92c0-43c1-b04c-77638eb72044)) calls through, in about 20 lines.
+sync engine ([adhsdk.ingredient.data.sync.offline-sync-client](cookbook:d3a0b65f-92c0-43c1-b04c-77638eb72044)) calls through, in about 20 lines. The stream endpoint is Server-Sent Events: `stream(deviceId:)` returns an `AsyncThrowingStream<SyncStreamSignal, Error>` that yields a signal per `stale` or `ready` event, parsed line by line by `SyncStreamReader`, a small value type in the same package. `SyncStreamSignal` and `SyncStreamReader` are public so a host can map the signals onto the sync engine's trigger source ([adhsdk.ingredient.data.sync.sync-triggers](cookbook:82d3214f-620d-4fab-b817-f194d93ac296)).
 
 ## Behavioral Requirements
 
@@ -79,6 +79,26 @@ sync engine ([adhsdk.ingredient.data.sync.offline-sync-client](cookbook:d3a0b65f
   given as the request's `httpBody`, unmodified. It MUST NOT construct,
   encode, or validate the body's shape; the caller supplies a pre-encoded
   `SyncPushRequest`.
+
+### Stream
+
+- **stream-http-method-and-path**: `stream(deviceId:)` MUST issue a `GET` request to `baseURL` with path `sync/stream` appended, with `Accept: text/event-stream`.
+- **stream-device-id-query-item**: `stream(deviceId:)` MUST include a `deviceId` query item with the exact string given when `deviceId` is non-`nil`, and MUST omit the query item entirely when it is `nil`.
+- **stream-timeout**: `stream(deviceId:)` MUST set the request's `timeoutInterval` to 90 seconds, so a stream survives a few missed 15-second server pings and no more.
+- **stream-status-mapping**: `stream(deviceId:)` MUST treat only status `200` as success; it MUST map `401` to `Failure.unauthorized`, `410` to `Failure.resyncRequired` and any other status (including other 2xx) to `Failure.http(statusCode)`, and a non-HTTP response to `Failure.transport("non-HTTP response")`. These are the same mappings `pull` and `push` use, through one shared private check.
+- **stream-signals**: `stream(deviceId:)` MUST yield one `SyncStreamSignal` per completed SSE block whose event name is `stale` or `ready`, and MUST ignore every other block. After the last line it MUST flush the reader, so a final block with no trailing blank line still yields.
+- **stream-clean-finish**: The stream MUST finish without an error when the server closes the connection (the server does so after at most five minutes, with no terminal event). A caller reconnects.
+- **stream-errors**: A `Failure` raised while opening or reading MUST finish the stream by throwing that `Failure`; any other error MUST finish it by throwing `Failure.transport(String(describing: error))`, except that an error raised after the consuming task was cancelled MUST finish the stream cleanly.
+- **stream-cancellation**: Terminating the consumer MUST cancel the underlying request task.
+- **stream-bearer-attached**: `stream(deviceId:)` MUST read `credentials.currentCredentials()` when it is called and attach `Authorization: Bearer <token>` when a token exists, as `pull` and `push` do.
+
+### SyncStreamReader
+
+- **reader-line-feed**: `SyncStreamReader.feed(line:)` MUST strip trailing CR and LF characters from the line, treat an empty line as the end of an event block, and ignore comment lines (a leading `:`).
+- **reader-field-parse**: The reader MUST split a field at its first `:`, drop one space after the colon, record only the `event` field's value, and ignore every other field, including multi-line `data:`.
+- **reader-flush**: A block end MUST yield `.stale` for event `stale` and `.ready` for event `ready`, and `nil` for an unknown or missing event name or a block with no field lines. Every block end MUST reset the event name and the field flag.
+- **reader-finish**: `finish()` MUST flush a final block that has no trailing blank line.
+- **reader-feed-text**: `feed(text:)` MUST split a chunk on LF, CRLF or CR (a CR followed by LF is one break), feed each line, and return the signals produced, feeding a trailing partial line too.
 
 ### Response Handling
 
@@ -189,7 +209,11 @@ component.
 | hub-client-sync-015 | token-storage-and-lifetime-delegated, failure-excludes-credential | Inspect the `Failure` values thrown during `errorMapping`/`transportFailureMapping`, and inspect `ADHSyncAPI`'s stored properties | Neither thrown `Failure` case nor any `ADHSyncAPI` property holds the bearer token string; `Credentials`'s `description` prints `"<redacted>"` in place of the token when interpolated — traced to `Auth/Credentials.swift`'s `CustomStringConvertible` conformance, and to `ADHSyncAPI`'s three stored properties, none of which is a bare token. |
 | hub-client-sync-016 | no-internal-serialization | Inspect the declaration of `ADHSyncAPI` | It has only `let` stored properties and no lock, queue or actor, so concurrent `pull` calls share no mutable state. An inspection check, not covered by an existing test. |
 | hub-client-sync-017 | no-local-persistence | Two sequential `pull` calls against stubs returning different bodies each time | Each call returns exactly the body from its own stub response; no value from the first call is reused or cached by the second. Not covered by an existing test. |
-
+| hub-client-sync-018 | stream-http-method-and-path, stream-device-id-query-item, stream-timeout, stream-bearer-attached | `stream(deviceId: "dev-1")` against a stubbed session | Captured request is a `GET` to `sync/stream?deviceId=dev-1` with `Accept: text/event-stream`, a 90 s timeout and the bearer header; with `deviceId: nil` there is no query item. |
+| hub-client-sync-019 | stream-signals, stream-clean-finish | A 200 response whose body is `event: stale`, a blank line, `event: ready`, a blank line | The stream yields `.stale` then `.ready` and finishes without an error. |
+| hub-client-sync-020 | stream-status-mapping | Stream responses with 401, 410, 503 and 204 | `Failure.unauthorized`, `Failure.resyncRequired`, `Failure.http(503)` and `Failure.http(204)` respectively. |
+| hub-client-sync-021 | reader-line-feed, reader-field-parse, reader-flush | Feed `:ping`, `event: stale`, `data: {}`, an empty line | One `.stale`; the comment and data lines yield nothing; CRLF endings behave the same. |
+| hub-client-sync-022 | reader-finish, reader-feed-text | `feed(text: "event: stale\r\n\r\nevent: ready")` then `finish()` | `feed(text:)` returns `[.stale]`; `finish()` returns `.ready`. |
 ## Edge Cases
 
 - **Nil cursor (first sync).** Input: `pull(cursor: nil, limit: N)`. The
@@ -239,6 +263,11 @@ component.
   `session.data(for:)` cannot be cast to `HTTPURLResponse`. `pull`/`push`
   throw `Failure.transport("non-HTTP response")`. MUST —
   `maps-non-http-response`.
+- **Stream closed by the server.** Input: the connection ends after the last event with no terminal event. `stream(deviceId:)` finishes cleanly; reconnecting is the caller's policy. MUST — `stream-clean-finish`.
+- **Stream ends mid-block.** Input: the last event has no trailing blank line. The reader's `finish()` flushes it. MUST — `stream-signals`, `reader-finish`.
+- **Unknown stream events and comments.** Input: `:ping` comments, `event: other`, `data:` lines. None yields a signal. MUST — `reader-flush`, `reader-field-parse`.
+- **Stream consumer cancelled.** Input: the consuming task is cancelled mid-read. The request task is cancelled and the stream finishes without an error. MUST — `stream-cancellation`, `stream-errors`.
+- **Non-200 stream status.** Input: a `204` or `503` from `/sync/stream`. Both throw (`Failure.http`), because only `200` is success for the stream. MUST — `stream-status-mapping`.
 - **Error body on a non-2xx, non-401, non-410 status.** Input: a `503`
   response body carrying a structured JSON error (as in
   `ADHSyncAPITests.errorMapping`'s `{"error":{"message":"x"}}` fixture).
@@ -252,6 +281,7 @@ component.
 | `baseURL` | `URL` | `DaemonContract.backendURL` | Base URL the two endpoint paths are appended to. Caller-overridable; tests override it implicitly by installing `StubURLProtocol` on the `session` instead. |
 | `credentials` | `any CredentialProvider` | none (required) | Supplies the bearer token, read fresh via `currentCredentials()` on every request. The initializer requires a `CredentialProvider` conformer; omitting it fails to compile. |
 | `session` | `URLSession` | `.shared` | The `URLSession` the requests are issued through. Defaults to `URLSession.shared` when the caller supplies none. |
+| `deviceId` (stream parameter) | `String?` | none (required argument, may be `nil`) | Sent as the `deviceId` query item when non-`nil`; omitted when `nil`. |
 | `cursor` (pull parameter) | `String?` | `nil` | Opaque, server-issued sync cursor; omitted from the query when `nil`. |
 | `limit` (pull parameter) | `Int` | none (required) | Requested page size for `/sync/pull`; forwarded to the server without local validation. |
 | `body` (push parameter) | `Data` | none (required) | Pre-encoded `SyncPushRequest` JSON; forwarded to the server without local validation. |
@@ -327,7 +357,7 @@ throwing a typed `Failure` value, never by writing to a log.
 - **Apple / Swift** (source platform — `macOS 14.0` / `iOS 17.0`, one
   multi-destination target): `ADHSyncAPI.swift`
   (`packages/apple/AgenticDeveloperHubClient/Sources/Sync/ADHSyncAPI.swift`)
-  and its tests, `ADHSyncAPITests.swift`
+  and `SyncStreamReader.swift` (the SSE line reader and `SyncStreamSignal`, same folder) with their tests, `ADHSyncAPITests.swift`, `SyncStreamReaderTests.swift`
   (`.../Tests/AgenticDeveloperHubClientTests/`, using `StubURLProtocol`).
   Built on `URLSession`/`async`/`await` directly, importing
   `FoundationEssentials` where available
@@ -372,9 +402,10 @@ throwing a typed `Failure` value, never by writing to a log.
 
 | Platform | Location | Conformance |
 |----------|----------|-------------|
-| apple | `packages/apple/AgenticDeveloperHubClient/Sources/Sync/ADHSyncAPI.swift` | confirmed (1.0.1) |
-| apple | `packages/apple/AgenticDeveloperHubClient/Tests/AgenticDeveloperHubClientTests/ADHSyncAPITests.swift` | confirmed (1.0.1) |
-| apple | `packages/apple/AgenticDeveloperHubClient/Tests/AgenticDeveloperHubClientTests/TestSupport.swift` | confirmed (1.0.1) |
+| apple | `packages/apple/AgenticDeveloperHubClient/Sources/Sync/ADHSyncAPI.swift` | confirmed (2.1.0) |
+| apple | `packages/apple/AgenticDeveloperHubClient/Tests/AgenticDeveloperHubClientTests/ADHSyncAPITests.swift` | confirmed (2.1.0) |
+| apple | `packages/apple/AgenticDeveloperHubClient/Tests/AgenticDeveloperHubClientTests/TestSupport.swift` | confirmed (2.1.0) |
+| apple | `packages/apple/AgenticDeveloperHubClient/Sources/Sync/SyncStreamReader.swift` | confirmed (2.1.0) |
 
 ## Design Decisions
 
@@ -482,5 +513,6 @@ cite an existing test).
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 2.1.0 | 2026-11-29 | Mike Fullerton | Add the /sync/stream wake-up stream (stream(deviceId:)) and SyncStreamReader / SyncStreamSignal. |
 | 2.0.0 | 2026-11-14 | Mike Fullerton | Restore requirements lost in the lint pass: default-session, credentials-conformer-required |
 | 1.0.0 | 2026-09-23 | Claude Sonnet 5 | Initial creation |

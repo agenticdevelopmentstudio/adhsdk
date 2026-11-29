@@ -14,4 +14,7 @@
 - **Multiple consumers of one stream**: not supported; `AsyncStream` is single-consumer and concurrent `next()` calls from two tasks are a runtime error (MUST NOT).
 - **Engine stopped, source still running**: the source keeps producing into its buffer until the host stops or releases it (MUST).
 - **Errors and offline state**: no source performs I/O that can fail; the connectivity source reports offline only by not yielding, and the periodic source keeps ticking while offline (MUST).
-
+- **Stream closed cleanly**: the source reconnects after 1 s with no backoff growth (MUST).
+- **Server without a change hub**: `ready` ends the read; the source waits 10 minutes and tries again, and polling covers the gap (MUST).
+- **Repeated connection errors**: waits grow 1 s, 2 s, 4 s up to 60 s plus jitter, and reset after a connection that delivered a signal or stayed open over 30 s (MUST).
+- **Stop while sleeping**: the sleep error ends the loop and the stream finishes (MUST).

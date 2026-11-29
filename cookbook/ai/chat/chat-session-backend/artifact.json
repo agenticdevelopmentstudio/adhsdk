@@ -1,0 +1,59 @@
+{
+  "format": 2,
+  "meta": {
+    "id": "1731c8c3-2c8c-4e59-90af-b1a92010b126",
+    "title": "Chat Session Backend",
+    "type": "ingredient",
+    "version": "1.0.0",
+    "status": "review",
+    "language": "en",
+    "created": "2026-11-29",
+    "modified": "2026-11-29",
+    "author": "Mike Fullerton",
+    "copyright": "2026 Mike Fullerton",
+    "license": "MIT",
+    "summary": "Actor that runs a ChatSession behind the toolkit's Backend contract, folding transcript-style ChatEvents into bus-style InboundEvents.",
+    "platforms": [
+      "swift",
+      "macos"
+    ],
+    "tags": [
+      "chat",
+      "chat-session",
+      "backend",
+      "streaming"
+    ],
+    "depends-on": [],
+    "related": [
+      "91bd3986-da9d-418e-a969-c878efa88d50",
+      "91891cc2-3511-4d00-888a-1ff7585c0b64",
+      "447d0e33-c66e-4bf9-8511-e7823bdbcf9b"
+    ],
+    "references": [],
+    "approved-by": "",
+    "approved-date": ""
+  },
+  "synced": "a38972e8cc6aef92",
+  "parts": [
+    {"part": "intro"},
+    {"part": "overview", "heading": "Overview"},
+    {"part": "behavioral-requirements", "heading": "Behavioral Requirements"},
+    {"part": "appearance", "heading": "Appearance"},
+    {"part": "states", "heading": "States"},
+    {"part": "accessibility", "heading": "Accessibility"},
+    {"part": "conformance-test-vectors", "heading": "Conformance Test Vectors"},
+    {"part": "edge-cases", "heading": "Edge Cases"},
+    {"part": "configuration", "heading": "Configuration"},
+    {"part": "deep-linking", "heading": "Deep Linking"},
+    {"part": "localization", "heading": "Localization"},
+    {"part": "accessibility-options", "heading": "Accessibility Options"},
+    {"part": "feature-flags", "heading": "Feature Flags"},
+    {"part": "analytics", "heading": "Analytics"},
+    {"part": "privacy", "heading": "Privacy"},
+    {"part": "logging", "heading": "Logging"},
+    {"part": "platform-notes", "heading": "Platform Notes"},
+    {"part": "design-decisions", "heading": "Design Decisions"},
+    {"part": "compliance", "heading": "Compliance"},
+    {"part": "history", "heading": "Change History"}
+  ]
+}

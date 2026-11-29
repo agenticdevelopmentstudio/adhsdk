@@ -2027,6 +2027,22 @@
       "path": "workspace/files/file-preview",
       "rdid": "adhsdk.ingredient.workspace.files.file-preview"
     },
+    "1731c8c3-2c8c-4e59-90af-b1a92010b126": {
+      "implementations": [
+        {
+          "conformance": {
+            "hash": "sha256:d25fd7268b08ea2d279683706dc277b8f719d61f2ef7ecfc7e54228167641cdb",
+            "state": "confirmed",
+            "version": "1.0.0"
+          },
+          "location": "packages/apple/AgenticDeveloperHubSDK/Core/Chat/ChatSessionBackend.swift",
+          "platform": "apple"
+        }
+      ],
+      "kind": "ingredient",
+      "path": "ai/chat/chat-session-backend",
+      "rdid": "adhsdk.ingredient.ai.chat.chat-session-backend"
+    },
     "17398d3a-df67-44c6-89c5-0edfc09bff7c": {
       "implementations": [
         {
@@ -5165,7 +5181,7 @@
           "conformance": {
             "hash": "sha256:a00fd637c4c2fed282c78cbf650a19a5cbfd7e611a039c8b0e9f83a521f34863",
             "state": "confirmed",
-            "version": "1.3.0"
+            "version": "1.4.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/Sync/ADHSyncCatalog.swift",
           "platform": "apple"
@@ -5174,7 +5190,7 @@
           "conformance": {
             "hash": "sha256:d7852b8c78d7bb2a4bbaf23f06f9a5788f8ae2fd06ad78e93a16f4690ca2c4b2",
             "state": "confirmed",
-            "version": "1.3.0"
+            "version": "1.4.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/Sync/JSONValue.swift",
           "platform": "apple"
@@ -5183,16 +5199,16 @@
           "conformance": {
             "hash": "sha256:2d8d4f2a65bff0b9c07173f9fecfbda7b498dabe9f28d4caa7a637a5261116d4",
             "state": "confirmed",
-            "version": "1.3.0"
+            "version": "1.4.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/Sync/SyncEngine.swift",
           "platform": "apple"
         },
         {
           "conformance": {
-            "hash": "sha256:4b47cb30fc24c1515088774050d0b6517fa5cec3db9970da3d5693bca2b8bda6",
+            "hash": "sha256:7001c95be0a7a5aba897b8dca4d05049957fb9919cfa42b3d301833893948029",
             "state": "confirmed",
-            "version": "1.3.0"
+            "version": "1.4.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/Sync/SyncEvents.swift",
           "platform": "apple"
@@ -5201,7 +5217,7 @@
           "conformance": {
             "hash": "sha256:8569fa3b44f54748c7b9459fa259d87ff41f9f53e7dc3c0343f8046a23e18e2c",
             "state": "confirmed",
-            "version": "1.3.0"
+            "version": "1.4.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/Sync/SyncID.swift",
           "platform": "apple"
@@ -5210,7 +5226,7 @@
           "conformance": {
             "hash": "sha256:b958bf05cf271df96693062942db91381ae082ecf0856e6c52e606419515c146",
             "state": "confirmed",
-            "version": "1.3.0"
+            "version": "1.4.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/Sync/SyncProtocols.swift",
           "platform": "apple"
@@ -5219,7 +5235,7 @@
           "conformance": {
             "hash": "sha256:d27125a1210a8e20c392bad651f00a2343941fb468a7eb3367594d80f1d54552",
             "state": "confirmed",
-            "version": "1.3.0"
+            "version": "1.4.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/Sync/SyncWire.swift",
           "platform": "apple"
@@ -12055,7 +12071,9 @@
       "implementations": [
         {
           "conformance": {
-            "state": "unverified"
+            "hash": "sha256:cd19d93800bb85699671d8ce9a9577340c9f6244e0170b22448eba5d70742e9c",
+            "state": "confirmed",
+            "version": "2.0.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/Sync/Triggers/",
           "platform": "apple"
@@ -14868,11 +14886,20 @@
       "implementations": [
         {
           "conformance": {
-            "hash": "sha256:81c0c7e233b06d61a41a9e118d7c5138915e09ecd492b52d4117dda42d3cbbf5",
+            "hash": "sha256:cdc66aad9e4661efbb15bbba6ea8840474de2dd6aca500a499af6526657dc5ac",
             "state": "confirmed",
-            "version": "1.0.3"
+            "version": "1.1.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/SDK/Sources/Coordinator/",
+          "platform": "apple"
+        },
+        {
+          "conformance": {
+            "hash": "sha256:426ec7053c0b76752aff79f05e526f6a787432e7f26c77526b8f373b41e83602",
+            "state": "confirmed",
+            "version": "1.1.0"
+          },
+          "location": "packages/apple/AgenticDeveloperHubSDK/HubAuth/CredentialProviderChatCredentials.swift",
           "platform": "apple"
         }
       ],
@@ -21622,9 +21649,9 @@
       "implementations": [
         {
           "conformance": {
-            "hash": "sha256:fa88e2104f52e06247b5064c9c50d2eda4a8893291dfa7826d8b7c5b6b67012e",
+            "hash": "sha256:dcf352922f53393a17dce645cdec258a20d91658578f77a7fa964a9e5b52ec06",
             "state": "confirmed",
-            "version": "1.0.1"
+            "version": "2.1.0"
           },
           "location": "packages/apple/AgenticDeveloperHubClient/Sources/Sync/ADHSyncAPI.swift",
           "platform": "apple"
@@ -21633,18 +21660,27 @@
           "conformance": {
             "hash": "sha256:d12f2df016226612bef017088fbc5e3e9214f32a3784d02563267c2cf5031159",
             "state": "confirmed",
-            "version": "1.0.1"
+            "version": "2.1.0"
           },
           "location": "packages/apple/AgenticDeveloperHubClient/Tests/AgenticDeveloperHubClientTests/ADHSyncAPITests.swift",
           "platform": "apple"
         },
         {
           "conformance": {
-            "hash": "sha256:3be64c099c18fea71f7b9acd76e1c8ae7dcd6418e0ccac9bb37de04bfc7f304d",
+            "hash": "sha256:c488f956037684362253f787cbfe877c716160cf6ea8d730e6fe6e2724f4b77c",
             "state": "confirmed",
-            "version": "1.0.1"
+            "version": "2.1.0"
           },
           "location": "packages/apple/AgenticDeveloperHubClient/Tests/AgenticDeveloperHubClientTests/TestSupport.swift",
+          "platform": "apple"
+        },
+        {
+          "conformance": {
+            "hash": "sha256:d074c87adbea5c6d8c8e579962b535e6f866f6d60bcd05070250eb6999350ba4",
+            "state": "confirmed",
+            "version": "2.1.0"
+          },
+          "location": "packages/apple/AgenticDeveloperHubClient/Sources/Sync/SyncStreamReader.swift",
           "platform": "apple"
         }
       ],

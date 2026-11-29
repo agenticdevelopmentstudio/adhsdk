@@ -1,0 +1,267 @@
+---
+id: 1731c8c3-2c8c-4e59-90af-b1a92010b126
+title: "Chat Session Backend"
+type: ingredient
+version: 1.0.0
+status: review
+language: en
+created: 2026-11-29
+modified: 2026-11-29
+author: Mike Fullerton
+copyright: 2026 Mike Fullerton
+license: MIT
+summary: "Actor that runs a ChatSession behind the toolkit's Backend contract, folding transcript-style ChatEvents into bus-style InboundEvents."
+platforms:
+  - swift
+  - macos
+tags:
+  - chat
+  - chat-session
+  - backend
+  - streaming
+depends-on: []
+related:
+  - 91bd3986-da9d-418e-a969-c878efa88d50
+  - 91891cc2-3511-4d00-888a-1ff7585c0b64
+  - 447d0e33-c66e-4bf9-8511-e7823bdbcf9b
+references: []
+approved-by: ""
+approved-date: ""
+---
+
+# Chat Session Backend
+
+## Overview
+
+`ChatSessionBackend` is an `actor` that conforms to the toolkit's `Backend` contract and drives a `ChatSession` underneath it, so an AI-plugin chat session can feed the toolkit's chat window (`ChatWindowController` and `InlineChatView`) instead of a hand-rolled view. The two contracts describe one conversation from opposite ends. A `ChatSession` is a transcript producer: it announces that a response started, emits chunks, and announces that it finished. A `Backend` is a bus: it states that a participant's draft is now exactly some text and, at the end, hands over one immutable `Message`. The component folds the first into the second.
+
+A caller constructs it with a `ChatSession`, the `participantID` that replies are attributed to, and the `localParticipantID` that local echoes and replayed user messages are attributed to. It exposes `inboundEvents`, an `AsyncStream<InboundEvent>`, plus the `Backend` operations `send(text:attachments:)`, `setLocalTyping(_:)` and `submitWidgetResponse(_:)`, and three session-control operations: `interrupt()`, `clear()` and `close()`. Its source comment names three pieces of bookkeeping every host would otherwise get wrong: deltas accumulate into whole drafts, the local echo is resolved rather than re-emitted, and a send made mid-turn is queued rather than silently dropped.
+
+## Behavioral Requirements
+
+### Construction and stream lifecycle
+
+- **actor-isolation**: The component MUST be an `actor` so that its mutable bookkeeping (`draft`, `unacknowledged`, `lastLocalID`, `isResponding`, `queuedSends`, `openInvocations`) is only touched serially. `inboundEvents` is `nonisolated` so a consumer can iterate it without hopping onto the actor.
+- **init-starts-pump**: Construction MUST start one background task that reads `session.events()` and folds each `ChatEvent` into zero or more `InboundEvent` values. No caller action is needed to begin folding.
+- **unbounded-inbound-buffer**: `inboundEvents` MUST be created with an unbounded buffering policy. The source comment gives the reason: dropping an event would drop a token out of the middle of a reply, and `draftUpdated` has no way to recover it.
+- **stream-ends-with-session**: When the session's event stream ends, the component MUST finish `inboundEvents`. The source comment states that the session's stream ends only after `close()`, so this is the end of the conversation, not a gap in it.
+- **single-pump-subscription**: The component MUST subscribe to `session.events()` exactly once, matching the `ChatSession` contract that says "Subscribe once".
+
+### Folding rules (ChatEvent to InboundEvent)
+
+- **delta-accumulates-into-draft**: On `ChatEvent.responseDelta`, the component MUST append the chunk to its stored `draft` and yield `InboundEvent.draftUpdated` carrying the whole accumulated text for the replying `participantID`, with an empty attachment list. `draftUpdated` replaces what came before, so forwarding chunks verbatim would leave every reply with only its last token.
+- **response-start-resets-draft**: On `ChatEvent.responseStarted`, the component MUST empty `draft` and yield `InboundEvent.statusChanged` for `participantID` with a `ChatStatus` of kind `.respond`.
+- **response-finish-commits-message**: On `ChatEvent.responseFinished` with a non-empty accumulated draft, the component MUST yield `InboundEvent.messageReceived` first and `InboundEvent.draftCleared` second. The message's `id` and `localID` MUST both be the finished response's `messageID`, its `senderID` MUST be `participantID`, its `text` MUST be the accumulated draft, its `attachments` MUST be empty and its `deliveryStatus` MUST be `.delivered`. The source comment gives the order: clearing first would blank the reply on screen for the moment between the two.
+- **response-finish-timestamp-is-local**: The committed reply's `timestamp` MUST be the time the finish event was folded (`Date()`). The `stopReason` carried by `ChatEvent.responseFinished` is not read.
+- **response-finish-empty-draft**: On `ChatEvent.responseFinished` with an empty draft, the component MUST yield only `InboundEvent.draftCleared` and MUST NOT yield a `messageReceived`. After either path the stored draft MUST be empty.
+- **user-message-resolves-echo**: On `ChatEvent.userMessage`, the component MUST NOT yield a `Message`. When `unacknowledged` is non-empty it MUST remove the oldest pending `localID` and yield `InboundEvent.messageAccepted` (that `localID`, the session message's `id` as `serverID`, and the session message's `timestamp`), then `InboundEvent.messageDelivered` for the same `id` and `timestamp`. The reason is in the source: `ObservableChatViewModel.submitMessage` already appends the user's message optimistically, so relaying it would print everything the user types twice.
+- **user-message-without-pending-ignored**: On `ChatEvent.userMessage` while `unacknowledged` is empty, the component MUST yield nothing.
+- **transcript-replay**: On `ChatEvent.transcriptLoaded`, the component MUST yield one `InboundEvent.messageReceived` per message, in order. Each MUST use the message's `id` for both `id` and `localID`, its `text`, its `timestamp`, an empty attachment list and `deliveryStatus` `.delivered`, with `senderID` equal to `localParticipantID` for role `.user` and `participantID` for every other role.
+- **tool-start-invokes-command**: On `ChatEvent.toolCall` with phase `.started`, the component MUST generate a fresh `UUID().uuidString` invocation id, append it to the open invocations for that tool name, and yield `InboundEvent.commandInvoked` for `participantID`. The invocation's `commandName` MUST be the tool name, `invokerID` MUST be `participantID`, `invokerKind` MUST be `.other`, `argumentsJSON` MUST be `"{}"` and `requestedAt` MUST be the current time. The source comment says `.other` is used because the tool is the persona's to call, never the local user's.
+- **tool-complete-closes-oldest**: On `ChatEvent.toolCall` with phase `.completed`, the component MUST close the oldest open invocation of that tool name and yield `InboundEvent.commandCompleted` for `participantID` with `invocationID` set to that id, `ok` true, no `resultJSON`, no `errorMessage` and `completedAt` set to the current time. The event carries only a name and a phase, so correlation is oldest-first per name, the same correlation `PersonaChatCoordinator` makes for adh's wire format.
+- **tool-complete-without-open-ignored**: On a `.completed` tool phase with no open invocation of that name, the component MUST yield nothing. When the last open invocation of a name is closed, the name's entry MUST be removed.
+
+### Session state mapping
+
+- **state-connecting**: On `ChatSessionState.connecting`, the component MUST yield `InboundEvent.statusChanged` for `participantID` with kind `.think`. It MUST NOT change `isResponding`.
+- **state-responding**: On `ChatSessionState.responding`, the component MUST set `isResponding` and yield `statusChanged` with kind `.think`.
+- **state-ready**: On `ChatSessionState.ready`, the component MUST clear `isResponding`, yield `statusChanged` with a nil status, and then attempt to drain one queued send.
+- **state-closed**: On `ChatSessionState.closed`, the component MUST clear `isResponding` and yield `statusChanged` with a nil status. It does not drain the queue.
+- **state-failed**: On `ChatSessionState.failed(error)`, the component MUST clear `isResponding`, yield `statusChanged` with a nil status, and yield `InboundEvent.transportError` carrying `error.message`. It does not drain the queue.
+
+### Sending and queueing
+
+- **send-returns-local-id**: `send(text:attachments:)` MUST generate a fresh `UUID().uuidString` `localID`, append it to `unacknowledged`, record it as `lastLocalID`, and return it. It does not itself yield an `InboundEvent`.
+- **send-forwards-when-idle**: When no turn is in flight (`isResponding` false), `send(text:attachments:)` MUST mark the component as responding and call `session.send(_:)` with the text.
+- **send-queues-when-responding**: When a turn is in flight, `send(text:attachments:)` MUST append the text to `queuedSends` and MUST NOT call `session.send(_:)`. The source comment explains why: `LocalChatSession.send` is a silent no-op while a turn is in flight, the composer is not disabled and the error path in `InlineChatView.sendTapped` does nothing, so a message typed mid-turn would otherwise vanish with no trace.
+- **queue-drains-one-per-ready**: Each `.ready` state MUST release at most one queued text, oldest first, by marking the component responding and calling `session.send(_:)`. The remaining texts stay queued until a later `.ready`.
+- **attachments-dropped**: `send(text:attachments:)` MUST ignore its `attachments` argument and MUST NOT fail the send because of it. The source comment gives the reason: `ChatSession.send` takes text only, and failing the send would lose the words as well as the files.
+- **send-never-throws**: `send(text:attachments:)` is declared `async throws` to satisfy `Backend` but MUST NOT throw on any input in this implementation.
+
+### Failure reporting
+
+- **turn-failed-reporting**: On `ChatEvent.turnFailed(error)`, the component MUST empty its draft and yield, in order, `InboundEvent.draftCleared`, then `InboundEvent.messageFailed` (when a target `localID` exists) with `reason` set to `error.message`, then `InboundEvent.transportError` with `error.message`. The source comment states why both channels are used: `messageFailed` is the failure line `InlineChatView` actually draws, while `transportError` is observable by a host but not drawn by that view.
+- **turn-failed-target-selection**: The `localID` marked failed MUST be the oldest entry in `unacknowledged`, or `lastLocalID` when `unacknowledged` is empty. When one is chosen, it MUST be removed from `unacknowledged`. When neither exists, the component MUST yield `draftCleared` and `transportError` but no `messageFailed`.
+- **turn-failed-keeps-queue**: A `turnFailed` MUST NOT clear `queuedSends` or `isResponding`. The queue is released by the next `.ready` the session reports.
+
+### Backend operations with fixed behavior
+
+- **typing-is-noop**: `setLocalTyping(_:)` MUST do nothing and MUST NOT throw. The source comment says the session has no typing channel, nobody is watching for one, and an error there would be a failure the user caused by typing.
+- **widgets-refused**: `submitWidgetResponse(_:)` MUST always throw `ChatSessionBackend.UnsupportedOperation.widgets`. The source comment prefers saying so over accepting the response and discarding it.
+- **unsupported-operation-description**: `UnsupportedOperation.widgets` MUST describe itself as "This chat has no interactive widgets to respond to."
+
+### Session control
+
+- **interrupt-clears-queue**: `interrupt()` MUST remove every queued send and then call `session.interrupt()` exactly once. The source comment gives the intent: what was about to happen no longer happens.
+- **clear-forwards**: `clear()` MUST call `session.clear()` once and MUST NOT reset the component's own bookkeeping.
+- **close-forwards**: `close()` MUST call `session.close()` once. It does not finish `inboundEvents` itself; that follows when the session ends its stream.
+
+### Concurrency
+
+- **actor-serialised-state**: Every mutation of the bookkeeping fields MUST run on the actor, from either the pump task or a caller of the actor's methods. The compiler enforces this, so there is no unordered access to a field.
+- **no-timeout-no-cancellation-of-pump**: The component MUST NOT impose a timeout on a turn, and it holds no handle to cancel the pump task. The pump ends only when the session's stream ends.
+
+## Appearance
+
+Not applicable — this is a headless protocol bridge, not a visual component.
+
+## States
+
+Not applicable — this is a headless protocol bridge, not a visual component. Its runtime state (idle versus `isResponding`, the pending-echo queue, the send queue and the open tool invocations) is described under Behavioral Requirements, not in a visual-state table.
+
+## Accessibility
+
+Not applicable — this is a headless protocol bridge, not a visual component.
+
+## Conformance Test Vectors
+
+Vectors are derived from `ChatSessionBackendTests`, which drives the component with a hand-scripted `ChatSession` and reads `inboundEvents` to its end. Persona is `persona` and the local user is `me`.
+
+| ID | Requirements | Input | Expected |
+|----|-------------|-------|----------|
+| chat-session-backend-001 | response-start-resets-draft, delta-accumulates-into-draft, response-finish-commits-message | Session emits `responseStarted("a1")`, `responseDelta("a1", "Hel")`, `responseDelta("a1", "lo")`, `responseFinished("a1", nil)` | Events include `draftUpdated` with "Hel", `draftUpdated` with "Hello", and `messageReceived` from `persona` with "Hello", with that message before the final `draftCleared` (`replyAccumulates`) |
+| chat-session-backend-002 | send-returns-local-id, send-forwards-when-idle, user-message-resolves-echo | `send(text: "hi", attachments: [])`, then session emits `userMessage` with id `srv-1` | The session received exactly `["hi"]`; events are exactly `messageAccepted(localID, srv-1)` then `messageDelivered(srv-1)`, with no `messageReceived` (`sendAndEcho`) |
+| chat-session-backend-003 | transcript-replay | Session emits `transcriptLoaded` with a user message "q" (id 1) and an assistant message "a" (id 2) | Events are `messageReceived` from `me` with "q", then `messageReceived` from `persona` with "a" (`transcriptLoaded`) |
+| chat-session-backend-004 | tool-start-invokes-command, tool-complete-closes-oldest, tool-complete-without-open-ignored | Session emits `toolCall(search, started)`, `toolCall(search, completed)`, `toolCall(other, completed)` | Events are `commandInvoked` for "search" then `commandCompleted` with `ok` true; the unmatched "other" completion yields nothing (`toolPhases`) |
+| chat-session-backend-005 | turn-failed-reporting, turn-failed-target-selection | `send("hi")` returns a `localID`, then session emits `turnFailed(ChatError("boom"))` | Events are exactly `draftCleared`, `messageFailed(localID, "boom")`, `transportError("boom")` (`failedTurn`) |
+| chat-session-backend-006 | state-failed | Session emits `stateChanged(.failed(ChatError("down")))` | Events are exactly `statusChanged` with nil status, then `transportError("down")` (`sessionFailed`) |
+| chat-session-backend-007 | send-queues-when-responding, queue-drains-one-per-ready | Three sends "one", "two", "three", then session emits one `.ready` | After the three sends the session has received `["one"]`; after one `.ready` it has received `["one", "two"]` (`queuedSendsDrainOnePerReady`) |
+| chat-session-backend-008 | queue-drains-one-per-ready, state-responding | Three sends, then session emits `.ready`, `.responding`, `.ready` | The session has received `["one", "two", "three"]`, in order (`eachReadyReleasesNext`) |
+| chat-session-backend-009 | interrupt-clears-queue | Sends "one" and "two", `interrupt()`, then session emits `.ready` | `session.interrupts` is 1 and the session has received only `["one"]` (`interruptDropsQueue`) |
+| chat-session-backend-010 | clear-forwards | `clear()` | `session.clears` is 1 (`clearForwards`) |
+| chat-session-backend-011 | close-forwards, stream-ends-with-session | `close()`, then iterate `inboundEvents` | `session.closes` is 1 and iteration ends with zero events (`closeEndsStream`) |
+| chat-session-backend-012 | widgets-refused, unsupported-operation-description | `submitWidgetResponse(...)` with any response | Throws `ChatSessionBackend.UnsupportedOperation` (`widgetsUnsupported`) |
+| chat-session-backend-013 | typing-is-noop | `setLocalTyping(true)` then `setLocalTyping(false)` | Neither throws and `inboundEvents` yields no event (`typingNoOp`) |
+| chat-session-backend-014 | response-finish-empty-draft | Session emits `responseStarted("a1")` then `responseFinished("a1", nil)` with no deltas | Events include `statusChanged` with a status, then `draftCleared`, and no `messageReceived` (no test asserts this; derived from the source) |
+| chat-session-backend-015 | attachments-dropped, send-never-throws | `send(text: "hi", attachments: [anyAttachment])` | Returns a `localID` without throwing and the session receives `["hi"]` (no test asserts this; derived from the source) |
+
+## Edge Cases
+
+- **Empty or missing input**: `send(text:attachments:)` performs no trimming and no emptiness check, so an empty `text` is forwarded to the session or queued like any other. MUST.
+- **Reply with no deltas**: A `responseFinished` after no deltas yields only `draftCleared`, never an empty `messageReceived`. MUST.
+- **Finish without a start**: `responseFinished` does not require a prior `responseStarted`; it commits whatever the stored draft holds, which is empty at construction. MUST.
+- **Echo with nothing pending**: A `userMessage` echo while `unacknowledged` is empty (for example a session that echoes a message this bridge never sent) is ignored. MUST.
+- **Completion with no matching start**: A tool `.completed` for a name with no open invocation is ignored. MUST.
+- **Repeated tool name**: Two `.started` calls of one name close in start order; the second `.completed` closes the second invocation. MUST.
+- **Failure with no pending send**: `turnFailed` before any send yields `draftCleared` and `transportError` only, because neither `unacknowledged` nor `lastLocalID` exists. MUST.
+- **Failure after the echo was resolved**: `turnFailed` after `userMessage` has already removed the pending id falls back to `lastLocalID`, which is retained past acknowledgement for this reason. When several sends are in flight the most recent id is used, not the id of the turn that failed. MUST.
+- **Boundary — queue depth**: `queuedSends` has no maximum size. Three sends during one turn release one text per `.ready`. MUST.
+- **Ready never arrives**: The queue is only released by `.ready`. A session that fails a turn and never reports `.ready` leaves queued texts held and `isResponding` set. The component has no timeout or retry. MUST.
+- **Send after a terminal state**: After `closed` or `failed`, `isResponding` is false, so a later send is forwarded straight to the session; the component does not refuse sends on a closed session. SHOULD be treated as the session's concern, since `ChatSession` documents no behavior for it.
+- **Attachments**: Attachments are dropped without any signal to the caller; the text is still sent. MUST (deliberate, per the source comment).
+- **Concurrent access**: Calls from several tasks, and the pump task, are serialised by the actor. Two sends racing are ordered by actor entry, and each receives its own `localID`. MUST.
+- **Backpressure**: The inbound buffer is unbounded, so a consumer that reads slowly accumulates events in memory rather than losing them. MUST.
+- **Cancellation**: The component takes no part in task cancellation. `interrupt()` is the only mid-turn control and it clears the queue, then defers to `session.interrupt()`. MUST.
+- **Error states — dependency failure**: A failed turn or failed session is surfaced through `messageFailed` and `transportError` as described above; nothing is swallowed. The component itself has no network, file or process dependency.
+- **Offline or disconnected state**: Not applicable to this component directly — it performs no I/O. A disconnected transport appears to it only as `ChatSessionState.failed` or `turnFailed` from the session, both handled above.
+
+## Configuration
+
+| Option | Type | Default | Description |
+|--------|------|---------|-------------|
+| `session` | `any ChatSession` | none (required) | The chat engine to bridge. Its `events()` stream is subscribed once at construction. |
+| `participantID` | `String` | none (required) | The participant that replies, status changes, drafts and tool calls are attributed to. Also the sender of replayed non-user messages. |
+| `localParticipantID` | `String` | none (required) | The participant that replayed user messages are attributed to. The view model compares it with its own `localParticipantID` to choose which side a bubble lands on. |
+
+The component reads no environment variable and no settings key. The inbound buffering policy is fixed at unbounded.
+
+## Deep Linking
+
+Not applicable: the component defines no URL scheme, route or navigation destination; it is a headless bridge between two chat contracts.
+
+## Localization
+
+- **unsupported-operation-string**: `UnsupportedOperation.widgets` carries a hardcoded English `errorDescription`, "This chat has no interactive widgets to respond to.", with no localization lookup. This is a user-facing error string stated as a fact.
+- **forwarded-failure-text**: `messageFailed` and `transportError` pass the session's `ChatError.message` through unchanged, so their language is whatever the session produced.
+
+## Accessibility Options
+
+Not applicable: the component presents no UI, so it responds to no Reduce Motion, Increase Contrast or Differentiate Without Color setting.
+
+## Feature Flags
+
+Not applicable: the component contains no feature-flag or settings-key reference.
+
+## Analytics
+
+Not applicable: the component contains no analytics or event-tracking call.
+
+## Privacy
+
+- **Data collected**: The component handles the user's message text and the assistant's reply text, plus tool names. It adds no identifier beyond generated `UUID` local ids and invocation ids, and it holds no credential or token.
+- **Storage**: In memory only: the current draft, pending local ids, the last local id, the queue of unsent texts and the open tool invocation ids. Nothing is written to disk, and all of it is released with the actor.
+- **Transmission**: None by this component. It forwards text to the injected `ChatSession`, which decides whether anything leaves the device. Dropped attachments are never forwarded.
+- **Retention**: Queued texts and the accumulated draft are held only until released or cleared. `lastLocalID` is retained for the life of the actor.
+
+## Logging
+
+Not applicable: the component contains no logging call; failures are surfaced as `InboundEvent` values rather than logged.
+
+## Platform Notes
+
+- **SwiftUI**: The source is `packages/apple/AgenticDeveloperHubSDK/Core/Chat/ChatSessionBackend.swift`, in the framework that sits beside the `ChatSession` protocol and imports `AgenticDeveloperHubSDK`. It imports no UI framework. A SwiftUI host constructs it with a `ChatSession` and hands it to the chat view model, which iterates `inboundEvents` and calls `send(text:attachments:)`, so SwiftUI binds to the model rather than to this type.
+- **Compose**: Model `Backend` as a Kotlin interface with `val inboundEvents: Flow<InboundEvent>` and suspend functions. Hold the bookkeeping in one class that is only touched from a single-threaded dispatcher (a `CoroutineScope` with a `limitedParallelism(1)` dispatcher) in place of an actor, or guard it with a `Mutex`. Use `Channel<InboundEvent>(Channel.UNLIMITED)` exposed as `receiveAsFlow()` to keep the unbounded buffer. Use `StringBuilder` for the draft and `ArrayDeque<String>` for the queues; use `UUID.randomUUID().toString()` for ids.
+- **React/Web**: The web side keeps a twin, `ChatBackendAdapter`, next to `Backend` (named in the source comment). JavaScript is single-threaded, so the actor's serialisation needs no lock. Expose `inboundEvents` as an `AsyncIterable<InboundEvent>` fed from an unbounded array queue with a waiter list, keep `draft` as a string, `unacknowledged` and `queuedSends` as arrays (`shift()` for oldest-first) and `openInvocations` as a `Map<string, string[]>`, and use `crypto.randomUUID()` for ids.
+- **AppKit / UIKit**: The component is `public actor ChatSessionBackend: Backend`. `inboundEvents`, the continuation, the session and the two participant ids are `nonisolated let`, so only the mutable bookkeeping is actor-isolated. The stream comes from `AsyncStream.makeStream(of:bufferingPolicy: .unbounded)`, and the pump is a `Task` started from `init` that awaits `pumpEvents()`. The bridged values (`BridgedMessage`, `BridgedCommandInvocation`, `BridgedCommandResult`) are private structs conforming to the toolkit's `Message`, `CommandInvocation` and `CommandResult` protocols, because the toolkit ships the protocols and no concrete conformer. The sibling `Backend` conformers named in the source comment are `PersonaChatCoordinator` and `ScriptedBackend`.
+- **WinUI 3**: Implement as a C# class implementing the `Backend` interface, with one `SemaphoreSlim(1,1)` or a `Channel`-fed single reader loop in place of the actor so every bookkeeping mutation is serialised. Expose `inboundEvents` as `ChannelReader<InboundEvent>` from `Channel.CreateUnbounded<InboundEvent>()` (iterate with `ReadAllAsync()`); `ChannelWriter.TryWrite` is thread-safe and `Complete()` replaces `finish()`. Use `Task.Run` to start the pump over `IAsyncEnumerable<ChatEvent>` from the session. Use `StringBuilder` for the draft, `Queue<string>` for `queuedSends`, `List<string>` for `unacknowledged` and `Dictionary<string, Queue<string>>` for `openInvocations`; `Guid.NewGuid().ToString()` for ids and `DateTimeOffset.UtcNow` for timestamps. `UnsupportedOperation` becomes a custom `Exception` subclass whose `Message` is the English description. For a XAML chat view, raise `PropertyChanged` or update an `ObservableCollection<Message>` on the UI `DispatcherQueue`, not from the pump thread. The source never raises UI notifications itself, so this marshalling belongs in the view model that consumes `inboundEvents`.
+
+## Reference Implementations
+
+| Platform | Location | Conformance |
+|----------|----------|-------------|
+| apple | `packages/apple/AgenticDeveloperHubSDK/Core/Chat/ChatSessionBackend.swift` | confirmed (1.0.0) |
+
+## Design Decisions
+
+**Decision**: Deltas are accumulated inside the bridge, and `draftUpdated` always carries the whole draft.
+**Rationale**: `InboundEvent.draftUpdated` replaces the previous draft while `ChatEvent.responseDelta` carries only the newest chunk. The source comment records that forwarding chunks verbatim leaves every reply with only its last token and no error to catch it.
+**Approved**: pending
+
+**Decision**: A `ChatEvent.userMessage` is not relayed as a `Message`; it resolves the pending `localID` with `messageAccepted` and `messageDelivered`.
+**Rationale**: The view model appends the user's message optimistically on submit, so relaying the session's echo would show every typed message twice. Pending ids form a FIFO queue because a second send can arrive while the first turn is still running.
+**Approved**: pending
+
+**Decision**: Sends made while a turn is in flight are queued and released one per `.ready`, rather than forwarded or refused.
+**Rationale**: `LocalChatSession.send` is a silent no-op during a turn, and the composer is not disabled, so a forwarded send would vanish. Releasing one per `.ready` lets each queued turn run to completion before the next starts. `interrupt()` clears the queue because an interrupt means the pending work no longer happens.
+**Approved**: pending
+
+**Decision**: A failed turn is reported through both `messageFailed` and `transportError`, and `lastLocalID` is retained past acknowledgement.
+**Rationale**: `messageFailed` is the only failure channel `InlineChatView` draws, while `transportError` is for hosts that observe it. The echo usually resolves the pending id before the turn fails, so a retained `lastLocalID` is what lets a failure still mark the message that caused it. A known imprecision follows: with several sends in flight, the failure marks the oldest pending id or the most recent one, not necessarily the turn that failed.
+**Approved**: pending
+
+**Decision**: Attachments are dropped, not refused.
+**Rationale**: `ChatSession.send` takes text only, and failing the send would lose the words as well as the files. The source comment says a session that grows an attachment channel is what fixes this. A caller gets no signal that attachments were discarded.
+**Approved**: pending
+
+**Decision**: Tool calls are bridged with `argumentsJSON` of `"{}"`, `ok` true and no result payload, and a `.other` invoker kind.
+**Rationale**: `ChatEvent.toolCall` carries only a name and a phase, so there is nothing to put in arguments or results. A completion is therefore always reported as successful, and a failed tool call is not distinguishable on this path.
+**Approved**: pending
+
+**Decision**: `setLocalTyping(_:)` is a silent no-op and `submitWidgetResponse(_:)` always throws.
+**Rationale**: Typing has no channel in a `ChatSession` and nobody watches for it, and an error there would be a failure the user caused by typing. A widget response can only exist if a widget was presented, which nothing on this side can do, so refusing is clearer than accepting and discarding.
+**Approved**: pending
+
+**Decision**: The type is an `actor`, and `inboundEvents` is unbounded.
+**Rationale**: It follows the toolkit's other `Backend` conformers (`PersonaChatCoordinator`, `ScriptedBackend`). `Backend` is `Sendable` and not `@MainActor`, and an actor holds that isolation rather than asserting it. An unbounded stream is the only policy that cannot drop a token from the middle of a reply.
+**Approved**: pending
+
+**Decision**: The component sits in the Core chat framework beside `ChatSession`, not in the host that first used it.
+**Rationale**: It moved here from Bitbag (adh-daemon), where it began internal. This framework already links and imports the SDK, so it is the lowest tier that can see both contracts, and the web twin `ChatBackendAdapter` sits next to `Backend` for the same reason.
+**Approved**: pending
+
+## Compliance
+
+| Check | Status | Category |
+|-------|--------|----------|
+| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
+| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | partial | Best Practices |
+| [adc.check.best-practices.explicit-error-handling](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0813f93d-65e6-5559-8d81-422b37af430a) | partial | Best Practices |
+| [adc.check.internationalization.no-hardcoded-strings](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/c8f9f270-e8cb-57b9-a48f-296d6f260b3a) | failed | Internationalization |
+
+Notes: separation-of-concerns passes because the component only translates between two chat contracts; it performs no I/O, owns no transcript, and leaves rendering to the chat view and reduction to the view model. unit-test-coverage is partial because `ChatSessionBackendTests` covers accumulation, echo resolution, transcript replay, tool phases, turn and session failure, queueing and draining, interrupt, clear, close, the widget refusal and the typing no-op, but not the empty-draft finish, the dropped attachments, the `connecting` and `closed` states, repeated tool names or the `lastLocalID` fallback in a failure (vectors 014 and 015 are derived from the source, not from a test). explicit-error-handling is partial because failures reach the caller through `messageFailed`, `transportError` and `UnsupportedOperation`, yet dropped attachments and always-successful tool completions give no signal. no-hardcoded-strings fails because the `UnsupportedOperation.widgets` description is an English literal with no localization lookup.
+
+## Change History
+
+| Version | Date | Author | Summary |
+|---------|------|--------|---------|
+| 1.0.0 | 2026-11-29 | Mike Fullerton | Initial creation |

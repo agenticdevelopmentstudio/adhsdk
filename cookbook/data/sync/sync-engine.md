@@ -2,7 +2,7 @@
 id: 355a8f54-aee5-45cd-a28d-12c3b7a3085c
 title: "Sync Engine"
 type: ingredient
-version: 1.3.0
+version: 1.4.0
 status: review
 language: en
 created: 2026-09-24
@@ -80,6 +80,7 @@ being lost.
 - **kick-start**: `kick` called while idle and unpaused MUST run a cycle through `syncNow` and return when that call returns.
 - **pending-first-wins**: When several kicks coalesce into one running cycle, only the first recorded reason MUST be kept; later reasons are discarded.
 - **syncnow-paused**: `syncNow` MUST return immediately, without a cycle, while host-paused is true.
+- **kick-reasons-auth-gated**: A kick or `syncNow` with reason `remoteChange` or `localChange` MUST be held by the auth-paused state exactly like `periodic` and `connectivityRestored`: it returns without a pull. Only `manual` and `hostSpecific` resume.
 - **syncnow-auth-gate**: While auth-paused is true, `syncNow` MUST return immediately unless the reason is `manual` or `hostSpecific`; for those two it MUST clear the auth-paused state and proceed.
 - **syncnow-join**: `syncNow` called while a cycle is running MUST record its reason as the pending reason (first wins) and MUST suspend until the running cycle finishes; it MUST NOT wait for the follow-up cycle its reason may trigger.
 - **follow-up-cycle**: When a cycle ends with host-paused false and a pending reason recorded, the engine MUST clear the pending reason and immediately run exactly one more cycle with that reason.
@@ -234,6 +235,7 @@ All engine vectors use a configuration with deviceId "test-device", pullLimit 10
 | sync-engine-036 | adopted-version-sign | A conflict result whose current row carries `sync_version` as the string "-5" (and, separately, the number -5) | The signed value is accepted by the integer parser and adopted as "-5", passed to `apply` rather than the op being treated as unadoptable and rejected |
 | sync-engine-037 | push-before-purge, disable-purge | Never-pulled store with persona.skills@2 prepared and a staged op on it; first manifest [personal.notes]; the push applies | A resourcesDisabled event naming ["persona.skills"]; exactly that op pushed once; nothing quarantined; outbox empty; persona.skills unregistered |
 | sync-engine-038 | push-before-purge, bump-purge | a.x registered at 1; staged op on a.x row 1; manifest reports 2; the push applies | A resourcesSchemaBumped event naming ["a.x"]; exactly that op pushed once; nothing quarantined; registration a.x = 2 |
+| sync-engine-036 | kick-reasons-auth-gated | Unauthorized pull pauses the engine; then `syncNow` with reason `remoteChange`, `syncNow` with `localChange` and `kick` with `remoteChange` (`testRemoteAndLocalChangeDoNotLiftAuthPause`) | Still exactly 1 pull in total; none of the three resumes |
 ## Edge Cases
 
 - **Empty outbox**: `pendingOps` returns nothing — the push loop MUST return without calling the transport.
@@ -247,7 +249,7 @@ All engine vectors use a configuration with deviceId "test-device", pullLimit 10
 - **Negative or zero consecutive-failure count**: cannot occur — every retry is scheduled after an increment, so the exponent is at least 0 (2^0 × baseBackoff) and is capped at 15 (exponent `min(n,16) - 1`).
 - **Very large failure count**: the delay MUST NOT exceed `maxBackoff` (default 3600 seconds).
 - **Concurrent kicks**: MUST coalesce into the running cycle plus at most one follow-up cycle carrying the first coalesced reason.
-- **Kick while auth-paused**: a kick with reason periodic, and a retry's periodic kick, MUST return without a pull; only a manual or hostSpecific reason resumes.
+- **Kick while auth-paused**: a kick with reason periodic, remoteChange or localChange, and a retry's periodic kick, MUST return without a pull; only a manual or hostSpecific reason resumes.
 - **Pause during a cycle**: the running cycle MUST finish; any reason coalesced before or during the pause MUST be dropped.
 - **Event subscriber absent**: events past 256 MUST drop the oldest; the engine keeps running.
 - **Events after `stop`**: MUST be discarded silently by the finished stream.
@@ -321,13 +323,13 @@ Not applicable: the sources make no log call; every outcome is reported as an ev
 
 | Platform | Location | Conformance |
 |----------|----------|-------------|
-| apple | `packages/apple/AgenticDeveloperHubSDK/Sync/ADHSyncCatalog.swift` | confirmed (1.3.0) |
-| apple | `packages/apple/AgenticDeveloperHubSDK/Sync/JSONValue.swift` | confirmed (1.3.0) |
-| apple | `packages/apple/AgenticDeveloperHubSDK/Sync/SyncEngine.swift` | confirmed (1.3.0) |
-| apple | `packages/apple/AgenticDeveloperHubSDK/Sync/SyncEvents.swift` | confirmed (1.3.0) |
-| apple | `packages/apple/AgenticDeveloperHubSDK/Sync/SyncID.swift` | confirmed (1.3.0) |
-| apple | `packages/apple/AgenticDeveloperHubSDK/Sync/SyncProtocols.swift` | confirmed (1.3.0) |
-| apple | `packages/apple/AgenticDeveloperHubSDK/Sync/SyncWire.swift` | confirmed (1.3.0) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/Sync/ADHSyncCatalog.swift` | confirmed (1.4.0) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/Sync/JSONValue.swift` | confirmed (1.4.0) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/Sync/SyncEngine.swift` | confirmed (1.4.0) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/Sync/SyncEvents.swift` | confirmed (1.4.0) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/Sync/SyncID.swift` | confirmed (1.4.0) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/Sync/SyncProtocols.swift` | confirmed (1.4.0) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/Sync/SyncWire.swift` | confirmed (1.4.0) |
 
 ## Design Decisions
 
@@ -432,6 +434,7 @@ The engine depends only on the `SyncStore`, `SyncTransport` and `SyncTriggerSour
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.4.0 | 2026-11-29 | Mike Fullerton | SyncKickReason gains remoteChange and localChange; both are held by the auth pause like periodic. |
 | 1.3.0 | 2026-11-29 | Mike Fullerton | Push the outbox before a disable or schema-bump purge, so offline edits reach the hub instead of being quarantined (review f4) |
 | 1.2.0 | 2026-10-04 | Mike Fullerton | Restate stop-during-cycle and adopted-version-sign as current behavior with vectors and pending decisions. |
 | 1.1.0 | 2026-09-27 | Mike Fullerton | Platform-neutral description; platform specifics in Platform Notes; moved to data/sync/. |

@@ -2,7 +2,7 @@
 - **Apple / Swift** (source platform — `macOS 14.0` / `iOS 17.0`, one
   multi-destination target): `ADHSyncAPI.swift`
   (`packages/apple/AgenticDeveloperHubClient/Sources/Sync/ADHSyncAPI.swift`)
-  and its tests, `ADHSyncAPITests.swift`
+  and `SyncStreamReader.swift` (the SSE line reader and `SyncStreamSignal`, same folder) with their tests, `ADHSyncAPITests.swift`, `SyncStreamReaderTests.swift`
   (`.../Tests/AgenticDeveloperHubClientTests/`, using `StubURLProtocol`).
   Built on `URLSession`/`async`/`await` directly, importing
   `FoundationEssentials` where available

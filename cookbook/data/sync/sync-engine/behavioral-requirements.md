@@ -17,6 +17,7 @@
 - **kick-start**: `kick` called while idle and unpaused MUST run a cycle through `syncNow` and return when that call returns.
 - **pending-first-wins**: When several kicks coalesce into one running cycle, only the first recorded reason MUST be kept; later reasons are discarded.
 - **syncnow-paused**: `syncNow` MUST return immediately, without a cycle, while host-paused is true.
+- **kick-reasons-auth-gated**: A kick or `syncNow` with reason `remoteChange` or `localChange` MUST be held by the auth-paused state exactly like `periodic` and `connectivityRestored`: it returns without a pull. Only `manual` and `hostSpecific` resume.
 - **syncnow-auth-gate**: While auth-paused is true, `syncNow` MUST return immediately unless the reason is `manual` or `hostSpecific`; for those two it MUST clear the auth-paused state and proceed.
 - **syncnow-join**: `syncNow` called while a cycle is running MUST record its reason as the pending reason (first wins) and MUST suspend until the running cycle finishes; it MUST NOT wait for the follow-up cycle its reason may trigger.
 - **follow-up-cycle**: When a cycle ends with host-paused false and a pending reason recorded, the engine MUST clear the pending reason and immediately run exactly one more cycle with that reason.

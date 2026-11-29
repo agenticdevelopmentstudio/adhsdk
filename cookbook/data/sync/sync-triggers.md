@@ -2,11 +2,11 @@
 id: 82d3214f-620d-4fab-b817-f194d93ac296
 title: "SyncEngineTriggers"
 type: ingredient
-version: 1.0.3
+version: 2.0.0
 status: review
 language: en
 created: 2026-09-24
-modified: 2026-10-04
+modified: 2026-11-29
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -40,13 +40,14 @@ approved-date: ""
 
 The trigger sources are the producers that tell the sync engine when to run a cycle. Each one conforms to the `SyncTriggerSource` protocol (declared in `SyncProtocols.swift`), whose only requirement is a `kicks: AsyncStream<SyncKickReason>` property. A host constructs one or more sources and hands each to `SyncEngine.attach(_:)`, which iterates the stream and calls `kick(reason:)` for every element (see SyncEngine ([adhsdk.ingredient.data.sync.sync-engine](cookbook:355a8f54-aee5-45cd-a28d-12c3b7a3085c))).
 
-Three concrete sources ship:
+Four concrete sources ship:
 
 - `PeriodicTriggerSource` — yields `.periodic` once per fixed interval until stopped.
 - `ConnectivityTriggerSource` — yields `.connectivityRestored` each time the network path goes from unsatisfied to satisfied.
 - `ManualTriggerSource` — yields whatever reason the host passes to `fire(_:)`.
+- `StreamTriggerSource` — turns a server change stream into `.remoteChange` kicks, reconnecting with backoff.
 
-`SyncKickReason` (declared in `SyncEvents.swift`) is the value every source emits: `.periodic`, `.connectivityRestored`, `.manual`, or `.hostSpecific(String)`. It is an immutable value safe to share across threads and concurrency domains, and it is comparable for equality.
+`SyncKickReason` (declared in `SyncEvents.swift`) is the value every source emits: `.periodic`, `.connectivityRestored`, `.manual`, `.remoteChange` (the server's change stream said something changed), `.localChange` (a local write should be pushed promptly), or `.hostSpecific(String)`. It is an immutable value safe to share across threads and concurrency domains, and it is comparable for equality.
 
 Use these when a host needs the engine to sync on a timer, on network recovery, or on demand (pull-to-refresh, app foregrounding, a push notification) without writing its own stream plumbing.
 
@@ -56,7 +57,7 @@ Use these when a host needs the engine to sync on a timer, on network recovery, 
 
 - **trigger-protocol**: A trigger source MUST expose a read-only `kicks` stream of `SyncKickReason` values; this is the only member `SyncTriggerSource` requires.
 - **trigger-sendable**: Every trigger source type MUST be safe to share across concurrency domains; each source relies on its stream continuation (and, for connectivity, the monitor's serial queue) for thread safety.
-- **kick-reason-cases**: `SyncKickReason` MUST have exactly four cases: `periodic`, `connectivityRestored`, `manual`, and `hostSpecific` carrying one `String` payload.
+- **kick-reason-cases**: `SyncKickReason` MUST have exactly six cases: `periodic`, `connectivityRestored`, `manual`, `remoteChange`, `localChange`, and `hostSpecific` carrying one `String` payload.
 - **kick-reason-equality**: Two `SyncKickReason` values MUST compare equal only when they are the same case and, for `hostSpecific`, carry equal strings.
 - **stream-created-at-init**: Each source MUST create its `kicks` stream and its continuation in its initializer, so the stream exists before any consumer subscribes.
 - **unbounded-buffer**: Each source's stream MUST buffer every yielded reason until it is consumed; the streams are created with the default (unbounded) buffering policy, so no kick is dropped for a slow consumer.
@@ -101,6 +102,17 @@ Use these when a host needs the engine to sync on a timer, on network recovery, 
 - **manual-no-stop**: The manual source MUST NOT provide a `stop()`; it holds no task or OS handle, and its stream is released with the instance.
 - **manual-no-validation**: `fire(_:)` MUST accept any `SyncKickReason`, including `.hostSpecific("")`, without validation; interpretation of the reason belongs to the engine.
 
+### StreamTriggerSource
+
+- **stream-wake-type**: The Sync module MUST declare its own `SyncStreamWake` (`stale`, `ready`) rather than import the client package's `SyncStreamSignal`; the host maps one to the other.
+- **stream-connect-injected**: `StreamTriggerSource(connect:)` MUST obtain each connection from the injected `connect` closure, which returns an `AsyncThrowingStream<SyncStreamWake, Error>`; `jitter`, `sleep` and `now` are injectable for tests.
+- **stream-stale-kicks**: Each `.stale` MUST yield `.remoteChange`, and no other reason is ever yielded.
+- **stream-clean-close-reconnect**: When a stream ends without an error and without `ready`, the source MUST wait `reconnectDelay` (1 s) and reconnect.
+- **stream-error-backoff**: When `connect` or the stream throws, the source MUST wait the current backoff plus jitter (default up to 25 %), then double the backoff up to `maxBackoff` (60 s).
+- **stream-backoff-reset**: The backoff MUST reset to 1 s after a connection that delivered at least one signal or stayed open longer than `stableAfter` (30 s).
+- **stream-ready-polls**: On `.ready` (the server has no change hub) the source MUST stop reading that stream and wait `readyDelay` (600 s) before reconnecting, relying on polling meanwhile.
+- **stream-stop**: `stop()` MUST cancel the task and finish the `kicks` stream; `deinit` calls `stop()`, and the task captures no `self`.
+- **stream-cancel-exits**: Cancellation, including a cancelled sleep, MUST end the loop and finish the stream.
 ## Appearance
 
 Not applicable — this is a set of sync kick-source classes, not a visual component.
@@ -135,11 +147,15 @@ Not applicable — this is a set of sync kick-source classes, not a visual compo
 | trig-016 | unbounded-buffer, stream-created-at-init | Manual source; fire 1,000 `.manual` before any iteration; then drain 1,000 | All 1,000 elements are delivered |
 | trig-017 | manual-fire-any-thread | Fire 100 reasons concurrently from 10 tasks | Consumer receives exactly 100 elements; no crash |
 | trig-018 | engine-stop-does-not-stop-source | Attach a periodic source to an engine; call `SyncEngine.stop()`; iterate the source directly | The source keeps yielding `.periodic` until its own `stop()` is called |
-| trig-019 | kick-reason-cases, trigger-protocol, trigger-sendable | Enumerate every case of `SyncKickReason` with no default branch; share each source across concurrent tasks as a `SyncTriggerSource` | Exactly four cases are handled; each source is safely shared across threads and concurrency domains |
+| trig-019 | kick-reason-cases, trigger-protocol, trigger-sendable | Enumerate every case of `SyncKickReason` with no default branch; share each source across concurrent tasks as a `SyncTriggerSource` | Exactly six cases are handled; each source is safely shared across threads and concurrency domains |
 | trig-020 | single-consumer | Iterate one source's `kicks` from one task and fire three reasons | That task receives all three in fire order |
 | trig-021 | connectivity-no-deinit | Release a connectivity source without calling `stop()` | No explicit `stop()` runs; the source has no `deinit` |
 | trig-022 | manual-no-stop | Inspect the manual source's public surface | Exposes `kicks`, `init()` and `fire(_:)` only; no `stop()` |
-
+| trig-023 | stream-stale-kicks | A connection that yields `.stale` twice | Consumer receives `.remoteChange` twice |
+| trig-024 | stream-clean-close-reconnect | A connection that ends cleanly | Source sleeps 1 s, then calls `connect` again |
+| trig-025 | stream-error-backoff, stream-backoff-reset | `connect` throws repeatedly, then a connection delivers a signal | Waits 1 s, 2 s, 4 s plus jitter (capped at 60 s); after the signal the next wait is 1 s again |
+| trig-026 | stream-ready-polls | A connection that yields `.ready` | No kick; source sleeps 600 s before reconnecting |
+| trig-027 | stream-stop, stream-cancel-exits | Call `stop()` while the source is sleeping | The loop exits and the `kicks` stream finishes |
 ## Edge Cases
 
 - **Zero or negative periodic interval**: the sleep returns immediately and the task yields `.periodic` in a tight loop into the unbounded buffer; see periodic-interval-precondition (MUST, as the source behaves).
@@ -157,7 +173,10 @@ Not applicable — this is a set of sync kick-source classes, not a visual compo
 - **Multiple consumers of one stream**: not supported; `AsyncStream` is single-consumer and concurrent `next()` calls from two tasks are a runtime error (MUST NOT).
 - **Engine stopped, source still running**: the source keeps producing into its buffer until the host stops or releases it (MUST).
 - **Errors and offline state**: no source performs I/O that can fail; the connectivity source reports offline only by not yielding, and the periodic source keeps ticking while offline (MUST).
-
+- **Stream closed cleanly**: the source reconnects after 1 s with no backoff growth (MUST).
+- **Server without a change hub**: `ready` ends the read; the source waits 10 minutes and tries again, and polling covers the gap (MUST).
+- **Repeated connection errors**: waits grow 1 s, 2 s, 4 s up to 60 s plus jitter, and reset after a connection that delivered a signal or stayed open over 30 s (MUST).
+- **Stop while sleeping**: the sleep error ends the loop and the stream finishes (MUST).
 ## Configuration
 
 | Option | Type | Default | Description |
@@ -166,8 +185,9 @@ Not applicable — this is a set of sync kick-source classes, not a visual compo
 | `ConnectivityTriggerSource.init(queue:)` | serial execution queue | new serial queue labelled `ConnectivityTriggerSource` | Queue on which path updates are delivered and the transition flag is updated |
 | `ManualTriggerSource.fire(_:)` | `SyncKickReason` | none (required) | The reason to yield to the consumer |
 
-No environment variables, settings keys, or other injected dependencies are read.
+| `StreamTriggerSource.init(connect:jitter:sleep:now:)` | closures | `jitter` up to 25 % of the backoff; `sleep` is `Task.sleep`; `now` is `ContinuousClock.now` | `connect` opens the change stream; the rest are injectable for tests. Delays: reconnect 1 s, error backoff 1 s doubling to 60 s, ready 600 s, stable after 30 s |
 
+No environment variables, settings keys, or other injected dependencies are read.
 ## Deep Linking
 
 Not applicable: the trigger sources are in-process stream producers with no URL, route, or navigable surface.
@@ -205,12 +225,12 @@ Not applicable: no source writes log output; the only observable signal is the `
 - **WinUI 3**: Model `kicks` as `IAsyncEnumerable<SyncKickReason>` produced from `System.Threading.Channels.Channel.CreateUnbounded<SyncKickReason>(new UnboundedChannelOptions { SingleReader = true })`; `stop()` becomes `IDisposable.Dispose()` calling `writer.TryComplete()` so `await foreach` ends. Periodic: a `System.Threading.PeriodicTimer` loop in a `Task.Run`, cancelled through a `CancellationTokenSource`; note `PeriodicTimer` is fixed-rate, so for the source's fixed-delay behavior use `await Task.Delay(interval, token)` between writes instead. There is no deterministic `deinit`: require callers to dispose (a finalizer cannot safely await). Connectivity: subscribe to `Windows.Networking.Connectivity.NetworkInformation.NetworkStatusChanged` and read `NetworkInformation.GetInternetConnectionProfile()?.GetNetworkConnectivityLevel() == NetworkConnectivityLevel.InternetAccess` as "satisfied"; the event fires on a thread-pool thread and may fire concurrently, so guard the previous-status flag with a `lock` or `Interlocked.Exchange`, and unsubscribe in `Dispose`. `SyncKickReason` becomes an abstract record with `Periodic`, `ConnectivityRestored`, `Manual`, and `HostSpecific(string Value)` records, which gives value equality. `ObservableCollection` and `INotifyPropertyChanged` do not apply: nothing here is bound to UI.
 - **trigger-sendable**: On Apple platforms the `SyncTriggerSource` protocol inherits `Sendable` and each concrete class declares `@unchecked Sendable`; `SyncKickReason` is `Sendable` and `Equatable`.
 - **connectivity-queue-precondition**: On Apple platforms the previous-status flag is `nonisolated(unsafe)` and the queue is a `DispatchQueue` (default `DispatchQueue(label: "ConnectivityTriggerSource")`).
-
+- **StreamTriggerSource**: On Apple platforms `StreamTriggerSource.swift` (`Sync/Triggers/`) is a `final class` declared `@unchecked Sendable` that runs one unstructured `Task` capturing only the continuation; delays use `Duration` and `ContinuousClock`. The Sync module declares `SyncStreamWake` itself, and the host maps the client package's `SyncStreamSignal` onto it inside the `connect` closure.
 ## Reference Implementations
 
 | Platform | Location | Conformance |
 |----------|----------|-------------|
-| apple | `packages/apple/AgenticDeveloperHubSDK/Sync/Triggers/` | unverified |
+| apple | `packages/apple/AgenticDeveloperHubSDK/Sync/Triggers/` | confirmed (2.0.0) |
 
 ## Design Decisions
 
@@ -247,6 +267,7 @@ Each source does one job behind the one-member `SyncTriggerSource` protocol, and
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 2.0.0 | 2026-11-29 | Mike Fullerton | Add StreamTriggerSource (server change stream to remoteChange kicks) and the six-case SyncKickReason. |
 | 1.0.3 | 2026-10-04 | Mike Fullerton | Swift-only constructs in normative sections restated as platform-neutral behavior; the Apple mechanism is in Platform Notes. |
 | 1.0.2 | 2026-09-27 | Mike Fullerton | Moved into the concept grouping. |
 | 1.0.1 | 2026-09-25 | Mike Fullerton | Moved into the library cookbook; added Reference Implementations. |

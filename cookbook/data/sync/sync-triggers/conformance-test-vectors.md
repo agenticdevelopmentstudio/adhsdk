@@ -19,8 +19,12 @@
 | trig-016 | unbounded-buffer, stream-created-at-init | Manual source; fire 1,000 `.manual` before any iteration; then drain 1,000 | All 1,000 elements are delivered |
 | trig-017 | manual-fire-any-thread | Fire 100 reasons concurrently from 10 tasks | Consumer receives exactly 100 elements; no crash |
 | trig-018 | engine-stop-does-not-stop-source | Attach a periodic source to an engine; call `SyncEngine.stop()`; iterate the source directly | The source keeps yielding `.periodic` until its own `stop()` is called |
-| trig-019 | kick-reason-cases, trigger-protocol, trigger-sendable | Enumerate every case of `SyncKickReason` with no default branch; share each source across concurrent tasks as a `SyncTriggerSource` | Exactly four cases are handled; each source is safely shared across threads and concurrency domains |
+| trig-019 | kick-reason-cases, trigger-protocol, trigger-sendable | Enumerate every case of `SyncKickReason` with no default branch; share each source across concurrent tasks as a `SyncTriggerSource` | Exactly six cases are handled; each source is safely shared across threads and concurrency domains |
 | trig-020 | single-consumer | Iterate one source's `kicks` from one task and fire three reasons | That task receives all three in fire order |
 | trig-021 | connectivity-no-deinit | Release a connectivity source without calling `stop()` | No explicit `stop()` runs; the source has no `deinit` |
 | trig-022 | manual-no-stop | Inspect the manual source's public surface | Exposes `kicks`, `init()` and `fire(_:)` only; no `stop()` |
-
+| trig-023 | stream-stale-kicks | A connection that yields `.stale` twice | Consumer receives `.remoteChange` twice |
+| trig-024 | stream-clean-close-reconnect | A connection that ends cleanly | Source sleeps 1 s, then calls `connect` again |
+| trig-025 | stream-error-backoff, stream-backoff-reset | `connect` throws repeatedly, then a connection delivers a signal | Waits 1 s, 2 s, 4 s plus jitter (capped at 60 s); after the signal the next wait is 1 s again |
+| trig-026 | stream-ready-polls | A connection that yields `.ready` | No kick; source sleeps 600 s before reconnecting |
+| trig-027 | stream-stop, stream-cancel-exits | Call `stop()` while the source is sleeping | The loop exits and the `kicks` stream finishes |

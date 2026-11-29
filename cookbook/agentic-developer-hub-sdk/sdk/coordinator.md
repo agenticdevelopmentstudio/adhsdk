@@ -2,11 +2,11 @@
 id: 9c6338b6-9a7a-4692-8164-a75800875031
 title: "Chat Coordinator"
 type: ingredient
-version: 1.0.3
+version: 1.1.0
 status: review
 language: en
 created: 2026-09-23
-modified: 2026-11-14
+modified: 2026-11-29
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -39,10 +39,10 @@ turns a chat UI's `send`/`inboundEvents` contract into calls against adh's
 chat API. adh orchestrates the turn — it resolves the persona from its slug,
 assembles the prompt, reads and writes history, calls the provider, and
 streams the reply — so the coordinator itself holds no history, no prompt,
-and no credentials. It lazily creates one adh conversation per instance,
+and no credentials of its own (a host supplies them through an `Authorize` closure or a `PersonaChatCredentials` source). When the host gives it a `deviceID` and a `deviceTools` handler, it also answers the persona's `device_tool_call` events: it runs the tool beside the stream and posts the result to adh's `tool_results` endpoint. It lazily creates one adh conversation per instance,
 posts each outgoing message with no history attached, and translates the
 resulting Server-Sent Events stream (`open`, `status`, `token`,
-`tool_call_started`, `tool_call_completed`, `done`, `error`) into
+`tool_call_started`, `tool_call_completed`, `device_tool_call`, `done`, `error`) into
 `InboundEvent` values a consumer such as `ChatViewModel` can render.
 
 `SSEParser` is its private, single-purpose collaborator: an incremental
@@ -62,7 +62,8 @@ mid-separator is never truncated or duplicated.
 - **no-history-in-request**: The JSON body posted to
   `.../conversations/<id>/messages` MUST contain exactly one field,
   `message`, set to the text passed to `send` — no prior conversation
-  history is ever included.
+  history is ever included — plus `device_id` only when
+  `options.deviceID` is set (see the Device tools requirements).
 - **attachments-unsupported**: `send` MUST throw
   `PersonaChatError.attachmentsUnsupported` and MUST NOT perform any network
   request when `attachments` is non-empty.
@@ -242,6 +243,15 @@ mid-separator is never truncated or duplicated.
   context without additional synchronization supplied by the coordinator.
 - **concurrent-turns**: NEEDS REVIEW: Not implemented in source. `TurnControl` tracks one task and `ensureConversation()` is reentrant across `await`, so overlapping `send()` calls have no defined behavior and no test (see Design Decisions).
 
+### Device tools
+
+- **device-id-in-send-body**: When `options.deviceID` is non-`nil`, the message body MUST carry it as `device_id` (snake_case); when it is `nil` the key MUST be omitted. Sending it is what makes adh offer device tools to the persona.
+- **device-tool-call-dispatch**: A `device_tool_call` SSE block MUST decode to a `DeviceToolCall` and be dispatched off the stream's read loop, so a slow tool does not stall the reply. A block that does not decode MUST be ignored, since there is no call id to answer.
+- **device-tool-call-decoding**: `DeviceToolCall` MUST accept both `callId`/`requiresApproval` and `call_id`/`requires_approval`, MUST default `arguments` to the empty string and `requiresApproval` to `false`, and MUST fail to decode without a call id or `name`.
+- **device-tool-result-post**: The result MUST be posted as JSON to `<baseURL>/chat/conversations/<id>/tool_results` with body `{"call_id": ..., "result": {"ok", "data"?, "error"?, "code"?}}`, through the injected `Authorize`. A failed post MUST be dropped, because adh settles an unanswered call itself.
+- **device-tool-no-handler**: With no `deviceTools` handler set, every call MUST be answered with a failure whose code is `no_handler`.
+- **device-tool-result-limits**: `error` MUST be truncated to 4000 characters and `code` to 64. When the serialized result exceeds 65,536 bytes, or `dataJSON` is not valid JSON, the coordinator MUST post a failure with code `result_too_large` instead of leaving the persona waiting.
+
 ### SSEParser
 
 - **sse-block-boundary**: `SSEParser.consume(_:)` MUST buffer partial input
@@ -265,8 +275,8 @@ mid-separator is never truncated or duplicated.
 
 - **network-only-side-effect**: The coordinator's only side effect MUST be
   network I/O performed through the injected `Authorize` closure — a `POST`
-  to `<baseURL>/chat/conversations` and a `POST` to
-  `<baseURL>/chat/conversations/<id>/messages`. It MUST NOT read or write
+  to `<baseURL>/chat/conversations`, a `POST` to
+  `<baseURL>/chat/conversations/<id>/messages`, and, for each device tool call, a `POST` to `<baseURL>/chat/conversations/<id>/tool_results`. It MUST NOT read or write
   the file system, spawn a process, or post a system notification.
 - **no-persistent-storage**: The coordinator MUST NOT write any state to
   disk. `conversationID` and `openInvocations` MUST exist only in actor
@@ -276,8 +286,9 @@ mid-separator is never truncated or duplicated.
   `urlSessionAuthorize(session:)`, a default `Authorize` built on
   `URLSession.bytes(for:)` that forwards each completed line (through its
   trailing `\n`, plus any final partial line at stream end) to the caller
-  as one `Data` chunk. It attaches no credentials; a host that needs auth
-  MUST wrap it rather than use it directly.
+  as one `Data` chunk. Called with no token source it attaches no credentials.
+- **credentials-init**: `PersonaChatCoordinatorOptions.init(personaSlug:baseURL:credentials:session:...)` MUST build the `Authorize` from a `PersonaChatCredentials` source (declared in the SDK target so it stays Foundation-only; the HubAuth target adapts a `CredentialProvider`), asking it for `bearerToken()` on every request and setting `Authorization: Bearer <token>` when it returns one, and sending the request unauthenticated when it returns `nil`. `urlSessionAuthorize(session:bearerToken:)` is the underlying factory.
+- **credential-provider-adapter**: A host using the hub's `CredentialProvider` MUST adapt it through `CredentialProviderChatCredentials` (HubAuth), whose `bearerToken()` MUST return `provider.currentCredentials()?.token`, read fresh on each call and `nil` when the provider holds no credential.
 
 ## Appearance
 
@@ -333,7 +344,12 @@ visual component.
 | pcc-031 | error-description-prefers-persona-chat-error | `ensureConversation()` throws `PersonaChatError.conversationFailed(status: 503)`, reaching `describe(_:fallback:)` | Returned string is exactly `"Couldn't start the conversation (503)."` — `PersonaChatError.description`, not the `fallback` and not an `NSError` bridge — `test_pcc031_errorDescriptionPrefersPersonaChatError_conversationFailureText` | tested |
 | pcc-032 | authorize-injected, authorize-is-sendable, no-persistent-storage, network-only-side-effect, coordinator-state-isolation, turn-control-thread-safe | Inspection of the type declarations, not a runtime call | Turn state is isolated to one call at a time and `destroy()` is callable synchronously from any context; `Authorize` is declared `@Sendable`; the test calls `destroy()` from a plain GCD thread and the event stream finishes (the no-`FileManager`/`Process`/`UserDefaults` property is a code-inspection fact, not asserted at runtime) — `test_pcc032_isolationAndSendable_destroyIsCallableSynchronouslyFromAnyContext` | tested |
 | pcc-033 | default-authorize-factory | `urlSessionAuthorize()` used as the `Authorize` against a `URLSession` whose response streams bytes incrementally | Each `AuthorizedResponse.body` chunk ends with `\n` (or is the final partial line at stream end); `statusCode` reflects the underlying `HTTPURLResponse.statusCode`, or `0` if the response is not an `HTTPURLResponse` — `test_pcc033_defaultAuthorizeFactory_chunksEndWithNewlineAndStatusIsReported` | tested |
-
+| pcc-034 | device-id-in-send-body | `send` with `deviceID` set, then with it `nil` | Body has `device_id` only in the first case | tested |
+| pcc-035 | device-tool-call-dispatch, device-tool-call-decoding | A `device_tool_call` block in camelCase, then snake_case, then one with no call id | First two reach the handler with the same fields; the third is ignored | tested |
+| pcc-036 | device-tool-result-post | A handler returns success with JSON data | One POST to `.../tool_results` with `call_id` and `result.ok == true` and the data | tested |
+| pcc-037 | device-tool-no-handler | A `device_tool_call` with no `deviceTools` set | A posted failure with code `no_handler` | tested |
+| pcc-038 | device-tool-result-limits | A handler returns data over 65,536 bytes, and one returns invalid JSON | A posted failure with code `result_too_large` in both cases | tested |
+| pcc-039 | credentials-init | The credentials initializer with a source returning a token, then `nil` | `Authorization: Bearer <token>` on every request in the first case; no header in the second | tested |
 ## Edge Cases
 
 - **Empty text (MUST)**: `text: ""` is sent to `/messages` as
@@ -423,6 +439,9 @@ visual component.
 | `model` | `String?` | `nil` | Overrides the persona's configured model for the conversation this coordinator creates; omitted from the request entirely when `nil`. |
 | `participantID` | `String?` | `nil` (resolves to `personaSlug`) | Identifies the persona in every `InboundEvent` the coordinator emits. |
 | `onStatus` | `(@Sendable (TurnStatus?) -> Void)?` | `nil` | Receives turn-phase transitions in addition to the `statusChanged` event; cleared with `nil` when a turn ends. |
+| `deviceID` | `String?` | `nil` | Identifies this device to adh (1 to 64 characters); sent as `device_id`, which makes adh offer device tools. Omitted when `nil`. |
+| `deviceTools` | `DeviceToolHandler?` | `nil` | Runs each `DeviceToolCall` and returns a `DeviceToolResult`; with none set every call is answered with a `no_handler` failure. |
+| `credentials` (second initializer) | `any PersonaChatCredentials` | *(required for that initializer)* | Replaces `authorize`; supplies the bearer token per request. The initializer also takes `session` (default `.shared`). |
 | `session` (via `urlSessionAuthorize(session:)`) | `URLSession` | `.shared` | Underlying session used only when a host opts into the coordinator's own default `Authorize` factory instead of supplying one. |
 
 ## Deep Linking
@@ -556,12 +575,13 @@ values and thrown `PersonaChatError` values, never written to a log.
   *consuming* chat view model, not the coordinator itself, exactly as
   `ObservableChatViewModel` — not `PersonaChatCoordinator` — owns
   presentation state on Apple.
-
+- **Apple device tools**: `DeviceToolCall.swift` (same folder as `PersonaChatCoordinator.swift`) declares `PersonaChatCredentials`, `DeviceToolCall`, `DeviceToolResult` and the `DeviceToolHandler` typealias. `dispatchDeviceToolCall` is `nonisolated` and runs the handler in an unstructured `Task`; the `tool_results` body is built by a private `DeviceToolResultBody`. The HubAuth target adapts a `CredentialProvider` through `CredentialProviderChatCredentials.swift`.
 ## Reference Implementations
 
 | Platform | Location | Conformance |
 |----------|----------|-------------|
-| apple | `packages/apple/AgenticDeveloperHubSDK/SDK/Sources/Coordinator/` | confirmed (1.0.3) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/SDK/Sources/Coordinator/` | confirmed (1.1.0) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/HubAuth/CredentialProviderChatCredentials.swift` | confirmed (1.1.0) |
 
 ## Design Decisions
 
@@ -665,3 +685,4 @@ conversation id.
 | 1.0.1 | 2026-09-24 | Mike Fullerton | Phase 6 lint: re-audited open-question markers against the marker rules; kept markers are one-line named bullets. |
 | 1.0.2 | 2026-09-25 | Mike Fullerton | Fixed pcc-006 to match throwing-close test; noted clean-close emits no transportError. |
 | 1.0.3 | 2026-11-14 | Mike Fullerton | Rewrote mechanism requirements as observable guarantees, moved the two open-question analyses into pending Design Decisions, renumbered test vectors to match the tests, added a Verification column and linked persona-chat. |
+| 1.1.0 | 2026-11-29 | Mike Fullerton | Add persona device tools (deviceID, deviceTools, device_tool_call handling and tool_results post) and the PersonaChatCredentials initializer. |
