@@ -66,8 +66,10 @@ public enum AppStorageLocation {
     /// app keeps on disk moves under it, the support folder included.
     public static let testHomeVariable = "APP_TEST_HOME"
 
-    /// The signed-in user's home, the default every home parameter falls back
-    /// to. `homeDirectoryForCurrentUser` is macOS only; iOS has no user home
+    /// The signed-in user's home, the default of this type's own home
+    /// parameters (``home(environment:default:)`` and
+    /// ``supportDirectory(environment:home:displayName:)``). Other stores
+    /// pick their own defaults. `homeDirectoryForCurrentUser` is macOS only; iOS has no user home
     /// outside the app's container, which `NSHomeDirectory()` names.
     public static var currentUserHome: URL {
         #if os(macOS)
