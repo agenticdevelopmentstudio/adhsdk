@@ -1,5 +1,5 @@
 
-Vectors 001 to 025 and 030 are drawn from the golden set, which `SkillValidatorTests` runs as `nameVectorsAgree`, `descriptionVectorsAgree`, `bodyVectorsAgree`, `filePathVectorsAgree`, `fileContentVectorsAgree` and `fileSetVectorsAgree`. A repeat spec such as `a` times 64 means that character repeated 64 times.
+Vectors 001 to 025 and 030 to 032 are drawn from the golden set, which `SkillValidatorTests` runs as `nameVectorsAgree`, `descriptionVectorsAgree`, `bodyVectorsAgree`, `filePathVectorsAgree`, `fileContentVectorsAgree` and `fileSetVectorsAgree`. A repeat spec such as `a` times 64 means that character repeated 64 times.
 
 | ID | Requirements | Input | Expected |
 |----|-------------|-------|----------|
@@ -33,4 +33,6 @@ Vectors 001 to 025 and 030 are drawn from the golden set, which `SkillValidatorT
 | skill-validator-028 | path-order | `filePathProblem` of `/` followed by 255 `a` characters (derived from the check order; not in the golden set). | `path must be at most 255 characters`, not `path must be relative`. |
 | skill-validator-029 | set-order | `fileSetProblem` of 33 paths including a duplicate (derived from the check order; not in the golden set). | `a skill may have at most 32 files`. |
 | skill-validator-030 | path-equality-parity | `fileSetProblem(["\u{00E9}.md", "e\u{0301}.md"])`, a precomposed and a decomposed `é` (test: fileSetVectorsAgree). | `nil`: the two paths differ in UTF-16 units. |
+| skill-validator-031 | separator-unit, path-relative, path-no-backslash, path-no-dotdot | `filePathProblem` of `"/\u{301}etc/passwd"`, `"../\u{301}x"`, `"a/../\u{301}b"`, `"a\\\u{301}b"`, then `"a/\u{301}b.md"` and `"..\u{301}/x"` (test: filePathVectorsAgree). | `path must be relative`, `path must not contain a .. segment` twice, `path must not contain a backslash`, then `nil` for the last two. |
+| skill-validator-032 | separator-unit, name-shape | `nameProblem("a-\u{301}b")` and `nameProblem("code-\u{301}")` (test: nameVectorsAgree). | The shape reason for each. |
 

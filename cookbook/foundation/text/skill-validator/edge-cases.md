@@ -7,7 +7,8 @@
 - **Absolute paths**: Only a leading `/` marks a path absolute; a Windows drive prefix such as `C:` is accepted unless it also contains a backslash.
 - **Multiple problems**: Each function reports only the first failing rule in its fixed order and does not collect every problem (MUST).
 - **Duplicate paths**: The first path found to repeat is named in the reason, and the set is scanned in array order (MUST).
-- **Character-level matching**: The hyphen split, the `..` segment comparison and the `/` split run on Swift `Character`s, while the hub works on UTF-16 units. The golden set holds no vector with a combining mark beside a separator, so agreement in that case is untested. Path equality in the file set compares UTF-16 code units, like the hub, and the golden set checks it with a precomposed and a decomposed `é` path.
+- **Combining mark after a separator**: A combining mark such as U+0301 right after `-`, `/` or `\` joins the separator into one Swift `Character`, which hides it from `hasPrefix`, `contains` and `split`. The hyphen split, the leading-slash test, the backslash test, the `/` split and the `..` comparison therefore run on UTF-16 units, as the hub does (MUST): `/` U+0301 `etc/passwd`, `../` U+0301 `x`, `a/../` U+0301 `b` and `a\` U+0301 `b` are rejected, while `a/` U+0301 `b.md` and `..` U+0301 `/x` (whose first segment is not `..`) are accepted. The golden set checks each case (vectors 031 and 032).
+- **Canonically equivalent paths**: Path equality in the file set compares UTF-16 code units, like the hub, and the golden set checks it with a precomposed and a decomposed `é` path (vector 030).
 - **Concurrent access**: Not applicable: the functions are pure and share no state, and the type is a caseless enum with only constants.
 - **Error states**: Not applicable: no function throws; the failure channel is the returned reason string.
 - **Offline / disconnected state**: Not applicable: the functions perform no I/O.
