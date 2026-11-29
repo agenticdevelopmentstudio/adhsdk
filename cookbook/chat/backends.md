@@ -2,11 +2,11 @@
 id: 91891cc2-3511-4d00-888a-1ff7585c0b64
 title: "Chat Coordinator Backends"
 type: ingredient
-version: 1.0.3
+version: 1.1.0
 status: review
 language: en
 created: 2026-09-23
-modified: 2026-11-14
+modified: 2026-11-29
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -344,6 +344,15 @@ the rest of the package deals with is, in the end, a `Backend`.
   matches none of `open`, `status`, `token`, `tool_call_started`,
   `tool_call_completed`, `done`, or `error` MUST be ignored, so adh can add
   new event types without breaking older clients.
+- **persona-device-events-ignored**: `device_tool_call` and `device_delegate`
+  SSE events MUST be ignored by a named no-op case each, emitting nothing and
+  letting the stream continue. They ask the user's own device to run a device
+  tool or the whole turn; a web chat runs no device tools, and the device
+  answers them. `ChatStreamEvent` does not grow a member for them.
+- **persona-sse-comment-ignored**: An SSE comment block (every line starting
+  with `:`, such as adh's `: ping` heartbeat) MUST be ignored: `parseSseBlock`
+  skips comment lines, so the block parses as the default `message` event
+  with empty data and falls through to the unknown-event case.
 - **persona-tool-call-correlation-fifo-by-name**: `tool_call_started` MUST
   assign a fresh `crypto.randomUUID()` id and push it onto a per-command-name
   queue (`openInvocations: Map<string, string[]>`); `tool_call_completed`
@@ -479,6 +488,7 @@ exposes no interactive control.
 | ccb-043 | persona-status-cleared-on-every-exit | A successful turn and a turn that ends in an `error` event, both drained fully | `onStatus`'s last call in both cases is `null`. (personaChatConformance.test.ts, "status clears when a turn ends, on success and on failure") |
 | ccb-044 | adapter-error-event-commits-partial | `ChatBackendAdapter` wrapping a `ChatBackend` whose `sendMessageStream` yields `{type:'token',text:'partial'}` then `{type:'error',message:'boom'}`; drain events | A `messageReceived` commits with `text: 'partial'` (the accumulated text, not `'boom'`), followed by `draftCleared`; traced to `ChatBackendAdapter.ts`'s `case 'error': this.commit(turn.text \|\| event.message, turn.display())` (`backends/__tests__/ChatBackendAdapter.test.ts`, "ccb-0NN"). |
 | ccb-045 | adapter-turn-throw-commits-generic-apology | `ChatBackendAdapter` wrapping a `ChatBackend` whose `sendMessage` rejects | A `messageReceived` commits with `text: "Sorry, something went wrong. Let's try again."`; traced to `ChatBackendAdapter.ts`'s `runTurn` catch block (`backends/__tests__/ChatBackendAdapter.test.ts`, "ccb-0NN"). |
+| ccb-046 | persona-device-events-ignored, persona-sse-comment-ignored | SSE stream `device_tool_call {callId, name, arguments, requiresApproval}`, a `: ping` comment block, `token 'Hel'`, `device_delegate {...}`, `token 'lo'`, `done` | Emitted event kinds are exactly `['draftUpdated', 'draftUpdated', 'messageReceived', 'draftCleared']`; the committed text is `'Hello'`; no `messageFailed` or `transportError`. (`__tests__/PersonaChatBackend.deviceEvents.test.ts`, "ccb-046") |
 
 ## Edge Cases
 
@@ -876,3 +886,4 @@ handled.
 | 1.0.1 | 2026-09-24 | Mike Fullerton | Phase 6 lint: re-audited open-question markers against the marker rules; kept markers are one-line named bullets. |
 | 1.0.2 | 2026-09-25 | Mike Fullerton | Fixed ccb-044 pipe escape, history/transport-failure/SSE edge cases; kebab-cased 4 req names. |
 | 1.0.3 | 2026-11-14 | Mike Fullerton | Lint fixes: attributed the attachment, widget and destroyed errors to ChatBackendAdapter, corrected the ShuffleBag callers in the overview and a decision, gave event-queue-single-consumer an RFC keyword, merged the duplicate concurrency edge case into its marker, and made vectors ccb-007 and ccb-012 discriminating. |
+| 1.1.0 | 2026-11-29 | Mike Fullerton | PersonaChatBackend ignores device_tool_call and device_delegate by a named no-op case each, and ignores SSE comment blocks such as adh's : ping heartbeat; vector ccb-046. |

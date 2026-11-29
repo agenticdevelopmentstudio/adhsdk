@@ -374,6 +374,14 @@ export class PersonaChatBackend implements Backend {
               })
               return committed
 
+            // adh asks the user's own device to run a device tool, or to run
+            // the whole turn for a device role. A web chat runs no device
+            // tools: the user's device answers these, and adh carries on the
+            // stream with its result (persona-device-events-ignored).
+            case 'device_tool_call':
+            case 'device_delegate':
+              break
+
             // Unknown events are ignored so adh can add some without
             // breaking older clients (ci-unknown-events).
             default:

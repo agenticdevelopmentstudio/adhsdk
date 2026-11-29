@@ -273,6 +273,15 @@
   matches none of `open`, `status`, `token`, `tool_call_started`,
   `tool_call_completed`, `done`, or `error` MUST be ignored, so adh can add
   new event types without breaking older clients.
+- **persona-device-events-ignored**: `device_tool_call` and `device_delegate`
+  SSE events MUST be ignored by a named no-op case each, emitting nothing and
+  letting the stream continue. They ask the user's own device to run a device
+  tool or the whole turn; a web chat runs no device tools, and the device
+  answers them. `ChatStreamEvent` does not grow a member for them.
+- **persona-sse-comment-ignored**: An SSE comment block (every line starting
+  with `:`, such as adh's `: ping` heartbeat) MUST be ignored: `parseSseBlock`
+  skips comment lines, so the block parses as the default `message` event
+  with empty data and falls through to the unknown-event case.
 - **persona-tool-call-correlation-fifo-by-name**: `tool_call_started` MUST
   assign a fresh `crypto.randomUUID()` id and push it onto a per-command-name
   queue (`openInvocations: Map<string, string[]>`); `tool_call_completed`
