@@ -12,7 +12,7 @@ import Foundation
 /// what actually syncs. `pullOnly` mirrors backend pushMode 'route' — resources
 /// whose writes stay on bespoke routes; /sync/push refuses a generic write.
 public enum ADHSyncCatalog {
-    /// Every catalog resource (102), each with its schemaVersion.
+    /// Every catalog resource (104), each with its schemaVersion.
     public static let all: [SyncResource] = [
         SyncResource(resource: "bucket.bucket_types", schemaVersion: 2),
         SyncResource(resource: "bucket.buckets", schemaVersion: 2),
@@ -85,6 +85,8 @@ public enum ADHSyncCatalog {
         SyncResource(resource: "integration.integration_social_notifications", schemaVersion: 2),
         SyncResource(resource: "integration.integration_social_posts", schemaVersion: 2),
         SyncResource(resource: "notification.notifications", schemaVersion: 2),
+        SyncResource(resource: "persona.skill_files", schemaVersion: 2),
+        SyncResource(resource: "persona.skills", schemaVersion: 2),
         SyncResource(resource: "persona_memory.blocks", schemaVersion: 2),
         SyncResource(resource: "persona_memory.facts", schemaVersion: 2),
         SyncResource(resource: "persona_memory.links", schemaVersion: 2),
