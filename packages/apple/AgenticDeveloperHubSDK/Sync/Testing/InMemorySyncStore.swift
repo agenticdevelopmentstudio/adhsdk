@@ -120,11 +120,19 @@ public actor InMemorySyncStore: SyncStore {
         guard resourceStates[mutation.resource] != nil else {
             throw SyncStoreFailure.unknownResource(mutation.resource)
         }
-        let base = resourceStates[mutation.resource]?.rows[mutation.rowId]?.syncVersion
+        let stored = resourceStates[mutation.resource]?.rows[mutation.rowId]
+        let base = stored?.syncVersion
+        // Twin of GRDBSyncStore.stage: an upsert over a live row is a patch
+        // merged over it (the patch wins); over no row or a tombstone it is the
+        // whole row, a create.
+        var rowData = mutation.data ?? [:]
+        if mutation.type == .upsert, let stored, !stored.deleted {
+            rowData = stored.data.merging(rowData) { _, new in new }
+        }
         resourceStates[mutation.resource]!.rows[mutation.rowId] = Row(
             syncVersion: base ?? "0",
             deleted: mutation.type == .delete,
-            data: mutation.data ?? [:]
+            data: rowData
         )
         if let index = outbox.firstIndex(where: {
             $0.status == .pending && $0.pushOp.resource == mutation.resource && $0.pushOp.rowId == mutation.rowId

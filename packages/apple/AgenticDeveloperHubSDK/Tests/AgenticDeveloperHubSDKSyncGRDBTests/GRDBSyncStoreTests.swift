@@ -190,6 +190,50 @@ final class GRDBSyncStoreTests: XCTestCase {
         XCTAssertEqual(ops[0].data?["body"]?.stringValue, "second")
     }
 
+    /// Review f1 root cause: a staged update is a patch merged over the stored
+    /// row, so the columns it leaves out (here the identity columns a pull
+    /// wrote) stay in the mirror instead of vanishing until the next pull.
+    func testStageUpdateMergesPatchOverStoredRow() async throws {
+        let store = try makeStore()
+        try await store.prepare(resources: [notes])
+        try await store.apply(
+            [SyncChange(resource: "personal.notes", id: "f1", op: .upsert, syncVersion: "3", data: [
+                "skill_id": .string("s1"), "path": .string("a.md"), "content": .string("old")
+            ])],
+            advancingTo: SyncCursor(rawValue: "c3")
+        )
+        try await store.stage(
+            LocalMutation(resource: "personal.notes", rowId: "f1", type: .upsert, data: ["content": .string("new")])
+        )
+        let row = try XCTUnwrap(try store.liveRow(resource: "personal.notes", id: "f1"))
+        XCTAssertEqual(row["skill_id"], .string("s1")) // kept: the patch left it out
+        XCTAssertEqual(row["path"], .string("a.md"))
+        XCTAssertEqual(row["content"], .string("new")) // the patch wins where it speaks
+
+        let ops = try await store.pendingOps(limit: 10)
+        XCTAssertEqual(ops.count, 1)
+        XCTAssertEqual(ops[0].data, ["content": .string("new")]) // the outbox still carries only the patch
+    }
+
+    /// A create, and a write over a tombstone, take the patch as the whole row:
+    /// nothing stored leaks into it.
+    func testStageOverTombstoneReplacesRow() async throws {
+        let store = try makeStore()
+        try await store.prepare(resources: [notes])
+        try await store.stage(
+            LocalMutation(resource: "personal.notes", rowId: "r1", type: .upsert, data: [
+                "title": .string("first"), "body": .string("gone")
+            ])
+        )
+        try await store.stage(LocalMutation(resource: "personal.notes", rowId: "r1", type: .delete))
+        try await store.stage(
+            LocalMutation(resource: "personal.notes", rowId: "r1", type: .upsert, data: ["title": .string("again")])
+        )
+        let row = try XCTUnwrap(try store.liveRow(resource: "personal.notes", id: "r1"))
+        XCTAssertEqual(row["title"], .string("again"))
+        XCTAssertNil(row["body"]) // the deleted row's columns did not come back
+    }
+
     func testStageCoalescesUpsertThenDeleteKeepingOpId() async throws {
         let store = try makeStore()
         try await store.prepare(resources: [notes])

@@ -63,7 +63,7 @@
 
 **Approved**: pending
 
-**Decision**: The JSON mirror replaces a row's data wholesale with a staged patch rather than merging it, so a partial patch hides the fields it omits from the local view until the next pull.
-**Rationale**: The mirror, the outbox (which merges patches) and the projection path (which treats a staged mutation as a deliberate partial patch) disagree about what a patch means. Closing it needs the sync owner to decide whether the mirror should merge instead, a change to the mirror write, and a test asserting the intended local view.
+**Decision**: The JSON mirror merges a staged patch over a live row's data; over no row or a tombstone the patch is the whole row.
+**Rationale**: The mirror used to replace the row wholesale, so a partial patch hid the fields it omitted until the next pull, while the outbox merged patches and the projection path treated a staged mutation as a partial patch. adh-daemon's offline write validators read identity columns (a skill file's `skill_id` and `path`) from the stored row after a content-only update, and lost them (adh-daemon review f1). Merging makes the three agree. A tombstone is not merged into, so a resurrected row does not bring back the deleted row's fields.
 **Approved**: pending
 

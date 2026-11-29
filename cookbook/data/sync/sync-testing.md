@@ -2,11 +2,11 @@
 id: fbb19775-20c8-4857-9945-53947a2078df
 title: "Sync Engine Testing"
 type: ingredient
-version: 1.0.4
+version: 2.0.0
 status: review
 language: en
 created: 2026-09-24
-modified: 2026-10-04
+modified: 2026-11-29
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -95,7 +95,7 @@ specification a port's own store and transport fakes are checked against.
 
 - **stage-pull-only**: `stage(_:)` MUST throw `SyncStoreFailure.pullOnlyResource(resource)` when `mutation.resource` is in `pullOnlyResources`, before checking registration.
 - **stage-unknown-resource**: `stage(_:)` MUST throw `SyncStoreFailure.unknownResource(resource)` for an unregistered resource and MUST NOT create storage for it.
-- **stage-optimistic-row**: `stage(_:)` MUST write the mirror row for `rowId` with `syncVersion` equal to the existing row's `syncVersion` (or `"0"` when there is no row), `deleted` = `type == .delete`, and `data` = `mutation.data`, or an empty dictionary when nil.
+- **stage-optimistic-row**: `stage(_:)` MUST write the mirror row for `rowId` with `syncVersion` equal to the existing row's `syncVersion` (or `"0"` when there is no row), `deleted` = `type == .delete`, and `data` = `mutation.data` (an empty dictionary when nil), except that an upsert over a live (not deleted) row MUST merge `mutation.data` over the stored data, the new value winning on a key collision, as GRDBSyncStore's stage-mirror-patch does.
 - **stage-new-op**: When no `pending` outbox entry exists for the same `(resource, rowId)`, `stage` MUST append a `pending` op with a fresh `SyncID.uuidV7()` opId, the mutation's `type` and `data`, and `baseVersion` equal to the pre-stage row's `syncVersion` (nil when there was no row).
 - **stage-coalesce**: When a `pending` outbox entry exists for the same `(resource, rowId)`, `stage` MUST replace it in place, keeping its `opId`, `baseVersion` and queue position, and taking the new mutation's `type`.
 - **coalesce-upsert-merge**: A coalesced upsert MUST carry the existing op's data merged with the new data, with the new value winning on a key collision; a nil side counts as empty.
@@ -185,7 +185,7 @@ Store vectors start from `InMemorySyncStore()` after `prepare(resources: [SyncRe
 | sync-engine-testing-018 | pull-scripted, pull-default | Transport scripted `[.failure(.unauthorized)]`; call `pull(cursor: nil, limit: 10)` twice | First call throws `.unauthorized`; second returns cursor "empty", hasMore false; `pullCursors.count == 2` |
 | sync-engine-testing-019 | push-default, push-records-request | Empty push script; `push(SyncPushRequest(deviceId: "d", ops: [op1, op2]))` | Results `[op1 .applied, op2 .applied]`, watermark "0"; `pushedRequests.count == 1` |
 | sync-engine-testing-020 | enqueue, pull-scripted | `enqueuePull(.success(page c0))` after the script is drained; `pull` | Returns the enqueued page (cursor c0) |
-
+| sync-engine-testing-021 | stage-optimistic-row | Apply f1 at "3" with {skill_id: "s1", path: "a.md", content: "old"}; stage upsert f1 `{content: "new"}` | `row(f1).data` is {skill_id: "s1", path: "a.md", content: "new"}; the op's data is `{content: "new"}` |
 ## Edge Cases
 
 - **Empty batch**: `apply([], advancingTo: c)` MUST store `c` and change no rows; with a nil cursor it MUST change nothing.
@@ -266,8 +266,8 @@ Not applicable: neither source makes a log call; outcomes are observed through r
 
 | Platform | Location | Conformance |
 |----------|----------|-------------|
-| apple | `packages/apple/AgenticDeveloperHubSDK/Sync/Testing/InMemorySyncStore.swift` | unverified |
-| apple | `packages/apple/AgenticDeveloperHubSDK/Sync/Testing/ScriptedSyncTransport.swift` | unverified |
+| apple | `packages/apple/AgenticDeveloperHubSDK/Sync/Testing/InMemorySyncStore.swift` | confirmed (2.0.0) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/Sync/Testing/ScriptedSyncTransport.swift` | confirmed (2.0.0) |
 
 ## Design Decisions
 
@@ -328,6 +328,7 @@ Each fake implements exactly one protocol seam (`SyncStore` or `SyncTransport`) 
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 2.0.0 | 2026-11-29 | Mike Fullerton | Staging an update merges its patch over the live mirror row instead of replacing it; a create or a write over a tombstone still replaces (review f1) |
 | 1.0.4 | 2026-10-04 | Mike Fullerton | Swift-only constructs in normative sections restated as platform-neutral behavior; the Apple mechanism is in Platform Notes. |
 | 1.0.3 | 2026-10-04 | Mike Fullerton | Reference Implementations lists the two fake files instead of the directory. |
 | 1.0.2 | 2026-09-27 | Mike Fullerton | Moved into the concept grouping. |

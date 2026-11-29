@@ -1845,9 +1845,9 @@
       "implementations": [
         {
           "conformance": {
-            "hash": "sha256:baeac9409fdc2d471448c3bdd1ca474ea33dc0c414868b94a972b012968ce2a7",
+            "hash": "sha256:6951e9b17ad897b90438c291d8f3250fb5d021670f40b7fabdc6c0a3ff8e263c",
             "state": "confirmed",
-            "version": "1.4.0"
+            "version": "2.0.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/SyncGRDB/",
           "platform": "apple"
@@ -23660,14 +23660,18 @@
       "implementations": [
         {
           "conformance": {
-            "state": "unverified"
+            "hash": "sha256:b7ded80a8d6a3c4adca48c06cc7546120803afde6bfb6c742b2c50c31d2ae1ca",
+            "state": "confirmed",
+            "version": "2.0.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/Sync/Testing/InMemorySyncStore.swift",
           "platform": "apple"
         },
         {
           "conformance": {
-            "state": "unverified"
+            "hash": "sha256:2f5eddd65765ba70233f4f36eb47ae7318e982bd3de0d48b88a5ddc22a1bcbf5",
+            "state": "confirmed",
+            "version": "2.0.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/Sync/Testing/ScriptedSyncTransport.swift",
           "platform": "apple"

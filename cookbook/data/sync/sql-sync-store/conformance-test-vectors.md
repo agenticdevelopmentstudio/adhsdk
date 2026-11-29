@@ -34,7 +34,7 @@ All vectors use a fresh file-backed database and a `personal.notes` resource at 
 | sync-grdb-029 | complete-conflict-audit, complete-conflict-delete | Stage r1; `pendingOps`; complete conflict reason "stale" | `pendingOps` empty; `status().conflictCount` = 1; r1's mirror data unchanged |
 | sync-grdb-030 | cursor-bootstrap, registrations-bootstrap | Never-prepared store; `cursor`; `registrations` | nothing; empty map; neither raises an error |
 | sync-grdb-031 | purge-resources-empty | `purgeResources([])` on a never-prepared store | Returns without error |
-| sync-grdb-032 | stage-mirror-patch | Stage an upsert on an unclaimed resource whose existing mirror row has fields `a` and `b`, with a patch carrying only `a` | `liveRow` returns data containing only `a`; `b` is absent until the next pull replaces the row |
+| sync-grdb-032 | stage-mirror-patch | Apply f1 v3 {skill_id: "s1", path: "a.md", content: "old"}; stage f1 {content: "new"} | `liveRow` has skill_id "s1", path "a.md", content "new"; the op's data is only {content: "new"} |
 | sync-grdb-033 | provenance-columns, provenance-upgrade-origin, provenance-upgrade-version | A mirror table created without `origin`, `reached_accounts`, `local_version`, holding row n1; `migrateProvenanceColumns` twice | Columns exist; n1 `origin` = "remote", `reached_accounts` = [], `local_version` = 1 |
 | sync-grdb-034 | schema-on-every-entry | The old-schema database of 033 with no `prepare`; `apply` an upsert for n1 | No error; n1 `local_version` = 2; `changes(since: 0)` lists n1 |
 | sync-grdb-035 | sign-in, origin-values | Never-bound store; apply n1 while unbound; `signIn("A")` | Answers `unboundWithData`; `boundAccount` nothing; after `bind("A")` n1 `origin` = "account:A", reached [A] |
@@ -46,3 +46,4 @@ All vectors use a fresh file-backed database and a `personal.notes` resource at 
 | sync-grdb-041 | write-local, serialized-operations | `writeLocal` staging w1 | Body runs on the store's serialization point; w1 `local_version` = 1 |
 | sync-grdb-042 | local-queries, write-acceptance | Never-prepared store; `acceptsLocalWrites("personal.notes")`; `localRecord("personal.notes", "x")` | false; raises `unknownResource` |
 | sync-grdb-043 | changes-resource-filter | Log entries notes n1, markdown m1, notes n2, markdown m2; `changes(since: 0, limit: 2, resources: [markdown])`; then with `resources: []` | m1, m2; then empty |
+| sync-grdb-044 | stage-mirror-patch | Stage r1 {title: "first", body: "gone"}; stage r1 delete; stage r1 {title: "again"} | `liveRow` has title "again" and no body |

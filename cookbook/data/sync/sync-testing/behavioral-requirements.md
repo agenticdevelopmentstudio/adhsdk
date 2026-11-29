@@ -31,7 +31,7 @@
 
 - **stage-pull-only**: `stage(_:)` MUST throw `SyncStoreFailure.pullOnlyResource(resource)` when `mutation.resource` is in `pullOnlyResources`, before checking registration.
 - **stage-unknown-resource**: `stage(_:)` MUST throw `SyncStoreFailure.unknownResource(resource)` for an unregistered resource and MUST NOT create storage for it.
-- **stage-optimistic-row**: `stage(_:)` MUST write the mirror row for `rowId` with `syncVersion` equal to the existing row's `syncVersion` (or `"0"` when there is no row), `deleted` = `type == .delete`, and `data` = `mutation.data`, or an empty dictionary when nil.
+- **stage-optimistic-row**: `stage(_:)` MUST write the mirror row for `rowId` with `syncVersion` equal to the existing row's `syncVersion` (or `"0"` when there is no row), `deleted` = `type == .delete`, and `data` = `mutation.data` (an empty dictionary when nil), except that an upsert over a live (not deleted) row MUST merge `mutation.data` over the stored data, the new value winning on a key collision, as GRDBSyncStore's stage-mirror-patch does.
 - **stage-new-op**: When no `pending` outbox entry exists for the same `(resource, rowId)`, `stage` MUST append a `pending` op with a fresh `SyncID.uuidV7()` opId, the mutation's `type` and `data`, and `baseVersion` equal to the pre-stage row's `syncVersion` (nil when there was no row).
 - **stage-coalesce**: When a `pending` outbox entry exists for the same `(resource, rowId)`, `stage` MUST replace it in place, keeping its `opId`, `baseVersion` and queue position, and taking the new mutation's `type`.
 - **coalesce-upsert-merge**: A coalesced upsert MUST carry the existing op's data merged with the new data, with the new value winning on a key collision; a nil side counts as empty.

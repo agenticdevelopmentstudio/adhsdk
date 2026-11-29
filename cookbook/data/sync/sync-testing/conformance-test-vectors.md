@@ -23,4 +23,4 @@ Store vectors start from `InMemorySyncStore()` after `prepare(resources: [SyncRe
 | sync-engine-testing-018 | pull-scripted, pull-default | Transport scripted `[.failure(.unauthorized)]`; call `pull(cursor: nil, limit: 10)` twice | First call throws `.unauthorized`; second returns cursor "empty", hasMore false; `pullCursors.count == 2` |
 | sync-engine-testing-019 | push-default, push-records-request | Empty push script; `push(SyncPushRequest(deviceId: "d", ops: [op1, op2]))` | Results `[op1 .applied, op2 .applied]`, watermark "0"; `pushedRequests.count == 1` |
 | sync-engine-testing-020 | enqueue, pull-scripted | `enqueuePull(.success(page c0))` after the script is drained; `pull` | Returns the enqueued page (cursor c0) |
-
+| sync-engine-testing-021 | stage-optimistic-row | Apply f1 at "3" with {skill_id: "s1", path: "a.md", content: "old"}; stage upsert f1 `{content: "new"}` | `row(f1).data` is {skill_id: "s1", path: "a.md", content: "new"}; the op's data is `{content: "new"}` |

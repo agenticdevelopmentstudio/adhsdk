@@ -986,7 +986,27 @@ public final class GRDBSyncStore: SyncStore, @unchecked Sendable {
                         resource: mutation.resource, table: table, id: mutation.rowId, kind: .delete, in: conn)
                 }
             } else {
-                let payload = String(data: try encoder.encode(mutation.data ?? [:]), encoding: .utf8) ?? "{}"
+                // A staged upsert is a patch. Over a live row it is merged, key
+                // by key (the patch wins, a JSON null included), so the columns
+                // it leaves out stay in the mirror; replacing the row would drop
+                // them until the next pull, and a host reading the mirror would
+                // see a row without its identity columns. Over no row, or a
+                // tombstone, the patch is the whole row: that is a create (or a
+                // resurrection), and nothing stored should leak into it. Same
+                // merge rule as the outbox coalescing below, and the twin of
+                // `InMemorySyncStore.stage`.
+                let stored = try Row.fetchOne(
+                    conn, sql: "SELECT data, deleted_at FROM \"\(table)\" WHERE id = ?",
+                    arguments: [mutation.rowId]
+                )
+                var rowData = mutation.data ?? [:]
+                if let stored, (stored["deleted_at"] as DatabaseValue).isNull {
+                    let storedData: [String: JSONValue] = try (stored["data"] as String?)
+                        .flatMap { $0.data(using: .utf8) }
+                        .map { try decoder.decode([String: JSONValue].self, from: $0) } ?? [:]
+                    rowData = storedData.merging(rowData) { _, new in new }
+                }
+                let payload = String(data: try encoder.encode(rowData), encoding: .utf8) ?? "{}"
                 try conn.execute(
                     sql: """
                         INSERT INTO "\(table)" (id, sync_version, deleted_at, data, local_version)

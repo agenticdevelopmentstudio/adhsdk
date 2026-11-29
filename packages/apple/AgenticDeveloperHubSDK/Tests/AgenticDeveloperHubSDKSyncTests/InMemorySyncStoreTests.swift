@@ -55,6 +55,27 @@ final class InMemorySyncStoreTests: XCTestCase {
         XCTAssertTrue(remaining.isEmpty) // outbox entry still dropped — the server did apply the op
     }
 
+    /// Twin of GRDBSyncStoreTests.testStageUpdateMergesPatchOverStoredRow.
+    func testStageUpdateMergesPatchOverStoredRow() async throws {
+        let store = InMemorySyncStore()
+        try await store.prepare(resources: [SyncResource(resource: "personal.notes", schemaVersion: 1)])
+        try await store.apply(
+            [SyncChange(resource: "personal.notes", id: "f1", op: .upsert, syncVersion: "3", data: [
+                "skill_id": .string("s1"), "path": .string("a.md"), "content": .string("old")
+            ])],
+            advancingTo: SyncCursor(rawValue: "c3")
+        )
+        try await store.stage(
+            LocalMutation(resource: "personal.notes", rowId: "f1", type: .upsert, data: ["content": .string("new")])
+        )
+        let row = await store.row(resource: "personal.notes", id: "f1")
+        XCTAssertEqual(row?.data, [
+            "skill_id": .string("s1"), "path": .string("a.md"), "content": .string("new")
+        ])
+        let ops = try await store.pendingOps(limit: 10)
+        XCTAssertEqual(ops.first?.data, ["content": .string("new")])
+    }
+
     func testStageCoalescesUpsertThenUpsertKeepingOpIdAndBaseVersion() async throws {
         let store = InMemorySyncStore()
         try await store.prepare(resources: [SyncResource(resource: "personal.notes", schemaVersion: 1)])
