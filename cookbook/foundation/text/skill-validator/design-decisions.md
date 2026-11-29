@@ -1,6 +1,6 @@
 
 **Decision**: The hub's `lib/skills/validation.ts` is the source of truth and the Swift enum mirrors it, with a shared golden set as the contract.
-**Rationale**: The source doc comment says a rule changed on one side without the other should fail a test and not surface as a 400 from a sync push; both test suites read the same JSON file.
+**Rationale**: The source doc comment says a rule changed on one side without the other should fail a test; both test suites read the same JSON file.
 **Approved**: pending
 
 **Decision**: Lengths are counted in UTF-16 code units.

@@ -1,13 +1,17 @@
 import Foundation
 
-/// The rules a persona skill and its files must meet, as the device applies them before a write
-/// reaches the hub.
+/// The rules a persona skill and its files must meet, mirrored on the device.
+///
+/// Where it is applied: adh-daemon's `MirrorServer` runs these functions on an offline create or
+/// update of `persona.skills` or `persona.skill_files` (its `MirrorWriteValidators`), before the
+/// write is staged, and answers a refused write with a 400. Nothing in this SDK calls it: the
+/// generic sync push sends rows as they are, so a skill row staged by any other path is checked
+/// only by the hub's push hooks, and a bad one comes back as that op's `invalid_data`.
 ///
 /// The hub's `lib/skills/validation.ts` is the source of truth (personas phase 3, design section
 /// 2.3). This file mirrors it, and the golden set
 /// `Tests/AgenticDeveloperHubSDKCoreTests/Fixtures/skill-validation.json` is the contract both
-/// sides test against, so a rule changed on one side without the other fails a test rather than
-/// surfacing as a 400 from a sync push.
+/// sides test against, so a rule changed on one side without the other fails a test.
 ///
 /// Every function answers `nil` for a valid value and a short reason otherwise. Lengths are UTF-16
 /// code units, because the hub counts JavaScript string length and a `Character` count would
