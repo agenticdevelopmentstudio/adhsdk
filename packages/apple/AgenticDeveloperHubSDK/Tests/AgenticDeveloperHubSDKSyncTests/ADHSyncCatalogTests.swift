@@ -9,7 +9,7 @@ final class ADHSyncCatalogTests: XCTestCase {
     /// update these by hand. They already drifted once (79/27 -> 97/44) across three
     /// regenerations before anyone noticed.
     func testCatalogShape() {
-        XCTAssertEqual(ADHSyncCatalog.all.count, 102)
+        XCTAssertEqual(ADHSyncCatalog.all.count, 104)
         XCTAssertEqual(ADHSyncCatalog.pullOnly.count, 50)
         // content.markdown_chunks (pull-only) took them from 100/49.
         XCTAssertTrue(ADHSyncCatalog.pullOnly.contains("content.markdown_chunks"))
@@ -17,6 +17,12 @@ final class ADHSyncCatalogTests: XCTestCase {
         let names = Set(ADHSyncCatalog.all.map(\.resource))
         // platform.accounts (phase 3, pushable) took them from 101/50.
         XCTAssertTrue(names.contains("platform.accounts"))
+        // persona.skills and persona.skill_files (personas phase 3, pushable) took them from
+        // 102/50.
+        XCTAssertTrue(names.contains("persona.skills"))
+        XCTAssertTrue(names.contains("persona.skill_files"))
+        XCTAssertFalse(ADHSyncCatalog.pullOnly.contains("persona.skills"))
+        XCTAssertFalse(ADHSyncCatalog.pullOnly.contains("persona.skill_files"))
         XCTAssertTrue(ADHSyncCatalog.pullOnly.isSubset(of: names))
         // no duplicates
         XCTAssertEqual(names.count, ADHSyncCatalog.all.count)
