@@ -439,6 +439,10 @@ describe('persona-chat-coordinator conformance', () => {
     expect(received?.kind === 'messageReceived' && received.message.text).toBe('Hello')
 
     // Nothing after the commit either: the turn's own cleanup adds no failure.
+    // Let the turn's `finally` run first (its last act clears the status), so
+    // anything it emits is queued before destroy() closes the queue.
+    await settle()
+    expect(f.statuses.at(-1)).toBeNull()
     f.backend.destroy()
     const kinds = [...events, ...(await f.drained())].map((e) => e.kind)
     expect(kinds).not.toContain('messageFailed')
