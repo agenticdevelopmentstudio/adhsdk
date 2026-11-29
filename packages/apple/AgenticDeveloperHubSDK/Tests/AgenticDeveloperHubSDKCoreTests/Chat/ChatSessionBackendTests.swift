@@ -1,0 +1,230 @@
+// Tests/AgenticDeveloperHubSDKCoreTests/Chat/ChatSessionBackendTests.swift
+import Testing
+import Foundation
+import AgenticDeveloperHubSDK
+@testable import AgenticDeveloperHubSDKCore
+
+/// A `ChatSession` the test drives by hand: `emit` pushes an event the backend
+/// will fold, and every call the backend makes is recorded. `close()` ends the
+/// event stream, so a test can collect everything the backend produced by
+/// reading `inboundEvents` to its end.
+private final class ScriptedSession: ChatSession, @unchecked Sendable {
+    private let lock = NSLock()
+    private let stream: AsyncStream<ChatEvent>
+    private let continuation: AsyncStream<ChatEvent>.Continuation
+    private var _sent: [String] = []
+    private var _interrupts = 0
+    private var _clears = 0
+    private var _closes = 0
+
+    init() {
+        (stream, continuation) = AsyncStream.makeStream(of: ChatEvent.self, bufferingPolicy: .unbounded)
+    }
+
+    var sent: [String] { lock.withLock { _sent } }
+    var interrupts: Int { lock.withLock { _interrupts } }
+    var clears: Int { lock.withLock { _clears } }
+    var closes: Int { lock.withLock { _closes } }
+
+    func emit(_ events: ChatEvent...) { for event in events { continuation.yield(event) } }
+
+    func events() -> AsyncStream<ChatEvent> { stream }
+    func send(_ text: String) { lock.withLock { _sent.append(text) } }
+    func interrupt() { lock.withLock { _interrupts += 1 } }
+    func clear() { lock.withLock { _clears += 1 } }
+    func close() {
+        lock.withLock { _closes += 1 }
+        continuation.finish()
+    }
+}
+
+private struct StubWidgetResponse: WidgetResponse {
+    let widgetID = "w"
+    let respondingParticipantID = "me"
+    let payloadJSON = "{}"
+}
+
+@Suite("ChatSessionBackend")
+struct ChatSessionBackendTests {
+
+    private let persona = "persona"
+    private let localUser = "me"
+
+    private func makeBackend(_ session: ScriptedSession) -> ChatSessionBackend {
+        ChatSessionBackend(session: session, participantID: persona, localParticipantID: localUser)
+    }
+
+    /// Everything the backend yields until the session closes.
+    private func drain(_ backend: ChatSessionBackend, session: ScriptedSession) async -> [InboundEvent] {
+        session.close()
+        var out: [InboundEvent] = []
+        for await event in backend.inboundEvents { out.append(event) }
+        return out
+    }
+
+    /// One short line per event, so a test compares a whole sequence at once.
+    private func summarize(_ event: InboundEvent) -> String {
+        switch event {
+        case .messageAccepted(let localID, let serverID, _): return "accepted \(localID)->\(serverID)"
+        case .messageDelivered(let id, _): return "delivered \(id)"
+        case .messageFailed(let localID, let reason): return "failed \(localID): \(reason)"
+        case .messageReceived(let msg): return "message \(msg.senderID): \(msg.text)"
+        case .draftUpdated(_, let text, _): return "draft \(text)"
+        case .draftCleared: return "draftCleared"
+        case .statusChanged(_, let status): return status == nil ? "status nil" : "status set"
+        case .commandInvoked(_, let call): return "invoked \(call.commandName)"
+        case .commandCompleted(_, let result): return "completed ok=\(result.ok)"
+        case .transportError(let message): return "transportError \(message)"
+        default: return "other"
+        }
+    }
+
+    @Test("a reply accumulates deltas into whole drafts, then commits one message")
+    func replyAccumulates() async throws {
+        let session = ScriptedSession()
+        let backend = makeBackend(session)
+        session.emit(
+            .responseStarted(messageID: "a1"),
+            .responseDelta(messageID: "a1", text: "Hel"),
+            .responseDelta(messageID: "a1", text: "lo"),
+            .responseFinished(messageID: "a1", stopReason: nil))
+        let lines = await drain(backend, session: session).map(summarize)
+        #expect(lines.contains("draft Hel"))
+        #expect(lines.contains("draft Hello"))
+        let message = try #require(lines.firstIndex(of: "message persona: Hello"))
+        let cleared = try #require(lines.lastIndex(of: "draftCleared"))
+        #expect(message < cleared)
+    }
+
+    @Test("send forwards the text and returns a local id; the session echo resolves it")
+    func sendAndEcho() async throws {
+        let session = ScriptedSession()
+        let backend = makeBackend(session)
+        let localID = try await backend.send(text: "hi", attachments: [])
+        #expect(session.sent == ["hi"])
+        session.emit(.userMessage(ChatMessage(id: "srv-1", role: .user, text: "hi")))
+        let lines = await drain(backend, session: session).map(summarize)
+        #expect(lines == ["accepted \(localID)->srv-1", "delivered srv-1"])
+    }
+
+    @Test("a loaded transcript is replayed with the right sender per role")
+    func transcriptLoaded() async {
+        let session = ScriptedSession()
+        let backend = makeBackend(session)
+        session.emit(.transcriptLoaded([
+            ChatMessage(id: "1", role: .user, text: "q"),
+            ChatMessage(id: "2", role: .assistant, text: "a")
+        ]))
+        let lines = await drain(backend, session: session).map(summarize)
+        #expect(lines == ["message me: q", "message persona: a"])
+    }
+
+    @Test("tool phases surface as an invocation then its completion")
+    func toolPhases() async {
+        let session = ScriptedSession()
+        let backend = makeBackend(session)
+        session.emit(
+            .toolCall(messageID: "a", name: "search", phase: .started),
+            .toolCall(messageID: "a", name: "search", phase: .completed),
+            // A completion with no open call of that name is ignored.
+            .toolCall(messageID: "a", name: "other", phase: .completed))
+        let lines = await drain(backend, session: session).map(summarize)
+        #expect(lines == ["invoked search", "completed ok=true"])
+    }
+
+    @Test("a failed turn marks the sending message and reports a transport error")
+    func failedTurn() async throws {
+        let session = ScriptedSession()
+        let backend = makeBackend(session)
+        let localID = try await backend.send(text: "hi", attachments: [])
+        session.emit(.turnFailed(ChatError(message: "boom", isRetryable: false)))
+        let lines = await drain(backend, session: session).map(summarize)
+        #expect(lines == ["draftCleared", "failed \(localID): boom", "transportError boom"])
+    }
+
+    @Test("a fatal session failure clears status and reports a transport error")
+    func sessionFailed() async {
+        let session = ScriptedSession()
+        let backend = makeBackend(session)
+        session.emit(.stateChanged(.failed(ChatError(message: "down", isRetryable: true))))
+        let lines = await drain(backend, session: session).map(summarize)
+        #expect(lines == ["status nil", "transportError down"])
+    }
+
+    @Test("sends made during a turn queue; one ready releases exactly one")
+    func queuedSendsDrainOnePerReady() async throws {
+        let session = ScriptedSession()
+        let backend = makeBackend(session)
+        _ = try await backend.send(text: "one", attachments: [])
+        _ = try await backend.send(text: "two", attachments: [])
+        _ = try await backend.send(text: "three", attachments: [])
+        #expect(session.sent == ["one"])
+        session.emit(.stateChanged(.ready))
+        _ = await drain(backend, session: session)
+        #expect(session.sent == ["one", "two"])
+    }
+
+    @Test("each ready releases the next queued send, in order")
+    func eachReadyReleasesNext() async throws {
+        let session = ScriptedSession()
+        let backend = makeBackend(session)
+        _ = try await backend.send(text: "one", attachments: [])
+        _ = try await backend.send(text: "two", attachments: [])
+        _ = try await backend.send(text: "three", attachments: [])
+        session.emit(.stateChanged(.ready), .stateChanged(.responding), .stateChanged(.ready))
+        _ = await drain(backend, session: session)
+        #expect(session.sent == ["one", "two", "three"])
+    }
+
+    @Test("interrupt drops the queue and interrupts the session")
+    func interruptDropsQueue() async throws {
+        let session = ScriptedSession()
+        let backend = makeBackend(session)
+        _ = try await backend.send(text: "one", attachments: [])
+        _ = try await backend.send(text: "two", attachments: [])
+        await backend.interrupt()
+        session.emit(.stateChanged(.ready))
+        _ = await drain(backend, session: session)
+        #expect(session.interrupts == 1)
+        #expect(session.sent == ["one"])
+    }
+
+    @Test("clear reaches the session")
+    func clearForwards() async {
+        let session = ScriptedSession()
+        let backend = makeBackend(session)
+        await backend.clear()
+        #expect(session.clears == 1)
+        _ = await drain(backend, session: session)
+    }
+
+    @Test("close closes the session and ends inboundEvents")
+    func closeEndsStream() async {
+        let session = ScriptedSession()
+        let backend = makeBackend(session)
+        await backend.close()
+        #expect(session.closes == 1)
+        var count = 0
+        for await _ in backend.inboundEvents { count += 1 }
+        #expect(count == 0)
+    }
+
+    @Test("a widget response is refused, not swallowed")
+    func widgetsUnsupported() async {
+        let session = ScriptedSession()
+        let backend = makeBackend(session)
+        await #expect(throws: ChatSessionBackend.UnsupportedOperation.self) {
+            try await backend.submitWidgetResponse(StubWidgetResponse())
+        }
+        _ = await drain(backend, session: session)
+    }
+
+    @Test("setLocalTyping is a harmless no-op")
+    func typingNoOp() async throws {
+        let session = ScriptedSession()
+        let backend = makeBackend(session)
+        try await backend.setLocalTyping(true)
+        try await backend.setLocalTyping(false)
+        #expect(await drain(backend, session: session).isEmpty)
+    }
+}
