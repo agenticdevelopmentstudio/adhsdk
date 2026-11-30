@@ -11,8 +11,8 @@
   disk, `UserDefaults`, or any cache the source constructs
   (`no-persistent-storage`).
 - **Transmission**: The message text and persona identifiers are sent as
-  the JSON body of two requests to `baseURL` (`.../chat/conversations` and
-  `.../chat/conversations/<id>/messages`), through the caller-injected
+  the JSON body of two requests to `baseURL` (`.../v1/chats` and
+  `.../v1/chats/<id>/messages`), through the caller-injected
   `Authorize` closure. Credentials themselves are never seen by the
   coordinator — `Authorize` is an opaque closure the host injects to attach
   whatever credential it holds directly to the `URLRequest`
