@@ -9,6 +9,10 @@ result, which has no caller to throw to and no event to emit.
   returned.
 - **Failed post** (`error`): the transport threw. The call id and the
   error's description are `.public`.
+- **Undecodable delegation** (`error`): a `device_delegate` block with no
+  call id or provider kind, which cannot be answered and is ignored. The
+  decoding error is `.public`; it names the missing key or the
+  mismatched type, not the task's text.
 - **Dropped usage** (`error`): a delegation's usage entries that adh would
   refuse whatever their counts (an unknown provider kind or an empty model).
   The count and the call id are `.public`.

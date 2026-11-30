@@ -128,6 +128,28 @@ final class PersonaChatDeviceDelegateTests: XCTestCase {
         )
     }
 
+    /// A call id is enough to answer, so a null, missing or non-string role,
+    /// model or task decodes as empty and the call still reaches the handler.
+    func test_callWithNullOrMissingFieldsStillReachesHandler() async throws {
+        let seen = DelegateBox()
+        let f = makeDelegateFixture(
+            delegate: { call in
+                seen.add(call)
+                return .answer(text: "ok")
+            },
+            blocks: blocks(#"{"callId":"d7","providerKind":"openai","role":7,"model":null}"#)
+        )
+        defer { f.tearDown() }
+        _ = try await f.coordinator.send(text: "hi", attachments: [])
+        let posted = await waitForPost(f.requests)
+        let body = try jsonObject(try XCTUnwrap(posted).httpBody)
+        XCTAssertEqual(body["call_id"] as? String, "d7")
+        XCTAssertEqual(
+            seen.all,
+            [DeviceDelegateCall(callID: "d7", role: "", providerKind: "openai", model: "", task: "")]
+        )
+    }
+
     func test_noHandlerPostsNoHandlerFailureWithoutUsage() async throws {
         let f = makeDelegateFixture(delegate: nil, blocks: blocks(Self.call))
         defer { f.tearDown() }

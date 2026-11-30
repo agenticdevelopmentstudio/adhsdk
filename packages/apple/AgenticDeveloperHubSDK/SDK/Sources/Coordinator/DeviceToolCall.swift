@@ -87,7 +87,9 @@ public typealias DeviceToolHandler = @Sendable (DeviceToolCall) async -> DeviceT
 ///
 /// `task` is the whole user message for the role: the coordinator's task,
 /// then its context under its own heading. Both spellings decode, as for
-/// `DeviceToolCall`.
+/// `DeviceToolCall`. Only the call id and provider kind are required; a
+/// missing, null or non-string `role`, `model` or `task` decodes as empty,
+/// so the call is still answered.
 public struct DeviceDelegateCall: Sendable, Equatable, Decodable {
     public let callID: String
     public let role: String
@@ -120,7 +122,13 @@ public struct DeviceDelegateCall: Sendable, Equatable, Decodable {
             )
         }
         self.callID = id
-        self.role = try container.decode(String.self, forKey: .role)
+        // Only the call id and provider kind are required: with a call id
+        // there is a call to answer, so a missing, null or non-string role,
+        // model or task reads as empty rather than dropping the call.
+        func text(_ key: CodingKeys) -> String {
+            ((try? container.decodeIfPresent(String.self, forKey: key)) ?? nil) ?? ""
+        }
+        self.role = text(.role)
         guard let kind = try container.decodeIfPresent(String.self, forKey: .providerKind)
             ?? container.decodeIfPresent(String.self, forKey: .provider_kind)
         else {
@@ -130,8 +138,8 @@ public struct DeviceDelegateCall: Sendable, Equatable, Decodable {
             )
         }
         self.providerKind = kind
-        self.model = try container.decode(String.self, forKey: .model)
-        self.task = try container.decode(String.self, forKey: .task)
+        self.model = text(.model)
+        self.task = text(.task)
     }
 }
 

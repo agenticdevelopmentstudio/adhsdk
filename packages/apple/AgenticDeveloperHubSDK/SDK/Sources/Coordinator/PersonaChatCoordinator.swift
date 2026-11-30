@@ -382,10 +382,17 @@ public actor PersonaChatCoordinator: Backend {
 
                     // The coordinator delegated to a role whose model runs on
                     // this device. Handled like a device tool call: off the
-                    // read loop, answered through the same route.
+                    // read loop, answered through the same route. A block
+                    // with no call id or provider kind cannot be answered, so
+                    // it is ignored, and logged so the unanswered call is
+                    // diagnosable.
                     case "device_delegate":
-                        guard let call = decode(DeviceDelegateCall.self, block.data) else { break }
-                        dispatchDeviceDelegate(call, chatID: chatID)
+                        do {
+                            let call = try JSONDecoder().decode(DeviceDelegateCall.self, from: Data(block.data.utf8))
+                            dispatchDeviceDelegate(call, chatID: chatID)
+                        } catch {
+                            Self.logger.error("Ignored a device_delegate block that did not decode: \(String(describing: error), privacy: .public)")
+                        }
 
                     case "done":
                         // Commit exactly once, then clear the draft
