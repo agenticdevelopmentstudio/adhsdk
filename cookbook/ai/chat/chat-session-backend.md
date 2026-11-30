@@ -2,7 +2,7 @@
 id: 1731c8c3-2c8c-4e59-90af-b1a92010b126
 title: "Chat Session Backend"
 type: ingredient
-version: 1.0.0
+version: 1.0.1
 status: review
 language: en
 created: 2026-11-29
@@ -73,7 +73,7 @@ A caller constructs it with a `ChatSession`, the `participantID` that replies ar
 
 - **send-returns-local-id**: `send(text:attachments:)` MUST generate a fresh `UUID().uuidString` `localID`, append it to `unacknowledged`, record it as `lastLocalID`, and return it. It does not itself yield an `InboundEvent`.
 - **send-forwards-when-idle**: When no turn is in flight (`isResponding` false), `send(text:attachments:)` MUST mark the component as responding and call `session.send(_:)` with the text.
-- **send-queues-when-responding**: When a turn is in flight, `send(text:attachments:)` MUST append the text to `queuedSends` and MUST NOT call `session.send(_:)`. The source comment explains why: `LocalChatSession.send` is a silent no-op while a turn is in flight, the composer is not disabled and the error path in `InlineChatView.sendTapped` does nothing, so a message typed mid-turn would otherwise vanish with no trace.
+- **send-queues-when-responding**: When a turn is in flight, `send(text:attachments:)` MUST append the text, paired with its `localID`, to `queuedSends` and MUST NOT call `session.send(_:)`. The source comment explains why: `LocalChatSession.send` is a silent no-op while a turn is in flight, the composer is not disabled and the error path in `InlineChatView.sendTapped` does nothing, so a message typed mid-turn would otherwise vanish with no trace.
 - **queue-drains-one-per-ready**: Each `.ready` state MUST release at most one queued text, oldest first, by marking the component responding and calling `session.send(_:)`. The remaining texts stay queued until a later `.ready`.
 - **attachments-dropped**: `send(text:attachments:)` MUST ignore its `attachments` argument and MUST NOT fail the send because of it. The source comment gives the reason: `ChatSession.send` takes text only, and failing the send would lose the words as well as the files.
 - **send-never-throws**: `send(text:attachments:)` is declared `async throws` to satisfy `Backend` but MUST NOT throw on any input in this implementation.
@@ -93,6 +93,7 @@ A caller constructs it with a `ChatSession`, the `participantID` that replies ar
 ### Session control
 
 - **interrupt-clears-queue**: `interrupt()` MUST remove every queued send and then call `session.interrupt()` exactly once. The source comment gives the intent: what was about to happen no longer happens.
+- **interrupt-fails-dropped-sends**: For each queued send that `interrupt()` removes, the component MUST remove its `localID` from `unacknowledged` and yield `InboundEvent.messageFailed` for that `localID` with the reason "Not sent: the reply was stopped first.", oldest first, before calling `session.interrupt()`. Left in `unacknowledged`, a dropped id would be resolved by the next echo, so the thrown-away message would show as delivered and the message actually sent would stay pending forever.
 - **clear-forwards**: `clear()` MUST call `session.clear()` once and MUST NOT reset the component's own bookkeeping.
 - **close-forwards**: `close()` MUST call `session.close()` once. It does not finish `inboundEvents` itself; that follows when the session ends its stream.
 
@@ -135,6 +136,7 @@ Vectors are derived from `ChatSessionBackendTests`, which drives the component w
 | chat-session-backend-014 | response-finish-empty-draft | Session emits `responseStarted("a1")` then `responseFinished("a1", nil)` with no deltas | Events include `statusChanged` with a status, then `draftCleared`, and no `messageReceived` (no test asserts this; derived from the source) |
 | chat-session-backend-015 | attachments-dropped, send-never-throws | `send(text: "hi", attachments: [anyAttachment])` | Returns a `localID` without throwing and the session receives `["hi"]` (no test asserts this; derived from the source) |
 
+| chat-session-backend-016 | interrupt-fails-dropped-sends, user-message-resolves-echo | `send("A")`, `send("B")` (queued), echo `srv-a`, `interrupt()`, `.ready`, `send("C")`, echo `srv-c` | The session received `["A", "C"]`; events include `messageAccepted(A, srv-a)`, `messageFailed(B, "Not sent: the reply was stopped first.")` and `messageAccepted(C, srv-c)`, and B is never accepted (`interruptFailsDroppedSends`) |
 ## Edge Cases
 
 - **Empty or missing input**: `send(text:attachments:)` performs no trimming and no emptiness check, so an empty `text` is forwarded to the session or queued like any other. MUST.
@@ -151,7 +153,8 @@ Vectors are derived from `ChatSessionBackendTests`, which drives the component w
 - **Attachments**: Attachments are dropped without any signal to the caller; the text is still sent. MUST (deliberate, per the source comment).
 - **Concurrent access**: Calls from several tasks, and the pump task, are serialised by the actor. Two sends racing are ordered by actor entry, and each receives its own `localID`. MUST.
 - **Backpressure**: The inbound buffer is unbounded, so a consumer that reads slowly accumulates events in memory rather than losing them. MUST.
-- **Cancellation**: The component takes no part in task cancellation. `interrupt()` is the only mid-turn control and it clears the queue, then defers to `session.interrupt()`. MUST.
+- **Cancellation**: The component takes no part in task cancellation. `interrupt()` is the only mid-turn control: it fails each queued send, drops their ids from `unacknowledged`, clears the queue, then defers to `session.interrupt()`. MUST.
+- **Interrupt with sends queued**: Every queued message gets a failure line saying it was not sent, and none of them can be matched to a later echo. The send already in flight is not failed by the interrupt; the session decides how that turn ends. MUST.
 - **Error states — dependency failure**: A failed turn or failed session is surfaced through `messageFailed` and `transportError` as described above; nothing is swallowed. The component itself has no network, file or process dependency.
 - **Offline or disconnected state**: Not applicable to this component directly — it performs no I/O. A disconnected transport appears to it only as `ChatSessionState.failed` or `turnFailed` from the session, both handled above.
 
@@ -222,7 +225,7 @@ Not applicable: the component contains no logging call; failures are surfaced as
 **Approved**: pending
 
 **Decision**: Sends made while a turn is in flight are queued and released one per `.ready`, rather than forwarded or refused.
-**Rationale**: `LocalChatSession.send` is a silent no-op during a turn, and the composer is not disabled, so a forwarded send would vanish. Releasing one per `.ready` lets each queued turn run to completion before the next starts. `interrupt()` clears the queue because an interrupt means the pending work no longer happens.
+**Rationale**: `LocalChatSession.send` is a silent no-op during a turn, and the composer is not disabled, so a forwarded send would vanish. Releasing one per `.ready` lets each queued turn run to completion before the next starts. `interrupt()` clears the queue because an interrupt means the pending work no longer happens, and it fails each dropped message by its `localID`, which is why a queued send keeps its id: the user sees what was not sent, and the echo queue stays aligned with what the session actually received.
 **Approved**: pending
 
 **Decision**: A failed turn is reported through both `messageFailed` and `transportError`, and `lastLocalID` is retained past acknowledgement.
@@ -264,4 +267,5 @@ Notes: separation-of-concerns passes because the component only translates betwe
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.0.1 | 2026-11-29 | Mike Fullerton | interrupt fails each dropped queued send and drops its id from unacknowledged (review f3) |
 | 1.0.0 | 2026-11-29 | Mike Fullerton | Initial creation |

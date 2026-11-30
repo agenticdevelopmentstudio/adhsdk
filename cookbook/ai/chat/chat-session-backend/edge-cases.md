@@ -13,7 +13,8 @@
 - **Attachments**: Attachments are dropped without any signal to the caller; the text is still sent. MUST (deliberate, per the source comment).
 - **Concurrent access**: Calls from several tasks, and the pump task, are serialised by the actor. Two sends racing are ordered by actor entry, and each receives its own `localID`. MUST.
 - **Backpressure**: The inbound buffer is unbounded, so a consumer that reads slowly accumulates events in memory rather than losing them. MUST.
-- **Cancellation**: The component takes no part in task cancellation. `interrupt()` is the only mid-turn control and it clears the queue, then defers to `session.interrupt()`. MUST.
+- **Cancellation**: The component takes no part in task cancellation. `interrupt()` is the only mid-turn control: it fails each queued send, drops their ids from `unacknowledged`, clears the queue, then defers to `session.interrupt()`. MUST.
+- **Interrupt with sends queued**: Every queued message gets a failure line saying it was not sent, and none of them can be matched to a later echo. The send already in flight is not failed by the interrupt; the session decides how that turn ends. MUST.
 - **Error states — dependency failure**: A failed turn or failed session is surfaced through `messageFailed` and `transportError` as described above; nothing is swallowed. The component itself has no network, file or process dependency.
 - **Offline or disconnected state**: Not applicable to this component directly — it performs no I/O. A disconnected transport appears to it only as `ChatSessionState.failed` or `turnFailed` from the session, both handled above.
 

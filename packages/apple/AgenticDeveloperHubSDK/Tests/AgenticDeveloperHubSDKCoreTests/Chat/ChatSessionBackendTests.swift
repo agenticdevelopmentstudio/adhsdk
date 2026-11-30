@@ -189,6 +189,25 @@ struct ChatSessionBackendTests {
         #expect(session.sent == ["one"])
     }
 
+    @Test("an interrupt fails the dropped sends, and the next echo resolves the next real send")
+    func interruptFailsDroppedSends() async throws {
+        let session = ScriptedSession()
+        let backend = makeBackend(session)
+        let first = try await backend.send(text: "A", attachments: [])
+        let dropped = try await backend.send(text: "B", attachments: [])
+        session.emit(.userMessage(ChatMessage(id: "srv-a", role: .user, text: "A")))
+        await backend.interrupt()
+        session.emit(.stateChanged(.ready))
+        let next = try await backend.send(text: "C", attachments: [])
+        session.emit(.userMessage(ChatMessage(id: "srv-c", role: .user, text: "C")))
+        let lines = await drain(backend, session: session).map(summarize)
+        #expect(session.sent == ["A", "C"])
+        #expect(lines.contains("accepted \(first)->srv-a"))
+        #expect(lines.contains("failed \(dropped): \(ChatSessionBackend.interruptedReason)"))
+        #expect(lines.contains("accepted \(next)->srv-c"))
+        #expect(!lines.contains { $0.hasPrefix("accepted \(dropped)") })
+    }
+
     @Test("clear reaches the session")
     func clearForwards() async {
         let session = ScriptedSession()

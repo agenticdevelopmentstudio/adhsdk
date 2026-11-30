@@ -8,7 +8,7 @@
 **Approved**: pending
 
 **Decision**: Sends made while a turn is in flight are queued and released one per `.ready`, rather than forwarded or refused.
-**Rationale**: `LocalChatSession.send` is a silent no-op during a turn, and the composer is not disabled, so a forwarded send would vanish. Releasing one per `.ready` lets each queued turn run to completion before the next starts. `interrupt()` clears the queue because an interrupt means the pending work no longer happens.
+**Rationale**: `LocalChatSession.send` is a silent no-op during a turn, and the composer is not disabled, so a forwarded send would vanish. Releasing one per `.ready` lets each queued turn run to completion before the next starts. `interrupt()` clears the queue because an interrupt means the pending work no longer happens, and it fails each dropped message by its `localID`, which is why a queued send keeps its id: the user sees what was not sent, and the echo queue stays aligned with what the session actually received.
 **Approved**: pending
 
 **Decision**: A failed turn is reported through both `messageFailed` and `transportError`, and `lastLocalID` is retained past acknowledgement.

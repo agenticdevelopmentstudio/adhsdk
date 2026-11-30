@@ -33,7 +33,7 @@
 
 - **send-returns-local-id**: `send(text:attachments:)` MUST generate a fresh `UUID().uuidString` `localID`, append it to `unacknowledged`, record it as `lastLocalID`, and return it. It does not itself yield an `InboundEvent`.
 - **send-forwards-when-idle**: When no turn is in flight (`isResponding` false), `send(text:attachments:)` MUST mark the component as responding and call `session.send(_:)` with the text.
-- **send-queues-when-responding**: When a turn is in flight, `send(text:attachments:)` MUST append the text to `queuedSends` and MUST NOT call `session.send(_:)`. The source comment explains why: `LocalChatSession.send` is a silent no-op while a turn is in flight, the composer is not disabled and the error path in `InlineChatView.sendTapped` does nothing, so a message typed mid-turn would otherwise vanish with no trace.
+- **send-queues-when-responding**: When a turn is in flight, `send(text:attachments:)` MUST append the text, paired with its `localID`, to `queuedSends` and MUST NOT call `session.send(_:)`. The source comment explains why: `LocalChatSession.send` is a silent no-op while a turn is in flight, the composer is not disabled and the error path in `InlineChatView.sendTapped` does nothing, so a message typed mid-turn would otherwise vanish with no trace.
 - **queue-drains-one-per-ready**: Each `.ready` state MUST release at most one queued text, oldest first, by marking the component responding and calling `session.send(_:)`. The remaining texts stay queued until a later `.ready`.
 - **attachments-dropped**: `send(text:attachments:)` MUST ignore its `attachments` argument and MUST NOT fail the send because of it. The source comment gives the reason: `ChatSession.send` takes text only, and failing the send would lose the words as well as the files.
 - **send-never-throws**: `send(text:attachments:)` is declared `async throws` to satisfy `Backend` but MUST NOT throw on any input in this implementation.
@@ -53,6 +53,7 @@
 ### Session control
 
 - **interrupt-clears-queue**: `interrupt()` MUST remove every queued send and then call `session.interrupt()` exactly once. The source comment gives the intent: what was about to happen no longer happens.
+- **interrupt-fails-dropped-sends**: For each queued send that `interrupt()` removes, the component MUST remove its `localID` from `unacknowledged` and yield `InboundEvent.messageFailed` for that `localID` with the reason "Not sent: the reply was stopped first.", oldest first, before calling `session.interrupt()`. Left in `unacknowledged`, a dropped id would be resolved by the next echo, so the thrown-away message would show as delivered and the message actually sent would stay pending forever.
 - **clear-forwards**: `clear()` MUST call `session.clear()` once and MUST NOT reset the component's own bookkeeping.
 - **close-forwards**: `close()` MUST call `session.close()` once. It does not finish `inboundEvents` itself; that follows when the session ends its stream.
 

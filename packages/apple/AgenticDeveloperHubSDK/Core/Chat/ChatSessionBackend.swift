@@ -80,7 +80,16 @@ public actor ChatSessionBackend: Backend {
     private var lastLocalID: String?
 
     private var isResponding = false
-    private var queuedSends: [String] = []
+
+    /// Sends held while a turn is in flight, oldest first. Each keeps its
+    /// `localID` so an interrupt can fail exactly the messages it threw away
+    /// and take them out of `unacknowledged`; otherwise the next echo would
+    /// resolve a message that was never sent.
+    private var queuedSends: [(text: String, localID: String)] = []
+
+    /// What the failure line under a queued message says when an interrupt
+    /// throws it away before it reached the session.
+    static let interruptedReason = "Not sent: the reply was stopped first."
 
     /// Tool invocation ids by command name, oldest first: `ChatEvent.toolCall`
     /// reports a name and a phase with nothing to correlate them, so the oldest
@@ -111,7 +120,7 @@ public actor ChatSessionBackend: Backend {
         unacknowledged.append(localID)
         lastLocalID = localID
         if isResponding {
-            queuedSends.append(text)
+            queuedSends.append((text: text, localID: localID))
         } else {
             isResponding = true
             session.send(text)
@@ -136,9 +145,17 @@ public actor ChatSessionBackend: Backend {
     // MARK: Session control
 
     /// Stops the in-flight response. The queue goes with it: the point of an
-    /// interrupt is that what was about to happen no longer happens.
+    /// interrupt is that what was about to happen no longer happens. Each
+    /// dropped message is marked failed, so it does not sit at "sending"
+    /// forever, and leaves `unacknowledged`, so the next echo resolves the
+    /// message that was actually sent.
     public func interrupt() {
+        let dropped = queuedSends.map(\.localID)
         queuedSends.removeAll()
+        unacknowledged.removeAll { dropped.contains($0) }
+        for localID in dropped {
+            events.yield(.messageFailed(localID: localID, reason: Self.interruptedReason))
+        }
         session.interrupt()
     }
 
@@ -311,7 +328,7 @@ public actor ChatSessionBackend: Backend {
         guard !queuedSends.isEmpty else { return }
         let next = queuedSends.removeFirst()
         isResponding = true
-        session.send(next)
+        session.send(next.text)
     }
 }
 
