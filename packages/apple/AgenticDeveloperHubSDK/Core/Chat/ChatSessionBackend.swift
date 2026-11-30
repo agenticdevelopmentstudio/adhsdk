@@ -106,6 +106,24 @@ public actor ChatSessionBackend: Backend {
     /// session closes before answering it.
     static let closedReason = "Not answered: the chat was closed."
 
+    /// What the failure line says under a message that never reached the
+    /// session because the chat had closed, whether it was queued when the
+    /// session closed or sent afterwards.
+    static let closedSendReason = "Not sent: the chat was closed."
+
+    /// The failure line for a message that never reached the session because
+    /// the session had failed.
+    static func failedSendReason(_ error: ChatError) -> String {
+        "Not sent: \(error.message)"
+    }
+
+    /// Set by a `closed` or `failed` state to the reason a send is refused, and
+    /// cleared by the next `.ready`: a host can reopen a session after either,
+    /// and the bridge follows it. While set, a send is failed instead of being
+    /// queued behind a turn that will never end or forwarded to a session that
+    /// cannot answer.
+    private var terminalReason: String?
+
     /// Tool invocation ids by command name, oldest first: `ChatEvent.toolCall`
     /// reports a name and a phase with nothing to correlate them, so the oldest
     /// open call of that name is the one a `.completed` closes — the same
@@ -137,6 +155,15 @@ public actor ChatSessionBackend: Backend {
         // text only, and failing the send would lose the words as well as the
         // files. A session that grows an attachment channel is what fixes this.
         let localID = UUID().uuidString
+        if let reason = terminalReason {
+            // Yielded after `send` returns, not inside it: the view model
+            // appends its optimistic echo only once `send` returns, and a
+            // failure for a message it does not have yet is dropped. The task
+            // runs on this actor, so the failure keeps its place among the
+            // bridge's other events.
+            Task { self.events.yield(.messageFailed(localID: localID, reason: reason)) }
+            return localID
+        }
         unacknowledged.append(localID)
         if isResponding {
             queuedSends.append((text: text, localID: localID))
@@ -176,12 +203,7 @@ public actor ChatSessionBackend: Backend {
         if awaitingTurnStart {
             abandonInFlight(reason: Self.interruptedReason)
         }
-        let dropped = queuedSends.map(\.localID)
-        queuedSends.removeAll()
-        unacknowledged.removeAll { dropped.contains($0) }
-        for localID in dropped {
-            events.yield(.messageFailed(localID: localID, reason: Self.interruptedReason))
-        }
+        failQueued(reason: Self.interruptedReason)
         session.interrupt()
     }
 
@@ -274,6 +296,7 @@ public actor ChatSessionBackend: Backend {
             // session idle mid-turn, and the next send would reach a session
             // that drops it.
             guard !awaitingTurnStart else { return }
+            terminalReason = nil
             isResponding = false
             inFlightLocalID = nil
             events.yield(.statusChanged(participantID: participantID, status: nil))
@@ -282,10 +305,14 @@ public actor ChatSessionBackend: Backend {
         case .closed:
             events.yield(.statusChanged(participantID: participantID, status: nil))
             abandonInFlight(reason: Self.closedReason)
+            terminalReason = Self.closedSendReason
+            failQueued(reason: Self.closedSendReason)
 
         case .failed(let error):
             events.yield(.statusChanged(participantID: participantID, status: nil))
             abandonInFlight(reason: error.message)
+            terminalReason = Self.failedSendReason(error)
+            failQueued(reason: Self.failedSendReason(error))
             events.yield(.transportError(message: error.message))
         }
     }
@@ -295,6 +322,18 @@ public actor ChatSessionBackend: Backend {
     /// of a turn that never started. Clears the bookkeeping a `.ready` would
     /// have cleared, so neither a later `.ready` nor a later send is held up,
     /// and marks the message, which would otherwise sit at "sending" forever.
+    /// Throws away every queued send, oldest first, marking each failed and
+    /// taking it out of `unacknowledged`, so it neither sits at "sending"
+    /// forever nor gets resolved by an echo meant for a message that was sent.
+    private func failQueued(reason: String) {
+        let dropped = queuedSends.map(\.localID)
+        queuedSends.removeAll()
+        unacknowledged.removeAll { dropped.contains($0) }
+        for localID in dropped {
+            events.yield(.messageFailed(localID: localID, reason: reason))
+        }
+    }
+
     private func abandonInFlight(reason: String) {
         isResponding = false
         awaitingTurnStart = false

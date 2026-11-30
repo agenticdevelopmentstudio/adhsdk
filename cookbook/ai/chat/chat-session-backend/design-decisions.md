@@ -11,6 +11,10 @@
 **Rationale**: `LocalChatSession.send` is a silent no-op during a turn, and the composer is not disabled, so a forwarded send would vanish. Releasing one per `.ready` lets each queued turn run to completion before the next starts. `interrupt()` clears the queue because an interrupt means the pending work no longer happens, and it fails each dropped message by its `localID`, which is why a queued send keeps its id: the user sees what was not sent, and the echo queue stays aligned with what the session actually received.
 **Approved**: pending
 
+**Decision**: A `closed` or `failed` session fails every queued send and refuses later sends with a failure, until a `.ready` reopens it.
+**Rationale**: The queue waits for a `.ready` that a closed or failed session does not send, so its messages would otherwise sit at "sending" without a word, and a send after the end would be queued or forwarded to a session that cannot answer. Refusing with `messageFailed` gives the same failure line an interrupt gives. The refusal is yielded from a task on the actor so it lands after `send` returns, because the view model adds its optimistic echo only then. A `.ready` lifts the refusal because a host can reopen a session after either state.
+**Approved**: pending
+
 **Decision**: A failed turn is reported through both `messageFailed` and `transportError`, against the send that is in flight.
 **Rationale**: `messageFailed` is the only failure channel `InlineChatView` draws, while `transportError` is for hosts that observe it. The session echoes a message before its turn runs, so by the time a turn fails its id has usually left `unacknowledged`, and the oldest pending id is then a queued message the session has not seen. The bridge therefore remembers which `localID` it last handed to `session.send(_:)` and fails that one.
 **Approved**: pending

@@ -311,6 +311,77 @@ struct ChatSessionBackendTests {
         #expect(lines.filter { $0 == "status nil" }.count == 2)
     }
 
+    @Test("a terminal state fails every queued send instead of dropping it")
+    func terminalStateFailsQueuedSends() async throws {
+        let failing = ScriptedSession()
+        let failingBackend = makeBackend(failing)
+        let first = try await failingBackend.send(text: "one", attachments: [])
+        let queued = try await failingBackend.send(text: "two", attachments: [])
+        failing.emit(.stateChanged(.failed(ChatError(message: "down", isRetryable: true))))
+        let failedLines = await drain(failingBackend, session: failing).map(summarize)
+        #expect(failing.sent == ["one"])
+        #expect(failedLines == [
+            "status nil",
+            "failed \(first): down",
+            "failed \(queued): Not sent: down",
+            "transportError down"
+        ])
+
+        let closing = ScriptedSession()
+        let closingBackend = makeBackend(closing)
+        let second = try await closingBackend.send(text: "one", attachments: [])
+        let queuedA = try await closingBackend.send(text: "two", attachments: [])
+        let queuedB = try await closingBackend.send(text: "three", attachments: [])
+        closing.emit(.stateChanged(.closed))
+        let closedLines = await drain(closingBackend, session: closing).map(summarize)
+        #expect(closing.sent == ["one"])
+        #expect(closedLines == [
+            "status nil",
+            "failed \(second): \(ChatSessionBackend.closedReason)",
+            "failed \(queuedA): \(ChatSessionBackend.closedSendReason)",
+            "failed \(queuedB): \(ChatSessionBackend.closedSendReason)"
+        ])
+    }
+
+    @Test("a send after a terminal state is refused with a failure, not dropped")
+    func sendAfterTerminalStateIsRefused() async throws {
+        let failing = ScriptedSession()
+        let failingBackend = makeBackend(failing)
+        failing.emit(.stateChanged(.failed(ChatError(message: "down", isRetryable: true))))
+        await settle(failingBackend)
+        let late = try await failingBackend.send(text: "late", attachments: [])
+        await settle(failingBackend)
+        let failedLines = await drain(failingBackend, session: failing).map(summarize)
+        #expect(failing.sent.isEmpty)
+        #expect(failedLines == ["status nil", "transportError down", "failed \(late): Not sent: down"])
+
+        let closing = ScriptedSession()
+        let closingBackend = makeBackend(closing)
+        closing.emit(.stateChanged(.closed))
+        await settle(closingBackend)
+        let afterClose = try await closingBackend.send(text: "late", attachments: [])
+        await settle(closingBackend)
+        let closedLines = await drain(closingBackend, session: closing).map(summarize)
+        #expect(closing.sent.isEmpty)
+        #expect(closedLines == ["status nil", "failed \(afterClose): \(ChatSessionBackend.closedSendReason)"])
+    }
+
+    @Test("a ready after a terminal state reopens the bridge to sends")
+    func readyAfterTerminalStateReopensSends() async throws {
+        let session = ScriptedSession()
+        let backend = makeBackend(session)
+        session.emit(
+            .stateChanged(.failed(ChatError(message: "down", isRetryable: true))),
+            .stateChanged(.ready))
+        await settle(backend)
+        let again = try await backend.send(text: "again", attachments: [])
+        session.emit(.userMessage(ChatMessage(id: "srv-again", role: .user, text: "again")))
+        let lines = await drain(backend, session: session).map(summarize)
+        #expect(session.sent == ["again"])
+        #expect(lines.contains("accepted \(again)->srv-again"))
+        #expect(!lines.contains { $0.hasPrefix("failed \(again)") })
+    }
+
     @Test("a ready folded before the sent turn starts is ignored")
     func readyBeforeTurnStartIsIgnored() async throws {
         let session = ScriptedSession()
