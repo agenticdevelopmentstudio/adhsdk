@@ -121,11 +121,14 @@ final class PersonaChatDeviceDelegateTests: XCTestCase {
         )
         defer { f.tearDown() }
         _ = try await f.coordinator.send(text: "hi", attachments: [])
-        _ = await waitForPost(f.requests)
+        let posted = await waitForPost(f.requests)
         XCTAssertEqual(
             seen.all.first,
             DeviceDelegateCall(callID: "d2", role: "writer", providerKind: "openai", model: "gpt-5", task: "t")
         )
+        let body = try jsonObject(try XCTUnwrap(posted).httpBody)
+        XCTAssertEqual(body["call_id"] as? String, "d2")
+        XCTAssertEqual((body["result"] as? [String: Any])?["ok"] as? Bool, true)
     }
 
     /// A call id is enough to answer, so a null, missing or non-string role,
@@ -360,14 +363,25 @@ final class PersonaChatDeviceDelegateTests: XCTestCase {
     }
 
     func test_callMissingProviderKindIsIgnored() async throws {
+        let seen = DelegateBox()
         let f = makeDelegateFixture(
-            delegate: { _ in .answer(text: "x") },
+            delegate: { call in
+                seen.add(call)
+                return .answer(text: "x")
+            },
             blocks: blocks(#"{"callId":"d5","role":"r","model":"m","task":"t"}"#)
         )
         defer { f.tearDown() }
         _ = try await f.coordinator.send(text: "hi", attachments: [])
         await f.collector.waitForTurnEnd()
+        // The block is read before `done`, so by the turn's end a dispatched
+        // call would already be running or finished. None ran, none is
+        // running, and nothing was posted, so the block was ignored rather
+        // than slow.
+        XCTAssertEqual(f.coordinator.runningDeviceCalls, 0)
+        XCTAssertTrue(seen.all.isEmpty)
         try? await Task.sleep(nanoseconds: 50_000_000)
+        XCTAssertTrue(seen.all.isEmpty)
         XCTAssertTrue(f.requests.requests(matching: "/tool_results").isEmpty)
     }
 }

@@ -145,6 +145,8 @@ public actor PersonaChatCoordinator: Backend {
     private nonisolated let conversationsURL: URL
     /// Cancellation lives outside the actor on purpose; see `destroy`.
     private nonisolated let control = TurnControl()
+    /// How many device tools and delegations are still running; for tests.
+    nonisolated var runningDeviceCalls: Int { control.runningTools }
 
     private let options: PersonaChatCoordinatorOptions
     private var conversationID: String?
