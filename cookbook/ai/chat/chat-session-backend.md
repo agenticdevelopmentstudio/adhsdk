@@ -2,7 +2,7 @@
 id: 1731c8c3-2c8c-4e59-90af-b1a92010b126
 title: "Chat Session Backend"
 type: ingredient
-version: 1.0.4
+version: 1.0.5
 status: review
 language: en
 created: 2026-11-29
@@ -67,14 +67,16 @@ A caller constructs it with a `ChatSession`, the `participantID` that replies ar
 - **state-responding**: On `ChatSessionState.responding`, the component MUST set `isResponding` and yield `statusChanged` with kind `.think`.
 - **state-ready**: On `ChatSessionState.ready`, unless it is ignored under stale-ready-ignored, the component MUST clear `isResponding` and `inFlightLocalID`, yield `statusChanged` with a nil status, and then attempt to drain one queued send.
 - **stale-ready-ignored**: After the component hands a text to `session.send(_:)`, it MUST ignore `.ready` states, yielding nothing and changing nothing, until the session shows that turn has started: a `userMessage`, a `.responding` state, a `responseStarted` or a `turnFailed`. `LocalChatSession` yields an initial `.ready` when it is subscribed, and if the pump folds that after a send, the component would believe the session idle mid-turn and forward the next send to a session that drops it.
-- **state-closed**: On `ChatSessionState.closed`, the component MUST clear `isResponding` and yield `statusChanged` with a nil status. It does not drain the queue.
-- **state-failed**: On `ChatSessionState.failed(error)`, the component MUST clear `isResponding`, yield `statusChanged` with a nil status, and yield `InboundEvent.transportError` carrying `error.message`. It does not drain the queue.
+- **state-closed**: On `ChatSessionState.closed`, the component MUST yield `statusChanged` with a nil status and then abandon the send in flight, as terminal-abandons-in-flight describes, with the reason "Not answered: the chat was closed." (`ChatSessionBackend.closedReason`). It does not drain the queue.
+- **state-failed**: On `ChatSessionState.failed(error)`, the component MUST yield `statusChanged` with a nil status, then abandon the send in flight with `error.message` as the reason, as terminal-abandons-in-flight describes, then yield `InboundEvent.transportError` carrying `error.message`. It does not drain the queue.
+- **terminal-abandons-in-flight**: Abandoning the send in flight MUST clear `isResponding` and `awaitingTurnStart`, and, when `inFlightLocalID` is set, clear it, remove that `localID` from `unacknowledged` and yield `InboundEvent.messageFailed` for it with the given reason. A closed or failed session will never finish that turn, so without this its message would stay pending and a turn that never started would leave every later `.ready` ignored.
+- **ready-after-terminal-honoured**: Because a terminal state clears `awaitingTurnStart`, a `.ready` that follows `closed` or `failed` MUST be treated as a real `.ready` under state-ready, not ignored as stale. A host can reopen a session after a terminal state, and the bridge has to follow it.
 
 ### Sending and queueing
 
 - **send-returns-local-id**: `send(text:attachments:)` MUST generate a fresh `UUID().uuidString` `localID`, append it to `unacknowledged`, and return it. It does not itself yield an `InboundEvent`.
 - **send-forwards-when-idle**: When no turn is in flight (`isResponding` false), `send(text:attachments:)` MUST mark the component as responding, record the `localID` as `inFlightLocalID`, set `awaitingTurnStart`, and call `session.send(_:)` with the text.
-- **in-flight-tracks-the-forwarded-send**: `inFlightLocalID` MUST name the `localID` of the text most recently handed to `session.send(_:)`, set both when a send is forwarded directly and when a queued send is released. A `.ready` state MUST clear it before the queue is drained. An echo does not clear it, because the session echoes the message before the turn runs and a turn can still fail after that.
+- **in-flight-tracks-the-forwarded-send**: `inFlightLocalID` MUST name the `localID` of the text most recently handed to `session.send(_:)`, set both when a send is forwarded directly and when a queued send is released. A `.ready` state MUST clear it before the queue is drained, and abandoning the send in flight (terminal-abandons-in-flight) clears it too. An echo does not clear it, because the session echoes the message before the turn runs and a turn can still fail after that.
 - **send-queues-when-responding**: When a turn is in flight, `send(text:attachments:)` MUST append the text, paired with its `localID`, to `queuedSends` and MUST NOT call `session.send(_:)`. The source comment explains why: `LocalChatSession.send` is a silent no-op while a turn is in flight, the composer is not disabled and the error path in `InlineChatView.sendTapped` does nothing, so a message typed mid-turn would otherwise vanish with no trace.
 - **queue-drains-one-per-ready**: Each `.ready` state MUST release at most one queued text, oldest first, by marking the component responding, recording its `localID` as `inFlightLocalID`, and calling `session.send(_:)`. The remaining texts stay queued until a later `.ready`.
 - **attachments-dropped**: `send(text:attachments:)` MUST ignore its `attachments` argument and MUST NOT fail the send because of it. The source comment gives the reason: `ChatSession.send` takes text only, and failing the send would lose the words as well as the files.
@@ -94,6 +96,7 @@ A caller constructs it with a `ChatSession`, the `participantID` that replies ar
 
 ### Session control
 
+- **interrupt-abandons-unstarted-turn**: When `interrupt()` is called while `awaitingTurnStart` is set, it MUST first abandon the send in flight as terminal-abandons-in-flight describes, with the reason "Not sent: the reply was stopped first.". A forwarded send whose turn never shows a `userMessage`, `.responding`, `responseStarted` or `turnFailed` would otherwise hold `awaitingTurnStart` set for good, so every later `.ready` would be ignored and every later send would queue. A turn that has started is left to the session, which decides how it ends.
 - **interrupt-clears-queue**: `interrupt()` MUST remove every queued send and then call `session.interrupt()` exactly once. The source comment gives the intent: what was about to happen no longer happens.
 - **interrupt-fails-dropped-sends**: For each queued send that `interrupt()` removes, the component MUST remove its `localID` from `unacknowledged` and yield `InboundEvent.messageFailed` for that `localID` with the reason "Not sent: the reply was stopped first.", oldest first, before calling `session.interrupt()`. Left in `unacknowledged`, a dropped id would be resolved by the next echo, so the thrown-away message would show as delivered and the message actually sent would stay pending forever.
 - **clear-forwards**: `clear()` MUST call `session.clear()` once and MUST NOT reset the component's own bookkeeping.
@@ -102,7 +105,7 @@ A caller constructs it with a `ChatSession`, the `participantID` that replies ar
 ### Concurrency
 
 - **actor-serialised-state**: Every mutation of the bookkeeping fields MUST run on the actor, from either the pump task or a caller of the actor's methods. The compiler enforces this, so there is no unordered access to a field.
-- **no-timeout-no-cancellation-of-pump**: The component MUST NOT impose a timeout on a turn, and it holds no handle to cancel the pump task. The pump ends only when the session's stream ends.
+- **no-timeout-no-cancellation-of-pump**: The component MUST NOT impose a timeout on a turn, and it holds no handle to cancel the pump task. The pump ends only when the session's stream ends. Recovery from a turn that never starts comes from `interrupt()` or a terminal state, not from a timer.
 
 ## Appearance
 
@@ -141,6 +144,10 @@ Vectors are derived from `ChatSessionBackendTests`, which drives the component w
 | chat-session-backend-017 | turn-failed-target-selection, in-flight-tracks-the-forwarded-send | `send("A")`, echo `srv-a`, `send("B")` (queued), `turnFailed("boom")`, `.ready`, echo `srv-b` | Events include `messageFailed(A, "boom")` and `messageAccepted(B, srv-b)`; B is never marked failed (`failedTurnMarksTheInFlightSend`) |
 | chat-session-backend-018 | stale-ready-ignored, send-queues-when-responding | `send("one")`, then session emits `.ready` with no turn started, then `send("two")` | The session has received only `["one"]`; "two" is queued; after `.responding` and `.ready` it has received `["one", "two"]` (`readyBeforeTurnStartIsIgnored`) |
 | chat-session-backend-019 | init-starts-pump | A session that, like `LocalChatSession`, drops events emitted with no subscriber; construct the bridge and `send("hi")` at once; the session echoes inside `send` | The echo resolves the send: events include `messageAccepted` for its `localID` (`subscribesBeforeInitReturns`) |
+| chat-session-backend-020 | interrupt-abandons-unstarted-turn, interrupt-fails-dropped-sends | `send("one")` with no echo or state change ever, `send("two")` (queued), `interrupt()`, `send("three")` | The session received `["one", "three"]`; events are exactly `messageFailed(one, "Not sent: the reply was stopped first.")` then `messageFailed(two, "Not sent: the reply was stopped first.")` (`interruptRecoversATurnThatNeverStarted`) |
+| chat-session-backend-021 | interrupt-abandons-unstarted-turn | `send("one")`, echo `srv-1` folded, `interrupt()`, `send("two")` | The session received only `["one"]` and "one" is never marked failed (`interruptLeavesAStartedTurn`) |
+| chat-session-backend-022 | state-failed, state-closed, terminal-abandons-in-flight | On one session `send("one")` then `.failed("down")`; on another `send("two")` then `.closed` | Events are exactly `statusChanged` nil, `messageFailed(one, "down")`, `transportError("down")`; and exactly `statusChanged` nil, `messageFailed(two, "Not answered: the chat was closed.")` (`terminalStateAbandonsTheInFlightSend`) |
+| chat-session-backend-023 | ready-after-terminal-honoured | `send("one")`, `.failed("down")`, `.ready` | Two `statusChanged` nil events, the last event being the one from `.ready` (`readyAfterTerminalStateIsHonoured`) |
 
 ## Edge Cases
 
@@ -155,16 +162,18 @@ Vectors are derived from `ChatSessionBackendTests`, which drives the component w
 - **Boundary — queue depth**: `queuedSends` has no maximum size. Three sends during one turn release one text per `.ready`. MUST.
 - **Ready before the turn starts**: A `.ready` folded after a send but before any sign that the send's turn began (the initial `.ready` a session yields on subscription, folded late) is ignored, so the component stays responding and keeps queuing. MUST.
 - **Send straight after construction**: The subscription exists before `init` returns, so a send made at once loses none of the session's events. MUST.
-- **Ready never arrives**: The queue is only released by `.ready`. A session that fails a turn and never reports `.ready` leaves queued texts held and `isResponding` set. The component has no timeout or retry. MUST.
+- **Ready never arrives**: The queue is only released by `.ready`. A session that fails a turn and never reports `.ready` leaves queued texts held and `isResponding` set until `interrupt()` or a terminal state abandons the turn. The component has no timeout or retry. MUST.
 - **Send after a terminal state**: After `closed` or `failed`, `isResponding` is false, so a later send is forwarded straight to the session; the component does not refuse sends on a closed session. SHOULD be treated as the session's concern, since `ChatSession` documents no behavior for it.
 - **Attachments**: Attachments are dropped without any signal to the caller; the text is still sent. MUST (deliberate, per the source comment).
 - **Concurrent access**: Calls from several tasks, and the pump task, are serialised by the actor. Two sends racing are ordered by actor entry, and each receives its own `localID`. MUST.
 - **Backpressure**: The inbound buffer is unbounded, so a consumer that reads slowly accumulates events in memory rather than losing them. MUST.
-- **Cancellation**: The component takes no part in task cancellation. `interrupt()` is the only mid-turn control: it fails each queued send, drops their ids from `unacknowledged`, clears the queue, then defers to `session.interrupt()`. MUST.
-- **Interrupt with sends queued**: Every queued message gets a failure line saying it was not sent, and none of them can be matched to a later echo. The send already in flight is not failed by the interrupt; the session decides how that turn ends. MUST.
+- **Cancellation**: The component takes no part in task cancellation. `interrupt()` is the only mid-turn control: it abandons a send whose turn never started, fails each queued send, drops their ids from `unacknowledged`, clears the queue, then defers to `session.interrupt()`. MUST.
+- **Interrupt with sends queued**: Every queued message gets a failure line saying it was not sent, and none of them can be matched to a later echo. A send in flight whose turn has started is not failed by the interrupt; the session decides how that turn ends. MUST.
 - **Mismatched message ids**: `responseDelta` and `responseFinished` are folded without comparing their `messageID` to the open `responseStarted`. A delta from another response is appended to the current draft, and a finish commits the draft under whatever id it carries.
 - **Clear during a response**: `clear()` only forwards to `session.clear()`. A half-built `draft`, the open tool invocations, the pending echoes and the queued sends are all left as they were.
-- **Turn that never starts**: A forwarded send whose turn never produces a `userMessage`, `.responding`, `responseStarted` or `turnFailed` leaves `awaitingTurnStart` set, so every later `.ready` is ignored and every later send queues. `interrupt()` does not clear `isResponding` or `awaitingTurnStart`, and nothing else recovers the component from this state.
+- **Turn that never starts**: A forwarded send whose turn never produces a `userMessage`, `.responding`, `responseStarted` or `turnFailed` leaves `awaitingTurnStart` set, so later `.ready` states are ignored and later sends queue, until `interrupt()` or a `closed` or `failed` state abandons it. Either fails that message, clears `isResponding` and `awaitingTurnStart`, and lets the next send go straight to the session. MUST.
+- **Echo racing an interrupt**: `interrupt()` judges whether the turn has started from the events already folded. An echo the session has emitted but the pump has not yet folded counts as not started, so the in-flight message is failed, and the late echo then resolves the next pending `localID`, if there is one. MUST (a consequence of the actor's ordering, not a choice).
+- **Terminal state with a send in flight**: `closed` fails the in-flight message with "Not answered: the chat was closed." and `failed` with the session's error message, and a `.ready` that follows either is honoured. MUST.
 - **Error states — dependency failure**: A failed turn or failed session is surfaced through `messageFailed` and `transportError` as described above; nothing is swallowed. The component itself has no network, file or process dependency.
 - **Offline or disconnected state**: Not applicable to this component directly — it performs no I/O. A disconnected transport appears to it only as `ChatSessionState.failed` or `turnFailed` from the session, both handled above.
 
@@ -186,6 +195,7 @@ Not applicable: the component defines no URL scheme, route or navigation destina
 
 - **unsupported-operation-string**: `UnsupportedOperation.widgets` carries a hardcoded English `errorDescription`, "This chat has no interactive widgets to respond to.", with no localization lookup. This is a user-facing error string stated as a fact.
 - **interrupted-reason-string**: `ChatSessionBackend.interruptedReason`, the `messageFailed` reason given to each queued send that `interrupt()` throws away, is the hardcoded English "Not sent: the reply was stopped first.", with no localization lookup. It is drawn as the failure line under the message.
+- **closed-reason-string**: `ChatSessionBackend.closedReason`, the `messageFailed` reason given to the send in flight when the session closes before answering it, is the hardcoded English "Not answered: the chat was closed.", with no localization lookup. It is drawn as the failure line under the message.
 - **forwarded-failure-text**: `messageFailed` and `transportError` pass the session's `ChatError.message` through unchanged, so their language is whatever the session produced.
 
 ## Accessibility Options
@@ -264,7 +274,7 @@ Not applicable: the component contains no logging call; failures are surfaced as
 **Approved**: pending
 
 **Decision**: The bridge subscribes to the session in `init`, and ignores a `.ready` that arrives after a send and before that send's turn shows any sign of starting.
-**Rationale**: `LocalChatSession` drops events emitted before it has a subscriber and yields an initial `.ready` when it gets one. Subscribing inside the pump task raced the first send on both counts: the turn's echo and early deltas could be lost, or the initial `.ready` could be folded after the send and mark the session idle mid-turn. Subscribing synchronously closes the first race; a `.ready` is only trusted once the turn it would end has begun, which closes the second without depending on task scheduling.
+**Rationale**: `LocalChatSession` drops events emitted before it has a subscriber and yields an initial `.ready` when it gets one. Subscribing inside the pump task raced the first send on both counts: the turn's echo and early deltas could be lost, or the initial `.ready` could be folded after the send and mark the session idle mid-turn. Subscribing synchronously closes the first race; a `.ready` is only trusted once the turn it would end has begun, which closes the second without depending on task scheduling. A turn that never begins would hold that wait forever, so `interrupt()` and a `closed` or `failed` state abandon it, fail its message and clear the wait. No timeout was added: the bridge has no timer anywhere, and a turn's length is the session's business.
 **Approved**: pending
 
 ## Compliance
@@ -276,12 +286,13 @@ Not applicable: the component contains no logging call; failures are surfaced as
 | [adc.check.best-practices.explicit-error-handling](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0813f93d-65e6-5559-8d81-422b37af430a) | partial | Best Practices |
 | [adc.check.internationalization.no-hardcoded-strings](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/c8f9f270-e8cb-57b9-a48f-296d6f260b3a) | failed | Internationalization |
 
-Notes: separation-of-concerns passes because the component only translates between two chat contracts; it performs no I/O, owns no transcript, and leaves rendering to the chat view and reduction to the view model. unit-test-coverage is partial because `ChatSessionBackendTests` covers accumulation, echo resolution, transcript replay, tool phases, turn and session failure, queueing and draining, a `.ready` folded before the sent turn starts, subscription before `init` returns, interrupt and the failure of the sends it drops, a failed turn marking the in-flight send, clear, close, the widget refusal and the typing no-op, but not the empty-draft finish, the dropped attachments, the `connecting` and `closed` states, or repeated tool names (vectors 014 and 015 are derived from the source, not from a test). explicit-error-handling is partial because failures reach the caller through `messageFailed`, `transportError` and `UnsupportedOperation`, yet dropped attachments and always-successful tool completions give no signal. no-hardcoded-strings fails because the `UnsupportedOperation.widgets` description and the `interruptedReason` failure text are English literals with no localization lookup.
+Notes: separation-of-concerns passes because the component only translates between two chat contracts; it performs no I/O, owns no transcript, and leaves rendering to the chat view and reduction to the view model. unit-test-coverage is partial because `ChatSessionBackendTests` covers accumulation, echo resolution, transcript replay, tool phases, turn and session failure, queueing and draining, a `.ready` folded before the sent turn starts, subscription before `init` returns, interrupt and the failure of the sends it drops, an interrupt or terminal state abandoning a turn that never started, a `.ready` after a terminal state, a failed turn marking the in-flight send, clear, close, the widget refusal and the typing no-op, but not the empty-draft finish, the dropped attachments, the `connecting` state, or repeated tool names (vectors 014 and 015 are derived from the source, not from a test). explicit-error-handling is partial because failures reach the caller through `messageFailed`, `transportError` and `UnsupportedOperation`, yet dropped attachments and always-successful tool completions give no signal. no-hardcoded-strings fails because the `UnsupportedOperation.widgets` description and the `interruptedReason` and `closedReason` failure texts are English literals with no localization lookup.
 
 ## Change History
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.0.5 | 2026-11-29 | Mike Fullerton | Interrupt and a terminal state abandon a turn that never started: the in-flight send is failed and the wait for its turn cleared; a ready after a terminal state is honoured |
 | 1.0.4 | 2026-11-29 | Mike Fullerton | verified against the code: state-ready and send fields, vector requirement columns, privacy, platform notes, compliance coverage |
 | 1.0.3 | 2026-11-29 | Mike Fullerton | subscribe to the session in init; ignore a ready folded before the sent turn starts (review f7) |
 | 1.0.2 | 2026-11-29 | Mike Fullerton | a failed turn marks the in-flight send, not a queued one; lastLocalID replaced by inFlightLocalID (review f4) |

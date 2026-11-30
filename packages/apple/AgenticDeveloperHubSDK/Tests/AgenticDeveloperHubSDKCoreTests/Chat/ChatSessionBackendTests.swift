@@ -236,6 +236,8 @@ struct ChatSessionBackendTests {
         let first = try await backend.send(text: "A", attachments: [])
         let dropped = try await backend.send(text: "B", attachments: [])
         session.emit(.userMessage(ChatMessage(id: "srv-a", role: .user, text: "A")))
+        // A's turn has started before the stop; one that had not would be abandoned too.
+        await settle(backend)
         await backend.interrupt()
         session.emit(.stateChanged(.ready))
         let next = try await backend.send(text: "C", attachments: [])
@@ -246,6 +248,67 @@ struct ChatSessionBackendTests {
         #expect(lines.contains("failed \(dropped): \(ChatSessionBackend.interruptedReason)"))
         #expect(lines.contains("accepted \(next)->srv-c"))
         #expect(!lines.contains { $0.hasPrefix("accepted \(dropped)") })
+    }
+
+    @Test("an interrupt abandons a send whose turn never started, so the next send goes through")
+    func interruptRecoversATurnThatNeverStarted() async throws {
+        let session = ScriptedSession()
+        let backend = makeBackend(session)
+        // The session swallows "one": no echo, no state change, ever.
+        let stuck = try await backend.send(text: "one", attachments: [])
+        let queued = try await backend.send(text: "two", attachments: [])
+        await backend.interrupt()
+        _ = try await backend.send(text: "three", attachments: [])
+        let lines = await drain(backend, session: session).map(summarize)
+        #expect(session.sent == ["one", "three"])
+        #expect(lines == [
+            "failed \(stuck): \(ChatSessionBackend.interruptedReason)",
+            "failed \(queued): \(ChatSessionBackend.interruptedReason)"
+        ])
+    }
+
+    @Test("an interrupt leaves a turn that has started to the session")
+    func interruptLeavesAStartedTurn() async throws {
+        let session = ScriptedSession()
+        let backend = makeBackend(session)
+        let sent = try await backend.send(text: "one", attachments: [])
+        session.emit(.userMessage(ChatMessage(id: "srv-1", role: .user, text: "one")))
+        await settle(backend)
+        await backend.interrupt()
+        _ = try await backend.send(text: "two", attachments: [])
+        let lines = await drain(backend, session: session).map(summarize)
+        #expect(session.sent == ["one"])
+        #expect(!lines.contains { $0.hasPrefix("failed \(sent)") })
+    }
+
+    @Test("a terminal state fails the send in flight and clears the wait for its turn")
+    func terminalStateAbandonsTheInFlightSend() async throws {
+        let failing = ScriptedSession()
+        let failingBackend = makeBackend(failing)
+        let first = try await failingBackend.send(text: "one", attachments: [])
+        failing.emit(.stateChanged(.failed(ChatError(message: "down", isRetryable: true))))
+        let failedLines = await drain(failingBackend, session: failing).map(summarize)
+        #expect(failedLines == ["status nil", "failed \(first): down", "transportError down"])
+
+        let closing = ScriptedSession()
+        let closingBackend = makeBackend(closing)
+        let second = try await closingBackend.send(text: "two", attachments: [])
+        closing.emit(.stateChanged(.closed))
+        let closedLines = await drain(closingBackend, session: closing).map(summarize)
+        #expect(closedLines == ["status nil", "failed \(second): \(ChatSessionBackend.closedReason)"])
+    }
+
+    @Test("after a terminal state, a ready is honoured: the wait for the abandoned turn is gone")
+    func readyAfterTerminalStateIsHonoured() async throws {
+        let session = ScriptedSession()
+        let backend = makeBackend(session)
+        _ = try await backend.send(text: "one", attachments: [])
+        session.emit(.stateChanged(.failed(ChatError(message: "down", isRetryable: true))))
+        session.emit(.stateChanged(.ready))
+        let lines = await drain(backend, session: session).map(summarize)
+        // Without the reset, the `.ready` is taken for a stale one and yields nothing.
+        #expect(lines.last == "status nil")
+        #expect(lines.filter { $0 == "status nil" }.count == 2)
     }
 
     @Test("a ready folded before the sent turn starts is ignored")

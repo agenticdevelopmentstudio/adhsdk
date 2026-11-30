@@ -1,6 +1,7 @@
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.0.5 | 2026-11-29 | Mike Fullerton | Interrupt and a terminal state abandon a turn that never started: the in-flight send is failed and the wait for its turn cleared; a ready after a terminal state is honoured |
 | 1.0.4 | 2026-11-29 | Mike Fullerton | verified against the code: state-ready and send fields, vector requirement columns, privacy, platform notes, compliance coverage |
 | 1.0.3 | 2026-11-29 | Mike Fullerton | subscribe to the session in init; ignore a ready folded before the sent turn starts (review f7) |
 | 1.0.2 | 2026-11-29 | Mike Fullerton | a failed turn marks the in-flight send, not a queued one; lastLocalID replaced by inFlightLocalID (review f4) |

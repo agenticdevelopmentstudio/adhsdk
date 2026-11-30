@@ -79,13 +79,15 @@ public actor ChatSessionBackend: Backend {
     /// `messageFailed` is the only failure channel `InlineChatView` actually
     /// draws. The session echoes a message before its turn runs, so by the
     /// time a turn fails the oldest unacknowledged id is a queued message the
-    /// session has not even seen. Cleared by `.ready`, which ends the turn.
+    /// session has not even seen. Cleared by `.ready`, which ends the turn, or
+    /// by `abandonInFlight` when the session never will.
     private var inFlightLocalID: String?
 
     /// Set when a text is handed to `session.send` and cleared by the first
     /// sign its turn began (`userMessage`, `.responding`, `responseStarted`,
     /// `turnFailed`). While it is set, a `.ready` belongs to an earlier moment
-    /// and is ignored.
+    /// and is ignored. A terminal state or an interrupt clears it too, since
+    /// a turn the session never began would otherwise hold it set for good.
     private var awaitingTurnStart = false
 
     private var isResponding = false
@@ -99,6 +101,10 @@ public actor ChatSessionBackend: Backend {
     /// What the failure line under a queued message says when an interrupt
     /// throws it away before it reached the session.
     static let interruptedReason = "Not sent: the reply was stopped first."
+
+    /// What the failure line under the message in flight says when the
+    /// session closes before answering it.
+    static let closedReason = "Not answered: the chat was closed."
 
     /// Tool invocation ids by command name, oldest first: `ChatEvent.toolCall`
     /// reports a name and a phase with nothing to correlate them, so the oldest
@@ -161,7 +167,15 @@ public actor ChatSessionBackend: Backend {
     /// dropped message is marked failed, so it does not sit at "sending"
     /// forever, and leaves `unacknowledged`, so the next echo resolves the
     /// message that was actually sent.
+    ///
+    /// A send whose turn never showed any sign of starting is abandoned too:
+    /// the session will never end a turn it never began, so without this the
+    /// bridge would wait for a `.ready` that cannot come and queue every later
+    /// send behind it. A turn that has started is left to the session.
     public func interrupt() {
+        if awaitingTurnStart {
+            abandonInFlight(reason: Self.interruptedReason)
+        }
         let dropped = queuedSends.map(\.localID)
         queuedSends.removeAll()
         unacknowledged.removeAll { dropped.contains($0) }
@@ -266,14 +280,28 @@ public actor ChatSessionBackend: Backend {
             drainQueue()
 
         case .closed:
-            isResponding = false
             events.yield(.statusChanged(participantID: participantID, status: nil))
+            abandonInFlight(reason: Self.closedReason)
 
         case .failed(let error):
-            isResponding = false
             events.yield(.statusChanged(participantID: participantID, status: nil))
+            abandonInFlight(reason: error.message)
             events.yield(.transportError(message: error.message))
         }
+    }
+
+    /// Ends the turn in flight without the session's say-so, for the cases
+    /// where the session will never end it: a terminal state, or an interrupt
+    /// of a turn that never started. Clears the bookkeeping a `.ready` would
+    /// have cleared, so neither a later `.ready` nor a later send is held up,
+    /// and marks the message, which would otherwise sit at "sending" forever.
+    private func abandonInFlight(reason: String) {
+        isResponding = false
+        awaitingTurnStart = false
+        guard let localID = inFlightLocalID else { return }
+        inFlightLocalID = nil
+        unacknowledged.removeAll { $0 == localID }
+        events.yield(.messageFailed(localID: localID, reason: reason))
     }
 
     private func applyToolCall(name: String, phase: ToolPhase) {
