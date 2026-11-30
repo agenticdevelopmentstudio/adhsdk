@@ -17,6 +17,9 @@
 - **Backpressure**: The inbound buffer is unbounded, so a consumer that reads slowly accumulates events in memory rather than losing them. MUST.
 - **Cancellation**: The component takes no part in task cancellation. `interrupt()` is the only mid-turn control: it fails each queued send, drops their ids from `unacknowledged`, clears the queue, then defers to `session.interrupt()`. MUST.
 - **Interrupt with sends queued**: Every queued message gets a failure line saying it was not sent, and none of them can be matched to a later echo. The send already in flight is not failed by the interrupt; the session decides how that turn ends. MUST.
+- **Mismatched message ids**: `responseDelta` and `responseFinished` are folded without comparing their `messageID` to the open `responseStarted`. A delta from another response is appended to the current draft, and a finish commits the draft under whatever id it carries.
+- **Clear during a response**: `clear()` only forwards to `session.clear()`. A half-built `draft`, the open tool invocations, the pending echoes and the queued sends are all left as they were.
+- **Turn that never starts**: A forwarded send whose turn never produces a `userMessage`, `.responding`, `responseStarted` or `turnFailed` leaves `awaitingTurnStart` set, so every later `.ready` is ignored and every later send queues. `interrupt()` does not clear `isResponding` or `awaitingTurnStart`, and nothing else recovers the component from this state.
 - **Error states — dependency failure**: A failed turn or failed session is surfaced through `messageFailed` and `transportError` as described above; nothing is swallowed. The component itself has no network, file or process dependency.
 - **Offline or disconnected state**: Not applicable to this component directly — it performs no I/O. A disconnected transport appears to it only as `ChatSessionState.failed` or `turnFailed` from the session, both handled above.
 

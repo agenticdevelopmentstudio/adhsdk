@@ -25,7 +25,7 @@
 
 - **state-connecting**: On `ChatSessionState.connecting`, the component MUST yield `InboundEvent.statusChanged` for `participantID` with kind `.think`. It MUST NOT change `isResponding`.
 - **state-responding**: On `ChatSessionState.responding`, the component MUST set `isResponding` and yield `statusChanged` with kind `.think`.
-- **state-ready**: On `ChatSessionState.ready`, the component MUST clear `isResponding`, yield `statusChanged` with a nil status, and then attempt to drain one queued send.
+- **state-ready**: On `ChatSessionState.ready`, unless it is ignored under stale-ready-ignored, the component MUST clear `isResponding` and `inFlightLocalID`, yield `statusChanged` with a nil status, and then attempt to drain one queued send.
 - **stale-ready-ignored**: After the component hands a text to `session.send(_:)`, it MUST ignore `.ready` states, yielding nothing and changing nothing, until the session shows that turn has started: a `userMessage`, a `.responding` state, a `responseStarted` or a `turnFailed`. `LocalChatSession` yields an initial `.ready` when it is subscribed, and if the pump folds that after a send, the component would believe the session idle mid-turn and forward the next send to a session that drops it.
 - **state-closed**: On `ChatSessionState.closed`, the component MUST clear `isResponding` and yield `statusChanged` with a nil status. It does not drain the queue.
 - **state-failed**: On `ChatSessionState.failed(error)`, the component MUST clear `isResponding`, yield `statusChanged` with a nil status, and yield `InboundEvent.transportError` carrying `error.message`. It does not drain the queue.
@@ -33,7 +33,7 @@
 ### Sending and queueing
 
 - **send-returns-local-id**: `send(text:attachments:)` MUST generate a fresh `UUID().uuidString` `localID`, append it to `unacknowledged`, and return it. It does not itself yield an `InboundEvent`.
-- **send-forwards-when-idle**: When no turn is in flight (`isResponding` false), `send(text:attachments:)` MUST mark the component as responding, record the `localID` as `inFlightLocalID`, and call `session.send(_:)` with the text.
+- **send-forwards-when-idle**: When no turn is in flight (`isResponding` false), `send(text:attachments:)` MUST mark the component as responding, record the `localID` as `inFlightLocalID`, set `awaitingTurnStart`, and call `session.send(_:)` with the text.
 - **in-flight-tracks-the-forwarded-send**: `inFlightLocalID` MUST name the `localID` of the text most recently handed to `session.send(_:)`, set both when a send is forwarded directly and when a queued send is released. A `.ready` state MUST clear it before the queue is drained. An echo does not clear it, because the session echoes the message before the turn runs and a turn can still fail after that.
 - **send-queues-when-responding**: When a turn is in flight, `send(text:attachments:)` MUST append the text, paired with its `localID`, to `queuedSends` and MUST NOT call `session.send(_:)`. The source comment explains why: `LocalChatSession.send` is a silent no-op while a turn is in flight, the composer is not disabled and the error path in `InlineChatView.sendTapped` does nothing, so a message typed mid-turn would otherwise vanish with no trace.
 - **queue-drains-one-per-ready**: Each `.ready` state MUST release at most one queued text, oldest first, by marking the component responding, recording its `localID` as `inFlightLocalID`, and calling `session.send(_:)`. The remaining texts stay queued until a later `.ready`.

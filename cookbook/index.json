@@ -2031,9 +2031,9 @@
       "implementations": [
         {
           "conformance": {
-            "hash": "sha256:d25fd7268b08ea2d279683706dc277b8f719d61f2ef7ecfc7e54228167641cdb",
+            "hash": "sha256:46a4caae063ca1116f3bdbc4ca3cf5255224c5f5ab0d5b94cef673f28aac639c",
             "state": "confirmed",
-            "version": "1.0.0"
+            "version": "1.0.4"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/Core/Chat/ChatSessionBackend.swift",
           "platform": "apple"
