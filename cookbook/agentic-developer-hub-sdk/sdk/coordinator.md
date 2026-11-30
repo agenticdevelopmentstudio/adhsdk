@@ -39,10 +39,10 @@ turns a chat UI's `send`/`inboundEvents` contract into calls against adh's
 chat API. adh orchestrates the turn — it resolves the persona from its slug,
 assembles the prompt, reads and writes history, calls the provider, and
 streams the reply — so the coordinator itself holds no history, no prompt,
-and no credentials of its own (a host supplies them through an `Authorize` closure or a `PersonaChatCredentials` source). When the host gives it a `deviceID` and a `deviceTools` handler, it also answers the persona's `device_tool_call` events: it runs the tool beside the stream and posts the result to adh's `tool_results` endpoint. It lazily creates one adh conversation per instance,
+and no credentials of its own (a host supplies them through an `Authorize` closure or a `PersonaChatCredentials` source). When the host gives it a `deviceID` and a `deviceTools` handler, it also answers the persona's `device_tool_call` events: it runs the tool beside the stream and posts the result to adh's `tool_results` endpoint. With a `deviceDelegate` handler it also answers `device_delegate` events, running a delegated role's task on this device and posting the role's answer, with the usage it reports, to the same endpoint. It lazily creates one adh conversation per instance,
 posts each outgoing message with no history attached, and translates the
 resulting Server-Sent Events stream (`open`, `status`, `token`,
-`tool_call_started`, `tool_call_completed`, `device_tool_call`, `done`, `error`) into
+`tool_call_started`, `tool_call_completed`, `device_tool_call`, `device_delegate`, `done`, `error`) into
 `InboundEvent` values a consumer such as `ChatViewModel` can render.
 
 `SSEParser` is its private, single-purpose collaborator: an incremental
@@ -472,6 +472,7 @@ visual component.
 | `onStatus` | `(@Sendable (TurnStatus?) -> Void)?` | `nil` | Receives turn-phase transitions in addition to the `statusChanged` event; cleared with `nil` when a turn ends. |
 | `deviceID` | `String?` | `nil` | Identifies this device to adh (1 to 64 characters); sent as `device_id`, which makes adh offer device tools. Omitted when `nil`. |
 | `deviceTools` | `DeviceToolHandler?` | `nil` | Runs each `DeviceToolCall` and returns a `DeviceToolResult`; with none set every call is answered with a `no_handler` failure. |
+| `deviceDelegate` | `DeviceDelegateHandler?` | `nil` | Runs each `DeviceDelegateCall` (a role task adh delegates to this device) and returns a `DeviceDelegateAnswer`, the role's text plus the usage it spent; with none set every delegation is answered with a `no_handler` failure. The `deviceTools` handler never answers a delegation. |
 | `credentials` (second initializer) | `any PersonaChatCredentials` | *(required for that initializer)* | Replaces `authorize`; supplies the bearer token per request. The initializer also takes `session` (default `.shared`). |
 | `session` (via `urlSessionAuthorize(session:)`) | `URLSession` | `.shared` | Underlying session used only when a host opts into the coordinator's own default `Authorize` factory instead of supplying one. |
 
@@ -546,15 +547,17 @@ Behavioral Requirements.
 ## Logging
 
 `PersonaChatCoordinator` conforms to `Loggable` (OSLog, category
-`PersonaChatCoordinator`). It logs in one place: posting a device tool's
-result, which has no caller to throw to and no event to emit.
+`PersonaChatCoordinator`). It logs only what has no caller to throw to
+and no event to emit: posting the result of a device tool call or a
+device delegation (the log names which), a `device_delegate` block it had
+to ignore, and usage it had to drop or fold to fit adh's limits.
 
 - **Refused result** (`error`): a non-2xx reply from `.../tool_results`.
-  The call id and status are `.public`; the first 1,024 bytes of the reply
-  are `.private`, since adh's validation message can echo what the tool
-  returned.
-- **Failed post** (`error`): the transport threw. The call id and the
-  error's description are `.public`.
+  The kind of call, the call id and the status are `.public`; the first
+  1,024 bytes of the reply are `.private`, since adh's validation message
+  can echo what the tool or role returned.
+- **Failed post** (`error`): the transport threw. The kind of call, the
+  call id and the error's description are `.public`.
 - **Undecodable delegation** (`error`): a `device_delegate` block with no
   call id or provider kind, which cannot be answered and is ignored. The
   decoding error is `.public`; it names the missing key or the
