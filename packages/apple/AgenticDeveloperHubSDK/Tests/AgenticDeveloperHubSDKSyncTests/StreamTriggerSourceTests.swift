@@ -6,10 +6,12 @@ final class StreamTriggerSourceTests: XCTestCase {
     private enum Step: Sendable {
         case signals([SyncStreamWake])   // deliver, then close cleanly
         case fail                        // connect throws
+        case unauthorized                // connect throws `Unauthorized`
         case hang                        // stay open until cancelled
     }
 
     private struct Boom: Error {}
+    private struct Unauthorized: Error {}
 
     /// Scripted `connect` + recording `sleep`.
     private final class Harness: @unchecked Sendable {
@@ -26,6 +28,7 @@ final class StreamTriggerSourceTests: XCTestCase {
             }
             switch step {
             case .fail: throw Boom()
+            case .unauthorized: throw Unauthorized()
             case .signals(let wakes):
                 return AsyncThrowingStream { continuation in
                     for wake in wakes { continuation.yield(wake) }
@@ -50,12 +53,30 @@ final class StreamTriggerSourceTests: XCTestCase {
         var connectCount: Int { lock.withLock { connects } }
     }
 
-    private func source(_ harness: Harness) -> StreamTriggerSource {
+    private func source(
+        _ harness: Harness,
+        now: @escaping @Sendable () -> ContinuousClock.Instant = { ContinuousClock.now }
+    ) -> StreamTriggerSource {
         StreamTriggerSource(
             connect: { try await harness.connect() },
             jitter: { _ in .zero },
-            sleep: { try await harness.sleep($0) }
+            sleep: { try await harness.sleep($0) },
+            now: now,
+            isUnauthorized: { $0 is Unauthorized }
         )
+    }
+
+    /// A clock that moves 31 s on every read, so each connection looks like
+    /// it stayed open past `stableAfter`.
+    private final class SlowClock: @unchecked Sendable {
+        private let lock = NSLock()
+        private var instant = ContinuousClock.now
+        func now() -> ContinuousClock.Instant {
+            lock.withLock {
+                instant = instant.advanced(by: .seconds(31))
+                return instant
+            }
+        }
     }
 
     func testKickPerStale() async {
@@ -87,6 +108,43 @@ final class StreamTriggerSourceTests: XCTestCase {
         _ = await iterator.next()
         let expected: [Duration] = [1, 2, 4, 8, 16, 32, 60, 60, 60].map { .seconds($0) }
         XCTAssertEqual(Array(harness.recordedSleeps.prefix(9)), expected)
+        source.stop()
+    }
+
+    /// A server or proxy answering 200 and closing at once must not be
+    /// reconnected to every second forever.
+    func testEmptyQuickCleanClosesBackOff() async {
+        let harness = Harness(Array(repeating: .signals([]), count: 8) + [.signals([.stale])])
+        let source = source(harness)
+        var iterator = source.kicks.makeAsyncIterator()
+        _ = await iterator.next()
+        let expected: [Duration] = [1, 2, 4, 8, 16, 32, 60, 60].map { .seconds($0) }
+        XCTAssertEqual(Array(harness.recordedSleeps.prefix(8)), expected)
+        source.stop()
+    }
+
+    /// An empty connection that stayed open past `stableAfter` (the server's
+    /// periodic close) is productive: it reconnects after 1 s.
+    func testEmptyLongCleanClosesReconnectQuickly() async {
+        let harness = Harness([.signals([]), .signals([]), .signals([.stale])])
+        let clock = SlowClock()
+        let source = source(harness, now: { clock.now() })
+        var iterator = source.kicks.makeAsyncIterator()
+        _ = await iterator.next()
+        XCTAssertEqual(Array(harness.recordedSleeps.prefix(2)), [.seconds(1), .seconds(1)])
+        source.stop()
+    }
+
+    /// The first unauthorized error backs off as usual (the host may have
+    /// renewed the credential); a second in a row parks; any other outcome
+    /// ends the streak.
+    func testRepeatedUnauthorizedParks() async {
+        let harness = Harness([.unauthorized, .unauthorized, .unauthorized, .fail, .unauthorized, .signals([.stale])])
+        let source = source(harness)
+        var iterator = source.kicks.makeAsyncIterator()
+        _ = await iterator.next()
+        let expected: [Duration] = [1, 600, 600, 2, 4].map { .seconds($0) }
+        XCTAssertEqual(Array(harness.recordedSleeps.prefix(5)), expected)
         source.stop()
     }
 

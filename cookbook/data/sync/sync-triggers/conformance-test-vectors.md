@@ -24,7 +24,10 @@
 | trig-021 | connectivity-no-deinit | Release a connectivity source without calling `stop()` | No explicit `stop()` runs; the source has no `deinit` |
 | trig-022 | manual-no-stop | Inspect the manual source's public surface | Exposes `kicks`, `init()` and `fire(_:)` only; no `stop()` |
 | trig-023 | stream-stale-kicks | A connection that yields `.stale` twice | Consumer receives `.remoteChange` twice |
-| trig-024 | stream-clean-close-reconnect | A connection that ends cleanly | Source sleeps 1 s, then calls `connect` again |
+| trig-024 | stream-clean-close-reconnect | A connection that delivers a signal, then ends cleanly | Source sleeps 1 s, then calls `connect` again |
 | trig-025 | stream-error-backoff, stream-backoff-reset | `connect` throws repeatedly, then a connection delivers a signal | Waits 1 s, 2 s, 4 s plus jitter (capped at 60 s); after the signal the next wait is 1 s again |
 | trig-026 | stream-ready-polls | A connection that yields `.ready` | No kick; source sleeps 600 s before reconnecting |
 | trig-027 | stream-stop, stream-cancel-exits | Call `stop()` while the source is sleeping | The loop exits and the `kicks` stream finishes |
+| trig-028 | stream-error-backoff | Eight connections in a row that deliver nothing and close at once | Waits 1 s, 2 s, 4 s, 8 s, 16 s, 32 s, 60 s, 60 s plus jitter |
+| trig-029 | stream-clean-close-reconnect, stream-backoff-reset | Two connections that deliver nothing but stay open over 30 s each | Each is followed by a 1 s wait |
+| trig-030 | stream-unauthorized-parks | `connect` throws unauthorized three times, then another error, then unauthorized again | Waits 1 s, 600 s, 600 s, 2 s, 4 s (plus jitter on the backoff waits) |

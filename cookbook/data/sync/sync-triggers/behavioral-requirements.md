@@ -51,10 +51,11 @@
 ### StreamTriggerSource
 
 - **stream-wake-type**: The Sync module MUST declare its own `SyncStreamWake` (`stale`, `ready`) rather than import the client package's `SyncStreamSignal`; the host maps one to the other.
-- **stream-connect-injected**: `StreamTriggerSource(connect:)` MUST obtain each connection from the injected `connect` closure, which returns an `AsyncThrowingStream<SyncStreamWake, Error>`; `jitter`, `sleep` and `now` are injectable for tests.
+- **stream-connect-injected**: `StreamTriggerSource(connect:)` MUST obtain each connection from the injected `connect` closure, which returns an `AsyncThrowingStream<SyncStreamWake, Error>`; `jitter`, `sleep` and `now` are injectable for tests, and `isUnauthorized` (default: never) tells the source which errors mean the credential was refused.
 - **stream-stale-kicks**: Each `.stale` MUST yield `.remoteChange`, and no other reason is ever yielded.
-- **stream-clean-close-reconnect**: When a stream ends without an error and without `ready`, the source MUST wait `reconnectDelay` (1 s) and reconnect.
-- **stream-error-backoff**: When `connect` or the stream throws, the source MUST wait the current backoff plus jitter (default up to 25 %), then double the backoff up to `maxBackoff` (60 s).
+- **stream-clean-close-reconnect**: When a productive stream (one that delivered at least one signal or stayed open longer than `stableAfter`, 30 s) ends without an error and without `ready`, the source MUST wait `reconnectDelay` (1 s) and reconnect.
+- **stream-error-backoff**: When `connect` or the stream throws, or a stream that was not productive ends cleanly (a server or proxy answering 200 and closing at once), the source MUST wait the current backoff plus jitter (default up to 25 %), then double the backoff up to `maxBackoff` (60 s).
+- **stream-unauthorized-parks**: When `isUnauthorized` accepts the error, the first such error in a row MUST get the ordinary error backoff (a host that renews its credential on a 401 retries with the new one); the second and every later one in a row MUST instead wait `unauthorizedDelay` (600 s) without growing the backoff. Any other outcome MUST end the streak.
 - **stream-backoff-reset**: The backoff MUST reset to 1 s after a connection that delivered at least one signal or stayed open longer than `stableAfter` (30 s).
 - **stream-ready-polls**: On `.ready` (the server has no change hub) the source MUST stop reading that stream and wait `readyDelay` (600 s) before reconnecting, relying on polling meanwhile.
 - **stream-stop**: `stop()` MUST cancel the task and finish the `kicks` stream; `deinit` calls `stop()`, and the task captures no `self`.

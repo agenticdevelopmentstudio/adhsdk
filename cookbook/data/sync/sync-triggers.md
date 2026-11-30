@@ -105,10 +105,11 @@ Use these when a host needs the engine to sync on a timer, on network recovery, 
 ### StreamTriggerSource
 
 - **stream-wake-type**: The Sync module MUST declare its own `SyncStreamWake` (`stale`, `ready`) rather than import the client package's `SyncStreamSignal`; the host maps one to the other.
-- **stream-connect-injected**: `StreamTriggerSource(connect:)` MUST obtain each connection from the injected `connect` closure, which returns an `AsyncThrowingStream<SyncStreamWake, Error>`; `jitter`, `sleep` and `now` are injectable for tests.
+- **stream-connect-injected**: `StreamTriggerSource(connect:)` MUST obtain each connection from the injected `connect` closure, which returns an `AsyncThrowingStream<SyncStreamWake, Error>`; `jitter`, `sleep` and `now` are injectable for tests, and `isUnauthorized` (default: never) tells the source which errors mean the credential was refused.
 - **stream-stale-kicks**: Each `.stale` MUST yield `.remoteChange`, and no other reason is ever yielded.
-- **stream-clean-close-reconnect**: When a stream ends without an error and without `ready`, the source MUST wait `reconnectDelay` (1 s) and reconnect.
-- **stream-error-backoff**: When `connect` or the stream throws, the source MUST wait the current backoff plus jitter (default up to 25 %), then double the backoff up to `maxBackoff` (60 s).
+- **stream-clean-close-reconnect**: When a productive stream (one that delivered at least one signal or stayed open longer than `stableAfter`, 30 s) ends without an error and without `ready`, the source MUST wait `reconnectDelay` (1 s) and reconnect.
+- **stream-error-backoff**: When `connect` or the stream throws, or a stream that was not productive ends cleanly (a server or proxy answering 200 and closing at once), the source MUST wait the current backoff plus jitter (default up to 25 %), then double the backoff up to `maxBackoff` (60 s).
+- **stream-unauthorized-parks**: When `isUnauthorized` accepts the error, the first such error in a row MUST get the ordinary error backoff (a host that renews its credential on a 401 retries with the new one); the second and every later one in a row MUST instead wait `unauthorizedDelay` (600 s) without growing the backoff. Any other outcome MUST end the streak.
 - **stream-backoff-reset**: The backoff MUST reset to 1 s after a connection that delivered at least one signal or stayed open longer than `stableAfter` (30 s).
 - **stream-ready-polls**: On `.ready` (the server has no change hub) the source MUST stop reading that stream and wait `readyDelay` (600 s) before reconnecting, relying on polling meanwhile.
 - **stream-stop**: `stop()` MUST cancel the task and finish the `kicks` stream; `deinit` calls `stop()`, and the task captures no `self`.
@@ -152,10 +153,13 @@ Not applicable — this is a set of sync kick-source classes, not a visual compo
 | trig-021 | connectivity-no-deinit | Release a connectivity source without calling `stop()` | No explicit `stop()` runs; the source has no `deinit` |
 | trig-022 | manual-no-stop | Inspect the manual source's public surface | Exposes `kicks`, `init()` and `fire(_:)` only; no `stop()` |
 | trig-023 | stream-stale-kicks | A connection that yields `.stale` twice | Consumer receives `.remoteChange` twice |
-| trig-024 | stream-clean-close-reconnect | A connection that ends cleanly | Source sleeps 1 s, then calls `connect` again |
+| trig-024 | stream-clean-close-reconnect | A connection that delivers a signal, then ends cleanly | Source sleeps 1 s, then calls `connect` again |
 | trig-025 | stream-error-backoff, stream-backoff-reset | `connect` throws repeatedly, then a connection delivers a signal | Waits 1 s, 2 s, 4 s plus jitter (capped at 60 s); after the signal the next wait is 1 s again |
 | trig-026 | stream-ready-polls | A connection that yields `.ready` | No kick; source sleeps 600 s before reconnecting |
 | trig-027 | stream-stop, stream-cancel-exits | Call `stop()` while the source is sleeping | The loop exits and the `kicks` stream finishes |
+| trig-028 | stream-error-backoff | Eight connections in a row that deliver nothing and close at once | Waits 1 s, 2 s, 4 s, 8 s, 16 s, 32 s, 60 s, 60 s plus jitter |
+| trig-029 | stream-clean-close-reconnect, stream-backoff-reset | Two connections that deliver nothing but stay open over 30 s each | Each is followed by a 1 s wait |
+| trig-030 | stream-unauthorized-parks | `connect` throws unauthorized three times, then another error, then unauthorized again | Waits 1 s, 600 s, 600 s, 2 s, 4 s (plus jitter on the backoff waits) |
 ## Edge Cases
 
 - **Zero or negative periodic interval**: the sleep returns immediately and the task yields `.periodic` in a tight loop into the unbounded buffer; see periodic-interval-precondition (MUST, as the source behaves).
@@ -173,7 +177,9 @@ Not applicable — this is a set of sync kick-source classes, not a visual compo
 - **Multiple consumers of one stream**: not supported; `AsyncStream` is single-consumer and concurrent `next()` calls from two tasks are a runtime error (MUST NOT).
 - **Engine stopped, source still running**: the source keeps producing into its buffer until the host stops or releases it (MUST).
 - **Errors and offline state**: no source performs I/O that can fail; the connectivity source reports offline only by not yielding, and the periodic source keeps ticking while offline (MUST).
-- **Stream closed cleanly**: the source reconnects after 1 s with no backoff growth (MUST).
+- **Stream closed cleanly**: after a connection that delivered a signal or stayed open over 30 s, the source reconnects after 1 s with no backoff growth (MUST).
+- **Stream closed at once with nothing delivered**: a server or proxy that answers 200 with an empty body gets the error backoff, so clients do not reconnect every second forever (MUST).
+- **Credential refused**: the first unauthorized error backs off as usual so a renewed credential can be tried; a second in a row parks the source for 10 minutes at a time until a connection gets past it (MUST).
 - **Server without a change hub**: `ready` ends the read; the source waits 10 minutes and tries again, and polling covers the gap (MUST).
 - **Repeated connection errors**: waits grow 1 s, 2 s, 4 s up to 60 s plus jitter, and reset after a connection that delivered a signal or stayed open over 30 s (MUST).
 - **Stop while sleeping**: the sleep error ends the loop and the stream finishes (MUST).
@@ -185,7 +191,7 @@ Not applicable — this is a set of sync kick-source classes, not a visual compo
 | `ConnectivityTriggerSource.init(queue:)` | serial execution queue | new serial queue labelled `ConnectivityTriggerSource` | Queue on which path updates are delivered and the transition flag is updated |
 | `ManualTriggerSource.fire(_:)` | `SyncKickReason` | none (required) | The reason to yield to the consumer |
 
-| `StreamTriggerSource.init(connect:jitter:sleep:now:)` | closures | `jitter` up to 25 % of the backoff; `sleep` is `Task.sleep`; `now` is `ContinuousClock.now` | `connect` opens the change stream; the rest are injectable for tests. Delays: reconnect 1 s, error backoff 1 s doubling to 60 s, ready 600 s, stable after 30 s |
+| `StreamTriggerSource.init(connect:jitter:sleep:now:isUnauthorized:)` | closures | `jitter` up to 25 % of the backoff; `sleep` is `Task.sleep`; `now` is `ContinuousClock.now`; `isUnauthorized` answers `false` | `connect` opens the change stream; `isUnauthorized` names the errors that mean the credential was refused; the rest are injectable for tests. Delays: reconnect 1 s, error backoff 1 s doubling to 60 s, ready 600 s, unauthorized park 600 s, stable after 30 s |
 
 No environment variables, settings keys, or other injected dependencies are read.
 ## Deep Linking
