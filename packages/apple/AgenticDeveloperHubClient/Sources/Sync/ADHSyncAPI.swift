@@ -116,11 +116,7 @@ public struct ADHSyncAPI: Sendable {
                 do {
                     let (bytes, response) = try await session.bytes(for: finalRequest)
                     try Self.check(response, success: 200...200)
-                    var reader = SyncStreamReader()
-                    for try await line in bytes.lines {
-                        if let signal = reader.feed(line: line) { continuation.yield(signal) }
-                    }
-                    if let signal = reader.finish() { continuation.yield(signal) }
+                    try await Self.readSignals(from: bytes) { continuation.yield($0) }
                     continuation.finish()
                 } catch let failure as Failure {
                     continuation.finish(throwing: failure)
@@ -134,5 +130,32 @@ public struct ADHSyncAPI: Sendable {
             }
             continuation.onTermination = { _ in task.cancel() }
         }
+    }
+
+    /// Reads SSE bytes and hands each signal to `yield` as soon as the blank
+    /// line ending its block arrives, not when the connection closes.
+    ///
+    /// It splits the raw bytes itself rather than using `AsyncBytes.lines`,
+    /// which drops empty lines: without them no block ever ended until
+    /// `finish()`, so a long-lived stream delivered nothing until the server
+    /// hung up. A line is cut at each LF or CR byte, which never occurs
+    /// inside a multi-byte UTF-8 character, and handed to the reader with its
+    /// terminator so a CRLF still counts as one break.
+    static func readSignals<Bytes: AsyncSequence>(
+        from bytes: Bytes,
+        yield: (SyncStreamSignal) -> Void
+    ) async throws where Bytes.Element == UInt8 {
+        var reader = SyncStreamReader()
+        var line: [UInt8] = []
+        for try await byte in bytes {
+            line.append(byte)
+            guard byte == 0x0A || byte == 0x0D else { continue }
+            reader.feed(text: String(decoding: line, as: UTF8.self)).forEach(yield)
+            line.removeAll(keepingCapacity: true)
+        }
+        if !line.isEmpty {
+            reader.feed(text: String(decoding: line, as: UTF8.self)).forEach(yield)
+        }
+        if let signal = reader.finish() { yield(signal) }
     }
 }

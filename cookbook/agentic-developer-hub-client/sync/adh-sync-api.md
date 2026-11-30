@@ -86,7 +86,7 @@ sync engine ([adhsdk.ingredient.data.sync.offline-sync-client](cookbook:d3a0b65f
 - **stream-device-id-query-item**: `stream(deviceId:)` MUST include a `deviceId` query item with the exact string given when `deviceId` is non-`nil`, and MUST omit the query item entirely when it is `nil`.
 - **stream-timeout**: `stream(deviceId:)` MUST set the request's `timeoutInterval` to 90 seconds, so a stream survives a few missed 15-second server pings and no more.
 - **stream-status-mapping**: `stream(deviceId:)` MUST treat only status `200` as success; it MUST map `401` to `Failure.unauthorized`, `410` to `Failure.resyncRequired` and any other status (including other 2xx) to `Failure.http(statusCode)`, and a non-HTTP response to `Failure.transport("non-HTTP response")`. These are the same mappings `pull` and `push` use, through one shared private check.
-- **stream-signals**: `stream(deviceId:)` MUST yield one `SyncStreamSignal` per completed SSE block whose event name is `stale` or `ready`, and MUST ignore every other block. After the last line it MUST flush the reader, so a final block with no trailing blank line still yields.
+- **stream-signals**: `stream(deviceId:)` MUST yield one `SyncStreamSignal` per completed SSE block whose event name is `stale` or `ready`, and MUST ignore every other block. Each signal MUST be yielded as soon as the blank line ending its block arrives, while the connection is still open, never held until the server closes it. The stream MUST be read from the raw response bytes, cut into lines at each LF or CR byte and fed to the reader with the terminator kept, because a line reader that drops empty lines (Foundation's `AsyncBytes.lines` does) removes every block end. After the last byte it MUST feed any unterminated tail and flush the reader, so a final block with no trailing blank line still yields.
 - **stream-clean-finish**: The stream MUST finish without an error when the server closes the connection (the server does so after at most five minutes, with no terminal event). A caller reconnects.
 - **stream-errors**: A `Failure` raised while opening or reading MUST finish the stream by throwing that `Failure`; any other error MUST finish it by throwing `Failure.transport(String(describing: error))`, except that an error raised after the consuming task was cancelled MUST finish the stream cleanly.
 - **stream-cancellation**: Terminating the consumer MUST cancel the underlying request task.
@@ -217,6 +217,7 @@ component.
 | hub-client-sync-023 | reader-feed-text | `feed(text: "event: st")` then `feed(text: "ale\n\n")`, then `finish()` | The second call returns `[.stale]`; nothing else is yielded. |
 | hub-client-sync-024 | reader-feed-text | `feed(text: "event: stale\r")` then `feed(text: "\nevent: ready\r\n\r\n")` | One block whose later event name wins: `[.ready]` only. Treating the split CRLF as two breaks would end the block early and also yield `.stale`. |
 | hub-client-sync-025 | reader-finish, reader-feed-text | `feed(text: "event: ready")` (no terminator) then `finish()` | `feed(text:)` returns `[]`; `finish()` returns `.ready`. |
+| hub-client-sync-026 | stream-signals | Bytes of `: open\r\n\r\nevent: stale\r\ndata: {}\r\n\r\n` arrive and the connection stays open | `.stale` is yielded before any more input or the end of the stream; `event: ready`, `data: {}` and a blank line arriving later yield `.ready` the same way. |
 ## Edge Cases
 
 - **Nil cursor (first sync).** Input: `pull(cursor: nil, limit: N)`. The
@@ -267,6 +268,7 @@ component.
   throw `Failure.transport("non-HTTP response")`. MUST —
   `maps-non-http-response`.
 - **Stream closed by the server.** Input: the connection ends after the last event with no terminal event. `stream(deviceId:)` finishes cleanly; reconnecting is the caller's policy. MUST — `stream-clean-finish`.
+- **A long-lived stream.** Input: the server keeps the connection open for minutes and sends `stale` blocks as changes land. Each signal is yielded when its block's blank line arrives, not when the server hangs up; reading lines through a reader that drops empty lines would deliver nothing until the close. MUST — `stream-signals`.
 - **Stream ends mid-block.** Input: the last event has no trailing blank line. The reader's `finish()` flushes it. MUST — `stream-signals`, `reader-finish`.
 - **A line or a CRLF split across chunks.** Input: `event: st` then `ale\n\n`, or `event: stale\r` then `\n...`. The reader holds the partial line and the trailing CR between calls, so the line is read whole and the CRLF is one break. MUST — `reader-feed-text`.
 - **Unknown stream events and comments.** Input: `:ping` comments, `event: other`, `data:` lines. None yields a signal. MUST — `reader-flush`, `reader-field-parse`.

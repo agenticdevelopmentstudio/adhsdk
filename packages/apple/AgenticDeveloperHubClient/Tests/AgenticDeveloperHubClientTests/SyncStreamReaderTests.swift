@@ -86,6 +86,57 @@ struct SyncStreamReaderTests {
     }
 }
 
+@Suite("ADHSyncAPI.readSignals")
+struct SyncStreamByteReadingTests {
+
+    /// Runs `readSignals` over a byte stream the test feeds by hand, and
+    /// passes each signal on as it is yielded.
+    private func start() -> (
+        input: AsyncThrowingStream<UInt8, Error>.Continuation,
+        signals: AsyncThrowingStream<SyncStreamSignal, Error>.AsyncIterator,
+        task: Task<Void, Never>
+    ) {
+        let (bytes, input) = AsyncThrowingStream<UInt8, Error>.makeStream()
+        let (signals, output) = AsyncThrowingStream<SyncStreamSignal, Error>.makeStream()
+        let task = Task {
+            do {
+                try await ADHSyncAPI.readSignals(from: bytes) { output.yield($0) }
+                output.finish()
+            } catch {
+                output.finish(throwing: error)
+            }
+        }
+        return (input, signals.makeAsyncIterator(), task)
+    }
+
+    private func send(_ text: String, to input: AsyncThrowingStream<UInt8, Error>.Continuation) {
+        for byte in Array(text.utf8) { input.yield(byte) }
+    }
+
+    @Test("a signal arrives when its block ends, while the stream is still open",
+          .timeLimit(.minutes(1)))
+    func signalBeforeEnd() async throws {
+        var (input, signals, task) = start()
+        defer { task.cancel() }
+        send(": open\r\n\r\nevent: stale\r\ndata: {}\r\n\r\n", to: input)
+        #expect(try await signals.next() == .stale)
+        send("event: ready\ndata: {}\n\n", to: input)
+        #expect(try await signals.next() == .ready)
+        input.finish()
+        #expect(try await signals.next() == nil)
+    }
+
+    @Test("multi-byte UTF-8 and a final unterminated block survive byte reading")
+    func utf8AndTrailingBlock() async throws {
+        var (input, signals, task) = start()
+        defer { task.cancel() }
+        send(": caf\u{00E9} \u{1F600}\n\nevent: ready", to: input)
+        input.finish()
+        #expect(try await signals.next() == .ready)
+        #expect(try await signals.next() == nil)
+    }
+}
+
 extension StubURLProtocolSuites {
     @Suite("ADHSyncAPI.stream (URLProtocol)")
     struct ADHSyncStreamTests {

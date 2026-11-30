@@ -47,6 +47,7 @@
   throw `Failure.transport("non-HTTP response")`. MUST —
   `maps-non-http-response`.
 - **Stream closed by the server.** Input: the connection ends after the last event with no terminal event. `stream(deviceId:)` finishes cleanly; reconnecting is the caller's policy. MUST — `stream-clean-finish`.
+- **A long-lived stream.** Input: the server keeps the connection open for minutes and sends `stale` blocks as changes land. Each signal is yielded when its block's blank line arrives, not when the server hangs up; reading lines through a reader that drops empty lines would deliver nothing until the close. MUST — `stream-signals`.
 - **Stream ends mid-block.** Input: the last event has no trailing blank line. The reader's `finish()` flushes it. MUST — `stream-signals`, `reader-finish`.
 - **A line or a CRLF split across chunks.** Input: `event: st` then `ale\n\n`, or `event: stale\r` then `\n...`. The reader holds the partial line and the trailing CR between calls, so the line is read whole and the CRLF is one break. MUST — `reader-feed-text`.
 - **Unknown stream events and comments.** Input: `:ping` comments, `event: other`, `data:` lines. None yields a signal. MUST — `reader-flush`, `reader-field-parse`.

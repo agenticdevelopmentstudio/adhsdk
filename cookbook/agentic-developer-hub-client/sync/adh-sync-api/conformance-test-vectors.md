@@ -25,3 +25,4 @@
 | hub-client-sync-023 | reader-feed-text | `feed(text: "event: st")` then `feed(text: "ale\n\n")`, then `finish()` | The second call returns `[.stale]`; nothing else is yielded. |
 | hub-client-sync-024 | reader-feed-text | `feed(text: "event: stale\r")` then `feed(text: "\nevent: ready\r\n\r\n")` | One block whose later event name wins: `[.ready]` only. Treating the split CRLF as two breaks would end the block early and also yield `.stale`. |
 | hub-client-sync-025 | reader-finish, reader-feed-text | `feed(text: "event: ready")` (no terminator) then `finish()` | `feed(text:)` returns `[]`; `finish()` returns `.ready`. |
+| hub-client-sync-026 | stream-signals | Bytes of `: open\r\n\r\nevent: stale\r\ndata: {}\r\n\r\n` arrive and the connection stays open | `.stale` is yielded before any more input or the end of the stream; `event: ready`, `data: {}` and a blank line arriving later yield `.ready` the same way. |
