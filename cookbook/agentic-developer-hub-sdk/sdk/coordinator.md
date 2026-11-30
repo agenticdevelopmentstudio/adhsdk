@@ -254,9 +254,9 @@ mid-separator is never truncated or duplicated.
 - **device-id-in-send-body**: When `options.deviceID` is non-`nil`, the message body MUST carry it as `device_id` (snake_case); when it is `nil` the key MUST be omitted. Sending it is what makes adh offer device tools to the persona.
 - **device-tool-call-dispatch**: A `device_tool_call` SSE block MUST decode to a `DeviceToolCall` and be dispatched off the stream's read loop, so a slow tool does not stall the reply. A block that does not decode MUST be ignored, since there is no call id to answer.
 - **device-tool-call-decoding**: `DeviceToolCall` MUST accept both `callId`/`requiresApproval` and `call_id`/`requires_approval`, MUST default `arguments` to the empty string and `requiresApproval` to `false`, and MUST fail to decode without a call id or `name`.
-- **device-tool-result-post**: The result MUST be posted as JSON to `<baseURL>/chat/conversations/<id>/tool_results` with body `{"call_id": ..., "result": {"ok", "data"?, "error"?, "code"?}}`, through the injected `Authorize`. A failed post MUST be dropped, because adh settles an unanswered call itself.
+- **device-tool-result-post**: The result MUST be posted as JSON to `<baseURL>/chat/conversations/<id>/tool_results` with body `{"call_id": ..., "result": {"ok", "data"?, "error"?, "code"?}}`, through the injected `Authorize`. A failed post MUST be dropped, because adh settles an unanswered call itself, but MUST NOT be silent: a non-2xx reply MUST be logged with its status and the start of its body, and a transport error with its description (see Logging).
 - **device-tool-no-handler**: With no `deviceTools` handler set, every call MUST be answered with a failure whose code is `no_handler`.
-- **device-tool-result-limits**: `error` MUST be truncated to 4000 characters and `code` to 64. When the serialized result exceeds 65,536 bytes, or `dataJSON` is not valid JSON, the coordinator MUST post a failure with code `result_too_large` instead of leaving the persona waiting.
+- **device-tool-result-limits**: `error` MUST be truncated to 4000 and `code` to 64 UTF-16 code units, the unit adh's zod validator counts (JavaScript string length), on a character boundary so no surrogate pair or grapheme is split. When the serialized result exceeds 65,536 bytes, or `dataJSON` is not valid JSON, the coordinator MUST post a failure with code `result_too_large` instead of leaving the persona waiting.
 
 ### SSEParser
 
@@ -282,7 +282,8 @@ mid-separator is never truncated or duplicated.
 - **network-only-side-effect**: The coordinator's only side effect MUST be
   network I/O performed through the injected `Authorize` closure — a `POST`
   to `<baseURL>/chat/conversations`, a `POST` to
-  `<baseURL>/chat/conversations/<id>/messages`, and, for each device tool call, a `POST` to `<baseURL>/chat/conversations/<id>/tool_results`. It MUST NOT read or write
+  `<baseURL>/chat/conversations/<id>/messages`, and, for each device tool call, a `POST` to `<baseURL>/chat/conversations/<id>/tool_results`. Apart from the log
+  entries for a refused or failed result post, it MUST NOT read or write
   the file system, spawn a process, or post a system notification.
 - **no-persistent-storage**: The coordinator MUST NOT write any state to
   disk. `conversationID` and `openInvocations` MUST exist only in actor
@@ -357,6 +358,8 @@ visual component.
 | pcc-038 | device-tool-result-limits | A handler returns data over 65,536 bytes, and one returns invalid JSON | A posted failure with code `result_too_large` in both cases | tested |
 | pcc-039 | credentials-init | The credentials initializer with a source returning a token, then `nil` | `Authorization: Bearer <token>` on every request in the first case; no header in the second | tested |
 | pcc-040 | device-tool-owned-by-control, destroy-cancels-and-closes | A handler that waits until released; `destroy()` while it waits, then release it | The handler's task reads as cancelled when released, and nothing is posted to `.../tool_results` — `test_destroyCancelsARunningToolAndNothingIsPosted` | tested |
+| pcc-041 | device-tool-result-limits | A failure whose error is `"a"` plus 2,500 emoji (5,001 UTF-16 code units) and whose code is 40 emoji | `error` is `"a"` plus 1,999 emoji (3,999 units: one more would be 4,001) and `code` is 32 emoji; a ZWJ family emoji is kept whole or dropped whole — `test_emojiErrorIsTruncatedToAdhsUnit`, `test_truncationKeepsGraphemesWhole` | tested |
+| pcc-042 | device-tool-result-post | `rejectionDetail` for a 202, a 400 with a body, a 500 with none, and a 413 with a 5,000-byte body | `nil`; the body; `(empty reply)`; the first 1,024 bytes — `test_refusedPostIsReportedForTheLog` | tested |
 ## Edge Cases
 
 - **Empty text (MUST)**: `text: ""` is sent to `/messages` as
@@ -524,9 +527,19 @@ Behavioral Requirements.
 
 ## Logging
 
-Not applicable: neither source file calls `os_log`, `Logger`, `print`, or
-any other logging API. Failures are surfaced only through `InboundEvent`
-values and thrown `PersonaChatError` values, never written to a log.
+`PersonaChatCoordinator` conforms to `Loggable` (OSLog, category
+`PersonaChatCoordinator`). It logs in one place: posting a device tool's
+result, which has no caller to throw to and no event to emit.
+
+- **Refused result** (`error`): a non-2xx reply from `.../tool_results`.
+  The call id and status are `.public`; the first 1,024 bytes of the reply
+  are `.private`, since adh's validation message can echo what the tool
+  returned.
+- **Failed post** (`error`): the transport threw. The call id and the
+  error's description are `.public`.
+
+Everything else is surfaced only through `InboundEvent` values and thrown
+`PersonaChatError` values, never written to a log. `SSEParser` logs nothing.
 
 ## Platform Notes
 
@@ -586,7 +599,7 @@ values and thrown `PersonaChatError` values, never written to a log.
   *consuming* chat view model, not the coordinator itself, exactly as
   `ObservableChatViewModel` — not `PersonaChatCoordinator` — owns
   presentation state on Apple.
-- **Apple device tools**: `DeviceToolCall.swift` (same folder as `PersonaChatCoordinator.swift`) declares `PersonaChatCredentials`, `DeviceToolCall`, `DeviceToolResult` and the `DeviceToolHandler` typealias. `dispatchDeviceToolCall` is `nonisolated` and runs the handler in a `Task` that `TurnControl.runTool` creates and records under its lock, so `destroy()` cancels it; the `tool_results` body is built by a private `DeviceToolResultBody`. The HubAuth target adapts a `CredentialProvider` through `CredentialProviderChatCredentials.swift`.
+- **Apple device tools**: `DeviceToolCall.swift` (same folder as `PersonaChatCoordinator.swift`) declares `PersonaChatCredentials`, `DeviceToolCall`, `DeviceToolResult` and the `DeviceToolHandler` typealias. `dispatchDeviceToolCall` is `nonisolated` and runs the handler in a `Task` that `TurnControl.runTool` creates and records under its lock, so `destroy()` cancels it; the `tool_results` body is built by the internal `DeviceToolResultBody`, which also holds the UTF-16 truncation and the refusal detail the log line uses. The HubAuth target adapts a `CredentialProvider` through `CredentialProviderChatCredentials.swift`.
 ## Reference Implementations
 
 | Platform | Location | Conformance |

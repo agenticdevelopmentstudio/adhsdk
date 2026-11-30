@@ -212,8 +212,46 @@ final class PersonaChatDeviceToolTests: XCTestCase {
         let posted = await waitForPost(f.requests)
         let post = try XCTUnwrap(posted)
         let result = try XCTUnwrap(try jsonObject(post.httpBody)["result"] as? [String: Any])
-        XCTAssertEqual((result["error"] as? String)?.count, 4000)
+        XCTAssertEqual((result["error"] as? String)?.utf16.count, 4000)
         XCTAssertEqual(result["code"] as? String, "boom")
+    }
+
+    /// adh counts UTF-16 code units; an emoji is two of them. 5000 code units
+    /// of emoji is only 2500 characters, which a character count let through.
+    func test_emojiErrorIsTruncatedToAdhsUnit() async throws {
+        let error = "a" + String(repeating: "\u{1F600}", count: 2500)
+        let code = String(repeating: "\u{1F600}", count: 40)
+        let f = makeDeviceFixture(
+            tools: { _ in .failure(error: error, code: code) },
+            blocks: blocks(Self.call)
+        )
+        defer { f.tearDown() }
+        _ = try await f.coordinator.send(text: "hi", attachments: [])
+        let posted = await waitForPost(f.requests)
+        let post = try XCTUnwrap(posted)
+        let result = try XCTUnwrap(try jsonObject(post.httpBody)["result"] as? [String: Any])
+        // 1 + 2 * 1999 = 3999: one more emoji would be 4001, so it stops short
+        // rather than splitting the pair.
+        XCTAssertEqual(result["error"] as? String, "a" + String(repeating: "\u{1F600}", count: 1999))
+        XCTAssertEqual(result["code"] as? String, String(repeating: "\u{1F600}", count: 32))
+    }
+
+    func test_truncationKeepsGraphemesWhole() {
+        let family = "\u{1F468}\u{200D}\u{1F469}\u{200D}\u{1F467}" // 8 UTF-16 units, one character
+        XCTAssertEqual(DeviceToolResultBody.truncated("ab" + family, toUTF16: 9), "ab")
+        XCTAssertEqual(DeviceToolResultBody.truncated("ab" + family, toUTF16: 10), "ab" + family)
+        XCTAssertEqual(DeviceToolResultBody.truncated("short", toUTF16: 64), "short")
+    }
+
+    func test_refusedPostIsReportedForTheLog() {
+        XCTAssertNil(DeviceToolResultBody.rejectionDetail(status: 202, body: Data("{}".utf8)))
+        XCTAssertEqual(
+            DeviceToolResultBody.rejectionDetail(status: 400, body: Data(#"{"error":"invalid"}"#.utf8)),
+            #"{"error":"invalid"}"#
+        )
+        XCTAssertEqual(DeviceToolResultBody.rejectionDetail(status: 500, body: Data()), "(empty reply)")
+        let long = Data(repeating: UInt8(ascii: "x"), count: 5000)
+        XCTAssertEqual(DeviceToolResultBody.rejectionDetail(status: 413, body: long)?.utf8.count, 1024)
     }
 
     func test_destroyCancelsARunningToolAndNothingIsPosted() async throws {

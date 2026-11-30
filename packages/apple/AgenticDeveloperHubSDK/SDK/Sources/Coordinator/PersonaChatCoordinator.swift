@@ -1,4 +1,5 @@
 import Foundation
+import OSLog
 
 /// Implements the `persona-chat-coordinator` ingredient.
 /// See `docs/specs/ingredients/persona-chat-coordinator.md` — the requirement
@@ -415,8 +416,10 @@ public actor PersonaChatCoordinator: Backend {
     }
 
     /// Run a device tool off the stream loop and post its result. A failed
-    /// post is dropped: adh settles an unanswered call itself, and the turn's
-    /// own events still decide how the turn ends.
+    /// post is logged and dropped: adh settles an unanswered call itself, and
+    /// the turn's own events still decide how the turn ends. A refusal (any
+    /// non-2xx status) is logged with its status and body so a rejected
+    /// result is diagnosable rather than silent.
     ///
     /// The task belongs to `control`, so `destroy()` cancels it like the turn
     /// (ci-destroy-authoritative), and a tool that finishes after `destroy()`
@@ -443,11 +446,18 @@ public actor PersonaChatCoordinator: Backend {
             request.httpMethod = "POST"
             request.setValue("application/json", forHTTPHeaderField: "content-type")
             request.httpBody = body
+            let logger = Self.logger
             do {
                 let response = try await authorize(request)
-                for try await _ in response.body {}
+                var reply = Data()
+                for try await chunk in response.body {
+                    if reply.count < DeviceToolResultBody.maxLoggedReplyBytes { reply.append(chunk) }
+                }
+                if let detail = DeviceToolResultBody.rejectionDetail(status: response.statusCode, body: reply) {
+                    logger.error("adh refused the result for device tool call \(call.callID, privacy: .public) with status \(response.statusCode, privacy: .public): \(detail, privacy: .private)")
+                }
             } catch {
-                // Nothing to do; see above.
+                logger.error("Posting the result for device tool call \(call.callID, privacy: .public) failed: \(error.localizedDescription, privacy: .public)")
             }
         }
     }
@@ -684,10 +694,39 @@ private struct SendMessageBody: Encodable {
 }
 
 /// The `tool_results` request body, snake_case, within adh's limits.
-private enum DeviceToolResultBody {
+///
+/// adh validates with zod, whose `string().max(n)` counts JavaScript string
+/// length: UTF-16 code units, not characters. The limits below are in that
+/// unit, so an error full of emoji is cut short enough to be accepted.
+enum DeviceToolResultBody {
     static let maxBytes = 65_536
-    static let maxErrorCharacters = 4000
-    static let maxCodeCharacters = 64
+    static let maxErrorUTF16 = 4000
+    static let maxCodeUTF16 = 64
+    /// How much of a refusal's body is kept for the log.
+    static let maxLoggedReplyBytes = 1024
+
+    /// `text` cut to at most `limit` UTF-16 code units, on a character
+    /// boundary, so neither a surrogate pair nor a grapheme is split.
+    static func truncated(_ text: String, toUTF16 limit: Int) -> String {
+        guard text.utf16.count > limit else { return text }
+        var units = 0
+        var kept = ""
+        for character in text {
+            let width = character.utf16.count
+            if units + width > limit { break }
+            units += width
+            kept.append(character)
+        }
+        return kept
+    }
+
+    /// What to log when adh refused a posted result: the start of its reply,
+    /// or nil when the status is 2xx and the result was taken.
+    static func rejectionDetail(status: Int, body: Data) -> String? {
+        guard !(200..<300).contains(status) else { return nil }
+        let text = String(decoding: body.prefix(maxLoggedReplyBytes), as: UTF8.self)
+        return text.isEmpty ? "(empty reply)" : text
+    }
 
     static func encode(callID: String, result: DeviceToolResult) -> Data? {
         if let data = serialize(callID: callID, result: result) { return data }
@@ -708,8 +747,8 @@ private enum DeviceToolResultBody {
             }
             inner["data"] = value
         }
-        if let error = result.error { inner["error"] = String(error.prefix(maxErrorCharacters)) }
-        if let code = result.code { inner["code"] = String(code.prefix(maxCodeCharacters)) }
+        if let error = result.error { inner["error"] = truncated(error, toUTF16: maxErrorUTF16) }
+        if let code = result.code { inner["code"] = truncated(code, toUTF16: maxCodeUTF16) }
         // The limit applies to the serialized result alone.
         guard let innerData = try? JSONSerialization.data(withJSONObject: inner),
               innerData.count <= maxBytes
@@ -743,4 +782,8 @@ private struct ErrorPayload: Decodable {
 
 private struct StatusPayload: Decodable {
     let phase: String?
+}
+
+extension PersonaChatCoordinator: Loggable {
+    public static nonisolated let logger = makeLogger()
 }

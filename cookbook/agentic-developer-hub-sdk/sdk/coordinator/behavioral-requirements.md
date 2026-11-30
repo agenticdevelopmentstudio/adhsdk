@@ -201,9 +201,9 @@
 - **device-id-in-send-body**: When `options.deviceID` is non-`nil`, the message body MUST carry it as `device_id` (snake_case); when it is `nil` the key MUST be omitted. Sending it is what makes adh offer device tools to the persona.
 - **device-tool-call-dispatch**: A `device_tool_call` SSE block MUST decode to a `DeviceToolCall` and be dispatched off the stream's read loop, so a slow tool does not stall the reply. A block that does not decode MUST be ignored, since there is no call id to answer.
 - **device-tool-call-decoding**: `DeviceToolCall` MUST accept both `callId`/`requiresApproval` and `call_id`/`requires_approval`, MUST default `arguments` to the empty string and `requiresApproval` to `false`, and MUST fail to decode without a call id or `name`.
-- **device-tool-result-post**: The result MUST be posted as JSON to `<baseURL>/chat/conversations/<id>/tool_results` with body `{"call_id": ..., "result": {"ok", "data"?, "error"?, "code"?}}`, through the injected `Authorize`. A failed post MUST be dropped, because adh settles an unanswered call itself.
+- **device-tool-result-post**: The result MUST be posted as JSON to `<baseURL>/chat/conversations/<id>/tool_results` with body `{"call_id": ..., "result": {"ok", "data"?, "error"?, "code"?}}`, through the injected `Authorize`. A failed post MUST be dropped, because adh settles an unanswered call itself, but MUST NOT be silent: a non-2xx reply MUST be logged with its status and the start of its body, and a transport error with its description (see Logging).
 - **device-tool-no-handler**: With no `deviceTools` handler set, every call MUST be answered with a failure whose code is `no_handler`.
-- **device-tool-result-limits**: `error` MUST be truncated to 4000 characters and `code` to 64. When the serialized result exceeds 65,536 bytes, or `dataJSON` is not valid JSON, the coordinator MUST post a failure with code `result_too_large` instead of leaving the persona waiting.
+- **device-tool-result-limits**: `error` MUST be truncated to 4000 and `code` to 64 UTF-16 code units, the unit adh's zod validator counts (JavaScript string length), on a character boundary so no surrogate pair or grapheme is split. When the serialized result exceeds 65,536 bytes, or `dataJSON` is not valid JSON, the coordinator MUST post a failure with code `result_too_large` instead of leaving the persona waiting.
 
 ### SSEParser
 
@@ -229,7 +229,8 @@
 - **network-only-side-effect**: The coordinator's only side effect MUST be
   network I/O performed through the injected `Authorize` closure — a `POST`
   to `<baseURL>/chat/conversations`, a `POST` to
-  `<baseURL>/chat/conversations/<id>/messages`, and, for each device tool call, a `POST` to `<baseURL>/chat/conversations/<id>/tool_results`. It MUST NOT read or write
+  `<baseURL>/chat/conversations/<id>/messages`, and, for each device tool call, a `POST` to `<baseURL>/chat/conversations/<id>/tool_results`. Apart from the log
+  entries for a refused or failed result post, it MUST NOT read or write
   the file system, spawn a process, or post a system notification.
 - **no-persistent-storage**: The coordinator MUST NOT write any state to
   disk. `conversationID` and `openInvocations` MUST exist only in actor
