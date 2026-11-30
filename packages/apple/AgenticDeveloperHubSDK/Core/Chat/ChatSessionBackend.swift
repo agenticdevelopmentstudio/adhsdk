@@ -82,6 +82,12 @@ public actor ChatSessionBackend: Backend {
     /// session has not even seen. Cleared by `.ready`, which ends the turn.
     private var inFlightLocalID: String?
 
+    /// Set when a text is handed to `session.send` and cleared by the first
+    /// sign its turn began (`userMessage`, `.responding`, `responseStarted`,
+    /// `turnFailed`). While it is set, a `.ready` belongs to an earlier moment
+    /// and is ignored.
+    private var awaitingTurnStart = false
+
     private var isResponding = false
 
     /// Sends held while a turn is in flight, oldest first. Each keeps its
@@ -110,7 +116,12 @@ public actor ChatSessionBackend: Backend {
             of: InboundEvent.self, bufferingPolicy: .unbounded)
         self.inboundEvents = stream
         self.events = continuation
-        Task { await self.pumpEvents() }
+        // Subscribed here, before `init` returns, not inside the task:
+        // `LocalChatSession` drops events emitted with no subscriber, so a send
+        // made straight after construction would otherwise race the pump and
+        // could lose its echo and its first deltas.
+        let sessionEvents = session.events()
+        Task { await self.pumpEvents(sessionEvents) }
     }
 
     // MARK: Backend
@@ -170,8 +181,8 @@ public actor ChatSessionBackend: Backend {
 
     // MARK: Folding ChatEvent into InboundEvent
 
-    private func pumpEvents() async {
-        for await event in session.events() {
+    private func pumpEvents(_ sessionEvents: AsyncStream<ChatEvent>) async {
+        for await event in sessionEvents {
             apply(event)
         }
         // The session's stream ends only after `close()`, so this is the end of
@@ -180,6 +191,12 @@ public actor ChatSessionBackend: Backend {
     }
 
     private func apply(_ event: ChatEvent) {
+        switch event {
+        case .userMessage, .responseStarted, .turnFailed, .stateChanged(.responding):
+            awaitingTurnStart = false
+        default:
+            break
+        }
         switch event {
         case .stateChanged(let state):
             applyState(state)
@@ -238,6 +255,11 @@ public actor ChatSessionBackend: Backend {
                 participantID: participantID, status: ChatStatus(kind: .think)))
 
         case .ready:
+            // A `.ready` from before the turn just sent began — the one a
+            // session yields on subscription, folded late — would mark the
+            // session idle mid-turn, and the next send would reach a session
+            // that drops it.
+            guard !awaitingTurnStart else { return }
             isResponding = false
             inFlightLocalID = nil
             events.yield(.statusChanged(participantID: participantID, status: nil))
@@ -339,6 +361,7 @@ public actor ChatSessionBackend: Backend {
     private func forward(_ text: String, localID: String) {
         isResponding = true
         inFlightLocalID = localID
+        awaitingTurnStart = true
         session.send(text)
     }
 }

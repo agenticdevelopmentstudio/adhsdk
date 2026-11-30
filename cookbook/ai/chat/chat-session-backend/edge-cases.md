@@ -8,6 +8,8 @@
 - **Failure with no pending send**: `turnFailed` with no send in flight (before any send, or after `.ready` closed the last turn) yields `draftCleared` and `transportError` only. MUST.
 - **Failure after the echo was resolved**: `turnFailed` after `userMessage` has already acknowledged the in-flight message still marks that message, because `inFlightLocalID` outlives the echo. A message queued behind it is not touched and is released by the next `.ready`. MUST.
 - **Boundary — queue depth**: `queuedSends` has no maximum size. Three sends during one turn release one text per `.ready`. MUST.
+- **Ready before the turn starts**: A `.ready` folded after a send but before any sign that the send's turn began (the initial `.ready` a session yields on subscription, folded late) is ignored, so the component stays responding and keeps queuing. MUST.
+- **Send straight after construction**: The subscription exists before `init` returns, so a send made at once loses none of the session's events. MUST.
 - **Ready never arrives**: The queue is only released by `.ready`. A session that fails a turn and never reports `.ready` leaves queued texts held and `isResponding` set. The component has no timeout or retry. MUST.
 - **Send after a terminal state**: After `closed` or `failed`, `isResponding` is false, so a later send is forwarded straight to the session; the component does not refuse sends on a closed session. SHOULD be treated as the session's concern, since `ChatSession` documents no behavior for it.
 - **Attachments**: Attachments are dropped without any signal to the caller; the text is still sent. MUST (deliberate, per the source comment).

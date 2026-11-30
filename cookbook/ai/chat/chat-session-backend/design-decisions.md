@@ -35,3 +35,7 @@
 **Rationale**: It moved here from Bitbag (adh-daemon), where it began internal. This framework already links and imports the SDK, so it is the lowest tier that can see both contracts, and the web twin `ChatBackendAdapter` sits next to `Backend` for the same reason.
 **Approved**: pending
 
+
+**Decision**: The bridge subscribes to the session in `init`, and ignores a `.ready` that arrives after a send and before that send's turn shows any sign of starting.
+**Rationale**: `LocalChatSession` drops events emitted before it has a subscriber and yields an initial `.ready` when it gets one. Subscribing inside the pump task raced the first send on both counts: the turn's echo and early deltas could be lost, or the initial `.ready` could be folded after the send and mark the session idle mid-turn. Subscribing synchronously closes the first race; a `.ready` is only trusted once the turn it would end has begun, which closes the second without depending on task scheduling.
+**Approved**: pending

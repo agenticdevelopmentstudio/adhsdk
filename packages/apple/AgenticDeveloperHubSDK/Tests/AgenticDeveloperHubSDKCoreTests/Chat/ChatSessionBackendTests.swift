@@ -38,6 +38,24 @@ private final class ScriptedSession: ChatSession, @unchecked Sendable {
     }
 }
 
+/// A session that, like `LocalChatSession`, drops what it emits while nobody
+/// is subscribed, and echoes a send from inside `send`.
+private final class DroppingSession: ChatSession, @unchecked Sendable {
+    private let lock = NSLock()
+    private var continuation: AsyncStream<ChatEvent>.Continuation?
+
+    func events() -> AsyncStream<ChatEvent> {
+        AsyncStream { continuation in lock.withLock { self.continuation = continuation } }
+    }
+    func send(_ text: String) {
+        let continuation = lock.withLock { self.continuation }
+        continuation?.yield(.userMessage(ChatMessage(id: "srv-1", role: .user, text: text)))
+    }
+    func interrupt() {}
+    func clear() {}
+    func close() { lock.withLock { continuation }?.finish() }
+}
+
 private struct StubWidgetResponse: WidgetResponse {
     let widgetID = "w"
     let respondingParticipantID = "me"
@@ -179,7 +197,7 @@ struct ChatSessionBackendTests {
         _ = try await backend.send(text: "two", attachments: [])
         _ = try await backend.send(text: "three", attachments: [])
         #expect(session.sent == ["one"])
-        session.emit(.stateChanged(.ready))
+        session.emit(.stateChanged(.responding), .stateChanged(.ready))
         _ = await drain(backend, session: session)
         #expect(session.sent == ["one", "two"])
     }
@@ -191,7 +209,9 @@ struct ChatSessionBackendTests {
         _ = try await backend.send(text: "one", attachments: [])
         _ = try await backend.send(text: "two", attachments: [])
         _ = try await backend.send(text: "three", attachments: [])
-        session.emit(.stateChanged(.ready), .stateChanged(.responding), .stateChanged(.ready))
+        session.emit(
+            .stateChanged(.responding), .stateChanged(.ready),
+            .stateChanged(.responding), .stateChanged(.ready))
         _ = await drain(backend, session: session)
         #expect(session.sent == ["one", "two", "three"])
     }
@@ -203,7 +223,7 @@ struct ChatSessionBackendTests {
         _ = try await backend.send(text: "one", attachments: [])
         _ = try await backend.send(text: "two", attachments: [])
         await backend.interrupt()
-        session.emit(.stateChanged(.ready))
+        session.emit(.stateChanged(.responding), .stateChanged(.ready))
         _ = await drain(backend, session: session)
         #expect(session.interrupts == 1)
         #expect(session.sent == ["one"])
@@ -226,6 +246,43 @@ struct ChatSessionBackendTests {
         #expect(lines.contains("failed \(dropped): \(ChatSessionBackend.interruptedReason)"))
         #expect(lines.contains("accepted \(next)->srv-c"))
         #expect(!lines.contains { $0.hasPrefix("accepted \(dropped)") })
+    }
+
+    @Test("a ready folded before the sent turn starts is ignored")
+    func readyBeforeTurnStartIsIgnored() async throws {
+        let session = ScriptedSession()
+        let backend = makeBackend(session)
+        _ = try await backend.send(text: "one", attachments: [])
+        // The initial `.ready` a session yields on subscription, folded late.
+        session.emit(.stateChanged(.ready))
+        await settle(backend)
+        _ = try await backend.send(text: "two", attachments: [])
+        #expect(session.sent == ["one"])
+        session.emit(.stateChanged(.responding), .stateChanged(.ready))
+        _ = await drain(backend, session: session)
+        #expect(session.sent == ["one", "two"])
+    }
+
+    @Test("the bridge is subscribed before init returns, so an immediate send keeps its echo")
+    func subscribesBeforeInitReturns() async throws {
+        let session = DroppingSession()
+        let backend = ChatSessionBackend(
+            session: session, participantID: persona, localParticipantID: localUser)
+        let localID = try await backend.send(text: "hi", attachments: [])
+        session.close()
+        var lines: [String] = []
+        for await event in backend.inboundEvents { lines.append(summarize(event)) }
+        #expect(lines.contains("accepted \(localID)->srv-1"))
+    }
+
+    /// Lets the pump fold everything already emitted: an actor call queues
+    /// behind the pump's pending work only once the pump has picked it up, so
+    /// a few round trips are enough for a handful of events.
+    private func settle(_ backend: ChatSessionBackend) async {
+        for _ in 0..<20 {
+            await Task.yield()
+            try? await backend.setLocalTyping(false)
+        }
     }
 
     @Test("clear reaches the session")

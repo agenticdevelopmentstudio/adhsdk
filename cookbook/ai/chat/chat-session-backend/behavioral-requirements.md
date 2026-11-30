@@ -1,8 +1,8 @@
 
 ### Construction and stream lifecycle
 
-- **actor-isolation**: The component MUST be an `actor` so that its mutable bookkeeping (`draft`, `unacknowledged`, `inFlightLocalID`, `isResponding`, `queuedSends`, `openInvocations`) is only touched serially. `inboundEvents` is `nonisolated` so a consumer can iterate it without hopping onto the actor.
-- **init-starts-pump**: Construction MUST start one background task that reads `session.events()` and folds each `ChatEvent` into zero or more `InboundEvent` values. No caller action is needed to begin folding.
+- **actor-isolation**: The component MUST be an `actor` so that its mutable bookkeeping (`draft`, `unacknowledged`, `inFlightLocalID`, `awaitingTurnStart`, `isResponding`, `queuedSends`, `openInvocations`) is only touched serially. `inboundEvents` is `nonisolated` so a consumer can iterate it without hopping onto the actor.
+- **init-starts-pump**: Construction MUST call `session.events()` synchronously, before `init` returns, and then start one background task that reads that stream and folds each `ChatEvent` into zero or more `InboundEvent` values. No caller action is needed to begin folding. Subscribing inside the task instead would let a `send` made straight after construction reach the session before anyone listens, and `LocalChatSession` drops events emitted with no subscriber.
 - **unbounded-inbound-buffer**: `inboundEvents` MUST be created with an unbounded buffering policy. The source comment gives the reason: dropping an event would drop a token out of the middle of a reply, and `draftUpdated` has no way to recover it.
 - **stream-ends-with-session**: When the session's event stream ends, the component MUST finish `inboundEvents`. The source comment states that the session's stream ends only after `close()`, so this is the end of the conversation, not a gap in it.
 - **single-pump-subscription**: The component MUST subscribe to `session.events()` exactly once, matching the `ChatSession` contract that says "Subscribe once".
@@ -26,6 +26,7 @@
 - **state-connecting**: On `ChatSessionState.connecting`, the component MUST yield `InboundEvent.statusChanged` for `participantID` with kind `.think`. It MUST NOT change `isResponding`.
 - **state-responding**: On `ChatSessionState.responding`, the component MUST set `isResponding` and yield `statusChanged` with kind `.think`.
 - **state-ready**: On `ChatSessionState.ready`, the component MUST clear `isResponding`, yield `statusChanged` with a nil status, and then attempt to drain one queued send.
+- **stale-ready-ignored**: After the component hands a text to `session.send(_:)`, it MUST ignore `.ready` states, yielding nothing and changing nothing, until the session shows that turn has started: a `userMessage`, a `.responding` state, a `responseStarted` or a `turnFailed`. `LocalChatSession` yields an initial `.ready` when it is subscribed, and if the pump folds that after a send, the component would believe the session idle mid-turn and forward the next send to a session that drops it.
 - **state-closed**: On `ChatSessionState.closed`, the component MUST clear `isResponding` and yield `statusChanged` with a nil status. It does not drain the queue.
 - **state-failed**: On `ChatSessionState.failed(error)`, the component MUST clear `isResponding`, yield `statusChanged` with a nil status, and yield `InboundEvent.transportError` carrying `error.message`. It does not drain the queue.
 

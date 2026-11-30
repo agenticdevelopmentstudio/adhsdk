@@ -2,7 +2,7 @@
 id: 1731c8c3-2c8c-4e59-90af-b1a92010b126
 title: "Chat Session Backend"
 type: ingredient
-version: 1.0.2
+version: 1.0.3
 status: review
 language: en
 created: 2026-11-29
@@ -41,8 +41,8 @@ A caller constructs it with a `ChatSession`, the `participantID` that replies ar
 
 ### Construction and stream lifecycle
 
-- **actor-isolation**: The component MUST be an `actor` so that its mutable bookkeeping (`draft`, `unacknowledged`, `inFlightLocalID`, `isResponding`, `queuedSends`, `openInvocations`) is only touched serially. `inboundEvents` is `nonisolated` so a consumer can iterate it without hopping onto the actor.
-- **init-starts-pump**: Construction MUST start one background task that reads `session.events()` and folds each `ChatEvent` into zero or more `InboundEvent` values. No caller action is needed to begin folding.
+- **actor-isolation**: The component MUST be an `actor` so that its mutable bookkeeping (`draft`, `unacknowledged`, `inFlightLocalID`, `awaitingTurnStart`, `isResponding`, `queuedSends`, `openInvocations`) is only touched serially. `inboundEvents` is `nonisolated` so a consumer can iterate it without hopping onto the actor.
+- **init-starts-pump**: Construction MUST call `session.events()` synchronously, before `init` returns, and then start one background task that reads that stream and folds each `ChatEvent` into zero or more `InboundEvent` values. No caller action is needed to begin folding. Subscribing inside the task instead would let a `send` made straight after construction reach the session before anyone listens, and `LocalChatSession` drops events emitted with no subscriber.
 - **unbounded-inbound-buffer**: `inboundEvents` MUST be created with an unbounded buffering policy. The source comment gives the reason: dropping an event would drop a token out of the middle of a reply, and `draftUpdated` has no way to recover it.
 - **stream-ends-with-session**: When the session's event stream ends, the component MUST finish `inboundEvents`. The source comment states that the session's stream ends only after `close()`, so this is the end of the conversation, not a gap in it.
 - **single-pump-subscription**: The component MUST subscribe to `session.events()` exactly once, matching the `ChatSession` contract that says "Subscribe once".
@@ -66,6 +66,7 @@ A caller constructs it with a `ChatSession`, the `participantID` that replies ar
 - **state-connecting**: On `ChatSessionState.connecting`, the component MUST yield `InboundEvent.statusChanged` for `participantID` with kind `.think`. It MUST NOT change `isResponding`.
 - **state-responding**: On `ChatSessionState.responding`, the component MUST set `isResponding` and yield `statusChanged` with kind `.think`.
 - **state-ready**: On `ChatSessionState.ready`, the component MUST clear `isResponding`, yield `statusChanged` with a nil status, and then attempt to drain one queued send.
+- **stale-ready-ignored**: After the component hands a text to `session.send(_:)`, it MUST ignore `.ready` states, yielding nothing and changing nothing, until the session shows that turn has started: a `userMessage`, a `.responding` state, a `responseStarted` or a `turnFailed`. `LocalChatSession` yields an initial `.ready` when it is subscribed, and if the pump folds that after a send, the component would believe the session idle mid-turn and forward the next send to a session that drops it.
 - **state-closed**: On `ChatSessionState.closed`, the component MUST clear `isResponding` and yield `statusChanged` with a nil status. It does not drain the queue.
 - **state-failed**: On `ChatSessionState.failed(error)`, the component MUST clear `isResponding`, yield `statusChanged` with a nil status, and yield `InboundEvent.transportError` carrying `error.message`. It does not drain the queue.
 
@@ -127,9 +128,9 @@ Vectors are derived from `ChatSessionBackendTests`, which drives the component w
 | chat-session-backend-004 | tool-start-invokes-command, tool-complete-closes-oldest, tool-complete-without-open-ignored | Session emits `toolCall(search, started)`, `toolCall(search, completed)`, `toolCall(other, completed)` | Events are `commandInvoked` for "search" then `commandCompleted` with `ok` true; the unmatched "other" completion yields nothing (`toolPhases`) |
 | chat-session-backend-005 | turn-failed-reporting, turn-failed-target-selection | `send("hi")` returns a `localID`, then session emits `turnFailed(ChatError("boom"))` | Events are exactly `draftCleared`, `messageFailed(localID, "boom")`, `transportError("boom")` (`failedTurn`) |
 | chat-session-backend-006 | state-failed | Session emits `stateChanged(.failed(ChatError("down")))` | Events are exactly `statusChanged` with nil status, then `transportError("down")` (`sessionFailed`) |
-| chat-session-backend-007 | send-queues-when-responding, queue-drains-one-per-ready | Three sends "one", "two", "three", then session emits one `.ready` | After the three sends the session has received `["one"]`; after one `.ready` it has received `["one", "two"]` (`queuedSendsDrainOnePerReady`) |
-| chat-session-backend-008 | queue-drains-one-per-ready, state-responding | Three sends, then session emits `.ready`, `.responding`, `.ready` | The session has received `["one", "two", "three"]`, in order (`eachReadyReleasesNext`) |
-| chat-session-backend-009 | interrupt-clears-queue | Sends "one" and "two", `interrupt()`, then session emits `.ready` | `session.interrupts` is 1 and the session has received only `["one"]` (`interruptDropsQueue`) |
+| chat-session-backend-007 | send-queues-when-responding, queue-drains-one-per-ready | Three sends "one", "two", "three", then session emits `.responding` and one `.ready` | After the three sends the session has received `["one"]`; after one `.ready` it has received `["one", "two"]` (`queuedSendsDrainOnePerReady`) |
+| chat-session-backend-008 | queue-drains-one-per-ready, state-responding | Three sends, then session emits `.responding`, `.ready`, `.responding`, `.ready` | The session has received `["one", "two", "three"]`, in order (`eachReadyReleasesNext`) |
+| chat-session-backend-009 | interrupt-clears-queue | Sends "one" and "two", `interrupt()`, then session emits `.responding` and `.ready` | `session.interrupts` is 1 and the session has received only `["one"]` (`interruptDropsQueue`) |
 | chat-session-backend-010 | clear-forwards | `clear()` | `session.clears` is 1 (`clearForwards`) |
 | chat-session-backend-011 | close-forwards, stream-ends-with-session | `close()`, then iterate `inboundEvents` | `session.closes` is 1 and iteration ends with zero events (`closeEndsStream`) |
 | chat-session-backend-012 | widgets-refused, unsupported-operation-description | `submitWidgetResponse(...)` with any response | Throws `ChatSessionBackend.UnsupportedOperation` (`widgetsUnsupported`) |
@@ -139,6 +140,8 @@ Vectors are derived from `ChatSessionBackendTests`, which drives the component w
 
 | chat-session-backend-016 | interrupt-fails-dropped-sends, user-message-resolves-echo | `send("A")`, `send("B")` (queued), echo `srv-a`, `interrupt()`, `.ready`, `send("C")`, echo `srv-c` | The session received `["A", "C"]`; events include `messageAccepted(A, srv-a)`, `messageFailed(B, "Not sent: the reply was stopped first.")` and `messageAccepted(C, srv-c)`, and B is never accepted (`interruptFailsDroppedSends`) |
 | chat-session-backend-017 | turn-failed-target-selection, in-flight-tracks-the-forwarded-send | `send("A")`, echo `srv-a`, `send("B")` (queued), `turnFailed("boom")`, `.ready`, echo `srv-b` | Events include `messageFailed(A, "boom")` and `messageAccepted(B, srv-b)`; B is never marked failed (`failedTurnMarksTheInFlightSend`) |
+| chat-session-backend-018 | stale-ready-ignored, init-starts-pump | `send("one")`, then session emits `.ready` with no turn started, then `send("two")` | The session has received only `["one"]`; "two" is queued; after `.responding` and `.ready` it has received `["one", "two"]` (`readyBeforeTurnStartIsIgnored`) |
+| chat-session-backend-019 | init-starts-pump | A session that, like `LocalChatSession`, drops events emitted with no subscriber; construct the bridge and `send("hi")` at once; the session echoes inside `send` | The echo resolves the send: events include `messageAccepted` for its `localID` (`subscribesBeforeInitReturns`) |
 ## Edge Cases
 
 - **Empty or missing input**: `send(text:attachments:)` performs no trimming and no emptiness check, so an empty `text` is forwarded to the session or queued like any other. MUST.
@@ -150,6 +153,8 @@ Vectors are derived from `ChatSessionBackendTests`, which drives the component w
 - **Failure with no pending send**: `turnFailed` with no send in flight (before any send, or after `.ready` closed the last turn) yields `draftCleared` and `transportError` only. MUST.
 - **Failure after the echo was resolved**: `turnFailed` after `userMessage` has already acknowledged the in-flight message still marks that message, because `inFlightLocalID` outlives the echo. A message queued behind it is not touched and is released by the next `.ready`. MUST.
 - **Boundary — queue depth**: `queuedSends` has no maximum size. Three sends during one turn release one text per `.ready`. MUST.
+- **Ready before the turn starts**: A `.ready` folded after a send but before any sign that the send's turn began (the initial `.ready` a session yields on subscription, folded late) is ignored, so the component stays responding and keeps queuing. MUST.
+- **Send straight after construction**: The subscription exists before `init` returns, so a send made at once loses none of the session's events. MUST.
 - **Ready never arrives**: The queue is only released by `.ready`. A session that fails a turn and never reports `.ready` leaves queued texts held and `isResponding` set. The component has no timeout or retry. MUST.
 - **Send after a terminal state**: After `closed` or `failed`, `isResponding` is false, so a later send is forwarded straight to the session; the component does not refuse sends on a closed session. SHOULD be treated as the session's concern, since `ChatSession` documents no behavior for it.
 - **Attachments**: Attachments are dropped without any signal to the caller; the text is still sent. MUST (deliberate, per the source comment).
@@ -254,6 +259,10 @@ Not applicable: the component contains no logging call; failures are surfaced as
 **Rationale**: It moved here from Bitbag (adh-daemon), where it began internal. This framework already links and imports the SDK, so it is the lowest tier that can see both contracts, and the web twin `ChatBackendAdapter` sits next to `Backend` for the same reason.
 **Approved**: pending
 
+
+**Decision**: The bridge subscribes to the session in `init`, and ignores a `.ready` that arrives after a send and before that send's turn shows any sign of starting.
+**Rationale**: `LocalChatSession` drops events emitted before it has a subscriber and yields an initial `.ready` when it gets one. Subscribing inside the pump task raced the first send on both counts: the turn's echo and early deltas could be lost, or the initial `.ready` could be folded after the send and mark the session idle mid-turn. Subscribing synchronously closes the first race; a `.ready` is only trusted once the turn it would end has begun, which closes the second without depending on task scheduling.
+**Approved**: pending
 ## Compliance
 
 | Check | Status | Category |
@@ -269,6 +278,7 @@ Notes: separation-of-concerns passes because the component only translates betwe
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.0.3 | 2026-11-29 | Mike Fullerton | subscribe to the session in init; ignore a ready folded before the sent turn starts (review f7) |
 | 1.0.2 | 2026-11-29 | Mike Fullerton | a failed turn marks the in-flight send, not a queued one; lastLocalID replaced by inFlightLocalID (review f4) |
 | 1.0.1 | 2026-11-29 | Mike Fullerton | interrupt fails each dropped queued send and drops its id from unacknowledged (review f3) |
 | 1.0.0 | 2026-11-29 | Mike Fullerton | Initial creation |
