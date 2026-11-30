@@ -156,7 +156,7 @@
 ### Cancellation and destruction
 
 - **destroy-cancels-and-closes**: `destroy()` MUST cancel the coordinator's
-  in-flight turn (if any), MUST emit exactly one `draftCleared` event for
+  in-flight turn (if any) and every device tool still running, MUST emit exactly one `draftCleared` event for
   `participantID`, and MUST finish `inboundEvents` — all synchronously,
   without the caller awaiting anything.
 - **destroy-idempotent-flag**: After the first call to `destroy()`,
@@ -167,8 +167,14 @@
   `onDisappear` — without first hopping onto the coordinator's actor, so a
   `send` already queued on the actor cannot start a new turn after the
   caller believes the coordinator is gone.
-- **turn-control-thread-safe**: The in-flight turn reference and the destroyed
-  flag MUST be readable and writable from any isolation context without
+- **device-tool-owned-by-control**: Each device tool MUST run as a task the
+  turn control owns, recorded under its lock as it is created and released
+  when it finishes. A call that arrives after `destroy()` MUST NOT start a
+  task. A tool that finishes after `destroy()`, or whose task was cancelled,
+  MUST NOT post its result: the host believes the conversation is gone, and
+  the post would carry the user's credentials.
+- **turn-control-thread-safe**: The in-flight turn reference, the running
+  device tools and the destroyed flag MUST be readable and writable from any isolation context without
   awaiting, and every access MUST be serialized, so `destroy()` cancels
   synchronously. The mechanism is in Design Decisions and Platform Notes.
 

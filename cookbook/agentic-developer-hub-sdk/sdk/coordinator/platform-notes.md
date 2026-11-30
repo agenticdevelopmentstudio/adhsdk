@@ -6,8 +6,9 @@
   (e.g. `ObservableChatViewModel`) that subscribes to `inboundEvents`.
   `PersonaChatCoordinator` is an `actor`; `inboundEvents`, `participantID`,
   `conversationsURL` and `control` are `nonisolated`. `TurnControl` is a
-  `final class: @unchecked Sendable` whose `task` and `isDestroyed` state sit
-  behind an `NSLock`, so `destroy()` can mutate it synchronously.
+  `final class: @unchecked Sendable` whose `task`, `tools` (the running
+  device-tool tasks, keyed by a `UUID`) and `isDestroyed` state sit behind an
+  `NSLock`, so `destroy()` can mutate it synchronously.
 - **Compose**: Start from `kotlinx.coroutines` and `kotlinx.serialization`.
   `AsyncStream<InboundEvent>` maps to a `kotlinx.coroutines.flow.Flow`, or a
   `Channel<InboundEvent>` if buffering semantics need to match
@@ -54,4 +55,4 @@
   *consuming* chat view model, not the coordinator itself, exactly as
   `ObservableChatViewModel` — not `PersonaChatCoordinator` — owns
   presentation state on Apple.
-- **Apple device tools**: `DeviceToolCall.swift` (same folder as `PersonaChatCoordinator.swift`) declares `PersonaChatCredentials`, `DeviceToolCall`, `DeviceToolResult` and the `DeviceToolHandler` typealias. `dispatchDeviceToolCall` is `nonisolated` and runs the handler in an unstructured `Task`; the `tool_results` body is built by a private `DeviceToolResultBody`. The HubAuth target adapts a `CredentialProvider` through `CredentialProviderChatCredentials.swift`.
+- **Apple device tools**: `DeviceToolCall.swift` (same folder as `PersonaChatCoordinator.swift`) declares `PersonaChatCredentials`, `DeviceToolCall`, `DeviceToolResult` and the `DeviceToolHandler` typealias. `dispatchDeviceToolCall` is `nonisolated` and runs the handler in a `Task` that `TurnControl.runTool` creates and records under its lock, so `destroy()` cancels it; the `tool_results` body is built by a private `DeviceToolResultBody`. The HubAuth target adapts a `CredentialProvider` through `CredentialProviderChatCredentials.swift`.

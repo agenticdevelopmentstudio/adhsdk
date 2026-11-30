@@ -13,6 +13,21 @@ private final class CallBox: @unchecked Sendable {
     var all: [DeviceToolCall] { lock.lock(); defer { lock.unlock() }; return calls }
 }
 
+/// Holds a device tool open until the test releases it, and records whether
+/// the tool's task had been cancelled by then.
+private final class ToolGate: @unchecked Sendable {
+    private let lock = NSLock()
+    private var _started = false
+    private var _released = false
+    private var _cancelled: Bool?
+    func markStarted() { lock.lock(); _started = true; lock.unlock() }
+    func release() { lock.lock(); _released = true; lock.unlock() }
+    func recordCancelled(_ value: Bool) { lock.lock(); _cancelled = value; lock.unlock() }
+    var started: Bool { lock.lock(); defer { lock.unlock() }; return _started }
+    var isReleased: Bool { lock.lock(); defer { lock.unlock() }; return _released }
+    var sawCancellation: Bool? { lock.lock(); defer { lock.unlock() }; return _cancelled }
+}
+
 /// Builds a coordinator over a fake adh that accepts tool results. When
 /// `credentials` is set the fake attaches the bearer header the way the
 /// credentials initializer's transport does.
@@ -199,6 +214,31 @@ final class PersonaChatDeviceToolTests: XCTestCase {
         let result = try XCTUnwrap(try jsonObject(post.httpBody)["result"] as? [String: Any])
         XCTAssertEqual((result["error"] as? String)?.count, 4000)
         XCTAssertEqual(result["code"] as? String, "boom")
+    }
+
+    func test_destroyCancelsARunningToolAndNothingIsPosted() async throws {
+        let gate = ToolGate()
+        let f = makeDeviceFixture(
+            tools: { _ in
+                gate.markStarted()
+                while !gate.isReleased { try? await Task.sleep(nanoseconds: 1_000_000) }
+                gate.recordCancelled(Task.isCancelled)
+                return .success()
+            },
+            blocks: blocks(Self.call)
+        )
+        defer { f.tearDown() }
+        _ = try await f.coordinator.send(text: "hi", attachments: [])
+        let deadline = Date().addingTimeInterval(2)
+        while !gate.started && Date() < deadline { try? await Task.sleep(nanoseconds: 1_000_000) }
+        XCTAssertTrue(gate.started)
+
+        f.coordinator.destroy()
+        gate.release()
+        try? await Task.sleep(nanoseconds: 100_000_000)
+
+        XCTAssertEqual(gate.sawCancellation, true)
+        XCTAssertTrue(f.requests.requests(matching: "/tool_results").isEmpty)
     }
 
     func test_malformedCallIsIgnored() async throws {

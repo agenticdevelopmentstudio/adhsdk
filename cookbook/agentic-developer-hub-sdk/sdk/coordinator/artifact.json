@@ -4,7 +4,7 @@
     "id": "9c6338b6-9a7a-4692-8164-a75800875031",
     "title": "Chat Coordinator",
     "type": "ingredient",
-    "version": "1.1.0",
+    "version": "2.0.0",
     "status": "review",
     "language": "en",
     "created": "2026-09-23",
@@ -33,7 +33,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "9602b5d1913d5ba3",
+  "synced": "601068761a400981",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

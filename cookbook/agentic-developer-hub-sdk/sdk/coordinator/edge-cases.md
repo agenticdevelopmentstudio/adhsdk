@@ -58,8 +58,11 @@
   `control.destroyed` becomes `true` before the resulting
   `CancellationError` is caught in `consumeStream`, no `transportError` is
   emitted for that cancellation (`pcc-014`).
+- **`destroy()` while a device tool runs (MUST)**: The tool's task is
+  cancelled with the turn. A handler that ignores cancellation still
+  finishes, but its result is never posted.
 - **`destroy()` with no turn ever started (MUST)**: `control.destroy()`
-  returns `nil` (nothing to cancel); `draftCleared` and the stream finish
+  returns no tasks (nothing to cancel); `draftCleared` and the stream finish
   still occur, which is harmless since no consumer has an active draft.
 - **`destroy()` called twice (SHOULD)**: Effectively idempotent —
   `isDestroyed` is already `true` and `events.finish()` was already called,

@@ -2,7 +2,7 @@
 id: 9c6338b6-9a7a-4692-8164-a75800875031
 title: "Chat Coordinator"
 type: ingredient
-version: 1.1.0
+version: 2.0.0
 status: review
 language: en
 created: 2026-09-23
@@ -209,7 +209,7 @@ mid-separator is never truncated or duplicated.
 ### Cancellation and destruction
 
 - **destroy-cancels-and-closes**: `destroy()` MUST cancel the coordinator's
-  in-flight turn (if any), MUST emit exactly one `draftCleared` event for
+  in-flight turn (if any) and every device tool still running, MUST emit exactly one `draftCleared` event for
   `participantID`, and MUST finish `inboundEvents` — all synchronously,
   without the caller awaiting anything.
 - **destroy-idempotent-flag**: After the first call to `destroy()`,
@@ -220,8 +220,14 @@ mid-separator is never truncated or duplicated.
   `onDisappear` — without first hopping onto the coordinator's actor, so a
   `send` already queued on the actor cannot start a new turn after the
   caller believes the coordinator is gone.
-- **turn-control-thread-safe**: The in-flight turn reference and the destroyed
-  flag MUST be readable and writable from any isolation context without
+- **device-tool-owned-by-control**: Each device tool MUST run as a task the
+  turn control owns, recorded under its lock as it is created and released
+  when it finishes. A call that arrives after `destroy()` MUST NOT start a
+  task. A tool that finishes after `destroy()`, or whose task was cancelled,
+  MUST NOT post its result: the host believes the conversation is gone, and
+  the post would carry the user's credentials.
+- **turn-control-thread-safe**: The in-flight turn reference, the running
+  device tools and the destroyed flag MUST be readable and writable from any isolation context without
   awaiting, and every access MUST be serialized, so `destroy()` cancels
   synchronously. The mechanism is in Design Decisions and Platform Notes.
 
@@ -350,6 +356,7 @@ visual component.
 | pcc-037 | device-tool-no-handler | A `device_tool_call` with no `deviceTools` set | A posted failure with code `no_handler` | tested |
 | pcc-038 | device-tool-result-limits | A handler returns data over 65,536 bytes, and one returns invalid JSON | A posted failure with code `result_too_large` in both cases | tested |
 | pcc-039 | credentials-init | The credentials initializer with a source returning a token, then `nil` | `Authorization: Bearer <token>` on every request in the first case; no header in the second | tested |
+| pcc-040 | device-tool-owned-by-control, destroy-cancels-and-closes | A handler that waits until released; `destroy()` while it waits, then release it | The handler's task reads as cancelled when released, and nothing is posted to `.../tool_results` — `test_destroyCancelsARunningToolAndNothingIsPosted` | tested |
 ## Edge Cases
 
 - **Empty text (MUST)**: `text: ""` is sent to `/messages` as
@@ -411,8 +418,11 @@ visual component.
   `control.destroyed` becomes `true` before the resulting
   `CancellationError` is caught in `consumeStream`, no `transportError` is
   emitted for that cancellation (`pcc-014`).
+- **`destroy()` while a device tool runs (MUST)**: The tool's task is
+  cancelled with the turn. A handler that ignores cancellation still
+  finishes, but its result is never posted.
 - **`destroy()` with no turn ever started (MUST)**: `control.destroy()`
-  returns `nil` (nothing to cancel); `draftCleared` and the stream finish
+  returns no tasks (nothing to cancel); `draftCleared` and the stream finish
   still occur, which is harmless since no consumer has an active draft.
 - **`destroy()` called twice (SHOULD)**: Effectively idempotent —
   `isDestroyed` is already `true` and `events.finish()` was already called,
@@ -527,8 +537,9 @@ values and thrown `PersonaChatError` values, never written to a log.
   (e.g. `ObservableChatViewModel`) that subscribes to `inboundEvents`.
   `PersonaChatCoordinator` is an `actor`; `inboundEvents`, `participantID`,
   `conversationsURL` and `control` are `nonisolated`. `TurnControl` is a
-  `final class: @unchecked Sendable` whose `task` and `isDestroyed` state sit
-  behind an `NSLock`, so `destroy()` can mutate it synchronously.
+  `final class: @unchecked Sendable` whose `task`, `tools` (the running
+  device-tool tasks, keyed by a `UUID`) and `isDestroyed` state sit behind an
+  `NSLock`, so `destroy()` can mutate it synchronously.
 - **Compose**: Start from `kotlinx.coroutines` and `kotlinx.serialization`.
   `AsyncStream<InboundEvent>` maps to a `kotlinx.coroutines.flow.Flow`, or a
   `Channel<InboundEvent>` if buffering semantics need to match
@@ -575,7 +586,7 @@ values and thrown `PersonaChatError` values, never written to a log.
   *consuming* chat view model, not the coordinator itself, exactly as
   `ObservableChatViewModel` — not `PersonaChatCoordinator` — owns
   presentation state on Apple.
-- **Apple device tools**: `DeviceToolCall.swift` (same folder as `PersonaChatCoordinator.swift`) declares `PersonaChatCredentials`, `DeviceToolCall`, `DeviceToolResult` and the `DeviceToolHandler` typealias. `dispatchDeviceToolCall` is `nonisolated` and runs the handler in an unstructured `Task`; the `tool_results` body is built by a private `DeviceToolResultBody`. The HubAuth target adapts a `CredentialProvider` through `CredentialProviderChatCredentials.swift`.
+- **Apple device tools**: `DeviceToolCall.swift` (same folder as `PersonaChatCoordinator.swift`) declares `PersonaChatCredentials`, `DeviceToolCall`, `DeviceToolResult` and the `DeviceToolHandler` typealias. `dispatchDeviceToolCall` is `nonisolated` and runs the handler in a `Task` that `TurnControl.runTool` creates and records under its lock, so `destroy()` cancels it; the `tool_results` body is built by a private `DeviceToolResultBody`. The HubAuth target adapts a `CredentialProvider` through `CredentialProviderChatCredentials.swift`.
 ## Reference Implementations
 
 | Platform | Location | Conformance |
@@ -685,4 +696,4 @@ conversation id.
 | 1.0.1 | 2026-09-24 | Mike Fullerton | Phase 6 lint: re-audited open-question markers against the marker rules; kept markers are one-line named bullets. |
 | 1.0.2 | 2026-09-25 | Mike Fullerton | Fixed pcc-006 to match throwing-close test; noted clean-close emits no transportError. |
 | 1.0.3 | 2026-11-14 | Mike Fullerton | Rewrote mechanism requirements as observable guarantees, moved the two open-question analyses into pending Design Decisions, renumbered test vectors to match the tests, added a Verification column and linked persona-chat. |
-| 1.1.0 | 2026-11-29 | Mike Fullerton | Add persona device tools (deviceID, deviceTools, device_tool_call handling and tool_results post) and the PersonaChatCredentials initializer. |
+| 2.0.0 | 2026-11-29 | Mike Fullerton | Add persona device tools (deviceID, deviceTools, device_tool_call handling and tool_results post) and the PersonaChatCredentials initializer. destroy() now also cancels running device tools, which the turn control owns, and a tool that finishes after destroy() posts nothing. |

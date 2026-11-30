@@ -40,3 +40,4 @@
 | pcc-037 | device-tool-no-handler | A `device_tool_call` with no `deviceTools` set | A posted failure with code `no_handler` | tested |
 | pcc-038 | device-tool-result-limits | A handler returns data over 65,536 bytes, and one returns invalid JSON | A posted failure with code `result_too_large` in both cases | tested |
 | pcc-039 | credentials-init | The credentials initializer with a source returning a token, then `nil` | `Authorization: Bearer <token>` on every request in the first case; no header in the second | tested |
+| pcc-040 | device-tool-owned-by-control, destroy-cancels-and-closes | A handler that waits until released; `destroy()` while it waits, then release it | The handler's task reads as cancelled when released, and nothing is posted to `.../tool_results` — `test_destroyCancelsARunningToolAndNothingIsPosted` | tested |

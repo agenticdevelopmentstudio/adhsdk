@@ -206,8 +206,11 @@ public actor PersonaChatCoordinator: Backend {
     /// actor first would let a queued `send` start a turn after the caller
     /// believed the coordinator was gone.
     public nonisolated func destroy() {
-        let turn = control.destroy()
-        turn?.cancel()
+        // The turn and every device tool still running: a tool outliving the
+        // coordinator could still prompt the user, read the device, and post
+        // the result with the user's credentials to a conversation the host
+        // believes is gone.
+        for task in control.destroy() { task.cancel() }
         // Emitted here rather than left to the turn's own cleanup: cancellation
         // is asynchronous, and the stream below closes now. A consumer still
         // rendering would otherwise keep a half-typed draft on screen forever.
@@ -414,11 +417,16 @@ public actor PersonaChatCoordinator: Backend {
     /// Run a device tool off the stream loop and post its result. A failed
     /// post is dropped: adh settles an unanswered call itself, and the turn's
     /// own events still decide how the turn ends.
+    ///
+    /// The task belongs to `control`, so `destroy()` cancels it like the turn
+    /// (ci-destroy-authoritative), and a tool that finishes after `destroy()`
+    /// posts nothing.
     private nonisolated func dispatchDeviceToolCall(_ call: DeviceToolCall, chatID: String) {
         let handler = options.deviceTools
         let authorize = options.authorize
         let url = conversationsURL.appendingPathComponent(chatID).appendingPathComponent("tool_results")
-        Task {
+        let control = self.control
+        control.runTool {
             let result: DeviceToolResult
             if let handler {
                 result = await handler(call)
@@ -428,7 +436,9 @@ public actor PersonaChatCoordinator: Backend {
                     code: "no_handler"
                 )
             }
-            guard let body = DeviceToolResultBody.encode(callID: call.callID, result: result) else { return }
+            guard !Task.isCancelled, !control.destroyed,
+                  let body = DeviceToolResultBody.encode(callID: call.callID, result: result)
+            else { return }
             var request = URLRequest(url: url)
             request.httpMethod = "POST"
             request.setValue("application/json", forHTTPHeaderField: "content-type")
@@ -553,7 +563,8 @@ public extension PersonaChatCoordinator {
     }
 }
 
-/// The in-flight turn and the destroyed flag, reachable without the actor.
+/// The in-flight turn, the running device tools and the destroyed flag,
+/// reachable without the actor.
 ///
 /// `destroy` has to be able to cancel a turn NOW, from any context, including
 /// one holding no async capability at all — a `deinit`, a SwiftUI
@@ -562,6 +573,7 @@ public extension PersonaChatCoordinator {
 private final class TurnControl: @unchecked Sendable {
     private let lock = NSLock()
     private var task: Task<Void, Never>?
+    private var tools: [UUID: Task<Void, Never>] = [:]
     private var isDestroyed = false
 
     var destroyed: Bool {
@@ -580,13 +592,43 @@ private final class TurnControl: @unchecked Sendable {
         return true
     }
 
-    func destroy() -> Task<Void, Never>? {
+    /// Start a device tool as a task this control owns, unless the coordinator
+    /// is already destroyed. The task is created under the lock, so it can
+    /// never finish and release itself before it was recorded.
+    func runTool(_ body: @escaping @Sendable () async -> Void) {
+        lock.lock()
+        defer { lock.unlock() }
+        guard !isDestroyed else { return }
+        let id = UUID()
+        tools[id] = Task { [weak self] in
+            await body()
+            self?.releaseTool(id)
+        }
+    }
+
+    private func releaseTool(_ id: UUID) {
+        lock.lock()
+        defer { lock.unlock() }
+        tools.removeValue(forKey: id)
+    }
+
+    /// Marks the coordinator destroyed and hands back everything still
+    /// running, the turn and each device tool, for the caller to cancel.
+    func destroy() -> [Task<Void, Never>] {
         lock.lock()
         defer { lock.unlock() }
         isDestroyed = true
-        let inFlight = task
+        let inFlight = (task.map { [$0] } ?? []) + Array(tools.values)
         task = nil
+        tools.removeAll()
         return inFlight
+    }
+
+    /// How many device tools are still running; for tests.
+    var runningTools: Int {
+        lock.lock()
+        defer { lock.unlock() }
+        return tools.count
     }
 }
 
