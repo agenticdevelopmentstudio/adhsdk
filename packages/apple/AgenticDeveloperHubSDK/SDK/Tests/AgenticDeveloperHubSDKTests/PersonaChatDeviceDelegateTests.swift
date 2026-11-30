@@ -216,6 +216,34 @@ final class PersonaChatDeviceDelegateTests: XCTestCase {
         ))
         let usage = try XCTUnwrap(try jsonObject(data)["usage"] as? [[String: Any]])
         XCTAssertEqual(usage.count, 32)
+        // The 8 past the cap are folded into the last entry, so the total is kept.
+        XCTAssertEqual(usage.compactMap { $0["input_tokens"] as? Int }.reduce(0, +), 40)
+        XCTAssertEqual(usage[31]["input_tokens"] as? Int, 9)
+        XCTAssertEqual(usage[31]["output_tokens"] as? Int, 9)
+    }
+
+    /// Each entry past the cap goes into the last kept entry of its own
+    /// provider and model, or into the last entry when none matches.
+    func test_foldingSumsPerProviderAndModel() {
+        let haiku = DeviceUsageEntry(providerKind: "anthropic", model: "claude-haiku-4-5", inputTokens: 1, outputTokens: 1)
+        let gpt = DeviceUsageEntry(providerKind: "openai", model: "gpt-5", inputTokens: 1, outputTokens: 1)
+        var entries = [haiku] + Array(repeating: gpt, count: 31)
+        entries.append(DeviceUsageEntry(
+            providerKind: "anthropic", model: "claude-haiku-4-5",
+            inputTokens: 10, outputTokens: 20, cacheReadTokens: 5, partial: true
+        ))
+        entries.append(DeviceUsageEntry(providerKind: "gemini", model: "gemini-2.5-pro", inputTokens: 100, outputTokens: 200))
+        let (capped, unmatched) = DeviceToolResultBody.capped(entries)
+        XCTAssertEqual(capped.count, 32)
+        XCTAssertEqual(unmatched, 1)
+        XCTAssertEqual(capped[0].inputTokens, 11)
+        XCTAssertEqual(capped[0].outputTokens, 21)
+        XCTAssertEqual(capped[0].cacheReadTokens, 5)
+        XCTAssertEqual(capped[0].partial, true)
+        XCTAssertEqual(capped[31].model, "gpt-5")
+        XCTAssertEqual(capped[31].inputTokens, 101)
+        XCTAssertNil(capped[31].cacheReadTokens)
+        XCTAssertEqual(DeviceToolResultBody.capped(Array(entries.prefix(32))).entries, Array(entries.prefix(32)))
     }
 
     func test_oversizeAnswerFallsBackAndKeepsUsage() throws {

@@ -824,14 +824,18 @@ enum DeviceToolResultBody {
     /// on one. Each entry is brought within adh's limits
     /// (`DeviceUsageEntry.sanitized`), and one that cannot be is dropped and
     /// logged, so bad usage never costs the answer. Entries past
-    /// `maxUsageEntries` are dropped.
+    /// `maxUsageEntries` are folded in (`capped(_:)`), so the total is kept.
     static func encode(callID: String, result: DeviceToolResult, usage: [DeviceUsageEntry] = []) -> Data? {
         let valid = usage.compactMap(\.sanitized)
         if valid.count < usage.count {
             let dropped = usage.count - valid.count
             PersonaChatCoordinator.logger.error("Dropped \(dropped, privacy: .public) usage entries for \(callID, privacy: .public) that adh would refuse: an unknown provider kind or an empty model")
         }
-        let usage = Array(valid.prefix(maxUsageEntries))
+        let (usage, unmatched) = capped(valid)
+        if valid.count > maxUsageEntries {
+            let folded = valid.count - maxUsageEntries
+            PersonaChatCoordinator.logger.notice("Folded \(folded, privacy: .public) usage entries past \(maxUsageEntries, privacy: .public) into the kept ones for \(callID, privacy: .public); \(unmatched, privacy: .public) had no kept entry of the same provider and model and went into the last")
+        }
         if let data = serialize(callID: callID, result: result, usage: usage) { return data }
         // Too large, or the payload was not valid JSON: say so instead of
         // leaving the persona waiting. The usage was still spent, so it goes too.
@@ -840,6 +844,26 @@ enum DeviceToolResultBody {
             code: "result_too_large"
         )
         return serialize(callID: callID, result: fallback, usage: usage)
+    }
+
+    /// `usage` cut to `maxUsageEntries` without losing spend: the first
+    /// `maxUsageEntries` are kept, and each entry past them is summed into
+    /// the last kept entry with the same provider kind and model, or into the
+    /// last entry when none has them. `unmatched` counts those last ones,
+    /// whose tokens are then priced at the last entry's model.
+    static func capped(_ usage: [DeviceUsageEntry]) -> (entries: [DeviceUsageEntry], unmatched: Int) {
+        guard usage.count > maxUsageEntries else { return (usage, 0) }
+        var kept = Array(usage.prefix(maxUsageEntries))
+        var unmatched = 0
+        for extra in usage.dropFirst(maxUsageEntries) {
+            let match = kept.lastIndex {
+                $0.providerKind == extra.providerKind && $0.model == extra.model
+            }
+            if match == nil { unmatched += 1 }
+            let target = match ?? kept.count - 1
+            kept[target] = kept[target].adding(extra)
+        }
+        return (kept, unmatched)
     }
 
     private static func serialize(callID: String, result: DeviceToolResult, usage: [DeviceUsageEntry]) -> Data? {

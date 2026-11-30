@@ -214,6 +214,31 @@ public struct DeviceUsageEntry: Sendable, Equatable {
         )
     }
 
+    /// This entry with `other`'s counts added, each sum clamped to
+    /// `maxTokens`. The role, provider kind and model stay this entry's; an
+    /// optional count stays nil only when both are nil, and the result is
+    /// partial when either is.
+    func adding(_ other: DeviceUsageEntry) -> DeviceUsageEntry {
+        func sum(_ a: Int, _ b: Int) -> Int { min(a + b, Self.maxTokens) }
+        func sumOptional(_ a: Int?, _ b: Int?) -> Int? {
+            a == nil && b == nil ? nil : sum(a ?? 0, b ?? 0)
+        }
+        let eitherPartial: Bool? = (partial == true || other.partial == true)
+            ? true
+            : (partial ?? other.partial)
+        return DeviceUsageEntry(
+            role: role,
+            providerKind: providerKind,
+            model: model,
+            inputTokens: sum(inputTokens, other.inputTokens),
+            outputTokens: sum(outputTokens, other.outputTokens),
+            cacheReadTokens: sumOptional(cacheReadTokens, other.cacheReadTokens),
+            cacheWriteTokens: sumOptional(cacheWriteTokens, other.cacheWriteTokens),
+            reasoningTokens: sumOptional(reasoningTokens, other.reasoningTokens),
+            partial: eitherPartial
+        )
+    }
+
     /// Whether adh takes `role`: `^[a-z][a-z0-9_-]{0,31}$`.
     static func isValidRole(_ role: String) -> Bool {
         let scalars = Array(role.unicodeScalars)

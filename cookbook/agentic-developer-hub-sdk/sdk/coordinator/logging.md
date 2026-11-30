@@ -13,6 +13,10 @@ result, which has no caller to throw to and no event to emit.
   call id or provider kind, which cannot be answered and is ignored. The
   decoding error is `.public`; it names the missing key or the
   mismatched type, not the task's text.
+- **Folded usage** (`notice`): a delegation reported more than 32 usage
+  entries, and the extra ones were summed into the kept ones. The number
+  folded, how many had no kept entry of their provider and model, and the
+  call id are `.public`.
 - **Dropped usage** (`error`): a delegation's usage entries that adh would
   refuse whatever their counts (an unknown provider kind or an empty model).
   The count and the call id are `.public`.
