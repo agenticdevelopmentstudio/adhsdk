@@ -9,6 +9,9 @@ result, which has no caller to throw to and no event to emit.
   returned.
 - **Failed post** (`error`): the transport threw. The call id and the
   error's description are `.public`.
+- **Dropped usage** (`error`): a delegation's usage entries that adh would
+  refuse whatever their counts (an unknown provider kind or an empty model).
+  The count and the call id are `.public`.
 
 Everything else is surfaced only through `InboundEvent` values and thrown
 `PersonaChatError` values, never written to a log. `SSEParser` logs nothing.

@@ -259,6 +259,7 @@ mid-separator is never truncated or duplicated.
 - **device-delegate-dispatch**: A `device_delegate` SSE block MUST decode to a `DeviceDelegateCall` (`callId`/`call_id`, `role`, `providerKind`/`provider_kind`, `model`, `task`; a missing call id or provider kind fails to decode) and be dispatched off the read loop to `options.deviceDelegate`, as a task the turn control owns exactly like a device tool (device-tool-owned-by-control). A block that does not decode MUST be ignored. The `deviceTools` handler MUST NOT answer a delegation.
 - **device-delegate-no-handler**: With no `deviceDelegate` handler set, every delegation MUST be answered with a failure whose code is `no_handler`.
 - **device-delegate-result-post**: The answer MUST be posted to the same `<baseURL>/v1/chats/<id>/tool_results` route, with the same body, limits and logging as a device tool result, plus `usage` when the answer carries entries: an array of at most 32 snake_case objects (`provider_kind`, `model`, `input_tokens`, `output_tokens`, and `role`, `cache_read_tokens`, `cache_write_tokens`, `reasoning_tokens`, `partial` when set), extra entries dropped. A successful answer's data MUST be `{"text": <answer>}`, which `DeviceDelegateAnswer.answer(text:usage:)` builds. A `result_too_large` fallback MUST still carry the usage, since the tokens were spent. A device tool result MUST NOT carry `usage`, because adh refuses it on a tool call.
+- **device-delegate-usage-limits**: Each usage entry MUST be brought within adh's `tool_results` schema before it is posted, because adh refuses the whole post, answer included, over one bad entry: token counts clamped to 0 through 10,000,000, `model` trimmed and cut to 200 UTF-16 code units, and a `role` that does not match `^[a-z][a-z0-9_-]{0,31}$` left out, so adh fills in the delegation's role. An entry whose provider kind is not `openai`, `anthropic` or `gemini`, or whose model is empty once trimmed, MUST be dropped and the drop logged (see Logging).
 - **device-tool-result-limits**: `error` MUST be truncated to 4000 and `code` to 64 UTF-16 code units, the unit adh's zod validator counts (JavaScript string length), on a character boundary so no surrogate pair or grapheme is split. When the serialized result exceeds 65,536 bytes, or `dataJSON` is not valid JSON, the coordinator MUST post a failure with code `result_too_large` instead of leaving the persona waiting.
 
 ### SSEParser
@@ -367,6 +368,7 @@ visual component.
 | pcc-044 | device-delegate-dispatch | A snake_case `device_delegate` block, then one with no provider kind | The first reaches the handler with the same fields; the second is ignored and nothing is posted — `test_snakeCaseCallAlsoDecodes`, `test_callMissingProviderKindIsIgnored` | tested |
 | pcc-045 | device-delegate-no-handler | A `device_delegate` block with no `deviceDelegate` set, with and without a `deviceTools` handler | A posted failure with code `no_handler` and no `usage` in both cases — `test_noHandlerPostsNoHandlerFailureWithoutUsage`, `test_deviceToolHandlerDoesNotAnswerADelegation` | tested |
 | pcc-046 | device-delegate-result-post | A failure with usage; 40 usage entries; an answer over 65,536 bytes with usage; a tool result | The failure's code and usage are posted; 32 entries are sent; the fallback `result_too_large` keeps the usage; the tool body has no `usage` — `test_failureCarriesItsCodeAndUsage`, `test_usageIsCappedAt32Entries`, `test_oversizeAnswerFallsBackAndKeepsUsage`, `test_toolCallBodyNeverCarriesUsage` | tested |
+| pcc-047 | device-delegate-usage-limits | Usage with a negative count, a count over 10,000,000, a 250-character padded model and an invalid role; a valid entry; an unknown provider kind; a blank model | The answer is posted; two entries are sent: counts clamped to 0 and 10,000,000, the model trimmed to 200 characters, no `role`; then the valid entry unchanged — `test_usageIsClampedToAdhsLimits`, `test_roleValidationMatchesAdh` | tested |
 ## Edge Cases
 
 - **Empty text (MUST)**: `text: ""` is sent to `/messages` as
@@ -544,6 +546,9 @@ result, which has no caller to throw to and no event to emit.
   returned.
 - **Failed post** (`error`): the transport threw. The call id and the
   error's description are `.public`.
+- **Dropped usage** (`error`): a delegation's usage entries that adh would
+  refuse whatever their counts (an unknown provider kind or an empty model).
+  The count and the call id are `.public`.
 
 Everything else is surfaced only through `InboundEvent` values and thrown
 `PersonaChatError` values, never written to a log. `SSEParser` logs nothing.

@@ -787,9 +787,17 @@ enum DeviceToolResultBody {
 
     /// The body for `result`. `usage` is sent only for a delegation and only
     /// when it has entries; a tool call passes none, since adh refuses usage
-    /// on one. Entries past `maxUsageEntries` are dropped.
+    /// on one. Each entry is brought within adh's limits
+    /// (`DeviceUsageEntry.sanitized`), and one that cannot be is dropped and
+    /// logged, so bad usage never costs the answer. Entries past
+    /// `maxUsageEntries` are dropped.
     static func encode(callID: String, result: DeviceToolResult, usage: [DeviceUsageEntry] = []) -> Data? {
-        let usage = Array(usage.prefix(maxUsageEntries))
+        let valid = usage.compactMap(\.sanitized)
+        if valid.count < usage.count {
+            let dropped = usage.count - valid.count
+            PersonaChatCoordinator.logger.error("Dropped \(dropped, privacy: .public) usage entries for \(callID, privacy: .public) that adh would refuse: an unknown provider kind or an empty model")
+        }
+        let usage = Array(valid.prefix(maxUsageEntries))
         if let data = serialize(callID: callID, result: result, usage: usage) { return data }
         // Too large, or the payload was not valid JSON: say so instead of
         // leaving the persona waiting. The usage was still spent, so it goes too.

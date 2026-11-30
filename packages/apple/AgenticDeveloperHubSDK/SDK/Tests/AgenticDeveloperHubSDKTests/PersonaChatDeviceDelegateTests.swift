@@ -206,6 +206,52 @@ final class PersonaChatDeviceDelegateTests: XCTestCase {
         XCTAssertEqual((body["usage"] as? [[String: Any]])?.count, 1)
     }
 
+    /// adh refuses the whole post over one bad usage entry, so entries are
+    /// brought within its limits and the answer always goes through.
+    func test_usageIsClampedToAdhsLimits() throws {
+        let entries = [
+            DeviceUsageEntry(
+                role: "Not A Role",
+                providerKind: "openai",
+                model: "  " + String(repeating: "m", count: 250) + "  ",
+                inputTokens: -1,
+                outputTokens: 20_000_000,
+                cacheReadTokens: -5,
+                reasoningTokens: 7
+            ),
+            DeviceUsageEntry(role: "researcher", providerKind: "anthropic", model: "claude-haiku-4-5", inputTokens: 3, outputTokens: 4),
+            DeviceUsageEntry(providerKind: "mistral", model: "large", inputTokens: 1, outputTokens: 1),
+            DeviceUsageEntry(providerKind: "gemini", model: "   ", inputTokens: 1, outputTokens: 1),
+        ]
+        let data = try XCTUnwrap(DeviceToolResultBody.encode(
+            callID: "d6",
+            result: .success(json: Data(#"{"text":"x"}"#.utf8)),
+            usage: entries
+        ))
+        let body = try jsonObject(data)
+        XCTAssertEqual((body["result"] as? [String: Any])?["ok"] as? Bool, true)
+        let usage = try XCTUnwrap(body["usage"] as? [[String: Any]])
+        XCTAssertEqual(usage.count, 2)
+        XCTAssertNil(usage[0]["role"])
+        XCTAssertEqual(usage[0]["model"] as? String, String(repeating: "m", count: 200))
+        XCTAssertEqual(usage[0]["input_tokens"] as? Int, 0)
+        XCTAssertEqual(usage[0]["output_tokens"] as? Int, 10_000_000)
+        XCTAssertEqual(usage[0]["cache_read_tokens"] as? Int, 0)
+        XCTAssertEqual(usage[0]["reasoning_tokens"] as? Int, 7)
+        XCTAssertEqual(usage[1]["role"] as? String, "researcher")
+        XCTAssertEqual(usage[1]["provider_kind"] as? String, "anthropic")
+    }
+
+    func test_roleValidationMatchesAdh() {
+        XCTAssertTrue(DeviceUsageEntry.isValidRole("a"))
+        XCTAssertTrue(DeviceUsageEntry.isValidRole("re_search-er2"))
+        XCTAssertTrue(DeviceUsageEntry.isValidRole("a" + String(repeating: "b", count: 31)))
+        XCTAssertFalse(DeviceUsageEntry.isValidRole(""))
+        XCTAssertFalse(DeviceUsageEntry.isValidRole("1abc"))
+        XCTAssertFalse(DeviceUsageEntry.isValidRole("Writer"))
+        XCTAssertFalse(DeviceUsageEntry.isValidRole("a" + String(repeating: "b", count: 32)))
+    }
+
     func test_toolCallBodyNeverCarriesUsage() throws {
         let data = try XCTUnwrap(DeviceToolResultBody.encode(callID: "c1", result: .success()))
         XCTAssertNil(try jsonObject(data)["usage"])

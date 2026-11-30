@@ -172,7 +172,53 @@ public struct DeviceUsageEntry: Sendable, Equatable {
         self.partial = partial
     }
 
+    /// The provider kinds adh's `tool_results` schema accepts.
+    static let providerKinds: Set<String> = ["openai", "anthropic", "gemini"]
+    /// adh's limit on `model`, in UTF-16 code units, after trimming.
+    static let maxModelUTF16 = 200
+    /// adh's limit on each token count.
+    static let maxTokens = 10_000_000
+
+    /// This entry within adh's limits, or nil when it cannot be made valid:
+    /// a provider kind adh does not know, or a model that is empty once
+    /// trimmed. adh refuses the whole post over one bad entry, answer
+    /// included, so counts are clamped to `0...maxTokens`, the model is
+    /// trimmed and cut to `maxModelUTF16`, and a role adh would refuse is
+    /// dropped, leaving adh to fill in the delegation's role.
+    var sanitized: DeviceUsageEntry? {
+        guard Self.providerKinds.contains(providerKind) else { return nil }
+        let trimmedModel = DeviceToolResultBody.truncated(
+            model.trimmingCharacters(in: .whitespacesAndNewlines),
+            toUTF16: Self.maxModelUTF16
+        ).trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmedModel.isEmpty else { return nil }
+        func clamp(_ count: Int) -> Int { min(max(count, 0), Self.maxTokens) }
+        return DeviceUsageEntry(
+            role: role.flatMap { Self.isValidRole($0) ? $0 : nil },
+            providerKind: providerKind,
+            model: trimmedModel,
+            inputTokens: clamp(inputTokens),
+            outputTokens: clamp(outputTokens),
+            cacheReadTokens: cacheReadTokens.map(clamp),
+            cacheWriteTokens: cacheWriteTokens.map(clamp),
+            reasoningTokens: reasoningTokens.map(clamp),
+            partial: partial
+        )
+    }
+
+    /// Whether adh takes `role`: `^[a-z][a-z0-9_-]{0,31}$`.
+    static func isValidRole(_ role: String) -> Bool {
+        let scalars = Array(role.unicodeScalars)
+        guard (1...32).contains(scalars.count),
+              let first = scalars.first, ("a"..."z").contains(first)
+        else { return false }
+        return scalars.allSatisfy {
+            ("a"..."z").contains($0) || ("0"..."9").contains($0) || $0 == "_" || $0 == "-"
+        }
+    }
+
     /// The snake_case wire object; the /v1 gateway maps it to adh's names.
+    /// It is sent as given, so pass a `sanitized` entry.
     var wireObject: [String: Any] {
         var out: [String: Any] = [
             "provider_kind": providerKind,
