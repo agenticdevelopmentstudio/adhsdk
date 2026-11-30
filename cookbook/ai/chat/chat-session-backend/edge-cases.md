@@ -5,8 +5,8 @@
 - **Echo with nothing pending**: A `userMessage` echo while `unacknowledged` is empty (for example a session that echoes a message this bridge never sent) is ignored. MUST.
 - **Completion with no matching start**: A tool `.completed` for a name with no open invocation is ignored. MUST.
 - **Repeated tool name**: Two `.started` calls of one name close in start order; the second `.completed` closes the second invocation. MUST.
-- **Failure with no pending send**: `turnFailed` before any send yields `draftCleared` and `transportError` only, because neither `unacknowledged` nor `lastLocalID` exists. MUST.
-- **Failure after the echo was resolved**: `turnFailed` after `userMessage` has already removed the pending id falls back to `lastLocalID`, which is retained past acknowledgement for this reason. When several sends are in flight the most recent id is used, not the id of the turn that failed. MUST.
+- **Failure with no pending send**: `turnFailed` with no send in flight (before any send, or after `.ready` closed the last turn) yields `draftCleared` and `transportError` only. MUST.
+- **Failure after the echo was resolved**: `turnFailed` after `userMessage` has already acknowledged the in-flight message still marks that message, because `inFlightLocalID` outlives the echo. A message queued behind it is not touched and is released by the next `.ready`. MUST.
 - **Boundary — queue depth**: `queuedSends` has no maximum size. Three sends during one turn release one text per `.ready`. MUST.
 - **Ready never arrives**: The queue is only released by `.ready`. A session that fails a turn and never reports `.ready` leaves queued texts held and `isResponding` set. The component has no timeout or retry. MUST.
 - **Send after a terminal state**: After `closed` or `failed`, `isResponding` is false, so a later send is forwarded straight to the session; the component does not refuse sends on a closed session. SHOULD be treated as the session's concern, since `ChatSession` documents no behavior for it.

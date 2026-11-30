@@ -1,7 +1,7 @@
 
 ### Construction and stream lifecycle
 
-- **actor-isolation**: The component MUST be an `actor` so that its mutable bookkeeping (`draft`, `unacknowledged`, `lastLocalID`, `isResponding`, `queuedSends`, `openInvocations`) is only touched serially. `inboundEvents` is `nonisolated` so a consumer can iterate it without hopping onto the actor.
+- **actor-isolation**: The component MUST be an `actor` so that its mutable bookkeeping (`draft`, `unacknowledged`, `inFlightLocalID`, `isResponding`, `queuedSends`, `openInvocations`) is only touched serially. `inboundEvents` is `nonisolated` so a consumer can iterate it without hopping onto the actor.
 - **init-starts-pump**: Construction MUST start one background task that reads `session.events()` and folds each `ChatEvent` into zero or more `InboundEvent` values. No caller action is needed to begin folding.
 - **unbounded-inbound-buffer**: `inboundEvents` MUST be created with an unbounded buffering policy. The source comment gives the reason: dropping an event would drop a token out of the middle of a reply, and `draftUpdated` has no way to recover it.
 - **stream-ends-with-session**: When the session's event stream ends, the component MUST finish `inboundEvents`. The source comment states that the session's stream ends only after `close()`, so this is the end of the conversation, not a gap in it.
@@ -31,17 +31,18 @@
 
 ### Sending and queueing
 
-- **send-returns-local-id**: `send(text:attachments:)` MUST generate a fresh `UUID().uuidString` `localID`, append it to `unacknowledged`, record it as `lastLocalID`, and return it. It does not itself yield an `InboundEvent`.
-- **send-forwards-when-idle**: When no turn is in flight (`isResponding` false), `send(text:attachments:)` MUST mark the component as responding and call `session.send(_:)` with the text.
+- **send-returns-local-id**: `send(text:attachments:)` MUST generate a fresh `UUID().uuidString` `localID`, append it to `unacknowledged`, and return it. It does not itself yield an `InboundEvent`.
+- **send-forwards-when-idle**: When no turn is in flight (`isResponding` false), `send(text:attachments:)` MUST mark the component as responding, record the `localID` as `inFlightLocalID`, and call `session.send(_:)` with the text.
+- **in-flight-tracks-the-forwarded-send**: `inFlightLocalID` MUST name the `localID` of the text most recently handed to `session.send(_:)`, set both when a send is forwarded directly and when a queued send is released. A `.ready` state MUST clear it before the queue is drained. An echo does not clear it, because the session echoes the message before the turn runs and a turn can still fail after that.
 - **send-queues-when-responding**: When a turn is in flight, `send(text:attachments:)` MUST append the text, paired with its `localID`, to `queuedSends` and MUST NOT call `session.send(_:)`. The source comment explains why: `LocalChatSession.send` is a silent no-op while a turn is in flight, the composer is not disabled and the error path in `InlineChatView.sendTapped` does nothing, so a message typed mid-turn would otherwise vanish with no trace.
-- **queue-drains-one-per-ready**: Each `.ready` state MUST release at most one queued text, oldest first, by marking the component responding and calling `session.send(_:)`. The remaining texts stay queued until a later `.ready`.
+- **queue-drains-one-per-ready**: Each `.ready` state MUST release at most one queued text, oldest first, by marking the component responding, recording its `localID` as `inFlightLocalID`, and calling `session.send(_:)`. The remaining texts stay queued until a later `.ready`.
 - **attachments-dropped**: `send(text:attachments:)` MUST ignore its `attachments` argument and MUST NOT fail the send because of it. The source comment gives the reason: `ChatSession.send` takes text only, and failing the send would lose the words as well as the files.
 - **send-never-throws**: `send(text:attachments:)` is declared `async throws` to satisfy `Backend` but MUST NOT throw on any input in this implementation.
 
 ### Failure reporting
 
 - **turn-failed-reporting**: On `ChatEvent.turnFailed(error)`, the component MUST empty its draft and yield, in order, `InboundEvent.draftCleared`, then `InboundEvent.messageFailed` (when a target `localID` exists) with `reason` set to `error.message`, then `InboundEvent.transportError` with `error.message`. The source comment states why both channels are used: `messageFailed` is the failure line `InlineChatView` actually draws, while `transportError` is observable by a host but not drawn by that view.
-- **turn-failed-target-selection**: The `localID` marked failed MUST be the oldest entry in `unacknowledged`, or `lastLocalID` when `unacknowledged` is empty. When one is chosen, it MUST be removed from `unacknowledged`. When neither exists, the component MUST yield `draftCleared` and `transportError` but no `messageFailed`.
+- **turn-failed-target-selection**: The `localID` marked failed MUST be `inFlightLocalID`, the send whose turn failed, never a queued send. It MUST then be removed from `unacknowledged` if still there, and `inFlightLocalID` MUST be cleared. When no send is in flight, the component MUST yield `draftCleared` and `transportError` but no `messageFailed`.
 - **turn-failed-keeps-queue**: A `turnFailed` MUST NOT clear `queuedSends` or `isResponding`. The queue is released by the next `.ready` the session reports.
 
 ### Backend operations with fixed behavior

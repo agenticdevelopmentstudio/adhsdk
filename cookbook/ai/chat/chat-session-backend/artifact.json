@@ -4,7 +4,7 @@
     "id": "1731c8c3-2c8c-4e59-90af-b1a92010b126",
     "title": "Chat Session Backend",
     "type": "ingredient",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "status": "review",
     "language": "en",
     "created": "2026-11-29",
@@ -33,7 +33,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "05bd0481ecf538f3",
+  "synced": "bd86d5f8d22d741d",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

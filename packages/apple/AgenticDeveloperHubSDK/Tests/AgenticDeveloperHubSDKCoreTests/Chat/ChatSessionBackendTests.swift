@@ -142,6 +142,26 @@ struct ChatSessionBackendTests {
         #expect(lines == ["draftCleared", "failed \(localID): boom", "transportError boom"])
     }
 
+    @Test("a failed turn marks the in-flight send, not a message queued behind it")
+    func failedTurnMarksTheInFlightSend() async throws {
+        let session = ScriptedSession()
+        let backend = makeBackend(session)
+        let inFlight = try await backend.send(text: "A", attachments: [])
+        session.emit(.userMessage(ChatMessage(id: "srv-a", role: .user, text: "A")))
+        let queued = try await backend.send(text: "B", attachments: [])
+        session.emit(
+            .turnFailed(ChatError(message: "boom", isRetryable: false)),
+            .stateChanged(.ready))
+        // Wait for `.ready` to release B before its echo, as LocalChatSession orders them.
+        while session.sent.count < 2 { await Task.yield() }
+        session.emit(.userMessage(ChatMessage(id: "srv-b", role: .user, text: "B")))
+        let lines = await drain(backend, session: session).map(summarize)
+        #expect(lines.contains("accepted \(inFlight)->srv-a"))
+        #expect(lines.contains("failed \(inFlight): boom"))
+        #expect(lines.contains("accepted \(queued)->srv-b"))
+        #expect(!lines.contains("failed \(queued): boom"))
+    }
+
     @Test("a fatal session failure clears status and reports a transport error")
     func sessionFailed() async {
         let session = ScriptedSession()

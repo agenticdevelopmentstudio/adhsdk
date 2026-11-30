@@ -2,7 +2,7 @@
 id: 1731c8c3-2c8c-4e59-90af-b1a92010b126
 title: "Chat Session Backend"
 type: ingredient
-version: 1.0.1
+version: 1.0.2
 status: review
 language: en
 created: 2026-11-29
@@ -41,7 +41,7 @@ A caller constructs it with a `ChatSession`, the `participantID` that replies ar
 
 ### Construction and stream lifecycle
 
-- **actor-isolation**: The component MUST be an `actor` so that its mutable bookkeeping (`draft`, `unacknowledged`, `lastLocalID`, `isResponding`, `queuedSends`, `openInvocations`) is only touched serially. `inboundEvents` is `nonisolated` so a consumer can iterate it without hopping onto the actor.
+- **actor-isolation**: The component MUST be an `actor` so that its mutable bookkeeping (`draft`, `unacknowledged`, `inFlightLocalID`, `isResponding`, `queuedSends`, `openInvocations`) is only touched serially. `inboundEvents` is `nonisolated` so a consumer can iterate it without hopping onto the actor.
 - **init-starts-pump**: Construction MUST start one background task that reads `session.events()` and folds each `ChatEvent` into zero or more `InboundEvent` values. No caller action is needed to begin folding.
 - **unbounded-inbound-buffer**: `inboundEvents` MUST be created with an unbounded buffering policy. The source comment gives the reason: dropping an event would drop a token out of the middle of a reply, and `draftUpdated` has no way to recover it.
 - **stream-ends-with-session**: When the session's event stream ends, the component MUST finish `inboundEvents`. The source comment states that the session's stream ends only after `close()`, so this is the end of the conversation, not a gap in it.
@@ -71,17 +71,18 @@ A caller constructs it with a `ChatSession`, the `participantID` that replies ar
 
 ### Sending and queueing
 
-- **send-returns-local-id**: `send(text:attachments:)` MUST generate a fresh `UUID().uuidString` `localID`, append it to `unacknowledged`, record it as `lastLocalID`, and return it. It does not itself yield an `InboundEvent`.
-- **send-forwards-when-idle**: When no turn is in flight (`isResponding` false), `send(text:attachments:)` MUST mark the component as responding and call `session.send(_:)` with the text.
+- **send-returns-local-id**: `send(text:attachments:)` MUST generate a fresh `UUID().uuidString` `localID`, append it to `unacknowledged`, and return it. It does not itself yield an `InboundEvent`.
+- **send-forwards-when-idle**: When no turn is in flight (`isResponding` false), `send(text:attachments:)` MUST mark the component as responding, record the `localID` as `inFlightLocalID`, and call `session.send(_:)` with the text.
+- **in-flight-tracks-the-forwarded-send**: `inFlightLocalID` MUST name the `localID` of the text most recently handed to `session.send(_:)`, set both when a send is forwarded directly and when a queued send is released. A `.ready` state MUST clear it before the queue is drained. An echo does not clear it, because the session echoes the message before the turn runs and a turn can still fail after that.
 - **send-queues-when-responding**: When a turn is in flight, `send(text:attachments:)` MUST append the text, paired with its `localID`, to `queuedSends` and MUST NOT call `session.send(_:)`. The source comment explains why: `LocalChatSession.send` is a silent no-op while a turn is in flight, the composer is not disabled and the error path in `InlineChatView.sendTapped` does nothing, so a message typed mid-turn would otherwise vanish with no trace.
-- **queue-drains-one-per-ready**: Each `.ready` state MUST release at most one queued text, oldest first, by marking the component responding and calling `session.send(_:)`. The remaining texts stay queued until a later `.ready`.
+- **queue-drains-one-per-ready**: Each `.ready` state MUST release at most one queued text, oldest first, by marking the component responding, recording its `localID` as `inFlightLocalID`, and calling `session.send(_:)`. The remaining texts stay queued until a later `.ready`.
 - **attachments-dropped**: `send(text:attachments:)` MUST ignore its `attachments` argument and MUST NOT fail the send because of it. The source comment gives the reason: `ChatSession.send` takes text only, and failing the send would lose the words as well as the files.
 - **send-never-throws**: `send(text:attachments:)` is declared `async throws` to satisfy `Backend` but MUST NOT throw on any input in this implementation.
 
 ### Failure reporting
 
 - **turn-failed-reporting**: On `ChatEvent.turnFailed(error)`, the component MUST empty its draft and yield, in order, `InboundEvent.draftCleared`, then `InboundEvent.messageFailed` (when a target `localID` exists) with `reason` set to `error.message`, then `InboundEvent.transportError` with `error.message`. The source comment states why both channels are used: `messageFailed` is the failure line `InlineChatView` actually draws, while `transportError` is observable by a host but not drawn by that view.
-- **turn-failed-target-selection**: The `localID` marked failed MUST be the oldest entry in `unacknowledged`, or `lastLocalID` when `unacknowledged` is empty. When one is chosen, it MUST be removed from `unacknowledged`. When neither exists, the component MUST yield `draftCleared` and `transportError` but no `messageFailed`.
+- **turn-failed-target-selection**: The `localID` marked failed MUST be `inFlightLocalID`, the send whose turn failed, never a queued send. It MUST then be removed from `unacknowledged` if still there, and `inFlightLocalID` MUST be cleared. When no send is in flight, the component MUST yield `draftCleared` and `transportError` but no `messageFailed`.
 - **turn-failed-keeps-queue**: A `turnFailed` MUST NOT clear `queuedSends` or `isResponding`. The queue is released by the next `.ready` the session reports.
 
 ### Backend operations with fixed behavior
@@ -137,6 +138,7 @@ Vectors are derived from `ChatSessionBackendTests`, which drives the component w
 | chat-session-backend-015 | attachments-dropped, send-never-throws | `send(text: "hi", attachments: [anyAttachment])` | Returns a `localID` without throwing and the session receives `["hi"]` (no test asserts this; derived from the source) |
 
 | chat-session-backend-016 | interrupt-fails-dropped-sends, user-message-resolves-echo | `send("A")`, `send("B")` (queued), echo `srv-a`, `interrupt()`, `.ready`, `send("C")`, echo `srv-c` | The session received `["A", "C"]`; events include `messageAccepted(A, srv-a)`, `messageFailed(B, "Not sent: the reply was stopped first.")` and `messageAccepted(C, srv-c)`, and B is never accepted (`interruptFailsDroppedSends`) |
+| chat-session-backend-017 | turn-failed-target-selection, in-flight-tracks-the-forwarded-send | `send("A")`, echo `srv-a`, `send("B")` (queued), `turnFailed("boom")`, `.ready`, echo `srv-b` | Events include `messageFailed(A, "boom")` and `messageAccepted(B, srv-b)`; B is never marked failed (`failedTurnMarksTheInFlightSend`) |
 ## Edge Cases
 
 - **Empty or missing input**: `send(text:attachments:)` performs no trimming and no emptiness check, so an empty `text` is forwarded to the session or queued like any other. MUST.
@@ -145,8 +147,8 @@ Vectors are derived from `ChatSessionBackendTests`, which drives the component w
 - **Echo with nothing pending**: A `userMessage` echo while `unacknowledged` is empty (for example a session that echoes a message this bridge never sent) is ignored. MUST.
 - **Completion with no matching start**: A tool `.completed` for a name with no open invocation is ignored. MUST.
 - **Repeated tool name**: Two `.started` calls of one name close in start order; the second `.completed` closes the second invocation. MUST.
-- **Failure with no pending send**: `turnFailed` before any send yields `draftCleared` and `transportError` only, because neither `unacknowledged` nor `lastLocalID` exists. MUST.
-- **Failure after the echo was resolved**: `turnFailed` after `userMessage` has already removed the pending id falls back to `lastLocalID`, which is retained past acknowledgement for this reason. When several sends are in flight the most recent id is used, not the id of the turn that failed. MUST.
+- **Failure with no pending send**: `turnFailed` with no send in flight (before any send, or after `.ready` closed the last turn) yields `draftCleared` and `transportError` only. MUST.
+- **Failure after the echo was resolved**: `turnFailed` after `userMessage` has already acknowledged the in-flight message still marks that message, because `inFlightLocalID` outlives the echo. A message queued behind it is not touched and is released by the next `.ready`. MUST.
 - **Boundary — queue depth**: `queuedSends` has no maximum size. Three sends during one turn release one text per `.ready`. MUST.
 - **Ready never arrives**: The queue is only released by `.ready`. A session that fails a turn and never reports `.ready` leaves queued texts held and `isResponding` set. The component has no timeout or retry. MUST.
 - **Send after a terminal state**: After `closed` or `failed`, `isResponding` is false, so a later send is forwarded straight to the session; the component does not refuse sends on a closed session. SHOULD be treated as the session's concern, since `ChatSession` documents no behavior for it.
@@ -194,7 +196,7 @@ Not applicable: the component contains no analytics or event-tracking call.
 - **Data collected**: The component handles the user's message text and the assistant's reply text, plus tool names. It adds no identifier beyond generated `UUID` local ids and invocation ids, and it holds no credential or token.
 - **Storage**: In memory only: the current draft, pending local ids, the last local id, the queue of unsent texts and the open tool invocation ids. Nothing is written to disk, and all of it is released with the actor.
 - **Transmission**: None by this component. It forwards text to the injected `ChatSession`, which decides whether anything leaves the device. Dropped attachments are never forwarded.
-- **Retention**: Queued texts and the accumulated draft are held only until released or cleared. `lastLocalID` is retained for the life of the actor.
+- **Retention**: Queued texts and the accumulated draft are held only until released or cleared. `inFlightLocalID` is held until the turn it names ends.
 
 ## Logging
 
@@ -228,8 +230,8 @@ Not applicable: the component contains no logging call; failures are surfaced as
 **Rationale**: `LocalChatSession.send` is a silent no-op during a turn, and the composer is not disabled, so a forwarded send would vanish. Releasing one per `.ready` lets each queued turn run to completion before the next starts. `interrupt()` clears the queue because an interrupt means the pending work no longer happens, and it fails each dropped message by its `localID`, which is why a queued send keeps its id: the user sees what was not sent, and the echo queue stays aligned with what the session actually received.
 **Approved**: pending
 
-**Decision**: A failed turn is reported through both `messageFailed` and `transportError`, and `lastLocalID` is retained past acknowledgement.
-**Rationale**: `messageFailed` is the only failure channel `InlineChatView` draws, while `transportError` is for hosts that observe it. The echo usually resolves the pending id before the turn fails, so a retained `lastLocalID` is what lets a failure still mark the message that caused it. A known imprecision follows: with several sends in flight, the failure marks the oldest pending id or the most recent one, not necessarily the turn that failed.
+**Decision**: A failed turn is reported through both `messageFailed` and `transportError`, against the send that is in flight.
+**Rationale**: `messageFailed` is the only failure channel `InlineChatView` draws, while `transportError` is for hosts that observe it. The session echoes a message before its turn runs, so by the time a turn fails its id has usually left `unacknowledged`, and the oldest pending id is then a queued message the session has not seen. The bridge therefore remembers which `localID` it last handed to `session.send(_:)` and fails that one.
 **Approved**: pending
 
 **Decision**: Attachments are dropped, not refused.
@@ -261,11 +263,12 @@ Not applicable: the component contains no logging call; failures are surfaced as
 | [adc.check.best-practices.explicit-error-handling](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0813f93d-65e6-5559-8d81-422b37af430a) | partial | Best Practices |
 | [adc.check.internationalization.no-hardcoded-strings](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/c8f9f270-e8cb-57b9-a48f-296d6f260b3a) | failed | Internationalization |
 
-Notes: separation-of-concerns passes because the component only translates between two chat contracts; it performs no I/O, owns no transcript, and leaves rendering to the chat view and reduction to the view model. unit-test-coverage is partial because `ChatSessionBackendTests` covers accumulation, echo resolution, transcript replay, tool phases, turn and session failure, queueing and draining, interrupt, clear, close, the widget refusal and the typing no-op, but not the empty-draft finish, the dropped attachments, the `connecting` and `closed` states, repeated tool names or the `lastLocalID` fallback in a failure (vectors 014 and 015 are derived from the source, not from a test). explicit-error-handling is partial because failures reach the caller through `messageFailed`, `transportError` and `UnsupportedOperation`, yet dropped attachments and always-successful tool completions give no signal. no-hardcoded-strings fails because the `UnsupportedOperation.widgets` description is an English literal with no localization lookup.
+Notes: separation-of-concerns passes because the component only translates between two chat contracts; it performs no I/O, owns no transcript, and leaves rendering to the chat view and reduction to the view model. unit-test-coverage is partial because `ChatSessionBackendTests` covers accumulation, echo resolution, transcript replay, tool phases, turn and session failure, queueing and draining, interrupt, clear, close, the widget refusal and the typing no-op, but not the empty-draft finish, the dropped attachments, the `connecting` and `closed` states, or repeated tool names (vectors 014 and 015 are derived from the source, not from a test). explicit-error-handling is partial because failures reach the caller through `messageFailed`, `transportError` and `UnsupportedOperation`, yet dropped attachments and always-successful tool completions give no signal. no-hardcoded-strings fails because the `UnsupportedOperation.widgets` description is an English literal with no localization lookup.
 
 ## Change History
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.0.2 | 2026-11-29 | Mike Fullerton | a failed turn marks the in-flight send, not a queued one; lastLocalID replaced by inFlightLocalID (review f4) |
 | 1.0.1 | 2026-11-29 | Mike Fullerton | interrupt fails each dropped queued send and drops its id from unacknowledged (review f3) |
 | 1.0.0 | 2026-11-29 | Mike Fullerton | Initial creation |

@@ -74,10 +74,13 @@ public actor ChatSessionBackend: Backend {
     /// second send can arrive while the first turn is still running.
     private var unacknowledged: [String] = []
 
-    /// The most recent `localID`, kept past acknowledgement so a turn that fails
-    /// can mark the message that caused it — `messageFailed` is the only failure
-    /// channel `InlineChatView` actually draws.
-    private var lastLocalID: String?
+    /// The `localID` of the text last handed to `session.send`, kept past its
+    /// echo so a turn that fails marks the message that caused it —
+    /// `messageFailed` is the only failure channel `InlineChatView` actually
+    /// draws. The session echoes a message before its turn runs, so by the
+    /// time a turn fails the oldest unacknowledged id is a queued message the
+    /// session has not even seen. Cleared by `.ready`, which ends the turn.
+    private var inFlightLocalID: String?
 
     private var isResponding = false
 
@@ -118,12 +121,10 @@ public actor ChatSessionBackend: Backend {
         // files. A session that grows an attachment channel is what fixes this.
         let localID = UUID().uuidString
         unacknowledged.append(localID)
-        lastLocalID = localID
         if isResponding {
             queuedSends.append((text: text, localID: localID))
         } else {
-            isResponding = true
-            session.send(text)
+            forward(text, localID: localID)
         }
         return localID
     }
@@ -238,6 +239,7 @@ public actor ChatSessionBackend: Backend {
 
         case .ready:
             isResponding = false
+            inFlightLocalID = nil
             events.yield(.statusChanged(participantID: participantID, status: nil))
             drainQueue()
 
@@ -317,7 +319,10 @@ public actor ChatSessionBackend: Backend {
     private func failTurn(_ error: ChatError) {
         draft = ""
         events.yield(.draftCleared(participantID: participantID))
-        if let localID = unacknowledged.first ?? lastLocalID {
+        // The send whose turn failed, never a queued one: a queued message has
+        // not reached the session and is released by the next `.ready`.
+        if let localID = inFlightLocalID {
+            inFlightLocalID = nil
             unacknowledged.removeAll { $0 == localID }
             events.yield(.messageFailed(localID: localID, reason: error.message))
         }
@@ -327,8 +332,14 @@ public actor ChatSessionBackend: Backend {
     private func drainQueue() {
         guard !queuedSends.isEmpty else { return }
         let next = queuedSends.removeFirst()
+        forward(next.text, localID: next.localID)
+    }
+
+    /// Hands one message to the session and remembers it as the turn in flight.
+    private func forward(_ text: String, localID: String) {
         isResponding = true
-        session.send(next.text)
+        inFlightLocalID = localID
+        session.send(text)
     }
 }
 

@@ -11,8 +11,8 @@
 **Rationale**: `LocalChatSession.send` is a silent no-op during a turn, and the composer is not disabled, so a forwarded send would vanish. Releasing one per `.ready` lets each queued turn run to completion before the next starts. `interrupt()` clears the queue because an interrupt means the pending work no longer happens, and it fails each dropped message by its `localID`, which is why a queued send keeps its id: the user sees what was not sent, and the echo queue stays aligned with what the session actually received.
 **Approved**: pending
 
-**Decision**: A failed turn is reported through both `messageFailed` and `transportError`, and `lastLocalID` is retained past acknowledgement.
-**Rationale**: `messageFailed` is the only failure channel `InlineChatView` draws, while `transportError` is for hosts that observe it. The echo usually resolves the pending id before the turn fails, so a retained `lastLocalID` is what lets a failure still mark the message that caused it. A known imprecision follows: with several sends in flight, the failure marks the oldest pending id or the most recent one, not necessarily the turn that failed.
+**Decision**: A failed turn is reported through both `messageFailed` and `transportError`, against the send that is in flight.
+**Rationale**: `messageFailed` is the only failure channel `InlineChatView` draws, while `transportError` is for hosts that observe it. The session echoes a message before its turn runs, so by the time a turn fails its id has usually left `unacknowledged`, and the oldest pending id is then a queued message the session has not seen. The bridge therefore remembers which `localID` it last handed to `session.send(_:)` and fails that one.
 **Approved**: pending
 
 **Decision**: Attachments are dropped, not refused.
