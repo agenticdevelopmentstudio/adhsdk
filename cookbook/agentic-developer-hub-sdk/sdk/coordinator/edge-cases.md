@@ -61,6 +61,10 @@
 - **`destroy()` while a device tool runs (MUST)**: The tool's task is
   cancelled with the turn. A handler that ignores cancellation still
   finishes, but its result is never posted.
+- **`destroy()` while a delegation runs (MUST)**: The task is cancelled
+  the same way and the answer is never posted, but usage the answer carries
+  is posted as a `cancelled` failure from a detached task, so the spent
+  tokens are still recorded; `destroy()` does not wait for it.
 - **`destroy()` with no turn ever started (MUST)**: `control.destroy()`
   returns no tasks (nothing to cancel); `draftCleared` and the stream finish
   still occur, which is harmless since no consumer has an active draft.

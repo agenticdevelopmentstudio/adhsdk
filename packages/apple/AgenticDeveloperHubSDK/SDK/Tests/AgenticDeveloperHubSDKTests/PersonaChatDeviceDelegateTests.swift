@@ -274,6 +274,56 @@ final class PersonaChatDeviceDelegateTests: XCTestCase {
         XCTAssertFalse(DeviceUsageEntry.isValidRole("a" + String(repeating: "b", count: 32)))
     }
 
+    /// Starts a delegation held open by `gate`, destroys the coordinator
+    /// while it waits, then releases it to answer with `usage`.
+    private func destroyDuringDelegation(usage: [DeviceUsageEntry]) async throws -> (Fixture, ToolGate) {
+        let gate = ToolGate()
+        let f = makeDelegateFixture(
+            delegate: { _ in
+                gate.markStarted()
+                while !gate.isReleased { try? await Task.sleep(nanoseconds: 1_000_000) }
+                gate.recordCancelled(Task.isCancelled)
+                return .answer(text: "late answer", usage: usage)
+            },
+            blocks: blocks(Self.call)
+        )
+        _ = try await f.coordinator.send(text: "hi", attachments: [])
+        let deadline = Date().addingTimeInterval(2)
+        while !gate.started && Date() < deadline { try? await Task.sleep(nanoseconds: 1_000_000) }
+        XCTAssertTrue(gate.started)
+        f.coordinator.destroy()
+        gate.release()
+        return (f, gate)
+    }
+
+    /// Usage outlives destroy(): the tokens were spent, so a delegation that
+    /// answers after destroy() posts a `cancelled` failure with its usage and
+    /// without its answer.
+    func test_destroyedDelegationStillPostsItsUsageAsCancelled() async throws {
+        let (f, gate) = try await destroyDuringDelegation(usage: [
+            DeviceUsageEntry(providerKind: "anthropic", model: "claude-haiku-4-5", inputTokens: 30_000, outputTokens: 500),
+        ])
+        defer { f.tearDown() }
+        let posted = await waitForPost(f.requests)
+        XCTAssertEqual(gate.sawCancellation, true)
+        let body = try jsonObject(try XCTUnwrap(posted).httpBody)
+        XCTAssertEqual(body["call_id"] as? String, "d1")
+        let result = try XCTUnwrap(body["result"] as? [String: Any])
+        XCTAssertEqual(result["ok"] as? Bool, false)
+        XCTAssertEqual(result["code"] as? String, "cancelled")
+        XCTAssertNil(result["data"])
+        let usage = try XCTUnwrap(body["usage"] as? [[String: Any]])
+        XCTAssertEqual(usage.first?["input_tokens"] as? Int, 30_000)
+    }
+
+    func test_destroyedDelegationWithoutUsagePostsNothing() async throws {
+        let (f, gate) = try await destroyDuringDelegation(usage: [])
+        defer { f.tearDown() }
+        try? await Task.sleep(nanoseconds: 100_000_000)
+        XCTAssertEqual(gate.sawCancellation, true)
+        XCTAssertTrue(f.requests.requests(matching: "/tool_results").isEmpty)
+    }
+
     func test_toolCallBodyNeverCarriesUsage() throws {
         let data = try XCTUnwrap(DeviceToolResultBody.encode(callID: "c1", result: .success()))
         XCTAssertNil(try jsonObject(data)["usage"])

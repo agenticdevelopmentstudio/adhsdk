@@ -13,21 +13,6 @@ private final class CallBox: @unchecked Sendable {
     var all: [DeviceToolCall] { lock.lock(); defer { lock.unlock() }; return calls }
 }
 
-/// Holds a device tool open until the test releases it, and records whether
-/// the tool's task had been cancelled by then.
-private final class ToolGate: @unchecked Sendable {
-    private let lock = NSLock()
-    private var _started = false
-    private var _released = false
-    private var _cancelled: Bool?
-    func markStarted() { lock.lock(); _started = true; lock.unlock() }
-    func release() { lock.lock(); _released = true; lock.unlock() }
-    func recordCancelled(_ value: Bool) { lock.lock(); _cancelled = value; lock.unlock() }
-    var started: Bool { lock.lock(); defer { lock.unlock() }; return _started }
-    var isReleased: Bool { lock.lock(); defer { lock.unlock() }; return _released }
-    var sawCancellation: Bool? { lock.lock(); defer { lock.unlock() }; return _cancelled }
-}
-
 /// Builds a coordinator over a fake adh that accepts tool results. When
 /// `credentials` is set the fake attaches the bearer header the way the
 /// credentials initializer's transport does.

@@ -485,14 +485,41 @@ public actor PersonaChatCoordinator: Backend {
                     code: "no_handler"
                 )
             }
-            guard !Task.isCancelled, !control.destroyed,
-                  let body = DeviceToolResultBody.encode(
-                      callID: call.callID,
-                      result: answer.result,
-                      usage: answer.usage
-                  )
-            else { return }
+            if Task.isCancelled || control.destroyed {
+                Self.postCancelledUsage(answer.usage, callID: call.callID, url: url, authorize: authorize)
+                return
+            }
+            guard let body = DeviceToolResultBody.encode(
+                callID: call.callID,
+                result: answer.result,
+                usage: answer.usage
+            ) else { return }
             await Self.postToolResult(body, callID: call.callID, kind: "device delegation", url: url, authorize: authorize)
+        }
+    }
+
+    /// Usage outlives `destroy()`: the tokens were spent whether or not the
+    /// host still wants the answer, so a delegation that finishes after
+    /// `destroy()` (or whose task was cancelled) posts a `cancelled` failure
+    /// carrying its usage, and drops its answer. With no usage nothing is
+    /// posted. The post runs detached, so the cancellation does not abort it
+    /// and teardown never waits on it; it is best effort, logged like any
+    /// other post.
+    private static func postCancelledUsage(
+        _ usage: [DeviceUsageEntry],
+        callID: String,
+        url: URL,
+        authorize: @escaping Authorize
+    ) {
+        guard !usage.isEmpty,
+              let body = DeviceToolResultBody.encode(
+                  callID: callID,
+                  result: .failure(error: "The delegation was cancelled.", code: "cancelled"),
+                  usage: usage
+              )
+        else { return }
+        Task.detached {
+            await postToolResult(body, callID: callID, kind: "cancelled device delegation", url: url, authorize: authorize)
         }
     }
 

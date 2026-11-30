@@ -225,7 +225,8 @@ mid-separator is never truncated or duplicated.
   when it finishes. A call that arrives after `destroy()` MUST NOT start a
   task. A tool that finishes after `destroy()`, or whose task was cancelled,
   MUST NOT post its result: the host believes the conversation is gone, and
-  the post would carry the user's credentials.
+  the post would carry the user's credentials. A delegation is the one
+  exception, for its usage only (device-delegate-usage-outlives-destroy).
 - **turn-control-thread-safe**: The in-flight turn reference, the running
   device tools and the destroyed flag MUST be readable and writable from any isolation context without
   awaiting, and every access MUST be serialized, so `destroy()` cancels
@@ -259,6 +260,7 @@ mid-separator is never truncated or duplicated.
 - **device-delegate-dispatch**: A `device_delegate` SSE block MUST decode to a `DeviceDelegateCall` (`callId`/`call_id`, `role`, `providerKind`/`provider_kind`, `model`, `task`; a missing call id or provider kind fails to decode, while a missing, null or non-string `role`, `model` or `task` MUST decode as the empty string, since a call id is enough to answer) and be dispatched off the read loop to `options.deviceDelegate`, as a task the turn control owns exactly like a device tool (device-tool-owned-by-control). A block that does not decode MUST be ignored and logged (see Logging). The `deviceTools` handler MUST NOT answer a delegation.
 - **device-delegate-no-handler**: With no `deviceDelegate` handler set, every delegation MUST be answered with a failure whose code is `no_handler`.
 - **device-delegate-result-post**: The answer MUST be posted to the same `<baseURL>/v1/chats/<id>/tool_results` route, with the same body, limits and logging as a device tool result, plus `usage` when the answer carries entries: an array of at most 32 snake_case objects (`provider_kind`, `model`, `input_tokens`, `output_tokens`, and `role`, `cache_read_tokens`, `cache_write_tokens`, `reasoning_tokens`, `partial` when set), extra entries dropped. A successful answer's data MUST be `{"text": <answer>}`, which `DeviceDelegateAnswer.answer(text:usage:)` builds. A `result_too_large` fallback MUST still carry the usage, since the tokens were spent. A device tool result MUST NOT carry `usage`, because adh refuses it on a tool call.
+- **device-delegate-usage-outlives-destroy**: The tokens a delegation spent are recorded even when the coordinator is gone. A delegation whose handler returns after `destroy()`, or whose task was cancelled, MUST NOT post its answer, but when the answer carries usage it MUST post a failure with code `cancelled` carrying that usage, under the same limits as any usage. The post is best effort: it MUST NOT be aborted by the cancellation, MUST NOT delay `destroy()` or block teardown, and a failure is logged like any other post. With no usage nothing is posted.
 - **device-delegate-usage-limits**: Each usage entry MUST be brought within adh's `tool_results` schema before it is posted, because adh refuses the whole post, answer included, over one bad entry: token counts clamped to 0 through 10,000,000, `model` trimmed and cut to 200 UTF-16 code units, and a `role` that does not match `^[a-z][a-z0-9_-]{0,31}$` left out, so adh fills in the delegation's role. An entry whose provider kind is not `openai`, `anthropic` or `gemini`, or whose model is empty once trimmed, MUST be dropped and the drop logged (see Logging).
 - **device-tool-result-limits**: `error` MUST be truncated to 4000 and `code` to 64 UTF-16 code units, the unit adh's zod validator counts (JavaScript string length), on a character boundary so no surrogate pair or grapheme is split. When the serialized result exceeds 65,536 bytes, or `dataJSON` is not valid JSON, the coordinator MUST post a failure with code `result_too_large` instead of leaving the persona waiting.
 
@@ -370,6 +372,7 @@ visual component.
 | pcc-046 | device-delegate-result-post | A failure with usage; 40 usage entries; an answer over 65,536 bytes with usage; a tool result | The failure's code and usage are posted; 32 entries are sent; the fallback `result_too_large` keeps the usage; the tool body has no `usage` — `test_failureCarriesItsCodeAndUsage`, `test_usageIsCappedAt32Entries`, `test_oversizeAnswerFallsBackAndKeepsUsage`, `test_toolCallBodyNeverCarriesUsage` | tested |
 | pcc-047 | device-delegate-usage-limits | Usage with a negative count, a count over 10,000,000, a 250-character padded model and an invalid role; a valid entry; an unknown provider kind; a blank model | The answer is posted; two entries are sent: counts clamped to 0 and 10,000,000, the model trimmed to 200 characters, no `role`; then the valid entry unchanged — `test_usageIsClampedToAdhsLimits`, `test_roleValidationMatchesAdh` | tested |
 | pcc-048 | device-delegate-dispatch | A `device_delegate` block with a call id and provider kind, a numeric `role`, a null `model` and no `task` | The handler gets the call with `role`, `model` and `task` empty, and its answer is posted for that call id — `test_callWithNullOrMissingFieldsStillReachesHandler` | tested |
+| pcc-049 | device-delegate-usage-outlives-destroy, device-tool-owned-by-control | A delegation that waits until released; `destroy()` while it waits, then release it answering with usage, and again with none | The handler's task reads as cancelled; with usage, one POST carries `result.ok == false`, code `cancelled`, no `data`, and the usage; with none, nothing is posted — `test_destroyedDelegationStillPostsItsUsageAsCancelled`, `test_destroyedDelegationWithoutUsagePostsNothing` | tested |
 ## Edge Cases
 
 - **Empty text (MUST)**: `text: ""` is sent to `/messages` as
@@ -434,6 +437,10 @@ visual component.
 - **`destroy()` while a device tool runs (MUST)**: The tool's task is
   cancelled with the turn. A handler that ignores cancellation still
   finishes, but its result is never posted.
+- **`destroy()` while a delegation runs (MUST)**: The task is cancelled
+  the same way and the answer is never posted, but usage the answer carries
+  is posted as a `cancelled` failure from a detached task, so the spent
+  tokens are still recorded; `destroy()` does not wait for it.
 - **`destroy()` with no turn ever started (MUST)**: `control.destroy()`
   returns no tasks (nothing to cancel); `draftCleared` and the stream finish
   still occur, which is harmless since no consumer has an active draft.
