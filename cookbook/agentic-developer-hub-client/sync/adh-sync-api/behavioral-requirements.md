@@ -54,8 +54,8 @@
 - **reader-line-feed**: `SyncStreamReader.feed(line:)` MUST strip trailing CR and LF characters from the line, treat an empty line as the end of an event block, and ignore comment lines (a leading `:`).
 - **reader-field-parse**: The reader MUST split a field at its first `:`, drop one space after the colon, record only the `event` field's value, and ignore every other field, including multi-line `data:`.
 - **reader-flush**: A block end MUST yield `.stale` for event `stale` and `.ready` for event `ready`, and `nil` for an unknown or missing event name or a block with no field lines. Every block end MUST reset the event name and the field flag.
-- **reader-finish**: `finish()` MUST flush a final block that has no trailing blank line.
-- **reader-feed-text**: `feed(text:)` MUST split a chunk on LF, CRLF or CR (a CR followed by LF is one break), feed each line, and return the signals produced, feeding a trailing partial line too.
+- **reader-finish**: `finish()` MUST first feed any partial line `feed(text:)` is holding, then flush a final block that has no trailing blank line.
+- **reader-feed-text**: `feed(text:)` MUST split a chunk on LF, CRLF or CR (a CR followed by LF is one break), feed each complete line, and return the signals produced. A chunk is any slice of the stream: an unterminated tail MUST be held as reader state and joined to the next chunk (or fed by `finish()`), never fed as a line, and a CR ending one chunk followed by an LF opening the next MUST count as one break.
 
 ### Response Handling
 

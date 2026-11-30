@@ -16,14 +16,20 @@ public enum SyncStreamSignal: Sendable, Equatable {
 
 /// Line-based Server-Sent Events reader for the sync stream.
 ///
-/// Feed it one line at a time (a stray trailing CR is tolerated). A blank
-/// line ends an event block and yields the signal, if the block's `event:`
+/// Feed it one line at a time (a stray trailing CR is tolerated), or feed it
+/// chunks of text as they arrive with `feed(text:)`, which holds a partial
+/// line until its terminator comes. A blank line ends an event block and yields the signal, if the block's `event:`
 /// name is one we know. Comment lines (leading `:`), unknown events and
 /// unknown fields are ignored; multi-line `data:` is accepted and discarded
 /// (the wake-up payloads are `{}`).
 public struct SyncStreamReader: Sendable {
     private var eventName: String?
     private var sawField = false
+    /// The unterminated tail of the last chunk given to `feed(text:)`.
+    private var pending = ""
+    /// The last chunk ended in CR, so an LF opening the next one is the
+    /// second half of a CRLF, not a line of its own.
+    private var previousWasCR = false
 
     public init() {}
 
@@ -47,25 +53,34 @@ public struct SyncStreamReader: Sendable {
         return nil
     }
 
-    /// Call at end of input: a final block with no trailing blank line still counts.
-    public mutating func finish() -> SyncStreamSignal? { flush() }
+    /// Call at end of input: a partial last line, and a final block with no
+    /// trailing blank line, still count.
+    public mutating func finish() -> SyncStreamSignal? {
+        if !pending.isEmpty {
+            let line = pending
+            pending = ""
+            if let signal = feed(line: line) { return signal }
+        }
+        previousWasCR = false
+        return flush()
+    }
 
-    /// Feeds a chunk of text, splitting on LF / CRLF / CR.
+    /// Feeds a chunk of text, splitting on LF / CRLF / CR. Only complete
+    /// lines are fed; an unterminated tail waits for the next chunk (or
+    /// `finish()`), and a CRLF split across two chunks is one line break.
     public mutating func feed(text: String) -> [SyncStreamSignal] {
         var signals: [SyncStreamSignal] = []
-        var current = ""
-        var previousWasCR = false
         for scalar in text.unicodeScalars {
             if scalar == "\n" && previousWasCR { previousWasCR = false; continue }
             previousWasCR = scalar == "\r"
             if scalar == "\n" || scalar == "\r" {
-                if let signal = feed(line: current) { signals.append(signal) }
-                current = ""
+                let line = pending
+                pending = ""
+                if let signal = feed(line: line) { signals.append(signal) }
             } else {
-                current.unicodeScalars.append(scalar)
+                pending.unicodeScalars.append(scalar)
             }
         }
-        if !current.isEmpty, let signal = feed(line: current) { signals.append(signal) }
         return signals
     }
 

@@ -97,8 +97,8 @@ sync engine ([adhsdk.ingredient.data.sync.offline-sync-client](cookbook:d3a0b65f
 - **reader-line-feed**: `SyncStreamReader.feed(line:)` MUST strip trailing CR and LF characters from the line, treat an empty line as the end of an event block, and ignore comment lines (a leading `:`).
 - **reader-field-parse**: The reader MUST split a field at its first `:`, drop one space after the colon, record only the `event` field's value, and ignore every other field, including multi-line `data:`.
 - **reader-flush**: A block end MUST yield `.stale` for event `stale` and `.ready` for event `ready`, and `nil` for an unknown or missing event name or a block with no field lines. Every block end MUST reset the event name and the field flag.
-- **reader-finish**: `finish()` MUST flush a final block that has no trailing blank line.
-- **reader-feed-text**: `feed(text:)` MUST split a chunk on LF, CRLF or CR (a CR followed by LF is one break), feed each line, and return the signals produced, feeding a trailing partial line too.
+- **reader-finish**: `finish()` MUST first feed any partial line `feed(text:)` is holding, then flush a final block that has no trailing blank line.
+- **reader-feed-text**: `feed(text:)` MUST split a chunk on LF, CRLF or CR (a CR followed by LF is one break), feed each complete line, and return the signals produced. A chunk is any slice of the stream: an unterminated tail MUST be held as reader state and joined to the next chunk (or fed by `finish()`), never fed as a line, and a CR ending one chunk followed by an LF opening the next MUST count as one break.
 
 ### Response Handling
 
@@ -214,6 +214,9 @@ component.
 | hub-client-sync-020 | stream-status-mapping | Stream responses with 401, 410, 503 and 204 | `Failure.unauthorized`, `Failure.resyncRequired`, `Failure.http(503)` and `Failure.http(204)` respectively. |
 | hub-client-sync-021 | reader-line-feed, reader-field-parse, reader-flush | Feed `:ping`, `event: stale`, `data: {}`, an empty line | One `.stale`; the comment and data lines yield nothing; CRLF endings behave the same. |
 | hub-client-sync-022 | reader-finish, reader-feed-text | `feed(text: "event: stale\r\n\r\nevent: ready")` then `finish()` | `feed(text:)` returns `[.stale]`; `finish()` returns `.ready`. |
+| hub-client-sync-023 | reader-feed-text | `feed(text: "event: st")` then `feed(text: "ale\n\n")`, then `finish()` | The second call returns `[.stale]`; nothing else is yielded. |
+| hub-client-sync-024 | reader-feed-text | `feed(text: "event: stale\r")` then `feed(text: "\nevent: ready\r\n\r\n")` | One block whose later event name wins: `[.ready]` only. Treating the split CRLF as two breaks would end the block early and also yield `.stale`. |
+| hub-client-sync-025 | reader-finish, reader-feed-text | `feed(text: "event: ready")` (no terminator) then `finish()` | `feed(text:)` returns `[]`; `finish()` returns `.ready`. |
 ## Edge Cases
 
 - **Nil cursor (first sync).** Input: `pull(cursor: nil, limit: N)`. The
@@ -265,6 +268,7 @@ component.
   `maps-non-http-response`.
 - **Stream closed by the server.** Input: the connection ends after the last event with no terminal event. `stream(deviceId:)` finishes cleanly; reconnecting is the caller's policy. MUST — `stream-clean-finish`.
 - **Stream ends mid-block.** Input: the last event has no trailing blank line. The reader's `finish()` flushes it. MUST — `stream-signals`, `reader-finish`.
+- **A line or a CRLF split across chunks.** Input: `event: st` then `ale\n\n`, or `event: stale\r` then `\n...`. The reader holds the partial line and the trailing CR between calls, so the line is read whole and the CRLF is one break. MUST — `reader-feed-text`.
 - **Unknown stream events and comments.** Input: `:ping` comments, `event: other`, `data:` lines. None yields a signal. MUST — `reader-flush`, `reader-field-parse`.
 - **Stream consumer cancelled.** Input: the consuming task is cancelled mid-read. The request task is cancelled and the stream finishes without an error. MUST — `stream-cancellation`, `stream-errors`.
 - **Non-200 stream status.** Input: a `204` or `503` from `/sync/stream`. Both throw (`Failure.http`), because only `200` is success for the stream. MUST — `stream-status-mapping`.

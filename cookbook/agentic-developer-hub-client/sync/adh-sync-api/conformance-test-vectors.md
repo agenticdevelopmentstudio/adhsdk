@@ -22,3 +22,6 @@
 | hub-client-sync-020 | stream-status-mapping | Stream responses with 401, 410, 503 and 204 | `Failure.unauthorized`, `Failure.resyncRequired`, `Failure.http(503)` and `Failure.http(204)` respectively. |
 | hub-client-sync-021 | reader-line-feed, reader-field-parse, reader-flush | Feed `:ping`, `event: stale`, `data: {}`, an empty line | One `.stale`; the comment and data lines yield nothing; CRLF endings behave the same. |
 | hub-client-sync-022 | reader-finish, reader-feed-text | `feed(text: "event: stale\r\n\r\nevent: ready")` then `finish()` | `feed(text:)` returns `[.stale]`; `finish()` returns `.ready`. |
+| hub-client-sync-023 | reader-feed-text | `feed(text: "event: st")` then `feed(text: "ale\n\n")`, then `finish()` | The second call returns `[.stale]`; nothing else is yielded. |
+| hub-client-sync-024 | reader-feed-text | `feed(text: "event: stale\r")` then `feed(text: "\nevent: ready\r\n\r\n")` | One block whose later event name wins: `[.ready]` only. Treating the split CRLF as two breaks would end the block early and also yield `.stale`. |
+| hub-client-sync-025 | reader-finish, reader-feed-text | `feed(text: "event: ready")` (no terminator) then `finish()` | `feed(text:)` returns `[]`; `finish()` returns `.ready`. |

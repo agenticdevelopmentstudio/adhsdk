@@ -44,6 +44,39 @@ struct SyncStreamReaderTests {
         #expect(read("event: ready\ndata: {}\n") == [.ready])
     }
 
+    private func read(chunks: [String]) -> [SyncStreamSignal] {
+        var reader = SyncStreamReader()
+        var out = chunks.flatMap { reader.feed(text: $0) }
+        if let last = reader.finish() { out.append(last) }
+        return out
+    }
+
+    @Test("a line split mid-word across chunks is read whole")
+    func splitMidLine() {
+        #expect(read(chunks: ["event: st", "ale\n\n"]) == [.stale])
+        #expect(read(chunks: ["ev", "ent: re", "ady\ndata: {}", "\n", "\n"]) == [.ready])
+    }
+
+    @Test("a CRLF split across chunks is one line break")
+    func splitCRLF() {
+        #expect(read(chunks: ["event: stale\r", "\ndata: {}\r\n\r", "\n"]) == [.stale])
+        // One block whose later `event:` line wins. A phantom blank line at
+        // the split would end the block early and yield `.stale` as well.
+        #expect(read(chunks: ["event: stale\r", "\nevent: ready\r\n\r\n"]) == [.ready])
+    }
+
+    @Test("a signal is returned by the chunk that completes its block")
+    func signalFromCompletingChunk() {
+        var reader = SyncStreamReader()
+        #expect(reader.feed(text: "event: stale\ndata: {}\n") == [])
+        #expect(reader.feed(text: "\n") == [.stale])
+    }
+
+    @Test("finish feeds a partial last line")
+    func finishFeedsPending() {
+        #expect(read(chunks: ["event: ready"]) == [.ready])
+    }
+
     @Test("line-at-a-time feed with a stray CR")
     func lineFeed() {
         var reader = SyncStreamReader()
