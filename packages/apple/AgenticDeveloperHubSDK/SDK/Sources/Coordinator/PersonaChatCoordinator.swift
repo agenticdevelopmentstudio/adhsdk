@@ -80,6 +80,9 @@ public struct PersonaChatCoordinatorOptions: Sendable {
     /// Runs the tools adh asks this device to run. With none set, every
     /// request is answered with a `no_handler` failure.
     public var deviceTools: DeviceToolHandler?
+    /// Runs the role tasks adh delegates to this device. With none set, every
+    /// request is answered with a `no_handler` failure.
+    public var deviceDelegate: DeviceDelegateHandler?
 
     public init(
         personaSlug: String,
@@ -89,7 +92,8 @@ public struct PersonaChatCoordinatorOptions: Sendable {
         participantID: String? = nil,
         onStatus: (@Sendable (TurnStatus?) -> Void)? = nil,
         deviceID: String? = nil,
-        deviceTools: DeviceToolHandler? = nil
+        deviceTools: DeviceToolHandler? = nil,
+        deviceDelegate: DeviceDelegateHandler? = nil
     ) {
         self.personaSlug = personaSlug
         self.baseURL = baseURL
@@ -99,6 +103,7 @@ public struct PersonaChatCoordinatorOptions: Sendable {
         self.onStatus = onStatus
         self.deviceID = deviceID
         self.deviceTools = deviceTools
+        self.deviceDelegate = deviceDelegate
     }
 
     /// Builds the transport from a credential source: every request carries
@@ -112,7 +117,8 @@ public struct PersonaChatCoordinatorOptions: Sendable {
         participantID: String? = nil,
         onStatus: (@Sendable (TurnStatus?) -> Void)? = nil,
         deviceID: String? = nil,
-        deviceTools: DeviceToolHandler? = nil
+        deviceTools: DeviceToolHandler? = nil,
+        deviceDelegate: DeviceDelegateHandler? = nil
     ) {
         self.init(
             personaSlug: personaSlug,
@@ -125,7 +131,8 @@ public struct PersonaChatCoordinatorOptions: Sendable {
             participantID: participantID,
             onStatus: onStatus,
             deviceID: deviceID,
-            deviceTools: deviceTools
+            deviceTools: deviceTools,
+            deviceDelegate: deviceDelegate
         )
     }
 }
@@ -373,6 +380,13 @@ public actor PersonaChatCoordinator: Backend {
                         guard let call = decode(DeviceToolCall.self, block.data) else { break }
                         dispatchDeviceToolCall(call, chatID: chatID)
 
+                    // The coordinator delegated to a role whose model runs on
+                    // this device. Handled like a device tool call: off the
+                    // read loop, answered through the same route.
+                    case "device_delegate":
+                        guard let call = decode(DeviceDelegateCall.self, block.data) else { break }
+                        dispatchDeviceDelegate(call, chatID: chatID)
+
                     case "done":
                         // Commit exactly once, then clear the draft
                         // (ci-commit-once). An empty reply still commits, so
@@ -442,23 +456,63 @@ public actor PersonaChatCoordinator: Backend {
             guard !Task.isCancelled, !control.destroyed,
                   let body = DeviceToolResultBody.encode(callID: call.callID, result: result)
             else { return }
-            var request = URLRequest(url: url)
-            request.httpMethod = "POST"
-            request.setValue("application/json", forHTTPHeaderField: "content-type")
-            request.httpBody = body
-            let logger = Self.logger
-            do {
-                let response = try await authorize(request)
-                var reply = Data()
-                for try await chunk in response.body {
-                    if reply.count < DeviceToolResultBody.maxLoggedReplyBytes { reply.append(chunk) }
-                }
-                if let detail = DeviceToolResultBody.rejectionDetail(status: response.statusCode, body: reply) {
-                    logger.error("adh refused the result for device tool call \(call.callID, privacy: .public) with status \(response.statusCode, privacy: .public): \(detail, privacy: .private)")
-                }
-            } catch {
-                logger.error("Posting the result for device tool call \(call.callID, privacy: .public) failed: \(error.localizedDescription, privacy: .public)")
+            await Self.postToolResult(body, callID: call.callID, kind: "device tool call", url: url, authorize: authorize)
+        }
+    }
+
+    /// Run a delegated role task off the stream loop and post its answer,
+    /// with the usage it reports, to the same `tool_results` route. Failures
+    /// and refusals are handled as for a device tool.
+    private nonisolated func dispatchDeviceDelegate(_ call: DeviceDelegateCall, chatID: String) {
+        let handler = options.deviceDelegate
+        let authorize = options.authorize
+        let url = conversationsURL.appendingPathComponent(chatID).appendingPathComponent("tool_results")
+        let control = self.control
+        control.runTool {
+            let answer: DeviceDelegateAnswer
+            if let handler {
+                answer = await handler(call)
+            } else {
+                answer = .failure(
+                    error: "This device has no handler for delegated role \"\(call.role)\".",
+                    code: "no_handler"
+                )
             }
+            guard !Task.isCancelled, !control.destroyed,
+                  let body = DeviceToolResultBody.encode(
+                      callID: call.callID,
+                      result: answer.result,
+                      usage: answer.usage
+                  )
+            else { return }
+            await Self.postToolResult(body, callID: call.callID, kind: "device delegation", url: url, authorize: authorize)
+        }
+    }
+
+    /// POST one encoded `tool_results` body, logging a refusal or a failure.
+    private static func postToolResult(
+        _ body: Data,
+        callID: String,
+        kind: String,
+        url: URL,
+        authorize: Authorize
+    ) async {
+        var request = URLRequest(url: url)
+        request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "content-type")
+        request.httpBody = body
+        let logger = Self.logger
+        do {
+            let response = try await authorize(request)
+            var reply = Data()
+            for try await chunk in response.body {
+                if reply.count < DeviceToolResultBody.maxLoggedReplyBytes { reply.append(chunk) }
+            }
+            if let detail = DeviceToolResultBody.rejectionDetail(status: response.statusCode, body: reply) {
+                logger.error("adh refused the result for \(kind, privacy: .public) \(callID, privacy: .public) with status \(response.statusCode, privacy: .public): \(detail, privacy: .private)")
+            }
+        } catch {
+            logger.error("Posting the result for \(kind, privacy: .public) \(callID, privacy: .public) failed: \(error.localizedDescription, privacy: .public)")
         }
     }
 
@@ -728,18 +782,25 @@ enum DeviceToolResultBody {
         return text.isEmpty ? "(empty reply)" : text
     }
 
-    static func encode(callID: String, result: DeviceToolResult) -> Data? {
-        if let data = serialize(callID: callID, result: result) { return data }
+    /// adh takes at most this many usage entries for one delegation.
+    static let maxUsageEntries = 32
+
+    /// The body for `result`. `usage` is sent only for a delegation and only
+    /// when it has entries; a tool call passes none, since adh refuses usage
+    /// on one. Entries past `maxUsageEntries` are dropped.
+    static func encode(callID: String, result: DeviceToolResult, usage: [DeviceUsageEntry] = []) -> Data? {
+        let usage = Array(usage.prefix(maxUsageEntries))
+        if let data = serialize(callID: callID, result: result, usage: usage) { return data }
         // Too large, or the payload was not valid JSON: say so instead of
-        // leaving the persona waiting.
+        // leaving the persona waiting. The usage was still spent, so it goes too.
         let fallback = DeviceToolResult.failure(
             error: "The tool result was too large or not valid JSON.",
             code: "result_too_large"
         )
-        return serialize(callID: callID, result: fallback)
+        return serialize(callID: callID, result: fallback, usage: usage)
     }
 
-    private static func serialize(callID: String, result: DeviceToolResult) -> Data? {
+    private static func serialize(callID: String, result: DeviceToolResult, usage: [DeviceUsageEntry]) -> Data? {
         var inner: [String: Any] = ["ok": result.ok]
         if let json = result.dataJSON {
             guard let value = try? JSONSerialization.jsonObject(with: json, options: [.fragmentsAllowed]) else {
@@ -753,7 +814,9 @@ enum DeviceToolResultBody {
         guard let innerData = try? JSONSerialization.data(withJSONObject: inner),
               innerData.count <= maxBytes
         else { return nil }
-        return try? JSONSerialization.data(withJSONObject: ["call_id": callID, "result": inner])
+        var body: [String: Any] = ["call_id": callID, "result": inner]
+        if !usage.isEmpty { body["usage"] = usage.map(\.wireObject) }
+        return try? JSONSerialization.data(withJSONObject: body)
     }
 }
 

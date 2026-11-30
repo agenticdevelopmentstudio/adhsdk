@@ -1,0 +1,15 @@
+
+`PersonaChatCoordinator` conforms to `Loggable` (OSLog, category
+`PersonaChatCoordinator`). It logs in one place: posting a device tool's
+result, which has no caller to throw to and no event to emit.
+
+- **Refused result** (`error`): a non-2xx reply from `.../tool_results`.
+  The call id and status are `.public`; the first 1,024 bytes of the reply
+  are `.private`, since adh's validation message can echo what the tool
+  returned.
+- **Failed post** (`error`): the transport threw. The call id and the
+  error's description are `.public`.
+
+Everything else is surfaced only through `InboundEvent` values and thrown
+`PersonaChatError` values, never written to a log. `SSEParser` logs nothing.
+

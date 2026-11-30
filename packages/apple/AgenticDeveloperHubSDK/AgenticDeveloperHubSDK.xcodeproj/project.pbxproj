@@ -1345,6 +1345,7 @@
 		407F854A27F74A8909113777 /* GitCommandLog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0927BEB729F087844B613087 /* GitCommandLog.swift */; };
 		4080D9041B776089A762C800 /* GRDB in Frameworks */ = {isa = PBXBuildFile; productRef = 89AEE9A8E5D1A25CFEED329B /* GRDB */; };
 		40911B0DF7AFCA46B396BFAF /* ExtensionsBrowsePanelSentenceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6B06CC549B5DBECE5433C9A4 /* ExtensionsBrowsePanelSentenceTests.swift */; };
+		40C090D30555EDC173E0C3A7 /* PersonaChatDeviceDelegateTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C921D403B70FBE38BA9B94CA /* PersonaChatDeviceDelegateTests.swift */; };
 		40C7893B48DE68B0336DD76E /* ToolDefinitionResultSchemaTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F9DE281655CACC6151E390C /* ToolDefinitionResultSchemaTests.swift */; };
 		40C8B325D97E26B28EE3F188 /* AgenticDeveloperHubSDKPermissionsUI.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = D96E0A72E663B3F1FAA14369 /* AgenticDeveloperHubSDKPermissionsUI.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		40C9C5FDE63423492D63537A /* AccountRegistry.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5CA535B367EF6AFA0F2B870D /* AccountRegistry.swift */; };
@@ -10817,6 +10818,7 @@
 		C8FCD054CF589653B38749C6 /* AdminNotesRail.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdminNotesRail.swift; sourceTree = "<group>"; };
 		C9077B6F247D9E37E83BFCA4 /* RGBAColor+NSColor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "RGBAColor+NSColor.swift"; path = "../macOS/UI/Settings/SettingStorage/RGBAColor+NSColor.swift"; sourceTree = "<group>"; };
 		C912D1008092495F4B130E2F /* GitFileDiff.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GitFileDiff.swift; sourceTree = "<group>"; };
+		C921D403B70FBE38BA9B94CA /* PersonaChatDeviceDelegateTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PersonaChatDeviceDelegateTests.swift; sourceTree = "<group>"; };
 		C93CBDCA8423D51834475186 /* ActivitySchemaTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActivitySchemaTests.swift; sourceTree = "<group>"; };
 		C9410513E433896E46D88FD5 /* VectorMath.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VectorMath.swift; sourceTree = "<group>"; };
 		C9425A2533C31AED210A1F5A /* GitClientOperationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GitClientOperationTests.swift; sourceTree = "<group>"; };
@@ -15394,6 +15396,7 @@
 				29A4BAB6595D92ECDED63388 /* LoggableConformanceTests.swift */,
 				2467B5ED983D179409AE2E61 /* PersonaChatCoordinatorConformanceTests.swift */,
 				E8800515A4F32E528D4A1B0B /* PersonaChatCoordinatorTests.swift */,
+				C921D403B70FBE38BA9B94CA /* PersonaChatDeviceDelegateTests.swift */,
 				5BF750F0E573DEAD823B3D72 /* PersonaChatDeviceToolTests.swift */,
 				15608750BB8B44149E70D5D5 /* TestSupport.swift */,
 			);
@@ -23942,6 +23945,7 @@
 				5AC753F886A7F71AE3A10E37 /* NavigationHistoryTests.swift in Sources */,
 				0D89D1EAE26E84D7838535B3 /* PersonaChatCoordinatorConformanceTests.swift in Sources */,
 				A3BB255659AE8F2AA3A2AF96 /* PersonaChatCoordinatorTests.swift in Sources */,
+				40C090D30555EDC173E0C3A7 /* PersonaChatDeviceDelegateTests.swift in Sources */,
 				A2AAF8387DB879065B660686 /* PersonaChatDeviceToolTests.swift in Sources */,
 				A0474FDFFA3452AFB6A496CE /* PortedThemeTests.swift in Sources */,
 				02AA96CD1D17823089576059 /* RGBAColorTests.swift in Sources */,

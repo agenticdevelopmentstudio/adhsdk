@@ -2,7 +2,7 @@
 id: 9c6338b6-9a7a-4692-8164-a75800875031
 title: "Chat Coordinator"
 type: ingredient
-version: 2.0.0
+version: 2.1.0
 status: review
 language: en
 created: 2026-09-23
@@ -256,6 +256,9 @@ mid-separator is never truncated or duplicated.
 - **device-tool-call-decoding**: `DeviceToolCall` MUST accept both `callId`/`requiresApproval` and `call_id`/`requires_approval`, MUST default `arguments` to the empty string and `requiresApproval` to `false`, and MUST fail to decode without a call id or `name`.
 - **device-tool-result-post**: The result MUST be posted as JSON to `<baseURL>/v1/chats/<id>/tool_results` with body `{"call_id": ..., "result": {"ok", "data"?, "error"?, "code"?}}`, through the injected `Authorize`. A failed post MUST be dropped, because adh settles an unanswered call itself, but MUST NOT be silent: a non-2xx reply MUST be logged with its status and the start of its body, and a transport error with its description (see Logging).
 - **device-tool-no-handler**: With no `deviceTools` handler set, every call MUST be answered with a failure whose code is `no_handler`.
+- **device-delegate-dispatch**: A `device_delegate` SSE block MUST decode to a `DeviceDelegateCall` (`callId`/`call_id`, `role`, `providerKind`/`provider_kind`, `model`, `task`; a missing call id or provider kind fails to decode) and be dispatched off the read loop to `options.deviceDelegate`, as a task the turn control owns exactly like a device tool (device-tool-owned-by-control). A block that does not decode MUST be ignored. The `deviceTools` handler MUST NOT answer a delegation.
+- **device-delegate-no-handler**: With no `deviceDelegate` handler set, every delegation MUST be answered with a failure whose code is `no_handler`.
+- **device-delegate-result-post**: The answer MUST be posted to the same `<baseURL>/v1/chats/<id>/tool_results` route, with the same body, limits and logging as a device tool result, plus `usage` when the answer carries entries: an array of at most 32 snake_case objects (`provider_kind`, `model`, `input_tokens`, `output_tokens`, and `role`, `cache_read_tokens`, `cache_write_tokens`, `reasoning_tokens`, `partial` when set), extra entries dropped. A successful answer's data MUST be `{"text": <answer>}`, which `DeviceDelegateAnswer.answer(text:usage:)` builds. A `result_too_large` fallback MUST still carry the usage, since the tokens were spent. A device tool result MUST NOT carry `usage`, because adh refuses it on a tool call.
 - **device-tool-result-limits**: `error` MUST be truncated to 4000 and `code` to 64 UTF-16 code units, the unit adh's zod validator counts (JavaScript string length), on a character boundary so no surrogate pair or grapheme is split. When the serialized result exceeds 65,536 bytes, or `dataJSON` is not valid JSON, the coordinator MUST post a failure with code `result_too_large` instead of leaving the persona waiting.
 
 ### SSEParser
@@ -360,6 +363,10 @@ visual component.
 | pcc-040 | device-tool-owned-by-control, destroy-cancels-and-closes | A handler that waits until released; `destroy()` while it waits, then release it | The handler's task reads as cancelled when released, and nothing is posted to `.../tool_results` — `test_destroyCancelsARunningToolAndNothingIsPosted` | tested |
 | pcc-041 | device-tool-result-limits | A failure whose error is `"a"` plus 2,500 emoji (5,001 UTF-16 code units) and whose code is 40 emoji | `error` is `"a"` plus 1,999 emoji (3,999 units: one more would be 4,001) and `code` is 32 emoji; a ZWJ family emoji is kept whole or dropped whole — `test_emojiErrorIsTruncatedToAdhsUnit`, `test_truncationKeepsGraphemesWhole` | tested |
 | pcc-042 | device-tool-result-post | `rejectionDetail` for a 202, a 400 with a body, a 500 with none, and a 413 with a 5,000-byte body | `nil`; the body; `(empty reply)`; the first 1,024 bytes — `test_refusedPostIsReportedForTheLog` | tested |
+| pcc-043 | device-delegate-dispatch, device-delegate-result-post | A camelCase `device_delegate` block; the handler answers text with one usage entry | The handler gets the call's five fields; one POST to `.../tool_results` with `call_id`, `result.ok == true`, `result.data.text`, and `usage[0]` in snake_case with no unset keys — `test_camelCaseCallReachesHandlerAndAnswerPostsTextAndUsage` | tested |
+| pcc-044 | device-delegate-dispatch | A snake_case `device_delegate` block, then one with no provider kind | The first reaches the handler with the same fields; the second is ignored and nothing is posted — `test_snakeCaseCallAlsoDecodes`, `test_callMissingProviderKindIsIgnored` | tested |
+| pcc-045 | device-delegate-no-handler | A `device_delegate` block with no `deviceDelegate` set, with and without a `deviceTools` handler | A posted failure with code `no_handler` and no `usage` in both cases — `test_noHandlerPostsNoHandlerFailureWithoutUsage`, `test_deviceToolHandlerDoesNotAnswerADelegation` | tested |
+| pcc-046 | device-delegate-result-post | A failure with usage; 40 usage entries; an answer over 65,536 bytes with usage; a tool result | The failure's code and usage are posted; 32 entries are sent; the fallback `result_too_large` keeps the usage; the tool body has no `usage` — `test_failureCarriesItsCodeAndUsage`, `test_usageIsCappedAt32Entries`, `test_oversizeAnswerFallsBackAndKeepsUsage`, `test_toolCallBodyNeverCarriesUsage` | tested |
 ## Edge Cases
 
 - **Empty text (MUST)**: `text: ""` is sent to `/messages` as
@@ -710,3 +717,4 @@ conversation id.
 | 1.0.2 | 2026-09-25 | Mike Fullerton | Fixed pcc-006 to match throwing-close test; noted clean-close emits no transportError. |
 | 1.0.3 | 2026-11-14 | Mike Fullerton | Rewrote mechanism requirements as observable guarantees, moved the two open-question analyses into pending Design Decisions, renumbered test vectors to match the tests, added a Verification column and linked persona-chat. |
 | 2.0.0 | 2026-11-29 | Mike Fullerton | Add persona device tools (deviceID, deviceTools, device_tool_call handling and tool_results post) and the PersonaChatCredentials initializer. destroy() now also cancels running device tools, which the turn control owns, and a tool that finishes after destroy() posts nothing. |
+| 2.1.0 | 2026-11-29 | Mike Fullerton | Adds device_delegate: DeviceDelegateCall, DeviceDelegateAnswer with usage, the deviceDelegate option, requirements device-delegate-dispatch, -no-handler, -result-post and vectors pcc-043 to pcc-046. |

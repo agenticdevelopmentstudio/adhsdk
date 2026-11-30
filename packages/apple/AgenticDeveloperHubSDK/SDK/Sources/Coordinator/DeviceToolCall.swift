@@ -80,3 +80,143 @@ public struct DeviceToolResult: Sendable, Equatable {
 /// Runs a device tool. Called off the stream's read loop, so a slow tool (or
 /// one waiting on the user's approval) does not stall the reply.
 public typealias DeviceToolHandler = @Sendable (DeviceToolCall) async -> DeviceToolResult
+
+/// A request from the persona's coordinator to run one `delegate` task on this
+/// device, for a role whose model runs here. adh streams it as the
+/// `device_delegate` event and waits for the answer before continuing.
+///
+/// `task` is the whole user message for the role: the coordinator's task,
+/// then its context under its own heading. Both spellings decode, as for
+/// `DeviceToolCall`.
+public struct DeviceDelegateCall: Sendable, Equatable, Decodable {
+    public let callID: String
+    public let role: String
+    /// The provider kind whose key this device runs the role with: `openai`,
+    /// `anthropic` or `gemini`.
+    public let providerKind: String
+    public let model: String
+    public let task: String
+
+    public init(callID: String, role: String, providerKind: String, model: String, task: String) {
+        self.callID = callID
+        self.role = role
+        self.providerKind = providerKind
+        self.model = model
+        self.task = task
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case callId, call_id, role, providerKind, provider_kind, model, task
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        guard let id = try container.decodeIfPresent(String.self, forKey: .callId)
+            ?? container.decodeIfPresent(String.self, forKey: .call_id)
+        else {
+            throw DecodingError.keyNotFound(
+                CodingKeys.callId,
+                .init(codingPath: decoder.codingPath, debugDescription: "Missing call id.")
+            )
+        }
+        self.callID = id
+        self.role = try container.decode(String.self, forKey: .role)
+        guard let kind = try container.decodeIfPresent(String.self, forKey: .providerKind)
+            ?? container.decodeIfPresent(String.self, forKey: .provider_kind)
+        else {
+            throw DecodingError.keyNotFound(
+                CodingKeys.providerKind,
+                .init(codingPath: decoder.codingPath, debugDescription: "Missing provider kind.")
+            )
+        }
+        self.providerKind = kind
+        self.model = try container.decode(String.self, forKey: .model)
+        self.task = try container.decode(String.self, forKey: .task)
+    }
+}
+
+/// One model call the device made for a delegation, as adh's device usage
+/// entry takes it. adh records it as a cost line paid by the device.
+public struct DeviceUsageEntry: Sendable, Equatable {
+    /// The role it was spent for; adh fills in the delegation's role when nil.
+    public let role: String?
+    public let providerKind: String
+    public let model: String
+    public let inputTokens: Int
+    public let outputTokens: Int
+    public let cacheReadTokens: Int?
+    public let cacheWriteTokens: Int?
+    public let reasoningTokens: Int?
+    /// True when the call ended early and the counts cover only part of it.
+    public let partial: Bool?
+
+    public init(
+        role: String? = nil,
+        providerKind: String,
+        model: String,
+        inputTokens: Int,
+        outputTokens: Int,
+        cacheReadTokens: Int? = nil,
+        cacheWriteTokens: Int? = nil,
+        reasoningTokens: Int? = nil,
+        partial: Bool? = nil
+    ) {
+        self.role = role
+        self.providerKind = providerKind
+        self.model = model
+        self.inputTokens = inputTokens
+        self.outputTokens = outputTokens
+        self.cacheReadTokens = cacheReadTokens
+        self.cacheWriteTokens = cacheWriteTokens
+        self.reasoningTokens = reasoningTokens
+        self.partial = partial
+    }
+
+    /// The snake_case wire object; the /v1 gateway maps it to adh's names.
+    var wireObject: [String: Any] {
+        var out: [String: Any] = [
+            "provider_kind": providerKind,
+            "model": model,
+            "input_tokens": inputTokens,
+            "output_tokens": outputTokens,
+        ]
+        if let role { out["role"] = role }
+        if let cacheReadTokens { out["cache_read_tokens"] = cacheReadTokens }
+        if let cacheWriteTokens { out["cache_write_tokens"] = cacheWriteTokens }
+        if let reasoningTokens { out["reasoning_tokens"] = reasoningTokens }
+        if let partial { out["partial"] = partial }
+        return out
+    }
+}
+
+/// What the device reports back for a `DeviceDelegateCall`. adh reads a
+/// success's data as `{"text": <the role's answer>}`; `answer(text:usage:)`
+/// builds exactly that.
+public struct DeviceDelegateAnswer: Sendable, Equatable {
+    public let result: DeviceToolResult
+    /// One entry per model call made; empty sends no `usage`. adh takes at most 32.
+    public let usage: [DeviceUsageEntry]
+
+    public init(result: DeviceToolResult, usage: [DeviceUsageEntry] = []) {
+        self.result = result
+        self.usage = usage
+    }
+
+    /// A successful answer carrying the role's text.
+    public static func answer(text: String, usage: [DeviceUsageEntry] = []) -> DeviceDelegateAnswer {
+        let data = try? JSONSerialization.data(withJSONObject: ["text": text])
+        return DeviceDelegateAnswer(result: .success(json: data), usage: usage)
+    }
+
+    public static func failure(
+        error: String,
+        code: String? = nil,
+        usage: [DeviceUsageEntry] = []
+    ) -> DeviceDelegateAnswer {
+        DeviceDelegateAnswer(result: .failure(error: error, code: code), usage: usage)
+    }
+}
+
+/// Runs a delegated role task on this device. Called off the stream's read
+/// loop, like a device tool.
+public typealias DeviceDelegateHandler = @Sendable (DeviceDelegateCall) async -> DeviceDelegateAnswer
