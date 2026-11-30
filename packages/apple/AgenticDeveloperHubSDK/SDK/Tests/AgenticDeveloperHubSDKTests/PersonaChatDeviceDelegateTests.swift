@@ -253,6 +253,8 @@ final class PersonaChatDeviceDelegateTests: XCTestCase {
         let body = try jsonObject(data)
         let result = try XCTUnwrap(body["result"] as? [String: Any])
         XCTAssertEqual(result["code"] as? String, "result_too_large")
+        // Shared with device tools, so the message names no tool.
+        XCTAssertEqual(result["error"] as? String, "The result was too large or not valid JSON.")
         XCTAssertEqual((body["usage"] as? [[String: Any]])?.count, 1)
     }
 

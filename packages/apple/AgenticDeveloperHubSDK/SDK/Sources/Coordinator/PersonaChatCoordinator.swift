@@ -839,8 +839,9 @@ enum DeviceToolResultBody {
         if let data = serialize(callID: callID, result: result, usage: usage) { return data }
         // Too large, or the payload was not valid JSON: say so instead of
         // leaving the persona waiting. The usage was still spent, so it goes too.
+        // The wording names no tool: a delegation's answer lands here as well.
         let fallback = DeviceToolResult.failure(
-            error: "The tool result was too large or not valid JSON.",
+            error: "The result was too large or not valid JSON.",
             code: "result_too_large"
         )
         return serialize(callID: callID, result: fallback, usage: usage)
