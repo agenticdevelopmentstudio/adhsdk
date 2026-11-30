@@ -15,4 +15,4 @@
 | aiplugins-012 | defaults-only-when-empty | The provider-configurations list already holds one entry; seed defaults when needed | The list is unchanged (still exactly the pre-existing entry); the default-seeded guard is now true |
 | aiplugins-013 | mcp-tool-source-unknown-tool | Call the tool named "fs__nonexistent" where no registered pair namespaces to that name | Returns a result of "Unknown tool: fs__nonexistent" marked as an error |
 | aiplugins-014 | mcp-tool-source-namespacing | The registry returns one pair (server name "fs", tool name "read") with an encodable input schema | Listing tool definitions returns exactly one tool definition named "fs__read" |
-
+| aiplugins-015 | local-session-idle-before-ready | Run a turn that finishes, and one whose stream throws; observe the busy flag synchronously as each ready state-changed event is emitted | The busy flag reads false both times; a send made in answer to the ready event starts the next turn |

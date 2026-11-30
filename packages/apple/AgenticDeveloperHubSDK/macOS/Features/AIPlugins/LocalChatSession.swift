@@ -82,8 +82,6 @@ public final class LocalChatSession: ChatSession, @unchecked Sendable {
     // MARK: - Turn
 
     private func runTurn(userText: String) async {
-        defer { turnActiveMutex.withLock { $0 = false } }
-
         emit(.userMessage(ChatMessage(role: .user, text: userText)))
         appendHistory(AIChatMessage(role: .user, content: userText))
         emit(.stateChanged(.responding))
@@ -96,12 +94,12 @@ public final class LocalChatSession: ChatSession, @unchecked Sendable {
         } catch {
             let message = "Could not load the AI provider: \(error.localizedDescription)"
             emit(.turnFailed(ChatError(message: message, isRetryable: false)))
-            emit(.stateChanged(.ready))
+            endTurn()
             return
         }
         guard let plugin = resolved else {
             emit(.turnFailed(ChatError(message: "No AI provider is configured.", isRetryable: false)))
-            emit(.stateChanged(.ready))
+            endTurn()
             return
         }
 
@@ -160,11 +158,21 @@ public final class LocalChatSession: ChatSession, @unchecked Sendable {
                 }
             }
             if responseOpened { emit(.responseFinished(messageID: assistantID, stopReason: nil)) }
-            emit(.stateChanged(.ready))
+            endTurn()
         } catch {
             emit(.turnFailed(ChatError(from: error, isRetryable: true)))
-            emit(.stateChanged(.ready))
+            endTurn()
         }
+    }
+
+    /// Ends a turn: clears the busy flag, THEN says `.ready`. The order is the
+    /// contract — a consumer that answers `.ready` with `send` (the chat
+    /// bridge drains its queue that way) must find the session accepting.
+    /// Emitting first let that send land while the flag was still set, and the
+    /// busy guard dropped it without a trace.
+    private func endTurn() {
+        turnActiveMutex.withLock { $0 = false }
+        emit(.stateChanged(.ready))
     }
 
     // MARK: - Helpers
@@ -178,7 +186,23 @@ public final class LocalChatSession: ChatSession, @unchecked Sendable {
         content.hasPrefix("data:image/") ? imageToolResultPlaceholder : content
     }
 
-    private func emit(_ event: ChatEvent) { withLock { continuation }?.yield(event) }
+    private func emit(_ event: ChatEvent) {
+        let (continuation, hook) = withLock { (self.continuation, _emitHook) }
+        hook?(event)
+        continuation?.yield(event)
+    }
+
+    /// Test seam: called synchronously with each event as it is emitted, on
+    /// the emitting task, so a test can see the session's state at that exact
+    /// moment, which a stream consumer (always a hop later) cannot.
+    var emitHook: (@Sendable (ChatEvent) -> Void)? {
+        get { withLock { _emitHook } }
+        set { withLock { _emitHook = newValue } }
+    }
+    private var _emitHook: (@Sendable (ChatEvent) -> Void)?
+
+    /// Whether a turn holds the busy flag (what `send` checks).
+    var isTurnActive: Bool { turnActiveMutex.withLock { $0 } }
     private func appendHistory(_ msg: AIChatMessage) { lock.lock(); history.append(msg); lock.unlock() }
     private func snapshotHistory() -> [AIChatMessage] { lock.lock(); defer { lock.unlock() }; return history }
     private func withLock<T>(_ body: () -> T) -> T { lock.lock(); defer { lock.unlock() }; return body() }

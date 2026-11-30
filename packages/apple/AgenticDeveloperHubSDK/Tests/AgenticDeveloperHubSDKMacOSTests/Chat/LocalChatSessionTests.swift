@@ -67,6 +67,96 @@ struct LocalChatSessionTests {
         #expect(finished)
     }
 
+    @Test("the busy flag is clear by the time .ready is emitted, on every exit path")
+    func busyFlagClearAtReady() async {
+        for failure in [nil, "boom"] as [String?] {
+            let factory: LocalChatSession.EventStreamFactory = { _, _ in
+                AsyncThrowingStream { continuation in
+                    continuation.yield(.textDelta("ok"))
+                    if let failure {
+                        continuation.finish(throwing: NSError(domain: failure, code: 1))
+                    } else {
+                        continuation.yield(.end(stopReason: "end_turn"))
+                        continuation.finish()
+                    }
+                }
+            }
+            let session = LocalChatSession(
+                resolvePlugin: { StubPlugin() },
+                makeContext: { _ in
+                    AIChatContext(messages: [], model: "m", systemPrompt: nil, tools: [], config: AIPluginConfig([:]))
+                },
+                eventStreamFactory: factory,
+                toolSource: nil
+            )
+            let seen = BusyAtReady()
+            session.emitHook = { [weak session] event in
+                guard case .stateChanged(.ready) = event, let session else { return }
+                seen.record(session.isTurnActive)
+            }
+            let stream = session.events()
+            let consumer = Task { for await _ in stream {} }
+            session.send("hi")
+            for _ in 0..<200 where seen.values.isEmpty {
+                try? await Task.sleep(for: .milliseconds(10))
+            }
+            consumer.cancel()
+            session.close()
+            #expect(seen.values == [false], "failure: \(failure ?? "none")")
+        }
+    }
+
+    /// The chat bridge answers `.ready` by sending its next queued message at
+    /// once. The busy flag has to be clear by the time `.ready` is observed,
+    /// or the busy guard drops that send silently. Twenty back-to-back turns
+    /// give the old emit-then-clear order many chances to lose one.
+    @Test("a send made in answer to .ready is accepted")
+    func sendOnReadyIsAccepted() async {
+        let factory: LocalChatSession.EventStreamFactory = { _, _ in
+            AsyncThrowingStream { continuation in
+                continuation.yield(.textDelta("ok"))
+                continuation.yield(.end(stopReason: "end_turn"))
+                continuation.finish()
+            }
+        }
+        let session = LocalChatSession(
+            resolvePlugin: { StubPlugin() },
+            makeContext: { _ in
+                AIChatContext(messages: [], model: "m", systemPrompt: nil, tools: [], config: AIPluginConfig([:]))
+            },
+            eventStreamFactory: factory,
+            toolSource: nil
+        )
+        let turns = 20
+        let echoes = TurnCounter()
+        let done = FinishFlag()
+        let stream = session.events()
+        let consumer = Task {
+            var sentAfterReady = 0
+            for await event in stream {
+                switch event {
+                case .userMessage:
+                    if await echoes.increment() == turns { await done.set() }
+                case .stateChanged(.ready):
+                    // The initial `.ready` from subscribing starts the chain;
+                    // every later one ends a turn and starts the next.
+                    guard sentAfterReady < turns else { break }
+                    sentAfterReady += 1
+                    session.send("turn \(sentAfterReady)")
+                default:
+                    break
+                }
+            }
+        }
+        for _ in 0..<300 {
+            if await done.value { break }
+            try? await Task.sleep(for: .milliseconds(10))
+        }
+        consumer.cancel()
+        session.close()
+        #expect(await echoes.value == turns)
+    }
+
     @Test("the tool caller reaches the tool source")
     func toolCallerReachesTheToolSource() async {
         let calls = CallRecorder()
@@ -180,6 +270,18 @@ private final class FixedResultSource: ChatToolSource, @unchecked Sendable {
 private actor CallRecorder {
     private(set) var callers: [String?] = []
     func record(_ caller: String?) { callers.append(caller) }
+}
+
+private final class BusyAtReady: @unchecked Sendable {
+    private let lock = NSLock()
+    private var recorded: [Bool] = []
+    func record(_ busy: Bool) { lock.lock(); recorded.append(busy); lock.unlock() }
+    var values: [Bool] { lock.lock(); defer { lock.unlock() }; return recorded }
+}
+
+private actor TurnCounter {
+    private(set) var value = 0
+    func increment() -> Int { value += 1; return value }
 }
 
 private actor FinishFlag {

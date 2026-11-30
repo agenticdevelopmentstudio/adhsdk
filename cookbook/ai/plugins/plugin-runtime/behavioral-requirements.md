@@ -361,6 +361,12 @@
   MUST end the turn by emitting a turn-failed event built from that error
   and always marked retryable — regardless of the error's underlying cause —
   followed by a state-changed event carrying the ready state.
+- **local-session-idle-before-ready**: On every path that ends a turn
+  (finished, no plugin, plugin failed to load, error), running a turn MUST
+  reset the busy flag to false BEFORE it emits the state-changed event
+  carrying the ready state, so a subscriber that answers that event with a
+  send finds the session accepting it. Emitting first leaves a window in
+  which the busy guard drops that send silently.
 - **local-session-with-tools**: Attaching tools to a chat request context
   MUST return a copy of the context with its tools replaced by the mapped
   tool specs and every other field (messages, model, system prompt, max

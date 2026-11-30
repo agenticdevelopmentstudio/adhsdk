@@ -2,11 +2,11 @@
 id: e886e448-6aa5-4359-979d-49fba713ab2a
 title: "Plugin Runtime"
 type: ingredient
-version: 1.3.0
+version: 1.4.0
 status: review
 language: en
 created: 2026-09-23
-modified: 2026-11-19
+modified: 2026-11-29
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -415,6 +415,12 @@ Settings panel: [adhsdk.ingredient.ai.plugins.ai-providers-panel](cookbook:d3863
   MUST end the turn by emitting a turn-failed event built from that error
   and always marked retryable — regardless of the error's underlying cause —
   followed by a state-changed event carrying the ready state.
+- **local-session-idle-before-ready**: On every path that ends a turn
+  (finished, no plugin, plugin failed to load, error), running a turn MUST
+  reset the busy flag to false BEFORE it emits the state-changed event
+  carrying the ready state, so a subscriber that answers that event with a
+  send finds the session accepting it. Emitting first leaves a window in
+  which the busy guard drops that send silently.
 - **local-session-with-tools**: Attaching tools to a chat request context
   MUST return a copy of the context with its tools replaced by the mapped
   tool specs and every other field (messages, model, system prompt, max
@@ -503,7 +509,7 @@ Not applicable: the runtime types render no UI.
 | aiplugins-012 | defaults-only-when-empty | The provider-configurations list already holds one entry; seed defaults when needed | The list is unchanged (still exactly the pre-existing entry); the default-seeded guard is now true |
 | aiplugins-013 | mcp-tool-source-unknown-tool | Call the tool named "fs__nonexistent" where no registered pair namespaces to that name | Returns a result of "Unknown tool: fs__nonexistent" marked as an error |
 | aiplugins-014 | mcp-tool-source-namespacing | The registry returns one pair (server name "fs", tool name "read") with an encodable input schema | Listing tool definitions returns exactly one tool definition named "fs__read" |
-
+| aiplugins-015 | local-session-idle-before-ready | Run a turn that finishes, and one whose stream throws; observe the busy flag synchronously as each ready state-changed event is emitted | The busy flag reads false both times; a send made in answer to the ready event starts the next turn |
 ## Edge Cases
 
 - **Null/empty input**: An empty selected plugin identifier MUST make the
@@ -850,3 +856,4 @@ under Localization are English literals with no localization mechanism.
 | 1.2.0 | 2026-10-04 | Mike Fullerton | Resolved the mcp-tool-source-argument-validation NEEDS REVIEW marker as current behavior plus a pending Design Decision. |
 | 1.2.1 | 2026-10-04 | Mike Fullerton | Inverted prohibitions (none/neither/no X MUST) restated as MUST NOT. |
 | 1.3.0 | 2026-11-19 | Mike Fullerton | AI Providers panel: Default Model row, editor title and subtitle, untitled connection group, secret reveal, model-only Test Chat |
+| 1.4.0 | 2026-11-29 | Mike Fullerton | local-session-idle-before-ready: the busy flag clears before the ready event, so a send answering ready is accepted |

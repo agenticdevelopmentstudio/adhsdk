@@ -9,3 +9,4 @@
 | 1.2.0 | 2026-10-04 | Mike Fullerton | Resolved the mcp-tool-source-argument-validation NEEDS REVIEW marker as current behavior plus a pending Design Decision. |
 | 1.2.1 | 2026-10-04 | Mike Fullerton | Inverted prohibitions (none/neither/no X MUST) restated as MUST NOT. |
 | 1.3.0 | 2026-11-19 | Mike Fullerton | AI Providers panel: Default Model row, editor title and subtitle, untitled connection group, secret reveal, model-only Test Chat |
+| 1.4.0 | 2026-11-29 | Mike Fullerton | local-session-idle-before-ready: the busy flag clears before the ready event, so a send answering ready is accepted |
