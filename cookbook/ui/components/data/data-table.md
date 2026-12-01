@@ -2,7 +2,7 @@
 id: d04eef56-2dbf-4148-964b-c095f242227f
 title: "DataTable"
 type: ingredient
-version: 1.5.0
+version: 1.6.0
 status: review
 language: en
 created: 2026-06-26
@@ -246,7 +246,7 @@ Whether reordering should be disabled while a sort or filter is in force is a ca
 | `describeRow` | `(row: T) => string`? | — | Accessible label for a row (used in checkboxes and drag announcements). |
 | `groupBy` | `(row: T) => string`? | — | A row's group label. A header row goes in before each change of label; rows stay in the given order, so the caller orders them by group. Overrides `reorder`. |
 
-Column fields: `key: string`, `header: React.ReactNode`, `render?: (row: T, ctx: DataTableRowContext) => React.ReactNode` (default `String(row[key])`), `sortable?: boolean`, `width?: string` (e.g. `"12rem"` / `"1fr"`), `align?: "start" | "end"`, `resizable?: boolean`.
+Column fields: `key: string`, `header: React.ReactNode`, `render?: (row: T, ctx: DataTableRowContext) => React.ReactNode` (default `String(row[key])`), `sortable?: boolean`, `width?: string` (e.g. `"12rem"` / `"1fr"`), `align?: "start" | "center" | "end"` (`"center"` centres the header and cells; `"end"` right-aligns them), `resizable?: boolean`.
 
 `DataTableReorder` fields:
 
@@ -401,3 +401,4 @@ Not applicable: DataTable is a presentational primitive; it emits no structured 
 | 1.4.1 | 2026-09-25 | Mike Fullerton | not-hijack-cell-controls corrected to describe the size>1 guard (control click moves selection only when <=1 row selected, else leaves multi-selection unchanged); added T30/T31 vectors and updated Design Decision/Edge Case. Added best-practices compliance rows (separation-of-concerns: partial, unit-test-coverage: passed). |
 | 1.4.2 | 2026-11-14 | Mike Fullerton | Split not-hijack-cell-controls in two, promoted the two-state sort cycle, select-all toggle and focused-row rule to named requirements, defined DataTableReorder, SortableDrop and DataTableRowContext, added vectors T32 to T39 with concrete values, recorded reduced-motion and English-only strings as Design Decisions, and corrected the SwiftUI, AppKit and WinUI 3 notes. |
 | 1.5.0 | 2026-12-01 | Mike Fullerton | Optional group header rows (groupBy): a presentation-only header before each change of group label, rows kept in the given order, kept out of selection, keyboard movement and column measurement, and overriding reorder. New requirements group-header-per-label-change, group-header-presentation-only, group-header-not-measured, groupby-overrides-reorder; vectors T40 to T45. |
+| 1.6.0 | 2026-12-01 | Mike Fullerton | Column align gains an additive center option that centres the header and cells. |

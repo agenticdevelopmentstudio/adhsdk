@@ -7,8 +7,8 @@
   **Rationale**: The source comment states `alt` "also names the placeholder box"; hiding the visible "Image unavailable" text keeps the figure's name equal to the author's alt text instead of announcing it twice.
   **Approved**: pending
 
-- **Decision**: Clear the failed flag in an effect when `src` changes, instead of keying the component on `src`.
-  **Rationale**: The source comment reads "A new src gets a fresh attempt." The effect leaves the figure mounted, at the cost of one render showing the box after a change from a failed `src` (see the stale-failure edge case).
+- **Decision**: Remember the `src` that failed and derive the failed state from it, instead of clearing a flag in an effect or keying the component on `src`.
+  **Rationale**: The source comment reads "A new src gets a fresh attempt." Deriving the state leaves the figure mounted and attempts a new `src` on its first render, with no stale frame; an effect that reset a flag would show the box for one render (see the failure-on-src-change edge case).
   **Approved**: pending
 
 - **Decision**: Treat an absent `src` the same as a failed load, through one `showImage` test.

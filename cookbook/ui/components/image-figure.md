@@ -2,7 +2,7 @@
 id: 82715e42-2520-41f9-aeec-b3dc640dec67
 title: "ImageFigure"
 type: ingredient
-version: 1.0.0
+version: 1.0.1
 status: review
 language: en
 created: 2026-12-01
@@ -45,7 +45,7 @@ approved-date: ""
 - **responsive-image**: The `img` MUST be drawn as a block that scales its height automatically and never exceeds the width of its container (`block`, `h-auto`, `max-w-full`).
 - **placeholder-when-no-src**: When `src` is absent or an empty string, the component MUST render the unavailable box and MUST NOT render an `img`.
 - **placeholder-on-load-error**: When the `img` fires an error event, the component MUST replace it with the unavailable box.
-- **retry-on-new-src**: When `src` changes, the component MUST clear the failed state so the new `src` is attempted.
+- **retry-on-new-src**: When `src` changes, the component MUST attempt the new `src` on the first render after the change; the failed state is derived from the `src` that failed, never reset in an effect.
 - **placeholder-height**: The unavailable box MUST be 150px tall.
 - **placeholder-role**: The unavailable box MUST carry `role` of `img` and `aria-label` equal to the `alt` prop, and MUST carry `data-slot` of `image-figure-unavailable`.
 - **placeholder-text-hidden**: The visible text "Image unavailable" inside the box MUST be hidden from assistive technology (`aria-hidden`).
@@ -73,7 +73,7 @@ approved-date: ""
 | Default | The image, or the unavailable box when `src` is absent, with the caption below when given. |
 | Loading | The browser's own lazy loading; the component draws no placeholder while the image is in flight. |
 | Failed | After an error event the image is replaced by the unavailable box; the caption stays. |
-| Retrying | A changed `src` clears the failed state and the image is attempted again. |
+| Retrying | A changed `src` no longer matches the `src` that failed, so the image is attempted again on the same render. |
 | Pressed | Not applicable: the component is not interactive. |
 | Disabled | Not applicable: the component is not interactive. |
 | Focused | Not applicable: the component is not focusable. |
@@ -108,7 +108,7 @@ The suite beside the source is the `ImageFigure` group in `site-elements-a.test.
 
 - **Null and empty input**: An absent `src` and an empty `src` MUST both render the unavailable box and no `img`, because the component tests `src` for truthiness. An absent or empty `caption` MUST render no `figcaption`. An empty `alt` is accepted by the type; the `img` then has empty alternative text and the box has an empty `aria-label`.
 - **Boundary values**: The unavailable box is exactly 150px tall at any container width; the image has no fixed height and takes its natural aspect ratio at up to the container width.
-- **Stale failure on src change**: The failed state is cleared in an effect that runs after the render with the new `src`. For that first render the component still shows the unavailable box, then the `img` appears on the next render. The component SHOULD NOT be relied on to show the new image in the same frame as the change. No `img` request is made for the new `src` during that first render.
+- **Failure on src change**: The component stores the `src` that failed, not a bare flag, and derives the failed state by comparing it with the current `src`. A changed `src` is therefore attempted on the very first render after the change, with no frame showing a stale unavailable box. Changing back to a `src` that failed before, with no other failure in between, shows the box again without a new attempt.
 - **Repeated failure**: An error event on a new `src` after a retry sets the failed state again and shows the box. The source has no retry limit because it has no retry: one attempt per `src`.
 - **Concurrent access**: The component holds one boolean of state and has no shared state. While an image has not failed, a changed `src` reuses the same `img` element, so a late error event from the previous request can still set the failed state after the new `src` is applied; the component does not guard against it. No other concurrent case applies.
 - **Error states**: A failed load MUST show the unavailable box; the component renders no error text beyond "Image unavailable" and logs nothing.
@@ -157,11 +157,11 @@ Not applicable: the component performs no logging.
 
 ## Platform Notes
 
-- **SwiftUI**: Start with `AsyncImage(url:)` inside a `VStack(alignment: .leading, spacing: 6)` with a `Text` caption in `.caption` font. Switch on the `AsyncImage` phase: `.success` shows the image resizable with `scaledToFit`, `.failure` and a nil URL show a placeholder `RoundedRectangle(cornerRadius: 8)` with a 150pt frame, a hairline `strokeBorder`, and an `.accessibilityLabel` of the alt text. Differs from the source: `AsyncImage` loads when the view appears and restarts on a changed URL on its own, so the failed flag and its reset effect have no equivalent, and a striped fill needs a `Canvas` or tiled image.
+- **SwiftUI**: Start with `AsyncImage(url:)` inside a `VStack(alignment: .leading, spacing: 6)` with a `Text` caption in `.caption` font. Switch on the `AsyncImage` phase: `.success` shows the image resizable with `scaledToFit`, `.failure` and a nil URL show a placeholder `RoundedRectangle(cornerRadius: 8)` with a 150pt frame, a hairline `strokeBorder`, and an `.accessibilityLabel` of the alt text. Differs from the source: `AsyncImage` loads when the view appears and restarts on a changed URL on its own, so the remembered failed `src` has no equivalent, and a striped fill needs a `Canvas` or tiled image.
 - **Compose**: Start with Coil's `SubcomposeAsyncImage` in a `Column`, with `error` and a null-model branch both drawing a `Box` of `Modifier.height(150.dp)` clipped to `RoundedCornerShape(8.dp)` with a border, and `contentDescription` set to the alt text on both the image and the box through `semantics`. Differs from the source: Coil replaces the browser image cache and starts the request when the composable enters composition rather than through a lazy attribute, and the stripes need a `drawBehind` brush.
-- **React/Web**: `packages/web/packages/ui/src/components/image-figure.tsx` is the implementation: a `useState` failed flag, an effect keyed on `src` that clears it, an `img` with `onError`, and a `div` with `role` of `img` as the placeholder. The tests are the `ImageFigure` group in `packages/web/packages/ui/src/__tests__/site-elements-a.test.tsx`, and the site renderer adapter in `packages/web/packages/site-renderer/src/elements/media.tsx` is the one caller.
+- **React/Web**: `packages/web/packages/ui/src/components/image-figure.tsx` is the implementation: a `useState` holding the `src` that failed, from which the failed state is derived by comparison with the current `src` (no effect), an `img` with `onError`, and a `div` with `role` of `img` as the placeholder. The tests are the `ImageFigure` group in `packages/web/packages/ui/src/__tests__/site-elements-a.test.tsx`, and the site renderer adapter in `packages/web/packages/site-renderer/src/elements/media.tsx` is the one caller.
 - **AppKit / UIKit**: Start with `NSImageView` (macOS) or `UIImageView` (iOS) in a vertical `NSStackView` or `UIStackView` with a caption label, loading `src` through `URLSession` and swapping in a 150pt tall placeholder view with `cornerRadius` of 8 and a 1pt `borderColor` on a failed or missing response. Set `setAccessibilityLabel` or `accessibilityLabel` to the alt text and the image trait on the placeholder (`accessibilityTraits` of `.image` on iOS, an image role through `setAccessibilityRole` on macOS). Differs from the source: the failure arrives in the session callback, so there is no pre-load case, and the stripes need a `CAGradientLayer` or a pattern color.
-- **WinUI 3**: Start with a `UserControl` holding a vertical `StackPanel` with an `Image` and a `TextBlock` caption (`FontSize="12"`, `Margin="0,6,0,0"`, `Visibility` bound to whether the caption is non-empty). Set `Image.Source` to a `BitmapImage` created from `src`, handle `Image.ImageFailed` to set an `IsFailed` property, and show a placeholder `Border` of `Height="150"` and `CornerRadius="8"` in the same `Grid` cell, toggling `Visibility` between the two on `IsFailed` or a null `src`. Paint the stripes with a `LinearGradientBrush` using `SpreadMethod="Repeat"` and a start and end point set for 135 degrees, or a tiled `ImageBrush`, in `ThemeResource` colors for the surface tokens. Set `AutomationProperties.Name` on the `Image` and on the placeholder to the alt text, and `AutomationProperties.AccessibilityView="Raw"` on the placeholder's inner text so it is not announced twice. Reset `IsFailed` when `src` changes, as the source does in its effect. Differs from the source: `BitmapImage` has no lazy loading attribute, so deferral relies on `ItemsRepeater` virtualization or `BitmapImage.CreateOptions="DelayCreation"`, and `Image.Stretch="Uniform"` with `MaxWidth` bound to the container gives the responsive width.
+- **WinUI 3**: Start with a `UserControl` holding a vertical `StackPanel` with an `Image` and a `TextBlock` caption (`FontSize="12"`, `Margin="0,6,0,0"`, `Visibility` bound to whether the caption is non-empty). Set `Image.Source` to a `BitmapImage` created from `src`, handle `Image.ImageFailed` to set an `IsFailed` property, and show a placeholder `Border` of `Height="150"` and `CornerRadius="8"` in the same `Grid` cell, toggling `Visibility` between the two on `IsFailed` or a null `src`. Paint the stripes with a `LinearGradientBrush` using `SpreadMethod="Repeat"` and a start and end point set for 135 degrees, or a tiled `ImageBrush`, in `ThemeResource` colors for the surface tokens. Set `AutomationProperties.Name` on the `Image` and on the placeholder to the alt text, and `AutomationProperties.AccessibilityView="Raw"` on the placeholder's inner text so it is not announced twice. Reset `IsFailed` when `src` changes, which the source achieves by remembering the failed `src`. Differs from the source: `BitmapImage` has no lazy loading attribute, so deferral relies on `ItemsRepeater` virtualization or `BitmapImage.CreateOptions="DelayCreation"`, and `Image.Stretch="Uniform"` with `MaxWidth` bound to the container gives the responsive width.
 
 ## Reference Implementations
 
@@ -179,8 +179,8 @@ Not applicable: the component performs no logging.
   **Rationale**: The source comment states `alt` "also names the placeholder box"; hiding the visible "Image unavailable" text keeps the figure's name equal to the author's alt text instead of announcing it twice.
   **Approved**: pending
 
-- **Decision**: Clear the failed flag in an effect when `src` changes, instead of keying the component on `src`.
-  **Rationale**: The source comment reads "A new src gets a fresh attempt." The effect leaves the figure mounted, at the cost of one render showing the box after a change from a failed `src` (see the stale-failure edge case).
+- **Decision**: Remember the `src` that failed and derive the failed state from it, instead of clearing a flag in an effect or keying the component on `src`.
+  **Rationale**: The source comment reads "A new src gets a fresh attempt." Deriving the state leaves the figure mounted and attempts a new `src` on its first render, with no stale frame; an effect that reset a flag would show the box for one render (see the failure-on-src-change edge case).
   **Approved**: pending
 
 - **Decision**: Treat an absent `src` the same as a failed load, through one `showImage` test.
@@ -208,3 +208,4 @@ Not applicable: the component performs no logging.
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.0.1 | 2026-12-01 | Mike Fullerton | Failed state is derived from the src that failed instead of reset in an effect, so a new src is attempted on its first render with no stale placeholder frame. |

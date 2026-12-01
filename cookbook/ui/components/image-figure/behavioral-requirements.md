@@ -9,7 +9,7 @@
 - **responsive-image**: The `img` MUST be drawn as a block that scales its height automatically and never exceeds the width of its container (`block`, `h-auto`, `max-w-full`).
 - **placeholder-when-no-src**: When `src` is absent or an empty string, the component MUST render the unavailable box and MUST NOT render an `img`.
 - **placeholder-on-load-error**: When the `img` fires an error event, the component MUST replace it with the unavailable box.
-- **retry-on-new-src**: When `src` changes, the component MUST clear the failed state so the new `src` is attempted.
+- **retry-on-new-src**: When `src` changes, the component MUST attempt the new `src` on the first render after the change; the failed state is derived from the `src` that failed, never reset in an effect.
 - **placeholder-height**: The unavailable box MUST be 150px tall.
 - **placeholder-role**: The unavailable box MUST carry `role` of `img` and `aria-label` equal to the `alt` prop, and MUST carry `data-slot` of `image-figure-unavailable`.
 - **placeholder-text-hidden**: The visible text "Image unavailable" inside the box MUST be hidden from assistive technology (`aria-hidden`).

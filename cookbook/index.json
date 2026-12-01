@@ -12194,7 +12194,9 @@
       "implementations": [
         {
           "conformance": {
-            "state": "unverified"
+            "hash": "sha256:03070f0c50f321ce08c5df47bca3f1ae1da1aea99a28ffbb4a4368a7f5887f4a",
+            "state": "confirmed",
+            "version": "1.0.1"
           },
           "location": "packages/web/packages/ui/src/components/image-figure.tsx",
           "platform": "web"
@@ -19764,9 +19766,9 @@
       "implementations": [
         {
           "conformance": {
-            "hash": "sha256:cb50dcc7fc486ef55a45223728ad9d39855312b68fb21722475fea7ed1712a2c",
+            "hash": "sha256:95c32a1d9171733911686c24192558ec6a17f68fcf44e1adac0e2547f954a7d3",
             "state": "confirmed",
-            "version": "1.5.0"
+            "version": "1.6.0"
           },
           "location": "packages/web/packages/ui/src/components/data-table.tsx",
           "platform": "web"

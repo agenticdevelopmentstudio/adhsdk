@@ -4,7 +4,7 @@
     "id": "82715e42-2520-41f9-aeec-b3dc640dec67",
     "title": "ImageFigure",
     "type": "ingredient",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "status": "review",
     "language": "en",
     "created": "2026-12-01",
@@ -31,7 +31,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "e1bd64e3c1e7515d",
+  "synced": "c9f0c9cc55b75ca8",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

@@ -4,7 +4,7 @@
     "id": "d04eef56-2dbf-4148-964b-c095f242227f",
     "title": "DataTable",
     "type": "ingredient",
-    "version": "1.5.0",
+    "version": "1.6.0",
     "status": "review",
     "language": "en",
     "created": "2026-06-26",
@@ -36,7 +36,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "1c0092dbf7d1c5db",
+  "synced": "6846c69040f22e29",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},
