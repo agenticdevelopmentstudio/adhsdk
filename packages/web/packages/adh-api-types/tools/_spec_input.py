@@ -11,7 +11,8 @@ The spec every generator reads is adh's `/v1` spec, `openapi.v1.json`: committed
 the adhbackend repo at `src/adh/openapi.v1.json` and served live at
 `https://api.agenticdeveloperhub.com/v1/openapi.json`. The legacy `openapi.json`
 beside it describes the unversioned routes the `/v1` gateway replays onto; nothing
-here generates from it any more.
+here generates from it any more. adhsdk tracks one copy of the /v1 spec,
+`openapi.v1.json` beside `tools/`, and each package's `generate` script passes it.
 """
 
 from __future__ import annotations
@@ -62,8 +63,8 @@ def resolve_spec(argv: list[str] | None = None, env_var: str = "ADH_OPENAPI_SPEC
     raw = args[0] if args else os.environ.get(env_var)
     if not raw:
         raise SystemExit(
-            "no OpenAPI spec given. This generator reads adh's /v1 spec, which does "
-            f"not live in this repo. Pass it as the first argument or set {env_var}:\n"
+            "no OpenAPI spec given. This generator reads adh's /v1 spec — in adhsdk, "
+            f"the tracked openapi.v1.json in adh-api-types. Pass it as the first argument or set {env_var}:\n"
             f"  {env_var}=<adhbackend>/{BACKEND_V1_SPEC} python3 tools/<this-script>.py\n"
             f"  python3 tools/<this-script>.py {LIVE_V1_SPEC_URL}"
         )
