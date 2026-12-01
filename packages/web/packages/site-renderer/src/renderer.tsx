@@ -115,7 +115,13 @@ interface SiteElementBoundaryState {
   resetKey: unknown;
 }
 
-/** One element's error boundary: a component that throws draws the placeholder, not a blank page. */
+/**
+ * One element's error boundary: a component that throws draws the placeholder, not a blank page.
+ *
+ * The one class component here, and a deliberate exception to "functional components only": React
+ * offers error boundaries only as classes (`getDerivedStateFromError` / `componentDidCatch` have no
+ * hook form). The adh settings overlay's boundary is the same exception.
+ */
 class SiteElementBoundary extends Component<SiteElementBoundaryProps, SiteElementBoundaryState> {
   state: SiteElementBoundaryState = { failed: false, resetKey: this.props.resetKey };
 
@@ -158,13 +164,19 @@ function elementAt(walk: SiteWalk, id: unknown): SiteElement | undefined {
     : undefined;
 }
 
-/** Keys for a list of ids: the id, with a counter on a repeat so every key stays unique. */
+/**
+ * Keys for a list of ids: how many times the id came before, a colon, then the id, so a repeat
+ * still gets a unique key. The count leads and holds no colon, so the key reads back to exactly one
+ * (count, id) pair: no id, valid or not, can take another placement's key. (A suffix such as
+ * `id~1` could: the catalog's id pattern forbids `~`, but the renderer also draws documents that
+ * break it.)
+ */
 function keyed(ids: readonly string[], draw: (id: string) => ReactNode): ReactNode[] {
   const seen = new Map<string, number>();
   return ids.map((id) => {
     const n = seen.get(id) ?? 0;
     seen.set(id, n + 1);
-    const key = n === 0 ? id : `${id}~${n}`;
+    const key = `${n}:${id}`;
     return <Fragment key={key}>{draw(id)}</Fragment>;
   });
 }
