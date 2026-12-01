@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import type { ReactElement } from "react";
 import { Privacy } from "@adh-sdk/adh/legal";
 import { canonicalOnly } from "@adh-sdk/adh-registry/seo";
 
@@ -11,6 +12,6 @@ export const metadata: Metadata = {
     "How we collect, use, and share information across the Agentic Developer family of sites.",
 };
 
-export default function Page() {
+export default function Page(): ReactElement {
   return <Privacy />;
 }
