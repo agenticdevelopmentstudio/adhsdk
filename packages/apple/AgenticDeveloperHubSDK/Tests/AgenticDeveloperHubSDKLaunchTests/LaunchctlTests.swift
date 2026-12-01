@@ -58,19 +58,34 @@ import Foundation
     @Test func enablesOnlyADisabledLabel() async {
         let commands = RecordingCommands()
         commands.responses["/bin/launchctl print-disabled gui/501"] = (0, "\t\"com.x.d\" => disabled\n")
-        #expect(await Launchctl.enableIfDisabled("com.x.d", uid: 501, commands: commands))
+        #expect(await Launchctl.enableIfDisabled("com.x.d", domain: "gui/501", commands: commands) == .enabled)
         #expect(commands.calls == [["/bin/launchctl", "print-disabled", "gui/501"],
                                    ["/bin/launchctl", "enable", "gui/501/com.x.d"]])
 
         let enabled = RecordingCommands()
         enabled.responses["/bin/launchctl print-disabled gui/501"] = (0, "\t\"com.x.d\" => enabled\n")
-        #expect(!(await Launchctl.enableIfDisabled("com.x.d", uid: 501, commands: enabled)))
+        #expect(await Launchctl.enableIfDisabled("com.x.d", domain: "gui/501", commands: enabled) == .notDisabled)
         #expect(enabled.calls == [["/bin/launchctl", "print-disabled", "gui/501"]])
+    }
+
+    @Test func reportsAFailedEnable() async {
+        let commands = RecordingCommands()
+        commands.responses["/bin/launchctl print-disabled gui/501"] = (0, "\t\"com.x.d\" => disabled\n")
+        commands.responses["/bin/launchctl enable gui/501/com.x.d"] = (1, "Not permitted")
+        #expect(await Launchctl.enableIfDisabled("com.x.d", domain: "gui/501", commands: commands)
+                == .failed(1, "Not permitted"))
+    }
+
+    @Test func enablesInTheDomainItIsGiven() async {
+        let commands = RecordingCommands()
+        commands.responses["/bin/launchctl print-disabled gui/777"] = (0, "\t\"com.x.d\" => disabled\n")
+        _ = await Launchctl.enableIfDisabled("com.x.d", domain: "gui/777", commands: commands)
+        #expect(commands.calls.last == ["/bin/launchctl", "enable", "gui/777/com.x.d"])
     }
 
     @Test func leavesTheLabelWhenPrintDisabledFails() async {
         let commands = SplitCommands(status: 1, stdout: "\t\"com.x.d\" => disabled\n", stderr: "")
-        #expect(!(await Launchctl.enableIfDisabled("com.x.d", uid: 501, commands: commands)))
+        #expect(await Launchctl.enableIfDisabled("com.x.d", domain: "gui/501", commands: commands) == .notDisabled)
     }
 
     @Test func pidAsksLaunchctlPrintForTheTarget() async {

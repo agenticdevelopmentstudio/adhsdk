@@ -13,6 +13,23 @@ public enum LaunchJobError: Error, LocalizedError {
     }
 }
 
+/// Clears a launchd "disabled" override on `label` before a bootstrap: notes
+/// it when it did, and fails with a message naming the override when
+/// `launchctl enable` fails, since the bootstrap would then be refused with
+/// an opaque error.
+@MainActor
+func enableDisabledLabel(_ label: String, domain: String, commands: any CommandRunning,
+                         context: StartupJobContext) async throws {
+    switch await Launchctl.enableIfDisabled(label, domain: domain, commands: commands) {
+    case .notDisabled:
+        return
+    case .enabled:
+        context.progress("launchd had the daemon disabled; it was enabled again so it can start.")
+    case .failed(let status, let output):
+        throw LaunchJobError.command("launchctl enable (launchd has the daemon disabled)", status, output)
+    }
+}
+
 /// Queues ``LaunchAgentJob`` when the installed plist is missing or means
 /// something other than ``LaunchAgentSpec``, or a superseded plist is still on disk.
 public struct LaunchAgentAssessment: PreparationJob {
@@ -133,7 +150,9 @@ public struct LaunchAgentJob: StartupJob {
         }
         guard !DaemonBootstrap.wasStoppedDeliberately(at: stopMarkerURL) else { return }
 
-        await Launchctl.enableIfDisabled(label, commands: commands)
+        try await enableDisabledLabel(label, domain: domain, commands: commands, context: context)
+        // A Stop clicked while the enable ran wins.
+        guard !DaemonBootstrap.wasStoppedDeliberately(at: stopMarkerURL) else { return }
         var result = await launchctl("bootstrap", domain, plistURL.path)
         if result.status == 5 || result.status == 37 {
             // launchd may still be tearing the old job down: wait once more, retry once.

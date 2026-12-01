@@ -101,7 +101,11 @@ public struct DaemonRestartJob: StartupJob {
         let launchTarget = Launchctl.guiTarget(target.label)
         var bootstrapped = false
         if await commands.run([Launchctl.path, "print", launchTarget]).status != 0 {
-            try await bootstrap(domain, target: launchTarget)
+            // The assessment that queued this job can be stale: a Stop since then wins.
+            guard try await bootstrap(domain, target: launchTarget, context: context) else {
+                context.progress("The \(target.name) daemon was stopped on purpose; it was left stopped.")
+                return
+            }
             bootstrapped = true
         }
 
@@ -192,12 +196,19 @@ public struct DaemonRestartJob: StartupJob {
     }
 
     /// "Already loaded" (the launch-agent job got there first) counts as success.
-    private func bootstrap(_ domain: String, target launchTarget: String) async throws {
-        await Launchctl.enableIfDisabled(target.label, commands: commands)
+    /// Returns false, having loaded nothing, when the user stopped the daemon on
+    /// purpose (checked before the enable and again before the bootstrap).
+    @MainActor
+    private func bootstrap(_ domain: String, target launchTarget: String,
+                           context: StartupJobContext) async throws -> Bool {
+        guard !DaemonBootstrap.wasStoppedDeliberately(at: target.stopMarkerURL) else { return false }
+        try await enableDisabledLabel(target.label, domain: domain, commands: commands, context: context)
+        guard !DaemonBootstrap.wasStoppedDeliberately(at: target.stopMarkerURL) else { return false }
         let result = await commands.run([Launchctl.path, "bootstrap", domain, target.plistURL.path])
-        guard result.status != 0 else { return }
+        guard result.status != 0 else { return true }
         guard await commands.run([Launchctl.path, "print", launchTarget]).status == 0 else {
             throw LaunchJobError.command("launchctl bootstrap", result.status, result.output)
         }
+        return true
     }
 }

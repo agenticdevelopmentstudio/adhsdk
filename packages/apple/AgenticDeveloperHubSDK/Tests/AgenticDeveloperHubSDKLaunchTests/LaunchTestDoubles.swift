@@ -14,6 +14,9 @@ final class RecordingCommands: CommandRunning, @unchecked Sendable {
     }
     private var _sequences: [String: [(Int32, String)]] = [:]
     var calls: [[String]] { lock.withLock { _calls } }
+    /// Called with each `run` argv before it is answered (to simulate
+    /// something else happening while a command runs, such as a Stop).
+    nonisolated(unsafe) var onRun: (([String]) -> Void)?
 
     /// Answers the next calls of `argv` in order, one entry per call, before
     /// falling back to `responses` (for a command whose answer changes).
@@ -22,6 +25,7 @@ final class RecordingCommands: CommandRunning, @unchecked Sendable {
     }
 
     func run(_ argv: [String]) async -> (status: Int32, output: String) {
+        onRun?(argv)
         let key = argv.joined(separator: " ")
         let queued: (Int32, String)? = lock.withLock {
             _calls.append(argv)

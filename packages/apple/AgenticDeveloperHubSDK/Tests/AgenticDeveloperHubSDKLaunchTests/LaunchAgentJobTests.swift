@@ -178,6 +178,39 @@ final class LaunchAgentJobTests: XCTestCase {
         ])
     }
 
+    @MainActor func testAFailedEnableThrowsNamingTheDisabledOverride() async throws {
+        let commands = unloadedCommands()
+        commands.responses["/bin/launchctl print-disabled \(domain)"] =
+            (0, "disabled services = {\n\t\"\(current)\" => disabled\n}\n")
+        commands.responses["/bin/launchctl enable \(domain)/\(current)"] = (1, "Not permitted")
+
+        do {
+            try await runJob(commands: commands)
+            XCTFail("expected the job to throw")
+        } catch let error as LaunchJobError {
+            XCTAssertTrue(try XCTUnwrap(error.errorDescription).contains("disabled"))
+        }
+        XCTAssertFalse(commands.calls.contains { $0[1] == "bootstrap" })
+    }
+
+    @MainActor func testStopDuringTheEnableSkipsTheBootstrap() async throws {
+        let commands = unloadedCommands()
+        commands.responses["/bin/launchctl print-disabled \(domain)"] =
+            (0, "disabled services = {\n\t\"\(current)\" => disabled\n}\n")
+        let marker = markerURL
+        commands.onRun = { argv in
+            if argv[1] == "enable" {
+                try? FileManager.default.createDirectory(at: marker.deletingLastPathComponent(),
+                                                         withIntermediateDirectories: true)
+                FileManager.default.createFile(atPath: marker.path, contents: Data())
+            }
+        }
+
+        try await runJob(commands: commands)
+
+        XCTAssertFalse(commands.calls.contains { $0[1] == "bootstrap" })
+    }
+
     @MainActor func testBootstrapRetriesOnceOnLaunchdTeardownRace() async throws {
         let commands = unloadedCommands()
         let bootstrap = ["/bin/launchctl", "bootstrap", domain, plistURL.path]
