@@ -1206,6 +1206,12 @@ component.
 | apple | `packages/apple/AgenticDeveloperHubSDK/Hub/Features/Ecosystems/` | unverified |
 | apple | `packages/apple/AgenticDeveloperHubSDK/Hub/Features/Ecosystems/EcosystemSettingsTopic.swift` | unverified |
 | apple | `packages/apple/AgenticDeveloperHubSDK/Tests/AgenticDeveloperHubSDKHubTests/EcosystemsModuleTests.swift` | unverified |
+| web | `packages/web/packages/data/src/ecosystems/ecosystem-display-name.ts` | confirmed (2.2.0) |
+| web | `packages/web/packages/data/src/ecosystems/__tests__/ecosystem-display-name.test.ts` | confirmed (2.2.0) |
+| web | `packages/web/packages/features/ecosystems/src/EcosystemsFeature.tsx` | confirmed (2.2.0) |
+| web | `packages/web/packages/features/ecosystems/src/EcosystemSettingsPane.tsx` | confirmed (2.2.0) |
+| web | `packages/web/packages/features/ecosystems/src/EcosystemsFeature.hubData.test.tsx` | confirmed (2.2.0) |
+| web | `packages/web/packages/features/ecosystems/src/EcosystemSettingsPane.test.tsx` | confirmed (2.2.0) |
 
 ## Design Decisions
 

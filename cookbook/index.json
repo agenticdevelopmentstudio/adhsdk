@@ -3396,6 +3396,60 @@
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/Tests/AgenticDeveloperHubSDKHubTests/EcosystemsModuleTests.swift",
           "platform": "apple"
+        },
+        {
+          "conformance": {
+            "hash": "sha256:43541a0cea4518858127bbab6a41d14021b84e2150fbc4473b378b978bab1727",
+            "state": "confirmed",
+            "version": "2.2.0"
+          },
+          "location": "packages/web/packages/data/src/ecosystems/ecosystem-display-name.ts",
+          "platform": "web"
+        },
+        {
+          "conformance": {
+            "hash": "sha256:5b72776625581e674f0e97ce7e629c3fe6b6eff5f84330355e612953b7b7c742",
+            "state": "confirmed",
+            "version": "2.2.0"
+          },
+          "location": "packages/web/packages/data/src/ecosystems/__tests__/ecosystem-display-name.test.ts",
+          "platform": "web"
+        },
+        {
+          "conformance": {
+            "hash": "sha256:903f27468762daab53b309cf7a151a5170e16b3de4ffc22fcb0648da95c15085",
+            "state": "confirmed",
+            "version": "2.2.0"
+          },
+          "location": "packages/web/packages/features/ecosystems/src/EcosystemsFeature.tsx",
+          "platform": "web"
+        },
+        {
+          "conformance": {
+            "hash": "sha256:c148f2aabb56af916a3f762c2f2c6a94002cc0bc65598c687fe880a91708d70b",
+            "state": "confirmed",
+            "version": "2.2.0"
+          },
+          "location": "packages/web/packages/features/ecosystems/src/EcosystemSettingsPane.tsx",
+          "platform": "web"
+        },
+        {
+          "conformance": {
+            "hash": "sha256:a4454c525fec84950da77ba80ddb30824885a3ff244e427ac16b49cd9094d2eb",
+            "state": "confirmed",
+            "version": "2.2.0"
+          },
+          "location": "packages/web/packages/features/ecosystems/src/EcosystemsFeature.hubData.test.tsx",
+          "platform": "web"
+        },
+        {
+          "conformance": {
+            "hash": "sha256:e48d4bbd07e8b96dc8659f840acf08f9d7cedb4c7704d9c2766272eae4ed3d55",
+            "state": "confirmed",
+            "version": "2.2.0"
+          },
+          "location": "packages/web/packages/features/ecosystems/src/EcosystemSettingsPane.test.tsx",
+          "platform": "web"
         }
       ],
       "kind": "ingredient",
