@@ -166,6 +166,17 @@ class NewFeatureSiteTest(unittest.TestCase):
                 self.assertIn(f"new-feature-site: {flag}", result.stderr)
         self.assertEqual(list(self.repo.iterdir()), [])
 
+    def test_token_text_in_the_name_is_written_as_it_is(self) -> None:
+        for name in ("See __SITE_DOMAIN__", "__SITE_FOO__"):
+            with self.subTest(name=name):
+                args = list(SITE)
+                args[args.index("--name") + 1] = name
+                result = run("--site", str(self.repo), *args, "--force")
+                self.assertEqual(result.returncode, 0, result.stderr)
+                home = (self.repo / APP / "src/content/site/home.json").read_text()
+                self.assertIn(name, home)
+                (self.repo / APP / "src/content/site/home.json").unlink()
+
     def test_refuses_a_bad_id(self) -> None:
         for bad in ("Demo", "1demo", "demo_feature", "demo-", "demo--x", ""):
             result = run("--site", str(self.repo), "--id", bad, "--name", "Demo", "--domain", "demo.example", "--port", "5299")
