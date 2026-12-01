@@ -103,6 +103,98 @@ export interface AdhSiteFilesResponse {
   files: AdhSiteFile[]
 }
 
+// ── The manager's site (ADH Sites phase 8) ───────────────────────────────────
+// From adhbackend `lib/sites/model.ts` (`SiteJson`, `siteUpdateSchema`, `siteSettingsSchema`) and
+// `lib/sites/schedule.ts` (`SiteSchedule`).
+
+/** A site's timers, in minutes (5 to 525600). `null` turns that timer off. */
+export interface AdhSiteLifespan {
+  inactiveAfterMinutes: number | null
+  restartOnPush: boolean
+  archiveAfterMinutes: number | null
+}
+
+/** When the sweep next acts on a site. At most one is set; computed by the backend, never stored. */
+export interface AdhSiteSchedule {
+  inactivatesAt: string | null
+  archivesAt: string | null
+  deletesAt: string | null
+}
+
+/** The manager's `Site`. `document` comes only on the single read. */
+export interface AdhManagedSite {
+  id: string
+  ecosystemId: string
+  owner: { kind: string; id: string }
+  slug: string
+  title: string
+  description: string
+  templateKey: string | null
+  themeKey: string | null
+  colorMode: AdhSiteColorMode
+  visibility: AdhSiteVisibility
+  state: AdhSiteState
+  revision: number
+  lifespan: AdhSiteLifespan
+  lastActivityAt: string | null
+  stateChangedAt: string | null
+  schedule: AdhSiteSchedule
+  createdBy: string
+  createdAt: string | null
+  updatedAt: string | null
+  document?: unknown
+}
+
+/** `GET /api/ecosystem/sites/<eco>`: one page of sites. */
+export interface AdhManagedSitesPage {
+  sites: AdhManagedSite[]
+  nextCursor: string | null
+}
+
+/** An ecosystem's Sites settings: days an archived site waits before it is deleted (1 to 365). */
+export interface AdhSitesSettings {
+  archivedDeleteAfterDays: number
+}
+
+/**
+ * The body of `PATCH …/<slug>`: every field optional, at least one present (the backend refuses an
+ * empty body). No `state`: that is `POST …/state`. `document: null` is refused.
+ */
+export interface AdhManagedSiteUpdate {
+  title?: string
+  slug?: string
+  description?: string
+  themeKey?: string | null
+  colorMode?: AdhSiteColorMode
+  visibility?: AdhSiteVisibility
+  lifespan?: Partial<AdhSiteLifespan>
+  templateKey?: string | null
+  document?: unknown
+}
+
+/** A row of the visitor's list, `GET /api/sites/<owner>` (adhbackend `VisitorSiteJson`). */
+export interface AdhOwnerSite {
+  id: string
+  owner: { kind: 'customer' | 'organization'; handle: string }
+  slug: string
+  title: string
+  description: string | null
+  templateKey: string | null
+  themeKey: string | null
+  colorMode: AdhSiteColorMode
+  visibility: AdhSiteVisibility
+  state: AdhSiteState
+  revision: number
+  updatedAt: string | null
+  canManage: boolean
+}
+
+/** `GET /api/sites/<owner>`: one page of the sites the caller may see. */
+export interface AdhOwnerSitesPage {
+  sites: AdhOwnerSite[]
+  nextCursor: string | null
+}
+
 // ── The stream's events ──────────────────────────────────────────────────────
 
 /** The `site` event, and the site part of `ready`. */

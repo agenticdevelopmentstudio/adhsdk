@@ -1,0 +1,169 @@
+'use client'
+
+// The react-query hooks on ./manage-client.ts (ADH Sites phase 8). They run on the toolkit's own
+// query client, passed rather than read from context, and key every entry by tenant, as
+// ../ecosystems/use-workspace-default-ecosystem.ts does: one cache entry per site platform-wide,
+// and a sign-in as somebody else never reads the previous account's sites as fresh.
+
+import { useMutation, useQuery, type UseMutationResult } from '@tanstack/react-query'
+import { useToolkitQueryClient } from '../query'
+import { useTenantId } from '../tenant'
+import {
+  clearManagedSiteData,
+  deleteManagedSite,
+  extendManagedSite,
+  fetchManagedSite,
+  fetchManagedSites,
+  fetchOwnerSites,
+  fetchSitesSettings,
+  saveSitesSettings,
+  setManagedSiteState,
+  updateManagedSite,
+} from './manage-client'
+import type { AdhManagedSite, AdhManagedSiteUpdate, AdhSitesSettings, AdhSiteState } from './wire'
+
+/** How often an open list re-reads, so the sweep's state changes show without a reload. */
+const SITES_LIST_REFETCH_MS = 30_000
+
+type Tenant = string | null
+
+/** The query keys, each under `all`, so one invalidation of `all` refreshes every Sites read. */
+export const adhSitesKeys = {
+  all: ['adh-sites'] as const,
+  managed: (tenant: Tenant, ecosystemId: string, state: AdhSiteState | null = null) =>
+    [...adhSitesKeys.all, tenant, 'managed', ecosystemId, state] as const,
+  site: (tenant: Tenant, ecosystemId: string, slug: string) =>
+    [...adhSitesKeys.all, tenant, 'site', ecosystemId, slug] as const,
+  settings: (tenant: Tenant, ecosystemId: string) =>
+    [...adhSitesKeys.all, tenant, 'settings', ecosystemId] as const,
+  owner: (tenant: Tenant, owner: string) => [...adhSitesKeys.all, tenant, 'owner', owner] as const,
+}
+
+/** Every site of an ecosystem; one state only when `state` is given. Off until `ecosystemId` is. */
+export function useManagedSites(ecosystemId: string | undefined, state?: AdhSiteState) {
+  const tenant = useTenantId()
+  const client = useToolkitQueryClient()
+  return useQuery(
+    {
+      queryKey: adhSitesKeys.managed(tenant, ecosystemId ?? '', state ?? null),
+      queryFn: () => fetchManagedSites(ecosystemId!, { state }),
+      enabled: Boolean(ecosystemId),
+      refetchOnWindowFocus: true,
+      refetchInterval: SITES_LIST_REFETCH_MS,
+    },
+    client,
+  )
+}
+
+/** One site, with its document. Off until both arguments are given. */
+export function useManagedSite(ecosystemId: string | undefined, slug: string | undefined) {
+  const tenant = useTenantId()
+  const client = useToolkitQueryClient()
+  return useQuery(
+    {
+      queryKey: adhSitesKeys.site(tenant, ecosystemId ?? '', slug ?? ''),
+      queryFn: () => fetchManagedSite(ecosystemId!, slug!),
+      enabled: Boolean(ecosystemId && slug),
+    },
+    client,
+  )
+}
+
+/** The ecosystem's Sites settings. Off until `ecosystemId` is given. */
+export function useSitesSettings(ecosystemId: string | undefined) {
+  const tenant = useTenantId()
+  const client = useToolkitQueryClient()
+  return useQuery(
+    {
+      queryKey: adhSitesKeys.settings(tenant, ecosystemId ?? ''),
+      queryFn: () => fetchSitesSettings(ecosystemId!),
+      enabled: Boolean(ecosystemId),
+    },
+    client,
+  )
+}
+
+/** Every site an owner's handle shows the caller. Off until `owner` is given. */
+export function useOwnerSites(owner: string | undefined) {
+  const tenant = useTenantId()
+  const client = useToolkitQueryClient()
+  return useQuery(
+    {
+      queryKey: adhSitesKeys.owner(tenant, owner ?? ''),
+      queryFn: () => fetchOwnerSites(owner!),
+      enabled: Boolean(owner),
+      refetchOnWindowFocus: true,
+      refetchInterval: SITES_LIST_REFETCH_MS,
+    },
+    client,
+  )
+}
+
+export interface AdhSiteMutations {
+  update: UseMutationResult<AdhManagedSite, Error, { slug: string; patch: AdhManagedSiteUpdate }>
+  setState: UseMutationResult<AdhManagedSite, Error, { slug: string; state: AdhSiteState }>
+  extend: UseMutationResult<AdhManagedSite, Error, { slug: string }>
+  remove: UseMutationResult<void, Error, { slug: string }>
+  saveSettings: UseMutationResult<AdhSitesSettings, Error, AdhSitesSettings>
+  clearData: UseMutationResult<void, Error, { slug: string; key: string }>
+}
+
+/**
+ * The manager's writes on an ecosystem's sites. Each invalidates every Sites read on success. A
+ * call made before `ecosystemId` is known fails rather than writing anywhere.
+ */
+export function useAdhSiteMutations(ecosystemId: string | undefined): AdhSiteMutations {
+  const client = useToolkitQueryClient()
+  const onSuccess = () => client.invalidateQueries({ queryKey: adhSitesKeys.all })
+  const eco = (): string => {
+    if (!ecosystemId) throw new Error('No ecosystem for this site yet')
+    return ecosystemId
+  }
+
+  const update = useMutation(
+    {
+      mutationFn: ({ slug, patch }: { slug: string; patch: AdhManagedSiteUpdate }) =>
+        updateManagedSite(eco(), slug, patch),
+      onSuccess,
+    },
+    client,
+  )
+  const setState = useMutation(
+    {
+      mutationFn: ({ slug, state }: { slug: string; state: AdhSiteState }) =>
+        setManagedSiteState(eco(), slug, state),
+      onSuccess,
+    },
+    client,
+  )
+  const extend = useMutation(
+    {
+      mutationFn: ({ slug }: { slug: string }) => extendManagedSite(eco(), slug),
+      onSuccess,
+    },
+    client,
+  )
+  const remove = useMutation(
+    {
+      mutationFn: ({ slug }: { slug: string }) => deleteManagedSite(eco(), slug),
+      onSuccess,
+    },
+    client,
+  )
+  const saveSettings = useMutation(
+    {
+      mutationFn: (settings: AdhSitesSettings) => saveSitesSettings(eco(), settings),
+      onSuccess,
+    },
+    client,
+  )
+  const clearData = useMutation(
+    {
+      mutationFn: ({ slug, key }: { slug: string; key: string }) =>
+        clearManagedSiteData(eco(), slug, key),
+      onSuccess,
+    },
+    client,
+  )
+  return { update, setState, extend, remove, saveSettings, clearData }
+}
