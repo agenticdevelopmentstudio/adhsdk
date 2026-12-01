@@ -11,6 +11,21 @@ export type SitesView =
 const ARCHIVED_SEGMENT = 'archived';
 /** The segment under a site that opens its settings. */
 const SETTINGS_SEGMENT = 'settings';
+/** The first segment the New-site wizard will take (the backend already reserves it). */
+const NEW_SEGMENT = 'new';
+
+/**
+ * The first segments this grammar keeps for itself, so no site may take one as its slug: a site
+ * slugged `archived` would open the list instead. `settings` is only ever a second segment, so a
+ * site may be called that. The backend refuses these too (`422 slug_reserved`, adhbackend
+ * `RESERVED_SITE_SLUGS`); checking here only fails faster.
+ */
+export const RESERVED_SITE_SLUGS: readonly string[] = [ARCHIVED_SEGMENT, NEW_SEGMENT];
+
+/** True for a slug {@link RESERVED_SITE_SLUGS} keeps for the Sites paths. */
+export function isReservedSiteSlug(slug: string): boolean {
+  return RESERVED_SITE_SLUGS.includes(slug);
+}
 
 /**
  * The view a path names: `[]` the list, `["archived"]` the list with Archived open, `[slug]` the

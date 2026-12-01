@@ -37,6 +37,7 @@ import {
 } from "./site-settings-form";
 import { spanLabel, untilText } from "./site-time";
 import { SiteDataSection } from "./SiteDataSection";
+import { isReservedSiteSlug } from "./sites-path";
 import { useSitesContext } from "./sites-scope";
 
 export interface SiteSettingsPaneProps {
@@ -117,6 +118,9 @@ function SiteSettingsEditor({ site }: { site: AdhManagedSite }) {
 
   const patch = patchFromForm(seed, form);
   const dirty = patch !== undefined;
+  // A slug the Sites paths keep for themselves is refused here, before the save: the backend
+  // refuses it too, but a site slugged `archived` could not be opened from these paths.
+  const reservedSlug = patch?.slug !== undefined && isReservedSiteSlug(patch.slug);
   useRailExitGuard(dirty ? { isDirty: () => true } : null);
 
   const name = site.title || site.slug;
@@ -124,13 +128,14 @@ function SiteSettingsEditor({ site }: { site: AdhManagedSite }) {
   const daysText = days === undefined ? "…" : `${days} ${days === 1 ? "day" : "days"}`;
 
   const errorCode = (update.error as { code?: unknown } | null)?.code;
-  const slugError = typeof errorCode === "string" ? SLUG_ERRORS[errorCode] : undefined;
-  const formError = update.error && !slugError ? update.error.message : undefined;
+  const savedSlugError = typeof errorCode === "string" ? SLUG_ERRORS[errorCode] : undefined;
+  const slugError = reservedSlug ? SLUG_ERRORS.slug_reserved : savedSlugError;
+  const formError = update.error && !savedSlugError ? update.error.message : undefined;
 
   const set = (next: Partial<SiteSettingsForm>) => setForm((prev) => ({ ...prev, ...next }));
 
   function save() {
-    if (!patch) return;
+    if (!patch || reservedSlug) return;
     update.mutate(
       { slug: site.slug, patch },
       {
@@ -174,7 +179,7 @@ function SiteSettingsEditor({ site }: { site: AdhManagedSite }) {
           <Button variant="ghost" size="xs" disabled={!dirty || update.isPending} onClick={discard}>
             Discard
           </Button>
-          <Button size="xs" disabled={!dirty || update.isPending} onClick={save}>
+          <Button size="xs" disabled={!dirty || reservedSlug || update.isPending} onClick={save}>
             Save changes
           </Button>
         </div>
