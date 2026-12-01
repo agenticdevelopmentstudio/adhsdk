@@ -16,7 +16,7 @@ prescribed `pnpm build:shared` is content-gated, sees no source change, and skip
 
 So: snapshot the output, and hand the original mtime back to a file the run
 reproduced exactly. Content behaviour is unchanged — a real change is still written,
-so each generator's `git diff --exit-code` drift gate still fires.
+and the vitest drift gates in src/__tests__ check what was written against the spec.
 
 This is the same fix `packages/web/packages/themes/scripts/build-tokens.mjs` carries for Style
 Dictionary's identical habit, at the one other seam in this workspace where a
