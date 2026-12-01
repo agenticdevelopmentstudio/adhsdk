@@ -116,6 +116,10 @@ interface SiteFeedEntry {
   /** The next retry of a first load that failed, and how many have been made. */
   retryTimer: ReturnType<typeof setTimeout> | null
   retries: number
+  /** Set once a first load has succeeded: there is something to compare a `ready` against. */
+  loaded: boolean
+  /** A `ready` that arrived before that: caught up to when the first load finishes. */
+  pendingReady: AdhSiteStreamReady | null
   /** Set when the last subscriber leaves: late answers are dropped. */
   closed: boolean
   /** Set by a closing event or a 404 on the site itself: the feed stops changing. */
@@ -337,9 +341,13 @@ async function firstLoad(entry: SiteFeedEntry): Promise<void> {
       loadFiles(entry).catch(() => {}),
     ])
     entry.retries = 0
+    entry.loaded = true
     update(entry, (s) =>
       s.status === 'loading' || s.status === 'error' ? { ...s, status: 'ready', error: null } : s,
     )
+    const pending = entry.pendingReady
+    entry.pendingReady = null
+    if (pending) catchUp(entry, pending)
   } catch (err) {
     // A 404 from any other read (the data, the stream list) is a failure to retry.
     if (!entry.gone) {
@@ -355,6 +363,26 @@ async function firstLoad(entry: SiteFeedEntry): Promise<void> {
 
 // ── The stream ───────────────────────────────────────────────────────────────
 
+/**
+ * Catch up to the cursors a stream starts from. Anything past what the feed holds is fetched, so
+ * a change that landed between the reads and the subscribe is not lost: the site when its
+ * revision moved, each held stream after its last seq, and each stream the feed holds no lines
+ * of (one created after the first load listed them) from its tail.
+ */
+function catchUp(entry: SiteFeedEntry, ready: AdhSiteStreamReady): void {
+  if (entry.closed || entry.gone) return
+  const held = entry.working.site
+  if (!held || (ready.site && ready.site.revision !== held.revision)) refreshSite(entry)
+  for (const s of ready.streams ?? []) {
+    const last = lastSeqOf(entry, s.stream)
+    if (last === undefined) {
+      if (s.lastSeq > 0) refresh(entry, loadTail(entry, s.stream))
+    } else if (s.lastSeq > last) {
+      refresh(entry, loadTail(entry, s.stream, last))
+    }
+  }
+}
+
 function parse<T>(raw: string): T | null {
   try {
     return JSON.parse(raw) as T
@@ -367,20 +395,14 @@ function onStreamEvent(entry: SiteFeedEntry, raw: string, event: string): void {
   if (entry.closed || entry.gone) return
   switch (event) {
     case 'ready': {
-      // The cursors the stream starts from. Anything past what the first load read is fetched
-      // now, so a change that landed between the load and the subscribe is not lost.
+      // The cursors the stream starts from. It usually arrives before the first load returns,
+      // when there is nothing yet to compare them against: it is kept and caught up to then.
       const ready = parse<AdhSiteStreamReady>(raw)
       if (!ready) return
       // A first load that failed is retried now rather than at its next backoff.
       if (entry.working.status === 'error') void firstLoad(entry)
-      const held = entry.working.site
-      if (held && ready.site && ready.site.revision !== held.revision) {
-        refreshSite(entry)
-      }
-      for (const s of ready.streams ?? []) {
-        const last = lastSeqOf(entry, s.stream)
-        if (last !== undefined && s.lastSeq > last) refresh(entry, loadTail(entry, s.stream, last))
-      }
+      if (entry.loaded) catchUp(entry, ready)
+      else entry.pendingReady = ready
       return
     }
     case 'data': {
@@ -475,6 +497,8 @@ export function subscribeToSiteFeed(
       loading: false,
       retryTimer: null,
       retries: 0,
+      loaded: false,
+      pendingReady: null,
       closed: false,
       gone: false,
       dataReads: 0,
