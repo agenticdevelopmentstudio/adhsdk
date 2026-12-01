@@ -37,6 +37,13 @@ vi.mock("@adh-sdk/data/ecosystems", async (importOriginal) => ({
   useProvisionedFeatures: vi.fn(),
 }));
 
+// The workspace rows (the header menu's query): only the hook is replaced, so the organization's
+// name is whatever a test hands it. Undefined by default: the rows have not loaded.
+vi.mock("@adh-sdk/data", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@adh-sdk/data")>()),
+  useWorkspaces: vi.fn(() => ({ data: undefined })),
+}));
+
 vi.mock("@adh-sdk/resource", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@adh-sdk/resource")>()),
   ResourceExplorer: function StandInExplorer({
@@ -45,6 +52,7 @@ vi.mock("@adh-sdk/resource", async (importOriginal) => ({
     getId,
     getLabel,
     getItemIcon,
+    rail,
     topics,
     topicsTitleActions,
   }: {
@@ -53,6 +61,7 @@ vi.mock("@adh-sdk/resource", async (importOriginal) => ({
     getId: (e: Ecosystem) => string;
     getLabel: (e: Ecosystem) => string;
     getItemIcon?: (e: Ecosystem) => ReactNode;
+    rail?: { getSublabel?: (e: Ecosystem) => string };
     topics: { id: string; label: string }[];
     topicsTitleActions?: (id: string) => ReactNode;
   }) {
@@ -62,7 +71,8 @@ vi.mock("@adh-sdk/resource", async (importOriginal) => ({
           {(items ?? []).map((e) => (
             <li key={getId(e)} data-testid="row">
               <span data-testid="icon">{getItemIcon?.(e)}</span>
-              {getLabel(e)}
+              <span data-testid="label">{getLabel(e)}</span>
+              <small data-testid="sublabel">{rail?.getSublabel?.(e)}</small>
             </li>
           ))}
         </ul>
@@ -79,6 +89,7 @@ vi.mock("@adh-sdk/resource", async (importOriginal) => ({
 
 import { EcosystemsFeature, type EcosystemsFeatureProps } from "./EcosystemsFeature";
 import { ecosystemsApi, useProvisionedFeatures } from "@adh-sdk/data/ecosystems";
+import { useWorkspaces } from "@adh-sdk/data";
 
 const eco = (slug: string, name: string, type?: Ecosystem["type"]): Ecosystem => ({
   id: `ecosystem.acme.${slug}`,
@@ -237,5 +248,48 @@ describe("a product or container holding hub-data features", () => {
     renderFeature({ activeEcoId: "ecosystem.acme.legacy" });
     await screen.findAllByTestId("row");
     expect(topicLabels()).toEqual(["Storage", "Child Ecosystems", "Settings"]);
+  });
+});
+
+describe("the organization's row inside its organization", () => {
+  const workspaces = (rows: { slug: string; name: string; type: string }[]) =>
+    vi.mocked(useWorkspaces).mockReturnValue({ data: rows } as never);
+  const labels = () => screen.getAllByTestId("label").map((l) => l.textContent);
+
+  it("reads the organization's name, keeps 'Organization' under it, and stays first", async () => {
+    workspaces([{ slug: "acme", name: "FishLamp Design", type: "organization" }]);
+    vi.mocked(ecosystemsApi.listForWorkspace).mockResolvedValue([WIDGETS, ORGANIZATION]);
+    renderFeature({});
+    const rows = await screen.findAllByTestId("row");
+    expect(labels()).toEqual(["FishLamp Design", "Widgets"]);
+    const sublabels = screen.getAllByTestId("sublabel").map((s) => s.textContent);
+    expect(sublabels).toEqual(["Organization", ""]);
+    expect(rows[0]!.querySelector("svg")?.getAttribute("class")).toContain("lucide-building");
+  });
+
+  it("gives the organization's icon the accent colour, and no other row's", async () => {
+    workspaces([{ slug: "acme", name: "FishLamp Design", type: "organization" }]);
+    vi.mocked(ecosystemsApi.listForWorkspace).mockResolvedValue([WIDGETS, ORGANIZATION]);
+    renderFeature({ activeEcoId: ORGANIZATION.id });
+    const rows = await screen.findAllByTestId("row");
+    // Set on the icon itself, so the selected row's gold never reaches it.
+    expect(rows[0]!.querySelector("svg")?.getAttribute("class")).toContain("text-apt-blue");
+    expect(rows[1]!.querySelector("svg")?.getAttribute("class")).not.toContain("text-apt-blue");
+  });
+
+  it("still reads 'Personal' for a personal ecosystem", async () => {
+    workspaces([{ slug: "acme", name: "Mike Fullerton", type: "individual" }]);
+    vi.mocked(ecosystemsApi.listForWorkspace).mockResolvedValue([WIDGETS, PERSONAL]);
+    renderFeature({});
+    await screen.findAllByTestId("row");
+    expect(labels()).toEqual(["Personal", "Widgets"]);
+  });
+
+  it("takes no name from a different workspace's row", async () => {
+    workspaces([{ slug: "other", name: "Someone Else", type: "organization" }]);
+    vi.mocked(ecosystemsApi.listForWorkspace).mockResolvedValue([ORGANIZATION]);
+    renderFeature({});
+    await screen.findAllByTestId("row");
+    expect(labels()).toEqual(["Organization"]);
   });
 });

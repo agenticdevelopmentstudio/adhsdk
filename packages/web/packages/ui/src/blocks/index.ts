@@ -99,7 +99,7 @@ export {
   type PaneExitGuard,
   type TopicSelectOptions,
 } from "./hierarchical-topic-detail";
-export { deepestSelectedLevel } from "./stack-frontier";
+export { deepestSelectedLevel, levelCrumbLabel, trailRepeatsLabel } from "./stack-frontier";
 // The detail pane's ONE header row, shared by both stacks' layouts: control, title, then the view's
 // API button and "?" help on the far right — slots each stack owns, which a pane claims through
 // DetailHeaderPortal and which fall back to the disabled buttons.

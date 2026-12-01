@@ -44,6 +44,7 @@ export function EcosystemSettingsPane({
   noun = "Ecosystem",
   ecosystemId,
   items,
+  displayNameOf,
   refresh,
   loadError,
   title,
@@ -57,6 +58,11 @@ export function EcosystemSettingsPane({
   ecosystemId?: string;
   /** The ecosystems list, owned by the parent feature (shared with the selector). */
   items: Ecosystem[] | null;
+  /** What the feature CALLS a row (see `ecosystemDisplayName`): drawn in the read-only Display
+   *  Name of a hub-data ecosystem, so the organization's row reads "FishLamp Design" here as it
+   *  does in the rail and the title. Display only — the form's draft keeps the stored name, so a
+   *  save never writes the borrowed one. Absent: the stored name. */
+  displayNameOf?: (e: Ecosystem) => string;
   /** Re-read the list after a mutation (the parent feature's reload). */
   refresh: () => void | Promise<void>;
   loadError?: string | null;
@@ -219,7 +225,7 @@ export function EcosystemSettingsPane({
         <div className="flex flex-col gap-6" key={form.detailKey}>
           <EcosystemFields
             prefix={prefix}
-            name={d.name}
+            name={hubData && active && displayNameOf ? displayNameOf(active) : d.name}
             slug={leafOf(d.identifier.trim())}
             description={d.description}
             region={d.region}

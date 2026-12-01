@@ -2,6 +2,7 @@
 // API clients, their entity types, the `toEcosystem` mapper, and the
 // ecosystem-invitations react-query hooks.
 export * from "./ecosystems";
+export * from "./ecosystem-display-name";
 export * from "./identifiers";
 export * from "./ecosystem-invitations";
 export * from "./ecosystem-features";

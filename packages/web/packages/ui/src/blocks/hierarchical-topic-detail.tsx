@@ -52,7 +52,7 @@ import {
 } from "./detail-title"
 import { GUARDED_NAV_ATTR } from "../lib/navigation-guard"
 import { DETAIL_PANE_ATTR } from "../lib/detail-pane"
-import { deepestSelectedLevel, pinAll, pinKeyFor } from "./stack-frontier"
+import { deepestSelectedLevel, levelCrumbLabel, pinAll, pinKeyFor } from "./stack-frontier"
 import { DetailHeaderProvider, DetailHeaderRow } from "./detail-header"
 
 /** A leaf editor's unsaved-work guard. The package consults `isDirty()` before any select that
@@ -799,7 +799,7 @@ export function HierarchicalTopicDetail({
           ? null
           : {
               levelIndex: i,
-              label: l.items.find((it) => it.id === l.selectedId)?.label ?? l.selectedId,
+              label: levelCrumbLabel(l) ?? l.selectedId,
               interactive: true,
               // A level crumb clears the level BELOW it, so it leads where that one clears to.
               href: levels[i + 1]?.clearHref,

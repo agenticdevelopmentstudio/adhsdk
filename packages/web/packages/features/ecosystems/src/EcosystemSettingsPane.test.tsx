@@ -21,11 +21,13 @@ vi.mock("./EcosystemForm", () => ({
   EcosystemFields: ({
     prefix,
     slug,
+    name,
     status,
     fixedIdentity,
     onSlug,
   }: {
     prefix: string;
+    name: string;
     slug: string;
     status: string;
     fixedIdentity?: boolean;
@@ -35,6 +37,7 @@ vi.mock("./EcosystemForm", () => ({
       data-testid="eco-fields"
       data-prefix={prefix}
       data-slug={slug}
+      data-name={name}
       data-status={status}
       data-fixed={String(fixedIdentity === true)}
     >
@@ -266,5 +269,24 @@ describe("EcosystemSettingsPane on a hub-data ecosystem", () => {
       expect(screen.getByTestId("transfer")).toBeInTheDocument();
       cleanup();
     }
+  });
+
+  // The organization's row borrows its organization's name everywhere the feature names it; the
+  // read-only Display Name is one of those places. An ordinary row is edited under its own name,
+  // so the borrowed one must never reach its field (and through it, a save).
+  const fishlamp = (e: Ecosystem) => (e.type === "organization" ? "FishLamp Design" : e.name);
+
+  it("shows the organization's row under the name the feature calls it", () => {
+    renderPane({
+      ecosystemId: PERSONAL.id,
+      items: [{ ...PERSONAL, name: "Organization", type: "organization" }],
+      displayNameOf: fishlamp,
+    });
+    expect(screen.getByTestId("eco-fields").getAttribute("data-name")).toBe("FishLamp Design");
+  });
+
+  it("keeps the stored name in an ordinary row's editable field", () => {
+    renderPane({ items: [{ ...WIDGETS, type: "product" }], displayNameOf: () => "Borrowed" });
+    expect(screen.getByTestId("eco-fields").getAttribute("data-name")).toBe("Widgets");
   });
 });

@@ -57,7 +57,7 @@ import {
   useSelectedTopicLabel,
   type DetailStripTitle,
 } from "./detail-title"
-import { deepestSelectedLevel, pinAll, pinKeyFor } from "./stack-frontier"
+import { deepestSelectedLevel, levelCrumbLabel, pinAll, pinKeyFor } from "./stack-frontier"
 import { DetailHeaderProvider, DetailHeaderRow } from "./detail-header"
 import { DETAIL_PANE_ATTR } from "../lib/detail-pane"
 import { useShowDebugFrames, useSlowAnimations, SLOW_ANIM_FACTOR } from "./debug-options"
@@ -515,7 +515,7 @@ export function HierarchicalMenuDetail({
           ? null
           : {
               levelIndex: i,
-              label: l.items.find((it) => it.id === l.selectedId)?.label ?? l.selectedId,
+              label: levelCrumbLabel(l) ?? l.selectedId,
               interactive: true,
             },
       )

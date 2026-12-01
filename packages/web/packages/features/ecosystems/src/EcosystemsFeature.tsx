@@ -23,8 +23,9 @@ import {
   type TopicLeaf,
   type GroupTopicItem,
 } from "@adh-sdk/resource";
-import { useResourceList, makeEntityDeleteHandler, writeLastId } from "@adh-sdk/data";
+import { useResourceList, useWorkspaces, makeEntityDeleteHandler, writeLastId } from "@adh-sdk/data";
 import {
+  ecosystemDisplayName,
   ecosystemsApi,
   featureRowLabel,
   isHubDataEcosystem,
@@ -494,6 +495,17 @@ export function EcosystemsFeature({
     scopedId != null &&
     scopedType == null &&
     (ecosystems === null || (scopedMissing && scopedEcoQuery.isPending));
+  // What each ecosystem is CALLED here: its stored name, except the organization's hub-data
+  // ecosystem, which reads by the organization's own name ("FishLamp Design", not "Organization").
+  // Only in listFirst, whose list is the workspace's OWNED set: there an organization-typed row is
+  // this workspace's own, so the workspace row names it. The caller's manageable set (no
+  // listFirst) can hold several organizations' rows, and nothing on a row says whose it is. The
+  // workspace rows are the header menu's cached query, so this costs the hub no extra request.
+  const workspaceRows = useWorkspaces({ enabled: listFirst && slug != null }).data;
+  const ownerWorkspace = listFirst
+    ? workspaceRows?.find((w) => w.slug === slug && w.type === "organization")
+    : undefined;
+  const labelOf = (e: Ecosystem): string => ecosystemDisplayName(e, ownerWorkspace);
   // The list as drawn: the Personal / Organization ecosystem pinned first (stable for the rest),
   // each row with its own icon. Sorted here and not in the data client, which other lists share.
   const railItems = useMemo(
@@ -506,11 +518,14 @@ export function EcosystemsFeature({
           ],
     [scopedItems],
   );
+  // The organization's row is told apart by its icon's colour, the theme's cool accent
+  // (`--color-info`). Set on the icon itself, so it stays blue when the row is selected and the
+  // row's label turns gold.
   const itemIconFor = (e: Ecosystem): ReactNode =>
     e.type === "personal" ? (
       <User size={16} aria-hidden />
     ) : e.type === "organization" ? (
-      <Building2 size={16} aria-hidden />
+      <Building2 size={16} aria-hidden className="text-apt-blue" />
     ) : (
       <Network size={16} aria-hidden />
     );
@@ -668,9 +683,10 @@ export function EcosystemsFeature({
       // topic in its URL to dodge a collision the toolkit invented. Everything a host declines
       // (returns null for) still lands on the in-package panes below, so the hub — whose
       // renderProductTopicPane claims none of these ids — behaves exactly as before.
+      const paneEco = scopedItems?.find((e) => e.id === ecoId);
       const hostPane = renderTopicPane(t.id, {
         ecosystemId: ecoId,
-        ecosystemName: scopedItems?.find((e) => e.id === ecoId)?.name,
+        ecosystemName: paneEco ? labelOf(paneEco) : undefined,
         title: titleFor(t.label),
         leaf,
         subLeafFor,
@@ -682,6 +698,7 @@ export function EcosystemsFeature({
             noun={singular}
             ecosystemId={ecoId}
             items={scopedItems}
+            displayNameOf={labelOf}
             refresh={reload}
             loadError={error}
             title={titleFor(t.label)}
@@ -919,7 +936,7 @@ export function EcosystemsFeature({
           emptyLabel={`No ${lowerPlural} yet.`}
           basePath={basePath}
           getId={(e) => e.id}
-          getLabel={(e) => e.name}
+          getLabel={labelOf}
           getSublabel={(e) => e.identifier}
           cardHref={(e) => `${basePath}/${e.id}`}
           renderMeta={() => null}
@@ -978,7 +995,7 @@ export function EcosystemsFeature({
           basePath={basePath}
           items={railItems}
           getId={(e) => e.id}
-          getLabel={(e) => e.name}
+          getLabel={labelOf}
           nameSuffix={singular}
           getItemIcon={itemIconFor}
           topics={topics}
@@ -993,6 +1010,10 @@ export function EcosystemsFeature({
             // the identifier is still what a user pastes into the filter — dropping the line took
             // identifier search with it until the rail grew a search-only accessor.
             getSearchText: (e) => e.identifier,
+            // The one row with a second line: the organization's, renamed to the organization,
+            // keeps its stored name ("Organization") under it, so the row still says what it is.
+            // Empty (no line) for every row that reads by its stored name.
+            getSublabel: (e) => (labelOf(e) !== e.name ? e.name : ""),
           }}
           // The selected entity's topics are the features it holds, so the list is headed
           // "Features" — the entity's own name still reads in the breadcrumb. Only when some row IS
@@ -1059,7 +1080,7 @@ export function EcosystemsFeature({
         basePath={basePath}
         items={railItems}
         getId={(e) => e.id}
-        getLabel={(e) => e.name}
+        getLabel={labelOf}
         nameSuffix={singular}
         getItemIcon={itemIconFor}
         topics={topics}

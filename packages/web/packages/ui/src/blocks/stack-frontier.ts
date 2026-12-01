@@ -36,6 +36,30 @@ export function selectedTopicLabel(
   return level?.items.find((item) => item.id === level.selectedId)?.label
 }
 
+type CrumbLevel = { selectedId: string | null; items: readonly { id: string; label: string }[] }
+
+/**
+ * The breadcrumb label a level contributes: its selected row's label, else the bare selected id
+ * (a row the level has not loaded yet); `null` when nothing on it is selected, so it draws no
+ * crumb. The ONE derivation both stacks' trails use (HTDV and HMDV), and what a host reads when
+ * it decides what to lead the trail with ({@link trailRepeatsLabel}).
+ */
+export function levelCrumbLabel(level: CrumbLevel): string | null {
+  if (level.selectedId == null) return null
+  return level.items.find((it) => it.id === level.selectedId)?.label ?? level.selectedId
+}
+
+/**
+ * Whether some level's crumb already reads `label`. A host that leads the trail with a root crumb
+ * (the hub's workspace name) asks this so the trail never names one thing twice: inside the
+ * FishLamp Design workspace, its organization ecosystem is ALSO called FishLamp Design, and a
+ * trail of "FishLamp Design › Ecosystems › FishLamp Design" says the name twice where
+ * "Ecosystems › FishLamp Design" says it once.
+ */
+export function trailRepeatsLabel(levels: readonly CrumbLevel[], label: string): boolean {
+  return levels.some((l) => levelCrumbLabel(l) === label)
+}
+
 // Suffix on a `pins` key that names a list's pin WHILE IT IS THE CHOOSING FRONTIER — kept apart
 // from the list's ordinary pin so neither leaks into the other state. A NUL can never appear in a
 // level id a host writes, so the two keys cannot collide. Shared by HTDV and HMDV: the empty

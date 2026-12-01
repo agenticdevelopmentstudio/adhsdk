@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { deepestSelectedLevel, pinAll, pinKeyFor } from '../blocks/stack-frontier'
+import {
+  deepestSelectedLevel,
+  levelCrumbLabel,
+  pinAll,
+  pinKeyFor,
+  trailRepeatsLabel,
+} from '../blocks/stack-frontier'
 
 const lvl = (selectedId: string | null) => ({ selectedId })
 
@@ -62,5 +68,48 @@ describe('pinAll', () => {
 
   it('keeps the pins of lists not rendered now', () => {
     expect(pinAll({ gone: true }, ids, 3, true, false)).toMatchObject({ gone: true })
+  })
+})
+
+const crumbLevel = (selectedId: string | null, items: { id: string; label: string }[] = []) => ({
+  selectedId,
+  items,
+})
+
+describe('levelCrumbLabel', () => {
+  it('is null when nothing on the level is selected', () => {
+    expect(levelCrumbLabel(crumbLevel(null, [{ id: 'a', label: 'Alpha' }]))).toBeNull()
+  })
+
+  it("is the selected row's label", () => {
+    expect(levelCrumbLabel(crumbLevel('a', [{ id: 'a', label: 'Alpha' }]))).toBe('Alpha')
+  })
+
+  it('falls back to the selected id while its row has not loaded', () => {
+    expect(levelCrumbLabel(crumbLevel('a'))).toBe('a')
+  })
+})
+
+describe('trailRepeatsLabel', () => {
+  const trail = [
+    crumbLevel('ecosystems', [{ id: 'ecosystems', label: 'Ecosystems' }]),
+    crumbLevel('org', [
+      { id: 'org', label: 'FishLamp Design' },
+      { id: 'steno', label: 'Stenographer' },
+    ]),
+    crumbLevel(null, [{ id: 'overview', label: 'Overview' }]),
+  ]
+
+  it("is true when a selected level's crumb reads the label", () => {
+    expect(trailRepeatsLabel(trail, 'FishLamp Design')).toBe(true)
+  })
+
+  it('is false when the label is only an unselected row', () => {
+    expect(trailRepeatsLabel(trail, 'Stenographer')).toBe(false)
+    expect(trailRepeatsLabel(trail, 'Overview')).toBe(false)
+  })
+
+  it('is false for an empty trail', () => {
+    expect(trailRepeatsLabel([], 'FishLamp Design')).toBe(false)
   })
 })
