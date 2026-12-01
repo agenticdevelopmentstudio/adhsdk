@@ -18,8 +18,9 @@
     "gen": "python3 tools/gen_schema.py",
     "gen:crud-metadata": "python3 tools/gen_table_metadata.py",
     "gen:api-endpoints": "python3 tools/gen_endpoints.py",
-    "lint": "pnpm run generate && tsc --noEmit",
-    "test": "pnpm run generate && python3 tools/test_stable_output.py && python3 tools/test_gen_table_metadata.py && tsc --noEmit && vitest run",
+    "generate:siblings": "pnpm --filter @adh-sdk/crud --filter @adh-sdk/api-explorer run generate",
+    "lint": "pnpm run generate && pnpm run generate:siblings && tsc --noEmit",
+    "test": "pnpm run generate && pnpm run generate:siblings && python3 tools/test_stable_output.py && python3 tools/test_gen_table_metadata.py && tsc --noEmit && vitest run",
     "build": "pnpm run generate"
   },
   "devDependencies": {
