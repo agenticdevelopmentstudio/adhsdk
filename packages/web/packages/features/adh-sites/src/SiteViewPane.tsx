@@ -95,10 +95,13 @@ function ManagedSiteView({ slug }: { slug: string }) {
       ) : (
         <>
           <ErrorText error={latestError(mutations)} className="-mt-2 text-xs" />
-          {query.isError ? (
+          {/* A failed background refetch keeps the cached site on screen with the error inline;
+              the full error replaces the page only when there is nothing cached to draw. */}
+          {query.isError && !site ? (
             <ErrorText error={query.error.message} />
           ) : (
             <>
+              {query.isError && <ErrorText error={query.error.message} className="-mt-2 text-xs" />}
               {site && <SiteStateBanner site={site} mutations={mutations} />}
               <LiveSite target={{ kind: "manager", ecosystemId, slug }} />
             </>
