@@ -9,7 +9,7 @@
  * `schema.ts` is generated code and never committed (see adhsdk's AGENTS.md,
  * "Generated files"): this package's build, lint and test scripts run
  * `pnpm run generate`, which builds it from adhsdk's copy of the spec at
- * packages/apple/AgenticDeveloperHubClient/openapi.v1.json. Do not edit it by hand.
+ * packages/web/packages/adh-api-types/openapi.v1.json. Do not edit it by hand.
  *
  * `/v1` is Stripe-shaped: snake_case fields, `created`/`updated` as unix seconds,
  * collections as `{object: 'list', data, has_more, url}`, update as POST on the

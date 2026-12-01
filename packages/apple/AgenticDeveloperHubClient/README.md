@@ -95,7 +95,9 @@ instead of the bearer-only `AuthenticationMiddleware`:
 
 ## Regenerating the client
 
-The `/v1` OpenAPI spec snapshot (`openapi.v1.json`) is committed. The generated
+The `/v1` OpenAPI spec snapshot is committed once, at
+`packages/web/packages/adh-api-types/openapi.v1.json`, and shared with the web
+generators. The generated
 sources (`Sources/Generated/`, `AuthSources/Generated/`) are **gitignored**, so run
 `generate.py` before building a fresh checkout; generation is an explicit step (not a per-build plugin — build-tool plugins are unreliable inside an
 XcodeGen `.xcodeproj`).

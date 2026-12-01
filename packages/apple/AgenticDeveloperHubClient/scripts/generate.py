@@ -17,7 +17,7 @@ XcodeGen .xcodeproj). This script:
      the full client's `Client` never collides with it where both are visible.
 
 Pass --spec <path> to generate from a freshly-dumped local spec (the parent
-orchestrator uses this). The spec is copied into ROOT/openapi.v1.json first,
+orchestrator uses this). The spec is copied over the tracked openapi.v1.json first,
 refreshing the committed snapshot.
 
 Refresh the spec snapshot from the live backend:
@@ -44,7 +44,10 @@ SPEC_URL = "https://api.agenticdeveloperhub.com/v1/openapi.json"
 
 ROOT = Path(__file__).resolve().parent.parent
 TOOLING = ROOT / ".tooling" / "swift-openapi-generator"
-SPEC = ROOT / "openapi.v1.json"
+# The one tracked copy of the /v1 spec, shared with the web generators, lives in the
+# web workspace (packages/web/packages/adh-api-types/) so web library packages never
+# reach outside it; this script reads and refreshes that file.
+SPEC = ROOT.parent.parent / "web" / "packages" / "adh-api-types" / "openapi.v1.json"
 # The auth target's generated `Client`, renamed so it cannot shadow or collide
 # with the full client's `Client` in a module that sees both.
 AUTH_CLIENT_NAME = "HubAuthClient"

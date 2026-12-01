@@ -14,7 +14,7 @@
   },
   "comment:generators": "All three generators READ adh's /v1 OpenAPI spec (openapi.v1.json, a path or URL), which does NOT live in this repo — it is an explicit INPUT, passed as the first argument or via ADH_OPENAPI_SPEC, never a path derived by counting directories upward. They WRITE INTO sibling packages (crud + api-explorer own the runtime halves). The committed outputs are what ships, so a consumer without an adh checkout builds fine; only regeneration needs the spec. tools/codegen/targets.py drives all three as the `ts`, `crud` and `api-explorer` targets.",
   "scripts": {
-    "generate": "python3 tools/gen_schema.py ../../../apple/AgenticDeveloperHubClient/openapi.v1.json",
+    "generate": "python3 tools/gen_schema.py openapi.v1.json",
     "gen": "python3 tools/gen_schema.py",
     "gen:crud-metadata": "python3 tools/gen_table_metadata.py",
     "gen:api-endpoints": "python3 tools/gen_endpoints.py",
