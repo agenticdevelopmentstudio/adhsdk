@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState, type ReactNode } from "react"
+import { useState, type ReactNode } from "react"
 
 import { cn } from "../lib/utils"
 
@@ -21,9 +21,10 @@ export interface ImageFigureProps {
 }
 
 export function ImageFigure({ src, alt, caption, className }: ImageFigureProps) {
-  const [failed, setFailed] = useState(false)
-  // A new src gets a fresh attempt.
-  useEffect(() => setFailed(false), [src])
+  // Remember which src failed rather than a bare flag, so a new src gets a
+  // fresh attempt on its very first render.
+  const [failedSrc, setFailedSrc] = useState<string>()
+  const failed = src !== undefined && failedSrc === src
 
   const showImage = Boolean(src) && !failed
   return (
@@ -34,7 +35,7 @@ export function ImageFigure({ src, alt, caption, className }: ImageFigureProps) 
           alt={alt}
           loading="lazy"
           decoding="async"
-          onError={() => setFailed(true)}
+          onError={() => setFailedSrc(src)}
           className="block h-auto max-w-full rounded-lg border border-apt-border"
         />
       ) : (
