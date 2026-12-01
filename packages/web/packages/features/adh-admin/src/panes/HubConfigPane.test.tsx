@@ -363,9 +363,19 @@ describe("facets", () => {
     fireEvent.click(screen.getByRole("button", { name: /^State/ }));
     fireEvent.click(screen.getByRole("checkbox", { name: "Changed" }));
     expect(screen.getByText("Search index interval")).toBeTruthy();
-    expect(screen.getByText("Web search API key")).toBeTruthy();
+    expect(screen.queryByText("Web search API key")).toBeNull();
     expect(screen.queryByText("Visitor chat cleanup interval")).toBeNull();
     expect(screen.queryByText("Model with no known price")).toBeNull();
+  });
+
+  it("State offers Set for a stored secret, the same word as its badge", async () => {
+    mount();
+    await loaded();
+    fireEvent.click(screen.getByRole("button", { name: /^State/ }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Set" }));
+    expect(screen.getByText("Web search API key")).toBeTruthy();
+    expect(screen.queryByText("Search index interval")).toBeNull();
+    expect(screen.queryByText("Visitor chat cleanup interval")).toBeNull();
   });
 
   it("Group offers the group labels present and narrows to one", async () => {

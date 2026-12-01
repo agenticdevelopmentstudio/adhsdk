@@ -131,9 +131,13 @@ function isChanged(setting: HubSetting): boolean {
   return setting.type === "secret" ? setting.isSet === true : !setting.isDefault;
 }
 
-/** The two words the State facet filters by. */
-function stateWord(setting: HubSetting): "Default" | "Changed" {
-  return isChanged(setting) ? "Changed" : "Default";
+/**
+ * The words the State facet filters by. They are the State badge's own words: a secret that is
+ * stored reads Set, any other changed setting Changed, everything else Default.
+ */
+function stateWord(setting: HubSetting): "Default" | "Changed" | "Set" {
+  if (!isChanged(setting)) return "Default";
+  return setting.type === "secret" ? "Set" : "Changed";
 }
 
 /** The value the setting holds now: `value` when the backend sent it, else the default. */
