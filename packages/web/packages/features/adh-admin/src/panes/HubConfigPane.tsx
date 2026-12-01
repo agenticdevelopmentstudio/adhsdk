@@ -552,6 +552,9 @@ export function HubSettingDialog({
 
   // What the untouched form holds, in the control's own terms: an absent text or choice is the
   // empty string the control starts on, an absent boolean is Off.
+  // A duration, and an integer that cannot be "no cap", start on the default when nothing is
+  // stored, so that is the baseline too: an untouched form must not read as changed.
+  const startsOnDefault = type === "duration" || (type === "integer" && nullable !== true);
   const baseline: HubSettingValue =
     type === "text" || type === "choice"
       ? typeof initial === "string"
@@ -559,7 +562,9 @@ export function HubSettingDialog({
         : ""
       : type === "boolean"
         ? initial === true
-        : initial;
+        : startsOnDefault && typeof initial !== "number" && typeof setting.default === "number"
+          ? setting.default
+          : initial;
   // A secret's empty field means "keep", so only typing makes it dirty.
   const dirty = type === "secret" ? text !== "" : !Object.is(value, baseline);
   const canSave = dirty && invalid === null;

@@ -46,6 +46,8 @@ const INTERVAL: HubSetting = {
   max: 86_400_000,
 };
 
+const UNSET_INTERVAL: HubSetting = { ...INTERVAL, value: null, isDefault: true };
+
 const TIMEOUT: HubSetting = {
   ...INTERVAL,
   key: "general.requestTimeout",
@@ -199,6 +201,12 @@ describe("a duration", () => {
 
   it("keeps Save disabled while unchanged", () => {
     show(INTERVAL);
+    expect(saveButton().disabled).toBe(true);
+  });
+
+  it("an untouched duration with no stored value is not dirty", () => {
+    show(UNSET_INTERVAL);
+    expect(input("Run every").value).toBe("5");
     expect(saveButton().disabled).toBe(true);
   });
 
