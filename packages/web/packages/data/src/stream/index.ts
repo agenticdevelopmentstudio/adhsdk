@@ -56,6 +56,14 @@ export interface ConnectSseOptions {
   onPoll: () => void
   /** Fallback poll cadence (ms); defaults to {@link DEFAULT_SSE_POLL_INTERVAL_MS}. */
   pollIntervalMs?: number
+  /**
+   * Open the stream with NO token, for a route that serves anyone (a public site's visitor
+   * stream). The token is never read and never appended, and the stream opens at once rather
+   * than waiting for a login that may never come. Polling starts only when `EventSource` is
+   * missing or the stream reaches CLOSED, and each poll tick retries the stream, as the token
+   * path does. Leave it unset for every authenticated stream.
+   */
+  anonymous?: boolean
 }
 
 /**
@@ -129,10 +137,17 @@ export function connectSse(opts: ConnectSseOptions): SseHandle {
   const openSse = (): boolean => {
     if (closed || source) return source != null
     if (!('EventSource' in window)) return false
-    const token = readAccessToken()
-    if (!token) return false
-    const sep = opts.url.includes('?') ? '&' : '?'
-    const s = new EventSource(`${apiUrl(opts.url)}${sep}access_token=${encodeURIComponent(token)}`)
+    let streamUrl: string
+    if (opts.anonymous) {
+      // A public stream: no token to read, none to wait for.
+      streamUrl = apiUrl(opts.url)
+    } else {
+      const token = readAccessToken()
+      if (!token) return false
+      const sep = opts.url.includes('?') ? '&' : '?'
+      streamUrl = `${apiUrl(opts.url)}${sep}access_token=${encodeURIComponent(token)}`
+    }
+    const s = new EventSource(streamUrl)
     listen(s)
     // Only a permanent close (CLOSED) triggers the fallback — e.g. a 401 on reconnect
     // once the token expired. A transient blip (CONNECTING) is left to the browser's

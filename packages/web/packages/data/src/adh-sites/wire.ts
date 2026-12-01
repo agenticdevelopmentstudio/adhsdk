@@ -1,0 +1,150 @@
+// The ADH Sites wire shapes a site's reader sees: the site, its data, its logs, its files and its
+// stream's events. Hand-written, as every client in this package (see ../sets/wire.ts), from
+// adhbackend `lib/sites/wire.ts` (data, logs, files: shared by the manager's and the visitor's
+// routes), `lib/sites/visitorModel.ts` (the visitor's `Site`) and `lib/sites/siteStreamWatch.ts`
+// (the stream's events).
+
+/** Who is reading which site: a visitor by the owner's handle, or a manager by ecosystem. */
+export type AdhSiteTarget =
+  | { kind: 'visitor'; owner: string; slug: string }
+  | { kind: 'manager'; ecosystemId: string; slug: string }
+
+export type AdhSiteState = 'active' | 'inactive' | 'archived'
+export type AdhSiteVisibility = 'ecosystem' | 'hub' | 'public'
+export type AdhSiteColorMode = 'system' | 'light' | 'dark'
+
+/**
+ * A site as either reader gets it, with its `document` (the single read). The manager's `Site`
+ * carries more (the lifespan, the schedule, the clocks); only what a renderer needs is typed here.
+ * `owner` and `canManage` come only on the visitor's read.
+ */
+export interface AdhSiteRecord {
+  id: string
+  slug: string
+  title: string
+  /** Null on the visitor's read of a site with none; the manager's read sends a string. */
+  description: string | null
+  templateKey: string | null
+  themeKey: string | null
+  colorMode: AdhSiteColorMode
+  visibility: AdhSiteVisibility
+  state: AdhSiteState
+  revision: number
+  updatedAt: string | null
+  /** The site document. Unknown here: the renderer validates it against the catalog. */
+  document?: unknown
+  /** The visitor's read only: the workspace the handle names. */
+  owner?: { kind: 'customer' | 'organization'; handle: string } | { kind: string; id: string }
+  /** The visitor's read only: whether the caller manages the site's ecosystem. */
+  canManage?: boolean
+}
+
+/** `GET .../{site}`: `{ site }`. */
+export interface AdhSiteResponse {
+  site: AdhSiteRecord
+}
+
+/** Each data document's metadata, without its value. */
+export interface AdhSiteDataDocument {
+  key: string
+  format: string
+  revision: number
+  bytes: number
+  updatedAt: string | null
+}
+
+/** `GET .../data`: the values by key, and each document's metadata. */
+export interface AdhSiteDataResponse {
+  data: Record<string, unknown>
+  documents: AdhSiteDataDocument[]
+}
+
+export type AdhSiteLogKind = 'info' | 'start' | 'ok' | 'warn' | 'error'
+
+/** One log line. `seq` rises within a stream, and is the cursor for `?after=`. */
+export interface AdhSiteLogLine {
+  seq: number
+  kind: AdhSiteLogKind
+  text: string
+  at: string | null
+}
+
+/** One log stream and its cursor. */
+export interface AdhSiteLogStream {
+  stream: string
+  lastSeq: number
+  updatedAt: string | null
+}
+
+/** `GET .../logs`. */
+export interface AdhSiteLogStreamsResponse {
+  streams: AdhSiteLogStream[]
+}
+
+/** `GET .../logs/:stream?after=&limit=`: oldest first. */
+export interface AdhSiteLogLinesResponse {
+  stream: string
+  lines: AdhSiteLogLine[]
+}
+
+/** One site file. `url` is a presigned GET that lives 15 minutes. */
+export interface AdhSiteFile {
+  id: string
+  path: string
+  contentType: string
+  sizeBytes: number
+  status: string
+  updatedAt: string | null
+  url: string
+}
+
+/** `GET .../files`. */
+export interface AdhSiteFilesResponse {
+  files: AdhSiteFile[]
+}
+
+// ── The stream's events ──────────────────────────────────────────────────────
+
+/** The `site` event, and the site part of `ready`. */
+export interface AdhSiteStreamSite {
+  state: AdhSiteState
+  revision: number
+}
+
+/** `ready`: the site's head and each log stream's cursor. */
+export interface AdhSiteStreamReady {
+  site: AdhSiteStreamSite
+  streams: { stream: string; lastSeq: number }[]
+}
+
+/** `data`: a key's new value, or that it was deleted. */
+export type AdhSiteStreamData =
+  | { key: string; format: string; value: unknown; revision: number; deleted?: undefined }
+  | { key: string; deleted: true }
+
+/** `log`: new lines for one stream, at most 500 an event, in order. */
+export interface AdhSiteStreamLog {
+  stream: string
+  lines: AdhSiteLogLine[]
+}
+
+/** `file`: a path changed, or was deleted. */
+export interface AdhSiteStreamFile {
+  path: string
+  deleted?: true
+}
+
+/** Every event name a site stream sends. */
+export const ADH_SITE_STREAM_EVENTS = [
+  'ready',
+  'data',
+  'log',
+  'file',
+  'site',
+  'resync',
+  'deleted',
+  'unavailable',
+] as const
+
+/** The closing events: `deleted` on the manager stream, `unavailable` on the visitor's. */
+export const ADH_SITE_STREAM_CLOSING_EVENTS = ['deleted', 'unavailable'] as const

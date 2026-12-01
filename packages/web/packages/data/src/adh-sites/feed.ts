@@ -1,0 +1,452 @@
+'use client'
+
+// One site's live feed: the site and its document, its data, its log tails and its file URLs,
+// loaded once and kept current by the site's stream (adhbackend `lib/sites/siteStreamWatch.ts`).
+//
+// Module-scoped and ref-counted per target, as ../projects/live.ts does: the first subscriber
+// loads the site and opens the stream, the last one closes it, so two components on one site
+// cost one EventSource. Changes are coalesced over 150ms, so a burst of events (a log stream
+// catching up, several data keys at once) settles into one render.
+//
+// The stream says what changed and, for data and logs, the new content:
+//   data      sets or deletes a key
+//   log       appends lines, drops any seq already held, keeps the newest 1000 a stream
+//   file      refetches the file list (a file's URL is presigned, so the event cannot carry it)
+//   site      refetches the site when its revision moved
+//   resync    refetches the data and every tail
+//   deleted / unavailable   the site is gone (or no longer visible): the feed says so and closes
+//
+// With no stream (no EventSource, a backend with no notification hub, a CLOSED stream) it polls:
+// the site, the data, and each tail after the last seq held. File URLs live 15 minutes, so the
+// file list is refetched every 10 while there are files.
+
+import { useCallback, useRef, useSyncExternalStore } from 'react'
+import { isNotFound } from '../http'
+import { connectSse, type SseHandle } from '../stream'
+import {
+  fetchSite,
+  fetchSiteData,
+  fetchSiteFiles,
+  fetchSiteLogLines,
+  fetchSiteLogStreams,
+  isSiteReaderSignedIn,
+  siteBasePath,
+  siteReadIsAuthed,
+} from './site-client'
+import {
+  ADH_SITE_STREAM_CLOSING_EVENTS,
+  ADH_SITE_STREAM_EVENTS,
+  type AdhSiteLogLine,
+  type AdhSiteRecord,
+  type AdhSiteStreamData,
+  type AdhSiteStreamLog,
+  type AdhSiteStreamReady,
+  type AdhSiteStreamSite,
+  type AdhSiteTarget,
+} from './wire'
+
+/** Coalescing window for a burst of changes, as ../projects/live.ts. */
+export const SITE_FEED_COALESCE_MS = 150
+/** Lines read per stream on the first load and on a resync. */
+export const SITE_FEED_TAIL_LINES = 500
+/** Lines kept per stream; older lines fall off the front. */
+export const SITE_FEED_MAX_LINES = 1000
+/** File URLs are presigned for 15 minutes; the list is refetched well inside that. */
+export const SITE_FEED_FILE_REFRESH_MS = 10 * 60_000
+
+export type AdhSiteFeedStatus = 'loading' | 'ready' | 'gone' | 'error'
+
+/** What `useSiteFeed` returns. */
+export interface AdhSiteFeed {
+  status: AdhSiteFeedStatus
+  site: AdhSiteRecord | null
+  /** Each data key's value. */
+  data: Record<string, unknown>
+  /** Each log stream's lines, oldest first, at most {@link SITE_FEED_MAX_LINES}. */
+  logs: Record<string, AdhSiteLogLine[]>
+  /** Each file's path → its presigned URL. */
+  files: Record<string, string>
+  /** The failure's message when `status` is `error`. */
+  error: string | null
+}
+
+const IDLE: AdhSiteFeed = Object.freeze({
+  status: 'loading',
+  site: null,
+  data: Object.freeze({}) as Record<string, unknown>,
+  logs: Object.freeze({}) as Record<string, AdhSiteLogLine[]>,
+  files: Object.freeze({}) as Record<string, string>,
+  error: null,
+}) as AdhSiteFeed
+
+/**
+ * The key a feed is shared under. A visitor's reads differ by whether a token is held (two
+ * routes), so that is part of the key; a manager's do not.
+ */
+export function siteFeedKey(target: AdhSiteTarget, signedIn: boolean): string {
+  return target.kind === 'manager'
+    ? `manager:${target.ecosystemId}/${target.slug}`
+    : `visitor:${target.owner}/${target.slug}:${signedIn ? 'in' : 'anon'}`
+}
+
+/** A data change the stream sent while a data read was in flight: it beats the read. */
+type DataTouch = { deleted: true } | { deleted: false; value: unknown }
+
+interface SiteFeedEntry {
+  target: AdhSiteTarget
+  signedIn: boolean
+  /** Updated at once; published to `snapshot` after the coalescing window. */
+  working: AdhSiteFeed
+  snapshot: AdhSiteFeed
+  listeners: Set<() => void>
+  handle: SseHandle
+  timer: ReturnType<typeof setTimeout> | null
+  fileTimer: ReturnType<typeof setInterval> | null
+  /** Set when the last subscriber leaves: late answers are dropped. */
+  closed: boolean
+  /** Set by a closing event or a 404: the feed stops changing. */
+  gone: boolean
+  /** Data reads in flight, and the keys the stream changed meanwhile. */
+  dataReads: number
+  dataTouched: Map<string, DataTouch>
+}
+
+const feeds = new Map<string, SiteFeedEntry>()
+
+function publish(entry: SiteFeedEntry): void {
+  if (entry.closed || entry.timer) return
+  entry.timer = setTimeout(() => {
+    entry.timer = null
+    if (entry.closed) return
+    entry.snapshot = entry.working
+    // Snapshot: a listener may unsubscribe (unmount) while the set is being walked.
+    for (const listener of [...entry.listeners]) listener()
+  }, SITE_FEED_COALESCE_MS)
+}
+
+function update(entry: SiteFeedEntry, change: (s: AdhSiteFeed) => AdhSiteFeed): void {
+  if (entry.closed) return
+  const next = change(entry.working)
+  if (next === entry.working) return
+  entry.working = next
+  publish(entry)
+}
+
+/**
+ * Merge `lines` into a stream's held lines: a seq already held is dropped, the result is in seq
+ * order, and only the newest {@link SITE_FEED_MAX_LINES} are kept. Returns `logs` itself when
+ * nothing is new.
+ */
+export function mergeSiteLogLines(
+  logs: Record<string, AdhSiteLogLine[]>,
+  stream: string,
+  lines: readonly AdhSiteLogLine[],
+): Record<string, AdhSiteLogLine[]> {
+  const held = logs[stream] ?? []
+  const seen = new Set(held.map((l) => l.seq))
+  const fresh: AdhSiteLogLine[] = []
+  for (const line of lines) {
+    if (seen.has(line.seq)) continue
+    seen.add(line.seq)
+    fresh.push(line)
+  }
+  if (fresh.length === 0 && stream in logs) return logs
+  const last = held.length > 0 ? held[held.length - 1]!.seq : -Infinity
+  // Lines nearly always arrive in order after what is held; sort only when they do not.
+  const inOrder = fresh.every((l, i) => l.seq > (i === 0 ? last : fresh[i - 1]!.seq))
+  let merged = held.concat(fresh)
+  if (!inOrder) merged = merged.sort((a, b) => a.seq - b.seq)
+  if (merged.length > SITE_FEED_MAX_LINES) merged = merged.slice(merged.length - SITE_FEED_MAX_LINES)
+  return { ...logs, [stream]: merged }
+}
+
+const lastSeqOf = (entry: SiteFeedEntry, stream: string): number | undefined => {
+  const lines = entry.working.logs[stream]
+  return lines && lines.length > 0 ? lines[lines.length - 1]!.seq : undefined
+}
+
+const message = (err: unknown): string =>
+  err instanceof Error && err.message ? err.message : 'The site could not be loaded.'
+
+function markGone(entry: SiteFeedEntry): void {
+  entry.gone = true
+  stopFileRefresh(entry)
+  update(entry, (s) => (s.status === 'gone' ? s : { ...s, status: 'gone' }))
+}
+
+// ── Reads ────────────────────────────────────────────────────────────────────
+
+async function loadSite(entry: SiteFeedEntry): Promise<void> {
+  const site = await fetchSite(entry.target, entry.signedIn)
+  update(entry, (s) =>
+    // An older answer racing a newer one never wins.
+    s.site && s.site.revision > site.revision ? s : { ...s, site },
+  )
+}
+
+async function loadData(entry: SiteFeedEntry): Promise<void> {
+  entry.dataReads += 1
+  try {
+    const { data } = await fetchSiteData(entry.target, entry.signedIn)
+    const merged: Record<string, unknown> = { ...data }
+    for (const [key, touch] of entry.dataTouched) {
+      if (touch.deleted) delete merged[key]
+      else merged[key] = touch.value
+    }
+    update(entry, (s) => ({ ...s, data: merged }))
+  } finally {
+    entry.dataReads -= 1
+    if (entry.dataReads === 0) entry.dataTouched.clear()
+  }
+}
+
+/** One stream's lines: after `after` when given, else its newest {@link SITE_FEED_TAIL_LINES}. */
+async function loadTail(entry: SiteFeedEntry, stream: string, after?: number): Promise<void> {
+  const lines = await fetchSiteLogLines(
+    entry.target,
+    stream,
+    after === undefined ? { limit: SITE_FEED_TAIL_LINES } : { after, limit: SITE_FEED_MAX_LINES },
+    entry.signedIn,
+  )
+  update(entry, (s) => {
+    const logs = mergeSiteLogLines(s.logs, stream, lines)
+    return logs === s.logs ? s : { ...s, logs }
+  })
+}
+
+/**
+ * Every stream's lines. `fromLastSeq` asks each held stream only for what follows its last seq
+ * (a poll); otherwise each stream's tail is read again (the first load, a resync).
+ */
+async function loadLogs(entry: SiteFeedEntry, fromLastSeq: boolean): Promise<void> {
+  const streams = await fetchSiteLogStreams(entry.target, entry.signedIn)
+  await Promise.all(
+    streams.map((s) =>
+      loadTail(entry, s.stream, fromLastSeq ? lastSeqOf(entry, s.stream) : undefined),
+    ),
+  )
+}
+
+async function loadFiles(entry: SiteFeedEntry): Promise<void> {
+  const files = await fetchSiteFiles(entry.target, entry.signedIn)
+  if (entry.closed) return
+  const map: Record<string, string> = {}
+  for (const f of files) map[f.path] = f.url
+  update(entry, (s) => ({ ...s, files: map }))
+  if (files.length > 0) startFileRefresh(entry)
+  else stopFileRefresh(entry)
+}
+
+function startFileRefresh(entry: SiteFeedEntry): void {
+  if (entry.fileTimer || entry.closed || entry.gone) return
+  entry.fileTimer = setInterval(() => {
+    loadFiles(entry).catch(() => {})
+  }, SITE_FEED_FILE_REFRESH_MS)
+}
+
+function stopFileRefresh(entry: SiteFeedEntry): void {
+  if (!entry.fileTimer) return
+  clearInterval(entry.fileTimer)
+  entry.fileTimer = null
+}
+
+/** A refetch the stream or a poll asked for. A 404 means the site is gone; other failures wait
+ *  for the next event or poll. */
+function refresh(entry: SiteFeedEntry, read: Promise<void>): void {
+  read.catch((err) => {
+    if (isNotFound(err)) markGone(entry)
+  })
+}
+
+async function firstLoad(entry: SiteFeedEntry): Promise<void> {
+  try {
+    await Promise.all([
+      loadSite(entry),
+      loadData(entry),
+      loadLogs(entry, false),
+      // A file list that fails to load is not a site that failed to load: no files.
+      loadFiles(entry).catch(() => {}),
+    ])
+    update(entry, (s) => (s.status === 'loading' ? { ...s, status: 'ready', error: null } : s))
+  } catch (err) {
+    if (isNotFound(err)) markGone(entry)
+    else
+      update(entry, (s) =>
+        s.status === 'gone' ? s : { ...s, status: 'error', error: message(err) },
+      )
+  }
+}
+
+// ── The stream ───────────────────────────────────────────────────────────────
+
+function parse<T>(raw: string): T | null {
+  try {
+    return JSON.parse(raw) as T
+  } catch {
+    return null
+  }
+}
+
+function onStreamEvent(entry: SiteFeedEntry, raw: string, event: string): void {
+  if (entry.closed || entry.gone) return
+  switch (event) {
+    case 'ready': {
+      // The cursors the stream starts from. Anything past what the first load read is fetched
+      // now, so a change that landed between the load and the subscribe is not lost.
+      const ready = parse<AdhSiteStreamReady>(raw)
+      if (!ready) return
+      const held = entry.working.site
+      if (held && ready.site && ready.site.revision !== held.revision) {
+        refresh(entry, loadSite(entry))
+      }
+      for (const s of ready.streams ?? []) {
+        const last = lastSeqOf(entry, s.stream)
+        if (last !== undefined && s.lastSeq > last) refresh(entry, loadTail(entry, s.stream, last))
+      }
+      return
+    }
+    case 'data': {
+      const change = parse<AdhSiteStreamData>(raw)
+      if (!change || typeof change.key !== 'string') return
+      const { key } = change
+      if (change.deleted) {
+        if (entry.dataReads > 0) entry.dataTouched.set(key, { deleted: true })
+        update(entry, (s) => {
+          if (!(key in s.data)) return s
+          const data = { ...s.data }
+          delete data[key]
+          return { ...s, data }
+        })
+      } else {
+        const { value } = change
+        if (entry.dataReads > 0) entry.dataTouched.set(key, { deleted: false, value })
+        update(entry, (s) => ({ ...s, data: { ...s.data, [key]: value } }))
+      }
+      return
+    }
+    case 'log': {
+      const log = parse<AdhSiteStreamLog>(raw)
+      if (!log || typeof log.stream !== 'string' || !Array.isArray(log.lines)) return
+      update(entry, (s) => {
+        const logs = mergeSiteLogLines(s.logs, log.stream, log.lines)
+        return logs === s.logs ? s : { ...s, logs }
+      })
+      return
+    }
+    case 'file':
+      refresh(entry, loadFiles(entry))
+      return
+    case 'site': {
+      const head = parse<AdhSiteStreamSite>(raw)
+      if (!head) return
+      const held = entry.working.site
+      if (held && held.state !== head.state && held.revision === head.revision) {
+        update(entry, (s) => (s.site ? { ...s, site: { ...s.site, state: head.state } } : s))
+      }
+      if (!held || head.revision !== held.revision) refresh(entry, loadSite(entry))
+      return
+    }
+    case 'resync':
+      refresh(entry, loadData(entry))
+      refresh(entry, loadLogs(entry, false))
+      return
+    case 'deleted':
+    case 'unavailable':
+      // `connectSse` closes the stream itself (`closeOn`).
+      markGone(entry)
+      return
+  }
+}
+
+function onPoll(entry: SiteFeedEntry): void {
+  if (entry.closed || entry.gone) return
+  refresh(entry, loadSite(entry))
+  refresh(entry, loadData(entry))
+  refresh(entry, loadLogs(entry, true))
+}
+
+// ── Subscribing ──────────────────────────────────────────────────────────────
+
+/**
+ * Subscribe to a site's feed. `onChange` is called after each coalesced change; read the state
+ * with {@link readSiteFeed}. Returns the unsubscribe; the last one closes the feed.
+ */
+export function subscribeToSiteFeed(
+  target: AdhSiteTarget,
+  onChange: () => void,
+  signedIn: boolean = isSiteReaderSignedIn(),
+): () => void {
+  const key = siteFeedKey(target, signedIn)
+  let entry = feeds.get(key)
+  if (!entry) {
+    const created: SiteFeedEntry = {
+      target,
+      signedIn,
+      working: IDLE,
+      snapshot: IDLE,
+      listeners: new Set(),
+      // Assigned below, once the entry is registered: `connectSse` may call back at once.
+      handle: { close() {} },
+      timer: null,
+      fileTimer: null,
+      closed: false,
+      gone: false,
+      dataReads: 0,
+      dataTouched: new Map(),
+    }
+    feeds.set(key, created)
+    void firstLoad(created)
+    created.handle = connectSse({
+      url: `${siteBasePath(target, signedIn)}/stream`,
+      event: ADH_SITE_STREAM_EVENTS,
+      closeOn: ADH_SITE_STREAM_CLOSING_EVENTS,
+      anonymous: !siteReadIsAuthed(target, signedIn),
+      onEvent: (raw, event) => onStreamEvent(created, raw, event),
+      onPoll: () => onPoll(created),
+    })
+    entry = created
+  }
+  entry.listeners.add(onChange)
+
+  return () => {
+    const current = feeds.get(key)
+    if (!current) return
+    current.listeners.delete(onChange)
+    if (current.listeners.size > 0) return
+    current.closed = true
+    if (current.timer) clearTimeout(current.timer)
+    current.timer = null
+    stopFileRefresh(current)
+    current.handle.close()
+    feeds.delete(key)
+  }
+}
+
+/** The published state of the feed under `key`, or the loading state when there is none. */
+export function readSiteFeed(key: string): AdhSiteFeed {
+  return feeds.get(key)?.snapshot ?? IDLE
+}
+
+/**
+ * A site's live feed. A null target reads nothing and stays `loading`, so a component can call
+ * this before it knows which site it shows.
+ */
+export function useSiteFeed(target: AdhSiteTarget | null): AdhSiteFeed {
+  const signedIn = target ? isSiteReaderSignedIn() : false
+  const key = target ? siteFeedKey(target, signedIn) : null
+  // The target is read through a ref, so a caller that builds a new object each render keeps
+  // one subscription: the key is what names the feed.
+  const targetRef = useRef(target)
+  targetRef.current = target
+
+  const subscribe = useCallback(
+    (onChange: () => void) => {
+      const current = targetRef.current
+      if (!key || !current) return () => {}
+      return subscribeToSiteFeed(current, onChange, signedIn)
+    },
+    [key, signedIn],
+  )
+  const getSnapshot = useCallback(() => (key ? readSiteFeed(key) : IDLE), [key])
+  return useSyncExternalStore(subscribe, getSnapshot, () => IDLE)
+}

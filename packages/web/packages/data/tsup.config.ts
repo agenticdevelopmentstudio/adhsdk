@@ -29,6 +29,7 @@ export default defineConfig({
     'src/jobs/index.ts',
     'src/product-admin/index.ts',
     'src/product-sites/index.ts',
+    'src/adh-sites/index.ts',
     'src/support/index.ts',
   ],
   outDir: 'dist',

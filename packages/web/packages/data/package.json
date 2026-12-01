@@ -142,6 +142,11 @@
       "development": "./src/product-sites/index.ts",
       "import": "./dist/product-sites/index.js"
     },
+    "./adh-sites": {
+      "types": "./dist/adh-sites/index.d.ts",
+      "development": "./src/adh-sites/index.ts",
+      "import": "./dist/adh-sites/index.js"
+    },
     "./support": {
       "types": "./dist/support/index.d.ts",
       "development": "./src/support/index.ts",
