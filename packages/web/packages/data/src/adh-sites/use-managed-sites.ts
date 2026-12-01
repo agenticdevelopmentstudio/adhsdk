@@ -117,12 +117,23 @@ export interface AdhSiteMutations {
 }
 
 /**
- * The manager's writes on an ecosystem's sites. Each invalidates every Sites read on success. A
- * call made before `ecosystemId` is known fails rather than writing anywhere.
+ * The manager's writes on an ecosystem's sites. Each invalidates every Sites read on success,
+ * without waiting for the refetch: react-query awaits a returned promise before settling the
+ * write, so a returned invalidation would hold every write busy until every Sites read re-read.
+ * A delete or a slug rename first drops the old slug's site, data and logs entries, which would
+ * otherwise refetch into a 404. A call made before `ecosystemId` is known fails rather than
+ * writing anywhere.
  */
 export function useAdhSiteMutations(ecosystemId: string | undefined): AdhSiteMutations {
+  const tenant = useTenantId()
   const client = useToolkitQueryClient()
-  const onSuccess = () => client.invalidateQueries({ queryKey: adhSitesKeys.all })
+  const onSuccess = () => {
+    void client.invalidateQueries({ queryKey: adhSitesKeys.all })
+  }
+  /** Drops a slug's site entry and, by prefix, its data and logs entries. */
+  const forgetSite = (slug: string) => {
+    client.removeQueries({ queryKey: adhSitesKeys.site(tenant, ecosystemId ?? '', slug) })
+  }
   const eco = (): string => {
     if (!ecosystemId) throw new Error('No ecosystem for this site yet')
     return ecosystemId
@@ -132,7 +143,10 @@ export function useAdhSiteMutations(ecosystemId: string | undefined): AdhSiteMut
     {
       mutationFn: ({ slug, patch }: { slug: string; patch: AdhManagedSiteUpdate }) =>
         updateManagedSite(eco(), slug, patch),
-      onSuccess,
+      onSuccess: (_site, { slug, patch }) => {
+        if (patch.slug !== undefined && patch.slug !== slug) forgetSite(slug)
+        onSuccess()
+      },
     },
     client,
   )
@@ -154,7 +168,10 @@ export function useAdhSiteMutations(ecosystemId: string | undefined): AdhSiteMut
   const remove = useMutation(
     {
       mutationFn: ({ slug }: { slug: string }) => deleteManagedSite(eco(), slug),
-      onSuccess,
+      onSuccess: (_, { slug }) => {
+        forgetSite(slug)
+        onSuccess()
+      },
     },
     client,
   )
