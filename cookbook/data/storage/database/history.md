@@ -1,6 +1,7 @@
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.6.0 | 2026-12-01 | Mike Fullerton | Read-only open: a `readOnly` flag opens every connection read-only, writes nothing at open, and both write operations raise the new read-only error; vectors sed-044 to sed-046 |
 | 1.5.0 | 2026-11-24 | Mike Fullerton | Pipeline quarantine heal: the drainer requeues transient quarantine after a clean drain, at most once per 15 minutes |
 | 1.4.0 | 2026-11-23 | Mike Fullerton | Project registry follower (keeps a local Projects.db in step with adhd's registry) moved in from the Kitchen. |
 | 1.3.1 | 2026-11-23 | Mike Fullerton | billing-routes-since: GET /billing/entries reads a timestamp `since` as the earliest calendar day that instant falls on in any zone (UTC-12), not its text prefix, and its 400 names both accepted forms (review f8). |

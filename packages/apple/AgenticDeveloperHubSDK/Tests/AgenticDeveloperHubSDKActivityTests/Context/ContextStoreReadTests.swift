@@ -332,5 +332,41 @@ final class ContextStoreReadTests: XCTestCase {
         let json = try XCTUnwrap(String(data: data, encoding: .utf8))
         XCTAssertTrue(json.contains("\"app_lifecycle\""), "wire tag must be the schema kind, got \(json)")
     }
+
+    // MARK: - Read-only
+
+    /// A tool that reads another process's log (olylo's timeline over
+    /// temporald's app.db) opens it read-only. The owner here is `store`, still
+    /// open, so the rows are in its WAL.
+    func testReadOnlyStoreReadsEventsAndChangesNothing() throws {
+        try insert(focus("first"), at: 1_000)
+        try insert(focus("second"), at: 1_001)
+
+        let path = dir.appendingPathComponent("test.sqlite").path
+        let files = [path, path + "-wal"].map { URL(fileURLWithPath: $0) }
+        let before = try files.map { try Data(contentsOf: $0) }
+
+        do {
+            let readOnly = ContextStore(database: try BoundedDatabase(path: path, readOnly: true))
+
+            let page = try readOnly.events(ContextEventQuery())
+            XCTAssertEqual(page.records.map(\.event.summary.subject), ["first", "second"])
+            XCTAssertEqual(try readOnly.eventCount(kind: nil), 2)
+
+            let refused = BoundedDatabaseError.readOnly(path: path)
+            XCTAssertThrowsError(try readOnly.runMigrations()) {
+                XCTAssertEqual($0 as? BoundedDatabaseError, refused)
+            }
+            XCTAssertThrowsError(try readOnly.insert(
+                ContextEvent(machineID: machineID, occurredAt: Date(timeIntervalSince1970: 1_002),
+                             detail: focus("third")))) {
+                XCTAssertEqual($0 as? BoundedDatabaseError, refused)
+            }
+        }
+
+        XCTAssertEqual(try files.map { try Data(contentsOf: $0) }, before,
+                       "the database and its WAL are byte-for-byte unchanged")
+        XCTAssertEqual(try store.eventCount(kind: nil), 2)
+    }
 }
 #endif

@@ -12,6 +12,13 @@ public final class ContextStore: Sendable {
     /// Internal, not private: `ContextStore+Read` is the reader half of this
     /// type and lives in its own file.
     let database: BoundedDatabase
+
+    /// Touches nothing: no migration, no write. That is what lets a tool
+    /// that only reads another process's log build one over a database opened
+    /// with `BoundedDatabase(path:readOnly: true)`. Over such a database the
+    /// reader half (``events(_:)``, ``eventCount(kind:)``) works, and every
+    /// write, ``runMigrations()`` included, throws
+    /// ``BoundedDatabaseError/readOnly(path:)``.
     public init(database: BoundedDatabase) { self.database = database }
 
     // One shared format for every store (M-2); fresh formatter per call

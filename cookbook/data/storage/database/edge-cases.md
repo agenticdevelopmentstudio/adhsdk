@@ -11,7 +11,8 @@
 - **Locked database**: A write MUST wait up to the busy timeout for the lock, then fail with the underlying database library's busy error, which propagates unchanged and is not counted in the metrics.
 - **Body swallows the ejection**: The call MUST return the body's value and count as a completion; for a transaction-free write, any transaction left open MUST be rolled back before the connection is reused (sed-015).
 - **Failed safety-net rollback**: See `rollback-failure`: the failure is discarded and the connection returns to the pool inside the transaction.
-- **Write nested inside a read**: A write called inside a top-level read MUST run inline on the reader connection; this source adds no check, so the write statement fails with whatever error the underlying database library raises for a read-only connection, and that error propagates.
+- **Write nested inside a read**: A write called inside a top-level read MUST run inline on the reader connection; on a database opened read-write this source adds no check, so the write statement fails with whatever error the underlying database library raises for a read-only connection, and that error propagates. On a database opened read-only the read-only error is raised first.
+- **Read-only open of a missing file**: Opening read-only a path that does not exist MUST raise the underlying database library's open error; a read-only open never creates the file.
 - **Nested op on a different instance**: See `cross-instance-reentrancy`: the body runs inline on the enclosing instance's connection.
 - **Nested ejection details**: The raised error MUST carry the nested call's lane and an elapsed value of `0`, even though the enclosing operation's lane records the eviction.
 - **Concurrent callers**: Top-level reads on different threads MAY run in parallel up to the configured reader count; top-level writes MUST queue on the single writer; the metrics snapshot MAY be read from any thread.

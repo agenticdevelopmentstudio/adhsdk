@@ -14,6 +14,10 @@ public enum BoundedDatabaseError: Error, Sendable, Equatable {
     /// aborted the statement). Whatever the body threw is replaced by this so
     /// callers can treat an eviction uniformly.
     case deadlineExceeded(lane: String, elapsedMs: Double)
+    /// A `write` or `writeWithoutTransaction` was called on a database opened
+    /// with `readOnly: true`. Refused before any connection is touched, so a
+    /// tool reading another process's database can never change it.
+    case readOnly(path: String)
 }
 
 extension BoundedDatabaseError: LocalizedError {
@@ -24,6 +28,8 @@ extension BoundedDatabaseError: LocalizedError {
         switch self {
         case let .deadlineExceeded(lane, elapsedMs):
             "\(lane) exceeded its deadline after \(Int(elapsedMs.rounded())) ms"
+        case let .readOnly(path):
+            "write refused: \(path) was opened read-only"
         }
     }
 }
@@ -75,6 +81,11 @@ public final class BoundedDatabase: @unchecked Sendable {
     /// opens its own connection to the same file.
     public let path: String
 
+    /// True when this database was opened with `readOnly: true`: every connection
+    /// is `SQLITE_OPEN_READONLY`, nothing is written at open, and the write
+    /// entry points throw ``BoundedDatabaseError/readOnly(path:)``.
+    public let isReadOnly: Bool
+
     private let readDeadline: Duration
     private let writeDeadline: Duration
 
@@ -89,6 +100,13 @@ public final class BoundedDatabase: @unchecked Sendable {
     ///   - readers: read-pool size (GRDB `maximumReaderCount`).
     ///   - readDeadline / writeDeadline: default ceilings; a runaway op is ejected.
     ///   - busyTimeout: how long to wait on a locked write before failing.
+    ///   - readOnly: open every connection read-only (GRDB `Configuration.readonly`),
+    ///     for reading a database another process owns, e.g. a daemon's WAL file.
+    ///     The file must already exist. GRDB then skips its WAL setup, nothing
+    ///     here writes at open (`temp_store` is a per-connection setting, not a
+    ///     write), and a read-only connection never checkpoints the WAL. `write`
+    ///     and `writeWithoutTransaction` throw ``BoundedDatabaseError/readOnly(path:)``.
+    ///     A `prepare` passed with it must not write either. Defaults to `false`.
     ///   - prepare: runs on every connection at open, after WAL/temp_store setup —
     ///     e.g. install app pragmas or collations. The progress-handler ejection is
     ///     installed for you.
@@ -98,13 +116,16 @@ public final class BoundedDatabase: @unchecked Sendable {
         readDeadline: Duration = .seconds(10),
         writeDeadline: Duration = .seconds(60),
         busyTimeout: TimeInterval = 5,
+        readOnly: Bool = false,
         prepare: (@Sendable (Database) throws -> Void)? = nil
     ) throws {
         self.path = path
+        self.isReadOnly = readOnly
         self.readDeadline = readDeadline
         self.writeDeadline = writeDeadline
 
         var config = Configuration()
+        config.readonly = readOnly
         config.maximumReaderCount = readers
         config.busyMode = .timeout(busyTimeout)
         config.prepareDatabase { database in
@@ -141,6 +162,7 @@ public final class BoundedDatabase: @unchecked Sendable {
     /// under its own deadline, and the enclosing op's state is restored when it ends.
     @discardableResult
     public func write<T>(deadline: Duration? = nil, _ body: (Database) throws -> T) throws -> T {
+        try refuseWriteIfReadOnly()
         if let database = currentDB { return try Self.translatingInterrupt(lane: "write") { try body(database) } }
         return try run(access: .write, deadline: deadline ?? writeDeadline, body)
     }
@@ -161,8 +183,15 @@ public final class BoundedDatabase: @unchecked Sendable {
     /// op's deadline (see ``write(deadline:_:)``).
     @discardableResult
     public func writeWithoutTransaction<T>(deadline: Duration? = nil, _ body: (Database) throws -> T) throws -> T {
+        try refuseWriteIfReadOnly()
         if let database = currentDB { return try Self.translatingInterrupt(lane: "write") { try body(database) } }
         return try run(access: .writeNoTransaction, deadline: deadline ?? writeDeadline, body)
+    }
+
+    /// Checked first by both write entry points, reentrant or not, so a write
+    /// nested inside a `read` is refused the same way as a top-level one.
+    private func refuseWriteIfReadOnly() throws {
+        if isReadOnly { throw BoundedDatabaseError.readOnly(path: path) }
     }
 
     /// True when the calling thread is already inside a `read`/`write`/

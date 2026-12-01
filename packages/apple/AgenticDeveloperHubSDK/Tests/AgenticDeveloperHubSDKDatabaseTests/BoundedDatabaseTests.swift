@@ -158,4 +158,89 @@ final class BoundedDatabaseTests: XCTestCase {
             try store.write { conn in try conn.execute(sql: "CREATE TABLE after(x INTEGER)") }
         )
     }
+
+    // MARK: - Read-only
+
+    /// The bytes of the main file and the WAL. The `-shm` file is left out on
+    /// purpose: it is shared memory, and every WAL reader, read-only or not,
+    /// records its read mark there.
+    private func fileBytes() throws -> [Data] {
+        try [path!, path! + "-wal"].map { try Data(contentsOf: URL(fileURLWithPath: $0)) }
+    }
+
+    /// An owner that keeps its pool open, as a running daemon does, so its
+    /// committed rows are still in the WAL when the read-only pool opens.
+    private func makeOwnerWithRows() throws -> BoundedDatabase {
+        let owner = try BoundedDatabase(path: path)
+        try owner.write { conn in
+            try conn.execute(sql: "CREATE TABLE t(x INTEGER); INSERT INTO t VALUES (1), (2), (3)")
+        }
+        XCTAssertTrue(FileManager.default.fileExists(atPath: path + "-wal"), "the owner is in WAL mode")
+        return owner
+    }
+
+    func testDefaultOpenIsReadWrite() throws {
+        let store = try BoundedDatabase(path: path)
+        XCTAssertFalse(store.isReadOnly)
+    }
+
+    func testReadOnlyReadsRowsFromAnExistingWALDatabase() throws {
+        let owner = try makeOwnerWithRows()
+        let reader = try BoundedDatabase(path: path, readOnly: true)
+        XCTAssertTrue(reader.isReadOnly)
+
+        let values = try reader.read { conn in try Int.fetchAll(conn, sql: "SELECT x FROM t ORDER BY x") }
+        XCTAssertEqual(values, [1, 2, 3])
+
+        // A row the owner commits later is visible to the next read.
+        try owner.write { conn in try conn.execute(sql: "INSERT INTO t VALUES (4)") }
+        let count = try reader.read { conn in try Int.fetchOne(conn, sql: "SELECT count(*) FROM t") }
+        XCTAssertEqual(count, 4)
+    }
+
+    func testReadOnlyRefusesEveryWritePath() throws {
+        let owner = try makeOwnerWithRows()
+        let reader = try BoundedDatabase(path: path, readOnly: true)
+        let refused = BoundedDatabaseError.readOnly(path: path)
+
+        XCTAssertThrowsError(try reader.write { conn in try conn.execute(sql: "INSERT INTO t VALUES (9)") }) {
+            XCTAssertEqual($0 as? BoundedDatabaseError, refused)
+        }
+        XCTAssertThrowsError(try reader.writeWithoutTransaction { conn in
+            try conn.execute(sql: "INSERT INTO t VALUES (9)")
+        }) {
+            XCTAssertEqual($0 as? BoundedDatabaseError, refused)
+        }
+        // Nested inside a read, where a write would otherwise run inline.
+        try reader.read { _ in
+            XCTAssertThrowsError(try reader.write { conn in try conn.execute(sql: "INSERT INTO t VALUES (9)") }) {
+                XCTAssertEqual($0 as? BoundedDatabaseError, refused)
+            }
+        }
+        XCTAssertEqual(refused.errorDescription, "write refused: \(path!) was opened read-only")
+
+        // The connections themselves are read-only too: SQL that writes, run
+        // through the read lane or the raw GRDB writer, fails in SQLite.
+        XCTAssertThrowsError(try reader.read { conn in try conn.execute(sql: "INSERT INTO t VALUES (9)") })
+        XCTAssertThrowsError(try reader.writer.write { conn in try conn.execute(sql: "INSERT INTO t VALUES (9)") })
+
+        let count = try owner.read { conn in try Int.fetchOne(conn, sql: "SELECT count(*) FROM t") }
+        XCTAssertEqual(count, 3, "nothing was written")
+    }
+
+    func testReadOnlyLeavesTheFilesBytesUnchanged() throws {
+        let owner = try makeOwnerWithRows()
+        let before = try fileBytes()
+
+        do {
+            let reader = try BoundedDatabase(path: path, readers: 2, readOnly: true)
+            for _ in 0..<5 {
+                _ = try reader.read { conn in try Int.fetchAll(conn, sql: "SELECT x FROM t") }
+            }
+            _ = try? reader.write { conn in try conn.execute(sql: "INSERT INTO t VALUES (9)") }
+        }   // the read-only pool closes here; a read-only connection never checkpoints
+
+        XCTAssertEqual(try fileBytes(), before, "neither the database nor its WAL changed")
+        withExtendedLifetime(owner) {}
+    }
 }

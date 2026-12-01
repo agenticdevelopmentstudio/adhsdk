@@ -18,7 +18,7 @@
 
 ### Bounded Database: Construction
 
-- **init-signature**: Constructing a bounded database MUST take a file path, a reader count (default `3`), a read deadline (default 10 seconds), a write deadline (default 60 seconds), a busy timeout in seconds (default `5`), and an optional prepare hook — a function that receives the raw connection and may raise (default none).
+- **init-signature**: Constructing a bounded database MUST take a file path, a reader count (default `3`), a read deadline (default 10 seconds), a write deadline (default 60 seconds), a busy timeout in seconds (default `5`), a read-only flag (default `false`), and an optional prepare hook — a function that receives the raw connection and may raise (default none).
 - **init-throws**: Construction MUST raise whatever the underlying database library raises while opening the database; it defines no error of its own for construction.
 - **reader-count**: Construction MUST pass the reader count unchanged as the underlying database library's reader-count setting; this source does not validate it, and the behavior for values below 1 is owned by that library.
 - **busy-mode**: Construction MUST configure every connection to wait up to the busy timeout, in seconds, on a locked database before failing.
@@ -29,6 +29,8 @@
 - **file-backed-pool**: For any path other than exactly `":memory:"`, construction MUST open a write-ahead-logged, pooled connection at that path, giving one writer connection and up to the configured reader count of reader connections.
 - **in-memory-queue**: For a path of exactly `":memory:"`, construction MUST open a single shared connection, so reads and writes share one connection; ejection and metrics MUST still apply.
 - **writer-exposed**: The bounded database MUST expose the underlying writer connection object for direct access to the underlying database library; access through it bypasses deadlines and metrics.
+- **read-only-open**: When the read-only flag is set, construction MUST open every connection, the writer included, read-only, MUST skip the write-ahead-log setup the underlying library would otherwise perform, and MUST NOT write to the database file or its log at open; the file MUST already exist. The temp-store setting still applies, since it is per connection and writes nothing. A read-only connection never checkpoints the log.
+- **read-only-exposed**: The bounded database MUST expose whether it was opened read-only.
 - **no-directory-creation**: Construction MUST NOT create the parent directory of the path; a missing directory surfaces as the underlying database library's open error.
 
 ### Bounded Database: Operations
@@ -40,6 +42,7 @@
 - **write-no-transaction**: The transaction-free write operation MUST run its body on the writer connection without opening a transaction, for bodies that issue their own begin/commit or run statements that cannot sit inside one (such as attaching another database file or reclaiming space).
 - **open-transaction-rollback**: When a top-level transaction-free write's body returns or fails with a transaction still open, the database MUST roll that transaction back after the deadline is disarmed and before the connection is returned to the pool.
 - **rollback-failure**: The safety-net rollback MUST be issued in a way that discards its own failure: if it fails, the error is lost, no signal reaches the caller or the metrics, and the writer connection returns to the pool still inside a transaction.
+- **read-only-refuses-writes**: On a database opened read-only, the write and transaction-free write operations MUST raise the read-only error, carrying the database path, before acquiring any connection or running the body, whether called top-level or nested inside a read.
 - **default-deadlines**: A top-level read with no explicit deadline MUST use the configured read deadline; a top-level write or transaction-free write with no explicit deadline MUST use the configured write deadline.
 - **explicit-deadline**: An explicit deadline on a top-level call MUST replace the default for that call only.
 - **synchronous-calls**: Every operation MUST be synchronous: it blocks the calling thread until its body finishes and returns the value or raises.
@@ -54,7 +57,7 @@
 - **eviction-error**: A top-level call whose statement is aborted by the deadline MUST raise the deadline-exceeded error, carrying a lane name of `"read"` for a read and `"write"` for a write or transaction-free write, and the elapsed milliseconds since the call began.
 - **eviction-replaces-error**: The underlying low-level interruption error from an ejected statement MUST be replaced by the deadline-exceeded error; other errors from the body MUST propagate unchanged.
 - **swallowed-eviction**: When the body catches the interruption itself and returns normally, the call MUST return that value and record a completion, not an eviction.
-- **error-type**: The deadline-exceeded error MUST be a single, comparable value carrying a lane name (`"read"` or `"write"`) and elapsed milliseconds.
+- **error-type**: The error type MUST be comparable and have two cases: deadline-exceeded, carrying a lane name (`"read"` or `"write"`) and elapsed milliseconds, and read-only, carrying the database path, whose description reads `write refused: <path> was opened read-only`.
 
 ### Bounded Database: Reentrancy
 
