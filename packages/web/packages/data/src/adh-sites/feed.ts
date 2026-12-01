@@ -20,8 +20,10 @@
 // the site, the data, and each tail after the last seq held. File URLs live 15 minutes, so the
 // file list is refetched every 10 while there are files.
 //
-// A first load that fails (other than a 404) shows `error` and is retried with backoff, and
-// again on each poll or stream connect; the first one that succeeds moves the feed to `ready`.
+// A first load that fails (other than the site's own 404) shows `error` and is retried with
+// backoff, and again on each poll or stream connect; the first one that succeeds moves the feed
+// to `ready`. Only the site's own 404 means the site is gone: a log stream that 404s is dropped,
+// a file list that 404s is empty, and a 404 from any other read asks the site.
 
 import { useCallback, useRef, useSyncExternalStore } from 'react'
 import { isNotFound } from '../http'
@@ -116,7 +118,7 @@ interface SiteFeedEntry {
   retries: number
   /** Set when the last subscriber leaves: late answers are dropped. */
   closed: boolean
-  /** Set by a closing event or a 404: the feed stops changing. */
+  /** Set by a closing event or a 404 on the site itself: the feed stops changing. */
   gone: boolean
   /** Data reads in flight, and the keys the stream changed meanwhile. */
   dataReads: number
@@ -213,14 +215,29 @@ async function loadData(entry: SiteFeedEntry): Promise<void> {
   }
 }
 
-/** One stream's lines: after `after` when given, else its newest {@link SITE_FEED_TAIL_LINES}. */
+/**
+ * One stream's lines: after `after` when given, else its newest {@link SITE_FEED_TAIL_LINES}.
+ * A 404 means the stream is gone, not the site: the stream is dropped.
+ */
 async function loadTail(entry: SiteFeedEntry, stream: string, after?: number): Promise<void> {
-  const lines = await fetchSiteLogLines(
-    entry.target,
-    stream,
-    after === undefined ? { limit: SITE_FEED_TAIL_LINES } : { after, limit: SITE_FEED_MAX_LINES },
-    entry.signedIn,
-  )
+  let lines: AdhSiteLogLine[]
+  try {
+    lines = await fetchSiteLogLines(
+      entry.target,
+      stream,
+      after === undefined ? { limit: SITE_FEED_TAIL_LINES } : { after, limit: SITE_FEED_MAX_LINES },
+      entry.signedIn,
+    )
+  } catch (err) {
+    if (!isNotFound(err)) throw err
+    update(entry, (s) => {
+      if (!(stream in s.logs)) return s
+      const logs = { ...s.logs }
+      delete logs[stream]
+      return { ...s, logs }
+    })
+    return
+  }
   update(entry, (s) => {
     const logs = mergeSiteLogLines(s.logs, stream, lines)
     return logs === s.logs ? s : { ...s, logs }
@@ -240,8 +257,15 @@ async function loadLogs(entry: SiteFeedEntry, fromLastSeq: boolean): Promise<voi
   )
 }
 
+/** The file list. A 404 means no files, not no site: the list is emptied. */
 async function loadFiles(entry: SiteFeedEntry): Promise<void> {
-  const files = await fetchSiteFiles(entry.target, entry.signedIn)
+  let files: Awaited<ReturnType<typeof fetchSiteFiles>>
+  try {
+    files = await fetchSiteFiles(entry.target, entry.signedIn)
+  } catch (err) {
+    if (!isNotFound(err)) throw err
+    files = []
+  }
   if (entry.closed) return
   const map: Record<string, string> = {}
   for (const f of files) map[f.path] = f.url
@@ -263,11 +287,19 @@ function stopFileRefresh(entry: SiteFeedEntry): void {
   entry.fileTimer = null
 }
 
-/** A refetch the stream or a poll asked for. A 404 means the site is gone; other failures wait
- *  for the next event or poll. */
+/** A refetch of the site the stream or a poll asked for. A 404 means the site is gone; other
+ *  failures wait for the next event or poll. */
+function refreshSite(entry: SiteFeedEntry): void {
+  loadSite(entry).catch((err) => {
+    if (isNotFound(err)) markGone(entry)
+  })
+}
+
+/** Any other refetch. Only the site's own read decides the site is gone, so a 404 here asks it;
+ *  other failures wait for the next event or poll. */
 function refresh(entry: SiteFeedEntry, read: Promise<void>): void {
   read.catch((err) => {
-    if (isNotFound(err)) markGone(entry)
+    if (isNotFound(err) && !entry.closed && !entry.gone) refreshSite(entry)
   })
 }
 
@@ -294,7 +326,11 @@ async function firstLoad(entry: SiteFeedEntry): Promise<void> {
   cancelRetry(entry)
   try {
     await Promise.all([
-      loadSite(entry),
+      // Only the site's own 404 means the site is gone.
+      loadSite(entry).catch((err) => {
+        if (isNotFound(err)) markGone(entry)
+        throw err
+      }),
       loadData(entry),
       loadLogs(entry, false),
       // A file list that fails to load is not a site that failed to load: no files.
@@ -305,8 +341,8 @@ async function firstLoad(entry: SiteFeedEntry): Promise<void> {
       s.status === 'loading' || s.status === 'error' ? { ...s, status: 'ready', error: null } : s,
     )
   } catch (err) {
-    if (isNotFound(err)) markGone(entry)
-    else {
+    // A 404 from any other read (the data, the stream list) is a failure to retry.
+    if (!entry.gone) {
       update(entry, (s) =>
         s.status === 'gone' ? s : { ...s, status: 'error', error: message(err) },
       )
@@ -339,7 +375,7 @@ function onStreamEvent(entry: SiteFeedEntry, raw: string, event: string): void {
       if (entry.working.status === 'error') void firstLoad(entry)
       const held = entry.working.site
       if (held && ready.site && ready.site.revision !== held.revision) {
-        refresh(entry, loadSite(entry))
+        refreshSite(entry)
       }
       for (const s of ready.streams ?? []) {
         const last = lastSeqOf(entry, s.stream)
@@ -385,7 +421,7 @@ function onStreamEvent(entry: SiteFeedEntry, raw: string, event: string): void {
       if (held && held.state !== head.state && held.revision === head.revision) {
         update(entry, (s) => (s.site ? { ...s, site: { ...s.site, state: head.state } } : s))
       }
-      if (!held || head.revision !== held.revision) refresh(entry, loadSite(entry))
+      if (!held || head.revision !== held.revision) refreshSite(entry)
       return
     }
     case 'resync':
@@ -407,7 +443,7 @@ function onPoll(entry: SiteFeedEntry): void {
     void firstLoad(entry)
     return
   }
-  refresh(entry, loadSite(entry))
+  refreshSite(entry)
   refresh(entry, loadData(entry))
   refresh(entry, loadLogs(entry, true))
 }
