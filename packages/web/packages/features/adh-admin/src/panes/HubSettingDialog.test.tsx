@@ -223,14 +223,28 @@ describe("a duration", () => {
     await waitFor(() => expect(onClose).toHaveBeenCalled());
   });
 
-  it("changing only the unit is a change", () => {
+  it("changing the unit converts the amount and keeps the value", () => {
+    show(INTERVAL);
+    fireEvent.change(screen.getByLabelText("Unit"), { target: { value: "seconds" } });
+    expect(input("Run every").value).toBe("60");
+    expect(saveButton().disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText("Unit"), { target: { value: "hours" } });
+    expect(Number(input("Run every").value)).toBeCloseTo(1 / 60, 6);
+    expect(saveButton().disabled).toBe(true);
+  });
+
+  it("converting 90 seconds to minutes reads 1.5", () => {
     updateAsync.mockResolvedValue({});
     show(INTERVAL);
-    fireEvent.change(screen.getByLabelText("Unit"), { target: { value: "hours" } });
+    fireEvent.change(screen.getByLabelText("Unit"), { target: { value: "seconds" } });
+    type("Run every", "90");
+    fireEvent.change(screen.getByLabelText("Unit"), { target: { value: "minutes" } });
+    expect(input("Run every").value).toBe("1.5");
+    type("Run every", "2");
     fireEvent.click(saveButton());
     expect(updateAsync).toHaveBeenCalledWith({
       key: "jobs.semanticIndexIntervalMs",
-      value: 3_600_000,
+      value: 120_000,
     });
   });
 

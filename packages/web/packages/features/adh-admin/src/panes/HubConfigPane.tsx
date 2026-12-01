@@ -447,6 +447,21 @@ function toMs(amount: number, unit: IntervalUnit): number {
   return Math.abs(raw - whole) < 1e-6 ? whole : raw;
 }
 
+/**
+ * The amount text to show after the unit changes, so the value stays the same: the current ms in
+ * the new unit, rounded to six places when that reads the same value back, else the full
+ * precision. An empty or unreadable box has no value to carry, so its text stays.
+ */
+function convertAmountText(text: string, from: IntervalUnit, to: IntervalUnit): string {
+  const amount = parseNumber(text);
+  if (!Number.isFinite(amount)) return text;
+  const ms = toMs(amount, from);
+  const size = INTERVAL_UNITS.find((u) => u.unit === to)!.ms;
+  const exact = ms / size;
+  const rounded = Number(exact.toFixed(6));
+  return String(toMs(rounded, to) === ms ? rounded : exact);
+}
+
 function textLengthMessage(min: number | undefined, max: number | undefined): string {
   if (min !== undefined && max !== undefined) return `Must be ${min} to ${max} characters.`;
   if (min !== undefined) return `Must be at least ${min} characters.`;
@@ -636,7 +651,11 @@ export function HubSettingDialog({
               <Select
                 aria-label="Unit"
                 value={unit}
-                onChange={(e) => setUnit(e.target.value as IntervalUnit)}
+                onChange={(e) => {
+                  const next = e.target.value as IntervalUnit;
+                  setText(convertAmountText(text, unit, next));
+                  setUnit(next);
+                }}
               >
                 {INTERVAL_UNITS.map((u) => (
                   <option key={u.unit} value={u.unit}>
