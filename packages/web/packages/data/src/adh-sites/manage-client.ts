@@ -6,9 +6,10 @@
 //   an ecosystem's sites     /api/ecosystem/sites/<ecosystemId>[/<slug>[/…]]
 //   an owner's sites         /api/sites/<owner>             (the signed-in visitor's list)
 //
-// Every call goes through `authedJson`, and every path segment is encoded. Shapes in ./wire.ts.
+// Every call goes through `authedJson`, except the two bodiless deletes, which go through
+// `authedRequest` so a 204 is a success. Every path segment is encoded. Shapes in ./wire.ts.
 
-import { authedJson, httpStatus, withV1Query } from '../http'
+import { authedJson, authedRequest, httpStatus, withV1Query } from '../http'
 import type {
   AdhManagedSite,
   AdhManagedSitesPage,
@@ -115,7 +116,7 @@ export async function extendManagedSite(ecosystemId: string, slug: string): Prom
 
 /** Delete a site, with its data, logs and files. */
 export async function deleteManagedSite(ecosystemId: string, slug: string): Promise<void> {
-  await authedJson<{ ok: true }>(managedSitePath(ecosystemId, slug), jsonInit('DELETE'))
+  await authedRequest(managedSitePath(ecosystemId, slug), jsonInit('DELETE'))
 }
 
 /** The ecosystem's Sites settings. */
@@ -145,7 +146,7 @@ export async function clearManagedSiteData(
   slug: string,
   key: string,
 ): Promise<void> {
-  await authedJson<{ ok: true }>(
+  await authedRequest(
     `${managedSitePath(ecosystemId, slug)}/data/${encodeURIComponent(key)}`,
     jsonInit('DELETE'),
   )

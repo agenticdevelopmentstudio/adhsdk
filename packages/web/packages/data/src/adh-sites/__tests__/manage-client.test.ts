@@ -137,6 +137,12 @@ describe('the single site calls', () => {
     })
   })
 
+  it('deleteManagedSite and clearManagedSiteData resolve on a 204', async () => {
+    answer = () => ({ ok: true, status: 204, json: async () => ({}), text: async () => '' })
+    await expect(deleteManagedSite('eco_1', 'status')).resolves.toBeUndefined()
+    await expect(clearManagedSiteData('eco_1', 'status', 'k')).resolves.toBeUndefined()
+  })
+
   it('clearManagedSiteData deletes the encoded data key', async () => {
     answer = () => json({ ok: true })
     await clearManagedSiteData('eco_1', 'status', 'a/b')
