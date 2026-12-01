@@ -21,7 +21,8 @@
     "generate:siblings": "pnpm --filter @adh-sdk/crud --filter @adh-sdk/api-explorer run generate",
     "lint": "pnpm run generate && pnpm run generate:siblings && tsc --noEmit",
     "test": "pnpm run generate && pnpm run generate:siblings && python3 tools/test_stable_output.py && python3 tools/test_gen_table_metadata.py && tsc --noEmit && vitest run",
-    "build": "pnpm run generate"
+    "build": "pnpm run generate",
+    "dev": "pnpm run generate"
   },
   "devDependencies": {
     "@adh-sdk/api-explorer": "workspace:*",
