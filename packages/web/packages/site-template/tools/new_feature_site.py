@@ -188,6 +188,8 @@ def start_site(args: argparse.Namespace) -> dict:
 
     if args.render_to:
         dest = Path(args.render_to).resolve()
+        if dest.exists() and not dest.is_dir():
+            raise InvalidInput([f"--render-to {dest} exists and is not a directory"])
         if is_nonempty_dir(dest) and not args.force:
             raise InvalidInput([f"--render-to {dest} exists and is not empty (pass --force to replace it)"])
         if dest.exists() and args.force:
@@ -202,6 +204,8 @@ def start_site(args: argparse.Namespace) -> dict:
         raise InvalidInput([f"--source {args.source!r} is not a plain relative path inside --site "
                             "(no `.`, `..`, empty segment or leading `/`)"])
     source = repo / rel
+    if source.exists() and not source.is_dir():
+        raise InvalidInput([f"{args.source} exists in {repo} and is not a directory"])
     if is_nonempty_dir(source) and not args.force:
         raise InvalidInput([f"{args.source}/ already exists in {repo} and is not empty (pass --force to replace it)"])
     if source.exists() and args.force:
