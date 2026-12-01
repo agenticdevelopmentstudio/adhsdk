@@ -157,9 +157,23 @@ final class LaunchAgentJobTests: XCTestCase {
 
         try await runJob(commands: commands)
 
-        XCTAssertEqual(Array(commands.calls.suffix(3)), [
+        XCTAssertEqual(Array(commands.calls.suffix(4)), [
             ["/bin/launchctl", "bootout", "\(domain)/\(current)"],
             ["/bin/launchctl", "print", "\(domain)/\(current)"],
+            ["/bin/launchctl", "print-disabled", domain],
+            ["/bin/launchctl", "bootstrap", domain, plistURL.path]
+        ])
+    }
+
+    @MainActor func testDisabledLabelIsEnabledBeforeTheBootstrap() async throws {
+        let commands = unloadedCommands()
+        commands.responses["/bin/launchctl print-disabled \(domain)"] =
+            (0, "disabled services = {\n\t\"\(current)\" => disabled\n}\n")
+
+        try await runJob(commands: commands)
+
+        XCTAssertEqual(Array(commands.calls.suffix(2)), [
+            ["/bin/launchctl", "enable", "\(domain)/\(current)"],
             ["/bin/launchctl", "bootstrap", domain, plistURL.path]
         ])
     }

@@ -139,6 +139,7 @@ public struct DaemonBootstrap: Sendable {
             return
         }
         guard !Self.wasStoppedDeliberately(at: stopMarkerURL) else { return }
+        await Launchctl.enableIfDisabled(label, uid: uid, commands: commands)
         _ = await commands.run([Launchctl.path, "bootstrap", Launchctl.guiDomain(uid: uid), plistURL.path])
     }
 }

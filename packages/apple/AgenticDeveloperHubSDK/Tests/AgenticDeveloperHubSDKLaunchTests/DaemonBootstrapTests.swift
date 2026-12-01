@@ -189,7 +189,23 @@ final class DaemonBootstrapTests: XCTestCase {
 
         await bootstrap.ensureRunning(uid: 501, isRegistered: { _ in false })
 
-        XCTAssertEqual(commands.calls, [["/bin/launchctl", "bootstrap", "gui/501", plist.path]])
+        XCTAssertEqual(commands.calls, [["/bin/launchctl", "print-disabled", "gui/501"],
+                                        ["/bin/launchctl", "bootstrap", "gui/501", plist.path]])
+    }
+
+    /// launchd refuses to bootstrap a disabled label, so self-heal enables it first.
+    func testDisabledLabelIsEnabledBeforeTheBootstrap() async throws {
+        let commands = RecordingCommands()
+        commands.responses["/bin/launchctl print-disabled gui/501"] =
+            (0, "disabled services = {\n\t\"\(label)\" => disabled\n}\n")
+        let plist = try presentPlistURL()
+        let bootstrap = bootstrap(plist: plist, commands: commands)
+
+        await bootstrap.ensureRunning(uid: 501, isRegistered: { _ in false })
+
+        XCTAssertEqual(commands.calls, [["/bin/launchctl", "print-disabled", "gui/501"],
+                                        ["/bin/launchctl", "enable", "gui/501/\(label)"],
+                                        ["/bin/launchctl", "bootstrap", "gui/501", plist.path]])
     }
 
     func testIsRegisteredReadsLaunchctlPrintStatus() async {
