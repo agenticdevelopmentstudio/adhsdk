@@ -132,6 +132,30 @@ class NewFeatureSiteTest(unittest.TestCase):
         self.assertFalse((self.repo / "site").exists())
         self.assertIn("--source sites/demo", out["next"][0])
 
+    def test_refuses_a_source_outside_the_site_folder_even_with_force(self) -> None:
+        (self.repo / ".git").mkdir()
+        (self.repo / ".git/HEAD").write_text("ref: refs/heads/main\n")
+        outside = self.repo.parent / f"{self.repo.name}-outside"
+        outside.mkdir()
+        self.addCleanup(outside.rmdir)
+        for bad in (".", "", "./site", "a//b", "../" + outside.name, str(outside), "/"):
+            with self.subTest(source=bad):
+                result = run("--site", str(self.repo), *SITE, "--source", bad, "--force")
+                self.assertEqual(result.returncode, 2, result.stderr)
+                self.assertIn("new-feature-site: --source", result.stderr)
+        self.assertTrue((self.repo / ".git/HEAD").is_file())
+        self.assertTrue(outside.is_dir())
+
+    def test_refuses_a_source_that_escapes_through_a_symlink(self) -> None:
+        outside = self.repo.parent / f"{self.repo.name}-target"
+        outside.mkdir()
+        (outside / "keep.txt").write_text("keep")
+        self.addCleanup(lambda: (outside / "keep.txt").unlink() or outside.rmdir())
+        (self.repo / "link").symlink_to(outside)
+        result = run("--site", str(self.repo), *SITE, "--source", "link", "--force")
+        self.assertEqual(result.returncode, 2, result.stderr)
+        self.assertTrue((outside / "keep.txt").is_file())
+
     def test_refuses_a_bad_id(self) -> None:
         for bad in ("Demo", "1demo", "demo_feature", "demo-", "demo--x", ""):
             result = run("--site", str(self.repo), "--id", bad, "--name", "Demo", "--domain", "demo.example", "--port", "5299")

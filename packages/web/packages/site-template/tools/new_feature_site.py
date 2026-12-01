@@ -45,6 +45,9 @@ import shutil
 import sys
 from pathlib import Path
 
+# The assembler's own path guards, so `--source` is held to the rule `site.json`'s `source` is.
+from assemble_site import inside, safe_rel
+
 PACKAGE = Path(__file__).resolve().parent.parent
 STARTER = PACKAGE / "starters" / "feature-site"
 STARTER_SITE = STARTER / "site"
@@ -183,7 +186,11 @@ def start_site(args: argparse.Namespace) -> dict:
     repo = Path(args.site).resolve()
     if not repo.is_dir():
         raise InvalidInput([f"--site {repo} is not a directory"])
-    source = repo / args.source
+    rel = safe_rel(args.source)
+    if rel is None or not inside(repo, rel):
+        raise InvalidInput([f"--source {args.source!r} is not a plain relative path inside --site "
+                            "(no `.`, `..`, empty segment or leading `/`)"])
+    source = repo / rel
     if is_nonempty_dir(source) and not args.force:
         raise InvalidInput([f"{args.source}/ already exists in {repo} and is not empty (pass --force to replace it)"])
     if source.exists() and args.force:
