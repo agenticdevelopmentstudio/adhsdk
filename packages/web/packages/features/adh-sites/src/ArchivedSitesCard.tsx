@@ -21,8 +21,9 @@ export interface ArchivedSitesCardProps {
   archived: readonly AdhManagedSite[];
   /** Unfold the card: the `["archived"]` path. Folded by default; turning this on unfolds it. */
   open: boolean;
-  /** The pane's writes, so a failed Activate shows above the list with the pane's other errors
-   *  (a failed Delete shows in its dialog, a failed settings save beside its input). */
+  /** The pane's writes, so a failed Activate shows in the pane's error line with its other errors:
+   *  above the live list, or under the empty state when there are no live sites (a failed Delete
+   *  shows in its dialog, a failed settings save beside its input). */
   mutations: AdhSiteMutations;
 }
 

@@ -205,40 +205,48 @@ export function SitesListPane({ sites, archived, archivedOpen, canManage }: Site
     </ComingSoon>
   );
 
+  // One error line for the pane's writes, the table's row actions and the Archived card's Activate
+  // alike. It sits above the table, or under the empty state when there are no live sites, so a
+  // failed Activate from the Archived card still shows.
+  const writeError = <ErrorText error={setState.error?.message} className="mb-2" />;
+
   return (
     <div className="flex flex-col p-6">
       {sites.length === 0 ? (
-        <EmptyState
-          icon={<PanelsTopLeft aria-hidden />}
-          title={<span className="text-base font-semibold text-apt-text">No sites yet</span>}
-          description={
-            <>
-              A site is a small live page at{" "}
-              <code className="rounded bg-apt-surface-2 px-1 font-mono">
-                agenticdeveloperhub.com/{owner}/sites/&lt;name&gt;
-              </code>
-              . Start one from a template, then push data to it from the{" "}
-              <code className="rounded bg-apt-surface-2 px-1 font-mono">adh</code> command line or from a model
-              through MCP. It updates as the data arrives.
-            </>
-          }
-          action={
-            <div className="flex flex-col items-center gap-3">
-              {newSite("default")}
-              <p className="text-xs text-apt-text-dim">Or start from a template</p>
-              <div className="flex flex-wrap justify-center gap-2">
-                {STARTER_TEMPLATES.map(({ key, Icon }) => (
-                  <ComingSoon key={key}>
-                    <Button variant="outline" size="sm" disabled>
-                      <Icon aria-hidden />
-                      {siteTemplateName(key)}
-                    </Button>
-                  </ComingSoon>
-                ))}
+        <>
+          <EmptyState
+            icon={<PanelsTopLeft aria-hidden />}
+            title={<span className="text-base font-semibold text-apt-text">No sites yet</span>}
+            description={
+              <>
+                A site is a small live page at{" "}
+                <code className="rounded bg-apt-surface-2 px-1 font-mono">
+                  agenticdeveloperhub.com/{owner}/sites/&lt;name&gt;
+                </code>
+                . Start one from a template, then push data to it from the{" "}
+                <code className="rounded bg-apt-surface-2 px-1 font-mono">adh</code> command line or from a model
+                through MCP. It updates as the data arrives.
+              </>
+            }
+            action={
+              <div className="flex flex-col items-center gap-3">
+                {newSite("default")}
+                <p className="text-xs text-apt-text-dim">Or start from a template</p>
+                <div className="flex flex-wrap justify-center gap-2">
+                  {STARTER_TEMPLATES.map(({ key, Icon }) => (
+                    <ComingSoon key={key}>
+                      <Button variant="outline" size="sm" disabled>
+                        <Icon aria-hidden />
+                        {siteTemplateName(key)}
+                      </Button>
+                    </ComingSoon>
+                  ))}
+                </div>
               </div>
-            </div>
-          }
-        />
+            }
+          />
+          {writeError}
+        </>
       ) : (
         <>
           <div className="mb-4 flex items-start gap-4">
@@ -251,7 +259,7 @@ export function SitesListPane({ sites, archived, archivedOpen, canManage }: Site
             </div>
             {newSite("sm")}
           </div>
-          <ErrorText error={setState.error?.message} className="mb-2" />
+          {writeError}
           <DataTable<SiteRowData>
             ariaLabel="Sites"
             columns={columns}
