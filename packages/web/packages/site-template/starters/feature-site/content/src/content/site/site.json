@@ -1,0 +1,20 @@
+{
+ "$generated": "PLACEHOLDER written by @adh-sdk/site-template's new_feature_site.py from the site's name alone. content-buildr replaces it with the words of adhcontent's content/__SITE_ID__website/ on its first `content.py update __SITE_ID__website`.",
+ "name": "__SITE_NAME__",
+ "title": "__SITE_NAME__",
+ "brand": "__SITE_NAME__",
+ "description": "__SITE_NAME__, a site in the Agentic Developer Hub family.",
+ "markAlt": "The __SITE_NAME__ mark",
+ "ogImageAlt": "__SITE_NAME__",
+ "people": {
+  "author": "Mike Fullerton",
+  "creator": "Mike Fullerton",
+  "publisher": "Agentic Development Studio"
+ },
+ "contact": {
+  "email": "hello@agenticdeveloperhub.com"
+ },
+ "nav": {
+  "home": "Home"
+ }
+}

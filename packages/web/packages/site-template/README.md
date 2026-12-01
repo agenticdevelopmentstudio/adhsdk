@@ -419,6 +419,52 @@ changed. `--check` in CI proves nobody hand-edited the output.
 The assembler never writes or deletes `src/content/**`, `src/landing.json`, `src/landing.tsx` or
 `public/glyph.svg`: content-buildr owns them. Never hand-edit them, or any generated file.
 
+## Starting a feature site
+
+A feature site is a fleet site that is not yet a product: the frame on `/`, the family's legal
+pages (`/privacy`, `/terms`), a `/home` gated by hub sign-in (`HomeGate`), the SSO callback at
+`/auth/callback`, and the header's satellite workspace menu (`SiteWorkspacesMenuProvider` in
+`site.config.ts`). Every route but `/` lives in the route group `(<id>)` under the family shell,
+with a stylesheet `<id>.css` confined to the `.adh-<id>` wrapper, and the app root carries
+`vercel.json`, the Playwright config and the smoke, family-leak, workspace-menu and warm-routes
+specs. `starters/feature-site/site/` is that whole `site/` folder with five facts left as tokens:
+`__SITE_ID__` (paths included), `__SITE_PASCAL__`, `__SITE_NAME__`, `__SITE_DOMAIN__` and
+`__SITE_PORT__`.
+
+```
+python3 tools/new_feature_site.py --site <repo> --id <id> --name "<Name>" --domain <host> --port <port>
+        [--source site] [--force]
+python3 tools/new_feature_site.py --render-to <dir> --id <id> --name "<Name>" --domain <host> --port <port>
+```
+
+It writes `<repo>/site/` once, and refuses an existing, non-empty one unless `--force` (which
+replaces it). From then on the site owns `site/` and the assembler builds the app from it.
+`--render-to` writes only the rendered `site/` tree to a directory, for comparing: myagenticdevteam's
+`site/` is byte for byte what the starter renders for it, so a change to the starter is made there
+too, and the other way round. Exit 0 on success, 2 on invalid input (a non-kebab id, a port outside
+1024–65535, a host that is not one). It prints JSON naming what it wrote and the steps it leaves.
+
+**The starter holds no words.** `site.config.ts` takes `seo.title` and `description` from the frame
+copy (`src/content/site/site.json`), `/home` reads `src/content/site/home.json`, and the smoke spec
+checks the h1 against `src/landing.json`'s headline. All of those are content-buildr's, generated
+from the site's markdown in adhcontent; a starter that spelled words would be words nobody's
+markdown owns, and `content.py check` could not see them drift. (The legal pages' titles are the
+family's, the same on every site.)
+
+A brand-new site has no adhcontent folder yet, and `next build` needs those files, so the script
+also writes a placeholder for each, from `starters/feature-site/content/`, into
+`websites/sites/<id>/`: frame copy whose name, brand and title are the name, a neutral `/home`, and
+a landing page that is a hero headline and nothing else (`sections: []`). Each is written **only
+where the file is absent**; content-buildr's output is never overwritten. Their `$generated` banner
+says `PLACEHOLDER`, and content-buildr's first `content.py update` replaces them.
+
+What it leaves for the owner, each touching shared ground the script should not decide alone:
+run the assembler; add `content/<id>website/` in adhcontent and run `content.py update`; register
+the id in `@adh-sdk/adh-registry` (`SiteId`, `SITES`, `MAIN_SITE_IDS`, `SITE_CATEGORIES`, the story,
+`fleetMenuGroups`, the menu icon), which the app needs before it typechecks, since `defineSite`'s
+`id` is a `SiteId`; add it to the fleet roster; wire `websites/pnpm-workspace.yaml`, `.shipr`,
+`.sites/suite.toml` and the Vercel project; and replace the placeholder art (copied as-is).
+
 ## Build on Vercel
 
 Every templated site runs ONE build entry, `tools/build-site.py`, from its own submodule. Its

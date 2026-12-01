@@ -1,0 +1,9 @@
+{
+  "$generated": "PLACEHOLDER written by @adh-sdk/site-template's new_feature_site.py from the site's name alone. content-buildr replaces it with the words of adhcontent's content/__SITE_ID__website/ on its first `content.py update __SITE_ID__website`.",
+  "hero": {
+    "headline": "__SITE_NAME__",
+    "tagline": "",
+    "blocks": []
+  },
+  "sections": []
+}

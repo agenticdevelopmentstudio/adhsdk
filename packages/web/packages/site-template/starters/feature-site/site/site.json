@@ -1,0 +1,115 @@
+{
+  "$schema": "../websites/external/adhsdk/packages/web/packages/site-template/schema/site.schema.json",
+  "output": "websites/sites/__SITE_ID__",
+  "port": __SITE_PORT__,
+  "siteUrl": "https://__SITE_DOMAIN__",
+  "theme": "fishlamp",
+  "mark": {
+    "src": "/site/glyph.svg",
+    "shape": "glyph"
+  },
+  "ogImage": "/site/og.png",
+  "ogImageSize": {
+    "width": 1200,
+    "height": 630
+  },
+  "ogImageType": "image/png",
+  "sitemap": [
+    "/privacy",
+    "/terms"
+  ],
+  "robotsDisallow": [
+    "/login",
+    "/signup",
+    "/home",
+    "/api/",
+    "/auth/"
+  ],
+  "envDefaults": {
+    "API_BACKEND_URL": {
+      "by": "VERCEL",
+      "values": {},
+      "local": "http://localhost:3000"
+    },
+    "NEXT_PUBLIC_AUTH_API_URL": {
+      "by": "VERCEL",
+      "values": {},
+      "local": ""
+    }
+  },
+  "publicEnv": [
+    "NEXT_PUBLIC_AUTH_API_URL"
+  ],
+  "rewrites": [
+    {
+      "source": "/api/:path*",
+      "destination": "${API_BACKEND_URL}/:path*"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "X-Frame-Options",
+          "value": "SAMEORIGIN"
+        },
+        {
+          "key": "Content-Security-Policy",
+          "value": "frame-ancestors 'self'"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "Strict-Transport-Security",
+          "value": "max-age=31536000; includeSubDomains"
+        }
+      ]
+    },
+    {
+      "source": "/fonts/:path*",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    }
+  ],
+  "slots": {
+    "header": "header.tsx#Header",
+    "footer": "footer.tsx#Footer"
+  },
+  "themeFonts": true,
+  "buildIdentity": true,
+  "staleTimes": {
+    "dynamic": 30
+  },
+  "scripts": {
+    "test:e2e": "playwright test"
+  },
+  "toolkitPackages": [
+    "adh",
+    "adh-registry",
+    "auth",
+    "avatar",
+    "chat",
+    "markdown",
+    "ui",
+    "viewport"
+  ],
+  "dependencies": {
+    "@playwright/test": "^1.60.0",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "gsap": "^3.13.0",
+    "lucide-react": "^1.16.0",
+    "tailwind-merge": "^3.6.0"
+  }
+}

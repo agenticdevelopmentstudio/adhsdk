@@ -1,0 +1,6 @@
+/*! @confine .adh-landing-footer */
+/* The footer's stylesheet on `/`: adh's landing-footer sheet, which holds the footer's own rules,
+ * the sites overview it opens and that overview's modal frame, and nothing of adh's theme. That
+ * keeps it safe on a site with a theme of its own. Confined to the footer's root, for the reason
+ * header.css gives. */
+@import "@adh-sdk/adh/landing-footer.css";

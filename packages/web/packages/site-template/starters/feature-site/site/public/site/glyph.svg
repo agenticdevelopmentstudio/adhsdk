@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-label="Agentic Developer Hub">
+  <title>Agentic Developer Hub</title>
+  <!-- Small-size companion glyph: the sparkle alone, no satellites, with the waist
+       fattened for legibility at favicon sizes. Same tip-to-tip quadratics as the
+       full mark, but the control points are pulled 20% of R outward from center
+       toward each inter-tip midpoint (waist 0.495*R instead of 0.354*R). Solid
+       brand gold - a gradient washes out at 16px. -->
+  <path fill="#C4A35A"
+        d="M512,64 Q601.6,422.4 960,512 Q601.6,601.6 512,960 Q422.4,601.6 64,512 Q422.4,422.4 512,64 Z"/>
+</svg>
