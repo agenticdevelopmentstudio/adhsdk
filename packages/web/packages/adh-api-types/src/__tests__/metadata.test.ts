@@ -207,14 +207,14 @@ describe.skipIf(!ADH_SPEC_PATH)('generated table metadata ↔ openapi.v1.json dr
   })
 
   // The exposure tier the UI filters on is generated from the backend's `x-exposure`, which is
-  // itself emitted from the TABLE_EXPOSURE map the runtime gate enforces. /v1 does not forward
-  // the extension, so the tier comes from the legacy collection the resource replays. Drift here
+  // itself emitted from the TABLE_EXPOSURE map the runtime gate enforces. The /v1 collection path
+  // carries it; the legacy collection the resource replays is only a fallback. Drift here
   // means the browser offers a table (or a write) the server will refuse — or hides one it allows.
-  it.skipIf(!legacySpec)('exposure matches the legacy x-exposure for every table', () => {
+  it('exposure matches the spec x-exposure for every table', () => {
     for (const table of Object.values(CRUD_TABLES)) {
       const tier =
         dig(spec.paths[table.basePath], 'x-exposure') ??
-        dig(legacySpec!.paths[`/${table.schema}/${table.table}`], 'x-exposure')
+        (legacySpec ? dig(legacySpec.paths[`/${table.schema}/${table.table}`], 'x-exposure') : undefined)
       expect(tier, `${table.key} has no x-exposure — rerun the backend's openapi:dump`).toBeDefined()
       expect(['owner', 'catalog', 'admin']).toContain(tier)
       expect(
