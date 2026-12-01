@@ -332,7 +332,7 @@ final class DaemonAssessmentTests: XCTestCase {
         let commands = ScriptedCommands(printStatuses: [113, 0], bootstrapStatus: 37)
         try await runDaemon(daemonJob(commands: commands, answers: ["1.0.174.0"]))
         XCTAssertFalse(commands.calls.contains { $0.contains("kickstart") })
-        XCTAssertEqual(commands.calls.map { $0[1] }, ["print", "bootstrap", "print"])
+        XCTAssertEqual(commands.calls.map { $0[1] }, ["print", "print-disabled", "bootstrap", "print"])
     }
 
     @MainActor func testDaemonJobThrowsWhenBootstrapFailsAndJobStaysUnloaded() async {

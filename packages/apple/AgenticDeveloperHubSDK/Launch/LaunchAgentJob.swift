@@ -133,6 +133,7 @@ public struct LaunchAgentJob: StartupJob {
         }
         guard !DaemonBootstrap.wasStoppedDeliberately(at: stopMarkerURL) else { return }
 
+        await Launchctl.enableIfDisabled(label, commands: commands)
         var result = await launchctl("bootstrap", domain, plistURL.path)
         if result.status == 5 || result.status == 37 {
             // launchd may still be tearing the old job down: wait once more, retry once.

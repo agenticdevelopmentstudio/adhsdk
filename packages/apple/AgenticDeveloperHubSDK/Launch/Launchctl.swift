@@ -33,6 +33,38 @@ public enum Launchctl {
         guard printed.status == 0 else { return nil }
         return topLevelPID(inPrint: printed.stdout)
     }
+
+    // MARK: - Disabled labels
+
+    /// Whether `label` is marked disabled in `launchctl print-disabled`'s
+    /// output: a line `"<label>" => disabled` (`=> true` on older systems).
+    /// The label must match whole, so `com.x.daemon` never reads
+    /// `com.x.daemon.dev`'s line.
+    public static func isDisabled(_ label: String, inPrintDisabled stdout: String) -> Bool {
+        let quoted = "\"\(label)\""
+        for line in stdout.split(whereSeparator: \.isNewline) {
+            let parts = line.trimmingCharacters(in: .whitespaces).components(separatedBy: " => ")
+            guard parts.count == 2, parts[0] == quoted else { continue }
+            let value = parts[1].trimmingCharacters(in: .whitespaces)
+            return value == "disabled" || value == "true"
+        }
+        return false
+    }
+
+    /// Clears a disabled override on `label` in the user's GUI domain, so the
+    /// bootstrap that follows can load it. launchd refuses to bootstrap a
+    /// disabled job ("Service is disabled"), and neither a bootout nor a fresh
+    /// plist clears the override; only `launchctl enable` does. A deliberate
+    /// stop never disables (it boots out and writes a marker), so this never
+    /// overrides the user's Stop. Returns true when it enabled the label.
+    /// Best effort: a failed `print-disabled` leaves the label as it was.
+    @discardableResult
+    public static func enableIfDisabled(_ label: String, uid: uid_t = getuid(),
+                                        commands: any CommandRunning) async -> Bool {
+        let printed = await commands.capture([path, "print-disabled", guiDomain(uid: uid)], environment: nil)
+        guard printed.status == 0, isDisabled(label, inPrintDisabled: printed.stdout) else { return false }
+        return await commands.run([path, "enable", guiTarget(label, uid: uid)]).status == 0
+    }
 }
 
 /// Where an app bundle is running from.

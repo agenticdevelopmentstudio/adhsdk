@@ -193,6 +193,7 @@ public struct DaemonRestartJob: StartupJob {
 
     /// "Already loaded" (the launch-agent job got there first) counts as success.
     private func bootstrap(_ domain: String, target launchTarget: String) async throws {
+        await Launchctl.enableIfDisabled(target.label, commands: commands)
         let result = await commands.run([Launchctl.path, "bootstrap", domain, target.plistURL.path])
         guard result.status != 0 else { return }
         guard await commands.run([Launchctl.path, "print", launchTarget]).status == 0 else {

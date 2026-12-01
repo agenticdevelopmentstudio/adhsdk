@@ -37,6 +37,42 @@ import Foundation
         #expect(await Launchctl.pid(of: "gui/501/x", commands: commands) == nil)
     }
 
+    @Test func readsADisabledLabel() {
+        let printed = "disabled services = {\n\t\"com.x.d\" => disabled\n\t\"com.y\" => enabled\n}\n"
+        #expect(Launchctl.isDisabled("com.x.d", inPrintDisabled: printed))
+        #expect(!Launchctl.isDisabled("com.y", inPrintDisabled: printed))
+    }
+
+    @Test func readsTheOlderTrueSpelling() {
+        #expect(Launchctl.isDisabled("com.x.d", inPrintDisabled: "\t\"com.x.d\" => true\n"))
+        #expect(!Launchctl.isDisabled("com.x.d", inPrintDisabled: "\t\"com.x.d\" => false\n"))
+    }
+
+    /// A label is matched whole: another label that starts with it is not it.
+    @Test func matchesTheWholeLabel() {
+        let printed = "\t\"com.x.d.dev\" => disabled\n\t\"x.com.x.d\" => disabled\n"
+        #expect(!Launchctl.isDisabled("com.x.d", inPrintDisabled: printed))
+        #expect(!Launchctl.isDisabled("com.x.d", inPrintDisabled: ""))
+    }
+
+    @Test func enablesOnlyADisabledLabel() async {
+        let commands = RecordingCommands()
+        commands.responses["/bin/launchctl print-disabled gui/501"] = (0, "\t\"com.x.d\" => disabled\n")
+        #expect(await Launchctl.enableIfDisabled("com.x.d", uid: 501, commands: commands))
+        #expect(commands.calls == [["/bin/launchctl", "print-disabled", "gui/501"],
+                                   ["/bin/launchctl", "enable", "gui/501/com.x.d"]])
+
+        let enabled = RecordingCommands()
+        enabled.responses["/bin/launchctl print-disabled gui/501"] = (0, "\t\"com.x.d\" => enabled\n")
+        #expect(!(await Launchctl.enableIfDisabled("com.x.d", uid: 501, commands: enabled)))
+        #expect(enabled.calls == [["/bin/launchctl", "print-disabled", "gui/501"]])
+    }
+
+    @Test func leavesTheLabelWhenPrintDisabledFails() async {
+        let commands = SplitCommands(status: 1, stdout: "\t\"com.x.d\" => disabled\n", stderr: "")
+        #expect(!(await Launchctl.enableIfDisabled("com.x.d", uid: 501, commands: commands)))
+    }
+
     @Test func pidAsksLaunchctlPrintForTheTarget() async {
         let commands = RecordingCommands()
         commands.responses["/bin/launchctl print gui/501/x"] = (0, "\tpid = 5\n")
