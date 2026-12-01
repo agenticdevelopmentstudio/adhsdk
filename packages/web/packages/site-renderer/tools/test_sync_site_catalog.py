@@ -18,15 +18,25 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import sync_site_catalog as sync  # noqa: E402
 
+# The last commit at the ref that changed safety.ts, which the header names, and the ref's own
+# tip, which it must not: they differ, so a test can tell which one the header holds.
 COMMIT = "0123456789abcdef0123456789abcdef01234567"
+TIP = "fedcba9876543210fedcba9876543210fedcba98"
 SAFETY_SOURCE = "export const SITE_FILE_PATH_PREFIX = '/files/';\n"
 CATALOG_OUTPUT = '{\n  "schemaVersion": 1\n}'
 
 
-def fake_run(cmd, cwd=None, capture_output=False, text=False):
-    """Answer the tool's `git rev-parse`, `git log`, `git show` and `tsx` calls."""
-    if cmd[0] == "git" and ("rev-parse" in cmd or "log" in cmd):
-        out = COMMIT + "\n"
+def fake_run(cmd, cwd=None, capture_output=False, text=False, git=None):
+    """Answer the tool's `git rev-parse`, `git log`, `git show` and `tsx` calls.
+
+    `git` holds the answers that move: `tip` for `rev-parse`, `safety` for `log` (the last commit
+    to change safety.ts; empty when none did).
+    """
+    git = git if git is not None else {"tip": TIP, "safety": COMMIT}
+    if cmd[0] == "git" and "rev-parse" in cmd:
+        out = git["tip"] + "\n"
+    elif cmd[0] == "git" and "log" in cmd:
+        out = git["safety"] + "\n" if git["safety"] else ""
     elif cmd[0] == "git" and "show" in cmd:
         spec = cmd[-1]
         out = SAFETY_SOURCE if spec.endswith("/safety.ts") else "// " + spec + "\n"
@@ -58,7 +68,10 @@ class FakeBackend(unittest.TestCase):
             patcher = mock.patch.object(sync, target, value)
             patcher.start()
             self.addCleanup(patcher.stop)
-        run_patcher = mock.patch.object(sync.subprocess, "run", side_effect=fake_run)
+        self.git = {"tip": TIP, "safety": COMMIT}
+        run_patcher = mock.patch.object(
+            sync.subprocess, "run", side_effect=lambda cmd, **kw: fake_run(cmd, git=self.git, **kw)
+        )
         self.run_mock = run_patcher.start()
         self.addCleanup(run_patcher.stop)
 
@@ -153,6 +166,68 @@ class SyncTests(FakeBackend):
         code, _, err = self.main(str(self.checkout))
         self.assertEqual(code, 2)
         self.assertIn("fatal: bad ref", err)
+
+
+class SafetyStampTests(FakeBackend):
+    """The safety.ts header names the last commit at the ref that changed safety.ts."""
+
+    def git_calls(self, verb: str) -> list[list[str]]:
+        return [c.args[0] for c in self.run_mock.call_args_list if c.args[0][0] == "git" and verb in c.args[0]]
+
+    def test_header_names_the_last_commit_to_change_safety_not_the_tip(self) -> None:
+        self.main(str(self.checkout))
+        header = self.safety_path.read_text(encoding="utf-8").split(" */\n", 1)[0]
+        self.assertIn(f"`origin/main`, last changed in {COMMIT}.", header)
+        self.assertNotIn(TIP, header)
+
+    def test_asks_git_log_for_safety_ts_at_the_ref(self) -> None:
+        self.main(str(self.checkout), "--ref", "abc123")
+        logs = self.git_calls("log")
+        self.assertEqual(len(logs), 1)
+        log = logs[0]
+        self.assertIn("-1", log)
+        self.assertIn("--format=%H", log)
+        # The ref, then the path after `--`, so the history is limited to that one file.
+        self.assertEqual(log[log.index("--") - 1 :], ["abc123", "--", f"{sync.DOCUMENT_DIR}/safety.ts"])
+
+    def test_still_verifies_the_ref_first(self) -> None:
+        self.main(str(self.checkout), "--ref", "abc123")
+        self.assertEqual(len(self.git_calls("rev-parse")), 1)
+        self.assertIn("abc123^{commit}", self.git_calls("rev-parse")[0])
+
+    def test_a_bad_ref_fails_before_the_log_is_read(self) -> None:
+        def refuse_rev_parse(cmd, **kw):
+            if cmd[0] == "git" and "rev-parse" in cmd:
+                return subprocess.CompletedProcess(cmd, 128, stdout="", stderr="fatal: bad ref")
+            return fake_run(cmd, git=self.git, **kw)
+
+        self.run_mock.side_effect = refuse_rev_parse
+        code, _, err = self.main(str(self.checkout), "--ref", "nope")
+        self.assertEqual(code, 2)
+        self.assertIn("fatal: bad ref", err)
+        self.assertEqual(self.git_calls("log"), [])
+
+    def test_check_passes_when_the_tip_moves_but_safety_did_not(self) -> None:
+        self.main(str(self.checkout))
+        self.git["tip"] = "1111111111111111111111111111111111111111"
+        code, out, _ = self.main(str(self.checkout), "--check")
+        self.assertEqual(code, 0)
+        self.assertEqual(out, "")
+
+    def test_check_reports_safety_when_a_newer_commit_changed_it(self) -> None:
+        self.main(str(self.checkout))
+        self.git["safety"] = "2222222222222222222222222222222222222222"
+        code, out, _ = self.main(str(self.checkout), "--check")
+        self.assertEqual(code, 1)
+        self.assertIn("would change: src/catalog/safety.ts", out)
+        self.assertNotIn("site-catalog.json", out)
+
+    def test_no_commit_touching_safety_exits_2(self) -> None:
+        self.git["safety"] = ""
+        code, _, err = self.main(str(self.checkout))
+        self.assertEqual(code, 2)
+        self.assertIn(f"no commit at origin/main touches {sync.DOCUMENT_DIR}/safety.ts", err)
+        self.assertFalse(self.safety_path.exists())
 
 
 if __name__ == "__main__":
