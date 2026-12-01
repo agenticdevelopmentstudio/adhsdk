@@ -56,6 +56,7 @@ type Menu = {
   error?: boolean
   select?: (w: { id: string }) => void
   everyRoute?: boolean
+  scopesOwnershipOnly?: boolean
 }
 const menu = () => seen.current as Menu
 
@@ -240,9 +241,16 @@ describe('SiteWorkspacesMenuProvider (preference, a satellite)', () => {
     expect(choose).toHaveBeenCalledWith('acme')
   })
 
-  it("points each row's href at that workspace on the hub", () => {
+  it("points each row's href at the page the visitor is on, never the hub workspace", () => {
+    route.pathname = '/projects'
     render(<SiteWorkspacesMenuProvider>x</SiteWorkspacesMenuProvider>)
-    for (const w of menu().workspaces) expect(w.href).toMatch(/\/(me|acme)$/)
+    expect(menu().workspaces.map((w) => w.href)).toEqual(['/projects', '/projects'])
+    route.pathname = '/'
+  })
+
+  it('declares the menu as ownership-only', () => {
+    render(<SiteWorkspacesMenuProvider>x</SiteWorkspacesMenuProvider>)
+    expect(menu().scopesOwnershipOnly).toBe(true)
   })
 
   it('asks for nothing and reports no loading or error signed out', () => {

@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation'
 import {
   AdhHeader,
   useClientHost,
+  useWorkspacesMenu,
   type AdhHeaderAuthProps,
   type HeaderBadge,
   type NavLink,
@@ -296,10 +297,18 @@ export function SiteHeader({
   // site menu's Home row already uses (`useSiteMenu`'s `homeHref`). On the hub it stays a
   // relative path so it navigates client-side; elsewhere it is the env-resolved hub URL,
   // routed through the source's SSO switch when signed in so it lands already logged in.
+  //
+  // Except where the workspace menu only scopes ownership (a satellite that mounts the shared
+  // feed: `scopesOwnershipOnly`). There the menu picks whose data this site writes and nothing
+  // may leave the site for the hub's content, so Home is this site's own landing, the same
+  // `siteHomePath` a sign-in returns to.
+  const ownershipOnly = useWorkspacesMenu()?.scopesOwnershipOnly === true
   const accountHomeHref =
     siteId === 'hub'
       ? '/home'
-      : (resolveSwitchHref ?? ((href: string) => href))(resolveHubHref('/home'))
+      : ownershipOnly
+        ? siteHomePath(siteId)
+        : (resolveSwitchHref ?? ((href: string) => href))(resolveHubHref('/home'))
 
   // The signed-in settings gear in the switcher: prefer the host's in-app overlay
   // (resolvedOnSettings — a caller's own handler, or the shared one AppShell's provider

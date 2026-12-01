@@ -32,10 +32,8 @@ import {
   workspaceListLabel,
   type WorkspaceRow,
 } from '@adh-sdk/data'
-import { siteUrl, siteProdUrl } from '@adh-sdk/adh-registry'
 import {
   WorkspacesMenuProvider,
-  useClientHost,
   type MenuWorkspace,
   type WorkspacesMenu,
 } from '@adh-sdk/adh/header'
@@ -91,8 +89,9 @@ export type SiteWorkspacesMenuProviderProps = {
    *   cached preference already names a row, or the list failed with no rows to show); a pick
    *   RECORDS the preference (`useWorkspacePreference`) and marks it current, with no navigation;
    *   and the menu
-   *   shows on every route (`everyRoute`). A row's `href` opens that workspace on the hub, for
-   *   open-in-new-tab.
+   *   shows on every route (`everyRoute`). The menu only scopes ownership
+   *   (`scopesOwnershipOnly`), so nothing in it leaves the site: a row's `href` is the page the
+   *   visitor is on, never that workspace on the hub, which would show its whole content.
    * - `'route'` (the hub): every row the URL can reach, teams included, one per slug; the current
    *   row is the one whose slug is the URL's first segment, else none; a pick goes through the
    *   switch a mounted workspace route registered at pick time ({@link useRegisterWorkspaceSelect}),
@@ -165,6 +164,7 @@ export function SiteWorkspacesMenuProvider({
       // A preference pick records and stays put, so the menu asks no leave-this-page question.
       selectStaysOnPage: byRoute ? undefined : true,
       everyRoute: !byRoute && signedIn ? true : undefined,
+      scopesOwnershipOnly: byRoute ? undefined : true,
     }),
     [feed.workspaces, feed.select, signedIn, isLoading, isError, byRoute, prefPending, failedEmpty],
   )
@@ -237,7 +237,9 @@ function usePreferenceSwitch(
   enabled: boolean,
   subject: string | null,
 ): Feed & { pending: boolean } {
-  const host = useClientHost()
+  // A row's destination is the page the visitor is on: a pick only records whose data this site
+  // writes, so no row may lead to the workspace's content on the hub (open-in-new-tab included).
+  const pathname = usePathname() ?? '/'
   const { slug: preferred, settled, choose } = useWorkspacePreference({ enabled })
   const owners = useMemo(
     () => firstWorkspacePerSlug((data ?? NO_ROWS).filter((w) => w.type !== 'team')),
@@ -283,16 +285,13 @@ function usePreferenceSwitch(
       : owners.find((w) => w.type === 'individual')?.slug
   const workspaces = useMemo<MenuWorkspace[]>(
     () =>
-      owners.map((w) => {
-        const path = `/${w.slug}`
-        return {
-          id: workspaceCompositeId(w),
-          label: workspaceListLabel(w),
-          href: host ? siteUrl('hub', path, host) : siteProdUrl('hub', path),
-          current: w.slug === currentSlug,
-        }
-      }),
-    [owners, currentSlug, host],
+      owners.map((w) => ({
+        id: workspaceCompositeId(w),
+        label: workspaceListLabel(w),
+        href: pathname,
+        current: w.slug === currentSlug,
+      })),
+    [owners, currentSlug, pathname],
   )
   const select = useMemo(() => {
     const slugById = new Map(owners.map((w) => [workspaceCompositeId(w), w.slug]))

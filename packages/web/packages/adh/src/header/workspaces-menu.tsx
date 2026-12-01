@@ -49,6 +49,13 @@ export type WorkspacesMenu = {
    *  `SiteWorkspacesMenuProvider` sets it in its default `switchBy="preference"`). Absent: only on
    *  the hub's workspace routes (`isWorkspaceMenuRoute`), which is the hub's rule. */
   everyRoute?: boolean
+  /** True when the menu ONLY scopes ownership: it picks whose data this site writes, and nothing in
+   *  the header leaves the site for the hub's content. Set by a satellite's feed (the shared
+   *  `SiteWorkspacesMenuProvider` in its default `switchBy="preference"`). The header then points
+   *  the signed-in Home (the name + avatar link and the avatar menu's Home) at this site's own
+   *  landing, never the hub's `/home`, which opens a workspace's whole content. Absent: the hub's
+   *  rule, where Home is the family's "take me to my workspace" URL. */
+  scopesOwnershipOnly?: boolean
 }
 
 const WorkspacesMenuContext = createContext<WorkspacesMenu | null>(null)
