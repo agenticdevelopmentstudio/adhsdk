@@ -827,6 +827,7 @@
         "web-registry-profile",
         "web-registry-types",
         "web-resource",
+        "web-site-renderer",
         "web-support-access",
         "web-themes",
         "web-toolchain",
@@ -1087,6 +1088,21 @@
       ],
       "shared": true,
       "holds": "@adh-sdk/registry-profile. The public registry-entry profile renderer. Takes a serialized entry and renders it \u2014 no fetching, no auth, no adh imports, so it drops into anyone's site."
+    },
+    {
+      "name": "web-site-renderer",
+      "paths": [
+        "packages/web/packages/site-renderer/"
+      ],
+      "depends_on": [
+        "web-data",
+        "web-markdown",
+        "web-themes",
+        "web-toolchain",
+        "web-ui"
+      ],
+      "shared": true,
+      "holds": "@adh-sdk/site-renderer. The ADH Sites page renderer. Takes a site document, its data and logs, and draws the page; the root entry does no fetching and no auth."
     },
     {
       "name": "web-registry-types",

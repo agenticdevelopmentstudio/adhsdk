@@ -1094,6 +1094,12 @@
       "group": "registry-profile"
     },
     {
+      "path": "packages/web/packages/site-renderer/src",
+      "platform": "web",
+      "kind": "ui",
+      "group": "site-renderer"
+    },
+    {
       "path": "packages/apple/AgenticDeveloperHubSDK/SDK/Sources/Attachments",
       "platform": "apple",
       "kind": "logic",
