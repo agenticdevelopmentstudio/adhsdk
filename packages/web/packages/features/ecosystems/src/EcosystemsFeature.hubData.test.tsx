@@ -146,6 +146,9 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
+  // clearAllMocks keeps a return value a test set, so a test that handed the feature workspace
+  // rows would leak them into every test after it: put back "the rows have not loaded".
+  vi.mocked(useWorkspaces).mockReturnValue({ data: undefined } as never);
 });
 
 function renderFeature(props: Partial<EcosystemsFeatureProps>) {
