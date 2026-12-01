@@ -43,5 +43,15 @@ EXEMPT_FILES: frozenset[str] = frozenset(
         "packages/web/packages/features/personas/src/PersonaEditor.tsx",
         "packages/web/packages/features/personas/src/PersonasSection.tsx",
         "packages/web/packages/features/teams/src/TeamSettingsPane.tsx",
+        # Added 2026-12-01, a deliberate decision rather than a rename in waiting.
+        # site-template's feature-site starter (b0d80db10) is the `site/` folder of an
+        # adh fleet site with its id left as a token: new_feature_site.py renders it
+        # into a site repo, where it imports adh by design. It is never compiled into
+        # site-template (its tsconfig includes only `src/`) and never shipped (its
+        # package.json `files` is dist, postcss and themes.json), so no other consumer
+        # can receive adh vocabulary through it. Only this file is under a `src/`, so
+        # it is the only one the guard sees. Moving the starter and its tool into the
+        # vocabulary tier (packages/web/packages/adh) retires this entry.
+        "packages/web/packages/site-template/starters/feature-site/site/src/site.config.ts",
     }
 )
