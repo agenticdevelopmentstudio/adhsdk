@@ -11,6 +11,11 @@
       "types": "./dist/index.d.ts",
       "development": "./src/index.ts",
       "import": "./dist/index.js"
+    },
+    "./live": {
+      "types": "./dist/live-site.d.ts",
+      "development": "./src/live-site.tsx",
+      "import": "./dist/live-site.js"
     }
   },
   "scripts": {

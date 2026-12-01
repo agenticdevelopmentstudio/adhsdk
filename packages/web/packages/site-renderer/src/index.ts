@@ -36,3 +36,6 @@ export { ELEMENT_ADAPTERS, ElementShapeError, SiteMarkdownText } from './element
 
 export type { SiteElementPlaceholderProps } from './placeholder';
 export { SiteElementPlaceholder } from './placeholder';
+
+export type { SiteRendererColorMode, SiteRendererProps } from './renderer';
+export { SiteRenderer } from './renderer';
