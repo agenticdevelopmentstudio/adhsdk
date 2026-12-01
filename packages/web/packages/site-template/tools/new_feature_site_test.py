@@ -131,6 +131,13 @@ class NewFeatureSiteTest(unittest.TestCase):
         self.assertTrue((self.repo / "sites/demo/site.json").is_file())
         self.assertFalse((self.repo / "site").exists())
         self.assertIn("--source sites/demo", out["next"][0])
+        schema = json.loads((self.repo / "sites/demo/site.json").read_text())["$schema"]
+        self.assertTrue(schema.startswith("../../websites/external/adhsdk/"), schema)
+
+    def test_the_default_schema_path_climbs_one_level(self) -> None:
+        self.start()
+        schema = json.loads((self.repo / "site/site.json").read_text())["$schema"]
+        self.assertTrue(schema.startswith("../websites/external/adhsdk/"), schema)
 
     def test_refuses_a_source_outside_the_site_folder_even_with_force(self) -> None:
         (self.repo / ".git").mkdir()
