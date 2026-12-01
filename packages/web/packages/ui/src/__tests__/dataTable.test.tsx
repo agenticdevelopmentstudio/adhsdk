@@ -607,3 +607,42 @@ describe('DataTable group headers', () => {
     expect(screen.getByTestId('grip-a')).not.toHaveAttribute('role')
   })
 })
+
+// `align` puts a column's header and cells at the start, the centre or the end. Centre arrived
+// for the ADH Sites table element, whose columns can be left, center or right.
+describe('DataTable column alignment', () => {
+  interface Stat { id: string; name: string; state: string; count: number }
+  const STAT_COLS: DataTableColumn<Stat>[] = [
+    { key: 'name', header: 'Name', align: 'start' },
+    { key: 'state', header: 'State', align: 'center' },
+    { key: 'count', header: 'Count', align: 'end' },
+    { key: 'note', header: 'Note' },
+  ]
+  const STATS: Stat[] = [{ id: 's1', name: 'extract', state: 'ok', count: 14 }]
+
+  const at = (container: HTMLElement, role: string, key: string) =>
+    container.querySelector(`[role="${role}"][data-col="${key}"]`) as HTMLElement
+
+  it('centres a center column, header and cells, in a plain table', () => {
+    const { container } = render(<DataTable<Stat> columns={STAT_COLS} rows={STATS} getRowId={(r) => r.id} ariaLabel="Stats" />)
+    for (const role of ['columnheader', 'cell']) {
+      expect(at(container, role, 'state')).toHaveClass('text-center')
+      expect(at(container, role, 'state')).not.toHaveClass('text-right')
+      expect(at(container, role, 'count')).toHaveClass('text-right')
+      expect(at(container, role, 'count')).not.toHaveClass('text-center')
+      for (const key of ['name', 'note']) {
+        expect(at(container, role, key)).not.toHaveClass('text-center')
+        expect(at(container, role, key)).not.toHaveClass('text-right')
+      }
+    }
+  })
+
+  it('centres a center column in a selectable grid too', () => {
+    const { container } = render(
+      <DataTable<Stat> columns={STAT_COLS} rows={STATS} getRowId={(r) => r.id} selectedIds={new Set()} onSelectionChange={vi.fn()} ariaLabel="Stats" />,
+    )
+    expect(at(container, 'gridcell', 'state')).toHaveClass('text-center')
+    expect(at(container, 'gridcell', 'count')).toHaveClass('text-right')
+    expect(at(container, 'columnheader', 'state')).toHaveClass('text-center')
+  })
+})

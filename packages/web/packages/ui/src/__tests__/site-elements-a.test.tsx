@@ -3,6 +3,7 @@
  *  Tailwind utilities into computed styles, so tone vectors assert the utility
  *  classes that produce them. */
 /// <reference types="@testing-library/jest-dom/vitest" />
+import { useLayoutEffect, useRef } from 'react'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, it, expect } from 'vitest'
 import { Callout } from '../components/callout'
@@ -110,6 +111,52 @@ describe('ImageFigure', () => {
 
   it('swaps to the unavailable box when the image fails to load', () => {
     const { container } = render(<ImageFigure src="/missing.png" alt="Missing" />)
+    fireEvent.error(container.querySelector('img')!)
+    expect(container.querySelector('img')).toBeNull()
+    expect(slot(container, 'image-figure-unavailable')).toBeInTheDocument()
+  })
+
+  it('tries a new src on its very first render after an earlier src failed', () => {
+    // A layout effect in the parent runs on every commit, before any passive effect, so it sees
+    // each frame React paints. A failed flag reset in an effect would commit one frame of the
+    // unavailable box for the new src; the failure derived from the failed src commits none.
+    const frames: (string | null)[] = []
+    function Probe({ src }: { src: string }) {
+      const ref = useRef<HTMLDivElement>(null)
+      useLayoutEffect(() => {
+        frames.push(ref.current!.querySelector('img')?.getAttribute('src') ?? null)
+      })
+      return (
+        <div ref={ref}>
+          <ImageFigure src={src} alt="Diagram" />
+        </div>
+      )
+    }
+    const { container, rerender } = render(<Probe src="/missing.png" />)
+    fireEvent.error(container.querySelector('img')!)
+    expect(container.querySelector('img')).toBeNull()
+
+    const before = frames.length
+    rerender(<Probe src="/files/run.png" />)
+    const after = frames.slice(before)
+    expect(after.length).toBeGreaterThan(0)
+    expect(after.every((src) => src === '/files/run.png')).toBe(true)
+    expect(screen.getByAltText('Diagram')).toHaveAttribute('src', '/files/run.png')
+  })
+
+  it('keeps a failed src failed across a re-render with the same src', () => {
+    const { container, rerender } = render(<ImageFigure src="/missing.png" alt="Missing" caption="One" />)
+    fireEvent.error(container.querySelector('img')!)
+    rerender(<ImageFigure src="/missing.png" alt="Missing" caption="Two" />)
+    expect(container.querySelector('img')).toBeNull()
+    expect(slot(container, 'image-figure-unavailable')).toBeInTheDocument()
+  })
+
+  it('fails only the src that failed: a new src that fails too swaps to the box again', () => {
+    const { container, rerender } = render(<ImageFigure src="/a.png" alt="Pic" />)
+    fireEvent.error(container.querySelector('img')!)
+    rerender(<ImageFigure src="/b.png" alt="Pic" />)
+    expect(container.querySelector('img')).toHaveAttribute('src', '/b.png')
     fireEvent.error(container.querySelector('img')!)
     expect(container.querySelector('img')).toBeNull()
     expect(slot(container, 'image-figure-unavailable')).toBeInTheDocument()
