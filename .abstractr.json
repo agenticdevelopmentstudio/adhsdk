@@ -667,6 +667,7 @@
         "web-adh-registry",
         "web-auth",
         "web-data",
+        "web-features",
         "web-resource",
         "web-toolchain"
       ],
