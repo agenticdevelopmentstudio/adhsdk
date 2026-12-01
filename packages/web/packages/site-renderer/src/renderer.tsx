@@ -1,3 +1,5 @@
+'use client';
+
 /**
  * `SiteRenderer`: draws a site document with its data, logs and files. It fetches nothing.
  *

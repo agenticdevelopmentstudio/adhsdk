@@ -1,3 +1,5 @@
+'use client';
+
 /**
  * `LiveSite`: one site, live. It joins `useSiteFeed` from `@adh-sdk/data/adh-sites` to
  * `SiteRenderer`: a skeleton while the feed loads, a muted note when the site is gone, the error
