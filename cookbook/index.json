@@ -1345,6 +1345,27 @@
       "path": "controls/user-settings/components/stepper",
       "rdid": "adhsdk.ingredient.controls.user-settings.components.stepper"
     },
+    "0f0539e6-bc57-4eab-a3ff-ce3e8b35bdaf": {
+      "implementations": [
+        {
+          "conformance": {
+            "state": "unverified"
+          },
+          "location": "packages/web/packages/site-renderer/src/",
+          "platform": "web"
+        },
+        {
+          "conformance": {
+            "state": "unverified"
+          },
+          "location": "packages/web/packages/site-renderer/tools/",
+          "platform": "python"
+        }
+      ],
+      "kind": "ingredient",
+      "path": "site-renderer",
+      "rdid": "adhsdk.ingredient.site-renderer"
+    },
     "0f423d74-6916-41cb-9f3c-bdb29c416a96": {
       "implementations": [
         {
@@ -1856,6 +1877,20 @@
       "kind": "ingredient",
       "path": "data/sync/sql-sync-store",
       "rdid": "adhsdk.ingredient.data.sync.sql-sync-store"
+    },
+    "14f9fe6b-6841-46fd-9cc5-a5839376b3e4": {
+      "implementations": [
+        {
+          "conformance": {
+            "state": "unverified"
+          },
+          "location": "packages/web/packages/ui/src/components/callout.tsx",
+          "platform": "web"
+        }
+      ],
+      "kind": "ingredient",
+      "path": "ui/components/callout",
+      "rdid": "adhsdk.ingredient.ui.components.callout"
     },
     "150bf00e-6c6b-4f91-a323-d307ebd5700d": {
       "implementations": [
@@ -4049,6 +4084,20 @@
       "path": "ui/components/actions/inline-commit-control",
       "rdid": "adhsdk.ingredient.ui.components.actions.inline-commit-control"
     },
+    "272e4a42-cb29-470b-ac23-6f14ac0d4e70": {
+      "implementations": [
+        {
+          "conformance": {
+            "state": "unverified"
+          },
+          "location": "packages/web/packages/ui/src/components/column-grid.tsx",
+          "platform": "web"
+        }
+      ],
+      "kind": "ingredient",
+      "path": "ui/components/column-grid",
+      "rdid": "adhsdk.ingredient.ui.components.column-grid"
+    },
     "27310902-e328-4bdf-9d3c-23f027be7af4": {
       "implementations": [],
       "kind": "ingredient",
@@ -4899,6 +4948,20 @@
       "kind": "ingredient",
       "path": "integrations/gmail-settings-model",
       "rdid": "adhsdk.ingredient.integrations.gmail-settings-model"
+    },
+    "3013c968-1210-4506-a63b-e0e679b5874c": {
+      "implementations": [
+        {
+          "conformance": {
+            "state": "unverified"
+          },
+          "location": "packages/web/packages/ui/src/components/key-value-list.tsx",
+          "platform": "web"
+        }
+      ],
+      "kind": "ingredient",
+      "path": "ui/components/key-value-list",
+      "rdid": "adhsdk.ingredient.ui.components.key-value-list"
     },
     "308464cf-899c-4296-97b8-844a00865bc4": {
       "implementations": [
@@ -9546,6 +9609,20 @@
       "path": "ui/settings/rows/font-picker-view",
       "rdid": "adhsdk.ingredient.ui.settings.rows.font-picker-view"
     },
+    "67b18774-94f3-4c29-9f91-af01c4addb57": {
+      "implementations": [
+        {
+          "conformance": {
+            "state": "unverified"
+          },
+          "location": "packages/web/packages/ui/src/components/status-tag.tsx",
+          "platform": "web"
+        }
+      ],
+      "kind": "ingredient",
+      "path": "ui/components/status-tag",
+      "rdid": "adhsdk.ingredient.ui.components.status-tag"
+    },
     "67b656ef-78a2-41ae-a910-f87f527360b1": {
       "implementations": [
         {
@@ -12113,6 +12190,20 @@
       "path": "ui/blocks/view-tab-bar",
       "rdid": "adhsdk.ingredient.ui.blocks.view-tab-bar"
     },
+    "82715e42-2520-41f9-aeec-b3dc640dec67": {
+      "implementations": [
+        {
+          "conformance": {
+            "state": "unverified"
+          },
+          "location": "packages/web/packages/ui/src/components/image-figure.tsx",
+          "platform": "web"
+        }
+      ],
+      "kind": "ingredient",
+      "path": "ui/components/image-figure",
+      "rdid": "adhsdk.ingredient.ui.components.image-figure"
+    },
     "82d3214f-620d-4fab-b817-f194d93ac296": {
       "implementations": [
         {
@@ -14558,6 +14649,20 @@
       "path": "ui/components/overlays/dialog",
       "rdid": "adhsdk.ingredient.ui.components.overlays.dialog"
     },
+    "97fd36fe-589c-451b-9f89-f500c8802341": {
+      "implementations": [
+        {
+          "conformance": {
+            "state": "unverified"
+          },
+          "location": "packages/web/packages/ui/src/components/code-snippet.tsx",
+          "platform": "web"
+        }
+      ],
+      "kind": "ingredient",
+      "path": "ui/components/code-snippet",
+      "rdid": "adhsdk.ingredient.ui.components.code-snippet"
+    },
     "98226063-be5d-4fa8-a980-02227df3418b": {
       "implementations": [
         {
@@ -15497,6 +15602,20 @@
       "kind": "ingredient",
       "path": "ui/settings/settings-split-view",
       "rdid": "adhsdk.ingredient.ui.settings.settings-split-view"
+    },
+    "a14244f8-c1c6-47b2-9135-bcf14ab044fe": {
+      "implementations": [
+        {
+          "conformance": {
+            "state": "unverified"
+          },
+          "location": "packages/web/packages/ui/src/blocks/step-track.tsx",
+          "platform": "web"
+        }
+      ],
+      "kind": "ingredient",
+      "path": "ui/blocks/step-track",
+      "rdid": "adhsdk.ingredient.ui.blocks.step-track"
     },
     "a14bb137-868e-4e8b-827b-4ea0f5e45b81": {
       "implementations": [
@@ -19894,6 +20013,20 @@
       "path": "ai/plugins/secret-storing",
       "rdid": "adhsdk.ingredient.ai.plugins.secret-storing"
     },
+    "d2c5b1eb-2a0a-42ba-b544-10ac44c2f39b": {
+      "implementations": [
+        {
+          "conformance": {
+            "state": "unverified"
+          },
+          "location": "packages/web/packages/ui/src/blocks/log-tail.tsx",
+          "platform": "web"
+        }
+      ],
+      "kind": "ingredient",
+      "path": "ui/blocks/log-tail",
+      "rdid": "adhsdk.ingredient.ui.blocks.log-tail"
+    },
     "d3863175-a089-426d-982c-d489965593ac": {
       "implementations": [
         {
@@ -22067,6 +22200,20 @@
       "kind": "ingredient",
       "path": "ui/settings/rows/checkbox-view",
       "rdid": "adhsdk.ingredient.ui.settings.rows.checkbox-view"
+    },
+    "e9e93975-f273-4691-b09f-2f363908b679": {
+      "implementations": [
+        {
+          "conformance": {
+            "state": "unverified"
+          },
+          "location": "packages/web/packages/ui/src/blocks/simple-chart.tsx",
+          "platform": "web"
+        }
+      ],
+      "kind": "ingredient",
+      "path": "ui/blocks/simple-chart",
+      "rdid": "adhsdk.ingredient.ui.blocks.simple-chart"
     },
     "ea2dae31-1020-4930-aa12-15f7d04967a5": {
       "implementations": [

@@ -1,0 +1,27 @@
+
+- **renders-span**: The component MUST render a `span` element.
+- **marks-slot**: The component MUST set `data-slot="status-tag"` on the rendered element.
+- **marks-tone**: The component MUST set `data-tone` on the rendered element to the resolved tone, which is `neutral` when no tone is given.
+- **shows-status**: The component MUST render the `status` string as the text of the element.
+- **leading-dot**: The component MUST render a dot element as the first child, before the status text.
+- **dot-shape**: The dot MUST be a `size-1.5` (0.375rem) circle (`rounded-full`) that does not shrink (`shrink-0`).
+- **dot-color**: The dot MUST be filled with the current text color (`bg-current`), so it always matches the tone.
+- **dot-hidden**: The dot MUST be hidden from assistive technology (`aria-hidden`).
+- **default-neutral**: With no `tone`, the component MUST apply the `neutral` tone (`border-apt-border text-apt-text-muted`).
+- **neutral-tone**: The `neutral` tone MUST use the `apt-border` border color and the `apt-text-muted` text color, with no background tint.
+- **muted-tone**: The `muted` tone MUST use the `apt-border` border color and the `apt-text-dim` text color, with no background tint.
+- **accent-tone**: The `accent` tone MUST use `apt-gold` for the border, `apt-gold/10` for the background and `apt-gold-bright` for the text.
+- **blue-tone**: The `blue` tone MUST use `apt-blue` for the border and text and `apt-blue/10` for the background.
+- **orange-tone**: The `orange` tone MUST use `apt-orange` for the border and text and `apt-orange/10` for the background.
+- **success-tone**: The `success` tone MUST use `apt-green` for the border and text and `apt-green/10` for the background.
+- **error-tone**: The `error` tone MUST use `apt-red` for the border and text and `apt-red/10` for the background.
+- **exhaustive-tones**: The tone-to-class table MUST define an entry for every member of the family `Tone` type (enforced by `satisfies Record<Tone, string>`).
+- **pill-shape**: The component MUST have fully rounded corners (`rounded-full`).
+- **hairline-border**: The component MUST draw a border whose width is the Tailwind `border` default of 1px.
+- **type-size**: The component MUST set its text size to `0.72rem`.
+- **no-wrap**: The component MUST NOT wrap its content onto a second line (`whitespace-nowrap`).
+- **inline-flex-layout**: The component MUST lay out as `inline-flex` with items centered and a `gap-1.5` gap between the dot and the text.
+- **padding**: The component MUST pad its content `px-2.5` horizontally and `py-0.5` vertically.
+- **merges-classname**: The component MUST merge a consumer `className` with the variant classes through `cn()`.
+- **exports-variants**: The module MUST export `statusTagVariants` alongside `StatusTag`.
+

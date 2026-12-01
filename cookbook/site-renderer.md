@@ -1,0 +1,443 @@
+---
+id: 0f0539e6-bc57-4eab-a3ff-ce3e8b35bdaf
+title: "Site Renderer"
+type: ingredient
+version: 1.0.0
+status: review
+language: en
+created: 2026-12-01
+modified: 2026-12-01
+author: Mike Fullerton
+copyright: 2026 Mike Fullerton
+license: MIT
+summary: "Draws an ADH Sites document with its data, logs and files; bindings, placeholders, link and file sinks, theme scope, LiveSite, and the synced catalog."
+platforms:
+  - typescript
+  - web
+  - python
+tags:
+  - site
+  - renderer
+depends-on: []
+related: []
+references: []
+approved-by: ""
+approved-date: ""
+---
+
+# Site Renderer
+
+## Overview
+
+`@adh-sdk/site-renderer` draws an ADH Sites page. A site is a JSON document: a `root` list of element ids and an `elements` map from id to an element (`type`, `props`, and `children` ids on containers). The package turns that document, plus the data the site holds, its log streams and its uploaded files, into a React page. It has three parts.
+
+- **The renderer** (`SiteRenderer`, the root entry): a pure draw. It fetches nothing and does no auth. It walks `root` in order, gives each element the catalog's default props, resolves bindings against the data, and hands the element to its adapter. An element it cannot draw becomes a named placeholder, so the rest of the page still draws.
+- **LiveSite** (the `@adh-sdk/site-renderer/live` entry): the one part that fetches. It joins the data layer's `useSiteFeed` to `SiteRenderer` and adds the loading, gone, error and empty states.
+- **The catalog snapshot**: a tracked copy of the backend's site catalog (thirty element types, nine templates, the document rules) and a verbatim copy of the backend's link and markdown safety rules, both written by a Python tool, `tools/sync_site_catalog.py`, and never edited by hand.
+
+The backend validates a document's literals when the document is saved, but it never sees data pushed later. The renderer therefore applies the same link, file and markdown rules to every value it draws, literal or bound, using the backend's own functions from the synced copy.
+
+The package also exports the helpers a host needs around the renderer: `isBinding`, `resolvePointer`, the catalog lookups, the safety functions, `SITE_TONE_TO_FAMILY`, `siteStatusTone`, `ELEMENT_ADAPTERS`, `ElementShapeError`, `SiteMarkdownText` and `SiteElementPlaceholder`.
+
+## Behavioral Requirements
+
+### The renderer: input and walk
+
+- **draw-root-in-order**: SiteRenderer MUST draw the ids in `document.root` in the order listed, each in its own keyed slot.
+- **tolerate-malformed-document**: SiteRenderer MUST treat a `document.root` that is not an array as an empty list and a `document.elements` that is not an object as an empty map, and draw an empty page rather than throw.
+- **fetch-nothing**: The root entry MUST NOT fetch data or authenticate; every value it draws comes from its props.
+- **scope-container**: SiteRenderer MUST wrap the drawn page in one `div` carrying a `data-site-scope` attribute, with the classes `flex flex-col gap-4 text-apt-text`.
+- **merge-class-name**: SiteRenderer MUST append the `className` prop to the scope container's classes.
+- **default-empty-inputs**: SiteRenderer MUST treat an omitted `data`, `logs` or `files` prop as an empty object.
+
+### The renderer: defaults and bindings
+
+- **apply-catalog-defaults**: Before the document's props are applied, each element's props MUST start as the catalog defaults for its type.
+- **skip-null-defaults**: A catalog prop whose default is `null` MUST NOT appear in the defaults, and an unknown type MUST have no defaults.
+- **resolve-top-level-bindings**: SiteRenderer MUST replace each top-level prop value that is a binding with the value its JSON Pointer resolves to in `data`. A binding nested inside a prop value MUST NOT be resolved.
+- **binding-shape**: A value MUST count as a binding only when it is a plain object whose only key is `$data` and whose `$data` is a string.
+- **keep-default-when-unresolved**: When a binding resolves to `undefined`, SiteRenderer MUST leave the prop as the default put there (or absent when there is none).
+- **null-data-replaces-default**: When a binding resolves to `null`, SiteRenderer MUST set the prop to `null`, replacing the default; only `undefined` leaves the default in place.
+- **resolve-json-pointer**: `resolvePointer` MUST follow RFC 6901: the empty pointer is all of `data`; a pointer not starting with `/` resolves to `undefined`; each token is unescaped (`~1` to `/`, then `~0` to `~`); an object is walked by its own keys and an array by a decimal index with no leading zero; a missing key or an index at or past the length resolves to `undefined`.
+- **ignore-non-object-props**: When an element's `props` is not a plain object (absent, an array, a string), SiteRenderer MUST use only the catalog defaults.
+
+### The renderer: elements and placeholders
+
+- **placeholder-for-missing-required**: When a prop the catalog marks required is still `undefined` after defaults and bindings, SiteRenderer MUST draw the placeholder `<Name>: waiting for data` instead of the element.
+- **placeholder-for-unknown-type**: For an element whose type has no adapter, SiteRenderer MUST draw the placeholder `Unknown element "<type>": not in this catalog`.
+- **placeholder-for-missing-id**: For an id with no element object in `elements` (including an id in `children` or `root` that is not there), SiteRenderer MUST draw the placeholder `Element "<id>": not in this document`.
+- **draw-once**: SiteRenderer MUST draw an id only at its first placement in document order and MUST draw the placeholder `<Name>: drawn twice` at every later placement of an id whose element type has an adapter; an id that is missing or of an unknown type draws its own placeholder at every placement.
+- **limit-container-depth**: A container element enclosed by `rules.maxDepth` containers (eight, in the current snapshot) MUST draw the placeholder `<Name>: nested too deep`; a container at the top level or enclosed by fewer MUST draw.
+- **shape-error-reason**: When an adapter throws `ElementShapeError`, SiteRenderer MUST draw the placeholder `<Name>: <the error's message>`.
+- **contain-adapter-throw**: When an adapter throws any other error, SiteRenderer MUST draw the placeholder `<Name>: could not be drawn`.
+- **contain-render-throw**: Each drawn element MUST sit in its own error boundary, so a component that throws while React renders it draws the placeholder `<Name>: could not be drawn` and the rest of the page still draws.
+- **retry-boundary-on-props-change**: An element's error boundary MUST leave its failed state when the element's resolved props object changes.
+- **draw-children-through-walk**: A container MUST draw its children through the renderer's walk, one depth deeper, so the same defaults, bindings, placeholders and draw-once rule apply to them. An adapter MUST NOT walk the document itself.
+- **key-repeated-ids**: SiteRenderer MUST key a list of ids by the id, adding `~<n>` to the nth repeat, so every key stays unique.
+- **pass-panel-flag**: SiteRenderer MUST give an element `ctx.panel` true only when its container drew it through `renderChildren` with `panel: true`.
+- **adapter-coverage**: `ELEMENT_ADAPTERS` MUST hold one adapter for every type in the catalog snapshot and no other.
+- **display-name**: A placeholder MUST name an element by its catalog name, or by the raw type when the catalog does not know it.
+- **placeholder-appearance**: SiteElementPlaceholder MUST render a dashed-border box carrying the attribute `data-site-placeholder` and `role="note"`, whose text is `<name>: <reason>`.
+
+### The sinks: links, files and markdown
+
+- **refuse-unsafe-links**: `siteSafeHref` MUST return the link as written when `isSafeLink` accepts it and `undefined` when it refuses it or the value is not a string.
+- **resolve-file-refs**: `resolveFileRef` MUST accept only a value `isSafeFileRef` accepts. A `/files/<name>` path MUST resolve through `files`, looked up by the path as written and then by the name after `/files/`; an `https:` URL MUST pass as written.
+- **report-missing-and-refused-files**: `resolveFileRef` MUST return `refused: true` for a value the file rule refuses or that is not a string, and `missing: true` for a site file path `files` holds nothing for; in both cases it MUST return no `url`.
+- **plain-text-unsafe-markdown**: A markdown string MUST render as markdown only when `markdownFaults` finds nothing; otherwise it MUST render as plain text with its whitespace kept, never as markup.
+- **apply-sinks-to-bound-values**: Every adapter MUST route a link, file reference or markdown value through the sinks whether the document wrote it or a binding supplied it.
+- **refused-link-as-text**: A link the link rule refuses MUST keep its label as plain text with no `href`.
+- **no-src-for-refused-image**: An image whose `src` is refused or not in `files` MUST be drawn with no URL, so the image block shows its unavailable state.
+- **file-link-notice**: A file-link whose reference does not resolve MUST show no Download link and MUST show `This file link is not allowed.` when refused or `This file is not available.` when missing.
+
+### The renderer: theme scope
+
+- **apply-theme-when-known**: When `themeKey` is a key of `themes` from `@adh-sdk/themes`, SiteRenderer MUST render a theme style scoped to `[data-site-scope="<scopeId>"]`, so the theme applies only inside the page.
+- **skip-theme-when-unknown**: When `themeKey` is null, undefined or not a key of `themes`, SiteRenderer MUST render no theme style and the page MUST take the host page's theme.
+- **default-color-mode-system**: SiteRenderer MUST pass `colorMode` to the theme style, defaulting to `system` when it is null or omitted.
+- **sanitize-scope-id**: The scope id MUST be derived from React's `useId` with every character outside `A-Za-z0-9_-` removed, so it needs no escaping in a CSS selector.
+- **map-site-tones**: `SITE_TONE_TO_FAMILY` MUST map `neutral` to `neutral`, `info` to `blue`, `success` to `success`, `warning` to `orange` and `danger` to `error`.
+- **look-up-status-tone**: `siteStatusTone` MUST lower-case the status, look it up first in the caller's extra map (compared case-insensitively), then in `rules.statusPillTones`, and return `neutral` when neither holds it.
+
+### LiveSite
+
+- **live-subscribe**: LiveSite MUST call `useSiteFeed` with its `target` on every render, including `null`.
+- **live-skeleton**: While the feed status is `loading`, or the feed has no site, LiveSite MUST render a container with `aria-busy="true"` holding four skeleton blocks.
+- **live-gone**: When the feed status is `gone`, LiveSite MUST render the muted note `This site is not available.`
+- **live-error**: When the feed status is `error`, LiveSite MUST render a note with `role="alert"` whose text is the feed's `error`, or `This site could not be loaded.` when `error` is null.
+- **live-no-page**: When the feed's site `document` is not an object with an array `root` and an object `elements`, LiveSite MUST render the muted note `This site has no page yet.`
+- **live-render-ready**: When the feed holds a site whose document has that shape, LiveSite MUST render SiteRenderer with the document, and the feed's `data`, `logs`, `files`, the site's `themeKey` and `colorMode`, and its own `className`.
+- **live-class-name**: LiveSite MUST apply its `className` to the skeleton container and to each note.
+- **live-separate-entry**: LiveSite MUST be published as the `@adh-sdk/site-renderer/live` entry and MUST NOT be exported from the root entry, so the root stays free of the data layer.
+
+### The catalog snapshot
+
+- **catalog-snapshot-shape**: The snapshot `site-catalog.json` MUST hold `schemaVersion` 1, thirty elements, nine templates and the `rules`, `documentSchema` fields of the backend's catalog.
+- **catalog-lookups**: `catalogElement` MUST return an element's catalog entry or `undefined` for an unknown type, and `elementName` MUST return its display name or `undefined`.
+- **catalog-never-hand-edited**: A host or developer MUST NOT edit `site-catalog.json` or the synced `safety.ts`; both change only by running the sync tool.
+- **safety-verbatim-copy**: The synced `src/catalog/safety.ts` MUST be the backend's `safety.ts` byte for byte, preceded by a header comment naming the source path, the git ref and the commit.
+- **catalog-bundled**: The published build MUST bundle the JSON snapshot and keep only `react`, `react-dom` and the `@adh-sdk/` packages external.
+
+### The sync tool (Python)
+
+- **sync-requires-checkout**: The tool MUST require the adhbackend checkout as a positional argument, derive no path, and exit 2 when it is not a directory or has no `tsx` at `src/adh/node_modules/.bin/tsx` inside it.
+- **sync-reads-at-ref**: The tool MUST read the seven backend files (`catalog.ts`, `elements.ts`, `jsonSchema.ts`, `props.ts`, `safety.ts`, `templates.ts`, `validate.ts`) from the backend's `src/adh/src/lib/sites/document/` with `git show` at the ref (default `origin/main`), never switching the checkout, and MUST refuse an empty ref.
+- **sync-runs-backend-catalog**: The tool MUST produce `site-catalog.json` by running the backend's own `siteCatalog()` with the checkout's `tsx` over a temporary copy of those files and writing `JSON.stringify(siteCatalog(), null, 2)` plus one trailing newline, and MUST exit 2 when `tsx` prints nothing.
+- **sync-writes-two-files**: Without `--check`, the tool MUST write `src/catalog/site-catalog.json` and `src/catalog/safety.ts`, only those whose content differs, print `wrote: <path>` for each and `up to date` when none differs.
+- **sync-check-mode**: With `--check`, the tool MUST write nothing, print `would change: <path>` for each file that differs or is missing, exit 1 when any would change and exit 0 with no output when none would.
+- **sync-error-exit**: When a git or `tsx` command fails, the tool MUST print `sync_site_catalog: <command> failed (<exit code>): <its stderr>` to stderr and exit 2.
+- **sync-stdlib-only**: The tool MUST need only the Python standard library.
+
+## Appearance
+
+The renderer owns the page frame, the placeholder and the LiveSite states; each element's own look comes from the shared `@adh-sdk/ui` components its adapter wraps. Classes are the Tailwind utilities of the package's token set (`apt-*`).
+
+- **Page scope container**: a `div` with `data-site-scope="<scopeId>"`, `flex flex-col gap-4 text-apt-text`, plus the caller's `className`.
+- **Theme style**: a scoped `<style>` from `ThemeStyle`, rendered only for a known `themeKey`, as a sibling before the container.
+- **Placeholder**: `rounded-lg border border-dashed border-apt-border px-3 py-2 text-xs text-apt-text-muted`; text `<name>: <reason>`.
+- **LiveSite loading skeleton**: `flex flex-col gap-3`; blocks `h-7 w-1/3`, `h-4 w-2/3`, `h-24 w-full`, `h-24 w-full`.
+- **LiveSite note**: a `p` with `m-0 text-sm`; `text-apt-text-muted`, or `text-apt-red` for the error note.
+- **Adapters, text group**: `title` is an `h1` (`1.4rem`, bold); `subtitle` and `description` are muted paragraphs; `heading` is an `h2`, `h3` or `h4` with a bottom border; `markdown`, `callout`, `code`, `list` and `divider` wrap the shared Callout, CodeSnippet and Separator components or plain `ul`, `ol`.
+- **Adapters, media group**: `image` wraps ImageFigure; `file-link` is a bordered row with a file icon, label, optional detail and an outline `Download` button; `link-list` wraps LinkList with an optional section label.
+- **Adapters, data group**: `stat-tile` is a bordered tile (uppercase label, `1.35rem` bold value, dim detail); `table`, `key-value`, `badge`, `timeline` and `chart` wrap DataTable, KeyValueList, Badge, EventTimeline and SimpleChart.
+- **Adapters, status group**: `progress-bar` shows a count and a percent over a Progress bar that turns green when complete; `checklist` and `phase-card` show one glyph per status (done, active, failed, pending, skipped); `status-pill`, `log-stream`, `steps` and `alert` wrap StatusTag, LogTail, StepTrack and Alert.
+- **Adapters, layout group**: `card`, `section`, `columns` and `accordion` are containers that draw their children through the walk; `footer` is not a container (the catalog gives it no children) and draws its text and links.
+
+## States
+
+| State | Appearance change |
+|-------|------------------|
+| Drawn element | The adapter's output, inside its own error boundary |
+| Missing required prop | Placeholder `<Name>: waiting for data` |
+| Wrong-shaped prop | Placeholder `<Name>: <reason>` from `ElementShapeError` |
+| Adapter or component threw | Placeholder `<Name>: could not be drawn`; `console.error` records the error |
+| Unknown type | Placeholder `Unknown element "<type>": not in this catalog` |
+| Missing id | Placeholder `Element "<id>": not in this document` |
+| Id placed twice | First placement draws; later ones draw `<Name>: drawn twice` |
+| Container too deep | Placeholder `<Name>: nested too deep` |
+| Known theme key | Scoped theme style applies inside the page |
+| Unknown or null theme key | No theme style; the host page's theme shows |
+| LiveSite loading | Four skeleton blocks, `aria-busy="true"` |
+| LiveSite gone | Muted note `This site is not available.` |
+| LiveSite error | Red alert note with the feed's error text |
+| LiveSite no page | Muted note `This site has no page yet.` |
+| LiveSite ready | SiteRenderer output; redrawn as the feed's data, logs and files change |
+
+Not applicable: pressed, focused and disabled states. The renderer and the placeholder have no control of their own; interactive parts (links, the Download button, accordion triggers) belong to the shared UI components the adapters wrap.
+
+## Accessibility
+
+- **Placeholder role**: SiteElementPlaceholder has `role="note"`, so the reason an element is missing is announced as a note.
+- **Loading state**: The LiveSite skeleton container has `aria-busy="true"`.
+- **Error state**: The LiveSite error note has `role="alert"`; the other notes carry no role.
+- **Heading levels**: `title` renders an `h1`; `heading` renders an `h2`, `h3` or `h4` by its `level` prop (default 2) and throws `ElementShapeError` for any other level.
+- **Image alternative text**: `image` requires `alt` (`requireString`); a missing `alt` draws the placeholder instead of an unlabelled image.
+- **Table and progress names**: `table` passes the column labels as the table's `aria-label`; `progress-bar` passes its count text as the Progress `aria-label`.
+- **Checklist status without color**: each checklist row has a glyph, a screen-reader-only `<status>: ` prefix and a `data-status` attribute, so status is not carried by color alone.
+- **Decorative icons**: the file icon, the download arrow and the alert icons are `aria-hidden`.
+- **Keyboard**: The renderer adds no focusable element of its own; keyboard behavior of links, the Download link and accordion triggers comes from the shared components and the anchors the adapters render.
+- **token-contrast**: NEEDS REVIEW: Not implemented in source. The source sets muted and dim text with the `text-apt-text-muted` and `text-apt-text-dim` tokens at `text-xs` and smaller sizes (placeholder, detail lines, footer) but does not check them against the 4.5:1 WCAG 2.1 AA ratio for any theme; a contrast audit of those tokens in each shipped theme would settle it.
+
+## Conformance Test Vectors
+
+Vectors name the Vitest test (`file` > test title) or the Python `unittest` method they derive from. A vector marked "source" derives from the named function, not a test.
+
+| ID | Requirements | Input | Expected |
+|----|-------------|-------|----------|
+| site-renderer-001 | resolve-top-level-bindings, resolve-json-pointer | `renderer.test.tsx` > "resolves a binding, unescaping ~1 in a key": heading text bound to `/run/a~1b`, data `{ run: { 'a/b': 'Bound heading' } }` | The text `Bound heading` is on the page |
+| site-renderer-002 | keep-default-when-unresolved, apply-catalog-defaults | `renderer.test.tsx` > "leaves the default in place when a binding resolves to nothing": progress-bar `{ done: 3, total: 4 }`, `showPercent` bound to `/nowhere`, data `{}` | `75%` is shown (the catalog default `showPercent` true applies) |
+| site-renderer-003 | placeholder-for-unknown-type, display-name | `renderer.test.tsx` > "names an unknown type and a missing required prop...": root `a` of type `gauge` | A placeholder whose text includes `Unknown element "gauge"` |
+| site-renderer-004 | placeholder-for-missing-required | Same test: a chart whose `labels` and `series` are bound to missing data | The placeholder `Chart: waiting for data` is drawn |
+| site-renderer-005 | contain-adapter-throw, draw-root-in-order | Same test: a heading `Still here` beside the `gauge` and chart | `Still here` still draws |
+| site-renderer-006 | shape-error-reason | `renderer.test.tsx` > "shows the reason of a value of the wrong shape": progress-bar `progress` bound to the string `most of it` | The placeholder `Progress bar: progress must be an object` |
+| site-renderer-007 | contain-adapter-throw | `renderer.test.tsx` > "contains an adapter that throws...": the `divider` adapter throws `Error('adapter exploded')` | The placeholder `Divider: could not be drawn`; `Between them` still draws |
+| site-renderer-008 | contain-render-throw | Same test: the `code` adapter returns a component that throws while rendering | The placeholder `Code: could not be drawn`; the rest still draws |
+| site-renderer-009 | draw-once, key-repeated-ids | `renderer.test.tsx` > "draws an id placed twice once...": root `['h', 'h', 'ghost']` | `Once only` appears once; the placeholder `Heading: drawn twice` is drawn |
+| site-renderer-010 | placeholder-for-missing-id | Same test | A placeholder whose text includes `"ghost"` |
+| site-renderer-011 | draw-children-through-walk | `renderer.test.tsx` > "draws a container's children through the same walk": card with child `inner` bound to `/inner` | `Outer` and the bound `Inner heading` both appear |
+| site-renderer-012 | apply-theme-when-known | `renderer.test.tsx` > "renders a scoped <style> for a known themeKey, and none for an unknown one": known key, `colorMode="dark"` | A `data-site-scope` value exists; one `style` holds `@scope ([data-site-scope="<scope>"])` |
+| site-renderer-013 | skip-theme-when-unknown | Same test: `themeKey="no-such-theme"` | No `style` element |
+| site-renderer-014 | apply-sinks-to-bound-values, refused-link-as-text, refuse-unsafe-links | `renderer.test.tsx` > "renders no href for a bound link of javascript:x": link-list bound to `[{ label: 'Run it', url: 'javascript:x' }]` | `Run it` shows; the page has no `href` attribute |
+| site-renderer-015 | refused-link-as-text | `elements.test.tsx` > "renders a refused link-list link as text, with no href": url `javascript:alert(1)` | `Click me` is text; its closest anchor is null |
+| site-renderer-016 | plain-text-unsafe-markdown | `elements.test.tsx` > "renders markdown holding raw HTML as plain text": content `<img src=x onerror=1>` | No `img` element; the markdown renderer is not used; the literal text shows |
+| site-renderer-017 | plain-text-unsafe-markdown | `elements.test.tsx` > "renders safe markdown through the markdown renderer": `Some *text*` | The markdown renderer receives `Some *text*` |
+| site-renderer-018 | file-link-notice, report-missing-and-refused-files | `elements.test.tsx` > "draws a file-link to an unknown site file without a Download link": file `/files/gone.pdf` | `gone.pdf` shows; no `Download` text |
+| site-renderer-019 | adapter-coverage | `elements.test.tsx` > "covers exactly the catalog types" | The sorted `ELEMENT_ADAPTERS` keys equal the sorted catalog types, thirty of them |
+| site-renderer-020 | adapter-coverage | `elements.test.tsx` > "draws <type> from its sample props", once per catalog type | Each adapter returns output with a first child |
+| site-renderer-021 | shape-error-reason | `elements.test.tsx` > "throws ElementShapeError for table rows given a string": rows `'not rows'` | The table adapter throws `ElementShapeError` |
+| site-renderer-022 | placeholder-appearance | `elements.test.tsx` > "SiteElementPlaceholder names the element and the reason": name `Chart`, reason `waiting for data` | The text `Chart: waiting for data` and an element with `data-site-placeholder` |
+| site-renderer-023 | refuse-unsafe-links | `sinks.test.ts` > "siteSafeHref refuses javascript: links": `javascript:alert(1)` and ` java\tscript:alert(1)` | Both return `undefined` |
+| site-renderer-024 | refuse-unsafe-links | `sinks.test.ts` > "passes allowed links as written": `https://example.com/a`, `#top`, `42` | The first two return as written; `42` returns `undefined` |
+| site-renderer-025 | resolve-file-refs | `sinks.test.ts` > "maps a /files/ path through files": `/files/a.png` with that key in `files` | `{ url: 'https://bucket.example/a.png?sig=1', refused: false, missing: false }` |
+| site-renderer-026 | resolve-file-refs | `sinks.test.ts` > "maps a /files/ path by its name too": `files` keyed `a.png` | The `url` is that entry's URL |
+| site-renderer-027 | report-missing-and-refused-files | `sinks.test.ts` > "refuses /files/../x" | `{ refused: true, missing: false }` |
+| site-renderer-028 | report-missing-and-refused-files | `sinks.test.ts` > "reports a file the site does not hold as missing": `/files/b.png` | `{ refused: false, missing: true }` |
+| site-renderer-029 | resolve-file-refs, report-missing-and-refused-files | `sinks.test.ts` > "passes an https URL as is, and refuses other schemes" | `https://cdn.example/x.png` returns as the `url`; `data:image/png;base64,AAAA` has `refused` true |
+| site-renderer-030 | plain-text-unsafe-markdown | `sinks.test.ts` > "finds markdown holding <script> unsafe" and "finds plain markdown safe" | `markdownIsSafe` is false for `Hello <script>alert(1)</script>` and true for a heading, a safe link and an inline code span holding a tag |
+| site-renderer-031 | binding-shape | `catalog.test.ts` > "is a binding only as an object whose only key is $data, holding a string" | `{ $data: '/a' }` true; `{ $data: 1 }`, `{ $data: '/a', extra: 1 }`, an array and `null` false |
+| site-renderer-032 | resolve-json-pointer | `catalog.test.ts` > "resolves a pointer through objects and arrays, unescaping ~1 and ~0" | `/a~1b/c~0d/1` gives 20; `''` gives `data`; index 2, a missing key and `no-slash` give `undefined` |
+| site-renderer-033 | catalog-snapshot-shape | `catalog.test.ts` > "holds 30 elements, 9 templates and schema version 1" | `schemaVersion` 1; thirty elements; nine templates |
+| site-renderer-034 | skip-null-defaults, apply-catalog-defaults | `catalog.test.ts` > "gives each prop its default, skipping null defaults": `propDefaults('log-stream')`, `propDefaults('gauge')` | The first holds `stream: 'main'` and no `title`; the second is `{}` |
+| site-renderer-035 | catalog-lookups | `catalog.test.ts` > "looks elements up by type" | `chart` has type `chart` and name `Chart`; `gauge` is `undefined` |
+| site-renderer-036 | look-up-status-tone | `catalog.test.ts` > "maps failed to danger in the status-pill tones" | `siteStatusTone('FAILED')` is `danger`; `('Shipping', { shipping: 'info' })` is `info`; `'unheard-of'` is `neutral` |
+| site-renderer-037 | map-site-tones | `catalog.test.ts` > "maps every site tone to a family tone" | The map equals the five pairs listed in the requirement |
+| site-renderer-038 | live-skeleton, live-subscribe | `live.test.tsx` > "shows skeletons while loading": status `loading`, a visitor target | At least one skeleton element; `useSiteFeed` called with the target |
+| site-renderer-039 | live-gone | `live.test.tsx` > "says the site is not available when gone" | `This site is not available.` |
+| site-renderer-040 | live-error | `live.test.tsx` > "shows the error message on error": error `The hub could not be reached.` | The `alert` role element has that text |
+| site-renderer-041 | live-render-ready, scope-container | `live.test.tsx` > "draws the site with the feed's data when ready": heading bound to `/headline`, data `{ headline: 'Live headline' }` | `Live headline` shows and a `data-site-scope` container exists |
+| site-renderer-042 | live-no-page | Source (`siteDocumentOf`): feed status `ready`, site `document` is `null` or lacks an array `root` | The note `This site has no page yet.` |
+| site-renderer-043 | live-error | Source: status `error` with `error: null` | The alert text `This site could not be loaded.` |
+| site-renderer-044 | tolerate-malformed-document, default-empty-inputs | Source: `document` `{ schemaVersion: 1, root: 'x', elements: null }`, no `data`, `logs` or `files` | An empty scope container; no throw |
+| site-renderer-045 | limit-container-depth | Source: nine nested `card` elements, each the child of the last | The ninth (enclosed by eight) draws `Card: nested too deep`; the first eight draw |
+| site-renderer-046 | null-data-replaces-default | Source (`resolveProps`): heading `text` bound to a pointer holding `null` | The prop is `null`, not the default; the adapter throws and the placeholder `Heading: text must be text` shows |
+| site-renderer-047 | ignore-non-object-props | Source: element `{ type: 'divider', props: [] }` | The divider draws from defaults only |
+| site-renderer-048 | merge-class-name | Source: `className="wide"` | The scope container's class list ends with `wide` |
+| site-renderer-049 | retry-boundary-on-props-change | Source (`SiteElementBoundary`): a boundary in its failed state receives a new `resetKey` | It draws its children again |
+| site-renderer-050 | pass-panel-flag | Source (`accordion` adapter): `renderChildren([id], { panel: true })` | The child's adapter sees `ctx.panel` true; a `section` child then draws only its body |
+| site-renderer-051 | no-src-for-refused-image | Source (`image` adapter): `src` of `javascript:x` | `ImageFigure` receives no `src` |
+| site-renderer-052 | fetch-nothing, live-separate-entry | `package.json` exports: `.` and `./live` | `LiveSite` is only in `./live`; `src/index.ts` exports no `LiveSite` and imports no `@adh-sdk/data` |
+| site-renderer-053 | live-class-name | Source: `className="x"`, status `gone` | The note's class list includes `x` |
+| site-renderer-054 | catalog-bundled | `tsup.config.ts` | `external` is `react`, `react-dom` and `/^@adh-sdk\//`; the JSON is bundled |
+| site-renderer-055 | sync-requires-checkout | `test_sync_site_catalog.py` > `ArgumentTests.test_checkout_is_required` | `parse_args([])` exits with code 2 |
+| site-renderer-056 | sync-requires-checkout | `ArgumentTests.test_missing_checkout_exits_2` | Exit 2; stderr contains `not a directory` |
+| site-renderer-057 | sync-reads-at-ref | `ArgumentTests.test_ref_defaults_to_origin_main` and `test_empty_ref_is_refused` | Default ref `origin/main` and `check` false; a ref of one space exits 2 |
+| site-renderer-058 | safety-verbatim-copy | `HeaderTests.test_header_names_source_ref_and_commit` | The header names the source path, the quoted ref and the commit, says `never edit it by hand`, starts with `/**` and ends with ` */` |
+| site-renderer-059 | sync-writes-two-files, sync-runs-backend-catalog | `SyncTests.test_writes_both_files` | Exit 0; the JSON file is the tool output plus one newline; `safety.ts` is the header followed by the source; stdout has `wrote:` |
+| site-renderer-060 | sync-reads-at-ref | `SyncTests.test_reads_every_source_at_the_ref` with `--ref abc123` | One `git show` for each of the seven files, at `abc123:src/adh/src/lib/sites/document/<name>` |
+| site-renderer-061 | sync-check-mode | `SyncTests.test_check_reports_a_changed_file_and_writes_nothing` | Exit 1; stdout has `would change: src/catalog/site-catalog.json` and not `safety.ts`; the file is unchanged |
+| site-renderer-062 | sync-check-mode | `SyncTests.test_check_passes_when_up_to_date` | Exit 0; empty stdout |
+| site-renderer-063 | sync-check-mode | `SyncTests.test_check_reports_missing_files` | Exit 1; both files are named; neither file is created |
+| site-renderer-064 | sync-error-exit | `SyncTests.test_failed_command_exits_2`: every command returns 128 with `fatal: bad ref` | Exit 2; stderr contains `fatal: bad ref` |
+| site-renderer-065 | sync-runs-backend-catalog | Source (`build_outputs`): `tsx` prints only whitespace | Exit 2; stderr `sync_site_catalog: tsx printed no catalog` |
+| site-renderer-066 | live-skeleton | Source (`LiveSite`): status `loading` while `feed.site` is set | The skeleton, not the page (the `loading` test above covers a null site) |
+| site-renderer-067 | default-color-mode-system, sanitize-scope-id | Source (`SiteRenderer`): a known `themeKey` with `colorMode` null or omitted | `ThemeStyle` receives `colorMode` `system`; its scope is `useId` with every character outside `A-Za-z0-9_-` removed |
+
+## Edge Cases
+
+- **Null and empty input, document**: A `root` that is not an array, or an `elements` that is not an object, MUST draw an empty page. An `elements` entry that is an array or not an object MUST be treated as missing and draw the `Element "<id>"` placeholder. See **tolerate-malformed-document** and **placeholder-for-missing-id**.
+- **Null and empty input, props**: `props` that is absent or not a plain object MUST fall back to the defaults (**ignore-non-object-props**). A non-string element `type` is converted with `String(type)` and draws the unknown-type placeholder.
+- **Null and empty input, data**: Omitted `data`, `logs` and `files` MUST be empty objects. A `log-stream` naming a stream absent from `logs` draws its empty label `No log lines yet.`
+- **Empty children**: A container with no children MUST draw its own frame with no child wrapper; `children` that is not an array MUST count as empty.
+- **Boundary values, depth**: Containers at depth zero through seven MUST draw; the container enclosed by `maxDepth` (eight) others MUST draw the too-deep placeholder. Non-container elements are never refused for depth.
+- **Boundary values, pointers**: An array index equal to the array length MUST resolve to `undefined`; an index with a leading zero MUST resolve to `undefined`.
+- **Boundary values, file paths**: A site file path is accepted only as 1 to 256 characters after `/files/`; the empty pointer (`''`) resolves to all of `data`.
+- **Error states, bound data of the wrong type**: A bound value of the wrong shape MUST draw the shape-error placeholder with the adapter's reason and MUST NOT stop the rest of the page (**shape-error-reason**).
+- **Error states, throws**: An adapter or component that throws MUST draw `could not be drawn`; the source records it with `console.error` and does not report it further.
+- **Error states, id consumed by a failure**: The id is marked drawn before the adapter runs, so an element that fails still counts as drawn and a second placement draws `drawn twice`, not a second attempt.
+- **Error states, order of checks**: The source checks, in this order, missing id, unknown type, drawn twice, too deep, missing required prop, then the adapter; the first that applies decides the placeholder.
+- **Error states, error boundary retry**: The boundary's reset key is the resolved props object, which is a new object on each render, so a failed element is tried again on every render of SiteRenderer.
+- **Hostile values**: A bound or literal link, file path or markdown with `javascript:`, `data:`, a protocol-relative `//` path, encoded `..` segments or raw HTML MUST be refused by the sinks (**apply-sinks-to-bound-values**).
+- **Concurrent access**: Not applicable. SiteRenderer is a React function component; adapters have no hooks and the walk runs synchronously inside one render, which is what makes the first-placement-wins rule well defined. The document and props are never mutated.
+- **Offline or disconnected state, renderer**: Not applicable. The root entry fetches nothing, so it has no network state; it draws what it is given.
+- **Offline or disconnected state, LiveSite**: The data layer's feed owns connectivity. LiveSite shows the skeleton while loading and the error note when the feed reports `error`; it adds no retry of its own.
+- **Unknown newer element**: A document written with an element type newer than this SDK MUST draw the unknown-type placeholder instead of failing (the `type` is typed as any string).
+- **Sync tool, bad ref or checkout**: Covered by **sync-requires-checkout**, **sync-reads-at-ref** and **sync-error-exit**.
+- **Sync tool, concurrent runs**: Not applicable. The tool is a one-shot command that writes in a private temporary directory and only then overwrites the two tracked files.
+
+## Configuration
+
+SiteRenderer props:
+
+| Option | Type | Default | Description |
+|--------|------|---------|-------------|
+| `document` | `SiteDocument` | required | The site document as stored: `schemaVersion`, `root` (ids) and `elements` (by id). Never changed. |
+| `data` | `Readonly<Record<string, unknown>>` | `{}` | Each data key's value, as `GET .../data` answers. Bindings resolve against it. |
+| `logs` | `Readonly<Record<string, readonly LogTailLine[]>>` | `{}` | Each log stream's lines, by stream name. |
+| `files` | `Readonly<Record<string, string>>` | `{}` | Site file paths to presigned URLs. |
+| `themeKey` | `string \| null` | undefined | A key of `themes` from `@adh-sdk/themes`. Null, omitted or unknown: the host page's theme. |
+| `colorMode` | `'system' \| 'light' \| 'dark' \| null` | `'system'` | Forces the theme's light or dark variant inside the page; `system` follows the host. |
+| `className` | `string` | undefined | Appended to the scope container's classes. |
+
+LiveSite props:
+
+| Option | Type | Default | Description |
+|--------|------|---------|-------------|
+| `target` | `AdhSiteTarget \| null` | required | The site to show, passed to `useSiteFeed`. Null shows the skeleton until the caller knows which site it is. |
+| `className` | `string` | undefined | Applied to the skeleton container, each note and the SiteRenderer scope container. |
+
+Package facts: entries `.` (`./src/index.ts` in the `development` condition, `./dist/index.js` otherwise) and `./live` (`./src/live-site.tsx`, `./dist/live-site.js`). React 19 and the `@adh-sdk/data`, `markdown`, `themes` and `ui` packages are peer dependencies; `lucide-react` is the one dependency.
+
+Adapter contract (`ElementAdapter`): a plain function `(props, ctx)` returning a node, no hooks. `props` are already resolved. `ctx` holds `files`, `logs`, `children` (this element's ids), `renderChildren(ids, options)`, `childProps(id)` and `panel`. An adapter checks the shape of each value it reads and throws `ElementShapeError` with a short reason.
+
+Sync tool: `python3 tools/sync_site_catalog.py <adhbackend checkout> [--ref <git ref>] [--check]`. The ref defaults to `origin/main`. Exit codes: 0 up to date or written, 1 drift found with `--check`, 2 failure.
+
+## Deep Linking
+
+Not applicable: the renderer and LiveSite define no routes or URL patterns. The host decides where a site is shown and gives LiveSite its `target`.
+
+## Localization
+
+| String Key | Default (en) | Context |
+|-----------|-------------|---------|
+| live.gone | "This site is not available." | LiveSite note when the feed status is gone |
+| live.error-fallback | "This site could not be loaded." | LiveSite alert when the feed gives no error text |
+| live.no-page | "This site has no page yet." | LiveSite note when the document has no page shape |
+| placeholder.waiting | "waiting for data" | Placeholder reason, missing required prop |
+| placeholder.drawn-twice | "drawn twice" | Placeholder reason, id placed again |
+| placeholder.too-deep | "nested too deep" | Placeholder reason, container too deep |
+| placeholder.not-in-catalog | "not in this catalog" | Placeholder reason, unknown type |
+| placeholder.not-in-document | "not in this document" | Placeholder reason, missing id |
+| placeholder.failed | "could not be drawn" | Placeholder reason, a throw |
+| file-link.refused | "This file link is not allowed." | file-link when the file rule refuses the reference |
+| file-link.missing | "This file is not available." | file-link when the site holds no such file |
+| empty.links | "No links." | link-list with no links |
+| empty.rows | "No rows." | table default `emptyText` |
+| empty.events | "No events yet." | timeline with no events |
+| empty.log | "No log lines yet." | log-stream with no lines |
+
+These keys describe intent, not an implemented lookup: the source hardcodes every string as an English literal, with no resource file, i18n call or override prop. Site content (titles, labels, text) comes from the document and is not translated by the package. Numbers shown by `stat-tile` and `scalarText` use `toLocaleString()` with the host's locale.
+
+## Accessibility Options
+
+| Option | Behavior |
+|--------|----------|
+| Reduce Motion | Not applicable: the renderer adds no animation of its own. Motion in the shared components it wraps (accordion, progress) is theirs. |
+| Increase Contrast | Deferred to the theme and the `apt-*` tokens; the renderer sets no color values. See the open question on `token-contrast`. |
+| Differentiate Without Color | Checklist rows use a glyph and a screen-reader-only status word beside the color; the alert has an icon and a title. The placeholder is text in a dashed box. Other tone-colored elements (badge, status pill) rely on their shared components' own treatment. |
+
+## Feature Flags
+
+Not applicable: the package reads no flag. Which elements exist is set by the catalog snapshot, not by configuration.
+
+## Analytics
+
+Not applicable: the renderer and LiveSite emit no events. The host and the data layer own any tracking.
+
+## Privacy
+
+- **Data collected**: None. The renderer collects no telemetry; it draws the data it is given.
+- **Storage**: Not applicable. Nothing is stored; data lives in the host's props or the feed's state.
+- **Transmission**: The root entry transmits nothing. A file or image the page shows is loaded by the browser from the URL in `files` or an `https:` URL the document names, and a link the user follows leaves the page. LiveSite's feed is the data layer's own request.
+- **Retention**: Not applicable. The package keeps nothing between renders.
+- **Note**: The sinks limit what a document or pushed data can make the page do: links to `https:`, `http:`, `mailto:`, a `/path`, `#fragment` or `?query`; files to `https:` or `/files/<name>`; markdown with no raw HTML and safe link destinations.
+
+## Logging
+
+Subsystem: `@adh-sdk/site-renderer` | Category: console
+
+| Event | Level | Message |
+|-------|-------|---------|
+| Adapter throws a non-shape error | error | `site element "<name>" could not be drawn` with the error |
+| Component throws while rendering | error | `site element "<name>" could not be drawn` with the error and component stack |
+
+The renderer writes to `console.error` only; it uses no logging library. The sync tool prints `wrote:`, `would change:`, `up to date` and its errors to the standard streams.
+
+## Platform Notes
+
+- **SwiftUI**: Model the document as `Codable` types (an element `type` as a plain `String` so a newer one decodes), walk `root` in a View with a `drawn` set owned by one pass, and build one adapter per type as a function from resolved props and a context to a View. Draw the placeholder as a `Text` with a dashed `RoundedRectangle` overlay (`StrokeStyle(dash:)`) and `.accessibilityAddTraits(.isStaticText)`, since SwiftUI has no `note` role. Use `ErrorBoundary`-style containment by decoding and shape-checking props before building the View, because SwiftUI has no render-time catch. Open links with `Link` or `openURL` only after the same allowlist check. Scope a theme with an environment value on the page's root View rather than a CSS scope.
+- **Compose**: Model the document with `kotlinx.serialization` (`type` as `String`), walk `root` inside one `@Composable` with a `mutableSetOf` of drawn ids created in `remember` per composition pass, and register adapters in a `Map<String, @Composable (Props, Ctx) -> Unit>`. Check shapes before calling the Composable, since a Composable that throws crashes the composition; there is no error-boundary equivalent. Draw the placeholder with `Modifier.border` and a dashed `Stroke(pathEffect = PathEffect.dashPathEffect(...))`, and `semantics { }` for the note. Scope a theme with a nested `MaterialTheme`. Open links with `LocalUriHandler.current.openUri` after the allowlist check.
+- **React/Web**: Source is React 19 TypeScript at `packages/web/packages/site-renderer/src/` (`renderer.tsx`, `live-site.tsx`, `elements/`, `placeholder.tsx`, `sinks.ts`, `site-document.ts`, `tones.ts`, `catalog/`), built with `tsup` as two ESM entries and typed by `tsc --emitDeclarationOnly`. Adapters are plain functions called inside the render (no hooks), which is what makes the draw-once order deterministic; the error boundary is a class component because only a class can catch render errors. The theme scope is a CSS `@scope` rule generated by `ThemeStyle` from `@adh-sdk/themes`. `sync_site_catalog.py` is stdlib-only Python 3 (`argparse`, `subprocess`, `tempfile`, `pathlib`) that shells out to `git show` and the backend's `tsx`; it is tested with `python3 -m unittest tools/test_sync_site_catalog.py`, with `subprocess.run` faked. Tests are Vitest with Testing Library and jsdom, mocking `@adh-sdk/markdown`.
+- **AppKit / UIKit**: On UIKit, build the page as a vertical `UIStackView` inside a `UIScrollView` and make one factory per element type returning a `UIView`. Shape-check before building the view, as there is no render-time catch. Show the placeholder as a `UILabel` in a view with a dashed `CAShapeLayer` border and `accessibilityTraits = .staticText`. On AppKit use `NSStackView`, `NSTextField` (non-editable) and the same layer-backed dashed border. Open a link with `UIApplication.open` or `NSWorkspace.open` only after the allowlist check; resolve a `/files/<name>` path through the files map before loading an image.
+- **WinUI 3**: Build the page as a `StackPanel` (vertical, `Spacing="16"`) inside a `ScrollViewer`, one `UserControl` or a `DataTemplateSelector` entry per element type chosen by the element's `type` string; unknown types select a placeholder template. Draw the placeholder as a `Border` with `BorderBrush` from `ControlStrokeColorDefaultBrush`, `CornerRadius="8"` and a dashed edge by a `Rectangle` with `StrokeDashArray`, holding a `TextBlock` in `TextFillColorSecondaryBrush`; set `AutomationProperties.LandmarkType` or a `TextBlock` with `AutomationProperties.AccessibilityView="Content"` for the note. XAML has no error boundary, so shape-check props and wrap each element's build in `try`/`catch` in code-behind, falling back to the placeholder. Map containers to `StackPanel`, `Grid` (columns) and `Expander` (accordion, one open at a time through a shared group), and a table to `ListView` with a `Grid` header since there is no `DataGrid` in WinUI 3. Open links with `Launcher.LaunchUriAsync` after the same allowlist check (`https`, `http`, `mailto`, relative path, fragment, query). Scope the theme by setting `RequestedTheme` and a `ResourceDictionary` on the page's root element. A host fetching live data replaces LiveSite with its own `INotifyPropertyChanged` feed view model and a `ProgressRing` while loading. `python` tooling for the sync tool is unchanged on Windows: run it with `py -3 tools\sync_site_catalog.py <checkout>`; the checkout's `node_modules\.bin\tsx` is `tsx.cmd`, so the path check in the tool must be adapted.
+
+## Reference Implementations
+
+| Platform | Location | Conformance |
+|----------|----------|-------------|
+| web | `packages/web/packages/site-renderer/src/` | unverified |
+| python | `packages/web/packages/site-renderer/tools/` | unverified |
+
+## Design Decisions
+
+- **Decision**: The root entry does no fetching, and the one part that does (LiveSite) is a separate `./live` entry.
+  **Rationale**: A host that already holds a site document (a preview, a template picker) uses SiteRenderer without pulling in the data layer and its auth. The split is stated in the source comments for `index.ts` and `live-site.tsx`.
+  **Approved**: pending
+
+- **Decision**: The sinks apply the backend's own `safety.ts` functions, copied verbatim, to every value an adapter draws, literal or bound.
+  **Rationale**: The backend validates literals on save but never sees pushed data, so the renderer repeats the rule where the value reaches the page. One copy of the rule means a literal and a pushed value meet the same check.
+  **Approved**: pending
+
+- **Decision**: The catalog and `safety.ts` are generated by `sync_site_catalog.py` from the backend at a git ref, and the tool reads files with `git show` and never switches the checkout.
+  **Rationale**: The catalog is defined once, in the backend. Reading at a ref keeps the snapshot reproducible and leaves the developer's backend checkout where it is. The header in `safety.ts` records the ref and commit so a reader can tell what it was synced from.
+  **Approved**: pending
+
+- **Decision**: An element that cannot be drawn becomes a named placeholder, not an error or a blank, and the rest of the page draws.
+  **Rationale**: A site author sees what to fix (`Chart: waiting for data`) and a visitor still gets the rest of the page. A throw never leaves the page blank.
+  **Approved**: pending
+
+- **Decision**: Adapters are plain functions with no hooks, called while the renderer renders, so the walk is synchronous and in document order.
+  **Rationale**: That makes "drawn twice" well defined: the first placement of an id in document order draws it, and a later placement draws the placeholder. The cost is that adapters cannot hold state; the stateful parts (accordion open state) live in the shared UI components.
+  **Approved**: pending
+
+- **Decision**: The error boundary resets on the resolved props object, which is a new object on each render of SiteRenderer.
+  **Rationale**: A failed element is retried whenever the page redraws, so an element that failed because of data that has since arrived recovers without a reload. The cost is a retried failure on every render, which logs again.
+  **Approved**: pending
+
+- **Decision**: An id is marked drawn before the adapter runs, so a failing element still consumes its id.
+  **Rationale**: Document order stays the single rule for which placement wins, whether or not the first one succeeded.
+  **Approved**: pending
+
+- **Decision**: A binding that resolves to `undefined` leaves the default in place, while one that resolves to `null` sets the prop to `null`.
+  **Rationale**: "Nothing there yet" keeps the catalog's default for a site whose data has not arrived, while an explicit `null` in the data is the site's own value. Only `undefined` counts as missing; the adapter's shape check then reports a `null` it cannot use.
+  **Approved**: pending
+
+- **Decision**: A required prop is judged missing only when it is `undefined` after defaults and bindings, and the catalog's depth rule is applied at draw time.
+  **Rationale**: A bound prop with no data yet shows `waiting for data`, which is a state the site passes through, not a defect. Depth is enforced here because a document that predates a lower limit, or arrived without validation, must still not nest without bound.
+  **Approved**: pending
+
+- **Decision**: The element adapters are enumerated in one frozen map and a test holds it to the catalog snapshot.
+  **Rationale**: A catalog sync that adds a type fails the test until an adapter exists, rather than drawing an unknown-type placeholder in production.
+  **Approved**: pending
+
+- **Decision**: All visible strings are English literals in the source, with no `labels` prop.
+  **Rationale**: Site text comes from the document. The package's own notes and placeholder reasons are short and developer-facing. A host needing another language must wrap or fork; this is recorded as a failed compliance check, not hidden.
+  **Approved**: pending
+
+## Compliance
+
+| Check | Status | Category |
+|-------|--------|----------|
+| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | best-practices |
+| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | passed | best-practices |
+| [adc.check.best-practices.explicit-error-handling](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0813f93d-65e6-5559-8d81-422b37af430a) | passed | best-practices |
+| [adc.check.security.input-sanitization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/d7d737e1-b124-5f9a-b1c2-0ca1b96eeb8a) | passed | security |
+| [adc.check.reliability.graceful-degradation](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/9a57e6ff-2e53-5163-8cce-6783d44f6b9f) | passed | reliability |
+| [adc.check.platform-compliance.platform-theming](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/d2b685fd-b481-5d38-bd70-403bd202b5c6) | passed | platform-compliance |
+| [adc.check.internationalization.no-hardcoded-strings](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/c8f9f270-e8cb-57b9-a48f-296d6f260b3a) | failed | internationalization |
+
+The renderer separates concerns cleanly: the catalog, the sinks, the walk, the adapters, the placeholder and LiveSite are separate modules, and the fetching part is a separate entry. It is covered by Vitest suites for the catalog, elements, renderer, sinks and LiveSite and a Python suite for the sync tool, which together hold each requirement above a vector. Sanitization passes because every link, file and markdown value goes through the synced rules. Error handling and degradation pass because every failure draws a named placeholder or note and the rest of the page draws. The one failed check is no-hardcoded-strings: the package's notes, placeholder reasons and empty labels are English literals with no externalization. The open question on `token-contrast` is the one point the source cannot settle.
+
+## Change History
+
+| Version | Date | Author | Summary |
+|---------|------|--------|---------|

@@ -1,0 +1,38 @@
+
+- **line-order**: The component MUST render one row per shown line in the order of `lines`, and MUST NOT sort or reorder them.
+- **newest-lines-kept**: When `lines` holds more than `maxLines` entries, the component MUST render only the last `maxLines` of them; `maxLines` defaults to 500.
+- **row-key**: Each row MUST be keyed by the line's `seq`, which the source documents as unique within the stream.
+- **line-text**: Each row MUST render the line's `text` as text with its whitespace preserved and without wrapping.
+- **line-number-shown**: When `numbered` is true (the default), each row MUST show the line's `seq` zero-padded on the left to at least four digits.
+- **line-number-hidden**: When `numbered` is false, the component MUST NOT render the sequence number column.
+- **line-number-unselectable**: The sequence number MUST NOT be selectable, so copying a line's text does not pick up its number.
+- **time-shown**: When `timestamps` is true (the default), each row MUST show a time as `HH:MM:SS` with two-digit zero-padded fields, in the viewer's local time zone.
+- **time-hidden**: When `timestamps` is false, the component MUST NOT render the time column.
+- **time-parsing**: The time MUST be derived from `at` with the shared backend timestamp parser, so Postgres text such as a space-separated, zone-less value is read as UTC.
+- **time-blank**: When `at` is absent, null, empty or not parseable as a timestamp, the row's time column MUST be present but empty, and MUST NOT show "Invalid Date" or the raw value.
+- **kind-glyph**: Each row MUST show one glyph by kind: a cross for error, a check mark for ok, a right-pointing triangle for start, an exclamation mark for warn and a middle dot for info.
+- **kind-glyph-color**: The glyph MUST be colored by kind: red for error, green for ok, blue for start, orange for warn and dim text color for info.
+- **kind-row-tint**: An error row MUST have a red-tinted background (10 percent) with red text.
+- **kind-row-text-color**: A row of kind ok, start or warn MUST use the normal text color, and an info row MUST use the muted text color.
+- **kind-fallback**: A line whose `kind` is not one of the five known values MUST be styled and glyphed as info, while its row keeps the original value in its `data-kind` attribute.
+- **kind-attribute**: Each row MUST expose its kind as a `data-kind` attribute.
+- **glyph-decorative**: The kind glyph MUST be hidden from assistive technology.
+- **title-heading**: When `title` is a non-empty string, the component MUST render it as a heading above the list.
+- **title-absent**: When `title` is absent or empty, the component MUST render no heading.
+- **title-as-name**: The component MUST pass `title` as the accessible name of the log region.
+- **empty-state**: When no lines are shown, the component MUST render the `emptyLabel` text, defaulting to "No lines yet.", inside the list in place of any rows.
+- **height-cap**: The list MUST grow with its lines up to `height` (a CSS length, or a number of pixels; default 320) and scroll beyond it.
+- **auto-follow**: While following, the component MUST scroll the list to its end whenever the newest line's `seq` changes.
+- **follow-start**: The component MUST start in the following state, so the first lines render scrolled to the end.
+- **follow-measure**: On every scroll event the component MUST set following to true if the distance from the list's end is at most 24px, and to false otherwise.
+- **hold-position**: While not following, a change of the newest line's `seq` MUST NOT change the list's scroll position.
+- **unseen-flag**: While not following, a change of the newest line's `seq` MUST mark newer lines as unseen.
+- **jump-button-presence**: The component MUST render the "Jump to latest" button only while newer lines are unseen, and MUST render no button of any kind otherwise.
+- **jump-button-position**: The "Jump to latest" button MUST float over the bottom-right corner of the list (12px from the right, 10px from the bottom), not inside the scrolling content.
+- **jump-action**: Activating "Jump to latest" MUST scroll the list to its end, resume following and hide the button.
+- **jump-clears-on-scroll**: When the reader scrolls back to within 24px of the end, the component MUST resume following and hide the button.
+- **live-region**: The list MUST be a log region that announces additions politely.
+- **keyboard-scroll**: The list MUST be a keyboard focus stop so a keyboard user can scroll it.
+- **focus-ring**: The focused list MUST show a 2px ring in the strong border color and no default outline.
+- **no-state-outward**: The component MUST NOT report its follow or unseen state to the host; it has no callback props.
+

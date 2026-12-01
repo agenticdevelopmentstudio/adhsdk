@@ -1,0 +1,21 @@
+
+- **render-figure**: The component MUST render a `figure` element carrying `data-slot` of `image-figure`.
+- **zero-figure-margin**: The `figure` MUST carry the class `m-0`, which removes the browser's default figure margin.
+- **merge-class-name**: The component MUST merge a caller `className` onto the `figure` together with `m-0`.
+- **render-image-when-available**: When `src` is a non-empty string and the image has not failed, the component MUST render an `img` whose `src` is the given `src`.
+- **image-alt-text**: The `img` MUST carry `alt` equal to the `alt` prop.
+- **lazy-loading**: The `img` MUST carry `loading` of `lazy`.
+- **async-decoding**: The `img` MUST carry `decoding` of `async`.
+- **responsive-image**: The `img` MUST be drawn as a block that scales its height automatically and never exceeds the width of its container (`block`, `h-auto`, `max-w-full`).
+- **placeholder-when-no-src**: When `src` is absent or an empty string, the component MUST render the unavailable box and MUST NOT render an `img`.
+- **placeholder-on-load-error**: When the `img` fires an error event, the component MUST replace it with the unavailable box.
+- **retry-on-new-src**: When `src` changes, the component MUST clear the failed state so the new `src` is attempted.
+- **placeholder-height**: The unavailable box MUST be 150px tall.
+- **placeholder-role**: The unavailable box MUST carry `role` of `img` and `aria-label` equal to the `alt` prop, and MUST carry `data-slot` of `image-figure-unavailable`.
+- **placeholder-text-hidden**: The visible text "Image unavailable" inside the box MUST be hidden from assistive technology (`aria-hidden`).
+- **placeholder-stripes**: The unavailable box MUST be painted with a repeating 135 degree stripe of `--color-apt-surface` and `--color-apt-surface-2`, each 10px wide.
+- **caption-when-present**: When `caption` is truthy, the component MUST render a `figcaption` containing it, after the image or box.
+- **no-caption-when-falsy**: When `caption` is absent, an empty string or otherwise falsy, the component MUST NOT render a `figcaption`.
+- **caption-rich-content**: The `caption` MAY be any renderable React node, not only a string.
+- **load-as-client-module**: The module MUST be marked `"use client"`. This is verified by a static check for the directive at the top of `image-figure.tsx`, not by a runtime test vector.
+

@@ -1,0 +1,25 @@
+
+- **line-kind**: The component MUST draw the series as a line chart when `kind` is `line`.
+- **bar-kind**: The component MUST draw the series as bars when `kind` is `bar`.
+- **bar-first-series-only**: A bar chart MUST draw the first series only, even when two series are supplied (the layer delegates this to TrendChart, whose comment states "a bar chart shows the first series only").
+- **two-series-limit**: The component MUST draw at most two series and MUST ignore any series after the second.
+- **first-series-accent**: The first series MUST be colored with the theme token `var(--color-apt-gold)`, the family accent.
+- **second-series-blue**: The second series MUST be colored with the theme token `var(--color-apt-blue)`.
+- **theme-token-colors**: Series colors MUST be passed as CSS custom property references rather than literal color values, so the chart follows the active theme.
+- **palette-export**: The module MUST export `SIMPLE_CHART_COLORS`, the ordered palette of accent then blue.
+- **series-passthrough**: Each drawn series MUST keep its `name` and its `values` unchanged.
+- **null-is-gap**: A `null` entry in `values` MUST be treated as a gap, never as zero (the `values` doc comment says "Null is a gap, not a zero"; TrendChart breaks the line at a null and a lone point gets a dot).
+- **legend-two-series**: The component MUST show a legend naming the series only when two series are drawn in a line chart, because TrendChart draws the legend only for more than one drawn series.
+- **no-legend-single**: The component MUST NOT show a legend when one series is drawn.
+- **caption-render**: When `caption` is a non-empty string, the component MUST render it as a paragraph beneath the chart.
+- **caption-absent**: When `caption` is omitted or empty, the component MUST NOT render a caption paragraph.
+- **aria-label-explicit**: When `ariaLabel` is supplied, the chart MUST use it as its accessible name.
+- **aria-label-from-caption**: When `ariaLabel` is omitted and `caption` is supplied, the chart MUST use the caption as its accessible name.
+- **aria-label-fallback**: When neither `ariaLabel` nor `caption` is supplied, the chart MUST use the accessible name "Chart".
+- **root-slot**: The root element MUST carry `data-slot="simple-chart"`.
+- **class-name**: The component MUST merge `className` onto the root element after the base class `min-w-0`.
+- **shrinkable-root**: The root element MUST allow itself to shrink below its content width (class `min-w-0`).
+- **empty-data**: When `labels` is empty, `series` is empty, or no series has a non-null value, the component MUST show the TrendChart empty message "No data in this range." in place of the plot. In a bar chart only the first series counts, so a null-only first series is empty even when a second series has values. The empty state renders no figure, so it has no accessible name and no table.
+- **caption-with-empty**: The component MUST still render a supplied caption when the chart is in its empty state.
+- **stateless**: The component SHOULD hold no state of its own; interaction state lives in TrendChart.
+
