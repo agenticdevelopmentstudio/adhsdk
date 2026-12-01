@@ -1,6 +1,12 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type UseMutationResult,
+  type UseQueryResult,
+} from "@tanstack/react-query";
 import { authedJson } from "./http";
 
 // Hub Config talks to the LEGACY admin route (`/admin/hub-settings`, reached as
@@ -67,14 +73,18 @@ export function resetHubSetting(key: string): Promise<HubSetting> {
   return authedJson<HubSetting>(hubSettingPath(key), { method: "DELETE" });
 }
 
-export function useHubSettings() {
+export function useHubSettings(): UseQueryResult<HubSetting[]> {
   return useQuery({
     queryKey: HUB_SETTINGS_KEY,
     queryFn: fetchHubSettings,
   });
 }
 
-export function useUpdateHubSetting() {
+export function useUpdateHubSetting(): UseMutationResult<
+  HubSetting,
+  Error,
+  { key: string; value: HubSettingValue }
+> {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ key, value }: { key: string; value: HubSettingValue }) =>
@@ -83,7 +93,7 @@ export function useUpdateHubSetting() {
   });
 }
 
-export function useResetHubSetting() {
+export function useResetHubSetting(): UseMutationResult<HubSetting, Error, string> {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (key: string) => resetHubSetting(key),

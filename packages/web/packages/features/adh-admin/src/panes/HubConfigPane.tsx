@@ -6,6 +6,7 @@ import {
   useRef,
   useState,
   type FormEvent,
+  type ReactElement,
   type ReactNode,
 } from "react";
 import { useRouter } from "next/navigation";
@@ -194,7 +195,7 @@ function loadFailureDetail(error: unknown): string {
   return String(error);
 }
 
-export function HubConfigPane({ help }: { help?: ReactNode } = {}) {
+export function HubConfigPane({ help }: { help?: ReactNode } = {}): ReactElement {
   const router = useRouter();
   const { data, isLoading, error, refetch } = useHubSettings();
 
@@ -489,7 +490,7 @@ export function HubSettingDialog({
   onClose: () => void;
   /** Where a confirmed navigation goes while the form holds unsaved input (the app router's push). */
   onNavigate: (href: string) => void;
-}) {
+}): ReactElement {
   const update = useUpdateHubSetting();
   const resetMutation = useResetHubSetting();
   const save = useAction();
