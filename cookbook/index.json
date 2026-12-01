@@ -14364,7 +14364,7 @@
           "conformance": {
             "hash": "sha256:6c71b68b66283f495463b320bdd875e79425dc071b91b61a41e8c993e494961e",
             "state": "confirmed",
-            "version": "1.0.3"
+            "version": "1.0.4"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/Core/Text/SkillValidator.swift",
           "platform": "apple"

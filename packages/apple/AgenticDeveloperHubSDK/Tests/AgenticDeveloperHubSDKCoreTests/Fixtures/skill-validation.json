@@ -39,7 +39,7 @@
   ],
   "filePath": [
     { "value": "notes.md", "valid": true },
-    { "value": "docs/guide.md", "valid": true },
+    { "value": "notes/guide.md", "valid": true },
     { "value": "a..b.md", "valid": true },
     { "value": ".hidden", "valid": true },
     { "value": "dir/.hidden/x", "valid": true },

@@ -15,7 +15,7 @@ Vectors 001 to 025 and 030 to 032 are drawn from the golden set, which `SkillVal
 | skill-validator-010 | description-whitespace-set | `descriptionProblem("\u{FEFF}")` and `descriptionProblem("\u{0085}")` (derived from the `isJavaScriptWhitespace` set; not in the golden set). | `description is required` for U+FEFF, which JavaScript trims; `nil` for U+0085, which JavaScript does not trim. |
 | skill-validator-011 | body-empty-allowed, body-max | `bodyProblem("")`, `"# Steps\n\nDo the thing."`, and `a` times 100000 (test: bodyVectorsAgree). | `nil` for each. |
 | skill-validator-012 | body-max | `bodyProblem` of `a` times 100001 (test: bodyVectorsAgree). | `body must be at most 100000 characters`. |
-| skill-validator-013 | path-dots-allowed | `filePathProblem("notes.md")`, `"docs/guide.md"`, `"a..b.md"`, `".hidden"`, `"dir/.hidden/x"` (test: filePathVectorsAgree). | `nil` for each. |
+| skill-validator-013 | path-dots-allowed | `filePathProblem("notes.md")`, `"notes/guide.md"`, `"a..b.md"`, `".hidden"`, `"dir/.hidden/x"` (test: filePathVectorsAgree). | `nil` for each. |
 | skill-validator-014 | path-max | `filePathProblem` of `a` times 255, then 256 (test: filePathVectorsAgree). | `nil`, then `path must be at most 255 characters`. |
 | skill-validator-015 | path-required | `filePathProblem("")` (test: filePathVectorsAgree). | `path is required`. |
 | skill-validator-016 | path-relative | `filePathProblem("/etc/passwd")` (test: filePathVectorsAgree). | `path must be relative`. |

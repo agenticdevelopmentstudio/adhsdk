@@ -2,11 +2,11 @@
 id: 9515da86-97fd-40b8-b960-36b4eecc5e8d
 title: "Skill Validator"
 type: ingredient
-version: 1.0.3
+version: 1.0.4
 status: review
 language: en
 created: 2026-11-29
-modified: 2026-11-29
+modified: 2026-12-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -122,7 +122,7 @@ Vectors 001 to 025 and 030 to 032 are drawn from the golden set, which `SkillVal
 | skill-validator-010 | description-whitespace-set | `descriptionProblem("\u{FEFF}")` and `descriptionProblem("\u{0085}")` (derived from the `isJavaScriptWhitespace` set; not in the golden set). | `description is required` for U+FEFF, which JavaScript trims; `nil` for U+0085, which JavaScript does not trim. |
 | skill-validator-011 | body-empty-allowed, body-max | `bodyProblem("")`, `"# Steps\n\nDo the thing."`, and `a` times 100000 (test: bodyVectorsAgree). | `nil` for each. |
 | skill-validator-012 | body-max | `bodyProblem` of `a` times 100001 (test: bodyVectorsAgree). | `body must be at most 100000 characters`. |
-| skill-validator-013 | path-dots-allowed | `filePathProblem("notes.md")`, `"docs/guide.md"`, `"a..b.md"`, `".hidden"`, `"dir/.hidden/x"` (test: filePathVectorsAgree). | `nil` for each. |
+| skill-validator-013 | path-dots-allowed | `filePathProblem("notes.md")`, `"notes/guide.md"`, `"a..b.md"`, `".hidden"`, `"dir/.hidden/x"` (test: filePathVectorsAgree). | `nil` for each. |
 | skill-validator-014 | path-max | `filePathProblem` of `a` times 255, then 256 (test: filePathVectorsAgree). | `nil`, then `path must be at most 255 characters`. |
 | skill-validator-015 | path-required | `filePathProblem("")` (test: filePathVectorsAgree). | `path is required`. |
 | skill-validator-016 | path-relative | `filePathProblem("/etc/passwd")` (test: filePathVectorsAgree). | `path must be relative`. |
@@ -219,7 +219,7 @@ Not applicable: The source calls no logging API.
 
 | Platform | Location | Conformance |
 |----------|----------|-------------|
-| apple | `packages/apple/AgenticDeveloperHubSDK/Core/Text/SkillValidator.swift` | confirmed (1.0.3) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/Core/Text/SkillValidator.swift` | confirmed (1.0.4) |
 
 ## Design Decisions
 
@@ -274,6 +274,7 @@ separation-of-concerns passes: the enum only decides validity; where the values 
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.0.4 | 2026-12-01 | Mike Fullerton | Vector 013's nested path moves from a docs folder to notes/guide.md, so the repo's doc-link guard no longer reads test data as a dangling citation; the rule it exercises is unchanged. |
 | 1.0.3 | 2026-11-29 | Mike Fullerton | File paths refuse an empty segment (a//b, a trailing /) and a . segment, matching adhbackend f9d3df71 (path-no-empty-segment, path-no-dot-segment, vectors 033 to 035); path-order and separator-unit extended. |
 | 1.0.2 | 2026-11-29 | Mike Fullerton | Separators are found by UTF-16 unit (separator-unit requirement, vectors 031 and 032); the overview says the validator is applied in adh-daemon's MirrorServer before staging, not on every push; unicode-support passed. |
 | 1.0.1 | 2026-11-29 | Mike Fullerton | Path equality in the file set compares UTF-16 code units, matching the hub; path-equality-parity resolved and vector 030 added. |
