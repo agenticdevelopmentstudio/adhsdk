@@ -133,8 +133,9 @@ The three web packages run `generate` at the start of `build`, `dev`, `lint`
 and `test`, so a site's build (`site-template/tools/build-site.py`, which
 builds each linked package and its workspace dependencies) generates them
 before tsup compiles. Their input is adhsdk's copy of adh's /v1 spec,
-`packages/apple/AgenticDeveloperHubClient/openapi.v1.json`. That copy is
-committed: it is an input, not output. When adhbackend's spec changes, copy
+`packages/web/packages/adh-api-types/openapi.v1.json`, inside the web workspace
+so no library package reaches outside it. The Apple and terminal generators read
+the same file. That copy is committed: it is an input, not output. When adhbackend's spec changes, copy
 its `src/adh/openapi.v1.json` over it and commit that. Never commit the
 generated output in its place.
 

@@ -42,7 +42,8 @@ This puts `apt` on your `$PATH`.
 ## Regenerate
 
 ```bash
-python3 scripts/generate.py --spec /abs/path/to/adhbackend/src/adh/openapi.v1.json
+python3 scripts/generate.py --spec ../web/packages/adh-api-types/openapi.v1.json
+# or a fresh dump: --spec /abs/path/to/adhbackend/src/adh/openapi.v1.json
 ```
 
 ## Develop

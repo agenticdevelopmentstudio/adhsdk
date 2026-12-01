@@ -31,7 +31,7 @@
     }
   },
   "scripts": {
-    "generate": "python3 ../adh-api-types/tools/gen_table_metadata.py ../../../apple/AgenticDeveloperHubClient/openapi.v1.json",
+    "generate": "python3 ../adh-api-types/tools/gen_table_metadata.py ../adh-api-types/openapi.v1.json",
     "build": "pnpm run generate && tsup && pnpm run build:types",
     "build:types": "tsc --emitDeclarationOnly -p tsconfig.build.json",
     "dev": "pnpm run generate && tsup --watch",

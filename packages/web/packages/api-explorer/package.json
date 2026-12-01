@@ -45,7 +45,7 @@
     "./sources.css": "./sources.css"
   },
   "scripts": {
-    "generate": "python3 ../adh-api-types/tools/gen_endpoints.py ../../../apple/AgenticDeveloperHubClient/openapi.v1.json",
+    "generate": "python3 ../adh-api-types/tools/gen_endpoints.py ../adh-api-types/openapi.v1.json",
     "build": "pnpm run generate && tsup && pnpm run build:types",
     "build:types": "tsc --emitDeclarationOnly -p tsconfig.build.json",
     "dev": "pnpm run generate && tsup --watch",
