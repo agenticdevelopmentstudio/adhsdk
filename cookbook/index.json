@@ -3254,38 +3254,11 @@
         },
         {
           "conformance": {
-            "hash": "sha256:dde170822febeb7abc208d75dce80ef7c9eb33f215c85ce9f204e6325f62644f",
-            "state": "confirmed",
-            "version": "2.2.0"
-          },
-          "location": "packages/apple/AgenticDeveloperHubSDK/Hub/Features/Ecosystems/",
-          "platform": "apple"
-        },
-        {
-          "conformance": {
             "hash": "sha256:050a07526b1acaa9a35230f5d79a25aad4de5e6216b561951a25734719b0951a",
             "state": "confirmed",
             "version": "2.2.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/Hub/Features/Ecosystems/EcosystemsDataSource.swift",
-          "platform": "apple"
-        },
-        {
-          "conformance": {
-            "hash": "sha256:f897675b4dde724465996b74cec53c8d87b0370fa4f7344b9cf988ce6464fd3f",
-            "state": "confirmed",
-            "version": "2.2.0"
-          },
-          "location": "packages/apple/AgenticDeveloperHubSDK/Hub/Features/Ecosystems/EcosystemsModule.swift",
-          "platform": "apple"
-        },
-        {
-          "conformance": {
-            "hash": "sha256:6634a11d088690fade145cd503438fb02d4aa0301c17368c707233386fccfa22",
-            "state": "confirmed",
-            "version": "2.2.0"
-          },
-          "location": "packages/apple/AgenticDeveloperHubSDK/Hub/Features/Ecosystems/EcosystemSettingsTopic.swift",
           "platform": "apple"
         },
         {
@@ -3313,15 +3286,6 @@
             "version": "2.2.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/Hub/Features/Support/FormDetails.swift",
-          "platform": "apple"
-        },
-        {
-          "conformance": {
-            "hash": "sha256:92d5fced1c51f35682fbbbf1d2b79330d4f53ec37c727a2de0b7e9b282281463",
-            "state": "confirmed",
-            "version": "2.2.0"
-          },
-          "location": "packages/apple/AgenticDeveloperHubSDK/Tests/AgenticDeveloperHubSDKHubTests/EcosystemsModuleTests.swift",
           "platform": "apple"
         },
         {
@@ -3404,6 +3368,34 @@
           },
           "location": "packages/web/packages/data/src/ecosystems/__tests__/ecosystem-features.test.tsx",
           "platform": "web"
+        },
+        {
+          "conformance": {
+            "state": "unverified"
+          },
+          "location": "packages/apple/AgenticDeveloperHubSDK/Hub/Features/Ecosystems/EcosystemsModule.swift",
+          "platform": "apple"
+        },
+        {
+          "conformance": {
+            "state": "unverified"
+          },
+          "location": "packages/apple/AgenticDeveloperHubSDK/Hub/Features/Ecosystems/",
+          "platform": "apple"
+        },
+        {
+          "conformance": {
+            "state": "unverified"
+          },
+          "location": "packages/apple/AgenticDeveloperHubSDK/Hub/Features/Ecosystems/EcosystemSettingsTopic.swift",
+          "platform": "apple"
+        },
+        {
+          "conformance": {
+            "state": "unverified"
+          },
+          "location": "packages/apple/AgenticDeveloperHubSDK/Tests/AgenticDeveloperHubSDKHubTests/EcosystemsModuleTests.swift",
+          "platform": "apple"
         }
       ],
       "kind": "ingredient",

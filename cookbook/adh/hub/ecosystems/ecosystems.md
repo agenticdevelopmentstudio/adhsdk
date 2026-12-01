@@ -1180,14 +1180,10 @@ component.
 | Platform | Location | Conformance |
 |----------|----------|-------------|
 | web | `packages/web/packages/data/src/ecosystems/` | confirmed (2.2.0) |
-| apple | `packages/apple/AgenticDeveloperHubSDK/Hub/Features/Ecosystems/` | confirmed (2.2.0) |
 | apple | `packages/apple/AgenticDeveloperHubSDK/Hub/Features/Ecosystems/EcosystemsDataSource.swift` | confirmed (2.2.0) |
-| apple | `packages/apple/AgenticDeveloperHubSDK/Hub/Features/Ecosystems/EcosystemsModule.swift` | confirmed (2.2.0) |
-| apple | `packages/apple/AgenticDeveloperHubSDK/Hub/Features/Ecosystems/EcosystemSettingsTopic.swift` | confirmed (2.2.0) |
 | apple | `packages/apple/AgenticDeveloperHubSDK/Hub/Features/Support/HubError+Wrap.swift` | confirmed (2.2.0) |
 | apple | `packages/apple/AgenticDeveloperHubSDK/Hub/Features/Support/RailPath.swift` | confirmed (2.2.0) |
 | apple | `packages/apple/AgenticDeveloperHubSDK/Hub/Features/Support/FormDetails.swift` | confirmed (2.2.0) |
-| apple | `packages/apple/AgenticDeveloperHubSDK/Tests/AgenticDeveloperHubSDKHubTests/EcosystemsModuleTests.swift` | confirmed (2.2.0) |
 | web | `packages/web/packages/data/src/ecosystems/ecosystems.ts` | confirmed (2.2.0) |
 | web | `packages/web/packages/data/src/ecosystems/identifiers.ts` | confirmed (2.2.0) |
 | web | `packages/web/packages/data/src/ecosystems/use-workspace-default-ecosystem.ts` | confirmed (2.2.0) |
@@ -1197,6 +1193,10 @@ component.
 | web | `packages/web/packages/data/src/ecosystems/__tests__/ecosystems.test.ts` | confirmed (2.2.0) |
 | web | `packages/web/packages/data/src/ecosystems/__tests__/use-workspace-default-ecosystem.test.tsx` | confirmed (2.2.0) |
 | web | `packages/web/packages/data/src/ecosystems/__tests__/ecosystem-features.test.tsx` | confirmed (2.2.0) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/Hub/Features/Ecosystems/EcosystemsModule.swift` | unverified |
+| apple | `packages/apple/AgenticDeveloperHubSDK/Hub/Features/Ecosystems/` | unverified |
+| apple | `packages/apple/AgenticDeveloperHubSDK/Hub/Features/Ecosystems/EcosystemSettingsTopic.swift` | unverified |
+| apple | `packages/apple/AgenticDeveloperHubSDK/Tests/AgenticDeveloperHubSDKHubTests/EcosystemsModuleTests.swift` | unverified |
 
 ## Design Decisions
 
