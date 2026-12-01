@@ -24,8 +24,8 @@ CATALOG_OUTPUT = '{\n  "schemaVersion": 1\n}'
 
 
 def fake_run(cmd, cwd=None, capture_output=False, text=False):
-    """Answer the tool's `git rev-parse`, `git show` and `tsx` calls."""
-    if cmd[0] == "git" and "rev-parse" in cmd:
+    """Answer the tool's `git rev-parse`, `git log`, `git show` and `tsx` calls."""
+    if cmd[0] == "git" and ("rev-parse" in cmd or "log" in cmd):
         out = COMMIT + "\n"
     elif cmd[0] == "git" and "show" in cmd:
         spec = cmd[-1]

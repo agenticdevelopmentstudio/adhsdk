@@ -1,5 +1,5 @@
 /**
- * Synced from adhbackend `src/adh/src/lib/sites/document/safety.ts` at `origin/main` (53b89f997f12c2bd18b44dae1e139a3b8b23bf2d).
+ * Synced from adhbackend `src/adh/src/lib/sites/document/safety.ts` at `origin/main`, last changed in 76e94847ff019e0c5a7c8793ba961e2c9e27126e.
  * Written by `tools/sync_site_catalog.py`; never edit it by hand. Re-run the tool to update.
  */
 /**

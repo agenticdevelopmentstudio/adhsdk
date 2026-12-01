@@ -65,7 +65,18 @@ def check_checkout(checkout: Path) -> None:
 
 
 def resolve_commit(checkout: Path, ref: str) -> str:
-    return run(["git", "-C", str(checkout), "rev-parse", "--verify", f"{ref}^{{commit}}"]).strip()
+    """The last commit at `ref` that changed `safety.ts`.
+
+    Not `ref`'s own tip: that moves with every backend commit, so `--check` would report drift
+    whenever adhbackend's main advanced, even with the snapshot's sources unchanged.
+    """
+    run(["git", "-C", str(checkout), "rev-parse", "--verify", f"{ref}^{{commit}}"])
+    commit = run(
+        ["git", "-C", str(checkout), "log", "-1", "--format=%H", ref, "--", f"{DOCUMENT_DIR}/safety.ts"]
+    ).strip()
+    if not commit:
+        raise SyncError(f"no commit at {ref} touches {DOCUMENT_DIR}/safety.ts")
+    return commit
 
 
 def show(checkout: Path, ref: str, path: str) -> str:
@@ -75,7 +86,7 @@ def show(checkout: Path, ref: str, path: str) -> str:
 def safety_header(ref: str, commit: str) -> str:
     return (
         "/**\n"
-        f" * Synced from adhbackend `{DOCUMENT_DIR}/safety.ts` at `{ref}` ({commit}).\n"
+        f" * Synced from adhbackend `{DOCUMENT_DIR}/safety.ts` at `{ref}`, last changed in {commit}.\n"
         " * Written by `tools/sync_site_catalog.py`; never edit it by hand. Re-run the tool to update.\n"
         " */\n"
     )
