@@ -167,7 +167,7 @@ Not applicable: the component performs no logging.
 
 | Platform | Location | Conformance |
 |----------|----------|-------------|
-| web | `packages/web/packages/ui/src/components/image-figure.tsx` | unverified |
+| web | `packages/web/packages/ui/src/components/image-figure.tsx` | confirmed (1.0.1) |
 
 ## Design Decisions
 
