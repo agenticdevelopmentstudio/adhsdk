@@ -41,6 +41,13 @@ vi.mock("@adh-sdk/data/ecosystems", async (importOriginal) => ({
   useProvisionedFeatures: vi.fn(() => ({ data: [], isPending: false, isError: false })),
 }));
 
+// A list-first mount reads the workspace rows to name the organization's row. Left real, that is
+// an unmocked /api/v1/workspaces request on the shared toolkit client: the rows have not loaded.
+vi.mock("@adh-sdk/data", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@adh-sdk/data")>()),
+  useWorkspaces: vi.fn(() => ({ data: undefined })),
+}));
+
 vi.mock("@adh-sdk/resource", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@adh-sdk/resource")>()),
   ResourceExplorer: function StandInExplorer({
