@@ -528,6 +528,9 @@ export function HubSettingDialog({
       value = ms;
       if (!Number.isFinite(ms) || !inBounds(ms, min, max)) {
         invalid = rangeMessage(min, max, formatInterval, "Must be a number.");
+      } else if (ms < 0) {
+        // Whatever the registry's bounds say, a negative duration is never a real interval.
+        invalid = "Must not be negative.";
       } else if (!Number.isInteger(ms)) {
         invalid = "Must be a whole number of milliseconds.";
       }

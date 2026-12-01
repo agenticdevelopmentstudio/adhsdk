@@ -48,6 +48,8 @@ const INTERVAL: HubSetting = {
 
 const UNSET_INTERVAL: HubSetting = { ...INTERVAL, value: null, isDefault: true };
 
+const NO_BOUNDS: HubSetting = { ...INTERVAL, min: undefined, max: undefined };
+
 const TIMEOUT: HubSetting = {
   ...INTERVAL,
   key: "general.requestTimeout",
@@ -272,6 +274,13 @@ describe("a duration", () => {
     fireEvent.change(screen.getByLabelText("Unit"), { target: { value: "days" } });
     type("Run every", "2");
     expect(screen.getByText("Must be between 10 seconds and 1 day.")).toBeTruthy();
+    expect(saveButton().disabled).toBe(true);
+  });
+
+  it("refuses a negative amount even when the registry sends no minimum", () => {
+    show(NO_BOUNDS);
+    type("Run every", "-5");
+    expect(screen.getByText("Must not be negative.")).toBeTruthy();
     expect(saveButton().disabled).toBe(true);
   });
 
