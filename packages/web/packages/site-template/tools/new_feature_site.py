@@ -102,10 +102,18 @@ def check_inputs(site_id: str, name: str, domain: str, port: int) -> None:
 
 
 def substitute(text: str, values: dict[str, str], *, json_file: bool) -> str:
-    """Each token replaced; in a JSON file the value is escaped as a JSON string's body."""
-    for token, value in values.items():
-        text = text.replace(token, json.dumps(value, ensure_ascii=False)[1:-1] if json_file else value)
-    return text
+    """Every token replaced in one pass, so token text inside a value (a name that reads
+    `__SITE_DOMAIN__`) is written as it is, never substituted again. In a JSON file the value is
+    escaped as a JSON string's body. The caller has already refused unknown tokens."""
+    def value(match: re.Match[str]) -> str:
+        raw = values[match.group(0)]
+        return json.dumps(raw, ensure_ascii=False)[1:-1] if json_file else raw
+    return TOKEN.sub(value, text)
+
+
+def unknown_token(text: str, values: dict[str, str]) -> str | None:
+    """The first token in the starter's own text that this script has no value for."""
+    return next((t for t in TOKEN.findall(text) if t not in values), None)
 
 
 def starter_files(root: Path) -> list[Path]:
@@ -119,19 +127,22 @@ def render_starter(root: Path, values: dict[str, str]) -> dict[str, bytes]:
     """The starter tree at `root`, rendered: relative path -> bytes."""
     out: dict[str, bytes] = {}
     for path in starter_files(root):
-        rel = substitute(path.relative_to(root).as_posix(), values, json_file=False)
+        starter_rel = path.relative_to(root).as_posix()
         data = path.read_bytes()
         try:
             text = data.decode("utf-8")
         except UnicodeDecodeError:
-            out[rel] = data
-            continue
-        rendered = substitute(text, values, json_file=path.suffix == ".json")
-        left = TOKEN.search(rendered) or TOKEN.search(rel)
+            text = None
+        # Checked on the starter, never on the result, which holds the caller's values.
+        left = unknown_token(starter_rel, values) or (unknown_token(text, values) if text is not None else None)
         if left:
             # The starter's bug, not the caller's: a token this script does not know.
-            raise RuntimeError(f"{path.relative_to(root)}: unknown token {left.group(0)}")
-        out[rel] = rendered.encode("utf-8")
+            raise RuntimeError(f"{starter_rel}: unknown token {left}")
+        rel = substitute(starter_rel, values, json_file=False)
+        if text is None:
+            out[rel] = data
+            continue
+        out[rel] = substitute(text, values, json_file=path.suffix == ".json").encode("utf-8")
     return out
 
 
