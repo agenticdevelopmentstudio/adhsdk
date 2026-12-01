@@ -120,8 +120,10 @@ any of it in these sources.
   is the workspace's owned ecosystems, the Ecosystems feature MUST name each
   row by its display name (rail, detail and settings titles, the read-only
   Display Name of a hub-data row, and the name handed to a host pane), taking
-  the owner from the workspace row whose slug is the workspace slug and whose
-  type is `organization`. The renamed row MUST show its stored name as its
+  the owner from the first workspace row whose slug is the workspace slug
+  (the hub's own rule: the rows are priority-ordered and a slug is unique
+  only within a type), so an owner of another type renames nothing. The
+  renamed row MUST show its stored name as its
   sublabel, every other row MUST show none, and its building icon MUST carry
   the accent colour (`text-apt-blue`) on the icon itself, so it keeps that
   colour when the row is selected. Outside list-first no row is renamed.

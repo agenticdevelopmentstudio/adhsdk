@@ -501,10 +501,11 @@ export function EcosystemsFeature({
   // this workspace's own, so the workspace row names it. The caller's manageable set (no
   // listFirst) can hold several organizations' rows, and nothing on a row says whose it is. The
   // workspace rows are the header menu's cached query, so this costs the hub no extra request.
+  // The owner is the FIRST row with the slug, the hub's own rule (WorkspaceGate): the rows are
+  // priority-ordered and a slug is unique only within a type, so this is the workspace the hub
+  // opened, and ecosystemDisplayName decides whether its type renames anything.
   const workspaceRows = useWorkspaces({ enabled: listFirst && slug != null }).data;
-  const ownerWorkspace = listFirst
-    ? workspaceRows?.find((w) => w.slug === slug && w.type === "organization")
-    : undefined;
+  const ownerWorkspace = listFirst ? workspaceRows?.find((w) => w.slug === slug) : undefined;
   const labelOf = (e: Ecosystem): string => ecosystemDisplayName(e, ownerWorkspace);
   // The list as drawn: the Personal / Organization ecosystem pinned first (stable for the rest),
   // each row with its own icon. Sorted here and not in the data client, which other lists share.
