@@ -511,8 +511,10 @@ export function HubSettingDialog({
       const amount = parseNumber(text);
       const ms = Number.isFinite(amount) ? toMs(amount, unit) : Number.NaN;
       value = ms;
-      if (!Number.isInteger(ms) || !inBounds(ms, min, max)) {
-        invalid = rangeMessage(min, max, formatInterval, "Must be a whole number of milliseconds.");
+      if (!Number.isFinite(ms) || !inBounds(ms, min, max)) {
+        invalid = rangeMessage(min, max, formatInterval, "Must be a number.");
+      } else if (!Number.isInteger(ms)) {
+        invalid = "Must be a whole number of milliseconds.";
       }
       break;
     }
@@ -523,8 +525,10 @@ export function HubSettingDialog({
       }
       const n = parseNumber(text);
       value = n;
-      if (!Number.isInteger(n) || !inBounds(n, min, max)) {
+      if (!Number.isFinite(n) || !inBounds(n, min, max)) {
         invalid = rangeMessage(min, max, formatCount, "Must be a whole number.");
+      } else if (!Number.isInteger(n)) {
+        invalid = "Must be a whole number.";
       }
       break;
     }

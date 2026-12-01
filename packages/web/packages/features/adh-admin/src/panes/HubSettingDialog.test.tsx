@@ -268,10 +268,12 @@ describe("a duration", () => {
     expect(saveButton().disabled).toBe(true);
   });
 
-  it("refuses an amount that is not whole milliseconds", () => {
+  it("refuses an amount that is not whole milliseconds, without a range message", () => {
     show(INTERVAL);
     fireEvent.change(screen.getByLabelText("Unit"), { target: { value: "seconds" } });
     type("Run every", "10.0005");
+    expect(screen.getByText("Must be a whole number of milliseconds.")).toBeTruthy();
+    expect(screen.queryByText("Must be between 10 seconds and 1 day.")).toBeNull();
     expect(saveButton().disabled).toBe(true);
   });
 });
@@ -297,10 +299,11 @@ describe("an integer", () => {
     expect(saveButton().disabled).toBe(true);
   });
 
-  it("refuses a fraction", () => {
+  it("refuses a fraction as not whole, not as out of range", () => {
     show(PARTICIPANTS);
-    type("Value", "2.5");
-    expect(screen.getByText("Must be between 2 and 500.")).toBeTruthy();
+    type("Value", "64.5");
+    expect(screen.getByText("Must be a whole number.")).toBeTruthy();
+    expect(screen.queryByText("Must be between 2 and 500.")).toBeNull();
     expect(saveButton().disabled).toBe(true);
   });
 
