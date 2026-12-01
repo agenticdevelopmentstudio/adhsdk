@@ -19,6 +19,7 @@ import {
   KeyRound,
   Cpu,
   SlidersHorizontal,
+  ServerCog,
   UserCog,
   BrainCircuit,
   MessagesSquare,
@@ -54,6 +55,7 @@ export type AdminTopicId =
   | "users"
   | "invitations"
   | "feature-flags"
+  | "hub-config"
   | "server-bags"
   | "sync"
   | "audit"
@@ -119,7 +121,7 @@ export const ADMIN_CATEGORIES: AdminCategory[] = [
   {
     id: "configuration",
     label: "Configuration",
-    description: "Sign-in, flags, config values, sync and held names",
+    description: "Sign-in, flags, hub settings, config values, sync and held names",
     icon: Settings2,
   },
   {
@@ -198,6 +200,13 @@ export const ADMIN_TOPICS: AdminTopic[] = [
     label: "Feedback",
     description: "Review user submissions",
     icon: MessageCircle,
+  },
+  {
+    id: "hub-config",
+    category: "configuration",
+    label: "Hub Config",
+    description: "How the hub's backend behaves: job intervals, limits and providers",
+    icon: ServerCog,
   },
   {
     id: "invitations",

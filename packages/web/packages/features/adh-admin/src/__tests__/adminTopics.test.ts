@@ -41,6 +41,7 @@ describe("ADMIN_CATEGORIES", () => {
 
   it("reads a section's category off its id", () => {
     expect(adminCategoryOf("reserved-identifiers")).toBe("configuration");
+    expect(adminCategoryOf("hub-config")).toBe("configuration");
     expect(adminCategoryOf("audit")).toBe("access");
   });
 });

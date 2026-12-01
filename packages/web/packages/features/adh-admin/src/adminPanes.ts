@@ -8,6 +8,7 @@ import { BreakdownPane } from "./panes/BreakdownPane";
 import { CostsPane } from "./panes/CostsPane";
 import { FeatureFlagsPane } from "./panes/FeatureFlagsPane";
 import { FeedbackPane } from "./panes/FeedbackPane";
+import { HubConfigPane } from "./panes/HubConfigPane";
 import { InvitationsPane } from "./panes/InvitationsPane";
 import { LlmProvidersPane } from "./panes/LlmProvidersPane";
 import { MessagingPane } from "./panes/MessagingPane";
@@ -39,6 +40,7 @@ export const ADMIN_PANES: Record<AdminTopicId, ComponentType<{ help?: ReactNode 
   users: UsersPane,
   invitations: InvitationsPane,
   "feature-flags": FeatureFlagsPane,
+  "hub-config": HubConfigPane,
   "server-bags": ServerBagsPane,
   sync: SyncPane,
   audit: AuditPane,

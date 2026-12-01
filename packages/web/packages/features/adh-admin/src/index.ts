@@ -23,6 +23,7 @@ export { BreakdownPane } from "./panes/BreakdownPane";
 export { CostsPane } from "./panes/CostsPane";
 export { FeatureFlagsPane, FlagDialog } from "./panes/FeatureFlagsPane";
 export { FeedbackPane, FeedbackDialog } from "./panes/FeedbackPane";
+export { HubConfigPane, HubSettingDialog } from "./panes/HubConfigPane";
 export { InvitationsPane } from "./panes/InvitationsPane";
 export { LlmProvidersPane } from "./panes/LlmProvidersPane";
 export { MessagingPane } from "./panes/MessagingPane";
