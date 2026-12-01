@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """Regenerate the typed OpenAPI clients into Sources/Generated/ and AuthSources/Generated/.
 
-Manual-generate-and-commit workflow (the generated output is committed, NOT
-produced by a per-build SwiftPM plugin — those are unreliable inside an
-XcodeGen .xcodeproj). This script:
+Run by hand, before the first build of a checkout and after the spec changes. The
+generated output is gitignored and never committed (adhsdk is a submodule of many
+repos, and committed generated code fills every developer's disk); it is NOT
+produced by a per-build SwiftPM plugin either, because those are unreliable inside
+an XcodeGen .xcodeproj. This script:
 
   1. Ensures a pinned checkout of apple/swift-openapi-generator under .tooling/
      (cloned on demand; .tooling/ is gitignored).
@@ -18,7 +20,8 @@ XcodeGen .xcodeproj). This script:
 
 Pass --spec <path> to generate from a freshly-dumped local spec (the parent
 orchestrator uses this). The spec is copied over the tracked openapi.v1.json first,
-refreshing the committed snapshot.
+refreshing the committed spec snapshot (the input, which is committed; the output
+is not).
 
 Refresh the spec snapshot from the live backend:
     python3 scripts/generate.py --refresh-spec
