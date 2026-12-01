@@ -22,7 +22,10 @@ import {
 } from './manage-client'
 import type { AdhManagedSite, AdhManagedSiteUpdate, AdhSitesSettings, AdhSiteState } from './wire'
 
-/** How often an open list re-reads, so the sweep's state changes show without a reload. */
+/**
+ * How often an open list re-reads, so the sweep's state changes show without a reload. Focus
+ * re-reads too, as 'always': the toolkit client's 5-minute staleTime would otherwise skip it.
+ */
 const SITES_LIST_REFETCH_MS = 30_000
 
 type Tenant = string | null
@@ -48,7 +51,7 @@ export function useManagedSites(ecosystemId: string | undefined, state?: AdhSite
       queryKey: adhSitesKeys.managed(tenant, ecosystemId ?? '', state ?? null),
       queryFn: () => fetchManagedSites(ecosystemId!, { state }),
       enabled: Boolean(ecosystemId),
-      refetchOnWindowFocus: true,
+      refetchOnWindowFocus: 'always',
       refetchInterval: SITES_LIST_REFETCH_MS,
     },
     client,
@@ -92,7 +95,7 @@ export function useOwnerSites(owner: string | undefined) {
       queryKey: adhSitesKeys.owner(tenant, owner ?? ''),
       queryFn: () => fetchOwnerSites(owner!),
       enabled: Boolean(owner),
-      refetchOnWindowFocus: true,
+      refetchOnWindowFocus: 'always',
       refetchInterval: SITES_LIST_REFETCH_MS,
     },
     client,
