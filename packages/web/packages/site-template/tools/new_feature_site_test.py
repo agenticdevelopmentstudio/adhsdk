@@ -177,6 +177,21 @@ class NewFeatureSiteTest(unittest.TestCase):
                 self.assertIn(name, home)
                 (self.repo / APP / "src/content/site/home.json").unlink()
 
+    def test_refuses_a_target_that_is_a_file(self) -> None:
+        (self.repo / "site").write_text("a file")
+        target = self.repo / "rendered"
+        target.write_text("a file")
+        for force in ((), ("--force",)):
+            with self.subTest(force=force):
+                result = run("--site", str(self.repo), *SITE, *force)
+                self.assertEqual(result.returncode, 2, result.stderr)
+                self.assertIn("is not a directory", result.stderr)
+                result = run("--render-to", str(target), *SITE, *force)
+                self.assertEqual(result.returncode, 2, result.stderr)
+                self.assertIn("is not a directory", result.stderr)
+        self.assertEqual((self.repo / "site").read_text(), "a file")
+        self.assertEqual(target.read_text(), "a file")
+
     def test_refuses_a_bad_id(self) -> None:
         for bad in ("Demo", "1demo", "demo_feature", "demo-", "demo--x", ""):
             result = run("--site", str(self.repo), "--id", bad, "--name", "Demo", "--domain", "demo.example", "--port", "5299")
