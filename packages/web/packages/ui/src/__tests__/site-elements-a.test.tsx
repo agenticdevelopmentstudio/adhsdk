@@ -1,0 +1,189 @@
+/** Tests for the first six ADH Sites element components: Callout, CodeSnippet,
+ *  KeyValueList, ImageFigure, StatusTag and ColumnGrid. jsdom cannot resolve
+ *  Tailwind utilities into computed styles, so tone vectors assert the utility
+ *  classes that produce them. */
+/// <reference types="@testing-library/jest-dom/vitest" />
+import { fireEvent, render, screen } from '@testing-library/react'
+import { describe, it, expect } from 'vitest'
+import { Callout } from '../components/callout'
+import { CodeSnippet } from '../components/code-snippet'
+import { KeyValueList } from '../components/key-value-list'
+import { ImageFigure } from '../components/image-figure'
+import { StatusTag } from '../components/status-tag'
+import { ColumnGrid, columnGridTemplate } from '../components/column-grid'
+
+const slot = (c: HTMLElement, name: string) =>
+  c.querySelector(`[data-slot="${name}"]`) as HTMLElement
+
+describe('Callout', () => {
+  it('renders its title and body', () => {
+    render(<Callout title="Heads up">Costs are estimates.</Callout>)
+    expect(screen.getByText('Heads up')).toBeInTheDocument()
+    expect(screen.getByText('Costs are estimates.')).toBeInTheDocument()
+  })
+
+  it('defaults to the info tone', () => {
+    const { container } = render(<Callout>Text</Callout>)
+    expect(slot(container, 'callout')).toHaveClass('border-l-apt-blue', 'bg-apt-blue/10')
+  })
+
+  it('paints each tone with its own edge, tint and icon colour', () => {
+    const tones = {
+      info: ['border-l-apt-blue', 'bg-apt-blue/10', 'text-apt-blue'],
+      success: ['border-l-apt-green', 'bg-apt-green/10', 'text-apt-green'],
+      warning: ['border-l-apt-orange', 'bg-apt-orange/10', 'text-apt-orange'],
+    } as const
+    for (const [tone, [edge, tint, icon]] of Object.entries(tones)) {
+      const { container, unmount } = render(
+        <Callout tone={tone as keyof typeof tones}>Text</Callout>,
+      )
+      const root = slot(container, 'callout')
+      expect(root).toHaveClass(edge, tint)
+      expect(root.querySelector('svg')).toHaveClass(icon)
+      unmount()
+    }
+  })
+
+  it('merges className', () => {
+    const { container } = render(<Callout className="extra">Text</Callout>)
+    expect(slot(container, 'callout')).toHaveClass('extra')
+  })
+})
+
+describe('CodeSnippet', () => {
+  it('renders the code as text in a pre/code with a language label and copy button', () => {
+    const code = 'adh sites data put <run> /progress'
+    const { container } = render(<CodeSnippet code={code} language="bash" />)
+    const el = container.querySelector('pre > code') as HTMLElement
+    expect(el.textContent).toBe(code)
+    expect(slot(container, 'code-snippet-language')).toHaveTextContent('bash')
+    expect(screen.getByRole('button', { name: 'Copy code' })).toBeInTheDocument()
+  })
+
+  it('omits the language label when none is given', () => {
+    const { container } = render(<CodeSnippet code="x" />)
+    expect(slot(container, 'code-snippet-language')).toBeNull()
+  })
+})
+
+describe('KeyValueList', () => {
+  it('renders a dl with a muted key column', () => {
+    const { container } = render(
+      <KeyValueList
+        items={[
+          { key: 'Model', value: 'claude-sonnet-4-6' },
+          { key: 'Workers', value: 4 },
+        ]}
+      />,
+    )
+    const dl = container.querySelector('dl')!
+    const dts = dl.querySelectorAll('dt')
+    const dds = dl.querySelectorAll('dd')
+    expect(dts).toHaveLength(2)
+    expect(dds).toHaveLength(2)
+    expect(dts[0]).toHaveTextContent('Model')
+    expect(dts[0]).toHaveClass('text-apt-text-muted')
+    expect(dds[1]).toHaveTextContent('4')
+  })
+})
+
+describe('ImageFigure', () => {
+  it('renders a lazy image and a caption', () => {
+    const { container } = render(
+      <ImageFigure src="/files/run.png" alt="Run diagram" caption="Five phases" />,
+    )
+    const img = screen.getByAltText('Run diagram')
+    expect(img).toHaveAttribute('src', '/files/run.png')
+    expect(img).toHaveAttribute('loading', 'lazy')
+    expect(img).toHaveAttribute('decoding', 'async')
+    expect(container.querySelector('figcaption')).toHaveTextContent('Five phases')
+  })
+
+  it('shows the unavailable box when there is no src', () => {
+    const { container } = render(<ImageFigure alt="Run diagram" />)
+    expect(container.querySelector('img')).toBeNull()
+    const box = slot(container, 'image-figure-unavailable')
+    expect(box).toHaveAttribute('role', 'img')
+    expect(box).toHaveAttribute('aria-label', 'Run diagram')
+    expect(box).toHaveClass('h-[150px]')
+  })
+
+  it('swaps to the unavailable box when the image fails to load', () => {
+    const { container } = render(<ImageFigure src="/missing.png" alt="Missing" />)
+    fireEvent.error(container.querySelector('img')!)
+    expect(container.querySelector('img')).toBeNull()
+    expect(slot(container, 'image-figure-unavailable')).toBeInTheDocument()
+  })
+})
+
+describe('StatusTag', () => {
+  it('renders the status with a leading dot', () => {
+    const { container } = render(<StatusTag status="running" tone="accent" />)
+    const tag = slot(container, 'status-tag')
+    expect(tag).toHaveTextContent('running')
+    expect(tag.firstElementChild).toHaveClass('rounded-full', 'bg-current')
+  })
+
+  it('defaults to the neutral tone', () => {
+    const { container } = render(<StatusTag status="queued" />)
+    expect(slot(container, 'status-tag')).toHaveClass('border-apt-border', 'text-apt-text-muted')
+  })
+
+  it('paints each tone', () => {
+    const tones = {
+      accent: 'text-apt-gold-bright',
+      success: 'text-apt-green',
+      orange: 'text-apt-orange',
+      error: 'text-apt-red',
+      blue: 'text-apt-blue',
+      muted: 'text-apt-text-dim',
+    } as const
+    for (const [tone, cls] of Object.entries(tones)) {
+      const { container, unmount } = render(
+        <StatusTag status="s" tone={tone as keyof typeof tones} />,
+      )
+      expect(slot(container, 'status-tag')).toHaveClass(cls)
+      unmount()
+    }
+  })
+})
+
+describe('ColumnGrid', () => {
+  const cols = (el: HTMLElement) => el.style.getPropertyValue('--cols')
+
+  it('renders its children in a grid that stacks below sm', () => {
+    const { container } = render(
+      <ColumnGrid>
+        <div>A</div>
+        <div>B</div>
+      </ColumnGrid>,
+    )
+    const grid = slot(container, 'column-grid')
+    expect(grid).toHaveClass('grid', 'grid-cols-1', 'sm:[grid-template-columns:var(--cols)]')
+    expect(grid.children).toHaveLength(2)
+  })
+
+  it('sets the template for each split', () => {
+    const cases = {
+      equal: 'minmax(0,1fr) minmax(0,1fr) minmax(0,1fr)',
+      'wide-first': 'minmax(0,2fr) minmax(0,1fr) minmax(0,1fr)',
+      'wide-last': 'minmax(0,1fr) minmax(0,1fr) minmax(0,2fr)',
+    } as const
+    for (const [split, template] of Object.entries(cases)) {
+      const { container, unmount } = render(
+        <ColumnGrid split={split as keyof typeof cases}>
+          <div>A</div>
+          <div>B</div>
+          <div>C</div>
+        </ColumnGrid>,
+      )
+      expect(cols(slot(container, 'column-grid'))).toBe(template)
+      unmount()
+    }
+  })
+
+  it('clamps the column count to 2 through 4', () => {
+    expect(columnGridTemplate(1)).toBe('minmax(0,1fr) minmax(0,1fr)')
+    expect(columnGridTemplate(6).split(' ')).toHaveLength(4)
+  })
+})
