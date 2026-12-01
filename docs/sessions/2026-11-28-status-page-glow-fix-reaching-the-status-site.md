@@ -10,7 +10,7 @@ The fixed OK indicator glow (`3a8dfe7b0`, see
 [the glow session](2026-11-28-status-page-ok-indicator-fixed-glow.md)) did not
 appear on the deployed status site. The statussite repo had moved its adhsdk
 submodule pointer in a commit that changed nothing else. Railway watches only the
-site's vendored trees (`websites/main/{web,src}/vendor`), so it skipped that
+site's vendored trees (`statussite/websites/main/{web,src}/vendor`), so it skipped that
 commit with "No deployment needed - watched paths not modified". It still posted
 a green commit status, and every shipr check passed. Most of the session's work
 happened outside this repo:
@@ -40,7 +40,7 @@ pass.
 
 ## Considered and rejected
 
-- **Adding `websites/external` to Railway's watch paths.** That would make a
+- **Adding `statussite/websites/external` to Railway's watch paths.** That would make a
   pointer-only commit build, but the build would still ship the old vendored
   bytes, because the site installs from the vendored tree and not from the
   submodule. The deploy would look fixed without being fixed.
@@ -55,6 +55,6 @@ pass.
 ## Pointers
 
 - adhsdk commit: `99aab437d` (`packages/web/packages/status-web/src/hooks/*.dom.test.tsx`).
-- statussite: the re-vendor branch `revendor-adhsdk-glow`, and `tools/shared_vendor.py`
+- statussite: the re-vendor branch `revendor-adhsdk-glow`, and `statussite/tools/shared_vendor.py`
   (`vendored_drift`, `check_source_commits`).
 - shipr 34.2.0: the `served` platform verb, Railway's `statuses.py` and `shipr verify`.
