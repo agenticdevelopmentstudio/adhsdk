@@ -1,5 +1,5 @@
 {
-  "$schema": "../websites/external/adhsdk/packages/web/packages/site-template/schema/site.schema.json",
+  "$schema": "__SITE_REPO__/websites/external/adhsdk/packages/web/packages/site-template/schema/site.schema.json",
   "output": "websites/sites/__SITE_ID__",
   "port": __SITE_PORT__,
   "siteUrl": "https://__SITE_DOMAIN__",

@@ -16,6 +16,8 @@ menu. `starters/feature-site/site/` is that `site/` folder with its five facts l
     __SITE_NAME__    the display name (used only by the placeholder content)
     __SITE_DOMAIN__  the production host, for `siteUrl`
     __SITE_PORT__    the dev server's port
+    __SITE_REPO__    the path from the written folder back up to the repo root (`..` for `site/`,
+                     `../..` for `--source sites/demo`), for site.json's `$schema`
 
 Text files are written with the tokens substituted, in their paths too; any other file (the
 placeholder art) is copied as it is. The starter holds no words: every word a page shows is
@@ -77,13 +79,15 @@ def pascal_case(site_id: str) -> str:
     return "".join(part[:1].upper() + part[1:] for part in site_id.split("-") if part)
 
 
-def site_tokens(site_id: str, name: str, domain: str, port: int) -> dict[str, str]:
+def site_tokens(site_id: str, name: str, domain: str, port: int, source: str = SOURCE) -> dict[str, str]:
+    """`source` is the folder written, relative to the repo; it sets how far `__SITE_REPO__` climbs."""
     return {
         "__SITE_ID__": site_id,
         "__SITE_PASCAL__": pascal_case(site_id),
         "__SITE_NAME__": name,
         "__SITE_DOMAIN__": domain,
         "__SITE_PORT__": str(port),
+        "__SITE_REPO__": "/".join([".."] * len(source.split("/"))),
     }
 
 
@@ -183,7 +187,11 @@ def owner_steps(site_id: str, name: str, domain: str, port: int, source: str) ->
 
 def start_site(args: argparse.Namespace) -> dict:
     check_inputs(args.id, args.name, args.domain, args.port)
-    values = site_tokens(args.id, args.name, args.domain, args.port)
+    rel = safe_rel(args.source)
+    if rel is None:
+        raise InvalidInput([f"--source {args.source!r} is not a plain relative path inside --site "
+                            "(no `.`, `..`, empty segment or leading `/`)"])
+    values = site_tokens(args.id, args.name, args.domain, args.port, rel)
     site_files = render_starter(STARTER_SITE, values)
 
     if args.render_to:
@@ -199,10 +207,8 @@ def start_site(args: argparse.Namespace) -> dict:
     repo = Path(args.site).resolve()
     if not repo.is_dir():
         raise InvalidInput([f"--site {repo} is not a directory"])
-    rel = safe_rel(args.source)
-    if rel is None or not inside(repo, rel):
-        raise InvalidInput([f"--source {args.source!r} is not a plain relative path inside --site "
-                            "(no `.`, `..`, empty segment or leading `/`)"])
+    if not inside(repo, rel):
+        raise InvalidInput([f"--source {args.source!r} leads outside --site {repo} (through a symlink)"])
     source = repo / rel
     if source.exists() and not source.is_dir():
         raise InvalidInput([f"{args.source} exists in {repo} and is not a directory"])

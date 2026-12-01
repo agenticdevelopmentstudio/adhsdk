@@ -429,7 +429,10 @@ with a stylesheet `<id>.css` confined to the `.adh-<id>` wrapper, and the app ro
 `vercel.json`, the Playwright config and the smoke, family-leak, workspace-menu and warm-routes
 specs. `starters/feature-site/site/` is that whole `site/` folder with five facts left as tokens:
 `__SITE_ID__` (paths included), `__SITE_PASCAL__`, `__SITE_NAME__`, `__SITE_DOMAIN__` and
-`__SITE_PORT__`.
+`__SITE_PORT__`. A sixth, `__SITE_REPO__`, is the path from the written folder back up to the
+repo root (`..` for `site/`, `../..` for `--source sites/demo`), so `site.json`'s `$schema`
+resolves at any depth. `--source` is a plain relative path inside `--site`; anything else is
+refused before `--force` deletes a thing.
 
 ```
 python3 tools/new_feature_site.py --site <repo> --id <id> --name "<Name>" --domain <host> --port <port>
