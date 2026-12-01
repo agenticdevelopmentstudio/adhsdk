@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { themes } from '@adh-sdk/themes';
 import { SiteRenderer } from '../renderer';
@@ -156,5 +156,182 @@ describe('SiteRenderer', () => {
     );
     expect(screen.getByText('Run it')).toBeInTheDocument();
     expect(container.querySelector('[href]')).toBeNull();
+  });
+});
+
+/** Spy on console.error; `matching` returns the calls so far whose arguments include `text`. */
+function consoleErrors(): { matching: (text: string) => unknown[][]; restore: () => void } {
+  const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
+  return {
+    matching: (text) =>
+      spy.mock.calls.filter((args) => args.some((a: unknown) => typeof a === 'string' && a.includes(text))),
+    restore: () => spy.mockRestore(),
+  };
+}
+
+// React's warning for two siblings under one key.
+const DUPLICATE_KEY = 'same key';
+
+describe('SiteRenderer — the element error boundary', () => {
+  // The `code` adapter is mocked above to return a component that throws on every render; the
+  // boundary logs each catch with this message, so its count is how often the element re-threw.
+  const CAUGHT = 'site element "Code" could not be drawn';
+  const codeDoc = doc(['k'], { k: { type: 'code', props: { code: { $data: '/code' } } } });
+
+  it('does not draw a broken element again when a re-render leaves its props unchanged', () => {
+    const errors = consoleErrors();
+    // Each render resolves the props into a fresh object, as a feed tick does.
+    const { container, rerender } = render(<SiteRenderer document={codeDoc} data={{ code: 'echo hi' }} />);
+    const first = errors.matching(CAUGHT).length;
+    rerender(<SiteRenderer document={codeDoc} data={{ code: 'echo hi', other: 1 }} />);
+    rerender(<SiteRenderer document={codeDoc} data={{ code: 'echo hi', other: 2 }} />);
+    const unchanged = errors.matching(CAUGHT).length;
+    errors.restore();
+    expect(first).toBeGreaterThan(0);
+    expect(unchanged).toBe(first);
+    expect(placeholders(container)).toContain('Code: could not be drawn');
+  });
+
+  it('tries a broken element again when its props change', () => {
+    const errors = consoleErrors();
+    const { container, rerender } = render(<SiteRenderer document={codeDoc} data={{ code: 'echo hi' }} />);
+    const first = errors.matching(CAUGHT).length;
+    rerender(<SiteRenderer document={codeDoc} data={{ code: 'echo bye' }} />);
+    const changed = errors.matching(CAUGHT).length;
+    errors.restore();
+    expect(changed).toBeGreaterThan(first);
+    expect(placeholders(container)).toContain('Code: could not be drawn');
+  });
+
+  it('keys an object prop by its contents, not by its identity', () => {
+    const errors = consoleErrors();
+    const { rerender } = render(<SiteRenderer document={codeDoc} data={{ code: { a: 1, b: [1, 2] } }} />);
+    const first = errors.matching(CAUGHT).length;
+    rerender(<SiteRenderer document={codeDoc} data={{ code: { a: 1, b: [1, 2] } }} />);
+    const same = errors.matching(CAUGHT).length;
+    rerender(<SiteRenderer document={codeDoc} data={{ code: { a: 1, b: [1, 3] } }} />);
+    const changed = errors.matching(CAUGHT).length;
+    errors.restore();
+    expect(same).toBe(first);
+    expect(changed).toBeGreaterThan(same);
+  });
+
+  it('serializes a bigint prop, so a new bigint value resets the boundary and the same one does not', () => {
+    const errors = consoleErrors();
+    const { rerender } = render(<SiteRenderer document={codeDoc} data={{ code: BigInt(1) }} />);
+    const first = errors.matching(CAUGHT).length;
+    rerender(<SiteRenderer document={codeDoc} data={{ code: BigInt(1) }} />);
+    const same = errors.matching(CAUGHT).length;
+    rerender(<SiteRenderer document={codeDoc} data={{ code: BigInt(2) }} />);
+    const changed = errors.matching(CAUGHT).length;
+    errors.restore();
+    expect(same).toBe(first);
+    expect(changed).toBeGreaterThan(same);
+  });
+
+  it('serializes a cyclic prop without throwing, and still sees a change beside the cycle', () => {
+    const cyclic = (x: number) => {
+      const value: Record<string, unknown> = { x };
+      value.self = value;
+      return value;
+    };
+    const errors = consoleErrors();
+    const { container, rerender } = render(<SiteRenderer document={codeDoc} data={{ code: cyclic(1) }} />);
+    const first = errors.matching(CAUGHT).length;
+    rerender(<SiteRenderer document={codeDoc} data={{ code: cyclic(1) }} />);
+    const same = errors.matching(CAUGHT).length;
+    rerender(<SiteRenderer document={codeDoc} data={{ code: cyclic(2) }} />);
+    const changed = errors.matching(CAUGHT).length;
+    errors.restore();
+    expect(same).toBe(first);
+    expect(changed).toBeGreaterThan(same);
+    expect(placeholders(container)).toContain('Code: could not be drawn');
+  });
+
+  it('keys a value referenced twice the same way on each render', () => {
+    const shared = { n: 1 };
+    const errors = consoleErrors();
+    const { rerender } = render(<SiteRenderer document={codeDoc} data={{ code: { a: shared, b: shared } }} />);
+    const first = errors.matching(CAUGHT).length;
+    rerender(<SiteRenderer document={codeDoc} data={{ code: { a: shared, b: shared } }} />);
+    const same = errors.matching(CAUGHT).length;
+    errors.restore();
+    expect(same).toBe(first);
+  });
+});
+
+describe('SiteRenderer — keys for repeated ids', () => {
+  it('gives every placement its own key, even beside ids that look like a repeat', () => {
+    // A suffix key gave the second `x` the key `x~1`, the key of the element whose id is `x~1`.
+    // The count now leads (`0:x~1`, `0:x`, `1:x`, `0:1:x`), so none of them collide.
+    const errors = consoleErrors();
+    const { container } = render(
+      <SiteRenderer
+        document={doc(['x~1', 'x', 'x', '1:x'], {
+          x: { type: 'heading', props: { text: 'Plain' } },
+          'x~1': { type: 'heading', props: { text: 'Tilde' } },
+          '1:x': { type: 'heading', props: { text: 'Colon' } },
+        })}
+      />,
+    );
+    const duplicates = errors.matching(DUPLICATE_KEY);
+    errors.restore();
+    expect(duplicates).toEqual([]);
+    expect(screen.getByText('Tilde')).toBeInTheDocument();
+    expect(screen.getByText('Colon')).toBeInTheDocument();
+    expect(screen.getAllByText('Plain')).toHaveLength(1);
+    expect(placeholders(container)).toContain('Heading: drawn twice');
+  });
+
+  it('keys the repeated children of a container apart too', () => {
+    const errors = consoleErrors();
+    render(
+      <SiteRenderer
+        document={doc(['card'], {
+          card: { type: 'card', props: { title: 'Outer' }, children: ['a~1', 'a', 'a', '1:a'] },
+          a: { type: 'heading', props: { text: 'A' } },
+          'a~1': { type: 'heading', props: { text: 'A tilde' } },
+          '1:a': { type: 'heading', props: { text: 'A colon' } },
+        })}
+      />,
+    );
+    const duplicates = errors.matching(DUPLICATE_KEY);
+    errors.restore();
+    expect(duplicates).toEqual([]);
+    expect(screen.getByText('A tilde')).toBeInTheDocument();
+    expect(screen.getByText('A colon')).toBeInTheDocument();
+  });
+});
+
+describe('SiteRenderer — accordion panels', () => {
+  const accordionDoc = (openFirst: boolean, children: string[]) =>
+    doc(['acc'], {
+      acc: { type: 'accordion', props: { openFirst }, children },
+      s: { type: 'section', props: { title: 'Same' } },
+      t: { type: 'section', props: { title: 'Other' } },
+      '1:s': { type: 'section', props: { title: 'Colon' } },
+    });
+
+  const expanded = () => screen.getAllByRole('button').map((b) => b.getAttribute('aria-expanded'));
+
+  it('gives a section listed twice two panels, each under its own key', () => {
+    const errors = consoleErrors();
+    render(<SiteRenderer document={accordionDoc(false, ['s', 's', '1:s', 't'])} />);
+    const duplicates = errors.matching(DUPLICATE_KEY);
+    errors.restore();
+    expect(duplicates).toEqual([]);
+    expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['Same', 'Same', 'Colon', 'Other']);
+  });
+
+  it('opens only the first panel when the first section is listed again later', () => {
+    render(<SiteRenderer document={accordionDoc(true, ['s', 't', 's'])} />);
+    expect(expanded()).toEqual(['true', 'false', 'false']);
+  });
+
+  it('opens one panel of a repeated section without opening its twin', () => {
+    render(<SiteRenderer document={accordionDoc(false, ['s', 's', 't'])} />);
+    expect(expanded()).toEqual(['false', 'false', 'false']);
+    fireEvent.click(screen.getAllByRole('button')[1]!);
+    expect(expanded()).toEqual(['false', 'true', 'false']);
   });
 });

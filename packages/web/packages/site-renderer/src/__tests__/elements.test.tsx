@@ -127,6 +127,40 @@ describe('shape checks', () => {
   });
 });
 
+describe('table column alignment', () => {
+  it('aligns a center column centred, a right column right, and a left or unset column left', () => {
+    const { container } = render(
+      <>
+        {ELEMENT_ADAPTERS.table!(
+          {
+            columns: [
+              { key: 'name', label: 'Name', align: 'left' },
+              { key: 'state', label: 'State', align: 'center' },
+              { key: 'count', label: 'Count', align: 'right' },
+              { key: 'note', label: 'Note' },
+            ],
+            rows: [{ name: 'extract', state: 'ok', count: 14, note: 'fine' }],
+          },
+          makeContext(),
+        )}
+      </>,
+    );
+    const header = (key: string) => container.querySelector(`[role="columnheader"][data-col="${key}"]`)!;
+    const cell = (key: string) => container.querySelector(`[role="cell"][data-col="${key}"]`)!;
+    for (const at of [header, cell]) {
+      expect(at('state')).toHaveClass('text-center');
+      expect(at('state')).not.toHaveClass('text-right');
+      expect(at('count')).toHaveClass('text-right');
+      expect(at('count')).not.toHaveClass('text-center');
+      for (const key of ['name', 'note']) {
+        expect(at(key)).not.toHaveClass('text-center');
+        expect(at(key)).not.toHaveClass('text-right');
+      }
+    }
+    expect(cell('state')).toHaveTextContent('ok');
+  });
+});
+
 describe('SiteElementPlaceholder', () => {
   it('names the element and the reason', () => {
     const { container } = render(<SiteElementPlaceholder name="Chart" reason="waiting for data" />);
