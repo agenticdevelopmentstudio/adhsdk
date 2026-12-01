@@ -57,8 +57,8 @@ SOURCE = "site"
 # Where the app lands, under the site repo; the starter's site.json names the same path.
 APP_PARENT = "websites/sites"
 
-ID_PATTERN = re.compile(r"^[a-z][a-z0-9-]*$")
-DOMAIN_PATTERN = re.compile(r"^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{0,61}[a-z0-9]$")
+ID_PATTERN = re.compile(r"[a-z][a-z0-9-]*")
+DOMAIN_PATTERN = re.compile(r"(?=.{1,253}\Z)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{0,61}[a-z0-9]")
 TOKEN = re.compile(r"__SITE_[A-Z]+__")
 
 IGNORED_NAMES = {".DS_Store", "__pycache__"}
@@ -89,11 +89,11 @@ def site_tokens(site_id: str, name: str, domain: str, port: int) -> dict[str, st
 
 def check_inputs(site_id: str, name: str, domain: str, port: int) -> None:
     problems = []
-    if not ID_PATTERN.match(site_id) or site_id.endswith("-") or "--" in site_id:
+    if not ID_PATTERN.fullmatch(site_id) or site_id.endswith("-") or "--" in site_id:
         problems.append(f"--id {site_id!r} is not a kebab-case id (^[a-z][a-z0-9-]*$, no empty segment)")
     if not name.strip() or any(c in name for c in "\r\n"):
         problems.append("--name must be one non-empty line")
-    if not DOMAIN_PATTERN.match(domain):
+    if not DOMAIN_PATTERN.fullmatch(domain):
         problems.append(f"--domain {domain!r} is not a lowercase host name (e.g. example.com)")
     if not 1024 <= port <= 65535:
         problems.append(f"--port {port} is not between 1024 and 65535")

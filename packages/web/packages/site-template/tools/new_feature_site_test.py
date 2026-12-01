@@ -156,6 +156,16 @@ class NewFeatureSiteTest(unittest.TestCase):
         self.assertEqual(result.returncode, 2, result.stderr)
         self.assertTrue((outside / "keep.txt").is_file())
 
+    def test_refuses_an_id_or_domain_ending_in_a_newline(self) -> None:
+        for flag, value in (("--id", "demo\n"), ("--domain", "demo.example\n")):
+            with self.subTest(flag=flag):
+                args = list(SITE)
+                args[args.index(flag) + 1] = value
+                result = run("--site", str(self.repo), *args)
+                self.assertEqual(result.returncode, 2, result.stderr)
+                self.assertIn(f"new-feature-site: {flag}", result.stderr)
+        self.assertEqual(list(self.repo.iterdir()), [])
+
     def test_refuses_a_bad_id(self) -> None:
         for bad in ("Demo", "1demo", "demo_feature", "demo-", "demo--x", ""):
             result = run("--site", str(self.repo), "--id", bad, "--name", "Demo", "--domain", "demo.example", "--port", "5299")
