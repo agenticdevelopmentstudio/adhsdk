@@ -58,7 +58,10 @@ export function useManagedSites(ecosystemId: string | undefined, state?: AdhSite
   )
 }
 
-/** One site, with its document. Off until both arguments are given. */
+/**
+ * One site, with its document. Off until both arguments are given. Polls like the lists, so an
+ * open site shows the sweep's state change: the list polls use other keys and never refresh it.
+ */
 export function useManagedSite(ecosystemId: string | undefined, slug: string | undefined) {
   const tenant = useTenantId()
   const client = useToolkitQueryClient()
@@ -67,6 +70,8 @@ export function useManagedSite(ecosystemId: string | undefined, slug: string | u
       queryKey: adhSitesKeys.site(tenant, ecosystemId ?? '', slug ?? ''),
       queryFn: () => fetchManagedSite(ecosystemId!, slug!),
       enabled: Boolean(ecosystemId && slug),
+      refetchOnWindowFocus: 'always',
+      refetchInterval: SITES_LIST_REFETCH_MS,
     },
     client,
   )
