@@ -208,6 +208,20 @@ final class DaemonBootstrapTests: XCTestCase {
                                         ["/bin/launchctl", "bootstrap", "gui/501", plist.path]])
     }
 
+    /// A Stop clicked while the enable runs wins: nothing is bootstrapped.
+    func testStopDuringTheEnableSkipsTheBootstrap() async throws {
+        let commands = RecordingCommands()
+        commands.responses["/bin/launchctl print-disabled gui/501"] =
+            (0, "disabled services = {\n\t\"\(label)\" => disabled\n}\n")
+        let plist = try presentPlistURL()
+        let bootstrap = bootstrap(plist: plist, commands: commands)
+        commands.onRun = { argv in if argv[1] == "enable" { bootstrap.recordDeliberateStop() } }
+
+        await bootstrap.ensureRunning(uid: 501, isRegistered: { _ in false })
+
+        XCTAssertFalse(commands.calls.contains { $0[1] == "bootstrap" })
+    }
+
     func testIsRegisteredReadsLaunchctlPrintStatus() async {
         let commands = RecordingCommands()
         commands.responses["/bin/launchctl print gui/501/\(label)"] = (113, "")

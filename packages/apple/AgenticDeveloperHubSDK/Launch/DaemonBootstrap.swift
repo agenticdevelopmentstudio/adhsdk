@@ -1,4 +1,5 @@
 import Foundation
+import OSLog
 import AgenticDeveloperHubSDKCore
 
 /// Brings a daemon's launchd job back up when its app launches and finds it
@@ -139,7 +140,19 @@ public struct DaemonBootstrap: Sendable {
             return
         }
         guard !Self.wasStoppedDeliberately(at: stopMarkerURL) else { return }
-        await Launchctl.enableIfDisabled(label, uid: uid, commands: commands)
+        // Errors are swallowed here, so the disabled override is logged: it is
+        // the one cause a failed bootstrap below would otherwise hide.
+        let log = Logger(subsystem: label, category: "launchd")
+        switch await Launchctl.enableIfDisabled(label, domain: Launchctl.guiDomain(uid: uid), commands: commands) {
+        case .notDisabled:
+            break
+        case .enabled:
+            log.notice("launchd had \(self.label, privacy: .public) disabled; enabled it before the bootstrap")
+        case .failed(let status, let output):
+            log.error("launchctl enable \(self.label, privacy: .public) exited \(status): \(output, privacy: .public)")
+        }
+        // A Stop clicked while the enable ran wins.
+        guard !Self.wasStoppedDeliberately(at: stopMarkerURL) else { return }
         _ = await commands.run([Launchctl.path, "bootstrap", Launchctl.guiDomain(uid: uid), plistURL.path])
     }
 }

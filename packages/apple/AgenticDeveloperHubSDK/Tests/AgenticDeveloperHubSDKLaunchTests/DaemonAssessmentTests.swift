@@ -15,10 +15,12 @@ private final class ScriptedCommands: CommandRunning, @unchecked Sendable {
     private let lock = NSLock()
     private var printStatuses: [Int32]
     private let bootstrapStatus: Int32
+    private let disabledLabel: String?
     private var recorded: [[String]] = []
-    init(printStatuses: [Int32], bootstrapStatus: Int32) {
+    init(printStatuses: [Int32], bootstrapStatus: Int32, disabledLabel: String? = nil) {
         self.printStatuses = printStatuses
         self.bootstrapStatus = bootstrapStatus
+        self.disabledLabel = disabledLabel
     }
     var calls: [[String]] { lock.withLock { recorded } }
     func run(_ argv: [String]) async -> (status: Int32, output: String) {
@@ -27,6 +29,7 @@ private final class ScriptedCommands: CommandRunning, @unchecked Sendable {
             switch argv[1] {
             case "print": return (printStatuses.count > 1 ? printStatuses.removeFirst() : printStatuses[0], "")
             case "bootstrap": return (bootstrapStatus, "already loaded")
+            case "print-disabled": return (0, disabledLabel.map { "\t\"\($0)\" => disabled\n" } ?? "")
             default: return (0, "")
             }
         }
@@ -333,6 +336,27 @@ final class DaemonAssessmentTests: XCTestCase {
         try await runDaemon(daemonJob(commands: commands, answers: ["1.0.174.0"]))
         XCTAssertFalse(commands.calls.contains { $0.contains("kickstart") })
         XCTAssertEqual(commands.calls.map { $0[1] }, ["print", "print-disabled", "bootstrap", "print"])
+    }
+
+    @MainActor func testDaemonJobEnablesADisabledLabelBeforeTheBootstrap() async throws {
+        let commands = ScriptedCommands(printStatuses: [113, 0], bootstrapStatus: 0, disabledLabel: label)
+        let notes = ProgressMessages()
+        try await runDaemon(daemonJob(commands: commands, answers: ["1.0.174.0"]), notes: notes)
+        let calls = commands.calls
+        let enable = try XCTUnwrap(calls.firstIndex(of: ["/bin/launchctl", "enable", "gui/\(getuid())/\(label)"]))
+        let bootstrap = try XCTUnwrap(calls.firstIndex { $0[1] == "bootstrap" })
+        XCTAssertLessThan(enable, bootstrap)
+        XCTAssertTrue(notes.items.contains { $0.contains("disabled") })
+    }
+
+    @MainActor func testDaemonJobLeavesADaemonStoppedSinceTheAssessment() async throws {
+        let commands = RecordingCommands()
+        commands.responses["/bin/launchctl print \(launchctlTarget)"] = (113, "")
+        FileManager.default.createFile(atPath: home.appendingPathComponent("stopped").path, contents: Data())
+        let notes = ProgressMessages()
+        try await runDaemon(daemonJob(commands: commands, answers: []), notes: notes)
+        XCTAssertFalse(commands.calls.contains { $0[1] == "enable" || $0[1] == "bootstrap" })
+        XCTAssertTrue(notes.items.contains { $0.contains("stopped on purpose") })
     }
 
     @MainActor func testDaemonJobThrowsWhenBootstrapFailsAndJobStaysUnloaded() async {

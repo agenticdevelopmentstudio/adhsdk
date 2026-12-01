@@ -51,19 +51,34 @@ public enum Launchctl {
         return false
     }
 
-    /// Clears a disabled override on `label` in the user's GUI domain, so the
-    /// bootstrap that follows can load it. launchd refuses to bootstrap a
-    /// disabled job ("Service is disabled"), and neither a bootout nor a fresh
-    /// plist clears the override; only `launchctl enable` does. A deliberate
-    /// stop never disables (it boots out and writes a marker), so this never
-    /// overrides the user's Stop. Returns true when it enabled the label.
-    /// Best effort: a failed `print-disabled` leaves the label as it was.
-    @discardableResult
-    public static func enableIfDisabled(_ label: String, uid: uid_t = getuid(),
-                                        commands: any CommandRunning) async -> Bool {
-        let printed = await commands.capture([path, "print-disabled", guiDomain(uid: uid)], environment: nil)
-        guard printed.status == 0, isDisabled(label, inPrintDisabled: printed.stdout) else { return false }
-        return await commands.run([path, "enable", guiTarget(label, uid: uid)]).status == 0
+    /// What ``enableIfDisabled(_:domain:commands:)`` did.
+    public enum EnableOutcome: Equatable, Sendable {
+        /// The label was not disabled, or `print-disabled` failed (best effort:
+        /// the label is left as it was).
+        case notDisabled
+        /// The label was disabled and `launchctl enable` cleared it.
+        case enabled
+        /// The label is disabled and `launchctl enable` failed with this
+        /// status and output; a bootstrap will be refused.
+        case failed(Int32, String)
+    }
+
+    /// Clears a disabled override on `label` in `domain`, so the bootstrap that
+    /// follows can load it. launchd refuses to bootstrap a disabled job
+    /// ("Service is disabled"), and neither a bootout nor a fresh plist clears
+    /// the override; only `launchctl enable` does.
+    ///
+    /// The app's own Stop never disables (it boots out and writes a marker), so
+    /// callers run this only after their stop-marker check. Any other disable
+    /// (`launchctl disable`, and possibly the Login Items toggle) is overridden:
+    /// the app's job is to keep its daemon running, and callers report it.
+    /// `domain` is the one the caller bootstraps into, so the two never drift.
+    public static func enableIfDisabled(_ label: String, domain: String = guiDomain(),
+                                        commands: any CommandRunning) async -> EnableOutcome {
+        let printed = await commands.capture([path, "print-disabled", domain], environment: nil)
+        guard printed.status == 0, isDisabled(label, inPrintDisabled: printed.stdout) else { return .notDisabled }
+        let enabled = await commands.run([path, "enable", "\(domain)/\(label)"])
+        return enabled.status == 0 ? .enabled : .failed(enabled.status, enabled.output)
     }
 }
 
