@@ -10,7 +10,7 @@ import {
   skipNotice,
 } from './adh-spec'
 
-// Drift gate: the committed generated module must agree with adh's /v1 OpenAPI spec
+// Drift gate: the generated module (crud's `generate`) must agree with adh's /v1 OpenAPI spec
 // in BOTH directions. When the backend schema changes (spec regenerated), this fails
 // until `pnpm gen:crud-metadata` is rerun — without re-implementing the generator's
 // projection logic here.
@@ -36,8 +36,8 @@ const HAND_WRITTEN_BASES = new Set<string>([
 
 const LEGACY_BASE = /^\/([a-z-]+)\/([a-z-]+)$/
 
-// adh's spec is an explicit input (see ./adh-spec) — it does not live in this
-// repo. Unset means no adh checkout: the gate skips, loudly. The empty stub keeps
+// The spec comes from ./adh-spec: the tracked openapi.v1.json, or ADH_OPENAPI_SPEC.
+// Only if neither exists does the gate skip, loudly. The empty stub keeps
 // collection-time helpers working in that state.
 type Spec = { paths: Record<string, SpecOps> }
 if (!ADH_SPEC_PATH) skipNotice('CRUD table metadata drift gate')

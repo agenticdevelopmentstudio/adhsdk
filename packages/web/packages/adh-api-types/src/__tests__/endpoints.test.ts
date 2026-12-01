@@ -2,15 +2,15 @@ import { describe, expect, it } from 'vitest'
 import { API_ENDPOINTS, API_SCHEMAS } from '@adh-sdk/api-explorer/generated/endpoints.generated'
 import { ADH_SPEC_PATH, loadAdhSpec, skipNotice } from './adh-spec'
 
-// Drift gate: the committed generated module must agree with the committed
-// OpenAPI spec. When the backend surface changes (spec regenerated), these fail
+// Drift gate: the generated module (api-explorer's `generate`) must agree with the
+// tracked OpenAPI spec. When the backend surface changes (spec regenerated), these fail
 // until `pnpm gen:api-endpoints` is rerun — without re-implementing the generator's full
 // projection here (we re-derive only the facts a UI must not get wrong).
 
 const METHODS = ['get', 'post', 'put', 'patch', 'delete'] as const
 
-// adh's spec is an explicit input (see ./adh-spec) — it does not live in this
-// repo. Unset means no adh checkout: the gate skips, loudly. The empty stub keeps
+// The spec comes from ./adh-spec: the tracked openapi.v1.json, or ADH_OPENAPI_SPEC.
+// Only if neither exists does the gate skip, loudly. The empty stub keeps
 // collection-time helpers (specOperations() below) working in that state.
 type Spec = {
   paths: Record<string, Record<string, unknown>>
