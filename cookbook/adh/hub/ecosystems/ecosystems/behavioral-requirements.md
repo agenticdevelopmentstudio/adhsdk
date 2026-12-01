@@ -41,6 +41,23 @@
   row and the mapped record alike, and MUST answer false for an absent row.
   Hub-data ecosystems have a fixed name and slug and can be neither deleted
   nor given sub-ecosystems or a feature picker.
+- **ecosystem-display-name**: The name shown for an ecosystem MUST be its
+  stored name, except that an ecosystem of type `organization` whose owning
+  workspace is known and of type `organization` MUST read by that
+  workspace's name, trimmed; a blank workspace name, an unknown owner, or an
+  owner of any other type MUST leave the stored name. A `personal` ecosystem
+  MUST keep its stored name ("Personal"). The display name is presentation
+  only: the stored name MUST NOT be rewritten, and an edit form MUST draft
+  and save the stored name.
+- **organization-row-in-its-workspace**: In the list-first mode, whose list
+  is the workspace's owned ecosystems, the Ecosystems feature MUST name each
+  row by its display name (rail, detail and settings titles, the read-only
+  Display Name of a hub-data row, and the name handed to a host pane), taking
+  the owner from the workspace row whose slug is the workspace slug and whose
+  type is `organization`. The renamed row MUST show its stored name as its
+  sublabel, every other row MUST show none, and its building icon MUST carry
+  the accent colour (`text-apt-blue`) on the icon itself, so it keeps that
+  colour when the row is selected. Outside list-first no row is renamed.
 
 ### Data access boundary
 

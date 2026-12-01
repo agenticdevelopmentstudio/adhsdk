@@ -1014,7 +1014,7 @@
       "implementations": [
         {
           "conformance": {
-            "hash": "sha256:22ad5bce6c988745f60ab824ae2e441c41f9a48f04385724dc70242993cbccb7",
+            "hash": "sha256:3f09e0287a186b368d77af1b315511ac5ea809debedc3279976627d3870dfd43",
             "state": "confirmed",
             "version": "1.22.1"
           },
@@ -3245,9 +3245,9 @@
       "implementations": [
         {
           "conformance": {
-            "hash": "sha256:42579197e8209d56e134a4f27b1a6f383ef518b6b683b8c3dcffac45c7bead7b",
+            "hash": "sha256:9cba9c19255353c68f5e27e3fdc0bc3f79d750494a20b465c8d97f65826eb974",
             "state": "confirmed",
-            "version": "2.1.0"
+            "version": "2.2.0"
           },
           "location": "packages/web/packages/data/src/ecosystems/",
           "platform": "web"
@@ -3256,7 +3256,7 @@
           "conformance": {
             "hash": "sha256:dde170822febeb7abc208d75dce80ef7c9eb33f215c85ce9f204e6325f62644f",
             "state": "confirmed",
-            "version": "2.1.0"
+            "version": "2.2.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/Hub/Features/Ecosystems/",
           "platform": "apple"
@@ -3265,7 +3265,7 @@
           "conformance": {
             "hash": "sha256:050a07526b1acaa9a35230f5d79a25aad4de5e6216b561951a25734719b0951a",
             "state": "confirmed",
-            "version": "2.1.0"
+            "version": "2.2.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/Hub/Features/Ecosystems/EcosystemsDataSource.swift",
           "platform": "apple"
@@ -3274,7 +3274,7 @@
           "conformance": {
             "hash": "sha256:f897675b4dde724465996b74cec53c8d87b0370fa4f7344b9cf988ce6464fd3f",
             "state": "confirmed",
-            "version": "2.1.0"
+            "version": "2.2.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/Hub/Features/Ecosystems/EcosystemsModule.swift",
           "platform": "apple"
@@ -3283,7 +3283,7 @@
           "conformance": {
             "hash": "sha256:6634a11d088690fade145cd503438fb02d4aa0301c17368c707233386fccfa22",
             "state": "confirmed",
-            "version": "2.1.0"
+            "version": "2.2.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/Hub/Features/Ecosystems/EcosystemSettingsTopic.swift",
           "platform": "apple"
@@ -3292,7 +3292,7 @@
           "conformance": {
             "hash": "sha256:c80a8b9365ca83dda94e118e9fe295aa76954dec59c79d2a2ce9763838f988dd",
             "state": "confirmed",
-            "version": "2.1.0"
+            "version": "2.2.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/Hub/Features/Support/HubError+Wrap.swift",
           "platform": "apple"
@@ -3301,7 +3301,7 @@
           "conformance": {
             "hash": "sha256:1372e6967c540e0a633ba879dcea08e5f48fd255ade24b60959f097bd563029d",
             "state": "confirmed",
-            "version": "2.1.0"
+            "version": "2.2.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/Hub/Features/Support/RailPath.swift",
           "platform": "apple"
@@ -3310,7 +3310,7 @@
           "conformance": {
             "hash": "sha256:cbe02af6b8830250754266177a0955a58443a1db7501c3943d35a966a58ede9f",
             "state": "confirmed",
-            "version": "2.1.0"
+            "version": "2.2.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/Hub/Features/Support/FormDetails.swift",
           "platform": "apple"
@@ -3319,7 +3319,7 @@
           "conformance": {
             "hash": "sha256:92d5fced1c51f35682fbbbf1d2b79330d4f53ec37c727a2de0b7e9b282281463",
             "state": "confirmed",
-            "version": "2.1.0"
+            "version": "2.2.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/Tests/AgenticDeveloperHubSDKHubTests/EcosystemsModuleTests.swift",
           "platform": "apple"
@@ -3328,7 +3328,7 @@
           "conformance": {
             "hash": "sha256:807aeacaf271f00eea181cb91ee5e00bb8f7158a2008f23f4fe731506aa0f8c3",
             "state": "confirmed",
-            "version": "2.1.0"
+            "version": "2.2.0"
           },
           "location": "packages/web/packages/data/src/ecosystems/ecosystems.ts",
           "platform": "web"
@@ -3337,7 +3337,7 @@
           "conformance": {
             "hash": "sha256:240148568b4003d15196c3571af224ed0f7ea51c6ed7d44c8db9edd4634d4b21",
             "state": "confirmed",
-            "version": "2.1.0"
+            "version": "2.2.0"
           },
           "location": "packages/web/packages/data/src/ecosystems/identifiers.ts",
           "platform": "web"
@@ -3346,7 +3346,7 @@
           "conformance": {
             "hash": "sha256:0bf3a2404d4e1111f1af957405243bdb49714f4504756e6500046ff403150f42",
             "state": "confirmed",
-            "version": "2.1.0"
+            "version": "2.2.0"
           },
           "location": "packages/web/packages/data/src/ecosystems/use-workspace-default-ecosystem.ts",
           "platform": "web"
@@ -3355,7 +3355,7 @@
           "conformance": {
             "hash": "sha256:b3323578142b5a2d081383f4eabf53a708dc4273cc6a660e172ed038b9625ae7",
             "state": "confirmed",
-            "version": "2.1.0"
+            "version": "2.2.0"
           },
           "location": "packages/web/packages/data/src/ecosystems/ecosystem-invitations.ts",
           "platform": "web"
@@ -3364,7 +3364,7 @@
           "conformance": {
             "hash": "sha256:bc1a948a9ad1c9bc5b449dee77582385bf0dd3d2ac62cfe0200b3e2772438c5e",
             "state": "confirmed",
-            "version": "2.1.0"
+            "version": "2.2.0"
           },
           "location": "packages/web/packages/data/src/ecosystems/ecosystem-features.ts",
           "platform": "web"
@@ -3373,7 +3373,7 @@
           "conformance": {
             "hash": "sha256:938fdb3b0209b2a63458bb1b7c8633d1a92f95ed192ef8a914c023245bcf566c",
             "state": "confirmed",
-            "version": "2.1.0"
+            "version": "2.2.0"
           },
           "location": "packages/web/packages/data/src/ecosystems/wire.ts",
           "platform": "web"
@@ -3382,7 +3382,7 @@
           "conformance": {
             "hash": "sha256:d6f1ec08b522724e8b32b050442d7d4a836980a8b4721951039ea59a9e6ad9c3",
             "state": "confirmed",
-            "version": "2.1.0"
+            "version": "2.2.0"
           },
           "location": "packages/web/packages/data/src/ecosystems/__tests__/ecosystems.test.ts",
           "platform": "web"
@@ -3391,7 +3391,7 @@
           "conformance": {
             "hash": "sha256:83a56e90f785850692395fbbc84855b896deb275fc4f0a08e710981ec224cc8d",
             "state": "confirmed",
-            "version": "2.1.0"
+            "version": "2.2.0"
           },
           "location": "packages/web/packages/data/src/ecosystems/__tests__/use-workspace-default-ecosystem.test.tsx",
           "platform": "web"
@@ -3400,7 +3400,7 @@
           "conformance": {
             "hash": "sha256:8b7582005080aabcc30b7d992378588ed67c5487950737d43a4ef38edb5da356",
             "state": "confirmed",
-            "version": "2.1.0"
+            "version": "2.2.0"
           },
           "location": "packages/web/packages/data/src/ecosystems/__tests__/ecosystem-features.test.tsx",
           "platform": "web"
@@ -16155,7 +16155,7 @@
       "implementations": [
         {
           "conformance": {
-            "hash": "sha256:f7ee9e03f973a871f579390d43bff6327d579f87eb6fafc087c09aaaed04b2a3",
+            "hash": "sha256:2acadcf703de1d8cf56d7219de99e8cc4f78d3b6b1836a9414779362c0bd1465",
             "state": "confirmed",
             "version": "1.1.2"
           },
