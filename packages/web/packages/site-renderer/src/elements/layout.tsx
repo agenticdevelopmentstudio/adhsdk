@@ -69,17 +69,21 @@ const columns: ElementAdapter = (props, ctx) => {
 };
 
 // One panel per section child, labelled by that section's title; the first starts open when
-// `openFirst`, and one panel is open at a time.
+// `openFirst`, and one panel is open at a time. Each panel's key and value lead with its position,
+// so a child id listed twice still gives two panels with their own keys and their own open state.
+const panelValue = (i: number, id: string): string => `${i}:${id}`;
+
 const accordion: ElementAdapter = (props, ctx) => {
   const openFirst = booleanProp(props, 'openFirst', true);
   const first = ctx.children[0];
   return (
-    <Accordion defaultValue={openFirst && first !== undefined ? [first] : []}>
+    <Accordion defaultValue={openFirst && first !== undefined ? [panelValue(0, first)] : []}>
       {ctx.children.map((id, i) => {
         const childTitle = ctx.childProps(id)?.title;
         const label = typeof childTitle === 'string' && childTitle !== '' ? childTitle : `Section ${i + 1}`;
+        const value = panelValue(i, id);
         return (
-          <AccordionItem key={id} value={id}>
+          <AccordionItem key={value} value={value}>
             <AccordionTrigger>{label}</AccordionTrigger>
             <AccordionPanel>{ctx.renderChildren([id], { panel: true })}</AccordionPanel>
           </AccordionItem>
