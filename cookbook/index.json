@@ -13641,6 +13641,27 @@
       "path": "chat/modes/three-pane/connectors/connector-anchor",
       "rdid": "adhsdk.ingredient.chat.modes.three-pane.connectors.connector-anchor"
     },
+    "8d7e497a-7d39-4cff-a094-11d3950ed43a": {
+      "implementations": [
+        {
+          "conformance": {
+            "state": "unverified"
+          },
+          "location": "packages/web/packages/data/src/adh-sites/manage-client.ts",
+          "platform": "web"
+        },
+        {
+          "conformance": {
+            "state": "unverified"
+          },
+          "location": "packages/web/packages/data/src/adh-sites/use-managed-sites.ts",
+          "platform": "web"
+        }
+      ],
+      "kind": "ingredient",
+      "path": "data/services/adh-sites/manage-client",
+      "rdid": "adhsdk.ingredient.data.services.adh-sites.manage-client"
+    },
     "8d827e9d-3638-4eaf-b04b-223b29b53389": {
       "implementations": [
         {
@@ -18682,6 +18703,20 @@
       "kind": "ingredient",
       "path": "ui/crud/display",
       "rdid": "adhsdk.ingredient.ui.crud.display"
+    },
+    "c476a083-02a4-44ae-ba3e-2544f7dfb3ee": {
+      "implementations": [
+        {
+          "conformance": {
+            "state": "unverified"
+          },
+          "location": "packages/web/packages/features/adh-sites/src/",
+          "platform": "web"
+        }
+      ],
+      "kind": "ingredient",
+      "path": "adh-sites",
+      "rdid": "adhsdk.ingredient.adh-sites"
     },
     "c4f76978-5aef-430c-a7e1-a20326da6709": {
       "implementations": [

@@ -1,0 +1,10 @@
+
+| Option | Type | Default | Description |
+|--------|------|---------|-------------|
+| `ecosystemId` | `string` | required | The ecosystem whose sites a manager call addresses; the hooks take `string \| undefined` and stay off until it is given |
+| `slug` | `string` | required | The site within the ecosystem |
+| `owner` | `string` | required | The owner handle whose visitor list to read |
+| `state` | `"active" \| "inactive" \| "archived"` | none | `fetchManagedSites` and `useManagedSites` only: list one state |
+
+Fixed values in source: the page size (200, `SITES_PAGE_LIMIT`, the backend's maximum) and the list refetch period (30 seconds, `SITES_LIST_REFETCH_MS`). The routes reach the backend through the hub's `/api/:path*` rewrite.
+

@@ -1,0 +1,14 @@
+
+`@adh-sdk/adh-sites` is the hub's Sites feature: the pages where a workspace sees and manages its ADH sites, the small live pages its people and models publish and feed with data. A host mounts one component, `AdhSitesFeature`, under `/<workspace>/sites`, and gives it the workspace slug, the path segments below that prefix and a `navigate` callback. The feature does the rest.
+
+- **The scope.** `useSitesScope` resolves the workspace's infrastructure ecosystem through `useWorkspaceDefaultEcosystemId`. The sites live in that ecosystem. A caller who manages it (`canManage`) reads the manager routes and sees every control; a plain member reads the visitor list for the workspace's handle and sees no controls.
+- **The rail level.** The feature publishes one "Sites" level into the hub's rail stack (`StackLevels`), with a row per live site, an "Archived (N)" row for a manager, and a disabled "New site" tool. With no rail host above it, `RailHostBoundary` draws the stack itself.
+- **The path grammar.** `parseSitesPath` and `sitesPathOf` turn the segments below `/<workspace>/sites` into one of three views, and back: the list (optionally with Archived unfolded), a site, or a site's settings. They are plain functions so a host's server page can read the same grammar.
+- **The list.** `SitesListPane` draws the heading and counts, a table of the active and inactive sites with their row actions, an empty state when there are none, and, for a manager, the `ArchivedSitesCard` under it.
+- **The site view.** `SiteViewPane` draws one site through `LiveSite` from `@adh-sdk/site-renderer/live`. For a manager it hoists the title and `SiteHeaderControls` (state, visibility, lifespan with Extend, settings gear) into the detail header and shows `SiteStateBanner` over an inactive or archived site.
+- **The settings.** `SiteSettingsPane` is a manager-only form (General, Access, Lifespan) with the `SiteDataSection` card and a Danger zone beside it. Save sends one PATCH carrying only the changed fields, built by the plain functions in `site-settings-form.ts`.
+
+All reads and writes go through `@adh-sdk/data/adh-sites` (`useManagedSites`, `useManagedSite`, `useOwnerSites`, `useSitesSettings`, `useAdhSiteMutations`, `fetchSiteData`, `fetchSiteLogStreams`, `isSitesFeatureOff`); the feature makes no request of its own. Relative times come from `site-time.ts`, read against one clock the scope provider ticks every 30 seconds. The package's public exports are `AdhSitesFeature` and its props type, the path grammar (`parseSitesPath`, `sitesPathOf`, `SitesView`) and the time wording (`agoText`, `untilText`, `lifespanText`, `spanLabel` and their types).
+
+Creating a site is not part of this package yet: every "New site" and template-starter button is drawn disabled with the tooltip "Coming in the next release". The Files card of the settings page is not drawn.
+
