@@ -60,3 +60,9 @@ Whether reordering should be disabled while a sort or filter is in force is a ca
 
 - **action-list-mode-when-unselectable**: When BOTH `selectedIds` and `onSelectionChange` are omitted, the component MUST render rows with no selection affordance — no `aria-selected`, no `data-selected`, no pointer cursor, and clicking a row MUST NOT select it — so in-cell controls (buttons, menus) own the interaction.
 
+### Group Headers (`groupBy`, opt-in)
+
+- **group-header-per-label-change**: When `groupBy` is provided, the component MUST render a group header row, labelled with `groupBy(row)`, before each row whose label differs from the previous rendered row's label, and before the first row. It MUST render rows in the given order and MUST NOT group or reorder them itself; a caller whose order splits a group gets that group's label once per run.
+- **group-header-presentation-only**: A group header row MUST NOT be selectable or focusable, MUST NOT carry `aria-selected`, and MUST NOT be among the ids that selection, ⇧-ranges, select-all and ↑/↓ walk; those stay `rows.map(getRowId)`.
+- **group-header-not-measured**: A group header row and its cell MUST NOT carry `data-col`, so the auto-size measuring pass never reads a group label as a column's content.
+- **groupby-overrides-reorder**: When both `groupBy` and `reorder` are provided, the component MUST render the grouped rows without drag-and-drop: no row is draggable and `reorder.onDrop` never fires.

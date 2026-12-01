@@ -18,6 +18,7 @@
 | `reorder` | `DataTableReorder?` | — | Enable row reordering via drag-and-drop. |
 | `showSelectionCheckboxes` | `boolean` | `false` | Show a leading checkbox column (only if selectable). |
 | `describeRow` | `(row: T) => string`? | — | Accessible label for a row (used in checkboxes and drag announcements). |
+| `groupBy` | `(row: T) => string`? | — | A row's group label. A header row goes in before each change of label; rows stay in the given order, so the caller orders them by group. Overrides `reorder`. |
 
 Column fields: `key: string`, `header: React.ReactNode`, `render?: (row: T, ctx: DataTableRowContext) => React.ReactNode` (default `String(row[key])`), `sortable?: boolean`, `width?: string` (e.g. `"12rem"` / `"1fr"`), `align?: "start" | "end"`, `resizable?: boolean`.
 

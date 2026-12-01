@@ -38,3 +38,11 @@
 **Decision**: Accept the component's hardcoded English strings, as known debt.
 **Rationale**: The strings listed under Localization have no override besides `emptyLabel`, so the `string-externalization` and `no-hardcoded-strings` checks fail. The remedy is a `labels` prop (or a locale provider) defaulting to today's English, which would not be a breaking change.
 **Approved**: pending
+
+**Decision**: Group headers (`groupBy`) follow the given row order — a header at each change of label — and the table never groups or sorts rows itself.
+**Rationale**: Grouping inside the table would be a second, hidden sort that fights `sort` and the caller's own order. A header per run of equal labels stays truthful whatever order arrives; a caller who wants one header per group orders the rows by group. The headers are presentation only, kept out of the ids and the measuring pass, so selection, keyboard movement and column sizing behave exactly as they do without them.
+**Approved**: pending
+
+**Decision**: `groupBy` overrides `reorder`; a grouped table offers no row drag.
+**Rationale**: Dropping a row across a header has no meaning — the row would sit in another group by position while its label still names the old one. Turning the gesture off is simpler and more honest than guessing what the drop meant.
+**Approved**: pending

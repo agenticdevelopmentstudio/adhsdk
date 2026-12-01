@@ -15,4 +15,4 @@
 - Column widths come from a CSS grid template built from each column's `width` — or, with `autoSizeColumns`, from the measured width of each column's widest cell, which the user may override by dragging the column's trailing border (`cursor-col-resize`, `hover:bg-apt-gold/40`, matching the topic list's rail handle).
 - Resize handle: `absolute top-0 right-0 h-full w-1.5 translate-x-1/2` on the trailing border of each resizable column header.
 - No raw hex; no `!important`.
-
+- Group header row (`groupBy`): one cell spanning every column (`grid-column: 1 / -1`) on `bg-apt-surface-2` with `border-t border-apt-border`; the label is `text-xs font-semibold text-apt-text-muted`, `px-3 py-1.5`, truncated.

@@ -38,4 +38,4 @@
 - **render-null-values**: For a column defined with `value`, the component MUST render an em dash (—) in place of a null, undefined, or empty-string result, to distinguish "this row has no value here" from a failed load. A column defined with neither `value` nor `render` is not covered by this requirement — see the "Column with no render and no value" edge case.
 - **preserve-selection-across-filter-changes**: Row selection MUST persist when the filter changes, allowing the selection to contain rows not currently visible.
 - **describe-rows-for-accessibility**: When `describeRow` is provided, the component MUST use it to name each row's checkbox. If omitted, the component SHOULD guess the row name from the first non-empty string field that is not the row's ID.
-
+- **pass-through-group-by**: When `groupBy` is provided, the component MUST pass it unchanged to the table, which renders a group header row before each change of label in `list.rows`. The component MUST NOT reorder rows for grouping; when `groupBy` is omitted no group header renders.

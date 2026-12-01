@@ -15,6 +15,7 @@
 | `details` | `EditableListDetails<T>` | undefined | Optional. Configuration for details pane showing single-row details — see the sub-table below. |
 | `footer` | ReactNode | undefined | Optional. Content to render below table or details pane. |
 | `describeRow` | (row: T) => string | undefined | Optional. Function to name each row for accessibility. If omitted, component guesses from first non-empty string field. |
+| `groupBy` | (row: T) => string | undefined | Optional. A row's group label, passed straight to the table, which puts a header row before each change of label. The caller orders `list.rows` by group; a column sort would scatter a group under repeated headers, so a grouped list usually gives its columns no sort. |
 | `error` | unknown | undefined | Optional. Error object; if present and no rows and not loading, list is replaced with error alert; otherwise an error alert is shown above the table. |
 | `errorTitle` | string | undefined | Optional. Custom error title. Defaults to "Couldn't load {ariaLabel}" with `ariaLabel` lowercased. |
 | `truncationNotice` | ReactNode | undefined | Optional. Message about list being capped (e.g., "Showing 500 of more"). |

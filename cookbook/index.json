@@ -19645,9 +19645,9 @@
       "implementations": [
         {
           "conformance": {
-            "hash": "sha256:f8358075d5cb9cb659c82b200b391a19ed1fc561a1621db82df6de64b723dc00",
+            "hash": "sha256:cb50dcc7fc486ef55a45223728ad9d39855312b68fb21722475fea7ed1712a2c",
             "state": "confirmed",
-            "version": "1.4.2"
+            "version": "1.5.0"
           },
           "location": "packages/web/packages/ui/src/components/data-table.tsx",
           "platform": "web"
@@ -23959,9 +23959,9 @@
       "implementations": [
         {
           "conformance": {
-            "hash": "sha256:b98ac870a0f9b7dec1ee5e7d5750b2f665a58e072c5a131e11e4bd02a417014c",
+            "hash": "sha256:5be400d4453a9c9e3f89aca7053429d2788a4505dfa31fdee659bd3bc1539018",
             "state": "confirmed",
-            "version": "1.1.2"
+            "version": "1.2.0"
           },
           "location": "packages/web/packages/ui/src/blocks/editable-list.tsx",
           "platform": "web"

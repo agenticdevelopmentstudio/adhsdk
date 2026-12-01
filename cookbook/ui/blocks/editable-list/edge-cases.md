@@ -16,4 +16,4 @@
 - **Row activation with no details pane**: `onRowActivate` can be used independently of `details` pane; row double-click calls the callback, as does Enter on the focused row when `selectable` is true.
 - **Facet with no options**: Facet menu renders with empty options list.
 - **Text filter with no width**: Text filter input uses default width of 14rem.
-
+- **Grouped list with a sorted column**: With `groupBy` given and a column sort active, rows follow the sort and a header appears at each change of label, so a group can show under several headers. Give a grouped list's columns no sort.

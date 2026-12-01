@@ -12,3 +12,5 @@
 
 
 - The sort cycle and the select-all toggle are specified in **sort-cycles-two-states** and **include-select-all**.
+- With `groupBy`, a sort or a caller order that interleaves groups yields one header per run of equal labels, so a group can appear under more than one header. The component does not regroup to prevent it.
+- With `groupBy` and empty `rows` (or `loading`), no group header renders; the empty or loading state shows as usual.

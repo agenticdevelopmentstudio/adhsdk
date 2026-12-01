@@ -513,3 +513,97 @@ describe('DataTable auto-sized tracks', () => {
     expect(template([{ key: 'name', header: 'Name', width: 'minmax(16rem, 1fr)' }])).toBe('minmax(16rem, 1fr)')
   })
 })
+
+describe('DataTable group headers', () => {
+  // Ada and Babbage share a group, Curie starts the next, Dirac goes back to the first label —
+  // the caller's order split that group, and a header per change of label is the honest answer.
+  const groupOf = (r: Row): string => (r.id === 'c' ? 'Physics' : 'Computing')
+
+  function headers(container: HTMLElement): HTMLElement[] {
+    return [...container.querySelectorAll<HTMLElement>('[data-group-header]')]
+  }
+
+  it('renders one header per change of group label, in row order', () => {
+    const { container } = render(
+      <DataTable<Row> columns={COLS} rows={ROWS} getRowId={(r) => r.id} ariaLabel="People" groupBy={groupOf} />,
+    )
+    expect(headers(container).map((h) => h.textContent)).toEqual(['Computing', 'Physics', 'Computing'])
+    // Each header sits immediately before the first row of its run.
+    const order = [...container.querySelectorAll<HTMLElement>('[role="row"]')].slice(1).map((r) =>
+      r.hasAttribute('data-group-header') ? `#${r.textContent}` : r.textContent,
+    )
+    expect(order).toEqual(['#Computing', 'Ada', 'Babbage', '#Physics', 'Curie', '#Computing', 'Dirac'])
+  })
+
+  it('gives a header row no data-col, so the auto-sizer never measures it', () => {
+    const { container } = render(
+      <DataTable<Row> columns={COLS} rows={ROWS} getRowId={(r) => r.id} ariaLabel="People" groupBy={groupOf} autoSizeColumns />,
+    )
+    for (const header of headers(container)) {
+      expect(header).not.toHaveAttribute('data-col')
+      expect(header.querySelector('[data-col]')).toBeNull()
+      // One cell, spanning every column of the row grid.
+      expect(header.children).toHaveLength(1)
+      expect((header.children[0] as HTMLElement).style.gridColumn).toBe('1 / -1')
+    }
+  })
+
+  it('leaves header rows out of selection: no aria-selected, and select-all covers data rows only', () => {
+    const onSel = vi.fn()
+    const { container } = render(
+      <DataTable<Row> columns={COLS} rows={ROWS} getRowId={(r) => r.id} ariaLabel="People"
+        selectedIds={new Set()} onSelectionChange={onSel} showSelectionCheckboxes groupBy={groupOf} />,
+    )
+    for (const header of headers(container)) {
+      expect(header).not.toHaveAttribute('aria-selected')
+      expect(header.querySelector('[role="gridcell"]')).not.toBeNull()
+      expect(header.querySelector('input, [role="checkbox"]')).toBeNull()
+    }
+    expect(container.querySelectorAll('[aria-selected]')).toHaveLength(ROWS.length)
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Select all' }))
+    expect(ids(onSel.mock.calls.at(-1)![0])).toBe('a,b,c,d')
+  })
+
+  it('does not select anything when a header row is clicked', () => {
+    const onSel = vi.fn()
+    const { container } = render(
+      <DataTable<Row> columns={COLS} rows={ROWS} getRowId={(r) => r.id} ariaLabel="People"
+        selectedIds={new Set()} onSelectionChange={onSel} groupBy={groupOf} />,
+    )
+    fireEvent.click(headers(container)[0]!)
+    expect(onSel).not.toHaveBeenCalled()
+  })
+
+  it('walks data rows only with the arrow keys', () => {
+    const onSel = vi.fn()
+    render(
+      <DataTable<Row> columns={COLS} rows={ROWS} getRowId={(r) => r.id} ariaLabel="People"
+        selectedIds={new Set()} onSelectionChange={onSel} groupBy={groupOf} />,
+    )
+    fireEvent.click(screen.getByText('Babbage').closest('[role="row"]')!)
+    fireEvent.keyDown(screen.getByRole('grid'), { key: 'ArrowDown' })
+    // Straight from Babbage to Curie — the Physics header between them is not a stop.
+    expect(ids(onSel.mock.calls.at(-1)![0])).toBe('c')
+  })
+
+  it('renders no headers without groupBy', () => {
+    const { container } = render(
+      <DataTable<Row> columns={COLS} rows={ROWS} getRowId={(r) => r.id} ariaLabel="People" />,
+    )
+    expect(headers(container)).toHaveLength(0)
+    expect(screen.getAllByRole('row')).toHaveLength(ROWS.length + 1) // + the column header row
+  })
+
+  it('does not offer row drags when groupBy and reorder are both given', () => {
+    const GRIP: DataTableColumn<Row>[] = [
+      { key: 'name', header: 'Name' },
+      { key: 'move', header: '', render: (r, ctx) => <span {...ctx.dragHandleProps} data-testid={`grip-${r.id}`}>⠿</span> },
+    ]
+    const { container } = render(
+      <DataTable<Row> columns={GRIP} rows={ROWS} getRowId={(r) => r.id} ariaLabel="People"
+        reorder={{ onDrop: vi.fn() }} groupBy={groupOf} />,
+    )
+    expect(headers(container)).toHaveLength(3)
+    expect(screen.getByTestId('grip-a')).not.toHaveAttribute('role')
+  })
+})

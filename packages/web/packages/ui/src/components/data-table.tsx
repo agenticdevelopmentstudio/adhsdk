@@ -119,6 +119,22 @@ export interface DataTableProps<T> {
    *  — a scope, a kind, a status — every checkbox on the page ends up with the same name. Pass
    *  this wherever a row has an obvious label; `getRowId` is usually it. */
   describeRow?: (row: T) => string
+  /** Break the rows into labelled groups: a header row goes in before each row whose group label
+   *  differs from the row rendered above it (and before the first row).
+   *
+   *  The table does NOT group or sort for the caller — rows render in the order given, so the
+   *  caller orders them by group. Grouping here would be a second sort the caller cannot see, and
+   *  it would fight `sort`: a header per run of equal labels is the only rule that stays honest
+   *  whatever order arrives, even if that means a group shown twice under two headers.
+   *
+   *  A header row is presentation only. It is not selectable, takes no keyboard focus, is not in
+   *  the ids that selection, ⇧-ranges and arrow keys walk, and carries no `data-col`, so the
+   *  column auto-sizer never measures it — a long group label must not widen the first column.
+   *
+   *  Wins over `reorder`: with both given, the rows render grouped and cannot be dragged. A dragged row
+   *  dropped across a header has no meaning — it would land in another group by position while
+   *  its label still says the old one — so the table does not offer the gesture at all. */
+  groupBy?: (row: T) => string
 }
 
 const NO_SELECTION: Set<string> = new Set()
@@ -168,8 +184,12 @@ function readWidths(key: string | undefined): ColumnWidths {
 export function DataTable<T>({
   columns, rows, getRowId, selectedIds = NO_SELECTION, onSelectionChange, onRowActivate,
   sort, onSortChange, emptyLabel = "No items.", loading = false, ariaLabel, className,
-  autoSizeColumns = false, columnWidthsKey, reorder, showSelectionCheckboxes = false, describeRow,
+  autoSizeColumns = false, columnWidthsKey, reorder: reorderProp, showSelectionCheckboxes = false,
+  describeRow, groupBy,
 }: DataTableProps<T>): React.ReactElement {
+  // `groupBy` wins over `reorder` (see its doc comment): a grouped table simply is not a
+  // reordering one, so everything below reads this and never learns grouping exists.
+  const reorder = groupBy ? undefined : reorderProp
   const selectable = onSelectionChange != null
   const baseId = React.useId()
   const anchorRef = React.useRef<string | null>(null)
@@ -542,6 +562,35 @@ export function DataTable<T>({
     )
   }
 
+  /** The rows with a header row before each change of group label. The header shares the rows'
+   *  grid template so the grid stays a stack of rows, and its one cell spans every track. It has
+   *  no id, no handlers and no `data-col`: nothing that selects, focuses or measures can see it. */
+  function renderGrouped(labelOf: (row: T) => string): React.ReactElement[] {
+    const out: React.ReactElement[] = []
+    let previous: string | null = null
+    rows.forEach((row, index) => {
+      const label = labelOf(row)
+      if (label !== previous) {
+        out.push(
+          // Keyed by position as well as label: a caller whose order splits a group gets that
+          // label twice, and two siblings must not share a key.
+          <div key={`group-header-${index}-${label}`} role="row" data-group-header
+            className="grid border-t border-apt-border bg-apt-surface-2"
+            style={{ gridTemplateColumns: template }}>
+            <div role={selectable ? "gridcell" : "cell"}
+              className="min-w-0 truncate px-3 py-1.5 text-xs font-semibold text-apt-text-muted"
+              style={{ gridColumn: "1 / -1" }}>
+              {label}
+            </div>
+          </div>,
+        )
+        previous = label
+      }
+      out.push(renderRow(row, null))
+    })
+    return out
+  }
+
   const body = loading ? (
     <div role="status" className="px-3 py-6 text-sm text-apt-text-muted">Loading…</div>
   ) : rows.length === 0 ? (
@@ -555,6 +604,8 @@ export function DataTable<T>({
         </SortableItem>
       )
     })
+  ) : groupBy ? (
+    renderGrouped(groupBy)
   ) : (
     rows.map((row) => renderRow(row, null))
   )

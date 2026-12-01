@@ -2,11 +2,11 @@
 id: d04eef56-2dbf-4148-964b-c095f242227f
 title: "DataTable"
 type: ingredient
-version: 1.4.2
+version: 1.5.0
 status: review
 language: en
 created: 2026-06-26
-modified: 2026-11-14
+modified: 2026-12-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -105,6 +105,12 @@ Whether reordering should be disabled while a sort or filter is in force is a ca
 
 - **action-list-mode-when-unselectable**: When BOTH `selectedIds` and `onSelectionChange` are omitted, the component MUST render rows with no selection affordance — no `aria-selected`, no `data-selected`, no pointer cursor, and clicking a row MUST NOT select it — so in-cell controls (buttons, menus) own the interaction.
 
+### Group Headers (`groupBy`, opt-in)
+
+- **group-header-per-label-change**: When `groupBy` is provided, the component MUST render a group header row, labelled with `groupBy(row)`, before each row whose label differs from the previous rendered row's label, and before the first row. It MUST render rows in the given order and MUST NOT group or reorder them itself; a caller whose order splits a group gets that group's label once per run.
+- **group-header-presentation-only**: A group header row MUST NOT be selectable or focusable, MUST NOT carry `aria-selected`, and MUST NOT be among the ids that selection, ⇧-ranges, select-all and ↑/↓ walk; those stay `rows.map(getRowId)`.
+- **group-header-not-measured**: A group header row and its cell MUST NOT carry `data-col`, so the auto-size measuring pass never reads a group label as a column's content.
+- **groupby-overrides-reorder**: When both `groupBy` and `reorder` are provided, the component MUST render the grouped rows without drag-and-drop: no row is draggable and `reorder.onDrop` never fires.
 ## Appearance
 
 ```
@@ -123,7 +129,7 @@ Whether reordering should be disabled while a sort or filter is in force is a ca
 - Column widths come from a CSS grid template built from each column's `width` — or, with `autoSizeColumns`, from the measured width of each column's widest cell, which the user may override by dragging the column's trailing border (`cursor-col-resize`, `hover:bg-apt-gold/40`, matching the topic list's rail handle).
 - Resize handle: `absolute top-0 right-0 h-full w-1.5 translate-x-1/2` on the trailing border of each resizable column header.
 - No raw hex; no `!important`.
-
+- Group header row (`groupBy`): one cell spanning every column (`grid-column: 1 / -1`) on `bg-apt-surface-2` with `border-t border-apt-border`; the label is `text-xs font-semibold text-apt-text-muted`, `px-3 py-1.5`, truncated.
 ## States
 
 | State | Appearance change |
@@ -136,6 +142,7 @@ Whether reordering should be disabled while a sort or filter is in force is a ca
 | Sortable header (active) | `aria-sort` set to "ascending" or "descending"; caret reflects direction |
 | Loading | loading affordance shown in place of rows (status message) |
 | Empty | `emptyLabel` (default "No items.") shown |
+| Group header row | `data-group-header`, `bg-apt-surface-2`, small semibold muted label; no hover, selection or focus state |
 
 ## Accessibility
 
@@ -147,7 +154,7 @@ Whether reordering should be disabled while a sort or filter is in force is a ca
 - Column resize handles are separators with `aria-orientation="vertical"` and `aria-label="Resize column {key}"`.
 - Drag operations emit accessible announcements via the dnd system (row name, drop zone name).
 - Loading state uses `role="status"` for the affordance message.
-
+- Group header rows (`groupBy`) are `role="row"` holding one `role="gridcell"` (selectable) or `role="cell"` (action-list) with the label; they carry no `aria-selected` and are never the `aria-activedescendant`.
 ## Conformance Test Vectors
 
 | ID | Requirements | Input | Expected |
@@ -193,6 +200,12 @@ Whether reordering should be disabled while a sort or filter is in force is a ca
 | T37 | size-columns-to-widest-cell | with `autoSizeColumns`, render, then replace `rows` with rows whose widest cell is wider | the column is re-measured and its track grows to the new widest cell |
 | T38 | shift-click-extends-range | click Ada (anchor), ⇧-click Cy, then ⇧-click Bob | selection = `{Ada, Bob}`; the anchor is still Ada |
 | T39 | focused-row-tracking | focus the grid with no row focused | the first row is focused (`aria-activedescendant`) and the selection is unchanged |
+| T40 | group-header-per-label-change | rows Ada, Babbage (Computing), Curie (Physics), Dirac (Computing); `groupBy` returns those labels | rows render as Computing header, Ada, Babbage, Physics header, Curie, Computing header, Dirac |
+| T41 | group-header-presentation-only | same rows, selectable with checkboxes; click "Select all" | `onSelectionChange` receives `{Ada, Babbage, Curie, Dirac}`; only the four data rows carry `aria-selected` |
+| T42 | group-header-presentation-only | same rows, selectable; click Babbage, press ↓ | selection = `{Curie}`; the Physics header between them is skipped |
+| T43 | group-header-not-measured | same rows with `autoSizeColumns` | no group header row or cell carries `data-col` |
+| T44 | groupby-overrides-reorder | same rows with both `groupBy` and `reorder` | group headers render; the cells' `dragHandleProps` are empty |
+| T45 | group-header-per-label-change | render without `groupBy` | no group header rows |
 ## Edge Cases
 
 - The ⇧-click range is computed over the **current visible order** of `rows`.
@@ -208,6 +221,8 @@ Whether reordering should be disabled while a sort or filter is in force is a ca
 
 
 - The sort cycle and the select-all toggle are specified in **sort-cycles-two-states** and **include-select-all**.
+- With `groupBy`, a sort or a caller order that interleaves groups yields one header per run of equal labels, so a group can appear under more than one header. The component does not regroup to prevent it.
+- With `groupBy` and empty `rows` (or `loading`), no group header renders; the empty or loading state shows as usual.
 ## Configuration
 
 | Option | Type | Default | Description |
@@ -229,6 +244,7 @@ Whether reordering should be disabled while a sort or filter is in force is a ca
 | `reorder` | `DataTableReorder?` | — | Enable row reordering via drag-and-drop. |
 | `showSelectionCheckboxes` | `boolean` | `false` | Show a leading checkbox column (only if selectable). |
 | `describeRow` | `(row: T) => string`? | — | Accessible label for a row (used in checkboxes and drag announcements). |
+| `groupBy` | `(row: T) => string`? | — | A row's group label. A header row goes in before each change of label; rows stay in the given order, so the caller orders them by group. Overrides `reorder`. |
 
 Column fields: `key: string`, `header: React.ReactNode`, `render?: (row: T, ctx: DataTableRowContext) => React.ReactNode` (default `String(row[key])`), `sortable?: boolean`, `width?: string` (e.g. `"12rem"` / `"1fr"`), `align?: "start" | "end"`, `resizable?: boolean`.
 
@@ -298,7 +314,7 @@ Not applicable: DataTable is a presentational primitive; it emits no structured 
 
 | Platform | Location | Conformance |
 |----------|----------|-------------|
-| web | `packages/web/packages/ui/src/components/data-table.tsx` | confirmed (1.4.2) |
+| web | `packages/web/packages/ui/src/components/data-table.tsx` | confirmed (1.5.0) |
 
 ## Design Decisions
 
@@ -341,6 +357,14 @@ Not applicable: DataTable is a presentational primitive; it emits no structured 
 **Decision**: Accept the component's hardcoded English strings, as known debt.
 **Rationale**: The strings listed under Localization have no override besides `emptyLabel`, so the `string-externalization` and `no-hardcoded-strings` checks fail. The remedy is a `labels` prop (or a locale provider) defaulting to today's English, which would not be a breaking change.
 **Approved**: pending
+
+**Decision**: Group headers (`groupBy`) follow the given row order — a header at each change of label — and the table never groups or sorts rows itself.
+**Rationale**: Grouping inside the table would be a second, hidden sort that fights `sort` and the caller's own order. A header per run of equal labels stays truthful whatever order arrives; a caller who wants one header per group orders the rows by group. The headers are presentation only, kept out of the ids and the measuring pass, so selection, keyboard movement and column sizing behave exactly as they do without them.
+**Approved**: pending
+
+**Decision**: `groupBy` overrides `reorder`; a grouped table offers no row drag.
+**Rationale**: Dropping a row across a header has no meaning — the row would sit in another group by position while its label still names the old one. Turning the gesture off is simpler and more honest than guessing what the drop meant.
+**Approved**: pending
 ## Compliance
 
 | Check | Status | Category |
@@ -376,3 +400,4 @@ Not applicable: DataTable is a presentational primitive; it emits no structured 
 | 1.4.0 | 2026-09-22 | Mike Fullerton | Lint pass: corrected the ⌥/Alt-click requirement and its test vector to additive-only selection (source has no ⌘/Ctrl handling); renamed all keyword-prefixed requirements to subject-only kebab-case; added depends-on/related cross-references; added Empty and Loading States requirements; moved the sorted/filtered reorder constraint out of Behavioral Requirements into Design Decisions; reformatted Design Decisions into Decision/Rationale/Approved form and added an SRP-scope decision; rewrote Conformance Test Vectors for full requirement/edge-case coverage and split multi-outcome rows; resolved the in-cell-control contradiction between the last edge case and not-hijack-cell-controls; reworded checkbox-click-not-select-row off the undefined onRowClick API; specified the sort cycle, select-all indeterminate/clear behavior, stale-focused-id, and action-list double-click behaviors; corrected Localization, Accessibility Options, and Platform Notes (React/Web label, SwiftUI Table availability and .insetGrouped, Compose has no dnd-kit equivalent, WinUI 3 DataGrid namespace); added the Compliance table. |
 | 1.4.1 | 2026-09-25 | Mike Fullerton | not-hijack-cell-controls corrected to describe the size>1 guard (control click moves selection only when <=1 row selected, else leaves multi-selection unchanged); added T30/T31 vectors and updated Design Decision/Edge Case. Added best-practices compliance rows (separation-of-concerns: partial, unit-test-coverage: passed). |
 | 1.4.2 | 2026-11-14 | Mike Fullerton | Split not-hijack-cell-controls in two, promoted the two-state sort cycle, select-all toggle and focused-row rule to named requirements, defined DataTableReorder, SortableDrop and DataTableRowContext, added vectors T32 to T39 with concrete values, recorded reduced-motion and English-only strings as Design Decisions, and corrected the SwiftUI, AppKit and WinUI 3 notes. |
+| 1.5.0 | 2026-12-01 | Mike Fullerton | Optional group header rows (groupBy): a presentation-only header before each change of group label, rows kept in the given order, kept out of selection, keyboard movement and column measurement, and overriding reorder. New requirements group-header-per-label-change, group-header-presentation-only, group-header-not-measured, groupby-overrides-reorder; vectors T40 to T45. |

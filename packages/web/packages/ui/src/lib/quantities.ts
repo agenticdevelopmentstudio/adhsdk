@@ -51,3 +51,47 @@ export function formatDuration(ms: number): string {
   }
   return `${Math.round(ms)} ms`;
 }
+
+/** The units a setting's interval is edited in, ascending. */
+export const INTERVAL_UNITS = [
+  { unit: "seconds", ms: 1_000 },
+  { unit: "minutes", ms: 60_000 },
+  { unit: "hours", ms: 3_600_000 },
+  { unit: "days", ms: 86_400_000 },
+] as const;
+
+export type IntervalUnit = (typeof INTERVAL_UNITS)[number]["unit"];
+
+/**
+ * An interval as the amount-plus-unit pair the settings dialog edits.
+ *
+ * Picks the LARGEST unit that divides `ms` exactly, so `90 000` stays `90 seconds` (1.5 minutes
+ * is not a whole amount) and `120 000` is `2 minutes`. A value that is not a whole number of
+ * seconds (or is 0) stays in seconds with a fractional amount (`1500` is `1.5 seconds`).
+ * Negative values follow the same rules as-is.
+ */
+export function splitInterval(ms: number): { amount: number; unit: IntervalUnit } {
+  if (Number.isInteger(ms) && ms % 1_000 === 0 && ms !== 0) {
+    for (const { unit, ms: size } of [...INTERVAL_UNITS].reverse()) {
+      if (ms % size === 0) return { amount: ms / size, unit };
+    }
+  }
+  return { amount: ms / 1_000, unit: "seconds" };
+}
+
+/**
+ * An interval as words, the way a setting reads (`every 15 seconds`, `1 minute`).
+ *
+ * This differs from `formatDuration`, which is a measurement for meters (`1.0 min`, one decimal
+ * always). A setting is read as words, and the dialog edits an amount plus a unit, so the label
+ * and the editor must agree on the unit: this is built on `splitInterval` so they cannot
+ * disagree. Singular when the amount is exactly 1. A value that is not a whole number of seconds
+ * reads as raw milliseconds (`1500 ms`). A non-finite input reads `—`, as `formatDuration` does.
+ * Negative values follow the same rules as-is.
+ */
+export function formatInterval(ms: number): string {
+  if (!Number.isFinite(ms)) return "—";
+  if (!Number.isInteger(ms) || ms % 1_000 !== 0) return `${ms} ms`;
+  const { amount, unit } = splitInterval(ms);
+  return `${amount} ${amount === 1 ? unit.slice(0, -1) : unit}`;
+}

@@ -9,4 +9,5 @@
 | Sortable header (active) | `aria-sort` set to "ascending" or "descending"; caret reflects direction |
 | Loading | loading affordance shown in place of rows (status message) |
 | Empty | `emptyLabel` (default "No items.") shown |
+| Group header row | `data-group-header`, `bg-apt-surface-2`, small semibold muted label; no hover, selection or focus state |
 

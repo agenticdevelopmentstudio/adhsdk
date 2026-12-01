@@ -42,3 +42,9 @@
 | T37 | size-columns-to-widest-cell | with `autoSizeColumns`, render, then replace `rows` with rows whose widest cell is wider | the column is re-measured and its track grows to the new widest cell |
 | T38 | shift-click-extends-range | click Ada (anchor), ⇧-click Cy, then ⇧-click Bob | selection = `{Ada, Bob}`; the anchor is still Ada |
 | T39 | focused-row-tracking | focus the grid with no row focused | the first row is focused (`aria-activedescendant`) and the selection is unchanged |
+| T40 | group-header-per-label-change | rows Ada, Babbage (Computing), Curie (Physics), Dirac (Computing); `groupBy` returns those labels | rows render as Computing header, Ada, Babbage, Physics header, Curie, Computing header, Dirac |
+| T41 | group-header-presentation-only | same rows, selectable with checkboxes; click "Select all" | `onSelectionChange` receives `{Ada, Babbage, Curie, Dirac}`; only the four data rows carry `aria-selected` |
+| T42 | group-header-presentation-only | same rows, selectable; click Babbage, press ↓ | selection = `{Curie}`; the Physics header between them is skipped |
+| T43 | group-header-not-measured | same rows with `autoSizeColumns` | no group header row or cell carries `data-col` |
+| T44 | groupby-overrides-reorder | same rows with both `groupBy` and `reorder` | group headers render; the cells' `dragHandleProps` are empty |
+| T45 | group-header-per-label-change | render without `groupBy` | no group header rows |

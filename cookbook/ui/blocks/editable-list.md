@@ -2,11 +2,11 @@
 id: fcd5062f-05c2-4877-adfb-9b77c75c6076
 title: "Editable List"
 type: ingredient
-version: 1.1.2
+version: 1.2.0
 status: review
 language: en
 created: 2026-09-22
-modified: 2026-11-14
+modified: 2026-12-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -81,7 +81,7 @@ A configurable list/table component combining a button bar (with search, text fi
 - **render-null-values**: For a column defined with `value`, the component MUST render an em dash (—) in place of a null, undefined, or empty-string result, to distinguish "this row has no value here" from a failed load. A column defined with neither `value` nor `render` is not covered by this requirement — see the "Column with no render and no value" edge case.
 - **preserve-selection-across-filter-changes**: Row selection MUST persist when the filter changes, allowing the selection to contain rows not currently visible.
 - **describe-rows-for-accessibility**: When `describeRow` is provided, the component MUST use it to name each row's checkbox. If omitted, the component SHOULD guess the row name from the first non-empty string field that is not the row's ID.
-
+- **pass-through-group-by**: When `groupBy` is provided, the component MUST pass it unchanged to the table, which renders a group header row before each change of label in `list.rows`. The component MUST NOT reorder rows for grouping; when `groupBy` is omitted no group header renders.
 ## Appearance
 
 - **Container**: Flex column layout; accepts a caller-provided class for the root.
@@ -178,6 +178,8 @@ A configurable list/table component combining a button bar (with search, text fi
 | editable-list-046 | update-selection | selectable=true; row 1 is selected; user unchecks row 1's checkbox | `list.setSelectedIds()` called with a set without row 1's id |
 | editable-list-047 | update-selection, select-all-scope | selectable=true; all visible rows selected; user clicks the header checkbox | `list.setSelectedIds()` called with the visible rows' ids removed; nothing else changes |
 | editable-list-048 | describe-rows-for-accessibility | describeRow omitted; row has id "r1" and fields {id:"r1", name:"Alice"} | Checkbox's label names the row from its first non-empty string field that is not the id, "Alice" |
+| editable-list-049 | pass-through-group-by | rows Ada, Bo (team "Engines"), Cy (team "Looms"), in that order; `groupBy` returns the team; no column sort | group headers "Engines" then "Looms" render, each before the first row of its team; only the three data rows carry `aria-selected` |
+| editable-list-050 | pass-through-group-by | same rows; `groupBy` omitted | no group header renders |
 ## Edge Cases
 
 - **Null or empty search**: Search input defaults to empty; the component renders `list.rows` as the controller supplies them, unaffected by the search term (text filters or facets may still narrow `list.rows`).
@@ -197,7 +199,7 @@ A configurable list/table component combining a button bar (with search, text fi
 - **Row activation with no details pane**: `onRowActivate` can be used independently of `details` pane; row double-click calls the callback, as does Enter on the focused row when `selectable` is true.
 - **Facet with no options**: Facet menu renders with empty options list.
 - **Text filter with no width**: Text filter input uses default width of 14rem.
-
+- **Grouped list with a sorted column**: With `groupBy` given and a column sort active, rows follow the sort and a header appears at each change of label, so a group can show under several headers. Give a grouped list's columns no sort.
 ## Configuration
 
 | Option | Type | Default | Description |
@@ -216,6 +218,7 @@ A configurable list/table component combining a button bar (with search, text fi
 | `details` | `EditableListDetails<T>` | undefined | Optional. Configuration for details pane showing single-row details — see the sub-table below. |
 | `footer` | ReactNode | undefined | Optional. Content to render below table or details pane. |
 | `describeRow` | (row: T) => string | undefined | Optional. Function to name each row for accessibility. If omitted, component guesses from first non-empty string field. |
+| `groupBy` | (row: T) => string | undefined | Optional. A row's group label, passed straight to the table, which puts a header row before each change of label. The caller orders `list.rows` by group; a column sort would scatter a group under repeated headers, so a grouped list usually gives its columns no sort. |
 | `error` | unknown | undefined | Optional. Error object; if present and no rows and not loading, list is replaced with error alert; otherwise an error alert is shown above the table. |
 | `errorTitle` | string | undefined | Optional. Custom error title. Defaults to "Couldn't load {ariaLabel}" with `ariaLabel` lowercased. |
 | `truncationNotice` | ReactNode | undefined | Optional. Message about list being capped (e.g., "Showing 500 of more"). |
@@ -340,7 +343,7 @@ Subsystem: `adhsdk.ui.blocks` | Category: `EditableList`
 
 | Platform | Location | Conformance |
 |----------|----------|-------------|
-| web | `packages/web/packages/ui/src/blocks/editable-list.tsx` | confirmed (1.1.2) |
+| web | `packages/web/packages/ui/src/blocks/editable-list.tsx` | confirmed (1.2.0) |
 
 ## Design Decisions
 
@@ -403,3 +406,4 @@ These statuses rest on: the ARIA roles/labels, `aria-live` region, and chevron s
 | 1.1.0 | 2026-09-22 | Mike Fullerton | Lint pass: renamed every requirement to subject-only kebab-case; added `EditableListController`/`EditableListDetails` configuration sub-tables; fixed the `h-8`/`h-7` appearance px values and moved Tailwind-class detail out of Appearance into the React/Web platform note; corrected the null-value/no-value-column contradiction, the hidden-count color-only contradiction, and the details-header fallback ambiguity; added `select-all-scope`, `grid-role-and-focus`, `loading-preempts-error-replacement`, `error-with-rows-suffix`, and `default-error-title` requirements with test vectors; made the sort-toggle (009/041) and column-width-storage (011) test vectors concrete; corrected the unknown-typed error logging to use `errorMessage()`; corrected the SwiftUI (`.searchable`, native `Table` sort/resize), Compose (`Saver`, header row), and WinUI 3 (no built-in `DataGrid`, `Grid`+`GridSplitter`) platform notes; converted Design Decisions to Decision/Rationale/Approved form and retitled the search-persistence one; filled in `depends-on` and a real Compliance table; noted the locale-sensitivity of the `ariaLabel.toLowerCase()` casing transform; and reframed Analytics as non-normative guidance to drop the raw-query PII exposure. |
 | 1.1.1 | 2026-09-25 | Mike Fullerton | Wrapped generics/JSX in code spans (EditableListController<T>/EditableListDetails<T> headings and table cells, details.actions JSX examples) so GitHub stops stripping them. Added best-practices compliance rows (separation-of-concerns: partial, unit-test-coverage: passed). |
 | 1.1.2 | 2026-11-14 | Mike Fullerton | Unified the sort shape on dir, limited Enter activation to selectable tables, renamed two requirements, tied the empty states to list.filtered, made the error-with-rows text one template, completed the localization keys, marked Logging non-normative, and added seven test vectors. |
+| 1.2.0 | 2026-12-01 | Mike Fullerton | groupBy passed straight through to DataTable for group header rows; the caller orders list.rows by group and a grouped list usually gives its columns no sort. New requirement pass-through-group-by; vectors editable-list-049 and 050. |

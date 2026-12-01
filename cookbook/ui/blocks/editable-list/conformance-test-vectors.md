@@ -49,3 +49,5 @@
 | editable-list-046 | update-selection | selectable=true; row 1 is selected; user unchecks row 1's checkbox | `list.setSelectedIds()` called with a set without row 1's id |
 | editable-list-047 | update-selection, select-all-scope | selectable=true; all visible rows selected; user clicks the header checkbox | `list.setSelectedIds()` called with the visible rows' ids removed; nothing else changes |
 | editable-list-048 | describe-rows-for-accessibility | describeRow omitted; row has id "r1" and fields {id:"r1", name:"Alice"} | Checkbox's label names the row from its first non-empty string field that is not the id, "Alice" |
+| editable-list-049 | pass-through-group-by | rows Ada, Bo (team "Engines"), Cy (team "Looms"), in that order; `groupBy` returns the team; no column sort | group headers "Engines" then "Looms" render, each before the first row of its team; only the three data rows carry `aria-selected` |
+| editable-list-050 | pass-through-group-by | same rows; `groupBy` omitted | no group header renders |

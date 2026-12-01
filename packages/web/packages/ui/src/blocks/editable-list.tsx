@@ -120,6 +120,16 @@ export interface EditableListProps<T> {
    */
   describeRow?: (row: T) => string;
   /**
+   * Break the rows into labelled groups — the row's group's display label. Handed straight to
+   * the table, which puts a header row before each change of label (see `DataTableProps.groupBy`).
+   *
+   * The table renders `list.rows` in the order it is given, so the caller orders them by group.
+   * And because a header goes in at every change of label, a column sort that reorders the rows
+   * scatters each group under repeated headers — so a grouped list usually gives its columns no
+   * sort at all.
+   */
+  groupBy?: (row: T) => string;
+  /**
    * The list's load failure, if it has one.
    *
    * With NO ROWS the list is REPLACED by the error, because the alternative is the empty state,
@@ -181,6 +191,7 @@ export function EditableList<T>({
   details,
   footer,
   describeRow,
+  groupBy,
   error,
   errorTitle,
   truncationNotice,
@@ -271,6 +282,7 @@ export function EditableList<T>({
       onRowActivate={onRowActivate}
       showSelectionCheckboxes={selectable}
       describeRow={describeRow}
+      groupBy={groupBy}
       className={cn(
         "rounded-t-none border-t-0",
         details ? "h-full rounded-none border-0" : maxHeightClass,
