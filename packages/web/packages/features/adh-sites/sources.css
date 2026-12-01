@@ -11,10 +11,12 @@
  * `next dev`; `dist` covers prod builds, where `files` ships only `dist` + this
  * file and the `src` glob matches nothing. Same shape as @adh-sdk/jobs.
  *
- * The rail host and the standalone stack come from `resource`, chained here
- * because under pnpm's isolated node_modules only a declaring package can
- * resolve the specifier. `data`/`ui`/`site-renderer` ship no sources.css. */
+ * The rail host and the standalone stack come from `resource`, and the page a
+ * site draws comes from `site-renderer`; both are chained here because under
+ * pnpm's isolated node_modules only a declaring package can resolve the
+ * specifier. `data`/`ui` ship no sources.css. */
 @import "@adh-sdk/resource/sources.css";
+@import "@adh-sdk/site-renderer/sources.css";
 
 @source "./src/**/*.{ts,tsx}";
 @source "./dist/**/*.js";

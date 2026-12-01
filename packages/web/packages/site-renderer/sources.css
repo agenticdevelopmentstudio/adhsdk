@@ -1,0 +1,17 @@
+/* Tailwind source self-registration for @adh-sdk/site-renderer.
+ *
+ * Tailwind does not scan node_modules, so a consumer app must tell it to scan
+ * this package's className-bearing components (the elements and the live-site
+ * skeleton). The package OWNS its @source globs here and a host adds one line,
+ * or reaches it through a package that chains it (@adh-sdk/adh-sites does):
+ *
+ *   @import "@adh-sdk/site-renderer/sources.css";
+ *
+ * The paths are relative to THIS file (the package root), so they resolve the
+ * same through a dev pnpm link and a materialized prod copy. `src` covers
+ * `next dev`; `dist` covers prod builds, where `files` ships only `dist` + this
+ * file and the `src` glob matches nothing. Same shape as @adh-sdk/resource.
+ *
+ * `data`/`markdown`/`themes`/`ui` are peers and ship no sources.css here. */
+@source "./src/**/*.{ts,tsx}";
+@source "./dist/**/*.js";
