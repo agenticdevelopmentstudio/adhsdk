@@ -67,6 +67,50 @@ def test_folded_sub_resource_is_not_an_edit_only_column():
     assert "settings" not in by_name
 
 
+def _tiered_paths(exposure, name="things"):
+    row = {"properties": {"id": {}, "slug": {}}}
+    base = {
+        "get": {"x-adh-replaces": [f"GET /content/{name}"],
+                "responses": {"200": {"content": {"application/json": {"schema": {
+                    "properties": {"data": {"items": row}}}}}}}},
+        "post": {"x-adh-replaces": [f"POST /content/{name}"],
+                 "requestBody": {"content": {"application/json": {"schema": row}}}},
+    }
+    if exposure is not None:
+        base["x-exposure"] = exposure
+    return {
+        f"/v1/{name}": base,
+        f"/v1/{name}/{{id}}": {
+            "get": {"x-adh-replaces": [f"GET /content/{name}/{{id}}"]},
+            "post": {"x-adh-replaces": [f"PUT /content/{name}/{{id}}"],
+                     "requestBody": {"content": {"application/json": {"schema": row}}}},
+            "delete": {"x-adh-replaces": [f"DELETE /content/{name}/{{id}}"]},
+        },
+    }
+
+
+def test_legacy_spec_is_not_loaded_when_v1_has_every_tier():
+    def stale():
+        raise AssertionError("legacy spec loaded although /v1 carries the tier")
+
+    (table,) = gen.find_tables(_tiered_paths("owner"), load_legacy=stale)
+    assert table["exposure"] == "owner"
+
+
+def test_legacy_spec_is_loaded_once_for_an_untiered_table():
+    calls = []
+
+    def legacy():
+        calls.append(1)
+        return {"paths": {f"/content/{n}": {"x-exposure": "catalog"} for n in ("things", "others")}}
+
+    paths = {**_tiered_paths(None), **_tiered_paths(None, "others")}
+    tables = gen.find_tables(paths, load_legacy=legacy)
+    assert len(tables) == 2
+    assert calls == [1]
+    assert all(t["exposure"] == "catalog" for t in tables)
+
+
 if __name__ == "__main__":
     # `pnpm test` runs this file with plain python (pytest is not in the toolchain).
     for name, fn in sorted(globals().items()):

@@ -22,7 +22,9 @@ unchanged; basePath/itemPath are the /v1 paths the runtime calls.
 Exposure. The CRUD browser presents the tier (`owner` / `catalog` / `admin`) the
 backend documents as `x-exposure` on each legacy collection path. The /v1 spec
 carries it on each /v1 collection path, so it is read from there when present and
-otherwise from the legacy `openapi.json` the /v1 routes replay onto — the second
+otherwise (only for a table whose /v1 path lacks it, so a stale legacy path never
+breaks a run the /v1 spec answers) from the legacy `openapi.json` the /v1 routes
+replay onto — the second
 argument, `ADH_OPENAPI_LEGACY_SPEC`, or the `openapi.json` beside a local
 `openapi.v1.json` (both are committed side by side in adhbackend `src/adh/`). A table
 with no tier from either fails the run rather than defaulting.
@@ -42,7 +44,7 @@ import os
 import re
 import sys
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 from _spec_input import resolve_spec
 from _stable_output import keeping_mtime_if_unchanged
@@ -199,8 +201,19 @@ def legacy_exposures(legacy_spec: dict[str, Any] | None) -> dict[str, Any]:
     }
 
 
-def find_tables(paths: dict[str, Any], legacy_spec: dict[str, Any] | None = None) -> list[dict[str, Any]]:
-    exposures = legacy_exposures(legacy_spec)
+def find_tables(
+    paths: dict[str, Any],
+    legacy_spec: dict[str, Any] | None = None,
+    load_legacy: Callable[[], dict[str, Any] | None] | None = None,
+) -> list[dict[str, Any]]:
+    """The generic-CRUD tables in a /v1 spec.
+
+    A table's tier comes from its /v1 collection path. Only a table without one
+    falls back to the legacy spec: `legacy_spec` when given, else `load_legacy()`,
+    called at most once and only then, so a stale or missing legacy spec cannot
+    break a run the /v1 spec answers alone.
+    """
+    exposures = legacy_exposures(legacy_spec) if legacy_spec is not None else None
     tables = []
     for base, ops in paths.items():
         if not base.startswith("/v1/") or "get" not in ops or "post" not in ops:
@@ -224,7 +237,11 @@ def find_tables(paths: dict[str, Any], legacy_spec: dict[str, Any] | None = None
         # Fail loudly rather than defaulting: a missing tier means the backend added a
         # CRUD table without classifying it, and guessing 'owner' would ship an
         # admin-only table to every viewer as freely browsable.
-        exposure = ops.get("x-exposure", exposures.get(legacy))
+        exposure = ops.get("x-exposure")
+        if exposure is None:
+            if exposures is None:
+                exposures = legacy_exposures(load_legacy() if load_legacy else None)
+            exposure = exposures.get(legacy)
         if exposure not in EXPOSURE_TIERS:
             raise SystemExit(
                 f"{schema}/{table}: x-exposure is {exposure!r} on {base} and on the legacy "
@@ -346,9 +363,12 @@ def emit_table(table: dict[str, Any]) -> str:
 def main() -> None:
     spec_path = resolve_spec()
     spec = json.loads(spec_path.read_text(encoding="utf-8"))
-    legacy_path = resolve_legacy_spec(spec_path)
-    legacy = json.loads(legacy_path.read_text(encoding="utf-8")) if legacy_path else None
-    tables = find_tables(spec["paths"], legacy)
+
+    def load_legacy() -> dict[str, Any] | None:
+        legacy_path = resolve_legacy_spec(spec_path)
+        return json.loads(legacy_path.read_text(encoding="utf-8")) if legacy_path else None
+
+    tables = find_tables(spec["paths"], load_legacy=load_legacy)
     if not tables:
         raise SystemExit("no generic CRUD tables found — spec layout changed?")
     body = "\n".join(emit_table(t) for t in tables)
