@@ -55,14 +55,16 @@ DerivedData/
 graphify-out/
 .claude/scheduled_tasks.lock
 
-# Generated code is never committed: each file is rebuilt by its generator.
-# Specs and other inputs (openapi*.json, the hand-written routes.generated.ts
-# that merges the per-site shares) stay tracked.
+# Generated CODE is never committed: dozens of repos carry adhsdk as a
+# submodule, so every committed generated file fills every developer's disk
+# once per checkout. Each file below is rebuilt from a tracked input by the
+# build that needs it. Generated CONTENT (adh's help text, adh-registry's
+# routes.<site>.generated.ts shares) IS committed: its inputs live in other
+# repos. AGENTS.md, "Generated files", has the full rule; read it before
+# adding or removing a line here.
 packages/terminal/src/apt_terminal/generated/
 packages/apple/AgenticDeveloperHubClient/Sources/Generated/
 packages/apple/AgenticDeveloperHubClient/AuthSources/Generated/
 packages/web/packages/adh-api-types/src/schema.ts
 packages/web/packages/crud/src/generated/
 packages/web/packages/api-explorer/src/generated/
-packages/web/packages/adh/src/help/content.generated.ts
-packages/web/packages/adh-registry/src/sites/routes.*.generated.ts

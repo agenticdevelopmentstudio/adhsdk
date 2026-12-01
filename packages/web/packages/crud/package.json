@@ -31,12 +31,13 @@
     }
   },
   "scripts": {
-    "build": "tsup && pnpm run build:types",
+    "generate": "python3 ../adh-api-types/tools/gen_table_metadata.py ../../../apple/AgenticDeveloperHubClient/openapi.v1.json",
+    "build": "pnpm run generate && tsup && pnpm run build:types",
     "build:types": "tsc --emitDeclarationOnly -p tsconfig.build.json",
-    "dev": "tsup --watch",
+    "dev": "pnpm run generate && tsup --watch",
     "clean": "rm -rf dist .turbo",
-    "lint": "tsc --noEmit",
-    "test": "vitest run"
+    "lint": "pnpm run generate && tsc --noEmit",
+    "test": "pnpm run generate && vitest run"
   },
   "dependencies": {
     "@adh-sdk/auth": "workspace:*",
