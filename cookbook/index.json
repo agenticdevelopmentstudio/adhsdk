@@ -1349,14 +1349,18 @@
       "implementations": [
         {
           "conformance": {
-            "state": "unverified"
+            "hash": "sha256:17c4a1914cbc48d2c82947857b3b461d4bd0d9c44f21f58f5d0e4f8d5d38878c",
+            "state": "confirmed",
+            "version": "1.1.0"
           },
           "location": "packages/web/packages/site-renderer/src/",
           "platform": "web"
         },
         {
           "conformance": {
-            "state": "unverified"
+            "hash": "sha256:19546849892126a203395054060e8a4ffc82ef9b40af63c6a9d2b5a02a3b3a1d",
+            "state": "confirmed",
+            "version": "1.1.0"
           },
           "location": "packages/web/packages/site-renderer/tools/",
           "platform": "python"

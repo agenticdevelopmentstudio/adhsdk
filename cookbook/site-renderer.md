@@ -2,7 +2,7 @@
 id: 0f0539e6-bc57-4eab-a3ff-ce3e8b35bdaf
 title: "Site Renderer"
 type: ingredient
-version: 1.0.0
+version: 1.1.0
 status: review
 language: en
 created: 2026-12-01
@@ -71,9 +71,10 @@ The package also exports the helpers a host needs around the renderer: `isBindin
 - **shape-error-reason**: When an adapter throws `ElementShapeError`, SiteRenderer MUST draw the placeholder `<Name>: <the error's message>`.
 - **contain-adapter-throw**: When an adapter throws any other error, SiteRenderer MUST draw the placeholder `<Name>: could not be drawn`.
 - **contain-render-throw**: Each drawn element MUST sit in its own error boundary, so a component that throws while React renders it draws the placeholder `<Name>: could not be drawn` and the rest of the page still draws.
-- **retry-boundary-on-props-change**: An element's error boundary MUST leave its failed state when the element's resolved props object changes.
+- **retry-boundary-on-props-change**: An element's error boundary MUST leave its failed state when the element's resolved props change, judged by `propsResetKey(props)`: a JSON serialization of the resolved props (a bigint written as `<digits>n`, a value met again written as `[seen]`, and the fixed key `[unserializable]` when serializing throws). A re-render with props that serialize the same MUST NOT reset the boundary, even though `resolveProps` builds a new object each render.
 - **draw-children-through-walk**: A container MUST draw its children through the renderer's walk, one depth deeper, so the same defaults, bindings, placeholders and draw-once rule apply to them. An adapter MUST NOT walk the document itself.
-- **key-repeated-ids**: SiteRenderer MUST key a list of ids by the id, adding `~<n>` to the nth repeat, so every key stays unique.
+- **key-repeated-ids**: SiteRenderer MUST key each placement in a list of ids as `${n}:${id}`, where `n` is how many times that id came before in the list (0 for its first placement), so every key stays unique and no id, valid or not, can take another placement's key.
+- **key-accordion-panels**: The accordion adapter MUST give each panel the key and value `${i}:${id}`, where `i` is the panel's position among the children, so a child id listed twice gives two panels with their own keys and open state; the `openFirst` default MUST open the value `0:<first id>`.
 - **pass-panel-flag**: SiteRenderer MUST give an element `ctx.panel` true only when its container drew it through `renderChildren` with `panel: true`.
 - **adapter-coverage**: `ELEMENT_ADAPTERS` MUST hold one adapter for every type in the catalog snapshot and no other.
 - **display-name**: A placeholder MUST name an element by its catalog name, or by the raw type when the catalog does not know it.
@@ -115,8 +116,9 @@ The package also exports the helpers a host needs around the renderer: `isBindin
 - **catalog-snapshot-shape**: The snapshot `site-catalog.json` MUST hold `schemaVersion` 1, thirty elements, nine templates and the `rules`, `documentSchema` fields of the backend's catalog.
 - **catalog-lookups**: `catalogElement` MUST return an element's catalog entry or `undefined` for an unknown type, and `elementName` MUST return its display name or `undefined`.
 - **catalog-never-hand-edited**: A host or developer MUST NOT edit `site-catalog.json` or the synced `safety.ts`; both change only by running the sync tool.
-- **safety-verbatim-copy**: The synced `src/catalog/safety.ts` MUST be the backend's `safety.ts` byte for byte, preceded by a header comment naming the source path, the git ref and the commit.
+- **safety-verbatim-copy**: The synced `src/catalog/safety.ts` MUST be the backend's `safety.ts` byte for byte, preceded by a header comment naming the source path, the git ref and the last commit at that ref that changed `safety.ts` (not the ref's tip).
 - **catalog-bundled**: The published build MUST bundle the JSON snapshot and keep only `react`, `react-dom` and the `@adh-sdk/` packages external.
+- **client-directive**: `renderer.tsx` and `live-site.tsx` MUST open with the `'use client'` directive, above their doc comments, and the `tsup` build MUST keep it on every output that includes them, through `preserveDirectivesPlugin` from `esbuild-plugin-preserve-directives` (directives `use client` and `use server`), since esbuild drops directives when it bundles.
 
 ### The sync tool (Python)
 
@@ -125,6 +127,7 @@ The package also exports the helpers a host needs around the renderer: `isBindin
 - **sync-runs-backend-catalog**: The tool MUST produce `site-catalog.json` by running the backend's own `siteCatalog()` with the checkout's `tsx` over a temporary copy of those files and writing `JSON.stringify(siteCatalog(), null, 2)` plus one trailing newline, and MUST exit 2 when `tsx` prints nothing.
 - **sync-writes-two-files**: Without `--check`, the tool MUST write `src/catalog/site-catalog.json` and `src/catalog/safety.ts`, only those whose content differs, print `wrote: <path>` for each and `up to date` when none differs.
 - **sync-check-mode**: With `--check`, the tool MUST write nothing, print `would change: <path>` for each file that differs or is missing, exit 1 when any would change and exit 0 with no output when none would.
+- **sync-stamp-last-change**: The tool MUST stamp the `safety.ts` header with `git log -1 --format=%H <ref> -- src/adh/src/lib/sites/document/safety.ts`, so `--check` reports no drift when the backend ref advances without changing `safety.ts`, and MUST fail with exit 2 when no commit at the ref touches that file.
 - **sync-error-exit**: When a git or `tsx` command fails, the tool MUST print `sync_site_catalog: <command> failed (<exit code>): <its stderr>` to stderr and exit 2.
 - **sync-stdlib-only**: The tool MUST need only the Python standard library.
 
@@ -232,7 +235,7 @@ Vectors name the Vitest test (`file` > test title) or the Python `unittest` meth
 | site-renderer-046 | null-data-replaces-default | Source (`resolveProps`): heading `text` bound to a pointer holding `null` | The prop is `null`, not the default; the adapter throws and the placeholder `Heading: text must be text` shows |
 | site-renderer-047 | ignore-non-object-props | Source: element `{ type: 'divider', props: [] }` | The divider draws from defaults only |
 | site-renderer-048 | merge-class-name | Source: `className="wide"` | The scope container's class list ends with `wide` |
-| site-renderer-049 | retry-boundary-on-props-change | Source (`SiteElementBoundary`): a boundary in its failed state receives a new `resetKey` | It draws its children again |
+| site-renderer-049 | retry-boundary-on-props-change | Source (`SiteElementBoundary`, `propsResetKey`): a boundary in its failed state receives a different `propsResetKey` string | It draws its children again; a re-render whose resolved props serialize the same leaves it failed |
 | site-renderer-050 | pass-panel-flag | Source (`accordion` adapter): `renderChildren([id], { panel: true })` | The child's adapter sees `ctx.panel` true; a `section` child then draws only its body |
 | site-renderer-051 | no-src-for-refused-image | Source (`image` adapter): `src` of `javascript:x` | `ImageFigure` receives no `src` |
 | site-renderer-052 | fetch-nothing, live-separate-entry | `package.json` exports: `.` and `./live` | `LiveSite` is only in `./live`; `src/index.ts` exports no `LiveSite` and imports no `@adh-sdk/data` |
@@ -251,6 +254,10 @@ Vectors name the Vitest test (`file` > test title) or the Python `unittest` meth
 | site-renderer-065 | sync-runs-backend-catalog | Source (`build_outputs`): `tsx` prints only whitespace | Exit 2; stderr `sync_site_catalog: tsx printed no catalog` |
 | site-renderer-066 | live-skeleton | Source (`LiveSite`): status `loading` while `feed.site` is set | The skeleton, not the page (the `loading` test above covers a null site) |
 | site-renderer-067 | default-color-mode-system, sanitize-scope-id | Source (`SiteRenderer`): a known `themeKey` with `colorMode` null or omitted | `ThemeStyle` receives `colorMode` `system`; its scope is `useId` with every character outside `A-Za-z0-9_-` removed |
+| site-renderer-068 | client-directive | Source: `renderer.tsx`, `live-site.tsx`, `tsup.config.ts` | Both files' first line is `'use client';`; `esbuildPlugins` holds `preserveDirectivesPlugin` with directives `use client` and `use server` |
+| site-renderer-069 | key-repeated-ids | Source (`keyed`): ids `['h', 'h', 'x']` | Keys `0:h`, `1:h`, `0:x` |
+| site-renderer-070 | key-accordion-panels | Source (`accordion` adapter): children `['a', 'a']`, `openFirst` true | Panel keys and values `0:a`, `1:a`; `defaultValue` is `['0:a']` |
+| site-renderer-071 | sync-stamp-last-change, safety-verbatim-copy | Source (`resolve_commit`, `safety_header`): ref `origin/main` | The commit comes from `git log -1 --format=%H origin/main -- src/adh/src/lib/sites/document/safety.ts`; the header reads `... at \`origin/main\`, last changed in <commit>.` |
 
 ## Edge Cases
 
@@ -265,7 +272,8 @@ Vectors name the Vitest test (`file` > test title) or the Python `unittest` meth
 - **Error states, throws**: An adapter or component that throws MUST draw `could not be drawn`; the source records it with `console.error` and does not report it further.
 - **Error states, id consumed by a failure**: The id is marked drawn before the adapter runs, so an element that fails still counts as drawn and a second placement draws `drawn twice`, not a second attempt.
 - **Error states, order of checks**: The source checks, in this order, missing id, unknown type, drawn twice, too deep, missing required prop, then the adapter; the first that applies decides the placeholder.
-- **Error states, error boundary retry**: The boundary's reset key is the resolved props object, which is a new object on each render, so a failed element is tried again on every render of SiteRenderer.
+- **Error states, error boundary retry**: The boundary's reset key is `propsResetKey(props)`, a serialization of the resolved props, so a failed element is tried again only when its resolved props change, not on every render. Props holding a bigint or a repeated reference still serialize; props whose serialization throws get the fixed key `[unserializable]` and stay failed.
+- **Repeated ids in an accordion**: A child id listed twice in an accordion gives two panels keyed `0:<id>` and `1:<id>`, each with its own open state; the second draws `drawn twice` inside its panel.
 - **Hostile values**: A bound or literal link, file path or markdown with `javascript:`, `data:`, a protocol-relative `//` path, encoded `..` segments or raw HTML MUST be refused by the sinks (**apply-sinks-to-bound-values**).
 - **Concurrent access**: Not applicable. SiteRenderer is a React function component; adapters have no hooks and the walk runs synchronously inside one render, which is what makes the first-placement-wins rule well defined. The document and props are never mutated.
 - **Offline or disconnected state, renderer**: Not applicable. The root entry fetches nothing, so it has no network state; it draws what it is given.
@@ -366,7 +374,7 @@ The renderer writes to `console.error` only; it uses no logging library. The syn
 
 - **SwiftUI**: Model the document as `Codable` types (an element `type` as a plain `String` so a newer one decodes), walk `root` in a View with a `drawn` set owned by one pass, and build one adapter per type as a function from resolved props and a context to a View. Draw the placeholder as a `Text` with a dashed `RoundedRectangle` overlay (`StrokeStyle(dash:)`) and `.accessibilityAddTraits(.isStaticText)`, since SwiftUI has no `note` role. Use `ErrorBoundary`-style containment by decoding and shape-checking props before building the View, because SwiftUI has no render-time catch. Open links with `Link` or `openURL` only after the same allowlist check. Scope a theme with an environment value on the page's root View rather than a CSS scope.
 - **Compose**: Model the document with `kotlinx.serialization` (`type` as `String`), walk `root` inside one `@Composable` with a `mutableSetOf` of drawn ids created in `remember` per composition pass, and register adapters in a `Map<String, @Composable (Props, Ctx) -> Unit>`. Check shapes before calling the Composable, since a Composable that throws crashes the composition; there is no error-boundary equivalent. Draw the placeholder with `Modifier.border` and a dashed `Stroke(pathEffect = PathEffect.dashPathEffect(...))`, and `semantics { }` for the note. Scope a theme with a nested `MaterialTheme`. Open links with `LocalUriHandler.current.openUri` after the allowlist check.
-- **React/Web**: Source is React 19 TypeScript at `packages/web/packages/site-renderer/src/` (`renderer.tsx`, `live-site.tsx`, `elements/`, `placeholder.tsx`, `sinks.ts`, `site-document.ts`, `tones.ts`, `catalog/`), built with `tsup` as two ESM entries and typed by `tsc --emitDeclarationOnly`. Adapters are plain functions called inside the render (no hooks), which is what makes the draw-once order deterministic; the error boundary is a class component because only a class can catch render errors. The theme scope is a CSS `@scope` rule generated by `ThemeStyle` from `@adh-sdk/themes`. `sync_site_catalog.py` is stdlib-only Python 3 (`argparse`, `subprocess`, `tempfile`, `pathlib`) that shells out to `git show` and the backend's `tsx`; it is tested with `python3 -m unittest tools/test_sync_site_catalog.py`, with `subprocess.run` faked. Tests are Vitest with Testing Library and jsdom, mocking `@adh-sdk/markdown`.
+- **React/Web**: Source is React 19 TypeScript at `packages/web/packages/site-renderer/src/` (`renderer.tsx`, `live-site.tsx`, `elements/`, `placeholder.tsx`, `sinks.ts`, `site-document.ts`, `tones.ts`, `catalog/`), built with `tsup` as two ESM entries and typed by `tsc --emitDeclarationOnly`. Adapters are plain functions called inside the render (no hooks), which is what makes the draw-once order deterministic; the error boundary is a class component because only a class can catch render errors (the one documented exception to the repo's functional-components-only rule). `renderer.tsx` and `live-site.tsx` open with `'use client'`, and `tsup` keeps the directive in `dist` through `esbuild-plugin-preserve-directives`. The theme scope is a CSS `@scope` rule generated by `ThemeStyle` from `@adh-sdk/themes`. `sync_site_catalog.py` is stdlib-only Python 3 (`argparse`, `subprocess`, `tempfile`, `pathlib`) that shells out to `git show` and the backend's `tsx`; it is tested with `python3 -m unittest tools/test_sync_site_catalog.py`, with `subprocess.run` faked. Tests are Vitest with Testing Library and jsdom, mocking `@adh-sdk/markdown`.
 - **AppKit / UIKit**: On UIKit, build the page as a vertical `UIStackView` inside a `UIScrollView` and make one factory per element type returning a `UIView`. Shape-check before building the view, as there is no render-time catch. Show the placeholder as a `UILabel` in a view with a dashed `CAShapeLayer` border and `accessibilityTraits = .staticText`. On AppKit use `NSStackView`, `NSTextField` (non-editable) and the same layer-backed dashed border. Open a link with `UIApplication.open` or `NSWorkspace.open` only after the allowlist check; resolve a `/files/<name>` path through the files map before loading an image.
 - **WinUI 3**: Build the page as a `StackPanel` (vertical, `Spacing="16"`) inside a `ScrollViewer`, one `UserControl` or a `DataTemplateSelector` entry per element type chosen by the element's `type` string; unknown types select a placeholder template. Draw the placeholder as a `Border` with `BorderBrush` from `ControlStrokeColorDefaultBrush`, `CornerRadius="8"` and a dashed edge by a `Rectangle` with `StrokeDashArray`, holding a `TextBlock` in `TextFillColorSecondaryBrush`; set `AutomationProperties.LandmarkType` or a `TextBlock` with `AutomationProperties.AccessibilityView="Content"` for the note. XAML has no error boundary, so shape-check props and wrap each element's build in `try`/`catch` in code-behind, falling back to the placeholder. Map containers to `StackPanel`, `Grid` (columns) and `Expander` (accordion, one open at a time through a shared group), and a table to `ListView` with a `Grid` header since there is no `DataGrid` in WinUI 3. Open links with `Launcher.LaunchUriAsync` after the same allowlist check (`https`, `http`, `mailto`, relative path, fragment, query). Scope the theme by setting `RequestedTheme` and a `ResourceDictionary` on the page's root element. A host fetching live data replaces LiveSite with its own `INotifyPropertyChanged` feed view model and a `ProgressRing` while loading. `python` tooling for the sync tool is unchanged on Windows: run it with `py -3 tools\sync_site_catalog.py <checkout>`; the checkout's `node_modules\.bin\tsx` is `tsx.cmd`, so the path check in the tool must be adapted.
 
@@ -374,8 +382,8 @@ The renderer writes to `console.error` only; it uses no logging library. The syn
 
 | Platform | Location | Conformance |
 |----------|----------|-------------|
-| web | `packages/web/packages/site-renderer/src/` | unverified |
-| python | `packages/web/packages/site-renderer/tools/` | unverified |
+| web | `packages/web/packages/site-renderer/src/` | confirmed (1.1.0) |
+| python | `packages/web/packages/site-renderer/tools/` | confirmed (1.1.0) |
 
 ## Design Decisions
 
@@ -388,7 +396,7 @@ The renderer writes to `console.error` only; it uses no logging library. The syn
   **Approved**: pending
 
 - **Decision**: The catalog and `safety.ts` are generated by `sync_site_catalog.py` from the backend at a git ref, and the tool reads files with `git show` and never switches the checkout.
-  **Rationale**: The catalog is defined once, in the backend. Reading at a ref keeps the snapshot reproducible and leaves the developer's backend checkout where it is. The header in `safety.ts` records the ref and commit so a reader can tell what it was synced from.
+  **Rationale**: The catalog is defined once, in the backend. Reading at a ref keeps the snapshot reproducible and leaves the developer's backend checkout where it is. The header in `safety.ts` records the ref and the last commit at that ref that changed `safety.ts`, so a reader can tell what it was synced from and `--check` reports drift only when the file itself changed, not whenever the backend's main advances.
   **Approved**: pending
 
 - **Decision**: An element that cannot be drawn becomes a named placeholder, not an error or a blank, and the rest of the page draws.
@@ -399,8 +407,16 @@ The renderer writes to `console.error` only; it uses no logging library. The syn
   **Rationale**: That makes "drawn twice" well defined: the first placement of an id in document order draws it, and a later placement draws the placeholder. The cost is that adapters cannot hold state; the stateful parts (accordion open state) live in the shared UI components.
   **Approved**: pending
 
-- **Decision**: The error boundary resets on the resolved props object, which is a new object on each render of SiteRenderer.
-  **Rationale**: A failed element is retried whenever the page redraws, so an element that failed because of data that has since arrived recovers without a reload. The cost is a retried failure on every render, which logs again.
+- **Decision**: The error boundary resets on `propsResetKey(props)`, a JSON serialization of the resolved props, not on the props object.
+  **Rationale**: `resolveProps` builds a new object on every render, so keying on the object reset the boundary on every feed tick and re-drew and re-logged an element that kept throwing. Props are JSON from the document and the feed, so a serialization changes exactly when their values do: an element that failed because of data that has since changed is retried, and one whose props are unchanged stays a placeholder. A value that cannot be serialized gets one fixed key, so its boundary stays failed until the element is drawn afresh.
+  **Approved**: pending
+
+- **Decision**: A list of ids is keyed `${n}:${id}` (and accordion panels `${i}:${id}`), the count or position first.
+  **Rationale**: The count holds no colon, so a key reads back to exactly one (count, id) pair, and no id can take another placement's key. A suffix such as `id~1` could collide with a document id `id~1`: the catalog's id pattern forbids `~`, but the renderer also draws documents that break it.
+  **Approved**: pending
+
+- **Decision**: `SiteElementBoundary` is a class component, a deliberate exception to the repo's functional-components-only rule.
+  **Rationale**: React offers error boundaries only as classes (`getDerivedStateFromError` and `componentDidCatch` have no hook form). The adh settings overlay's boundary is the same exception.
   **Approved**: pending
 
 - **Decision**: An id is marked drawn before the adapter runs, so a failing element still consumes its id.
@@ -441,3 +457,4 @@ The renderer separates concerns cleanly: the catalog, the sinks, the walk, the a
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.1.0 | 2026-12-01 | Mike Fullerton | Follows the review fixes: 'use client' kept in dist, error boundary resets on propsResetKey, count-led keys for ids and accordion panels, SiteElementBoundary as the class exception, safety.ts stamped with its last-changing commit. |

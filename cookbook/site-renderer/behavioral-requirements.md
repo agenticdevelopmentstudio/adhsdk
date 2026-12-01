@@ -29,9 +29,10 @@
 - **shape-error-reason**: When an adapter throws `ElementShapeError`, SiteRenderer MUST draw the placeholder `<Name>: <the error's message>`.
 - **contain-adapter-throw**: When an adapter throws any other error, SiteRenderer MUST draw the placeholder `<Name>: could not be drawn`.
 - **contain-render-throw**: Each drawn element MUST sit in its own error boundary, so a component that throws while React renders it draws the placeholder `<Name>: could not be drawn` and the rest of the page still draws.
-- **retry-boundary-on-props-change**: An element's error boundary MUST leave its failed state when the element's resolved props object changes.
+- **retry-boundary-on-props-change**: An element's error boundary MUST leave its failed state when the element's resolved props change, judged by `propsResetKey(props)`: a JSON serialization of the resolved props (a bigint written as `<digits>n`, a value met again written as `[seen]`, and the fixed key `[unserializable]` when serializing throws). A re-render with props that serialize the same MUST NOT reset the boundary, even though `resolveProps` builds a new object each render.
 - **draw-children-through-walk**: A container MUST draw its children through the renderer's walk, one depth deeper, so the same defaults, bindings, placeholders and draw-once rule apply to them. An adapter MUST NOT walk the document itself.
-- **key-repeated-ids**: SiteRenderer MUST key a list of ids by the id, adding `~<n>` to the nth repeat, so every key stays unique.
+- **key-repeated-ids**: SiteRenderer MUST key each placement in a list of ids as `${n}:${id}`, where `n` is how many times that id came before in the list (0 for its first placement), so every key stays unique and no id, valid or not, can take another placement's key.
+- **key-accordion-panels**: The accordion adapter MUST give each panel the key and value `${i}:${id}`, where `i` is the panel's position among the children, so a child id listed twice gives two panels with their own keys and open state; the `openFirst` default MUST open the value `0:<first id>`.
 - **pass-panel-flag**: SiteRenderer MUST give an element `ctx.panel` true only when its container drew it through `renderChildren` with `panel: true`.
 - **adapter-coverage**: `ELEMENT_ADAPTERS` MUST hold one adapter for every type in the catalog snapshot and no other.
 - **display-name**: A placeholder MUST name an element by its catalog name, or by the raw type when the catalog does not know it.
@@ -73,8 +74,9 @@
 - **catalog-snapshot-shape**: The snapshot `site-catalog.json` MUST hold `schemaVersion` 1, thirty elements, nine templates and the `rules`, `documentSchema` fields of the backend's catalog.
 - **catalog-lookups**: `catalogElement` MUST return an element's catalog entry or `undefined` for an unknown type, and `elementName` MUST return its display name or `undefined`.
 - **catalog-never-hand-edited**: A host or developer MUST NOT edit `site-catalog.json` or the synced `safety.ts`; both change only by running the sync tool.
-- **safety-verbatim-copy**: The synced `src/catalog/safety.ts` MUST be the backend's `safety.ts` byte for byte, preceded by a header comment naming the source path, the git ref and the commit.
+- **safety-verbatim-copy**: The synced `src/catalog/safety.ts` MUST be the backend's `safety.ts` byte for byte, preceded by a header comment naming the source path, the git ref and the last commit at that ref that changed `safety.ts` (not the ref's tip).
 - **catalog-bundled**: The published build MUST bundle the JSON snapshot and keep only `react`, `react-dom` and the `@adh-sdk/` packages external.
+- **client-directive**: `renderer.tsx` and `live-site.tsx` MUST open with the `'use client'` directive, above their doc comments, and the `tsup` build MUST keep it on every output that includes them, through `preserveDirectivesPlugin` from `esbuild-plugin-preserve-directives` (directives `use client` and `use server`), since esbuild drops directives when it bundles.
 
 ### The sync tool (Python)
 
@@ -83,6 +85,7 @@
 - **sync-runs-backend-catalog**: The tool MUST produce `site-catalog.json` by running the backend's own `siteCatalog()` with the checkout's `tsx` over a temporary copy of those files and writing `JSON.stringify(siteCatalog(), null, 2)` plus one trailing newline, and MUST exit 2 when `tsx` prints nothing.
 - **sync-writes-two-files**: Without `--check`, the tool MUST write `src/catalog/site-catalog.json` and `src/catalog/safety.ts`, only those whose content differs, print `wrote: <path>` for each and `up to date` when none differs.
 - **sync-check-mode**: With `--check`, the tool MUST write nothing, print `would change: <path>` for each file that differs or is missing, exit 1 when any would change and exit 0 with no output when none would.
+- **sync-stamp-last-change**: The tool MUST stamp the `safety.ts` header with `git log -1 --format=%H <ref> -- src/adh/src/lib/sites/document/safety.ts`, so `--check` reports no drift when the backend ref advances without changing `safety.ts`, and MUST fail with exit 2 when no commit at the ref touches that file.
 - **sync-error-exit**: When a git or `tsx` command fails, the tool MUST print `sync_site_catalog: <command> failed (<exit code>): <its stderr>` to stderr and exit 2.
 - **sync-stdlib-only**: The tool MUST need only the Python standard library.
 

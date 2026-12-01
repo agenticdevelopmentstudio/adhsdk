@@ -51,7 +51,7 @@ Vectors name the Vitest test (`file` > test title) or the Python `unittest` meth
 | site-renderer-046 | null-data-replaces-default | Source (`resolveProps`): heading `text` bound to a pointer holding `null` | The prop is `null`, not the default; the adapter throws and the placeholder `Heading: text must be text` shows |
 | site-renderer-047 | ignore-non-object-props | Source: element `{ type: 'divider', props: [] }` | The divider draws from defaults only |
 | site-renderer-048 | merge-class-name | Source: `className="wide"` | The scope container's class list ends with `wide` |
-| site-renderer-049 | retry-boundary-on-props-change | Source (`SiteElementBoundary`): a boundary in its failed state receives a new `resetKey` | It draws its children again |
+| site-renderer-049 | retry-boundary-on-props-change | Source (`SiteElementBoundary`, `propsResetKey`): a boundary in its failed state receives a different `propsResetKey` string | It draws its children again; a re-render whose resolved props serialize the same leaves it failed |
 | site-renderer-050 | pass-panel-flag | Source (`accordion` adapter): `renderChildren([id], { panel: true })` | The child's adapter sees `ctx.panel` true; a `section` child then draws only its body |
 | site-renderer-051 | no-src-for-refused-image | Source (`image` adapter): `src` of `javascript:x` | `ImageFigure` receives no `src` |
 | site-renderer-052 | fetch-nothing, live-separate-entry | `package.json` exports: `.` and `./live` | `LiveSite` is only in `./live`; `src/index.ts` exports no `LiveSite` and imports no `@adh-sdk/data` |
@@ -70,4 +70,8 @@ Vectors name the Vitest test (`file` > test title) or the Python `unittest` meth
 | site-renderer-065 | sync-runs-backend-catalog | Source (`build_outputs`): `tsx` prints only whitespace | Exit 2; stderr `sync_site_catalog: tsx printed no catalog` |
 | site-renderer-066 | live-skeleton | Source (`LiveSite`): status `loading` while `feed.site` is set | The skeleton, not the page (the `loading` test above covers a null site) |
 | site-renderer-067 | default-color-mode-system, sanitize-scope-id | Source (`SiteRenderer`): a known `themeKey` with `colorMode` null or omitted | `ThemeStyle` receives `colorMode` `system`; its scope is `useId` with every character outside `A-Za-z0-9_-` removed |
+| site-renderer-068 | client-directive | Source: `renderer.tsx`, `live-site.tsx`, `tsup.config.ts` | Both files' first line is `'use client';`; `esbuildPlugins` holds `preserveDirectivesPlugin` with directives `use client` and `use server` |
+| site-renderer-069 | key-repeated-ids | Source (`keyed`): ids `['h', 'h', 'x']` | Keys `0:h`, `1:h`, `0:x` |
+| site-renderer-070 | key-accordion-panels | Source (`accordion` adapter): children `['a', 'a']`, `openFirst` true | Panel keys and values `0:a`, `1:a`; `defaultValue` is `['0:a']` |
+| site-renderer-071 | sync-stamp-last-change, safety-verbatim-copy | Source (`resolve_commit`, `safety_header`): ref `origin/main` | The commit comes from `git log -1 --format=%H origin/main -- src/adh/src/lib/sites/document/safety.ts`; the header reads `... at \`origin/main\`, last changed in <commit>.` |
 
