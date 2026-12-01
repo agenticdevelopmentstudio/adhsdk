@@ -102,11 +102,20 @@ function SiteSettingsEditor({ site }: { site: AdhManagedSite }) {
   const { update, setState, remove } = useAdhSiteMutations(ecosystemId);
   const ids = useId();
 
+  // The site the form was seeded from. The patch is diffed against it, not the latest read, so a
+  // background refetch that brings someone else's change can't turn an untouched field into an
+  // edit that would revert it.
+  const [seed, setSeed] = useState<AdhManagedSite>(site);
   const [form, setForm] = useState<SiteSettingsForm>(() => formFromSite(site));
   const [confirm, setConfirm] = useState<"archive" | "delete" | null>(null);
   const [leaving, setLeaving] = useState(false);
 
-  const patch = patchFromForm(site, form);
+  const reseed = (from: AdhManagedSite) => {
+    setSeed(from);
+    setForm(formFromSite(from));
+  };
+
+  const patch = patchFromForm(seed, form);
   const dirty = patch !== undefined;
   useRailExitGuard(dirty ? { isDirty: () => true } : null);
 
@@ -126,6 +135,8 @@ function SiteSettingsEditor({ site }: { site: AdhManagedSite }) {
       { slug: site.slug, patch },
       {
         onSuccess: (saved) => {
+          // Re-seed from what the backend stored, so a value it normalised leaves the form clean.
+          reseed(saved);
           if (saved.slug !== site.slug) navigate({ kind: "settings", slug: saved.slug });
         },
       },
@@ -134,7 +145,7 @@ function SiteSettingsEditor({ site }: { site: AdhManagedSite }) {
 
   function discard() {
     update.reset();
-    setForm(formFromSite(site));
+    reseed(site);
   }
 
   function close() {
