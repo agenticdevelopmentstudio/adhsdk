@@ -52,9 +52,15 @@ import { productFeaturePanelRenderer } from "./feature-panels";
  */
 export const productsHome = defineSiteHome({
   parse: parseEcosystemsPath,
-  render: ({ scopedBase, workspaceSlug, view }, host: ProductsHostSeams) => (
+  render: ({ scopedBase, workspaceSlug, workspace, view }, host: ProductsHostSeams) => (
     <ToolkitQueryProvider>
-      <ProductsHome base={scopedBase} workspaceSlug={workspaceSlug} {...host} {...view} />
+      <ProductsHome
+        base={scopedBase}
+        workspaceSlug={workspaceSlug}
+        workspace={workspace}
+        {...host}
+        {...view}
+      />
     </ToolkitQueryProvider>
   ),
 });
@@ -94,12 +100,14 @@ export interface ProductsHostSeams {
 function ProductsHome({
   base,
   workspaceSlug,
+  workspace,
   renderFeaturePanel: hostFeaturePanel,
   renderTransfer,
   renderTransferOwnership,
   labels,
   ...selection
-}: { base: string; workspaceSlug: string } & ProductsHostSeams &
+}: { base: string; workspaceSlug: string; workspace: ProductsFeatureProps["workspace"] } &
+  ProductsHostSeams &
   EcosystemsPathSelection): ReactElement {
   // Built unconditionally, even when the host overrides it: the hook cannot be conditional, and
   // the builder is a closure over one string — cheaper than the branch would be to read.
@@ -111,6 +119,7 @@ function ProductsHome({
     <ProductsFeature
       basePath={base}
       workspaceSlug={workspaceSlug}
+      workspace={workspace}
       renderFeaturePanel={hostFeaturePanel ?? siteFeaturePanel}
       renderTransfer={renderTransfer}
       renderTransferOwnership={renderTransferOwnership}

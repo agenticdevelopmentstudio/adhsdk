@@ -1,7 +1,11 @@
 "use client";
 
 import { useMemo, type ReactNode } from "react";
-import { EcosystemsFeature, type RenderTopicPaneCtx } from "@adh-sdk/ecosystems";
+import {
+  EcosystemsFeature,
+  type EcosystemsFeatureProps,
+  type RenderTopicPaneCtx,
+} from "@adh-sdk/ecosystems";
 
 import { GamificationSettingsTopicPane } from "./RealmSettingsPane";
 import { CatalogTopicPane, EventTypesTopicPane, LevelsTopicPane } from "./topic-panes";
@@ -42,6 +46,9 @@ export interface GamificationFeatureProps extends GamificationPathSelection {
   /** The workspace whose products the root list shows. REQUIRED in practice: `listFirst` reads
    *  the workspace-OWNED ecosystems, so without it there is no list to be first. */
   workspaceSlug?: string;
+  /** The workspace `workspaceSlug` names, as the host holds it: it names the organization's row on
+   *  the first render. See EcosystemsFeature's `workspace`. */
+  workspace?: EcosystemsFeatureProps["workspace"];
   /**
    * Contextual help lookup, keyed the way the rest of the platform keys it (`ecosystems/<topic>`).
    * Passed down rather than reached for: the sentences are adh's product vocabulary and a portable
@@ -88,6 +95,7 @@ function gamificationTopicPaneRenderer(
 export function GamificationFeature({
   basePath,
   workspaceSlug,
+  workspace,
   helpFor,
   ...selection
 }: GamificationFeatureProps) {
@@ -96,6 +104,7 @@ export function GamificationFeature({
     <EcosystemsFeature
       basePath={basePath}
       workspaceSlug={workspaceSlug}
+      workspace={workspace}
       listFirst
       labels={{ singular: "Product", plural: "Products" }}
       topics={GAMIFICATION_TOPICS}

@@ -36,6 +36,7 @@ import { useDetailTitle } from "@adh-sdk/ui/blocks/detail-title";
 import type { TopicLeaf } from "@adh-sdk/resource";
 import {
   EcosystemsFeature,
+  type EcosystemsFeatureProps,
   type EcosystemsTopicConfig,
   type RenderTopicPaneCtx,
 } from "@adh-sdk/ecosystems";
@@ -392,6 +393,9 @@ export interface ProductsFeatureProps {
   /** The workspace whose OWNED ecosystems are the product list (`listFirst` requires it), and the
    *  owner every per-product pane binds its writes to. */
   workspaceSlug: string;
+  /** The workspace `workspaceSlug` names, as the host holds it: it names the organization's row on
+   *  the first render. See EcosystemsFeature's `workspace`. */
+  workspace?: EcosystemsFeatureProps["workspace"];
   activeTopic?: string;
   activeEcoId?: string;
   activeLeafId?: string;
@@ -435,6 +439,7 @@ const PRODUCT_LABELS = { singular: "Product", plural: "Products" } as const;
 export function ProductsFeature({
   basePath,
   workspaceSlug,
+  workspace,
   activeTopic,
   activeEcoId,
   activeLeafId,
@@ -465,6 +470,7 @@ export function ProductsFeature({
     <EcosystemsFeature
       basePath={basePath}
       workspaceSlug={workspaceSlug}
+      workspace={workspace}
       listFirst
       topics={topics}
       renderFeaturePanel={renderFeaturePanel}

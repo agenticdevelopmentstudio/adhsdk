@@ -23,7 +23,13 @@ import {
   type TopicLeaf,
   type GroupTopicItem,
 } from "@adh-sdk/resource";
-import { useResourceList, useWorkspaces, makeEntityDeleteHandler, writeLastId } from "@adh-sdk/data";
+import {
+  useResourceList,
+  useWorkspaces,
+  makeEntityDeleteHandler,
+  writeLastId,
+  type Workspace,
+} from "@adh-sdk/data";
 import {
   ecosystemDisplayName,
   ecosystemsApi,
@@ -183,6 +189,11 @@ export interface EcosystemsFeatureProps {
    *    list tucked into a Child Ecosystems topic. Creation is TOP-LEVEL (owner = the
    *    caller) from the list header's "+". */
   listFirst?: boolean;
+  /** The workspace `workspaceSlug` names, as the host already holds it (a site home's
+   *  `SiteHomeScope.workspace`). In list-first mode it is the owner that names the organization's
+   *  row, read on the first render. Absent, or naming another slug, the feature falls back to the
+   *  cached workspace rows, which answer a render later. */
+  workspace?: Workspace | null;
   /** Host-injected Transfer Ownership section for the settings topic. Threaded straight through
    *  to EcosystemSettingsPane — this feature neither owns the workspace list nor the mutation. */
   renderTransferOwnership?: (ecosystem: { id: string; identifier: string }) => ReactNode;
@@ -393,6 +404,7 @@ export function EcosystemsFeature({
   activeMemberEntityId,
   labels,
   listFirst = false,
+  workspace,
   renderTransferOwnership,
   topicAliases: hostTopicAliases,
   memberMoves: hostMemberMoves,
@@ -499,13 +511,23 @@ export function EcosystemsFeature({
   // ecosystem, which reads by the organization's own name ("FishLamp Design", not "Organization").
   // Only in listFirst, whose list is the workspace's OWNED set: there an organization-typed row is
   // this workspace's own, so the workspace row names it. The caller's manageable set (no
-  // listFirst) can hold several organizations' rows, and nothing on a row says whose it is. The
-  // workspace rows are the header menu's cached query, so this costs the hub no extra request.
-  // The owner is the FIRST row with the slug, the hub's own rule (WorkspaceGate): the rows are
-  // priority-ordered and a slug is unique only within a type, so this is the workspace the hub
-  // opened, and ecosystemDisplayName decides whether its type renames anything.
-  const workspaceRows = useWorkspaces({ enabled: listFirst && slug != null }).data;
-  const ownerWorkspace = listFirst ? workspaceRows?.find((w) => w.slug === slug) : undefined;
+  // listFirst) can hold several organizations' rows, and nothing on a row says whose it is.
+  //
+  // The owner is the host's own workspace when it holds one for this slug: it is there on the
+  // first render, so the row never reads "Organization" and then renames itself. Only without it
+  // does the feature ask the workspace rows (the header menu's cached query, no extra request on
+  // the hub), and then it takes the FIRST row with the slug, the hub's own rule (WorkspaceGate):
+  // the rows are priority-ordered and a slug is unique only within a type, so this is the
+  // workspace the hub opened, and ecosystemDisplayName decides whether its type renames anything.
+  const hostOwner =
+    listFirst && slug != null && workspace?.slug === slug
+      ? { name: workspace.name, type: workspace.kind }
+      : undefined;
+  const workspaceRows = useWorkspaces({
+    enabled: listFirst && slug != null && hostOwner == null,
+  }).data;
+  const ownerWorkspace =
+    hostOwner ?? (listFirst ? workspaceRows?.find((w) => w.slug === slug) : undefined);
   const labelOf = (e: Ecosystem): string => ecosystemDisplayName(e, ownerWorkspace);
   // The list as drawn: the Personal / Organization ecosystem pinned first (stable for the rest),
   // each row with its own icon. Sorted here and not in the data client, which other lists share.

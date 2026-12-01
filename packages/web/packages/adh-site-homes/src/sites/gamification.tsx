@@ -28,7 +28,7 @@ export const gamificationHome = defineSiteHome({
   // what this rail navigates by. Imported from the package's SERVER-SAFE ./parse subpath, never
   // the barrel: the barrel's dist carries "use client".
   parse: parseGamificationPath,
-  render: ({ scopedBase, workspaceSlug, view }) => (
+  render: ({ scopedBase, workspaceSlug, workspace, view }) => (
     // The toolkit's OWN react-query runtime, mounted once by the SITE — the same arrangement
     // @adh-sdk/ecosystems' site uses, and the reason the feature doesn't mount one for
     // itself. A host-constructed QueryClientProvider cannot serve toolkit hooks: `link:` gives the
@@ -41,6 +41,7 @@ export const gamificationHome = defineSiteHome({
       <GamificationFeature
         basePath={scopedBase}
         workspaceSlug={workspaceSlug}
+        workspace={workspace}
         helpFor={helpFor}
         {...view}
       />

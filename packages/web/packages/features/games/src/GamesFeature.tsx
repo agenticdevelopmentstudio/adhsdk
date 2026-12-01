@@ -1,7 +1,11 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { EcosystemsFeature, type RenderTopicPaneCtx } from "@adh-sdk/ecosystems";
+import {
+  EcosystemsFeature,
+  type EcosystemsFeatureProps,
+  type RenderTopicPaneCtx,
+} from "@adh-sdk/ecosystems";
 import type { EcosystemsPathSelection } from "@adh-sdk/ecosystems/parse";
 
 import { GameEnginePane } from "./GameEnginePane";
@@ -36,6 +40,9 @@ export interface GamesFeatureProps extends EcosystemsPathSelection {
   /** The workspace whose products the root list shows. REQUIRED in practice: `listFirst`
    *  reads the workspace-OWNED ecosystems, so without it there is no list to be first. */
   workspaceSlug?: string;
+  /** The workspace `workspaceSlug` names, as the host holds it: it names the organization's row on
+   *  the first render. See EcosystemsFeature's `workspace`. */
+  workspace?: EcosystemsFeatureProps["workspace"];
 }
 
 function renderGameTopicPane(topicId: string, ctx: RenderTopicPaneCtx): ReactNode {
@@ -64,11 +71,12 @@ function renderGameTopicPane(topicId: string, ctx: RenderTopicPaneCtx): ReactNod
   }
 }
 
-export function GamesFeature({ basePath, workspaceSlug, ...selection }: GamesFeatureProps) {
+export function GamesFeature({ basePath, workspaceSlug, workspace, ...selection }: GamesFeatureProps) {
   return (
     <EcosystemsFeature
       basePath={basePath}
       workspaceSlug={workspaceSlug}
+      workspace={workspace}
       listFirst
       labels={{ singular: "Product", plural: "Products" }}
       topics={GAME_TOPICS}

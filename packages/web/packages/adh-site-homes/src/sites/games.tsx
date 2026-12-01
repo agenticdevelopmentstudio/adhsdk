@@ -31,14 +31,19 @@ export const gamesHome = defineSiteHome({
   // wraps that same parser in its own `parseGamificationPath` only because it also re-uses
   // this exact grammar for a different feature; games has no such wrapper left to keep.
   parse: parseEcosystemsPath,
-  render: ({ scopedBase, workspaceSlug, view }) => (
+  render: ({ scopedBase, workspaceSlug, workspace, view }) => (
     // The toolkit's OWN react-query runtime, mounted once by the SITE — the same arrangement
     // @adh-sdk/gamification's site uses, and the reason the feature doesn't mount one
     // for itself. A host-constructed QueryClientProvider cannot serve toolkit hooks: `link:`
     // gives the package its own physical copy of react-query, so the client has to come from
     // the toolkit.
     <ToolkitQueryProvider>
-      <GamesFeature basePath={scopedBase} workspaceSlug={workspaceSlug} {...view} />
+      <GamesFeature
+        basePath={scopedBase}
+        workspaceSlug={workspaceSlug}
+        workspace={workspace}
+        {...view}
+      />
     </ToolkitQueryProvider>
   ),
 });

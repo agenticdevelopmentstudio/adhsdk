@@ -288,6 +288,22 @@ describe("the organization's row inside its organization", () => {
     expect(labels()).toEqual(["Personal", "Widgets"]);
   });
 
+  it("names the row from the host's workspace, without asking for the rows", async () => {
+    vi.mocked(ecosystemsApi.listForWorkspace).mockResolvedValue([WIDGETS, ORGANIZATION]);
+    renderFeature({ workspace: { slug: "acme", name: "FishLamp Design", kind: "organization" } });
+    await screen.findAllByTestId("row");
+    expect(labels()).toEqual(["FishLamp Design", "Widgets"]);
+    expect(vi.mocked(useWorkspaces)).toHaveBeenLastCalledWith({ enabled: false });
+  });
+
+  it("asks for the rows when the host's workspace is another slug", async () => {
+    workspaces([{ slug: "acme", name: "FishLamp Design", type: "organization" }]);
+    vi.mocked(ecosystemsApi.listForWorkspace).mockResolvedValue([ORGANIZATION]);
+    renderFeature({ workspace: { slug: "other", name: "Someone Else", kind: "organization" } });
+    await screen.findAllByTestId("row");
+    expect(labels()).toEqual(["FishLamp Design"]);
+  });
+
   it("takes the first row with the slug as the owner, as the hub does", async () => {
     // A slug is unique only within a type: the hub opens the first (individual) row, so the
     // organization's same-slug row below it names nothing here either.
