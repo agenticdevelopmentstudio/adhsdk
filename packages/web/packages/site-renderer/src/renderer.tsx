@@ -73,6 +73,31 @@ function resolveProps(element: SiteElement, data: Readonly<Record<string, unknow
   return props;
 }
 
+/**
+ * A reset key for an element's error boundary that changes only when its resolved props do.
+ * `resolveProps` builds a fresh object every render, so the object itself would reset the boundary
+ * on every feed tick and re-draw (and re-log) an element that keeps throwing. Props are JSON from the
+ * document and the feed, so a serialization captures them; a bigint is written as text, and a value
+ * met again (a cycle, or a shared reference) is written as a marker rather than throwing.
+ */
+function propsResetKey(props: Readonly<Record<string, unknown>>): string {
+  const seen = new WeakSet<object>();
+  try {
+    return JSON.stringify(props, (_name, value: unknown) => {
+      if (typeof value === 'bigint') return `${value.toString()}n`;
+      if (typeof value === 'object' && value !== null) {
+        if (seen.has(value)) return '[seen]';
+        seen.add(value);
+      }
+      return value;
+    });
+  } catch {
+    // A getter or toJSON that throws: no stable key can be had, so keep one fixed key and let the
+    // boundary stay failed until the element is drawn afresh.
+    return '[unserializable]';
+  }
+}
+
 /** The first required prop still absent after defaults and bindings, or undefined. */
 function missingRequired(type: string, props: Readonly<Record<string, unknown>>): string | undefined {
   return catalogElement(type)?.props.find((prop) => prop.required && props[prop.name] === undefined)?.name;
@@ -192,7 +217,7 @@ function drawElement(walk: SiteWalk, id: string, depth: number, panel: boolean):
     return <SiteElementPlaceholder name={name} reason="could not be drawn" />;
   }
   return (
-    <SiteElementBoundary name={name} resetKey={props}>
+    <SiteElementBoundary name={name} resetKey={propsResetKey(props)}>
       {drawn}
     </SiteElementBoundary>
   );
