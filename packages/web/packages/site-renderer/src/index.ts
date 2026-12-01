@@ -30,3 +30,9 @@ export { SITE_TONE_TO_FAMILY, siteStatusTone } from './tones';
 
 export type { SiteFileRefResolution } from './sinks';
 export { markdownIsSafe, resolveFileRef, siteSafeHref } from './sinks';
+
+export type { ElementAdapter, ElementContext, RenderChildrenOptions, SiteLinkValue } from './elements';
+export { ELEMENT_ADAPTERS, ElementShapeError, SiteMarkdownText } from './elements';
+
+export type { SiteElementPlaceholderProps } from './placeholder';
+export { SiteElementPlaceholder } from './placeholder';
