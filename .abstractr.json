@@ -786,6 +786,7 @@
         "packages/web/packages/features/adh-ecosystem-panes/",
         "packages/web/packages/features/adh-products/",
         "packages/web/packages/features/adh-registries/",
+        "packages/web/packages/features/adh-sites/",
         "packages/web/packages/features/ai-settings/",
         "packages/web/packages/features/authentication/",
         "packages/web/packages/features/bitbag/",

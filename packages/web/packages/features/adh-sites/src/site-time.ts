@@ -1,0 +1,72 @@
+// The Sites pages' time wording: how long until a timer fires, how long ago something happened, a
+// site's lifespan line, and a timer span's name. Plain functions over an ISO time and `now` (epoch
+// ms), so every caller passes the same clock — the feature's one ticking `now`, from the scope.
+
+import type { AdhManagedSite } from '@adh-sdk/data/adh-sites';
+
+const SECOND = 1000;
+const MINUTE = 60 * SECOND;
+const HOUR = 60 * MINUTE;
+const DAY = 24 * HOUR;
+
+/** A duration as its largest whole unit, rounded down: `12 s`, `21 min`, `21 h`, `5 days`. */
+function durationText(ms: number): string {
+  const span = Math.max(0, ms);
+  if (span < MINUTE) return `${Math.floor(span / SECOND)} s`;
+  if (span < HOUR) return `${Math.floor(span / MINUTE)} min`;
+  if (span < DAY) return `${Math.floor(span / HOUR)} h`;
+  const days = Math.floor(span / DAY);
+  return `${days} ${days === 1 ? 'day' : 'days'}`;
+}
+
+/**
+ * How long until `iso`: `21 min`, `21 h`, `5 days`. Never below `1 min`: a timer due within the
+ * minute (or already overdue, waiting on the sweep) reads `1 min`, since the clock that redraws it
+ * ticks every 30 seconds and a seconds count would be stale before it was read.
+ */
+export function untilText(iso: string, now: number): string {
+  const ms = Date.parse(iso) - now;
+  return durationText(Math.max(ms, MINUTE));
+}
+
+/** How long ago `iso` was: `12 s ago`, `4 min ago`, `2 h ago`, `2 days ago`; `—` for null. */
+export function agoText(iso: string | null, now: number): string {
+  if (iso === null) return '—';
+  return `${durationText(now - Date.parse(iso))} ago`;
+}
+
+/** How a lifespan line is drawn: muted for the next inactivity, warn for archiving, danger for deletion. */
+export type SiteLifespanTone = 'muted' | 'warn' | 'danger' | 'dim';
+
+/** A site's lifespan line and its tone. */
+export interface SiteLifespanText {
+  text: string;
+  tone: SiteLifespanTone;
+}
+
+/**
+ * The next thing the sweep will do to a site, from its server-computed `schedule` (at most one is
+ * set): `inactive in 21 h`, `archived in 23 h`, `deletes in 5 days`, or `no timer`.
+ */
+export function lifespanText(site: Pick<AdhManagedSite, 'schedule'>, now: number): SiteLifespanText {
+  const { inactivatesAt, archivesAt, deletesAt } = site.schedule;
+  if (deletesAt) return { text: `deletes in ${untilText(deletesAt, now)}`, tone: 'danger' };
+  if (archivesAt) return { text: `archived in ${untilText(archivesAt, now)}`, tone: 'warn' };
+  if (inactivatesAt) return { text: `inactive in ${untilText(inactivatesAt, now)}`, tone: 'muted' };
+  return { text: 'no timer', tone: 'dim' };
+}
+
+/**
+ * A timer span's name: `1 hour`, `6 hours`, `24 hours`, `3 days`, `7 days`, `90 minutes`. Whole
+ * days past one day read in days, whole hours in hours (so a day is `24 hours`), anything else in
+ * minutes. `singular` drops the plural for use as an adjective: "Restart the 24 hour timer".
+ */
+export function spanLabel(minutes: number, opts: { singular?: boolean } = {}): string {
+  const [count, unit] =
+    minutes > 24 * 60 && minutes % (24 * 60) === 0
+      ? [minutes / (24 * 60), 'day']
+      : minutes % 60 === 0
+        ? [minutes / 60, 'hour']
+        : [minutes, 'minute'];
+  return `${count} ${count === 1 || opts.singular ? unit : `${unit}s`}`;
+}

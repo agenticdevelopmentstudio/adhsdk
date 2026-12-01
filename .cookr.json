@@ -1100,6 +1100,12 @@
       "group": "site-renderer"
     },
     {
+      "path": "packages/web/packages/features/adh-sites/src",
+      "platform": "web",
+      "kind": "ui",
+      "group": "adh-sites"
+    },
+    {
       "path": "packages/apple/AgenticDeveloperHubSDK/SDK/Sources/Attachments",
       "platform": "apple",
       "kind": "logic",

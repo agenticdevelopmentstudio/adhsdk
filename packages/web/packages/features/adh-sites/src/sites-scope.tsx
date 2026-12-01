@@ -1,0 +1,84 @@
+"use client";
+
+// Whose sites the feature shows, and the context that hands that scope to the panes.
+
+import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { useWorkspaceDefaultEcosystemId } from "@adh-sdk/data/ecosystems";
+import type { SitesView } from "./sites-path";
+
+/** The workspace's Sites scope, as {@link useSitesScope} resolves it. */
+export interface SitesScope {
+  /** `none`: the workspace has no infrastructure ecosystem, so it has nowhere to keep sites. */
+  status: "loading" | "error" | "none" | "ready";
+  /** The ecosystem the sites live in; set when `status` is `ready`. */
+  ecosystemId?: string;
+  /** The caller manages the workspace's ecosystem: the manager routes, and every control. A plain
+   *  member reads the visitor list and sees no controls. */
+  canManage: boolean;
+  /** The visitor routes' handle for the workspace's sites: the workspace slug. */
+  owner: string;
+}
+
+/**
+ * Resolve the workspace's Sites scope from its infrastructure ecosystem. The sites live in that
+ * ecosystem; `canManage` comes from the same resolution, and `owner` is the workspace slug.
+ */
+export function useSitesScope(workspaceSlug: string): SitesScope {
+  const eco = useWorkspaceDefaultEcosystemId(workspaceSlug);
+  const status: SitesScope["status"] = eco.isPending
+    ? "loading"
+    : eco.isLoadingError
+      ? "error"
+      : eco.ecosystemId
+        ? "ready"
+        : "none";
+  return {
+    status,
+    ecosystemId: eco.ecosystemId,
+    canManage: status === "ready" && eco.canManage,
+    owner: workspaceSlug,
+  };
+}
+
+/** What every Sites pane reads from {@link SitesScopeContext}. Provided only once the scope is ready. */
+export interface SitesScopeValue {
+  ecosystemId: string;
+  canManage: boolean;
+  /** The visitor routes' handle (the workspace slug), for a member's reads and the site address. */
+  owner: string;
+  workspaceSlug: string;
+  /** Go to another Sites view (the host turns it into a URL below `/<workspace>/sites`). */
+  navigate: (view: SitesView) => void;
+  /** The feature's one clock (epoch ms), redrawn every 30 seconds: pass it to the `site-time`
+   *  helpers so every relative time on the page moves together and none is computed in render. */
+  now: number;
+}
+
+/** The Sites scope for the panes. Null outside {@link AdhSitesFeature}; read it with {@link useSitesContext}. */
+export const SitesScopeContext = createContext<SitesScopeValue | null>(null);
+
+/** Read the Sites scope. Throws outside the feature, where a pane has no workspace to show. */
+export function useSitesContext(): SitesScopeValue {
+  const value = useContext(SitesScopeContext);
+  if (!value) throw new Error("useSitesContext: a Sites pane rendered outside AdhSitesFeature");
+  return value;
+}
+
+/** How often the feature's clock redraws. */
+const CLOCK_MS = 30_000;
+
+/** Provide the scope to the panes, with the feature's one ticking clock. */
+export function SitesScopeProvider({
+  value,
+  children,
+}: {
+  value: Omit<SitesScopeValue, "now">;
+  children: ReactNode;
+}) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), CLOCK_MS);
+    return () => clearInterval(id);
+  }, []);
+  return <SitesScopeContext.Provider value={{ ...value, now }}>{children}</SitesScopeContext.Provider>;
+}
