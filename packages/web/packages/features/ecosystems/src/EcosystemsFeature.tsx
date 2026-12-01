@@ -541,14 +541,19 @@ export function EcosystemsFeature({
           ],
     [scopedItems],
   );
-  // The organization's row is told apart by its icon's colour, the theme's cool accent
-  // (`--color-info`). Set on the icon itself, so it stays blue when the row is selected and the
-  // row's label turns gold.
+  // The organization's row, renamed to the organization, is told apart by its icon's colour, the
+  // theme's cool accent (`--color-info`). Set on the icon itself, so it stays blue when the row is
+  // selected and the row's label turns gold. Only the RENAMED row: an organization row that still
+  // reads by its stored name (outside list-first, or before an owner is known) is not that row.
   const itemIconFor = (e: Ecosystem): ReactNode =>
     e.type === "personal" ? (
       <User size={16} aria-hidden />
     ) : e.type === "organization" ? (
-      <Building2 size={16} aria-hidden className="text-apt-blue" />
+      <Building2
+        size={16}
+        aria-hidden
+        className={labelOf(e) !== e.name ? "text-apt-blue" : undefined}
+      />
     ) : (
       <Network size={16} aria-hidden />
     );

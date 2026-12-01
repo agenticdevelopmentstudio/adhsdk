@@ -280,6 +280,15 @@ describe("the organization's row inside its organization", () => {
     expect(rows[1]!.querySelector("svg")?.getAttribute("class")).not.toContain("text-apt-blue");
   });
 
+  it("gives an organization row no accent while it reads by its stored name", async () => {
+    vi.mocked(ecosystemsApi.listForWorkspace).mockResolvedValue([WIDGETS, ORGANIZATION]);
+    renderFeature({});
+    const rows = await screen.findAllByTestId("row");
+    expect(labels()).toEqual(["Organization", "Widgets"]);
+    expect(rows[0]!.querySelector("svg")?.getAttribute("class")).toContain("lucide-building");
+    expect(rows[0]!.querySelector("svg")?.getAttribute("class")).not.toContain("text-apt-blue");
+  });
+
   it("still reads 'Personal' for a personal ecosystem", async () => {
     workspaces([{ slug: "acme", name: "Mike Fullerton", type: "individual" }]);
     vi.mocked(ecosystemsApi.listForWorkspace).mockResolvedValue([WIDGETS, PERSONAL]);
