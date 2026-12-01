@@ -19,6 +19,9 @@
 // With no stream (no EventSource, a backend with no notification hub, a CLOSED stream) it polls:
 // the site, the data, and each tail after the last seq held. File URLs live 15 minutes, so the
 // file list is refetched every 10 while there are files.
+//
+// A first load that fails (other than a 404) shows `error` and is retried with backoff, and
+// again on each poll or stream connect; the first one that succeeds moves the feed to `ready`.
 
 import { useCallback, useRef, useSyncExternalStore } from 'react'
 import { isNotFound } from '../http'
@@ -53,6 +56,10 @@ export const SITE_FEED_TAIL_LINES = 500
 export const SITE_FEED_MAX_LINES = 1000
 /** File URLs are presigned for 15 minutes; the list is refetched well inside that. */
 export const SITE_FEED_FILE_REFRESH_MS = 10 * 60_000
+/** The wait before retrying a first load that failed; each further retry waits twice as long. */
+export const SITE_FEED_RETRY_MS = 2_000
+/** The longest wait between first-load retries. */
+export const SITE_FEED_RETRY_MAX_MS = 60_000
 
 export type AdhSiteFeedStatus = 'loading' | 'ready' | 'gone' | 'error'
 
@@ -102,6 +109,11 @@ interface SiteFeedEntry {
   handle: SseHandle
   timer: ReturnType<typeof setTimeout> | null
   fileTimer: ReturnType<typeof setInterval> | null
+  /** A first load in flight; a retry, a poll or a connect does not start a second. */
+  loading: boolean
+  /** The next retry of a first load that failed, and how many have been made. */
+  retryTimer: ReturnType<typeof setTimeout> | null
+  retries: number
   /** Set when the last subscriber leaves: late answers are dropped. */
   closed: boolean
   /** Set by a closing event or a 404: the feed stops changing. */
@@ -171,6 +183,7 @@ const message = (err: unknown): string =>
 function markGone(entry: SiteFeedEntry): void {
   entry.gone = true
   stopFileRefresh(entry)
+  cancelRetry(entry)
   update(entry, (s) => (s.status === 'gone' ? s : { ...s, status: 'gone' }))
 }
 
@@ -258,7 +271,27 @@ function refresh(entry: SiteFeedEntry, read: Promise<void>): void {
   })
 }
 
+function scheduleRetry(entry: SiteFeedEntry): void {
+  if (entry.retryTimer || entry.closed || entry.gone) return
+  const delay = Math.min(SITE_FEED_RETRY_MS * 2 ** entry.retries, SITE_FEED_RETRY_MAX_MS)
+  entry.retries += 1
+  entry.retryTimer = setTimeout(() => {
+    entry.retryTimer = null
+    void firstLoad(entry)
+  }, delay)
+}
+
+function cancelRetry(entry: SiteFeedEntry): void {
+  if (!entry.retryTimer) return
+  clearTimeout(entry.retryTimer)
+  entry.retryTimer = null
+}
+
+/** Load everything. Run once when the feed opens, and again after it failed until it succeeds. */
 async function firstLoad(entry: SiteFeedEntry): Promise<void> {
+  if (entry.loading || entry.closed || entry.gone) return
+  entry.loading = true
+  cancelRetry(entry)
   try {
     await Promise.all([
       loadSite(entry),
@@ -267,13 +300,20 @@ async function firstLoad(entry: SiteFeedEntry): Promise<void> {
       // A file list that fails to load is not a site that failed to load: no files.
       loadFiles(entry).catch(() => {}),
     ])
-    update(entry, (s) => (s.status === 'loading' ? { ...s, status: 'ready', error: null } : s))
+    entry.retries = 0
+    update(entry, (s) =>
+      s.status === 'loading' || s.status === 'error' ? { ...s, status: 'ready', error: null } : s,
+    )
   } catch (err) {
     if (isNotFound(err)) markGone(entry)
-    else
+    else {
       update(entry, (s) =>
         s.status === 'gone' ? s : { ...s, status: 'error', error: message(err) },
       )
+      scheduleRetry(entry)
+    }
+  } finally {
+    entry.loading = false
   }
 }
 
@@ -295,6 +335,8 @@ function onStreamEvent(entry: SiteFeedEntry, raw: string, event: string): void {
       // now, so a change that landed between the load and the subscribe is not lost.
       const ready = parse<AdhSiteStreamReady>(raw)
       if (!ready) return
+      // A first load that failed is retried now rather than at its next backoff.
+      if (entry.working.status === 'error') void firstLoad(entry)
       const held = entry.working.site
       if (held && ready.site && ready.site.revision !== held.revision) {
         refresh(entry, loadSite(entry))
@@ -360,6 +402,11 @@ function onStreamEvent(entry: SiteFeedEntry, raw: string, event: string): void {
 
 function onPoll(entry: SiteFeedEntry): void {
   if (entry.closed || entry.gone) return
+  // A first load that failed reads everything again; a poll would leave `error` showing.
+  if (entry.working.status === 'error') {
+    void firstLoad(entry)
+    return
+  }
   refresh(entry, loadSite(entry))
   refresh(entry, loadData(entry))
   refresh(entry, loadLogs(entry, true))
@@ -389,6 +436,9 @@ export function subscribeToSiteFeed(
       handle: { close() {} },
       timer: null,
       fileTimer: null,
+      loading: false,
+      retryTimer: null,
+      retries: 0,
       closed: false,
       gone: false,
       dataReads: 0,
@@ -417,6 +467,7 @@ export function subscribeToSiteFeed(
     if (current.timer) clearTimeout(current.timer)
     current.timer = null
     stopFileRefresh(current)
+    cancelRetry(current)
     current.handle.close()
     feeds.delete(key)
   }
