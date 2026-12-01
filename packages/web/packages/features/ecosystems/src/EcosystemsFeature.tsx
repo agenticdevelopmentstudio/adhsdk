@@ -965,7 +965,10 @@ export function EcosystemsFeature({
           basePath={basePath}
           getId={(e) => e.id}
           getLabel={labelOf}
-          getSublabel={(e) => e.identifier}
+          // A card says what the rail row says: a row renamed to its organization keeps its
+          // stored name ("Organization") beside its identifier, so it reads as the organization's
+          // own ecosystem wherever it sits among the others.
+          getSublabel={(e) => (labelOf(e) !== e.name ? `${e.name} · ${e.identifier}` : e.identifier)}
           cardHref={(e) => `${basePath}/${e.id}`}
           renderMeta={() => null}
           onNew={() => openCreateDialog(true)}

@@ -62,7 +62,9 @@
   renamed row MUST show its stored name as its
   sublabel, every other row MUST show none, and its building icon MUST carry
   the accent colour (`text-apt-blue`) on the icon itself, so it keeps that
-  colour when the row is selected. No other row carries the accent, an
+  colour when the row is selected. A card for the renamed row MUST carry
+  its stored name before its identifier in its sublabel, so it is told
+  apart wherever it is listed. No other row carries the accent, an
   organization row that still reads by its stored name included. Outside
   list-first no row is renamed.
 
