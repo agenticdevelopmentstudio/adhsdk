@@ -18,8 +18,7 @@
   `WorkspaceSelectRegistrar` (a context defaulting to a no-op, exported for
   tests) and `useRegisterWorkspaceSelect`, a `useLayoutEffect` that writes a
   `useRef`. It reads sign-in with `useTokenSubject`, the URL with Next's
-  `usePathname`, navigates with `useRouter().push`, and builds hub URLs with
-  `siteUrl` / `siteProdUrl` and `useClientHost`.
+  `usePathname`, and navigates with `useRouter().push`.
 - **AppKit / UIKit**: The window controller (or scene delegate) owns the
   feed and rebuilds the `NSMenu` or `UIMenu` from its rows; the active
   workspace view controller sets a weak switch closure on it when it appears

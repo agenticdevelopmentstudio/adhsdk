@@ -1,8 +1,9 @@
 
 - **menu-context-contract**: The workspaces-menu context MUST carry
-  `workspaces` (rows of `id`, `label`, `href` and optional `current`) and
-  `loading`, and MAY carry `error`, `select`, `selectStaysOnPage` and
-  `everyRoute`.
+  `workspaces` (rows of `id`, `label`, optional `href` and optional
+  `current`) and `loading`, and MAY carry `error`, `select`,
+  `selectStaysOnPage`, `everyRoute` and `scopesOwnershipOnly`. A row with no
+  `href` is an action: choosing it runs `select` and leads nowhere.
 - **menu-context-absent**: Reading the workspaces-menu context with no
   provider mounted MUST return `null`, so the menu hides its workspace rows.
 - **feed-sign-in-signal**: The feed MUST count the visitor as signed in
@@ -34,9 +35,13 @@
   (signing back in, the subject changing straight to another user, a
   settled preference dropping back to unsettled) MUST be timed afresh from
   its start, never counted as already run out.
-- **preference-href-hub**: In preference mode each row's `href` MUST open
-  that workspace (`/<slug>`) on the hub, built from the request host when
-  one is known and from the hub's production URL otherwise.
+- **preference-no-href**: In preference mode no row MUST carry an `href`: a
+  pick only records whose data the site writes, so no row (click,
+  open-in-new-tab or copied link) may lead to the workspace's content on the
+  hub.
+- **preference-ownership-only**: In preference mode `scopesOwnershipOnly`
+  MUST be `true`, so the header keeps the signed-in Home on the site's own
+  landing instead of the hub's `/home`.
 - **preference-pick-records**: In preference mode a pick MUST record the
   picked row's slug as the preference and MUST NOT navigate.
 - **preference-stays-on-page**: In preference mode `selectStaysOnPage` MUST
@@ -58,8 +63,8 @@
   that segment is no row's slug.
 - **route-loading**: In route mode `loading` MUST be `true` while there is
   no subject or the read is loading.
-- **route-no-every-route**: In route mode `everyRoute` and
-  `selectStaysOnPage` MUST be absent.
+- **route-no-every-route**: In route mode `everyRoute`,
+  `selectStaysOnPage` and `scopesOwnershipOnly` MUST be absent.
 - **route-pick-registered**: In route mode a pick MUST map the row's id to
   its slug over the kept rows and call the switch registered at pick time
   with that slug, or push `/<slug>` when none is registered; an id with no

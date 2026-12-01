@@ -4,11 +4,11 @@
     "id": "13339f1f-e815-4199-bdaa-dad533a94591",
     "title": "Workspaces Feed",
     "type": "ingredient",
-    "version": "1.2.0",
+    "version": "2.0.0",
     "status": "review",
     "language": "en",
     "created": "2026-11-25",
-    "modified": "2026-11-25",
+    "modified": "2026-12-01",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -39,7 +39,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "84207febc5cda983",
+  "synced": "8ddbad2ebb8463dd",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

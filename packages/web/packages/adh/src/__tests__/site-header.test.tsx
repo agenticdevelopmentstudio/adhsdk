@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { render, screen } from '@testing-library/react'
-import { siteUrl } from '@adh-sdk/adh-registry'
+import { siteHomePath, siteUrl } from '@adh-sdk/adh-registry'
 
 // The equivalence test for Task 5.6's split. `AdhHeader` (now
 // `@adh-sdk/adh/header`) resolves NOTHING about adh — it takes a site name,
@@ -240,6 +240,18 @@ describe('SiteHeader', () => {
     const href = String(headerProps.current?.homeHref ?? '')
     expect(href).toBe(siteUrl('hub', '/home', host))
     expect(href).not.toBe(siteUrl('hub-help', '/home', host))
+  })
+
+  it("keeps a satellite's Home on the satellite when its workspace menu only scopes ownership", async () => {
+    const { WorkspacesMenuProvider } = await import('@adh-sdk/adh/header')
+    // Signed in on a satellite whose menu just picks whose data it writes, Home must not open
+    // the hub's /home, which lands in a workspace and shows the hub's whole content.
+    render(
+      <WorkspacesMenuProvider value={{ workspaces: [], loading: false, everyRoute: true, scopesOwnershipOnly: true }}>
+        <SiteHeader siteId="hub-help" />
+      </WorkspacesMenuProvider>,
+    )
+    expect(headerProps.current?.homeHref).toBe(siteHomePath('hub-help'))
   })
 
   it("keeps the avatar's Home a relative /home on the hub itself", () => {

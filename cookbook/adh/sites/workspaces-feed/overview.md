@@ -15,7 +15,9 @@ differ:
 - **preference** (the default; a satellite, which has no workspace routes):
   the personal workspace and the organizations, current by the stored
   cross-site preference, a pick records the preference without navigating,
-  and the menu shows on every route.
+  and the menu shows on every route. The menu only scopes ownership: rows
+  carry no link, and the header keeps Home on the site's own landing, so
+  nothing in it leads to the hub's workspace content.
 - **route** (the hub): every row a bare `/<slug>` can reach, teams included,
   current by the URL, a pick goes through the switch a mounted workspace
   route registered, else follows `/<slug>`.

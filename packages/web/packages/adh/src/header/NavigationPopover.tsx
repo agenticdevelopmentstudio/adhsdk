@@ -40,6 +40,14 @@ import {
 // would prompt twice (once from the interceptor, once from chooseItem).
 const GUARDED_NAV_PROPS = { [GUARDED_NAV_ATTR]: '' }
 
+/** A current row's `aria-current`. A link is the current PAGE; an action row (no href, such as a
+ *  workspace pick that only records ownership) goes nowhere, so it is only the current one of its
+ *  set (`true`), never announced as a page link. */
+function ariaCurrent(current: boolean | undefined, href: string | undefined): 'page' | 'true' | undefined {
+  if (!current) return undefined
+  return href !== undefined ? 'page' : 'true'
+}
+
 /** An icon component for a menu row.
  *
  *  Deliberately NOT lucide's `LucideIcon`. Every caller that fills this in lives in
@@ -678,7 +686,7 @@ export function NavigationPopover({
         id={`${uid}-e${entryIndex}s${j}`}
         data-nav={`e${entryIndex}s${j}`}
         role="menuitem"
-        aria-current={item.current ? 'page' : undefined}
+        aria-current={ariaCurrent(item.current, item.href)}
         href={item.href}
         {...GUARDED_NAV_PROPS}
         className={cn('adh-dropdown-menu__item', {
@@ -855,7 +863,7 @@ export function NavigationPopover({
                           entry.href !== undefined ? (
                             <a
                               href={entry.href}
-                              aria-current={entry.current ? 'page' : undefined}
+                              aria-current={ariaCurrent(entry.current, entry.href)}
                               {...GUARDED_NAV_PROPS}
                               onClick={(event) => {
                                 if (leaveClickAlone(event)) return
@@ -924,7 +932,7 @@ export function NavigationPopover({
                     id={`${uid}-e${index}`}
                     data-nav={`e${index}`}
                     role="menuitem"
-                    aria-current={entry.item.current ? 'page' : undefined}
+                    aria-current={ariaCurrent(entry.item.current, entry.item.href)}
                     href={entry.item.href}
                     {...GUARDED_NAV_PROPS}
                     className={cn('adh-dropdown-menu__item', {
@@ -984,7 +992,7 @@ export function NavigationPopover({
                   id={`${uid}-s${index}`}
                   data-search={index}
                   role="menuitem"
-                  aria-current={item.current ? 'page' : undefined}
+                  aria-current={ariaCurrent(item.current, item.href)}
                   href={item.href}
                   {...GUARDED_NAV_PROPS}
                   className={cn('adh-dropdown-menu__item adh-nav-popover__match', {

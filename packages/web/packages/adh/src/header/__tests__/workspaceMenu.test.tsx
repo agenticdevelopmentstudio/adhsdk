@@ -210,6 +210,25 @@ describe('WorkspaceMenu', () => {
     }
   })
 
+  it('renders a row with no href as an action that still records the pick', () => {
+    // A satellite's rows only scope ownership: no href, so no row links to the hub's content.
+    const select = vi.fn()
+    const rows: MenuWorkspace[] = [
+      { id: 'individual:mine', label: 'Mike Fullerton', current: true },
+      { id: 'organization:temporal', label: 'Temporal' },
+    ]
+    render(
+      <WorkspaceMenu
+        currentSiteId="myagenticdevteam"
+        menu={{ workspaces: rows, loading: false, select, selectStaysOnPage: true, scopesOwnershipOnly: true }}
+      />,
+    )
+    expect(workspaceItems().map((i) => i.href)).toEqual([undefined, undefined])
+    props().onChoose(workspaceItems().find((i) => i.label === 'Temporal')!)
+    expect(select).toHaveBeenCalledWith(rows[1])
+    expect(push).not.toHaveBeenCalled()
+  })
+
   it("follows the row's href when the host supplies no switch", async () => {
     render(<WorkspaceMenu currentSiteId="hub" menu={{ workspaces: WORKSPACES, loading: false }} />)
     props().onChoose(workspaceItems().find((i) => i.label === 'Temporal')!)

@@ -180,7 +180,7 @@ export function WorkspaceMenu({
       void confirmNavigation().then((ok) => {
         if (!ok) return
         if (menu.select) menu.select(workspace)
-        else router.push(workspace.href)
+        else if (workspace.href) router.push(workspace.href)
       })
     },
     [menu, router, navigateSiteRow],

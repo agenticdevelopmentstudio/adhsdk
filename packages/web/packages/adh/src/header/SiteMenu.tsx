@@ -296,8 +296,12 @@ export function SiteMenu({
       const items: PopoverItem[] = workspacesMenu.workspaces.map((w) => ({
         key: `ws:${w.id}`,
         label: w.label,
-        href: w.href,
         current: w.current,
+        // A row with no href only records the pick (a satellite's ownership scope): it runs the
+        // menu's select in place, and leads nowhere.
+        ...(w.href !== undefined
+          ? { href: w.href }
+          : { onSelect: () => workspacesMenu.select?.(w) }),
       }))
       out.push({
         kind: 'topic',

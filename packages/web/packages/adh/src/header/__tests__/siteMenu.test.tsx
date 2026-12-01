@@ -61,3 +61,52 @@ describe('SiteMenu — the Workspaces flyout', () => {
     expect(screen.queryByRole('menuitem', { name: 'Workspaces' })).toBeNull()
   })
 })
+
+describe('SiteMenu — a menu that only scopes ownership (a satellite)', () => {
+  const select = vi.fn()
+  function renderSatellite(): void {
+    render(
+      <WorkspacesMenuProvider
+        value={{
+          workspaces: [
+            { id: 'individual:mine', label: 'Mike Fullerton', current: true },
+            { id: 'organization:acme', label: 'Acme' },
+          ],
+          loading: false,
+          select,
+          selectStaysOnPage: true,
+          everyRoute: true,
+          scopesOwnershipOnly: true,
+        }}
+      >
+        <SiteMenu groups={[]} currentSiteId="myagenticdevteam" authenticated />
+      </WorkspacesMenuProvider>,
+    )
+  }
+
+  it("points Home at the site's own landing, never the hub's /home", async () => {
+    const { siteHomePath } = await import('@adh-sdk/adh-registry')
+    renderSatellite()
+    await openMenu()
+    expect(screen.getByRole('menuitem', { name: 'Home' })).toHaveAttribute(
+      'href',
+      siteHomePath('myagenticdevteam'),
+    )
+  })
+
+  it('makes each workspace row an action: no link, and a pick records the owner', async () => {
+    select.mockClear()
+    renderSatellite()
+    await openMenu()
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Workspaces' }))
+    const acme = await screen.findByRole('menuitem', { name: 'Acme' })
+    expect(acme).not.toHaveAttribute('href')
+    // The current owner, not the current page: the row leads nowhere.
+    expect(screen.getByRole('menuitem', { name: 'Mike Fullerton' })).toHaveAttribute(
+      'aria-current',
+      'true',
+    )
+    fireEvent.click(acme)
+    expect(select).toHaveBeenCalledWith(expect.objectContaining({ id: 'organization:acme' }))
+  })
+})

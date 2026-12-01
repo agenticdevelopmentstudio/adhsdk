@@ -12,6 +12,7 @@ import {
   siteWorkspaceSlug,
   HUB_WORKSPACE_SEGMENTS,
   SITE_FOR_HUB_SEGMENT,
+  siteHomePath,
   siteUrl,
   type SiteDef,
   type SiteId,
@@ -30,6 +31,7 @@ import { hubWorkspaceSlug, isHubWorkspacePath } from '@adh-sdk/adh/site/hubWorks
 import { appendThemePreview, readPreviewTheme } from '@adh-sdk/adh/themes/theme-preview'
 import {
   useClientHost,
+  useWorkspacesMenu,
   type PopoverEntry,
   type PopoverItem,
 } from '@adh-sdk/adh/header'
@@ -461,7 +463,12 @@ export function useSiteMenu(
   // the active slug, because `/home` is precisely the family's "take me to my workspace" URL:
   // it resolves the stored preference and replaces itself with `/<workspace>`. `home` left
   // HUB_WORKSPACE_SEGMENTS for that reason, so routeHref no longer prefixes it.
-  const homeHref = routeHref('/home')
+  //
+  // The exception is a menu that only scopes ownership (a satellite's feed): there nothing in the
+  // header leaves the site for the hub's content, so Home is this site's own landing — the same
+  // rule SiteHeader applies to the avatar's Home.
+  const ownershipOnly = useWorkspacesMenu()?.scopesOwnershipOnly === true
+  const homeHref = ownershipOnly ? siteHomePath(currentSiteId) : routeHref('/home')
 
   // The menu's "Help" row: the help site's root, as a named PAGE of `hub-help` (hrefFor's `path`
   // branch), so it gets every site row's per-env host, theme carry and SSO wrap, and no

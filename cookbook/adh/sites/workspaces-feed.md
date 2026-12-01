@@ -2,11 +2,11 @@
 id: 13339f1f-e815-4199-bdaa-dad533a94591
 title: "Workspaces Feed"
 type: ingredient
-version: 1.2.0
+version: 2.0.0
 status: review
 language: en
 created: 2026-11-25
-modified: 2026-11-25
+modified: 2026-12-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -53,7 +53,9 @@ differ:
 - **preference** (the default; a satellite, which has no workspace routes):
   the personal workspace and the organizations, current by the stored
   cross-site preference, a pick records the preference without navigating,
-  and the menu shows on every route.
+  and the menu shows on every route. The menu only scopes ownership: rows
+  carry no link, and the header keeps Home on the site's own landing, so
+  nothing in it leads to the hub's workspace content.
 - **route** (the hub): every row a bare `/<slug>` can reach, teams included,
   current by the URL, a pick goes through the switch a mounted workspace
   route registered, else follows `/<slug>`.
@@ -66,9 +68,10 @@ nothing itself.
 ## Behavioral Requirements
 
 - **menu-context-contract**: The workspaces-menu context MUST carry
-  `workspaces` (rows of `id`, `label`, `href` and optional `current`) and
-  `loading`, and MAY carry `error`, `select`, `selectStaysOnPage` and
-  `everyRoute`.
+  `workspaces` (rows of `id`, `label`, optional `href` and optional
+  `current`) and `loading`, and MAY carry `error`, `select`,
+  `selectStaysOnPage`, `everyRoute` and `scopesOwnershipOnly`. A row with no
+  `href` is an action: choosing it runs `select` and leads nowhere.
 - **menu-context-absent**: Reading the workspaces-menu context with no
   provider mounted MUST return `null`, so the menu hides its workspace rows.
 - **feed-sign-in-signal**: The feed MUST count the visitor as signed in
@@ -100,9 +103,13 @@ nothing itself.
   (signing back in, the subject changing straight to another user, a
   settled preference dropping back to unsettled) MUST be timed afresh from
   its start, never counted as already run out.
-- **preference-href-hub**: In preference mode each row's `href` MUST open
-  that workspace (`/<slug>`) on the hub, built from the request host when
-  one is known and from the hub's production URL otherwise.
+- **preference-no-href**: In preference mode no row MUST carry an `href`: a
+  pick only records whose data the site writes, so no row (click,
+  open-in-new-tab or copied link) may lead to the workspace's content on the
+  hub.
+- **preference-ownership-only**: In preference mode `scopesOwnershipOnly`
+  MUST be `true`, so the header keeps the signed-in Home on the site's own
+  landing instead of the hub's `/home`.
 - **preference-pick-records**: In preference mode a pick MUST record the
   picked row's slug as the preference and MUST NOT navigate.
 - **preference-stays-on-page**: In preference mode `selectStaysOnPage` MUST
@@ -124,8 +131,8 @@ nothing itself.
   that segment is no row's slug.
 - **route-loading**: In route mode `loading` MUST be `true` while there is
   no subject or the read is loading.
-- **route-no-every-route**: In route mode `everyRoute` and
-  `selectStaysOnPage` MUST be absent.
+- **route-no-every-route**: In route mode `everyRoute`,
+  `selectStaysOnPage` and `scopesOwnershipOnly` MUST be absent.
 - **route-pick-registered**: In route mode a pick MUST map the row's id to
   its slug over the kept rows and call the switch registered at pick time
   with that slug, or push `/<slug>` when none is registered; an id with no
@@ -165,10 +172,10 @@ component.
 | workspaces-feed-001 | preference-rows, preference-every-route, feed-default-mode | signed in; rows `me`/individual, `acme`/organization, `crew`/team; no mode | ids `['individual:me', 'organization:acme']`; `everyRoute: true` (`workspacesFeed.test.tsx`, "lists the personal workspace and the organizations, never a team, on every route") |
 | workspaces-feed-002 | preference-current | the same rows; preference `null`, then `'acme'`, then `'gone'` | current `individual:me`, then `organization:acme`, then `individual:me` |
 | workspaces-feed-003 | preference-pick-records | preference mode; pick `organization:acme` | the preference is recorded as `'acme'` |
-| workspaces-feed-004 | preference-href-hub | preference mode, host `localhost:3000` | each row's `href` ends in `/me` or `/acme` |
+| workspaces-feed-004 | preference-no-href, preference-ownership-only | preference mode, signed in | every row's `href` is absent; `scopesOwnershipOnly: true` ("gives no row an href, so none links to the hub workspace", "declares the menu as ownership-only") |
 | workspaces-feed-005 | feed-reads-every-row, feed-error-gated, preference-loading | preference mode, no subject; the read reports loading and error | the read is called with `{ enabled: false }`; `loading: false`; `error: false` |
 | workspaces-feed-006 | preference-every-route | preference mode, no subject | `everyRoute` absent |
-| workspaces-feed-007 | route-rows, route-current, route-no-every-route | route mode at `/acme/research` | hrefs `['/me', '/acme', '/crew']`; current `organization:acme`; `everyRoute` absent |
+| workspaces-feed-007 | route-rows, route-current, route-no-every-route | route mode at `/acme/research` | hrefs `['/me', '/acme', '/crew']`; current `organization:acme`; `everyRoute` and `scopesOwnershipOnly` absent |
 | workspaces-feed-008 | route-pick-registered, route-register-hook | route mode, nothing registered, pick `organization:acme`; then a route registers a switch, pick `team:crew` | `/acme` is pushed; then the switch is called with `'crew'` and nothing more is pushed |
 | workspaces-feed-009 | route-registration-no-render | route mode; a route registers one switch, then another; pick `organization:acme` | the menu's `select` is the same function; only the second switch is called, with `'acme'` |
 | workspaces-feed-010 | route-rows, route-current | route mode at `/rocket/teams`; rows `mine`/individual, `rocket`/organization, `temporal`/organization, `rocket`/team twice | ids `['individual:mine', 'organization:rocket', 'organization:temporal']`; only `organization:rocket` current |
@@ -239,14 +246,11 @@ component.
 | `switchBy` | `'preference' \| 'route'` | `'preference'` | How a pick switches; every other difference between the hub and a satellite follows from it |
 
 ## Deep Linking
-
-Each row's `href` is a deep link to that workspace's home: `/<slug>` on the
-hub in route mode, and the hub's URL for `/<slug>` (built from the request
-host, else the hub's production URL, through
-[adhsdk.ingredient.adh.sites.site-registry](cookbook:9069ccf9-0357-4311-9671-91ee2793adae))
-in preference mode, for open-in-new-tab. Route mode reads the URL's first
-path segment to mark the current row. The feed registers no route.
-
+In route mode each row's `href` is a deep link to that workspace's home,
+`/<slug>` on the hub, and the URL's first path segment marks the current
+row. In preference mode the rows carry no `href`: a satellite's pick only
+records whose data the site writes, so nothing in its menu deep-links into
+the hub's workspace content. The feed registers no route.
 ## Localization
 
 Not applicable: the feed adds no text of its own; row labels come from the
@@ -299,8 +303,7 @@ Not applicable: no log call is made; a failed read reaches the menu as
   `WorkspaceSelectRegistrar` (a context defaulting to a no-op, exported for
   tests) and `useRegisterWorkspaceSelect`, a `useLayoutEffect` that writes a
   `useRef`. It reads sign-in with `useTokenSubject`, the URL with Next's
-  `usePathname`, navigates with `useRouter().push`, and builds hub URLs with
-  `siteUrl` / `siteProdUrl` and `useClientHost`.
+  `usePathname`, and navigates with `useRouter().push`.
 - **AppKit / UIKit**: The window controller (or scene delegate) owns the
   feed and rebuilds the `NSMenu` or `UIMenu` from its rows; the active
   workspace view controller sets a weak switch closure on it when it appears
@@ -429,6 +432,7 @@ and current.
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 2.0.0 | 2026-12-01 | Mike Fullerton | Preference-mode rows carry no href and are actions; the menu declares scopesOwnershipOnly, which keeps the header's Home on the site's own landing |
 | 1.2.0 | 2026-11-25 | Mike Fullerton | The preference wait is bounded at 3000 ms and timed afresh per wait and subject; a failed list suppresses loading only when it leaves no rows; test vectors 021-026. |
 | 1.1.0 | 2026-11-25 | Mike Fullerton | Preference mode marks the personal fallback current only once the server's preference has settled; until then loading, unless a cached preference names a row |
 | 1.0.0 | 2026-11-25 | Mike Fullerton | Initial recipe: the header workspace menu's shared feed, moved from the hub, in preference and route switch modes, and the workspaces-menu context contract. |
