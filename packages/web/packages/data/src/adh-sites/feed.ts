@@ -9,7 +9,9 @@
 // catching up, several data keys at once) settles into one render.
 //
 // The stream says what changed and, for data and logs, the new content:
-//   data      sets or deletes a key
+//   ready     on each connect (the browser reconnects on its own, with no poll): catches the site
+//             and the tails up to its cursors, and refetches the data and the file list
+//   data     sets or deletes a key
 //   log       appends lines, drops any seq already held, keeps the newest 1000 a stream
 //   file      refetches the file list (a file's URL is presigned, so the event cannot carry it)
 //   site      refetches the site when its revision moved
@@ -367,7 +369,9 @@ async function firstLoad(entry: SiteFeedEntry): Promise<void> {
  * Catch up to the cursors a stream starts from. Anything past what the feed holds is fetched, so
  * a change that landed between the reads and the subscribe is not lost: the site when its
  * revision moved, each held stream after its last seq, and each stream the feed holds no lines
- * of (one created after the first load listed them) from its tail.
+ * of (one created after the first load listed them) from its tail. The data and the file list
+ * carry no cursor, so they are read again: a reconnect the browser makes on its own calls no
+ * poll, and their events sent while it was disconnected are gone.
  */
 function catchUp(entry: SiteFeedEntry, ready: AdhSiteStreamReady): void {
   if (entry.closed || entry.gone) return
@@ -381,6 +385,8 @@ function catchUp(entry: SiteFeedEntry, ready: AdhSiteStreamReady): void {
       refresh(entry, loadTail(entry, s.stream, last))
     }
   }
+  refresh(entry, loadData(entry))
+  refresh(entry, loadFiles(entry))
 }
 
 function parse<T>(raw: string): T | null {
