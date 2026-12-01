@@ -60,6 +60,9 @@
       "name": "customer"
     },
     {
+      "name": "devices"
+    },
+    {
       "name": "discussion"
     },
     {
@@ -4552,11 +4555,110 @@
           "client_message_id": {
             "type": "string",
             "description": "Idempotency key for the user message"
+          },
+          "device_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "The device the caller is sending from. Its registered tools the persona holds are offered to the model for this turn"
+          }
+        }
+      },
+      "ChatToolResult": {
+        "type": "object",
+        "required": [
+          "call_id",
+          "result"
+        ],
+        "properties": {
+          "call_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "The `callId` of the `device_tool_call` or `device_delegate` event"
+          },
+          "result": {
+            "type": "object",
+            "required": [
+              "ok"
+            ],
+            "description": "The tool-result envelope, at most 65,536 bytes serialized",
+            "properties": {
+              "ok": {
+                "type": "boolean"
+              },
+              "data": {
+                "description": "The result; for a delegation, `{text}`"
+              },
+              "error": {
+                "type": "string",
+                "maxLength": 4000
+              },
+              "code": {
+                "type": "string",
+                "maxLength": 64
+              }
+            }
+          },
+          "usage": {
+            "type": "array",
+            "maxItems": 32,
+            "description": "A delegation only: one entry per model call the device made. Refused on a tool call",
+            "items": {
+              "type": "object",
+              "required": [
+                "provider_kind",
+                "model",
+                "input_tokens",
+                "output_tokens"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "role": {
+                  "type": "string",
+                  "description": "The delegated role; filled in as that role when absent"
+                },
+                "provider_kind": {
+                  "type": "string",
+                  "enum": [
+                    "openai",
+                    "anthropic",
+                    "gemini"
+                  ]
+                },
+                "model": {
+                  "type": "string"
+                },
+                "input_tokens": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "output_tokens": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "cache_read_tokens": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "cache_write_tokens": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "reasoning_tokens": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "partial": {
+                  "type": "boolean"
+                }
+              }
+            }
           }
         }
       },
       "ChatStreamEvent": {
-        "description": "One event in the SSE chat stream. The SSE `event:` name carries the discriminator (`open` | `token` | `tool_call_started` | `tool_call_completed` | `done` | `error`); the JSON `data:` payload is one of the shapes below.",
+        "description": "One event in the SSE chat stream. The SSE `event:` name carries the discriminator (`open` | `token` | `tool_call_started` | `tool_call_completed` | `device_tool_call` | `device_delegate` | `done` | `error`); the JSON `data:` payload is one of the shapes below.",
         "oneOf": [
           {
             "title": "ChatTokenEvent",
@@ -4608,6 +4710,63 @@
               "result": {
                 "type": "string",
                 "description": "JSON-encoded tool result"
+              }
+            }
+          },
+          {
+            "title": "ChatDeviceToolCallEvent",
+            "type": "object",
+            "description": "device_tool_call — the model called a tool the sending device runs; the device answers through `POST /chat/conversations/{id}/tool-results` with this `callId`",
+            "required": [
+              "call_id",
+              "name",
+              "arguments",
+              "requires_approval"
+            ],
+            "properties": {
+              "call_id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string",
+                "description": "The device’s own tool name, without `device__`"
+              },
+              "arguments": {
+                "type": "string",
+                "description": "JSON-encoded tool arguments"
+              },
+              "requires_approval": {
+                "type": "boolean",
+                "description": "True unless the caller allowed the tool: the device asks the user before running it"
+              }
+            }
+          },
+          {
+            "title": "ChatDeviceDelegateEvent",
+            "type": "object",
+            "description": "device_delegate — the coordinator delegated to a role that runs on the sending device; the device runs `task` on `model` with its own `providerKind` key and answers through `POST /chat/conversations/{id}/tool-results` with this `callId`",
+            "required": [
+              "call_id",
+              "role",
+              "provider_kind",
+              "model",
+              "task"
+            ],
+            "properties": {
+              "call_id": {
+                "type": "string"
+              },
+              "role": {
+                "type": "string"
+              },
+              "provider_kind": {
+                "type": "string"
+              },
+              "model": {
+                "type": "string"
+              },
+              "task": {
+                "type": "string"
               }
             }
           },
@@ -5270,6 +5429,94 @@
           },
           "message": {
             "$ref": "#/components/schemas/DmMessage"
+          }
+        }
+      },
+      "DeviceToolSpec": {
+        "type": "object",
+        "required": [
+          "name",
+          "description",
+          "input_schema",
+          "consequential"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[a-zA-Z][a-zA-Z0-9_-]{0,47}$",
+            "description": "The device’s own name for the tool; the model sees it as `device__<name>`"
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1024
+          },
+          "input_schema": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "A JSON Schema whose `type` is `\"object\"`, at most 16,384 bytes when serialized"
+          },
+          "consequential": {
+            "type": "boolean",
+            "description": "Advisory: whether the device considers the tool consequential. The persona catalog shows it as `readOnly`, but it never decides approval: `requiresApproval` on the `device_tool_call` event does, from the user’s allow list"
+          }
+        }
+      },
+      "DeviceToolsRequest": {
+        "type": "object",
+        "required": [
+          "tools"
+        ],
+        "properties": {
+          "tools": {
+            "type": "array",
+            "maxItems": 64,
+            "items": {
+              "$ref": "#/components/schemas/DeviceToolSpec"
+            },
+            "description": "The device’s whole tool list, names unique. An empty list clears it"
+          },
+          "provider_kinds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "openai",
+                "anthropic",
+                "gemini"
+              ]
+            },
+            "description": "The provider kinds the device holds its own keys for"
+          }
+        }
+      },
+      "DeviceTools": {
+        "type": "object",
+        "required": [
+          "device_id",
+          "tools",
+          "provider_kinds",
+          "updated"
+        ],
+        "properties": {
+          "device_id": {
+            "type": "string"
+          },
+          "tools": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DeviceToolSpec"
+            }
+          },
+          "provider_kinds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "updated": {
+            "type": "integer",
+            "description": "Unix timestamp, in seconds."
           }
         }
       },
@@ -15130,6 +15377,142 @@
           }
         }
       },
+      "ModelRole": {
+        "type": "object",
+        "required": [
+          "role",
+          "runs_on",
+          "service_id",
+          "provider_kind",
+          "model",
+          "notes"
+        ],
+        "properties": {
+          "role": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_-]{0,31}$",
+            "description": "The role slug"
+          },
+          "runs_on": {
+            "type": "string",
+            "enum": [
+              "hub",
+              "device"
+            ]
+          },
+          "service_id": {
+            "type": "string",
+            "nullable": true,
+            "description": "The AI service a hub role spends; null for a device role"
+          },
+          "provider_kind": {
+            "type": "string",
+            "nullable": true,
+            "description": "The provider kind a device role calls; null for a hub role"
+          },
+          "model": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "notes": {
+            "type": "string",
+            "description": "What the role is for, shown to the coordinator"
+          }
+        }
+      },
+      "SkillSummary": {
+        "type": "object",
+        "required": [
+          "name",
+          "description",
+          "enabled",
+          "source"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 64,
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+            "description": "Lowercase letters and digits joined by single hyphens"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 1024,
+            "description": "What the skill is for"
+          },
+          "enabled": {
+            "type": "boolean",
+            "description": "A disabled skill stays listed but is not used"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "default",
+              "user"
+            ],
+            "description": "'default' is the persona's own; 'user' is the caller's override or addition"
+          }
+        }
+      },
+      "Skill": {
+        "type": "object",
+        "required": [
+          "name",
+          "description",
+          "enabled",
+          "source",
+          "body",
+          "files"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 64,
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 1024
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "default",
+              "user"
+            ]
+          },
+          "body": {
+            "type": "string",
+            "maxLength": 100000,
+            "description": "The instructions, as markdown"
+          },
+          "files": {
+            "type": "array",
+            "maxItems": 32,
+            "items": {
+              "type": "object",
+              "required": [
+                "path",
+                "content"
+              ],
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "maxLength": 255,
+                  "description": "Relative, no `..` segment"
+                },
+                "content": {
+                  "type": "string",
+                  "maxLength": 256000
+                }
+              }
+            }
+          }
+        }
+      },
       "SearchDiscussionTopicResult": {
         "type": "object",
         "required": [
@@ -19713,6 +20096,10 @@
           }
         }
       },
+      "SyncStreamEvent": {
+        "type": "object",
+        "description": "The payload of every event on GET /sync/stream: always `{}`. The SSE `event:` name (`stale` or `ready`) carries the whole meaning; the body carries no row data, so the stream can never stand in for a pull."
+      },
       "SyncEnrollmentRow": {
         "type": "object",
         "description": "One resource from the sync catalog as it stands for a given ecosystem: what the code ships as the default, and whether an operator has overridden it.",
@@ -20139,7 +20526,8 @@
             "type": "string",
             "enum": [
               "platform",
-              "customer_key"
+              "customer_key",
+              "device"
             ],
             "description": "groupBy=key only"
           },
@@ -20350,7 +20738,8 @@
             "type": "string",
             "enum": [
               "platform",
-              "customer_key"
+              "customer_key",
+              "device"
             ]
           },
           "partial": {
@@ -23309,6 +23698,7 @@
           "GET /access/team-permissions"
         ]
       },
+      "x-exposure": "admin",
       "post": {
         "tags": [
           "access"
@@ -27339,6 +27729,7 @@
           "GET /platform/accounts"
         ]
       },
+      "x-exposure": "owner",
       "post": {
         "tags": [
           "platform"
@@ -30180,6 +30571,7 @@
           "GET /ecosystem/applications"
         ]
       },
+      "x-exposure": "owner",
       "post": {
         "tags": [
           "ecosystem"
@@ -32332,6 +32724,7 @@
           "GET /audience/lists"
         ]
       },
+      "x-exposure": "owner",
       "post": {
         "tags": [
           "audience"
@@ -33808,6 +34201,7 @@
           "GET /audience/templates"
         ]
       },
+      "x-exposure": "owner",
       "post": {
         "tags": [
           "audience"
@@ -34633,6 +35027,7 @@
           "GET /system/audit-events"
         ]
       },
+      "x-exposure": "admin",
       "post": {
         "tags": [
           "system"
@@ -38350,6 +38745,7 @@
           "GET /billing/offers"
         ]
       },
+      "x-exposure": "owner",
       "post": {
         "tags": [
           "billing"
@@ -41296,6 +41692,7 @@
           "GET /bucket/bucket-types"
         ]
       },
+      "x-exposure": "owner",
       "post": {
         "tags": [
           "bucket"
@@ -42236,6 +42633,7 @@
           "GET /bucket/buckets"
         ]
       },
+      "x-exposure": "owner",
       "post": {
         "tags": [
           "bucket"
@@ -45128,6 +45526,350 @@
         ]
       }
     },
+    "/v1/chats/{id}/tool_results": {
+      "post": {
+        "tags": [
+          "chat"
+        ],
+        "summary": "Answer a device tool call or delegation the send stream asked for",
+        "description": "Personas phase 4. The device’s answer to a `device_tool_call` or `device_delegate` event, matched to the waiting turn by `callId`. Only the caller's own conversation, bound to a persona the caller may still use. `result` is the tool-result envelope, at most 65,536 bytes serialized; for a delegation, `data.text` is the role’s reply. `usage` is accepted only for a delegation: one entry per model call the device made, each becoming a cost line paid by the device; a missing `role` is taken as the delegated role.\n\nReplaces POST /chat/conversations/{id}/tool-results.",
+        "operationId": "postV1ChatsByIdToolResults",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChatToolResult"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "The waiting call settled",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "accepted"
+                  ],
+                  "properties": {
+                    "object": {
+                      "type": "string",
+                      "const": "tool_result"
+                    },
+                    "accepted": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          }
+        },
+        "x-adh-object": "tool_result",
+        "x-adh-replaces": [
+          "POST /chat/conversations/{id}/tool-results"
+        ]
+      }
+    },
+    "/v1/chats/{id}/turns": {
+      "post": {
+        "tags": [
+          "chat"
+        ],
+        "summary": "Record a persona turn a device ran on its own key",
+        "description": "Personas phase 2. Only the caller's own conversation, bound to a persona the caller may still chat with whose `allowDeviceRuntime` is on. Writes the user message, any tool calls with their results, and the reply, each with `metadata.runtime = \"device\"`. The assistant lines also store `metadata.device`: `ranOn` and the `roles` the turn delegated to. A `delegate` tool line naming one of the persona's roles stores `metadata.delegation`, as the hub does for its own delegations. Each `usage` entry becomes a cost line paid by the device (`paidBy: device`), carrying the persona, role, model and user: it counts toward usage totals and run-rate prediction and costs the platform nothing. The figures are the device's word, so they never reach the usage quota or budget counters. Every entry of `roles` and every usage `role` must be one of the persona's roles, and the entries may report at most 2,000,000 tokens in all. No model is called.\n\nSupplying `clientMessageId` makes the call idempotent, as on the send route: a repeat with a key this conversation already holds stores nothing, writes no cost line and returns the turn the first call recorded.\n\nReplaces POST /chat/conversations/{id}/turns.",
+        "operationId": "postV1ChatsByIdTurns",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "user_message",
+                  "assistant_message",
+                  "ran_on"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "user_message": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200000
+                  },
+                  "assistant_message": {
+                    "type": "string",
+                    "maxLength": 200000
+                  },
+                  "tool_calls": {
+                    "type": "array",
+                    "maxItems": 64,
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "id",
+                        "name",
+                        "arguments_json",
+                        "result"
+                      ],
+                      "additionalProperties": false,
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "arguments_json": {
+                          "type": "string",
+                          "description": "The raw JSON arguments"
+                        },
+                        "result": {
+                          "type": "string",
+                          "description": "The JSON result the device got"
+                        }
+                      }
+                    }
+                  },
+                  "ran_on": {
+                    "type": "object",
+                    "required": [
+                      "provider_kind",
+                      "model"
+                    ],
+                    "properties": {
+                      "provider_kind": {
+                        "type": "string",
+                        "enum": [
+                          "openai",
+                          "anthropic",
+                          "gemini"
+                        ]
+                      },
+                      "model": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "roles": {
+                    "type": "array",
+                    "maxItems": 16,
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "The roles the turn delegated to, each one of the persona's roles; stored on the assistant lines"
+                  },
+                  "usage": {
+                    "type": "array",
+                    "maxItems": 32,
+                    "description": "One entry per model call the turn made, delegated ones included. Every token of every kind across all entries sums to at most 2,000,000",
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "provider_kind",
+                        "model",
+                        "input_tokens",
+                        "output_tokens"
+                      ],
+                      "additionalProperties": false,
+                      "properties": {
+                        "role": {
+                          "type": "string",
+                          "description": "One of the persona's roles; absent for the coordinator"
+                        },
+                        "provider_kind": {
+                          "type": "string",
+                          "enum": [
+                            "openai",
+                            "anthropic",
+                            "gemini"
+                          ]
+                        },
+                        "model": {
+                          "type": "string"
+                        },
+                        "input_tokens": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "output_tokens": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "cache_read_tokens": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "cache_write_tokens": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "reasoning_tokens": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "partial": {
+                          "type": "boolean"
+                        }
+                      }
+                    }
+                  },
+                  "client_message_id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 36,
+                    "description": "Idempotency key for the turn; a repeat returns the stored turn"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The messages recorded, in order (or recorded earlier, on a replay)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "messages"
+                  ],
+                  "properties": {
+                    "messages": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/ChatMessage"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          }
+        },
+        "x-adh-object": "turn",
+        "x-adh-replaces": [
+          "POST /chat/conversations/{id}/turns"
+        ]
+      }
+    },
     "/v1/chats/{id}/typing": {
       "post": {
         "tags": [
@@ -47027,6 +47769,7 @@
           "GET /content/addresses"
         ]
       },
+      "x-exposure": "owner",
       "post": {
         "tags": [
           "content"
@@ -48323,6 +49066,7 @@
           "GET /content/categories"
         ]
       },
+      "x-exposure": "owner",
       "post": {
         "tags": [
           "content"
@@ -49120,6 +49864,7 @@
           "GET /content/category-edges"
         ]
       },
+      "x-exposure": "owner",
       "post": {
         "tags": [
           "content"
@@ -49882,6 +50627,7 @@
           "GET /content/category-items"
         ]
       },
+      "x-exposure": "owner",
       "post": {
         "tags": [
           "content"
@@ -50707,6 +51453,7 @@
           "GET /content/contacts"
         ]
       },
+      "x-exposure": "owner",
       "post": {
         "tags": [
           "content"
@@ -51637,6 +52384,7 @@
           "GET /content/counters"
         ]
       },
+      "x-exposure": "owner",
       "post": {
         "tags": [
           "content"
@@ -52410,6 +53158,7 @@
           "GET /content/dates"
         ]
       },
+      "x-exposure": "owner",
       "post": {
         "tags": [
           "content"
@@ -53335,6 +54084,7 @@
           "GET /content/events"
         ]
       },
+      "x-exposure": "owner",
       "post": {
         "tags": [
           "content"
@@ -54671,6 +55421,7 @@
           "GET /content/feedback"
         ]
       },
+      "x-exposure": "owner",
       "post": {
         "tags": [
           "content"
@@ -55590,6 +56341,7 @@
           "GET /content/key-value-pairs"
         ]
       },
+      "x-exposure": "owner",
       "post": {
         "tags": [
           "content"
@@ -56419,6 +57171,7 @@
           "GET /content/keyword-items"
         ]
       },
+      "x-exposure": "owner",
       "post": {
         "tags": [
           "content"
@@ -57198,6 +57951,7 @@
           "GET /content/keywords"
         ]
       },
+      "x-exposure": "owner",
       "post": {
         "tags": [
           "content"
@@ -57963,6 +58717,7 @@
           "GET /content/list-items"
         ]
       },
+      "x-exposure": "owner",
       "post": {
         "tags": [
           "content"
@@ -58817,6 +59572,7 @@
           "GET /content/lists"
         ]
       },
+      "x-exposure": "owner",
       "post": {
         "tags": [
           "content"
@@ -59624,6 +60380,7 @@
           "GET /content/locations"
         ]
       },
+      "x-exposure": "owner",
       "post": {
         "tags": [
           "content"
@@ -60967,6 +61724,7 @@
           "GET /content/poll-options"
         ]
       },
+      "x-exposure": "owner",
       "post": {
         "tags": [
           "content"
@@ -61986,6 +62744,7 @@
           "GET /content/polls"
         ]
       },
+      "x-exposure": "owner",
       "post": {
         "tags": [
           "content"
@@ -62891,6 +63650,7 @@
           "GET /content/queue-items"
         ]
       },
+      "x-exposure": "owner",
       "post": {
         "tags": [
           "content"
@@ -63831,6 +64591,7 @@
           "GET /content/queues"
         ]
       },
+      "x-exposure": "owner",
       "post": {
         "tags": [
           "content"
@@ -64872,6 +65633,7 @@
           "GET /content/relationships"
         ]
       },
+      "x-exposure": "owner",
       "post": {
         "tags": [
           "content"
@@ -65777,6 +66539,7 @@
           "GET /content/social-links"
         ]
       },
+      "x-exposure": "owner",
       "post": {
         "tags": [
           "content"
@@ -66751,6 +67514,7 @@
           "GET /content/tags"
         ]
       },
+      "x-exposure": "owner",
       "post": {
         "tags": [
           "content"
@@ -67694,6 +68458,7 @@
           "GET /content/urls"
         ]
       },
+      "x-exposure": "owner",
       "post": {
         "tags": [
           "content"
@@ -70215,6 +70980,7 @@
           "GET /customer/customers"
         ]
       },
+      "x-exposure": "owner",
       "post": {
         "tags": [
           "customer"
@@ -72692,6 +73458,110 @@
         ]
       }
     },
+    "/v1/devices/{id}/tools": {
+      "post": {
+        "tags": [
+          "devices"
+        ],
+        "summary": "Replace the tools a device of the caller’s can run",
+        "description": "Personas phase 4. Replaces the caller’s own row for this device id (1 to 64 characters) with the whole list sent: its tools and the provider kinds it holds keys for. An empty `tools` list clears it; an absent `providerKinds` stores none. The row is always the signed-in user’s, so a caller can only ever write their own device. An acting token is refused. A persona the caller owns can be granted a listed tool as `device__<name>`; it is offered to the model on a send that names this `deviceId`. A user may hold at most 20 devices with tools or provider kinds registered: a non-empty list for a 21st answers 409 until another device is cleared.\n\nReplaces POST /devices/{id}/tools.",
+        "operationId": "postV1DevicesByIdTools",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeviceToolsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The device’s stored tool list",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "object": {
+                          "type": "string",
+                          "const": "tool"
+                        }
+                      }
+                    },
+                    {
+                      "$ref": "#/components/schemas/DeviceTools"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          }
+        },
+        "x-adh-object": "tool",
+        "x-adh-replaces": [
+          "POST /devices/{id}/tools"
+        ]
+      }
+    },
     "/v1/discussion/posts/{id}": {
       "delete": {
         "tags": [
@@ -73958,6 +74828,7 @@
           "GET /document/blocks"
         ]
       },
+      "x-exposure": "owner",
       "post": {
         "tags": [
           "document"
@@ -74827,6 +75698,7 @@
           "GET /document/marks"
         ]
       },
+      "x-exposure": "owner",
       "post": {
         "tags": [
           "document"
@@ -75669,6 +76541,7 @@
           "GET /document/operations"
         ]
       },
+      "x-exposure": "owner",
       "post": {
         "tags": [
           "document"
@@ -76656,6 +77529,7 @@
           "GET /document/versions"
         ]
       },
+      "x-exposure": "owner",
       "post": {
         "tags": [
           "document"
@@ -77490,6 +78364,7 @@
           "GET /document/documents"
         ]
       },
+      "x-exposure": "owner",
       "post": {
         "tags": [
           "document"
@@ -78594,6 +79469,7 @@
           "GET /ecosystem/ecosystems"
         ]
       },
+      "x-exposure": "owner",
       "post": {
         "tags": [
           "ecosystem"
@@ -84374,6 +85250,7 @@
           "GET /game/definitions"
         ]
       },
+      "x-exposure": "owner",
       "post": {
         "tags": [
           "game"
@@ -85402,6 +86279,7 @@
           "GET /game/effects"
         ]
       },
+      "x-exposure": "owner",
       "post": {
         "tags": [
           "game"
@@ -86982,6 +87860,7 @@
           "GET /game/mappings"
         ]
       },
+      "x-exposure": "owner",
       "post": {
         "tags": [
           "game"
@@ -87852,6 +88731,7 @@
           "GET /game/profiles/{slug}"
         ]
       },
+      "x-exposure": "owner",
       "post": {
         "tags": [
           "game"
@@ -89675,6 +90555,7 @@
           "GET /game/games"
         ]
       },
+      "x-exposure": "owner",
       "post": {
         "tags": [
           "game"
@@ -93878,6 +94759,7 @@
           "GET /integration/integration-audience-contacts"
         ]
       },
+      "x-exposure": "owner",
       "post": {
         "tags": [
           "integration"
@@ -95420,6 +96302,7 @@
           "GET /integration/integration-audiences"
         ]
       },
+      "x-exposure": "owner",
       "post": {
         "tags": [
           "integration"
@@ -96567,6 +97450,7 @@
           "GET /integration/integration-bookmarks"
         ]
       },
+      "x-exposure": "owner",
       "post": {
         "tags": [
           "integration"
@@ -97814,6 +98698,7 @@
           "GET /integration/integration-calendar-events"
         ]
       },
+      "x-exposure": "owner",
       "post": {
         "tags": [
           "integration"
@@ -99419,6 +100304,7 @@
           "GET /integration/integration-campaign-stats"
         ]
       },
+      "x-exposure": "owner",
       "post": {
         "tags": [
           "integration"
@@ -102420,6 +103306,7 @@
           "GET /integration/integration-financial-transactions"
         ]
       },
+      "x-exposure": "owner",
       "post": {
         "tags": [
           "integration"
@@ -103770,6 +104657,7 @@
           "GET /integration/integration-items"
         ]
       },
+      "x-exposure": "owner",
       "post": {
         "tags": [
           "integration"
@@ -105147,6 +106035,7 @@
           "GET /integration/integration-pages"
         ]
       },
+      "x-exposure": "owner",
       "post": {
         "tags": [
           "integration"
@@ -110516,6 +111405,7 @@
           "GET /persona-memory/memories"
         ]
       },
+      "x-exposure": "owner",
       "post": {
         "tags": [
           "persona_memory"
@@ -112147,6 +113037,7 @@
           "GET /persona-memory/blocks"
         ]
       },
+      "x-exposure": "owner",
       "post": {
         "tags": [
           "persona_memory"
@@ -113143,6 +114034,7 @@
           "GET /persona-memory/facts"
         ]
       },
+      "x-exposure": "owner",
       "post": {
         "tags": [
           "persona_memory"
@@ -114420,6 +115312,7 @@
           "GET /persona-memory/links"
         ]
       },
+      "x-exposure": "owner",
       "post": {
         "tags": [
           "persona_memory"
@@ -116485,6 +117378,7 @@
           "GET /persona/services/{id}/models"
         ]
       },
+      "x-exposure": "catalog",
       "post": {
         "tags": [
           "persona"
@@ -117322,6 +118216,7 @@
           "GET /monitoring/endpoints"
         ]
       },
+      "x-exposure": "owner",
       "post": {
         "tags": [
           "monitoring"
@@ -118242,6 +119137,7 @@
           "GET /monitoring/health-checks"
         ]
       },
+      "x-exposure": "owner",
       "post": {
         "tags": [
           "monitoring"
@@ -119116,6 +120012,7 @@
           "GET /monitoring/site-groups"
         ]
       },
+      "x-exposure": "owner",
       "post": {
         "tags": [
           "monitoring"
@@ -119930,6 +120827,7 @@
           "GET /monitoring/sites"
         ]
       },
+      "x-exposure": "owner",
       "post": {
         "tags": [
           "monitoring"
@@ -121724,6 +122622,7 @@
           "GET /settings/notifications"
         ]
       },
+      "x-exposure": "owner",
       "post": {
         "tags": [
           "settings"
@@ -129600,6 +130499,7 @@
           "GET /personal/education"
         ]
       },
+      "x-exposure": "owner",
       "post": {
         "tags": [
           "personal"
@@ -130494,6 +131394,7 @@
           "GET /personal/jobs"
         ]
       },
+      "x-exposure": "owner",
       "post": {
         "tags": [
           "personal"
@@ -131470,6 +132371,14 @@
                               }
                             ]
                           },
+                          "allow_device_runtime": {
+                            "type": "boolean",
+                            "description": "Whether a device may run this persona's turns itself, on its own keys, through the device runtime routes. Off by default. Turning it on lets anyone who may chat with the persona read, through `GET /persona/personas/{id}/turn-context`, its full system prompt (including the persona-owned memory blocks folded into it) and the notes on each of its roles."
+                          },
+                          "memory_default_on": {
+                            "type": "boolean",
+                            "description": "Whether memory is on by default for the users this persona acts for. Only the owner (its named customer or creator, an admin of the owning organization, or an operator) may change it, and anyone else gets 403; resending the stored value is allowed. Off by default. When on, a user who has a relationship with the persona (owns it, belongs to the organization that owns it, or has turned one of its tools on) and has no grant row for the memory tools gets `recallMemory` and `remember` as allowed (in `GET /access/personas/{id}/user-tools` and on every turn), provided the owner has granted those tools to the persona. A user with no relationship gets no default. A user who has switched memory off keeps it off: their own choice always wins over this default."
+                          },
                           "created": {
                             "type": "integer",
                             "description": "Unix timestamp, in seconds."
@@ -131512,6 +132421,8 @@
                           "examples",
                           "canned_chat",
                           "chat_status",
+                          "allow_device_runtime",
+                          "memory_default_on",
                           "created",
                           "updated"
                         ],
@@ -131571,6 +132482,7 @@
           "GET /users/{ownerSlug}/personas/{personaSlug}"
         ]
       },
+      "x-exposure": "owner",
       "post": {
         "tags": [
           "persona"
@@ -131731,6 +132643,14 @@
                         "type": "null"
                       }
                     ]
+                  },
+                  "allow_device_runtime": {
+                    "type": "boolean",
+                    "description": "Whether a device may run this persona's turns itself, on its own keys, through the device runtime routes. Off by default. Turning it on lets anyone who may chat with the persona read, through `GET /persona/personas/{id}/turn-context`, its full system prompt (including the persona-owned memory blocks folded into it) and the notes on each of its roles."
+                  },
+                  "memory_default_on": {
+                    "type": "boolean",
+                    "description": "Whether memory is on by default for the users this persona acts for. Only the owner (its named customer or creator, an admin of the owning organization, or an operator) may change it, and anyone else gets 403; resending the stored value is allowed. Off by default. When on, a user who has a relationship with the persona (owns it, belongs to the organization that owns it, or has turned one of its tools on) and has no grant row for the memory tools gets `recallMemory` and `remember` as allowed (in `GET /access/personas/{id}/user-tools` and on every turn), provided the owner has granted those tools to the persona. A user with no relationship gets no default. A user who has switched memory off keeps it off: their own choice always wins over this default."
                   },
                   "id": {
                     "type": "string"
@@ -131945,6 +132865,14 @@
                         }
                       ]
                     },
+                    "allow_device_runtime": {
+                      "type": "boolean",
+                      "description": "Whether a device may run this persona's turns itself, on its own keys, through the device runtime routes. Off by default. Turning it on lets anyone who may chat with the persona read, through `GET /persona/personas/{id}/turn-context`, its full system prompt (including the persona-owned memory blocks folded into it) and the notes on each of its roles."
+                    },
+                    "memory_default_on": {
+                      "type": "boolean",
+                      "description": "Whether memory is on by default for the users this persona acts for. Only the owner (its named customer or creator, an admin of the owning organization, or an operator) may change it, and anyone else gets 403; resending the stored value is allowed. Off by default. When on, a user who has a relationship with the persona (owns it, belongs to the organization that owns it, or has turned one of its tools on) and has no grant row for the memory tools gets `recallMemory` and `remember` as allowed (in `GET /access/personas/{id}/user-tools` and on every turn), provided the owner has granted those tools to the persona. A user with no relationship gets no default. A user who has switched memory off keeps it off: their own choice always wins over this default."
+                    },
                     "created": {
                       "type": "integer",
                       "description": "Unix timestamp, in seconds."
@@ -131987,6 +132915,8 @@
                     "examples",
                     "canned_chat",
                     "chat_status",
+                    "allow_device_runtime",
+                    "memory_default_on",
                     "created",
                     "updated"
                   ],
@@ -132606,6 +133536,14 @@
                             }
                           ]
                         },
+                        "allow_device_runtime": {
+                          "type": "boolean",
+                          "description": "Whether a device may run this persona's turns itself, on its own keys, through the device runtime routes. Off by default. Turning it on lets anyone who may chat with the persona read, through `GET /persona/personas/{id}/turn-context`, its full system prompt (including the persona-owned memory blocks folded into it) and the notes on each of its roles."
+                        },
+                        "memory_default_on": {
+                          "type": "boolean",
+                          "description": "Whether memory is on by default for the users this persona acts for. Only the owner (its named customer or creator, an admin of the owning organization, or an operator) may change it, and anyone else gets 403; resending the stored value is allowed. Off by default. When on, a user who has a relationship with the persona (owns it, belongs to the organization that owns it, or has turned one of its tools on) and has no grant row for the memory tools gets `recallMemory` and `remember` as allowed (in `GET /access/personas/{id}/user-tools` and on every turn), provided the owner has granted those tools to the persona. A user with no relationship gets no default. A user who has switched memory off keeps it off: their own choice always wins over this default."
+                        },
                         "created": {
                           "type": "integer",
                           "description": "Unix timestamp, in seconds."
@@ -132648,6 +133586,8 @@
                         "examples",
                         "canned_chat",
                         "chat_status",
+                        "allow_device_runtime",
+                        "memory_default_on",
                         "created",
                         "updated"
                       ],
@@ -132867,6 +133807,14 @@
                         "type": "null"
                       }
                     ]
+                  },
+                  "allow_device_runtime": {
+                    "type": "boolean",
+                    "description": "Whether a device may run this persona's turns itself, on its own keys, through the device runtime routes. Off by default. Turning it on lets anyone who may chat with the persona read, through `GET /persona/personas/{id}/turn-context`, its full system prompt (including the persona-owned memory blocks folded into it) and the notes on each of its roles."
+                  },
+                  "memory_default_on": {
+                    "type": "boolean",
+                    "description": "Whether memory is on by default for the users this persona acts for. Only the owner (its named customer or creator, an admin of the owning organization, or an operator) may change it, and anyone else gets 403; resending the stored value is allowed. Off by default. When on, a user who has a relationship with the persona (owns it, belongs to the organization that owns it, or has turned one of its tools on) and has no grant row for the memory tools gets `recallMemory` and `remember` as allowed (in `GET /access/personas/{id}/user-tools` and on every turn), provided the owner has granted those tools to the persona. A user with no relationship gets no default. A user who has switched memory off keeps it off: their own choice always wins over this default."
                   }
                 },
                 "additionalProperties": false
@@ -133072,6 +134020,14 @@
                         }
                       ]
                     },
+                    "allow_device_runtime": {
+                      "type": "boolean",
+                      "description": "Whether a device may run this persona's turns itself, on its own keys, through the device runtime routes. Off by default. Turning it on lets anyone who may chat with the persona read, through `GET /persona/personas/{id}/turn-context`, its full system prompt (including the persona-owned memory blocks folded into it) and the notes on each of its roles."
+                    },
+                    "memory_default_on": {
+                      "type": "boolean",
+                      "description": "Whether memory is on by default for the users this persona acts for. Only the owner (its named customer or creator, an admin of the owning organization, or an operator) may change it, and anyone else gets 403; resending the stored value is allowed. Off by default. When on, a user who has a relationship with the persona (owns it, belongs to the organization that owns it, or has turned one of its tools on) and has no grant row for the memory tools gets `recallMemory` and `remember` as allowed (in `GET /access/personas/{id}/user-tools` and on every turn), provided the owner has granted those tools to the persona. A user with no relationship gets no default. A user who has switched memory off keeps it off: their own choice always wins over this default."
+                    },
                     "created": {
                       "type": "integer",
                       "description": "Unix timestamp, in seconds."
@@ -133114,6 +134070,8 @@
                     "examples",
                     "canned_chat",
                     "chat_status",
+                    "allow_device_runtime",
+                    "memory_default_on",
                     "created",
                     "updated"
                   ],
@@ -133468,6 +134426,1417 @@
         "x-adh-object": "actor",
         "x-adh-replaces": [
           "DELETE /access/personas/{id}/may-act/{kind}"
+        ]
+      }
+    },
+    "/v1/personas/{id}/roles": {
+      "get": {
+        "tags": [
+          "persona"
+        ],
+        "summary": "List a persona's model roles (owner or operator)",
+        "description": "Replaces GET /persona/personas/{id}/roles.",
+        "operationId": "getV1PersonasByIdRoles",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Page size, 1–100 (default 10).",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 10
+            }
+          },
+          {
+            "name": "starting_after",
+            "in": "query",
+            "required": false,
+            "description": "Cursor: an object id; returns the page after it.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "ending_before",
+            "in": "query",
+            "required": false,
+            "description": "Cursor: an object id; returns the page before it.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "expand[]",
+            "in": "query",
+            "required": false,
+            "description": "Related objects to return in full instead of as an id, up to four levels deep; each path starts at `data.`.",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "style": "form",
+            "explode": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "the persona's roles, ordered by slug",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "object",
+                    "data",
+                    "has_more",
+                    "url"
+                  ],
+                  "properties": {
+                    "object": {
+                      "type": "string",
+                      "const": "list"
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "allOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "object": {
+                                "type": "string",
+                                "const": "role"
+                              }
+                            }
+                          },
+                          {
+                            "$ref": "#/components/schemas/ModelRole"
+                          }
+                        ]
+                      }
+                    },
+                    "has_more": {
+                      "type": "boolean"
+                    },
+                    "url": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          }
+        },
+        "x-adh-object": "role",
+        "x-adh-replaces": [
+          "GET /persona/personas/{id}/roles"
+        ]
+      }
+    },
+    "/v1/personas/{id}/roles/{role}": {
+      "delete": {
+        "tags": [
+          "persona"
+        ],
+        "summary": "Remove one of the persona's model roles (owner or operator; idempotent)",
+        "description": "Replaces DELETE /persona/personas/{id}/roles/{role}.",
+        "operationId": "deleteV1PersonasByIdRolesByRole",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "role",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Deleted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Deleted"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          }
+        },
+        "x-adh-object": "role",
+        "x-adh-replaces": [
+          "DELETE /persona/personas/{id}/roles/{role}"
+        ]
+      },
+      "post": {
+        "tags": [
+          "persona"
+        ],
+        "summary": "Add or replace one of the persona's model roles (owner or operator)",
+        "description": "Replaces PUT /persona/personas/{id}/roles/{role}.",
+        "operationId": "postV1PersonasByIdRolesByRole",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "role",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "runs_on",
+                  "model"
+                ],
+                "properties": {
+                  "runs_on": {
+                    "type": "string",
+                    "enum": [
+                      "hub",
+                      "device"
+                    ]
+                  },
+                  "service_id": {
+                    "type": "string",
+                    "nullable": true,
+                    "description": "Required for a hub role: a service the persona's owner may use"
+                  },
+                  "provider_kind": {
+                    "type": "string",
+                    "nullable": true,
+                    "description": "Required for a device role: openai, anthropic or gemini"
+                  },
+                  "model": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "notes": {
+                    "type": "string",
+                    "maxLength": 2000
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "the role as stored",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "object": {
+                          "type": "string",
+                          "const": "role"
+                        }
+                      }
+                    },
+                    {
+                      "$ref": "#/components/schemas/ModelRole"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          }
+        },
+        "x-adh-object": "role",
+        "x-adh-replaces": [
+          "PUT /persona/personas/{id}/roles/{role}"
+        ]
+      }
+    },
+    "/v1/personas/{id}/roles/{role}/complete": {
+      "post": {
+        "tags": [
+          "persona"
+        ],
+        "summary": "Run one completion on a hub role’s model, for a device-run turn",
+        "description": "One completion on the role’s own service and model: no tools, no loop. Metered like a chat turn, at the role model’s price; its cost line carries the persona, role, model and user.\n\nReplaces POST /persona/personas/{id}/roles/{role}/complete.",
+        "operationId": "postV1PersonasByIdRolesByRoleComplete",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "role",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "task"
+                ],
+                "properties": {
+                  "task": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 8000
+                  },
+                  "context": {
+                    "type": "string",
+                    "maxLength": 32000
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "the role’s answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "role",
+                    "model",
+                    "ran_on",
+                    "answer",
+                    "usage"
+                  ],
+                  "properties": {
+                    "object": {
+                      "type": "string",
+                      "const": "role"
+                    },
+                    "role": {
+                      "type": "string"
+                    },
+                    "model": {
+                      "type": "string"
+                    },
+                    "ran_on": {
+                      "type": "string",
+                      "enum": [
+                        "role"
+                      ]
+                    },
+                    "answer": {
+                      "type": "string"
+                    },
+                    "usage": {
+                      "type": "object",
+                      "required": [
+                        "input_tokens",
+                        "output_tokens"
+                      ],
+                      "properties": {
+                        "input_tokens": {
+                          "type": "integer"
+                        },
+                        "output_tokens": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          }
+        },
+        "x-adh-object": "role",
+        "x-adh-replaces": [
+          "POST /persona/personas/{id}/roles/{role}/complete"
+        ]
+      }
+    },
+    "/v1/personas/{id}/skills": {
+      "get": {
+        "tags": [
+          "persona"
+        ],
+        "summary": "List the persona's effective skills for the caller (defaults and the caller's own)",
+        "description": "Replaces GET /persona/personas/{id}/skills.",
+        "operationId": "getV1PersonasByIdSkills",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "scope",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "default"
+              ]
+            },
+            "description": "default addresses the persona's own skills; it needs the persona's owner or an operator"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Page size, 1–100 (default 10).",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 10
+            }
+          },
+          {
+            "name": "starting_after",
+            "in": "query",
+            "required": false,
+            "description": "Cursor: an object id; returns the page after it.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "ending_before",
+            "in": "query",
+            "required": false,
+            "description": "Cursor: an object id; returns the page before it.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "expand[]",
+            "in": "query",
+            "required": false,
+            "description": "Related objects to return in full instead of as an id, up to four levels deep; each path starts at `data.`.",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "style": "form",
+            "explode": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "the effective skills in name order, disabled ones included",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "object",
+                    "data",
+                    "has_more",
+                    "url"
+                  ],
+                  "properties": {
+                    "object": {
+                      "type": "string",
+                      "const": "list"
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "allOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "object": {
+                                "type": "string",
+                                "const": "skill"
+                              }
+                            }
+                          },
+                          {
+                            "$ref": "#/components/schemas/SkillSummary"
+                          }
+                        ]
+                      }
+                    },
+                    "has_more": {
+                      "type": "boolean"
+                    },
+                    "url": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          }
+        },
+        "x-adh-object": "skill",
+        "x-adh-replaces": [
+          "GET /persona/personas/{id}/skills"
+        ]
+      }
+    },
+    "/v1/personas/{id}/skills/{name}": {
+      "delete": {
+        "tags": [
+          "persona"
+        ],
+        "summary": "Remove the caller's own skill, restoring a default of that name (idempotent)",
+        "description": "Replaces DELETE /persona/personas/{id}/skills/{name}.",
+        "operationId": "deleteV1PersonasByIdSkillsByName",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "scope",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "default"
+              ]
+            },
+            "description": "default addresses the persona's own skills; it needs the persona's owner or an operator"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Deleted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Deleted"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          }
+        },
+        "x-adh-object": "skill",
+        "x-adh-replaces": [
+          "DELETE /persona/personas/{id}/skills/{name}"
+        ]
+      },
+      "get": {
+        "tags": [
+          "persona"
+        ],
+        "summary": "Read one effective skill with its body and files",
+        "description": "Replaces GET /persona/personas/{id}/skills/{name}.",
+        "operationId": "getV1PersonasByIdSkillsByName",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "scope",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "default"
+              ]
+            },
+            "description": "default addresses the persona's own skills; it needs the persona's owner or an operator"
+          },
+          {
+            "name": "expand[]",
+            "in": "query",
+            "required": false,
+            "description": "Related objects to return in full instead of as an id, up to four levels deep.",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "style": "form",
+            "explode": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "the skill",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "object": {
+                          "type": "string",
+                          "const": "skill"
+                        }
+                      }
+                    },
+                    {
+                      "$ref": "#/components/schemas/Skill"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          }
+        },
+        "x-adh-object": "skill",
+        "x-adh-replaces": [
+          "GET /persona/personas/{id}/skills/{name}"
+        ]
+      },
+      "post": {
+        "tags": [
+          "persona"
+        ],
+        "summary": "Add or replace the caller's own skill (or a persona default with scope=default)",
+        "description": "Replaces PUT /persona/personas/{id}/skills/{name}.",
+        "operationId": "postV1PersonasByIdSkillsByName",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "scope",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "default"
+              ]
+            },
+            "description": "default addresses the persona's own skills; it needs the persona's owner or an operator"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "description"
+                ],
+                "properties": {
+                  "description": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 1024
+                  },
+                  "body": {
+                    "type": "string",
+                    "maxLength": 100000,
+                    "description": "Absent is empty"
+                  },
+                  "enabled": {
+                    "type": "boolean",
+                    "description": "Absent keeps the stored value (true for a new skill)"
+                  },
+                  "files": {
+                    "type": "array",
+                    "maxItems": 32,
+                    "description": "The whole file set: files not listed are removed. Absent is none.",
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "path",
+                        "content"
+                      ],
+                      "properties": {
+                        "path": {
+                          "type": "string",
+                          "maxLength": 255
+                        },
+                        "content": {
+                          "type": "string",
+                          "maxLength": 256000
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "the skill as stored",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "object": {
+                          "type": "string",
+                          "const": "skill"
+                        }
+                      }
+                    },
+                    {
+                      "$ref": "#/components/schemas/Skill"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          }
+        },
+        "x-adh-object": "skill",
+        "x-adh-replaces": [
+          "PUT /persona/personas/{id}/skills/{name}"
+        ]
+      }
+    },
+    "/v1/personas/{id}/skills/{name}/disable": {
+      "post": {
+        "tags": [
+          "persona"
+        ],
+        "summary": "Turn a skill off for the caller; a default is overridden by a disabled copy",
+        "description": "Replaces POST /persona/personas/{id}/skills/{name}/disable.",
+        "operationId": "postV1PersonasByIdSkillsByNameDisable",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "scope",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "default"
+              ]
+            },
+            "description": "default addresses the persona's own skills; it needs the persona's owner or an operator"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "the skill after the change",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "object": {
+                          "type": "string",
+                          "const": "skill"
+                        }
+                      }
+                    },
+                    {
+                      "$ref": "#/components/schemas/Skill"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          }
+        },
+        "x-adh-object": "skill",
+        "x-adh-replaces": [
+          "POST /persona/personas/{id}/skills/{name}/disable"
+        ]
+      }
+    },
+    "/v1/personas/{id}/skills/{name}/enable": {
+      "post": {
+        "tags": [
+          "persona"
+        ],
+        "summary": "Turn a skill on for the caller",
+        "description": "Replaces POST /persona/personas/{id}/skills/{name}/enable.",
+        "operationId": "postV1PersonasByIdSkillsByNameEnable",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "scope",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "default"
+              ]
+            },
+            "description": "default addresses the persona's own skills; it needs the persona's owner or an operator"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "the skill after the change",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "object": {
+                          "type": "string",
+                          "const": "skill"
+                        }
+                      }
+                    },
+                    {
+                      "$ref": "#/components/schemas/Skill"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          }
+        },
+        "x-adh-object": "skill",
+        "x-adh-replaces": [
+          "POST /persona/personas/{id}/skills/{name}/enable"
         ]
       }
     },
@@ -134343,6 +136712,224 @@
         "x-adh-object": "tool",
         "x-adh-replaces": [
           "PATCH /access/personas/{id}/tools/{toolName}"
+        ]
+      }
+    },
+    "/v1/personas/{id}/turn_context": {
+      "get": {
+        "tags": [
+          "persona"
+        ],
+        "summary": "What a device needs to run this persona’s turn itself",
+        "description": "Anyone who may chat with the persona may call this while its `allowDeviceRuntime` is on, and reads its full system prompt (including the persona-owned memory blocks folded into it) and the notes on each of its roles. That exposure is what switching `allowDeviceRuntime` on opts into.\n\nReplaces GET /persona/personas/{id}/turn-context.",
+        "operationId": "getV1PersonasByIdTurnContext",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "expand[]",
+            "in": "query",
+            "required": false,
+            "description": "Related objects to return in full instead of as an id, up to four levels deep.",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "style": "form",
+            "explode": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "the persona’s prompt, coordinator model, roles, tools and limits",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "persona",
+                    "system_prompt",
+                    "coordinator",
+                    "roles",
+                    "tools",
+                    "limits"
+                  ],
+                  "properties": {
+                    "object": {
+                      "type": "string",
+                      "const": "persona"
+                    },
+                    "persona": {
+                      "type": "object",
+                      "required": [
+                        "id",
+                        "slug",
+                        "name"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "slug": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "system_prompt": {
+                      "type": "string",
+                      "description": "The exact prompt the hub would send"
+                    },
+                    "coordinator": {
+                      "type": "object",
+                      "required": [
+                        "provider_kind",
+                        "model"
+                      ],
+                      "properties": {
+                        "provider_kind": {
+                          "type": "string",
+                          "nullable": true,
+                          "description": "The kind of the persona’s own service; null when it has none"
+                        },
+                        "model": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "roles": {
+                      "type": "array",
+                      "description": "The persona’s model roles, without their service id",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "role",
+                          "runs_on",
+                          "provider_kind",
+                          "model",
+                          "notes"
+                        ],
+                        "properties": {
+                          "role": {
+                            "type": "string"
+                          },
+                          "runs_on": {
+                            "type": "string",
+                            "enum": [
+                              "hub",
+                              "device"
+                            ]
+                          },
+                          "provider_kind": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "model": {
+                            "type": "string"
+                          },
+                          "notes": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    },
+                    "tools": {
+                      "type": "array",
+                      "description": "The granted tools, plus delegate when there are roles, plus loadSkill when the skills index in the system prompt lists a skill, plus end_chat",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "description",
+                          "parameters"
+                        ],
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "description": {
+                            "type": "string"
+                          },
+                          "parameters": {
+                            "type": "object",
+                            "additionalProperties": true
+                          }
+                        }
+                      }
+                    },
+                    "limits": {
+                      "type": "object",
+                      "required": [
+                        "max_tool_loops",
+                        "max_sub_turn_loops",
+                        "max_delegations"
+                      ],
+                      "properties": {
+                        "max_tool_loops": {
+                          "type": "integer"
+                        },
+                        "max_sub_turn_loops": {
+                          "type": "integer"
+                        },
+                        "max_delegations": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          }
+        },
+        "x-adh-object": "persona",
+        "x-adh-replaces": [
+          "GET /persona/personas/{id}/turn-context"
         ]
       }
     },
@@ -147033,6 +149620,7 @@
           "GET /ecosystem/ecosystem-regions"
         ]
       },
+      "x-exposure": "admin",
       "post": {
         "tags": [
           "ecosystem"
@@ -154003,6 +156591,7 @@
           "GET /shipr/groups"
         ]
       },
+      "x-exposure": "owner",
       "post": {
         "tags": [
           "shipr"
@@ -157514,6 +160103,1548 @@
         ]
       }
     },
+    "/v1/skill_files": {
+      "get": {
+        "tags": [
+          "persona"
+        ],
+        "summary": "List skill_files",
+        "description": "Replaces GET /persona/skill-files.",
+        "operationId": "getV1SkillFiles",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Page size, 1–100 (default 10).",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 10
+            }
+          },
+          {
+            "name": "starting_after",
+            "in": "query",
+            "required": false,
+            "description": "Cursor: an object id; returns the page after it.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "ending_before",
+            "in": "query",
+            "required": false,
+            "description": "Cursor: an object id; returns the page before it.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "expand[]",
+            "in": "query",
+            "required": false,
+            "description": "Related objects to return in full instead of as an id, up to four levels deep; each path starts at `data.`, e.g. `data.skill_id`.",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "style": "form",
+            "explode": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "object",
+                    "data",
+                    "has_more",
+                    "url"
+                  ],
+                  "properties": {
+                    "object": {
+                      "type": "string",
+                      "const": "list"
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$schema": "https://json-schema.org/draft/2020-12/schema",
+                        "type": "object",
+                        "properties": {
+                          "object": {
+                            "type": "string",
+                            "const": "skill_file"
+                          },
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "skill_id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "persona_id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "owner_kind": {
+                            "type": "string",
+                            "maxLength": 16
+                          },
+                          "owner_id": {
+                            "type": "string",
+                            "maxLength": 36
+                          },
+                          "path": {
+                            "type": "string",
+                            "maxLength": 255
+                          },
+                          "content": {
+                            "type": "string"
+                          },
+                          "created": {
+                            "type": "integer",
+                            "description": "Unix timestamp, in seconds."
+                          },
+                          "updated": {
+                            "type": "integer",
+                            "description": "Unix timestamp, in seconds."
+                          },
+                          "deleted_at": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "sync_version": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "sync_stamped_at": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "sync_txid": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "skill_id",
+                          "persona_id",
+                          "owner_kind",
+                          "owner_id",
+                          "path",
+                          "content",
+                          "created",
+                          "updated",
+                          "deleted_at",
+                          "sync_version",
+                          "sync_stamped_at",
+                          "sync_txid"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "has_more": {
+                      "type": "boolean"
+                    },
+                    "url": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          }
+        },
+        "x-adh-object": "skill_file",
+        "x-adh-replaces": [
+          "GET /persona/skill-files"
+        ]
+      },
+      "x-exposure": "owner",
+      "post": {
+        "tags": [
+          "persona"
+        ],
+        "summary": "Create skill_files",
+        "description": "Replaces POST /persona/skill-files.",
+        "operationId": "postV1SkillFiles",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "skill_id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  "persona_id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  "path": {
+                    "type": "string",
+                    "maxLength": 255
+                  },
+                  "content": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "skill_id",
+                  "persona_id",
+                  "path"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "skill_files",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "object": {
+                      "type": "string",
+                      "const": "skill_file"
+                    },
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "skill_id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "persona_id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "owner_kind": {
+                      "type": "string",
+                      "maxLength": 16
+                    },
+                    "owner_id": {
+                      "type": "string",
+                      "maxLength": 36
+                    },
+                    "path": {
+                      "type": "string",
+                      "maxLength": 255
+                    },
+                    "content": {
+                      "type": "string"
+                    },
+                    "created": {
+                      "type": "integer",
+                      "description": "Unix timestamp, in seconds."
+                    },
+                    "updated": {
+                      "type": "integer",
+                      "description": "Unix timestamp, in seconds."
+                    },
+                    "deleted_at": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "sync_version": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "sync_stamped_at": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "sync_txid": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "skill_id",
+                    "persona_id",
+                    "owner_kind",
+                    "owner_id",
+                    "path",
+                    "content",
+                    "created",
+                    "updated",
+                    "deleted_at",
+                    "sync_version",
+                    "sync_stamped_at",
+                    "sync_txid"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          }
+        },
+        "x-adh-object": "skill_file",
+        "x-adh-replaces": [
+          "POST /persona/skill-files"
+        ]
+      }
+    },
+    "/v1/skill_files/{id}": {
+      "delete": {
+        "tags": [
+          "persona"
+        ],
+        "summary": "Delete skill_files",
+        "description": "Replaces DELETE /persona/skill-files/{id}.",
+        "operationId": "deleteV1SkillFilesById",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Deleted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Deleted"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          }
+        },
+        "x-adh-object": "skill_file",
+        "x-adh-replaces": [
+          "DELETE /persona/skill-files/{id}"
+        ]
+      },
+      "get": {
+        "tags": [
+          "persona"
+        ],
+        "summary": "Get skill_files by id",
+        "description": "Replaces GET /persona/skill-files/{id}.",
+        "operationId": "getV1SkillFilesById",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "expand[]",
+            "in": "query",
+            "required": false,
+            "description": "Related objects to return in full instead of as an id, up to four levels deep, e.g. `skill_id`.",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "style": "form",
+            "explode": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "skill_files",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "object": {
+                      "type": "string",
+                      "const": "skill_file"
+                    },
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "skill_id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "persona_id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "owner_kind": {
+                      "type": "string",
+                      "maxLength": 16
+                    },
+                    "owner_id": {
+                      "type": "string",
+                      "maxLength": 36
+                    },
+                    "path": {
+                      "type": "string",
+                      "maxLength": 255
+                    },
+                    "content": {
+                      "type": "string"
+                    },
+                    "created": {
+                      "type": "integer",
+                      "description": "Unix timestamp, in seconds."
+                    },
+                    "updated": {
+                      "type": "integer",
+                      "description": "Unix timestamp, in seconds."
+                    },
+                    "deleted_at": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "sync_version": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "sync_stamped_at": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "sync_txid": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "skill_id",
+                    "persona_id",
+                    "owner_kind",
+                    "owner_id",
+                    "path",
+                    "content",
+                    "created",
+                    "updated",
+                    "deleted_at",
+                    "sync_version",
+                    "sync_stamped_at",
+                    "sync_txid"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          }
+        },
+        "x-adh-object": "skill_file",
+        "x-adh-replaces": [
+          "GET /persona/skill-files/{id}"
+        ]
+      },
+      "post": {
+        "tags": [
+          "persona"
+        ],
+        "summary": "Update skill_files",
+        "description": "Replaces PUT /persona/skill-files/{id}.",
+        "operationId": "postV1SkillFilesById",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "skill_id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  "persona_id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  "path": {
+                    "type": "string",
+                    "maxLength": 255
+                  },
+                  "content": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "skill_files",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "object": {
+                      "type": "string",
+                      "const": "skill_file"
+                    },
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "skill_id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "persona_id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "owner_kind": {
+                      "type": "string",
+                      "maxLength": 16
+                    },
+                    "owner_id": {
+                      "type": "string",
+                      "maxLength": 36
+                    },
+                    "path": {
+                      "type": "string",
+                      "maxLength": 255
+                    },
+                    "content": {
+                      "type": "string"
+                    },
+                    "created": {
+                      "type": "integer",
+                      "description": "Unix timestamp, in seconds."
+                    },
+                    "updated": {
+                      "type": "integer",
+                      "description": "Unix timestamp, in seconds."
+                    },
+                    "deleted_at": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "sync_version": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "sync_stamped_at": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "sync_txid": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "skill_id",
+                    "persona_id",
+                    "owner_kind",
+                    "owner_id",
+                    "path",
+                    "content",
+                    "created",
+                    "updated",
+                    "deleted_at",
+                    "sync_version",
+                    "sync_stamped_at",
+                    "sync_txid"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          }
+        },
+        "x-adh-object": "skill_file",
+        "x-adh-replaces": [
+          "PUT /persona/skill-files/{id}"
+        ]
+      }
+    },
+    "/v1/skills": {
+      "get": {
+        "tags": [
+          "persona"
+        ],
+        "summary": "List skills",
+        "description": "Replaces GET /persona/skills.",
+        "operationId": "getV1Skills",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Page size, 1–100 (default 10).",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 10
+            }
+          },
+          {
+            "name": "starting_after",
+            "in": "query",
+            "required": false,
+            "description": "Cursor: an object id; returns the page after it.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "ending_before",
+            "in": "query",
+            "required": false,
+            "description": "Cursor: an object id; returns the page before it.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "expand[]",
+            "in": "query",
+            "required": false,
+            "description": "Related objects to return in full instead of as an id, up to four levels deep; each path starts at `data.`, e.g. `data.persona_id`.",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "style": "form",
+            "explode": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "object",
+                    "data",
+                    "has_more",
+                    "url"
+                  ],
+                  "properties": {
+                    "object": {
+                      "type": "string",
+                      "const": "list"
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$schema": "https://json-schema.org/draft/2020-12/schema",
+                        "type": "object",
+                        "properties": {
+                          "object": {
+                            "type": "string",
+                            "const": "skill"
+                          },
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "persona_id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "owner_kind": {
+                            "type": "string",
+                            "maxLength": 16
+                          },
+                          "owner_id": {
+                            "type": "string",
+                            "maxLength": 36
+                          },
+                          "name": {
+                            "type": "string",
+                            "maxLength": 64
+                          },
+                          "description": {
+                            "type": "string",
+                            "maxLength": 1024
+                          },
+                          "body": {
+                            "type": "string"
+                          },
+                          "enabled": {
+                            "type": "boolean"
+                          },
+                          "created": {
+                            "type": "integer",
+                            "description": "Unix timestamp, in seconds."
+                          },
+                          "updated": {
+                            "type": "integer",
+                            "description": "Unix timestamp, in seconds."
+                          },
+                          "deleted_at": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "sync_version": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "sync_stamped_at": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "sync_txid": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "persona_id",
+                          "owner_kind",
+                          "owner_id",
+                          "name",
+                          "description",
+                          "body",
+                          "enabled",
+                          "created",
+                          "updated",
+                          "deleted_at",
+                          "sync_version",
+                          "sync_stamped_at",
+                          "sync_txid"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "has_more": {
+                      "type": "boolean"
+                    },
+                    "url": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          }
+        },
+        "x-adh-object": "skill",
+        "x-adh-replaces": [
+          "GET /persona/skills"
+        ]
+      },
+      "x-exposure": "owner",
+      "post": {
+        "tags": [
+          "persona"
+        ],
+        "summary": "Create skills",
+        "description": "Replaces POST /persona/skills.",
+        "operationId": "postV1Skills",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "persona_id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  "name": {
+                    "type": "string",
+                    "maxLength": 64
+                  },
+                  "description": {
+                    "type": "string",
+                    "maxLength": 1024
+                  },
+                  "body": {
+                    "type": "string"
+                  },
+                  "enabled": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "persona_id",
+                  "name",
+                  "description"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "skills",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "object": {
+                      "type": "string",
+                      "const": "skill"
+                    },
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "persona_id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "owner_kind": {
+                      "type": "string",
+                      "maxLength": 16
+                    },
+                    "owner_id": {
+                      "type": "string",
+                      "maxLength": 36
+                    },
+                    "name": {
+                      "type": "string",
+                      "maxLength": 64
+                    },
+                    "description": {
+                      "type": "string",
+                      "maxLength": 1024
+                    },
+                    "body": {
+                      "type": "string"
+                    },
+                    "enabled": {
+                      "type": "boolean"
+                    },
+                    "created": {
+                      "type": "integer",
+                      "description": "Unix timestamp, in seconds."
+                    },
+                    "updated": {
+                      "type": "integer",
+                      "description": "Unix timestamp, in seconds."
+                    },
+                    "deleted_at": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "sync_version": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "sync_stamped_at": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "sync_txid": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "persona_id",
+                    "owner_kind",
+                    "owner_id",
+                    "name",
+                    "description",
+                    "body",
+                    "enabled",
+                    "created",
+                    "updated",
+                    "deleted_at",
+                    "sync_version",
+                    "sync_stamped_at",
+                    "sync_txid"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          }
+        },
+        "x-adh-object": "skill",
+        "x-adh-replaces": [
+          "POST /persona/skills"
+        ]
+      }
+    },
+    "/v1/skills/{id}": {
+      "delete": {
+        "tags": [
+          "persona"
+        ],
+        "summary": "Delete skills",
+        "description": "Replaces DELETE /persona/skills/{id}.",
+        "operationId": "deleteV1SkillsById",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Deleted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Deleted"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          }
+        },
+        "x-adh-object": "skill",
+        "x-adh-replaces": [
+          "DELETE /persona/skills/{id}"
+        ]
+      },
+      "get": {
+        "tags": [
+          "persona"
+        ],
+        "summary": "Get skills by id",
+        "description": "Replaces GET /persona/skills/{id}.",
+        "operationId": "getV1SkillsById",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "expand[]",
+            "in": "query",
+            "required": false,
+            "description": "Related objects to return in full instead of as an id, up to four levels deep, e.g. `persona_id`.",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "style": "form",
+            "explode": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "skills",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "object": {
+                      "type": "string",
+                      "const": "skill"
+                    },
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "persona_id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "owner_kind": {
+                      "type": "string",
+                      "maxLength": 16
+                    },
+                    "owner_id": {
+                      "type": "string",
+                      "maxLength": 36
+                    },
+                    "name": {
+                      "type": "string",
+                      "maxLength": 64
+                    },
+                    "description": {
+                      "type": "string",
+                      "maxLength": 1024
+                    },
+                    "body": {
+                      "type": "string"
+                    },
+                    "enabled": {
+                      "type": "boolean"
+                    },
+                    "created": {
+                      "type": "integer",
+                      "description": "Unix timestamp, in seconds."
+                    },
+                    "updated": {
+                      "type": "integer",
+                      "description": "Unix timestamp, in seconds."
+                    },
+                    "deleted_at": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "sync_version": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "sync_stamped_at": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "sync_txid": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "persona_id",
+                    "owner_kind",
+                    "owner_id",
+                    "name",
+                    "description",
+                    "body",
+                    "enabled",
+                    "created",
+                    "updated",
+                    "deleted_at",
+                    "sync_version",
+                    "sync_stamped_at",
+                    "sync_txid"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          }
+        },
+        "x-adh-object": "skill",
+        "x-adh-replaces": [
+          "GET /persona/skills/{id}"
+        ]
+      },
+      "post": {
+        "tags": [
+          "persona"
+        ],
+        "summary": "Update skills",
+        "description": "Replaces PUT /persona/skills/{id}.",
+        "operationId": "postV1SkillsById",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "persona_id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  "name": {
+                    "type": "string",
+                    "maxLength": 64
+                  },
+                  "description": {
+                    "type": "string",
+                    "maxLength": 1024
+                  },
+                  "body": {
+                    "type": "string"
+                  },
+                  "enabled": {
+                    "type": "boolean"
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "skills",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "object": {
+                      "type": "string",
+                      "const": "skill"
+                    },
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "persona_id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "owner_kind": {
+                      "type": "string",
+                      "maxLength": 16
+                    },
+                    "owner_id": {
+                      "type": "string",
+                      "maxLength": 36
+                    },
+                    "name": {
+                      "type": "string",
+                      "maxLength": 64
+                    },
+                    "description": {
+                      "type": "string",
+                      "maxLength": 1024
+                    },
+                    "body": {
+                      "type": "string"
+                    },
+                    "enabled": {
+                      "type": "boolean"
+                    },
+                    "created": {
+                      "type": "integer",
+                      "description": "Unix timestamp, in seconds."
+                    },
+                    "updated": {
+                      "type": "integer",
+                      "description": "Unix timestamp, in seconds."
+                    },
+                    "deleted_at": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "sync_version": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "sync_stamped_at": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "sync_txid": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "persona_id",
+                    "owner_kind",
+                    "owner_id",
+                    "name",
+                    "description",
+                    "body",
+                    "enabled",
+                    "created",
+                    "updated",
+                    "deleted_at",
+                    "sync_version",
+                    "sync_stamped_at",
+                    "sync_txid"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          }
+        },
+        "x-adh-object": "skill",
+        "x-adh-replaces": [
+          "PUT /persona/skills/{id}"
+        ]
+      }
+    },
     "/v1/special_interests": {
       "get": {
         "tags": [
@@ -157768,6 +161899,7 @@
           "GET /persona/special-interests"
         ]
       },
+      "x-exposure": "owner",
       "post": {
         "tags": [
           "persona"
@@ -159439,6 +163571,105 @@
         "x-adh-object": "sync.push",
         "x-adh-replaces": [
           "POST /sync/push"
+        ]
+      }
+    },
+    "/v1/sync/stream": {
+      "get": {
+        "summary": "Wake when a sync pull would return changes (SSE)",
+        "description": "Server-Sent Events (`text/event-stream`). Emits a `stale` event with an empty `{}` payload when a GET /sync/pull from `cursor` would return at least one change (or `hasMore`, or a 410 `resync_required`); pull to find out what. The server decides by running that pull itself, under the caller's own access, after a change to a row the caller syncs. A change pushed by this same caller from this same `deviceId` does not wake it; one pushed by another user with the same `deviceId` does. After a `stale` the stream stays quiet until the next change, so it does not repeat itself for rows it has already signalled.\n\nIf the backend was started without a notification hub, the stream instead emits a single `ready` event and closes immediately: keep polling. Otherwise it writes a `: ping` comment every 15 seconds and closes after at most 5 minutes, or when the access token expires if that is sooner, with no terminal event; reconnect with your latest cursor (and a fresh token). The session is re-checked before each pull the server runs: once it has been revoked, the stream closes without a terminal event and the reconnect is a 401.\n\nBecause a browser `EventSource` cannot set headers, the bearer token may be passed as an `access_token` query parameter instead.\n\nReplaces GET /sync/stream.",
+        "operationId": "getV1SyncStream",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "description": "The cursor the device would pull from next, as GET /sync/pull returned it. Absent is the fresh cursor. A malformed one is a 400.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "device_id",
+            "in": "query",
+            "required": false,
+            "description": "The device id this client sends on POST /sync/push (1 to 64 characters). Its own pushes then do not wake it. Absent, no change is filtered out by device.",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          },
+          {
+            "name": "access_token",
+            "in": "query",
+            "required": false,
+            "description": "The bearer token, for clients that cannot send an Authorization header.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "expand[]",
+            "in": "query",
+            "required": false,
+            "description": "Related objects to return in full instead of as an id, up to four levels deep.",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "style": "form",
+            "explode": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "SSE stream of `stale` wake events (or one `ready` event, then close)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "object": {
+                      "type": "string",
+                      "const": "sync.stream"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          }
+        },
+        "x-adh-object": "sync.stream",
+        "x-adh-replaces": [
+          "GET /sync/stream"
         ]
       }
     },
@@ -161184,6 +165415,7 @@
           "GET /project/tasks"
         ]
       },
+      "x-exposure": "owner",
       "post": {
         "tags": [
           "project"
@@ -162754,6 +166986,7 @@
           "GET /team/teams"
         ]
       },
+      "x-exposure": "owner",
       "post": {
         "tags": [
           "team"
@@ -163990,6 +168223,7 @@
           "GET /persona/tool-templates"
         ]
       },
+      "x-exposure": "catalog",
       "post": {
         "tags": [
           "persona"
@@ -164644,7 +168878,8 @@
               "type": "string",
               "enum": [
                 "platform",
-                "customer_key"
+                "customer_key",
+                "device"
               ]
             }
           },
@@ -164900,6 +169135,7 @@
           "GET /usage/usage-counters"
         ]
       },
+      "x-exposure": "admin",
       "post": {
         "tags": [
           "usage"
@@ -165806,6 +170042,7 @@
           "GET /usage/usage-events"
         ]
       },
+      "x-exposure": "admin",
       "post": {
         "tags": [
           "usage"
@@ -167868,6 +172105,7 @@
           "GET /usage/principal-tiers"
         ]
       },
+      "x-exposure": "admin",
       "post": {
         "tags": [
           "usage"
@@ -168417,6 +172655,7 @@
           "GET /usage/rate-buckets"
         ]
       },
+      "x-exposure": "admin",
       "post": {
         "tags": [
           "usage"
@@ -169082,6 +173321,7 @@
           "GET /usage/rate-limit-tiers"
         ]
       },
+      "x-exposure": "catalog",
       "post": {
         "tags": [
           "usage"

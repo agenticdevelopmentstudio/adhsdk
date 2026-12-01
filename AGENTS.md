@@ -111,6 +111,50 @@ use.
   `websites/run.sh` for local dev)
 - Reference site: `cd websites/site && npm run dev`
 
+## Generated files
+
+adhsdk splits generated files into two kinds, and the split is deliberate.
+
+**Generated code is never committed.** Dozens of repos carry adhsdk as a
+submodule, so each committed generated file is copied onto every developer's
+disk once per checkout, and the web API code alone is about 90,000 lines.
+Each one is rebuilt from an input this repo tracks, by the build that compiles
+it:
+
+| File | Generator | Run by |
+|---|---|---|
+| `packages/web/packages/api-explorer/src/generated/endpoints.generated.ts` | `adh-api-types/tools/gen_endpoints.py` | api-explorer's `pnpm run generate` |
+| `packages/web/packages/crud/src/generated/table-metadata.ts` | `adh-api-types/tools/gen_table_metadata.py` | crud's `pnpm run generate` |
+| `packages/web/packages/adh-api-types/src/schema.ts` | `adh-api-types/tools/gen_schema.py` (openapi-typescript) | adh-api-types' `pnpm run generate` |
+| `packages/apple/AgenticDeveloperHubClient/Sources/Generated/`, `AuthSources/Generated/` | `AgenticDeveloperHubClient/scripts/generate.py` | the Apple build |
+| `packages/terminal/src/apt_terminal/generated/` | `packages/terminal/scripts/generate.py` | the terminal install |
+
+The three web packages run `generate` at the start of `build`, `dev`, `lint`
+and `test`, so a site's build (`site-template/tools/build-site.py`, which
+builds each linked package and its workspace dependencies) generates them
+before tsup compiles. Their input is adhsdk's copy of adh's /v1 spec,
+`packages/apple/AgenticDeveloperHubClient/openapi.v1.json`. That copy is
+committed: it is an input, not output. When adhbackend's spec changes, copy
+its `src/adh/openapi.v1.json` over it and commit that. Never commit the
+generated output in its place.
+
+**Generated content is committed.** Its inputs live in other repos, which a
+site's Vercel build does not have, and the files are small:
+
+- `packages/web/packages/adh/src/help/content.generated.ts`, from adhcontent's
+  help text, by `adh/tools/gen-help-content.py` (`--check` reports drift)
+- `packages/web/packages/adh-registry/src/sites/routes.<site>.generated.ts`,
+  one per site, each written by that site's repo
+  (`<websites-root>/tools/gen-site-routes.py --region <site>`)
+
+Regenerate those where their inputs are and commit the result.
+
+A new generated file follows the same rule: code that can be rebuilt from a
+tracked input goes in `.gitignore` and gets a `generate` step in the package
+that compiles it; content whose input lives elsewhere is committed. If a site
+build fails with `Could not resolve "../generated/..."`, the fix is a missing
+`generate` step, never committing the output.
+
 ## Conventions you should know
 
 - The repo root has **no `package.json`** and no loose build configs.
