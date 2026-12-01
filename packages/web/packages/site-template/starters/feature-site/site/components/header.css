@@ -1,0 +1,9 @@
+/*! @confine .adh-frame-header */
+/* The header's stylesheet on `/`: what the family sheet gives it on every other route, minus the
+ * family sheet's page rules. Confined to the header's root, so a client navigation from `/`
+ * does not carry it onto the family's routes, and a navigation back does not leave it on the frame. */
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+@import "@adh-sdk/adh/styles.css";
+
+@custom-variant dark (&:where(.dark, .dark *));

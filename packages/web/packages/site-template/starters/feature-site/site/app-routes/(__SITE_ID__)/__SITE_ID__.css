@@ -1,0 +1,25 @@
+/*! @confine .adh-__SITE_ID__ */
+/* The stylesheet for every route but `/`: the legal pages, /home and the SSO callback. NOT the
+ * marketing page: `/` is the site template's frame, drawn by the landing kit's
+ * sheets.
+ *
+ * Only the `(__SITE_ID__)` group's layout imports this sheet, but the App Router leaves a
+ * layout's stylesheet in the document after the reader navigates away, so after /privacy -> `/` by
+ * a client navigation all of it is still there. The `@confine .adh-__SITE_ID__` comment above
+ * (the site template's postcss plugin, site-template/postcss/confine.cjs) confines every selector
+ * here, imported ones included, to documents where `:root:has(.adh-__SITE_ID__)` holds, inside
+ * a `:where()` that adds no specificity. `tests/family-leak.spec.ts` compares `/` reached that way
+ * with `/` loaded directly.
+ *
+ * The two imports, in this order: Tailwind, which the family sheet's `@source` registrations need
+ * an engine for, and the family sheet. The theme's tokens are `<AdhThemeStyle/>`'s, in the group's
+ * layout. */
+@import "tailwindcss";
+@import "@adh-sdk/adh/family.css";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+.adh-__SITE_ID__ {
+  /* A scope for the rules above and no box of its own: the family shell's layout is unchanged. */
+  display: contents;
+}

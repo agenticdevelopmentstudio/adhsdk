@@ -1,0 +1,180 @@
+#!/usr/bin/env python3
+"""Tests for new_feature_site.py.
+
+Each test runs the real script against the real starter, into a temp dir standing in for a site
+repo, the way a new site's owner runs it.
+
+Run: python3 tools/new_feature_site_test.py
+"""
+from __future__ import annotations
+
+import json
+import re
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+SCRIPT = Path(__file__).resolve().parent / "new_feature_site.py"
+STARTER_SITE = SCRIPT.parent.parent / "starters" / "feature-site" / "site"
+TOKEN = re.compile(rb"__SITE_[A-Z]+__")
+
+SITE = [
+    "--id", "demo-feature", "--name", 'Demo "Feature"', "--domain", "demofeature.example", "--port", "5299",
+]
+APP = "websites/sites/demo-feature"
+CONTENT = ("src/content/site/site.json", "src/content/site/home.json", "src/landing.json", "src/landing.tsx")
+
+
+def run(*args: str) -> subprocess.CompletedProcess[str]:
+    return subprocess.run([sys.executable, str(SCRIPT), *args], capture_output=True, text=True)
+
+
+class NewFeatureSiteTest(unittest.TestCase):
+    def setUp(self) -> None:
+        self._tmp = tempfile.TemporaryDirectory()
+        self.repo = Path(self._tmp.name)
+
+    def tearDown(self) -> None:
+        self._tmp.cleanup()
+
+    def start(self, *extra: str) -> dict:
+        result = run("--site", str(self.repo), *SITE, *extra)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        return json.loads(result.stdout)
+
+    def test_renders_every_starter_file_with_the_id_in_directory_names(self) -> None:
+        out = self.start()
+        site = self.repo / "site"
+        expected = {
+            p.relative_to(STARTER_SITE).as_posix().replace("__SITE_ID__", "demo-feature")
+            for p in STARTER_SITE.rglob("*") if p.is_file() and p.name != ".DS_Store"
+        }
+        written = {p.relative_to(site).as_posix() for p in site.rglob("*") if p.is_file()}
+        self.assertEqual(written, expected)
+        self.assertEqual(sorted(out["wrote"]), sorted(f"site/{rel}" for rel in expected))
+        self.assertTrue((site / "app-routes/(demo-feature)/demo-feature.css").is_file())
+
+    def test_substitutes_the_id_pascal_name_domain_and_port(self) -> None:
+        self.start()
+        site = self.repo / "site"
+        config = json.loads((site / "site.json").read_text())
+        self.assertEqual(config["output"], APP)
+        self.assertEqual(config["port"], 5299)
+        self.assertEqual(config["siteUrl"], "https://demofeature.example")
+        layout = (site / "app-routes/(demo-feature)/layout.tsx").read_text()
+        self.assertIn("export default function DemoFeatureLayout(", layout)
+        self.assertIn('className="adh-demo-feature"', layout)
+        self.assertIn('import "./demo-feature.css";', layout)
+        self.assertIn('id: "demo-feature"', (site / "src/site.config.ts").read_text())
+        self.assertIn("const PORT = 5299;", (site / "app-root/playwright.config.ts").read_text())
+
+    def test_no_token_is_left_in_any_output(self) -> None:
+        self.start()
+        for path in self.repo.rglob("*"):
+            if path.is_file():
+                self.assertIsNone(TOKEN.search(path.read_bytes()), path)
+                self.assertNotIn("__SITE_", str(path.relative_to(self.repo)))
+
+    def test_binary_art_is_copied_byte_for_byte(self) -> None:
+        self.start()
+        for rel in ("public/site/og.png", "app-routes/favicon.ico", "app-routes/apple-icon.png"):
+            self.assertEqual((self.repo / "site" / rel).read_bytes(), (STARTER_SITE / rel).read_bytes(), rel)
+
+    def test_writes_placeholder_content_when_absent(self) -> None:
+        out = self.start()
+        app = self.repo / APP
+        self.assertEqual(sorted(out["content"]["wrote"]), sorted(f"{APP}/{rel}" for rel in CONTENT))
+        self.assertEqual(out["content"]["kept"], [])
+        copy = json.loads((app / "src/content/site/site.json").read_text())
+        # The name is JSON-escaped where it lands in a JSON file.
+        self.assertEqual(copy["name"], 'Demo "Feature"')
+        self.assertTrue(copy["$generated"].startswith("PLACEHOLDER"))
+        landing = json.loads((app / "src/landing.json").read_text())
+        self.assertEqual(landing["hero"]["headline"], 'Demo "Feature"')
+        self.assertEqual(landing["hero"]["blocks"], [])
+        self.assertEqual(landing["sections"], [])
+        self.assertIn("from sites/demo-feature.md", (app / "src/landing.tsx").read_text())
+
+    def test_never_overwrites_existing_content(self) -> None:
+        app = self.repo / APP
+        (app / "src").mkdir(parents=True)
+        (app / "src/landing.json").write_text('{"mine": true}\n')
+        out = self.start()
+        self.assertEqual((app / "src/landing.json").read_text(), '{"mine": true}\n')
+        self.assertEqual(out["content"]["kept"], [f"{APP}/src/landing.json"])
+        self.assertNotIn(f"{APP}/src/landing.json", out["content"]["wrote"])
+        self.assertTrue((app / "src/content/site/site.json").is_file())
+
+    def test_refuses_an_existing_site_folder(self) -> None:
+        (self.repo / "site").mkdir()
+        (self.repo / "site/site.json").write_text("{}")
+        result = run("--site", str(self.repo), *SITE)
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("new-feature-site: site/ already exists", result.stderr)
+        self.assertEqual((self.repo / "site/site.json").read_text(), "{}")
+
+    def test_force_replaces_an_existing_site_folder(self) -> None:
+        (self.repo / "site").mkdir()
+        (self.repo / "site/stale.txt").write_text("old")
+        self.start("--force")
+        self.assertFalse((self.repo / "site/stale.txt").exists())
+        self.assertTrue((self.repo / "site/site.json").is_file())
+
+    def test_an_empty_site_folder_is_not_refused(self) -> None:
+        (self.repo / "site").mkdir()
+        self.start()
+
+    def test_source_names_another_folder(self) -> None:
+        out = self.start("--source", "sites/demo")
+        self.assertTrue((self.repo / "sites/demo/site.json").is_file())
+        self.assertFalse((self.repo / "site").exists())
+        self.assertIn("--source sites/demo", out["next"][0])
+
+    def test_refuses_a_bad_id(self) -> None:
+        for bad in ("Demo", "1demo", "demo_feature", "demo-", "demo--x", ""):
+            result = run("--site", str(self.repo), "--id", bad, "--name", "Demo", "--domain", "demo.example", "--port", "5299")
+            self.assertEqual(result.returncode, 2, bad)
+            self.assertIn("--id", result.stderr, bad)
+        self.assertEqual(list(self.repo.iterdir()), [])
+
+    def test_refuses_a_bad_port_and_domain(self) -> None:
+        result = run("--site", str(self.repo), "--id", "demo", "--name", "Demo", "--domain", "Not A Host", "--port", "80")
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("--domain", result.stderr)
+        self.assertIn("--port", result.stderr)
+        result = run("--site", str(self.repo), "--id", "demo", "--name", "Demo", "--domain", "demo.example", "--port", "x")
+        self.assertEqual(result.returncode, 2)
+
+    def test_prints_the_owner_steps(self) -> None:
+        out = self.start()
+        steps = "\n".join(out["next"])
+        for needle in ("assemble_site.py", "content/demo-featurewebsite/", "SiteId", "MAIN_SITE_IDS",
+                       "SITE_CATEGORIES", "fleetMenuGroups", "menu-icons", "roster", ".shipr", ".sites", "Vercel"):
+            self.assertIn(needle, steps)
+
+    def test_render_to_writes_only_the_site_tree(self) -> None:
+        dest = self.repo / "render"
+        result = run("--render-to", str(dest), *SITE)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertTrue((dest / "site.json").is_file())
+        self.assertTrue((dest / "app-routes/(demo-feature)/layout.tsx").is_file())
+        self.assertEqual([p.name for p in self.repo.iterdir()], ["render"])
+        self.assertFalse((dest / "src/landing.json").exists())
+
+    def test_render_to_refuses_a_non_empty_dir_without_force(self) -> None:
+        dest = self.repo / "render"
+        dest.mkdir()
+        (dest / "x").write_text("x")
+        self.assertEqual(run("--render-to", str(dest), *SITE).returncode, 2)
+        self.assertEqual(run("--render-to", str(dest), *SITE, "--force").returncode, 0)
+        self.assertFalse((dest / "x").exists())
+
+    def test_site_and_render_to_are_exclusive(self) -> None:
+        result = run("--site", str(self.repo), "--render-to", str(self.repo / "r"), *SITE)
+        self.assertEqual(result.returncode, 2)
+
+
+if __name__ == "__main__":
+    unittest.main()

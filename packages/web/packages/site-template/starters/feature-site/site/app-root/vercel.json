@@ -1,0 +1,6 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "nextjs",
+  "buildCommand": "python3 ../../external/adhsdk/packages/web/packages/site-template/tools/build-site.py",
+  "installCommand": "python3 ../../tools/fetch_submodules.py && cd ../.. && npx --yes pnpm@9.15.9 install --frozen-lockfile --prod=false"
+}
