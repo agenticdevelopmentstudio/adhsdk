@@ -90,8 +90,8 @@ export type SiteWorkspacesMenuProviderProps = {
    *   RECORDS the preference (`useWorkspacePreference`) and marks it current, with no navigation;
    *   and the menu
    *   shows on every route (`everyRoute`). The menu only scopes ownership
-   *   (`scopesOwnershipOnly`), so nothing in it leaves the site: a row's `href` is the page the
-   *   visitor is on, never that workspace on the hub, which would show its whole content.
+   *   (`scopesOwnershipOnly`), so nothing in it leaves the site: a row has no `href` at all, so it
+   *   is an action, never a link to that workspace on the hub, which would show its whole content.
    * - `'route'` (the hub): every row the URL can reach, teams included, one per slug; the current
    *   row is the one whose slug is the URL's first segment, else none; a pick goes through the
    *   switch a mounted workspace route registered at pick time ({@link useRegisterWorkspaceSelect}),
