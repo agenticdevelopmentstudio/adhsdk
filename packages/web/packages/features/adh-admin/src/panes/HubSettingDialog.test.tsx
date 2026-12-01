@@ -134,16 +134,16 @@ const KEY_SET: HubSetting = {
 
 const KEY_UNSET: HubSetting = { ...KEY_SET, isSet: false, isDefault: true };
 
-function show(setting: HubSetting, onClose = vi.fn(), onDirtyChange = vi.fn()) {
+function show(setting: HubSetting, onClose = vi.fn(), onNavigate = vi.fn()) {
   render(
     <HubSettingDialog
       open
       setting={setting}
       onClose={onClose}
-      onDirtyChange={onDirtyChange}
+      onNavigate={onNavigate}
     />,
   );
-  return { onClose, onDirtyChange };
+  return { onClose, onNavigate };
 }
 
 function saveButton() {
@@ -547,13 +547,30 @@ describe("a rejected save", () => {
 });
 
 describe("dirty reporting and the hidden submit", () => {
-  it("reports dirty once the form holds a change, and clean again when it is undone", () => {
-    const { onDirtyChange } = show(PARTICIPANTS);
-    expect(onDirtyChange).toHaveBeenLastCalledWith(false);
+  /** Whether the dialog's unsaved-changes guard is armed: it vetoes a page unload when it is. */
+  function guardArmed(): boolean {
+    const event = new Event("beforeunload", { cancelable: true });
+    window.dispatchEvent(event);
+    return event.defaultPrevented;
+  }
+
+  it("arms the unsaved-changes guard once the form holds a change, and disarms it when undone", () => {
+    show(PARTICIPANTS);
+    expect(guardArmed()).toBe(false);
     type("Value", "100");
-    expect(onDirtyChange).toHaveBeenLastCalledWith(true);
+    expect(guardArmed()).toBe(true);
     type("Value", "64");
-    expect(onDirtyChange).toHaveBeenLastCalledWith(false);
+    expect(guardArmed()).toBe(false);
+  });
+
+  it("drops the guard when the dialog unmounts while dirty", () => {
+    const { unmount } = render(
+      <HubSettingDialog open setting={PARTICIPANTS} onClose={vi.fn()} onNavigate={vi.fn()} />,
+    );
+    type("Value", "100");
+    expect(guardArmed()).toBe(true);
+    unmount();
+    expect(guardArmed()).toBe(false);
   });
 
   it("the hidden default button is disabled while unchanged, so Enter cannot submit", () => {

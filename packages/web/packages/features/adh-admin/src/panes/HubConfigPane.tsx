@@ -2,7 +2,6 @@
 
 import {
   useCallback,
-  useEffect,
   useMemo,
   useRef,
   useState,
@@ -196,7 +195,6 @@ export function HubConfigPane({ help }: { help?: ReactNode } = {}) {
   const resetSetting = useResetHubSetting();
 
   const [editingKey, setEditingKey] = useState<string | null>(null);
-  const [dialogDirty, setDialogDirty] = useState(false);
 
   const resetRun = useBatchRun({ invalidateKey: RESET_KEY, successMessage: "reset" });
 
@@ -279,10 +277,11 @@ export function HubConfigPane({ help }: { help?: ReactNode } = {}) {
   const resettable = selected.filter(isChanged);
   const editing = editingKey ? (list.allRows.find((s) => s.key === editingKey) ?? null) : null;
 
-  const closeDialog = useCallback(() => {
-    setEditingKey(null);
-    setDialogDirty(false);
-  }, []);
+  const closeDialog = useCallback(() => setEditingKey(null), []);
+
+  // The row the dialog points at can drop out of the list (a refetch after a registry change).
+  // Clear the key then, so the dialog closes for good rather than reopening if the row returns.
+  if (editingKey && !editing && data) setEditingKey(null);
 
   /** Reset only the selected rows that differ from their default: a no-op DELETE is still a write. */
   const resetSelected = () => {
@@ -388,8 +387,6 @@ export function HubConfigPane({ help }: { help?: ReactNode } = {}) {
           }}
         />
 
-        <UnsavedChangesGuard when={dialogDirty} onNavigate={(href) => router.push(href)} />
-
         {editing && (
           <HubSettingDialog
             // Keyed by the row, so pointing the dialog at another setting rebuilds its state.
@@ -397,7 +394,7 @@ export function HubConfigPane({ help }: { help?: ReactNode } = {}) {
             open
             setting={editing}
             onClose={closeDialog}
-            onDirtyChange={setDialogDirty}
+            onNavigate={(href) => router.push(href)}
           />
         )}
       </div>
@@ -462,13 +459,13 @@ export function HubSettingDialog({
   open,
   setting,
   onClose,
-  onDirtyChange,
+  onNavigate,
 }: {
   open: boolean;
   setting: HubSetting;
   onClose: () => void;
-  /** Reports whether the form holds unsaved input, so the page's guard covers it. */
-  onDirtyChange: (dirty: boolean) => void;
+  /** Where a confirmed navigation goes while the form holds unsaved input (the app router's push). */
+  onNavigate: (href: string) => void;
 }) {
   const update = useUpdateHubSetting();
   const resetMutation = useResetHubSetting();
@@ -567,8 +564,6 @@ export function HubSettingDialog({
   const dirty = type === "secret" ? text !== "" : !Object.is(value, baseline);
   const canSave = dirty && invalid === null;
   const busy = save.busy || reset.busy;
-
-  useEffect(() => onDirtyChange(dirty), [dirty, onDirtyChange]);
 
   const saveError =
     save.error && submitted !== null && Object.is(submitted.value, value) ? save.error : null;
@@ -792,6 +787,8 @@ export function HubSettingDialog({
 
   return (
     <Dialog open={open} onOpenChange={(next) => !next && close()}>
+      {/* The guard lives and dies with the dialog, so it can never outlast the form it covers. */}
+      <UnsavedChangesGuard when={dirty} onNavigate={onNavigate} />
       <DialogContent>
         <DialogHeader>
           <div className="flex flex-wrap items-baseline gap-x-2">
