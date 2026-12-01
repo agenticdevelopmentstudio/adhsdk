@@ -54,7 +54,7 @@ export interface DataTableColumn<T> {
   /** A FIXED CSS grid track for this column (e.g. `"8rem"`, `"1fr"`). Omit and the column sizes
    *  itself to its widest cell (`max-content`) — see {@link DataTableProps.autoSizeColumns}. */
   width?: string
-  align?: "start" | "end"
+  align?: "start" | "center" | "end"
   /** Opt this column out of user resizing (a trailing actions/commit cell has nothing to widen). */
   resizable?: boolean
 }
@@ -554,7 +554,7 @@ export function DataTable<T>({
           // `truncate` (with min-w-0) matters even when a column sizes to its content: the moment
           // the user DRAGS it narrower than that, the cell must ellipsise rather than reflow and
           // knock every row out of alignment.
-          <div key={col.key} role={selectable ? "gridcell" : "cell"} data-col={col.key} className={cn("min-w-0 truncate px-3 py-1.5", col.align === "end" && "text-right")}>
+          <div key={col.key} role={selectable ? "gridcell" : "cell"} data-col={col.key} className={cn("min-w-0 truncate px-3 py-1.5", col.align === "end" && "text-right", col.align === "center" && "text-center")}>
             {col.render ? col.render(row, ctx) : String((row as Record<string, unknown>)[col.key] ?? "")}
           </div>
         ))}
@@ -625,7 +625,7 @@ export function DataTable<T>({
         {renderedColumns.map((col) => (
           <div key={col.key} role="columnheader" data-col={col.key}
             aria-sort={sort?.key === col.key ? (sort.dir === "asc" ? "ascending" : "descending") : undefined}
-            className={cn("relative px-3 py-2", col.align === "end" && "text-right")}>
+            className={cn("relative px-3 py-2", col.align === "end" && "text-right", col.align === "center" && "text-center")}>
             {col.sortable && onSortChange ? (
               <button type="button" onClick={() => onHeader(col)} className="inline-flex items-center gap-1 hover:text-apt-text">
                 {col.header}

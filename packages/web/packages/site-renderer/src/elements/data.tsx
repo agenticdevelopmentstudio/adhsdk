@@ -76,7 +76,7 @@ const table: ElementAdapter = (props) => {
   const tableColumnsSpec: DataTableColumn<IndexedRow>[] = columns.map((column) => ({
     key: column.key,
     header: column.label,
-    align: column.align === 'right' ? 'end' : 'start',
+    align: column.align === 'right' ? 'end' : column.align === 'center' ? 'center' : 'start',
     render: (entry: IndexedRow) => scalarText(entry.row[column.key], `rows.${column.key}`),
   }));
   return (
