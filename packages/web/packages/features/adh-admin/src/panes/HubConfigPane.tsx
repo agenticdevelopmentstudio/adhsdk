@@ -12,6 +12,7 @@ import { useRouter } from "next/navigation";
 import { Pencil, RotateCcw } from "lucide-react";
 import { AuthHttpError } from "@adh-sdk/auth/client";
 import {
+  resetHubSetting,
   useHubSettings,
   useResetHubSetting,
   useUpdateHubSetting,
@@ -196,7 +197,6 @@ function loadFailureDetail(error: unknown): string {
 export function HubConfigPane({ help }: { help?: ReactNode } = {}) {
   const router = useRouter();
   const { data, isLoading, error, refetch } = useHubSettings();
-  const resetSetting = useResetHubSetting();
 
   const [editingKey, setEditingKey] = useState<string | null>(null);
 
@@ -287,11 +287,15 @@ export function HubConfigPane({ help }: { help?: ReactNode } = {}) {
   // Clear the key then, so the dialog closes for good rather than reopening if the row returns.
   if (editingKey && !editing && data) setEditingKey(null);
 
-  /** Reset only the selected rows that differ from their default: a no-op DELETE is still a write. */
+  /**
+   * Reset only the selected rows that differ from their default: a no-op DELETE is still a write.
+   * It calls the plain DELETE, not the mutation hook, whose onSuccess refetches the whole registry
+   * after every item; the run's `invalidateKey` refreshes the list once, at the end.
+   */
   const resetSelected = () => {
     void resetRun.run(
       resettable.map((s) => ({ id: s.key, label: s.label })),
-      (item) => resetSetting.mutateAsync(item.id),
+      (item) => resetHubSetting(item.id),
     );
   };
 

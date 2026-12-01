@@ -484,3 +484,22 @@ describe("Reset to default", () => {
     );
   });
 });
+
+describe("a batch reset", () => {
+  it("refreshes the list once at the end, not after every item", async () => {
+    mount();
+    await loaded();
+    select("Search index interval");
+    select("Web search API key");
+    fireEvent.click(button("Reset to default"));
+    await waitFor(() => {
+      expect(authedJson).toHaveBeenCalledWith("/api/admin/hub-settings/webSearch.apiKey", {
+        method: "DELETE",
+      });
+    });
+    const listGets = () => authedJson.mock.calls.filter(([url, init]) => url === LIST && !init?.method);
+    await waitFor(() => expect(listGets()).toHaveLength(2));
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(listGets()).toHaveLength(2);
+  });
+});
