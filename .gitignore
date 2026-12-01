@@ -55,14 +55,18 @@ DerivedData/
 graphify-out/
 .claude/scheduled_tasks.lock
 
-# Generated code is never committed: each file is rebuilt by its generator.
-# Specs and other inputs (openapi*.json, the hand-written routes.generated.ts
-# that merges the per-site shares) stay tracked.
+# The generated Swift and Python clients are never committed: each is rebuilt by
+# its generator before the app that links it builds.
 packages/terminal/src/apt_terminal/generated/
 packages/apple/AgenticDeveloperHubClient/Sources/Generated/
 packages/apple/AgenticDeveloperHubClient/AuthSources/Generated/
-packages/web/packages/adh-api-types/src/schema.ts
-packages/web/packages/crud/src/generated/
-packages/web/packages/api-explorer/src/generated/
-packages/web/packages/adh/src/help/content.generated.ts
-packages/web/packages/adh-registry/src/sites/routes.*.generated.ts
+#
+# The generated TypeScript stays COMMITTED, because a site's build compiles it
+# and cannot make it: a fleet site's Vercel build checks this repo out as a
+# submodule and has none of the generators' inputs. adh-api-types/src/schema.ts,
+# crud/src/generated/ and api-explorer/src/generated/ come from adhbackend's
+# /v1 and legacy specs; adh/src/help/content.generated.ts from adhcontent; and
+# adh-registry's routes.<site>.generated.ts from each site's own repo. Leaving
+# them out of git breaks every site build at `Could not resolve
+# "../generated/endpoints.generated"`. Regenerate them where the inputs live and
+# commit the result.
