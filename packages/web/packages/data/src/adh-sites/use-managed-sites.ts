@@ -52,8 +52,9 @@ export const adhSitesKeys = {
   settings: (tenant: Tenant, ecosystemId: string) =>
     [...adhSitesKeys.all, tenant, 'settings', ecosystemId] as const,
   owner: (tenant: Tenant, owner: string) => [...adhSitesKeys.all, tenant, 'owner', owner] as const,
+  /** Under the site's key, so dropping a gone slug's `site(...)` drops its files too. */
   files: (tenant: Tenant, ecosystemId: string, slug: string) =>
-    [...adhSitesKeys.all, tenant, 'files', ecosystemId, slug] as const,
+    [...adhSitesKeys.site(tenant, ecosystemId, slug), 'files'] as const,
 }
 
 /** Every site of an ecosystem; one state only when `state` is given. Off until `ecosystemId` is. */
@@ -157,8 +158,8 @@ export interface AdhSiteMutations {
  * The manager's writes on an ecosystem's sites. Each invalidates every Sites read on success,
  * without waiting for the refetch: react-query awaits a returned promise before settling the
  * write, so a returned invalidation would hold every write busy until every Sites read re-read.
- * A delete or a slug rename first drops the old slug's site, data and logs entries, which would
- * otherwise refetch into a 404. A call made before `ecosystemId` is known fails rather than
+ * A delete or a slug rename first drops the old slug's site, data, logs and files entries, which
+ * would otherwise refetch into a 404. A call made before `ecosystemId` is known fails rather than
  * writing anywhere.
  */
 export function useAdhSiteMutations(ecosystemId: string | undefined): AdhSiteMutations {
@@ -167,7 +168,7 @@ export function useAdhSiteMutations(ecosystemId: string | undefined): AdhSiteMut
   const onSuccess = () => {
     void client.invalidateQueries({ queryKey: adhSitesKeys.all })
   }
-  /** Drops a slug's site entry and, by prefix, its data and logs entries. */
+  /** Drops a slug's site entry and, by prefix, its data, logs and files entries. */
   const forgetSite = (slug: string) => {
     client.removeQueries({ queryKey: adhSitesKeys.site(tenant, ecosystemId ?? '', slug) })
   }

@@ -18,6 +18,6 @@
 - The toolkit query client sets a 5-minute `staleTime`, so a plain `refetchOnWindowFocus: true` would skip the focus re-read for five minutes after a fetch; the list and site hooks use `'always'`.
 - A delete answered `204 No Content` is a success; `authedJson` would throw on it, so the three deletes use `authedRequest`.
 - A successful write settles before the invalidation's refetches finish; a refetch that fails afterwards does not turn the write into a failure.
-- After a delete, or a rename of the slug, the old slug's site, data and logs entries are removed rather than invalidated, so no read refetches a site that no longer answers at that slug.
-- A file's cache entry is keyed `files(tenant, ecosystemId, slug)`, beside the site's key rather than under it, so a delete or slug rename does not remove it: it is only invalidated, and refetched only while a view still reads it.
+- After a delete, or a rename of the slug, the old slug's site, data, logs and files entries are removed rather than invalidated, so no read refetches a site that no longer answers at that slug.
+- A site's files entry is keyed `files(tenant, ecosystemId, slug)`, which is the site's key plus `"files"`, so removing the old slug's site key takes it too and the invalidation never refetches the old slug's files into a 404.
 
