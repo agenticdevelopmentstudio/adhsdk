@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -117,9 +118,40 @@ class NewFeatureSiteTest(unittest.TestCase):
 
     def test_force_replaces_an_existing_site_folder(self) -> None:
         (self.repo / "site").mkdir()
+        (self.repo / "site/site.json").write_text("{}")
         (self.repo / "site/stale.txt").write_text("old")
         self.start("--force")
         self.assertFalse((self.repo / "site/stale.txt").exists())
+        self.assertNotEqual((self.repo / "site/site.json").read_text(), "{}")
+
+    def test_force_refuses_a_folder_this_script_did_not_write(self) -> None:
+        # `--source websites --force` once deleted the repo's whole websites/ folder.
+        (self.repo / "websites/sites/other").mkdir(parents=True)
+        (self.repo / "websites/sites/other/keep.txt").write_text("keep")
+        result = run("--site", str(self.repo), *SITE, "--source", "websites", "--force")
+        self.assertEqual(result.returncode, 2, result.stderr)
+        self.assertIn("new-feature-site: websites/", result.stderr)
+        self.assertIn("no site.json", result.stderr)
+        self.assertEqual((self.repo / "websites/sites/other/keep.txt").read_text(), "keep")
+
+    def test_force_refuses_a_folder_holding_a_git_checkout(self) -> None:
+        for git in (".git", "nested/.git"):
+            with self.subTest(git=git):
+                site = self.repo / "site"
+                site.mkdir(exist_ok=True)
+                (site / "site.json").write_text("{}")
+                (site / git).mkdir(parents=True)
+                (site / git / "HEAD").write_text("ref: refs/heads/main\n")
+                result = run("--site", str(self.repo), *SITE, "--force")
+                self.assertEqual(result.returncode, 2, result.stderr)
+                self.assertIn("holds a git checkout", result.stderr)
+                self.assertTrue((site / git / "HEAD").is_file())
+                self.assertEqual((site / "site.json").read_text(), "{}")
+                shutil.rmtree(site)
+
+    def test_force_on_an_empty_folder_writes_into_it(self) -> None:
+        (self.repo / "site").mkdir()
+        self.start("--force")
         self.assertTrue((self.repo / "site/site.json").is_file())
 
     def test_an_empty_site_folder_is_not_refused(self) -> None:
@@ -235,8 +267,18 @@ class NewFeatureSiteTest(unittest.TestCase):
         dest.mkdir()
         (dest / "x").write_text("x")
         self.assertEqual(run("--render-to", str(dest), *SITE).returncode, 2)
+        # Not a rendered tree (no site.json): --force refuses rather than deleting it.
+        result = run("--render-to", str(dest), *SITE, "--force")
+        self.assertEqual(result.returncode, 2, result.stderr)
+        self.assertIn("no site.json", result.stderr)
+        self.assertEqual((dest / "x").read_text(), "x")
+        # A tree it rendered before is replaced outright.
+        (dest / "x").unlink()
+        self.assertEqual(run("--render-to", str(dest), *SITE).returncode, 0)
+        (dest / "stale.txt").write_text("old")
         self.assertEqual(run("--render-to", str(dest), *SITE, "--force").returncode, 0)
-        self.assertFalse((dest / "x").exists())
+        self.assertFalse((dest / "stale.txt").exists())
+        self.assertTrue((dest / "site.json").is_file())
 
     def test_site_and_render_to_are_exclusive(self) -> None:
         result = run("--site", str(self.repo), "--render-to", str(self.repo / "r"), *SITE)

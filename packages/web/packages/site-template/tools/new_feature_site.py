@@ -30,7 +30,8 @@ and its output is never overwritten. The placeholders say so in their `$generate
 content-buildr's first `content.py update` replaces them.
 
 The script writes `site/` once. After that the site owns it and grows it; the assembler
-(`assemble_site.py`) writes the app from it. `--force` replaces an existing `site/` outright.
+(`assemble_site.py`) writes the app from it. `--force` replaces an existing `site/` outright,
+but only one this script wrote: a folder with `site.json` at its root and no git checkout inside.
 `--render-to` writes only the rendered `site/` tree into a directory and touches no repo, for
 comparing a site's `site/` with what the starter renders for it.
 
@@ -162,6 +163,21 @@ def is_nonempty_dir(path: Path) -> bool:
     return path.is_dir() and any(path.iterdir())
 
 
+def clear_for_force(path: Path, label: str) -> None:
+    """`--force` deletes only what this script wrote before: a folder holding the starter's
+    `site.json` at its root and no git checkout anywhere inside it. `--source websites` or
+    `--render-to ~` is refused, never deleted. A missing or empty folder has nothing to replace."""
+    if not is_nonempty_dir(path):
+        return
+    if not (path / "site.json").is_file():
+        raise InvalidInput([f"{label} has no site.json at its root, so it is not a site/ folder this "
+                            "script wrote; --force replaces only that. Remove it yourself if you mean to"])
+    if any(path.rglob(".git")):
+        raise InvalidInput([f"{label} holds a git checkout; --force never deletes one. "
+                            "Remove it yourself if you mean to"])
+    shutil.rmtree(path)
+
+
 def owner_steps(site_id: str, name: str, domain: str, port: int, source: str) -> list[str]:
     """What the script leaves for the site's owner: every step touches shared ground."""
     source_arg = "" if source == SOURCE else f" --source {source}"
@@ -200,8 +216,8 @@ def start_site(args: argparse.Namespace) -> dict:
             raise InvalidInput([f"--render-to {dest} exists and is not a directory"])
         if is_nonempty_dir(dest) and not args.force:
             raise InvalidInput([f"--render-to {dest} exists and is not empty (pass --force to replace it)"])
-        if dest.exists() and args.force:
-            shutil.rmtree(dest)
+        if args.force:
+            clear_for_force(dest, f"--render-to {dest}")
         return {"renderedTo": str(dest), "wrote": write_files(dest, site_files)}
 
     repo = Path(args.site).resolve()
@@ -214,8 +230,8 @@ def start_site(args: argparse.Namespace) -> dict:
         raise InvalidInput([f"{args.source} exists in {repo} and is not a directory"])
     if is_nonempty_dir(source) and not args.force:
         raise InvalidInput([f"{args.source}/ already exists in {repo} and is not empty (pass --force to replace it)"])
-    if source.exists() and args.force:
-        shutil.rmtree(source)
+    if args.force:
+        clear_for_force(source, f"{args.source}/ in {repo}")
     wrote = write_files(source, site_files)
 
     # The placeholder content: only where content-buildr has written nothing yet.
@@ -255,7 +271,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--domain", required=True, help="the production host, e.g. example.com")
     parser.add_argument("--port", required=True, type=int, help="the dev server's port")
     parser.add_argument("--source", default=SOURCE, help="the folder under --site to write (default: site)")
-    parser.add_argument("--force", action="store_true", help="replace an existing, non-empty target")
+    parser.add_argument("--force", action="store_true", help="replace an existing target this script wrote (site.json at its root)")
     try:
         args = parser.parse_args(argv)
     except SystemExit as exit_:
