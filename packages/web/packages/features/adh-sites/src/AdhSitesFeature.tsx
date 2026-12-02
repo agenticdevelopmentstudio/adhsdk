@@ -173,7 +173,10 @@ function SitesFeatureBody({ workspaceSlug, path, navigate, ecosystemId }: AdhSit
           description="Sites live in the workspace's ecosystem, so there is nowhere to keep one."
         />
       );
-    if (featureOff) return <EmptyState title="Sites isn't turned on for this workspace yet." />;
+    // A host that named the ecosystem (a product's Sites row) is asking about that one, not the
+    // workspace's: the workspace's own Sites may well be on.
+    if (featureOff)
+      return <EmptyState title={`Sites isn't turned on for this ${ecosystemId ? "ecosystem" : "workspace"} yet.`} />;
 
     return (
       <SitesScopeProvider

@@ -13,6 +13,7 @@ const hooks = vi.hoisted(() => ({
   canManage: true,
   sites: [] as unknown[],
   managedEcosystemIds: [] as (string | undefined)[],
+  error: null as unknown,
 }));
 
 vi.mock("@adh-sdk/data/ecosystems", async (importOriginal) => {
@@ -33,7 +34,7 @@ vi.mock("@adh-sdk/data/adh-sites", async (importOriginal) => {
   const mutation = () => ({ mutate: vi.fn(), reset: vi.fn(), isPending: false, error: null, variables: undefined });
   const query = (enabled: boolean) => ({
     data: enabled ? hooks.sites : undefined,
-    error: null,
+    error: enabled ? hooks.error : null,
     isPending: !enabled,
     isError: false,
     isFetching: false,
@@ -120,6 +121,7 @@ beforeEach(() => {
   hooks.canManage = true;
   hooks.sites = [site()];
   hooks.managedEcosystemIds = [];
+  hooks.error = null;
   navigate.mockReset();
 });
 
@@ -190,5 +192,16 @@ describe("AdhSitesFeature scoped to a named ecosystem", () => {
     hooks.canManage = false;
     renderScoped(["new"]);
     expect(heading("Choose a starting point")).toBeInTheDocument();
+  });
+
+  it("says Sites is off for that ecosystem, not for the workspace, when the ecosystem's is off", () => {
+    hooks.error = Object.assign(new Error("feature removed"), { status: 403, code: "feature_removed" });
+    renderScoped([]);
+    expect(screen.getByText("Sites isn't turned on for this ecosystem yet.")).toBeInTheDocument();
+    expect(screen.queryByText(/for this workspace/)).not.toBeInTheDocument();
+    cleanup();
+
+    renderFeature([]);
+    expect(screen.getByText("Sites isn't turned on for this workspace yet.")).toBeInTheDocument();
   });
 });
