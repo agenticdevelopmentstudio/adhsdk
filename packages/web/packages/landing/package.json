@@ -21,6 +21,10 @@
       "types": "./dist/client.d.ts",
       "import": "./dist/client.js"
     },
+    "./deck-script": {
+      "types": "./dist/deck/deck-script.d.ts",
+      "import": "./dist/deck-script.js"
+    },
     "./css/base.css": "./dist/css/base.css",
     "./css/chrome.css": "./dist/css/chrome.css",
     "./css/blocks.css": "./dist/css/blocks.css",

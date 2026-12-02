@@ -1,12 +1,5 @@
 import type { ReactElement } from 'react'
-import { deckScript } from '@adh-sdk/landing'
-
-/**
- * The one script `FrameZoomGuard` renders inline: the landing kit's deck script with every deck
- * behaviour off, leaving its pinch-zoom half alone. One constant, so the guard and
- * {@link frameInlineScripts} cannot differ.
- */
-const FRAME_ZOOM_SCRIPT = deckScript({ openAtTop: false, armSnapping: false, armSmooth: false })
+import { FRAME_ZOOM_SCRIPT } from './frame-inline-scripts'
 
 /**
  * Pinch-zoom back off iOS, on every route. `frameViewport` ships `maximum-scale=1` in every
@@ -22,15 +15,4 @@ const FRAME_ZOOM_SCRIPT = deckScript({ openAtTop: false, armSnapping: false, arm
  */
 export function FrameZoomGuard(): ReactElement {
   return <script dangerouslySetInnerHTML={{ __html: FRAME_ZOOM_SCRIPT }} />
-}
-
-/**
- * Every executable script the skeleton's root layout renders inline, byte for byte, for a site's
- * `proxy.ts` to allow by hash in a strict script CSP (`scriptHashSources` in
- * `@adh-sdk/next-headers`). Today that is `FrameZoomGuard`'s alone: `JsonLd` is an
- * `application/ld+json` data block, which CSP does not govern. A new inline script in the root
- * layout belongs in this list, or a strict CSP blocks it.
- */
-export function frameInlineScripts(): string[] {
-  return [FRAME_ZOOM_SCRIPT]
 }

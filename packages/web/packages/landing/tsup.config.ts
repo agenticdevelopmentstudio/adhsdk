@@ -56,4 +56,12 @@ export default defineConfig([
     entry: { client: 'src/client.ts' },
     clean: false,
   },
+  {
+    ...shared,
+    // `./deck-script`: the deck script's text with no React, for a Node proxy hashing it into a
+    // strict script CSP (src/deck/deck-script.ts). Its own build, so it shares no chunk with the
+    // component barrels above.
+    entry: { 'deck-script': 'src/deck/deck-script.ts' },
+    clean: false,
+  },
 ])

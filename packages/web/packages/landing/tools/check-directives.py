@@ -30,6 +30,7 @@ DIRECTIVE = "use client"
 EXPECTED: dict[str, bool] = {
     "index": False,  # server-safe barrel: deck, screens, blocks
     "client": True,  # the drawer and the clip — everything that holds state
+    "deck-script": False,  # the deck script's text alone, for a proxy's CSP hash
 }
 
 

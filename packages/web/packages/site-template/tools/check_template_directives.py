@@ -49,6 +49,7 @@ read_directive = _landing.first_directive
 EXPECTED: dict[str, bool] = {
     "index": False,  # server-safe barrel: LandingFrame, FrameFooter, the metadata helpers
     "client": True,  # SiteChrome (the drawer's state) and SiteBitbag (next/dynamic)
+    "frame-inline-scripts": False,  # the root layout's inline script text, for a proxy's CSP hash
 }
 
 

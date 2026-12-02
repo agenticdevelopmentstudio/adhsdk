@@ -55,4 +55,12 @@ export default defineConfig([
     platform: 'node' as const,
     clean: false,
   },
+  {
+    ...shared,
+    // `./frame-inline-scripts`: the root layout's inline script text for a site's proxy to hash into its
+    // CSP (src/frame-inline-scripts.ts). Node runs it, and it shares no chunk with the page entries.
+    entry: { 'frame-inline-scripts': 'src/frame-inline-scripts.ts' },
+    platform: 'node' as const,
+    clean: false,
+  },
 ])
