@@ -44,16 +44,45 @@ export interface SiteLifespanText {
   tone: SiteLifespanTone;
 }
 
+/** The text colour each lifespan tone is drawn in. */
+export const LIFESPAN_TONE_CLASS: Readonly<Record<SiteLifespanTone, string>> = {
+  muted: 'text-apt-text-muted',
+  warn: 'text-apt-orange',
+  danger: 'text-apt-red',
+  dim: 'text-apt-text-dim',
+};
+
+/** What the sweep will do to a site next, and when. */
+export type SiteSweepStep = { act: 'delete' | 'archive' | 'inactivate'; at: string };
+
 /**
  * The next thing the sweep will do to a site, from its server-computed `schedule` (at most one is
- * set): `inactive in 21 h`, `archived in 23 h`, `deletes in 5 days`, or `no timer`.
+ * set, and deletion outranks archiving outranks inactivity), or `null` when no timer runs.
+ */
+export function nextSweepStep(site: Pick<AdhManagedSite, 'schedule'>): SiteSweepStep | null {
+  const { inactivatesAt, archivesAt, deletesAt } = site.schedule;
+  if (deletesAt) return { act: 'delete', at: deletesAt };
+  if (archivesAt) return { act: 'archive', at: archivesAt };
+  if (inactivatesAt) return { act: 'inactivate', at: inactivatesAt };
+  return null;
+}
+
+/**
+ * {@link nextSweepStep} as a line: `inactive in 21 h`, `archived in 23 h`, `deletes in 5 days`, or
+ * `no timer`.
  */
 export function lifespanText(site: Pick<AdhManagedSite, 'schedule'>, now: number): SiteLifespanText {
-  const { inactivatesAt, archivesAt, deletesAt } = site.schedule;
-  if (deletesAt) return { text: `deletes in ${untilText(deletesAt, now)}`, tone: 'danger' };
-  if (archivesAt) return { text: `archived in ${untilText(archivesAt, now)}`, tone: 'warn' };
-  if (inactivatesAt) return { text: `inactive in ${untilText(inactivatesAt, now)}`, tone: 'muted' };
-  return { text: 'no timer', tone: 'dim' };
+  const step = nextSweepStep(site);
+  if (!step) return { text: 'no timer', tone: 'dim' };
+  const until = untilText(step.at, now);
+  switch (step.act) {
+    case 'delete':
+      return { text: `deletes in ${until}`, tone: 'danger' };
+    case 'archive':
+      return { text: `archived in ${until}`, tone: 'warn' };
+    case 'inactivate':
+      return { text: `inactive in ${until}`, tone: 'muted' };
+  }
 }
 
 /**

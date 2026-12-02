@@ -35,7 +35,7 @@ import {
   type SiteSettingsForm,
   type SiteThemeChoice,
 } from "./site-settings-form";
-import { spanLabel, untilText } from "./site-time";
+import { nextSweepStep, spanLabel, untilText } from "./site-time";
 import { SiteDataSection } from "./SiteDataSection";
 import { isReservedSiteSlug } from "./sites-path";
 import { useSitesContext } from "./sites-scope";
@@ -414,11 +414,17 @@ function SiteSettingsEditor({ site }: { site: AdhManagedSite }) {
 
 /** The Lifespan card's line on what the sweep does next. */
 function lifespanSentence(site: AdhManagedSite, now: number): string {
-  const { inactivatesAt, archivesAt, deletesAt } = site.schedule;
-  if (deletesAt) return `It will be deleted in ${untilText(deletesAt, now)}.`;
-  if (archivesAt) return `It will be archived in ${untilText(archivesAt, now)}.`;
-  if (inactivatesAt) return `It now goes inactive in ${untilText(inactivatesAt, now)}.`;
-  return "No timer is running.";
+  const step = nextSweepStep(site);
+  if (!step) return "No timer is running.";
+  const until = untilText(step.at, now);
+  switch (step.act) {
+    case "delete":
+      return `It will be deleted in ${until}.`;
+    case "archive":
+      return `It will be archived in ${until}.`;
+    case "inactivate":
+      return `It now goes inactive in ${until}.`;
+  }
 }
 
 /** One settings card: its heading, a line on what it holds, and its fields. */

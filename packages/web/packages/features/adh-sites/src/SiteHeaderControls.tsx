@@ -36,7 +36,7 @@ import {
   type AdhSiteState,
   type AdhSiteVisibility,
 } from "@adh-sdk/data/adh-sites";
-import { lifespanText, spanLabel, type SiteLifespanTone } from "./site-time";
+import { LIFESPAN_TONE_CLASS, lifespanText, spanLabel } from "./site-time";
 import { SiteVisibilityChip } from "./site-badges";
 import { useSitesContext } from "./sites-scope";
 
@@ -66,13 +66,6 @@ const VISIBILITY_ITEMS: ReadonlyArray<{ value: AdhSiteVisibility; label: string;
   { value: "hub", label: "Hub", hint: "anyone signed in", Icon: Users },
   { value: "public", label: "Public", hint: "anyone", Icon: Globe },
 ];
-
-const TONE_CLASS: Record<SiteLifespanTone, string> = {
-  muted: "text-apt-text-muted",
-  warn: "text-apt-orange",
-  danger: "text-apt-red",
-  dim: "text-apt-text-dim",
-};
 
 /** One menu row: its icon (a check when it is the current choice), its label and a dim hint. */
 function MenuRow({
@@ -199,7 +192,7 @@ export function SiteHeaderControls({ site, mutations, className }: SiteHeaderCon
         </DropdownMenuContent>
       </DropdownMenu>
 
-      <span className={cn("inline-flex items-center gap-1 whitespace-nowrap", TONE_CLASS[tone])}>
+      <span className={cn("inline-flex items-center gap-1 whitespace-nowrap", LIFESPAN_TONE_CLASS[tone])}>
         <Clock className="size-3" aria-hidden />
         {lifespan}
       </span>

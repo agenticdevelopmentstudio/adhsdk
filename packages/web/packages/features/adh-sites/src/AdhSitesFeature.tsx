@@ -18,7 +18,7 @@ import {
   type AdhOwnerSite,
   type AdhSiteState,
 } from "@adh-sdk/data/adh-sites";
-import { siteTemplates } from "@adh-sdk/site-renderer";
+import { siteTemplateName } from "./site-badges";
 import { parseSitesPath, sitesPathOf, type SitesView } from "./sites-path";
 import { SitesScopeProvider, useSitesScope } from "./sites-scope";
 import { SitesListPane } from "./SitesListPane";
@@ -39,12 +39,6 @@ export interface AdhSitesFeatureProps {
 const ARCHIVED_ROW_ID = "@archived";
 
 const COMING_SOON = "Coming in the next release";
-
-const TEMPLATE_NAMES: ReadonlyMap<string, string> = new Map(siteTemplates.map((t) => [t.key, t.name]));
-
-function templateName(templateKey: string | null): string {
-  return (templateKey && TEMPLATE_NAMES.get(templateKey)) || "Custom";
-}
 
 function errorText(err: unknown): string {
   return err instanceof Error ? err.message : String(err);
@@ -111,7 +105,7 @@ function SitesFeatureBody({ workspaceSlug, path, navigate }: AdhSitesFeatureProp
   const items: TopicDetailItem[] = sites.map((s, i) => ({
     id: s.slug,
     label: s.title || s.slug,
-    sublabel: `${templateName(s.templateKey)} · ${s.state}`,
+    sublabel: `${siteTemplateName(s.templateKey)} · ${s.state}`,
     icon: <StateDot state={s.state} />,
     dividerAfter: manager && i === sites.length - 1,
   }));

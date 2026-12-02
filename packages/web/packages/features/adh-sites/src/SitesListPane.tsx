@@ -29,7 +29,7 @@ import {
   type AdhManagedSite,
   type AdhOwnerSite,
 } from "@adh-sdk/data/adh-sites";
-import { agoText, lifespanText, type SiteLifespanTone } from "./site-time";
+import { agoText, LIFESPAN_TONE_CLASS, lifespanText } from "./site-time";
 import { SiteStateBadge, SiteVisibilityChip, siteTemplateName } from "./site-badges";
 import { ArchivedSitesCard } from "./ArchivedSitesCard";
 import { useSitesContext } from "./sites-scope";
@@ -56,13 +56,6 @@ const STARTER_TEMPLATES: ReadonlyArray<{ key: string; Icon: LucideIcon }> = [
   { key: "run-monitor", Icon: Terminal },
   { key: "status-page", Icon: Eye },
 ];
-
-const TONE_CLASS: Record<SiteLifespanTone, string> = {
-  muted: "text-apt-text-muted",
-  warn: "text-apt-orange",
-  danger: "text-apt-red",
-  dim: "text-apt-text-dim",
-};
 
 /** A manager's row: the visitor list's rows carry no `schedule`. */
 function isManaged(site: SiteRowData): site is AdhManagedSite {
@@ -128,7 +121,7 @@ export function SitesListPane({ sites, archived, archivedOpen, canManage }: Site
           if (!isManaged(site)) return null;
           const { text, tone } = lifespanText(site, now);
           return (
-            <span className={`inline-flex items-center gap-1 ${TONE_CLASS[tone]}`}>
+            <span className={`inline-flex items-center gap-1 ${LIFESPAN_TONE_CLASS[tone]}`}>
               <Clock className="size-3" aria-hidden />
               {text}
             </span>
