@@ -30,6 +30,7 @@ export const SITE_ROUTES_HUB: Partial<Record<SiteId, readonly string[]>> = {
     '/costs',
     '/feature-flags',
     '/feedback',
+    '/hub-config',
     '/invitations',
     '/llm-providers',
     '/login',
