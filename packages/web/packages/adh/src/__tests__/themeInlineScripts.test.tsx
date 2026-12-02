@@ -14,7 +14,9 @@ import { themePrePaintScript } from '../themes/theme-preview'
 const ORIGINAL = process.env.DEPLOYMENT_ENV
 
 afterEach(() => {
-  process.env.DEPLOYMENT_ENV = ORIGINAL
+  // Assigning undefined would store the string "undefined", a defined env for every later test.
+  if (ORIGINAL === undefined) delete process.env.DEPLOYMENT_ENV
+  else process.env.DEPLOYMENT_ENV = ORIGINAL
 })
 
 function scriptsAt(env: string): string[] {
