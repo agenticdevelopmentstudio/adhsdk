@@ -39,6 +39,12 @@ export interface SiteArrangerProps {
   onChange: (document: SiteDocument) => void;
   /** The template's sample data, quoted in the Data key hints. */
   sampleData?: unknown;
+  /**
+   * Read-only while the owner is busy with the document (checking it, saving it): every edit path
+   * (palette, drag, move, remove, settings) is off, so an edit cannot land after the document was
+   * captured and be lost. Selecting a row still works.
+   */
+  disabled?: boolean;
   className?: string;
 }
 
@@ -95,7 +101,7 @@ function nameOf(type: string): string {
   return elementName(type) ?? type;
 }
 
-export function SiteArranger({ document, onChange, sampleData, className }: SiteArrangerProps) {
+export function SiteArranger({ document, onChange, sampleData, disabled = false, className }: SiteArrangerProps) {
   const [picked, setPicked] = useState<string | null>(null);
   const [dropActive, setDropActive] = useState(false);
   const selectedId = picked !== null && Object.hasOwn(document.elements, picked) ? picked : null;
@@ -117,7 +123,7 @@ export function SiteArranger({ document, onChange, sampleData, className }: Site
   }, [document, rows, rowsByParent]);
 
   const apply = (next: SiteDocument): boolean => {
-    if (next === document) return false;
+    if (disabled || next === document) return false;
     onChange(next);
     return true;
   };
@@ -187,7 +193,7 @@ export function SiteArranger({ document, onChange, sampleData, className }: Site
     const dataKey = siteElementDataKey(element);
     const selected = row.id === selectedId;
     return (
-      <SortableItem key={row.id} id={row.id}>
+      <SortableItem key={row.id} id={row.id} enabled={!disabled}>
         {({ setNodeRef, style, handleProps }) => (
           <div ref={setNodeRef} style={style} className="flex flex-col gap-1">
             <div
@@ -245,10 +251,14 @@ export function SiteArranger({ document, onChange, sampleData, className }: Site
 
   const selected = selectedId !== null ? document.elements[selectedId] : undefined;
 
+  // A fieldset, so `disabled` turns off every button and input inside it in one place.
   return (
-    <div
+    <fieldset
+      disabled={disabled}
+      aria-busy={disabled || undefined}
       className={cn(
-        "grid gap-3 md:grid-cols-[minmax(0,13rem)_minmax(0,1fr)_minmax(0,17rem)]",
+        "m-0 grid min-w-0 gap-3 border-0 p-0 md:grid-cols-[minmax(0,13rem)_minmax(0,1fr)_minmax(0,17rem)]",
+        disabled && "opacity-60",
         className,
       )}
     >
@@ -271,7 +281,7 @@ export function SiteArranger({ document, onChange, sampleData, className }: Site
                         key={element.type}
                         type="button"
                         disabled={refused !== null}
-                        draggable={refused === null}
+                        draggable={refused === null && !disabled}
                         title={
                           refused ??
                           (into !== null
@@ -330,7 +340,7 @@ export function SiteArranger({ document, onChange, sampleData, className }: Site
           </SortableSurface>
           <div
             onDragOver={(event) => {
-              if (!event.dataTransfer.types.includes(CHIP_DRAG_TYPE)) return;
+              if (disabled || !event.dataTransfer.types.includes(CHIP_DRAG_TYPE)) return;
               event.preventDefault();
               event.dataTransfer.dropEffect = "copy";
               setDropActive(true);
@@ -361,7 +371,7 @@ export function SiteArranger({ document, onChange, sampleData, className }: Site
           <p className="px-3 py-6 text-center text-xs text-apt-text-muted">Select an element to edit its settings.</p>
         )}
       </section>
-    </div>
+    </fieldset>
   );
 }
 

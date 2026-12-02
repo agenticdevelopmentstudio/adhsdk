@@ -323,7 +323,10 @@ export function NewSiteWizard({ initialTemplateKey, takenSlugs, onClose, onCreat
             <div className="flex flex-col gap-3">
               <SiteArranger
                 document={document}
+                disabled={checking}
                 onChange={(next) => {
+                  // Read-only while the check runs, so the checked document is the one created.
+                  if (checking) return;
                   setDocument(next);
                   setFaults(null);
                 }}

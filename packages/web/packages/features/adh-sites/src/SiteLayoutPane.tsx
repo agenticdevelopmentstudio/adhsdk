@@ -121,6 +121,9 @@ function SiteLayoutEditor({ site }: { site: AdhManagedSite }) {
   const backToSite = () => navigate({ kind: "site", slug: site.slug });
 
   function change(next: SiteDocument) {
+    // The arranger is read-only while busy; this is the second guard, so the captured draft is
+    // always the one saved.
+    if (busy) return;
     setDraft(next);
     setFaults(null);
   }
@@ -199,7 +202,7 @@ function SiteLayoutEditor({ site }: { site: AdhManagedSite }) {
         </div>
       )}
 
-      <SiteArranger document={draft} onChange={change} sampleData={sampleData} />
+      <SiteArranger document={draft} onChange={change} sampleData={sampleData} disabled={busy} />
 
       <UnsavedChangesAlert
         open={leaving}
