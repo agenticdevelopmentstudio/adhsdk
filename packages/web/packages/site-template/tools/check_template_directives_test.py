@@ -17,12 +17,16 @@ import check_template_directives as guard  # noqa: E402
 
 CLIENT = "'use client';\nexport { SiteChrome } from './chunk-a.js';\n"
 SERVER = "// built\nexport { LandingFrame } from './chunk-b.js';\n"
+# The proxy's entry (review f6): server-safe, built on its own.
+INLINE = "// built\nfunction frameInlineScripts() {}\nexport { frameInlineScripts };\n"
 
 
 class CheckTest(unittest.TestCase):
     def setUp(self) -> None:
         self._tmp = tempfile.TemporaryDirectory()
         self.dist = Path(self._tmp.name)
+        # Every case but the ones about it has the frame-inline-scripts entry built and clean.
+        self.write("frame-inline-scripts.js", INLINE)
 
     def tearDown(self) -> None:
         self._tmp.cleanup()
@@ -55,6 +59,20 @@ class CheckTest(unittest.TestCase):
         self.write("client.js", CLIENT)
         self.write("chunk-c.js", CLIENT)
         self.assertIn("chunk-c.js carries", guard.check(self.dist)[0])
+
+    def test_refuses_a_directive_on_the_frame_inline_scripts_entry(self) -> None:
+        self.write("index.js", SERVER)
+        self.write("client.js", CLIENT)
+        self.write("frame-inline-scripts.js", CLIENT)
+        failures = guard.check(self.dist)
+        self.assertEqual(len(failures), 1)
+        self.assertIn("dist/frame-inline-scripts.js starts with 'use client'", failures[0])
+
+    def test_refuses_a_missing_frame_inline_scripts_entry(self) -> None:
+        self.write("index.js", SERVER)
+        self.write("client.js", CLIENT)
+        (self.dist / "frame-inline-scripts.js").unlink()
+        self.assertIn("frame-inline-scripts.js was not built", guard.check(self.dist)[0])
 
     def test_refuses_a_missing_entry(self) -> None:
         self.write("client.js", CLIENT)
