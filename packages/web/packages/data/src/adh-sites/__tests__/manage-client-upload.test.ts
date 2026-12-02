@@ -1,6 +1,7 @@
 // uploadManagedSiteFile after the phase 9 review: a complete the backend refuses with a status
 // deletes the pending file and rethrows complete's error, a complete lost to the network deletes
-// nothing (f3). The network is faked as manage-client-create.test.ts beside it does; the presigned
+// nothing (f3); and the content type it stores under, `contentType` before the file's own type
+// (f4). The network is faked as manage-client-create.test.ts beside it does; the presigned
 // PUT is mocked, since it is not `fetch` (presigned-put.test.ts covers it).
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -161,5 +162,46 @@ describe('uploadManagedSiteFile when complete fails (f3)', () => {
 
     expect(done.status).toBe('ready')
     expect(fetchMock).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe('uploadManagedSiteFile content type (f4)', () => {
+  beforeEach(() => {
+    upload(() => json({ file: pending }))
+  })
+
+  /** The content type the start POST declared and the one the PUT sent. */
+  const sent = () => ({
+    start: (call(0).body as { contentType: string }).contentType,
+    put: (put.fn.mock.calls[0]![2] as { contentType: string }).contentType,
+  })
+
+  it("sends `contentType` in place of the file's own type, to start and on the PUT", async () => {
+    const f = new File(['# hi'], 'notes.md', { type: 'text/plain' })
+    await uploadManagedSiteFile('eco_1', 'status', f, { contentType: 'text/markdown' })
+    expect(sent()).toEqual({ start: 'text/markdown', put: 'text/markdown' })
+    expect(call(0).body).toEqual({ path: '/files/notes.md', contentType: 'text/markdown', sizeBytes: 4 })
+    expect(put.fn).toHaveBeenCalledWith('https://store.example/obj', f, {
+      contentType: 'text/markdown',
+      onProgress: undefined,
+      signal: undefined,
+    })
+  })
+
+  it('types an untyped file by `contentType` (Safari gives a .md no type)', async () => {
+    await uploadManagedSiteFile('eco_1', 'status', new File(['# hi'], 'notes.md'), {
+      contentType: 'text/markdown',
+    })
+    expect(sent()).toEqual({ start: 'text/markdown', put: 'text/markdown' })
+  })
+
+  it("falls back to the file's own type without `contentType`", async () => {
+    await uploadManagedSiteFile('eco_1', 'status', new File(['a,b'], 'rows.csv', { type: 'text/csv' }))
+    expect(sent()).toEqual({ start: 'text/csv', put: 'text/csv' })
+  })
+
+  it('falls back to application/octet-stream with neither', async () => {
+    await uploadManagedSiteFile('eco_1', 'status', new File(['12345'], 'raw'))
+    expect(sent()).toEqual({ start: 'application/octet-stream', put: 'application/octet-stream' })
   })
 })
