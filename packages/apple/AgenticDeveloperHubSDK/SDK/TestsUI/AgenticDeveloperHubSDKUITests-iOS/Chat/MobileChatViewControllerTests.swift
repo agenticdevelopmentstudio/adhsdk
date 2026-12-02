@@ -47,6 +47,14 @@ struct MobileChatViewControllerTests {
     func transcriptFillsTheSpaceAboveTheStatusRow() {
         _ = makeManager(activeThemeID: BuiltInThemes.solarizedDark.id)
         let (controller, viewModel, _) = makeController()
+        // On screen, in a phone-sized window, the way a host shows it: the
+        // keyboard layout guide the composer rides on is only placed inside
+        // a window.
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 393, height: 852))
+        window.rootViewController = controller
+        window.isHidden = false
+        defer { window.isHidden = true }
+        controller.view.layoutIfNeeded()
         viewModel.handle(.typing(participantID: "persona-1", isTyping: true))
         viewModel.handle(.messageReceived(FixtureMessage(
             id: "1", localID: "1", senderID: "persona-1", text: "hi there", timestamp: Date())))
