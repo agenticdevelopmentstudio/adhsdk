@@ -23,7 +23,7 @@ import { DialogErrorText, ErrorText } from "@adh-sdk/ui/components/error-text";
 import { Progress } from "@adh-sdk/ui/components/progress";
 import { formatBytes } from "@adh-sdk/ui/lib/quantities";
 import { cn } from "@adh-sdk/ui/lib/utils";
-import { SITE_FILE_ACCEPT, siteFileProblem } from "./site-file-accept";
+import { SITE_FILE_ACCEPT, siteFileContentType, siteFileProblem } from "./site-file-accept";
 import { useSitesContext } from "./sites-scope";
 
 export interface SiteFilesSectionProps {
@@ -107,6 +107,7 @@ export function SiteFilesSection({ site }: SiteFilesSectionProps) {
         .mutateAsync({
           slug: site.slug,
           file,
+          contentType: siteFileContentType(file),
           signal: controller.signal,
           onProgress: (loaded, total) => patchRow(key, { loaded, total }),
         })

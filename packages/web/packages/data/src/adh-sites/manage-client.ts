@@ -210,6 +210,11 @@ export async function deleteManagedSiteFile(
 export interface UploadManagedSiteFileOptions {
   /** The name under `/files/`. Defaults to the file's own name. */
   name?: string
+  /**
+   * The content type to store the file under, sent to start and on the PUT. Defaults to the
+   * file's own type, or `application/octet-stream` when it has none.
+   */
+  contentType?: string
   /** Follows the bytes' PUT: `(loaded, total)`. */
   onProgress?: (loaded: number, total: number) => void
   /** Cancels the PUT (the pending file is then deleted). */
@@ -237,7 +242,7 @@ export async function uploadManagedSiteFile(
   opts: UploadManagedSiteFileOptions = {},
 ): Promise<Omit<AdhSiteFile, 'url'>> {
   const filesPath = `${managedSitePath(ecosystemId, slug)}/files`
-  const contentType = file.type || 'application/octet-stream'
+  const contentType = opts.contentType || file.type || 'application/octet-stream'
   const started = await authedJson<AdhSiteUploadStart>(
     filesPath,
     jsonInit('POST', {

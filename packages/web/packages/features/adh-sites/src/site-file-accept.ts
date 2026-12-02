@@ -7,14 +7,41 @@ export const SITE_FILE_ACCEPT = "image/*,application/pdf,text/*,.md,.csv,.json";
 /** The largest file the browser sends: 25 MiB, the backend's default `limits.siteFileMaxBytes`. */
 export const SITE_FILE_MAX_BYTES = 25 * 1024 * 1024;
 
-/** Extensions taken as text even when the browser gives no type, or another one. */
-const TEXT_EXTENSIONS: readonly string[] = [".md", ".csv", ".json"];
+/**
+ * Extensions taken as text even when the browser gives no type, or another one (Safari gives
+ * none for `.md`), each with the content type stored for it.
+ */
+const TEXT_EXTENSION_TYPES: Readonly<Record<string, string>> = {
+  ".md": "text/markdown",
+  ".csv": "text/csv",
+  ".json": "application/json",
+};
+
+/** Whether the browser's own type is one the accept rules take without looking at the name. */
+function acceptedBrowserType(type: string): boolean {
+  return type.startsWith("image/") || type.startsWith("text/") || type === "application/pdf";
+}
+
+/** The content type an accepted text extension stands for, when `name` ends with one. */
+function extensionType(name: string): string | undefined {
+  const lower = name.toLowerCase();
+  const ext = Object.keys(TEXT_EXTENSION_TYPES).find((e) => lower.endsWith(e));
+  return ext === undefined ? undefined : TEXT_EXTENSION_TYPES[ext];
+}
 
 function acceptedType(file: Pick<File, "name" | "type">): boolean {
-  const type = file.type.toLowerCase();
-  if (type.startsWith("image/") || type.startsWith("text/") || type === "application/pdf") return true;
-  const name = file.name.toLowerCase();
-  return TEXT_EXTENSIONS.some((ext) => name.endsWith(ext));
+  return acceptedBrowserType(file.type.toLowerCase()) || extensionType(file.name) !== undefined;
+}
+
+/**
+ * The content type to store `file` under: the browser's own type when the accept rules take it
+ * on its own, otherwise the type its `.md`, `.csv` or `.json` extension stands for, so a file
+ * accepted by name is not stored as `application/octet-stream`. `undefined` for a file the rules
+ * refuse.
+ */
+export function siteFileContentType(file: Pick<File, "name" | "type">): string | undefined {
+  if (acceptedBrowserType(file.type.toLowerCase())) return file.type;
+  return extensionType(file.name);
 }
 
 /** Why the browser will not send `file`, as a sentence, or `null` when it may. */

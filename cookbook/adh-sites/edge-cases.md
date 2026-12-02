@@ -12,6 +12,7 @@
 - A site whose document cannot be read opens the layout view with an empty page.
 - A layout save never sends `templateKey`, so a template site keeps its template name after its page is changed.
 - A file the browser offers that the card refuses (too big or the wrong type) never reaches the backend; a file the backend refuses keeps its row with the reason until dismissed.
+- A `.md`, `.csv` or `.json` file the browser gives no type (Safari gives none for `.md`) or another one (`application/vnd.ms-excel` for a `.csv`) is accepted by its name and stored under the type its extension stands for, not `application/octet-stream`.
 - Leaving the settings page while uploads run aborts them, and each aborted upload's pending file is deleted by the data client ([adhsdk.ingredient.data.services.adh-sites.manage-client](cookbook:8d7e497a-7d39-4cff-a094-11d3950ed43a), upload-cleanup).
 - Files can be deleted on an inactive or archived site, though none can be added there.
 - An archived row in the unfiltered manager list, or in a member's visitor list, is filtered out of the live list.
