@@ -8,6 +8,7 @@
 // The tiles are one radio group: Tab reaches the group, the arrow keys move the choice, and the
 // chosen tile wears the accent border.
 
+import type { ReactElement } from "react";
 import { Plus } from "lucide-react";
 import { SiteRenderer, siteTemplates, type SiteTemplate } from "@adh-sdk/site-renderer";
 import { RadioGroup, RadioGroupItem } from "@adh-sdk/ui/components/radio";
@@ -26,7 +27,7 @@ const THUMB_PAGE_WIDTH = 640;
 /** How far the page is scaled down: 640px drawn into a 256px frame. */
 const THUMB_SCALE = 0.4;
 
-export function SiteTemplateGallery({ selected, onSelect }: SiteTemplateGalleryProps) {
+export function SiteTemplateGallery({ selected, onSelect }: SiteTemplateGalleryProps): ReactElement {
   return (
     <RadioGroup
       aria-label="Starting point"

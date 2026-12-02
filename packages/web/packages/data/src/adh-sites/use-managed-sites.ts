@@ -5,7 +5,7 @@
 // ../ecosystems/use-workspace-default-ecosystem.ts does: one cache entry per site platform-wide,
 // and a sign-in as somebody else never reads the previous account's sites as fresh.
 
-import { useMutation, useQuery, type UseMutationResult } from '@tanstack/react-query'
+import { useMutation, useQuery, type UseMutationResult, type UseQueryResult } from '@tanstack/react-query'
 import { useToolkitQueryClient } from '../query'
 import { useTenantId } from '../tenant'
 import {
@@ -134,7 +134,10 @@ export function useOwnerSites(owner: string | undefined) {
  * minutes, so the list re-reads every 10 minutes and on every focus). Off until both arguments
  * are given.
  */
-export function useManagedSiteFiles(ecosystemId: string | undefined, slug: string | undefined) {
+export function useManagedSiteFiles(
+  ecosystemId: string | undefined,
+  slug: string | undefined,
+): UseQueryResult<AdhSiteFile[], Error> {
   const tenant = useTenantId()
   const client = useToolkitQueryClient()
   return useQuery(

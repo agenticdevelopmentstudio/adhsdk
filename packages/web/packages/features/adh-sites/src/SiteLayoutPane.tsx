@@ -6,7 +6,7 @@
 // is kept, and returns to the site. Discard returns to the site without a request. Leaving with an
 // unsaved draft asks first. Managers only: a member is told so.
 
-import { useState } from "react";
+import { useState, type ReactElement } from "react";
 import { ArrowLeft, PanelsTopLeft, TriangleAlert, X } from "lucide-react";
 import { isNotFound } from "@adh-sdk/data";
 import {
@@ -32,7 +32,7 @@ export interface SiteLayoutPaneProps {
 }
 
 /** A site's layout. A member sees why they cannot change it. */
-export function SiteLayoutPane({ slug }: SiteLayoutPaneProps) {
+export function SiteLayoutPane({ slug }: SiteLayoutPaneProps): ReactElement {
   const { canManage } = useSitesContext();
   if (!canManage) {
     return (

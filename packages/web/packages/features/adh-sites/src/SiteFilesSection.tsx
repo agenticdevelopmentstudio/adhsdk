@@ -6,7 +6,7 @@
 // row with its progress and a cancel button until it joins the table. Uploading needs an active
 // site; Delete works in any state. The upload itself (start, PUT, complete) is the data tier's.
 
-import { useEffect, useRef, useState, type DragEvent } from "react";
+import { useEffect, useRef, useState, type DragEvent, type ReactElement } from "react";
 import { FileText, Trash2, Upload, X } from "lucide-react";
 import {
   siteRefusalCode,
@@ -68,7 +68,7 @@ function fileName(file: AdhSiteFile): string {
 }
 
 /** The Files card: the dropzone, the uploads in flight, and the site's files. */
-export function SiteFilesSection({ site }: SiteFilesSectionProps) {
+export function SiteFilesSection({ site }: SiteFilesSectionProps): ReactElement {
   const { ecosystemId } = useSitesContext();
   const files = useManagedSiteFiles(ecosystemId, site.slug);
   const { uploadFile, deleteFile } = useAdhSiteMutations(ecosystemId);

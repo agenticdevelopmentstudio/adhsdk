@@ -9,7 +9,7 @@
 // them), the page (the element tree as rows, reordered by drag or by Move up and Move down), and the
 // settings of the selected element.
 
-import { useMemo, useState, type DragEvent, type ReactNode } from "react";
+import { useMemo, useState, type DragEvent, type ReactElement, type ReactNode } from "react";
 import { Activity, ChartNoAxesColumn, Image as ImageIcon, PanelsTopLeft, Square, Type, X } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { catalogElement, elementName, siteCatalog } from "@adh-sdk/site-renderer";
@@ -101,7 +101,7 @@ function nameOf(type: string): string {
   return elementName(type) ?? type;
 }
 
-export function SiteArranger({ document, onChange, sampleData, disabled = false, className }: SiteArrangerProps) {
+export function SiteArranger({ document, onChange, sampleData, disabled = false, className }: SiteArrangerProps): ReactElement {
   const [picked, setPicked] = useState<string | null>(null);
   const [dropActive, setDropActive] = useState(false);
   const selectedId = picked !== null && Object.hasOwn(document.elements, picked) ? picked : null;

@@ -7,7 +7,7 @@
 // the arranger turns it into `setSiteElementProp`. Keyed by element id by its caller, so the
 // remembered literals and a JSON draft never leak from one element to the next.
 
-import { useId, useRef, useState, type ReactNode } from "react";
+import { useId, useRef, useState, type ReactElement, type ReactNode } from "react";
 import { SlidersVertical, Trash2 } from "lucide-react";
 import { isBinding, resolvePointer } from "@adh-sdk/site-renderer";
 import type { SiteCatalogElement, SiteCatalogProp, SiteElement } from "@adh-sdk/site-renderer";
@@ -53,7 +53,7 @@ function pointerFrom(typed: string): string {
   return typed.startsWith("/") ? typed : `/${typed}`;
 }
 
-export function SitePropEditor({ element, catalogElement, sampleData, onChange, onRemove }: SitePropEditorProps) {
+export function SitePropEditor({ element, catalogElement, sampleData, onChange, onRemove }: SitePropEditorProps): ReactElement {
   // Each bindable prop's literal from before its data key was filled, put back when it is cleared.
   const literals = useRef<Record<string, unknown>>({});
 

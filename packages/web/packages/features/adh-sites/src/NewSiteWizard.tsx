@@ -9,7 +9,7 @@
 //
 // The site's address is built from the page's own origin, so staging shows staging's address.
 
-import { useId, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useId, useState, useSyncExternalStore, type ReactElement, type ReactNode } from "react";
 import { Bot, Clock, ExternalLink, Settings } from "lucide-react";
 import {
   siteRefusalCode,
@@ -124,7 +124,7 @@ function lifespanNote(lifespan: AdhSiteLifespan): string {
     : `This site goes inactive ${span} after it was created.`;
 }
 
-export function NewSiteWizard({ initialTemplateKey, takenSlugs, onClose, onCreated }: NewSiteWizardProps) {
+export function NewSiteWizard({ initialTemplateKey, takenSlugs, onClose, onCreated }: NewSiteWizardProps): ReactElement {
   const { ecosystemId, workspaceSlug, navigate } = useSitesContext();
   const { create } = useAdhSiteMutations(ecosystemId);
   const origin = usePageOrigin();

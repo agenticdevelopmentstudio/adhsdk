@@ -4,7 +4,7 @@
 // visibility radios, and the lifespan switches with their spans. Each is controlled: it takes the
 // wire value and hands back a new one. The card around them is the caller's.
 
-import { useState } from "react";
+import { useState, type ReactElement } from "react";
 import { useSitesSettings, type AdhSiteLifespan, type AdhSiteVisibility } from "@adh-sdk/data/adh-sites";
 import { RadioGroup, RadioGroupItem } from "@adh-sdk/ui/components/radio";
 import { Select } from "@adh-sdk/ui/components/select";
@@ -25,7 +25,7 @@ export interface SiteVisibilityFieldProps {
 }
 
 /** Who can open the site: Ecosystem, Hub or Public, each with a line on what it means. */
-export function SiteVisibilityField({ value, onChange }: SiteVisibilityFieldProps) {
+export function SiteVisibilityField({ value, onChange }: SiteVisibilityFieldProps): ReactElement {
   return (
     <RadioGroup aria-label="Access" value={value} onValueChange={(next) => onChange(next as AdhSiteVisibility)}>
       {ACCESS.map(({ value: choice, label, hint }) => (
@@ -53,7 +53,7 @@ export interface SiteLifespanFieldsProps {
  * are deleted. A timer turned off keeps its span on screen, and turning it on again restores it.
  * The selects also offer the span each timer opened with when it is none of the standard ones.
  */
-export function SiteLifespanFields({ value, onChange }: SiteLifespanFieldsProps) {
+export function SiteLifespanFields({ value, onChange }: SiteLifespanFieldsProps): ReactElement {
   const { ecosystemId } = useSitesContext();
   const settings = useSitesSettings(ecosystemId);
   const days = settings.data?.archivedDeleteAfterDays;
