@@ -2,8 +2,14 @@
 // `fetchPublicSiteMeta` calls `${API_BACKEND_URL}/public/sites/<owner>/<slug>` with no credential
 // and a 30-second revalidate, answers the site's fields on a 200, null on a 404, and throws on
 // anything else or when `API_BACKEND_URL` is unset. The network is faked.
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { fetchPublicSiteMeta } from '../public-site-meta'
+import { afterEach, beforeEach, describe, expect, expectTypeOf, it, vi } from 'vitest'
+import { fetchPublicSiteMeta, type AdhPublicSiteMeta } from '../public-site-meta'
+
+describe('AdhPublicSiteMeta', () => {
+  it('is exported as the type the read answers, so a caller can name it', () => {
+    expectTypeOf(fetchPublicSiteMeta).returns.resolves.toEqualTypeOf<AdhPublicSiteMeta | null>()
+  })
+})
 
 const json = (body: unknown, status = 200) => ({
   ok: status >= 200 && status < 300,
