@@ -55,6 +55,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.unstubAllGlobals()
+  localStorage.removeItem('auth_tokens')
 })
 
 describe('fetchOwnerSites signed out', () => {
@@ -82,7 +83,12 @@ describe('fetchOwnerSites signed out', () => {
 
 describe('fetchOwnerSites signed in', () => {
   it('reads the signed-in list through authedJson, with the bearer, as before', async () => {
+    // Two halves of one session: the mocked `readAccessToken` export is what the data package's
+    // signed-in check sees, but the real `authedJson` reads its bearer through auth's own
+    // module-internal reference, which no export mock reaches, so the token is also stored where
+    // that reads it (as organizations.test.ts does).
     auth.token.mockReturnValue('tok')
+    localStorage.setItem('auth_tokens', JSON.stringify({ accessToken: 'tok', refreshToken: '' }))
     const sites = await fetchOwnerSites('acme')
     expect(sites.map((s) => s.slug)).toEqual(['a', 'b'])
     expect(auth.publicJson).not.toHaveBeenCalled()
