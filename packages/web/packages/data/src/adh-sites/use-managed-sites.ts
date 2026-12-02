@@ -58,9 +58,12 @@ export const adhSitesKeys = {
     [...adhSitesKeys.all, tenant, 'site', ecosystemId, slug] as const,
   settings: (tenant: Tenant, ecosystemId: string) =>
     [...adhSitesKeys.all, tenant, 'settings', ecosystemId] as const,
-  /** `signedIn` picks the twin the list was read from, so a sign-in or a sign-out refetches. */
-  owner: (tenant: Tenant, owner: string, signedIn: boolean) =>
-    [...adhSitesKeys.all, tenant, 'owner', owner, signedIn] as const,
+  /** `signedIn` picks the twin the list was read from, so a sign-in or a sign-out refetches.
+   *  Left out, the key is the prefix of both twins' entries, for invalidating or reading either. */
+  owner: (tenant: Tenant, owner: string, signedIn?: boolean) =>
+    signedIn === undefined
+      ? ([...adhSitesKeys.all, tenant, 'owner', owner] as const)
+      : ([...adhSitesKeys.all, tenant, 'owner', owner, signedIn] as const),
   /** Under the site's key, so dropping a gone slug's `site(...)` drops its files too. */
   files: (tenant: Tenant, ecosystemId: string, slug: string) =>
     [...adhSitesKeys.site(tenant, ecosystemId, slug), 'files'] as const,
