@@ -507,10 +507,11 @@ export function EcosystemsFeature({
     scopedId != null &&
     scopedType == null &&
     (ecosystems === null || (scopedMissing && scopedEcoQuery.isPending));
-  // What each ecosystem is CALLED here: its stored name, except the organization's hub-data
-  // ecosystem, which reads by the organization's own name ("FishLamp Design", not "Organization").
-  // Only in listFirst, whose list is the workspace's OWNED set: there an organization-typed row is
-  // this workspace's own, so the workspace row names it. The caller's manageable set (no
+  // What each ecosystem is CALLED here: its stored name, except the two hub-data ecosystems, which
+  // read by their owner's name — the organization's ("FishLamp Design", not "Organization") and the
+  // person's ("Mike Fullerton", not "Personal"). It is the name the rail row, the breadcrumb and the
+  // panes' titles all read. Only in listFirst, whose list is the workspace's OWNED set: there a
+  // hub-data row is this workspace's own, so the workspace row names it. The caller's manageable set (no
   // listFirst) can hold several organizations' rows, and nothing on a row says whose it is.
   //
   // The owner is the host's own workspace when it holds one for this slug: it is there on the
@@ -642,9 +643,10 @@ export function EcosystemsFeature({
   // The topics list's Manage features button, scoped to the ecosystem those topics belong to.
   // Withheld where the pane would be the not-manageable notice: a button whose one action would
   // fail is worse than no button.
-  // Withheld for a hub-data ecosystem too: its features are fixed by its type, so there is no picker.
+  // A hub-data (Personal / Organization) ecosystem has it too, as a product does (Mike,
+  // 2026-12-02): the picker offers what the server allows that type (`allowedIn`, read as the
+  // dialog's per-ecosystem availability), so it cannot add what the type may not hold.
   const manageFeaturesButton = (ecoId: string): ReactNode => {
-    if (isHubDataEcosystem(scopedItems?.find((e) => e.id === ecoId))) return null;
     return canManageScoped(ecoId) ? (
       <ManageFeaturesButton
         ecosystemId={ecoId}
@@ -1041,10 +1043,9 @@ export function EcosystemsFeature({
             // the identifier is still what a user pastes into the filter — dropping the line took
             // identifier search with it until the rail grew a search-only accessor.
             getSearchText: (e) => e.identifier,
-            // The one row with a second line: the organization's, renamed to the organization,
-            // keeps its stored name ("Organization") under it, so the row still says what it is.
-            // Empty (no line) for every row that reads by its stored name.
-            getSublabel: (e) => (labelOf(e) !== e.name ? e.name : ""),
+            // No row has a second line. The organization's row used to keep its stored name
+            // ("Organization") under the organization's; its icon and its place at the top already
+            // say what it is, and the line was noise (Mike, 2026-12-02).
           }}
           // The selected entity's topics are the features it holds, so the list is headed
           // "Features" — the entity's own name still reads in the breadcrumb. Only when some row IS

@@ -285,6 +285,16 @@ describe("EcosystemSettingsPane on a hub-data ecosystem", () => {
     expect(screen.getByTestId("eco-fields").getAttribute("data-name")).toBe("FishLamp Design");
   });
 
+  // The personal row borrows its person's name the same way (Mike, 2026-12-02).
+  it("shows the personal row under the person's name", () => {
+    renderPane({
+      ecosystemId: PERSONAL.id,
+      items: [PERSONAL],
+      displayNameOf: (e) => (e.type === "personal" ? "Mike Fullerton" : e.name),
+    });
+    expect(screen.getByTestId("eco-fields").getAttribute("data-name")).toBe("Mike Fullerton");
+  });
+
   it("keeps the stored name in an ordinary row's editable field", () => {
     renderPane({ items: [{ ...WIDGETS, type: "product" }], displayNameOf: () => "Borrowed" });
     expect(screen.getByTestId("eco-fields").getAttribute("data-name")).toBe("Widgets");
