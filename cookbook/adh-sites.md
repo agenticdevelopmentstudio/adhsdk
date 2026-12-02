@@ -61,7 +61,7 @@ All reads and writes go through `@adh-sdk/data/adh-sites` (`useManagedSites`, `u
 - **detail-loading**: While the scope is loading, the detail panel MUST show the empty state "Loading…".
 - **detail-scope-error**: When the scope failed to load, the detail panel MUST show "Couldn't load this workspace's sites." with "Reload the page to try again.".
 - **detail-no-ecosystem**: When the scope is `none` or has no ecosystem id, the detail panel MUST show "This workspace has no ecosystem yet." with "Sites live in the workspace's ecosystem, so there is nowhere to keep one.".
-- **detail-feature-off**: When the list's error satisfies `isSitesFeatureOff` (404 `feature_not_enabled` or 403 `feature_removed`), the detail panel MUST show "Sites isn't turned on for this workspace yet." and the rail level MUST list no rows.
+- **detail-feature-off**: When the list's error satisfies `isSitesFeatureOff` (404 `feature_not_enabled` or 403 `feature_removed`), the detail panel MUST show "Sites isn't turned on for this workspace yet." (with a named `ecosystemId`, "Sites isn't turned on for this ecosystem yet.") and the rail level MUST list no rows.
 - **detail-route-view**: Once the scope is ready and the feature is on, the detail panel MUST draw the pane the path names inside `SitesScopeProvider`: `SiteViewPane` for a site view, `SiteSettingsPane` for a settings view and `SiteLayoutPane` for a layout view, each keyed by the slug; and for the list and new views "Loading…" while the list is pending, "Couldn't load the sites." with the error's message when it failed, and `SitesListPane` otherwise.
 - **new-view**: For the new view the detail panel MUST draw the list as above and, only for a manager, `NewSiteWizard` over it, keyed by the template key (or the empty string), given the template key as `initialTemplateKey`, the taken slugs, and an `onClose` that navigates to the list. A member at the new view MUST see the list only.
 - **taken-slugs**: The slugs handed to the wizard MUST be those of every live and every archived site the feature has read.
@@ -499,6 +499,7 @@ The package owns the grammar below the prefix (`parseSitesPath`, `sitesPathOf`);
 | detail.scope-error | "Couldn't load this workspace's sites." | Scope failed |
 | detail.no-ecosystem | "This workspace has no ecosystem yet." | Scope none |
 | detail.feature-off | "Sites isn't turned on for this workspace yet." | Feature guard |
+| detail.feature-off-ecosystem | "Sites isn't turned on for this ecosystem yet." | Feature guard, scoped to a named ecosystem |
 | list.error | "Couldn't load the sites." | List read failed |
 | visitor.empty | "Nothing to see here" / "<owner> has no public sites right now." | Visitor list with no active site |
 | visitor.subtitle | "@<owner> · Sites" | Visitor list header |
