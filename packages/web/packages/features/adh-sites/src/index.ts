@@ -1,10 +1,12 @@
 "use client";
 
 // @adh-sdk/adh-sites: the hub's Sites pages — the "Sites" rail level, the list, a site in the
-// detail panel, its settings and its layout, and the new site wizard — plus the path grammar, the
-// time wording, and the pure slug, document and push-command helpers they share.
+// detail panel, its settings and its layout, and the new site wizard; the same paths as a visitor
+// sees them — plus the path grammar, the time wording, and the pure slug, document and
+// push-command helpers they share.
 
 export { AdhSitesFeature, type AdhSitesFeatureProps } from "./AdhSitesFeature";
+export { AdhSitesVisitorFeature, type AdhSitesVisitorFeatureProps } from "./AdhSitesVisitorFeature";
 export { NewSiteWizard, type NewSiteWizardProps } from "./NewSiteWizard";
 export { SiteArranger, type SiteArrangerProps } from "./SiteArranger";
 export { SiteLayoutPane, type SiteLayoutPaneProps } from "./SiteLayoutPane";

@@ -2,6 +2,7 @@ export { ProfileView, ProfileSkeleton, type ProfileViewProps } from './ProfileVi
 export { ProfileNotFound } from './ProfileNotFound'
 export { ProfileFallback, type ProfileFallbackProps } from './ProfileFallback'
 export { useViewerPrincipal } from './useViewerPrincipal'
+export { usePublicPrincipal, type PublicPrincipalResult } from './usePublicPrincipal'
 export type { ProfilePrincipal } from './types'
 
 // `server.ts` is deliberately NOT re-exported here. It is the server half, reached only through

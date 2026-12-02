@@ -8,6 +8,7 @@
  * This is the package's `./live` entry, apart from the root, because it is the one part that
  * fetches: the root entry stays free of the data layer and its auth.
  */
+import type { ReactNode } from 'react';
 import { useSiteFeed, type AdhSiteTarget } from '@adh-sdk/data/adh-sites';
 import { Skeleton } from '@adh-sdk/ui/components/skeleton';
 import { cn } from '@adh-sdk/ui/lib/utils';
@@ -18,6 +19,9 @@ export interface LiveSiteProps {
   /** The site to show. Null shows the skeleton until the caller knows which site it is. */
   target: AdhSiteTarget | null;
   className?: string;
+  /** Drawn instead of the default "This site is not available." note when the feed is gone (a
+   *  site the reader may not see, or one that does not exist), so a host can say more. */
+  gone?: ReactNode;
 }
 
 /** The feed's document (typed `unknown` on the wire), read as a site document when it has the shape of one. */
@@ -40,10 +44,12 @@ function SiteNote({ text, className, alert }: { text: string; className?: string
   );
 }
 
-export function LiveSite({ target, className }: LiveSiteProps) {
+export function LiveSite({ target, className, gone }: LiveSiteProps) {
   const feed = useSiteFeed(target);
 
-  if (feed.status === 'gone') return <SiteNote text="This site is not available." className={className} />;
+  if (feed.status === 'gone') {
+    return gone !== undefined ? <>{gone}</> : <SiteNote text="This site is not available." className={className} />;
+  }
   if (feed.status === 'error') {
     return <SiteNote text={feed.error ?? 'This site could not be loaded.'} className={className} alert />;
   }

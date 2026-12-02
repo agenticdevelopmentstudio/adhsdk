@@ -31,6 +31,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@adh-sdk/adh": "workspace:*",
     "@adh-sdk/data": "workspace:*",
     "@adh-sdk/resource": "workspace:*",
     "@adh-sdk/site-renderer": "workspace:*",

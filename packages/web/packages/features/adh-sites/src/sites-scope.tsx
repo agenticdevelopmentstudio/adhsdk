@@ -67,6 +67,17 @@ export function useSitesContext(): SitesScopeValue {
 /** How often the feature's clock redraws. */
 const CLOCK_MS = 30_000;
 
+/** The Sites pages' ticking clock (epoch ms), redrawn every 30 seconds: the manager's panes read it
+ *  from the scope, and the visitor view, which has no scope, runs its own. */
+export function useSitesNow(): number {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), CLOCK_MS);
+    return () => clearInterval(id);
+  }, []);
+  return now;
+}
+
 /** Provide the scope to the panes, with the feature's one ticking clock. */
 export function SitesScopeProvider({
   value,
@@ -75,10 +86,6 @@ export function SitesScopeProvider({
   value: Omit<SitesScopeValue, "now">;
   children: ReactNode;
 }) {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const id = setInterval(() => setNow(Date.now()), CLOCK_MS);
-    return () => clearInterval(id);
-  }, []);
+  const now = useSitesNow();
   return <SitesScopeContext.Provider value={{ ...value, now }}>{children}</SitesScopeContext.Provider>;
 }
