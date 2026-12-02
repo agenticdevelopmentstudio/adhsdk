@@ -10,7 +10,9 @@ import { useToolkitQueryClient } from '../query'
 import { useTenantId } from '../tenant'
 import {
   clearManagedSiteData,
+  createManagedSite,
   deleteManagedSite,
+  deleteManagedSiteFile,
   extendManagedSite,
   fetchManagedSite,
   fetchManagedSites,
@@ -19,8 +21,18 @@ import {
   saveSitesSettings,
   setManagedSiteState,
   updateManagedSite,
+  uploadManagedSiteFile,
+  type UploadManagedSiteFileOptions,
 } from './manage-client'
-import type { AdhManagedSite, AdhManagedSiteUpdate, AdhSitesSettings, AdhSiteState } from './wire'
+import { fetchSiteFiles } from './site-client'
+import type {
+  AdhManagedSite,
+  AdhManagedSiteCreate,
+  AdhManagedSiteUpdate,
+  AdhSiteFile,
+  AdhSitesSettings,
+  AdhSiteState,
+} from './wire'
 
 /**
  * How often an open list re-reads, so the sweep's state changes show without a reload. Focus
@@ -40,6 +52,8 @@ export const adhSitesKeys = {
   settings: (tenant: Tenant, ecosystemId: string) =>
     [...adhSitesKeys.all, tenant, 'settings', ecosystemId] as const,
   owner: (tenant: Tenant, owner: string) => [...adhSitesKeys.all, tenant, 'owner', owner] as const,
+  files: (tenant: Tenant, ecosystemId: string, slug: string) =>
+    [...adhSitesKeys.all, tenant, 'files', ecosystemId, slug] as const,
 }
 
 /** Every site of an ecosystem; one state only when `state` is given. Off until `ecosystemId` is. */
@@ -107,13 +121,36 @@ export function useOwnerSites(owner: string | undefined) {
   )
 }
 
+/**
+ * A site's ready files, as its manager reads them (each with a presigned GET that lives 15
+ * minutes). Off until both arguments are given.
+ */
+export function useManagedSiteFiles(ecosystemId: string | undefined, slug: string | undefined) {
+  const tenant = useTenantId()
+  const client = useToolkitQueryClient()
+  return useQuery(
+    {
+      queryKey: adhSitesKeys.files(tenant, ecosystemId ?? '', slug ?? ''),
+      queryFn: () => fetchSiteFiles({ kind: 'manager', ecosystemId: ecosystemId!, slug: slug! }),
+      enabled: Boolean(ecosystemId && slug),
+    },
+    client,
+  )
+}
+
+/** The variables of `uploadFile`: the site, the file, and the upload's options. */
+type UploadFileVars = { slug: string; file: File } & UploadManagedSiteFileOptions
+
 export interface AdhSiteMutations {
+  create: UseMutationResult<AdhManagedSite, Error, AdhManagedSiteCreate>
   update: UseMutationResult<AdhManagedSite, Error, { slug: string; patch: AdhManagedSiteUpdate }>
   setState: UseMutationResult<AdhManagedSite, Error, { slug: string; state: AdhSiteState }>
   extend: UseMutationResult<AdhManagedSite, Error, { slug: string }>
   remove: UseMutationResult<void, Error, { slug: string }>
   saveSettings: UseMutationResult<AdhSitesSettings, Error, AdhSitesSettings>
   clearData: UseMutationResult<void, Error, { slug: string; key: string }>
+  uploadFile: UseMutationResult<Omit<AdhSiteFile, 'url'>, Error, UploadFileVars>
+  deleteFile: UseMutationResult<void, Error, { slug: string; fileId: string }>
 }
 
 /**
@@ -139,6 +176,13 @@ export function useAdhSiteMutations(ecosystemId: string | undefined): AdhSiteMut
     return ecosystemId
   }
 
+  const create = useMutation(
+    {
+      mutationFn: (body: AdhManagedSiteCreate) => createManagedSite(eco(), body),
+      onSuccess,
+    },
+    client,
+  )
   const update = useMutation(
     {
       mutationFn: ({ slug, patch }: { slug: string; patch: AdhManagedSiteUpdate }) =>
@@ -190,5 +234,21 @@ export function useAdhSiteMutations(ecosystemId: string | undefined): AdhSiteMut
     },
     client,
   )
-  return { update, setState, extend, remove, saveSettings, clearData }
+  const uploadFile = useMutation(
+    {
+      mutationFn: ({ slug, file, ...opts }: UploadFileVars) =>
+        uploadManagedSiteFile(eco(), slug, file, opts),
+      onSuccess,
+    },
+    client,
+  )
+  const deleteFile = useMutation(
+    {
+      mutationFn: ({ slug, fileId }: { slug: string; fileId: string }) =>
+        deleteManagedSiteFile(eco(), slug, fileId),
+      onSuccess,
+    },
+    client,
+  )
+  return { create, update, setState, extend, remove, saveSettings, clearData, uploadFile, deleteFile }
 }

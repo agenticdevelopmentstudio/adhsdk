@@ -10,14 +10,19 @@
 // `authedRequest` so a 204 is a success. Every path segment is encoded. Shapes in ./wire.ts.
 
 import { authedJson, authedRequest, httpStatus, withV1Query } from '../http'
+import { putPresigned } from '../presigned-put'
 import type {
   AdhManagedSite,
+  AdhManagedSiteCreate,
   AdhManagedSitesPage,
   AdhManagedSiteUpdate,
   AdhOwnerSite,
   AdhOwnerSitesPage,
+  AdhSiteFile,
   AdhSitesSettings,
   AdhSiteState,
+  AdhSiteUploadStart,
+  AdhSiteValidation,
 } from './wire'
 
 /** The backend's page maximum for both lists. */
@@ -161,6 +166,102 @@ export function fetchOwnerSites(owner: string): Promise<AdhOwnerSite[]> {
     `/api/sites/${encodeURIComponent(owner)}`,
     {},
   )
+}
+
+/** Create a site (201). Answers the site as created. */
+export async function createManagedSite(
+  ecosystemId: string,
+  body: AdhManagedSiteCreate,
+): Promise<AdhManagedSite> {
+  const res = await authedJson<{ site: AdhManagedSite }>(
+    ecosystemSitesPath(ecosystemId),
+    jsonInit('POST', body),
+  )
+  return res.site
+}
+
+/**
+ * Check a site document against the backend's validator. Answers 200 either way: `valid`, or the
+ * faults it found.
+ */
+export function validateManagedSiteDocument(
+  ecosystemId: string,
+  document: unknown,
+): Promise<AdhSiteValidation> {
+  return authedJson<AdhSiteValidation>(
+    `${ecosystemSitesPath(ecosystemId)}/validate`,
+    jsonInit('POST', { document }),
+  )
+}
+
+/** Delete one file of a site, pending or ready. Allowed in any state. */
+export async function deleteManagedSiteFile(
+  ecosystemId: string,
+  slug: string,
+  fileId: string,
+): Promise<void> {
+  await authedJson<{ ok: true }>(
+    `${managedSitePath(ecosystemId, slug)}/files/${encodeURIComponent(fileId)}`,
+    jsonInit('DELETE'),
+  )
+}
+
+export interface UploadManagedSiteFileOptions {
+  /** The name under `/files/`. Defaults to the file's own name. */
+  name?: string
+  /** Follows the bytes' PUT: `(loaded, total)`. */
+  onProgress?: (loaded: number, total: number) => void
+  /** Cancels the PUT (the pending file is then deleted). */
+  signal?: AbortSignal
+}
+
+/**
+ * Upload one file to a site at `/files/<name>`, in three calls: start (a pending file and a
+ * presigned PUT URL), the PUT of the bytes with progress, then complete. When the PUT fails or is
+ * aborted the pending file is deleted (that delete's own failure is ignored) and the PUT's error
+ * rethrown, as the CLI's `files upload` does. Answers the completed file, which carries no `url`.
+ */
+export async function uploadManagedSiteFile(
+  ecosystemId: string,
+  slug: string,
+  file: File,
+  opts: UploadManagedSiteFileOptions = {},
+): Promise<Omit<AdhSiteFile, 'url'>> {
+  const filesPath = `${managedSitePath(ecosystemId, slug)}/files`
+  const contentType = file.type || 'application/octet-stream'
+  const started = await authedJson<AdhSiteUploadStart>(
+    filesPath,
+    jsonInit('POST', {
+      path: `/files/${opts.name ?? file.name}`,
+      contentType,
+      sizeBytes: file.size,
+    }),
+  )
+  const fileId = started.file.id
+  try {
+    await putPresigned(started.uploadUrl, file, {
+      contentType,
+      onProgress: opts.onProgress,
+      signal: opts.signal,
+    })
+  } catch (err) {
+    await deleteManagedSiteFile(ecosystemId, slug, fileId).catch(() => undefined)
+    throw err
+  }
+  const done = await authedJson<{ file: Omit<AdhSiteFile, 'url'> }>(
+    `${filesPath}/${encodeURIComponent(fileId)}/complete`,
+    jsonInit('POST'),
+  )
+  return done.file
+}
+
+/**
+ * The backend's machine-readable refusal code on a thrown error (`slug_taken`, `file_too_large`,
+ * `quota_exceeded`, `invalid_file_path`, `site_not_active`, …), when it carries one.
+ */
+export function siteRefusalCode(err: unknown): string | undefined {
+  const code = (err as { code?: unknown } | null)?.code
+  return typeof code === 'string' ? code : undefined
 }
 
 /**

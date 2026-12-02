@@ -172,6 +172,56 @@ export interface AdhManagedSiteUpdate {
   document?: unknown
 }
 
+// ── Creating a site, checking a layout, and uploading files (ADH Sites phase 9) ──────────────
+// From adhbackend `lib/sites/model.ts` (`siteCreateSchema`), `lib/sites/document/validate.ts`
+// (`SiteDocumentFault`) and `routes/sites.ts` (the validate and files routes).
+
+/**
+ * The body of `POST /api/ecosystem/sites/<eco>`: `title` required, the rest optional. Without a
+ * `slug` the backend derives one from the title; a reserved slug is a 422.
+ */
+export interface AdhManagedSiteCreate {
+  title: string
+  slug?: string
+  description?: string
+  themeKey?: string | null
+  colorMode?: AdhSiteColorMode
+  visibility?: AdhSiteVisibility
+  lifespan?: Partial<AdhSiteLifespan>
+  templateKey?: string | null
+  document?: unknown
+}
+
+/**
+ * One fault the backend's document validator found (`SiteDocumentFault`): `pointer` is an RFC 6901
+ * JSON Pointer into the document (`/elements/hero/props/title`, or `` for the whole), `code` one of
+ * its fault codes (`unknown_element`, `missing_prop`, `invalid_prop`, `too_large`, …).
+ */
+export interface AdhSiteValidationError {
+  pointer: string
+  code: string
+  message: string
+}
+
+/**
+ * `POST …/<eco>/validate`: `{ valid: true }`, or `{ valid: false, errors, truncated? }` (at most
+ * 100 faults; `truncated` when there were more).
+ */
+export interface AdhSiteValidation {
+  valid: boolean
+  errors?: AdhSiteValidationError[]
+  truncated?: boolean
+}
+
+/**
+ * `POST …/<slug>/files`, 201: the pending file and the presigned PUT URL its bytes go to. The
+ * pending file carries no `url` (only the files list presigns a GET).
+ */
+export interface AdhSiteUploadStart {
+  file: Omit<AdhSiteFile, 'url'>
+  uploadUrl: string
+}
+
 /** A row of the visitor's list, `GET /api/sites/<owner>` (adhbackend `VisitorSiteJson`). */
 export interface AdhOwnerSite {
   id: string
