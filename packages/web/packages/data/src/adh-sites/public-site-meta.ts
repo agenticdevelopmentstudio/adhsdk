@@ -14,7 +14,7 @@
 import type { AdhSiteRecord } from './wire'
 
 /** What a page's metadata needs of a site. */
-type AdhPublicSiteMeta = Pick<AdhSiteRecord, 'title' | 'description' | 'visibility' | 'state'>
+export type AdhPublicSiteMeta = Pick<AdhSiteRecord, 'title' | 'description' | 'visibility' | 'state'>
 
 /**
  * A site's title, description, visibility and state, as an anonymous visitor reads them (adhbackend
