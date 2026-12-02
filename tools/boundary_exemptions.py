@@ -7,10 +7,16 @@ mechanism/vocabulary rule could not see it. Naming the carve-out honestly made
 a pre-existing violation visible, so it is listed here rather than hidden by
 giving the package a neutral name.
 
-The real fix is to rename these seven packages to adh-*, which is its own piece
-of work. Until then: this list may SHRINK freely, and must never grow without a
-deliberate decision. check_boundaries fails on an entry that no longer matches
-anything, so a fixed file cannot leave a stale exemption behind.
+The real fix for those fifteen files is to rename their seven packages to
+adh-*, which is its own piece of work. Until then: this list may SHRINK freely,
+and must never grow without a deliberate decision. check_boundaries fails on an
+entry that no longer matches anything, so a fixed file cannot leave a stale
+exemption behind.
+
+The sixteenth entry, added 2026-12-01, is that kind of deliberate decision and
+is not a rename in waiting: site-template's feature-site starter is a template
+for an adh site and imports adh by design. Its retirement path is moving the
+starter into the vocabulary tier; its comment below says why.
 
 ## Each entry names a src/ file and covers that package's dist/ too
 
@@ -21,7 +27,7 @@ exemption could name. `check_boundaries.accepted_specifiers` therefore reads
 the specifiers off the exempted src files and accepts those same specifiers
 under that package's `dist/`, so `--include-dist` (which adh's CI passes, and
 this repo's own lint does not) sees the same accepted set rather than
-re-reporting all fifteen. One entry means "this import is accepted for this
+re-reporting every one of them. One entry means "this import is accepted for this
 module", in both trees; a specifier appearing in dist that no exempted src file
 imports is still reported.
 """

@@ -254,7 +254,7 @@ def test_no_exempt_reports_what_the_exemption_list_hides():
             "export const a = 1\n", encoding="utf-8"
         )
         #  A mechanism package reaching for adh vocabulary: a real violation,
-        #  of exactly the shape the fifteen exempted files have.
+        #  of exactly the shape the exempted files have.
         (root / "mech" / "src").mkdir(parents=True)
         (root / "mech" / "package.json").write_text(
             '{"name": "@adh-sdk/mech"}', encoding="utf-8"
@@ -305,7 +305,7 @@ def test_no_exempt_reports_what_the_exemption_list_hides():
 def _wrapper_shaped_tree(tmp: str, dist: "dict[str, str] | None" = None) -> Path:
     """adh's real layout: `<repo>/packages/web/packages/<pkg>/{src,dist}`.
 
-    `mech` commits the same violation the fifteen exempted files do; `other` is
+    `mech` commits the same violation the exempted files do; `other` is
     a second mechanism package, so a per-package rule can be told apart from a
     blanket one. Returns the DEEP root adh's wrapper passes."""
     root = make_tree(
