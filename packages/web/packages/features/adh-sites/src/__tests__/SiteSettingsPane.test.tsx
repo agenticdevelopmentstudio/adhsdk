@@ -2,7 +2,7 @@
 // SiteSettingsPane: Save sends only the changed fields, a slug_taken refusal shows under the slug
 // field, Clear is off on an inactive site, and a member is told they cannot change settings.
 // Mocks the data hooks and the reads; the reads run on a fresh query client per test.
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { QueryClient } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AdhManagedSite } from "@adh-sdk/data/adh-sites";
@@ -83,7 +83,7 @@ function managed(over: Partial<AdhManagedSite> = {}): AdhManagedSite {
   };
 }
 
-function renderPane(canManage = true) {
+function paneTree(canManage = true) {
   const value: SitesScopeValue = {
     ecosystemId: "eco-1",
     canManage,
@@ -92,11 +92,15 @@ function renderPane(canManage = true) {
     navigate,
     now: NOW,
   };
-  return render(
+  return (
     <SitesScopeContext.Provider value={value}>
       <SiteSettingsPane slug="narratives-run" />
-    </SitesScopeContext.Provider>,
+    </SitesScopeContext.Provider>
   );
+}
+
+function renderPane(canManage = true) {
+  return render(paneTree(canManage));
 }
 
 beforeEach(() => {
@@ -162,6 +166,127 @@ describe("SiteSettingsPane", () => {
       { slug: "narratives-run", key: "/progress" },
       expect.anything(),
     );
+  });
+
+  // adh-sites-033 (review fix f5): the form diffs against the site it was seeded from.
+  it("stays clean when a refetch brings another manager's change, and Discard re-seeds from it", () => {
+    const { rerender } = renderPane();
+    const save = () => screen.getByRole("button", { name: "Save changes" }) as HTMLButtonElement;
+    const title = () => screen.getByLabelText("Title") as HTMLInputElement;
+
+    hooks.site = managed({ title: "Renamed by Ana", revision: 2 });
+    rerender(paneTree());
+    // The untouched field keeps its seed and is not an edit that would revert Ana's title.
+    expect(title().value).toBe("Narratives run");
+    expect(save().disabled).toBe(true);
+
+    fireEvent.change(screen.getByLabelText("Description"), { target: { value: "Scratch" } });
+    expect(save().disabled).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: "Discard" }));
+
+    expect(hooks.mutations.update.reset).toHaveBeenCalled();
+    expect(title().value).toBe("Renamed by Ana");
+    expect((screen.getByLabelText("Description") as HTMLTextAreaElement).value).toBe("Extracting facts");
+    expect(save().disabled).toBe(true);
+  });
+
+  it("sends only the edited field after a refetch changed another one", () => {
+    const { rerender } = renderPane();
+    hooks.site = managed({ title: "Renamed by Ana", revision: 2 });
+    rerender(paneTree());
+
+    fireEvent.change(screen.getByLabelText("Description"), { target: { value: "Scratch" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    expect(hooks.mutations.update.mutate.mock.calls[0]![0]).toEqual({
+      slug: "narratives-run",
+      patch: { description: "Scratch" },
+    });
+  });
+
+  // Review fix f5: a value the backend normalised used to keep the form dirty for good.
+  it("re-seeds from the saved site, so a normalised value leaves the form clean", () => {
+    renderPane();
+    fireEvent.change(screen.getByLabelText("Description"), { target: { value: "New notes " } });
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    expect(hooks.mutations.update.mutate).toHaveBeenCalledTimes(1);
+
+    const [, opts] = hooks.mutations.update.mutate.mock.calls[0]! as unknown as [
+      unknown,
+      { onSuccess: (saved: AdhManagedSite) => void },
+    ];
+    act(() => opts.onSuccess(managed({ description: "New notes", revision: 2 })));
+
+    expect((screen.getByLabelText("Description") as HTMLTextAreaElement).value).toBe("New notes");
+    expect((screen.getByRole("button", { name: "Save changes" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it("re-seeds and follows a saved slug rename to the new settings path", () => {
+    renderPane();
+    fireEvent.change(screen.getByLabelText("Slug"), { target: { value: "narratives-board" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+
+    const [vars, opts] = hooks.mutations.update.mutate.mock.calls[0]! as unknown as [
+      unknown,
+      { onSuccess: (saved: AdhManagedSite) => void },
+    ];
+    expect(vars).toEqual({ slug: "narratives-run", patch: { slug: "narratives-board" } });
+    act(() => opts.onSuccess(managed({ slug: "narratives-board", revision: 2 })));
+
+    expect(navigate).toHaveBeenCalledWith({ kind: "settings", slug: "narratives-board" });
+    expect((screen.getByLabelText("Slug") as HTMLInputElement).value).toBe("narratives-board");
+    expect((screen.getByRole("button", { name: "Save changes" }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  // adh-sites-029 (review fix f7): a reserved slug is refused before the save.
+  it.each(["archived", "new"])("refuses the reserved slug %s under the slug field and keeps Save off", (reserved) => {
+    renderPane();
+    const slug = screen.getByLabelText("Slug");
+    fireEvent.change(slug, { target: { value: reserved } });
+
+    const message = screen.getByText("This slug is reserved. Choose another.");
+    expect(slug.getAttribute("aria-invalid")).toBe("true");
+    expect(slug.closest("div.flex.flex-col")?.contains(message)).toBe(true);
+    const save = screen.getByRole("button", { name: "Save changes" }) as HTMLButtonElement;
+    expect(save.disabled).toBe(true);
+    fireEvent.click(save);
+    expect(hooks.mutations.update.mutate).not.toHaveBeenCalled();
+  });
+
+  it("clears the reserved-slug error once the slug is changed again", () => {
+    renderPane();
+    const slug = screen.getByLabelText("Slug");
+    fireEvent.change(slug, { target: { value: "archived" } });
+    expect(screen.getByText("This slug is reserved. Choose another.")).toBeTruthy();
+
+    fireEvent.change(slug, { target: { value: "archived-runs" } });
+    expect(screen.queryByText("This slug is reserved. Choose another.")).toBeNull();
+    expect(slug.getAttribute("aria-invalid")).toBeNull();
+    expect((screen.getByRole("button", { name: "Save changes" }) as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  // Review fix f9: the Lifespan sentence branches on site-time's nextSweepStep.
+  it("words the Lifespan card's next sweep step", () => {
+    const { rerender } = renderPane();
+    expect(screen.getByText(/It now goes inactive in 21 h\./)).toBeTruthy();
+
+    hooks.site = managed({
+      state: "archived",
+      schedule: { inactivatesAt: null, archivesAt: null, deletesAt: "2026-12-06T12:00:00Z" },
+    });
+    rerender(paneTree());
+    expect(screen.getByText(/It will be deleted in 5 days\./)).toBeTruthy();
+
+    hooks.site = managed({
+      state: "inactive",
+      schedule: { inactivatesAt: null, archivesAt: "2026-12-02T11:00:00Z", deletesAt: null },
+    });
+    rerender(paneTree());
+    expect(screen.getByText(/It will be archived in 23 h\./)).toBeTruthy();
+
+    hooks.site = managed({ schedule: { inactivatesAt: null, archivesAt: null, deletesAt: null } });
+    rerender(paneTree());
+    expect(screen.getByText(/No timer is running\./)).toBeTruthy();
   });
 
   it("tells a member they cannot change settings", () => {

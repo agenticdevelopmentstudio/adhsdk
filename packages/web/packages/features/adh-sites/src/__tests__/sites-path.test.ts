@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { parseSitesPath, sitesPathOf, type SitesView } from '../sites-path';
+import {
+  isReservedSiteSlug,
+  parseSitesPath,
+  RESERVED_SITE_SLUGS,
+  sitesPathOf,
+  type SitesView,
+} from '../sites-path';
 
 describe('sites path', () => {
   const cases: Array<[string[], SitesView]> = [
@@ -37,5 +43,32 @@ describe('sites path', () => {
   it('drops empty segments', () => {
     expect(parseSitesPath(['', 'release-train', ''])).toEqual({ kind: 'site', slug: 'release-train' });
     expect(parseSitesPath([''])).toEqual({ kind: 'list' });
+  });
+});
+
+// adh-sites-028: the first segments the grammar keeps for itself, so the settings form refuses them.
+describe('reserved slugs', () => {
+  it('reserves archived and new, and nothing else', () => {
+    expect(RESERVED_SITE_SLUGS).toEqual(['archived', 'new']);
+  });
+
+  it('is true only for a reserved slug', () => {
+    expect(isReservedSiteSlug('archived')).toBe(true);
+    expect(isReservedSiteSlug('new')).toBe(true);
+    expect(isReservedSiteSlug('settings')).toBe(false);
+    expect(isReservedSiteSlug('release-train')).toBe(false);
+  });
+
+  it('matches the whole slug, case and all', () => {
+    expect(isReservedSiteSlug('Archived')).toBe(false);
+    expect(isReservedSiteSlug('archived-2')).toBe(false);
+    expect(isReservedSiteSlug('')).toBe(false);
+  });
+
+  it('would make a site slugged archived unreachable, which is why it is reserved', () => {
+    expect(parseSitesPath(sitesPathOf({ kind: 'site', slug: 'archived' }))).toEqual({
+      kind: 'list',
+      archived: true,
+    });
   });
 });

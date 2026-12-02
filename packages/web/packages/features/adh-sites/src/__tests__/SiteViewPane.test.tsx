@@ -25,6 +25,7 @@ const hooks = vi.hoisted(() => {
       clearData: mutation(),
     },
     site: { current: null as AdhManagedSite | null },
+    siteError: { current: null as Error | null },
     owned: { current: [] as AdhOwnerSite[] },
   };
 });
@@ -35,7 +36,12 @@ vi.mock("@adh-sdk/data/adh-sites", async (importOriginal) => {
     ...actual,
     useAdhSiteMutations: () => hooks.mutations,
     useSitesSettings: () => ({ data: { archivedDeleteAfterDays: 7 } }),
-    useManagedSite: () => ({ data: hooks.site.current, isError: false, error: null, isPending: false }),
+    useManagedSite: () => ({
+      data: hooks.site.current ?? undefined,
+      isError: hooks.siteError.current !== null,
+      error: hooks.siteError.current,
+      isPending: hooks.site.current === null && hooks.siteError.current === null,
+    }),
     useOwnerSites: () => ({ data: hooks.owned.current, isSuccess: true, isError: false, error: null }),
   };
 });
@@ -99,6 +105,7 @@ function renderPane(canManage: boolean) {
 beforeEach(() => {
   navigate.mockReset();
   hooks.site.current = managed();
+  hooks.siteError.current = null;
   hooks.owned.current = [];
   for (const m of Object.values(hooks.mutations)) {
     m.mutate.mockReset();
@@ -180,6 +187,42 @@ describe("SiteViewPane", () => {
     hooks.mutations.update.error = new Error("Visibility not allowed");
     renderPane(true);
     expect(screen.getByRole("alert").textContent).toBe("Visibility not allowed");
+  });
+
+  // adh-sites-031 (review fix f4): a failed background refetch used to unmount the live page.
+  it("keeps the banner and the live site when a refetch fails with the site cached", () => {
+    hooks.site.current = inactiveSite;
+    hooks.siteError.current = Object.assign(new Error("Internal server error"), { status: 500 });
+    renderPane(true);
+    expect(screen.getByTestId("live-site").textContent).toBe("manager");
+    expect(screen.getByText(/This site is inactive\./)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Activate" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "State: Inactive" })).toBeTruthy();
+    const alerts = screen.getAllByRole("alert").map((a) => a.textContent);
+    expect(alerts).toEqual(["Internal server error"]);
+  });
+
+  it("shows only the error when a read fails with nothing cached", () => {
+    hooks.site.current = null;
+    hooks.siteError.current = Object.assign(new Error("Internal server error"), { status: 500 });
+    renderPane(true);
+    expect(screen.getByRole("alert").textContent).toBe("Internal server error");
+    expect(screen.queryByTestId("live-site")).toBeNull();
+    expect(screen.queryByText(/This site is inactive/)).toBeNull();
+  });
+
+  it("shows the missing-site page when the read is a 404", () => {
+    hooks.site.current = null;
+    hooks.siteError.current = Object.assign(new Error("Not found"), { status: 404 });
+    renderPane(true);
+    expect(screen.getByText("This site doesn't exist")).toBeTruthy();
+    expect(screen.queryByTestId("live-site")).toBeNull();
+  });
+
+  // Review fix f9: the header's lifespan line takes its colour from LIFESPAN_TONE_CLASS.
+  it("draws the header's lifespan line in its tone's colour", () => {
+    renderPane(true);
+    expect(screen.getByText("inactive in 21 h").className).toContain("text-apt-text-muted");
   });
 
   it("shows a member the title and the visitor site, and no controls", () => {

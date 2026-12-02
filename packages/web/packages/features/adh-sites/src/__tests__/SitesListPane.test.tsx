@@ -175,6 +175,55 @@ describe("SitesListPane", () => {
     expect(screen.getByRole("alert").textContent).toBe("Site is busy");
   });
 
+  // adh-sites-032 (review fix f1): the error line used to sit only in the non-empty branch.
+  it("shows a failed Archived Activate under the empty state when there are no live sites", () => {
+    hooks.setState.error = new Error("Site limit reached");
+    renderPane(<SitesListPane sites={[]} archived={[archivedSite]} archivedOpen canManage />, true);
+
+    const alert = screen.getByRole("alert");
+    expect(alert.textContent).toBe("Site limit reached");
+    // Under the "No sites yet" empty state, above the Archived card.
+    const empty = screen.getByText("No sites yet");
+    const card = screen.getByRole("button", { name: "Archived (1)" });
+    expect(empty.compareDocumentPosition(alert) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(alert.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("sends the Archived card's Activate through the pane's setState", () => {
+    renderPane(<SitesListPane sites={[]} archived={[archivedSite]} archivedOpen canManage />, true);
+    fireEvent.click(screen.getByRole("button", { name: "Activate Hybrid facts backfill" }));
+    expect(hooks.setState.mutate).toHaveBeenCalledWith({ slug: "hybrid-facts-backfill", state: "active" });
+  });
+
+  it("shows no error line under the empty state when nothing failed", () => {
+    renderPane(<SitesListPane sites={[]} archived={[archivedSite]} archivedOpen canManage />, true);
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  // Review fix f9: the tone colours come from site-time's LIFESPAN_TONE_CLASS.
+  it("draws each lifespan line in its tone's colour", () => {
+    const sites = [
+      managed(),
+      managed({
+        id: "s2",
+        slug: "personas-import",
+        title: "Personas import",
+        state: "inactive",
+        schedule: { inactivatesAt: null, archivesAt: "2026-12-02T11:00:00Z", deletesAt: null },
+      }),
+      managed({
+        id: "s3",
+        slug: "forever",
+        title: "Forever",
+        schedule: { inactivatesAt: null, archivesAt: null, deletesAt: null },
+      }),
+    ];
+    renderPane(<SitesListPane sites={sites} archived={[]} archivedOpen={false} canManage />, true);
+    expect(screen.getByText("inactive in 21 h").className).toContain("text-apt-text-muted");
+    expect(screen.getByText("archived in 23 h").className).toContain("text-apt-orange");
+    expect(screen.getByText("no timer").className).toContain("text-apt-text-dim");
+  });
+
   it("draws no Archived section for a member", () => {
     renderPane(
       <SitesListPane sites={[ownerSite()]} archived={[archivedSite]} archivedOpen canManage={false} />,

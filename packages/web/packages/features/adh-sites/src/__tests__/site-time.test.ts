@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { agoText, lifespanText, spanLabel, untilText } from '../site-time';
+import {
+  agoText,
+  LIFESPAN_TONE_CLASS,
+  lifespanText,
+  nextSweepStep,
+  spanLabel,
+  untilText,
+} from '../site-time';
 
 const NOW = Date.parse('2026-12-01T12:00:00.000Z');
 const SECOND = 1000;
@@ -100,5 +107,64 @@ describe('spanLabel', () => {
     expect(spanLabel(1440, { singular: true })).toBe('24 hour');
     expect(spanLabel(10080, { singular: true })).toBe('7 day');
     expect(spanLabel(60, { singular: true })).toBe('1 hour');
+  });
+});
+
+// adh-sites-030: the one branch lifespanText and the settings pane's Lifespan sentence share.
+describe('nextSweepStep', () => {
+  it('puts deletion before archiving', () => {
+    const deletesAt = at(5 * DAY);
+    expect(nextSweepStep({ schedule: { ...noSchedule, deletesAt, archivesAt: at(HOUR) } })).toEqual({
+      act: 'delete',
+      at: deletesAt,
+    });
+  });
+
+  it('puts archiving before inactivity', () => {
+    const archivesAt = at(23 * HOUR);
+    expect(
+      nextSweepStep({ schedule: { ...noSchedule, archivesAt, inactivatesAt: at(HOUR) } }),
+    ).toEqual({ act: 'archive', at: archivesAt });
+  });
+
+  it('reads inactivity when only that timer runs', () => {
+    const inactivatesAt = at(21 * HOUR);
+    expect(nextSweepStep({ schedule: { ...noSchedule, inactivatesAt } })).toEqual({
+      act: 'inactivate',
+      at: inactivatesAt,
+    });
+  });
+
+  it('is null with no timer', () => {
+    expect(nextSweepStep({ schedule: noSchedule })).toBeNull();
+  });
+
+  it('drives lifespanText: deletion outranks archiving in the line too', () => {
+    expect(
+      lifespanText({ schedule: { ...noSchedule, deletesAt: at(5 * DAY), archivesAt: at(HOUR) } }, NOW),
+    ).toEqual({ text: 'deletes in 5 days', tone: 'danger' });
+  });
+});
+
+describe('LIFESPAN_TONE_CLASS', () => {
+  it('gives each tone its text colour', () => {
+    expect(LIFESPAN_TONE_CLASS).toEqual({
+      muted: 'text-apt-text-muted',
+      warn: 'text-apt-orange',
+      danger: 'text-apt-red',
+      dim: 'text-apt-text-dim',
+    });
+  });
+
+  it('has a class for every tone lifespanText returns', () => {
+    const schedules = [
+      noSchedule,
+      { ...noSchedule, inactivatesAt: at(HOUR) },
+      { ...noSchedule, archivesAt: at(HOUR) },
+      { ...noSchedule, deletesAt: at(HOUR) },
+    ];
+    for (const schedule of schedules) {
+      expect(LIFESPAN_TONE_CLASS[lifespanText({ schedule }, NOW).tone]).toMatch(/^text-apt-/);
+    }
   });
 });
