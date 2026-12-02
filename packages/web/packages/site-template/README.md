@@ -109,8 +109,11 @@ site/
   app-routes/      routes outside the frame    -> app/
   src/             code those need             -> src/
   public/          static assets               -> public/
-  app-root/        files for the app root
+  app-root/        files for the app root, including Next's request proxy (proxy.ts)
 ```
+
+Next runs `proxy.ts` only from the app root, beside `app/`, so a site's proxy is
+`site/app-root/proxy.ts`; one at the top of `site/` is refused rather than silently left out.
 
 `site.json` is closed: a misspelt key is an error. `schema/site.schema.json` lists every key.
 

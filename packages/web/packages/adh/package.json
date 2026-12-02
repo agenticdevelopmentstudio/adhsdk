@@ -145,6 +145,11 @@
       "development": "./src/themes/theme-preview.ts",
       "import": "./dist/themes/theme-preview.js"
     },
+    "./themes/inline-scripts": {
+      "types": "./dist/themes/inline-scripts.d.ts",
+      "development": "./src/themes/inline-scripts.ts",
+      "import": "./dist/themes/inline-scripts.js"
+    },
     "./debug": {
       "types": "./dist/debug/index.d.ts",
       "development": "./src/debug/index.ts",

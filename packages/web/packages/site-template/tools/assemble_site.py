@@ -20,6 +20,7 @@ writes that app:
     site/src/**            -> src/**
     site/public/**         -> public/**
     site/app-root/**       -> the app root
+    site/app-root/proxy.ts -> proxy.ts   (Next's request proxy, beside app/; a site/proxy.ts is refused)
     generated              -> src/site/{config.ts,slots.tsx,fonts.ts,shot.tsx,next.ts,analytics.tsx,
                                         family.ts,sitemap.ts},
                               src/fonts/*, app/theme.css, package.json, eslint.config.mjs,
@@ -103,6 +104,11 @@ SCRIPT_SUFFIXES = (".tsx", ".jsx", ".ts", ".js")
 # or `data-pair`.
 CARDS_OPEN = re.compile(r"<Cards\b")
 COLUMN_FLAG = re.compile(r"(?<![\w.$-])(pair|trio)(?![\w-])(?=\s*(?:=|/|$|\s))")
+
+# Next's request proxy (`proxy.ts`, and `middleware.ts` before Next 16) runs only from the app
+# root (beside `app/`), so a site ships it as `site/app-root/proxy.ts`; one at the top of `site/`
+# is refused rather than left out.
+APP_ROOT_ONLY = re.compile(r"^(proxy|middleware)\.(tsx|ts|jsx|js|mts|mjs)$")
 
 # The files that make a URL in the App Router: a page and a route handler cannot share one.
 ROUTE_FILE = re.compile(r"^(page|route)\.(tsx|ts|jsx|js|mdx)$")
@@ -1274,6 +1280,15 @@ def plan_app(site: Path, web: Path, source: str = SOURCE, output: str | None = N
         f"export const transpilePackages: readonly string[] = {ts(toolkit_packages(package_json, web))}\n"
     )
     plan.add("src/site/next.ts", next_ts.encode(), "generated")
+
+    # A request proxy (Next 16's middleware) beside site.json is in no tree, so it would be
+    # silently left out of the app; it belongs at the app root, which is `app-root/`.
+    for path in sorted(src.glob("*")):
+        if path.is_file() and APP_ROOT_ONLY.match(path.name):
+            plan.problems.append(
+                f"site/{path.name}: not copied from here; a proxy belongs at the app root, so put it "
+                f"in site/app-root/{path.name}"
+            )
 
     # The site's own files, after everything the template writes, so a collision names both.
     for folder, target_root in SITE_TREES:

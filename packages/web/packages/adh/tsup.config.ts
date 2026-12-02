@@ -82,6 +82,10 @@ export default defineConfig({
     // keeps `themes/index` (AdhThemeStyle + the switcher payload builder) server-only.
     'themes/DbThemeApplier': 'src/themes/DbThemeApplier.tsx',
     'themes/theme-preview': 'src/themes/theme-preview.ts',
+    // The inline scripts AdhThemeStyle renders, as strings, for a site's proxy.ts to hash into a
+    // strict script CSP. Its own entry so the proxy imports two strings, not AdhThemeStyle's
+    // React graph (see the module doc).
+    'themes/inline-scripts': 'src/themes/inline-scripts.ts',
     'debug/index': 'src/debug/index.ts',
     // The environment/debug CONSOLE — this package's own `debug/` (env-var inventory)
     // and `debug-console/` (the floating window) merged into one directory, because the

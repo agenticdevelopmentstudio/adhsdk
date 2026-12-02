@@ -2,6 +2,7 @@ import { render } from '@testing-library/react'
 import type { ReactElement } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { LandingPage, LandingSection } from '@adh-sdk/landing'
+import { DeckScript, deckScript } from '@adh-sdk/landing'
 import { LandingFrame } from '../landing-frame'
 import { FrameFooter } from '../footer'
 import { SiteChrome } from '../chrome'
@@ -9,7 +10,7 @@ import { resetAppearance } from '@adh-sdk/themes'
 import { FrameMark } from '../frame-mark'
 import { FrameBand } from '../frame-band'
 import { frameShot } from '../frame-shot'
-import { FrameZoomGuard } from '../frame-zoom'
+import { FrameZoomGuard, frameInlineScripts } from '../frame-zoom'
 import { FrameNotFound } from '../not-found'
 import * as barrel from '../index'
 import {
@@ -525,6 +526,17 @@ describe('FrameZoomGuard', () => {
 
   it('ships from the server barrel', () => {
     expect(barrel.FrameZoomGuard).toBe(FrameZoomGuard)
+    expect(barrel.frameInlineScripts).toBe(frameInlineScripts)
+  })
+
+  it('renders exactly the strings frameInlineScripts lists, as DeckScript would', () => {
+    expect(script(<FrameZoomGuard />)).toBe(frameInlineScripts().join('\n'))
+    expect(frameInlineScripts()).toEqual([
+      deckScript({ openAtTop: false, armSnapping: false, armSmooth: false }),
+    ])
+    expect(script(<DeckScript openAtTop={false} armSnapping={false} armSmooth={false} />)).toBe(
+      script(<FrameZoomGuard />),
+    )
   })
 
   it('is the only zoom restore: LandingFrame leaves it to the root layout', () => {

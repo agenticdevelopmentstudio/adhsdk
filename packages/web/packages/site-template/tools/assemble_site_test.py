@@ -939,6 +939,31 @@ class AssembleTest(unittest.TestCase):
                 self.assert_refused(self.assemble(), f"site/app-root/{name}", "site.json")
                 (self.site / "site" / "app-root" / name).unlink()
 
+    def test_app_root_proxy_lands_beside_app_and_is_checked(self) -> None:
+        # Next runs a request proxy only from the app root; app-root/ is that tree, so the file
+        # is the site's own and --check covers it like any other.
+        proxy = "export function proxy() {}\nexport const config = { matcher: ['/:w/sites'] }\n"
+        self.write("site/app-root/proxy.ts", proxy)
+        self.assert_ok(self.assemble())
+        self.assertEqual((self.app / "proxy.ts").read_text(), proxy)
+        self.assert_ok(run(self.site, "--check"))
+        (self.app / "proxy.ts").write_text("// edited by hand\n")
+        result = run(self.site, "--check")
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertIn("proxy.ts", result.stdout)
+
+    def test_no_proxy_leaves_the_app_without_one(self) -> None:
+        self.assert_ok(self.assemble())
+        self.assertFalse((self.app / "proxy.ts").exists())
+
+    def test_proxy_beside_site_json_is_refused(self) -> None:
+        # In no tree, it would be silently left out; the refusal names where it goes.
+        for name in ("proxy.ts", "middleware.ts"):
+            with self.subTest(name=name):
+                self.write(f"site/{name}", "export function proxy() {}\n")
+                self.assert_refused(self.assemble(), f"site/{name}", f"site/app-root/{name}")
+                (self.site / "site" / name).unlink()
+
     def test_unknown_toolkit_package_is_refused(self) -> None:
         self.config["toolkitPackages"] = ["no-such-package"]
         self.assert_refused(self.assemble(), "'no-such-package'")
