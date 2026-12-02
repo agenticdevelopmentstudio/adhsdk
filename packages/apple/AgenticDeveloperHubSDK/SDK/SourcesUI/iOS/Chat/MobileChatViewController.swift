@@ -171,7 +171,11 @@ public final class MobileChatViewController: UIViewController, ChatStateObserver
             inputRow.topAnchor.constraint(equalTo: divider.bottomAnchor),
             inputRow.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             inputRow.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-            inputRow.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor),
+            // The keyboard's top, not the safe area's bottom: with the
+            // keyboard down the guide sits on the bottom safe area, and with
+            // it up the composer, divider and status row ride above it, which
+            // is what keeps the status row in view while the user types.
+            inputRow.bottomAnchor.constraint(equalTo: view.keyboardLayoutGuide.topAnchor),
             statusHeight
         ])
     }

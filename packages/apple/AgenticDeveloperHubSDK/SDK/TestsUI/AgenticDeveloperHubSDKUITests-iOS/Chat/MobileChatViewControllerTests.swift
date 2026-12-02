@@ -61,6 +61,26 @@ struct MobileChatViewControllerTests {
         #expect(statusRow?.hasAmbiguousLayout == false)
     }
 
+    /// The status row's place "just above where the user types" only holds
+    /// if the composer follows the keyboard. Pinned to the safe area, the
+    /// software keyboard came up over the composer, the divider and the
+    /// status row together.
+    @Test("the composer rides on the keyboard, not on the safe area")
+    func composerIsPinnedToTheKeyboard() {
+        _ = makeManager(activeThemeID: BuiltInThemes.solarizedDark.id)
+        let (controller, _, _) = makeController()
+        let keyboardGuide = controller.view.keyboardLayoutGuide
+
+        let composerBottom = controller.view.constraints.first { constraint in
+            constraint.isActive
+                && (constraint.firstItem as? UIStackView)?.arrangedSubviews.contains { $0 is UITextField } == true
+                && constraint.firstAttribute == .bottom
+        }
+        #expect(composerBottom != nil)
+        #expect(composerBottom?.secondItem === keyboardGuide)
+        #expect(composerBottom?.secondAttribute == .top)
+    }
+
     @Test("adds itself as an observer, so a new message rebuilds the transcript with a bubble")
     func rebuildsOnMessagesChanged() {
         _ = makeManager(activeThemeID: BuiltInThemes.solarizedDark.id)
