@@ -30,11 +30,28 @@ describe("ecosystemDisplayName", () => {
     expect(ecosystemDisplayName({ name: "Organization", type: "organization" }, null)).toBe("Organization");
   });
 
-  it("keeps Personal for a personal ecosystem, whatever the owner is called", () => {
+  it("names a personal ecosystem after the person who owns it", () => {
     expect(
       ecosystemDisplayName({ name: "Personal", type: "personal" }, { name: "Mike Fullerton", type: "individual" }),
+    ).toBe("Mike Fullerton");
+    expect(
+      ecosystemDisplayName({ name: "Personal", type: "personal" }, { name: " Mike Fullerton  ", type: "individual" }),
+    ).toBe("Mike Fullerton");
+  });
+
+  it("keeps Personal while the person's name is blank or unknown", () => {
+    expect(
+      ecosystemDisplayName({ name: "Personal", type: "personal" }, { name: "  ", type: "individual" }),
     ).toBe("Personal");
+    expect(ecosystemDisplayName({ name: "Personal", type: "personal" })).toBe("Personal");
+    expect(ecosystemDisplayName({ name: "Personal", type: "personal" }, null)).toBe("Personal");
+  });
+
+  it("does not rename a personal row from a workspace that is not an individual", () => {
     expect(ecosystemDisplayName({ name: "Personal", type: "personal" }, ORG_WS)).toBe("Personal");
+    expect(
+      ecosystemDisplayName({ name: "Personal", type: "personal" }, { name: "Platform", type: "team" }),
+    ).toBe("Personal");
   });
 
   it("keeps a product's own name", () => {

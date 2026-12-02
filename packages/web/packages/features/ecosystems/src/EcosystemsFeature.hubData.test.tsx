@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 //
 // The Personal / Organization (hub-data) ecosystem in the Ecosystems feature, through a real render:
-// pinned first in the list with its own icon, no Manage features picker, no Child Ecosystems row
-// (the add-sub-ecosystem path), and its hub-data rows (Notes, Documents, …) drawn only for it.
+// pinned first in the list with its own icon, a Manage features picker as a product has, no Child
+// Ecosystems row (the add-sub-ecosystem path), and its hub-data rows (Notes, Documents, …) drawn
+// only for it.
 //
 // ResourceExplorer is replaced by a stand-in that prints what it was handed: each list row (in
 // order, with the icon the feature chose), the topic rows, and the toolbar action.
@@ -225,11 +226,27 @@ describe("a hub-data ecosystem's topics", () => {
     expect(topicLabels()).not.toContain("Narratives");
   });
 
-  it("offers no Manage features picker and no Child Ecosystems row", async () => {
+  // The puzzle button was withheld from both hub-data ecosystems; it is in their Features header
+  // now, as it is in a product's (Mike, 2026-12-02).
+  it("offers the Manage features picker, as a product does, and no Child Ecosystems row", async () => {
+    renderFeature({ activeEcoId: PERSONAL.id });
+    await screen.findAllByTestId("row");
+    expect(screen.getByRole("button", { name: "Manage ecosystem features" })).toBeInTheDocument();
+    expect(topicLabels()).not.toContain("Child Ecosystems");
+  });
+
+  it("offers the Manage features picker on the Organization ecosystem too", async () => {
+    vi.mocked(ecosystemsApi.listForWorkspace).mockResolvedValue([ORGANIZATION, WIDGETS]);
+    renderFeature({ activeEcoId: ORGANIZATION.id });
+    await screen.findAllByTestId("row");
+    expect(screen.getByRole("button", { name: "Manage ecosystem features" })).toBeInTheDocument();
+  });
+
+  it("still withholds the picker from someone who cannot manage the ecosystem", async () => {
+    vi.mocked(ecosystemsApi.listForWorkspace).mockResolvedValue([{ ...PERSONAL, canManage: false }, WIDGETS]);
     renderFeature({ activeEcoId: PERSONAL.id });
     await screen.findAllByTestId("row");
     expect(screen.queryByRole("button", { name: "Manage ecosystem features" })).toBeNull();
-    expect(topicLabels()).not.toContain("Child Ecosystems");
   });
 });
 
@@ -259,14 +276,15 @@ describe("the organization's row inside its organization", () => {
     vi.mocked(useWorkspaces).mockReturnValue({ data: rows } as never);
   const labels = () => screen.getAllByTestId("label").map((l) => l.textContent);
 
-  it("reads the organization's name, keeps 'Organization' under it, and stays first", async () => {
+  it("reads the organization's name, with no 'Organization' under it, and stays first", async () => {
     workspaces([{ slug: "acme", name: "FishLamp Design", type: "organization" }]);
     vi.mocked(ecosystemsApi.listForWorkspace).mockResolvedValue([WIDGETS, ORGANIZATION]);
     renderFeature({});
     const rows = await screen.findAllByTestId("row");
     expect(labels()).toEqual(["FishLamp Design", "Widgets"]);
+    // No row has a second line: the subtitle "Organization" was removed (Mike, 2026-12-02).
     const sublabels = screen.getAllByTestId("sublabel").map((s) => s.textContent);
-    expect(sublabels).toEqual(["Organization", ""]);
+    expect(sublabels).toEqual(["", ""]);
     expect(rows[0]!.querySelector("svg")?.getAttribute("class")).toContain("lucide-building");
   });
 
@@ -289,8 +307,24 @@ describe("the organization's row inside its organization", () => {
     expect(rows[0]!.querySelector("svg")?.getAttribute("class")).not.toContain("text-apt-blue");
   });
 
-  it("still reads 'Personal' for a personal ecosystem", async () => {
+  it("reads the person's name for a personal ecosystem, with no subtitle, and keeps it first", async () => {
     workspaces([{ slug: "acme", name: "Mike Fullerton", type: "individual" }]);
+    vi.mocked(ecosystemsApi.listForWorkspace).mockResolvedValue([WIDGETS, PERSONAL]);
+    renderFeature({});
+    const rows = await screen.findAllByTestId("row");
+    expect(labels()).toEqual(["Mike Fullerton", "Widgets"]);
+    expect(screen.getAllByTestId("sublabel").map((s) => s.textContent)).toEqual(["", ""]);
+    expect(rows[0]!.querySelector("svg")?.getAttribute("class")).toContain("lucide-user");
+  });
+
+  it("names the personal row from the host's individual workspace", async () => {
+    vi.mocked(ecosystemsApi.listForWorkspace).mockResolvedValue([WIDGETS, PERSONAL]);
+    renderFeature({ workspace: { slug: "acme", name: "Mike Fullerton", kind: "individual" } });
+    await screen.findAllByTestId("row");
+    expect(labels()).toEqual(["Mike Fullerton", "Widgets"]);
+  });
+
+  it("keeps 'Personal' while the owner is not known", async () => {
     vi.mocked(ecosystemsApi.listForWorkspace).mockResolvedValue([WIDGETS, PERSONAL]);
     renderFeature({});
     await screen.findAllByTestId("row");
@@ -315,7 +349,8 @@ describe("the organization's row inside its organization", () => {
 
   it("takes the first row with the slug as the owner, as the hub does", async () => {
     // A slug is unique only within a type: the hub opens the first (individual) row, so the
-    // organization's same-slug row below it names nothing here either.
+    // organization's same-slug row below it names nothing here either — and an individual owner
+    // renames only a personal row, never an organization one.
     workspaces([
       { slug: "acme", name: "Mike Fullerton", type: "individual" },
       { slug: "acme", name: "FishLamp Design", type: "organization" },
