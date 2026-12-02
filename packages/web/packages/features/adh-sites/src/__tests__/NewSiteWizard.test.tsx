@@ -193,7 +193,7 @@ describe("NewSiteWizard", () => {
         finishCheck = resolve;
       }),
     );
-    const { container } = renderWizard({ initialTemplateKey: "custom" });
+    renderWizard({ initialTemplateKey: "custom" });
     enterTitle("My page");
     fireEvent.click(button("Next"));
     const palette = within(screen.getByRole("region", { name: "Elements" }));
@@ -201,7 +201,9 @@ describe("NewSiteWizard", () => {
     fireEvent.click(button("Next"));
 
     expect(heading("Arrange")).toBeInTheDocument();
-    expect(container.querySelector("fieldset")?.getAttribute("aria-busy")).toBe("true");
+    // The wizard is a Dialog, which portals to document.body, so the arranger's fieldset is not
+    // inside the render container.
+    expect(document.querySelector("fieldset")?.getAttribute("aria-busy")).toBe("true");
     expect(palette.getByRole("button", { name: "Card" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Remove Title" })).toBeDisabled();
     fireEvent.click(palette.getByRole("button", { name: "Card" }));
