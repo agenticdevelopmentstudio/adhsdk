@@ -17,16 +17,19 @@ function Harness({
   initial,
   onChange,
   sampleData,
+  disabled,
 }: {
   initial: SiteDocument;
   onChange: (doc: SiteDocument) => void;
   sampleData?: unknown;
+  disabled?: boolean;
 }) {
   const [doc, setDoc] = useState(initial);
   return (
     <SiteArranger
       document={doc}
       sampleData={sampleData}
+      disabled={disabled}
       onChange={(next) => {
         onChange(next);
         setDoc(next);
@@ -123,6 +126,40 @@ describe("SiteArranger", () => {
 
     fireEvent.change(settings().getByRole("textbox", { name: "Text data key" }), { target: { value: "" } });
     expect(lastDocument(onChange).elements["title-1"]?.props.text).toBe("December run");
+  });
+
+  // Review fix f2: while its owner checks or saves the document, the arranger is read-only, so an
+  // edit cannot land after the document was captured and be lost.
+  it("is read-only and busy while disabled, and editable again once it is not", () => {
+    const onChange = vi.fn();
+    const { container, rerender } = render(<Harness initial={TWO} onChange={onChange} disabled />);
+
+    const fieldset = container.querySelector("fieldset");
+    expect(fieldset).not.toBeNull();
+    expect(fieldset!.getAttribute("aria-busy")).toBe("true");
+
+    const chip = palette().getByRole("button", { name: "Card" });
+    expect(chip).toBeDisabled();
+    expect(chip.getAttribute("draggable")).toBe("false");
+    expect(page().getByRole("button", { name: "Remove Title" })).toBeDisabled();
+    expect(page().getByRole("button", { name: "Move down Title" })).toBeDisabled();
+
+    // Even a click that reaches a control changes nothing: apply() is a no-op while disabled.
+    fireEvent.click(chip);
+    fireEvent.click(page().getByRole("button", { name: "Remove Title" }));
+    fireEvent.click(page().getByRole("button", { name: "Move down Title" }));
+    expect(onChange).not.toHaveBeenCalled();
+    expect(page().getByText(/2 elements/)).toBeInTheDocument();
+
+    rerender(<Harness initial={TWO} onChange={onChange} disabled={false} />);
+    expect(container.querySelector("fieldset")!.hasAttribute("aria-busy")).toBe(false);
+    expect(palette().getByRole("button", { name: "Card" })).toBeEnabled();
+    expect(palette().getByRole("button", { name: "Card" }).getAttribute("draggable")).toBe("true");
+    expect(page().getByRole("button", { name: "Remove Title" })).toBeEnabled();
+
+    fireEvent.click(page().getByRole("button", { name: "Remove Title" }));
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(lastDocument(onChange).root).toEqual(["subtitle-1"]);
   });
 
   it("writes only valid JSON from a JSON field", () => {

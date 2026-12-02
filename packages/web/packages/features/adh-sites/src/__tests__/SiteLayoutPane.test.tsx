@@ -2,7 +2,7 @@
 // SiteLayoutPane: Save sends `{ document }` only, and only after the validator passes it; a failed
 // check lists its errors and sends nothing; Discard leaves without a request. SiteHeaderControls:
 // Edit layout opens the layout view. The data hooks and the validator are mocked.
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AdhManagedSite, AdhSiteMutations } from "@adh-sdk/data/adh-sites";
@@ -135,6 +135,43 @@ describe("SiteLayoutPane", () => {
     // On success it returns to the site.
     (options as { onSuccess: () => void }).onSuccess();
     expect(navigate).toHaveBeenCalledWith({ kind: "site", slug: "narratives-run" });
+  });
+
+  // Review fix f2: the arranger is read-only while the layout is checked, so the PATCH carries the
+  // document as it was at Save, not an edit made while the validator was out.
+  it("holds the arranger read-only while checking and saves the document as it was at Save", async () => {
+    let finishCheck: (result: { valid: boolean }) => void = () => {};
+    hooks.validate.mockReturnValue(
+      new Promise<{ valid: boolean }>((resolve) => {
+        finishCheck = resolve;
+      }),
+    );
+    const { container } = render(withScope(<SiteLayoutPane slug="narratives-run" />));
+    editDraft();
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(await screen.findByRole("button", { name: "Checking…" })).toBeDisabled();
+    expect(container.querySelector("fieldset")?.getAttribute("aria-busy")).toBe("true");
+    const removes = screen.getAllByRole("button", { name: /^Remove / });
+    expect(removes).toHaveLength(1);
+    for (const remove of removes) expect(remove).toBeDisabled();
+    const palette = within(screen.getByRole("region", { name: "Elements" }));
+    expect(palette.getByRole("button", { name: "Card" })).toBeDisabled();
+
+    // Edits attempted while the check is out change nothing.
+    fireEvent.click(removes[0]!);
+    fireEvent.click(palette.getByRole("button", { name: "Card" }));
+    expect(screen.getAllByRole("button", { name: /^Remove / })).toHaveLength(1);
+
+    await act(async () => {
+      finishCheck({ valid: true });
+    });
+
+    await waitFor(() => expect(hooks.mutations.update.mutate).toHaveBeenCalledTimes(1));
+    const expected = { schemaVersion: 1, root: ["subtitle-1"], elements: { "subtitle-1": TWO.elements["subtitle-1"] } };
+    expect(hooks.validate).toHaveBeenCalledWith("eco-1", expected);
+    const [variables] = hooks.mutations.update.mutate.mock.calls[0]!;
+    expect(variables).toEqual({ slug: "narratives-run", patch: { document: expected } });
   });
 
   it("lists the validator's errors and sends nothing when the check fails", async () => {

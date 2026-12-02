@@ -3,7 +3,7 @@
 // `templateKey` only; Custom shows Arrange and sends `document`; a taken slug disables Next; a 409
 // `slug_taken` returns to Name; Done shows the site's address and the data command. The data hooks
 // and the validator are mocked, and the gallery's thumbnails are not drawn.
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AdhManagedSite, AdhManagedSiteCreate } from "@adh-sdk/data/adh-sites";
 
@@ -175,6 +175,41 @@ describe("NewSiteWizard", () => {
     const body = hooks.create.mutate.mock.calls[0]![0] as AdhManagedSiteCreate;
     expect(body.document).toEqual(expect.objectContaining({ root: ["title-1"] }));
     expect(body).not.toHaveProperty("templateKey");
+  });
+
+  // Review fix f2: Arrange is read-only while the layout is checked, so the document created is
+  // the one that was checked.
+  it("holds Arrange read-only while the layout is checked and creates the checked document", async () => {
+    let finishCheck: (result: { valid: boolean }) => void = () => {};
+    hooks.validate.mockReturnValue(
+      new Promise<{ valid: boolean }>((resolve) => {
+        finishCheck = resolve;
+      }),
+    );
+    const { container } = renderWizard({ initialTemplateKey: "custom" });
+    enterTitle("My page");
+    fireEvent.click(button("Next"));
+    const palette = within(screen.getByRole("region", { name: "Elements" }));
+    fireEvent.click(palette.getByRole("button", { name: "Title" }));
+    fireEvent.click(button("Next"));
+
+    expect(heading("Arrange")).toBeInTheDocument();
+    expect(container.querySelector("fieldset")?.getAttribute("aria-busy")).toBe("true");
+    expect(palette.getByRole("button", { name: "Card" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Remove Title" })).toBeDisabled();
+    fireEvent.click(palette.getByRole("button", { name: "Card" }));
+    fireEvent.click(screen.getByRole("button", { name: "Remove Title" }));
+
+    await act(async () => {
+      finishCheck({ valid: true });
+    });
+    expect(await screen.findByRole("heading", { name: "Access and lifespan" })).toBeInTheDocument();
+    expect(hooks.validate).toHaveBeenCalledWith("eco-1", expect.objectContaining({ root: ["title-1"] }));
+
+    fireEvent.click(button("Create site"));
+    const body = hooks.create.mutate.mock.calls[0]![0] as AdhManagedSiteCreate;
+    expect(body.document).toEqual(expect.objectContaining({ root: ["title-1"] }));
+    expect(Object.keys((body.document as { elements: object }).elements)).toEqual(["title-1"]);
   });
 
   it("stays on Arrange and names the element when the layout is invalid", async () => {
