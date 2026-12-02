@@ -1,0 +1,300 @@
+// The manager's react-query hooks (phase 8 review fixes f2, f3, f8): the list and site reads poll
+// every 30 s and re-read on every focus despite the toolkit client's 5-minute staleTime, the
+// settings read does neither, and a write settles without waiting for the invalidation refetch,
+// dropping the old slug's entries first on a delete or slug rename. The network is faked, as
+// manage-client.test.ts beside it does; the client, the hooks and the toolkit's own query client
+// are the real ones.
+import type { ReactNode } from 'react'
+import { act, cleanup, renderHook, waitFor } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { QueryClientProvider, focusManager, notifyManager } from '@tanstack/react-query'
+
+const token = vi.hoisted(() => ({ read: vi.fn(() => 'tok') }))
+vi.mock('@adh-sdk/auth/client', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@adh-sdk/auth/client')>()),
+  readAccessToken: token.read,
+}))
+
+import {
+  adhSitesKeys,
+  useAdhSiteMutations,
+  useManagedSite,
+  useManagedSites,
+  useOwnerSites,
+  useSitesSettings,
+} from '../index'
+import { getToolkitQueryClient } from '../../query'
+
+// Notify observers synchronously, so a state is read where it is reached rather than a frame later.
+notifyManager.setScheduler((cb) => cb())
+
+type Answer = { ok: boolean; status: number; json: () => Promise<unknown>; text: () => Promise<string> }
+
+const json = (body: unknown, status = 200): Answer => ({
+  ok: status >= 200 && status < 300,
+  status,
+  json: async () => body,
+  text: async () => JSON.stringify(body),
+})
+
+const site = (slug: string) => ({ id: `site_${slug}`, slug, title: slug, state: 'active' })
+
+/** A request that never answers: a refetch held in flight. */
+const held = () => new Promise<Answer>(() => {})
+
+let answer: (url: URL, init: RequestInit) => Answer | Promise<Answer> = () => json({})
+
+const fetchMock = vi.fn(async (input: unknown, init?: RequestInit) =>
+  answer(new URL(String(input), 'http://x'), init ?? {}),
+)
+
+/** The default routes: each read answers with one row, each write with its body. */
+function routes(url: URL, init: RequestInit): Answer | Promise<Answer> {
+  const method = init.method ?? 'GET'
+  const path = url.pathname
+  if (method === 'DELETE') return { ok: true, status: 204, json: async () => ({}), text: async () => '' }
+  if (method === 'PATCH') {
+    const patch = JSON.parse(String(init.body)) as { slug?: string }
+    return json({ site: site(patch.slug ?? 'status') })
+  }
+  if (path === '/api/ecosystem/sites/eco_1/settings') return json({ settings: { archivedDeleteAfterDays: 7 } })
+  if (path === '/api/ecosystem/sites/eco_1/status') return json({ site: site('status') })
+  if (path === '/api/ecosystem/sites/eco_1' || path === '/api/sites/acme') {
+    return json({ sites: [site('status')], nextCursor: null })
+  }
+  return json({}, 404)
+}
+
+/** How many GETs went to `path` (query string ignored). */
+function gets(path: string): number {
+  return fetchMock.mock.calls.filter(([input, init]) => {
+    const url = new URL(String(input), 'http://x')
+    return ((init as RequestInit | undefined)?.method ?? 'GET') === 'GET' && url.pathname === path
+  }).length
+}
+
+const LIST = '/api/ecosystem/sites/eco_1'
+const SITE = '/api/ecosystem/sites/eco_1/status'
+const OWNER = '/api/sites/acme'
+const SETTINGS = '/api/ecosystem/sites/eco_1/settings'
+
+/** The toolkit's own client: the hooks pass it to react-query explicitly. Mounted through a
+ *  provider, as a host mounts it, since only a mounted client listens for focus. */
+const qc = getToolkitQueryClient()
+const wrapper = ({ children }: { children: ReactNode }) => (
+  <QueryClientProvider client={qc}>{children}</QueryClientProvider>
+)
+
+/** The tenant `useTenantId` reads off the faked token: none, since `tok` is not a JWT. */
+const TENANT = null
+
+beforeEach(() => {
+  fetchMock.mockClear()
+  answer = routes
+  vi.stubGlobal('fetch', fetchMock)
+})
+
+afterEach(() => {
+  cleanup()
+  vi.useRealTimers()
+  vi.restoreAllMocks()
+  vi.unstubAllGlobals()
+  focusManager.setFocused(undefined)
+})
+
+describe('the reads poll every 30 s (adh-sites-manage-client-015)', () => {
+  /** Moves the fake clock on by `ms`, then lets the reads that started land: each zero-length
+   *  advance yields a real macrotask, which settles the fetch's promise chain. */
+  const advance = async (ms: number) => {
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(ms)
+      for (let i = 0; i < 10; i++) await vi.advanceTimersByTimeAsync(0)
+    })
+  }
+
+  it('useManagedSite re-reads the open site after 30 s, not before', async () => {
+    vi.useFakeTimers()
+    const { result } = renderHook(() => useManagedSite('eco_1', 'status'), { wrapper })
+    await advance(0)
+    expect(result.current.data?.slug).toBe('status')
+    expect(gets(SITE)).toBe(1)
+
+    await advance(29_999)
+    expect(gets(SITE)).toBe(1)
+    await advance(1)
+    expect(gets(SITE)).toBe(2)
+    await advance(30_000)
+    expect(gets(SITE)).toBe(3)
+  })
+
+  it('useManagedSites and useOwnerSites re-read every 30 s; useSitesSettings does not', async () => {
+    vi.useFakeTimers()
+    const { result } = renderHook(
+      () => ({
+        list: useManagedSites('eco_1'),
+        owner: useOwnerSites('acme'),
+        settings: useSitesSettings('eco_1'),
+      }),
+      { wrapper },
+    )
+    await advance(0)
+    expect(result.current.list.isSuccess).toBe(true)
+    expect(result.current.owner.isSuccess).toBe(true)
+    expect(result.current.settings.isSuccess).toBe(true)
+    expect([gets(LIST), gets(OWNER), gets(SETTINGS)]).toEqual([1, 1, 1])
+
+    await advance(30_000)
+    expect([gets(LIST), gets(OWNER), gets(SETTINGS)]).toEqual([2, 2, 1])
+    await advance(30_000)
+    expect([gets(LIST), gets(OWNER), gets(SETTINGS)]).toEqual([3, 3, 1])
+  })
+})
+
+describe('the reads re-read on every focus (adh-sites-manage-client-015)', () => {
+  it('a focus inside the 5-minute staleTime re-reads the lists and the site, and not the settings', async () => {
+    const { result } = renderHook(
+      () => ({
+        list: useManagedSites('eco_1'),
+        site: useManagedSite('eco_1', 'status'),
+        owner: useOwnerSites('acme'),
+        settings: useSitesSettings('eco_1'),
+      }),
+      { wrapper },
+    )
+    await waitFor(() => {
+      expect(result.current.list.isSuccess).toBe(true)
+      expect(result.current.site.isSuccess).toBe(true)
+      expect(result.current.owner.isSuccess).toBe(true)
+      expect(result.current.settings.isSuccess).toBe(true)
+    })
+    expect([gets(LIST), gets(SITE), gets(OWNER), gets(SETTINGS)]).toEqual([1, 1, 1, 1])
+    // Every entry is seconds old, so fresh by the toolkit client's 5-minute staleTime: a plain
+    // `refetchOnWindowFocus: true` would skip them all, which is what the settings read shows.
+    expect(qc.getQueryState(adhSitesKeys.site(TENANT, 'eco_1', 'status'))?.isInvalidated).toBe(false)
+
+    act(() => {
+      focusManager.setFocused(false)
+      focusManager.setFocused(true)
+    })
+    await waitFor(() => {
+      expect([gets(LIST), gets(SITE), gets(OWNER)]).toEqual([2, 2, 2])
+    })
+    expect(gets(SETTINGS)).toBe(1)
+  })
+})
+
+describe('the writes (adh-sites-manage-client-014)', () => {
+  const siteKey = adhSitesKeys.site(TENANT, 'eco_1', 'status')
+  const otherKey = adhSitesKeys.site(TENANT, 'eco_1', 'other')
+
+  /** Mounts the live list beside the writes and seeds the open site's site, data and logs entries,
+   *  plus another site's, then holds every later list read in flight. */
+  async function mountWithCache() {
+    const hook = renderHook(
+      () => ({ list: useManagedSites('eco_1'), m: useAdhSiteMutations('eco_1') }),
+      { wrapper },
+    )
+    await waitFor(() => expect(hook.result.current.list.isSuccess).toBe(true))
+    qc.setQueryData(siteKey, site('status'))
+    qc.setQueryData([...siteKey, 'data'], { data: {}, documents: [] })
+    qc.setQueryData([...siteKey, 'logs'], [])
+    qc.setQueryData(otherKey, site('other'))
+    answer = (url, init) =>
+      (init.method ?? 'GET') === 'GET' && url.pathname === LIST ? held() : routes(url, init)
+    return hook
+  }
+
+  const cached = (key: readonly unknown[]) => qc.getQueryCache().find({ queryKey: key, exact: true })
+
+  /** Starts a write without awaiting it, and reports whether it has settled. */
+  function start(run: () => Promise<unknown>): { settled: () => boolean } {
+    let done = false
+    act(() => {
+      void run().then(() => {
+        done = true
+      })
+    })
+    return { settled: () => done }
+  }
+
+  it('a delete settles while the invalidation refetch is still in flight, the old slug dropped first', async () => {
+    const { result } = await mountWithCache()
+    const removeSpy = vi.spyOn(qc, 'removeQueries')
+    const invalidateSpy = vi.spyOn(qc, 'invalidateQueries')
+
+    const write = start(() => result.current.m.remove.mutateAsync({ slug: 'status' }))
+    await waitFor(() => expect(write.settled()).toBe(true))
+
+    // The list's re-read is held open, so the delete did not wait on it.
+    expect(result.current.list.isFetching).toBe(true)
+    expect(cached(siteKey)).toBeUndefined()
+    expect(cached([...siteKey, 'data'])).toBeUndefined()
+    expect(cached([...siteKey, 'logs'])).toBeUndefined()
+    expect(cached(otherKey)?.state.isInvalidated).toBe(true)
+
+    expect(removeSpy).toHaveBeenCalledWith({ queryKey: siteKey })
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['adh-sites'] })
+    expect(removeSpy.mock.invocationCallOrder[0]!).toBeLessThan(invalidateSpy.mock.invocationCallOrder[0]!)
+  })
+
+  it('a slug rename drops the old slug first and settles without waiting', async () => {
+    const { result } = await mountWithCache()
+    const removeSpy = vi.spyOn(qc, 'removeQueries')
+    const invalidateSpy = vi.spyOn(qc, 'invalidateQueries')
+
+    const write = start(() => result.current.m.update.mutateAsync({ slug: 'status', patch: { slug: 'board' } }))
+    await waitFor(() => expect(write.settled()).toBe(true))
+
+    expect(result.current.list.isFetching).toBe(true)
+    expect(cached(siteKey)).toBeUndefined()
+    expect(cached([...siteKey, 'data'])).toBeUndefined()
+    expect(cached([...siteKey, 'logs'])).toBeUndefined()
+    expect(removeSpy).toHaveBeenCalledWith({ queryKey: siteKey })
+    expect(removeSpy.mock.invocationCallOrder[0]!).toBeLessThan(invalidateSpy.mock.invocationCallOrder[0]!)
+  })
+
+  it('an update that keeps the slug only invalidates, and settles without waiting', async () => {
+    const { result } = await mountWithCache()
+    const removeSpy = vi.spyOn(qc, 'removeQueries')
+    const invalidateSpy = vi.spyOn(qc, 'invalidateQueries')
+
+    const write = start(() => result.current.m.update.mutateAsync({ slug: 'status', patch: { title: 'T' } }))
+    await waitFor(() => expect(write.settled()).toBe(true))
+
+    expect(result.current.list.isFetching).toBe(true)
+    expect(removeSpy).not.toHaveBeenCalled()
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['adh-sites'] })
+    expect(cached(siteKey)?.state.isInvalidated).toBe(true)
+    expect(cached([...siteKey, 'data'])).toBeDefined()
+  })
+
+  it('an update that sends its own slug unchanged keeps the entries', async () => {
+    const { result } = await mountWithCache()
+    const removeSpy = vi.spyOn(qc, 'removeQueries')
+
+    const write = start(() => result.current.m.update.mutateAsync({ slug: 'status', patch: { slug: 'status' } }))
+    await waitFor(() => expect(write.settled()).toBe(true))
+
+    expect(removeSpy).not.toHaveBeenCalled()
+    expect(cached(siteKey)).toBeDefined()
+  })
+
+  it('the other writes settle without waiting on the refetch', async () => {
+    const { result } = await mountWithCache()
+    answer = (url, init) => {
+      const method = init.method ?? 'GET'
+      if (method === 'GET' && url.pathname === LIST) return held()
+      if (method === 'POST') return json({ site: site('status') })
+      if (method === 'PUT') return json({ settings: { archivedDeleteAfterDays: 30 } })
+      return routes(url, init)
+    }
+    const writes = [
+      start(() => result.current.m.setState.mutateAsync({ slug: 'status', state: 'inactive' })),
+      start(() => result.current.m.extend.mutateAsync({ slug: 'status' })),
+      start(() => result.current.m.saveSettings.mutateAsync({ archivedDeleteAfterDays: 30 })),
+      start(() => result.current.m.clearData.mutateAsync({ slug: 'status', key: 'k' })),
+    ]
+    await waitFor(() => expect(writes.map((w) => w.settled())).toEqual([true, true, true, true]))
+    expect(result.current.list.isFetching).toBe(true)
+  })
+})
