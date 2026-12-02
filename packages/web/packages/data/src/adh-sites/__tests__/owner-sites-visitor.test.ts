@@ -99,4 +99,11 @@ describe('adhSitesKeys.owner', () => {
     expect(out.slice(0, adhSitesKeys.all.length)).toEqual([...adhSitesKeys.all])
     expect(inn.slice(0, adhSitesKeys.all.length)).toEqual([...adhSitesKeys.all])
   })
+
+  it('without the signed-in state is the prefix of both twins, so the two-argument form still invalidates', () => {
+    const prefix = adhSitesKeys.owner(null, 'acme')
+    expect(prefix).toEqual([...adhSitesKeys.all, null, 'owner', 'acme'])
+    expect(adhSitesKeys.owner(null, 'acme', false).slice(0, prefix.length)).toEqual(prefix)
+    expect(adhSitesKeys.owner(null, 'acme', true).slice(0, prefix.length)).toEqual(prefix)
+  })
 })
