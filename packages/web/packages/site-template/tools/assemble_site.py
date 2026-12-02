@@ -1034,10 +1034,19 @@ def plan_eslint(skeleton: str, entries: list[dict]) -> str:
     return f"{skeleton[:end]}  // site/site.json `eslint`: the site's own entries.\n{site_entries}{skeleton[end:]}"
 
 
+# The pnpm workspace's package globs (`web/pnpm-workspace.yaml`), relative to `web/packages`: the
+# toolkit packages and the feature packages under `packages/features/`. Missing the second would
+# stop the transitive walk at every feature package, dropping its `workspace:` dependencies (e.g.
+# adh-sites' site-renderer) from `transpilePackages`.
+WORKSPACE_MANIFEST_GLOBS = ("*/package.json", "features/*/package.json")
+
+
 def workspace_manifests(web: Path) -> dict[str, dict]:
-    """Every toolkit package's manifest under `web/packages`, by package name."""
+    """Every workspace package's manifest — the toolkit packages under `web/packages` and the
+    feature packages under `web/packages/features` — by package name."""
     manifests = {}
-    for manifest in sorted((web / "packages").glob("*/package.json")):
+    paths = {path for pattern in WORKSPACE_MANIFEST_GLOBS for path in (web / "packages").glob(pattern)}
+    for manifest in sorted(paths):
         data = json.loads(manifest.read_text())
         manifests[data["name"]] = data
     return manifests
@@ -1045,9 +1054,11 @@ def workspace_manifests(web: Path) -> dict[str, dict]:
 
 def toolkit_packages(package_json: bytes, web: Path) -> list[str]:
     """The toolkit packages an app reaches: its own `link:` dependencies — the template's, the
-    site's `toolkitPackages` — and, transitively, every toolkit package one of those depends on
+    site's `toolkitPackages` — and, transitively, every workspace package one of those depends on
     (`workspace:`), which the app reaches only through that package's dist — the template's own,
-    the landing kit's textlens. Sorted, so the generated file is stable."""
+    the landing kit's textlens, a feature package's own (`workspace_manifests` reads both the
+    toolkit and the feature packages, so the walk passes through either). Sorted, so the
+    generated file is stable."""
     app_deps = json.loads(package_json)["dependencies"]
     manifests = workspace_manifests(web)
     names: set[str] = set()

@@ -1456,6 +1456,15 @@ class AssembleTest(unittest.TestCase):
         package = json.loads((self.app / "package.json").read_text())
         self.assertNotIn("@adh-sdk/textlens", package["dependencies"])
 
+    def test_transpile_packages_follow_feature_package_dependencies(self) -> None:
+        # A feature package (packages/features/*) is a workspace package too: its own `workspace:`
+        # dependencies — adh-sites' site-renderer — are reached through its dist and compiled.
+        self.config["toolkitPackages"] = ["features/adh-sites"]
+        self.assert_ok(self.assemble())
+        block = (self.app / "src/site/next.ts").read_text().split("export const transpilePackages", 1)[1]
+        self.assertIn('"@adh-sdk/adh-sites"', block)
+        self.assertIn('"@adh-sdk/site-renderer"', block)
+
     def test_transpile_packages_list_every_toolkit_package(self) -> None:
         # The template's link deps, the toolkit packages the template itself depends on, and the
         # site's own toolkitPackages; never an npm package.
