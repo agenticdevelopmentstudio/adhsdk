@@ -21554,6 +21554,13 @@
           },
           "location": "packages/web/packages/landing/src/deck/DeckScript.tsx",
           "platform": "web"
+        },
+        {
+          "conformance": {
+            "state": "unverified"
+          },
+          "location": "packages/web/packages/landing/src/deck/deck-script.ts",
+          "platform": "web"
         }
       ],
       "kind": "ingredient",
