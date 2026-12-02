@@ -1,11 +1,12 @@
 // A site's files in the manager's cache after the phase 9 review: the files entry sits under the
-// site's key, so a delete or a slug rename drops the old slug's files with its site (f1). The
+// site's key, so a delete or a slug rename drops the old slug's files with its site (f1); and the
+// files read polls inside the 15-minute life of its presigned URLs and on every focus (f5). The
 // network is faked, as use-managed-sites.test.tsx beside it does; the client, the hooks and the
 // toolkit's own query client are the real ones.
 import type { ReactNode } from 'react'
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { QueryClientProvider, notifyManager } from '@tanstack/react-query'
+import { QueryClientProvider, focusManager, notifyManager } from '@tanstack/react-query'
 
 const token = vi.hoisted(() => ({ read: vi.fn(() => 'tok') }))
 vi.mock('@adh-sdk/auth/client', async (importOriginal) => ({
@@ -13,7 +14,7 @@ vi.mock('@adh-sdk/auth/client', async (importOriginal) => ({
   readAccessToken: token.read,
 }))
 
-import { adhSitesKeys, useAdhSiteMutations, useManagedSites } from '../index'
+import { adhSitesKeys, useAdhSiteMutations, useManagedSiteFiles, useManagedSites } from '../index'
 import { getToolkitQueryClient } from '../../query'
 
 // Notify observers synchronously, so a state is read where it is reached rather than a frame later.
@@ -86,6 +87,7 @@ afterEach(() => {
   vi.useRealTimers()
   vi.restoreAllMocks()
   vi.unstubAllGlobals()
+  focusManager.setFocused(undefined)
 })
 
 describe('the files key sits under the site key (f1)', () => {
@@ -166,5 +168,71 @@ describe("a delete or slug rename drops the old slug's files (f1)", () => {
 
     expect(cached(filesKey)).toBeDefined()
     expect(cached(filesKey)?.state.isInvalidated).toBe(true)
+  })
+})
+
+describe('useManagedSiteFiles re-reads before the presigned URLs expire (f5)', () => {
+  /** The backend's SITE_FILE_URL_TTL_SECONDS: how long each listed file's presigned GET lives. */
+  const URL_TTL_MS = 15 * 60_000
+  const filesKey = adhSitesKeys.files(TENANT, 'eco_1', 'status')
+
+  /** How many GETs went to the files list. */
+  const fileGets = () =>
+    fetchMock.mock.calls.filter(([input, init]) => {
+      const url = new URL(String(input), 'http://x')
+      return ((init as RequestInit | undefined)?.method ?? 'GET') === 'GET' && url.pathname === FILES
+    }).length
+
+  /** The options the mounted hook gave its query. */
+  const observed = () => qc.getQueryCache().find({ queryKey: filesKey, exact: true })?.observers[0]?.options
+
+  /** Moves the fake clock on by `ms`, then lets the reads that started land. */
+  const advance = async (ms: number) => {
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(ms)
+      for (let i = 0; i < 10; i++) await vi.advanceTimersByTimeAsync(0)
+    })
+  }
+
+  it("polls inside the URLs' 15-minute life and re-reads on every focus", async () => {
+    const { result } = renderHook(() => useManagedSiteFiles('eco_1', 'status'), { wrapper })
+    await waitFor(() => expect(result.current.isSuccess).toBe(true))
+
+    const options = observed()
+    expect(options?.refetchOnWindowFocus).toBe('always')
+    const interval = options?.refetchInterval
+    expect(typeof interval).toBe('number')
+    expect(interval as number).toBeGreaterThan(0)
+    expect(interval as number).toBeLessThan(URL_TTL_MS)
+  })
+
+  it('re-reads the list once the interval has passed, not before, and again after it', async () => {
+    vi.useFakeTimers()
+    const { result } = renderHook(() => useManagedSiteFiles('eco_1', 'status'), { wrapper })
+    await advance(0)
+    expect(result.current.data?.map((f) => f.path)).toEqual(['/files/logo.png'])
+    expect(fileGets()).toBe(1)
+    const interval = observed()?.refetchInterval as number
+
+    await advance(interval - 1)
+    expect(fileGets()).toBe(1)
+    await advance(1)
+    expect(fileGets()).toBe(2)
+    await advance(interval)
+    expect(fileGets()).toBe(3)
+    // Every URL the list handed out was re-read before it lapsed.
+    expect(interval).toBeLessThan(URL_TTL_MS)
+  })
+
+  it("a focus inside the toolkit client's 5-minute staleTime re-reads the list", async () => {
+    const { result } = renderHook(() => useManagedSiteFiles('eco_1', 'status'), { wrapper })
+    await waitFor(() => expect(result.current.isSuccess).toBe(true))
+    expect(fileGets()).toBe(1)
+
+    act(() => {
+      focusManager.setFocused(false)
+      focusManager.setFocused(true)
+    })
+    await waitFor(() => expect(fileGets()).toBe(2))
   })
 })
