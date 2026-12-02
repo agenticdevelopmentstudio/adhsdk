@@ -444,8 +444,13 @@ python3 tools/new_feature_site.py --site <repo> --id <id> --name "<Name>" --doma
 python3 tools/new_feature_site.py --render-to <dir> --id <id> --name "<Name>" --domain <host> --port <port>
 ```
 
-It writes `<repo>/site/` once, and refuses an existing, non-empty one unless `--force` (which
-replaces it). From then on the site owns `site/` and the assembler builds the app from it.
+It writes `<repo>/site/` once, and refuses an existing, non-empty one unless `--force`. Even then
+it replaces only a folder this script wrote. That means the starter's `site.json` at its root (the
+site-template `$schema`, an `output` under `websites/sites/`), no `.git` anywhere inside, every
+folder readable, and the target not a symlink. Anything else is refused with exit 2 and left as it
+was, so `--source websites --force` can no longer delete a repo's `websites/`. A folder holding
+only `.DS_Store` or `__pycache__` counts as empty. From then on the site owns `site/` and the
+assembler builds the app from it.
 `--render-to` writes only the rendered `site/` tree to a directory, for comparing: myagenticdevteam's
 `site/` is byte for byte what the starter renders for it, so a change to the starter is made there
 too, and the other way round. Exit 0 on success, 2 on invalid input (a non-kebab id, a port outside
