@@ -1,7 +1,7 @@
 
 ### The feature and its props
 
-- **feature-props**: `AdhSitesFeature` MUST take `workspaceSlug` (the workspace whose sites to show, also the visitor routes' owner handle), `path` (the segments below `/<workspace>/sites`) and `navigate(segments)` (go to new segments below that prefix).
+- **feature-props**: `AdhSitesFeature` MUST take `workspaceSlug` (the workspace whose sites to show, also the visitor routes' owner handle), `path` (the segments below `/<workspace>/sites`) and `navigate(segments)` (go to new segments below that prefix), and MAY take `ecosystemId` (the ecosystem to show instead of the workspace's; see named-ecosystem-scope).
 - **rail-host-boundary**: `AdhSitesFeature` MUST render its body inside `RailHostBoundary`, so the level merges into a host's rail stack when there is one and the feature draws its own stack when there is not.
 - **resolve-scope**: The feature MUST resolve its scope with `useSitesScope(workspaceSlug, ecosystemId)`. With no `ecosystemId` it resolves the workspace's infrastructure ecosystem: status `loading` while the ecosystem lookup is pending, `error` when it failed to load, `ready` when it gave an ecosystem id, and `none` otherwise; `canManage` MUST be true only when the status is `ready` and the lookup says the caller manages the ecosystem; `owner` MUST be the workspace slug.
 - **named-ecosystem-scope**: When the host passes `ecosystemId` (a product's Sites row opens the feature on that ecosystem), the scope MUST be `ready` at once with that ecosystem id, `canManage` true and `owner` the workspace slug, and the manager routes MUST read that ecosystem rather than the workspace's. The host MUST render it only for a caller who manages that ecosystem.

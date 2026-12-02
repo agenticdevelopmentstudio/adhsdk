@@ -62,7 +62,7 @@
   under the user; only without one MUST it fall back to the first workspace
   row whose slug is the workspace slug (the hub's own rule: the rows are
   priority-ordered and a slug is unique only within a type), so an owner of
-  another type renames nothing. No row in the list MUST show a sublabel,
+  another type renames nothing. Rows in the list MUST NOT show a sublabel,
   the renamed rows included: a hub-data row's icon and its place at the top
   say what it is. The rail filter MUST still match a row by its identifier
   and by its stored name, which the row no longer shows, so typing "Personal"
