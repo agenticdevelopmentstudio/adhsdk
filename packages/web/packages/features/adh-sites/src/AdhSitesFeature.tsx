@@ -35,7 +35,8 @@ export interface AdhSitesFeatureProps {
   /** Go to new segments below `/<workspace>/sites`. */
   navigate: (segments: string[]) => void;
   /** The ecosystem whose sites to show, for a host that opens Sites inside one ecosystem (a
-   *  product's Sites row). The host renders it only for that ecosystem's manager. Omitted ⇒ the
+   *  product's Sites row). The host renders it only once it knows the viewer manages that
+   *  ecosystem, never while that is still loading: it is taken as the manager's. Omitted ⇒ the
    *  workspace's own infrastructure ecosystem, resolved from `workspaceSlug`. */
   ecosystemId?: string;
 }

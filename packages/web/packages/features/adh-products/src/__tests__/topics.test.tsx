@@ -256,17 +256,39 @@ describe("the Sites topic", () => {
     expect(PLACEHOLDER_TOPIC_IDS as readonly string[]).not.toContain("sites");
     expect(HOST_RENDERED_TOPIC_IDS as readonly string[]).not.toContain("sites");
     const render = productTopicPaneRenderer({ workspaceSlug: "acme" });
-    expect(render("sites", { ecosystemId: "eco_1", title: "Sites" })).not.toBeNull();
+    expect(render("sites", { ecosystemId: "eco_1", canManage: true, title: "Sites" })).not.toBeNull();
   });
 
   it("opens the Sites feature on the product's ecosystem", () => {
     const render = productTopicPaneRenderer({ workspaceSlug: "acme" });
-    const pane = render("sites", { ecosystemId: "eco_1", title: "Sites" }) as {
+    const pane = render("sites", { ecosystemId: "eco_1", canManage: true, title: "Sites" }) as {
       props: { ecosystemId?: string; workspaceSlug?: string; path?: string[] };
     };
     expect(pane.props.ecosystemId).toBe("eco_1");
     expect(pane.props.workspaceSlug).toBe("acme");
     expect(pane.props.path).toEqual([]);
+  });
+
+  // The pane gate lets a pane render while the ecosystem's row is still loading, and AdhSitesFeature
+  // takes a named ecosystem as its manager's: a plain member deep-linking here got the manager's
+  // list and controls, and a wall of 403s.
+  it("waits for the ecosystem's row before opening Sites as its manager", () => {
+    const render = productTopicPaneRenderer({ workspaceSlug: "acme" });
+    const pane = render("sites", { ecosystemId: "eco_1", title: "Sites" }) as {
+      props: { title?: string; ecosystemId?: string };
+    };
+    expect(pane.props.ecosystemId).toBeUndefined();
+    expect(pane.props.title).toBe("Loading…");
+  });
+
+  it("answers a viewer the row says is not a manager itself, never declining to the workspace's Sites", () => {
+    const render = productTopicPaneRenderer({ workspaceSlug: "acme" });
+    const pane = render("sites", { ecosystemId: "eco_1", canManage: false, title: "Sites" }) as {
+      props: { title?: string; ecosystemId?: string };
+    } | null;
+    expect(pane).not.toBeNull();
+    expect(pane!.props.ecosystemId).toBeUndefined();
+    expect(pane!.props.title).toBe("You don't manage this ecosystem's sites");
   });
 
   function leaves(first: string | null, second: string | null) {

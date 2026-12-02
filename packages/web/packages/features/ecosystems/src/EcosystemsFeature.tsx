@@ -104,6 +104,12 @@ export interface RenderTopicPaneCtx {
   ecosystemId?: string;
   /** The ecosystem's own name, once the list has it, for a pane whose sentences name it. */
   ecosystemName?: string;
+  /** Whether the viewer manages this ecosystem, as far as its row says: `true` once the row is
+   *  here and does not say otherwise (outside `?workspace=` mode every listed row is manageable),
+   *  `false` when it says not, and `undefined` while the row has not arrived. The pane gate lets a
+   *  pane render in that last window, so a pane that is managers-only (a product's Sites) waits
+   *  for `true` rather than assuming it. */
+  canManage?: boolean;
   title?: ReactNode;
   leaf?: TopicLeaf;
   /** Cedes the NEXT url segment to a group member, for a host that renders its OWN
@@ -717,6 +723,7 @@ export function EcosystemsFeature({
       const hostPane = renderTopicPane(t.id, {
         ecosystemId: ecoId,
         ecosystemName: paneEco ? labelOf(paneEco) : undefined,
+        canManage: paneEco ? paneEco.canManage !== false : undefined,
         title: titleFor(t.label),
         leaf,
         subLeafFor,

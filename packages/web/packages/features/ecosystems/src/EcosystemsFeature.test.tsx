@@ -240,3 +240,39 @@ describe("the Manage features action", () => {
     expect(screen.queryByRole("button", { name: "Manage ecosystem features" })).toBeNull();
   });
 });
+
+// The pane gate renders a pane while the ecosystem's row is still loading, so a managers-only host
+// pane (a product's Sites) needs to know whether the row has said yet. `ctx.canManage` says it.
+describe("the host pane's canManage", () => {
+  // Integrations held and active, so its row (and the routed pane) is drawn.
+  beforeEach(() => {
+    vi.mocked(useProvisionedFeatures).mockReturnValue({
+      data: [{ featureKey: "integrations", state: "active", provisionedAt: "", provisionedBy: null }],
+      isPending: false,
+      isError: false,
+      isLoadingError: false,
+    } as never);
+  });
+  const seen = (): Array<boolean | undefined> => [];
+  function capture(into: Array<boolean | undefined>) {
+    return (id: string, ctx: { canManage?: boolean }): ReactNode => {
+      if (id !== "integrations") return null;
+      into.push(ctx.canManage);
+      return <p>the integrations pane, canManage {String(ctx.canManage)}</p>;
+    };
+  }
+
+  it("is undefined while the ecosystem's row has not arrived", async () => {
+    vi.mocked(ecosystemsApi.list).mockReturnValue(new Promise(() => {}));
+    const calls = seen();
+    renderFeature({ topics: [INTEGRATIONS_ROW, ...IN_PACKAGE_TOPICS], activeTopic: "integrations", renderTopicPane: capture(calls) });
+    expect(await screen.findByText("the integrations pane, canManage undefined")).toBeInTheDocument();
+    expect(calls.every((c) => c === undefined)).toBe(true);
+  });
+
+  it("is true once the row is here and does not say otherwise", async () => {
+    const calls = seen();
+    renderFeature({ topics: [INTEGRATIONS_ROW, ...IN_PACKAGE_TOPICS], activeTopic: "integrations", renderTopicPane: capture(calls) });
+    expect(await screen.findByText("the integrations pane, canManage true")).toBeInTheDocument();
+  });
+});

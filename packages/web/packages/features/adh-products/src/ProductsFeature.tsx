@@ -401,13 +401,24 @@ export function productTopicPaneRenderer({
         );
       case "sites":
         // ADH Sites, scoped to THIS ecosystem: its sites, its new site wizard, a site's settings
-        // and layout (Mike, 2026-12-02; it was the Coming soon placeholder). The pane is reached
-        // only by the ecosystem's manager (EcosystemsFeature answers anyone else with its
-        // not-manageable notice), which is what AdhSitesFeature's `ecosystemId` asks of its host.
+        // and layout (Mike, 2026-12-02; it was the Coming soon placeholder). AdhSitesFeature's
+        // `ecosystemId` asks its host to open it only for the ecosystem's manager.
         // Its path is the topic's two segments below it: `…/sites/<site>/<settings|layout>`.
         // Before the ecosystem resolves there is nothing to scope to; the workspace's own sites
-        // would be the wrong answer, so it waits.
-        if (!ctx.ecosystemId) return <EmptyState title="Loading…" />;
+        // would be the wrong answer, so it waits. It waits too until the ecosystem's row says the
+        // viewer manages it (`ctx.canManage`): the pane gate lets a pane render while that row is
+        // still loading, and AdhSitesFeature takes a named ecosystem as its manager's, so a plain
+        // member deep-linking here would get the manager's controls and a wall of 403s. A row that
+        // says no is answered here, never declined: declining would fall through to the host's
+        // panel for "sites", which is the WORKSPACE's Sites.
+        if (!ctx.ecosystemId || ctx.canManage === undefined) return <EmptyState title="Loading…" />;
+        if (!ctx.canManage)
+          return (
+            <EmptyState
+              title="You don't manage this ecosystem's sites"
+              description="Its sites are managed by the people who manage the ecosystem."
+            />
+          );
         return (
           <AdhSitesFeature
             key={ctx.ecosystemId}

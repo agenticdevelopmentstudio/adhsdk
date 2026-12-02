@@ -25,8 +25,10 @@ export interface SitesScope {
  *
  * `ecosystemId`, when given, is the ecosystem to show instead: a host that opens Sites inside one
  * ecosystem (a product's Sites row) names it, and the scope is ready at once, as its manager. The
- * host renders it only for someone who manages that ecosystem, so `canManage` is true; the
- * workspace's own resolution is not consulted for it.
+ * host renders it only once it KNOWS the viewer manages that ecosystem, so `canManage` is true;
+ * the workspace's own resolution is not consulted for it. "Knows" matters: the product's pane can
+ * render while the ecosystem's row is still loading, and a host that named the ecosystem then
+ * handed a plain member the manager's controls (ProductsFeature waits on `ctx.canManage`).
  */
 export function useSitesScope(workspaceSlug: string, ecosystemId?: string): SitesScope {
   // Called either way: a hook is never conditional. Its answer is cached per workspace and unused
