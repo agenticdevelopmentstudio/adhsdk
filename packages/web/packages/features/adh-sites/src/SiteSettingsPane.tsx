@@ -37,7 +37,7 @@ import { nextSweepStep, untilText } from "./site-time";
 import { SiteLifespanFields, SiteVisibilityField } from "./SiteAccessFields";
 import { SiteDataSection } from "./SiteDataSection";
 import { SiteFilesSection } from "./SiteFilesSection";
-import { isReservedSiteSlug } from "./sites-path";
+import { RESERVED_SITE_SLUG_SET } from "./site-slug";
 import { useSitesContext } from "./sites-scope";
 
 export interface SiteSettingsPaneProps {
@@ -112,9 +112,10 @@ function SiteSettingsEditor({ site }: { site: AdhManagedSite }) {
 
   const patch = patchFromForm(seed, form);
   const dirty = patch !== undefined;
-  // A slug the Sites paths keep for themselves is refused here, before the save: the backend
-  // refuses it too, but a site slugged `archived` could not be opened from these paths.
-  const reservedSlug = patch?.slug !== undefined && isReservedSiteSlug(patch.slug);
+  // A reserved slug is refused here, before the save, against the same list as the new site
+  // wizard: the backend's whole `RESERVED_SITE_SLUGS` (./site-slug.ts), not only the path
+  // grammar's `archived` and `new`, so a rename to `catalog` is not sent to a certain 422.
+  const reservedSlug = patch?.slug !== undefined && RESERVED_SITE_SLUG_SET.has(patch.slug);
   useRailExitGuard(dirty ? { isDirty: () => true } : null);
 
   const name = site.title || site.slug;

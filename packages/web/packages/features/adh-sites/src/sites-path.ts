@@ -20,9 +20,11 @@ const LAYOUT_SEGMENT = 'layout';
 
 /**
  * The first segments this grammar keeps for itself, so no site may take one as its slug: a site
- * slugged `archived` would open the list instead. `settings` and `layout` are only ever second
- * segments, so a site may be called either. The backend refuses these too (`422 slug_reserved`,
- * adhbackend `RESERVED_SITE_SLUGS`); checking here only fails faster.
+ * slugged `archived` would open the list instead. This is only the path grammar's own list, not
+ * every slug the backend refuses: adhbackend `RESERVED_SITE_SLUGS` also reserves `settings`,
+ * `catalog` and `validate` for its routes (`422 slug_reserved`), and the full list a slug is
+ * checked against is `RESERVED_SITE_SLUG_SET` in ./site-slug.ts. `layout` is only ever a second
+ * segment here and the backend does not reserve it, so a site may be called `layout`.
  */
 export const RESERVED_SITE_SLUGS: readonly string[] = [ARCHIVED_SEGMENT, NEW_SEGMENT];
 
