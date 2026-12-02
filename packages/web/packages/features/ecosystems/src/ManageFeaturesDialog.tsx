@@ -27,10 +27,16 @@ import { FeaturePickerDialog } from "./FeaturePickerDialog";
  */
 export function ManageFeaturesDialog({
   ecosystemId,
+  hiddenKeys,
   onClose,
 }: {
   /** The ecosystem's rdid or uuid — whatever the host is already addressing it by. */
   ecosystemId: string;
+  /** Catalog keys the picker leaves out entirely: features whose row the HOST always draws, held
+   *  or not (the hub keeps Ecosystems on every individual's and organization's rail). Ticking or
+   *  unticking such a key would change nothing the owner can see, so offering it would only make a
+   *  successful change look like a failed one. Never applied either way. */
+  hiddenKeys?: ReadonlySet<string>;
   onClose: () => void;
 }): ReactElement {
   const { catalog, listed, listedKeyOf, provisioned, holdings, apply, unavailable } =
@@ -49,10 +55,11 @@ export function ManageFeaturesDialog({
   // loading list would fill with stand-ins that the real rows then replace. The rows are the LISTED
   // catalog — a feature that comes with another (User Authentication with Users, Client Auth with
   // Applications) is not the owner's to pick, so it has no row; it is on while its parent is.
-  const rows = useMemo(
-    () => (catalog.data && listed ? withStandIns(listed, catalog.data, alreadyProvisioned) : []),
-    [catalog.data, listed, alreadyProvisioned],
-  );
+  const rows = useMemo(() => {
+    if (!catalog.data || !listed) return [];
+    const all = withStandIns(listed, catalog.data, alreadyProvisioned);
+    return hiddenKeys && hiddenKeys.size > 0 ? all.filter((f) => !hiddenKeys.has(f.key)) : all;
+  }, [catalog.data, listed, alreadyProvisioned, hiddenKeys]);
 
   // A race with another session: it added something, between the picker's own confirm and this
   // DELETE landing, that now needs the key being removed. The picker already refuses this in-dialog

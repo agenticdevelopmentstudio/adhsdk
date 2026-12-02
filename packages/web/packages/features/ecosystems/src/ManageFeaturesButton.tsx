@@ -27,10 +27,13 @@ import { ManageFeaturesDialog } from "./ManageFeaturesDialog";
 export function ManageFeaturesButton({
   ecosystemId,
   label = "Manage features",
+  hiddenKeys,
   onOpen,
 }: {
   /** The ecosystem the list's features belong to — what the dialog edits. */
   ecosystemId: string;
+  /** Catalog keys the dialog leaves out — see `ManageFeaturesDialog`'s `hiddenKeys`. */
+  hiddenKeys?: ReadonlySet<string>;
   /** The button's accessible name, and its tooltip. */
   label?: string;
   /** Controlled mode: called on click instead of opening a dialog of the button's own. The host
@@ -50,7 +53,7 @@ export function ManageFeaturesButton({
         <Puzzle size={15} aria-hidden />
       </ListToolButton>
       {managing && !onOpen ? (
-        <ManageFeaturesDialog ecosystemId={ecosystemId} onClose={() => setManaging(false)} />
+        <ManageFeaturesDialog ecosystemId={ecosystemId} hiddenKeys={hiddenKeys} onClose={() => setManaging(false)} />
       ) : null}
     </>
   );

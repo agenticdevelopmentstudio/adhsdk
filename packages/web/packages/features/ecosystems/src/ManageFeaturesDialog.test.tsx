@@ -340,3 +340,36 @@ describe('ManageFeaturesDialog — a feature that comes with another', () => {
     expect(screen.queryByRole('checkbox', { name: 'user-authentication' })).toBeNull()
   })
 })
+
+// A host that always draws a feature's row, held or not (the hub keeps Ecosystems on every
+// individual's and organization's rail), hides that key from the picker: unticking it would succeed
+// and change nothing visible, which reads as a failure.
+describe('ManageFeaturesDialog — a key the host always draws', () => {
+  const ECOSYSTEMS = { ...PERSONAS, key: 'ecosystems', label: 'Ecosystems' }
+  const HIDDEN = new Set(['ecosystems'])
+
+  it('has no row, held or not, and the others are untouched', () => {
+    stubReads(read([PERSONAS, ECOSYSTEMS]), read([held('ecosystems')]))
+    render(<ManageFeaturesDialog ecosystemId="ecosystem.acme.widgets" hiddenKeys={HIDDEN} onClose={vi.fn()} />)
+    expect(screen.getByRole('checkbox', { name: 'Personas' })).toBeInTheDocument()
+    expect(screen.queryByRole('checkbox', { name: 'Ecosystems' })).toBeNull()
+    // Held, but not as a stand-in either.
+    expect(screen.queryByRole('checkbox', { name: 'ecosystems' })).toBeNull()
+  })
+
+  it('is never part of an applied change', () => {
+    const mutate = stubReads(read([PERSONAS, ECOSYSTEMS]), read([held('ecosystems')]))
+    render(<ManageFeaturesDialog ecosystemId="ecosystem.acme.widgets" hiddenKeys={HIDDEN} onClose={vi.fn()} />)
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Personas' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Apply' }))
+    // An add-only change confirms with Add: a Remove here would mean the hidden key was queued.
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }))
+    expect(mutate).toHaveBeenCalledWith({ add: ['personas'], remove: [] }, expect.anything())
+  })
+
+  it('is listed as usual when the host hides nothing', () => {
+    stubReads(read([PERSONAS, ECOSYSTEMS]), read([held('ecosystems')]))
+    render(<ManageFeaturesDialog ecosystemId="ecosystem.acme.widgets" onClose={vi.fn()} />)
+    expect(screen.getByRole('checkbox', { name: 'Ecosystems' })).toBeChecked()
+  })
+})
