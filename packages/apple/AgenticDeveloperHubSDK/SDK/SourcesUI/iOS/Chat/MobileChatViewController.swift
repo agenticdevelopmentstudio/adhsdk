@@ -131,6 +131,14 @@ public final class MobileChatViewController: UIViewController, ChatStateObserver
         thinkingIndicator.translatesAutoresizingMaskIntoConstraints = false
         statusRow.addSubview(thinkingIndicator)
 
+        // Neither the scroll view nor the status row has a height of its
+        // own, so without this Auto Layout may hand the status row all the
+        // room and the transcript none; on a phone it did, and every bubble
+        // was laid out at zero height. The status row shrinks to its
+        // indicator's line, and the transcript takes the rest.
+        let statusHeight = statusRow.heightAnchor.constraint(equalToConstant: 0)
+        statusHeight.priority = .defaultLow
+
         view.addSubview(transcriptScroll)
         view.addSubview(statusRow)
         view.addSubview(divider)
@@ -163,7 +171,8 @@ public final class MobileChatViewController: UIViewController, ChatStateObserver
             inputRow.topAnchor.constraint(equalTo: divider.bottomAnchor),
             inputRow.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             inputRow.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-            inputRow.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor)
+            inputRow.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor),
+            statusHeight
         ])
     }
 
