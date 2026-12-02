@@ -20,7 +20,7 @@ vi.mock("@adh-sdk/data/adh-sites", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@adh-sdk/data/adh-sites")>();
   return {
     ...actual,
-    isSiteReaderSignedIn: () => hooks.signedIn.current,
+    useSiteReaderSignedIn: () => hooks.signedIn.current,
     useOwnerSites: () => ({
       data: hooks.pending.current ? undefined : hooks.owned.current,
       isPending: hooks.pending.current,
