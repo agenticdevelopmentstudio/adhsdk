@@ -187,6 +187,16 @@ class NewFeatureSiteTest(unittest.TestCase):
         self.assertIn("cannot read", result.stderr)
         self.assertEqual((site / "site.json").read_text(), STARTER_JSON)
 
+    def test_force_refuses_a_symlinked_folder(self) -> None:
+        real = self.repo / "sites/demo"
+        real.mkdir(parents=True)
+        (real / "site.json").write_text(STARTER_JSON)
+        (self.repo / "site").symlink_to(real, target_is_directory=True)
+        result = run("--site", str(self.repo), *SITE, "--force")
+        self.assertEqual(result.returncode, 2, result.stderr)
+        self.assertIn("is a symlink", result.stderr)
+        self.assertEqual((real / "site.json").read_text(), STARTER_JSON)
+
     def test_force_on_an_empty_folder_writes_into_it(self) -> None:
         (self.repo / "site").mkdir()
         self.start("--force")

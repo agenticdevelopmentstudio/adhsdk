@@ -200,7 +200,11 @@ def clear_for_force(path: Path, label: str) -> None:
     """`--force` deletes only what this script wrote before: a folder holding the starter's
     `site.json` at its root (site-template `$schema`, `output` under websites/sites/) and no git
     checkout anywhere inside it. `--source websites` or
-    `--render-to ~` is refused, never deleted. A missing or empty folder has nothing to replace."""
+    `--render-to ~` is refused, never deleted. A missing or empty folder has nothing to replace.
+    A symlink is refused too: what it points at was never this script's to replace."""
+    if path.is_symlink():
+        raise InvalidInput([f"{label} is a symlink; --force never replaces what a link points at. "
+                            "Remove it yourself if you mean to"])
     if not is_nonempty_dir(path):
         return
     if not (path / "site.json").is_file():
