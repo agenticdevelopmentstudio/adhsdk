@@ -1,0 +1,110 @@
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
+import { cleanup, renderHook, waitFor } from '@testing-library/react'
+import { usePublicPrincipal } from '../usePublicPrincipal'
+
+/**
+ * `usePublicPrincipal`: the anonymous user-then-organization lookup `ProfileFallback` used to run
+ * inline. `fetch` stands in for the two `/api/v1/...` calls.
+ */
+
+function jsonResponse(body: unknown, status = 200) {
+  return { ok: status >= 200 && status < 300, status, json: async () => body } as Response
+}
+
+const CREATED = Date.parse('2026-01-02T03:04:05.000Z') / 1000
+
+function userCardWire() {
+  return {
+    object: 'user',
+    slug: 'mikefullerton',
+    display_name: 'Mike Fullerton',
+    avatar_url: null,
+    created: CREATED,
+    social_links: [],
+    emails: [],
+    phones: [],
+    addresses: [],
+    personas: [],
+  }
+}
+
+function orgCardWire() {
+  return {
+    object: 'organization',
+    slug: 'fishlamp',
+    display_name: 'FishLamp',
+    description: 'A small studio.',
+    created: CREATED,
+    personas: [],
+  }
+}
+
+let fetchMock: ReturnType<typeof vi.fn>
+
+beforeEach(() => {
+  fetchMock = vi.fn((url: string) => {
+    throw new Error(`unexpected fetch in this case: ${url}`)
+  })
+  vi.stubGlobal('fetch', fetchMock)
+})
+
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+})
+
+describe('usePublicPrincipal', () => {
+  it('starts loading, then answers the user a handle names', async () => {
+    fetchMock.mockImplementation((url: string) => {
+      if (url.includes('/api/v1/users?handle=mikefullerton')) return Promise.resolve(jsonResponse(userCardWire()))
+      throw new Error(`unexpected fetch: ${url}`)
+    })
+
+    const { result } = renderHook(() => usePublicPrincipal('mikefullerton'))
+    expect(result.current).toEqual({ status: 'loading', principal: null })
+
+    await waitFor(() => expect(result.current.status).toBe('found'))
+    expect(result.current.principal).toMatchObject({
+      kind: 'user',
+      slug: 'mikefullerton',
+      displayName: 'Mike Fullerton',
+    })
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('falls back to the organization when no user has the handle', async () => {
+    fetchMock.mockImplementation((url: string) => {
+      if (url.includes('/api/v1/users?handle=fishlamp')) return Promise.resolve(jsonResponse({}, 404))
+      if (url.includes('/api/v1/organizations?slug=fishlamp')) return Promise.resolve(jsonResponse(orgCardWire()))
+      throw new Error(`unexpected fetch: ${url}`)
+    })
+
+    const { result } = renderHook(() => usePublicPrincipal('fishlamp'))
+
+    await waitFor(() => expect(result.current.status).toBe('found'))
+    expect(result.current.principal).toMatchObject({
+      kind: 'organization',
+      slug: 'fishlamp',
+      displayName: 'FishLamp',
+      description: 'A small studio.',
+    })
+  })
+
+  it('answers missing when neither a user nor an organization has the slug', async () => {
+    fetchMock.mockImplementation(() => Promise.resolve(jsonResponse({}, 404)))
+
+    const { result } = renderHook(() => usePublicPrincipal('nobody'))
+
+    await waitFor(() => expect(result.current).toEqual({ status: 'missing', principal: null }))
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+  })
+
+  it('answers error, not missing, when the user lookup fails for another reason', async () => {
+    fetchMock.mockImplementation(() => Promise.resolve(jsonResponse({}, 500)))
+
+    const { result } = renderHook(() => usePublicPrincipal('mikefullerton'))
+
+    await waitFor(() => expect(result.current).toEqual({ status: 'error', principal: null }))
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+})

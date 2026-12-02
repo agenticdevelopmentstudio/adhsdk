@@ -30,7 +30,7 @@ import {
   type AdhOwnerSite,
 } from "@adh-sdk/data/adh-sites";
 import { agoText, LIFESPAN_TONE_CLASS, lifespanText } from "./site-time";
-import { SiteStateBadge, SiteVisibilityChip, siteTemplateName } from "./site-badges";
+import { SiteStateBadge, SiteVisibilityChip, siteDisplayName, siteTemplateName } from "./site-badges";
 import { ArchivedSitesCard } from "./ArchivedSitesCard";
 import { useSitesContext } from "./sites-scope";
 
@@ -63,10 +63,6 @@ function isManaged(site: SiteRowData): site is AdhManagedSite {
   return "schedule" in site;
 }
 
-function siteName(site: SiteRowData): string {
-  return site.title || site.slug;
-}
-
 function plural(n: number, noun: string): string {
   return `${n} ${noun}${n === 1 ? "" : "s"}`;
 }
@@ -94,7 +90,7 @@ export function SitesListPane({ sites, archived, archivedOpen, canManage }: Site
       width: "minmax(10rem, 2fr)",
       render: (site) => (
         <span className="flex min-w-0 flex-col">
-          <span className="truncate font-medium text-apt-text">{siteName(site)}</span>
+          <span className="truncate font-medium text-apt-text">{siteDisplayName(site)}</span>
           <span className="truncate font-mono text-xs text-apt-text-dim">/{site.slug}</span>
         </span>
       ),
@@ -147,7 +143,7 @@ export function SitesListPane({ sites, archived, archivedOpen, canManage }: Site
       <span className="flex items-center justify-end gap-0.5">
         <RowAction
           label="Open"
-          name={siteName(site)}
+          name={siteDisplayName(site)}
           Icon={ExternalLink}
           onClick={() => navigate({ kind: "site", slug: site.slug })}
         />
@@ -156,7 +152,7 @@ export function SitesListPane({ sites, archived, archivedOpen, canManage }: Site
             {site.state === "inactive" ? (
               <RowAction
                 label="Activate"
-                name={siteName(site)}
+                name={siteDisplayName(site)}
                 Icon={Play}
                 className="text-apt-green"
                 disabled={busySlug === site.slug}
@@ -165,7 +161,7 @@ export function SitesListPane({ sites, archived, archivedOpen, canManage }: Site
             ) : (
               <RowAction
                 label="Deactivate"
-                name={siteName(site)}
+                name={siteDisplayName(site)}
                 Icon={Pause}
                 disabled={busySlug === site.slug}
                 onClick={() => setState.mutate({ slug: site.slug, state: "inactive" })}
@@ -173,14 +169,14 @@ export function SitesListPane({ sites, archived, archivedOpen, canManage }: Site
             )}
             <RowAction
               label="Archive"
-              name={siteName(site)}
+              name={siteDisplayName(site)}
               Icon={Archive}
               disabled={busySlug === site.slug}
               onClick={() => setState.mutate({ slug: site.slug, state: "archived" })}
             />
             <RowAction
               label="Settings"
-              name={siteName(site)}
+              name={siteDisplayName(site)}
               Icon={Settings}
               onClick={() => navigate({ kind: "settings", slug: site.slug })}
             />

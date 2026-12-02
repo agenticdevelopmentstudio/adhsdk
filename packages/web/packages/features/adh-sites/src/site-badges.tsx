@@ -1,7 +1,8 @@
 "use client";
 
-// The small labels a site carries wherever it is listed or opened: its state, its visibility, and
-// its template's name. Drawn over @adh-sdk/ui's Badge so every Sites page shows them alike.
+// The small labels a site carries wherever it is listed or opened: its state, its visibility, its
+// template's name, and the name it is shown by. Drawn over @adh-sdk/ui's Badge so every Sites page
+// shows them alike.
 
 import { Globe, Network, Users, type LucideIcon } from "lucide-react";
 import { Badge } from "@adh-sdk/ui/components/badge";
@@ -43,6 +44,11 @@ export function SiteVisibilityChip({ visibility }: { visibility: AdhSiteVisibili
 }
 
 const TEMPLATE_NAMES: ReadonlyMap<string, string> = new Map(siteTemplates.map((t) => [t.key, t.name]));
+
+/** What a site is called on screen: its title, else its slug. */
+export function siteDisplayName(site: { title: string; slug: string }): string {
+  return site.title || site.slug;
+}
 
 /** A site's template, by name: `Run monitor`, `Checklist`; `Custom` when it has none or an unknown one. */
 export function siteTemplateName(templateKey: string | null): string {

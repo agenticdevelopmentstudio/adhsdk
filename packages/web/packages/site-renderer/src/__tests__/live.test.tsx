@@ -56,6 +56,13 @@ describe('LiveSite', () => {
     expect(screen.getByText('This site is not available.')).toBeInTheDocument();
   });
 
+  it('draws the host\'s gone slot instead of the default note', () => {
+    useSiteFeed.mockReturnValue(feed({ status: 'gone' }));
+    render(<LiveSite target={TARGET} gone={<p>Ask the owner for access.</p>} />);
+    expect(screen.getByText('Ask the owner for access.')).toBeInTheDocument();
+    expect(screen.queryByText('This site is not available.')).not.toBeInTheDocument();
+  });
+
   it('shows the error message on error', () => {
     useSiteFeed.mockReturnValue(feed({ status: 'error', error: 'The hub could not be reached.' }));
     render(<LiveSite target={TARGET} />);

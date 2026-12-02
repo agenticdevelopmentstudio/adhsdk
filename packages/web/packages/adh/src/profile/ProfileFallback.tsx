@@ -1,20 +1,13 @@
 'use client'
 
-import { useEffect, useMemo, useState, type ReactElement, type ReactNode } from 'react'
+import { useMemo, type ReactElement, type ReactNode } from 'react'
 import type { SiteId } from '@adh-sdk/adh-registry'
-import { apiUrl } from '@adh-sdk/auth/client'
-import { principalFromOrgCard, principalFromUserCard, type OrgCardBody, type UserCardBody } from './normalize'
 import { ProfileNotFound } from './ProfileNotFound'
 import { PROFILE_FRAME_CLASS } from './frame'
 import { ProfileSkeleton, ProfileView } from './ProfileView'
 import type { ProfilePrincipal } from './types'
+import { usePublicPrincipal } from './usePublicPrincipal'
 import { useViewerPrincipal } from './useViewerPrincipal'
-
-type State =
-  | { status: 'loading' }
-  | { status: 'found'; principal: ProfilePrincipal }
-  | { status: 'missing' }
-  | { status: 'error' }
 
 export interface ProfileFallbackProps {
   slug: string
@@ -50,7 +43,7 @@ export interface ProfileFallbackProps {
  * responsible for is `generateMetadata`, which has no second chance in the browser (see the route's
  * page.tsx).
  *
- * Three outcomes on the anonymous layer, and they are deliberately not two:
+ * Three outcomes on the anonymous layer (`usePublicPrincipal`), and they are deliberately not two:
  *   - 404 → the not-found page with its search. "No such principal" and "not visible to you" are
  *     the same answer on purpose; telling an anonymous caller that a slug exists but is hidden is
  *     itself the disclosure the visibility switch exists to prevent.
@@ -78,7 +71,7 @@ export interface ProfileFallbackProps {
  * it happens on one code path, for signed-in viewers only, and never on the anonymous render.
  */
 export function ProfileFallback({ slug, siteId, section }: ProfileFallbackProps): ReactElement | null {
-  const [state, setState] = useState<State>({ status: 'loading' })
+  const state = usePublicPrincipal(slug)
   const { principal: viewer, pending: viewerPending } = useViewerPrincipal(slug, null)
   // Memoized on `viewer` (not recomputed on every render): the anonymous pair keeps racing in
   // the background after the viewer branch has already won, and each of its settlements is a
@@ -86,39 +79,6 @@ export function ProfileFallback({ slug, siteId, section }: ProfileFallbackProps)
   // SAME principal. Recomputing here on every render would call it once per background
   // settlement, defeating "even while the anonymous pair is still 404ing" (profileFallback.test.tsx).
   const viewerSection = useMemo(() => (viewer ? section?.(viewer) : undefined), [viewer, section])
-
-  useEffect(() => {
-    let cancelled = false
-    setState({ status: 'loading' })
-    void (async () => {
-      try {
-        const encoded = encodeURIComponent(slug)
-        const users = await fetch(apiUrl(`/api/v1/users?handle=${encoded}`))
-        if (cancelled) return
-        if (users.ok) {
-          const body = (await users.json()) as UserCardBody
-          if (!cancelled) setState({ status: 'found', principal: principalFromUserCard(body) })
-          return
-        }
-        if (users.status !== 404) return setState({ status: 'error' })
-
-        const orgs = await fetch(apiUrl(`/api/v1/organizations?slug=${encoded}`))
-        if (cancelled) return
-        if (orgs.ok) {
-          const body = (await orgs.json()) as OrgCardBody
-          if (!cancelled) setState({ status: 'found', principal: principalFromOrgCard(body) })
-          return
-        }
-        if (orgs.status === 404) return setState({ status: 'missing' })
-        setState({ status: 'error' })
-      } catch {
-        if (!cancelled) setState({ status: 'error' })
-      }
-    })()
-    return () => {
-      cancelled = true
-    }
-  }, [slug])
 
   // The entitled viewer's answer supersedes every anonymous outcome, including the error one:
   // if the authed twin resolved the principal, the page is not broken for this visitor. This

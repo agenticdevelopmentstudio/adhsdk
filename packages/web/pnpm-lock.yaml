@@ -1671,6 +1671,9 @@ importers:
 
   packages/features/adh-sites:
     dependencies:
+      '@adh-sdk/adh':
+        specifier: workspace:*
+        version: link:../../adh
       '@adh-sdk/data':
         specifier: workspace:*
         version: link:../../data
