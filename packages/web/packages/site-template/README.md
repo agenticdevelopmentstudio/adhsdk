@@ -113,7 +113,8 @@ site/
 ```
 
 Next runs `proxy.ts` only from the app root, beside `app/`, so a site's proxy is
-`site/app-root/proxy.ts`; one at the top of `site/` is refused rather than silently left out.
+`site/app-root/proxy.ts`; one at the top of `site/`, `site/app-routes/` or `site/src/` is
+refused rather than silently left out.
 
 `site.json` is closed: a misspelt key is an error. `schema/site.schema.json` lists every key.
 

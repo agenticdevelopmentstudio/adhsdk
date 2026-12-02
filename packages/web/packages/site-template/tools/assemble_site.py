@@ -107,8 +107,10 @@ COLUMN_FLAG = re.compile(r"(?<![\w.$-])(pair|trio)(?![\w-])(?=\s*(?:=|/|$|\s))")
 
 # Next's request proxy (`proxy.ts`, and `middleware.ts` before Next 16) runs only from the app
 # root (beside `app/`), so a site ships it as `site/app-root/proxy.ts`; one at the top of `site/`
-# is refused rather than left out.
+# is refused rather than left out, and so is one at the top of a tree that copies into `app/` or
+# `src/`, where Next would never run it.
 APP_ROOT_ONLY = re.compile(r"^(proxy|middleware)\.(tsx|ts|jsx|js|mts|mjs)$")
+PROXY_MISPLACED_TREES = ("app-routes", "src")
 
 # The files that make a URL in the App Router: a page and a route handler cannot share one.
 ROUTE_FILE = re.compile(r"^(page|route)\.(tsx|ts|jsx|js|mdx)$")
@@ -1296,6 +1298,14 @@ def plan_app(site: Path, web: Path, source: str = SOURCE, output: str | None = N
         for path in tree_files(root):
             rel = path.relative_to(root).as_posix()
             label = f"site/{folder}/{rel}"
+            # At the top of app-routes/ or src/ a proxy would land in app/ or src/, where Next
+            # never runs it: refused like one beside site.json.
+            if folder in PROXY_MISPLACED_TREES and "/" not in rel and APP_ROOT_ONLY.match(rel):
+                plan.problems.append(
+                    f"{label}: not copied from here; a proxy belongs at the app root, so put it "
+                    f"in site/app-root/{rel}"
+                )
+                continue
             if not target_root and SITE_ESLINT_CONFIG.match(rel):
                 plan.problems.append(
                     f"{label}: ESLint would load it in place of the template's {ESLINT_CONFIG}; "
