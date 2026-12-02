@@ -64,7 +64,9 @@
   priority-ordered and a slug is unique only within a type), so an owner of
   another type renames nothing. No row in the list MUST show a sublabel,
   the renamed rows included: a hub-data row's icon and its place at the top
-  say what it is. A renamed organization row's building icon MUST carry
+  say what it is. The rail filter MUST still match a row by its identifier
+  and by its stored name, which the row no longer shows, so typing "Personal"
+  or "Organization" finds the renamed row. A renamed organization row's building icon MUST carry
   the accent colour (`text-apt-blue`) on the icon itself, so it keeps that
   colour when the row is selected; a personal row keeps its person icon. A card for the renamed row MUST carry
   its stored name before its identifier in its sublabel, so it is told
