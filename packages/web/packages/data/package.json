@@ -147,6 +147,11 @@
       "development": "./src/adh-sites/index.ts",
       "import": "./dist/adh-sites/index.js"
     },
+    "./adh-sites/server": {
+      "types": "./dist/adh-sites/public-site-meta.d.ts",
+      "development": "./src/adh-sites/public-site-meta.ts",
+      "import": "./dist/adh-sites/public-site-meta.js"
+    },
     "./support": {
       "types": "./dist/support/index.d.ts",
       "development": "./src/support/index.ts",

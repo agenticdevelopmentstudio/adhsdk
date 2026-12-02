@@ -5,12 +5,17 @@
 //
 //   an ecosystem's sites     /api/ecosystem/sites/<ecosystemId>[/<slug>[/…]]
 //   an owner's sites         /api/sites/<owner>             (the signed-in visitor's list)
+//                            /api/public/sites/<owner>      (the anonymous visitor's list, phase 10)
 //
-// Every call goes through `authedJson`, except the bodiless deletes (a site, a data document, a file),
-// which go through `authedRequest` so a 204 is a success. Every path segment is encoded. Shapes in ./wire.ts.
+// Every call goes through `authedJson`, with two exceptions. The anonymous owner list goes through
+// `publicJson`, which never sends a bearer (as ./site-client.ts's `siteJson` does). The bodiless
+// deletes (a site, a data document, a file) go through `authedRequest`, so a 204 is a success.
+// Every path segment is encoded. Shapes in ./wire.ts.
 
+import { publicJson } from '@adh-sdk/auth/client'
 import { authedJson, authedRequest, httpStatus, withV1Query } from '../http'
 import { putPresigned } from '../presigned-put'
+import { isSiteReaderSignedIn } from './site-client'
 import type {
   AdhManagedSite,
   AdhManagedSiteCreate,
@@ -43,16 +48,20 @@ function jsonInit(method: string, body?: unknown): RequestInit {
     : { method, cache: 'no-store', body: JSON.stringify(body) }
 }
 
-/** Every page of a cursor list, followed until `nextCursor` is null. */
+/** One GET of a JSON body: `authedJson`, or `publicJson` for an anonymous read. */
+type JsonReader = <T>(url: string, init?: RequestInit) => Promise<T>
+
+/** Every page of a cursor list, followed until `nextCursor` is null, each page read by `read`. */
 async function readAllPages<Row>(
   path: string,
   query: Record<string, string | number | undefined>,
+  read: JsonReader = authedJson,
 ): Promise<Row[]> {
   const out: Row[] = []
   let cursor: string | undefined
   for (;;) {
     const url = withV1Query(path, { ...query, limit: SITES_PAGE_LIMIT, cursor })
-    const page = await authedJson<{ sites?: Row[]; nextCursor?: string | null }>(url, {
+    const page = await read<{ sites?: Row[]; nextCursor?: string | null }>(url, {
       cache: 'no-store',
     })
     out.push(...(page.sites ?? []))
@@ -160,12 +169,21 @@ export async function clearManagedSiteData(
 /**
  * Every site an owner's handle shows the caller (every page): active sites it may see, and the
  * inactive sites of ecosystems it manages (adhbackend `visitorSiteListQuerySchema`, no `state`).
+ * Signed out, the anonymous twin `/api/public/sites/<owner>` through `publicJson`, without a
+ * token: only the owner's active public sites.
  */
-export function fetchOwnerSites(owner: string): Promise<AdhOwnerSite[]> {
-  return readAllPages<AdhOwnerSitesPage['sites'][number]>(
-    `/api/sites/${encodeURIComponent(owner)}`,
-    {},
-  )
+export function fetchOwnerSites(
+  owner: string,
+  signedIn: boolean = isSiteReaderSignedIn(),
+): Promise<AdhOwnerSite[]> {
+  const handle = encodeURIComponent(owner)
+  return signedIn
+    ? readAllPages<AdhOwnerSitesPage['sites'][number]>(`/api/sites/${handle}`, {})
+    : readAllPages<AdhOwnerSitesPage['sites'][number]>(
+        `/api/public/sites/${handle}`,
+        {},
+        publicJson,
+      )
 }
 
 /** Create a site (201). Answers the site as created. */

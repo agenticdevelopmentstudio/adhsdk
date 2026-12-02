@@ -1,0 +1,89 @@
+// The server read for a public site page's metadata (ADH Sites phase 10, design decision 5):
+// `fetchPublicSiteMeta` calls `${API_BACKEND_URL}/public/sites/<owner>/<slug>` with no credential
+// and a 30-second revalidate, answers the site's fields on a 200, null on a 404, and throws on
+// anything else or when `API_BACKEND_URL` is unset. The network is faked.
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { fetchPublicSiteMeta } from '../public-site-meta'
+
+const json = (body: unknown, status = 200) => ({
+  ok: status >= 200 && status < 300,
+  status,
+  json: async () => body,
+  text: async () => JSON.stringify(body),
+})
+
+/** The visitor's `VisitorSite`, as adhbackend `openapi/paths/sites.ts` describes it. */
+const visitorSite = {
+  id: '00000000-0000-4000-8000-000000000001',
+  owner: { kind: 'customer', handle: 'acme' },
+  slug: 'status',
+  title: 'Status',
+  description: 'How the build is going',
+  templateKey: null,
+  themeKey: null,
+  colorMode: 'system',
+  visibility: 'public',
+  state: 'active',
+  revision: 3,
+  updatedAt: '2026-12-01T00:00:00.000Z',
+  canManage: false,
+  document: { blocks: [] },
+}
+
+let answer: () => ReturnType<typeof json> = () => json({ site: visitorSite })
+const fetchMock = vi.fn(async (_input: unknown, _init?: RequestInit) => answer())
+
+beforeEach(() => {
+  fetchMock.mockClear()
+  answer = () => json({ site: visitorSite })
+  vi.stubGlobal('fetch', fetchMock)
+  vi.stubEnv('API_BACKEND_URL', ' https://backend.test/ ')
+})
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+  vi.unstubAllEnvs()
+})
+
+describe('fetchPublicSiteMeta', () => {
+  it('maps a 200 to the site’s title, description, visibility and state', async () => {
+    await expect(fetchPublicSiteMeta('acme', 'status')).resolves.toEqual({
+      title: 'Status',
+      description: 'How the build is going',
+      visibility: 'public',
+      state: 'active',
+    })
+  })
+
+  it('calls the anonymous twin on the trimmed backend, with no credential and a 30 s revalidate', async () => {
+    await fetchPublicSiteMeta('a b', 'my site')
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    const [url, init] = fetchMock.mock.calls[0]! as [string, RequestInit & { next?: unknown }]
+    expect(url).toBe('https://backend.test/public/sites/a%20b/my%20site')
+    expect(init.next).toEqual({ revalidate: 30 })
+    expect(new Headers(init.headers).get('authorization')).toBeNull()
+    expect(init.credentials).toBeUndefined()
+  })
+
+  it('keeps a null description null', async () => {
+    answer = () => json({ site: { ...visitorSite, description: null } })
+    const meta = await fetchPublicSiteMeta('acme', 'status')
+    expect(meta?.description).toBeNull()
+  })
+
+  it('answers null on a 404', async () => {
+    answer = () => json({ error: { code: 'not_found', message: 'not found' } }, 404)
+    await expect(fetchPublicSiteMeta('acme', 'gone')).resolves.toBeNull()
+  })
+
+  it('throws on a 500', async () => {
+    answer = () => json({ error: { code: 'internal', message: 'boom' } }, 500)
+    await expect(fetchPublicSiteMeta('acme', 'status')).rejects.toThrow('500')
+  })
+
+  it('throws without API_BACKEND_URL, and asks nothing', async () => {
+    vi.stubEnv('API_BACKEND_URL', '')
+    await expect(fetchPublicSiteMeta('acme', 'status')).rejects.toThrow('API_BACKEND_URL')
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+})
