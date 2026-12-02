@@ -49,9 +49,11 @@ EXEMPT_FILES: frozenset[str] = frozenset(
         # into a site repo, where it imports adh by design. It is never compiled into
         # site-template (its tsconfig includes only `src/`) and never shipped (its
         # package.json `files` is dist, postcss and themes.json), so no other consumer
-        # can receive adh vocabulary through it. Only this file is under a `src/`, so
-        # it is the only one the guard sees. Moving the starter and its tool into the
-        # vocabulary tier (packages/web/packages/adh) retires this entry.
+        # can receive adh vocabulary through it. The guard scans every starter file
+        # under a `src/` (site/src/words.ts and content/src/landing.tsx too); this is
+        # the only one that imports adh today, so an adh import added to another of
+        # them fails the guard and needs its own entry. Moving the starter and its
+        # tool into the vocabulary tier (packages/web/packages/adh) retires this entry.
         "packages/web/packages/site-template/starters/feature-site/site/src/site.config.ts",
     }
 )
