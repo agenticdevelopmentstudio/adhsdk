@@ -59,6 +59,10 @@ struct MobileChatViewControllerTests {
         #expect(controller.view.hasAmbiguousLayout == false)
         #expect(scrollView?.hasAmbiguousLayout == false)
         #expect(statusRow?.hasAmbiguousLayout == false)
+        // The symptom itself: the received bubble is laid out with a height.
+        let bubble = transcriptStack(of: controller)?.arrangedSubviews.first
+        #expect(bubble is MobileMessageBubbleView)
+        #expect((bubble?.frame.height ?? 0) > 0)
     }
 
     /// The status row's place "just above where the user types" only holds
