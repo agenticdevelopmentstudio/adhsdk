@@ -19,6 +19,22 @@
   **Rationale**: The header controls are portalled into the detail header, where they cannot draw an error; one place for failures means one message, the newest.
   **Approved**: pending
 
+- **Decision**: The settings form diffs against the site it was seeded from, re-seeding after a save and on Discard.
+  **Rationale**: The site read polls, so diffing against the latest read would turn someone else's change into a pending edit that Save would revert; re-seeding from the saved site leaves a backend-normalised value clean.
+  **Approved**: pending
+
+- **Decision**: The form refuses a reserved slug (`RESERVED_SITE_SLUGS` in `sites-path.ts`) before saving, though the backend refuses it too.
+  **Rationale**: The grammar owns those first segments, so a site slugged `archived` could not be opened from these paths, and `new` is held for the New-site wizard's route in the next phase (the backend already reserves it). Checking in the client fails faster and keeps the list beside the grammar that needs it.
+  **Approved**: pending
+
+- **Decision**: A failed background refetch of an open site keeps the cached site on screen with the error inline.
+  **Rationale**: The site polls every 30 seconds, so one transient failure would otherwise blank a page that is still accurate; the full error replaces the page only when nothing is cached.
+  **Approved**: pending
+
+- **Decision**: Template names, lifespan tone colours and the next sweep step each have one shared definition (`siteTemplateName`, `LIFESPAN_TONE_CLASS`, `nextSweepStep`).
+  **Rationale**: The rail, the tables, the header and the settings card word and colour the same facts; one definition keeps them from drifting apart.
+  **Approved**: pending
+
 - **Decision**: Creating a site is drawn but disabled, with the tooltip "Coming in the next release".
   **Rationale**: The create wizard belongs to the next phase; the disabled buttons keep the layout of the mockups and tell the reader where creation will be.
   **Approved**: pending

@@ -1,11 +1,12 @@
 
 - A site titled with an empty string is shown by its slug everywhere a name is drawn.
 - A site whose `templateKey` is null or unknown to the catalog reads "Custom".
-- A path whose first segment is `archived` always opens the list; a site with that slug cannot be addressed.
+- A path whose first segment is `archived` always opens the list; a site with that slug cannot be addressed, so the settings form refuses `archived` (and `new`) as a slug before saving, and the backend refuses them with `slug_reserved` too.
+- `settings` is accepted as a slug: it is only ever read as a second segment.
 - An archived row in the unfiltered manager list, or in a member's visitor list, is filtered out of the live list.
 - A manager with no archived sites still sees the rail's "Archived (0)" row, but the list pane draws no Archived card.
 - The feature-off check reads only the live list's error; a failure of the archived list or the scope is not treated as feature-off.
-- A timer that is due or overdue reads `1 min`, never `0 min` or a negative time, until the sweep acts and a list read picks up the change (`useManagedSites` and `useOwnerSites` in [adhsdk.ingredient.data.services.adh-sites.manage-client](cookbook:8d7e497a-7d39-4cff-a094-11d3950ed43a) refetch every 30 seconds).
+- A timer that is due or overdue reads `1 min`, never `0 min` or a negative time, until the sweep acts and a list read picks up the change (`useManagedSites`, `useOwnerSites` and `useManagedSite` in [adhsdk.ingredient.data.services.adh-sites.manage-client](cookbook:8d7e497a-7d39-4cff-a094-11d3950ed43a) refetch every 30 seconds and on every window focus).
 - A time slightly in the future (clock skew) reads `0 s ago`.
 - `stateChangedAt` or `deletesAt` null on an archived row shows `—`.
 - The ecosystem's `archivedDeleteAfterDays` not yet loaded shows `…` in the Archived card and settings, "deleted later" in the Archive menu hint, and disables Change.
@@ -13,6 +14,10 @@
 - A span set outside the standard list (from the command line or the API) is offered in its sorted place, named in minutes, hours or days by `spanLabel`.
 - Renaming the slug moves to the new slug's settings; a refetch of the old slug that fails keeps the form, because the form draws whenever data is present.
 - Archiving from the settings Danger zone closes the confirm even when the call fails, and does not leave the page; the failure shows in the Danger zone. Archiving from the header menu navigates to the list only on success.
+- A failed Activate from the Archived card when there are no live sites shows under the empty state, above the card.
+- A background refetch of an open site that fails keeps the banner and the page on screen with the error inline; only a failed read with nothing cached replaces them with the error.
+- A refetch that brings another manager's change while the settings form is open does not mark the form dirty or revert that change on Save, because the form diffs against its seed; Discard re-seeds from the newer site.
+- A save the backend normalises (a trimmed title, say) leaves the form clean, because the form re-seeds from the saved site.
 - Two writes that fail in turn: the site view shows only the most recently submitted failure.
 - A data value that `JSON.stringify` cannot serialise (a cycle) or that stringifies to `undefined` shows as its string form.
 - A site that is not active cannot have its data cleared, because the backend refuses data writes there.

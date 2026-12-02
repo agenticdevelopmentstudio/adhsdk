@@ -2,7 +2,7 @@
 id: c476a083-02a4-44ae-ba3e-2544f7dfb3ee
 title: "ADH Sites Feature"
 type: ingredient
-version: 1.0.0
+version: 1.1.0
 status: review
 language: en
 created: 2026-12-01
@@ -67,7 +67,7 @@ Creating a site is not part of this package yet: every "New site" and template-s
 
 - **level-identity**: The level MUST have id `adh-sites`, title "Sites", item noun "site" and no overview row.
 - **level-rows**: Each live site MUST be a row whose id is the slug, whose label is the title (or the slug when the title is empty), whose sublabel is `<template name> · <state>`, and whose icon is a state dot: green for `active`, orange for `inactive`, dim otherwise.
-- **template-name**: A template name MUST be the catalog name of the site's `templateKey` from `siteTemplates`, or "Custom" when the key is null or not in the catalog.
+- **template-name**: A template name MUST be the catalog name of the site's `templateKey` from `siteTemplates`, or "Custom" when the key is null or not in the catalog, read through the one shared `siteTemplateName` (`site-badges.tsx`) by the rail, the tables and the starters alike.
 - **archived-row**: For a manager the level MUST end with a row of id `@archived`, labelled `Archived (<count>)` with an archive icon, drawn even when the count is zero, and the last site row MUST carry a divider after it; with no live sites the Archived row is the only row and no divider is drawn. A member's level MUST have no Archived row.
 - **level-rows-gated**: The level MUST list no rows until the scope is ready, and none when the feature is off.
 - **level-selection**: The selected row MUST be the slug for a site or settings view, `@archived` for the list view with Archived open when the caller is a manager, and none otherwise.
@@ -83,6 +83,7 @@ Creating a site is not part of this package yet: every "New site" and template-s
 - **parse-settings**: `parseSitesPath` MUST return `{ kind: "settings", slug }` when the second segment is `settings`.
 - **parse-site**: `parseSitesPath` MUST return `{ kind: "site", slug }` for any other first segment, ignoring a second segment other than `settings`.
 - **parse-drop-empty**: `parseSitesPath` MUST drop empty segments before reading, and MUST ignore everything past the second segment.
+- **reserved-slugs**: `sites-path.ts` MUST export `RESERVED_SITE_SLUGS` (`archived` and `new`, the first segments the grammar keeps for itself) and `isReservedSiteSlug(slug)`, true only for those. `settings` is only ever a second segment, so it is not reserved. The backend reserves the same slugs (`422 slug_reserved`, adhbackend `RESERVED_SITE_SLUGS` in `lib/sites/model.ts`).
 - **path-of**: `sitesPathOf` MUST return `[]` for the list (and for the list with `archived: false`), `["archived"]` for the list with `archived: true`, `[slug]` for a site and `[slug, "settings"]` for settings, so `parseSitesPath(sitesPathOf(view))` equals `view`.
 
 ### Time wording
@@ -90,9 +91,10 @@ Creating a site is not part of this package yet: every "New site" and template-s
 - **duration-unit**: A duration MUST read in its largest whole unit, rounded down: `<n> s` under a minute, `<n> min` under an hour, `<n> h` under a day, and `<n> day` or `<n> days` from a day up. A negative duration MUST read as zero.
 - **until-floor**: `untilText(iso, now)` MUST never read below `1 min`: a time within the coming minute, or already past, reads `1 min`.
 - **ago-text**: `agoText(iso, now)` MUST read `<duration> ago`, a time slightly in the future MUST read `0 s ago`, and `null` MUST read `—`.
-- **lifespan-text**: `lifespanText(site, now)` MUST read the site's `schedule` in the order `deletesAt`, `archivesAt`, `inactivatesAt`, giving `deletes in <until>` (tone `danger`), `archived in <until>` (tone `warn`) or `inactive in <until>` (tone `muted`), and `no timer` (tone `dim`) when none is set.
+- **next-sweep-step**: `nextSweepStep(site)` MUST read the site's `schedule` in the order `deletesAt`, `archivesAt`, `inactivatesAt` and return the first set as `{ act: "delete" | "archive" | "inactivate", at }`, or `null` when none is set. Every place that words the next sweep action (the lifespan line and the Lifespan card) MUST branch on it.
+- **lifespan-text**: `lifespanText(site, now)` MUST word `nextSweepStep(site)`, giving `deletes in <until>` (tone `danger`), `archived in <until>` (tone `warn`) or `inactive in <until>` (tone `muted`), and `no timer` (tone `dim`) when it is `null`.
 - **span-label**: `spanLabel(minutes)` MUST name a span in days when it is more than one day and a whole number of days, in hours when it is a whole number of hours (so one day is `24 hours`), and in minutes otherwise, pluralising the unit unless the count is one; with `singular: true` it MUST never pluralise.
-- **tone-colours**: Wherever a lifespan is drawn, tone `muted` MUST use `text-apt-text-muted`, `warn` `text-apt-orange`, `danger` `text-apt-red` and `dim` `text-apt-text-dim`.
+- **tone-colours**: Wherever a lifespan is drawn, the colour MUST come from the shared `LIFESPAN_TONE_CLASS` in `site-time.ts`: tone `muted` MUST use `text-apt-text-muted`, `warn` `text-apt-orange`, `danger` `text-apt-red` and `dim` `text-apt-text-dim`.
 
 ### The list
 
@@ -103,7 +105,7 @@ Creating a site is not part of this package yet: every "New site" and template-s
 - **row-action-labels**: Each row action MUST be a ghost icon button whose title is the act and whose accessible name is `<act> <site name>`.
 - **row-action-effects**: Open MUST navigate to the site, Settings to its settings, Activate to `setState(active)`, Deactivate to `setState(inactive)` and Archive to `setState(archived)`; the list MUST NOT ask before archiving.
 - **row-busy**: While a `setState` call is pending, that site's Activate, Deactivate and Archive MUST be disabled; other rows MUST stay enabled.
-- **list-error**: A failed `setState` MUST show its message above the table.
+- **list-error**: A failed `setState` (from a row action or the Archived card's Activate) MUST show its message in the pane's one write-error line: above the table when there are live sites, and under the empty state, above the Archived card, when there are none.
 - **list-empty**: With no live sites, the pane MUST show the empty state "No sites yet" with an explanation naming the address `agenticdeveloperhub.com/<owner>/sites/<name>` and the `adh` command line, a disabled "New site" button, the line "Or start from a template", and disabled starter buttons for the Progress, Checklist, Run monitor and Status page templates, each named from the catalog.
 - **list-archived-card**: For a manager the pane MUST draw `ArchivedSitesCard` under the table or empty state, passing the pane's mutations; for a member it MUST NOT.
 
@@ -123,7 +125,7 @@ Creating a site is not part of this package yet: every "New site" and template-s
 - **view-title-hoist**: The pane's title row (the site's title, or the slug until it loads, with any controls right-aligned) MUST be hoisted into the detail header through `useDetailTitle` when the stack has one, and drawn as a heading at the top of the pane otherwise.
 - **managed-read**: The managed view MUST read the site with `useManagedSite(ecosystemId, slug)` and draw `LiveSite` with the target `{ kind: "manager", ecosystemId, slug }`.
 - **managed-controls**: Once the site has loaded, the managed view's title row MUST carry `SiteHeaderControls` for it.
-- **managed-errors**: The managed view MUST show, under the header, the message of whichever of `setState`, `update` and `extend` failed most recently (by submission time). A read that fails with a status other than 404 MUST show its message in place of the banner and the page.
+- **managed-errors**: The managed view MUST show, under the header, the message of whichever of `setState`, `update` and `extend` failed most recently (by submission time). A read that fails with a status other than 404 MUST show its message in place of the banner and the page only when no site is cached; when a background refetch fails with the site still cached, the banner and `LiveSite` MUST stay on screen and the error MUST show inline above them.
 - **missing-site**: A managed read that fails with 404, or a member's loaded list that has no site with the slug, MUST show "This site doesn't exist" with "It may have been deleted or renamed." and a "Back to Sites" button that navigates to the list.
 - **member-view**: The member view MUST name the site from the visitor list (the same query the rail reads), show no controls and no banner, and draw `LiveSite` with the target `{ kind: "visitor", owner, slug }`.
 
@@ -149,22 +151,24 @@ Creating a site is not part of this package yet: every "New site" and template-s
 - **settings-manager-only**: For a member, `SiteSettingsPane` MUST show only "Only people who manage this workspace can change a site's settings.".
 - **settings-load**: For a manager it MUST read the site with `useManagedSite`, draw the form whenever the site's data is present (so a failed refetch after a rename keeps the form), show "Loading…" while pending, "This site doesn't exist." with a "Back to Sites" link button for a 404, and the error's message (or "Couldn't load this site.") otherwise.
 - **settings-title**: The title MUST read `<site name> · Settings` with an outline "Close settings" button, hoisted into the detail header when the stack has one.
-- **settings-toolbar**: Discard and "Save changes" MUST sit in the detail toolbar through `ToolbarPortal`, both disabled while the form is unchanged or a save is pending.
+- **settings-toolbar**: Discard and "Save changes" MUST sit in the detail toolbar through `ToolbarPortal`, both disabled while the form is unchanged or a save is pending; "Save changes" MUST also be disabled while the slug is reserved.
 - **form-from-site**: The form MUST open with the site's title, slug, description, colour mode as the theme, visibility, `restartOnPush`, each timer's on/off from whether its minutes are null, and each timer's span from its minutes or 1440 (24 hours) when it is off.
-- **patch-only-changes**: `patchFromForm` MUST return a body holding only the fields that differ from the site, and `undefined` when none differ. Title and slug MUST be compared and sent trimmed; a theme change MUST send `themeKey: "fishlamp"` with the chosen `colorMode`; a timer turned off MUST send `null`; `lifespan` MUST carry only its changed fields and be left out when none changed.
+- **form-seed**: The form MUST keep the site it was seeded from and diff against that seed, not the latest read, so a background refetch that brings someone else's change never turns an untouched field into an edit that would revert it.
+- **patch-only-changes**: `patchFromForm` MUST return a body holding only the fields that differ from the seed site, and `undefined` when none differ. Title and slug MUST be compared and sent trimmed; a theme change MUST send `themeKey: "fishlamp"` with the chosen `colorMode`; a timer turned off MUST send `null`; `lifespan` MUST carry only its changed fields and be left out when none changed.
 - **dirty-guard**: While the form has changes, the pane MUST register a rail exit guard (`useRailExitGuard`) and "Close settings" MUST open the unsaved-changes alert; Discard there MUST navigate to the site and Stay MUST close the alert. With no changes, "Close settings" MUST navigate to the site.
-- **save**: Save MUST call `update` with the patch; when the saved site's slug differs from the old one it MUST navigate to the new slug's settings.
-- **discard**: Discard MUST clear the update error and reset the form from the site.
+- **reserved-slug-refused**: When the patch would change the slug to one `isReservedSiteSlug` accepts, the slug field MUST show "This slug is reserved. Choose another." and be marked invalid, "Save changes" MUST be disabled, and Save MUST send nothing.
+- **save**: Save MUST call `update` with the patch; on success it MUST re-seed the form from the saved site the backend returned (so a value the backend normalised leaves the form clean), and when the saved site's slug differs from the old one it MUST navigate to the new slug's settings.
+- **discard**: Discard MUST clear the update error and re-seed the form from the current site.
 - **slug-errors**: An update refused with code `slug_taken` MUST show "Another site already uses this slug. Choose another." under the slug field, and `slug_reserved` "This slug is reserved. Choose another.", marking the field invalid; any other update error MUST show its message above the form.
 - **general-card**: The General card MUST hold Title (input), Slug (input prefixed by `agenticdeveloperhub.com/<owner>/sites/`, with the hint "Changing the slug changes the address. The old one stops working."), Description (two-row textarea) and Theme (radio group of "FishLamp · dark", "FishLamp · light" and "Follow the visitor").
 - **access-card**: The Access card MUST be a radio group of Ecosystem ("Only members of this ecosystem can open it."), Hub ("Anyone signed in to the hub can open it.") and Public ("Anyone on the internet can open it. No sign-in.").
-- **lifespan-card**: The Lifespan card's description MUST be "When the site goes inactive and is archived." followed by the next sweep action ("It will be deleted in …", "It will be archived in …", "It now goes inactive in …" or "No timer is running."). It MUST hold a switch and span select for "Make inactive after", a switch for "Restart the timer whenever data is pushed" that is disabled while the inactivity timer is off, a switch and span select for "Archive after … inactive", and the line "Archived sites are deleted after <N day(s)>.". A span select MUST be disabled while its switch is off.
+- **lifespan-card**: The Lifespan card's description MUST be "When the site goes inactive and is archived." followed by the next sweep action from `nextSweepStep` ("It will be deleted in …", "It will be archived in …", "It now goes inactive in …" or "No timer is running."). It MUST hold a switch and span select for "Make inactive after", a switch for "Restart the timer whenever data is pushed" that is disabled while the inactivity timer is off, a switch and span select for "Archive after … inactive", and the line "Archived sites are deleted after <N day(s)>.". A span select MUST be disabled while its switch is off.
 - **span-options**: A span select MUST offer 1 hour, 6 hours, 24 hours, 3 days, 7 days and 30 days, plus the site's saved span in order when it is none of those, plus the form's value when it is still missing, each named by `spanLabel`.
 - **danger-zone**: The Danger zone MUST offer "Archive this site" (disabled when the site is already archived or a `setState` call is pending) and "Delete this site". Archive MUST confirm with "It stops serving and refuses data. You can activate it again for <N day(s)>." and close the confirm when the call settles, success or failure; a failure MUST show in the Danger zone. Delete MUST confirm with "Removes the page, its data, its logs and its files now. This cannot be undone.", show a failure in the confirm, and on success close the confirm and navigate to the list.
 
 ### The Data card
 
-- **data-reads**: `SiteDataSection` MUST read the site's data documents and log streams through the manager target with `fetchSiteData` and `fetchSiteLogStreams`, cached under the site's own query key (`adhSitesKeys.site(...)` plus `"data"` or `"logs"`), so every Sites write, which invalidates every Sites read, refreshes them.
+- **data-reads**: `SiteDataSection` MUST read the site's data documents and log streams through the manager target with `fetchSiteData` and `fetchSiteLogStreams`, cached under the site's own query key (`adhSitesKeys.site(...)` plus `"data"` or `"logs"`), so every Sites write, which invalidates every Sites read, refreshes them, and a delete or slug rename, which removes the old slug's site key, drops them by prefix.
 - **data-summary**: The card MUST be headed "Data" with "What has been pushed to this site." followed by the total size of the documents (`formatBytes`) when there is at least one.
 - **data-table**: The data table (accessible name "Data") MUST show Data key (mono), Type (the document's format), Size (`formatBytes`) and Last updated (`agoText`), with View and Clear actions named `View <key>` and `Clear <key>`.
 - **data-states**: Each table MUST show "Loading…" while its read is pending, its error's message when the read fails, "No data pushed yet." or "No log streams yet." when it succeeded empty, and the table otherwise.
@@ -191,11 +195,11 @@ All colours are the family's `apt-*` tokens; the feature sets no raw colour. Bad
 |-------|------------------|
 | Default | The list, site view or settings the path names |
 | Pressed | Delegated to the `@adh-sdk/ui` buttons and menu items |
-| Disabled | "New site" and the template starters always disabled with the coming-soon tooltip; row actions while that site's `setState` is pending; header triggers while any write is pending; Clear on a site that is not active; Save and Discard while the form is unchanged or saving |
+| Disabled | "New site" and the template starters always disabled with the coming-soon tooltip; row actions while that site's `setState` is pending; header triggers while any write is pending; Clear on a site that is not active; Save and Discard while the form is unchanged or saving, and Save while the slug is reserved |
 | Focused | Delegated to the `@adh-sdk/ui` components; the visibility trigger draws `focus-visible:ring-2 ring-apt-gold/40` |
 | Loading | "Loading…" in the detail panel, the rail's empty label, the settings pane and the Data card's tables; the rail level shows busy while fetching |
 | Empty | "No sites yet" with the starters; "No data pushed yet." and "No log streams yet." in the Data card; the Archived card draws nothing |
-| Error | The scope and list error states; write errors above the list table, under the site header, above the settings form, in the Danger zone and inside confirms |
+| Error | The scope and list error states; write errors above the list table (under the empty state when there are no live sites), a failed refetch inline over a still-drawn site, under the site header, above the settings form, in the Danger zone and inside confirms |
 | Missing | "This site doesn't exist" with Back to Sites |
 | Inactive / Archived site | The warning banner with Activate over the site; Extend hidden; Clear disabled |
 
@@ -240,16 +244,23 @@ All colours are the family's `apt-*` tokens; the feature sets no raw colour. Bad
 | adh-sites-025 | slug-errors | update refused with code `slug_taken` | "Another site already uses this slug. Choose another." under the slug field |
 | adh-sites-026 | data-clear | inactive site's data row; active site's Clear then Confirm | Clear disabled; `clearData({ slug, key })` |
 | adh-sites-027 | settings-manager-only | member opens settings | "Only people who manage this workspace can change a site's settings." |
+| adh-sites-028 | reserved-slugs | `RESERVED_SITE_SLUGS`; `isReservedSiteSlug` of `"archived"`, `"new"`, `"settings"`, `"release-train"` | `["archived", "new"]`; `true`, `true`, `false`, `false` |
+| adh-sites-029 | reserved-slug-refused, slug-errors | settings: change the slug to `archived` | "This slug is reserved. Choose another." under the slug field, "Save changes" disabled, `update` not called |
+| adh-sites-030 | next-sweep-step | schedule with `deletesAt` and `archivesAt` set; with only `inactivatesAt`; with none | `{ act: "delete", at: deletesAt }`; `{ act: "inactivate", at: inactivatesAt }`; `null` |
+| adh-sites-031 | managed-errors | managed view with the site cached, then a refetch fails with a 500 | banner and `LiveSite` stay; the error's message shows inline |
+| adh-sites-032 | list-error | manager with no live sites; the Archived card's Activate fails | the message shows under the "No sites yet" empty state, above the Archived card |
+| adh-sites-033 | form-seed | settings form open and unchanged; a refetch brings another manager's title change | form stays clean, Save disabled; Discard re-seeds the form with the new title |
 
 ## Edge Cases
 
 - A site titled with an empty string is shown by its slug everywhere a name is drawn.
 - A site whose `templateKey` is null or unknown to the catalog reads "Custom".
-- A path whose first segment is `archived` always opens the list; a site with that slug cannot be addressed.
+- A path whose first segment is `archived` always opens the list; a site with that slug cannot be addressed, so the settings form refuses `archived` (and `new`) as a slug before saving, and the backend refuses them with `slug_reserved` too.
+- `settings` is accepted as a slug: it is only ever read as a second segment.
 - An archived row in the unfiltered manager list, or in a member's visitor list, is filtered out of the live list.
 - A manager with no archived sites still sees the rail's "Archived (0)" row, but the list pane draws no Archived card.
 - The feature-off check reads only the live list's error; a failure of the archived list or the scope is not treated as feature-off.
-- A timer that is due or overdue reads `1 min`, never `0 min` or a negative time, until the sweep acts and a list read picks up the change (`useManagedSites` and `useOwnerSites` in [adhsdk.ingredient.data.services.adh-sites.manage-client](cookbook:8d7e497a-7d39-4cff-a094-11d3950ed43a) refetch every 30 seconds).
+- A timer that is due or overdue reads `1 min`, never `0 min` or a negative time, until the sweep acts and a list read picks up the change (`useManagedSites`, `useOwnerSites` and `useManagedSite` in [adhsdk.ingredient.data.services.adh-sites.manage-client](cookbook:8d7e497a-7d39-4cff-a094-11d3950ed43a) refetch every 30 seconds and on every window focus).
 - A time slightly in the future (clock skew) reads `0 s ago`.
 - `stateChangedAt` or `deletesAt` null on an archived row shows `—`.
 - The ecosystem's `archivedDeleteAfterDays` not yet loaded shows `…` in the Archived card and settings, "deleted later" in the Archive menu hint, and disables Change.
@@ -257,6 +268,10 @@ All colours are the family's `apt-*` tokens; the feature sets no raw colour. Bad
 - A span set outside the standard list (from the command line or the API) is offered in its sorted place, named in minutes, hours or days by `spanLabel`.
 - Renaming the slug moves to the new slug's settings; a refetch of the old slug that fails keeps the form, because the form draws whenever data is present.
 - Archiving from the settings Danger zone closes the confirm even when the call fails, and does not leave the page; the failure shows in the Danger zone. Archiving from the header menu navigates to the list only on success.
+- A failed Activate from the Archived card when there are no live sites shows under the empty state, above the card.
+- A background refetch of an open site that fails keeps the banner and the page on screen with the error inline; only a failed read with nothing cached replaces them with the error.
+- A refetch that brings another manager's change while the settings form is open does not mark the form dirty or revert that change on Save, because the form diffs against its seed; Discard re-seeds from the newer site.
+- A save the backend normalises (a trimmed title, say) leaves the form clean, because the form re-seeds from the saved site.
 - Two writes that fail in turn: the site view shows only the most recently submitted failure.
 - A data value that `JSON.stringify` cannot serialise (a cycle) or that stringifies to `undefined` shows as its string form.
 - A site that is not active cannot have its data cleared, because the backend refuses data writes there.
@@ -341,7 +356,7 @@ Not applicable: the feature writes no log; failures are shown to the user in the
 
 - **SwiftUI**: Build the feature as a `NavigationSplitView` whose sidebar `List` is the Sites level (rows with a coloured `Circle` dot, an "Archived (N)" row) and whose detail switches on a `SitesView` enum decoded from the path. Draw the list with `Table` on macOS (columns per **list-columns**) or a `List` on iOS, row actions as `Button`s with `.help` and `.accessibilityLabel("Archive \(name)")`. The header controls are `Menu`s in `.toolbar`; the banner a tinted `GroupBox` or `Label` row; settings a `Form` with `Section`s, `Toggle`, `Picker(.menu)` for spans and `Picker(.radioGroup)` / `.inline` for theme and access. Drive the shared clock with `TimelineView(.periodic(from:by: 30))`. Confirm destructive acts with `.confirmationDialog`, and guard leaving a changed form with `interactiveDismissDisabled` plus an alert.
 - **Compose**: Use a `NavigationSuiteScaffold` or `ListDetailPaneScaffold`: the list pane is the rail level, the detail pane switches on a sealed `SitesView`. Rows as `ListItem` with `IconButton`s carrying `contentDescription` naming the site; the table as a `LazyColumn` with a header row. Header controls are `DropdownMenu`s anchored to `AssistChip`s; the banner a `Card` with `containerColor` from the warning role; settings `OutlinedTextField`, `Switch`, `ExposedDropdownMenuBox` for spans and `RadioButton` rows with `Modifier.selectable` and `Role.RadioButton`. Tick `now` from a `LaunchedEffect` loop with `delay(30_000)`. Confirm with `AlertDialog`; guard leaving with `BackHandler(enabled = dirty)`.
-- **React/Web**: Source is React 19 TypeScript at `packages/web/packages/features/adh-sites/src/`: `AdhSitesFeature.tsx` (entry, rail level), `sites-path.ts` (grammar, no React), `sites-scope.tsx` (scope hook, context, clock), `site-time.ts` (wording, no React), `site-badges.tsx`, `SitesListPane.tsx`, `ArchivedSitesCard.tsx`, `SiteViewPane.tsx`, `SiteHeaderControls.tsx`, `SiteStateBanner.tsx`, `SiteSettingsPane.tsx`, `site-settings-form.ts` (form rules, no React) and `SiteDataSection.tsx`. It builds with `tsup` plus `tsc --emitDeclarationOnly`; the `development` export condition points at `src` for HMR. The rail integration uses `RailHostBoundary`, `StackLevels`, `ToolbarPortal` and `useRailExitGuard` from `@adh-sdk/resource`, and title hoisting `useDetailTitle` from `@adh-sdk/ui/blocks/detail-title`. A disabled button's tooltip sits on a wrapping `span` because disabled buttons get no pointer events. `ArchivedSitesCard` follows its `open` prop by comparing against the last prop in state during render, not in an effect. Tests are Vitest with Testing Library and jsdom.
+- **React/Web**: Source is React 19 TypeScript at `packages/web/packages/features/adh-sites/src/`: `AdhSitesFeature.tsx` (entry, rail level), `sites-path.ts` (grammar and `RESERVED_SITE_SLUGS`, no React), `sites-scope.tsx` (scope hook, context, clock), `site-time.ts` (wording, `nextSweepStep` and `LIFESPAN_TONE_CLASS`, no React), `site-badges.tsx` (badges and `siteTemplateName`), `SitesListPane.tsx`, `ArchivedSitesCard.tsx`, `SiteViewPane.tsx`, `SiteHeaderControls.tsx`, `SiteStateBanner.tsx`, `SiteSettingsPane.tsx`, `site-settings-form.ts` (form rules, no React) and `SiteDataSection.tsx`. It builds with `tsup` plus `tsc --emitDeclarationOnly`; the `development` export condition points at `src` for HMR. The rail integration uses `RailHostBoundary`, `StackLevels`, `ToolbarPortal` and `useRailExitGuard` from `@adh-sdk/resource`, and title hoisting `useDetailTitle` from `@adh-sdk/ui/blocks/detail-title`. A disabled button's tooltip sits on a wrapping `span` because disabled buttons get no pointer events. The settings form holds its seed site in state beside the form and diffs against it. `ArchivedSitesCard` follows its `open` prop by comparing against the last prop in state during render, not in an effect. Tests are Vitest with Testing Library and jsdom.
 - **AppKit / UIKit**: On AppKit, an `NSSplitViewController` with a source-list `NSOutlineView` for the level and an `NSTableView` per table; row actions as borderless `NSButton`s with `toolTip` and `setAccessibilityLabel`; header controls as `NSPopUpButton`s in the window's `NSToolbar`; settings with `NSTextField`, `NSSwitch`, `NSPopUpButton` and radio `NSButton`s; confirms as `NSAlert` with `hasDestructiveAction`. On UIKit, a `UISplitViewController` with `UICollectionView` list layouts, `UIMenu` on `UIButton` for state and visibility, `UIContextualAction` swipe actions for row acts, and a `UIAlertController` for confirms. Tick the clock with a `Timer` every 30 seconds, invalidated when the view goes away.
 - **WinUI 3**: Host the feature in a `NavigationView` (or a `SplitView`) whose pane `ListView` is the Sites level: each item a `Grid` with an `Ellipse` dot (`Fill` from `SystemFillColorSuccessBrush` / `SystemFillColorCautionBrush`), title and a secondary `TextBlock` sublabel, and a final "Archived (N)" item, set apart by giving the last site's `ListViewItem` a bottom `Border` (`BorderThickness="0,0,0,1"`). Map the path to a `Frame.Navigate` target per `SitesView` kind. Draw the list as a `ListView` with a `Grid` header (WinUI 3 has no `DataGrid`); row actions are `AppBarButton`s or `Button`s with `SymbolIcon`, `ToolTipService.ToolTip` and `AutomationProperties.Name="Archive {name}"`. The Archived card is an `Expander` (`IsExpanded` bound so it opens on the archived path and never closes from it). The header controls are `DropDownButton`s with `MenuFlyout` (`ToggleMenuFlyoutItem` for the current choice) placed in the page header; the banner is an `InfoBar` with `Severity="Warning"`, `IsClosable="False"` and an `ActionButton` for Activate. Settings is a two-column `Grid` (one column below the wide visual state, via `VisualStateManager` `AdaptiveTrigger MinWindowWidth`) of cards (`Border` with `CornerRadius="8"` and `CardBackgroundFillColorDefaultBrush`) holding `TextBox`, a `RadioButtons` control for theme and access, `ToggleSwitch` and `ComboBox` for spans; Save and Discard in a `CommandBar`. Confirm with `ContentDialog` (`DefaultButton="Close"`, primary button styled destructive). Drive the clock with a `DispatcherQueueTimer` at 30 seconds, and the JSON viewer with a read-only `TextBox` in `ScrollViewer`, never a `WebView2`.
 
@@ -371,6 +386,22 @@ Not applicable: the feature writes no log; failures are shown to the user in the
 
 - **Decision**: A view's writes are owned by the pane and shared with its header controls and banner, and the pane shows the most recent failure under the header.
   **Rationale**: The header controls are portalled into the detail header, where they cannot draw an error; one place for failures means one message, the newest.
+  **Approved**: pending
+
+- **Decision**: The settings form diffs against the site it was seeded from, re-seeding after a save and on Discard.
+  **Rationale**: The site read polls, so diffing against the latest read would turn someone else's change into a pending edit that Save would revert; re-seeding from the saved site leaves a backend-normalised value clean.
+  **Approved**: pending
+
+- **Decision**: The form refuses a reserved slug (`RESERVED_SITE_SLUGS` in `sites-path.ts`) before saving, though the backend refuses it too.
+  **Rationale**: The grammar owns those first segments, so a site slugged `archived` could not be opened from these paths, and `new` is held for the New-site wizard's route in the next phase (the backend already reserves it). Checking in the client fails faster and keeps the list beside the grammar that needs it.
+  **Approved**: pending
+
+- **Decision**: A failed background refetch of an open site keeps the cached site on screen with the error inline.
+  **Rationale**: The site polls every 30 seconds, so one transient failure would otherwise blank a page that is still accurate; the full error replaces the page only when nothing is cached.
+  **Approved**: pending
+
+- **Decision**: Template names, lifespan tone colours and the next sweep step each have one shared definition (`siteTemplateName`, `LIFESPAN_TONE_CLASS`, `nextSweepStep`).
+  **Rationale**: The rail, the tables, the header and the settings card word and colour the same facts; one definition keeps them from drifting apart.
   **Approved**: pending
 
 - **Decision**: Creating a site is drawn but disabled, with the tooltip "Coming in the next release".
@@ -406,4 +437,5 @@ The feature separates its concerns: the path grammar, the time wording and the s
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.1.0 | 2026-12-01 | Mike Fullerton | Review fixes: reserved slugs refused in settings, seed-diffed form, refetch errors inline, empty-state write error, shared template, tone and sweep-step helpers |
 | 1.0.0 | 2026-12-01 | Mike Fullerton | Initial ingredient for the ADH Sites phase 8 feature |

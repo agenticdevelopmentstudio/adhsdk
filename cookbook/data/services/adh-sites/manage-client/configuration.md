@@ -6,5 +6,5 @@
 | `owner` | `string` | required | The owner handle whose visitor list to read |
 | `state` | `"active" \| "inactive" \| "archived"` | none | `fetchManagedSites` and `useManagedSites` only: list one state |
 
-Fixed values in source: the page size (200, `SITES_PAGE_LIMIT`, the backend's maximum) and the list refetch period (30 seconds, `SITES_LIST_REFETCH_MS`). The routes reach the backend through the hub's `/api/:path*` rewrite.
+Fixed values in source: the page size (200, `SITES_PAGE_LIMIT`, the backend's maximum) and the refetch period of the lists and the open site (30 seconds, `SITES_LIST_REFETCH_MS`). The routes reach the backend through the hub's `/api/:path*` rewrite.
 
