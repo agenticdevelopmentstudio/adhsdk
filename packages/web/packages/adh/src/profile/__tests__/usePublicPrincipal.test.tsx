@@ -137,6 +137,11 @@ describe('usePublicPrincipal', () => {
     expect(result.current).toEqual({ status: 'loading', principal: null })
     expect(seen.filter((s) => s.slug === 'fishlamp' && s.principalSlug === 'mikefullerton')).toEqual([])
 
+    // The organization lookup starts only after the user lookup's 404 settles, a few microtasks
+    // after the rerender; until then `releaseOrg` is still the no-op it started as.
+    await waitFor(() =>
+      expect(fetchMock).toHaveBeenCalledWith(expect.stringContaining('/api/v1/organizations?slug=fishlamp')),
+    )
     releaseOrg(jsonResponse(orgCardWire()))
     await waitFor(() => expect(result.current.status).toBe('found'))
     expect(result.current.principal).toMatchObject({ kind: 'organization', slug: 'fishlamp' })
