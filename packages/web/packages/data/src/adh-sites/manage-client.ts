@@ -200,7 +200,8 @@ export async function deleteManagedSiteFile(
   slug: string,
   fileId: string,
 ): Promise<void> {
-  await authedJson<{ ok: true }>(
+  // Bodiless, so `authedRequest`: a 204 is a success (as phase 8's review settled for DELETEs).
+  await authedRequest(
     `${managedSitePath(ecosystemId, slug)}/files/${encodeURIComponent(fileId)}`,
     jsonInit('DELETE'),
   )
