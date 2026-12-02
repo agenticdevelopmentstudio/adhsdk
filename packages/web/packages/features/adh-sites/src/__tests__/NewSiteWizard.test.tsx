@@ -1,0 +1,226 @@
+// @vitest-environment jsdom
+// NewSiteWizard: a template walks Starting point, Name, Access and Done without Arrange and sends
+// `templateKey` only; Custom shows Arrange and sends `document`; a taken slug disables Next; a 409
+// `slug_taken` returns to Name; Done shows the site's address and the data command. The data hooks
+// and the validator are mocked, and the gallery's thumbnails are not drawn.
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { AdhManagedSite, AdhManagedSiteCreate } from "@adh-sdk/data/adh-sites";
+
+type MutateOptions = {
+  onSuccess?: (site: AdhManagedSite) => void;
+  onError?: (err: Error) => void;
+};
+
+const hooks = vi.hoisted(() => ({
+  create: {
+    mutate: vi.fn(),
+    reset: vi.fn(),
+    isPending: false,
+    error: null as Error | null,
+  },
+  validate: vi.fn(),
+}));
+
+vi.mock("@adh-sdk/data/adh-sites", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@adh-sdk/data/adh-sites")>();
+  return {
+    ...actual,
+    useAdhSiteMutations: () => ({ create: hooks.create }),
+    useSitesSettings: () => ({ data: { archivedDeleteAfterDays: 7 } }),
+    validateManagedSiteDocument: hooks.validate,
+  };
+});
+
+vi.mock("@adh-sdk/site-renderer", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@adh-sdk/site-renderer")>();
+  return { ...actual, SiteRenderer: () => null };
+});
+
+import { NewSiteWizard } from "../NewSiteWizard";
+import { SitesScopeContext, type SitesScopeValue } from "../sites-scope";
+
+const navigate = vi.fn();
+const onClose = vi.fn();
+const onCreated = vi.fn();
+
+function created(body: AdhManagedSiteCreate): AdhManagedSite {
+  return {
+    id: "s1",
+    ecosystemId: "eco-1",
+    owner: { kind: "customer", id: "c1" },
+    slug: body.slug ?? "site",
+    title: body.title,
+    description: body.description ?? "",
+    templateKey: body.templateKey ?? null,
+    themeKey: null,
+    colorMode: "system",
+    visibility: body.visibility ?? "ecosystem",
+    state: "active",
+    revision: 1,
+    lifespan: { inactiveAfterMinutes: 1440, restartOnPush: true, archiveAfterMinutes: 1440 },
+    lastActivityAt: null,
+    stateChangedAt: null,
+    schedule: { inactivatesAt: null, archivesAt: null, deletesAt: null },
+    createdBy: "u1",
+    createdAt: "2026-12-01T12:00:00Z",
+    updatedAt: "2026-12-01T12:00:00Z",
+  } as AdhManagedSite;
+}
+
+function renderWizard(props: { initialTemplateKey?: string; takenSlugs?: string[] } = {}) {
+  const scope: SitesScopeValue = {
+    ecosystemId: "eco-1",
+    canManage: true,
+    owner: "acme",
+    workspaceSlug: "acme",
+    navigate,
+    now: Date.parse("2026-12-01T12:00:00Z"),
+  };
+  return render(
+    <SitesScopeContext.Provider value={scope}>
+      <NewSiteWizard
+        initialTemplateKey={props.initialTemplateKey}
+        takenSlugs={new Set(props.takenSlugs ?? [])}
+        onClose={onClose}
+        onCreated={onCreated}
+      />
+    </SitesScopeContext.Provider>,
+  );
+}
+
+const heading = (name: string) => screen.queryByRole("heading", { name });
+const button = (name: string | RegExp) => screen.getByRole("button", { name });
+
+function enterTitle(title: string) {
+  fireEvent.change(screen.getByLabelText("Title"), { target: { value: title } });
+}
+
+beforeEach(() => {
+  hooks.create.mutate.mockReset();
+  hooks.create.mutate.mockImplementation((body: AdhManagedSiteCreate, opts?: MutateOptions) => {
+    opts?.onSuccess?.(created(body));
+  });
+  hooks.validate.mockReset();
+  hooks.validate.mockResolvedValue({ valid: true });
+  navigate.mockReset();
+  onClose.mockReset();
+  onCreated.mockReset();
+});
+
+afterEach(cleanup);
+
+describe("NewSiteWizard", () => {
+  it("walks a template through Name and Access without Arrange, sends templateKey only, and shows Done", () => {
+    renderWizard();
+    expect(heading("Choose a starting point")).toBeInTheDocument();
+    expect(button("Next")).toBeDisabled();
+
+    fireEvent.click(screen.getByRole("radio", { name: /^Progress/ }));
+    fireEvent.click(button("Next"));
+    expect(heading("Name")).toBeInTheDocument();
+
+    enterTitle("Narratives run");
+    expect(screen.getByLabelText("Slug")).toHaveValue("narratives-run");
+    expect(screen.getByText(`${window.location.origin}/acme/sites/narratives-run`)).toBeInTheDocument();
+    fireEvent.click(button("Next"));
+
+    expect(heading("Arrange")).not.toBeInTheDocument();
+    expect(heading("Access and lifespan")).toBeInTheDocument();
+    fireEvent.click(button("Create site"));
+
+    expect(hooks.create.mutate).toHaveBeenCalledTimes(1);
+    const body = hooks.create.mutate.mock.calls[0]![0] as AdhManagedSiteCreate;
+    expect(body).toMatchObject({
+      title: "Narratives run",
+      slug: "narratives-run",
+      visibility: "ecosystem",
+      templateKey: "progress",
+      lifespan: { inactiveAfterMinutes: 1440, restartOnPush: true, archiveAfterMinutes: 1440 },
+    });
+    expect(body).not.toHaveProperty("document");
+    expect(body).not.toHaveProperty("description");
+
+    expect(heading("Done")).toBeInTheDocument();
+    expect(screen.getByText("Narratives run is live. Push data to it and the page updates.")).toBeInTheDocument();
+    expect(screen.getByText(`${window.location.origin}/acme/sites/narratives-run`)).toBeInTheDocument();
+    expect(screen.getByText(/^adh sites data put -E eco-1 narratives-run /)).toBeInTheDocument();
+
+    fireEvent.click(button("Open site"));
+    expect(onCreated).toHaveBeenCalledWith(expect.objectContaining({ slug: "narratives-run" }));
+    expect(navigate).toHaveBeenCalledWith({ kind: "site", slug: "narratives-run" });
+  });
+
+  it("opens on Name with the template chosen", () => {
+    renderWizard({ initialTemplateKey: "run-monitor" });
+    expect(heading("Name")).toBeInTheDocument();
+  });
+
+  it("shows Arrange for Custom, checks the layout, and sends the document only", async () => {
+    renderWizard({ initialTemplateKey: "custom" });
+    enterTitle("My page");
+    fireEvent.click(button("Next"));
+
+    expect(heading("Arrange")).toBeInTheDocument();
+    expect(button("Next")).toBeDisabled();
+    const palette = within(screen.getByRole("region", { name: "Elements" }));
+    fireEvent.click(palette.getByRole("button", { name: "Title" }));
+    expect(button("Next")).toBeEnabled();
+    fireEvent.click(button("Next"));
+
+    expect(await screen.findByRole("heading", { name: "Access and lifespan" })).toBeInTheDocument();
+    expect(hooks.validate).toHaveBeenCalledWith("eco-1", expect.objectContaining({ root: ["title-1"] }));
+
+    fireEvent.click(button("Create site"));
+    const body = hooks.create.mutate.mock.calls[0]![0] as AdhManagedSiteCreate;
+    expect(body.document).toEqual(expect.objectContaining({ root: ["title-1"] }));
+    expect(body).not.toHaveProperty("templateKey");
+  });
+
+  it("stays on Arrange and names the element when the layout is invalid", async () => {
+    hooks.validate.mockResolvedValue({
+      valid: false,
+      errors: [{ pointer: "/elements/title-1/props/text", code: "missing_prop", message: "text is required" }],
+    });
+    renderWizard({ initialTemplateKey: "custom" });
+    enterTitle("My page");
+    fireEvent.click(button("Next"));
+    fireEvent.click(within(screen.getByRole("region", { name: "Elements" })).getByRole("button", { name: "Title" }));
+    fireEvent.click(button("Next"));
+
+    expect(await screen.findByText("text is required")).toBeInTheDocument();
+    expect(screen.getByText("Title (title-1):")).toBeInTheDocument();
+    expect(heading("Arrange")).toBeInTheDocument();
+  });
+
+  it("disables Next when the slug is taken", () => {
+    renderWizard({ initialTemplateKey: "progress", takenSlugs: ["narratives-run"] });
+    enterTitle("Narratives run");
+    expect(screen.getByText("A site already uses that address.")).toBeInTheDocument();
+    expect(button("Next")).toBeDisabled();
+  });
+
+  it("returns to Name with the slug error on a 409 slug_taken", () => {
+    hooks.create.mutate.mockImplementation((_body: AdhManagedSiteCreate, opts?: MutateOptions) => {
+      opts?.onError?.(Object.assign(new Error("Slug taken"), { code: "slug_taken", status: 409 }));
+    });
+    renderWizard({ initialTemplateKey: "progress" });
+    enterTitle("Narratives run");
+    fireEvent.click(button("Next"));
+    fireEvent.click(button("Create site"));
+
+    expect(heading("Name")).toBeInTheDocument();
+    expect(screen.getByText("A site already uses that address.")).toBeInTheDocument();
+    expect(button("Next")).toBeDisabled();
+  });
+
+  it("asks before closing when something was entered", () => {
+    renderWizard({ initialTemplateKey: "progress" });
+    enterTitle("Narratives run");
+    fireEvent.click(button("Back"));
+    fireEvent.click(button("Cancel"));
+    expect(onClose).not.toHaveBeenCalled();
+    fireEvent.click(button("Discard"));
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+});
