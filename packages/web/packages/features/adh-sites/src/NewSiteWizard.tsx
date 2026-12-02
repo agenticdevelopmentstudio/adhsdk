@@ -21,6 +21,7 @@ import {
   type AdhSiteValidationError,
   type AdhSiteVisibility,
 } from "@adh-sdk/data/adh-sites";
+import { useRailExitGuard } from "@adh-sdk/resource";
 import { elementName, siteTemplates, type SiteDocument, type SiteTemplate } from "@adh-sdk/site-renderer";
 import { StepTrack } from "@adh-sdk/ui/blocks/step-track";
 import { Button } from "@adh-sdk/ui/components/button";
@@ -160,6 +161,9 @@ export function NewSiteWizard({ initialTemplateKey, takenSlugs, onClose, onCreat
     description.trim() !== "" ||
     slugInput !== null ||
     document.root.length > 0;
+  // Leaving by the host's Back or breadcrumb (which unmounts the wizard) asks first, as the
+  // settings and layout panes do; Cancel, × and Escape ask through `requestClose`.
+  useRailExitGuard(entered && !created ? { isDirty: () => true } : null);
 
   function leaveFor(site: AdhManagedSite, where: "site" | "settings") {
     onCreated(site);
