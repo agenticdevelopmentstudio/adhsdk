@@ -4,21 +4,25 @@
 /** What the Sites feature is showing. */
 export type SitesView =
   | { kind: 'list'; archived?: boolean }
+  | { kind: 'new'; templateKey?: string }
   | { kind: 'site'; slug: string }
-  | { kind: 'settings'; slug: string };
+  | { kind: 'settings'; slug: string }
+  | { kind: 'layout'; slug: string };
 
 /** The segment that opens the list with its Archived section unfolded. */
 const ARCHIVED_SEGMENT = 'archived';
+/** The segment that opens the new site wizard. */
+const NEW_SEGMENT = 'new';
 /** The segment under a site that opens its settings. */
 const SETTINGS_SEGMENT = 'settings';
-/** The first segment the New-site wizard will take (the backend already reserves it). */
-const NEW_SEGMENT = 'new';
+/** The segment under a site that opens its layout. */
+const LAYOUT_SEGMENT = 'layout';
 
 /**
  * The first segments this grammar keeps for itself, so no site may take one as its slug: a site
- * slugged `archived` would open the list instead. `settings` is only ever a second segment, so a
- * site may be called that. The backend refuses these too (`422 slug_reserved`, adhbackend
- * `RESERVED_SITE_SLUGS`); checking here only fails faster.
+ * slugged `archived` would open the list instead. `settings` and `layout` are only ever second
+ * segments, so a site may be called either. The backend refuses these too (`422 slug_reserved`,
+ * adhbackend `RESERVED_SITE_SLUGS`); checking here only fails faster.
  */
 export const RESERVED_SITE_SLUGS: readonly string[] = [ARCHIVED_SEGMENT, NEW_SEGMENT];
 
@@ -28,17 +32,21 @@ export function isReservedSiteSlug(slug: string): boolean {
 }
 
 /**
- * The view a path names: `[]` the list, `["archived"]` the list with Archived open, `[slug]` the
- * site, `[slug, "settings"]` its settings. Empty segments are dropped, and anything past the second
- * segment is ignored, as is a second segment other than `settings` (and anything after `archived`).
+ * The view a path names: `[]` the list, `["archived"]` the list with Archived open, `["new"]` the
+ * new site wizard, `["new", key]` the wizard with template `key` chosen, `[slug]` the site,
+ * `[slug, "settings"]` its settings, `[slug, "layout"]` its layout. Empty segments are dropped, and
+ * anything past the second segment is ignored, as is a second segment other than `settings` or
+ * `layout` under a site (and anything after `archived`). `archived` and `new` are reserved by the
+ * backend, so no site is addressed by either.
  */
 export function parseSitesPath(path: readonly string[]): SitesView {
   const segments = path.filter((segment) => segment.length > 0);
   const [first, second] = segments;
   if (first === undefined) return { kind: 'list' };
-  // `archived` is the list's own segment, so no site is addressed by it.
   if (first === ARCHIVED_SEGMENT) return { kind: 'list', archived: true };
+  if (first === NEW_SEGMENT) return second === undefined ? { kind: 'new' } : { kind: 'new', templateKey: second };
   if (second === SETTINGS_SEGMENT) return { kind: 'settings', slug: first };
+  if (second === LAYOUT_SEGMENT) return { kind: 'layout', slug: first };
   return { kind: 'site', slug: first };
 }
 
@@ -47,9 +55,13 @@ export function sitesPathOf(view: SitesView): string[] {
   switch (view.kind) {
     case 'list':
       return view.archived ? [ARCHIVED_SEGMENT] : [];
+    case 'new':
+      return view.templateKey ? [NEW_SEGMENT, view.templateKey] : [NEW_SEGMENT];
     case 'site':
       return [view.slug];
     case 'settings':
       return [view.slug, SETTINGS_SEGMENT];
+    case 'layout':
+      return [view.slug, LAYOUT_SEGMENT];
   }
 }

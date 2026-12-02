@@ -13,7 +13,19 @@ describe('sites path', () => {
     [['archived'], { kind: 'list', archived: true }],
     [['release-train'], { kind: 'site', slug: 'release-train' }],
     [['release-train', 'settings'], { kind: 'settings', slug: 'release-train' }],
+    [['release-train', 'layout'], { kind: 'layout', slug: 'release-train' }],
+    [['new'], { kind: 'new' }],
+    [['new', 'run-monitor'], { kind: 'new', templateKey: 'run-monitor' }],
   ];
+
+  it('writes the plain wizard for a new view with an empty template key', () => {
+    expect(sitesPathOf({ kind: 'new', templateKey: '' })).toEqual(['new']);
+  });
+
+  it('ignores segments past the template key', () => {
+    expect(parseSitesPath(['new', 'run-monitor', 'extra'])).toEqual({ kind: 'new', templateKey: 'run-monitor' });
+    expect(parseSitesPath(['release-train', 'layout', 'extra'])).toEqual({ kind: 'layout', slug: 'release-train' });
+  });
 
   it.each(cases)('parses %j', (path, view) => {
     expect(parseSitesPath(path)).toEqual(view);

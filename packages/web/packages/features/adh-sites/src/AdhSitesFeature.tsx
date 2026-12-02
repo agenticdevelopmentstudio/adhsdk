@@ -118,7 +118,13 @@ function SitesFeatureBody({ workspaceSlug, path, navigate }: AdhSitesFeatureProp
   }
 
   const selectedId =
-    view.kind === "list" ? (view.archived && manager ? ARCHIVED_ROW_ID : null) : view.slug;
+    view.kind === "list"
+      ? view.archived && manager
+        ? ARCHIVED_ROW_ID
+        : null
+      : view.kind === "new"
+        ? null
+        : view.slug;
 
   const level: TopicLevel = {
     id: "adh-sites",
@@ -159,7 +165,7 @@ function SitesFeatureBody({ workspaceSlug, path, navigate }: AdhSitesFeatureProp
           navigate: go,
         }}
       >
-        {view.kind === "site" ? (
+        {view.kind === "site" || view.kind === "layout" ? (
           <SiteViewPane key={view.slug} slug={view.slug} />
         ) : view.kind === "settings" ? (
           <SiteSettingsPane key={view.slug} slug={view.slug} />
@@ -171,7 +177,7 @@ function SitesFeatureBody({ workspaceSlug, path, navigate }: AdhSitesFeatureProp
           <SitesListPane
             sites={sites}
             archived={archived}
-            archivedOpen={view.archived === true}
+            archivedOpen={view.kind === "list" && view.archived === true}
             canManage={scope.canManage}
           />
         )}
