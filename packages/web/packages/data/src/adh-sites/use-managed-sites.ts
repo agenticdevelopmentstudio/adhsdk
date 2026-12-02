@@ -5,6 +5,7 @@
 // ../ecosystems/use-workspace-default-ecosystem.ts does: one cache entry per site platform-wide,
 // and a sign-in as somebody else never reads the previous account's sites as fresh.
 
+import { useSyncExternalStore } from 'react'
 import { useMutation, useQuery, type UseMutationResult, type UseQueryResult } from '@tanstack/react-query'
 import { useToolkitQueryClient } from '../query'
 import { useTenantId } from '../tenant'
@@ -116,6 +117,18 @@ export function useSitesSettings(ecosystemId: string | undefined) {
     },
     client,
   )
+}
+
+/** Nothing to subscribe to: the token is re-read on each render. */
+const noSubscription = () => () => {}
+
+/**
+ * Whether this browser holds an access token, for markup that depends on it. False on the server
+ * and while hydrating, so the first client render matches the server's HTML; then the real state.
+ * {@link isSiteReaderSignedIn} read during render would differ between the two and fail hydration.
+ */
+export function useSiteReaderSignedIn(): boolean {
+  return useSyncExternalStore(noSubscription, isSiteReaderSignedIn, () => false)
 }
 
 /**

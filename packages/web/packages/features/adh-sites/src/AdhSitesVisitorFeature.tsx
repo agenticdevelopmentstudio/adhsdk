@@ -14,7 +14,7 @@ import { Card } from "@adh-sdk/ui/components/card";
 import { EmptyState } from "@adh-sdk/ui/components/empty-state";
 import { cn } from "@adh-sdk/ui/lib/utils";
 import { usePublicPrincipal, type ProfilePrincipal } from "@adh-sdk/adh/profile";
-import { isSiteReaderSignedIn, useOwnerSites, type AdhOwnerSite } from "@adh-sdk/data/adh-sites";
+import { useOwnerSites, useSiteReaderSignedIn, type AdhOwnerSite } from "@adh-sdk/data/adh-sites";
 import { LiveSite } from "@adh-sdk/site-renderer/live";
 import { SiteVisibilityChip, siteDisplayName } from "./site-badges";
 import { agoText } from "./site-time";
@@ -58,6 +58,8 @@ function OwnerAvatar({ name, principal, className }: { name: string; principal: 
  * signed-in one is already the account the site would have been shared with, or is not.
  */
 function NotAvailable({ signInHref }: { signInHref: string }) {
+  // Through the hook, not a direct read: the server renders signed out, and hydration must match.
+  const signedIn = useSiteReaderSignedIn();
   return (
     <EmptyState
       className="py-16"
@@ -65,7 +67,7 @@ function NotAvailable({ signInHref }: { signInHref: string }) {
       title={<span className="text-base font-semibold text-apt-text">This site is not available</span>}
       description="It may be private, inactive, or it may not exist. If it was shared with you, sign in with the account it was shared with."
       action={
-        isSiteReaderSignedIn() ? undefined : (
+        signedIn ? undefined : (
           <a href={signInHref} className={cn(buttonVariants({ variant: "outline", size: "sm" }), "mt-3")}>
             Sign in
           </a>
