@@ -2,7 +2,7 @@
 id: c476a083-02a4-44ae-ba3e-2544f7dfb3ee
 title: "ADH Sites Feature"
 type: ingredient
-version: 1.1.0
+version: 1.1.1
 status: review
 language: en
 created: 2026-12-01
@@ -244,12 +244,12 @@ All colours are the family's `apt-*` tokens; the feature sets no raw colour. Bad
 | adh-sites-025 | slug-errors | update refused with code `slug_taken` | "Another site already uses this slug. Choose another." under the slug field |
 | adh-sites-026 | data-clear | inactive site's data row; active site's Clear then Confirm | Clear disabled; `clearData({ slug, key })` |
 | adh-sites-027 | settings-manager-only | member opens settings | "Only people who manage this workspace can change a site's settings." |
-| adh-sites-028 | reserved-slugs | `RESERVED_SITE_SLUGS`; `isReservedSiteSlug` of `"archived"`, `"new"`, `"settings"`, `"release-train"` | `["archived", "new"]`; `true`, `true`, `false`, `false` |
-| adh-sites-029 | reserved-slug-refused, slug-errors | settings: change the slug to `archived` | "This slug is reserved. Choose another." under the slug field, "Save changes" disabled, `update` not called |
-| adh-sites-030 | next-sweep-step | schedule with `deletesAt` and `archivesAt` set; with only `inactivatesAt`; with none | `{ act: "delete", at: deletesAt }`; `{ act: "inactivate", at: inactivatesAt }`; `null` |
-| adh-sites-031 | managed-errors | managed view with the site cached, then a refetch fails with a 500 | banner and `LiveSite` stay; the error's message shows inline |
-| adh-sites-032 | list-error | manager with no live sites; the Archived card's Activate fails | the message shows under the "No sites yet" empty state, above the Archived card |
-| adh-sites-033 | form-seed | settings form open and unchanged; a refetch brings another manager's title change | form stays clean, Save disabled; Discard re-seeds the form with the new title |
+| adh-sites-028 | reserved-slugs | `RESERVED_SITE_SLUGS`; `isReservedSiteSlug` of `"archived"`, `"new"`, `"settings"`, `"release-train"` | `["archived", "new"]`; `true`, `true`, `false`, `false` (sites-path.test.ts "reserved slugs") |
+| adh-sites-029 | reserved-slug-refused, slug-errors | settings: change the slug to `archived` | "This slug is reserved. Choose another." under the slug field, "Save changes" disabled, `update` not called (SiteSettingsPane.test.tsx "refuses the reserved slug %s under the slug field and keeps Save off") |
+| adh-sites-030 | next-sweep-step | schedule with `deletesAt` and `archivesAt` set; with only `inactivatesAt`; with none | `{ act: "delete", at: deletesAt }`; `{ act: "inactivate", at: inactivatesAt }`; `null` (site-time.test.ts "nextSweepStep") |
+| adh-sites-031 | managed-errors | managed view with the site cached, then a refetch fails with a 500 | banner and `LiveSite` stay; the error's message shows inline (SiteViewPane.test.tsx "keeps the banner and the live site when a refetch fails with the site cached") |
+| adh-sites-032 | list-error | manager with no live sites; the Archived card's Activate fails | the message shows under the "No sites yet" empty state, above the Archived card (SitesListPane.test.tsx "shows a failed Archived Activate under the empty state when there are no live sites") |
+| adh-sites-033 | form-seed | settings form open and unchanged; a refetch brings another manager's title change | form stays clean, Save disabled; Discard re-seeds the form with the new title (SiteSettingsPane.test.tsx "stays clean when a refetch brings another manager's change, and Discard re-seeds from it") |
 
 ## Edge Cases
 
@@ -437,5 +437,6 @@ The feature separates its concerns: the path grammar, the time wording and the s
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.1.1 | 2026-12-01 | Mike Fullerton | Point the review-fix vectors 028-033 at their tests |
 | 1.1.0 | 2026-12-01 | Mike Fullerton | Review fixes: reserved slugs refused in settings, seed-diffed form, refetch errors inline, empty-state write error, shared template, tone and sweep-step helpers |
 | 1.0.0 | 2026-12-01 | Mike Fullerton | Initial ingredient for the ADH Sites phase 8 feature |

@@ -2,7 +2,7 @@
 id: 8d7e497a-7d39-4cff-a094-11d3950ed43a
 title: "ADH Sites Manager Client"
 type: ingredient
-version: 1.1.0
+version: 1.1.1
 status: review
 language: en
 created: 2026-12-01
@@ -99,8 +99,8 @@ Not applicable — this is a data client and its react-query hooks, not a visual
 | adh-sites-manage-client-011 | feature-off | thrown errors with `status` 404 and `code` `feature_not_enabled`; `status` 403 and `code` `feature_removed` | `true`; `true` ("is true for 404 feature_not_enabled", "is true for 403 feature_removed") |
 | adh-sites-manage-client-012 | feature-off | thrown errors with `status`/`code` 404 `site_not_found` and 403 `feature_not_enabled`; `new Error("boom")`; `null` | `false` for each ("is false for any other refusal") |
 | adh-sites-manage-client-013 | delete-site, clear-data, authed-json | `deleteManagedSite("eco_1", "status")` and `clearManagedSiteData("eco_1", "status", "k")`, each answered `204` with an empty body | both resolve `undefined`; neither throws the `authedJson` 204 error ("deleteManagedSite and clearManagedSiteData resolve on a 204") |
-| adh-sites-manage-client-014 | forget-old-slug, invalidate-all | `remove.mutate({ slug: "status" })` succeeds; `update.mutate({ slug: "status", patch: { slug: "board" } })` succeeds; `update.mutate({ slug: "status", patch: { title: "T" } })` succeeds | the first two `removeQueries` `site(tenant, ecosystemId, "status")` (taking its `"data"` and `"logs"` entries) before invalidating `["adh-sites"]`; the third only invalidates; each mutation settles without waiting for the refetch (spec only: no hook test yet) |
-| adh-sites-manage-client-015 | managed-list-hook, site-hook, owner-hook | `useManagedSites`, `useManagedSite` and `useOwnerSites` options | each sets `refetchInterval: 30000` and `refetchOnWindowFocus: 'always'`; `useSitesSettings` sets neither (spec only: no hook test yet) |
+| adh-sites-manage-client-014 | forget-old-slug, invalidate-all | `remove.mutate({ slug: "status" })` succeeds; `update.mutate({ slug: "status", patch: { slug: "board" } })` succeeds; `update.mutate({ slug: "status", patch: { title: "T" } })` succeeds | the first two `removeQueries` `site(tenant, ecosystemId, "status")` (taking its `"data"` and `"logs"` entries) before invalidating `["adh-sites"]`; the third only invalidates; each mutation settles without waiting for the refetch (use-managed-sites.test.tsx "the writes") |
+| adh-sites-manage-client-015 | managed-list-hook, site-hook, owner-hook | `useManagedSites`, `useManagedSite` and `useOwnerSites` options | each sets `refetchInterval: 30000` and `refetchOnWindowFocus: 'always'`; `useSitesSettings` sets neither (use-managed-sites.test.tsx "the reads poll every 30 s", "the reads re-read on every focus") |
 
 ## Edge Cases
 
@@ -218,11 +218,12 @@ Not applicable: the client contains no logging call; failures reach the caller a
 | [adc.check.performance.pagination-support](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/e29ce31a-67cb-5690-b2ca-b1065ccdaf1a) | passed | performance |
 | [adc.check.performance.caching-strategy](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3b773606-ab90-5e7d-8e96-093777dcf070) | passed | performance |
 
-The plain calls are separate from the react-query hooks, and neither renders anything. Vitest covers every call's method, path, body and pagination, and the feature-guard test; the hooks (keys, enabling, polling, invalidation, the no-ecosystem refusal) have no test of their own, so unit-test coverage is partial. Errors are never swallowed: every refusal rejects with the status-carrying error `authedJson` or `authedRequest` throws, and `isSitesFeatureOff` reads it by status and code. Every argument placed in a path is encoded. Requests go through the authenticated client to the backend over the hub's rewrite with `cache: "no-store"`. The lists follow the backend's cursor at its maximum page size, and the cache is keyed by tenant, polled for the lists and the open site, and invalidated as a whole on every write.
+The plain calls are separate from the react-query hooks, and neither renders anything. Vitest covers every call's method, path, body and pagination, and the feature-guard test; a hook suite covers the reads' polling and focus re-reads and the writes' invalidation and old-slug drop, but the keys, the enabling and the no-ecosystem refusal have no test of their own, so unit-test coverage is partial. Errors are never swallowed: every refusal rejects with the status-carrying error `authedJson` or `authedRequest` throws, and `isSitesFeatureOff` reads it by status and code. Every argument placed in a path is encoded. Requests go through the authenticated client to the backend over the hub's rewrite with `cache: "no-store"`. The lists follow the backend's cursor at its maximum page size, and the cache is keyed by tenant, polled for the lists and the open site, and invalidated as a whole on every write.
 
 ## Change History
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.1.1 | 2026-12-01 | Mike Fullerton | Point vectors 014-015 at the new hook tests; the hooks now have partial test coverage |
 | 1.1.0 | 2026-12-01 | Mike Fullerton | Review fixes: 204 deletes through authedRequest, open site polls, focus refetch 'always', voided invalidation, old-slug entries removed |
 | 1.0.0 | 2026-12-01 | Mike Fullerton | Initial ingredient for the ADH Sites phase 8 manager client |

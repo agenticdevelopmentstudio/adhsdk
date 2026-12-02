@@ -4,7 +4,7 @@
     "id": "8d7e497a-7d39-4cff-a094-11d3950ed43a",
     "title": "ADH Sites Manager Client",
     "type": "ingredient",
-    "version": "1.1.0",
+    "version": "1.1.1",
     "status": "review",
     "language": "en",
     "created": "2026-12-01",
@@ -30,7 +30,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "7df171d6f759e112",
+  "synced": "25d1f855815b9ae4",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},
