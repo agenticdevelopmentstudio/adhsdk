@@ -60,6 +60,7 @@ Every call but the presigned PUT goes through `authedJson` (from `@adh-sdk/auth/
 - **delete-file**: `deleteManagedSiteFile(ecosystemId, slug, fileId)` MUST DELETE the site's `/files/<fileId>` through `authedRequest` and resolve with nothing on any 2xx, a 204 included.
 - **upload-file**: `uploadManagedSiteFile(ecosystemId, slug, file, { name?, onProgress?, signal? })` MUST, in this order: POST `{ path: "/files/<name ?? file.name>", contentType, sizeBytes: file.size }` to the site's `/files`, where `contentType` is `file.type`, or `application/octet-stream` when the file has no type; PUT the file to the answer's `uploadUrl` with `putPresigned`, passing that content type, `onProgress` and `signal`; then POST to the site's `/files/<id>/complete` with no body. It MUST return the complete answer's `file`, an `AdhSiteFile` without its `url`.
 - **upload-cleanup**: When the PUT fails or is aborted, `uploadManagedSiteFile` MUST DELETE the pending file and MUST ignore any failure of that delete. It MUST NOT call complete, and MUST rethrow the PUT's own error.
+- **complete-cleanup**: When complete fails with an HTTP status (`httpStatus(err)` defined: the backend answered without completing), `uploadManagedSiteFile` MUST DELETE the pending file, MUST ignore any failure of that delete, and MUST rethrow complete's own error. When complete fails with no HTTP status (a network failure), it MUST NOT delete the file and MUST rethrow the error.
 - **refusal-code**: `siteRefusalCode(err)` MUST return the error's `code` when it is a string (for example `slug_taken` or `file_too_large`), and undefined for an error with no code, a plain `Error`, `null` or `undefined`.
 - **presigned-put**: `putPresigned(url, body, { contentType, onProgress?, signal? })` MUST PUT `body` to `url` through `XMLHttpRequest` with `withCredentials` false and one header, `Content-Type: <contentType>`, with no `Authorization` header, and MUST resolve with nothing on a 2xx answer.
 - **presigned-progress**: When `onProgress` is given, `putPresigned` MUST call it with `(loaded, total)` on each upload progress event. `total` is the event's total when the browser can compute it, and `body.size` otherwise.
@@ -147,6 +148,8 @@ Not applicable — this is a data client and its react-query hooks, not a visual
 - `isSitesFeatureOff` checks status and code together: a 403 `feature_not_enabled` or a 404 with another code is not the guard.
 - A create body may carry a `templateKey`, a `document`, both or neither; the client sends what it is given and the backend decides.
 - An upload whose PUT fails leaves no pending file behind when the clean-up delete succeeds. When that delete also fails, the pending file stays for the backend to sweep, and the caller still sees the PUT's error.
+- A complete call the backend refuses (a 5xx rolls back, `409 file_not_uploaded` leaves the file pending, a 413 has already deleted it) is followed by the same clean-up delete, so the pending file does not hold one of the site's file slots until the backend reaps it a day later; after a 413 the delete finds nothing, which is harmless.
+- A complete call that fails with no answer (the network dropped) deletes nothing: the backend may have completed the file, which replaces an older ready file at that path, and deleting it would lose both. A file still pending is left for the backend's reaper.
 - The signal reaches only the PUT: an abort after the PUT has finished does not stop the complete call, and nothing is cleaned up.
 - A file's name is placed under `/files/` as it is. The backend refuses a path it cannot use (`invalid_file_path`), a file over its limit (`file_too_large`), a site over its quota (`quota_exceeded`) or file count (`too_many_files`), and a site that is not active (`site_not_active`); `siteRefusalCode` reads each code for the caller.
 - `putPresigned` reports `body.size` as the total when the browser cannot compute the event's total.
@@ -259,6 +262,10 @@ Not applicable: the client contains no logging call; failures reach the caller a
 
 - **Decision**: A failed or aborted PUT deletes its pending file and rethrows the PUT's error, even when that delete fails.
   **Rationale**: The caller needs the reason the upload failed, not the reason the tidy-up failed; a pending file left behind is the backend's to sweep.
+  **Approved**: pending
+
+- **Decision**: A complete call refused with an HTTP status deletes the pending file; one that fails with no status deletes nothing.
+  **Rationale**: A pending file counts against the site's file limit until the backend reaps it after 24 hours, so a refused complete should not leave one. A network failure leaves the outcome unknown: the backend may have completed the file and replaced an older one at that path, so a delete could lose both, while the reaper clears a file that really is still pending.
   **Approved**: pending
 
 - **Decision**: `putPresigned` lives at the root of `@adh-sdk/data`, and this Sites ingredient specifies it.

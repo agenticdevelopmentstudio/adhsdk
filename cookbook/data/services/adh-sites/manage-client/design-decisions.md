@@ -35,6 +35,10 @@
   **Rationale**: The caller needs the reason the upload failed, not the reason the tidy-up failed; a pending file left behind is the backend's to sweep.
   **Approved**: pending
 
+- **Decision**: A complete call refused with an HTTP status deletes the pending file; one that fails with no status deletes nothing.
+  **Rationale**: A pending file counts against the site's file limit until the backend reaps it after 24 hours, so a refused complete should not leave one. A network failure leaves the outcome unknown: the backend may have completed the file and replaced an older one at that path, so a delete could lose both, while the reaper clears a file that really is still pending.
+  **Approved**: pending
+
 - **Decision**: `putPresigned` lives at the root of `@adh-sdk/data`, and this Sites ingredient specifies it.
   **Rationale**: It is generic, so the root is the lowest tier that can hold it; the site upload is its only caller so far, so its behavior is written down here until a second caller earns it a recipe of its own.
   **Approved**: pending

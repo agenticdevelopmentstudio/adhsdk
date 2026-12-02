@@ -220,7 +220,15 @@ export interface UploadManagedSiteFileOptions {
  * Upload one file to a site at `/files/<name>`, in three calls: start (a pending file and a
  * presigned PUT URL), the PUT of the bytes with progress, then complete. When the PUT fails or is
  * aborted the pending file is deleted (that delete's own failure is ignored) and the PUT's error
- * rethrown, as the CLI's `files upload` does. Answers the completed file, which carries no `url`.
+ * rethrown, as the CLI's `files upload` does.
+ *
+ * When complete fails with an HTTP status, the server answered without completing (a 5xx rolls
+ * back, `409 file_not_uploaded` leaves the file pending, a 413 has already deleted it), so the
+ * pending file is deleted the same way, since it would otherwise hold one of the site's file
+ * slots until the backend reaps it a day later, and complete's error rethrown. When complete fails
+ * with no status (the network dropped), nothing is deleted: the server may have completed the
+ * file, replacing an older ready file at that path, and deleting it would lose both. The backend's
+ * reaper clears it if it is still pending. Answers the completed file, which carries no `url`.
  */
 export async function uploadManagedSiteFile(
   ecosystemId: string,
@@ -249,11 +257,18 @@ export async function uploadManagedSiteFile(
     await deleteManagedSiteFile(ecosystemId, slug, fileId).catch(() => undefined)
     throw err
   }
-  const done = await authedJson<{ file: Omit<AdhSiteFile, 'url'> }>(
-    `${filesPath}/${encodeURIComponent(fileId)}/complete`,
-    jsonInit('POST'),
-  )
-  return done.file
+  try {
+    const done = await authedJson<{ file: Omit<AdhSiteFile, 'url'> }>(
+      `${filesPath}/${encodeURIComponent(fileId)}/complete`,
+      jsonInit('POST'),
+    )
+    return done.file
+  } catch (err) {
+    if (httpStatus(err) !== undefined) {
+      await deleteManagedSiteFile(ecosystemId, slug, fileId).catch(() => undefined)
+    }
+    throw err
+  }
 }
 
 /**
