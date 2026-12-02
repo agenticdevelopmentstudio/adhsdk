@@ -2,7 +2,6 @@ import dynamic from 'next/dynamic'
 import { preload } from 'react-dom'
 import { themes } from '@adh-sdk/themes/manifest'
 import { splitImports, parseRootProps } from '@adh-sdk/themes/tokens'
-import { APPEARANCE_PREPAINT_SCRIPT } from '@adh-sdk/themes/appearance'
 import { DocumentLoadScript } from '@adh-sdk/themes/DocumentLoadScript'
 import { THEME_FONT_PRELOADS } from '@adh-sdk/themes/fonts'
 import {
@@ -13,7 +12,7 @@ import {
   type SwitcherThemeKey,
 } from './adh-themes'
 import { switcherThemeKeys } from './theme-keys'
-import { themePrePaintScript } from './theme-preview'
+import { adhThemeInlineScripts } from './inline-scripts'
 import { isDevDeploymentEnv } from '@adh-sdk/adh-registry/deployment-env'
 
 // Theme switching is gated to non-production (local/testing/staging) so production
@@ -25,6 +24,10 @@ import { isDevDeploymentEnv } from '@adh-sdk/adh-registry/deployment-env'
 // top-level `const X = new Set(...)` is exactly the module-state-fork shape
 // <adh-tools>/sites/scripts/verify-bundle-boundaries.py's Check B flags.
 const switcherEnv = () => isDevDeploymentEnv(process.env.DEPLOYMENT_ENV)
+
+// The two inline scripts this file renders, taken from the list a strict-CSP proxy hashes
+// (adhThemeInlineScripts), so the page and the policy cannot disagree.
+const [appearancePrePaint, switcherPrePaint] = adhThemeInlineScripts()
 
 /**
  * The persisted-DB-theme applier, loaded on demand and only in a build that carries dev
@@ -88,8 +91,6 @@ function ThemeSwitcherAssets({ defaultImports }: { defaultImports: string[] }) {
       blocks.push({ key, label, css: `:root{${delta.map(([k, v]) => `${k}:${v}`).join(';')}}` })
     }
   }
-
-  const prePaint = themePrePaintScript()
 
   // Warm the connections these switcher stylesheets live on. Every family site's layout
   // used to carry this pair of preconnects hand-written into its own <head>, back when the
@@ -158,7 +159,7 @@ function ThemeSwitcherAssets({ defaultImports }: { defaultImports: string[] }) {
         />
       ))}
       {/* Trusted, static bootstrap (no user input). */}
-      <DocumentLoadScript code={prePaint} />
+      <DocumentLoadScript code={switcherPrePaint} />
       {/* Applies a persisted DB theme on load (seeds ride the pre-paint above). Absent from
           a production BUILD entirely — see the gate above; this branch only ever runs in a
           dev env, where the gate is true. */}
@@ -272,7 +273,7 @@ export function AdhThemeStyle() {
           later. With no cache — a first visit, or a signed-out visitor — colour mode is
           `auto`, i.e. the OS setting. Static, self-authored script (no user input). Only in
           the server's HTML: a client navigation in leaves the job to AppearanceScope. */}
-      <DocumentLoadScript code={APPEARANCE_PREPAINT_SCRIPT} />
+      <DocumentLoadScript code={appearancePrePaint} />
       <SiteDefaultTheme baseImports={imports} />
       <ThemeSwitcherAssets defaultImports={imports} />
     </>

@@ -4,7 +4,7 @@
   "license": "Apache-2.0",
   "private": true,
   "type": "module",
-  "description": "Baseline HTTP security + font-cache headers, and the mergeHeaders() Next `headers()` wrapper that lets a site's own rules override them, shared by every ADH site's next.config.ts.",
+  "description": "Baseline HTTP security + font-cache headers, and the mergeHeaders() Next `headers()` wrapper that lets a site's own rules override them, shared by every ADH site's next.config.ts; plus the strict script CSP helpers a site's proxy.ts sends per request.",
   "files": ["dist"],
   "exports": {
     ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" }
@@ -12,6 +12,7 @@
   "scripts": {
     "build": "tsup && pnpm run build:types",
     "build:types": "tsc --emitDeclarationOnly -p tsconfig.build.json",
+    "lint": "tsc --noEmit",
     "test": "vitest run"
   },
   "devDependencies": {

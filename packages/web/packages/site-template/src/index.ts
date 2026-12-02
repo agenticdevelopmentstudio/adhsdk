@@ -9,7 +9,7 @@ export { frameShot } from './frame-shot'
 export { FrameFooter } from './footer'
 export { FrameMark } from './frame-mark'
 export { Words, wordsMarkdown } from './words'
-export { FrameZoomGuard } from './frame-zoom'
+export { FrameZoomGuard, frameInlineScripts } from './frame-zoom'
 export { FrameNotFound, frameNotFoundMetadata } from './not-found'
 export {
   frameHomeMetadata,
