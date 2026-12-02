@@ -107,4 +107,38 @@ describe('usePublicPrincipal', () => {
     await waitFor(() => expect(result.current).toEqual({ status: 'error', principal: null }))
     expect(fetchMock).toHaveBeenCalledTimes(1)
   })
+
+  it('answers loading on the very render a slug changes, never the previous slug’s principal', async () => {
+    let releaseOrg: (r: Response) => void = () => {}
+    fetchMock.mockImplementation((url: string) => {
+      if (url.includes('/api/v1/users?handle=mikefullerton')) return Promise.resolve(jsonResponse(userCardWire()))
+      if (url.includes('/api/v1/users?handle=fishlamp')) return Promise.resolve(jsonResponse({}, 404))
+      if (url.includes('/api/v1/organizations?slug=fishlamp'))
+        return new Promise<Response>((resolve) => {
+          releaseOrg = resolve
+        })
+      throw new Error(`unexpected fetch: ${url}`)
+    })
+
+    // Every render's answer, so a stale one in between is caught, not just the settled value.
+    const seen: Array<{ slug: string; status: string; principalSlug: string | null }> = []
+    const { result, rerender } = renderHook(
+      ({ slug }) => {
+        const r = usePublicPrincipal(slug)
+        seen.push({ slug, status: r.status, principalSlug: r.principal?.slug ?? null })
+        return r
+      },
+      { initialProps: { slug: 'mikefullerton' } },
+    )
+    await waitFor(() => expect(result.current.status).toBe('found'))
+
+    seen.length = 0
+    rerender({ slug: 'fishlamp' })
+    expect(result.current).toEqual({ status: 'loading', principal: null })
+    expect(seen.filter((s) => s.slug === 'fishlamp' && s.principalSlug === 'mikefullerton')).toEqual([])
+
+    releaseOrg(jsonResponse(orgCardWire()))
+    await waitFor(() => expect(result.current.status).toBe('found'))
+    expect(result.current.principal).toMatchObject({ kind: 'organization', slug: 'fishlamp' })
+  })
 })
