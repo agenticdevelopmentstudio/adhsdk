@@ -4,11 +4,11 @@
     "id": "3013c968-1210-4506-a63b-e0e679b5874c",
     "title": "KeyValueList",
     "type": "ingredient",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "status": "review",
     "language": "en",
     "created": "2026-12-01",
-    "modified": "2026-12-01",
+    "modified": "2026-12-02",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -28,7 +28,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "ab77b44bcc39ce4d",
+  "synced": "2c7e99a70fa45373",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

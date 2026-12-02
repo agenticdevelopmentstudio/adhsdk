@@ -3,7 +3,7 @@ Vectors kv-001 and kv-002 are derived from the assertions in `site-elements-a.te
 
 | ID | Requirements | Input | Expected |
 |----|-------------|-------|----------|
-| kv-001 | renders-description-list, key-element, value-element, pair-count | Render with `items` of two pairs: Model / claude-sonnet-4-6 and Workers / 4. Test: "renders a dl with a muted key column". | The container holds a `dl` with 2 `dt` and 2 `dd`; the first `dt` has text "Model"; the second `dd` has text "4". |
+| kv-001 | renders-description-list, key-element, value-element, pair-count | Render with `items` of two pairs: Model / default and Workers / 4. Test: "renders a dl with a muted key column". | The container holds a `dl` with 2 `dt` and 2 `dd`; the first `dt` has text "Model"; the second `dd` has text "4". |
 | kv-002 | key-muted | Same render as kv-001. Test: "renders a dl with a muted key column". | The first `dt` has class `text-apt-text-muted`. |
 | kv-003 | marks-slot | Render with any single pair. | The root `dl` has attribute `data-slot` equal to `key-value-list`. |
 | kv-004 | item-order, no-pair-wrapper | Render with items A / 1, B / 2, C / 3. | The `dl` children, in order, are dt "A", dd "1", dt "B", dd "2", dt "C", dd "3", with no other element between them. |
