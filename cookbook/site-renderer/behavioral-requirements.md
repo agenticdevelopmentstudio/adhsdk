@@ -62,7 +62,8 @@
 
 - **live-subscribe**: LiveSite MUST call `useSiteFeed` with its `target` on every render, including `null`.
 - **live-skeleton**: While the feed status is `loading`, or the feed has no site, LiveSite MUST render a container with `aria-busy="true"` holding four skeleton blocks.
-- **live-gone**: When the feed status is `gone`, LiveSite MUST render the muted note `This site is not available.`
+- **live-gone**: When the feed status is `gone`, LiveSite MUST render the muted note `This site is not available.`, unless its `gone` prop is given.
+- **live-gone-slot**: When the feed status is `gone` and the `gone` prop is not `undefined`, LiveSite MUST render that node in place of the default note, with no wrapper and without its `className`, so a host can say more (a sign-in offer, say). Every other state MUST be unchanged by `gone`.
 - **live-error**: When the feed status is `error`, LiveSite MUST render a note with `role="alert"` whose text is the feed's `error`, or `This site could not be loaded.` when `error` is null.
 - **live-no-page**: When the feed's site `document` is not an object with an array `root` and an object `elements`, LiveSite MUST render the muted note `This site has no page yet.`
 - **live-render-ready**: When the feed holds a site whose document has that shape, LiveSite MUST render SiteRenderer with the document, and the feed's `data`, `logs`, `files`, the site's `themeKey` and `colorMode`, and its own `className`.

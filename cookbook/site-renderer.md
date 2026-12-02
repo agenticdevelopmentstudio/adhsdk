@@ -2,7 +2,7 @@
 id: 0f0539e6-bc57-4eab-a3ff-ce3e8b35bdaf
 title: "Site Renderer"
 type: ingredient
-version: 1.1.0
+version: 1.2.0
 status: review
 language: en
 created: 2026-12-01
@@ -104,7 +104,8 @@ The package also exports the helpers a host needs around the renderer: `isBindin
 
 - **live-subscribe**: LiveSite MUST call `useSiteFeed` with its `target` on every render, including `null`.
 - **live-skeleton**: While the feed status is `loading`, or the feed has no site, LiveSite MUST render a container with `aria-busy="true"` holding four skeleton blocks.
-- **live-gone**: When the feed status is `gone`, LiveSite MUST render the muted note `This site is not available.`
+- **live-gone**: When the feed status is `gone`, LiveSite MUST render the muted note `This site is not available.`, unless its `gone` prop is given.
+- **live-gone-slot**: When the feed status is `gone` and the `gone` prop is not `undefined`, LiveSite MUST render that node in place of the default note, with no wrapper and without its `className`, so a host can say more (a sign-in offer, say). Every other state MUST be unchanged by `gone`.
 - **live-error**: When the feed status is `error`, LiveSite MUST render a note with `role="alert"` whose text is the feed's `error`, or `This site could not be loaded.` when `error` is null.
 - **live-no-page**: When the feed's site `document` is not an object with an array `root` and an object `elements`, LiveSite MUST render the muted note `This site has no page yet.`
 - **live-render-ready**: When the feed holds a site whose document has that shape, LiveSite MUST render SiteRenderer with the document, and the feed's `data`, `logs`, `files`, the site's `themeKey` and `colorMode`, and its own `className`.
@@ -161,7 +162,7 @@ The renderer owns the page frame, the placeholder and the LiveSite states; each 
 | Known theme key | Scoped theme style applies inside the page |
 | Unknown or null theme key | No theme style; the host page's theme shows |
 | LiveSite loading | Four skeleton blocks, `aria-busy="true"` |
-| LiveSite gone | Muted note `This site is not available.` |
+| LiveSite gone | Muted note `This site is not available.`, or the host's `gone` node when given |
 | LiveSite error | Red alert note with the feed's error text |
 | LiveSite no page | Muted note `This site has no page yet.` |
 | LiveSite ready | SiteRenderer output; redrawn as the feed's data, logs and files change |
@@ -258,6 +259,7 @@ Vectors name the Vitest test (`file` > test title) or the Python `unittest` meth
 | site-renderer-069 | key-repeated-ids | Source (`keyed`): ids `['h', 'h', 'x']` | Keys `0:h`, `1:h`, `0:x` |
 | site-renderer-070 | key-accordion-panels | Source (`accordion` adapter): children `['a', 'a']`, `openFirst` true | Panel keys and values `0:a`, `1:a`; `defaultValue` is `['0:a']` |
 | site-renderer-071 | sync-stamp-last-change, safety-verbatim-copy | Source (`resolve_commit`, `safety_header`): ref `origin/main` | The commit comes from `git log -1 --format=%H origin/main -- src/adh/src/lib/sites/document/safety.ts`; the header reads `... at \`origin/main\`, last changed in <commit>.` |
+| site-renderer-072 | live-gone-slot | `live.test.tsx` > "draws the host's gone slot instead of the default note": status `gone`, `gone={<p>Ask the owner for access.</p>}` | `Ask the owner for access.` shows; `This site is not available.` does not |
 
 ## Edge Cases
 
@@ -302,6 +304,7 @@ LiveSite props:
 |--------|------|---------|-------------|
 | `target` | `AdhSiteTarget \| null` | required | The site to show, passed to `useSiteFeed`. Null shows the skeleton until the caller knows which site it is. |
 | `className` | `string` | undefined | Applied to the skeleton container, each note and the SiteRenderer scope container. |
+| `gone` | `ReactNode` | undefined | Drawn as it is instead of the default `This site is not available.` note when the feed is gone (a site the reader may not see, or one that does not exist). Not given, the default note draws. |
 
 Package facts: entries `.` (`./src/index.ts` in the `development` condition, `./dist/index.js` otherwise) and `./live` (`./src/live-site.tsx`, `./dist/live-site.js`). React 19 and the `@adh-sdk/data`, `markdown`, `themes` and `ui` packages are peer dependencies; `lucide-react` is the one dependency.
 
@@ -439,6 +442,10 @@ The renderer writes to `console.error` only; it uses no logging library. The syn
   **Rationale**: Site text comes from the document. The package's own notes and placeholder reasons are short and developer-facing. A host needing another language must wrap or fork; this is recorded as a failed compliance check, not hidden.
   **Approved**: pending
 
+- **Decision**: LiveSite's gone state takes a host's node (`gone`) rather than a replacement string.
+  **Rationale**: "Not available" is where a host has the most to say: the Sites visitor view draws an empty state with an icon, an explanation and a Sign in link for a signed-out reader. A node lets it do that without LiveSite learning about sign-in, and leaving the prop out keeps the plain note for every other host.
+  **Approved**: pending
+
 ## Compliance
 
 | Check | Status | Category |
@@ -457,4 +464,5 @@ The renderer separates concerns cleanly: the catalog, the sinks, the walk, the a
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.2.0 | 2026-12-01 | Mike Fullerton | Phase 10: LiveSite's gone slot, a host's node drawn in place of the default not-available note (live-gone-slot, vector 072) |
 | 1.1.0 | 2026-12-01 | Mike Fullerton | Follows the review fixes: 'use client' kept in dist, error boundary resets on propsResetKey, count-led keys for ids and accordion panels, SiteElementBoundary as the class exception, safety.ts stamped with its last-changing commit. |

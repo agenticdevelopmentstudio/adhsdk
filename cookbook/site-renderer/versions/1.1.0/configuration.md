@@ -1,0 +1,26 @@
+
+SiteRenderer props:
+
+| Option | Type | Default | Description |
+|--------|------|---------|-------------|
+| `document` | `SiteDocument` | required | The site document as stored: `schemaVersion`, `root` (ids) and `elements` (by id). Never changed. |
+| `data` | `Readonly<Record<string, unknown>>` | `{}` | Each data key's value, as `GET .../data` answers. Bindings resolve against it. |
+| `logs` | `Readonly<Record<string, readonly LogTailLine[]>>` | `{}` | Each log stream's lines, by stream name. |
+| `files` | `Readonly<Record<string, string>>` | `{}` | Site file paths to presigned URLs. |
+| `themeKey` | `string \| null` | undefined | A key of `themes` from `@adh-sdk/themes`. Null, omitted or unknown: the host page's theme. |
+| `colorMode` | `'system' \| 'light' \| 'dark' \| null` | `'system'` | Forces the theme's light or dark variant inside the page; `system` follows the host. |
+| `className` | `string` | undefined | Appended to the scope container's classes. |
+
+LiveSite props:
+
+| Option | Type | Default | Description |
+|--------|------|---------|-------------|
+| `target` | `AdhSiteTarget \| null` | required | The site to show, passed to `useSiteFeed`. Null shows the skeleton until the caller knows which site it is. |
+| `className` | `string` | undefined | Applied to the skeleton container, each note and the SiteRenderer scope container. |
+
+Package facts: entries `.` (`./src/index.ts` in the `development` condition, `./dist/index.js` otherwise) and `./live` (`./src/live-site.tsx`, `./dist/live-site.js`). React 19 and the `@adh-sdk/data`, `markdown`, `themes` and `ui` packages are peer dependencies; `lucide-react` is the one dependency.
+
+Adapter contract (`ElementAdapter`): a plain function `(props, ctx)` returning a node, no hooks. `props` are already resolved. `ctx` holds `files`, `logs`, `children` (this element's ids), `renderChildren(ids, options)`, `childProps(id)` and `panel`. An adapter checks the shape of each value it reads and throws `ElementShapeError` with a short reason.
+
+Sync tool: `python3 tools/sync_site_catalog.py <adhbackend checkout> [--ref <git ref>] [--check]`. The ref defaults to `origin/main`. Exit codes: 0 up to date or written, 1 drift found with `--check`, 2 failure.
+

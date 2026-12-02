@@ -22,4 +22,8 @@
 - A successful write settles before the invalidation's refetches finish; a refetch that fails afterwards does not turn the write into a failure.
 - After a delete, or a rename of the slug, the old slug's site, data, logs and files entries are removed rather than invalidated, so no read refetches a site that no longer answers at that slug.
 - A site's files entry is keyed `files(tenant, ecosystemId, slug)`, which is the site's key plus `"files"`, so removing the old slug's site key takes it too and the invalidation never refetches the old slug's files into a 404.
-
+- The owner list's signed-in state is read once per call: a list read signed out follows every page through `publicJson`, even if a token arrives midway, and the hook's next read (under the signed-in key) re-reads the signed-in list.
+- On the server `isSiteReaderSignedIn()` is false (no `window`), so a `fetchOwnerSites` made there with the default reads the anonymous twin.
+- Signed out, the owner list holds only the owner's active public sites; signed in, it can also hold inactive sites of ecosystems the caller manages, and the caller filters what it shows.
+- `fetchPublicSiteMeta` answers `null` for a site that exists but is not public, even when the visitor could see it signed in: the server read carries no viewer identity, and the page body reads the site again in the browser as the visitor.
+- `API_BACKEND_URL` with surrounding spaces or a trailing slash (`" https://x/ "`) is trimmed, so the request path never doubles the slash.

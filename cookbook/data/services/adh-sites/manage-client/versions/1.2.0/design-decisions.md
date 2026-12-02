@@ -1,0 +1,49 @@
+
+- **Decision**: The list calls follow the cursor to the end and return every site.
+  **Rationale**: The Sites pages count and filter the whole list (live against archived, active against inactive) and an ecosystem's sites are few, so one complete list is simpler than paging in the interface.
+  **Approved**: pending
+
+- **Decision**: Every query key starts with `["adh-sites", tenant]`, and every write invalidates `["adh-sites"]`.
+  **Rationale**: A state change moves a site between the live and archived lists and changes its row, its page and its data at once; invalidating everything is one rule that cannot miss a read, and keying by tenant keeps one account's sites from reading as fresh for another.
+  **Approved**: pending
+
+- **Decision**: The two lists and the open site refetch every 30 seconds and on every window focus (`'always'`); the settings read does not poll.
+  **Rationale**: The backend's sweep moves sites between states on a timer, and both the lists and an open site show that; the list polls use other keys, so the site needs its own. `'always'` is needed because the toolkit client's 5-minute `staleTime` would otherwise skip the focus re-read. The settings read refreshes through the writes' invalidation.
+  **Approved**: pending
+
+- **Decision**: A site's files read refetches every 10 minutes and on every window focus (`'always'`).
+  **Rationale**: Each listed file carries a presigned GET that lives 15 minutes; without a re-read, an open card's thumbnails and links would answer 403 once it lapsed, and the toolkit client's 5-minute `staleTime` with a focused tab would never re-read. Ten minutes leaves room for a slow fetch before the old URLs expire.
+  **Approved**: pending
+
+- **Decision**: The bodiless deletes go through `authedRequest`, not `authedJson`.
+  **Rationale**: The backend may answer a delete with `204 No Content`, and `authedJson` throws on a 204 because it has no body to parse; `authedRequest` resolves on any 2xx.
+  **Approved**: pending
+
+- **Decision**: A write's invalidation is fired, not awaited, and a delete or slug rename removes the old slug's entries before it.
+  **Rationale**: react-query holds a write pending until a promise returned from `onSuccess` settles, so a returned invalidation would keep every write busy until every Sites read had re-read. Entries under a slug that no longer exists would refetch into a 404, so they are dropped instead.
+  **Approved**: pending
+
+- **Decision**: A write made before the ecosystem is known throws instead of sending.
+  **Rationale**: A request to an empty ecosystem segment would address the wrong route; failing in the client surfaces the mistake as the mutation's error.
+  **Approved**: pending
+
+- **Decision**: `isSitesFeatureOff` matches status and code together.
+  **Rationale**: A 404 is also an unknown site and a 403 is also a refused caller; only the backend's guard codes mean Sites is off for the ecosystem.
+  **Approved**: pending
+
+- **Decision**: A file upload goes straight from the browser to storage through a presigned PUT, between a start call and a complete call.
+  **Rationale**: The bytes never pass through the API, so its body limits and memory never see them. The start call lets the backend refuse the name, size and quota before any byte moves, and the complete call is where it confirms the object.
+  **Approved**: pending
+
+- **Decision**: A failed or aborted PUT deletes its pending file and rethrows the PUT's error, even when that delete fails.
+  **Rationale**: The caller needs the reason the upload failed, not the reason the tidy-up failed; a pending file left behind is the backend's to sweep.
+  **Approved**: pending
+
+- **Decision**: A complete call refused with an HTTP status deletes the pending file; one that fails with no status deletes nothing.
+  **Rationale**: A pending file counts against the site's file limit until the backend reaps it after 24 hours, so a refused complete should not leave one. A network failure leaves the outcome unknown: the backend may have completed the file and replaced an older one at that path, so a delete could lose both, while the reaper clears a file that really is still pending.
+  **Approved**: pending
+
+- **Decision**: `putPresigned` lives at the root of `@adh-sdk/data`, and this Sites ingredient specifies it.
+  **Rationale**: It is generic, so the root is the lowest tier that can hold it; the site upload is its only caller so far, so its behavior is written down here until a second caller earns it a recipe of its own.
+  **Approved**: pending
+

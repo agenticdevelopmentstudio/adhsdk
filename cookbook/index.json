@@ -13670,6 +13670,13 @@
           },
           "location": "packages/web/packages/data/src/adh-sites/wire.ts",
           "platform": "web"
+        },
+        {
+          "conformance": {
+            "state": "unverified"
+          },
+          "location": "packages/web/packages/data/src/adh-sites/public-site-meta.ts",
+          "platform": "web"
         }
       ],
       "kind": "ingredient",
