@@ -241,8 +241,9 @@ describe("SiteSettingsPane", () => {
     expect((screen.getByRole("button", { name: "Save changes" }) as HTMLButtonElement).disabled).toBe(true);
   });
 
-  // adh-sites-029 (review fix f7): a reserved slug is refused before the save.
-  it.each(["archived", "new"])("refuses the reserved slug %s under the slug field and keeps Save off", (reserved) => {
+  // adh-sites-029 (review fix f7): a reserved slug is refused before the save, against the
+  // backend's whole RESERVED_SITE_SLUG_SET, not only the path grammar's `archived` and `new`.
+  it.each(["archived", "new", "settings", "catalog", "validate"])("refuses the reserved slug %s under the slug field and keeps Save off", (reserved) => {
     renderPane();
     const slug = screen.getByLabelText("Slug");
     fireEvent.change(slug, { target: { value: reserved } });
