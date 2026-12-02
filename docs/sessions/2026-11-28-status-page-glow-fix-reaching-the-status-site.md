@@ -10,7 +10,8 @@ The fixed OK indicator glow (`3a8dfe7b0`, see
 [the glow session](2026-11-28-status-page-ok-indicator-fixed-glow.md)) did not
 appear on the deployed status site. The statussite repo had moved its adhsdk
 submodule pointer in a commit that changed nothing else. Railway watches only the
-site's vendored trees (`statussite/websites/main/{web,src}/vendor`), so it skipped that
+site's vendored trees (`/websites/main/{web,src}/vendor`, relative to the statussite
+repo's root, which is how Railway's watch paths are written), so it skipped that
 commit with "No deployment needed - watched paths not modified". It still posted
 a green commit status, and every shipr check passed. Most of the session's work
 happened outside this repo:
@@ -40,7 +41,7 @@ pass.
 
 ## Considered and rejected
 
-- **Adding `statussite/websites/external` to Railway's watch paths.** That would make a
+- **Adding `/websites/external` (statussite's submodule directory) to Railway's watch paths.** That would make a
   pointer-only commit build, but the build would still ship the old vendored
   bytes, because the site installs from the vendored tree and not from the
   submodule. The deploy would look fixed without being fixed.
