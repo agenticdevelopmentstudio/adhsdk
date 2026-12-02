@@ -159,10 +159,23 @@ describe("SitesListPane", () => {
     expect(screen.getByText(/3 sites · 2 active · 1 inactive/)).toBeTruthy();
   });
 
-  it("shows the empty state with the site address and the disabled starters", () => {
+  it("shows the empty state with the site address and a manager's starters, which open the wizard", () => {
     renderPane(<SitesListPane sites={[]} archived={[]} archivedOpen={false} canManage />, true);
     expect(screen.getByText("No sites yet")).toBeTruthy();
     expect(screen.getByText("agenticdeveloperhub.com/mikefullerton/sites/<name>")).toBeTruthy();
+    for (const name of ["Progress", "Checklist", "Run monitor", "Status page"]) {
+      expect((screen.getByRole("button", { name }) as HTMLButtonElement).disabled).toBe(false);
+    }
+    const newSite = screen.getByRole("button", { name: /New site/ }) as HTMLButtonElement;
+    expect(newSite.disabled).toBe(false);
+    fireEvent.click(newSite);
+    expect(navigate).toHaveBeenCalledWith({ kind: "new" });
+    fireEvent.click(screen.getByRole("button", { name: "Progress" }));
+    expect(navigate).toHaveBeenCalledWith({ kind: "new", templateKey: "progress" });
+  });
+
+  it("keeps a member's starters disabled in the empty state", () => {
+    renderPane(<SitesListPane sites={[]} archived={[]} archivedOpen={false} canManage={false} />, false);
     for (const name of ["Progress", "Checklist", "Run monitor", "Status page"]) {
       expect((screen.getByRole("button", { name }) as HTMLButtonElement).disabled).toBe(true);
     }
