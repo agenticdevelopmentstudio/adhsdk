@@ -25,6 +25,11 @@ SITE = [
     "--id", "demo-feature", "--name", 'Demo "Feature"', "--domain", "demofeature.example", "--port", "5299",
 ]
 APP = "websites/sites/demo-feature"
+# A site.json as the starter writes it: what --force recognises as its own.
+STARTER_JSON = json.dumps({
+    "$schema": "../websites/external/adhsdk/packages/web/packages/site-template/schema/site.schema.json",
+    "output": "websites/sites/demo-feature",
+})
 CONTENT = ("src/content/site/site.json", "src/content/site/home.json", "src/landing.json", "src/landing.tsx")
 
 
@@ -118,11 +123,29 @@ class NewFeatureSiteTest(unittest.TestCase):
 
     def test_force_replaces_an_existing_site_folder(self) -> None:
         (self.repo / "site").mkdir()
-        (self.repo / "site/site.json").write_text("{}")
+        (self.repo / "site/site.json").write_text(STARTER_JSON)
         (self.repo / "site/stale.txt").write_text("old")
         self.start("--force")
         self.assertFalse((self.repo / "site/stale.txt").exists())
-        self.assertNotEqual((self.repo / "site/site.json").read_text(), "{}")
+        self.assertNotEqual((self.repo / "site/site.json").read_text(), STARTER_JSON)
+
+    def test_force_refuses_a_site_json_the_starter_did_not_write(self) -> None:
+        # content-buildr's copy, `{}`, and a schema-less output each mark a folder as someone else's.
+        others = {
+            "content-buildr": json.dumps({"$generated": "content-buildr", "name": "Demo"}),
+            "empty": "{}",
+            "not json": "nope",
+            "other output": json.dumps({"$schema": json.loads(STARTER_JSON)["$schema"], "output": "elsewhere"}),
+        }
+        for case, text in others.items():
+            with self.subTest(case=case):
+                site = self.repo / "site"
+                site.mkdir(exist_ok=True)
+                (site / "site.json").write_text(text)
+                result = run("--site", str(self.repo), *SITE, "--force")
+                self.assertEqual(result.returncode, 2, result.stderr)
+                self.assertIn("did not write", result.stderr)
+                self.assertEqual((site / "site.json").read_text(), text)
 
     def test_force_refuses_a_folder_this_script_did_not_write(self) -> None:
         # `--source websites --force` once deleted the repo's whole websites/ folder.
@@ -139,14 +162,14 @@ class NewFeatureSiteTest(unittest.TestCase):
             with self.subTest(git=git):
                 site = self.repo / "site"
                 site.mkdir(exist_ok=True)
-                (site / "site.json").write_text("{}")
+                (site / "site.json").write_text(STARTER_JSON)
                 (site / git).mkdir(parents=True)
                 (site / git / "HEAD").write_text("ref: refs/heads/main\n")
                 result = run("--site", str(self.repo), *SITE, "--force")
                 self.assertEqual(result.returncode, 2, result.stderr)
                 self.assertIn("holds a git checkout", result.stderr)
                 self.assertTrue((site / git / "HEAD").is_file())
-                self.assertEqual((site / "site.json").read_text(), "{}")
+                self.assertEqual((site / "site.json").read_text(), STARTER_JSON)
                 shutil.rmtree(site)
 
     def test_force_on_an_empty_folder_writes_into_it(self) -> None:

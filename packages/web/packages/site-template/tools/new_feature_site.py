@@ -31,7 +31,8 @@ content-buildr's first `content.py update` replaces them.
 
 The script writes `site/` once. After that the site owns it and grows it; the assembler
 (`assemble_site.py`) writes the app from it. `--force` replaces an existing `site/` outright,
-but only one this script wrote: a folder with `site.json` at its root and no git checkout inside.
+but only one this script wrote: a folder whose root `site.json` is the starter's (the
+site-template `$schema`, an `output` under `websites/sites/`) and with no git checkout inside.
 `--render-to` writes only the rendered `site/` tree into a directory and touches no repo, for
 comparing a site's `site/` with what the starter renders for it.
 
@@ -65,6 +66,8 @@ DOMAIN_PATTERN = re.compile(r"(?=.{1,253}\Z)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\
 TOKEN = re.compile(r"__SITE_[A-Z]+__")
 
 IGNORED_NAMES = {".DS_Store", "__pycache__"}
+# The starter's site.json names its schema by this tail, whatever `__SITE_REPO__` became.
+STARTER_SCHEMA_TAIL = "/site-template/schema/site.schema.json"
 
 
 class InvalidInput(Exception):
@@ -163,15 +166,35 @@ def is_nonempty_dir(path: Path) -> bool:
     return path.is_dir() and any(path.iterdir())
 
 
+def written_by_starter(site_json: Path) -> bool:
+    """The starter's own site.json: an object whose `$schema` is the site-template schema and whose
+    `output` is under `websites/sites/`. content-buildr's copy (`src/content/site/site.json`) and any
+    other site.json carry neither, so a folder holding one of those is never taken for this script's."""
+    try:
+        data = json.loads(site_json.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, ValueError):
+        return False
+    if not isinstance(data, dict):
+        return False
+    schema, output = data.get("$schema"), data.get("output")
+    return (isinstance(schema, str) and schema.endswith(STARTER_SCHEMA_TAIL)
+            and isinstance(output, str) and output.startswith(f"{APP_PARENT}/"))
+
+
 def clear_for_force(path: Path, label: str) -> None:
     """`--force` deletes only what this script wrote before: a folder holding the starter's
-    `site.json` at its root and no git checkout anywhere inside it. `--source websites` or
+    `site.json` at its root (site-template `$schema`, `output` under websites/sites/) and no git
+    checkout anywhere inside it. `--source websites` or
     `--render-to ~` is refused, never deleted. A missing or empty folder has nothing to replace."""
     if not is_nonempty_dir(path):
         return
     if not (path / "site.json").is_file():
         raise InvalidInput([f"{label} has no site.json at its root, so it is not a site/ folder this "
                             "script wrote; --force replaces only that. Remove it yourself if you mean to"])
+    if not written_by_starter(path / "site.json"):
+        raise InvalidInput([f"{label} holds a site.json this script did not write (no site-template "
+                            f"$schema, or an output outside {APP_PARENT}/); --force replaces only its own. "
+                            "Remove it yourself if you mean to"])
     if any(path.rglob(".git")):
         raise InvalidInput([f"{label} holds a git checkout; --force never deletes one. "
                             "Remove it yourself if you mean to"])
@@ -271,7 +294,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--domain", required=True, help="the production host, e.g. example.com")
     parser.add_argument("--port", required=True, type=int, help="the dev server's port")
     parser.add_argument("--source", default=SOURCE, help="the folder under --site to write (default: site)")
-    parser.add_argument("--force", action="store_true", help="replace an existing target this script wrote (site.json at its root)")
+    parser.add_argument("--force", action="store_true", help="replace an existing target this script wrote (the starter's site.json at its root)")
     try:
         args = parser.parse_args(argv)
     except SystemExit as exit_:
