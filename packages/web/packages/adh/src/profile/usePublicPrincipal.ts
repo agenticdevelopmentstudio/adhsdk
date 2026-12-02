@@ -32,17 +32,17 @@ const LOADING: PublicPrincipalResult = { status: 'loading', principal: null }
  * signed-in viewer. The signed-in widening (a `hub` profile, hub-audience fields) is
  * `useViewerPrincipal`'s job; a caller that wants it runs both, as `ProfileFallback` does.
  *
- * A change of `slug` drops back to `loading` and abandons the previous lookup, so an answer for
- * the old slug is never written over the new one.
+ * A change of `slug` answers `loading` on that same render and abandons the previous lookup, so the
+ * old slug's principal is never shown under the new one. The answer is kept with the slug it is for
+ * and derived from it, rather than reset by an effect a render too late.
  */
 export function usePublicPrincipal(slug: string): PublicPrincipalResult {
-  const [result, setResult] = useState<PublicPrincipalResult>(LOADING)
+  const [answer, setAnswer] = useState<{ slug: string; result: PublicPrincipalResult } | null>(null)
 
   useEffect(() => {
     let cancelled = false
-    setResult(LOADING)
     const settle = (next: PublicPrincipalResult) => {
-      if (!cancelled) setResult(next)
+      if (!cancelled) setAnswer({ slug, result: next })
     }
     void (async () => {
       try {
@@ -71,5 +71,5 @@ export function usePublicPrincipal(slug: string): PublicPrincipalResult {
     }
   }, [slug])
 
-  return result
+  return answer?.slug === slug ? answer.result : LOADING
 }
