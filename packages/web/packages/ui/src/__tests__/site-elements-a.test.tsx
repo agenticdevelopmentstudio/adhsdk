@@ -72,7 +72,7 @@ describe('KeyValueList', () => {
     const { container } = render(
       <KeyValueList
         items={[
-          { key: 'Model', value: 'claude-sonnet-4-6' },
+          { key: 'Model', value: 'default' },
           { key: 'Workers', value: 4 },
         ]}
       />,
