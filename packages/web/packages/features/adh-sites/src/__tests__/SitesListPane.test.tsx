@@ -119,14 +119,15 @@ describe("SitesListPane", () => {
   it("gives an active row Deactivate and an inactive row Activate", () => {
     const sites = [
       managed(),
-      // An inactive site as the server sends it: its inactivity timer has already run, so the next
-      // step is archiving, and its last activity is older than the active row's.
+      // An inactive site as the server sends it: idle since 09:00 yesterday, its 24 h inactivity
+      // timer ran at 09:00 today (stateChangedAt), so the next step is archiving 24 h after that.
       managed({
         id: "s2",
         slug: "personas-import",
         title: "Personas import",
         state: "inactive",
         lastActivityAt: "2026-11-30T09:00:00Z",
+        stateChangedAt: "2026-12-01T09:00:00Z",
         schedule: { inactivatesAt: null, archivesAt: "2026-12-02T09:00:00Z", deletesAt: null },
       }),
     ];
@@ -148,6 +149,9 @@ describe("SitesListPane", () => {
 
     expect(screen.getByText("inactive in 21 h")).toBeTruthy();
     expect(screen.getByText("12 s ago")).toBeTruthy();
+    // The inactive row reads its own schedule and activity, not the active row's.
+    expect(screen.getByText("archived in 21 h")).toBeTruthy();
+    expect(screen.getByText("1 day ago")).toBeTruthy();
   });
 
   it("gives a member's rows only Open, and no Lifespan column", () => {
