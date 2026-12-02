@@ -24,7 +24,7 @@ import {
   uploadManagedSiteFile,
   type UploadManagedSiteFileOptions,
 } from './manage-client'
-import { fetchSiteFiles } from './site-client'
+import { fetchSiteFiles, isSiteReaderSignedIn } from './site-client'
 import type {
   AdhManagedSite,
   AdhManagedSiteCreate,
@@ -58,7 +58,9 @@ export const adhSitesKeys = {
     [...adhSitesKeys.all, tenant, 'site', ecosystemId, slug] as const,
   settings: (tenant: Tenant, ecosystemId: string) =>
     [...adhSitesKeys.all, tenant, 'settings', ecosystemId] as const,
-  owner: (tenant: Tenant, owner: string) => [...adhSitesKeys.all, tenant, 'owner', owner] as const,
+  /** `signedIn` picks the twin the list was read from, so a sign-in or a sign-out refetches. */
+  owner: (tenant: Tenant, owner: string, signedIn: boolean) =>
+    [...adhSitesKeys.all, tenant, 'owner', owner, signedIn] as const,
   /** Under the site's key, so dropping a gone slug's `site(...)` drops its files too. */
   files: (tenant: Tenant, ecosystemId: string, slug: string) =>
     [...adhSitesKeys.site(tenant, ecosystemId, slug), 'files'] as const,
@@ -113,14 +115,21 @@ export function useSitesSettings(ecosystemId: string | undefined) {
   )
 }
 
-/** Every site an owner's handle shows the caller. Off until `owner` is given. */
+/**
+ * Every site an owner's handle shows the caller. Off until `owner` is given. Signed out, the
+ * anonymous twin (only the owner's active public sites); the signed-in state is in the key, so a
+ * sign-in re-reads the signed-in list rather than serving the anonymous one as fresh. Needs no
+ * tenant or workspace provider above it: `useTenantId` reads the token itself, and answers null
+ * signed out, as on a visitor's page.
+ */
 export function useOwnerSites(owner: string | undefined) {
   const tenant = useTenantId()
+  const signedIn = isSiteReaderSignedIn()
   const client = useToolkitQueryClient()
   return useQuery(
     {
-      queryKey: adhSitesKeys.owner(tenant, owner ?? ''),
-      queryFn: () => fetchOwnerSites(owner!),
+      queryKey: adhSitesKeys.owner(tenant, owner ?? '', signedIn),
+      queryFn: () => fetchOwnerSites(owner!, signedIn),
       enabled: Boolean(owner),
       refetchOnWindowFocus: 'always',
       refetchInterval: SITES_LIST_REFETCH_MS,

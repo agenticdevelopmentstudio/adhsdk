@@ -30,6 +30,9 @@ export default defineConfig({
     'src/product-admin/index.ts',
     'src/product-sites/index.ts',
     'src/adh-sites/index.ts',
+    // Server only (`fetchPublicSiteMeta`), published as `./adh-sites/server`: its own entry, never
+    // re-exported from the client barrel above, so a client bundle cannot reach it.
+    'src/adh-sites/public-site-meta.ts',
     'src/support/index.ts',
   ],
   outDir: 'dist',
