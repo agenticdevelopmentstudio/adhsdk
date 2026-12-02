@@ -44,6 +44,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import shutil
 import sys
@@ -182,6 +183,19 @@ def written_by_starter(site_json: Path) -> bool:
             and isinstance(output, str) and output.startswith(f"{APP_PARENT}/"))
 
 
+def holds_git_checkout(path: Path, label: str) -> bool:
+    """Whether a `.git` sits anywhere under `path`, stopping at the first. A folder the walk cannot
+    read is refused rather than skipped: a `.git` could be in it, and rmtree would fail there halfway.
+    Symlinked folders are not followed; rmtree removes the link, never what it points at."""
+    def unreadable(error: OSError) -> None:
+        raise InvalidInput([f"{label}: cannot read {error.filename} ({error.strerror}), so --force cannot "
+                            "check it holds no git checkout. Remove it yourself if you mean to"])
+    for _, dirs, files in os.walk(path, onerror=unreadable):
+        if ".git" in dirs or ".git" in files:
+            return True
+    return False
+
+
 def clear_for_force(path: Path, label: str) -> None:
     """`--force` deletes only what this script wrote before: a folder holding the starter's
     `site.json` at its root (site-template `$schema`, `output` under websites/sites/) and no git
@@ -196,7 +210,7 @@ def clear_for_force(path: Path, label: str) -> None:
         raise InvalidInput([f"{label} holds a site.json this script did not write (no site-template "
                             f"$schema, or an output outside {APP_PARENT}/); --force replaces only its own. "
                             "Remove it yourself if you mean to"])
-    if any(path.rglob(".git")):
+    if holds_git_checkout(path, label):
         raise InvalidInput([f"{label} holds a git checkout; --force never deletes one. "
                             "Remove it yourself if you mean to"])
     shutil.rmtree(path)

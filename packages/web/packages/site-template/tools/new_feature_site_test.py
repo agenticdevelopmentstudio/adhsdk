@@ -9,6 +9,7 @@ Run: python3 tools/new_feature_site_test.py
 from __future__ import annotations
 
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -171,6 +172,20 @@ class NewFeatureSiteTest(unittest.TestCase):
                 self.assertTrue((site / git / "HEAD").is_file())
                 self.assertEqual((site / "site.json").read_text(), STARTER_JSON)
                 shutil.rmtree(site)
+
+    @unittest.skipIf(os.geteuid() == 0, "root reads every folder")
+    def test_force_refuses_a_folder_it_cannot_read(self) -> None:
+        site = self.repo / "site"
+        (site / "locked").mkdir(parents=True)
+        (site / "site.json").write_text(STARTER_JSON)
+        (site / "locked").chmod(0)
+        try:
+            result = run("--site", str(self.repo), *SITE, "--force")
+        finally:
+            (site / "locked").chmod(0o755)
+        self.assertEqual(result.returncode, 2, result.stderr)
+        self.assertIn("cannot read", result.stderr)
+        self.assertEqual((site / "site.json").read_text(), STARTER_JSON)
 
     def test_force_on_an_empty_folder_writes_into_it(self) -> None:
         (self.repo / "site").mkdir()
