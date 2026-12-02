@@ -5,14 +5,15 @@
 // faked, as manage-client.test.ts beside it does; `publicJson` is the real one, wrapped in a spy.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+// The session is the one auth itself reads: the `auth_tokens` entry in localStorage, which both
+// the data package's signed-in check and the real `authedJson` read, so the two never disagree.
 const auth = vi.hoisted(() => ({
-  token: vi.fn<() => string | null>(() => null),
   publicJson: vi.fn(),
 }))
 vi.mock('@adh-sdk/auth/client', async (importOriginal) => {
   const real = await importOriginal<typeof import('@adh-sdk/auth/client')>()
   auth.publicJson.mockImplementation(real.publicJson)
-  return { ...real, readAccessToken: auth.token, publicJson: auth.publicJson }
+  return { ...real, publicJson: auth.publicJson }
 })
 
 import { adhSitesKeys, fetchOwnerSites } from '../index'
@@ -48,14 +49,13 @@ function call(i: number): { path: string; authorization: string | null } {
 beforeEach(() => {
   fetchMock.mockClear()
   auth.publicJson.mockClear()
-  auth.token.mockReset()
-  auth.token.mockReturnValue(null)
+  localStorage.clear()
   vi.stubGlobal('fetch', fetchMock)
 })
 
 afterEach(() => {
   vi.unstubAllGlobals()
-  localStorage.removeItem('auth_tokens')
+  localStorage.clear()
 })
 
 describe('fetchOwnerSites signed out', () => {
@@ -83,11 +83,7 @@ describe('fetchOwnerSites signed out', () => {
 
 describe('fetchOwnerSites signed in', () => {
   it('reads the signed-in list through authedJson, with the bearer, as before', async () => {
-    // Two halves of one session: the mocked `readAccessToken` export is what the data package's
-    // signed-in check sees, but the real `authedJson` reads its bearer through auth's own
-    // module-internal reference, which no export mock reaches, so the token is also stored where
-    // that reads it (as organizations.test.ts does).
-    auth.token.mockReturnValue('tok')
+    // Signed in the way the app is: a stored session (as organizations.test.ts does).
     localStorage.setItem('auth_tokens', JSON.stringify({ accessToken: 'tok', refreshToken: '' }))
     const sites = await fetchOwnerSites('acme')
     expect(sites.map((s) => s.slug)).toEqual(['a', 'b'])
