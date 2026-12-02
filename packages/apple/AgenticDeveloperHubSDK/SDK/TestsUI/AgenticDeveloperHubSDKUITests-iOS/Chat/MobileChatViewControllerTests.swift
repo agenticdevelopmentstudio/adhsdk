@@ -38,6 +38,29 @@ struct MobileChatViewControllerTests {
         #expect(stack?.arrangedSubviews.isEmpty == true)
     }
 
+    /// The status row sits between the transcript and the composer, and
+    /// neither it nor the scroll view has a height of its own. Unpinned,
+    /// Auto Layout was free to give the status row everything and the
+    /// transcript nothing, and on a phone it did: the bubbles were laid out
+    /// at zero height and only the dots showed, in the middle of the screen.
+    @Test("the transcript takes the space above the composer, the status row only its own line")
+    func transcriptFillsTheSpaceAboveTheStatusRow() {
+        _ = makeManager(activeThemeID: BuiltInThemes.solarizedDark.id)
+        let (controller, viewModel, _) = makeController()
+        viewModel.handle(.typing(participantID: "persona-1", isTyping: true))
+        viewModel.handle(.messageReceived(FixtureMessage(
+            id: "1", localID: "1", senderID: "persona-1", text: "hi there", timestamp: Date())))
+        controller.view.layoutIfNeeded()
+
+        let scrollView = controller.view.subviews.compactMap { $0 as? UIScrollView }.first
+        let statusRow = controller.thinkingIndicator.superview
+        #expect(statusRow?.frame.height == 28)
+        #expect((scrollView?.frame.height ?? 0) > 300)
+        #expect(controller.view.hasAmbiguousLayout == false)
+        #expect(scrollView?.hasAmbiguousLayout == false)
+        #expect(statusRow?.hasAmbiguousLayout == false)
+    }
+
     @Test("adds itself as an observer, so a new message rebuilds the transcript with a bubble")
     func rebuildsOnMessagesChanged() {
         _ = makeManager(activeThemeID: BuiltInThemes.solarizedDark.id)
