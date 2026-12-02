@@ -1,7 +1,8 @@
 "use client";
 
 // A managed site's controls in the detail header, right of its title: the state control, the
-// visibility chip, the lifespan text with Extend, and the settings gear.
+// visibility chip, the lifespan text with Extend, Edit layout, and the settings gear. Only a
+// manager's site view draws this strip, so every control here is a manager's.
 
 import {
   Archive,
@@ -9,6 +10,7 @@ import {
   ChevronDown,
   Clock,
   Globe,
+  LayoutTemplate,
   Network,
   Pause,
   Play,
@@ -221,6 +223,10 @@ export function SiteHeaderControls({ site, mutations, className }: SiteHeaderCon
       )}
 
       <Separator orientation="vertical" className="h-4" />
+      <Button variant="ghost" size="xs" title="Edit layout" onClick={() => navigate({ kind: "layout", slug })}>
+        <LayoutTemplate aria-hidden />
+        Edit layout
+      </Button>
       <Button
         variant="ghost"
         size="icon-sm"
