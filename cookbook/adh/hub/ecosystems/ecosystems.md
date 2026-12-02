@@ -2,11 +2,11 @@
 id: 201572ee-2e0f-4839-94f5-252f8044c4bf
 title: "Ecosystems"
 type: ingredient
-version: 2.2.0
+version: 2.3.0
 status: review
 language: en
 created: 2026-09-24
-modified: 2026-12-01
+modified: 2026-12-02
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -107,13 +107,17 @@ any of it in these sources.
   row with no type MUST NOT count as one. The predicate MUST accept the wire
   row and the mapped record alike, and MUST answer false for an absent row.
   Hub-data ecosystems have a fixed name and slug and can be neither deleted
-  nor given sub-ecosystems or a feature picker.
+  nor given sub-ecosystems. Like a product, a hub-data ecosystem MUST offer
+  the Manage features button in its features list's header to a caller who
+  manages it.
 - **ecosystem-display-name**: The name shown for an ecosystem MUST be its
   stored name, except that an ecosystem of type `organization` whose owning
   workspace is known and of type `organization` MUST read by that
-  workspace's name, trimmed; a blank workspace name, an unknown owner, or an
-  owner of any other type MUST leave the stored name. A `personal` ecosystem
-  MUST keep its stored name ("Personal"). The display name is presentation
+  workspace's name, trimmed, and an ecosystem of type `personal` whose owning
+  workspace is known and of type `individual` MUST read by that workspace's
+  name (the person's display name), trimmed; a blank workspace name, an
+  unknown owner, or an owner of any other type MUST leave the stored name
+  ("Personal", "Organization"). The display name is presentation
   only: the stored name MUST NOT be rewritten, and an edit form MUST draft
   and save the stored name.
 - **organization-row-in-its-workspace**: In the list-first mode, whose list
@@ -125,11 +129,11 @@ any of it in these sources.
   under the user; only without one MUST it fall back to the first workspace
   row whose slug is the workspace slug (the hub's own rule: the rows are
   priority-ordered and a slug is unique only within a type), so an owner of
-  another type renames nothing. The
-  renamed row MUST show its stored name as its
-  sublabel, every other row MUST show none, and its building icon MUST carry
+  another type renames nothing. No row in the list MUST show a sublabel,
+  the renamed rows included: a hub-data row's icon and its place at the top
+  say what it is. A renamed organization row's building icon MUST carry
   the accent colour (`text-apt-blue`) on the icon itself, so it keeps that
-  colour when the row is selected. A card for the renamed row MUST carry
+  colour when the row is selected; a personal row keeps its person icon. A card for the renamed row MUST carry
   its stored name before its identifier in its sublabel, so it is told
   apart wherever it is listed. No other row carries the accent, an
   organization row that still reads by its stored name included. Outside
@@ -778,7 +782,7 @@ owns accessibility presentation.
 | ecosystems-071 | feature-unavailable-reason, features-added-with | A coming-soon feature the ecosystem does not hold; an unavailable feature it already holds; adding `signin-apps` where `users` cannot be added | Reasons `Coming soon.` and nothing; the keys added with `signin-apps` are `signin-apps` and its other requirements, never `users` |
 | ecosystems-072 | hub-data-ecosystem-predicate, hub-data-ecosystem-id-shape | Rows of type `product`, `personal`, and one with no type, listed for workspace `fishlamp` | The predicate is true only for `personal`; the resolved hub-data id is the `personal` row's id; with only the other two rows it resolves to nothing |
 | ecosystems-073 | hub-ecosystem-id-prefers-hub-child, hub-ecosystem-failed-child-falls-back | A workspace whose hub-child lookup fails while its default ecosystem is `eco-1` | The hub-data ecosystem id is `eco-1`; with a hub child `hub-1` it is `hub-1`; with neither it is nothing, and it is undefined until both settle |
-| ecosystems-074 | ecosystem-display-name, organization-row-in-its-workspace | Workspace `acme` is the organization "FishLamp Design"; its owned list is `Widgets` (product) and `Organization` (organization); a second case lists `Personal` (personal) in the individual workspace "Mike Fullerton" | The rows read `FishLamp Design` (sublabel `Organization`, first, accent icon) then `Widgets` (no sublabel); `Personal` reads `Personal`; a workspace row for another slug renames nothing |
+| ecosystems-074 | ecosystem-display-name, organization-row-in-its-workspace | Workspace `acme` is the organization "FishLamp Design"; its owned list is `Widgets` (product) and `Organization` (organization); a second case lists `Personal` (personal) in the individual workspace "Mike Fullerton" | The rows read `FishLamp Design` (no sublabel, first, accent icon) then `Widgets` (no sublabel); `Personal` reads `Mike Fullerton` (no sublabel, first, person icon), and `Personal` while no workspace is known; a workspace row for another slug renames nothing |
 
 ## Edge Cases
 
@@ -1459,6 +1463,7 @@ nullable `ecosystemId` and send it unguarded (a known gap) (see #requirements/fe
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 2.3.0 | 2026-12-02 | Mike Fullerton | Hub-data ecosystems offer the Manage features button; no list row has a sublabel; a personal ecosystem reads by its individual owner's name; vector ecosystems-074 updated |
 | 2.2.0 | 2026-12-01 | Mike Fullerton | Add ecosystem-display-name and organization-row-in-its-workspace: inside its organization, the organization's hub-data ecosystem reads by the organization's name, with its stored name as sublabel and an accent icon; vector ecosystems-074 |
 | 2.1.0 | 2026-11-22 | Mike Fullerton | Add the web feature-requirement rules, feature manager, hub-data ecosystem resolution, dependents-first removal with the typed feature-required refusal, availability, catalog dependency fields and paging; drop the Reference Implementations section |
 | 2.0.0 | 2026-11-15 | Mike Fullerton | Auth settings carry the login allow-list by email (loginAllowedEmails, login_allowed_emails); privacy and compliance treat the emails as contact details |

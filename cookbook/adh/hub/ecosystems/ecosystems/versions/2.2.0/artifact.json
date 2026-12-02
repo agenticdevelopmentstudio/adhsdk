@@ -1,0 +1,61 @@
+{
+  "format": 2,
+  "meta": {
+    "id": "201572ee-2e0f-4839-94f5-252f8044c4bf",
+    "title": "Ecosystems",
+    "type": "ingredient",
+    "version": "2.2.0",
+    "status": "review",
+    "language": "en",
+    "created": "2026-09-24",
+    "modified": "2026-12-01",
+    "author": "Mike Fullerton",
+    "copyright": "2026 Mike Fullerton",
+    "license": "MIT",
+    "summary": "Ecosystems (\"Products\") domain logic: listing, creating, renaming, and deleting a reverse-domain-identified product row, its child ecosystems and settings, and its feature-provisioning catalog, unified by the rdid slug/address contract.",
+    "platforms": [
+      "swift",
+      "macos",
+      "ios",
+      "typescript",
+      "web"
+    ],
+    "tags": [
+      "hub",
+      "ecosystems",
+      "products",
+      "rdid",
+      "slug"
+    ],
+    "depends-on": [],
+    "related": [
+      "3ea9329e-5acc-4c43-b5ce-bb8c50570104"
+    ],
+    "references": [],
+    "approved-by": "",
+    "approved-date": ""
+  },
+  "synced": "35baf68227db2e73",
+  "parts": [
+    {"part": "intro"},
+    {"part": "overview", "heading": "Overview"},
+    {"part": "behavioral-requirements", "heading": "Behavioral Requirements"},
+    {"part": "appearance", "heading": "Appearance"},
+    {"part": "states", "heading": "States"},
+    {"part": "accessibility", "heading": "Accessibility"},
+    {"part": "conformance-test-vectors", "heading": "Conformance Test Vectors"},
+    {"part": "edge-cases", "heading": "Edge Cases"},
+    {"part": "configuration", "heading": "Configuration"},
+    {"part": "deep-linking", "heading": "Deep Linking"},
+    {"part": "localization", "heading": "Localization"},
+    {"part": "accessibility-options", "heading": "Accessibility Options"},
+    {"part": "feature-flags", "heading": "Feature Flags"},
+    {"part": "analytics", "heading": "Analytics"},
+    {"part": "privacy", "heading": "Privacy"},
+    {"part": "logging", "heading": "Logging"},
+    {"part": "platform-notes", "heading": "Platform Notes"},
+    {"part": "design-decisions", "heading": "Design Decisions"},
+    {"part": "compliance", "heading": "Compliance"},
+    {"part": "history", "heading": "Change History"}
+  ]
+}
