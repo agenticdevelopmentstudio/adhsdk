@@ -177,6 +177,17 @@ class NewFeatureSiteTest(unittest.TestCase):
         self.start("--force")
         self.assertTrue((self.repo / "site/site.json").is_file())
 
+    def test_a_folder_holding_only_litter_counts_as_empty(self) -> None:
+        for extra in ((), ("--force",)):
+            with self.subTest(extra=extra):
+                site = self.repo / "site"
+                site.mkdir()
+                (site / ".DS_Store").write_bytes(b"\0")
+                (site / "__pycache__").mkdir()
+                self.start(*extra)
+                self.assertTrue((site / "site.json").is_file())
+                shutil.rmtree(site)
+
     def test_an_empty_site_folder_is_not_refused(self) -> None:
         (self.repo / "site").mkdir()
         self.start()

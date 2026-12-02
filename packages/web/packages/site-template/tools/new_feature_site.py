@@ -163,7 +163,8 @@ def write_files(dest: Path, files: dict[str, bytes]) -> list[str]:
 
 
 def is_nonempty_dir(path: Path) -> bool:
-    return path.is_dir() and any(path.iterdir())
+    """A folder holding anything but Finder and Python litter (`IGNORED_NAMES`)."""
+    return path.is_dir() and any(entry.name not in IGNORED_NAMES for entry in path.iterdir())
 
 
 def written_by_starter(site_json: Path) -> bool:
