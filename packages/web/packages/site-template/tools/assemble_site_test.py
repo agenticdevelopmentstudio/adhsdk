@@ -964,6 +964,22 @@ class AssembleTest(unittest.TestCase):
                 self.assert_refused(self.assemble(), f"site/{name}", f"site/app-root/{name}")
                 (self.site / "site" / name).unlink()
 
+    def test_proxy_at_the_top_of_app_routes_or_src_is_refused(self) -> None:
+        # Copied to app/proxy.ts or src/proxy.ts, Next would never run it; the app root is the
+        # only place it works, so the refusal names site/app-root/.
+        for folder in ("app-routes", "src"):
+            for name in ("proxy.ts", "middleware.ts"):
+                with self.subTest(folder=folder, name=name):
+                    self.write(f"site/{folder}/{name}", "export function proxy() {}\n")
+                    self.assert_refused(self.assemble(), f"site/{folder}/{name}", f"site/app-root/{name}")
+                    (self.site / "site" / folder / name).unlink()
+
+    def test_a_proxy_named_file_deeper_in_a_tree_is_kept(self) -> None:
+        # Only the top of a tree is where an author would mean the request proxy.
+        self.write("site/src/lib/proxy.ts", "export const x = 1\n")
+        self.assert_ok(self.assemble())
+        self.assertTrue((self.app / "src" / "lib" / "proxy.ts").exists())
+
     def test_unknown_toolkit_package_is_refused(self) -> None:
         self.config["toolkitPackages"] = ["no-such-package"]
         self.assert_refused(self.assemble(), "'no-such-package'")
