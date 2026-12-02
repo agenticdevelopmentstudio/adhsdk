@@ -202,8 +202,10 @@ describe("NewSiteWizard", () => {
 
     expect(heading("Arrange")).toBeInTheDocument();
     // The wizard is a Dialog, which portals to document.body, so the arranger's fieldset is not
-    // inside the render container.
-    expect(document.querySelector("fieldset")?.getAttribute("aria-busy")).toBe("true");
+    // inside the render container: find it as the fieldset that holds the arranger's palette.
+    const arranger = screen.getByRole("region", { name: "Elements" }).closest("fieldset");
+    expect(arranger).not.toBeNull();
+    expect(arranger!.getAttribute("aria-busy")).toBe("true");
     expect(palette.getByRole("button", { name: "Card" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Remove Title" })).toBeDisabled();
     fireEvent.click(palette.getByRole("button", { name: "Card" }));
