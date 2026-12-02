@@ -119,7 +119,16 @@ describe("SitesListPane", () => {
   it("gives an active row Deactivate and an inactive row Activate", () => {
     const sites = [
       managed(),
-      managed({ id: "s2", slug: "personas-import", title: "Personas import", state: "inactive" }),
+      // An inactive site as the server sends it: its inactivity timer has already run, so the next
+      // step is archiving, and its last activity is older than the active row's.
+      managed({
+        id: "s2",
+        slug: "personas-import",
+        title: "Personas import",
+        state: "inactive",
+        lastActivityAt: "2026-11-30T09:00:00Z",
+        schedule: { inactivatesAt: null, archivesAt: "2026-12-02T09:00:00Z", deletesAt: null },
+      }),
     ];
     renderPane(<SitesListPane sites={sites} archived={[]} archivedOpen={false} canManage />, true);
 
