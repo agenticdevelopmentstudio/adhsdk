@@ -124,6 +124,8 @@ export const PRODUCT_TOPICS = [
   { id: "domains", label: "Domains", dividerAfter: false, features: ["domains"] },
   { id: "education", label: "Education", dividerAfter: false, features: ["education"] },
   { id: "notifications", label: "Notifications", dividerAfter: false, features: ["notifications"] },
+  // Sites is the one of them with a pane: ADH Sites (@adh-sdk/adh-sites), scoped to this
+  // ecosystem, with its new site wizard (Mike, 2026-12-02). ProductsFeature renders it.
   { id: "sites", label: "Sites", dividerAfter: false, features: ["sites"] },
   { id: "stores", label: "Stores", dividerAfter: true, features: ["stores"] },
   // The product's own entity/settings pane (name/slug/description + Danger). Last in the
@@ -260,6 +262,5 @@ export const PLACEHOLDER_TOPIC_IDS = [
   "domains",
   "education",
   "notifications",
-  "sites",
   "stores",
 ] as const;

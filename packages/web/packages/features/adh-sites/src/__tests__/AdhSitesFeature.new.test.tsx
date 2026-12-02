@@ -12,6 +12,7 @@ import type { TopicLevel } from "@adh-sdk/ui/blocks";
 const hooks = vi.hoisted(() => ({
   canManage: true,
   sites: [] as unknown[],
+  managedEcosystemIds: [] as (string | undefined)[],
 }));
 
 vi.mock("@adh-sdk/data/ecosystems", async (importOriginal) => {
@@ -39,8 +40,10 @@ vi.mock("@adh-sdk/data/adh-sites", async (importOriginal) => {
   });
   return {
     ...actual,
-    useManagedSites: (ecosystemId: string | undefined, state?: string) =>
-      query(ecosystemId !== undefined && state === undefined),
+    useManagedSites: (ecosystemId: string | undefined, state?: string) => {
+      if (state === undefined) hooks.managedEcosystemIds.push(ecosystemId);
+      return query(ecosystemId !== undefined && state === undefined);
+    },
     useOwnerSites: (owner: string | undefined) => query(owner !== undefined),
     useAdhSiteMutations: () => ({
       setState: mutation(),
@@ -116,6 +119,7 @@ const heading = (name: string) => screen.queryByRole("heading", { name });
 beforeEach(() => {
   hooks.canManage = true;
   hooks.sites = [site()];
+  hooks.managedEcosystemIds = [];
   navigate.mockReset();
 });
 
@@ -165,5 +169,26 @@ describe("AdhSitesFeature new and layout views", () => {
     const disabled = screen.getAllByRole("button", { name: /^New site \(Only people who manage/ });
     expect(disabled).toHaveLength(2);
     for (const button of disabled) expect(button).toBeDisabled();
+  });
+});
+
+// A product's Sites row opens the feature on THAT ecosystem (Mike, 2026-12-02): the host names it,
+// and the host shows the row only to the ecosystem's manager.
+describe("AdhSitesFeature scoped to a named ecosystem", () => {
+  function renderScoped(path: string[]) {
+    return render(<AdhSitesFeature workspaceSlug="acme" ecosystemId="eco-product" path={path} navigate={navigate} />);
+  }
+
+  it("lists the named ecosystem's sites, not the workspace's", () => {
+    renderScoped([]);
+    expect(hooks.managedEcosystemIds).toContain("eco-product");
+    expect(hooks.managedEcosystemIds).not.toContain("eco-1");
+    expect(screen.getByText("Narratives run")).toBeInTheDocument();
+  });
+
+  it("opens the new site wizard there, as its manager, even where the workspace says member", () => {
+    hooks.canManage = false;
+    renderScoped(["new"]);
+    expect(heading("Choose a starting point")).toBeInTheDocument();
   });
 });

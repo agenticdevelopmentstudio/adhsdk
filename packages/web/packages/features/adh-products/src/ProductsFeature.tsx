@@ -33,6 +33,7 @@ import {
 } from "lucide-react";
 import { useProductSite } from "@adh-sdk/data/product-sites";
 import { useDetailTitle } from "@adh-sdk/ui/blocks/detail-title";
+import { EmptyState } from "@adh-sdk/ui/components/empty-state";
 import type { TopicLeaf } from "@adh-sdk/resource";
 import {
   EcosystemsFeature,
@@ -61,6 +62,7 @@ import {
   ProductSitePane,
 } from "@adh-sdk/ecosystem-config";
 import { AccessPane } from "@adh-sdk/authentication";
+import { AdhSitesFeature } from "@adh-sdk/adh-sites";
 import { helpFor } from "@adh-sdk/adh/help/store";
 import {
   PLACEHOLDER_TOPIC_IDS,
@@ -180,6 +182,31 @@ export const PRODUCT_TOPIC_CONFIGS: EcosystemsTopicConfig[] = PRODUCT_TOPICS.map
 // (A "Project" row used to sit at the top of this rail, rendering the product's auto-provisioned
 // project. It is gone: Projects is a workspace-level row of its own now, and a product's project
 // is reached from there. The auto-provisioning is untouched — only the duplicate rail row went.)
+
+/** The Sites path (the segments below its topic) that the topic's leaf and the leaf below it
+ *  hold: `[]`, `[first]` or `[first, second]`. Exported for the package's test. */
+export function sitesPathFromLeaf(
+  leaf: TopicLeaf | undefined,
+  subLeafFor: ((memberId: string) => TopicLeaf) | undefined,
+): string[] {
+  const first = leaf?.leafId;
+  if (!first) return [];
+  const second = subLeafFor?.(first).leafId;
+  return second ? [first, second] : [first];
+}
+
+/** Go to a Sites path by the topic's two leaf segments: the inverse of {@link sitesPathFromLeaf}.
+ *  Exported for the package's test. */
+export function navigateSitesLeaf(
+  segments: readonly string[],
+  leaf: TopicLeaf | undefined,
+  subLeafFor: ((memberId: string) => TopicLeaf) | undefined,
+): void {
+  const [first, second] = segments;
+  if (!first) leaf?.onSelect(null);
+  else if (second && subLeafFor) subLeafFor(first).onSelect(second);
+  else leaf?.onSelect(first);
+}
 
 /** Exported for the package's own seam test, which asks the REAL switch which topic ids it
  *  claims rather than re-listing them — a hand-kept copy of these cases only ever fails when a
@@ -370,6 +397,24 @@ export function productTopicPaneRenderer({
             signupListHref={
               basePath && ctx.ecosystemId ? `${basePath}/${ctx.ecosystemId}/signup-list` : undefined
             }
+          />
+        );
+      case "sites":
+        // ADH Sites, scoped to THIS ecosystem: its sites, its new site wizard, a site's settings
+        // and layout (Mike, 2026-12-02; it was the Coming soon placeholder). The pane is reached
+        // only by the ecosystem's manager (EcosystemsFeature answers anyone else with its
+        // not-manageable notice), which is what AdhSitesFeature's `ecosystemId` asks of its host.
+        // Its path is the topic's two segments below it: `…/sites/<site>/<settings|layout>`.
+        // Before the ecosystem resolves there is nothing to scope to; the workspace's own sites
+        // would be the wrong answer, so it waits.
+        if (!ctx.ecosystemId) return <EmptyState title="Loading…" />;
+        return (
+          <AdhSitesFeature
+            key={ctx.ecosystemId}
+            workspaceSlug={workspaceSlug}
+            ecosystemId={ctx.ecosystemId}
+            path={sitesPathFromLeaf(ctx.leaf, ctx.subLeafFor)}
+            navigate={(segments) => navigateSitesLeaf(segments, ctx.leaf, ctx.subLeafFor)}
           />
         );
       default:

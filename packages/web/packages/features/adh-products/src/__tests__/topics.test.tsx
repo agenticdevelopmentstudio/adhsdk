@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import {
   PRODUCT_TOPICS,
   HOST_RENDERED_TOPIC_IDS,
@@ -10,7 +10,13 @@ import {
   CONSOLE_MOVED_TOPIC_IDS,
   CONSOLE_KEPT_USERS_MEMBERS,
 } from "../topics";
-import { PRODUCT_TOPIC_CONFIGS, productTopicPaneRenderer } from "../ProductsFeature";
+import {
+  PRODUCT_TOPIC_CONFIGS,
+  productTopicPaneRenderer,
+  sitesPathFromLeaf,
+  navigateSitesLeaf,
+} from "../ProductsFeature";
+import type { TopicLeaf } from "@adh-sdk/resource";
 
 // Two invariants that hold the rail together and that nothing else can see: a topic renders a
 // BLANK cell when its icon is missing, and a BLANK PANE when no one claims it. Both are legal
@@ -240,5 +246,55 @@ describe("the hub-data rows", () => {
 
   it("are the host's to render", () => {
     for (const id of HUB_IDS) expect(HOST_RENDERED_TOPIC_IDS as readonly string[]).toContain(id);
+  });
+});
+
+// A product's Sites row is ADH Sites scoped to that product's ecosystem, not the Coming soon
+// placeholder (Mike, 2026-12-02).
+describe("the Sites topic", () => {
+  it("is no longer a placeholder, and the package claims it", () => {
+    expect(PLACEHOLDER_TOPIC_IDS as readonly string[]).not.toContain("sites");
+    expect(HOST_RENDERED_TOPIC_IDS as readonly string[]).not.toContain("sites");
+    const render = productTopicPaneRenderer({ workspaceSlug: "acme" });
+    expect(render("sites", { ecosystemId: "eco_1", title: "Sites" })).not.toBeNull();
+  });
+
+  it("opens the Sites feature on the product's ecosystem", () => {
+    const render = productTopicPaneRenderer({ workspaceSlug: "acme" });
+    const pane = render("sites", { ecosystemId: "eco_1", title: "Sites" }) as {
+      props: { ecosystemId?: string; workspaceSlug?: string; path?: string[] };
+    };
+    expect(pane.props.ecosystemId).toBe("eco_1");
+    expect(pane.props.workspaceSlug).toBe("acme");
+    expect(pane.props.path).toEqual([]);
+  });
+
+  function leaves(first: string | null, second: string | null) {
+    const leaf: TopicLeaf = { leafId: first, onSelect: vi.fn() };
+    const sub: TopicLeaf = { leafId: second, onSelect: vi.fn() };
+    const subLeafFor = vi.fn((_member: string) => sub);
+    return { leaf, sub, subLeafFor };
+  }
+
+  it("reads the Sites path from the topic's two leaf segments", () => {
+    expect(sitesPathFromLeaf(undefined, undefined)).toEqual([]);
+    const none = leaves(null, null);
+    expect(sitesPathFromLeaf(none.leaf, none.subLeafFor)).toEqual([]);
+    const one = leaves("narratives-run", null);
+    expect(sitesPathFromLeaf(one.leaf, one.subLeafFor)).toEqual(["narratives-run"]);
+    const two = leaves("narratives-run", "settings");
+    expect(sitesPathFromLeaf(two.leaf, two.subLeafFor)).toEqual(["narratives-run", "settings"]);
+    expect(two.subLeafFor).toHaveBeenCalledWith("narratives-run");
+  });
+
+  it("navigates a Sites path through the same two segments", () => {
+    const l = leaves(null, null);
+    navigateSitesLeaf([], l.leaf, l.subLeafFor);
+    expect(l.leaf.onSelect).toHaveBeenLastCalledWith(null);
+    navigateSitesLeaf(["new"], l.leaf, l.subLeafFor);
+    expect(l.leaf.onSelect).toHaveBeenLastCalledWith("new");
+    navigateSitesLeaf(["narratives-run", "layout"], l.leaf, l.subLeafFor);
+    expect(l.subLeafFor).toHaveBeenLastCalledWith("narratives-run");
+    expect(l.sub.onSelect).toHaveBeenLastCalledWith("layout");
   });
 });

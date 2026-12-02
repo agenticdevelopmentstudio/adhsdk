@@ -39,6 +39,7 @@
   "dependencies": {
     "@adh-sdk/adh": "workspace:*",
     "@adh-sdk/adh-ecosystem-panes": "workspace:*",
+    "@adh-sdk/adh-sites": "workspace:*",
     "@adh-sdk/auth": "workspace:*",
     "@adh-sdk/authentication": "workspace:*",
     "@adh-sdk/data": "workspace:*",
