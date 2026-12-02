@@ -161,8 +161,21 @@ describe("SiteFilesSection", () => {
     const vars = hooks.mutations.uploadFile.mutateAsync.mock.calls[0]![0];
     expect(vars.slug).toBe("narratives-run");
     expect(vars.file).toBe(png);
+    expect(vars.contentType).toBe("image/png");
     expect(screen.getByRole("progressbar", { name: "Uploading mark.png" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Cancel mark.png" })).toBeTruthy();
+  });
+
+  // Review fix f4: a file accepted by its extension is sent under that extension's type.
+  it("sends a .md the browser gave no type as text/markdown", () => {
+    hooks.mutations.uploadFile.mutateAsync.mockReturnValue(new Promise(() => {}));
+    renderSection();
+    const md = new File(["# Notes"], "notes.md", { type: "" });
+    choose(md);
+    expect(hooks.mutations.uploadFile.mutateAsync).toHaveBeenCalledTimes(1);
+    const vars = hooks.mutations.uploadFile.mutateAsync.mock.calls[0]![0];
+    expect(vars.file).toBe(md);
+    expect(vars.contentType).toBe("text/markdown");
   });
 
   it("shows a server refusal as a sentence on its row", async () => {

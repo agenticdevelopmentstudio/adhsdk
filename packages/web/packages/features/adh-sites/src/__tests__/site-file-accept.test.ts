@@ -1,6 +1,6 @@
 // site-file-accept: the types the browser sends, and the 25 MB edge.
 import { describe, expect, it } from "vitest";
-import { SITE_FILE_ACCEPT, SITE_FILE_MAX_BYTES, siteFileProblem } from "../site-file-accept";
+import { SITE_FILE_ACCEPT, SITE_FILE_MAX_BYTES, siteFileContentType, siteFileProblem } from "../site-file-accept";
 
 const file = (name: string, type: string, size = 1024) => ({ name, type, size });
 
@@ -35,6 +35,37 @@ describe("siteFileProblem", () => {
     expect(siteFileProblem(file("huge.zip", "application/zip", SITE_FILE_MAX_BYTES + 1))).toBe(
       "huge.zip is over 25 MB.",
     );
+  });
+});
+
+// Review fix f4: a file accepted by its extension is stored under that extension's type, not
+// application/octet-stream.
+describe("siteFileContentType", () => {
+  it("keeps the browser's own type for images, text and PDF", () => {
+    expect(siteFileContentType(file("diagram.png", "image/png"))).toBe("image/png");
+    expect(siteFileContentType(file("mark.svg", "image/svg+xml"))).toBe("image/svg+xml");
+    expect(siteFileContentType(file("notes.txt", "text/plain"))).toBe("text/plain");
+    expect(siteFileContentType(file("brief.pdf", "application/pdf"))).toBe("application/pdf");
+    // A text/* type the browser gives for a .md wins over the extension's.
+    expect(siteFileContentType(file("README.md", "text/x-markdown"))).toBe("text/x-markdown");
+  });
+
+  it("gives .md, .csv and .json their extension's type when the browser gives none", () => {
+    expect(siteFileContentType(file("notes.md", ""))).toBe("text/markdown");
+    expect(siteFileContentType(file("rows.csv", ""))).toBe("text/csv");
+    expect(siteFileContentType(file("data.json", ""))).toBe("application/json");
+  });
+
+  it("gives the extension's type over another browser type, whatever the name's case", () => {
+    expect(siteFileContentType(file("rows.CSV", "application/vnd.ms-excel"))).toBe("text/csv");
+    expect(siteFileContentType(file("NOTES.Md", "application/octet-stream"))).toBe("text/markdown");
+    expect(siteFileContentType(file("Data.JSON", "application/x-json"))).toBe("application/json");
+  });
+
+  it("is undefined for a file the accept rules refuse", () => {
+    expect(siteFileContentType(file("app.zip", "application/zip"))).toBeUndefined();
+    expect(siteFileContentType(file("clip.mp4", "video/mp4"))).toBeUndefined();
+    expect(siteFileContentType(file("blob", ""))).toBeUndefined();
   });
 });
 
