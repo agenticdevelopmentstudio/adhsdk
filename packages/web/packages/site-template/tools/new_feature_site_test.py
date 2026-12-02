@@ -8,6 +8,7 @@ Run: python3 tools/new_feature_site_test.py
 """
 from __future__ import annotations
 
+import contextlib
 import json
 import os
 import re
@@ -16,6 +17,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from collections.abc import Iterator
 from pathlib import Path
 
 SCRIPT = Path(__file__).resolve().parent / "new_feature_site.py"
@@ -45,6 +47,17 @@ class NewFeatureSiteTest(unittest.TestCase):
 
     def tearDown(self) -> None:
         self._tmp.cleanup()
+
+    @contextlib.contextmanager
+    def fresh_site(self) -> Iterator[Path]:
+        """An empty site/ for one subTest, removed afterwards whether or not the case passed."""
+        site = self.repo / "site"
+        shutil.rmtree(site, ignore_errors=True)
+        site.mkdir()
+        try:
+            yield site
+        finally:
+            shutil.rmtree(site, ignore_errors=True)
 
     def start(self, *extra: str) -> dict:
         result = run("--site", str(self.repo), *SITE, *extra)
@@ -139,9 +152,7 @@ class NewFeatureSiteTest(unittest.TestCase):
             "other output": json.dumps({"$schema": json.loads(STARTER_JSON)["$schema"], "output": "elsewhere"}),
         }
         for case, text in others.items():
-            with self.subTest(case=case):
-                site = self.repo / "site"
-                site.mkdir(exist_ok=True)
+            with self.subTest(case=case), self.fresh_site() as site:
                 (site / "site.json").write_text(text)
                 result = run("--site", str(self.repo), *SITE, "--force")
                 self.assertEqual(result.returncode, 2, result.stderr)
@@ -160,9 +171,8 @@ class NewFeatureSiteTest(unittest.TestCase):
 
     def test_force_refuses_a_folder_holding_a_git_checkout(self) -> None:
         for git in (".git", "nested/.git"):
-            with self.subTest(git=git):
-                site = self.repo / "site"
-                site.mkdir(exist_ok=True)
+            # Each case starts from a fresh site/, even when the one before it failed.
+            with self.subTest(git=git), self.fresh_site() as site:
                 (site / "site.json").write_text(STARTER_JSON)
                 (site / git).mkdir(parents=True)
                 (site / git / "HEAD").write_text("ref: refs/heads/main\n")
@@ -171,7 +181,6 @@ class NewFeatureSiteTest(unittest.TestCase):
                 self.assertIn("holds a git checkout", result.stderr)
                 self.assertTrue((site / git / "HEAD").is_file())
                 self.assertEqual((site / "site.json").read_text(), STARTER_JSON)
-                shutil.rmtree(site)
 
     @unittest.skipIf(os.geteuid() == 0, "root reads every folder")
     def test_force_refuses_a_folder_it_cannot_read(self) -> None:
@@ -204,14 +213,11 @@ class NewFeatureSiteTest(unittest.TestCase):
 
     def test_a_folder_holding_only_litter_counts_as_empty(self) -> None:
         for extra in ((), ("--force",)):
-            with self.subTest(extra=extra):
-                site = self.repo / "site"
-                site.mkdir()
+            with self.subTest(extra=extra), self.fresh_site() as site:
                 (site / ".DS_Store").write_bytes(b"\0")
                 (site / "__pycache__").mkdir()
                 self.start(*extra)
                 self.assertTrue((site / "site.json").is_file())
-                shutil.rmtree(site)
 
     def test_an_empty_site_folder_is_not_refused(self) -> None:
         (self.repo / "site").mkdir()
