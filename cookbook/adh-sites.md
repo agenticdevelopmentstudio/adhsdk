@@ -2,11 +2,11 @@
 id: c476a083-02a4-44ae-ba3e-2544f7dfb3ee
 title: "ADH Sites Feature"
 type: ingredient
-version: 1.3.0
+version: 1.4.0
 status: review
 language: en
 created: 2026-12-01
-modified: 2026-12-01
+modified: 2026-12-02
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -53,7 +53,8 @@ All reads and writes go through `@adh-sdk/data/adh-sites` (`useManagedSites`, `u
 
 - **feature-props**: `AdhSitesFeature` MUST take `workspaceSlug` (the workspace whose sites to show, also the visitor routes' owner handle), `path` (the segments below `/<workspace>/sites`) and `navigate(segments)` (go to new segments below that prefix).
 - **rail-host-boundary**: `AdhSitesFeature` MUST render its body inside `RailHostBoundary`, so the level merges into a host's rail stack when there is one and the feature draws its own stack when there is not.
-- **resolve-scope**: The feature MUST resolve its scope with `useSitesScope(workspaceSlug)`: status `loading` while the ecosystem lookup is pending, `error` when it failed to load, `ready` when it gave an ecosystem id, and `none` otherwise; `canManage` MUST be true only when the status is `ready` and the lookup says the caller manages the ecosystem; `owner` MUST be the workspace slug.
+- **resolve-scope**: The feature MUST resolve its scope with `useSitesScope(workspaceSlug, ecosystemId)`. With no `ecosystemId` it resolves the workspace's infrastructure ecosystem: status `loading` while the ecosystem lookup is pending, `error` when it failed to load, `ready` when it gave an ecosystem id, and `none` otherwise; `canManage` MUST be true only when the status is `ready` and the lookup says the caller manages the ecosystem; `owner` MUST be the workspace slug.
+- **named-ecosystem-scope**: When the host passes `ecosystemId` (a product's Sites row opens the feature on that ecosystem), the scope MUST be `ready` at once with that ecosystem id, `canManage` true and `owner` the workspace slug, and the manager routes MUST read that ecosystem rather than the workspace's. The host MUST render it only for a caller who manages that ecosystem.
 - **manager-reads**: For a manager the feature MUST read the ecosystem's live sites with `useManagedSites(ecosystemId)` and its archived sites with `useManagedSites(ecosystemId, "archived")`, and MUST NOT read the visitor list.
 - **member-reads**: For a member (scope ready, not a manager) the feature MUST read the visitor list with `useOwnerSites(owner)` and MUST NOT read the manager routes; the member's archived list MUST be empty.
 - **filter-archived-from-live**: The live list MUST exclude every site whose state is `archived`, whichever list it came from.
@@ -414,6 +415,7 @@ All colours are the family's `apt-*` tokens; the feature sets no raw colour. Bad
 | adh-sites-076 | visitor-sign-in | the live feed gone; a token held | "This site is not available" and no "Sign in" link ("draws not available without Sign in for a signed-in visitor") |
 | adh-sites-077 | visitor-routes | paths `["narratives-run", "settings"]`, `["narratives-run", "layout"]`, `["new"]`, `["archived"]` | "This site is not available"; no live page and no "Site" navigation ("draws not available at %j") |
 | adh-sites-078 | visitor-owner-name | `usePublicPrincipal` found `mikefullerton`, then rerendered with `fishlamp` whose lookup is pending | the rerender answers loading, no render pairs `fishlamp` with Mike's principal; the org answers once it settles (adh usePublicPrincipal.test.tsx "answers loading on the very render a slug changes, never the previous slug’s principal") |
+| adh-sites-079 | named-ecosystem-scope | `ecosystemId` `eco-product`, workspace lookup says member (`canManage` false); paths `[]` and `["new"]` | the manager list reads `eco-product`, never the workspace's `eco-1`; `["new"]` draws the wizard ("lists the named ecosystem's sites, not the workspace's"; "opens the new site wizard there, as its manager, even where the workspace says member") |
 ## Edge Cases
 
 - A site titled with an empty string is shown by its slug everywhere a name is drawn.
@@ -688,6 +690,7 @@ The feature separates its concerns: the path grammar, the time wording, the sett
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.4.0 | 2026-12-02 | Mike Fullerton | Add named-ecosystem-scope: a host may open Sites on one named ecosystem (a product's Sites row), as its manager; vector adh-sites-079 |
 | 1.3.0 | 2026-12-01 | Mike Fullerton | Phase 10: the visitor view (AdhSitesVisitorFeature: owner header, active-site cards, slim site bar, one not-available state with Sign in when signed out), useSitesNow and the shared siteDisplayName (vectors 070-077) |
 | 1.2.0 | 2026-12-01 | Mike Fullerton | Phase 9: the new site wizard and template gallery, the arranger and prop editor, document edits, slug rules (reserved set built on RESERVED_SITE_SLUGS), push commands, the layout view and Edit layout, the Files card, shared access fields, New site enabled for managers, and the new and layout path views |
 | 1.1.1 | 2026-12-01 | Mike Fullerton | Point the review-fix vectors 028-033 at their tests |
