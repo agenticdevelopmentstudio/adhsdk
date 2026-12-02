@@ -34,4 +34,40 @@
 | adh-sites-031 | managed-errors | managed view with the site cached, then a refetch fails with a 500 | banner and `LiveSite` stay; the error's message shows inline (SiteViewPane.test.tsx "keeps the banner and the live site when a refetch fails with the site cached") |
 | adh-sites-032 | list-error | manager with no live sites; the Archived card's Activate fails | the message shows under the "No sites yet" empty state, above the Archived card (SitesListPane.test.tsx "shows a failed Archived Activate under the empty state when there are no live sites") |
 | adh-sites-033 | form-seed | settings form open and unchanged; a refetch brings another manager's title change | form stays clean, Save disabled; Discard re-seeds the form with the new title (SiteSettingsPane.test.tsx "stays clean when a refetch brings another manager's change, and Discard re-seeds from it") |
+| adh-sites-034 | parse-new, parse-layout, path-of | `["new"]`, `["new", "run-monitor"]`, `["release-train", "layout"]`; `sitesPathOf({ kind: "new", templateKey: "" })` | `{ kind: "new" }`, `{ kind: "new", templateKey: "run-monitor" }`, `{ kind: "layout", slug: "release-train" }`, each round-tripping; `["new"]` (sites-path.test.ts) |
+| adh-sites-035 | parse-drop-empty | `["new", "run-monitor", "extra"]`; `["release-train", "layout", "extra"]` | `{ kind: "new", templateKey: "run-monitor" }`; `{ kind: "layout", slug: "release-train" }` ("ignores segments past the template key") |
+| adh-sites-036 | slug-from-title | "Narratives Run"; "  Release -- train! (v2) "; "Café menu"; 63 a's, a space and 16 b's; "" and "日本語" | `narratives-run`; `release-train-v2`; `caf-menu`; 63 a's; `site` (site-slug.test.ts) |
+| adh-sites-037 | slug-problem, slug-reserved | "Release", "-release", 65 x's; each reserved slug; "release-train" when taken; "narratives-run" | "Use lower-case letters, digits and hyphens."; "That address is reserved."; "A site already uses that address."; `null` |
+| adh-sites-038 | push-target, push-data, push-log | the Run monitor template at `eco-123` / `narratives-run` | `adh sites data put -E eco-123 narratives-run status '"running"'`; `adh sites log append -E eco-123 narratives-run main "Started"` (site-push-commands.test.ts) |
+| adh-sites-039 | push-data | a tile bound to `/stats/tokens/value`, sample `{ stats: { tokens: { value: "1.84M" } } }`; a bar bound to `/progress` with no sample; a page with no binding | `… dash stats '{"tokens":{"value":"1.84M"}}'`; `… custom progress '{}'` and `logAppend` null; `… hello <key> '{}'` |
+| adh-sites-040 | files-accept | an image, a PDF and a text file; `notes.md` with no type; a zip; exactly 25 MB and a byte more; an oversized zip | accepted; accepted; "isn't an image, PDF or text file."; accepted, then "is over 25 MB."; the size named first (site-file-accept.test.ts) |
+| adh-sites-041 | prop-kind-rules | a one-line string; a `maxLength` 2000 string and one named `markdown`; string-or-number; an enum, a boolean, a number; an array, an object, a choice admitting one | `text`; `longText`; `text`; `enum`, `boolean`, `number`; `json` (site-prop-kind.test.ts) |
+| adh-sites-042 | edit-add, edit-pure | `addSiteElement` of a known type at the top level; into a container; refused | appended with the catalog defaults, the input untouched; added to the container's children; the same document and a `null` id (site-document-edit.test.ts) |
+| adh-sites-043 | edit-rules | adds past a container's `only`, its `max`, `maxRoot`, `maxElements`, and a container past `maxDepth` | refused each time; a leaf at that depth is still accepted |
+| adh-sites-044 | edit-move | reorder within a list; an index past the end; into a container and back out; into itself or a descendant; past `maxDepth` | moved; clamped; moved; refused; refused |
+| adh-sites-045 | edit-rows, edit-pointers | a nested template; a missing id and a repeated id; `/elements/<id>`, `/root/<n>` and an escaped id token | rows in page order with depth, parent, index and siblings; both skipped; the element each lands in |
+| adh-sites-046 | new-view, wizard-start | a manager at `["new"]`; a member at `["new"]` | the wizard over the list, on Starting point; the list only (AdhSitesFeature.new.test.tsx) |
+| adh-sites-047 | wizard-initial-template | a manager at `["new", "progress"]` | the wizard opens on Name with Progress chosen |
+| adh-sites-048 | level-selection, detail-route-view | `[slug, "layout"]` | the layout pane, with the slug selected in the rail |
+| adh-sites-049 | new-site-tool | New site in the rail for a manager; for a member | navigates to `["new"]`; disabled |
+| adh-sites-050 | wizard-name-next, wizard-access, wizard-create, wizard-done | a template walked through Name and Access, then Create | Arrange skipped; `create` sent `templateKey` and no `document`; Done shows the snippets (NewSiteWizard.test.tsx) |
+| adh-sites-051 | wizard-arrange, wizard-create | Custom: an element placed, the check passes, Create | `validateManagedSiteDocument` called; `create` sent `document` and no `templateKey` |
+| adh-sites-052 | wizard-arrange | Custom with a check that returns faults | stays on Arrange and names the element at fault |
+| adh-sites-053 | wizard-slug, wizard-name-next | a title whose slug is taken | Next disabled |
+| adh-sites-054 | wizard-create-refused | `create` refused 409 `slug_taken` | back on Name with "A site already uses that address." |
+| adh-sites-055 | wizard-close | a title typed, then close | the unsaved-changes alert opens |
+| adh-sites-056 | palette, arranger-selection | a palette click; with a container selected | a row added and the document reported; the element added inside the container (SiteArranger.test.tsx) |
+| adh-sites-057 | page-reorder, arranger-selection | Move down; Remove on the selected row | the order reported swapped; the row and its selection gone |
+| adh-sites-058 | prop-data-key | type a prop, type a data key, clear the key | the literal written; `{ "$data": "/<key>" }` written; the literal written back |
+| adh-sites-059 | prop-json | invalid then valid JSON in a JSON field | only the valid value is reported |
+| adh-sites-060 | layout-save | edit, Save, the check passes | `update` called with `{ document }` only, then the site (SiteLayoutPane.test.tsx) |
+| adh-sites-061 | layout-save | Save with a check that returns faults | the faults listed, no `update` |
+| adh-sites-062 | layout-discard | Discard after an edit | navigates to the site with no request |
+| adh-sites-063 | layout-manager-only | a member at `[slug, "layout"]` | "Only people who manage this workspace can change a site's layout." |
+| adh-sites-064 | edit-layout | Edit layout in the header controls | navigates to `{ kind: "layout", slug }` |
+| adh-sites-065 | files-table | a list with an image and a PDF; an empty list; Copy reference | name over path, size, and an image thumbnail; "No files yet."; the path copied (SiteFilesSection.test.tsx) |
+| adh-sites-066 | files-dropzone, files-accept | an inactive site; a refused file dropped | "Activate the site to add files"; an error row and no `uploadFile` |
+| adh-sites-067 | files-upload, files-refusals | an accepted file; a refusal `quota_exceeded` | `uploadFile` with a progress row; "<name> would put this site over its storage limit." |
+| adh-sites-068 | files-delete | Delete, then Confirm | `deleteFile({ slug, fileId })` only after the confirm |
+| adh-sites-069 | list-empty, list-create-buttons | a manager with no sites; a member with none | starters that open the wizard with their template; starters disabled (SitesListPane.test.tsx) |
 

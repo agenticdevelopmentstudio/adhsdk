@@ -13656,6 +13656,20 @@
           },
           "location": "packages/web/packages/data/src/adh-sites/use-managed-sites.ts",
           "platform": "web"
+        },
+        {
+          "conformance": {
+            "state": "unverified"
+          },
+          "location": "packages/web/packages/data/src/presigned-put.ts",
+          "platform": "web"
+        },
+        {
+          "conformance": {
+            "state": "unverified"
+          },
+          "location": "packages/web/packages/data/src/adh-sites/wire.ts",
+          "platform": "web"
         }
       ],
       "kind": "ingredient",

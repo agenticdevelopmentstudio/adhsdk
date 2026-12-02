@@ -27,3 +27,15 @@
   **Rationale**: A 404 is also an unknown site and a 403 is also a refused caller; only the backend's guard codes mean Sites is off for the ecosystem.
   **Approved**: pending
 
+- **Decision**: A file upload goes straight from the browser to storage through a presigned PUT, between a start call and a complete call.
+  **Rationale**: The bytes never pass through the API, so its body limits and memory never see them. The start call lets the backend refuse the name, size and quota before any byte moves, and the complete call is where it confirms the object.
+  **Approved**: pending
+
+- **Decision**: A failed or aborted PUT deletes its pending file and rethrows the PUT's error, even when that delete fails.
+  **Rationale**: The caller needs the reason the upload failed, not the reason the tidy-up failed; a pending file left behind is the backend's to sweep.
+  **Approved**: pending
+
+- **Decision**: `putPresigned` lives at the root of `@adh-sdk/data`, and this Sites ingredient specifies it.
+  **Rationale**: It is generic, so the root is the lowest tier that can hold it; the site upload is its only caller so far, so its behavior is written down here until a second caller earns it a recipe of its own.
+  **Approved**: pending
+

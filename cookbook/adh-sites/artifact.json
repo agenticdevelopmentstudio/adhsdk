@@ -4,7 +4,7 @@
     "id": "c476a083-02a4-44ae-ba3e-2544f7dfb3ee",
     "title": "ADH Sites Feature",
     "type": "ingredient",
-    "version": "1.1.1",
+    "version": "1.2.0",
     "status": "review",
     "language": "en",
     "created": "2026-12-01",
@@ -12,7 +12,7 @@
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
-    "summary": "The hub's Sites feature: rail level, path grammar, sites list, site view with its controls, and site settings.",
+    "summary": "The hub's Sites feature: rail level, path grammar, sites list, new site wizard, site view with its controls, layout view, and site settings with its Files card.",
     "platforms": [
       "typescript",
       "web"
@@ -31,7 +31,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "5c8015d50f0c3bfa",
+  "synced": "37cf9116cadb5498",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

@@ -1,6 +1,7 @@
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.2.0 | 2026-12-01 | Mike Fullerton | Phase 9: the new site wizard and template gallery, the arranger and prop editor, document edits, slug rules (reserved set built on RESERVED_SITE_SLUGS), push commands, the layout view and Edit layout, the Files card, shared access fields, New site enabled for managers, and the new and layout path views |
 | 1.1.1 | 2026-12-01 | Mike Fullerton | Point the review-fix vectors 028-033 at their tests |
 | 1.1.0 | 2026-12-01 | Mike Fullerton | Review fixes: reserved slugs refused in settings, seed-diffed form, refetch errors inline, empty-state write error, shared template, tone and sweep-step helpers |
 | 1.0.0 | 2026-12-01 | Mike Fullerton | Initial ingredient for the ADH Sites phase 8 feature |

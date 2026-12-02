@@ -2,7 +2,7 @@
 id: 8d7e497a-7d39-4cff-a094-11d3950ed43a
 title: "ADH Sites Manager Client"
 type: ingredient
-version: 1.1.1
+version: 1.2.0
 status: review
 language: en
 created: 2026-12-01
@@ -10,7 +10,7 @@ modified: 2026-12-01
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
-summary: "Manager and visitor calls on ADH sites, with tenant-keyed react-query hooks and mutations."
+summary: "Manager and visitor calls on ADH sites, including create, validate and presigned file upload, with tenant-keyed react-query hooks and mutations."
 platforms:
   - typescript
   - web
@@ -30,21 +30,25 @@ approved-date: ""
 
 ## Overview
 
-This ingredient is the data layer under the hub's Sites feature: two modules in `@adh-sdk/data/adh-sites`.
+This ingredient is the data layer under the hub's Sites feature: three modules in `@adh-sdk/data/adh-sites` and one at the root of `@adh-sdk/data`.
 
-- `manage-client.ts` holds the plain calls. The manager's calls address an ecosystem's sites at `/api/ecosystem/sites/<ecosystemId>[/<slug>[/…]]`: list them (every page), read one, change its fields, move it to a state, restart its inactivity clock, delete it, read and save the ecosystem's Sites settings, and delete one data document. The visitor's call lists the sites an owner's handle shows the signed-in caller, at `/api/sites/<owner>`. `isSitesFeatureOff` recognises the backend's Sites feature guard in an error.
-- `use-managed-sites.ts` wraps those calls in react-query: the query keys (`adhSitesKeys`), one hook per read (`useManagedSites`, `useManagedSite`, `useSitesSettings`, `useOwnerSites`) and one hook returning every write (`useAdhSiteMutations`).
+- `manage-client.ts` holds the plain calls. The manager's calls address an ecosystem's sites at `/api/ecosystem/sites/<ecosystemId>[/<slug>[/…]]`: list them (every page), create one, check a page document against the catalog without saving it, read one, change its fields, move it to a state, restart its inactivity clock, delete it, read and save the ecosystem's Sites settings, delete one data document, upload a file and delete a file. The visitor's call lists the sites an owner's handle shows the signed-in caller, at `/api/sites/<owner>`. `isSitesFeatureOff` recognises the backend's Sites feature guard in an error, and `siteRefusalCode` reads the backend's refusal code off one.
+- `use-managed-sites.ts` wraps those calls in react-query: the query keys (`adhSitesKeys`), one hook per read (`useManagedSites`, `useManagedSite`, `useSitesSettings`, `useOwnerSites`, and `useManagedSiteFiles`, which reads a site's files through the site reader's `fetchSiteFiles`) and one hook returning every write (`useAdhSiteMutations`).
+- `wire.ts` holds the wire shapes: `AdhManagedSite`, `AdhSiteLifespan`, `AdhSiteSchedule`, `AdhSitesSettings`, `AdhManagedSiteUpdate`, `AdhManagedSiteCreate`, `AdhSiteValidation`, `AdhSiteValidationError`, `AdhSiteFile`, `AdhSiteUploadStart`, `AdhOwnerSite` and the page types.
+- `presigned-put.ts` holds `putPresigned`, a PUT of bytes to a presigned storage URL with upload progress. A file upload takes three steps: the backend opens a pending file and hands back a presigned URL, the browser PUTs the bytes straight to storage, and the backend marks the file complete.
 
-Every call goes through `authedJson` (from `@adh-sdk/auth/client`, re-exported by `../http`), except the two bodiless deletes, which go through `authedRequest` so a `204 No Content` is a success; either way the call carries the signed-in session and throws a status-carrying error on a refusal. Every path segment is encoded with `encodeURIComponent`, and every request is made with `cache: "no-store"`. The hooks run on the toolkit's own query client (`useToolkitQueryClient`, passed to each hook rather than read from context) and key every entry by the tenant (`useTenantId`), so a sign-in as somebody else never reads the previous account's sites as fresh. Every write invalidates every Sites read without waiting for the refetch, and a delete or slug rename first drops the old slug's entries. The wire shapes (`AdhManagedSite`, `AdhSiteLifespan`, `AdhSiteSchedule`, `AdhSitesSettings`, `AdhManagedSiteUpdate`, `AdhOwnerSite` and the page types) are in `wire.ts`, which this ingredient does not cover.
+Every call but the presigned PUT goes through `authedJson` (from `@adh-sdk/auth/client`, re-exported by `../http`), except the three bodiless deletes (a site, a data document, a file), which go through `authedRequest` so a `204 No Content` is a success; either way the call carries the signed-in session and throws a status-carrying error on a refusal. Every path segment is encoded with `encodeURIComponent`, and every request is made with `cache: "no-store"`. The hooks run on the toolkit's own query client (`useToolkitQueryClient`, passed to each hook rather than read from context) and key every entry by the tenant (`useTenantId`), so a sign-in as somebody else never reads the previous account's sites as fresh. Every write invalidates every Sites read without waiting for the refetch, and a delete or slug rename first drops the old slug's entries. The presigned PUT goes to the storage origin, not the API, and carries no credentials: the URL's own signature authorises it.
 
 ## Behavioral Requirements
 
 ### The calls
 
-- **authed-json**: Every call MUST be made with `cache: "no-store"`, and a body, when there is one, MUST be sent as JSON. Every call that reads a response body MUST go through `authedJson`; the two bodiless deletes (`deleteManagedSite`, `clearManagedSiteData`) MUST go through `authedRequest`, so a `204 No Content` is a success (`authedJson` throws on a 204).
-- **encode-segments**: Every path segment taken from an argument (ecosystem id, slug, owner handle, data key) MUST be encoded with `encodeURIComponent`.
+- **authed-json**: Every call except `putPresigned` MUST be made with `cache: "no-store"`, and a body, when there is one, MUST be sent as JSON. Every call that reads a response body MUST go through `authedJson`; the three bodiless deletes (`deleteManagedSite`, `clearManagedSiteData`, `deleteManagedSiteFile`) MUST go through `authedRequest`, so a `204 No Content` is a success (`authedJson` throws on a 204).
+- **encode-segments**: Every path segment taken from an argument (ecosystem id, slug, owner handle, data key, file id) MUST be encoded with `encodeURIComponent`.
 - **read-all-pages**: `fetchManagedSites` and `fetchOwnerSites` MUST read every page: each request asks for `limit=200` through `withV1Query`, passes the previous page's `nextCursor` as `cursor`, and the reads stop at the first page whose `nextCursor` is null or absent. The rows MUST be returned in the backend's order, concatenated; a page with no `sites` field adds no rows.
 - **list-managed**: `fetchManagedSites(ecosystemId, { state? })` MUST GET `/api/ecosystem/sites/<ecosystemId>`, sending `state` only when it is given. Without `state`, the backend lists the active and inactive sites.
+- **create-site**: `createManagedSite(ecosystemId, body)` MUST POST the `AdhManagedSiteCreate` body to `/api/ecosystem/sites/<ecosystemId>` and return the body's `site`. `title` is the one required field; the rest (`slug`, `description`, `themeKey`, `colorMode`, `visibility`, a partial `lifespan`, `templateKey`, `document`) are optional, and without a `slug` the backend derives one from the title.
+- **validate-document**: `validateManagedSiteDocument(ecosystemId, document)` MUST POST `{ document }` to `/api/ecosystem/sites/<ecosystemId>/validate` and return the `AdhSiteValidation` answer unchanged: `{ valid }`, plus `errors` (each `{ pointer, code, message }`) and `truncated` when the document fails. The backend lists at most 100 faults and sets `truncated` when it found more.
 - **fetch-site**: `fetchManagedSite(ecosystemId, slug)` MUST GET `/api/ecosystem/sites/<ecosystemId>/<slug>` and return the body's `site`.
 - **update-site**: `updateManagedSite(ecosystemId, slug, patch)` MUST PATCH the site's path with the patch as the body and return the body's `site`.
 - **set-state**: `setManagedSiteState(ecosystemId, slug, state)` MUST POST `{ state }` to the site's `/state` and return the body's `site`.
@@ -53,20 +57,38 @@ Every call goes through `authedJson` (from `@adh-sdk/auth/client`, re-exported b
 - **settings-read**: `fetchSitesSettings(ecosystemId)` MUST GET `/api/ecosystem/sites/<ecosystemId>/settings` and return the body's `settings`.
 - **settings-save**: `saveSitesSettings(ecosystemId, settings)` MUST PUT the settings to the same path and return the body's `settings`, as saved.
 - **clear-data**: `clearManagedSiteData(ecosystemId, slug, key)` MUST DELETE the site's `/data/<key>` through `authedRequest` and resolve with nothing on any 2xx, a 204 included.
+- **delete-file**: `deleteManagedSiteFile(ecosystemId, slug, fileId)` MUST DELETE the site's `/files/<fileId>` through `authedRequest` and resolve with nothing on any 2xx, a 204 included.
+- **upload-file**: `uploadManagedSiteFile(ecosystemId, slug, file, { name?, onProgress?, signal? })` MUST, in this order: POST `{ path: "/files/<name ?? file.name>", contentType, sizeBytes: file.size }` to the site's `/files`, where `contentType` is `file.type`, or `application/octet-stream` when the file has no type; PUT the file to the answer's `uploadUrl` with `putPresigned`, passing that content type, `onProgress` and `signal`; then POST to the site's `/files/<id>/complete` with no body. It MUST return the complete answer's `file`, an `AdhSiteFile` without its `url`.
+- **upload-cleanup**: When the PUT fails or is aborted, `uploadManagedSiteFile` MUST DELETE the pending file and MUST ignore any failure of that delete. It MUST NOT call complete, and MUST rethrow the PUT's own error.
+- **refusal-code**: `siteRefusalCode(err)` MUST return the error's `code` when it is a string (for example `slug_taken` or `file_too_large`), and undefined for an error with no code, a plain `Error`, `null` or `undefined`.
+- **presigned-put**: `putPresigned(url, body, { contentType, onProgress?, signal? })` MUST PUT `body` to `url` through `XMLHttpRequest` with `withCredentials` false and one header, `Content-Type: <contentType>`, with no `Authorization` header, and MUST resolve with nothing on a 2xx answer.
+- **presigned-progress**: When `onProgress` is given, `putPresigned` MUST call it with `(loaded, total)` on each upload progress event. `total` is the event's total when the browser can compute it, and `body.size` otherwise.
+- **presigned-failure**: `putPresigned` MUST reject with an `Error` carrying `status`. On a non-2xx answer the status is the answer's and the message is "The upload failed (HTTP <status>)". On a network error the status is 0 and the message is "The upload failed: the storage service could not be reached".
+- **presigned-abort**: When `signal` aborts, `putPresigned` MUST abort the request and reject with a `DOMException` named `AbortError` ("The upload was aborted"). A signal that has already aborted MUST reject at once and open no request. The abort listener MUST be removed when the request settles.
 - **owner-list**: `fetchOwnerSites(owner)` MUST GET `/api/sites/<owner>` with no `state`, every page, returning the active sites the caller may see and the inactive sites of ecosystems the caller manages.
 - **feature-off**: `isSitesFeatureOff(err)` MUST read the thrown error's `status` (through `httpStatus`) and `code` properties, and MUST be true only for status 404 with code `feature_not_enabled` or status 403 with code `feature_removed`, and false for any other error, a plain `Error`, or `null`.
-- **errors-propagate**: The calls MUST NOT catch errors: a refusal or network failure rejects the returned promise with the error `authedJson` or `authedRequest` throws.
+- **errors-propagate**: Apart from the upload's clean-up delete, the calls MUST NOT catch errors: a refusal or network failure rejects the returned promise with the error `authedJson`, `authedRequest` or `putPresigned` throws.
 
 ### The hooks
 
-- **query-keys**: `adhSitesKeys` MUST put every key under `all` (`["adh-sites"]`), followed by the tenant: `managed(tenant, ecosystemId, state = null)`, `site(tenant, ecosystemId, slug)`, `settings(tenant, ecosystemId)` and `owner(tenant, owner)`, each adding its kind and arguments. A hook given an undefined argument MUST key its entry with an empty string in that place.
+- **query-keys**: `adhSitesKeys` MUST put every key under `all` (`["adh-sites"]`), followed by the tenant: `managed(tenant, ecosystemId, state = null)`, `site(tenant, ecosystemId, slug)`, `settings(tenant, ecosystemId)`, `owner(tenant, owner)` and `files(tenant, ecosystemId, slug)`, each adding its kind and arguments. A hook given an undefined argument MUST key its entry with an empty string in that place.
 - **toolkit-client**: Every hook MUST run on the client from `useToolkitQueryClient`, passed explicitly to `useQuery` or `useMutation`, and every read MUST be keyed by `useTenantId`.
 - **managed-list-hook**: `useManagedSites(ecosystemId, state?)` MUST read `fetchManagedSites` under `managed(tenant, ecosystemId, state ?? null)`, be enabled only when `ecosystemId` is given, refetch every 30 seconds, and refetch on every window focus (`refetchOnWindowFocus: 'always'`, because the toolkit client's 5-minute `staleTime` would otherwise skip a focus re-read).
 - **site-hook**: `useManagedSite(ecosystemId, slug)` MUST read `fetchManagedSite` under `site(...)`, enabled only when both are given, and poll like the lists: every 30 seconds and on every window focus (`refetchOnWindowFocus: 'always'`), since the list polls use other keys and never refresh an open site.
 - **settings-hook**: `useSitesSettings(ecosystemId)` MUST read `fetchSitesSettings` under `settings(...)`, enabled only when `ecosystemId` is given.
 - **owner-hook**: `useOwnerSites(owner)` MUST read `fetchOwnerSites` under `owner(...)`, enabled only when `owner` is given, refetch every 30 seconds and on every window focus (`refetchOnWindowFocus: 'always'`).
-- **mutations**: `useAdhSiteMutations(ecosystemId)` MUST return `update` (`{ slug, patch }`), `setState` (`{ slug, state }`), `extend` (`{ slug }`), `remove` (`{ slug }`), `saveSettings` (the settings) and `clearData` (`{ slug, key }`), each calling its plain call with the hook's ecosystem.
-- **invalidate-all**: Each mutation MUST invalidate every query under `adhSitesKeys.all` on success, so every list, site, settings, data and logs read refreshes; a failed mutation MUST invalidate nothing. The invalidation MUST NOT be returned from `onSuccess` (it is `void`ed): react-query awaits a returned promise before settling the write, so the write settles first and the reads refetch after.
+- **files-hook**: `useManagedSiteFiles(ecosystemId, slug)` MUST read `fetchSiteFiles({ kind: "manager", ecosystemId, slug })` under `files(...)`, enabled only when both are given, with no polling.
+- **mutations**: `useAdhSiteMutations(ecosystemId)` MUST return these mutations, each calling its plain call with the hook's ecosystem:
+  - `create` (the `AdhManagedSiteCreate` body, resolving with the new site);
+  - `update` (`{ slug, patch }`);
+  - `setState` (`{ slug, state }`);
+  - `extend` (`{ slug }`);
+  - `remove` (`{ slug }`);
+  - `saveSettings` (the settings);
+  - `clearData` (`{ slug, key }`);
+  - `uploadFile` (`{ slug, file, name?, onProgress?, signal? }`, resolving with the completed file);
+  - `deleteFile` (`{ slug, fileId }`).
+- **invalidate-all**: Each mutation MUST invalidate every query under `adhSitesKeys.all` on success, so every list, site, settings, data, logs and files read refreshes; a failed mutation MUST invalidate nothing. The invalidation MUST NOT be returned from `onSuccess` (it is `void`ed): react-query awaits a returned promise before settling the write, so the write settles first and the reads refetch after.
 - **forget-old-slug**: On success, `remove` MUST first `removeQueries` the deleted slug's `site(tenant, ecosystemId, slug)` key, and `update` MUST do the same for the old slug when the patch changes the slug (`patch.slug` given and different). Removal is by prefix, so the slug's data and logs entries go with it (`site(...)` plus `"data"` or `"logs"`, keyed by `SiteDataSection` in [adhsdk.ingredient.adh-sites](cookbook:c476a083-02a4-44ae-ba3e-2544f7dfb3ee) under this key on purpose); otherwise the invalidation would refetch them into a 404.
 - **no-ecosystem-write**: A mutation run while `ecosystemId` is undefined or empty MUST fail with "No ecosystem for this site yet" and send no request.
 
@@ -101,6 +123,19 @@ Not applicable — this is a data client and its react-query hooks, not a visual
 | adh-sites-manage-client-013 | delete-site, clear-data, authed-json | `deleteManagedSite("eco_1", "status")` and `clearManagedSiteData("eco_1", "status", "k")`, each answered `204` with an empty body | both resolve `undefined`; neither throws the `authedJson` 204 error ("deleteManagedSite and clearManagedSiteData resolve on a 204") |
 | adh-sites-manage-client-014 | forget-old-slug, invalidate-all | `remove.mutate({ slug: "status" })` succeeds; `update.mutate({ slug: "status", patch: { slug: "board" } })` succeeds; `update.mutate({ slug: "status", patch: { title: "T" } })` succeeds | the first two `removeQueries` `site(tenant, ecosystemId, "status")` (taking its `"data"` and `"logs"` entries) before invalidating `["adh-sites"]`; the third only invalidates; each mutation settles without waiting for the refetch (use-managed-sites.test.tsx "the writes") |
 | adh-sites-manage-client-015 | managed-list-hook, site-hook, owner-hook | `useManagedSites`, `useManagedSite` and `useOwnerSites` options | each sets `refetchInterval: 30000` and `refetchOnWindowFocus: 'always'`; `useSitesSettings` sets neither (use-managed-sites.test.tsx "the reads poll every 30 s", "the reads re-read on every focus") |
+| adh-sites-manage-client-016 | create-site | `createManagedSite("eco_1", { title: "Status", slug: "status", templateKey: "status-board", lifespan: { inactiveAfterMinutes: 60 } })` answered 201 `{ site }` | one POST `/api/ecosystem/sites/eco_1` with that body; returns the site (manage-client-create.test.ts "POSTs the body to the ecosystem and returns the site of the 201") |
+| adh-sites-manage-client-017 | validate-document | `validateManagedSiteDocument("eco_1", { schemaVersion: 1, root: [], elements: {} })` answered `{ valid: true }` | POST `/api/ecosystem/sites/eco_1/validate` with `{ document }`; resolves `{ valid: true }` ("POSTs { document } and returns a valid answer") |
+| adh-sites-manage-client-018 | validate-document | the same call answered `{ valid: false, errors: [{ pointer: "/elements/hero", code: "unknown_element", message: "No such element" }], truncated: true }` | resolves with that answer unchanged ("returns the faults of an invalid answer") |
+| adh-sites-manage-client-019 | delete-file | `deleteManagedSiteFile("eco_1", "status", "file_1")` | DELETE `/api/ecosystem/sites/eco_1/status/files/file_1` ("DELETEs the file by id") |
+| adh-sites-manage-client-020 | upload-file | `uploadManagedSiteFile("eco_1", "status", new File(["12345"], "logo.png", { type: "image/png" }), { onProgress })` | POST `…/status/files` with `{ path: "/files/logo.png", contentType: "image/png", sizeBytes: 5 }`, then `putPresigned(uploadUrl, file, { contentType: "image/png", onProgress, signal: undefined })`, then POST `…/status/files/file_1/complete`, in that order; returns the ready file ("starts, PUTs the bytes, then completes, in that order") |
+| adh-sites-manage-client-021 | upload-file | an untyped `new File(["12345"], "raw")` with `{ name: "notes.bin" }` | start body `{ path: "/files/notes.bin", contentType: "application/octet-stream", sizeBytes: 5 }` ("names the file by `name`, and sends octet-stream for a file with no type") |
+| adh-sites-manage-client-022 | upload-cleanup | the PUT rejects with an `Error` whose `status` is 403 | DELETE `…/status/files/file_1`, no complete; rejects with that same error ("deletes the pending file and rethrows when the PUT fails") |
+| adh-sites-manage-client-023 | upload-cleanup | the PUT rejects with an `AbortError` and the clean-up DELETE answers 500 | rejects with the `AbortError` ("rethrows the PUT's error even when the clean-up delete fails too") |
+| adh-sites-manage-client-024 | refusal-code | refusals 409 `slug_taken` and 413 `file_too_large`; `new Error("boom")`, `null`, `undefined` | `"slug_taken"`, `"file_too_large"`; undefined for each of the rest ("reads the backend's code off a refusal", "is undefined for an error with no code") |
+| adh-sites-manage-client-025 | presigned-put | `putPresigned("https://store.example/obj?sig=1", blob, { contentType: "image/png" })` answered 200 | PUT to that URL with `Content-Type: image/png`, no `Authorization`, `withCredentials` false and the blob as the body; resolves undefined (presigned-put.test.ts "PUTs the body to the URL with the content type and no credentials") |
+| adh-sites-manage-client-026 | presigned-progress | progress events (4, 11) then (11, 11), then a 204 | `onProgress` called with `[4, 11]` then `[11, 11]` ("reports progress as the upload advances") |
+| adh-sites-manage-client-027 | presigned-failure | an answer of 403; a network error | rejects with `status` 403; rejects with `status` 0 ("rejects with the status on a 403", "rejects with status 0 on a network error") |
+| adh-sites-manage-client-028 | presigned-abort | the signal aborts mid-upload; a signal aborted before the call | rejects with `name` `AbortError` and the request is aborted; rejects with `AbortError` and no request is opened ("aborts the request and rejects with an AbortError when the signal aborts", "rejects at once, sending nothing, when the signal has already aborted") |
 
 ## Edge Cases
 
@@ -108,16 +143,23 @@ Not applicable — this is a data client and its react-query hooks, not a visual
 - A list with many pages makes one request per page, in sequence; there is no upper bound on the number of pages.
 - A failure on any page rejects the whole list; the rows already read are discarded.
 - `state` and `cursor` left undefined are not sent; `withV1Query` drops them.
-- An ecosystem id, slug, handle or data key holding `/`, a space or another reserved character is encoded, so it stays one segment.
+- An ecosystem id, slug, handle, data key or file id holding `/`, a space or another reserved character is encoded, so it stays one segment.
 - `isSitesFeatureOff` checks status and code together: a 403 `feature_not_enabled` or a 404 with another code is not the guard.
+- A create body may carry a `templateKey`, a `document`, both or neither; the client sends what it is given and the backend decides.
+- An upload whose PUT fails leaves no pending file behind when the clean-up delete succeeds. When that delete also fails, the pending file stays for the backend to sweep, and the caller still sees the PUT's error.
+- The signal reaches only the PUT: an abort after the PUT has finished does not stop the complete call, and nothing is cleaned up.
+- A file's name is placed under `/files/` as it is. The backend refuses a path it cannot use (`invalid_file_path`), a file over its limit (`file_too_large`), a site over its quota (`quota_exceeded`) or file count (`too_many_files`), and a site that is not active (`site_not_active`); `siteRefusalCode` reads each code for the caller.
+- `putPresigned` reports `body.size` as the total when the browser cannot compute the event's total.
+- The files read uses the site reader's call, which reads an unavailable storage service (503 `storage_unavailable`) as no files.
 - A hook given an undefined argument stays disabled.
 - A mutation made before the ecosystem is known throws before any request, and react-query reports that as the mutation's error.
 - Every successful write invalidates every Sites read for every tenant, not only the site it changed.
-- The two list hooks and the single-site hook refetch every 30 seconds while mounted, so a state change made by the backend's sweep shows without a reload; the settings read does not poll.
+- The two list hooks and the single-site hook refetch every 30 seconds while mounted, so a state change made by the backend's sweep shows without a reload; the settings and files reads do not poll.
 - The toolkit query client sets a 5-minute `staleTime`, so a plain `refetchOnWindowFocus: true` would skip the focus re-read for five minutes after a fetch; the list and site hooks use `'always'`.
-- A delete answered `204 No Content` is a success; `authedJson` would throw on it, so the two deletes use `authedRequest`.
+- A delete answered `204 No Content` is a success; `authedJson` would throw on it, so the three deletes use `authedRequest`.
 - A successful write settles before the invalidation's refetches finish; a refetch that fails afterwards does not turn the write into a failure.
 - After a delete, or a rename of the slug, the old slug's site, data and logs entries are removed rather than invalidated, so no read refetches a site that no longer answers at that slug.
+- A file's cache entry is keyed `files(tenant, ecosystemId, slug)`, beside the site's key rather than under it, so a delete or slug rename does not remove it: it is only invalidated, and refetched only while a view still reads it.
 
 ## Configuration
 
@@ -127,8 +169,11 @@ Not applicable — this is a data client and its react-query hooks, not a visual
 | `slug` | `string` | required | The site within the ecosystem |
 | `owner` | `string` | required | The owner handle whose visitor list to read |
 | `state` | `"active" \| "inactive" \| "archived"` | none | `fetchManagedSites` and `useManagedSites` only: list one state |
+| `name` | `string` | `file.name` | `uploadManagedSiteFile` only: the file name placed under `/files/` |
+| `onProgress` | `(loaded: number, total: number) => void` | none | `uploadManagedSiteFile` and `putPresigned`: follows the PUT |
+| `signal` | `AbortSignal` | none | `uploadManagedSiteFile` and `putPresigned`: aborts the PUT |
 
-Fixed values in source: the page size (200, `SITES_PAGE_LIMIT`, the backend's maximum) and the refetch period of the lists and the open site (30 seconds, `SITES_LIST_REFETCH_MS`). The routes reach the backend through the hub's `/api/:path*` rewrite.
+Fixed values in source: the page size (200, `SITES_PAGE_LIMIT`, the backend's maximum) and the refetch period of the lists and the open site (30 seconds, `SITES_LIST_REFETCH_MS`). The routes reach the backend through the hub's `/api/:path*` rewrite; the presigned URL is the storage origin's and is used as the backend gave it.
 
 ## Deep Linking
 
@@ -136,7 +181,7 @@ Not applicable: this client defines no app URL; it calls backend API routes.
 
 ## Localization
 
-Not applicable: the client renders no text. Its one message of its own, "No ecosystem for this site yet", is an English literal thrown as an error.
+Not applicable: the client renders no text. Its messages of its own ("No ecosystem for this site yet", and `putPresigned`'s "The upload failed (HTTP <status>)", "The upload failed: the storage service could not be reached" and "The upload was aborted") are English literals carried on thrown errors.
 
 ## Accessibility Options
 
@@ -152,10 +197,10 @@ Not applicable: the client emits no events.
 
 ## Privacy
 
-- **Data collected**: None. The client collects nothing of its own.
+- **Data collected**: None. The client collects nothing of its own; a file a manager uploads is sent where the manager chose to put it.
 - **Storage**: The reads are held in memory in the toolkit's react-query cache, keyed by tenant; nothing is written to storage by this client.
-- **Transmission**: Every call is an authenticated request to the backend's Sites routes through `authedJson` or `authedRequest`, with `cache: "no-store"` so no response is kept by the browser's HTTP cache.
-- **Retention**: Not applicable. Deleting a site or a data document is the backend's act; the client only asks for it.
+- **Transmission**: Every call but the upload's PUT is an authenticated request to the backend's Sites routes through `authedJson` or `authedRequest`, with `cache: "no-store"` so no response is kept by the browser's HTTP cache. The PUT goes straight to the storage origin's presigned URL with no credentials and no bearer token: the URL's own signature authorises that one object, and only the content type it was signed for is sent. A listed file's `url` is a presigned GET that lives 15 minutes.
+- **Retention**: Not applicable. Deleting a site, a data document or a file is the backend's act; the client only asks for it.
 
 ## Logging
 
@@ -163,11 +208,11 @@ Not applicable: the client contains no logging call; failures reach the caller a
 
 ## Platform Notes
 
-- **SwiftUI**: Write the calls as `async throws` functions on a `SitesClient` over `URLSession` with `URLRequest.cachePolicy = .reloadIgnoringLocalCacheData`, encoding segments with `addingPercentEncoding(withAllowedCharacters: CharacterSet.urlPathAllowed.subtracting(CharacterSet(charactersIn: "/")))`, and a `while let cursor` loop for every page. Expose the reads from an `@Observable` store keyed by account, with a `Task` that re-reads the lists and the open site every 30 seconds while a view is on screen (`.task` with `Task.sleep(for: .seconds(30))`) and on `scenePhase` becoming active; each write reloads every list, and a delete or slug rename first drops the old slug's cached site, data and logs. Treat any 2xx, a 204 with no body included, as a delete's success.
-- **Compose**: Write the calls as `suspend` functions on a Retrofit or Ktor client, with path parameters left to Retrofit's default `@Path` encoding, and a loop over `nextCursor`. Expose the reads as `StateFlow`s from a `ViewModel` keyed by account (or `Flow`s through a cache such as Store), re-read every 30 seconds with a `repeatOnLifecycle(STARTED)` loop, the open site included; each write triggers a refresh of every Sites flow, and a delete or slug rename first evicts the old slug's site, data and logs. Declare the deletes as returning `Unit` (Retrofit `Response<Unit>`) so a 204 is a success.
-- **React/Web**: Source is TypeScript at `packages/web/packages/data/src/adh-sites/manage-client.ts` and `use-managed-sites.ts`, exported from `@adh-sdk/data/adh-sites`. Calls use `authedJson`, `authedRequest` (the two deletes) and `withV1Query` from `@adh-sdk/auth/client` via `../http`, and `httpStatus` from `../http`. Hooks use `@tanstack/react-query` `useQuery` and `useMutation` with the client passed as the second argument, from `useToolkitQueryClient` (`../query`) and `useTenantId` (`../tenant`). That client's 5-minute `staleTime` is why the list and site hooks pass `refetchOnWindowFocus: 'always'`; mutations `void` their `invalidateQueries` so the write settles first, and `removeQueries` on `adhSitesKeys.site(...)` drops a gone slug's data and logs entries by prefix. Tests are Vitest with `fetch` stubbed by `vi.stubGlobal`.
+- **SwiftUI**: Write the calls as `async throws` functions on a `SitesClient` over `URLSession` with `URLRequest.cachePolicy = .reloadIgnoringLocalCacheData`, encoding segments with `addingPercentEncoding(withAllowedCharacters: CharacterSet.urlPathAllowed.subtracting(CharacterSet(charactersIn: "/")))`, and a `while let cursor` loop for every page. Do the presigned PUT with `URLSession.upload(for:fromFile:)` on a session with no cookie storage and no `Authorization` header, following progress through `URLSessionTaskDelegate.urlSession(_:task:didSendBodyData:totalBytesSent:totalBytesExpectedToSend:)`, and cancel it through the surrounding `Task`. Expose the reads from an `@Observable` store keyed by account, with a `Task` that re-reads the lists and the open site every 30 seconds while a view is on screen (`.task` with `Task.sleep(for: .seconds(30))`) and on `scenePhase` becoming active; each write reloads every list, and a delete or slug rename first drops the old slug's cached site, data and logs. Treat any 2xx, a 204 with no body included, as a delete's success.
+- **Compose**: Write the calls as `suspend` functions on a Retrofit or Ktor client, with path parameters left to Retrofit's default `@Path` encoding, and a loop over `nextCursor`. Do the presigned PUT on a separate OkHttp client with no auth interceptor, wrapping the `RequestBody` to report bytes written, and cancel it with the coroutine. Expose the reads as `StateFlow`s from a `ViewModel` keyed by account (or `Flow`s through a cache such as Store), re-read every 30 seconds with a `repeatOnLifecycle(STARTED)` loop, the open site included; each write triggers a refresh of every Sites flow, and a delete or slug rename first evicts the old slug's site, data and logs. Declare the deletes as returning `Unit` (Retrofit `Response<Unit>`) so a 204 is a success.
+- **React/Web**: Source is TypeScript at `packages/web/packages/data/src/adh-sites/manage-client.ts`, `use-managed-sites.ts` and `wire.ts`, exported from `@adh-sdk/data/adh-sites`, and `packages/web/packages/data/src/presigned-put.ts`, exported from the `@adh-sdk/data` root. Calls use `authedJson`, `authedRequest` (the three deletes) and `withV1Query` from `@adh-sdk/auth/client` via `../http`, and `httpStatus` from `../http`. `putPresigned` uses `XMLHttpRequest` because `fetch` reports no upload progress. Hooks use `@tanstack/react-query` `useQuery` and `useMutation` with the client passed as the second argument, from `useToolkitQueryClient` (`../query`) and `useTenantId` (`../tenant`); `useManagedSiteFiles` reads `fetchSiteFiles` from `./site-client`. That client's 5-minute `staleTime` is why the list and site hooks pass `refetchOnWindowFocus: 'always'`; mutations `void` their `invalidateQueries` so the write settles first, and `removeQueries` on `adhSitesKeys.site(...)` drops a gone slug's data and logs entries by prefix. Tests are Vitest with `fetch` stubbed by `vi.stubGlobal`, `putPresigned` mocked in the upload tests, and a fake `XMLHttpRequest` in `presigned-put.test.ts`.
 - **AppKit / UIKit**: Share the same `URLSession` client as SwiftUI, with a `Timer` (or `DispatchSourceTimer`) re-reading the lists and the open site every 30 seconds while the window or view controller is visible, and a `NotificationCenter` post after each write that every Sites view observes to reload; a delete or slug rename first drops the old slug's cached entries, and a 204 delete is a success.
-- **WinUI 3**: Write the calls as `async Task<T>` methods on a `SitesClient` over `HttpClient`, with `HttpRequestMessage` headers `CacheControl = new CacheControlHeaderValue { NoStore = true }`, segments encoded with `Uri.EscapeDataString`, and a `do … while (cursor != null)` loop for every page, deserialising with `System.Text.Json` `JsonSerializer.DeserializeAsync`. Expose the reads from a view model (CommunityToolkit.Mvvm `ObservableObject` with `[ObservableProperty]` collections), keyed by the signed-in account, with a `DispatcherQueueTimer` at 30 seconds re-reading the lists and the open site while the page is loaded and on `Window.Activated`; each write's `AsyncRelayCommand` sends a `WeakReferenceMessenger` message that every Sites view model handles by reloading, after a delete or slug rename first drops the old slug's cached entries. Check `IsSuccessStatusCode` without reading a body for the deletes, so a 204 is a success.
+- **WinUI 3**: Write the calls as `async Task<T>` methods on a `SitesClient` over `HttpClient`, with `HttpRequestMessage` headers `CacheControl = new CacheControlHeaderValue { NoStore = true }`, segments encoded with `Uri.EscapeDataString`, and a `do … while (cursor != null)` loop for every page, deserialising with `System.Text.Json` `JsonSerializer.DeserializeAsync`. Do the presigned PUT on a separate `HttpClient` with no default authorization header, with a `StreamContent` over a stream that reports bytes read, and a `CancellationToken`. Expose the reads from a view model (CommunityToolkit.Mvvm `ObservableObject` with `[ObservableProperty]` collections), keyed by the signed-in account, with a `DispatcherQueueTimer` at 30 seconds re-reading the lists and the open site while the page is loaded and on `Window.Activated`; each write's `AsyncRelayCommand` sends a `WeakReferenceMessenger` message that every Sites view model handles by reloading, after a delete or slug rename first drops the old slug's cached entries. Check `IsSuccessStatusCode` without reading a body for the deletes, so a 204 is a success.
 
 ## Reference Implementations
 
@@ -175,6 +220,8 @@ Not applicable: the client contains no logging call; failures reach the caller a
 |----------|----------|-------------|
 | web | `packages/web/packages/data/src/adh-sites/manage-client.ts` | unverified |
 | web | `packages/web/packages/data/src/adh-sites/use-managed-sites.ts` | unverified |
+| web | `packages/web/packages/data/src/presigned-put.ts` | unverified |
+| web | `packages/web/packages/data/src/adh-sites/wire.ts` | unverified |
 
 ## Design Decisions
 
@@ -206,6 +253,18 @@ Not applicable: the client contains no logging call; failures reach the caller a
   **Rationale**: A 404 is also an unknown site and a 403 is also a refused caller; only the backend's guard codes mean Sites is off for the ecosystem.
   **Approved**: pending
 
+- **Decision**: A file upload goes straight from the browser to storage through a presigned PUT, between a start call and a complete call.
+  **Rationale**: The bytes never pass through the API, so its body limits and memory never see them. The start call lets the backend refuse the name, size and quota before any byte moves, and the complete call is where it confirms the object.
+  **Approved**: pending
+
+- **Decision**: A failed or aborted PUT deletes its pending file and rethrows the PUT's error, even when that delete fails.
+  **Rationale**: The caller needs the reason the upload failed, not the reason the tidy-up failed; a pending file left behind is the backend's to sweep.
+  **Approved**: pending
+
+- **Decision**: `putPresigned` lives at the root of `@adh-sdk/data`, and this Sites ingredient specifies it.
+  **Rationale**: It is generic, so the root is the lowest tier that can hold it; the site upload is its only caller so far, so its behavior is written down here until a second caller earns it a recipe of its own.
+  **Approved**: pending
+
 ## Compliance
 
 | Check | Status | Category |
@@ -218,12 +277,13 @@ Not applicable: the client contains no logging call; failures reach the caller a
 | [adc.check.performance.pagination-support](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/e29ce31a-67cb-5690-b2ca-b1065ccdaf1a) | passed | performance |
 | [adc.check.performance.caching-strategy](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3b773606-ab90-5e7d-8e96-093777dcf070) | passed | performance |
 
-The plain calls are separate from the react-query hooks, and neither renders anything. Vitest covers every call's method, path, body and pagination, and the feature-guard test; a hook suite covers the reads' polling and focus re-reads and the writes' invalidation and old-slug drop, but the keys, the enabling and the no-ecosystem refusal have no test of their own, so unit-test coverage is partial. Errors are never swallowed: every refusal rejects with the status-carrying error `authedJson` or `authedRequest` throws, and `isSitesFeatureOff` reads it by status and code. Every argument placed in a path is encoded. Requests go through the authenticated client to the backend over the hub's rewrite with `cache: "no-store"`. The lists follow the backend's cursor at its maximum page size, and the cache is keyed by tenant, polled for the lists and the open site, and invalidated as a whole on every write.
+The plain calls are separate from the react-query hooks, and neither renders anything. Vitest covers every call's method, path, body and pagination, the feature-guard test, the upload's order and clean-up, the refusal code, and `putPresigned`'s headers, progress, failures and abort. A hook suite covers the reads' polling and focus re-reads and the writes' invalidation and old-slug drop, but the keys, the enabling, the no-ecosystem refusal, the files read and the `create`, `uploadFile` and `deleteFile` mutations have no test of their own, so unit-test coverage is partial. Errors are never swallowed but for the upload's clean-up delete, whose failure gives way to the PUT's error: every refusal rejects with the status-carrying error `authedJson` or `authedRequest` throws, and `isSitesFeatureOff` and `siteRefusalCode` read it by status and code. Every argument placed in a path is encoded. Requests go through the authenticated client to the backend over the hub's rewrite with `cache: "no-store"`; the upload's PUT carries no credentials to the storage origin. The lists follow the backend's cursor at its maximum page size, and the cache is keyed by tenant, polled for the lists and the open site, and invalidated as a whole on every write.
 
 ## Change History
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.2.0 | 2026-12-01 | Mike Fullerton | Phase 9: create, validate, the file calls (deleteManagedSiteFile through authedRequest), putPresigned, the files hook and the create, uploadFile and deleteFile mutations; claims wire.ts and presigned-put.ts |
 | 1.1.1 | 2026-12-01 | Mike Fullerton | Point vectors 014-015 at the new hook tests; the hooks now have partial test coverage |
 | 1.1.0 | 2026-12-01 | Mike Fullerton | Review fixes: 204 deletes through authedRequest, open site polls, focus refetch 'always', voided invalidation, old-slug entries removed |
 | 1.0.0 | 2026-12-01 | Mike Fullerton | Initial ingredient for the ADH Sites phase 8 manager client |

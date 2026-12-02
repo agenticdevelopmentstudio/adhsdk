@@ -1,8 +1,19 @@
 
 - A site titled with an empty string is shown by its slug everywhere a name is drawn.
 - A site whose `templateKey` is null or unknown to the catalog reads "Custom".
-- A path whose first segment is `archived` always opens the list; a site with that slug cannot be addressed, so the settings form refuses `archived` (and `new`) as a slug before saving, and the backend refuses them with `slug_reserved` too.
-- `settings` is accepted as a slug: it is only ever read as a second segment.
+- A path whose first segment is `archived` always opens the list, and one whose first segment is `new` always opens the wizard; sites with those slugs cannot be addressed, so the settings form refuses both as a slug before saving, the wizard refuses them, and the backend refuses them with `slug_reserved` too.
+- The path grammar accepts `settings` and `layout` as slugs, since each is only ever read as a second segment. The backend still reserves `settings` (with `catalog` and `validate`): the wizard refuses it before Create, while the settings form lets it through and shows the backend's `slug_reserved` under the slug field.
+- A member who follows a link to `["new"]` sees the list with no wizard; a link to `["new", <key>]` with a key the catalog does not know opens the wizard on Starting point.
+- The wizard's taken slugs are the ones the feature has read; a slug taken by a site created elsewhere since is caught by the backend's `slug_taken`, which sends the wizard back to Name.
+- A title made only of symbols or non-Latin letters gives the slug `site`; an accented letter is dropped, so "Café" gives `caf`.
+- The site address in the wizard is read from the page's origin on the client, so a server render shows no host.
+- A template whose page has no data binding gives `<key>` in "Set a value"; a page with no log stream has no "Append a log line".
+- The arranger reports no refused edit: a refused chip is disabled with its reason, and a drag the rules refuse leaves the page as it was.
+- A site whose document cannot be read opens the layout view with an empty page.
+- A layout save never sends `templateKey`, so a template site keeps its template name after its page is changed.
+- A file the browser offers that the card refuses (too big or the wrong type) never reaches the backend; a file the backend refuses keeps its row with the reason until dismissed.
+- Leaving the settings page while uploads run aborts them, and each aborted upload's pending file is deleted by the data client ([adhsdk.ingredient.data.services.adh-sites.manage-client](cookbook:8d7e497a-7d39-4cff-a094-11d3950ed43a), upload-cleanup).
+- Files can be deleted on an inactive or archived site, though none can be added there.
 - An archived row in the unfiltered manager list, or in a member's visitor list, is filtered out of the live list.
 - A manager with no archived sites still sees the rail's "Archived (0)" row, but the list pane draws no Archived card.
 - The feature-off check reads only the live list's error; a failure of the archived list or the scope is not treated as feature-off.
