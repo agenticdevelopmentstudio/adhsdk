@@ -6,8 +6,8 @@
 //   an ecosystem's sites     /api/ecosystem/sites/<ecosystemId>[/<slug>[/…]]
 //   an owner's sites         /api/sites/<owner>             (the signed-in visitor's list)
 //
-// Every call goes through `authedJson`, except the two bodiless deletes, which go through
-// `authedRequest` so a 204 is a success. Every path segment is encoded. Shapes in ./wire.ts.
+// Every call goes through `authedJson`, except the bodiless deletes (a site, a data document, a file),
+// which go through `authedRequest` so a 204 is a success. Every path segment is encoded. Shapes in ./wire.ts.
 
 import { authedJson, authedRequest, httpStatus, withV1Query } from '../http'
 import { putPresigned } from '../presigned-put'

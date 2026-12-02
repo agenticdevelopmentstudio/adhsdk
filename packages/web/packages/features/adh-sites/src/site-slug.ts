@@ -3,19 +3,24 @@
 // wizard refuses what the server would. The server still checks; a slug taken in another of the
 // workspace's ecosystems is only known from its 409.
 
+import { RESERVED_SITE_SLUGS } from './sites-path';
+
 /** The slug grammar: lower case, digits and interior hyphens, 1 to 64 (the backend's `SITE_SLUG_RE`). */
 export const SITE_SLUG_PATTERN = /^[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?$/;
 
 /** The longest slug the backend takes. */
 export const SITE_SLUG_MAX = 64;
 
-/** The slugs the backend refuses because the Sites routes and paths use them. */
+/**
+ * The slugs the backend refuses because the Sites routes and paths use them: the path grammar's own
+ * first segments (`RESERVED_SITE_SLUGS` in ./sites-path.ts, `archived` and `new`) plus the routes'
+ * `settings`, `catalog` and `validate`.
+ */
 export const RESERVED_SITE_SLUG_SET: ReadonlySet<string> = new Set([
+  ...RESERVED_SITE_SLUGS,
   'settings',
   'catalog',
   'validate',
-  'new',
-  'archived',
 ]);
 
 /** What a title of only symbols slugifies to. */
