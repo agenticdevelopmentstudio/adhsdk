@@ -99,7 +99,9 @@ describe("SimpleChart", () => {
 
   it("draws the caption and a legend only with two series", () => {
     const { rerender } = render(<SimpleChart kind="line" labels={labels} series={series} caption="Per minute" />)
-    expect(screen.getByText("Per minute")).toBeTruthy()
+    // The visible caption under the chart. TrendChart also names its "View as table" table with
+    // the same text (an sr-only <caption>), so the query is narrowed to the paragraph.
+    expect(screen.getByText("Per minute", { selector: "p" })).toBeTruthy()
     expect(screen.queryByRole("list")).toBeNull()
     rerender(
       <SimpleChart
