@@ -74,4 +74,5 @@ Vectors name the Vitest test (`file` > test title) or the Python `unittest` meth
 | site-renderer-069 | key-repeated-ids | Source (`keyed`): ids `['h', 'h', 'x']` | Keys `0:h`, `1:h`, `0:x` |
 | site-renderer-070 | key-accordion-panels | Source (`accordion` adapter): children `['a', 'a']`, `openFirst` true | Panel keys and values `0:a`, `1:a`; `defaultValue` is `['0:a']` |
 | site-renderer-071 | sync-stamp-last-change, safety-verbatim-copy | Source (`resolve_commit`, `safety_header`): ref `origin/main` | The commit comes from `git log -1 --format=%H origin/main -- src/adh/src/lib/sites/document/safety.ts`; the header reads `... at \`origin/main\`, last changed in <commit>.` |
+| site-renderer-072 | live-gone-slot | `live.test.tsx` > "draws the host's gone slot instead of the default note": status `gone`, `gone={<p>Ask the owner for access.</p>}` | `Ask the owner for access.` shows; `This site is not available.` does not |
 

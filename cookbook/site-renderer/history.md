@@ -1,4 +1,5 @@
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.2.0 | 2026-12-01 | Mike Fullerton | Phase 10: LiveSite's gone slot, a host's node drawn in place of the default not-available note (live-gone-slot, vector 072) |
 | 1.1.0 | 2026-12-01 | Mike Fullerton | Follows the review fixes: 'use client' kept in dist, error boundary resets on propsResetKey, count-led keys for ids and accordion panels, SiteElementBoundary as the class exception, safety.ts stamped with its last-changing commit. |

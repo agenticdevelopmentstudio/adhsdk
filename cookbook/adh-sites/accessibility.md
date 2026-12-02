@@ -9,4 +9,4 @@
 - Each upload row names its progress bar `Uploading <name>` and its buttons `Cancel <name>` and `Dismiss <name>`; the Files drop zone sets `aria-disabled` on a site that is not active.
 - Destructive acts go through `AlertModal` confirms; leaving a changed form goes through `UnsavedChangesAlert`.
 - **token-contrast**: NEEDS REVIEW: Not implemented in source. Whether `text-apt-green` on `bg-apt-green/15` and `text-apt-orange` on `bg-apt-orange/15` (the state control), and the `text-apt-text-dim` captions, meet WCAG AA contrast in both themes cannot be read from the source; a measurement of the resolved token values in the light and dark themes would settle it.
-
+- The visitor view: the site list is a list named "Sites" whose cards open through a button named by the site's title (stretched over the card); the owner is a level-2 heading; one site's bar is a navigation landmark named "Site" with its `/` separator hidden; the not-available lock icon is `aria-hidden`, and Sign in is a real link.

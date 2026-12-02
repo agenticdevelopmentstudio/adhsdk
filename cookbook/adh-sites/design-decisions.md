@@ -79,3 +79,10 @@
   **Rationale**: The backend has no route to clear a log stream and refuses data writes on a site that is not active, so the controls match what the backend allows.
   **Approved**: pending
 
+- **Decision**: A visitor gets its own component, `AdhSitesVisitorFeature`, at the same paths, rather than a third role inside `AdhSitesFeature`.
+  **Rationale**: The member feature rests on a workspace scope, a tenant and the rail stack, none of which a signed-out reader has. A separate entry needs none of them, shares the grammar, the badges, the clock and the data hooks, and has no management control to hide.
+  **Approved**: pending
+
+- **Decision**: The visitor view draws one not-available state for a private, inactive, archived or missing site and for every manager path, and lists only active sites.
+  **Rationale**: Saying "private" or "inactive" would tell a stranger the site exists. Sign in is offered only when signed out, because a signed-in visitor is already the account it would have been shared with, or is not.
+  **Approved**: pending

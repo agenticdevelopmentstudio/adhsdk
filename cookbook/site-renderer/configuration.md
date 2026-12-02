@@ -17,6 +17,7 @@ LiveSite props:
 |--------|------|---------|-------------|
 | `target` | `AdhSiteTarget \| null` | required | The site to show, passed to `useSiteFeed`. Null shows the skeleton until the caller knows which site it is. |
 | `className` | `string` | undefined | Applied to the skeleton container, each note and the SiteRenderer scope container. |
+| `gone` | `ReactNode` | undefined | Drawn as it is instead of the default `This site is not available.` note when the feed is gone (a site the reader may not see, or one that does not exist). Not given, the default note draws. |
 
 Package facts: entries `.` (`./src/index.ts` in the `development` condition, `./dist/index.js` otherwise) and `./live` (`./src/live-site.tsx`, `./dist/live-site.js`). React 19 and the `@adh-sdk/data`, `markdown`, `themes` and `ui` packages are peer dependencies; `lucide-react` is the one dependency.
 

@@ -47,3 +47,10 @@
   **Rationale**: It is generic, so the root is the lowest tier that can hold it; the site upload is its only caller so far, so its behavior is written down here until a second caller earns it a recipe of its own.
   **Approved**: pending
 
+- **Decision**: Signed out, the owner list reads the backend's anonymous twin through `publicJson`, and the hook keys the list by whether the reader is signed in.
+  **Rationale**: The signed-in route refuses a caller with no token, and a visitor's page must still list the owner's public sites. Sending no bearer keeps the anonymous answer free of any identity. With the signed-in state in the key, a sign-in reads the wider list at once instead of serving the anonymous rows as fresh for the cache's `staleTime`.
+  **Approved**: pending
+
+- **Decision**: The metadata read for a public site page is a server-only entry that is always anonymous and throws on anything but a 2xx or a 404.
+  **Rationale**: A server component in the fleet holds no viewer identity, and an anonymous answer is safe to cache and share, so a site that is not public reads as `null` there and the page body reads it as the visitor in the browser. Keeping it out of the client barrel keeps a server `fetch` with Next's `revalidate` out of client bundles. Throwing on other failures, as `fetchPublicPrincipal` does, keeps "we could not ask" apart from "there is nothing there", and the page decides what each means.
+  **Approved**: pending

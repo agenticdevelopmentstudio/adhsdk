@@ -9,6 +9,12 @@
 | detail.no-ecosystem | "This workspace has no ecosystem yet." | Scope none |
 | detail.feature-off | "Sites isn't turned on for this workspace yet." | Feature guard |
 | list.error | "Couldn't load the sites." | List read failed |
+| visitor.empty | "Nothing to see here" / "<owner> has no public sites right now." | Visitor list with no active site |
+| visitor.subtitle | "@<owner> · Sites" | Visitor list header |
+| visitor.updated | "Updated <ago>" | Visitor site card |
+| visitor.not-available | "This site is not available" | Visitor site gone, or a manager path |
+| visitor.not-available-body | "It may be private, inactive, or it may not exist. If it was shared with you, sign in with the account it was shared with." | Visitor not available |
+| visitor.sign-in | "Sign in" | Visitor not available, signed out |
 | list.subtitle | "Small live pages that you or your models publish and feed with data." | List heading |
 | archived.title | "Archived (<n>)" | Rail row and disclosure title |
 | archived.delete-after | "Archived sites are deleted after <n> days" | Archived card foot, settings |

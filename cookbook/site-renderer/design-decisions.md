@@ -51,3 +51,7 @@
   **Rationale**: Site text comes from the document. The package's own notes and placeholder reasons are short and developer-facing. A host needing another language must wrap or fork; this is recorded as a failed compliance check, not hidden.
   **Approved**: pending
 
+- **Decision**: LiveSite's gone state takes a host's node (`gone`) rather than a replacement string.
+  **Rationale**: "Not available" is where a host has the most to say: the Sites visitor view draws an empty state with an icon, an explanation and a Sign in link for a signed-out reader. A node lets it do that without LiveSite learning about sign-in, and leaving the prop out keeps the plain note for every other host.
+  **Approved**: pending
+

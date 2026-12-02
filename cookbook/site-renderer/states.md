@@ -12,7 +12,7 @@
 | Known theme key | Scoped theme style applies inside the page |
 | Unknown or null theme key | No theme style; the host page's theme shows |
 | LiveSite loading | Four skeleton blocks, `aria-busy="true"` |
-| LiveSite gone | Muted note `This site is not available.` |
+| LiveSite gone | Muted note `This site is not available.`, or the host's `gone` node when given |
 | LiveSite error | Red alert note with the feed's error text |
 | LiveSite no page | Muted note `This site has no page yet.` |
 | LiveSite ready | SiteRenderer output; redrawn as the feed's data, logs and files change |
