@@ -11,6 +11,10 @@
   **Rationale**: The backend's sweep moves sites between states on a timer, and both the lists and an open site show that; the list polls use other keys, so the site needs its own. `'always'` is needed because the toolkit client's 5-minute `staleTime` would otherwise skip the focus re-read. The settings read refreshes through the writes' invalidation.
   **Approved**: pending
 
+- **Decision**: A site's files read refetches every 10 minutes and on every window focus (`'always'`).
+  **Rationale**: Each listed file carries a presigned GET that lives 15 minutes; without a re-read, an open card's thumbnails and links would answer 403 once it lapsed, and the toolkit client's 5-minute `staleTime` with a focused tab would never re-read. Ten minutes leaves room for a slow fetch before the old URLs expire.
+  **Approved**: pending
+
 - **Decision**: The bodiless deletes go through `authedRequest`, not `authedJson`.
   **Rationale**: The backend may answer a delete with `204 No Content`, and `authedJson` throws on a 204 because it has no body to parse; `authedRequest` resolves on any 2xx.
   **Approved**: pending

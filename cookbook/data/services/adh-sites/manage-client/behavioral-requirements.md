@@ -36,7 +36,7 @@
 - **site-hook**: `useManagedSite(ecosystemId, slug)` MUST read `fetchManagedSite` under `site(...)`, enabled only when both are given, and poll like the lists: every 30 seconds and on every window focus (`refetchOnWindowFocus: 'always'`), since the list polls use other keys and never refresh an open site.
 - **settings-hook**: `useSitesSettings(ecosystemId)` MUST read `fetchSitesSettings` under `settings(...)`, enabled only when `ecosystemId` is given.
 - **owner-hook**: `useOwnerSites(owner)` MUST read `fetchOwnerSites` under `owner(...)`, enabled only when `owner` is given, refetch every 30 seconds and on every window focus (`refetchOnWindowFocus: 'always'`).
-- **files-hook**: `useManagedSiteFiles(ecosystemId, slug)` MUST read `fetchSiteFiles({ kind: "manager", ecosystemId, slug })` under `files(...)`, enabled only when both are given, with no polling.
+- **files-hook**: `useManagedSiteFiles(ecosystemId, slug)` MUST read `fetchSiteFiles({ kind: "manager", ecosystemId, slug })` under `files(...)`, enabled only when both are given, refetch every 10 minutes (`SITE_FILES_REFETCH_MS`) and on every window focus (`refetchOnWindowFocus: 'always'`), so a listed file's presigned GET `url`, which lives 15 minutes, is replaced before it expires.
 - **mutations**: `useAdhSiteMutations(ecosystemId)` MUST return these mutations, each calling its plain call with the hook's ecosystem:
   - `create` (the `AdhManagedSiteCreate` body, resolving with the new site);
   - `update` (`{ slug, patch }`);

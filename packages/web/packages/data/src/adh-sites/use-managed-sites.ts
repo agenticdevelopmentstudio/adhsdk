@@ -40,6 +40,13 @@ import type {
  */
 const SITES_LIST_REFETCH_MS = 30_000
 
+/**
+ * How often an open files list re-reads. Each file's `url` is a presigned GET that lives 15
+ * minutes (the backend's SITE_FILE_URL_TTL_SECONDS), so the list re-reads well inside that, and
+ * on every focus, before a thumbnail's URL expires and answers 403.
+ */
+const SITE_FILES_REFETCH_MS = 10 * 60_000
+
 type Tenant = string | null
 
 /** The query keys, each under `all`, so one invalidation of `all` refreshes every Sites read. */
@@ -124,7 +131,8 @@ export function useOwnerSites(owner: string | undefined) {
 
 /**
  * A site's ready files, as its manager reads them (each with a presigned GET that lives 15
- * minutes). Off until both arguments are given.
+ * minutes, so the list re-reads every 10 minutes and on every focus). Off until both arguments
+ * are given.
  */
 export function useManagedSiteFiles(ecosystemId: string | undefined, slug: string | undefined) {
   const tenant = useTenantId()
@@ -134,6 +142,8 @@ export function useManagedSiteFiles(ecosystemId: string | undefined, slug: strin
       queryKey: adhSitesKeys.files(tenant, ecosystemId ?? '', slug ?? ''),
       queryFn: () => fetchSiteFiles({ kind: 'manager', ecosystemId: ecosystemId!, slug: slug! }),
       enabled: Boolean(ecosystemId && slug),
+      refetchOnWindowFocus: 'always',
+      refetchInterval: SITE_FILES_REFETCH_MS,
     },
     client,
   )
