@@ -1483,6 +1483,9 @@ importers:
       '@adh-sdk/adh-ecosystem-panes':
         specifier: workspace:*
         version: link:../adh-ecosystem-panes
+      '@adh-sdk/adh-sites':
+        specifier: workspace:*
+        version: link:../adh-sites
       '@adh-sdk/auth':
         specifier: workspace:*
         version: link:../../auth

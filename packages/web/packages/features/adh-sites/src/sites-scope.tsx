@@ -22,9 +22,17 @@ export interface SitesScope {
 /**
  * Resolve the workspace's Sites scope from its infrastructure ecosystem. The sites live in that
  * ecosystem; `canManage` comes from the same resolution, and `owner` is the workspace slug.
+ *
+ * `ecosystemId`, when given, is the ecosystem to show instead: a host that opens Sites inside one
+ * ecosystem (a product's Sites row) names it, and the scope is ready at once, as its manager. The
+ * host renders it only for someone who manages that ecosystem, so `canManage` is true; the
+ * workspace's own resolution is not consulted for it.
  */
-export function useSitesScope(workspaceSlug: string): SitesScope {
+export function useSitesScope(workspaceSlug: string, ecosystemId?: string): SitesScope {
+  // Called either way: a hook is never conditional. Its answer is cached per workspace and unused
+  // when an ecosystem is named.
   const eco = useWorkspaceDefaultEcosystemId(workspaceSlug);
+  if (ecosystemId) return { status: "ready", ecosystemId, canManage: true, owner: workspaceSlug };
   const status: SitesScope["status"] = eco.isPending
     ? "loading"
     : eco.isLoadingError

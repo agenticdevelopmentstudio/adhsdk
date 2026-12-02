@@ -34,6 +34,10 @@ export interface AdhSitesFeatureProps {
   path: readonly string[];
   /** Go to new segments below `/<workspace>/sites`. */
   navigate: (segments: string[]) => void;
+  /** The ecosystem whose sites to show, for a host that opens Sites inside one ecosystem (a
+   *  product's Sites row). The host renders it only for that ecosystem's manager. Omitted ⇒ the
+   *  workspace's own infrastructure ecosystem, resolved from `workspaceSlug`. */
+  ecosystemId?: string;
 }
 
 /** The rail row that opens the list with Archived unfolded. `@` is never in a slug, so this id
@@ -93,8 +97,8 @@ export function AdhSitesFeature(props: AdhSitesFeatureProps): ReactElement {
   );
 }
 
-function SitesFeatureBody({ workspaceSlug, path, navigate }: AdhSitesFeatureProps): ReactElement {
-  const scope = useSitesScope(workspaceSlug);
+function SitesFeatureBody({ workspaceSlug, path, navigate, ecosystemId }: AdhSitesFeatureProps): ReactElement {
+  const scope = useSitesScope(workspaceSlug, ecosystemId);
   const view = parseSitesPath(path);
   const manager = scope.status === "ready" && scope.canManage;
   const member = scope.status === "ready" && !scope.canManage;
