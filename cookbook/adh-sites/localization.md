@@ -8,6 +8,7 @@
 | detail.scope-error | "Couldn't load this workspace's sites." | Scope failed |
 | detail.no-ecosystem | "This workspace has no ecosystem yet." | Scope none |
 | detail.feature-off | "Sites isn't turned on for this workspace yet." | Feature guard |
+| detail.feature-off-ecosystem | "Sites isn't turned on for this ecosystem yet." | Feature guard, scoped to a named ecosystem |
 | list.error | "Couldn't load the sites." | List read failed |
 | visitor.empty | "Nothing to see here" / "<owner> has no public sites right now." | Visitor list with no active site |
 | visitor.subtitle | "@<owner> · Sites" | Visitor list header |
