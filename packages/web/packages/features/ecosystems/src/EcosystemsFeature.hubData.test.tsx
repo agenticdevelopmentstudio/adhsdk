@@ -62,7 +62,7 @@ vi.mock("@adh-sdk/resource", async (importOriginal) => ({
     getId: (e: Ecosystem) => string;
     getLabel: (e: Ecosystem) => string;
     getItemIcon?: (e: Ecosystem) => ReactNode;
-    rail?: { getSublabel?: (e: Ecosystem) => string };
+    rail?: { getSublabel?: (e: Ecosystem) => string; getSearchText?: (e: Ecosystem) => string };
     topics: { id: string; label: string }[];
     topicsTitleActions?: (id: string) => ReactNode;
   }) {
@@ -70,7 +70,7 @@ vi.mock("@adh-sdk/resource", async (importOriginal) => ({
       <div>
         <ul aria-label="list">
           {(items ?? []).map((e) => (
-            <li key={getId(e)} data-testid="row">
+            <li key={getId(e)} data-testid="row" data-search={rail?.getSearchText?.(e)}>
               <span data-testid="icon">{getItemIcon?.(e)}</span>
               <span data-testid="label">{getLabel(e)}</span>
               <small data-testid="sublabel">{rail?.getSublabel?.(e)}</small>
@@ -315,6 +315,20 @@ describe("the organization's row inside its organization", () => {
     expect(labels()).toEqual(["Mike Fullerton", "Widgets"]);
     expect(screen.getAllByTestId("sublabel").map((s) => s.textContent)).toEqual(["", ""]);
     expect(rows[0]!.querySelector("svg")?.getAttribute("class")).toContain("lucide-user");
+  });
+
+  it("keeps the stored names searchable once the rows read by their owners' names", async () => {
+    workspaces([{ slug: "acme", name: "FishLamp Design", type: "organization" }]);
+    vi.mocked(ecosystemsApi.listForWorkspace).mockResolvedValue([ORGANIZATION, PERSONAL]);
+    renderFeature({});
+    await screen.findAllByTestId("row");
+    const search = screen.getAllByTestId("row").map((r) => r.getAttribute("data-search") ?? "");
+    // The organization's row reads "FishLamp Design" and shows "Organization" nowhere: the filter
+    // still finds it by that word, and by its identifier.
+    expect(labels()[0]).toBe("FishLamp Design");
+    expect(search[0]).toContain("Organization");
+    expect(search[0]).toContain(ORGANIZATION.identifier);
+    expect(search[1]).toContain("Personal");
   });
 
   it("names the personal row from the host's individual workspace", async () => {

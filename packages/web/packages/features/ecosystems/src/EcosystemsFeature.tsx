@@ -1041,8 +1041,10 @@ export function EcosystemsFeature({
             emptyLabel: `No ${lowerPlural} yet.`,
             // The rows stay one line (the identifier's second line was dropped on purpose), but
             // the identifier is still what a user pastes into the filter — dropping the line took
-            // identifier search with it until the rail grew a search-only accessor.
-            getSearchText: (e) => e.identifier,
+            // identifier search with it until the rail grew a search-only accessor. The stored name
+            // rides along: a hub-data row shown by its person's or organization's name is still
+            // found by typing "Personal" or "Organization", which it no longer shows anywhere.
+            getSearchText: (e) => `${e.identifier} ${e.name}`,
             // No row has a second line. The organization's row used to keep its stored name
             // ("Organization") under the organization's; its icon and its place at the top already
             // say what it is, and the line was noise (Mike, 2026-12-02).
