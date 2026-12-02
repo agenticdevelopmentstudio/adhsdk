@@ -1,0 +1,169 @@
+// @vitest-environment jsdom
+// AdhSitesFeature's new views: `["new"]` draws the wizard over the list for a manager and the list
+// only for a member; `["new", "progress"]` opens the wizard on Name; `[slug, "layout"]` draws the
+// layout pane. The rail stack is a pass-through, the data hooks are mocked, the gallery's
+// thumbnails are not drawn, and the layout pane is a stand-in (its own test covers it).
+import { cleanup, render, screen } from "@testing-library/react";
+import type { ReactNode } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { AdhManagedSite } from "@adh-sdk/data/adh-sites";
+import type { TopicLevel } from "@adh-sdk/ui/blocks";
+
+const hooks = vi.hoisted(() => ({
+  canManage: true,
+  sites: [] as unknown[],
+}));
+
+vi.mock("@adh-sdk/data/ecosystems", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@adh-sdk/data/ecosystems")>();
+  return {
+    ...actual,
+    useWorkspaceDefaultEcosystemId: () => ({
+      isPending: false,
+      isLoadingError: false,
+      ecosystemId: "eco-1",
+      canManage: hooks.canManage,
+    }),
+  };
+});
+
+vi.mock("@adh-sdk/data/adh-sites", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@adh-sdk/data/adh-sites")>();
+  const mutation = () => ({ mutate: vi.fn(), reset: vi.fn(), isPending: false, error: null, variables: undefined });
+  const query = (enabled: boolean) => ({
+    data: enabled ? hooks.sites : undefined,
+    error: null,
+    isPending: !enabled,
+    isError: false,
+    isFetching: false,
+  });
+  return {
+    ...actual,
+    useManagedSites: (ecosystemId: string | undefined, state?: string) =>
+      query(ecosystemId !== undefined && state === undefined),
+    useOwnerSites: (owner: string | undefined) => query(owner !== undefined),
+    useAdhSiteMutations: () => ({
+      setState: mutation(),
+      remove: mutation(),
+      saveSettings: mutation(),
+      update: mutation(),
+      extend: mutation(),
+      clearData: mutation(),
+      create: mutation(),
+      uploadFile: mutation(),
+      deleteFile: mutation(),
+    }),
+    useSitesSettings: () => ({ data: { archivedDeleteAfterDays: 7 } }),
+  };
+});
+
+vi.mock("@adh-sdk/resource", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@adh-sdk/resource")>()),
+  RailHostBoundary: ({ children }: { children: ReactNode }) => <>{children}</>,
+  StackLevels: ({ levels, children }: { levels: TopicLevel[]; children: ReactNode }) => (
+    <>
+      <div data-testid="rail-selected">{levels[0]?.selectedId ?? ""}</div>
+      {levels[0]?.titleActions}
+      {children}
+    </>
+  ),
+}));
+
+vi.mock("@adh-sdk/site-renderer", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@adh-sdk/site-renderer")>();
+  return { ...actual, SiteRenderer: () => null };
+});
+
+vi.mock("../SiteLayoutPane", () => ({
+  SiteLayoutPane: ({ slug }: { slug: string }) => <div data-testid="layout-pane">{slug}</div>,
+}));
+
+import { AdhSitesFeature } from "../AdhSitesFeature";
+
+const navigate = vi.fn();
+
+function site(over: Partial<AdhManagedSite> = {}): AdhManagedSite {
+  return {
+    id: "s1",
+    ecosystemId: "eco-1",
+    owner: { kind: "customer", id: "c1" },
+    slug: "narratives-run",
+    title: "Narratives run",
+    description: "",
+    templateKey: "run-monitor",
+    themeKey: null,
+    colorMode: "system",
+    visibility: "ecosystem",
+    state: "active",
+    revision: 1,
+    lifespan: { inactiveAfterMinutes: 1440, restartOnPush: true, archiveAfterMinutes: 1440 },
+    lastActivityAt: "2026-12-01T11:59:48Z",
+    stateChangedAt: null,
+    schedule: { inactivatesAt: "2026-12-02T09:00:00Z", archivesAt: null, deletesAt: null },
+    createdBy: "u1",
+    createdAt: null,
+    updatedAt: null,
+    ...over,
+  };
+}
+
+function renderFeature(path: string[]) {
+  return render(<AdhSitesFeature workspaceSlug="acme" path={path} navigate={navigate} />);
+}
+
+const heading = (name: string) => screen.queryByRole("heading", { name });
+
+beforeEach(() => {
+  hooks.canManage = true;
+  hooks.sites = [site()];
+  navigate.mockReset();
+});
+
+afterEach(cleanup);
+
+describe("AdhSitesFeature new and layout views", () => {
+  it("draws the wizard over the list for a manager at [\"new\"], on Starting point", () => {
+    renderFeature(["new"]);
+    expect(heading("Choose a starting point")).toBeInTheDocument();
+    expect(screen.getByText("Narratives run")).toBeInTheDocument();
+    expect(screen.getByTestId("rail-selected").textContent).toBe("");
+  });
+
+  it("draws the list only for a member at [\"new\"]", () => {
+    hooks.canManage = false;
+    renderFeature(["new"]);
+    expect(heading("Choose a starting point")).not.toBeInTheDocument();
+    expect(heading("Name")).not.toBeInTheDocument();
+    expect(screen.getByText("Narratives run")).toBeInTheDocument();
+  });
+
+  it("opens the wizard on Name for [\"new\", \"progress\"]", () => {
+    renderFeature(["new", "progress"]);
+    expect(heading("Name")).toBeInTheDocument();
+    expect(heading("Choose a starting point")).not.toBeInTheDocument();
+  });
+
+  it("draws the layout pane for [slug, \"layout\"] and selects the slug in the rail", () => {
+    renderFeature(["narratives-run", "layout"]);
+    expect(screen.getByTestId("layout-pane").textContent).toBe("narratives-run");
+    expect(screen.getByTestId("rail-selected").textContent).toBe("narratives-run");
+  });
+
+  it("opens [\"new\"] from New site for a manager, and keeps a member's disabled", () => {
+    renderFeature([]);
+    // The rail's tool, then the list's heading button: both open the wizard.
+    const buttons = screen.getAllByRole("button", { name: "New site" });
+    expect(buttons).toHaveLength(2);
+    for (const button of buttons) button.click();
+    expect(navigate).toHaveBeenCalledTimes(2);
+    expect(navigate).toHaveBeenNthCalledWith(1, ["new"]);
+    expect(navigate).toHaveBeenNthCalledWith(2, ["new"]);
+    cleanup();
+
+    hooks.canManage = false;
+    renderFeature([]);
+    const disabled = screen.getAllByRole("button", { name: /^New site \(Only people who manage/ });
+    expect(disabled).toHaveLength(2);
+    for (const button of disabled) expect(button).toBeDisabled();
+  });
+});

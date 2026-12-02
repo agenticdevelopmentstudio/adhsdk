@@ -1,10 +1,38 @@
 "use client";
 
 // @adh-sdk/adh-sites: the hub's Sites pages — the "Sites" rail level, the list, a site in the
-// detail panel and its settings — plus the path grammar and the time wording they share.
+// detail panel, its settings and its layout, and the new site wizard — plus the path grammar, the
+// time wording, and the pure slug, document and push-command helpers they share.
 
 export { AdhSitesFeature, type AdhSitesFeatureProps } from "./AdhSitesFeature";
+export { NewSiteWizard, type NewSiteWizardProps } from "./NewSiteWizard";
+export { SiteArranger, type SiteArrangerProps } from "./SiteArranger";
+export { SiteLayoutPane, type SiteLayoutPaneProps } from "./SiteLayoutPane";
+export { SiteFilesSection, type SiteFilesSectionProps } from "./SiteFilesSection";
 export { parseSitesPath, sitesPathOf, type SitesView } from "./sites-path";
+export {
+  RESERVED_SITE_SLUG_SET,
+  SITE_SLUG_MAX,
+  SITE_SLUG_PATTERN,
+  siteSlugFromTitle,
+  siteSlugProblem,
+} from "./site-slug";
+export {
+  addSiteElement,
+  canAddSiteElement,
+  cloneSiteDocument,
+  emptySiteDocument,
+  moveSiteElement,
+  newSiteElementId,
+  removeSiteElement,
+  setSiteElementProp,
+  shiftSiteElement,
+  siteElementAtPointer,
+  siteElementDataKey,
+  siteElementRows,
+  type SiteElementRow,
+} from "./site-document-edit";
+export { sitePushCommands } from "./site-push-commands";
 export {
   agoText,
   lifespanText,

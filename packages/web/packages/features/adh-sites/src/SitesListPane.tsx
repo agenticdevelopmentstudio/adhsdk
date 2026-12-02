@@ -47,9 +47,10 @@ export interface SitesListPaneProps {
 
 type SiteRowData = AdhManagedSite | AdhOwnerSite;
 
-const COMING_SOON = "Coming in the next release";
+/** Why a member's "New site" and template buttons stay disabled. */
+const MANAGERS_ONLY = "Only people who manage this workspace's sites can create one";
 
-/** The templates the empty state offers to start from (the next release wires them to the wizard). */
+/** The templates the empty state offers to start from: each opens the wizard on Name with it chosen. */
 const STARTER_TEMPLATES: ReadonlyArray<{ key: string; Icon: LucideIcon }> = [
   { key: "progress", Icon: Activity },
   { key: "checklist", Icon: ListChecks },
@@ -70,10 +71,10 @@ function plural(n: number, noun: string): string {
   return `${n} ${noun}${n === 1 ? "" : "s"}`;
 }
 
-/** A button that is not wired yet. The title sits on a wrapper because a disabled button gets no
- *  pointer events and so shows no tooltip. */
-function ComingSoon({ children }: { children: ReactNode }) {
-  return <span title={COMING_SOON}>{children}</span>;
+/** A member's disabled create button, saying why. The title sits on a wrapper because a disabled
+ *  button gets no pointer events and so shows no tooltip. */
+function ManagersOnly({ children }: { children: ReactNode }) {
+  return <span title={MANAGERS_ONLY}>{children}</span>;
 }
 
 /** The sites list and its Archived section. */
@@ -189,14 +190,20 @@ export function SitesListPane({ sites, archived, archivedOpen, canManage }: Site
     ),
   });
 
-  const newSite = (size: "sm" | "default") => (
-    <ComingSoon>
-      <Button size={size} disabled aria-label={`New site (${COMING_SOON})`}>
+  const newSite = (size: "sm" | "default") =>
+    canManage ? (
+      <Button size={size} onClick={() => navigate({ kind: "new" })}>
         <Plus aria-hidden />
         New site
       </Button>
-    </ComingSoon>
-  );
+    ) : (
+      <ManagersOnly>
+        <Button size={size} disabled aria-label={`New site (${MANAGERS_ONLY})`}>
+          <Plus aria-hidden />
+          New site
+        </Button>
+      </ManagersOnly>
+    );
 
   // One error line for the pane's writes, the table's row actions and the Archived card's Activate
   // alike. It sits above the table, or under the empty state when there are no live sites, so a
@@ -226,14 +233,26 @@ export function SitesListPane({ sites, archived, archivedOpen, canManage }: Site
                 {newSite("default")}
                 <p className="text-xs text-apt-text-dim">Or start from a template</p>
                 <div className="flex flex-wrap justify-center gap-2">
-                  {STARTER_TEMPLATES.map(({ key, Icon }) => (
-                    <ComingSoon key={key}>
-                      <Button variant="outline" size="sm" disabled>
+                  {STARTER_TEMPLATES.map(({ key, Icon }) =>
+                    canManage ? (
+                      <Button
+                        key={key}
+                        variant="outline"
+                        size="sm"
+                        onClick={() => navigate({ kind: "new", templateKey: key })}
+                      >
                         <Icon aria-hidden />
                         {siteTemplateName(key)}
                       </Button>
-                    </ComingSoon>
-                  ))}
+                    ) : (
+                      <ManagersOnly key={key}>
+                        <Button variant="outline" size="sm" disabled>
+                          <Icon aria-hidden />
+                          {siteTemplateName(key)}
+                        </Button>
+                      </ManagersOnly>
+                    ),
+                  )}
                 </div>
               </div>
             }

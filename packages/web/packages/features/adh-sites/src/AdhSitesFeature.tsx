@@ -24,6 +24,8 @@ import { SitesScopeProvider, useSitesScope } from "./sites-scope";
 import { SitesListPane } from "./SitesListPane";
 import { SiteViewPane } from "./SiteViewPane";
 import { SiteSettingsPane } from "./SiteSettingsPane";
+import { SiteLayoutPane } from "./SiteLayoutPane";
+import { NewSiteWizard } from "./NewSiteWizard";
 
 export interface AdhSitesFeatureProps {
   /** The workspace whose sites to show; also the visitor routes' owner handle. */
@@ -38,7 +40,8 @@ export interface AdhSitesFeatureProps {
  *  cannot collide with a site's row. */
 const ARCHIVED_ROW_ID = "@archived";
 
-const COMING_SOON = "Coming in the next release";
+/** Why a member's "New site" stays disabled. */
+const MANAGERS_ONLY = "Only people who manage this workspace's sites can create one";
 
 function errorText(err: unknown): string {
   return err instanceof Error ? err.message : String(err);
@@ -61,19 +64,27 @@ function StateDot({ state }: { state: AdhSiteState }) {
   );
 }
 
-/** The level's "New site" tool, disabled until the wizard lands (phase 9). The title sits on a
- *  wrapper because a disabled button gets no pointer events and so shows no tooltip. */
-function NewSiteTool() {
+/** The level's "New site" tool: it opens the wizard for a manager. A member's stays disabled and
+ *  says why; the title sits on a wrapper because a disabled button gets no pointer events and so
+ *  shows no tooltip. Until the scope resolves it is disabled with no reason given. */
+function NewSiteTool({ manager, member, onNew }: { manager: boolean; member: boolean; onNew: () => void }) {
+  if (manager)
+    return (
+      <Button variant="ghost" size="icon-xs" title="New site" aria-label="New site" onClick={onNew}>
+        <Plus aria-hidden />
+      </Button>
+    );
   return (
-    <span title={COMING_SOON}>
-      <Button variant="ghost" size="icon-xs" disabled aria-label={`New site (${COMING_SOON})`}>
+    <span title={member ? MANAGERS_ONLY : undefined}>
+      <Button variant="ghost" size="icon-xs" disabled aria-label={member ? `New site (${MANAGERS_ONLY})` : "New site"}>
         <Plus aria-hidden />
       </Button>
     </span>
   );
 }
 
-/** The Sites feature: the "Sites" rail level and the list, site or settings pane the path names. */
+/** The Sites feature: the "Sites" rail level and the list, site, settings or layout pane the path
+ *  names, with the new site wizard over the list for `["new"]`. */
 export function AdhSitesFeature(props: AdhSitesFeatureProps): ReactElement {
   return (
     <RailHostBoundary>
@@ -99,6 +110,11 @@ function SitesFeatureBody({ workspaceSlug, path, navigate }: AdhSitesFeatureProp
   const sites = useMemo(() => (rows ?? []).filter((s) => s.state !== "archived"), [rows]);
   const archived: readonly AdhManagedSite[] = (manager ? archivedQuery.data : undefined) ?? [];
   const featureOff = isSitesFeatureOff(list.error);
+  // Every slug the ecosystem holds, archived included: the wizard's slug field refuses them.
+  const takenSlugs = useMemo<ReadonlySet<string>>(
+    () => new Set([...(rows ?? []), ...(archivedQuery.data ?? [])].map((s) => s.slug)),
+    [rows, archivedQuery.data],
+  );
 
   const go = (next: SitesView) => navigate(sitesPathOf(next));
 
@@ -137,7 +153,7 @@ function SitesFeatureBody({ workspaceSlug, path, navigate }: AdhSitesFeatureProp
     busy: scope.status === "loading" || list.isFetching || archivedQuery.isFetching,
     onSelect: (id) => go(id === ARCHIVED_ROW_ID ? { kind: "list", archived: true } : { kind: "site", slug: id }),
     onClear: () => go({ kind: "list" }),
-    titleActions: <NewSiteTool />,
+    titleActions: <NewSiteTool manager={manager} member={member} onNew={() => go({ kind: "new" })} />,
   };
 
   return <StackLevels levels={[level]}>{renderDetail()}</StackLevels>;
@@ -165,8 +181,10 @@ function SitesFeatureBody({ workspaceSlug, path, navigate }: AdhSitesFeatureProp
           navigate: go,
         }}
       >
-        {view.kind === "site" || view.kind === "layout" ? (
+        {view.kind === "site" ? (
           <SiteViewPane key={view.slug} slug={view.slug} />
+        ) : view.kind === "layout" ? (
+          <SiteLayoutPane key={view.slug} slug={view.slug} />
         ) : view.kind === "settings" ? (
           <SiteSettingsPane key={view.slug} slug={view.slug} />
         ) : list.isPending ? (
@@ -179,6 +197,15 @@ function SitesFeatureBody({ workspaceSlug, path, navigate }: AdhSitesFeatureProp
             archived={archived}
             archivedOpen={view.kind === "list" && view.archived === true}
             canManage={scope.canManage}
+          />
+        )}
+        {view.kind === "new" && scope.canManage && (
+          <NewSiteWizard
+            key={view.templateKey ?? ""}
+            initialTemplateKey={view.templateKey}
+            takenSlugs={takenSlugs}
+            onClose={() => go({ kind: "list" })}
+            onCreated={() => {}}
           />
         )}
       </SitesScopeProvider>
