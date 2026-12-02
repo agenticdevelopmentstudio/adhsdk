@@ -2,8 +2,9 @@
 
 // A site's settings, in the detail panel at `[<slug>, "settings"]`: General, Access and Lifespan
 // on the left; the Data card and the Danger zone on the right. Save sends one PATCH with only the
-// changed fields (./site-settings-form.ts). Managers only: a member is told so. The Files card is
-// phase 9's and is not drawn.
+// changed fields (./site-settings-form.ts). Managers only: a member is told so. The Access and
+// Lifespan controls are ./SiteAccessFields.tsx, shared with the new site wizard; the Files card
+// (./SiteFilesSection.tsx) sits between Data and the Danger zone.
 
 import { useId, useState, type ReactNode } from "react";
 import { Archive, Eye, Moon, Sun, Trash2, X, type LucideIcon } from "lucide-react";
@@ -13,7 +14,7 @@ import {
   useManagedSite,
   useSitesSettings,
   type AdhManagedSite,
-  type AdhSiteVisibility,
+  type AdhSiteLifespan,
 } from "@adh-sdk/data/adh-sites";
 import { ToolbarPortal, useRailExitGuard } from "@adh-sdk/resource";
 import { useDetailTitle } from "@adh-sdk/ui/blocks/detail-title";
@@ -23,20 +24,19 @@ import { DialogErrorText, ErrorText } from "@adh-sdk/ui/components/error-text";
 import { fieldShellClass, Input } from "@adh-sdk/ui/components/input";
 import { Label } from "@adh-sdk/ui/components/label";
 import { RadioGroup, RadioGroupItem } from "@adh-sdk/ui/components/radio";
-import { Select } from "@adh-sdk/ui/components/select";
-import { Switch } from "@adh-sdk/ui/components/switch";
 import { Textarea } from "@adh-sdk/ui/components/textarea";
 import { UnsavedChangesAlert } from "@adh-sdk/ui/components/unsaved-changes-alert";
 import { cn } from "@adh-sdk/ui/lib/utils";
 import {
   formFromSite,
   patchFromForm,
-  spanOptionsFor,
   type SiteSettingsForm,
   type SiteThemeChoice,
 } from "./site-settings-form";
-import { nextSweepStep, spanLabel, untilText } from "./site-time";
+import { nextSweepStep, untilText } from "./site-time";
+import { SiteLifespanFields, SiteVisibilityField } from "./SiteAccessFields";
 import { SiteDataSection } from "./SiteDataSection";
+import { SiteFilesSection } from "./SiteFilesSection";
 import { isReservedSiteSlug } from "./sites-path";
 import { useSitesContext } from "./sites-scope";
 
@@ -48,12 +48,6 @@ const THEMES: ReadonlyArray<{ value: SiteThemeChoice; label: string; Icon: Lucid
   { value: "dark", label: "FishLamp · dark", Icon: Moon },
   { value: "light", label: "FishLamp · light", Icon: Sun },
   { value: "system", label: "Follow the visitor", Icon: Eye },
-];
-
-const ACCESS: ReadonlyArray<{ value: AdhSiteVisibility; label: string; hint: string }> = [
-  { value: "ecosystem", label: "Ecosystem", hint: "Only members of this ecosystem can open it." },
-  { value: "hub", label: "Hub", hint: "Anyone signed in to the hub can open it." },
-  { value: "public", label: "Public", hint: "Anyone on the internet can open it. No sign-in." },
 ];
 
 /** The slug refusals that belong under the slug field rather than above the form. */
@@ -133,6 +127,22 @@ function SiteSettingsEditor({ site }: { site: AdhManagedSite }) {
   const formError = update.error && !savedSlugError ? update.error.message : undefined;
 
   const set = (next: Partial<SiteSettingsForm>) => setForm((prev) => ({ ...prev, ...next }));
+
+  // The form keeps a timer's span while it is off; the shared fields speak the wire's `null`.
+  const lifespan: AdhSiteLifespan = {
+    inactiveAfterMinutes: form.inactiveOn ? form.inactiveAfterMinutes : null,
+    restartOnPush: form.restartOnPush,
+    archiveAfterMinutes: form.archiveOn ? form.archiveAfterMinutes : null,
+  };
+  const setLifespan = (next: AdhSiteLifespan) =>
+    setForm((prev) => ({
+      ...prev,
+      inactiveOn: next.inactiveAfterMinutes !== null,
+      inactiveAfterMinutes: next.inactiveAfterMinutes ?? prev.inactiveAfterMinutes,
+      restartOnPush: next.restartOnPush,
+      archiveOn: next.archiveAfterMinutes !== null,
+      archiveAfterMinutes: next.archiveAfterMinutes ?? prev.archiveAfterMinutes,
+    }));
 
   function save() {
     if (!patch || reservedSlug) return;
@@ -248,75 +258,20 @@ function SiteSettingsEditor({ site }: { site: AdhManagedSite }) {
           </SettingsCard>
 
           <SettingsCard title="Access" description="Who can open the site.">
-            <RadioGroup
-              aria-label="Access"
-              value={form.visibility}
-              onValueChange={(value) => set({ visibility: value as AdhSiteVisibility })}
-            >
-              {ACCESS.map(({ value, label, hint }) => (
-                <label key={value} className="flex cursor-pointer items-start gap-2.5 text-sm">
-                  <RadioGroupItem value={value} className="mt-0.5" />
-                  <span className="flex flex-col">
-                    <span className="font-medium text-apt-text">{label}</span>
-                    <span className="text-xs text-apt-text-muted">{hint}</span>
-                  </span>
-                </label>
-              ))}
-            </RadioGroup>
+            <SiteVisibilityField value={form.visibility} onChange={(visibility) => set({ visibility })} />
           </SettingsCard>
 
           <SettingsCard
             title="Lifespan"
             description={`When the site goes inactive and is archived. ${lifespanSentence(site, now)}`}
           >
-            <div className="flex flex-col gap-2.5 text-sm text-apt-text">
-              <div className="flex flex-wrap items-center gap-2.5">
-                <Switch
-                  aria-label="Make inactive after a time"
-                  checked={form.inactiveOn}
-                  onCheckedChange={(checked) => set({ inactiveOn: checked })}
-                />
-                <span>Make inactive after</span>
-                <SpanSelect
-                  label="Make inactive after"
-                  value={form.inactiveAfterMinutes}
-                  current={site.lifespan.inactiveAfterMinutes}
-                  disabled={!form.inactiveOn}
-                  onChange={(minutes) => set({ inactiveAfterMinutes: minutes })}
-                />
-              </div>
-              <div className="flex items-center gap-2.5 pl-12">
-                <Switch
-                  aria-label="Restart the timer whenever data is pushed"
-                  checked={form.restartOnPush}
-                  disabled={!form.inactiveOn}
-                  onCheckedChange={(checked) => set({ restartOnPush: checked })}
-                />
-                <span>Restart the timer whenever data is pushed</span>
-              </div>
-              <div className="flex flex-wrap items-center gap-2.5">
-                <Switch
-                  aria-label="Archive after a time inactive"
-                  checked={form.archiveOn}
-                  onCheckedChange={(checked) => set({ archiveOn: checked })}
-                />
-                <span>Archive after</span>
-                <SpanSelect
-                  label="Archive after"
-                  value={form.archiveAfterMinutes}
-                  current={site.lifespan.archiveAfterMinutes}
-                  disabled={!form.archiveOn}
-                  onChange={(minutes) => set({ archiveAfterMinutes: minutes })}
-                />
-                <span>inactive</span>
-              </div>
-            </div>
-            <p className="text-xs text-apt-text-muted">Archived sites are deleted after {daysText}.</p>
+            <SiteLifespanFields value={lifespan} onChange={setLifespan} />
           </SettingsCard>
         </div>
 
         <div className="flex flex-col gap-4">
           <SiteDataSection site={site} />
+          <SiteFilesSection site={site} />
 
           <section className="flex flex-col gap-3 rounded-xl border border-apt-red/40 bg-apt-bg p-4">
             <h3 className="text-sm font-semibold text-apt-red">Danger zone</h3>
@@ -460,41 +415,6 @@ function Field({ label, htmlFor, children }: { label: string; htmlFor?: string; 
         <span className="text-xs font-medium text-apt-text-muted">{label}</span>
       )}
       {children}
-    </div>
-  );
-}
-
-/** A timer span select: the standard spans, plus the site's own when it is none of them. */
-function SpanSelect({
-  label,
-  value,
-  current,
-  disabled,
-  onChange,
-}: {
-  label: string;
-  value: number;
-  current: number | null;
-  disabled: boolean;
-  onChange: (minutes: number) => void;
-}) {
-  const options = spanOptionsFor(current);
-  if (!options.includes(value)) options.push(value);
-  return (
-    <div className="w-32">
-      <Select
-        aria-label={label}
-        value={String(value)}
-        disabled={disabled}
-        onChange={(e) => onChange(Number(e.target.value))}
-        className="h-8"
-      >
-        {options.map((minutes) => (
-          <option key={minutes} value={minutes}>
-            {spanLabel(minutes)}
-          </option>
-        ))}
-      </Select>
     </div>
   );
 }

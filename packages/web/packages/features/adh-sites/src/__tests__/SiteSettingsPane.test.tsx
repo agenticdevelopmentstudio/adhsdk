@@ -23,6 +23,8 @@ const hooks = vi.hoisted(() => {
       update: mutation(),
       extend: mutation(),
       clearData: mutation(),
+      uploadFile: mutation(),
+      deleteFile: mutation(),
     },
     site: null as AdhManagedSite | null,
   };
@@ -37,6 +39,7 @@ vi.mock("@adh-sdk/data/adh-sites", async (importOriginal) => {
     useAdhSiteMutations: () => hooks.mutations,
     useSitesSettings: () => ({ data: { archivedDeleteAfterDays: 7 } }),
     useManagedSite: () => ({ data: hooks.site, isPending: false, error: null }),
+    useManagedSiteFiles: () => ({ data: [], isPending: false, isError: false, error: null }),
     fetchSiteData: vi.fn(async () => ({
       data: { "/progress": { done: 3, total: 5 } },
       documents: [

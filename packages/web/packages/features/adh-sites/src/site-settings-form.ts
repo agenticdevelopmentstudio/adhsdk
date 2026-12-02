@@ -20,7 +20,7 @@ export const SITE_THEME_KEY = 'fishlamp';
 export const SPAN_OPTIONS: readonly number[] = [60, 360, 1440, 4320, 10080, 43200];
 
 /** The span a timer starts at when it is turned on from off: 24 hours. */
-const DEFAULT_SPAN = 1440;
+export const SITE_DEFAULT_SPAN_MINUTES = 1440;
 
 /** What the settings form holds. A timer that is off keeps its span, so turning it on again
  *  restores the span it had. */
@@ -47,10 +47,10 @@ export function formFromSite(site: AdhManagedSite): SiteSettingsForm {
     theme: site.colorMode,
     visibility: site.visibility,
     inactiveOn: inactiveAfterMinutes !== null,
-    inactiveAfterMinutes: inactiveAfterMinutes ?? DEFAULT_SPAN,
+    inactiveAfterMinutes: inactiveAfterMinutes ?? SITE_DEFAULT_SPAN_MINUTES,
     restartOnPush,
     archiveOn: archiveAfterMinutes !== null,
-    archiveAfterMinutes: archiveAfterMinutes ?? DEFAULT_SPAN,
+    archiveAfterMinutes: archiveAfterMinutes ?? SITE_DEFAULT_SPAN_MINUTES,
   };
 }
 
