@@ -20,6 +20,12 @@ const hooks = vi.hoisted(() => ({
     error: null as Error | null,
   },
   validate: vi.fn(),
+  railExitGuard: vi.fn(),
+}));
+
+vi.mock("@adh-sdk/resource", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@adh-sdk/resource")>()),
+  useRailExitGuard: hooks.railExitGuard,
 }));
 
 vi.mock("@adh-sdk/data/adh-sites", async (importOriginal) => {
@@ -103,6 +109,7 @@ beforeEach(() => {
   });
   hooks.validate.mockReset();
   hooks.validate.mockResolvedValue({ valid: true });
+  hooks.railExitGuard.mockReset();
   navigate.mockReset();
   onClose.mockReset();
   onCreated.mockReset();
@@ -247,6 +254,32 @@ describe("NewSiteWizard", () => {
     expect(heading("Name")).toBeInTheDocument();
     expect(screen.getByText("A site already uses that address.")).toBeInTheDocument();
     expect(button("Next")).toBeDisabled();
+  });
+
+  // Review fix f6: leaving by the host's Back or breadcrumb asks first, through the rail exit
+  // guard, while something has been entered and no site has been created.
+  it("registers a dirty rail exit guard only while something is entered and nothing is created", () => {
+    const lastGuard = () => {
+      const call = hooks.railExitGuard.mock.calls.at(-1);
+      if (!call) throw new Error("useRailExitGuard was not called");
+      return call[0] as { isDirty: () => boolean } | null;
+    };
+
+    renderWizard({ initialTemplateKey: "progress" });
+    expect(hooks.railExitGuard).toHaveBeenCalled();
+    for (const [guard] of hooks.railExitGuard.mock.calls) expect(guard).toBeNull();
+
+    enterTitle("Narratives run");
+    const guard = lastGuard();
+    expect(guard).not.toBeNull();
+    expect(guard!.isDirty()).toBe(true);
+
+    fireEvent.click(button("Next"));
+    expect(lastGuard()).not.toBeNull();
+    fireEvent.click(button("Create site"));
+
+    expect(heading("Done")).toBeInTheDocument();
+    expect(lastGuard()).toBeNull();
   });
 
   it("asks before closing when something was entered", () => {
