@@ -158,6 +158,7 @@ Not applicable: DeckScript does not emit log messages. It performs silent initia
 | Platform | Location | Conformance |
 |----------|----------|-------------|
 | web | `packages/web/packages/landing/src/deck/DeckScript.tsx` | confirmed (1.1.2) |
+| web | `packages/web/packages/landing/src/deck/deck-script.ts` | unverified |
 
 ## Design Decisions
 

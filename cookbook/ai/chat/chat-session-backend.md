@@ -241,7 +241,7 @@ Not applicable: the component contains no logging call; failures are surfaced as
 
 | Platform | Location | Conformance |
 |----------|----------|-------------|
-| apple | `packages/apple/AgenticDeveloperHubSDK/Core/Chat/ChatSessionBackend.swift` | confirmed (1.0.5) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/Core/Chat/ChatSessionBackend.swift` | confirmed (1.0.6) |
 
 ## Design Decisions
 
