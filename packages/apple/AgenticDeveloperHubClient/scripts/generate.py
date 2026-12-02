@@ -9,7 +9,8 @@ an XcodeGen .xcodeproj. This script:
 
   1. Ensures a pinned checkout of apple/swift-openapi-generator under .tooling/
      (cloned on demand; .tooling/ is gitignored).
-  2. Runs the generator against the spec once per target, emitting
+  2. Writes a generator-ready copy of the spec (see merge_nullable_scalar_unions) and
+     runs the generator against it once per target, emitting
      Client.swift + Types.swift for each:
        - openapi-generator-config.yaml      -> Sources/Generated/
          (AgenticDeveloperHubClient: the whole API)
@@ -32,7 +33,9 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import json
 import shutil
+import tempfile
 import subprocess
 import sys
 import urllib.request
@@ -120,13 +123,78 @@ def resolve_spec(args) -> Path:
     return SPEC
 
 
-def generate(config: Path, output: Path) -> None:
+NULL_SCHEMA = {"type": "null"}
+SCALAR_TYPES = {"string", "number", "integer", "boolean", "null"}
+
+
+def merged_scalar_union(members):
+    """The one schema `{"type": [...], ...}` equal to a union of plain scalar
+    schemas, or None when any member is not a plain scalar or two members set
+    the same keyword differently."""
+    merged = {"type": []}
+    for member in members:
+        if not isinstance(member, dict) or member.get("type") not in SCALAR_TYPES:
+            return None
+        for keyword, value in member.items():
+            if keyword == "type":
+                merged["type"].append(value)
+            elif keyword in merged and merged[keyword] != value:
+                return None
+            else:
+                merged[keyword] = value
+    return merged
+
+
+def merge_nullable_scalar_unions(node):
+    """Rewrite every anyOf/oneOf of three or more plain scalar members, one of
+    them {"type": "null"}, as a single schema whose `type` lists them all.
+
+    swift-openapi-generator 1.12.2 makes a two-member union with null an
+    optional, but in a larger union it drops the null member's type while still
+    declaring a property of it (`ValueNPayload`), so Types.swift does not compile
+    (SiteDocument's table rows and list items, whose values are string, number,
+    boolean or null). A type list accepts exactly the same values, and the
+    generator already handles it elsewhere in the spec (it becomes
+    OpenAPIValueContainer). A union the merge cannot express is left as it is.
+    Returns the number of unions rewritten.
+    """
+    rewritten = 0
+    if isinstance(node, dict):
+        for key in ("anyOf", "oneOf"):
+            members = node.get(key)
+            if not (isinstance(members, list) and len(members) > 2 and NULL_SCHEMA in members):
+                continue
+            merged = merged_scalar_union(members)
+            if merged is None or any(k in node and node[k] != v for k, v in merged.items()):
+                continue
+            del node[key]
+            node.update(merged)
+            rewritten += 1
+        for value in node.values():
+            rewritten += merge_nullable_scalar_unions(value)
+    elif isinstance(node, list):
+        for value in node:
+            rewritten += merge_nullable_scalar_unions(value)
+    return rewritten
+
+
+def generator_spec(spec: Path, workdir: Path) -> Path:
+    """Write the copy of `spec` the generator reads; the tracked spec is untouched."""
+    document = json.loads(spec.read_text())
+    count = merge_nullable_scalar_unions(document)
+    out = workdir / spec.name
+    out.write_text(json.dumps(document))
+    print(f"Generator spec {out} ({count} nullable scalar unions merged)")
+    return out
+
+
+def generate(spec: Path, config: Path, output: Path) -> None:
     output.mkdir(parents=True, exist_ok=True)
     run([
         "swift", "run",
         "--package-path", str(TOOLING),
         "swift-openapi-generator", "generate",
-        str(SPEC),
+        str(spec),
         "--config", str(config),
         "--output-directory", str(output),
     ])
@@ -153,8 +221,10 @@ def main() -> None:
     args = parse_args()
     resolve_spec(args)
     ensure_generator()
-    for config, output in TARGETS:
-        generate(config, output)
+    with tempfile.TemporaryDirectory() as workdir:
+        spec = generator_spec(SPEC, Path(workdir))
+        for config, output in TARGETS:
+            generate(spec, config, output)
     rename_auth_client(TARGETS[1][1])
 
 
