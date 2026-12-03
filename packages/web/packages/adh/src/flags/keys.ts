@@ -17,6 +17,10 @@ export const FLAG = {
   /** Shows the "Sign in with a passkey" option on the hub login card
    *  (LoginPage → LoginCard `onPasskeyLogin`). Off ⇒ the passkey button is hidden. */
   enablePasskeySignin: 'enable_passkey_signin',
+  /** Shows the "Continue with a token" option on the hub login card (LoginPage →
+   *  LoginCard `showToken`), and gates POST /oauth/signin/login/token on the AS.
+   *  Off (or no row) ⇒ the button is hidden and the route answers 403. */
+  enableTokenSignin: 'enable_token_signin',
   /** Shows the interactive concept-graph explorer on the logged-out landings
    *  (MarketingLanding → LandingHeroGate). Off ⇒ every site renders the static
    *  hero; the diagram is parked pending further design. */
