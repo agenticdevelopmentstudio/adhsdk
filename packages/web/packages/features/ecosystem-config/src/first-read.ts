@@ -6,8 +6,7 @@
 // first — `warmProductSite` — and then its own pane's first read, both on the bootstrap's default
 // ecosystem id. No id: nothing to warm.
 
-import type { QueryClient, QueryKey } from "@tanstack/react-query";
-import { prefetchResourceItem, type WorkspaceWarmer } from "@adh-sdk/data";
+import { prefetchQueryQuietly, prefetchResourceItem, type WorkspaceWarmer } from "@adh-sdk/data";
 import {
   clientAuthApi,
   ecosystemFeatureFlagsApi,
@@ -52,24 +51,6 @@ export function syncTablesQuery(family: SyncTablesFamily, ecosystemId: string | 
 }
 
 /**
- * Fetch one plain query into the cache if it is not fresh there, and swallow any failure — a
- * warmer must never throw, and must not leave a failed entry for the pane to paint as an error
- * before it has asked. One attempt: a failed warm is simply a cold pane.
- */
-async function warmQuery(
-  client: QueryClient,
-  query: { queryKey: QueryKey; queryFn: () => Promise<unknown> },
-): Promise<void> {
-  try {
-    await client.fetchQuery({ queryKey: query.queryKey, queryFn: query.queryFn, retry: false });
-  } catch {
-    if (client.getQueryState(query.queryKey)?.status === "error") {
-      client.removeQueries({ queryKey: query.queryKey, exact: true });
-    }
-  }
-}
-
-/**
  * Warm the default ecosystem's product site — `PRODUCT_SITE_KEY`, the entry `useProductSite` and
  * the hub's topic gate read. Exported so every topic warmer, here and in the packages that mount
  * beside these, starts with it. A 404 (an ecosystem that is not a product) is a failed warm and
@@ -78,7 +59,7 @@ async function warmQuery(
 export const warmProductSite: WorkspaceWarmer = async (ctx) => {
   const ecosystemId = ctx.defaultEcosystemId;
   if (!ecosystemId) return;
-  await warmQuery(ctx.client, {
+  await prefetchQueryQuietly(ctx.client, {
     queryKey: PRODUCT_SITE_KEY(ecosystemId),
     queryFn: () => productSiteApi.get(ecosystemId),
   });
@@ -98,17 +79,17 @@ function topicWarmer(
 
 /** The Feature flags topic. */
 export const warmFeatureFlags = topicWarmer((ctx, id) =>
-  warmQuery(ctx.client, featureFlagsQuery(id)),
+  prefetchQueryQuietly(ctx.client, featureFlagsQuery(id)),
 );
 
 /** The Server bags topic. */
 export const warmServerBags = topicWarmer((ctx, id) =>
-  warmQuery(ctx.client, serverBagsQuery(id)),
+  prefetchQueryQuietly(ctx.client, serverBagsQuery(id)),
 );
 
 /** The Sync topic: the hub mounts the editor on the `"ecosystem"` route family. */
 export const warmSync = topicWarmer((ctx, id) =>
-  warmQuery(ctx.client, syncTablesQuery("ecosystem", id)),
+  prefetchQueryQuietly(ctx.client, syncTablesQuery("ecosystem", id)),
 );
 
 /** The Auth topic: the ecosystem's client-auth item. */

@@ -7,6 +7,8 @@
 
 import type { QueryClient } from "@tanstack/react-query";
 import { prefetchQuietly } from "./query/prefetch-quietly";
+
+export { prefetchQueryQuietly } from "./query/prefetch-quietly";
 import { resourceItemQueryKey } from "./use-resource-item";
 import { resourceListQueryKey } from "./use-resource-list";
 

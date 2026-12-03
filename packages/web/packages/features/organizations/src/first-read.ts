@@ -1,7 +1,7 @@
 // The Organizations rail's first read — the workspace's organizations list — as one query
 // definition, so OrganizationsFeature and the idle warmer read the same key and loader. (dry)
 
-import type { WorkspaceWarmer } from "@adh-sdk/data";
+import { prefetchQueryQuietly, type WorkspaceWarmer } from "@adh-sdk/data";
 import {
   organizationsApi,
   ORGANIZATIONS_QUERY_KEY,
@@ -22,15 +22,5 @@ export function organizationsListQuery(workspaceSlug: string) {
 
 /** Idle warmer for the organizations rail item: the list, under the key the feature reads. Never throws. */
 export const warmOrganizations: WorkspaceWarmer = async ({ client, slug }) => {
-  const query = organizationsListQuery(slug);
-  try {
-    await client.fetchQuery(query);
-  } catch {
-    // A warmer is an optimisation: the feature reads (and reports) the list itself. A failure
-    // must not sit in the shared entry for the pane to paint before its own read — removed
-    // only while still in error, since a real reader may have mounted and succeeded since.
-    if (client.getQueryState(query.queryKey)?.status === "error") {
-      client.removeQueries({ queryKey: query.queryKey, exact: true });
-    }
-  }
+  await prefetchQueryQuietly(client, organizationsListQuery(slug));
 };
