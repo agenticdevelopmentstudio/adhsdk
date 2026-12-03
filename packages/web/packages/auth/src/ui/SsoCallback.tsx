@@ -24,6 +24,13 @@ export interface SsoCallbackProps<U extends AuthUser = AuthUser> {
   /** Where a `signups_closed` block redirects (hub passes "/signup"), carrying
    *  `?reason=signups_closed&email=`. Omit to show a generic inline message. */
   signupBlockedHref?: string
+  /** Called once a code exchange has signed the visitor in — right after
+   *  `loginWithTokens` resolves, before this page navigates away — so a host can
+   *  start work it would otherwise wait for the next route to begin (the hub
+   *  kicks its workspace bootstrap here). It sits below the data layer, so the
+   *  host supplies the work. Not called for an already-restored session or any
+   *  `#error` result. A throw is reported and swallowed: it never blocks sign-in. */
+  onSignedIn?: () => void
 }
 
 /**
@@ -44,6 +51,7 @@ export function SsoCallback<U extends AuthUser = AuthUser>({
   clientId,
   loginHref = '/login',
   signupBlockedHref,
+  onSignedIn,
 }: SsoCallbackProps<U>): ReactElement {
   const router = useRouter()
   const [error, setError] = useState<string | null>(null)
@@ -166,9 +174,18 @@ export function SsoCallback<U extends AuthUser = AuthUser>({
         // Report a genuine 5xx/network failure; skip an expected 4xx (stale code).
         reportUnexpectedAuthError(err, { feature: 'auth', step: 'callbackExchange', client: clientId })
         setError(err instanceof Error ? err.message : 'Sign-in failed')
+        return
+      }
+      // Signed in. The host's hook runs in its own try, outside the exchange's:
+      // the session is already adopted, so a failure here is the host's bug to
+      // report, never a sign-in error to show — the redirect below still happens.
+      try {
+        onSignedIn?.()
+      } catch (err) {
+        reportUnexpectedAuthError(err, { feature: 'auth', step: 'onSignedIn', client: clientId })
       }
     })()
-  }, [loginWithTokens, router, homeHref, clientId, signupBlockedHref, destination])
+  }, [loginWithTokens, router, homeHref, clientId, signupBlockedHref, destination, onSignedIn])
 
   useEffect(() => {
     // Don't redirect out from under the account_exists modal: it renders

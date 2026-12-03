@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { useState } from 'react';
 import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 
 const replace = vi.fn();
@@ -19,6 +20,7 @@ import { SsoCallback } from '../ui/SsoCallback';
 import { loginDisabledTitle, accountExistsTitle } from '../labels';
 import { PENDING_LINK_KEY } from '../sso';
 import { exchangeSsoCode } from '../client';
+import { reportUnexpectedAuthError } from '../report';
 
 // Mirror of the private key in sso.ts — the stash centralLoginTarget writes and
 // this page redeems.
@@ -122,5 +124,72 @@ describe('SsoCallback gate codes', () => {
     renderAt('#error=signups_closed&email=a%40b.com', { isAuthenticated: true, signupBlockedHref: '/signup' });
     await waitFor(() => expect(replace).toHaveBeenCalledWith('/signup?reason=signups_closed&email=a%40b.com'));
     expect(replace).not.toHaveBeenCalledWith('/home');
+  });
+});
+
+describe('SsoCallback onSignedIn', () => {
+  // A host whose auth context flips `isAuthenticated` when loginWithTokens adopts the
+  // session — the real shape, so the redirect effect's router.replace happens where it
+  // does in the hub, and the order against it is the one a visitor gets.
+  function Host({ onSignedIn, login }: { onSignedIn?: () => void; login: () => void }) {
+    const [authed, setAuthed] = useState(false);
+    const loginWithTokens = async () => {
+      login();
+      setAuthed(true);
+      return { id: 'u-1' } as never;
+    };
+    return <SsoCallback loginWithTokens={loginWithTokens} isAuthenticated={authed}
+      homeHref="/home" clientId="adh" onSignedIn={onSignedIn} />;
+  }
+  function renderHostAt(hash: string, props: { onSignedIn?: () => void; login?: () => void }) {
+    window.history.replaceState(null, '', `/auth/callback${hash}`);
+    return render(<Host login={props.login ?? vi.fn()} onSignedIn={props.onSignedIn} />);
+  }
+
+  beforeEach(() => {
+    vi.mocked(exchangeSsoCode).mockReset();
+    vi.mocked(exchangeSsoCode).mockResolvedValue({ tokens: { token: 't' }, user: { id: 'u-1' } } as never);
+    vi.mocked(reportUnexpectedAuthError).mockReset();
+  });
+
+  it('is called once, after loginWithTokens and before the redirect', async () => {
+    const login = vi.fn();
+    const onSignedIn = vi.fn();
+    renderHostAt('#code=c1', { login, onSignedIn });
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('/home'));
+    expect(onSignedIn).toHaveBeenCalledTimes(1);
+    expect(login.mock.invocationCallOrder[0]!).toBeLessThan(onSignedIn.mock.invocationCallOrder[0]!);
+    expect(onSignedIn.mock.invocationCallOrder[0]!).toBeLessThan(replace.mock.invocationCallOrder[0]!);
+  });
+
+  it('a throw from it is reported and never blocks sign-in', async () => {
+    const onSignedIn = vi.fn(() => { throw new Error('host bug'); });
+    renderHostAt('#code=c1', { onSignedIn });
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('/home'));
+    expect(onSignedIn).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText('host bug')).toBeNull();
+    expect(screen.getByText(/Signing you in/)).toBeTruthy();
+    expect(reportUnexpectedAuthError).toHaveBeenCalledWith(expect.any(Error),
+      expect.objectContaining({ step: 'onSignedIn', client: 'adh' }));
+  });
+
+  it('is optional: sign-in completes without it', async () => {
+    renderHostAt('#code=c1', {});
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('/home'));
+  });
+
+  it('is not called when the exchange fails', async () => {
+    vi.mocked(exchangeSsoCode).mockRejectedValue(new Error('stale code'));
+    const onSignedIn = vi.fn();
+    renderHostAt('#code=c1', { onSignedIn });
+    await waitFor(() => expect(screen.getByText('stale code')).toBeTruthy());
+    expect(onSignedIn).not.toHaveBeenCalled();
+  });
+
+  it('is not called for an #error result', async () => {
+    const onSignedIn = vi.fn();
+    renderHostAt('#error=login_required', { onSignedIn });
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('/home'));
+    expect(onSignedIn).not.toHaveBeenCalled();
   });
 });
