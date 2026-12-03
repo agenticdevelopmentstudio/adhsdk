@@ -37,6 +37,17 @@ export type { PaneCaller } from "./pane-caller";
 // switch for its /admin console, its admins; and the totals it and the console share.
 export { ProductSitePane } from "./ProductSitePane";
 export { ProductTotalsPane } from "./ProductTotalsPane";
+// The idle warmers for each topic's first read, built on the same definitions the panes read. Each
+// warms the default ecosystem's product site first (the hub's topic gate reads it), and
+// `warmProductSite` alone is the Product site topic's warmer — and the first step of any other
+// package's topic warmer.
+export {
+  warmProductSite,
+  warmFeatureFlags,
+  warmServerBags,
+  warmSync,
+  warmClientAuth,
+} from "./first-read";
 export {
   useSyncTables,
   useSetSyncOverride,

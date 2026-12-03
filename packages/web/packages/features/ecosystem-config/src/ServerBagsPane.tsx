@@ -16,6 +16,7 @@ import {
   type EcosystemServerBagCreate,
   type EcosystemServerBagUpdate,
 } from "@adh-sdk/data/ecosystem-config";
+import { serverBagsQuery } from "./first-read";
 import {
   bagFormBlockedReason,
   duplicateBagKeyMessage,
@@ -76,13 +77,11 @@ export function ServerBagsPane({
   help?: ReactNode;
 }) {
   const queryClient = useQueryClient();
-  const queryKey = ["ecosystem-server-bags", ecosystemId] as const;
+  // The key and loader live in first-read.ts, which the idle warmer reads too.
+  const bagsRead = serverBagsQuery(ecosystemId);
+  const { queryKey } = bagsRead;
 
-  const bagsQuery = useQuery({
-    queryKey,
-    queryFn: () => ecosystemServerBagsApi.get(ecosystemId!),
-    enabled: !!ecosystemId,
-  });
+  const bagsQuery = useQuery({ ...bagsRead, enabled: !!ecosystemId });
 
   // Publishes no topic list of its own: the Configuration list one component up owns the spinner,
   // and this report is the only way a read down here reaches it. See `useReportBusy`.
