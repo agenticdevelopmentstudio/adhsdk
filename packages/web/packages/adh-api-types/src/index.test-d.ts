@@ -38,6 +38,8 @@ export type Checks = [
   Expect<Equal<Workspace['default_ecosystem_id'], string | null>>,
   Expect<Equal<ExpandedWorkspace['default_ecosystem_id'], string | Ecosystem | null>>,
   Expect<Equal<Ecosystem['object'], 'ecosystem' | undefined>>,
+  // A `$ref` with a sibling `nullable: true` keeps its null (gen_schema.py rewrites it).
+  Expect<Equal<components['schemas']['Site']['address'], components['schemas']['SiteAddress'] | null>>,
   // Unexpanded reaches into lists and nested objects, and leaves a non-id field alone.
   Expect<Equal<Unexpanded<{ a_id: string | { id: string }; rows: { b_id: string | { x: 1 } | null }[]; meta: { id: string } }>,
     { a_id: string; rows: { b_id: string | null }[]; meta: { id: string } }>>,

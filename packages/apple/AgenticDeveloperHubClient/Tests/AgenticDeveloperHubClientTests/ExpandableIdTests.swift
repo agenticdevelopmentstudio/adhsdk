@@ -57,4 +57,29 @@ struct ExpandableIdTests {
     func null() throws {
         #expect(try workspace("null").defaultEcosystemId == nil)
     }
+
+    private func site(address: String) throws -> Components.Schemas.Site {
+        let json = """
+            {"id":"6f1c2a52-0000-4000-8000-000000000001","ecosystem_id":"6f1c2a52-0000-4000-8000-000000000002",
+             "owner":{"kind":"customer","id":"6f1c2a52-0000-4000-8000-000000000003"},
+             "address":\(address),"slug":"status","title":"Status","description":"",
+             "template_key":null,"theme_key":null,"color_mode":"system","visibility":"hub",
+             "state":"active","revision":1,
+             "lifespan":{"inactive_after_minutes":null,"restart_on_push":true,"archive_after_minutes":null},
+             "last_activity_at":null,"state_changed_at":null,
+             "schedule":{"inactivates_at":null,"archives_at":null,"deletes_at":null},
+             "created_by":"6f1c2a52-0000-4000-8000-000000000004","created":1,"updated":2}
+            """
+        return try JSONDecoder().decode(Components.Schemas.Site.self, from: Data(json.utf8))
+    }
+
+    /// `Site.address` is a `$ref` with a sibling `nullable: true`: null when the site's
+    /// ecosystem is a workspace whose owner has no slug. OpenAPIKit already reads that as
+    /// an optional, so this pins it rather than fixing it.
+    @Test("a site's null address decodes as nil")
+    func nullAddress() throws {
+        #expect(try site(address: "null").address == nil)
+        let served = #"{"ecosystem":"mike","site":"status","path":"/mike/sites/status"}"#
+        #expect(try site(address: served).address?.path == "/mike/sites/status")
+    }
 }
