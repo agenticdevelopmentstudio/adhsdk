@@ -130,14 +130,11 @@ public final class SessionController {
         }
     }
 
-    /// A `ClientError` is the generated client's envelope, not a failure in
-    /// its own right: the error worth classifying is always the one it wraps,
-    /// however many layers deep. This is the single place in this type that
-    /// knows that — `isTransportFailure` and `userMessage(for:)` both start
-    /// here instead of each recursing through `underlyingError` themselves.
+    /// `isTransportFailure` and `userMessage(for:)` both start from
+    /// ``BrowserSignIn/unwrapped(_:)``, the one place that knows a
+    /// `ClientError` is an envelope.
     private static func unwrapped(_ error: any Error) -> any Error {
-        guard let clientError = error as? ClientError else { return error }
-        return unwrapped(clientError.underlyingError)
+        BrowserSignIn.unwrapped(error)
     }
 
     /// `true` only when the backend was never reached at all — a `URLError`,

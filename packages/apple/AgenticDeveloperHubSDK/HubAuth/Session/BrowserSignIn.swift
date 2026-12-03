@@ -1,5 +1,6 @@
 import AgenticDeveloperHubAuth
 import Foundation
+import OpenAPIRuntime
 
 /// The browser sign-in round trip: open the backend's sign-in page in a
 /// browser, take the exchange code it hands back, and redeem the code for a
@@ -74,9 +75,18 @@ public enum BrowserSignIn {
     /// failure after the request may have been sent (a timeout, a connection
     /// lost mid-answer), since the backend may already have redeemed the
     /// single-use code and a second try could only be refused.
+    /// A `ClientError` is looked through to the error it wraps.
     public static func shouldRetryExchange(after error: any Error) -> Bool {
-        guard let error = error as? URLError else { return false }
+        guard let error = unwrapped(error) as? URLError else { return false }
         return preSendFailures.contains(error.code)
+    }
+
+    /// A `ClientError` is the generated client's envelope, not a failure in
+    /// its own right: the error worth classifying is always the one it wraps,
+    /// however many layers deep.
+    static func unwrapped(_ error: any Error) -> any Error {
+        guard let clientError = error as? ClientError else { return error }
+        return unwrapped(clientError.underlyingError)
     }
 
     /// The `URLError` codes that mean the request never left the device.

@@ -490,6 +490,12 @@ final class SessionControllerTests: XCTestCase {
         XCTAssertFalse(BrowserSignIn.shouldRetryExchange(after: URLError(.timedOut)))
         XCTAssertFalse(BrowserSignIn.shouldRetryExchange(after: URLError(.networkConnectionLost)))
         XCTAssertFalse(BrowserSignIn.shouldRetryExchange(after: URLError(.cancelled)))
+        let wrapped = { (error: any Error) in
+            ClientError(operationID: "exchange", operationInput: "", causeDescription: "", underlyingError: error)
+        }
+        XCTAssertTrue(BrowserSignIn.shouldRetryExchange(after: wrapped(URLError(.cannotConnectToHost))))
+        XCTAssertFalse(BrowserSignIn.shouldRetryExchange(after: wrapped(URLError(.cancelled))))
+        XCTAssertFalse(BrowserSignIn.shouldRetryExchange(after: wrapped(SessionError.invalidCredentials)))
         XCTAssertFalse(BrowserSignIn.shouldRetryExchange(after: CancellationError()))
         XCTAssertFalse(BrowserSignIn.shouldRetryExchange(after: SessionError.invalidCredentials))
         XCTAssertFalse(BrowserSignIn.shouldRetryExchange(
