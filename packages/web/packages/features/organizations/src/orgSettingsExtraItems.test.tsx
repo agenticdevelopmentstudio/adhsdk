@@ -86,6 +86,25 @@ describe("OrgSettingsGroup extraItems", () => {
     expect(rowLabels()).toEqual(["Social links", "Addresses", "Usage", "AI Settings", "Settings"]);
   });
 
+  it("leaves out a host row that would take a built-in row's id or the closing Settings place", () => {
+    const pane = () => <p>host pane</p>;
+    renderGroup({
+      extraItems: [
+        { id: "usage", label: "Host usage", icon: null, render: pane },
+        { id: "settings", label: "Host settings", icon: null, render: pane },
+        { id: "more", label: "Settings", icon: null, render: pane },
+        AI_SETTINGS_ROW,
+      ],
+    });
+    const rail = screen.getByRole("complementary", { name: "Topic list" });
+    const drawn = within(rail).getAllByRole("button").map((b) => (b.textContent ?? "").trim());
+    expect(drawn).not.toContain("Host usage");
+    expect(drawn).not.toContain("Host settings");
+    // One "Settings" only — the org's own — and still last.
+    expect(drawn.filter((t) => t === "Settings")).toHaveLength(1);
+    expect(rowLabels()).toEqual(["Social links", "Addresses", "Usage", "AI Settings", "Settings"]);
+  });
+
   it("renders the host row's own pane when its id is the selected row (…/settings/ai-settings)", () => {
     renderGroup({ extraItems: [AI_SETTINGS_ROW], selected: "ai-settings" });
     expect(screen.getByText("AI Settings pane")).not.toBeNull();

@@ -25,6 +25,7 @@ import {
   type Organization,
 } from "@adh-sdk/data/organizations";
 import {
+  isSettingsTopic,
   StackGroupDetail,
   useReportSettingsDirty,
   useResourceItem,
@@ -60,6 +61,9 @@ export interface OrgSettingsHrefs {
   archived: string;
 }
 
+/** The ids of the group's own rows, which a host row may not reuse (see `extraItems`). */
+const OWN_ROW_IDS: ReadonlySet<string> = new Set(["social", "addresses", "usage", "profile"]);
+
 /**
  * The organization Settings group: Social links + Addresses + Usage + Settings (the org's own
  * record), as levels of the ONE hierarchical stack.
@@ -93,7 +97,13 @@ export function OrgSettingsGroup({
    *  service it opens — and this group only places it. Taking rows rather than naming AI Settings
    *  keeps the package host-agnostic: the organizations site passes nothing and draws the four
    *  rows it always did. A row's `render` may ignore the sub-leaf it is handed and route its own
-   *  inner selection; the hub's does, because it owns the URL below `…/settings/<row>`. */
+   *  inner selection; the hub's does, because it owns the URL below `…/settings/<row>`.
+   *
+   *  A host row may not take a place the group's own rows hold: one whose id is a built-in row's
+   *  (`social`, `addresses`, `usage`, `profile`) or that reads as Settings (id `settings`, or
+   *  labelled "Settings") is left out — the first would make two rows answer one selection, and
+   *  the second would close the list in the org's own Settings row's place (`settingsLast` takes
+   *  the first row that reads as Settings). */
   extraItems?: readonly GroupTopicItem[];
 }): ReactElement {
   // The org's own record — the body behind the Profile row, and the ONE read this group makes.
@@ -146,7 +156,7 @@ export function OrgSettingsGroup({
       },
       // The host's own rows, before Settings. `StackGroupDetail` would move Settings last anyway
       // (settingsLast), so this order is only the authored one made to agree with the drawn one.
-      ...(extraItems ?? []),
+      ...(extraItems ?? []).filter((r) => !OWN_ROW_IDS.has(r.id) && !isSettingsTopic(r)),
       // Last: the org's editable fields. It used to be Settings ▸ Profile, which named a public
       // page the org does not have. The id stays `profile` so every existing deep link still
       // resolves.
