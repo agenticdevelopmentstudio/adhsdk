@@ -11,13 +11,23 @@
 // what keeps the response cacheable and safe to share. A site that is not public reads as null
 // here even for a visitor who may see it; the page body reads it in the browser.
 
-import type { AdhSiteRecord } from './wire'
+import type { AdhSiteAddress, AdhSiteRecord } from './wire'
 
 /** What a page's metadata needs of a site. */
-export type AdhPublicSiteMeta = Pick<AdhSiteRecord, 'title' | 'description' | 'visibility' | 'state'>
+export type AdhPublicSiteMeta = Pick<
+  AdhSiteRecord,
+  'title' | 'description' | 'visibility' | 'state'
+> & {
+  /**
+   * The site's address now, `/<ecosystem>/sites/<site>`. When it is not the path that was asked
+   * for (an old workspace address, or a handle the ecosystem gave up), the page redirects to it
+   * permanently and names it as the canonical URL. Null from a backend older than migration 0341.
+   */
+  address: AdhSiteAddress | null
+}
 
 /**
- * A site's title, description, visibility and state, as an anonymous visitor reads them (adhbackend
+ * A site's title, description, visibility, state and address, as an anonymous visitor reads them (adhbackend
  * `openapi/paths/sites.ts`, `GET /public/sites/{owner}/{site}`: `{ site: VisitorSite }`).
  *
  * Answers null on a 404: no such site, or none this request may see (the backend does not tell the
@@ -51,5 +61,6 @@ export async function fetchPublicSiteMeta(
     description: site.description ?? null,
     visibility: site.visibility,
     state: site.state,
+    address: site.address ?? null,
   }
 }

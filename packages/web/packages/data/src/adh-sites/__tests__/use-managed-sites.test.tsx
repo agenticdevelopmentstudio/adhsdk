@@ -21,6 +21,7 @@ import {
   useManagedSite,
   useManagedSites,
   useOwnerSites,
+  useSiteEcosystemAddress,
   useSitesSettings,
 } from '../index'
 import { getToolkitQueryClient } from '../../query'
@@ -58,6 +59,9 @@ function routes(url: URL, init: RequestInit): Answer | Promise<Answer> {
     return json({ site: site(patch.slug ?? 'status') })
   }
   if (path === '/api/ecosystem/sites/eco_1/settings') return json({ settings: { archivedDeleteAfterDays: 7 } })
+  if (path === ADDRESS) {
+    return json({ address: { handle: 'acme-docs', fromWorkspace: false, path: '/acme-docs/sites' } })
+  }
   if (path === '/api/ecosystem/sites/eco_1/status') return json({ site: site('status') })
   if (path === '/api/ecosystem/sites/eco_1' || path === '/api/sites/acme') {
     return json({ sites: [site('status')], nextCursor: null })
@@ -77,6 +81,7 @@ const LIST = '/api/ecosystem/sites/eco_1'
 const SITE = '/api/ecosystem/sites/eco_1/status'
 const OWNER = '/api/sites/acme'
 const SETTINGS = '/api/ecosystem/sites/eco_1/settings'
+const ADDRESS = '/api/ecosystem/sites/eco_1/address'
 
 /** The toolkit's own client: the hooks pass it to react-query explicitly. Mounted through a
  *  provider, as a host mounts it, since only a mounted client listens for focus. */
@@ -180,6 +185,35 @@ describe('the reads re-read on every focus (adh-sites-manage-client-015)', () =>
       expect([gets(LIST), gets(SITE), gets(OWNER)]).toEqual([2, 2, 2])
     })
     expect(gets(SETTINGS)).toBe(1)
+  })
+})
+
+// A site's address is `/<handle>/sites/<slug>`, and the handle is the ECOSYSTEM's.
+describe("the ecosystem's address handle", () => {
+  it('useSiteEcosystemAddress reads the handle, and asks nothing until it has an ecosystem', async () => {
+    const off = renderHook(() => useSiteEcosystemAddress(undefined), { wrapper })
+    expect(off.result.current.fetchStatus).toBe('idle')
+    expect(gets(ADDRESS)).toBe(0)
+
+    const { result } = renderHook(() => useSiteEcosystemAddress('eco_1'), { wrapper })
+    await waitFor(() => expect(result.current.isSuccess).toBe(true))
+    expect(result.current.data).toEqual({ handle: 'acme-docs', fromWorkspace: false, path: '/acme-docs/sites' })
+    expect(gets(ADDRESS)).toBe(1)
+  })
+
+  it('saveAddress PUTs the handle and answers the address as saved', async () => {
+    const saved = { handle: 'acme-guides', fromWorkspace: false, path: '/acme-guides/sites' }
+    answer = (url, init) =>
+      init.method === 'PUT' && url.pathname === ADDRESS ? json({ address: saved }) : routes(url, init)
+    const { result } = renderHook(() => useAdhSiteMutations('eco_1'), { wrapper })
+    let got: unknown
+    await act(async () => {
+      got = await result.current.saveAddress.mutateAsync({ handle: 'acme-guides' })
+    })
+    expect(got).toEqual(saved)
+    const put = fetchMock.mock.calls.find(([, init]) => (init as RequestInit | undefined)?.method === 'PUT')
+    expect(new URL(String(put?.[0]), 'http://x').pathname).toBe(ADDRESS)
+    expect(JSON.parse(String((put?.[1] as RequestInit).body))).toEqual({ handle: 'acme-guides' })
   })
 })
 

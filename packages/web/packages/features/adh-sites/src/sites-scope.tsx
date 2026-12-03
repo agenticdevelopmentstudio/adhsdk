@@ -54,8 +54,15 @@ export function useSitesScope(workspaceSlug: string, ecosystemId?: string): Site
 export interface SitesScopeValue {
   ecosystemId: string;
   canManage: boolean;
-  /** The visitor routes' handle (the workspace slug), for a member's reads and the site address. */
+  /** The workspace slug: the handle a plain member's list is read by. Never a site's address. */
   owner: string;
+  /**
+   * The first segment of this ecosystem's site addresses, `/<siteHandle>/sites/<slug>`: the
+   * ECOSYSTEM's handle (adhbackend migration 0341), which is the workspace's own slug only for the
+   * workspace's own ecosystem. Undefined while a named ecosystem's handle is still being read, so
+   * a pane shows no address rather than the workspace's.
+   */
+  siteHandle: string | undefined;
   workspaceSlug: string;
   /** Go to another Sites view (the host turns it into a URL below `/<workspace>/sites`). */
   navigate: (view: SitesView) => void;

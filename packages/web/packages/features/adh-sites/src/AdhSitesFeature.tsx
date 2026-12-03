@@ -14,6 +14,7 @@ import {
   isSitesFeatureOff,
   useManagedSites,
   useOwnerSites,
+  useSiteEcosystemAddress,
   type AdhManagedSite,
   type AdhOwnerSite,
   type AdhSiteState,
@@ -107,6 +108,11 @@ function SitesFeatureBody({ workspaceSlug, path, navigate, ecosystemId }: AdhSit
   const managed = useManagedSites(manager ? scope.ecosystemId : undefined);
   const archivedQuery = useManagedSites(manager ? scope.ecosystemId : undefined, "archived");
   const owned = useOwnerSites(member ? scope.owner : undefined);
+  // The ecosystem's handle in its sites' addresses. The workspace's own ecosystem is named by the
+  // workspace, so its slug stands in until the read lands (and for a member, who may not read
+  // it); an ecosystem the host named has its own handle, and shows none until it is known.
+  const ecoAddress = useSiteEcosystemAddress(manager ? scope.ecosystemId : undefined);
+  const siteHandle = ecoAddress.data?.handle ?? (ecosystemId ? undefined : scope.owner);
 
   const list = manager ? managed : owned;
   const rows: ReadonlyArray<AdhManagedSite | AdhOwnerSite> | undefined = list.data;
@@ -185,6 +191,7 @@ function SitesFeatureBody({ workspaceSlug, path, navigate, ecosystemId }: AdhSit
           ecosystemId: scope.ecosystemId,
           canManage: scope.canManage,
           owner: scope.owner,
+          siteHandle,
           workspaceSlug,
           navigate: go,
         }}

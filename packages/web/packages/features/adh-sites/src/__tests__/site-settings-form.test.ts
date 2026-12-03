@@ -10,6 +10,7 @@ function site(over: Partial<AdhManagedSite> = {}): AdhManagedSite {
     id: 's1',
     ecosystemId: 'eco-1',
     owner: { kind: 'customer', id: 'c1' },
+    address: { ecosystem: 'mikefullerton', site: 'narratives-run', path: '/mikefullerton/sites/narratives-run' },
     slug: 'narratives-run',
     title: 'Narratives run',
     description: 'Extracting facts',

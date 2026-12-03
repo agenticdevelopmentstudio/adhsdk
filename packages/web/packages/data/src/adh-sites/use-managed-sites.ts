@@ -18,7 +18,9 @@ import {
   fetchManagedSite,
   fetchManagedSites,
   fetchOwnerSites,
+  fetchSiteEcosystemAddress,
   fetchSitesSettings,
+  saveSiteEcosystemAddress,
   saveSitesSettings,
   setManagedSiteState,
   updateManagedSite,
@@ -30,6 +32,7 @@ import type {
   AdhManagedSite,
   AdhManagedSiteCreate,
   AdhManagedSiteUpdate,
+  AdhSiteEcosystemAddress,
   AdhSiteFile,
   AdhSitesSettings,
   AdhSiteState,
@@ -59,6 +62,8 @@ export const adhSitesKeys = {
     [...adhSitesKeys.all, tenant, 'site', ecosystemId, slug] as const,
   settings: (tenant: Tenant, ecosystemId: string) =>
     [...adhSitesKeys.all, tenant, 'settings', ecosystemId] as const,
+  address: (tenant: Tenant, ecosystemId: string) =>
+    [...adhSitesKeys.all, tenant, 'address', ecosystemId] as const,
   /** `signedIn` picks the twin the list was read from, so a sign-in or a sign-out refetches.
    *  Left out, the key is the prefix of both twins' entries, for invalidating or reading either. */
   owner: (tenant: Tenant, owner: string, signedIn?: boolean) =>
@@ -113,6 +118,23 @@ export function useSitesSettings(ecosystemId: string | undefined) {
     {
       queryKey: adhSitesKeys.settings(tenant, ecosystemId ?? ''),
       queryFn: () => fetchSitesSettings(ecosystemId!),
+      enabled: Boolean(ecosystemId),
+    },
+    client,
+  )
+}
+
+/**
+ * How the ecosystem is named in its sites' addresses (`/<handle>/sites/<slug>`). Off until
+ * `ecosystemId` is given. A manager's read: the backend refuses anybody else.
+ */
+export function useSiteEcosystemAddress(ecosystemId: string | undefined) {
+  const tenant = useTenantId()
+  const client = useToolkitQueryClient()
+  return useQuery(
+    {
+      queryKey: adhSitesKeys.address(tenant, ecosystemId ?? ''),
+      queryFn: () => fetchSiteEcosystemAddress(ecosystemId!),
       enabled: Boolean(ecosystemId),
     },
     client,
@@ -187,6 +209,8 @@ export interface AdhSiteMutations {
   extend: UseMutationResult<AdhManagedSite, Error, { slug: string }>
   remove: UseMutationResult<void, Error, { slug: string }>
   saveSettings: UseMutationResult<AdhSitesSettings, Error, AdhSitesSettings>
+  /** Change the ecosystem's address handle; every site's `address` moves with it. */
+  saveAddress: UseMutationResult<AdhSiteEcosystemAddress, Error, { handle: string }>
   clearData: UseMutationResult<void, Error, { slug: string; key: string }>
   uploadFile: UseMutationResult<Omit<AdhSiteFile, 'url'>, Error, UploadFileVars>
   deleteFile: UseMutationResult<void, Error, { slug: string; fileId: string }>
@@ -265,6 +289,13 @@ export function useAdhSiteMutations(ecosystemId: string | undefined): AdhSiteMut
     },
     client,
   )
+  const saveAddress = useMutation(
+    {
+      mutationFn: ({ handle }: { handle: string }) => saveSiteEcosystemAddress(eco(), handle),
+      onSuccess,
+    },
+    client,
+  )
   const clearData = useMutation(
     {
       mutationFn: ({ slug, key }: { slug: string; key: string }) =>
@@ -289,5 +320,16 @@ export function useAdhSiteMutations(ecosystemId: string | undefined): AdhSiteMut
     },
     client,
   )
-  return { create, update, setState, extend, remove, saveSettings, clearData, uploadFile, deleteFile }
+  return {
+    create,
+    update,
+    setState,
+    extend,
+    remove,
+    saveSettings,
+    saveAddress,
+    clearData,
+    uploadFile,
+    deleteFile,
+  }
 }

@@ -14,6 +14,30 @@ export type AdhSiteVisibility = 'ecosystem' | 'hub' | 'public'
 export type AdhSiteColorMode = 'system' | 'light' | 'dark'
 
 /**
+ * Where a site is served on the hub: `/<ecosystem>/sites/<site>` (adhbackend `SiteAddress`,
+ * migration 0341). `ecosystem` is the site's ECOSYSTEM's handle, not the workspace's; for a
+ * workspace's own ecosystem the two are the same word. Build a site's URL from `path`, never from
+ * the workspace slug.
+ */
+export interface AdhSiteAddress {
+  ecosystem: string
+  site: string
+  path: string
+}
+
+/**
+ * How an ecosystem is named in its sites' addresses (adhbackend `SiteEcosystemAddress`,
+ * `GET/PUT /api/ecosystem/sites/<eco>/address`). `fromWorkspace` is true for a workspace's own
+ * ecosystem: its handle is the workspace's name, and the backend refuses a change to it.
+ */
+export interface AdhSiteEcosystemAddress {
+  handle: string
+  fromWorkspace: boolean
+  /** The ecosystem's sites list: `/<handle>/sites`. */
+  path: string
+}
+
+/**
  * A site as either reader gets it, with its `document` (the single read). The manager's `Site`
  * carries more (the lifespan, the schedule, the clocks); only what a renderer needs is typed here.
  * `owner` and `canManage` come only on the visitor's read.
@@ -33,7 +57,13 @@ export interface AdhSiteRecord {
   updatedAt: string | null
   /** The site document. Unknown here: the renderer validates it against the catalog. */
   document?: unknown
-  /** The visitor's read only: the workspace the handle names. */
+  /**
+   * Where the site is served now. A read by an older address (the workspace's, or a handle the
+   * ecosystem gave up) answers the site with this, and the page redirects to `path`. Null only on
+   * the manager's read of a workspace ecosystem whose owner has no slug.
+   */
+  address?: AdhSiteAddress | null
+  /** The visitor's read only: the workspace the site belongs to. */
   owner?: { kind: 'customer' | 'organization'; handle: string } | { kind: string; id: string }
   /** The visitor's read only: whether the caller manages the site's ecosystem. */
   canManage?: boolean
@@ -126,6 +156,8 @@ export interface AdhManagedSite {
   id: string
   ecosystemId: string
   owner: { kind: string; id: string }
+  /** Where the site is served. Null only when a workspace ecosystem's owner has no slug. */
+  address: AdhSiteAddress | null
   slug: string
   title: string
   description: string
@@ -226,6 +258,8 @@ export interface AdhSiteUploadStart {
 export interface AdhOwnerSite {
   id: string
   owner: { kind: 'customer' | 'organization'; handle: string }
+  /** Where the site is served now: link to `address.path`. */
+  address: AdhSiteAddress
   slug: string
   title: string
   description: string | null

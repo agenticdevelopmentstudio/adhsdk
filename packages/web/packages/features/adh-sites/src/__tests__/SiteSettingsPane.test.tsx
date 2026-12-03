@@ -66,6 +66,7 @@ function managed(over: Partial<AdhManagedSite> = {}): AdhManagedSite {
     id: "s1",
     ecosystemId: "eco-1",
     owner: { kind: "customer", id: "c1" },
+    address: { ecosystem: "mikefullerton", site: "narratives-run", path: "/mikefullerton/sites/narratives-run" },
     slug: "narratives-run",
     title: "Narratives run",
     description: "Extracting facts",
@@ -91,6 +92,7 @@ function paneTree(canManage = true) {
     ecosystemId: "eco-1",
     canManage,
     owner: "mikefullerton",
+    siteHandle: "mikefullerton",
     workspaceSlug: "mikefullerton",
     navigate,
     now: NOW,
@@ -119,6 +121,14 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("SiteSettingsPane", () => {
+  it("shows the address prefix from the site's own address, which names its ecosystem", () => {
+    hooks.site = managed({
+      address: { ecosystem: "narratives", site: "narratives-run", path: "/narratives/sites/narratives-run" },
+    });
+    renderPane();
+    expect(screen.getByText("agenticdeveloperhub.com/narratives/sites/")).toBeInTheDocument();
+  });
+
   it("sends only the changed fields on Save", () => {
     renderPane();
     const save = screen.getByRole("button", { name: "Save changes" }) as HTMLButtonElement;

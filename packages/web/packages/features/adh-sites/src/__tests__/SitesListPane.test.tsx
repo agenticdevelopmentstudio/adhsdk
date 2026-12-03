@@ -45,6 +45,7 @@ function managed(over: Partial<AdhManagedSite> = {}): AdhManagedSite {
     id: "s1",
     ecosystemId: "eco-1",
     owner: { kind: "customer", id: "c1" },
+    address: { ecosystem: "mikefullerton", site: "narratives-run", path: "/mikefullerton/sites/narratives-run" },
     slug: "narratives-run",
     title: "Narratives run",
     description: "",
@@ -69,6 +70,7 @@ function ownerSite(over: Partial<AdhOwnerSite> = {}): AdhOwnerSite {
   return {
     id: "s1",
     owner: { kind: "customer", handle: "mikefullerton" },
+    address: { ecosystem: "mikefullerton", site: "narratives-run", path: "/mikefullerton/sites/narratives-run" },
     slug: "narratives-run",
     title: "Narratives run",
     description: null,
@@ -98,6 +100,7 @@ function renderPane(ui: ReactElement, canManage: boolean) {
     ecosystemId: "eco-1",
     canManage,
     owner: "mikefullerton",
+    siteHandle: "mikefullerton",
     workspaceSlug: "mikefullerton",
     navigate,
     now: NOW,
@@ -269,7 +272,7 @@ describe("SitesListPane", () => {
 
     rerender(
       <SitesScopeContext.Provider
-        value={{ ecosystemId: "eco-1", canManage: true, owner: "mikefullerton", workspaceSlug: "mikefullerton", navigate, now: NOW }}
+        value={{ ecosystemId: "eco-1", canManage: true, owner: "mikefullerton", siteHandle: "mikefullerton", workspaceSlug: "mikefullerton", navigate, now: NOW }}
       >
         <SitesListPane sites={[managed()]} archived={[archivedSite]} archivedOpen canManage />
       </SitesScopeContext.Provider>,

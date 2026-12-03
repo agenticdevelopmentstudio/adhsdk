@@ -75,7 +75,7 @@ function ManagersOnly({ children }: { children: ReactNode }) {
 
 /** The sites list and its Archived section. */
 export function SitesListPane({ sites, archived, archivedOpen, canManage }: SitesListPaneProps) {
-  const { ecosystemId, owner, navigate, now } = useSitesContext();
+  const { ecosystemId, siteHandle, navigate, now } = useSitesContext();
   const mutations = useAdhSiteMutations(canManage ? ecosystemId : undefined);
   const { setState } = mutations;
   const busySlug = setState.isPending ? setState.variables?.slug : undefined;
@@ -217,7 +217,7 @@ export function SitesListPane({ sites, archived, archivedOpen, canManage }: Site
               <>
                 A site is a small live page at{" "}
                 <code className="rounded bg-apt-surface-2 px-1 font-mono">
-                  agenticdeveloperhub.com/{owner}/sites/&lt;name&gt;
+                  agenticdeveloperhub.com/{siteHandle ?? "…"}/sites/&lt;name&gt;
                 </code>
                 . Start one from a template, then push data to it from the{" "}
                 <code className="rounded bg-apt-surface-2 px-1 font-mono">adh</code> command line or from a model

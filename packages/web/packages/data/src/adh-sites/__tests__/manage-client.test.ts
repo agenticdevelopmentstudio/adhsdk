@@ -16,8 +16,10 @@ import {
   fetchManagedSite,
   fetchManagedSites,
   fetchOwnerSites,
+  fetchSiteEcosystemAddress,
   fetchSitesSettings,
   isSitesFeatureOff,
+  saveSiteEcosystemAddress,
   saveSitesSettings,
   setManagedSiteState,
   updateManagedSite,
@@ -170,6 +172,26 @@ describe('the settings', () => {
       method: 'PUT',
       path: '/api/ecosystem/sites/eco_1/settings',
       body: { archivedDeleteAfterDays: 30 },
+    })
+  })
+})
+
+describe('the address', () => {
+  const address = { handle: 'acme-docs', fromWorkspace: false, path: '/acme-docs/sites' }
+
+  it('fetchSiteEcosystemAddress reads it', async () => {
+    answer = () => json({ address })
+    expect(await fetchSiteEcosystemAddress('eco_1')).toEqual(address)
+    expect(only()).toEqual({ method: 'GET', path: '/api/ecosystem/sites/eco_1/address', body: undefined })
+  })
+
+  it('saveSiteEcosystemAddress puts the handle', async () => {
+    answer = () => json({ address })
+    expect(await saveSiteEcosystemAddress('eco_1', 'acme-docs')).toEqual(address)
+    expect(only()).toEqual({
+      method: 'PUT',
+      path: '/api/ecosystem/sites/eco_1/address',
+      body: { handle: 'acme-docs' },
     })
   })
 })
