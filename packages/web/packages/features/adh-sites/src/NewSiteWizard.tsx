@@ -361,8 +361,9 @@ export function NewSiteWizard({ initialTemplateKey, takenSlugs, onClose, onCreat
             {step === "done" && created && (
               <DoneStep
                 site={created}
-                // The created site's own address, as the backend answers it.
-                siteUrl={`${origin}${created.address?.path ?? `/${siteHandle ?? ""}/sites/${created.slug}`}`}
+                // The created site's own address, as the backend answers it; null when neither it
+                // nor the ecosystem's handle is known, so no half-built address is offered to copy.
+                siteUrl={createdSiteUrl(origin, created, siteHandle)}
                 ecosystemId={ecosystemId}
                 document={isCustom ? document : (template?.document ?? emptySiteDocument())}
               />
@@ -453,7 +454,17 @@ function LayoutFaults({
   );
 }
 
-/** The Done step: the site's address, the commands that push it data, and two notes. */
+/**
+ * The address of the site just created: the one the backend answered, else the one its ecosystem's
+ * handle makes, else null (the backend named none and the handle is not read yet, or its read
+ * failed).
+ */
+export function createdSiteUrl(origin: string, site: AdhManagedSite, siteHandle: string | undefined): string | null {
+  if (site.address?.path) return `${origin}${site.address.path}`;
+  return siteHandle ? `${origin}/${siteHandle}/sites/${site.slug}` : null;
+}
+
+/** The Done step: the site's address (when it is known), the commands that push it data, and two notes. */
 function DoneStep({
   site,
   siteUrl,
@@ -461,7 +472,7 @@ function DoneStep({
   document,
 }: {
   site: AdhManagedSite;
-  siteUrl: string;
+  siteUrl: string | null;
   ecosystemId: string;
   document: SiteDocument;
 }) {
@@ -469,7 +480,7 @@ function DoneStep({
   const { dataPut, logAppend } = sitePushCommands({ ecosystemId, slug: site.slug, document });
   return (
     <div className="flex flex-col gap-4">
-      <Snippet label="Site address" code={siteUrl} />
+      {siteUrl !== null && <Snippet label="Site address" code={siteUrl} />}
       <Snippet label="Set a value" code={dataPut} />
       {logAppend !== null && <Snippet label="Append a log line" code={logAppend} />}
       <div className="flex flex-col gap-1.5 text-xs text-apt-text-muted">
