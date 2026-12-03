@@ -77,11 +77,39 @@ final class StenographerAIConfigPushTests: XCTestCase {
                 values: [:], secrets: ["apiKey": ""])])
         let key = AIProviderConfigKeys.fieldKey(config: source.id, field: "apiKey")
         XCTAssertEqual(
-            StenographerAIConfigPush.unreadableSecretKeys(in: sync, exists: { $0 == key }, read: { _ in nil }), [key])
-        XCTAssertEqual(
-            StenographerAIConfigPush.unreadableSecretKeys(in: sync, exists: { _ in true }, read: { _ in "" }), [])
-        XCTAssertEqual(
-            StenographerAIConfigPush.unreadableSecretKeys(in: sync, exists: { _ in false }, read: { _ in nil }), [])
+            StenographerAIConfigPush.unreadableSecretKeys(
+                in: sync, isUnreadable: { $0 == source.id && $1 == "apiKey" }), [key])
+        XCTAssertEqual(StenographerAIConfigPush.unreadableSecretKeys(in: sync, isUnreadable: { _, _ in false }), [])
+    }
+
+    func testAnUnreadableSecretInTheInstalledBackingStopsThePush() async {
+        let backing = RecordingAIProviderConfigBacking()
+        let manager = AIPluginManager(searchPaths: [], appName: "Test")
+        manager.registerForTesting(AIPluginDescriptor(
+            schemaVersion: 3, identifier: "com.x.openai-compatible", displayName: "OpenAI-compatible",
+            version: "1.0",
+            fields: [.init(key: "baseURL", label: "Base URL", kind: .text),
+                     .init(key: "apiKey", label: "API Key", kind: .secret)],
+            templates: [.init(id: "groq", displayName: "Groq", defaultValues: [:], models: ["m1"],
+                              defaultModel: "m1")]))
+        let groq = AIProviderConfiguration(name: "Groq", pluginIdentifier: "com.x.openai-compatible",
+                                           templateId: "groq")
+        backing.configurations = [groq]
+        backing.unreadableSecrets = ["\(groq.id.uuidString).apiKey"]
+        let original = AIProviderConfigStore.backing
+        AIProviderConfigStore.backing = backing
+        defer { AIProviderConfigStore.backing = original }
+        let daemon = StubDaemonService()
+
+        StenographerAIConfigPush.startObserving(service: daemon, pluginManager: manager)
+        await StenographerAIConfigPush.awaitPendingPush()
+        XCTAssertTrue(daemon.aiSyncs.isEmpty, "the backing's unreadable secret must not be sent as a delete")
+
+        backing.unreadableSecrets = []
+        daemon.fireReconnect()
+        try? await Task.sleep(nanoseconds: 100_000_000)
+        await StenographerAIConfigPush.awaitPendingPush()
+        XCTAssertEqual(daemon.aiSyncs.last?.configs.map(\.id), [groq.id])
     }
 
     // MARK: - Pushing
