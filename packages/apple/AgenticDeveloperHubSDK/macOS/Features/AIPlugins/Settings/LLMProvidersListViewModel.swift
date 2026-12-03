@@ -4,8 +4,13 @@ import AIPluginKit
 import AgenticDeveloperHubSDKCore
 
 /// Backs the AI Connections settings list: the ordered configurations, the row the
-/// editor is showing, and add/remove/rename against an `AIProviderConfigBacking`
+/// editor is showing, and add/remove/rename against `AIProviderConfigStore.backing`
 /// (the list, the selection and each configuration's values).
+///
+/// It always uses the installed backing, never one of its own: the editor's
+/// model chooser and the Test Chat below it read the installed one too, and a
+/// panel over a second store would show one store's values while they used
+/// another's.
 @MainActor
 final class LLMProvidersListViewModel: ObservableObject {
 
@@ -14,21 +19,20 @@ final class LLMProvidersListViewModel: ObservableObject {
     @Published var selectedId: UUID?
 
     let pluginManager: AIPluginManager
-    /// Where the list, the selection and each configuration's values are kept.
-    let backing: any AIProviderConfigBacking
 
     /// Invoked when the `+` control is tapped. The hosting AppKit controller sets
     /// this to present the modal provider picker over its window (SwiftUI can't
     /// present the AppKit sheet itself).
     var onRequestAddProvider: (() -> Void)?
 
-    /// - Parameter backing: nil uses `AIProviderConfigStore.backing`.
-    init(pluginManager: AIPluginManager, backing: (any AIProviderConfigBacking)? = nil) {
+    init(pluginManager: AIPluginManager) {
         self.pluginManager = pluginManager
-        let backing = backing ?? AIProviderConfigStore.backing
-        self.backing = backing
-        self.configurations = backing.configurations
+        self.configurations = AIProviderConfigStore.backing.configurations
     }
+
+    /// Where the list, the selection and each configuration's values are kept:
+    /// whichever backing is installed now.
+    private var backing: any AIProviderConfigBacking { AIProviderConfigStore.backing }
 
     /// The picker's rows: every available template as a (provider, LLM, config
     /// type) row, always sorted by provider name (then LLM, then config type for
@@ -58,7 +62,7 @@ final class LLMProvidersListViewModel: ObservableObject {
             templateId: template.id
         )
         let fields = resolvedFields(pluginIdentifier: available.pluginIdentifier, template: template)
-        AIProviderConfigStore.seed(config: config, template: template, fields: fields, in: backing)
+        AIProviderConfigStore.seed(config: config, template: template, fields: fields)
         configurations.append(config)
         persist()
         selectedId = config.id
@@ -79,7 +83,7 @@ final class LLMProvidersListViewModel: ObservableObject {
         } else {
             fields = pluginManager.descriptor(for: config.pluginIdentifier)?.fields ?? []
         }
-        backing.clear(config: config.id, fields: fields)
+        AIProviderConfigStore.clearStoredValues(config: config, fields: fields)
         configurations.remove(at: index)
         persist()
         if selectedId == id { selectedId = configurations.first?.id }

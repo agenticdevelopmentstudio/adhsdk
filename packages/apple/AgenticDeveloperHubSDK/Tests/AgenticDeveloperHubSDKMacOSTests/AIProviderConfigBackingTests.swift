@@ -195,12 +195,15 @@ struct AIProviderConfigBackingTests {
         #expect(fired == 3, "a write to a backing no longer installed is not heard")
     }
 
-    // MARK: - The list view model over a backing
+    // MARK: - The list view model over the installed backing
 
-    @Test("A backing sees every write from add, rename and remove")
+    @Test("The installed backing sees every write from add, rename and remove")
     func listViewModelWritesThroughTheBacking() throws {
         let backing = RecordingAIProviderConfigBacking()
-        let viewModel = LLMProvidersListViewModel(pluginManager: manager(), backing: backing)
+        let original = AIProviderConfigStore.backing
+        AIProviderConfigStore.backing = backing
+        defer { AIProviderConfigStore.backing = original }
+        let viewModel = LLMProvidersListViewModel(pluginManager: manager())
         let groq = try #require(viewModel.availableTemplates.first)
 
         viewModel.add(groq)
@@ -228,13 +231,16 @@ struct AIProviderConfigBackingTests {
         #expect(backing.selectedConfigurationId == "")
     }
 
-    @Test("The list view model reads the list from its backing")
+    @Test("The list view model reads the list from the installed backing")
     func listViewModelReadsTheBacking() {
         let backing = RecordingAIProviderConfigBacking()
         let config = AIProviderConfiguration(name: "Groq", pluginIdentifier: "p", templateId: "groq")
         backing.configurations = [config]
 
-        let viewModel = LLMProvidersListViewModel(pluginManager: manager(), backing: backing)
+        let original = AIProviderConfigStore.backing
+        AIProviderConfigStore.backing = backing
+        defer { AIProviderConfigStore.backing = original }
+        let viewModel = LLMProvidersListViewModel(pluginManager: manager())
 
         #expect(viewModel.configurations == [config])
     }
@@ -242,7 +248,10 @@ struct AIProviderConfigBackingTests {
     @Test("Removing leaves a selection that points elsewhere alone")
     func removeKeepsAnotherSelection() throws {
         let backing = RecordingAIProviderConfigBacking()
-        let viewModel = LLMProvidersListViewModel(pluginManager: manager(), backing: backing)
+        let original = AIProviderConfigStore.backing
+        AIProviderConfigStore.backing = backing
+        defer { AIProviderConfigStore.backing = original }
+        let viewModel = LLMProvidersListViewModel(pluginManager: manager())
         let groq = try #require(viewModel.availableTemplates.first)
         viewModel.add(groq)
         viewModel.add(groq)
@@ -254,5 +263,27 @@ struct AIProviderConfigBackingTests {
 
         #expect(backing.selectedConfigurationId == second.uuidString)
         #expect(backing.configurations.map(\.id) == [second])
+    }
+
+    @Test("The model chooser's values come from the store the list wrote")
+    func chooserValuesMatchTheList() throws {
+        let backing = RecordingAIProviderConfigBacking()
+        let pluginManager = manager()
+        let original = AIProviderConfigStore.backing
+        AIProviderConfigStore.backing = backing
+        defer { AIProviderConfigStore.backing = original }
+        let viewModel = LLMProvidersListViewModel(pluginManager: pluginManager)
+        let groq = try #require(viewModel.availableTemplates.first)
+        viewModel.add(groq)
+        let config = try #require(viewModel.configurations.first)
+        let template = try #require(pluginManager.template(
+            pluginIdentifier: config.pluginIdentifier, templateId: config.templateId))
+        AIProviderConfigStore.setFieldValue("https://edited.test/v1", config: config.id, field: baseURL)
+
+        let values = AIProviderConfigStore.configValues(for: config, template: template, fields: [baseURL, apiKey])
+
+        #expect(values["baseURL"] == "https://edited.test/v1")
+        #expect(values["model"] == "m1")
+        #expect(backing.fieldValue(config: config.id, field: "baseURL", secure: false) == "https://edited.test/v1")
     }
 }
