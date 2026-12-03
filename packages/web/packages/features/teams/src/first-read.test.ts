@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 //
-// The Teams warmer writes the exact keys the pane reads — the slug → ecosystem lookup item and
-// the list under the feature's base path — skips a workspace with no default ecosystem, and never
-// throws on a failing loader.
+// The Teams warmer writes the exact keys the pane reads — the slug → ecosystem lookup item, answered
+// by the pane's own loader, and the list under the feature's base path — skips the list when the
+// lookup resolves no ecosystem, and never throws on a failing loader.
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@adh-sdk/data/teams", () => ({ teamsApi: { list: vi.fn() } }));
@@ -33,31 +33,45 @@ afterEach(() => {
 });
 
 describe("warmTeams", () => {
-  it("writes the lookup item and the list the pane reads, scoped to the default ecosystem", async () => {
+  it("runs the pane's lookup, then writes the list the pane reads, scoped to the ecosystem it resolved", async () => {
+    vi.mocked(ecosystemsApi.ecosystemIdForSlug).mockResolvedValue("eco-hub");
     vi.mocked(teamsApi.list).mockResolvedValue([{ id: "team-1" }] as never);
 
+    // The bootstrap's default ecosystem is not the lookup's answer here: the lookup's answer wins.
     await warmTeams(ctx("eco-1"));
 
+    expect(ecosystemsApi.ecosystemIdForSlug).toHaveBeenCalledWith("acme");
     expect(
       client.getQueryData(resourceItemQueryKey("t1", TEAMS_ECOSYSTEM_LOOKUP_KEY, "acme")),
-    ).toBe("eco-1");
+    ).toBe("eco-hub");
     expect(client.getQueryData(resourceListQueryKey("t1", "/acme/teams"))).toEqual([
       { id: "team-1" },
     ]);
     expect(teamsBasePath("acme")).toBe("/acme/teams");
-    expect(teamsApi.list).toHaveBeenCalledWith("eco-1");
-    // The lookup is answered from the bootstrap, not asked again.
-    expect(ecosystemsApi.ecosystemIdForSlug).not.toHaveBeenCalled();
+    expect(teamsApi.list).toHaveBeenCalledWith("eco-hub");
   });
 
-  it("does nothing when the workspace has no default ecosystem", async () => {
+  it("warms no list when the lookup resolves no ecosystem", async () => {
+    vi.mocked(ecosystemsApi.ecosystemIdForSlug).mockResolvedValue(null);
+
     await warmTeams(ctx(null));
 
     expect(teamsApi.list).not.toHaveBeenCalled();
-    expect(client.getQueryCache().getAll()).toHaveLength(0);
+    expect(client.getQueryState(resourceListQueryKey("t1", "/acme/teams"))).toBeUndefined();
+  });
+
+  it("warms no list, and leaves no failed lookup behind, when the lookup fails", async () => {
+    vi.mocked(ecosystemsApi.ecosystemIdForSlug).mockRejectedValue(new Error("boom"));
+
+    await expect(warmTeams(ctx("eco-1"))).resolves.toBeUndefined();
+    expect(teamsApi.list).not.toHaveBeenCalled();
+    expect(
+      client.getQueryState(resourceItemQueryKey("t1", TEAMS_ECOSYSTEM_LOOKUP_KEY, "acme")),
+    ).toBeUndefined();
   });
 
   it("never throws when the list fails, and leaves no failed entry behind", async () => {
+    vi.mocked(ecosystemsApi.ecosystemIdForSlug).mockResolvedValue("eco-1");
     vi.mocked(teamsApi.list).mockRejectedValue(new Error("boom"));
 
     await expect(warmTeams(ctx("eco-1"))).resolves.toBeUndefined();

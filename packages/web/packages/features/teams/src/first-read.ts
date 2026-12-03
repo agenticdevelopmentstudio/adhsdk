@@ -1,14 +1,15 @@
 // The Teams pane's first reads — their cache keys and loaders — in one place, so the pane and the
 // idle warmer read the same definition and cannot drift apart. (dry)
 //
-// The pane's first read is a chain: the workspace slug resolves to its default ecosystem (an item
-// under `TEAMS_ECOSYSTEM_LOOKUP_KEY`), then the teams list is read under the feature's base path,
-// scoped to that ecosystem. `warmTeams` starts the chain from the bootstrap's default ecosystem id
-// instead of the round trip.
+// The pane's first read is a chain: the workspace slug resolves to its ecosystem (an item under
+// `TEAMS_ECOSYSTEM_LOOKUP_KEY`, answered by `ecosystemIdForSlug`), then the teams list is read under
+// the feature's base path, scoped to that ecosystem. `warmTeams` runs the same chain, with the same
+// lookup loader under the same key: the lookup is never answered with a guess.
 
 import {
   prefetchResourceItem,
   prefetchResourceList,
+  resourceItemQueryKey,
   type WorkspaceWarmer,
 } from "@adh-sdk/data";
 import { teamsApi, type Team } from "@adh-sdk/data/teams";
@@ -32,20 +33,23 @@ export function loadTeams(ecosystemId: string): Promise<Team[]> {
 }
 
 /**
- * Warm the lookup and the first page of the list. The lookup's answer is the bootstrap's default
- * ecosystem id: `ecosystemIdForSlug` answers exactly that whenever the workspace has one, and only
- * falls back to scanning rows when it does not — the case a null id skips. Never throws.
+ * Warm the lookup and the first page of the list. The lookup runs the pane's own loader
+ * (`loadTeamsEcosystemId`, i.e. `ecosystemIdForSlug`) under the pane's key — never the bootstrap's
+ * default ecosystem id, which is not the lookup's answer for every workspace — and the list is
+ * warmed only once the lookup has resolved to an ecosystem. Never throws.
  */
 export const warmTeams: WorkspaceWarmer = async (ctx) => {
-  const ecosystemId = ctx.defaultEcosystemId;
-  if (!ecosystemId) return;
   await prefetchResourceItem<string | null>(
     ctx.client,
     ctx.tenantId,
     TEAMS_ECOSYSTEM_LOOKUP_KEY,
     ctx.slug,
-    async () => ecosystemId,
+    loadTeamsEcosystemId,
   );
+  const ecosystemId = ctx.client.getQueryData<string | null>(
+    resourceItemQueryKey(ctx.tenantId, TEAMS_ECOSYSTEM_LOOKUP_KEY, ctx.slug),
+  );
+  if (!ecosystemId) return;
   await prefetchResourceList(ctx.client, ctx.tenantId, teamsBasePath(ctx.slug), () =>
     loadTeams(ecosystemId),
   );
