@@ -15,6 +15,7 @@ import {
   isSitesFeatureOff,
   ownerSiteAt,
   ownerSitesBySlug,
+  pathElsewhere,
   useManagedSites,
   useOwnerSites,
   useSiteEcosystemAddress,
@@ -48,7 +49,8 @@ export interface AdhSitesFeatureProps {
    * replaces the URL with this path. It is the workspace's old address for a site of another
    * ecosystem it owns (every site's address before migration 0341), sent on the way a visitor is
    * (`AdhSitesVisitorFeature`'s `onMoved`). Not called when the workspace holds a site of that slug
-   * itself, nor when the host named `ecosystemId`.
+   * itself, nor when the host named `ecosystemId`. A member's rail and list also open, through it,
+   * a site of another ecosystem that shares a slug with one of the workspace's own.
    */
   onMoved?: (path: string) => void;
 }
@@ -181,12 +183,22 @@ function SitesFeatureBody({ workspaceSlug, path, navigate, ecosystemId, onMoved 
 
   const list = manager ? managed : owned;
   // A member's list is the workspace's, across every ecosystem it owns, and a slug is unique per
-  // ecosystem only. The rail's rows and the pane are named by slug, so each slug gets one row:
-  // the workspace's own site, else the first.
+  // ecosystem only. With an `onMoved` every row is shown, and a row served under another handle
+  // opens at its own address through it. Without one, a row can only open by its slug below this
+  // workspace, so each slug gets one row: the workspace's own site, else the first.
+  const redirects = onMoved !== undefined;
   const ownedRows = useMemo(
-    () => (owned.data ? ownerSitesBySlug(owned.data, scope.owner) : undefined),
-    [owned.data, scope.owner],
+    () => (owned.data ? (redirects ? owned.data : ownerSitesBySlug(owned.data, scope.owner)) : undefined),
+    [owned.data, scope.owner, redirects],
   );
+  // The address a member's row opens at when it is not below this workspace; null otherwise.
+  const openElsewhere = (site: AdhManagedSite | AdhOwnerSite): string | null =>
+    member && onMoved ? pathElsewhere(site, scope.owner) : null;
+  const openSite = (site: AdhManagedSite | AdhOwnerSite) => {
+    const elsewhere = openElsewhere(site);
+    if (elsewhere) onMoved?.(elsewhere);
+    else go({ kind: "site", slug: site.slug });
+  };
   const rows: ReadonlyArray<AdhManagedSite | AdhOwnerSite> | undefined = manager ? managed.data : ownedRows;
   // The manager's unfiltered list is active and inactive only; filtered anyway so an archived row
   // (a member's visitor list, or a race with an archive) never lands among the live ones.
@@ -201,8 +213,17 @@ function SitesFeatureBody({ workspaceSlug, path, navigate, ecosystemId, onMoved 
 
   const go = (next: SitesView) => navigate(sitesPathOf(next));
 
+  // A row's id is its slug, or for a row served elsewhere the path it opens at: a path starts with
+  // `/`, which no slug holds, so the ids never collide and never match the selected slug.
+  const elsewhereIds = new Set<string>();
+  const rowId = (site: AdhManagedSite | AdhOwnerSite): string => {
+    const elsewhere = openElsewhere(site);
+    if (!elsewhere) return site.slug;
+    elsewhereIds.add(elsewhere);
+    return elsewhere;
+  };
   const items: TopicDetailItem[] = sites.map((s, i) => ({
-    id: s.slug,
+    id: rowId(s),
     label: s.title || s.slug,
     sublabel: `${siteTemplateName(s.templateKey)} · ${s.state}`,
     icon: <StateDot state={s.state} />,
@@ -234,7 +255,10 @@ function SitesFeatureBody({ workspaceSlug, path, navigate, ecosystemId, onMoved 
     selectedId,
     emptyLabel: list.isPending && scope.status === "ready" ? "Loading…" : "No sites yet",
     busy: scope.status === "loading" || list.isFetching || archivedQuery.isFetching,
-    onSelect: (id) => go(id === ARCHIVED_ROW_ID ? { kind: "list", archived: true } : { kind: "site", slug: id }),
+    onSelect: (id) => {
+      if (elsewhereIds.has(id)) onMoved?.(id);
+      else go(id === ARCHIVED_ROW_ID ? { kind: "list", archived: true } : { kind: "site", slug: id });
+    },
     onClear: () => go({ kind: "list" }),
     titleActions: <NewSiteTool manager={manager} member={member} onNew={() => go({ kind: "new" })} />,
   };
@@ -288,6 +312,7 @@ function SitesFeatureBody({ workspaceSlug, path, navigate, ecosystemId, onMoved 
             archived={archived}
             archivedOpen={view.kind === "list" && view.archived === true}
             canManage={scope.canManage}
+            onOpen={openSite}
           />
         )}
         {view.kind === "new" && scope.canManage && (

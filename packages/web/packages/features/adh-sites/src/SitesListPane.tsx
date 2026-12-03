@@ -43,6 +43,11 @@ export interface SitesListPaneProps {
   /** Open with the Archived section unfolded (the `["archived"]` path). */
   archivedOpen: boolean;
   canManage: boolean;
+  /**
+   * Opens a row, in place of going to its site view by slug: a member's list can hold one slug
+   * twice, once per ecosystem, and the one served elsewhere opens at its own address.
+   */
+  onOpen?: (site: SiteRowData) => void;
 }
 
 type SiteRowData = AdhManagedSite | AdhOwnerSite;
@@ -74,7 +79,7 @@ function ManagersOnly({ children }: { children: ReactNode }) {
 }
 
 /** The sites list and its Archived section. */
-export function SitesListPane({ sites, archived, archivedOpen, canManage }: SitesListPaneProps) {
+export function SitesListPane({ sites, archived, archivedOpen, canManage, onOpen }: SitesListPaneProps) {
   const { ecosystemId, siteHandle, navigate, now } = useSitesContext();
   const mutations = useAdhSiteMutations(canManage ? ecosystemId : undefined);
   const { setState } = mutations;
@@ -145,7 +150,7 @@ export function SitesListPane({ sites, archived, archivedOpen, canManage }: Site
           label="Open"
           name={siteDisplayName(site)}
           Icon={ExternalLink}
-          onClick={() => navigate({ kind: "site", slug: site.slug })}
+          onClick={() => (onOpen ? onOpen(site) : navigate({ kind: "site", slug: site.slug }))}
         />
         {canManage && (
           <>
@@ -272,7 +277,8 @@ export function SitesListPane({ sites, archived, archivedOpen, canManage }: Site
             ariaLabel="Sites"
             columns={columns}
             rows={[...sites]}
-            getRowId={(site) => site.slug}
+            // By id: a member's list can hold one slug twice, once per ecosystem.
+            getRowId={(site) => site.id}
             autoSizeColumns
           />
         </>
