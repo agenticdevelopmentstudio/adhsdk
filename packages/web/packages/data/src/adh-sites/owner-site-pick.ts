@@ -1,7 +1,19 @@
 // Which row of an owner's list an address names. A slug is unique per ECOSYSTEM (adhbackend
 // migration 0341), and a workspace's handle lists the sites of every ecosystem the workspace owns,
 // so one list can hold the same slug twice.
-import type { AdhOwnerSite } from './wire'
+import type { AdhOwnerSite, AdhSiteAddress } from './wire'
+
+/**
+ * The path a site is served at when that is not under `owner`: a list row, or the site the backend
+ * answered for `/<owner>/sites/<slug>`. Null when its address names `owner` (compared lower-case),
+ * when it has no address to say otherwise, or when there is no site.
+ */
+export function pathElsewhere(
+  site: { address?: AdhSiteAddress | null } | null | undefined,
+  owner: string,
+): string | null {
+  return site?.address && site.address.ecosystem !== owner.toLowerCase() ? site.address.path : null
+}
 
 /** True when the row is served under `owner`: its address names it, or it has none to say otherwise. */
 function isAt(site: AdhOwnerSite, owner: string): boolean {
