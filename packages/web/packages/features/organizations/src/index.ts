@@ -18,3 +18,6 @@ export {
   ORG_SETTINGS_DESCRIPTION,
   type OrgSettingsHrefs,
 } from "./OrgSettingsPane";
+
+// The list's one query definition and the rail item's idle warmer.
+export { organizationsListQuery, warmOrganizations } from "./first-read";

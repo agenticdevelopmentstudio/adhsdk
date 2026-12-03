@@ -8,7 +8,6 @@ import { ResourceExplorer, type ResourceTopic } from "@adh-sdk/resource";
 import { notifyWorkspacesChanged, useResourceItemPrefetch } from "@adh-sdk/data";
 import {
   organizationsApi,
-  ORGANIZATIONS_QUERY_KEY,
   type Organization,
   type OrganizationListRow,
 } from "@adh-sdk/data/organizations";
@@ -26,6 +25,7 @@ import {
   type OrgSettingsHrefs,
 } from "./OrgSettingsPane";
 import { NewOrganizationModal } from "./NewOrganizationModal";
+import { organizationsListQuery } from "./first-read";
 import type { OrganizationsPathSelection } from "./parse-path";
 
 export interface OrganizationsFeatureProps extends OrganizationsPathSelection {
@@ -94,13 +94,8 @@ export function OrganizationsFeature({
   activeTopic,
   topicPath,
 }: OrganizationsFeatureProps): ReactElement {
-  const orgsQuery = useQuery({
-    // Keyed BY WORKSPACE, because the answer differs per workspace — a single shared key would
-    // serve the previous workspace's rows for one frame after every switch, which is the same
-    // wrong-list-for-this-workspace bug in a shorter-lived form.
-    queryKey: [...ORGANIZATIONS_QUERY_KEY, workspaceSlug],
-    queryFn: () => organizationsApi.list(workspaceSlug),
-  });
+  // Keyed BY WORKSPACE (see organizationsListQuery) — one definition, shared with the idle warmer.
+  const orgsQuery = useQuery(organizationsListQuery(workspaceSlug));
   // `null` (not `[]`) while loading: ResourceExplorer reads an empty array as a LOADED empty list
   // and falls back to the "All" landing, so a slug in the URL would look deleted for one frame.
   const organizations: OrganizationListRow[] | null = orgsQuery.data ?? null;
