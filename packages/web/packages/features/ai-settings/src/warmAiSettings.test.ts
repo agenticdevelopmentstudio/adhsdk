@@ -10,7 +10,8 @@ vi.mock("@adh-sdk/data/personas", () => ({ api: { services: { list: vi.fn() } } 
 import { resourceListQueryKey, type WorkspaceWarmContext } from "@adh-sdk/data";
 import { getToolkitQueryClient } from "@adh-sdk/data/query";
 import { api } from "@adh-sdk/data/personas";
-import { PERSONA_SERVICES_CACHE_KEY, warmAiSettings } from "./useUserServices";
+import { reportUnexpectedAuthError } from "@adh-sdk/auth";
+import { PERSONA_SERVICES_CACHE_KEY, loadUserServices, warmAiSettings } from "./useUserServices";
 
 const client = getToolkitQueryClient();
 const ctx: WorkspaceWarmContext = {
@@ -41,5 +42,14 @@ describe("warmAiSettings", () => {
 
     await expect(warmAiSettings(ctx)).resolves.toBeUndefined();
     expect(client.getQueryState(KEY)).toBeUndefined();
+    // A failed guess no user saw is not an incident.
+    expect(reportUnexpectedAuthError).not.toHaveBeenCalled();
+  });
+
+  it("leaves reporting on for the panes' path: loadUserServices reports by default", async () => {
+    vi.mocked(api.services.list).mockRejectedValue(new Error("boom"));
+
+    await expect(loadUserServices()).rejects.toThrow("boom");
+    expect(reportUnexpectedAuthError).toHaveBeenCalledTimes(1);
   });
 });

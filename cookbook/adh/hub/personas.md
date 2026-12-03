@@ -365,7 +365,8 @@ re-exporting it until a later cleanup, and filters its model select by availabil
 - **personas-idle-warmer**: The barrel MUST export `warmPersonas`, a workspace warmer that warms the
   persona list under the principal read at warm time (`readTokenSubject()`, as the section reads it at
   render) and the services list through `@adh-sdk/ai-settings`' `warmAiSettings`. It MUST NOT throw,
-  and a failed read MUST leave no entry behind for the section to paint as an error.
+  a failed read MUST leave no entry behind for the section to paint as an error, and a failed read MUST
+  NOT be reported: no user saw it.
 ## Appearance
 
 Not applicable — this is a data-access and navigation-orchestration component, not a visual
@@ -412,7 +413,7 @@ component.
 | The demo-eligibility check, given a well-formed but disabled config, and separately given `null` | both `false` | canned.test.ts, "is false for a parked script and for no config at all" |
 | Parsing a chat-status configuration given `{ words: 7 }` | `{ words: [], icons: [] }` — malformed field dropped to an empty list, not substituted with the default | chat-status.test.ts, "drops a malformed words/icons field to an empty list rather than substituting the default" |
 | Resolving a chat-status configuration for kind `"search"`, where the configuration has one word pair tagged `"search"` plus untagged defaults | `words` is the UNION of the tagged and untagged rows; `frames` resolves to the first matching icon set only | chat-status.test.ts, "unions rows tagged with the kind with untagged rows that fit anything" |
-| `warmPersonas` for workspace `acme` under principal `user-1`, then with both reads failing | The persona list is cached under `["personas", "user-1", "acme"]` and the services under the services list key; on failure it resolves and neither key holds an entry | `first-read.test.ts`, "writes the persona list and the services list under the keys the section reads" and "never throws when a loader fails, and leaves no failed entry behind" |
+| `warmPersonas` for workspace `acme` under principal `user-1`, then with both reads failing | The persona list is cached under `["personas", "user-1", "acme"]` and the services under the services list key; on failure it resolves, neither key holds an entry, and nothing is reported | `first-read.test.ts`, "writes the persona list and the services list under the keys the section reads" and "never throws when a loader fails, and leaves no failed entry behind" |
 ## Edge Cases
 
 - An empty persona list renders the root level's empty message, `"No personas yet."`, rather than
@@ -744,7 +745,7 @@ with what these sources provide.
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
-| 1.3.0 | 2026-12-03 | Mike Fullerton | Idle warmer: the persona list's read becomes personasListQuery, and warmPersonas warms it and the services list. |
+| 1.3.0 | 2026-12-03 | Mike Fullerton | Idle warmer: the persona list's read becomes personasListQuery, and warmPersonas warms it and the services list, reporting no failed warm read. |
 | 1.2.1 | 2026-11-23 | Mike Fullerton | Cite the planning checklist by name, not by a path outside this repo |
 | 1.2.0 | 2026-11-23 | Mike Fullerton | Phase 8: services.setModelAvailability, ModelInfo available/offered, Apple optional available, provider UI moved to ai-settings with re-exports, editor filters unavailable models |
 | 1.1.2 | 2026-11-14 | Mike Fullerton | Conformance tests added (conformance-vectors.test.ts, 4 of 14 vectors passing, 10 Swift-only skipped); unit-test-coverage now partial. |

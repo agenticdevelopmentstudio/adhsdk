@@ -15,6 +15,7 @@ vi.mock("@adh-sdk/data", async (importOriginal) => {
 });
 
 import { resourceListQueryKey, type WorkspaceWarmContext } from "@adh-sdk/data";
+import { reportUnexpectedAuthError } from "@adh-sdk/auth";
 import { getToolkitQueryClient } from "@adh-sdk/data/query";
 import { api } from "@adh-sdk/data/personas";
 import { PERSONA_SERVICES_CACHE_KEY } from "@adh-sdk/ai-settings";
@@ -56,5 +57,7 @@ describe("warmPersonas", () => {
     await expect(warmPersonas(ctx)).resolves.toBeUndefined();
     expect(client.getQueryState(PERSONAS)).toBeUndefined();
     expect(client.getQueryState(SERVICES)).toBeUndefined();
+    // A failed guess no user saw is not an incident (warmAiSettings's included).
+    expect(reportUnexpectedAuthError).not.toHaveBeenCalled();
   });
 });

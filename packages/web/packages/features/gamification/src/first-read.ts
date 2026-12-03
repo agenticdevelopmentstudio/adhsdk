@@ -5,6 +5,10 @@
 // (badges and the level ladder), and the custom event types. `warmGamification` reads all three on
 // the bootstrap's default ecosystem — the one the hub's topic gate scopes the pane to.
 //
+// Each loader reports its unexpected failures through its `report` parameter, the auth reporter by
+// default — the pane's path. The warmer passes `null`: a failed speculative read is not an incident
+// (no user saw it), and reporting it would bury the real pane-open failures.
+//
 // The gate also reads the ecosystem's product site, and this warmer does NOT warm it: that warmer
 // is `warmProductSite` in @adh-sdk/ecosystem-config, which this package does not depend on. The
 // hub's warmer table, which composes the packages, runs it first.
@@ -40,15 +44,21 @@ export const REALM_CATALOG_KEY = "realm-catalog";
  *
  * Module scope, so one identity serves every mount. The realm is the query key's id, not something
  * closed over.
+ *
+ * `report` is where an unexpected failure is reported: the auth reporter by default (the pane's
+ * path), `null` from the idle warmer — a failed guess no user saw is not an incident.
  */
-export async function loadRealmConfig(ecosystemId: string): Promise<RealmConfig> {
+export async function loadRealmConfig(
+  ecosystemId: string,
+  report: typeof reportUnexpectedAuthError | null = reportUnexpectedAuthError,
+): Promise<RealmConfig> {
   try {
     return await gamificationApi.getRealmConfig(ecosystemId);
   } catch (err) {
     if (isForbidden(err)) {
       throw new Error("You don't have access to this realm's gamification settings.");
     }
-    reportUnexpectedAuthError(err, { feature: "gamification-realm", step: "load" });
+    report?.(err, { feature: "gamification-realm", step: "load" });
     // A non-Error rejection would otherwise reach the user as the hook's generic wording; keep the
     // sentence this pane has always shown for it.
     throw err instanceof Error ? err : new Error("Failed to load gamification settings.");
@@ -57,14 +67,18 @@ export async function loadRealmConfig(ecosystemId: string): Promise<RealmConfig>
 
 /**
  * Read one realm's catalog, classifying the failure itself — a 403 becomes a sentence about
- * permissions and is not reported, for the same reasons as {@link loadRealmConfig}.
+ * permissions and is not reported, for the same reasons as {@link loadRealmConfig}, and `report` is
+ * the same parameter.
  */
-export async function loadRealmCatalog(ecosystemId: string): Promise<RealmCatalog> {
+export async function loadRealmCatalog(
+  ecosystemId: string,
+  report: typeof reportUnexpectedAuthError | null = reportUnexpectedAuthError,
+): Promise<RealmCatalog> {
   try {
     return await gamificationApi.getCatalog(ecosystemId);
   } catch (err) {
     if (isForbidden(err)) throw new Error("You don't have access to this realm's catalog.");
-    reportUnexpectedAuthError(err, { feature: "gamification-catalog", step: "load" });
+    report?.(err, { feature: "gamification-catalog", step: "load" });
     // A non-Error rejection would otherwise reach the user as the hook's generic wording; keep the
     // sentence this provider has always shown for it.
     throw err instanceof Error ? err : new Error("Failed to load the catalog.");
@@ -85,29 +99,38 @@ export const eventTypesErrText = forbiddenAware(
 /**
  * Read one realm's custom event types. A 403 is EXPECTED on a realm the caller cannot author, so
  * it is not an incident: anything else is reported here and rethrown with the section's own
- * wording, which is why the call site passes `reportErrors: false`.
+ * wording, which is why the call site passes `reportErrors: false`. `report` is the same parameter as
+ * {@link loadRealmConfig}'s.
  */
-export async function loadEventTypes(ecosystemId: string | undefined): Promise<RealmEventType[]> {
+export async function loadEventTypes(
+  ecosystemId: string | undefined,
+  report: typeof reportUnexpectedAuthError | null = reportUnexpectedAuthError,
+): Promise<RealmEventType[]> {
   if (!ecosystemId) return [];
   try {
     return await gamificationApi.listEventTypes(ecosystemId);
   } catch (err) {
     if (!isForbidden(err)) {
-      reportUnexpectedAuthError(err, { feature: "gamification-event-types", step: "load" });
+      report?.(err, { feature: "gamification-event-types", step: "load" });
     }
     throw new Error(eventTypesErrText(err, "Failed to load event types."));
   }
 }
 
-/** Warm the realm config, the catalog and the event types on the default ecosystem. Never throws. */
+/** Warm the realm config, the catalog and the event types on the default ecosystem, through the
+ *  pane's loaders with reporting off. Never throws. */
 export const warmGamification: WorkspaceWarmer = async (ctx) => {
   const ecosystemId = ctx.defaultEcosystemId;
   if (!ecosystemId) return;
   await Promise.all([
-    prefetchResourceItem(ctx.client, ctx.tenantId, REALM_CONFIG_KEY, ecosystemId, loadRealmConfig),
-    prefetchResourceItem(ctx.client, ctx.tenantId, REALM_CATALOG_KEY, ecosystemId, loadRealmCatalog),
+    prefetchResourceItem(ctx.client, ctx.tenantId, REALM_CONFIG_KEY, ecosystemId, (id) =>
+      loadRealmConfig(id, null),
+    ),
+    prefetchResourceItem(ctx.client, ctx.tenantId, REALM_CATALOG_KEY, ecosystemId, (id) =>
+      loadRealmCatalog(id, null),
+    ),
     prefetchResourceList(ctx.client, ctx.tenantId, eventTypesCacheKey(ecosystemId), () =>
-      loadEventTypes(ecosystemId),
+      loadEventTypes(ecosystemId, null),
     ),
   ]);
 };

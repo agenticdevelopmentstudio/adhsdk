@@ -5,6 +5,9 @@
 // and the whole-shelf notes list (no category chain, no filters). `warmNotebook` / `warmDocs`
 // fetch exactly those three into the toolkit cache, so the first click on the rail item paints
 // from cache.
+//
+// Each loader reports its unexpected failures through its `report` parameter, the auth reporter by
+// default — the pane's path. The warmer passes `null`: a failed speculative read is not an incident.
 
 import { reportUnexpectedAuthError } from "@adh-sdk/auth";
 import { prefetchResourceList, type WorkspaceWarmer } from "@adh-sdk/data";
@@ -55,11 +58,12 @@ export function notebookListKey(
 export async function loadNotebookCategories(
   corpus: NotebookCorpus,
   workspaceSlug?: string,
+  report: typeof reportUnexpectedAuthError | null = reportUnexpectedAuthError,
 ): Promise<NoteCategory[]> {
   try {
     return await corpus.api.categories({ workspace: workspaceSlug });
   } catch (err) {
-    reportUnexpectedAuthError(err, { feature: corpus.feature, step: "taxonomy" });
+    report?.(err, { feature: corpus.feature, step: "taxonomy" });
     throw err instanceof Error ? err : new Error("Failed to load categories.");
   }
 }
@@ -68,11 +72,12 @@ export async function loadNotebookCategories(
 export async function loadNotebookTags(
   corpus: NotebookCorpus,
   workspaceSlug?: string,
+  report: typeof reportUnexpectedAuthError | null = reportUnexpectedAuthError,
 ): Promise<NoteTag[]> {
   try {
     return await corpus.api.tagSet({ workspace: workspaceSlug });
   } catch (err) {
-    reportUnexpectedAuthError(err, { feature: corpus.feature, step: "taxonomy" });
+    report?.(err, { feature: corpus.feature, step: "taxonomy" });
     throw err;
   }
 }
@@ -87,6 +92,7 @@ export async function loadNotebookNotes(
   workspaceSlug: string | undefined,
   plan: ListCategoryQuery,
   filters: NotebookListFilters,
+  report: typeof reportUnexpectedAuthError | null = reportUnexpectedAuthError,
 ): Promise<NoteSummary[]> {
   if (plan.empty) return [];
   try {
@@ -98,24 +104,25 @@ export async function loadNotebookNotes(
     );
     return plan.uncategorizedOnly ? rows.filter((row) => !row.category) : rows;
   } catch (err) {
-    reportUnexpectedAuthError(err, { feature: corpus.feature, step: "list" });
+    report?.(err, { feature: corpus.feature, step: "list" });
     // `errorText`'s wording, raised here so it survives the hook's own generic fallback.
     throw err instanceof Error ? err : new Error(`Failed to load ${corpus.noun.many}.`);
   }
 }
 
-/** The warmer for one corpus: its categories, its tags and the whole-shelf list. Never throws. */
+/** The warmer for one corpus: its categories, its tags and the whole-shelf list, through the
+ *  pane's loaders with reporting off. Never throws. */
 export function notebookCorpusWarmer(corpus: NotebookCorpus): WorkspaceWarmer {
   return async ({ client, tenantId, slug }) => {
     await Promise.all([
       prefetchResourceList(client, tenantId, notebookCategoriesKey(corpus, slug), () =>
-        loadNotebookCategories(corpus, slug),
+        loadNotebookCategories(corpus, slug, null),
       ),
       prefetchResourceList(client, tenantId, notebookTagsKey(corpus, slug), () =>
-        loadNotebookTags(corpus, slug),
+        loadNotebookTags(corpus, slug, null),
       ),
       prefetchResourceList(client, tenantId, notebookListKey(corpus, slug, "", NO_FILTERS), () =>
-        loadNotebookNotes(corpus, slug, WHOLE_SHELF, NO_FILTERS),
+        loadNotebookNotes(corpus, slug, WHOLE_SHELF, NO_FILTERS, null),
       ),
     ]);
   };

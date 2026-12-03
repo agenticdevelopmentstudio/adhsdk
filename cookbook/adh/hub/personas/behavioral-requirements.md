@@ -274,4 +274,5 @@
 - **personas-idle-warmer**: The barrel MUST export `warmPersonas`, a workspace warmer that warms the
   persona list under the principal read at warm time (`readTokenSubject()`, as the section reads it at
   render) and the services list through `@adh-sdk/ai-settings`' `warmAiSettings`. It MUST NOT throw,
-  and a failed read MUST leave no entry behind for the section to paint as an error.
+  a failed read MUST leave no entry behind for the section to paint as an error, and a failed read MUST
+  NOT be reported: no user saw it.
