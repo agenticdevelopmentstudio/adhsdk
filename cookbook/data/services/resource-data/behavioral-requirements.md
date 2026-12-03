@@ -226,6 +226,12 @@
   operation MUST issue a POST request to `/api/v1/account` with the
   full preferences object under `workspace_prefs`, replacing the stored
   preferences rather than merging into them.
+- **workspace-prefs-cache-identity**: The workspace-preferences module MUST
+  export the preference row's identity in the shared item cache — cache key
+  `workspace-prefs`, item id `me` — and a loader that reads the row through
+  the workspace-preferences read operation, from a module with no
+  UI-framework dependency, so every reader and writer of the row (a read
+  state, a non-React seed) builds one resource-item key.
 - **workspace-list-cache-key-constant**: The workspace-list cache key MUST
   be the constant `('workspaces')`.
 - **workspace-rows-cache-key-constant**: The workspace-rows cache key (the
