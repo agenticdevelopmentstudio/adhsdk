@@ -2,11 +2,11 @@
 id: e886e448-6aa5-4359-979d-49fba713ab2a
 title: "Plugin Runtime"
 type: ingredient
-version: 1.4.0
+version: 1.5.0
 status: review
 language: en
 created: 2026-09-23
-modified: 2026-11-29
+modified: 2026-12-02
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -210,6 +210,19 @@ Settings panel: [adhsdk.ingredient.ai.plugins.ai-providers-panel](cookbook:d3863
 
 ### Per-Configuration Store
 
+- **config-store-backing**: The provider-configurations list, the selected
+  configuration id, each configuration's field values and its model MUST be
+  read and written through one replaceable configuration backing, and every
+  consumer in this component (the configurations panel and editor, the chat
+  window, default seeding, migration, the chat configuration provider, the
+  provider registry and the daemon push) MUST go through it rather than the
+  settings directly. The default backing MUST keep the settings keys and
+  secure-storage routing this section describes, unchanged, so values stored
+  before the backing existed are read back.
+- **config-store-backing-changes**: A backing MUST publish a change signal,
+  carrying no detail, after anything it stores changes, whether the write
+  came from this app or from elsewhere; a consumer that shows or pushes
+  configurations MUST re-read on it.
 - **config-store-key-delegation**: Deriving a field's or model's setting key
   for a configuration MUST delegate to the shared per-configuration key
   logic, producing `"aiplugin.config.<id>.field.<key>"` and
@@ -857,3 +870,4 @@ under Localization are English literals with no localization mechanism.
 | 1.2.1 | 2026-10-04 | Mike Fullerton | Inverted prohibitions (none/neither/no X MUST) restated as MUST NOT. |
 | 1.3.0 | 2026-11-19 | Mike Fullerton | AI Providers panel: Default Model row, editor title and subtitle, untitled connection group, secret reveal, model-only Test Chat |
 | 1.4.0 | 2026-11-29 | Mike Fullerton | local-session-idle-before-ready: the busy flag clears before the ready event, so a send answering ready is accepted |
+| 1.5.0 | 2026-12-02 | Mike Fullerton | config-store-backing and config-store-backing-changes: configurations are read and written through a replaceable backing |

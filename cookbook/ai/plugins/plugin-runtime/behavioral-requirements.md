@@ -156,6 +156,19 @@
 
 ### Per-Configuration Store
 
+- **config-store-backing**: The provider-configurations list, the selected
+  configuration id, each configuration's field values and its model MUST be
+  read and written through one replaceable configuration backing, and every
+  consumer in this component (the configurations panel and editor, the chat
+  window, default seeding, migration, the chat configuration provider, the
+  provider registry and the daemon push) MUST go through it rather than the
+  settings directly. The default backing MUST keep the settings keys and
+  secure-storage routing this section describes, unchanged, so values stored
+  before the backing existed are read back.
+- **config-store-backing-changes**: A backing MUST publish a change signal,
+  carrying no detail, after anything it stores changes, whether the write
+  came from this app or from elsewhere; a consumer that shows or pushes
+  configurations MUST re-read on it.
 - **config-store-key-delegation**: Deriving a field's or model's setting key
   for a configuration MUST delegate to the shared per-configuration key
   logic, producing `"aiplugin.config.<id>.field.<key>"` and
