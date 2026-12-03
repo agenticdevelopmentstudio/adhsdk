@@ -180,8 +180,11 @@ off until a host turns it on.
   whatever that prefix's defaults already hold, never replace them, so two
   components that pin different options on the same prefix both keep theirs.
 - **pushed-stale-time**: the pushed-staleness pin MUST set, on each prefix it
-  is given, a staleness window read from a function the caller supplies, so a
-  component that pushes changes for those prefixes (the workspace change
-  stream) can lengthen their staleness only while its push is live and fall
-  back to the default staleness constant otherwise. It is part of the query
+  is given, a staleness window computed by a function of the query the
+  caller supplies, so a component that pushes changes for those prefixes
+  (the workspace change stream) can decide per entry, by its key and fetch
+  time, to lengthen the staleness of only the entries its live push keeps
+  current and fall back to the default staleness constant otherwise. Each
+  prefix keeps its own entry, so pinning one set of prefixes never replaces
+  the pin on another. It is part of the query
   module's internal API, not the persistence entry point.

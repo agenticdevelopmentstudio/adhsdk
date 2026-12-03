@@ -440,7 +440,9 @@ function mergeQueryDefaults(
  * it), merged with whatever lifetime is already pinned there.
  *
  * For the workspace change stream (`../workspace-changes.ts`): while it is live, its keys are kept
- * fresh by push and need not refetch every five minutes. Pinned on the CLIENT, by prefix, for the
+ * fresh by push and need not refetch every five minutes. `staleTime` is a function of the query, so
+ * it decides per entry (by key and fetch time); pass the same function for every prefix, and a pin
+ * for one workspace's prefixes leaves another's in place, because each prefix has its own entry. Pinned on the CLIENT, by prefix, for the
  * reason {@link pinPersistedLifetimes} is: the readers of these keys sit in three tiers and some
  * entries have no reader at all (the bootstrap seed, the idle warmers, a post-write
  * `setQueryData`). A hook that passes its own `staleTime` still wins. Idempotent.
@@ -448,7 +450,7 @@ function mergeQueryDefaults(
 export function pinPushedStaleTimes(
   client: QueryClient,
   prefixes: readonly QueryKey[],
-  staleTime: () => number,
+  staleTime: (query: Query<unknown, unknown>) => number,
 ): void {
   for (const prefix of prefixes) mergeQueryDefaults(client, prefix, { staleTime });
 }

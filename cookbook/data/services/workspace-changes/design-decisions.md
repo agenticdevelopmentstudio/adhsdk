@@ -19,8 +19,8 @@
 **Rationale**: The doc comment says a payload that does not parse means "every kind"; over-invalidating costs a refetch, under-invalidating leaves a stale pane for 30 minutes. An empty or unknown-only `kinds` is a well-formed answer that names nothing, so the code does not widen it. The source states no reason for treating the two differently.
 **Approved**: pending
 
-**Decision**: Pushed keys get a 30-minute `staleTime` while a watch is open, resolved through a function that reads the open-watch count, and the pin is never removed.
-**Rationale**: The header comment says push keeps these keys fresh, so the client's five-minute window would only add refetches; a function rather than a number lets a closed watch fall back to five minutes at once without unregistering defaults, and a host that never watches keeps five minutes.
+**Decision**: A pinned entry gets a 30-minute `staleTime` only when a live watch of its workspace matches its key and its data was fetched at or after that watch's first `ready`; the decision is a function of the query, and the pin is never removed.
+**Rationale**: The header comment says push keeps these keys fresh, so the client's five-minute window would only add refetches. But only data the stream could have pushed to is kept current: a workspace the user has left is watched by nothing, and an entry restored from IndexedDB or fetched before the stream opened may already be out of date. A function of the query lets each entry decide by its key and fetch time, lets a closed watch fall back to five minutes at once without unregistering defaults, and leaves a host that never watches at five minutes. Slug-keyed prefixes name the slug so a key maps back to its workspace.
 **Approved**: pending
 
 **Decision**: The `staleTime` is pinned on the client by key prefix, not passed by each hook.
@@ -40,7 +40,7 @@
 **Approved**: pending
 
 **Decision**: The ecosystem catalog is never invalidated.
-**Rationale**: The doc comment on `workspaceChangeFilters` says the catalog is a property of the server build, not of a workspace. The catalog's `eco-features` head is nonetheless in `workspacePushedPrefixes`, so while a watch is open the catalog's client default is the 30-minute `staleTime`; the catalog hook passes its own `staleTime` (`CATALOG_STALE_MS`), which wins, and the source gives no reason for naming the shared `eco-features` head.
+**Rationale**: The doc comment on `workspaceChangeFilters` says the catalog is a property of the server build, not of a workspace. The catalog's `eco-features` head is nonetheless in `workspacePushedPrefixes`, so while a watch is open a catalog entry fetched after its first `ready` resolves to the 30-minute `staleTime` by default; the catalog hook passes its own `staleTime` (`CATALOG_STALE_MS`), which wins, and the source gives no reason for naming the shared `eco-features` head.
 **Approved**: pending
 
 **Decision**: While no stream is live, the interval tick only retries the stream (`pollOnInterval: false`), and window focus invalidates every kind.

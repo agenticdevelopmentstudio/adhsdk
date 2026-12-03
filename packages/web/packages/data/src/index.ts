@@ -155,7 +155,7 @@ export {
 } from "./workspace-bootstrap-seed";
 
 // The workspace change stream (`GET /v1/workspaces/{slug}/changes`): each `changed` event invalidates
-// the cache keys its kinds name, and while a watch is open those keys get a 30-minute `staleTime`.
+// the cache keys its kinds name, and while a watch is open the entries it pushes to get a 30-minute `staleTime`.
 // A host calls `useWorkspaceChanges(slug, { extra })` once, where the open workspace is mounted, and
 // passes its own keys per kind in `extra`.
 export {
@@ -168,7 +168,6 @@ export {
   parseWorkspaceChange,
   invalidateWorkspaceChanges,
   workspacePushedPrefixes,
-  workspacePushedStaleTime,
   workspaceChangesUrl,
   watchWorkspaceChanges,
   useWorkspaceChanges,
