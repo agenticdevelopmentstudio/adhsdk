@@ -534,11 +534,13 @@ final class SessionControllerTests: XCTestCase {
     }
 
     /// Only a cancellation, or a transport failure under a cancelled task,
-    /// counts as one; the backend's answer never does.
+    /// counts as one; the backend's answer never does. A transport failure
+    /// need not be a `URLError`: a custom transport may throw its own.
     func testOnlyATransportFailureUnderACancelledTaskIsACancellation() async {
         XCTAssertTrue(BrowserSignIn.isCancellation(CancellationError()))
         XCTAssertTrue(BrowserSignIn.isCancellation(URLError(.cancelled)))
         XCTAssertFalse(BrowserSignIn.isCancellation(URLError(.timedOut)))
+        XCTAssertFalse(BrowserSignIn.isCancellation(POSIXError(.ECONNRESET)))
         XCTAssertFalse(BrowserSignIn.isCancellation(SessionError.invalidCredentials))
         let underCancel = Task { () -> [Bool] in
             withUnsafeCurrentTask { $0?.cancel() }
@@ -547,15 +549,21 @@ final class SessionControllerTests: XCTestCase {
                 underlyingError: SessionError.invalidCredentials
             )
             let undecodable = DecodingError.dataCorrupted(.init(codingPath: [], debugDescription: "bad"))
+            let wrappedReset = ClientError(
+                operationID: "exchange", operationInput: "", causeDescription: "",
+                underlyingError: POSIXError(.ECONNRESET)
+            )
             return [
                 BrowserSignIn.isCancellation(URLError(.timedOut)),
+                BrowserSignIn.isCancellation(POSIXError(.ECONNRESET)),
+                BrowserSignIn.isCancellation(wrappedReset),
                 BrowserSignIn.isCancellation(SessionError.invalidCredentials),
                 BrowserSignIn.isCancellation(wrappedRefusal),
                 BrowserSignIn.isCancellation(undecodable)
             ]
         }
         let verdicts = await underCancel.value
-        XCTAssertEqual(verdicts, [true, false, false, false])
+        XCTAssertEqual(verdicts, [true, true, true, false, false, false])
     }
 
     func testOnlyAFailureBeforeAnAnswerIsRetried() {
