@@ -15,9 +15,9 @@ tags:
 depends-on:
   - 059c2877-d705-4ff4-b649-554fdafcfaaa
   - 3ea9329e-5acc-4c43-b5ce-bb8c50570104
-version: 2.0.0
+version: 3.0.0
 created: 2026-11-23
-modified: 2026-12-02
+modified: 2026-12-03
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -33,7 +33,7 @@ These are the panes of consented support access. A customer, or a hub user, sees
 The pieces:
 
 - `@adh-sdk/support-access` (`packages/web/packages/features/support-access/src/`, a new package): `SupportAccessPane` (customer and hub user), `GrantCard`, `AccessLogList`, `SupportGrantsPane` (product admin), `SupportViewer` and `AdminGrantCard` (the card of a grant for a product admin or an operator, reused by the operator panes).
-- `@adh-sdk/adh-admin` (`packages/web/packages/features/adh-admin/src/panes/`): `CustomerDataAccessPane`, registered as the operator site's pane `customer-data`, with three tabs: Permission requests (`CustomerDataRequestsTab`), Emergency access (`CustomerDataEmergencyTab`) and Viewing history (`CustomerDataHistoryTab`).
+- `@adh-sdk/adh-admin` (`packages/web/packages/features/adh-admin/src/panes/`): the operator site's Customer Data Access section, `customer-data`, whose three parts its topic lists as `subtopics` for the admin rail, each a page: Permission requests (`CustomerDataRequestsPane`, drawing `CustomerDataRequestsTab`), Emergency access (`CustomerDataEmergencyPane`, `CustomerDataEmergencyTab`) and Viewing history (`CustomerDataHistoryPane`, `CustomerDataHistoryTab`). `CustomerDataAccessPane`, registered as the pane `customer-data`, is the bare section page and forwards a `?tab=` link from when the parts were tabs.
 - The hub's settings topic `support-access` (`topics.ts`, `registry.tsx` and `UserSettingsOverlay.tsx` in `packages/web/packages/adh/src/settings/`), which renders `SupportAccessPane side="account"` for the signed-in hub user and is hidden when the grants read answers 404.
 
 ## Behavioral Requirements
@@ -56,11 +56,11 @@ The pieces:
 
 ### The operator panes
 
-- **operator-page**: the operator's panes MUST be one page, `CustomerDataAccessPane` ("Customer Data Access"), with the tabs Permission requests, Emergency access and Viewing history, in that order, worded for someone who does not know the backend's terms (no "grant", "break glass" or "attestation" on screen). The tab shown MUST be kept in `?tab=` (`requests`, `emergency`, `history`), read after mount and written with `history.replaceState` when the tab changes; an unknown value shows Permission requests. View history on a request MUST switch to Viewing history with that request's id applied.
-- **operator-grants**: the Permission requests tab (`CustomerDataRequestsTab`) MUST list all grants (`/v1/system/support_grants`) with a filter by status and by kind (the statuses in plain words: Waiting for an answer, Open, Declined, Never answered, Ran out, Ended early), emergency grants apart from those with permission, paged with Previous and Next; MUST offer a request on behalf of a target (a customer, with the product's ecosystem id, or a hub user; ids as uuids; reason and length as in [request-form](#requirements/request-form)) End access on a live grant, and View history on any grant that is not waiting for an answer; and MUST show a revoked emergency grant in red. A refused request is shown as the backend words it, and a `step_up_required` refusal as an instruction to sign in again with a second factor, since the operator console has no step-up redirect.
-- **break-glass-form**: the Emergency access tab (`CustomerDataEmergencyTab`) MUST ask for the target (a customer or a hub user, by uuid), the product for a customer, a reason of 10 to 500 characters (counted trimmed), an explanation of why it can't wait (the attestation) of at least 40 characters (counted trimmed), an incident or ticket reference of at most 500 characters and a length of 1 to 4 hours (default 1), MUST say that a second factor (aal 2, from a sign-in in the last ten minutes) is required, and MUST refuse a reason outside its bounds, a short attestation, a missing reference or a length outside the bounds without a request.
-- **log-pane**: the Viewing history tab (`CustomerDataHistoryTab`) MUST list the read log of one grant (`/v1/system/support_access`), newest first, with each read's time, method and path, paged with Previous and Next. The backend reads it one grant at a time, so the tab MUST take an access id (a grant's uuid), from View history or pasted, and read nothing before one is applied.
-- **pane-ids**: the pane MUST be registered in `adminPanes.ts` and the topic in `adminTopics.ts` with the id `customer-data` (labeled "Customer Data Access", under Access), and `index.ts` MUST export it. The admin site's old addresses `/support-grants`, `/break-glass` and `/support-access` MUST redirect permanently to `/customer-data?tab=requests`, `?tab=emergency` and `?tab=history` (the `admin` entry's `extraRedirects` in the site registry).
+- **operator-page**: the operator's panes MUST be one section, "Customer Data Access", whose three parts are its topic `subtopics` in `adminTopics.ts` (`CUSTOMER_DATA_SUBTOPICS`, alphabetical: Emergency access `emergency`, Permission requests `requests`, Viewing history `history`), each a page of its own under `/customer-data/<id>`, so the admin rail lists them as a topic list rather than tabs; the topic's `overviewHelp` says what the section is for while no part is chosen. Each part is its own pane, `CustomerDataRequestsPane`, `CustomerDataEmergencyPane` and `CustomerDataHistoryPane`, titled with the part's label and worded for someone who does not know the backend's terms (no "grant", "break glass" or "attestation" on screen). `CustomerDataAccessPane`, the bare `/customer-data`, MUST draw nothing and forward a `?tab=` link (`requests`, `emergency`, `history`, keeping `access`) to its part with `router.replace`, ignoring an unknown value. View history on a request MUST open `/customer-data/history?access=<id>`; the Viewing history pane MUST read the access from `?access=` once the address is known, and write a pasted one there with `history.replaceState`, so a reload or a shared link shows the same history.
+- **operator-grants**: the Permission requests part (`CustomerDataRequestsTab`) MUST list all grants (`/v1/system/support_grants`) with a filter by status and by kind (the statuses in plain words: Waiting for an answer, Open, Declined, Never answered, Ran out, Ended early), emergency grants apart from those with permission, paged with Previous and Next; MUST offer a request on behalf of a target (a customer, with the product's ecosystem id, or a hub user; ids as uuids; reason and length as in [request-form](#requirements/request-form)) End access on a live grant, and View history on any grant that is not waiting for an answer; and MUST show a revoked emergency grant in red. A refused request is shown as the backend words it, and a `step_up_required` refusal as an instruction to sign in again with a second factor, since the operator console has no step-up redirect.
+- **break-glass-form**: the Emergency access part (`CustomerDataEmergencyTab`) MUST ask for the target (a customer or a hub user, by uuid), the product for a customer, a reason of 10 to 500 characters (counted trimmed), an explanation of why it can't wait (the attestation) of at least 40 characters (counted trimmed), an incident or ticket reference of at most 500 characters and a length of 1 to 4 hours (default 1), MUST say that a second factor (aal 2, from a sign-in in the last ten minutes) is required, and MUST refuse a reason outside its bounds, a short attestation, a missing reference or a length outside the bounds without a request.
+- **log-pane**: the Viewing history part (`CustomerDataHistoryTab`) MUST list the read log of one grant (`/v1/system/support_access`), newest first, with each read's time, method and path, paged with Previous and Next. The backend reads it one grant at a time, so the part MUST take an access id (a grant's uuid), from View history or pasted, and read nothing before one is applied.
+- **pane-ids**: the bare pane MUST be registered in `adminPanes.ts` and the topic in `adminTopics.ts` with the id `customer-data` (labeled "Customer Data Access", under Access), and `index.ts` MUST export it and the three part panes. The admin site's old addresses `/support-grants`, `/break-glass` and `/support-access` MUST redirect permanently to `/customer-data/requests`, `/customer-data/emergency` and `/customer-data/history` (the `admin` entry's `extraRedirects` in the site registry).
 
 ### The topic and the route
 
@@ -103,9 +103,9 @@ Vectors are asserted in `src/__tests__/SupportAccessPane.test.tsx` and `SupportG
 | support-panes-011 | settings-tab | The hub settings registry | A `support-access` topic with its endpoint `/v1/account/support/grants`, hidden on a 404 |
 | support-panes-012 | grant-list | A product with one live and one ended grant | Both listed with their states, live first; open and revoke only on the live one |
 | support-panes-013 | viewer-open | A live grant opened | The tables of `SUPPORT_CONTENT_TABLES` are offered; one table pages its rows (Next, Previous) and one row opens |
-| support-panes-014 | log-pane, pane-ids | The log pane with a grant id applied, and with none; the registries | Only that grant's reads, newest first, and nothing read before an id is applied; the `customer-data` id present in `adminPanes.ts` and `adminTopics.ts` and exported |
+| support-panes-014 | log-pane, pane-ids | The log pane with a grant id applied, and with none; the registries | Only that grant's reads, newest first, and nothing read before an id is applied; the `customer-data` id present in `adminPanes.ts` and `adminTopics.ts` with its three parts, alphabetical, and its overview, and every pane exported |
 | support-panes-015 | break-glass-form | The form open | It says a second factor is required, and refuses a missing reference |
-| support-panes-016 | operator-page | `?tab=emergency`; then View history on an ended request | The page opens on Emergency access; View history switches to Viewing history, writes `?tab=history` and applies that request's id |
+| support-panes-016 | operator-page | The bare pane at `?tab=requests`, `?tab=emergency`, `?tab=history&access=<id>` and `?tab=nope`; each part pane; View history on an ended request; Viewing history at `?access=<id>`, then a pasted id, then back | The bare pane draws nothing and replaces the address with the part's (keeping `access`), and stays put for an unknown value; each part is titled with its label and fetches only its own data; View history pushes `/customer-data/history?access=<id>`; Viewing history shows the access the address names, writes a pasted one to `?access=` and follows back and forward |
 ## Edge Cases
 
 - **A lapsed request (MUST)**: a request undecided for seven days shows as ended ("Lapsed"), with no approve button.
@@ -196,6 +196,10 @@ Not applicable: the panes log nothing.
 **Rationale**: No hub pane is localized yet, so these follow the rest; the debt is paid when the hub adopts a localization layer, and **Localization** says what a port must do meanwhile.
 **Approved**: pending
 
+
+**Decision**: The operator console's Customer Data Access parts are a topic list in the admin rail, each its own page, not tabs.
+**Rationale**: The owner asked for the hub's design language (2026-12-03): the hub chooses between pages with a topic list, and these were the only tabs in the admin console. The parts are data on the topic (`subtopics`), so the site's rail draws them with nothing specific to this section.
+**Approved**: 2026-12-03
 ## Compliance
 
 | Check | Status | Category |
@@ -209,6 +213,7 @@ The code is written. The panes hold no data rules (those are in the support clie
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 3.0.0 | 2026-12-03 | Mike Fullerton | The operator's Customer Data Access parts are a topic list (subtopics) of their own pages instead of tabs; ?tab= links are forwarded. |
 | 2.0.0 | 2026-12-02 | Mike Fullerton | The operator's three panes are one Customer Data Access page with three tabs, in plain words; the old routes redirect |
 | 1.1.0 | 2026-11-23 | Mike Fullerton | Matches the code: operator filters and log pane, customer search, step-up on request and revoke, viewer paging, settings tab, break-glass bounds, English-literals decision |
 | 1.0.0 | | | Initial creation |

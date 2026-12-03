@@ -12,11 +12,11 @@ import { formatDateTime } from "../lib/timestamps";
 import { isUuidText, supportRefusalText } from "./supportTarget";
 
 /**
- * The Viewing history tab of Customer Data Access (the backend's support read log): every page
+ * The Viewing history page of Customer Data Access (the backend's support read log): every page
  * support viewed under one access, newest first, with its time, method and path. The backend reads
- * it one access at a time, so the tab shows the one `accessId` names: View history on a request
+ * it one access at a time, so the page shows the one `accessId` names: View history on a request
  * sets it, or the operator pastes an id. While the backend's `consented_access` switch is off it
- * answers 404 and the tab says so. The caller keys it by `accessId`, so another access starts it
+ * answers 404 and the page says so. The caller keys it by `accessId`, so another access starts it
  * afresh: the box filled with that id, on page one.
  */
 export function CustomerDataHistoryTab({

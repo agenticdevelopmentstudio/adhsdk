@@ -2,11 +2,11 @@
 id: d04eef56-2dbf-4148-964b-c095f242227f
 title: "DataTable"
 type: ingredient
-version: 1.6.0
+version: 2.0.0
 status: review
 language: en
 created: 2026-06-26
-modified: 2026-12-01
+modified: 2026-12-03
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -71,7 +71,7 @@ foundation for details-pane lists and member-picking dialogs.
 ### Column Sizing (`autoSizeColumns`, opt-in)
 
 - **size-columns-to-widest-cell**: With `autoSizeColumns`, a column with no declared `width` MUST be as wide as its WIDEST cell, measured across the header and every row, so all rows share one track and the columns LINE UP. The measuring MUST finish before paint (no misaligned frame is ever shown) and MUST repeat when the rows or columns change. See Design Decisions for why a bare `max-content` track is not enough.
-- **resize-columns-by-drag**: With `autoSizeColumns`, each column (except one marked `resizable: false`) MUST offer a drag handle on its TRAILING border that sets an explicit width; DOUBLE-CLICKING the handle MUST clear it, springing the column back to fitting its content. A dragged width MUST win over the measured one, and MUST NOT go below a legible minimum (48px).
+- **resize-columns-by-drag**: With `autoSizeColumns`, each column (except one marked `resizable: false`) MUST offer a drag handle on its TRAILING border that sets an explicit width; DOUBLE-CLICKING the handle MUST clear it, springing the column back to fitting its content. A dragged width MUST win over the measured one, and MUST NOT go below a legible minimum (48px). A handle MUST NOT reach past the grid's own edge: a list whose columns fit MUST show no horizontal scroll bar.
 - **persist-column-widths**: Given `columnWidthsKey`, the dragged widths MUST persist (localStorage under key `data-table-cols:{columnWidthsKey}`) so a table remembers its layout across visits.
 - **fill-slack-not-stretch**: Content-sized columns MUST pack to the leading edge — a trailing filler track absorbs any leftover width — rather than stretching to fill the table.
 - **truncate-when-dragged-narrow**: A column dragged NARROWER than its content MUST ellipsise, never reflow (which would knock every row out of vertical alignment).
@@ -127,7 +127,7 @@ Whether reordering should be disabled while a sort or filter is in force is a ca
 - Row: `text-apt-text`, hover `bg-apt-surface-2`, selected `bg-apt-gold/15`; divider `border-t border-apt-border`.
 - Selection checkbox column: width `2.75rem`, not resizable.
 - Column widths come from a CSS grid template built from each column's `width` — or, with `autoSizeColumns`, from the measured width of each column's widest cell, which the user may override by dragging the column's trailing border (`cursor-col-resize`, `hover:bg-apt-gold/40`, matching the topic list's rail handle).
-- Resize handle: `absolute top-0 right-0 h-full w-1.5 translate-x-1/2` on the trailing border of each resizable column header.
+- Resize handle: `absolute top-0 right-0 h-full w-1.5 translate-x-1/2` on the trailing border of each resizable column header, straddling the border. The last column's handle drops `translate-x-1/2` when no filler track follows it, so it sits inside the grid's edge instead of 3px past it, which would widen the scroller and show a horizontal scroll bar on a list that fits.
 - No raw hex; no `!important`.
 - Group header row (`groupBy`): one cell spanning every column (`grid-column: 1 / -1`) on `bg-apt-surface-2` with `border-t border-apt-border`; the label is `text-xs font-semibold text-apt-text-muted`, `px-3 py-1.5`, truncated.
 ## States
@@ -402,3 +402,4 @@ Not applicable: DataTable is a presentational primitive; it emits no structured 
 | 1.4.2 | 2026-11-14 | Mike Fullerton | Split not-hijack-cell-controls in two, promoted the two-state sort cycle, select-all toggle and focused-row rule to named requirements, defined DataTableReorder, SortableDrop and DataTableRowContext, added vectors T32 to T39 with concrete values, recorded reduced-motion and English-only strings as Design Decisions, and corrected the SwiftUI, AppKit and WinUI 3 notes. |
 | 1.5.0 | 2026-12-01 | Mike Fullerton | Optional group header rows (groupBy): a presentation-only header before each change of group label, rows kept in the given order, kept out of selection, keyboard movement and column measurement, and overriding reorder. New requirements group-header-per-label-change, group-header-presentation-only, group-header-not-measured, groupby-overrides-reorder; vectors T40 to T45. |
 | 1.6.0 | 2026-12-01 | Mike Fullerton | Column align gains an additive center option that centres the header and cells. |
+| 2.0.0 | 2026-12-03 | Mike Fullerton | The last column's resize handle stays inside the grid, so a list that fits shows no horizontal scroll bar. |

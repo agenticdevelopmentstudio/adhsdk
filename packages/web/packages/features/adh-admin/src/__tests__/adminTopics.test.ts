@@ -27,6 +27,12 @@ describe("every admin list is alphabetical", () => {
     }
   });
 
+  it("each section's own parts", () => {
+    for (const t of ADMIN_TOPICS) {
+      if (t.subtopics) expect(isAlphabetical(t.subtopics.map((p) => p.label))).toBe(true);
+    }
+  });
+
   it("the Invitations pane's sub-topics", () => {
     expect(isAlphabetical(INVITATION_TOPICS.map((t) => t.label))).toBe(true);
   });
@@ -76,5 +82,13 @@ describe("the operator's provider catalog (phase 8)", () => {
     expect(topic?.label).toBe("AI Providers");
     expect(topic?.category).toBe("ai-processing");
     expect(ADMIN_PANES["llm-providers"]).toBeDefined();
+  });
+});
+
+describe("Customer Data Access", () => {
+  it("opens its three parts as a topic list, with an overview while none is chosen", () => {
+    const topic = ADMIN_TOPICS.find((t) => t.id === "customer-data");
+    expect(topic?.subtopics?.map((p) => p.id)).toEqual(["emergency", "requests", "history"]);
+    expect(topic?.overviewHelp).toBeTruthy();
   });
 });

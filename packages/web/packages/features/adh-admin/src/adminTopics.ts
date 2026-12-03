@@ -27,6 +27,9 @@ import {
   Wallet,
   Eye,
   LifeBuoy,
+  Siren,
+  Send,
+  History as HistoryIcon,
   type LucideIcon,
 } from "lucide-react";
 
@@ -81,16 +84,56 @@ export type AdminCategory = {
   icon: LucideIcon;
 };
 
+/** One part of a section that has parts of its own, shown as a further topic list beside the
+ *  section's row. `id` is the route segment under the section (`/<section>/<id>`, one
+ *  app/(admin)/<section>/<id>/page.tsx each). */
+export type AdminSubtopic = {
+  id: string;
+  label: string;
+  description: string;
+  icon: LucideIcon;
+};
+
 /** One admin section. `id` doubles as the route segment on the admin site (`/<id>`, one
  *  app/(admin)/<id>/page.tsx each). `category` files it under one {@link AdminCategory} — the
- *  rail's second level. */
+ *  rail's second level. A section with `subtopics` opens them as the rail's third level instead
+ *  of a page of its own: each is a page at `/<id>/<subtopic id>`. */
 export type AdminTopic = {
   id: AdminTopicId;
   category: AdminCategoryId;
   label: string;
   description: string;
   icon: LucideIcon;
+  subtopics?: readonly AdminSubtopic[];
+  /** For a section with `subtopics`: what the section is for, shown in the detail while none of
+   *  its parts is chosen. */
+  overviewHelp?: string;
 };
+
+/** Customer Data Access's three parts, in rail (alphabetical) order. Each is its own page under
+ *  /customer-data, so the hub's topic list does what tabs did on one page before 2026-12-03. */
+export const CUSTOMER_DATA_SUBTOPICS = [
+  {
+    id: "emergency",
+    label: "Emergency access",
+    description: "Open access at once, without asking, when it can't wait",
+    icon: Siren,
+  },
+  {
+    id: "requests",
+    label: "Permission requests",
+    description: "Ask a person to let support see their data, and every request so far",
+    icon: Send,
+  },
+  {
+    id: "history",
+    label: "Viewing history",
+    description: "Every page support viewed under one access",
+    icon: HistoryIcon,
+  },
+] as const satisfies readonly AdminSubtopic[];
+
+export type CustomerDataSubtopicId = (typeof CUSTOMER_DATA_SUBTOPICS)[number]["id"];
 
 // Seventeen sections in one flat rail was too many to scan, so the rail is two levels: these
 // categories, then the sections filed under the chosen one. Alphabetical by label — and
@@ -182,6 +225,9 @@ export const ADMIN_TOPICS: AdminTopic[] = [
     label: "Customer Data Access",
     description: "Ask permission to see a customer's data, open it in an emergency, and see what was viewed",
     icon: LifeBuoy,
+    subtopics: CUSTOMER_DATA_SUBTOPICS,
+    overviewHelp:
+      "Support sometimes needs to see a customer's data to help them. Ask the person for permission first. In an emergency you can open access without asking; the person is told and can end it. Every page viewed is recorded.",
   },
   {
     id: "feature-flags",

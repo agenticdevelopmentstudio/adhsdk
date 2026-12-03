@@ -15,3 +15,7 @@
 **Rationale**: No hub pane is localized yet, so these follow the rest; the debt is paid when the hub adopts a localization layer, and **Localization** says what a port must do meanwhile.
 **Approved**: pending
 
+
+**Decision**: The operator console's Customer Data Access parts are a topic list in the admin rail, each its own page, not tabs.
+**Rationale**: The owner asked for the hub's design language (2026-12-03): the hub chooses between pages with a topic list, and these were the only tabs in the admin console. The parts are data on the topic (`subtopics`), so the site's rail draws them with nothing specific to this section.
+**Approved**: 2026-12-03
