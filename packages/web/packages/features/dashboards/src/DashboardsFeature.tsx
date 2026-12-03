@@ -5,7 +5,6 @@ import { Layers, Globe } from "lucide-react";
 
 import { useResourceList } from "@adh-sdk/data";
 import type { SiteGroupView, SiteView } from "@adh-sdk/data/monitored-sites";
-import { listGroups, listSites } from "@adh-sdk/data/monitored-sites";
 import { ErrorText } from "@adh-sdk/ui/components/error-text";
 import {
   RailHostBoundary,
@@ -15,6 +14,12 @@ import {
 } from "@adh-sdk/resource";
 import { GroupsSection } from "./GroupsSection";
 import { SitesSection } from "./SitesSection";
+import {
+  loadMonitoredSiteGroups,
+  loadMonitoredSites,
+  monitoredSiteGroupsKey,
+  monitoredSitesKey,
+} from "./first-read";
 
 /**
  * The Dashboards (Site Monitoring) feature, dismantled into the one merged stack: a Groups / Sites
@@ -78,24 +83,21 @@ export function DashboardsFeature({
   // given write can move. The error slots stay separate for the reason the hand-rolled loaders
   // kept them separate — the two reads run concurrently, and a shared slot let one's success
   // wipe the other's failure, leaving that section on a permanent unexplained "Loading…".
-  const loadGroups = useCallback(() => listGroups({ workspace: workspaceSlug }), [workspaceSlug]);
+  const loadGroups = useCallback(() => loadMonitoredSiteGroups(workspaceSlug), [workspaceSlug]);
   const {
     items: groups,
     reload: reloadGroups,
     error: groupsError,
     isFetching: groupsFetching,
-  } = useResourceList<SiteGroupView>(
-    `workspace:${workspaceSlug ?? ""}:monitored-site-groups`,
-    loadGroups,
-  );
+  } = useResourceList<SiteGroupView>(monitoredSiteGroupsKey(workspaceSlug), loadGroups);
 
-  const loadSites = useCallback(() => listSites({ workspace: workspaceSlug }), [workspaceSlug]);
+  const loadSites = useCallback(() => loadMonitoredSites(workspaceSlug), [workspaceSlug]);
   const {
     items: sites,
     reload: reloadSites,
     error: sitesError,
     isFetching: sitesFetching,
-  } = useResourceList<SiteView>(`workspace:${workspaceSlug ?? ""}:monitored-sites`, loadSites);
+  } = useResourceList<SiteView>(monitoredSitesKey(workspaceSlug), loadSites);
 
   // Both re-reads SWALLOW, which the hand-rolled loaders did by construction and the hook's
   // `reload` does not: these run as `useMasterDetailForm`'s `refresh`, inside its save/delete
