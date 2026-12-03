@@ -4,11 +4,11 @@
     "id": "8d7e497a-7d39-4cff-a094-11d3950ed43a",
     "title": "ADH Sites Manager Client",
     "type": "ingredient",
-    "version": "1.3.0",
+    "version": "2.0.0",
     "status": "review",
     "language": "en",
     "created": "2026-12-01",
-    "modified": "2026-12-01",
+    "modified": "2026-12-02",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -30,7 +30,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "fd677f17dc636cb1",
+  "synced": "f81be5c24ee8336a",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

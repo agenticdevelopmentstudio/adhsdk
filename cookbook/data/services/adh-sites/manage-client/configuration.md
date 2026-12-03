@@ -4,6 +4,7 @@
 | `ecosystemId` | `string` | required | The ecosystem whose sites a manager call addresses; the hooks take `string \| undefined` and stay off until it is given |
 | `slug` | `string` | required | The site within the ecosystem |
 | `owner` | `string` | required | The owner handle whose visitor list to read |
+| `handle` | `string` | required | `saveSiteEcosystemAddress` and the `saveAddress` mutation only: the ecosystem's new handle in its sites' addresses |
 | `signedIn` | `boolean` | `isSiteReaderSignedIn()` | `fetchOwnerSites` only: read the signed-in list (`true`) or the anonymous twin (`false`) |
 | `state` | `"active" \| "inactive" \| "archived"` | none | `fetchManagedSites` and `useManagedSites` only: list one state |
 | `name` | `string` | `file.name` | `uploadManagedSiteFile` only: the file name placed under `/files/` |

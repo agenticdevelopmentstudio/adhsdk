@@ -5,6 +5,10 @@
 - The path grammar accepts `settings` and `layout` as slugs, since each is only ever read as a second segment. The backend still reserves `settings` (with `catalog` and `validate`): the wizard refuses it before Create, while the settings form lets it through and shows the backend's `slug_reserved` under the slug field.
 - A member who follows a link to `["new"]` sees the list with no wizard; a link to `["new", <key>]` with a key the catalog does not know opens the wizard on Starting point.
 - The wizard's taken slugs are the ones the feature has read; a slug taken by a site created elsewhere since is caught by the backend's `slug_taken`, which sends the wizard back to Name.
+- The same slug can name two sites of one workspace when they live in different ecosystems, since a slug is unique only within its ecosystem; the member's list is read by the workspace's handle, which answers the workspace's own ecosystem first, so a member's site view reads the site by its own `address.ecosystem`.
+- `address` cannot be a site's slug: the wizard refuses it before Create, and the settings form lets it through and shows the backend's `slug_reserved`.
+- An old address (the workspace's handle, or a handle the ecosystem gave up) still answers a site, with the address it has now; the visitor feature reports it through `onMoved` and a host that passes none just draws the site.
+- A named ecosystem's handle is not known until its address read lands, so the wizard and the empty state show `…` (and the wizard no address line) rather than the workspace's slug; the workspace's own ecosystem shows the workspace slug in the meantime.
 - A title made only of symbols or non-Latin letters gives the slug `site`; an accented letter is dropped, so "Café" gives `caf`.
 - The site address in the wizard is read from the page's origin on the client, so a server render shows no host.
 - A template whose page has no data binding gives `<key>` in "Set a value"; a page with no log stream has no "Append a log line".

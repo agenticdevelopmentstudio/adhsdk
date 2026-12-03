@@ -1,0 +1,29 @@
+
+- A list page without a `sites` field adds no rows; a page without `nextCursor` ends the read like `nextCursor: null`.
+- A list with many pages makes one request per page, in sequence; there is no upper bound on the number of pages.
+- A failure on any page rejects the whole list; the rows already read are discarded.
+- `state` and `cursor` left undefined are not sent; `withV1Query` drops them.
+- An ecosystem id, slug, handle, data key or file id holding `/`, a space or another reserved character is encoded, so it stays one segment.
+- `isSitesFeatureOff` checks status and code together: a 403 `feature_not_enabled` or a 404 with another code is not the guard.
+- A create body may carry a `templateKey`, a `document`, both or neither; the client sends what it is given and the backend decides.
+- An upload whose PUT fails leaves no pending file behind when the clean-up delete succeeds. When that delete also fails, the pending file stays for the backend to sweep, and the caller still sees the PUT's error.
+- A complete call the backend refuses (a 5xx rolls back, `409 file_not_uploaded` leaves the file pending, a 413 has already deleted it) is followed by the same clean-up delete, so the pending file does not hold one of the site's file slots until the backend reaps it a day later; after a 413 the delete finds nothing, which is harmless.
+- A complete call that fails with no answer (the network dropped) deletes nothing: the backend may have completed the file, which replaces an older ready file at that path, and deleting it would lose both. A file still pending is left for the backend's reaper.
+- The signal reaches only the PUT: an abort after the PUT has finished does not stop the complete call, and nothing is cleaned up.
+- A file's name is placed under `/files/` as it is. The backend refuses a path it cannot use (`invalid_file_path`), a file over its limit (`file_too_large`), a site over its quota (`quota_exceeded`) or file count (`too_many_files`), and a site that is not active (`site_not_active`); `siteRefusalCode` reads each code for the caller.
+- `putPresigned` reports `body.size` as the total when the browser cannot compute the event's total.
+- The files read uses the site reader's call, which reads an unavailable storage service (503 `storage_unavailable`) as no files.
+- A hook given an undefined argument stays disabled.
+- A mutation made before the ecosystem is known throws before any request, and react-query reports that as the mutation's error.
+- Every successful write invalidates every Sites read for every tenant, not only the site it changed.
+- The two list hooks and the single-site hook refetch every 30 seconds while mounted, so a state change made by the backend's sweep shows without a reload; the files read refetches every 10 minutes, inside its URLs' 15-minute life, so an open card's thumbnails never answer 403; the settings read does not poll.
+- The toolkit query client sets a 5-minute `staleTime`, so a plain `refetchOnWindowFocus: true` would skip the focus re-read for five minutes after a fetch; the list, site and files hooks use `'always'`.
+- A delete answered `204 No Content` is a success; `authedJson` would throw on it, so the three deletes use `authedRequest`.
+- A successful write settles before the invalidation's refetches finish; a refetch that fails afterwards does not turn the write into a failure.
+- After a delete, or a rename of the slug, the old slug's site, data, logs and files entries are removed rather than invalidated, so no read refetches a site that no longer answers at that slug.
+- A site's files entry is keyed `files(tenant, ecosystemId, slug)`, which is the site's key plus `"files"`, so removing the old slug's site key takes it too and the invalidation never refetches the old slug's files into a 404.
+- The owner list's signed-in state is read once per call: a list read signed out follows every page through `publicJson`, even if a token arrives midway, and the hook's next read (under the signed-in key) re-reads the signed-in list.
+- On the server `isSiteReaderSignedIn()` is false (no `window`), so a `fetchOwnerSites` made there with the default reads the anonymous twin.
+- Signed out, the owner list holds only the owner's active public sites; signed in, it can also hold inactive sites of ecosystems the caller manages, and the caller filters what it shows.
+- `fetchPublicSiteMeta` answers `null` for a site that exists but is not public, even when the visitor could see it signed in: the server read carries no viewer identity, and the page body reads the site again in the browser as the visitor.
+- `API_BACKEND_URL` with surrounding spaces or a trailing slash (`" https://x/ "`) is trimmed, so the request path never doubles the slash.

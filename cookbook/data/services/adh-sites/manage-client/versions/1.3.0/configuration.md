@@ -1,0 +1,16 @@
+
+| Option | Type | Default | Description |
+|--------|------|---------|-------------|
+| `ecosystemId` | `string` | required | The ecosystem whose sites a manager call addresses; the hooks take `string \| undefined` and stay off until it is given |
+| `slug` | `string` | required | The site within the ecosystem |
+| `owner` | `string` | required | The owner handle whose visitor list to read |
+| `signedIn` | `boolean` | `isSiteReaderSignedIn()` | `fetchOwnerSites` only: read the signed-in list (`true`) or the anonymous twin (`false`) |
+| `state` | `"active" \| "inactive" \| "archived"` | none | `fetchManagedSites` and `useManagedSites` only: list one state |
+| `name` | `string` | `file.name` | `uploadManagedSiteFile` only: the file name placed under `/files/` |
+| `onProgress` | `(loaded: number, total: number) => void` | none | `uploadManagedSiteFile` and `putPresigned`: follows the PUT |
+| `signal` | `AbortSignal` | none | `uploadManagedSiteFile` and `putPresigned`: aborts the PUT |
+
+`fetchPublicSiteMeta(owner, slug)` reads `API_BACKEND_URL` from the server's environment (each Vercel project, and `.env.local` locally, e.g. `http://localhost:8080`).
+
+Fixed values in source: the metadata read's revalidate period (30 seconds); the page size (200, `SITES_PAGE_LIMIT`, the backend's maximum); the refetch period of the lists and the open site (30 seconds, `SITES_LIST_REFETCH_MS`); and the refetch period of a site's files (10 minutes, `SITE_FILES_REFETCH_MS`, inside the 15 minutes a presigned GET lives, the backend's `SITE_FILE_URL_TTL_SECONDS`). The browser routes reach the backend through the hub's `/api/:path*` rewrite; the server metadata read calls the backend directly at `API_BACKEND_URL`, without the `/api` prefix; the presigned URL is the storage origin's and is used as the backend gave it.
+
