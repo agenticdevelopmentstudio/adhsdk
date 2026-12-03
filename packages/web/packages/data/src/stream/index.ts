@@ -52,8 +52,18 @@ export interface ConnectSseOptions {
    * first, because the payload is delivered before the teardown.
    */
   closeOn?: string | readonly string[]
-  /** Fallback action, run on an interval + on window focus while polling. */
+  /**
+   * Fallback action, run on window focus while polling, and on the interval tick too unless
+   * {@link pollOnInterval} is `false`.
+   */
   onPoll: () => void
+  /**
+   * Whether the interval tick calls `onPoll`. Defaults to `true`, so every existing caller is
+   * unchanged. When `false`, the tick only retries opening the stream (the self-healing path)
+   * and `onPoll` runs on window focus alone: for a caller whose poll is costly and whose stream
+   * carries the changes, a catch-up on focus is enough and a timer-driven refetch is waste.
+   */
+  pollOnInterval?: boolean
   /** Fallback poll cadence (ms); defaults to {@link DEFAULT_SSE_POLL_INTERVAL_MS}. */
   pollIntervalMs?: number
   /**
@@ -68,12 +78,13 @@ export interface ConnectSseOptions {
 
 /**
  * Open a token-in-query SSE stream listening for `event` (or every name in it), with a self-healing poll
- * fallback. Returns a handle whose `close()` removes the listener, clears the poll
+ * fallback (on the interval tick unless `pollOnInterval` is `false`; window focus always polls). Returns a handle whose `close()` removes the listener, clears the poll
  * timer/focus handler and closes the stream. A no-op on the server (no `window`).
  */
 export function connectSse(opts: ConnectSseOptions): SseHandle {
   if (typeof window === 'undefined') return { close() {} }
   const pollIntervalMs = opts.pollIntervalMs ?? DEFAULT_SSE_POLL_INTERVAL_MS
+  const pollOnInterval = opts.pollOnInterval ?? true
 
   let closed = false
   let source: EventSource | null = null
@@ -169,7 +180,7 @@ export function connectSse(opts: ConnectSseOptions): SseHandle {
     focusHandler = opts.onPoll
     window.addEventListener('focus', focusHandler)
     pollTimer = window.setInterval(() => {
-      opts.onPoll()
+      if (pollOnInterval) opts.onPoll()
       // The poll (authedJson) refreshes the token; try to upgrade back to live SSE.
       if (!source && openSse()) stopPolling()
     }, pollIntervalMs)
