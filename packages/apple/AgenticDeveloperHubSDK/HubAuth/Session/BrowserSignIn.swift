@@ -65,10 +65,27 @@ public enum BrowserSignIn {
         // A code that lands after the caller gave up must not sign in.
         try Task.checkCancellation()
         do {
-            return try await client.exchangeOAuthCode(result.code, userAgent: result.userAgent)
-        } catch where shouldRetryExchange(after: error) {
-            try Task.checkCancellation()
-            return try await client.exchangeOAuthCode(result.code, userAgent: result.userAgent)
+            do {
+                return try await client.exchangeOAuthCode(result.code, userAgent: result.userAgent)
+            } catch where shouldRetryExchange(after: error) {
+                try Task.checkCancellation()
+                return try await client.exchangeOAuthCode(result.code, userAgent: result.userAgent)
+            }
+        } catch where isCancellation(error) {
+            // URLSession reports a cancelled request as `URLError.cancelled`;
+            // the caller is promised `CancellationError` either way.
+            throw CancellationError()
+        }
+    }
+
+    /// Whether `error` is the exchange giving way to a cancellation: the
+    /// task's own, or the request's.
+    static func isCancellation(_ error: any Error) -> Bool {
+        if Task.isCancelled { return true }
+        switch unwrapped(error) {
+        case is CancellationError: return true
+        case let error as URLError: return error.code == .cancelled
+        default: return false
         }
     }
 
