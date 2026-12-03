@@ -9,10 +9,12 @@
 //
 // While a watch is open those keys are kept fresh by push, so they get a long `staleTime`
 // ({@link WORKSPACE_PUSHED_STALE_MS}) instead of the client's five minutes, but only an entry that
-// is (a) under a prefix of a watch whose stream is open now and (b) was fetched at or after that
-// stream's latest `ready`. Anything else keeps five minutes: a host that never watches, a workspace
-// the user has left, a watch whose stream has dropped (reconnecting, or closed into the fallback),
-// and an entry restored from IndexedDB or fetched before the stream could push to it.
+// is (a) owned by a watch whose stream is open now (under one of its workspace's prefixes, or keyed
+// by one of its workspace's ecosystems) and (b) was fetched at or after that stream's latest
+// `ready`. Anything else keeps five minutes: a host that never watches, a workspace the user has
+// left, another workspace's or another ecosystem's entries, the tenant-wide lists, a watch whose
+// stream has dropped (reconnecting, or closed into the fallback), and an entry restored from
+// IndexedDB or fetched before the stream could push to it.
 //
 // DEPENDENCIES POINT DOWN. Several keys below are built in feature packages that sit ABOVE this one
 // (`@adh-sdk/organizations`, `@adh-sdk/ecosystem-config`, `@adh-sdk/teams`) and may not be imported
@@ -249,13 +251,28 @@ export function invalidateWorkspaceChanges(
 }
 
 /**
- * The key prefixes a watch on `slug` pins {@link WORKSPACE_PUSHED_STALE_MS} on: every prefix the
- * table invalidates that a `setQueryDefaults` prefix can name, the workspace's route-keyed
- * ecosystem lists, and the host's `extra`. They are also how the pinned `staleTime` maps an entry
- * back to the watch it belongs to, so every key that carries the slug is named down to the slug
+ * The heads of the keys named by ecosystem id rather than slug (`[head, ecosystemId, ...]`). A watch
+ * pins them by head, and owns an entry under one only when its id is one of the watch's workspace's
+ * own ecosystems ({@link watchEcosystemIds}).
+ */
+const ECOSYSTEM_KEYED_HEADS: readonly string[] = [
+  ecosystemFeatureKeys.catalog[0],
+  WORKSPACE_CHANGE_FEATURE_KEYS.featureFlags,
+];
+
+/**
+ * The key prefixes a watch on `slug` pins {@link WORKSPACE_PUSHED_STALE_MS} on: the workspace's own
+ * keys the table invalidates, its route-keyed ecosystem lists, the per-ecosystem heads, and the
+ * host's `extra`. They are also how the pinned `staleTime` maps an entry back to the watch it
+ * belongs to, so every key that carries the slug is named down to the slug
  * (`["workspace-members", slug]`, not the bare head): a left workspace's entries then match no live
- * watch. The tenant-wide lists (workspaces, rows, organizations) and the per-ecosystem heads
- * (`eco-features`, `ecosystem-feature-flags`) carry no slug, so they belong to every live watch.
+ * watch. The per-ecosystem heads (`eco-features`, `ecosystem-feature-flags`) carry no slug, so the
+ * watch owns an entry under them only for its workspace's own ecosystems (see
+ * {@link ECOSYSTEM_KEYED_HEADS}); another workspace's ecosystem keeps five minutes.
+ *
+ * Not the tenant-wide lists (workspaces, rows, organizations): they hold every workspace the user
+ * can see, and one watch is told only about its own, so a rename of any other workspace would sit
+ * behind a 30-minute `staleTime`. They are still invalidated on this workspace's `workspace` kind.
  *
  * Not the bootstrap key: `startWorkspaceBootstrap` passes its own 30-second `staleTime`. Not the
  * item-access entries: they share the `resource-item` prefix with every resource in the app and
@@ -268,16 +285,12 @@ export function workspacePushedPrefixes(
   extra?: WorkspaceChangeExtra,
 ): QueryKey[] {
   return [
-    WORKSPACES_QUERY_KEY,
-    WORKSPACE_ROWS_QUERY_KEY,
-    ORGANIZATIONS_QUERY_KEY,
     [WORKSPACE_CHANGE_FEATURE_KEYS.members, slug],
     [WORKSPACE_CHANGE_FEATURE_KEYS.roles, slug],
     [WORKSPACE_CHANGE_FEATURE_KEYS.assignments, slug],
     workspaceDefaultEcosystemKey(tenantId, slug),
     workspaceHubEcosystemKey(tenantId, slug),
-    [ecosystemFeatureKeys.catalog[0]],
-    [WORKSPACE_CHANGE_FEATURE_KEYS.featureFlags],
+    ...ECOSYSTEM_KEYED_HEADS.map((head) => [head]),
     ...workspaceEcosystemListCacheKeys(slug).flatMap((cacheKey) =>
       RESOURCE_HEADS.map((head) => [head, tenantId, cacheKey]),
     ),
@@ -288,6 +301,8 @@ export function workspacePushedPrefixes(
 /** One open watch handle, as the pinned `staleTime` sees it. */
 interface LiveWatch {
   client: QueryClient;
+  tenantId: string | null;
+  slug: string;
   prefixes: readonly QueryKey[];
   /**
    * When this handle's stream last said `ready` after being down. Null until the first `ready`,
@@ -304,8 +319,45 @@ const liveWatches = new Map<string, Set<LiveWatch>>();
 const watchKey = (tenantId: string | null, slug: string): string => JSON.stringify([tenantId, slug]);
 
 /**
+ * The ecosystems whose `features` and `flags` this watch's stream pushes: the workspace's default
+ * (infrastructure) ecosystem and its hub-data ecosystem, as the cache already holds them (the
+ * bootstrap seeds both, and every pane that reads per-ecosystem keys resolved one of them first).
+ * Both are owned by the workspace, and the backend sends an ecosystem's changes to the workspace
+ * its owner chain resolves to (`sync.workspace_key`, migration 0343). An answer not cached yet
+ * owns nothing, which only means five minutes.
+ */
+function watchEcosystemIds(watch: LiveWatch): string[] {
+  const ids: string[] = [];
+  const defaultEco = watch.client.getQueryData<{ id?: unknown } | null>(
+    workspaceDefaultEcosystemKey(watch.tenantId, watch.slug),
+  );
+  if (typeof defaultEco?.id === "string") ids.push(defaultEco.id);
+  const hub = watch.client.getQueryData<unknown>(workspaceHubEcosystemKey(watch.tenantId, watch.slug));
+  if (typeof hub === "string") ids.push(hub);
+  return ids;
+}
+
+/**
+ * Whether `watch` owns `queryKey`: the key is under one of its prefixes, and under a per-ecosystem
+ * head only for one of the workspace's own ecosystems.
+ */
+function watchOwns(watch: LiveWatch, queryKey: QueryKey): boolean {
+  for (const prefix of watch.prefixes) {
+    if (!partialMatchKey(queryKey, prefix)) continue;
+    const head = prefix[0];
+    if (prefix.length === 1 && typeof head === "string" && ECOSYSTEM_KEYED_HEADS.includes(head)) {
+      const id = queryKey[1];
+      if (typeof id === "string" && watchEcosystemIds(watch).includes(id)) return true;
+      continue;
+    }
+    return true;
+  }
+  return false;
+}
+
+/**
  * THE RULE. An entry is fresh for {@link WORKSPACE_PUSHED_STALE_MS} only when (a) a watch is live on
- * this client for the workspace its key belongs to (one of that watch's prefixes matches it), (b)
+ * this client for the workspace its key belongs to ({@link watchOwns}), (b)
  * that watch's stream is open now, and (c) its data was fetched at or after the stream's latest
  * `ready` (`since`). Otherwise {@link TOOLKIT_STALE_MS}: a left workspace's entries, every entry
  * while the stream is down, and an entry restored from IndexedDB or fetched before the stream
@@ -316,9 +368,7 @@ function pushedStaleTime(client: QueryClient, query: Query<unknown, unknown>): n
   for (const watches of liveWatches.values()) {
     for (const watch of watches) {
       if (watch.client !== client || watch.since === null || fetchedAt < watch.since) continue;
-      if (watch.prefixes.some((prefix) => partialMatchKey(query.queryKey, prefix))) {
-        return WORKSPACE_PUSHED_STALE_MS;
-      }
+      if (watchOwns(watch, query.queryKey)) return WORKSPACE_PUSHED_STALE_MS;
     }
   }
   return TOOLKIT_STALE_MS;
@@ -370,7 +420,7 @@ export function watchWorkspaceChanges(opts: WatchWorkspaceChangesOptions): SseHa
   const client = opts.client ?? getToolkitQueryClient();
 
   const prefixes = workspacePushedPrefixes(tenantId, slug, extra);
-  const watch: LiveWatch = { client, prefixes, since: null };
+  const watch: LiveWatch = { client, tenantId, slug, prefixes, since: null };
   const key = watchKey(tenantId, slug);
   const watches = liveWatches.get(key) ?? new Set<LiveWatch>();
   watches.add(watch);

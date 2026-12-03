@@ -2,8 +2,8 @@
 // table, with and without ecosystem ids; `all` and an unparseable payload invalidate every row;
 // `extra` keys go with their kind; in fallback the interval does not invalidate and focus
 // invalidates everything; and the pushed stale time is 30 minutes only for a live watch's own
-// entries fetched after its stream's latest `ready` while that stream is open, and 5 minutes for
-// everything else.
+// entries (its slug's keys, and the per-ecosystem keys of its default and hub ecosystems) fetched
+// after its stream's latest `ready` while that stream is open, and 5 minutes for everything else.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { QueryClient, type QueryKey } from "@tanstack/react-query";
 
@@ -266,14 +266,25 @@ function staleOf(client: QueryClient, key: QueryKey): number | "static" | undefi
   return staleTime(query as never);
 }
 
-/** Store data under `key` as if fetched at `at`. */
-function fetchedAt(client: QueryClient, key: QueryKey, at: number = Date.now()): void {
-  client.setQueryData(key, { seeded: true }, { updatedAt: at });
+/** Store `data` under `key` as if fetched at `at`. */
+function fetchedAt(
+  client: QueryClient,
+  key: QueryKey,
+  at: number = Date.now(),
+  data: unknown = { seeded: true },
+): void {
+  client.setQueryData(key, data, { updatedAt: at });
+}
+
+/** Cache `acme`'s default ecosystem as `eco-1` and its hub-data ecosystem as `eco-hub`. */
+function resolveEcosystems(client: QueryClient, slug: string = SLUG): void {
+  fetchedAt(client, workspaceDefaultEcosystemKey(T, slug), Date.now(), { id: "eco-1", canManage: true });
+  fetchedAt(client, workspaceHubEcosystemKey(T, slug), Date.now(), "eco-hub");
 }
 
 describe("the pushed stale time", () => {
   const extraOf = (slug: string) => ["workspace-ecosystems", slug];
-  const PUSHED: Name[] = ["workspaces", "members", "flags1", "ecoList", "defaultEco", "hubEco"];
+  const PUSHED: Name[] = ["members", "roles", "assignments", "flags1", "provisioned1", "ecoList"];
 
   it("is 30 minutes for entries fetched after the first ready, and 5 minutes after close", () => {
     const client = new QueryClient();
@@ -281,19 +292,47 @@ describe("the pushed stale time", () => {
     const handle = watchWorkspaceChanges({ tenantId: T, slug: SLUG, client, extra: { ecosystems: [extraKey] } });
     FakeEventSource.all[0]!.emit("ready", "{}");
     vi.advanceTimersByTime(1_000);
+    resolveEcosystems(client);
+    expect(staleOf(client, KEYS.defaultEco)).toBe(WORKSPACE_PUSHED_STALE_MS);
+    expect(staleOf(client, KEYS.hubEco)).toBe(WORKSPACE_PUSHED_STALE_MS);
     for (const key of [...PUSHED.map((n) => KEYS[n]), extraKey]) {
       fetchedAt(client, key);
       expect(staleOf(client, key)).toBe(WORKSPACE_PUSHED_STALE_MS);
     }
-    // Not pinned: the bootstrap keeps its own 30 s, and the projects list is not pushed.
-    expect(client.getQueryDefaults(KEYS.bootstrap).staleTime).toBeUndefined();
-    expect(client.getQueryDefaults(KEYS.projectsList).staleTime).toBeUndefined();
+    // Not pinned: the bootstrap keeps its own 30 s, the projects list is not pushed, and the
+    // tenant-wide lists hold other workspaces this stream says nothing about.
+    for (const key of [KEYS.bootstrap, KEYS.projectsList, KEYS.workspaces, KEYS.rows, KEYS.organizations]) {
+      expect(client.getQueryDefaults(key).staleTime).toBeUndefined();
+    }
 
     handle.close();
     handle.close(); // twice is harmless
-    for (const key of [KEYS.workspaces, KEYS.members, extraKey]) {
+    for (const key of [KEYS.members, KEYS.flags1, extraKey]) {
       expect(staleOf(client, key)).toBe(TOOLKIT_STALE_MS);
     }
+  });
+
+  it("owns a per-ecosystem key only for the workspace's own default and hub ecosystems", () => {
+    const client = new QueryClient();
+    const handle = watchWorkspaceChanges({ tenantId: T, slug: SLUG, client });
+    FakeEventSource.all[0]!.emit("ready", "{}");
+    vi.advanceTimersByTime(1_000);
+    const hubFlags = ["ecosystem-feature-flags", "eco-hub"];
+    const hubFeatures = ecosystemFeatureKeys.availability("eco-hub");
+    for (const key of [KEYS.flags1, KEYS.provisioned1, KEYS.flags2, KEYS.provisioned2, hubFlags, hubFeatures]) {
+      fetchedAt(client, key);
+    }
+    // Before the workspace's ecosystems are known, nothing per-ecosystem is owned.
+    expect(staleOf(client, KEYS.flags1)).toBe(TOOLKIT_STALE_MS);
+
+    resolveEcosystems(client);
+    for (const key of [KEYS.flags1, KEYS.provisioned1, hubFlags, hubFeatures]) {
+      expect(staleOf(client, key)).toBe(WORKSPACE_PUSHED_STALE_MS);
+    }
+    // `eco-2` belongs to some other workspace: its changes go to that workspace's stream.
+    expect(staleOf(client, KEYS.flags2)).toBe(TOOLKIT_STALE_MS);
+    expect(staleOf(client, KEYS.provisioned2)).toBe(TOOLKIT_STALE_MS);
+    handle.close();
   });
 
   it("is 5 minutes for data restored or fetched before the watch's first ready", () => {
@@ -370,7 +409,8 @@ describe("the pushed stale time", () => {
     const left = watchWorkspaceChanges({ tenantId: T, slug: SLUG, client, extra: { ecosystems: [extraOf(SLUG)] } });
     FakeEventSource.all[0]!.emit("ready", "{}");
     vi.advanceTimersByTime(1_000);
-    const leftKeys = [extraOf(SLUG), KEYS.members, KEYS.defaultEco, KEYS.ecoList];
+    resolveEcosystems(client);
+    const leftKeys = [extraOf(SLUG), KEYS.members, KEYS.defaultEco, KEYS.ecoList, KEYS.flags1];
     for (const key of leftKeys) fetchedAt(client, key);
     left.close();
 
@@ -387,7 +427,6 @@ describe("the pushed stale time", () => {
       KEYS.otherMembers,
       workspaceDefaultEcosystemKey(T, OTHER),
       resourceListQueryKey(T, `/${OTHER}/ecosystems`),
-      KEYS.workspaces, // tenant-wide: belongs to every live watch
     ];
     for (const key of currentKeys) fetchedAt(client, key);
 
