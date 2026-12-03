@@ -14,7 +14,7 @@ import { Card } from "@adh-sdk/ui/components/card";
 import { EmptyState } from "@adh-sdk/ui/components/empty-state";
 import { cn } from "@adh-sdk/ui/lib/utils";
 import { usePublicPrincipal, type ProfilePrincipal } from "@adh-sdk/adh/profile";
-import { useOwnerSites, useSiteReaderSignedIn, type AdhOwnerSite } from "@adh-sdk/data/adh-sites";
+import { ownerSiteAt, useOwnerSites, useSiteReaderSignedIn, type AdhOwnerSite } from "@adh-sdk/data/adh-sites";
 import { LiveSite } from "@adh-sdk/site-renderer/live";
 import { SiteVisibilityChip, siteDisplayName } from "./site-badges";
 import { agoText } from "./site-time";
@@ -181,10 +181,10 @@ function VisitorSite({
 }) {
   // The list names the site; a cache hit when the visitor came from it.
   const list = useOwnerSites(owner);
-  const site = list.data?.find((s) => s.slug === slug);
   // An old address (the workspace's, or a handle the ecosystem gave up) answers the site with the
-  // address it has now: go there.
-  const movedTo = site?.address && site.address.ecosystem !== owner ? site.address.path : null;
+  // address it has now: go there. A workspace's list can hold the slug twice, once per ecosystem;
+  // the site served under `owner` itself is the one this page shows, and nothing has moved.
+  const { site, movedTo } = ownerSiteAt(list.data, owner, slug);
   useEffect(() => {
     if (movedTo) onMoved?.(movedTo);
   }, [movedTo, onMoved]);

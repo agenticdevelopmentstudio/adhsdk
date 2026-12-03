@@ -207,6 +207,24 @@ describe("AdhSitesVisitorFeature: a site asked for at an old address", () => {
     expect(onMoved).toHaveBeenCalledWith("/narratives/sites/narratives-run");
   });
 
+  // A workspace's list holds the sites of every ecosystem it owns, and a slug is unique per
+  // ecosystem only: the workspace's own site is the one at this address.
+  it("stays on the owner's own site when another ecosystem's site has the same slug", () => {
+    hooks.owned.current = [
+      ownerSite({
+        id: "elsewhere",
+        slug: "docs",
+        title: "The other docs",
+        address: { ecosystem: "narratives", site: "docs", path: "/narratives/sites/docs" },
+      }),
+      ownerSite({ id: "here", slug: "docs", title: "The workspace docs" }),
+    ];
+    renderAt(["docs"]);
+    expect(onMoved).not.toHaveBeenCalled();
+    expect(screen.getByText("The workspace docs")).toBeTruthy();
+    expect(screen.queryByText("The other docs")).toBeNull();
+  });
+
   it("says nothing when the site is asked for at its own address", () => {
     hooks.owned.current = [ownerSite({ slug: "narratives-run" })];
     renderAt(["narratives-run"]);
