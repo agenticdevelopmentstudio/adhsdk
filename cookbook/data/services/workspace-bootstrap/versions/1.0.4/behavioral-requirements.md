@@ -1,0 +1,28 @@
+
+- **request-method**: `fetchWorkspaceBootstrap` MUST make exactly one call to the shared request layer, a GET with no request body (the layer itself may repeat that GET once after a 401 token refresh).
+- **request-path**: The request path MUST be `/api/v1/workspaces/<slug>/bootstrap`, where `<slug>` is the argument percent-encoded as a single path segment.
+- **request-authenticated**: The request MUST be made through the shared authenticated JSON request (`authedJson`), so its credentials, base URL and error behavior are that layer's.
+- **request-no-extras**: The request MUST NOT carry a query string, an idempotency key or a client-side timeout.
+- **result-mapped**: `fetchWorkspaceBootstrap` MUST resolve to `toWorkspaceBootstrap` applied to the response body.
+- **error-propagates**: A failed request, including a 404 for a workspace the caller cannot see and a 401, MUST reject the returned promise with the error `authedJson` throws, unchanged and without a retry of its own (the shared layer refreshes the token and repeats the GET once on a 401 before it throws).
+- **mapping-pure**: `toWorkspaceBootstrap` MUST be a pure function of its argument, with no network or cache access, so a test can pin the mapping without a fetch.
+- **row-case**: `toWorkspaceBootstrap` MUST map each workspace row (`workspace` and every entry of `workspaces`) through `fromV1`, so `default_ecosystem_id` becomes `defaultEcosystemId` and `hub_ecosystem_id` becomes `hubEcosystemId`.
+- **row-null-ecosystems**: A mapped workspace row's `defaultEcosystemId` and `hubEcosystemId` MUST each be `null` when the wire row omits them or carries `null`.
+- **workspace-single**: `workspace` MUST be the mapped row the server sent as `workspace`; the mapping MUST NOT search `workspaces` for it.
+- **workspaces-order**: `workspaces` MUST keep the order of the wire array and the same number of rows.
+- **prefs-slug**: `prefs` MUST be `{ slug }` when the wire `prefs.slug` is not `undefined`, and `{}` otherwise, including when `prefs` itself is absent.
+- **default-ecosystem-mapped**: `defaultEcosystem` MUST be `{ id, canManage }` taken from the wire `default_ecosystem`, and `null` when that field is `null` or absent.
+- **can-manage-default-true**: `canManage` MUST be `false` only when the wire `can_manage` is exactly `false`; any other value, a missing one included, MUST yield `true`.
+- **hub-ecosystem-id**: `hubEcosystemId` MUST be the wire `hub_ecosystem_id`, and `null` when it is `null` or absent.
+- **features-null-passthrough**: `features` MUST be `null` when the wire `features` is `null` or absent, and otherwise each row mapped by `toProvisionedFeature` in order. An empty wire array MUST map to an empty array, not `null`.
+- **features-row-mapping**: Each provisioned row MUST map `feature_key` to `featureKey`, `provisioned_at` to `provisionedAt` and `provisioned_by` to `provisionedBy` (`null` when absent), and MUST map `updated` to `updatedAt` as an ISO timestamp when `updated` is a number and unchanged when it is a string.
+- **unavailable-null-passthrough**: `unavailableFeatures` MUST be `null` when the wire `unavailable_features` is `null` or absent, and otherwise a new array of `{ key, reason }` objects in order, carrying no other wire property.
+- **null-means-not-read**: A `null` `features` or `unavailableFeatures` MUST be treated by the contract as "the server did not read them" (a team, no default ecosystem, or a caller who may not read its features), and a caller MUST NOT seed a cache from it.
+- **catalog-mapped**: `catalog` MUST be every wire catalog row mapped by `toCatalogFeature`, in order, as a non-null array.
+- **catalog-optional-keys**: A mapped catalog entry MUST carry `featureSite`, `comingSoon`, `requiresFeatures`, `allowedIn`, `automaticIn`, `includedWith` and `setEntries` only when the wire row supplies a value for them (`setEntries` only when the wire `set_entries` carries a permission or a non-empty limits list), and MUST always carry `key`, `label`, `description` and `subscriptionTier`.
+- **no-input-mutation**: `toWorkspaceBootstrap` MUST NOT modify the wire body it is given.
+- **wire-types-handwritten**: The wire types MUST be declared in this module rather than imported from the API types package, which the package-boundary check (`tools/check_boundaries.py`) refuses; their agreement with the backend spec is held by the API types package's `data-workspace-bootstrap-wire.test-d.ts`.
+- **exports**: The package index MUST export `fetchWorkspaceBootstrap`, `toWorkspaceBootstrap` and the types `WorkspaceBootstrap`, `WorkspaceBootstrapRow`, `WorkspaceBootstrapRowWire` and `WorkspaceBootstrapWire`.
+- **no-shared-state**: The component MUST keep no module-level state, so concurrent calls for the same or different slugs are independent.
+- **seeding-key-contract**: The caches a caller seeds from a bootstrap MUST use the same keys the hooks read (`ecosystemFeatureKeys.catalog`, `ecosystemFeatureKeys.provisioned(id)`, `ecosystemFeatureKeys.availability(id)`, `workspaceDefaultEcosystemKey` and `workspaceHubEcosystemKey`), or the seed lands in an entry nobody reads; the key builders' test pins those keys. `features` and `unavailableFeatures` are the workspace's DEFAULT ecosystem's, as the backend reads them for the workspace's `defaultEcosystemId`, so a caller MUST seed them under `ecosystemFeatureKeys.provisioned(defaultEcosystem.id)` and `ecosystemFeatureKeys.availability(defaultEcosystem.id)`, never under `hubEcosystemId`, which can name a different ecosystem.
+

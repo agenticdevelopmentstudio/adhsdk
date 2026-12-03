@@ -2,7 +2,7 @@
 id: 79098ad4-9f25-402b-86a5-0b4ffb9a5258
 title: "Workspace Bootstrap"
 type: ingredient
-version: 1.0.4
+version: 1.1.0
 status: review
 language: en
 created: 2026-12-03
@@ -40,9 +40,10 @@ A workspace page used to load as a waterfall: the workspace list, the user's pre
 
 - the **wire types** (`WorkspaceBootstrapRowWire`, `WorkspaceBootstrapWire`), written by hand and held to the backend spec by a type-level test in the API types package, because the data package may not import that package;
 - the **mapped types** (`WorkspaceBootstrapRow`, `WorkspaceBootstrap`) a caller reads;
-- two functions: `toWorkspaceBootstrap`, a pure mapping from the wire body to the mapped shape, and `fetchWorkspaceBootstrap`, one authenticated GET that applies it.
+- two functions: `toWorkspaceBootstrap`, a pure mapping from the wire body to the mapped shape, and `fetchWorkspaceBootstrap`, one authenticated GET that applies it;
+- the **seed and start** (`workspace-bootstrap-seed.ts`): `seedWorkspaceBootstrap`, which writes a bootstrap into the keys the hooks read without overwriting a fresher entry, and `startWorkspaceBootstrap`, which fetches it once on the toolkit query client (two callers inside 30 seconds share the request), seeds it and never throws. `HOME_WORKSPACE` (`"~home"`) is the reserved selector for the workspace `/home` would open, and `workspaceBootstrapKey` the cache key an answer lives under.
 
-Each mapped field corresponds to the query a hook already reads, so a caller can seed those query caches from one bootstrap and the hooks never ask. The component itself seeds nothing: it holds no cache, no state and no subscription. The cache keys it is meant to line up with are built by `ecosystemFeatureKeys`, `workspaceDefaultEcosystemKey` and `workspaceHubEcosystemKey`, which belong to other modules. The case mapping is the shared `fromV1` helper ([adhsdk.ingredient.data.services.v1-case](cookbook:92720f75-89b0-484f-8c0c-403fadc40179)) and the request is the shared `authedJson` ([adhsdk.ingredient.data.services.auth.auth-client](cookbook:3ea9329e-5acc-4c43-b5ce-bb8c50570104)). It has no visual surface.
+Each mapped field corresponds to the query a hook already reads, so a caller can seed those query caches from one bootstrap and the hooks never ask. The fetch module itself seeds nothing and holds no cache, state or subscription; the seed module writes to the toolkit query client (`getToolkitQueryClient()`), the one client every one of those hooks reads. Every key it writes comes from the builder its hook reads through (`WORKSPACE_ROWS_QUERY_KEY`, `resourceItemQueryKey` with `WORKSPACE_PREFS_CACHE_KEY` and `WORKSPACE_PREFS_ID`, `workspaceDefaultEcosystemKey`, `workspaceHubEcosystemKey`, `ecosystemFeatureKeys`), all of which belong to other modules. The case mapping is the shared `fromV1` helper ([adhsdk.ingredient.data.services.v1-case](cookbook:92720f75-89b0-484f-8c0c-403fadc40179)) and the request is the shared `authedJson` ([adhsdk.ingredient.data.services.auth.auth-client](cookbook:3ea9329e-5acc-4c43-b5ce-bb8c50570104)). It has no visual surface.
 
 ## Behavioral Requirements
 
@@ -69,10 +70,19 @@ Each mapped field corresponds to the query a hook already reads, so a caller can
 - **catalog-optional-keys**: A mapped catalog entry MUST carry `featureSite`, `comingSoon`, `requiresFeatures`, `allowedIn`, `automaticIn`, `includedWith` and `setEntries` only when the wire row supplies a value for them (`setEntries` only when the wire `set_entries` carries a permission or a non-empty limits list), and MUST always carry `key`, `label`, `description` and `subscriptionTier`.
 - **no-input-mutation**: `toWorkspaceBootstrap` MUST NOT modify the wire body it is given.
 - **wire-types-handwritten**: The wire types MUST be declared in this module rather than imported from the API types package, which the package-boundary check (`tools/check_boundaries.py`) refuses; their agreement with the backend spec is held by the API types package's `data-workspace-bootstrap-wire.test-d.ts`.
-- **exports**: The package index MUST export `fetchWorkspaceBootstrap`, `toWorkspaceBootstrap` and the types `WorkspaceBootstrap`, `WorkspaceBootstrapRow`, `WorkspaceBootstrapRowWire` and `WorkspaceBootstrapWire`.
-- **no-shared-state**: The component MUST keep no module-level state, so concurrent calls for the same or different slugs are independent.
+- **exports**: The package index MUST export `fetchWorkspaceBootstrap`, `toWorkspaceBootstrap`, `HOME_WORKSPACE`, `seedWorkspaceBootstrap`, `startWorkspaceBootstrap`, `workspaceBootstrapKey` and the types `WorkspaceBootstrap`, `WorkspaceBootstrapRow`, `WorkspaceBootstrapRowWire` and `WorkspaceBootstrapWire`.
+- **no-shared-state**: The fetch module MUST keep no module-level state, so concurrent `fetchWorkspaceBootstrap` calls for the same or different slugs are independent; sharing a request is the start's job, through the query client.
 - **seeding-key-contract**: The caches a caller seeds from a bootstrap MUST use the same keys the hooks read (`ecosystemFeatureKeys.catalog`, `ecosystemFeatureKeys.provisioned(id)`, `ecosystemFeatureKeys.availability(id)`, `workspaceDefaultEcosystemKey` and `workspaceHubEcosystemKey`), or the seed lands in an entry nobody reads; the key builders' test pins those keys. `features` and `unavailableFeatures` are the workspace's DEFAULT ecosystem's, as the backend reads them for the workspace's `defaultEcosystemId`, so a caller MUST seed them under `ecosystemFeatureKeys.provisioned(defaultEcosystem.id)` and `ecosystemFeatureKeys.availability(defaultEcosystem.id)`, never under `hubEcosystemId`, which can name a different ecosystem.
-
+- **home-selector**: `HOME_WORKSPACE` MUST be the string `"~home"`, the backend's reserved selector for the workspace `/home` would open; the answer's `workspace.slug` names the workspace it resolved to.
+- **seed-keys**: `seedWorkspaceBootstrap(client, tenantId, b, startedAt)` MUST write `b.workspaces` under `WORKSPACE_ROWS_QUERY_KEY`, `b.prefs` under `resourceItemQueryKey(tenantId, WORKSPACE_PREFS_CACHE_KEY, WORKSPACE_PREFS_ID)`, `b.defaultEcosystem` under `workspaceDefaultEcosystemKey(tenantId, b.workspace.slug)` and `b.hubEcosystemId` under `workspaceHubEcosystemKey(tenantId, b.workspace.slug)`, each built by the builder its hook reads through.
+- **seed-row-shape**: The workspace rows MUST be seeded as `{ slug, name, type }` only, the shape `workspacesApi.listAll()` returns for `useWorkspaces`, without the bootstrap row's ecosystem ids.
+- **seed-features-default-ecosystem**: When `b.defaultEcosystem` is not `null`, the seed MUST write `b.features` under `ecosystemFeatureKeys.provisioned(b.defaultEcosystem.id)`, `b.unavailableFeatures` under `ecosystemFeatureKeys.availability(b.defaultEcosystem.id)` and `b.catalog` under `ecosystemFeatureKeys.catalog`; when it is `null`, it MUST write none of the three.
+- **seed-null-nothing**: A `null` `features` or `unavailableFeatures` MUST leave its key untouched.
+- **seed-fresher-wins**: A key MUST be written only when it holds no data or its `dataUpdatedAt` is earlier than `startedAt`, and MUST be written with `updatedAt: startedAt`, so a write made while the bootstrap was in flight is kept.
+- **start-one-request**: `startWorkspaceBootstrap(slugOrHome)` MUST read through the toolkit client's `fetchQuery` on `workspaceBootstrapKey(tenantId, slugOrHome)` (`["workspace-bootstrap", tenantId, slugOrHome]`, the tenant from the current access token) with a 30-second stale time and no retry, so a call made while another is in flight, or within 30 seconds of it, sends no second request.
+- **start-seeds**: On success the start MUST seed the toolkit client once per request, with `startedAt` taken when the request began, and resolve to the bootstrap.
+- **start-home-resolved**: Asked for `HOME_WORKSPACE`, the start MUST also store the answer under `workspaceBootstrapKey(tenantId, b.workspace.slug)`, under the same fresher-wins rule.
+- **start-never-throws**: The start MUST resolve `null`, never reject, when the request fails, and MUST resolve `null` without a request when there is no access token.
 ## Appearance
 
 Not applicable — this is a data client with no visual surface, not a visual component.
@@ -104,6 +114,16 @@ Not applicable — this is a data client with no visual surface, not a visual co
 | workspace-bootstrap-013 | seeding-key-contract | `ecosystemFeatureKeys.catalog`, `.provisioned("eco-1")`, `.availability("eco-1")` (test "are the keys the feature hooks read") | `["eco-features", "catalog"]`, `["eco-features", "eco-1"]`, `["eco-features", "eco-1", "availability"]` |
 | workspace-bootstrap-014 | seeding-key-contract | `workspaceDefaultEcosystemKey("t-1", "acme")`, `workspaceDefaultEcosystemKey("t-1", undefined)`, `workspaceHubEcosystemKey(null, "acme")`, `workspaceHubEcosystemKey("t-1", undefined)` (test "are the keys the workspace ecosystem hooks read") | `["workspace-default-ecosystem", "t-1", "acme"]`, `["workspace-default-ecosystem", "t-1", null]`, `["workspace-hub-ecosystem", null, "acme"]`, `["workspace-hub-ecosystem", "t-1", null]` |
 | workspace-bootstrap-015 | features-row-mapping | Wire `features` of one row `{ feature_key: "notes", state: "active", provisioned_at: "2026-01-02T00:00:00.000Z", updated: 0 }` with no `provisioned_by` (test "maps a feature row with no provisioned_by to provisionedBy null, never undefined") | `features` is `[{ featureKey: "notes", state: "active", provisionedAt: "2026-01-02T00:00:00.000Z", provisionedBy: null, updatedAt: "1970-01-01T00:00:00.000Z" }]`; `provisionedBy` is `null`, never `undefined` |
+| workspace-bootstrap-016 | seed-keys, seed-row-shape, seed-features-default-ecosystem, seed-fresher-wins | The full bootstrap seeded into an empty client for tenant `t-1` at `startedAt` 1000 | Rows `[{ slug: "me", name: "Me", type: "individual" }, { slug: "acme", name: "Acme", type: "organization" }]`; prefs `{ slug: "acme" }`; default ecosystem `{ id: "eco-1", canManage: false }` and hub `"hub-1"` under slug `acme`; features, availability and catalog under `eco-1`; every key's `dataUpdatedAt` is 1000 |
+| workspace-bootstrap-017 | seed-fresher-wins | Prefs written at 2000 and the hub key at 500, then a seed at 1000 | Prefs keep the value written at 2000; the hub key holds `"hub-1"` stamped 1000 |
+| workspace-bootstrap-018 | seed-null-nothing | A seed with `features` and `unavailableFeatures` `null` | No provisioned or availability entry exists; the catalog is seeded |
+| workspace-bootstrap-019 | seed-features-default-ecosystem | A seed with `defaultEcosystem` `null` | The default-ecosystem key holds `null`; no provisioned, availability or catalog entry exists |
+| workspace-bootstrap-020 | start-one-request, start-seeds | Two concurrent `startWorkspaceBootstrap("acme")` calls, signed in | One request; both resolve to the bootstrap; the toolkit client holds the hub key |
+| workspace-bootstrap-021 | start-never-throws | `startWorkspaceBootstrap("acme")` answered 500 | Resolves `null` after one request; nothing is seeded |
+| workspace-bootstrap-022 | home-selector, start-home-resolved, start-one-request | `startWorkspaceBootstrap("~home")` resolving to `acme`, then `startWorkspaceBootstrap("acme")` | One request, to `/api/v1/workspaces/~home/bootstrap`; the answer is under both the `~home` and the `acme` key; the second call is answered from cache |
+| workspace-bootstrap-023 | start-never-throws | `startWorkspaceBootstrap("acme")` with no access token | Resolves `null`; no request |
+
+Vectors 016 to 023 are written in `workspace-bootstrap-seed.test.ts` and have not been run yet.
 
 The SHOULD-level statements in this recipe: there are none, so no SHOULD vector is omitted. Vectors 009 to 012 are derived from the source and are not asserted by `workspace-bootstrap.test.ts`; the requirements `mapping-pure`, `no-input-mutation`, `wire-types-handwritten`, `exports`, `no-shared-state` and `request-authenticated` are structural and are verified by reading the module and its package index rather than by a numbered vector.
 
@@ -118,7 +138,10 @@ The SHOULD-level statements in this recipe: there are none, so no SHOULD vector 
 - **Unknown workspace or signed-out caller**: A 404 (no such workspace for this caller) and a 401 MUST reject the promise as every `authedJson` read does (after the shared layer's one token refresh and repeat on a 401); this component adds no handling.
 - **Network failure and timeout**: A network error rejects with whatever `authedJson` raises. The component sets no timeout, no cancellation signal and no retry; a stalled request stays pending until the underlying fetch ends.
 - **Offline**: The component has no offline path and no cache; a call made while offline rejects like any other network failure.
-- **Concurrent calls**: Each call issues its own request. There is no de-duplication, so two calls for the same slug send two requests, and each result is independent. Single-threaded JavaScript and the absence of module state mean no ordering rule is needed.
+- **Concurrent calls**: Each `fetchWorkspaceBootstrap` call issues its own request. `startWorkspaceBootstrap` is the de-duplicating entry point: calls for the same tenant and slug (or `~home`) inside the 30-second stale window share one request through the query client.
+- **A write during the request**: A key written after the bootstrap request began (a prefs PUT, an invalidation's refetch) is newer than `startedAt`, so the seed leaves it alone.
+- **`~home` then the resolved slug**: The answer for `~home` is also filed under the slug it resolved to, so `/<slug>` after `/home` reads it from cache; a direct `/<slug>` answer is not filed under `~home`.
+- **No token, or a tenant-less token**: With no access token the start sends nothing and resolves `null`; a token with no tenant claim uses a `null` tenant segment, as the hooks' keys do.
 - **Extra wire properties**: A wire workspace row carrying properties beyond the declared ones passes through `fromV1`, which camelizes them (and maps a numeric `created` or `updated` to `createdAt` or `updatedAt`); a wire `object` type tag is dropped.
 - **Object tag**: Every body carries a top-level `object: "workspace_bootstrap"`, which the gateway stamps on this route as on any other single object. The wire type declares it as an optional `object` so the spec's key-coverage check sees it; the mapping ignores it and the mapped shape has no such field.
 - **Unknown ecosystem-type or tier strings**: Values of `state`, `subscription_tier` and similar fields are passed through unvalidated.
@@ -130,7 +153,7 @@ The SHOULD-level statements in this recipe: there are none, so no SHOULD vector 
 | `slug` | string | none (required) | The workspace whose bootstrap to read; the only argument of `fetchWorkspaceBootstrap` |
 | API base URL | string | the shared auth client's configured base | Resolved by `authedJson` from the shared auth client (`configureApiBase`); this component hard-codes only the path `/api/v1/workspaces/<slug>/bootstrap` |
 | Credentials | access token | the signed-in session | Supplied by the shared authenticated request layer, not by this component |
-
+| Bootstrap stale time | milliseconds | 30000 | How long `startWorkspaceBootstrap` treats an answer as fresh; fixed in source |
 ## Deep Linking
 
 Not applicable: the component is a request client; it parses no URLs and registers no routes. (The `slug` it takes is the one a bare `/<slug>` page resolves, per the comment on `workspace`.)
@@ -166,7 +189,7 @@ Not applicable: the source makes no log call.
 
 - **SwiftUI**: Port the request as an `async throws` function over `URLSession` with the app's authenticated request layer; percent-encode the slug with `addingPercentEncoding` using the path-segment allowed set (`urlPathAllowed` leaves `/` unescaped, so remove it). Decode with `Codable` structs using `convertFromSnakeCase`, with `Optional` fields where the wire is nullable, and map the `canManage` default and the `features` null-versus-empty distinction explicitly because `Codable` treats a missing and a `null` key the same. Seed the app's observable store from the result.
 - **Compose**: Use a suspend function over OkHttp or Ktor with kotlinx.serialization data classes (`@SerialName` for snake_case, nullable types with `null` defaults). Encode the slug with `Uri.encode`. Keep `features` and `unavailableFeatures` as `List?` so `null` stays distinct from an empty list, and populate the app's cache or `StateFlow` from the result.
-- **React/Web**: The source platform. The module is `packages/web/packages/data/src/workspace-bootstrap.ts`, with its test in `packages/web/packages/data/src/__tests__/workspace-bootstrap.test.ts`. It uses `authedJson` from the package's `http` module, `enc` (`encodeURIComponent`) from `client-helpers`, and `fromV1` from `v1-case`; the catalog and feature mappers are imported from `ecosystems/ecosystem-features`. The mapper is exported separately so tests need no fetch. Wire types are hand-written because the package boundary forbids importing the API types package.
+- **React/Web**: The source platform. The module is `packages/web/packages/data/src/workspace-bootstrap.ts`, with its test in `packages/web/packages/data/src/__tests__/workspace-bootstrap.test.ts`. It uses `authedJson` from the package's `http` module, `enc` (`encodeURIComponent`) from `client-helpers`, and `fromV1` from `v1-case`; the catalog and feature mappers are imported from `ecosystems/ecosystem-features`. The mapper is exported separately so tests need no fetch. The seed and start live in `packages/web/packages/data/src/workspace-bootstrap-seed.ts` (test `__tests__/workspace-bootstrap-seed.test.ts`), on TanStack Query's `fetchQuery`, `getQueryState` and `setQueryData(key, value, { updatedAt })`. Wire types are hand-written because the package boundary forbids importing the API types package.
 - **AppKit / UIKit**: The same as SwiftUI for the request and decoding: `URLSession` data task or `async` call with `Codable`, no UI-framework dependency. Call it from a controller or a store object and update the view layer from the result on the main actor.
 - **WinUI 3**: Write a static or injected client class with `async Task<WorkspaceBootstrap> FetchWorkspaceBootstrapAsync(string slug, CancellationToken ct = default)` over a shared `HttpClient` (typically from `IHttpClientFactory`, with the bearer token added by a `DelegatingHandler`). Build the URL with `Uri.EscapeDataString(slug)`. Deserialize with `System.Text.Json` into records using `JsonNamingPolicy.SnakeCaseLower` (.NET 8 and later) or `[JsonPropertyName]`; declare `features` and `unavailable_features` as nullable `List<T>?` so `null` stays distinct from empty, and `can_manage` as `bool?` so the `!= false` default can be reproduced. Make the pure mapper a separate static method for unit tests. Call `response.EnsureSuccessStatusCode()` or map 401 and 404 to typed exceptions, since `HttpClient` does not throw on a status by itself, unlike `authedJson`. Unlike the source, a `CancellationToken` is available at no cost and SHOULD be threaded through. Consume the result in a view-model (`INotifyPropertyChanged`, `ObservableCollection<WorkspaceBootstrapRow>` for `workspaces`) and seed whatever cache the app uses; store anything persisted with `Windows.Storage.ApplicationData`.
 
@@ -175,6 +198,7 @@ Not applicable: the source makes no log call.
 | Platform | Location | Conformance |
 |----------|----------|-------------|
 | web | `packages/web/packages/data/src/workspace-bootstrap.ts` | confirmed (1.0.0) |
+| web | `packages/web/packages/data/src/workspace-bootstrap-seed.ts` | planned |
 
 ## Design Decisions
 
@@ -202,6 +226,13 @@ Not applicable: the source makes no log call.
 **Rationale**: The source applies the wire body as given and relies on `authedJson` for transport and errors. A body missing a required field (`workspaces`, `catalog`) throws a `TypeError` rather than a described error; the backend owns the response shape, and the type-level wire test guards drift.
 **Approved**: pending
 
+**Decision**: The seed runs inside the query function, and `startedAt` is taken there.
+**Rationale**: A caller that joins a request in flight neither seeds a second time nor moves the clock that decides which keys are fresher than the bootstrap.
+**Approved**: pending
+
+**Decision**: The seed never overwrites a key holding data newer than the request's start.
+**Rationale**: A prefs PUT or an invalidation's refetch that lands while the bootstrap is in flight carries newer data than the bootstrap's snapshot; overwriting it would roll the cache back.
+**Approved**: pending
 ## Compliance
 
 | Check | Status | Category |
@@ -220,6 +251,7 @@ Not applicable: the source makes no log call.
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.1.0 | 2026-12-03 | Mike Fullerton | Seed and start: HOME_WORKSPACE (~home), seedWorkspaceBootstrap writes each field into the key its hook reads (fresher entries kept, nulls seed nothing), startWorkspaceBootstrap shares one request on the toolkit client, files a ~home answer under its resolved slug and never throws; vectors 016-023. |
 | 1.0.4 | 2026-12-03 | Mike Fullerton | Vector workspace-bootstrap-001 also asserts request-no-extras: no query string and no body. |
 | 1.0.3 | 2026-12-03 | Mike Fullerton | Vector workspace-bootstrap-015: a feature row with no provisioned_by maps to provisionedBy null, with its test. |
 | 1.0.2 | 2026-12-03 | Mike Fullerton | Record the gateway object stamp workspace_bootstrap on the body, declared optional on the wire type and ignored by the mapping. |

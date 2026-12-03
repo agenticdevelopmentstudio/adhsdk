@@ -23,3 +23,10 @@
 **Rationale**: The source applies the wire body as given and relies on `authedJson` for transport and errors. A body missing a required field (`workspaces`, `catalog`) throws a `TypeError` rather than a described error; the backend owns the response shape, and the type-level wire test guards drift.
 **Approved**: pending
 
+**Decision**: The seed runs inside the query function, and `startedAt` is taken there.
+**Rationale**: A caller that joins a request in flight neither seeds a second time nor moves the clock that decides which keys are fresher than the bootstrap.
+**Approved**: pending
+
+**Decision**: The seed never overwrites a key holding data newer than the request's start.
+**Rationale**: A prefs PUT or an invalidation's refetch that lands while the bootstrap is in flight carries newer data than the bootstrap's snapshot; overwriting it would roll the cache back.
+**Approved**: pending
