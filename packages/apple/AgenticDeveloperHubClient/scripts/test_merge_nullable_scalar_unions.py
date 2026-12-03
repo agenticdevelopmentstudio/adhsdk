@@ -19,14 +19,33 @@ def test_nullable_scalar_unions_become_one_type_list():
 
 
 def test_unions_the_merge_cannot_express_are_left_alone():
-    two = {"anyOf": [{"type": "string"}, {"type": "null"}]}
     with_object = {"anyOf": [{"type": "string"}, {"type": "object"}, {"type": "null"}]}
     clashing = {"anyOf": [{"type": "string", "maxLength": 5}, {"type": "string", "maxLength": 9}, {"type": "null"}]}
-    document = {"two": two, "object": with_object, "clash": clashing}
+    ref_or_null = {"anyOf": [{"$ref": "#/components/schemas/X"}, {"type": "null"}]}
+    document = {"object": with_object, "clash": clashing, "ref": ref_or_null}
     before = json.loads(json.dumps(document))
 
     assert g.merge_nullable_scalar_unions(document) == 0
     assert document == before
+
+
+def test_a_two_member_nullable_scalar_union_becomes_a_type_list():
+    # The generator turns anyOf [string, null] into a non-optional String, or
+    # drops the property inside an allOf part; [string, null] is String?.
+    document = {"owner_kind": {"anyOf": [{"type": "string", "maxLength": 16}, {"type": "null"}]},
+                "plain": {"anyOf": [{"type": "string"}, {"type": "null"}]}}
+
+    assert g.merge_nullable_scalar_unions(document) == 2
+    assert document["owner_kind"] == {"type": ["string", "null"], "maxLength": 16}
+    assert document["plain"] == {"type": ["string", "null"]}
+
+
+def test_a_two_member_union_left_unmerged_is_not_reported():
+    document = {"ref": {"anyOf": [{"$ref": "#/components/schemas/X"}, {"type": "null"}]}}
+    unmerged = []
+
+    assert g.merge_nullable_scalar_unions(document, unmerged) == 0
+    assert unmerged == []
 
 
 def test_generator_spec_leaves_the_tracked_spec_untouched(tmp_path):

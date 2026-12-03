@@ -220,28 +220,35 @@ def member_types_overlap(members):
 
 
 def merge_nullable_scalar_unions(node, unmerged=None, path="#"):
-    """Rewrite every anyOf of three or more plain scalar members, one of them
+    """Rewrite every anyOf of two or more plain scalar members, one of them
     {"type": "null"}, as a single schema whose `type` lists them all. A oneOf is
     rewritten the same way only when no value can match two of its members, since
     a type list cannot say "exactly one".
 
-    swift-openapi-generator 1.12.2 makes a two-member union with null an
-    optional, but in a larger union it drops the null member's type while still
-    declaring a property of it (`ValueNPayload`), so Types.swift does not compile
+    swift-openapi-generator 1.12.2 gets every such union wrong. In a union of
+    three or more it drops the null member's type while still declaring a
+    property of it (`ValueNPayload`), so Types.swift does not compile
     (SiteDocument's table rows and list items, whose values are string, number,
-    boolean or null). A type list accepts exactly the same values, and the
-    generator already handles it elsewhere in the spec (it becomes
-    OpenAPIValueContainer). A union the merge cannot express is left as it is,
-    and its JSON pointer is appended to `unmerged` (when given) so the caller can
-    warn that the generator will likely still fail on it. A null member is any
-    member whose `type` is "null", whatever else it carries.
+    boolean or null). A two-member `anyOf: [string, null]` loses its null: the
+    property becomes a non-optional `String` that a null fails to decode
+    (Campaign.created_by), and inside an allOf part the property is dropped
+    altogether, so a strict object refuses the key it no longer knows
+    (EcosystemObject's owner_kind, dedicated_db_connection_id, namespace_id and
+    parent_id). A type list accepts exactly the same values, and the generator
+    handles it (`type: [string, null]` is `String?`; a wider list becomes
+    OpenAPIValueContainer). A union of three or more the merge cannot express is
+    left as it is, and its JSON pointer is appended to `unmerged` (when given) so
+    the caller can warn that the generator will likely still fail on it. A
+    two-member union it cannot express (a `$ref` or an object with null) is left
+    alone without a warning: the generator makes that an optional. A null member
+    is any member whose `type` is "null", whatever else it carries.
     Returns the number of unions rewritten.
     """
     rewritten = 0
     if isinstance(node, dict):
         for key in ("anyOf", "oneOf"):
             members = node.get(key)
-            if not (isinstance(members, list) and len(members) > 2 and any(is_null_member(m) for m in members)):
+            if not (isinstance(members, list) and len(members) >= 2 and any(is_null_member(m) for m in members)):
                 continue
             merged = merged_scalar_union(members)
             if (
@@ -249,7 +256,7 @@ def merge_nullable_scalar_unions(node, unmerged=None, path="#"):
                 or any(k in node and node[k] != v for k, v in merged.items())
                 or (key == "oneOf" and member_types_overlap(members))
             ):
-                if unmerged is not None:
+                if unmerged is not None and len(members) > 2:
                     unmerged.append(f"{path}/{key}")
                 continue
             del node[key]

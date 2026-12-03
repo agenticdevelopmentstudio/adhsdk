@@ -18,6 +18,7 @@
 		16F1AF38B1352E8E65BB2C51 /* TransportResolverTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D5A4C3D0EF7416A58FCCF96 /* TransportResolverTests.swift */; };
 		177BB1D95659F6D3F0CA8090 /* TransportResolver.swift in Sources */ = {isa = PBXBuildFile; fileRef = 514A8105D6504F1265EF12F1 /* TransportResolver.swift */; };
 		215DEDC5FD808758A8B08598 /* OpenAPIRuntime in Frameworks */ = {isa = PBXBuildFile; productRef = 6B34AE4EFC70F55E7AA61DCE /* OpenAPIRuntime */; };
+		2638B7F88AA3A23DC4B75C5E /* ExpandableIdTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B5ADD13B5366FB1DDB495A1 /* ExpandableIdTests.swift */; };
 		267E901F7C82C3B817964135 /* push-response.json in Resources */ = {isa = PBXBuildFile; fileRef = 74F68CB079A5FF4CDD58344E /* push-response.json */; };
 		2A191C70E813386110F321C4 /* pull-response.json in Resources */ = {isa = PBXBuildFile; fileRef = 64ABF066F038C0DA77BF676B /* pull-response.json */; };
 		2B5F5CB1D63274DE97548642 /* push-request.json in Resources */ = {isa = PBXBuildFile; fileRef = 5DA8E2CE77483E50E39F6883 /* push-request.json */; };
@@ -129,6 +130,7 @@
 		6B49F9EAE13469AA4A5DAFC4 /* DaemonTransportTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DaemonTransportTests.swift; sourceTree = "<group>"; };
 		7020A566136D8672403CA5EF /* AuthenticationMiddleware.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthenticationMiddleware.swift; sourceTree = "<group>"; };
 		74F68CB079A5FF4CDD58344E /* push-response.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "push-response.json"; sourceTree = "<group>"; };
+		7B5ADD13B5366FB1DDB495A1 /* ExpandableIdTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExpandableIdTests.swift; sourceTree = "<group>"; };
 		7D5A4C3D0EF7416A58FCCF96 /* TransportResolverTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TransportResolverTests.swift; sourceTree = "<group>"; };
 		81A44D0FC69A1B7A9ACE6010 /* HubKeychainHelper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HubKeychainHelper.swift; sourceTree = "<group>"; };
 		8FC78F42F09920BAD4AAAED6 /* HubSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HubSession.swift; sourceTree = "<group>"; };
@@ -248,6 +250,7 @@
 				6B49F9EAE13469AA4A5DAFC4 /* DaemonTransportTests.swift */,
 				D0E9CC24CABD917AFB625B4F /* DirectTransportTests.swift */,
 				0E2BC22E5913C72D2DD0FB86 /* EmbeddedDaemonTests.swift */,
+				7B5ADD13B5366FB1DDB495A1 /* ExpandableIdTests.swift */,
 				EECCE8C7E1C9F1C493EEE34F /* LiveSmokeTests.swift */,
 				A7B92ECC0CD4043B00429DFB /* MockDaemonServer.swift */,
 				5CF768DB94D2B1AED4B062A7 /* RawJSONTests.swift */,
@@ -504,6 +507,7 @@
 				A0012B5AF6EE6B23C07B2385 /* DaemonTransportTests.swift in Sources */,
 				8F067E76427A17E47CA952A1 /* DirectTransportTests.swift in Sources */,
 				2EED377715C7AA8BBC10676F /* EmbeddedDaemonTests.swift in Sources */,
+				2638B7F88AA3A23DC4B75C5E /* ExpandableIdTests.swift in Sources */,
 				38D33C5F67FD3208DDEF4A87 /* LiveSmokeTests.swift in Sources */,
 				0D2E62CD80FC6869E29C8ABB /* MockDaemonServer.swift in Sources */,
 				D60836E9B79313CED5AB35BA /* RawJSONTests.swift in Sources */,

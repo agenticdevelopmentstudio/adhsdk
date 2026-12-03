@@ -5,7 +5,7 @@
 // a guard — RequestBody resolving to `never`/`any`, a server-managed column
 // leaking into a create body, a wrong nullability — turns this file red. This is
 // how the type guards are proven to catch what they claim to.
-import type { RequestBody, SuccessBody } from './index'
+import type { ExpandableBody, RequestBody, SuccessBody, Unexpanded, components } from './index'
 
 // ── assertion utilities ──────────────────────────────────────────────────────
 type Expect<T extends true> = T
@@ -27,7 +27,20 @@ type CustomerUpdate = RequestBody<'/v1/customers/{id}', 'post'>
 
 // Exported so the assertions are referenced (never dead-stripped); any `false`
 // element fails its `Expect<… extends true>` and breaks the build.
+// expand[] swaps an id for its object, so the spec types an expandable id as either (an
+// anyOf, as Stripe does). SuccessBody is the body of a request that expands nothing.
+type Workspace = SuccessBody<'/v1/workspaces', 'get'>['data'][number]
+type ExpandedWorkspace = ExpandableBody<'/v1/workspaces', 'get'>['data'][number]
+type Ecosystem = components['schemas']['EcosystemObject']
+
 export type Checks = [
+  // ── expandable ids ──
+  Expect<Equal<Workspace['default_ecosystem_id'], string | null>>,
+  Expect<Equal<ExpandedWorkspace['default_ecosystem_id'], string | Ecosystem | null>>,
+  Expect<Equal<Ecosystem['object'], 'ecosystem' | undefined>>,
+  // Unexpanded reaches into lists and nested objects, and leaves a non-id field alone.
+  Expect<Equal<Unexpanded<{ a_id: string | { id: string }; rows: { b_id: string | { x: 1 } | null }[]; meta: { id: string } }>,
+    { a_id: string; rows: { b_id: string | null }[]; meta: { id: string } }>>,
   // ── SuccessBody (response side) ──
   Expect<Equal<CustomerList['object'], 'list'>>, //           the list envelope
   Expect<Equal<CustomerList['has_more'], boolean>>,
