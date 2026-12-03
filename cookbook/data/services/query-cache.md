@@ -2,7 +2,7 @@
 id: 0fcd16c1-a8da-4184-b63f-97b68ed6378d
 title: "Query Cache"
 type: ingredient
-version: 1.4.0
+version: 1.5.0
 status: review
 language: en
 created: 2026-09-24
@@ -53,7 +53,9 @@ has no visual surface of its own. It also carries a sequential batch runner that
   constant MUST equal `30 * 60 * 1000` (1,800,000 ms).
 - **query-defaults-stale-and-retry**: The cache-client factory MUST
   construct a cache client whose default query options set the staleness
-  window to `5 * 60 * 1000` (300,000 ms) and the retry count to `1`.
+  window to `5 * 60 * 1000` (300,000 ms) and the retry count to `1`. The
+  staleness window MUST be exported as the default staleness constant, so a
+  component that varies a prefix's staleness falls back to the same value.
 - **resource-key-gc-time-pinned**: The cache-client factory MUST pin a
   retention time equal to the resource-cache retention constant for every
   query whose key begins with one of the configured long-retention key
@@ -223,6 +225,16 @@ off until a host turns it on.
   resource-cache retention constant: their retention covers every resource
   entry, including those the cache-key denylist refuses to persist, and
   persistence MUST NOT keep those in memory any longer.
+- **prefix-defaults-merge**: pinning an option on a key prefix (the retention
+  persistence pins, and the pushed staleness window below) MUST merge it into
+  whatever that prefix's defaults already hold, never replace them, so two
+  components that pin different options on the same prefix both keep theirs.
+- **pushed-stale-time**: the pushed-staleness pin MUST set, on each prefix it
+  is given, a staleness window read from a function the caller supplies, so a
+  component that pushes changes for those prefixes (the workspace change
+  stream) can lengthen their staleness only while its push is live and fall
+  back to the default staleness constant otherwise. It is part of the query
+  module's internal API, not the persistence entry point.
 ## Appearance
 
 Not applicable — this is a headless query-cache runtime, not a visual
@@ -288,6 +300,8 @@ component.
 | query-cache-043 | persistence-pins-lifetime | Turn persistence on and read the retention of resource-list and resource-item keys (one denylisted) and of a non-resource persisted prefix | The resource keys keep the resource-cache retention constant; the other resolves to the maximum age |
 | query-cache-044 | persistence-restore-checks | Restore the subject's current entry holding an allowlisted query, a denylisted resource key, a never-persisted prefix and an unlisted prefix | Only the allowlisted query is hydrated |
 | query-cache-046 | persistence-server-importable | Read the server-safe persistence entry, then configure persistence through it | It carries no client-only marker, its constants are real values, and the query module reports persistence configured |
+| query-cache-047 | prefix-defaults-merge | Turn persistence on, then pin a pushed staleness function on resource-list; read the prefix's defaults | Both the retention and the staleness function are present |
+| query-cache-048 | pushed-stale-time | Pin a staleness function returning 1,800,000 ms on a prefix, then switch it to return the default staleness constant | A query under the prefix resolves to 1,800,000 ms, then to 300,000 ms |
 ## Edge Cases
 
 - **Null/empty input**: the session-watch guard's initial last-seen subject
@@ -360,7 +374,7 @@ component.
 |--------|------|---------|-------------|
 | The resource-cache retention constant | exported constant | `1,800,000` ms (30 min) | Retention time every query entry under a long-retention key prefix uses, pinned by the cache-client factory |
 | The long-retention key prefixes | list of cache-key prefixes, fixed in the cache-client factory | `resource-list`, `resource-item` | The key prefixes whose entries are pinned to the retention constant; these are the keys the resource-data component writes, and a host with different resource key names changes this list rather than the requirement |
-| The default staleness window | hardcoded in the cache-client factory | `300,000` ms (5 min) | Client-wide default staleness for every query built on this client |
+| The default staleness window | exported constant, used by the cache-client factory | `300,000` ms (5 min) | Client-wide default staleness for every query built on this client |
 | The default retry count | hardcoded in the cache-client factory | `1` | Client-wide default retry count for every query built on this client |
 | The mounted subtree | required prop of the cache provider component | none (required) | Subtree the provider mounts its underlying cache-provider wrapper around |
 | The test client | optional prop of the cache provider component, for tests only | the browser singleton | A client to hand down instead of the singleton, so a test gets an isolated cache without the library's own provider |
@@ -655,6 +669,7 @@ transmitted, or exposed beyond that comparison.
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.5.0 | 2026-12-03 | Mike Fullerton | The default staleness window is exported; prefix pins merge rather than replace; the pushed-staleness pin for the workspace change stream |
 | 1.4.0 | 2026-12-03 | Mike Fullerton | Host-facing react-query re-exports, and opt-in IndexedDB persistence of an allowlisted slice of the cache |
 | 1.3.0 | 2026-11-13 | Mike Fullerton | useBatchRun moves to @adh-sdk/data/query, shared by the admin console and the hub |
 | 1.2.1 | 2026-10-04 | Mike Fullerton | Hub framing removed: vector ids take this spec's own name, and the ADH host's default names move to Platform Notes as the web implementation's shipped values. |

@@ -142,6 +142,31 @@ export {
   workspaceBootstrapKey,
 } from "./workspace-bootstrap-seed";
 
+// The workspace change stream (`GET /v1/workspaces/{slug}/changes`): each `changed` event invalidates
+// the cache keys its kinds name, and while a watch is open those keys get a 30-minute `staleTime`.
+// A host calls `useWorkspaceChanges(slug, { extra })` once, where the open workspace is mounted, and
+// passes its own keys per kind in `extra`.
+export {
+  WORKSPACE_CHANGE_KINDS,
+  WORKSPACE_PUSHED_STALE_MS,
+  WORKSPACE_CHANGE_FEATURE_KEYS,
+  WORKSPACE_ECOSYSTEM_LIST_SEGMENTS,
+  workspaceEcosystemListCacheKeys,
+  workspaceChangeFilters,
+  parseWorkspaceChange,
+  invalidateWorkspaceChanges,
+  workspacePushedPrefixes,
+  workspacePushedStaleTime,
+  workspaceChangesUrl,
+  watchWorkspaceChanges,
+  useWorkspaceChanges,
+  type WorkspaceChangeKind,
+  type WorkspaceChangesEvent,
+  type WorkspaceChangeContext,
+  type WorkspaceChangeExtra,
+  type WatchWorkspaceChangesOptions,
+} from "./workspace-changes";
+
 // Which of those workspaces the user last chose — the server row that makes the choice follow
 // them across the family's many domains, plus its per-browser localStorage cache, and the row's
 // identity in the shared item cache (cache key, id, loader) that every reader and writer of it

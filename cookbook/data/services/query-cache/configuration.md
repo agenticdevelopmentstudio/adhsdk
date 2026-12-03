@@ -3,7 +3,7 @@
 |--------|------|---------|-------------|
 | The resource-cache retention constant | exported constant | `1,800,000` ms (30 min) | Retention time every query entry under a long-retention key prefix uses, pinned by the cache-client factory |
 | The long-retention key prefixes | list of cache-key prefixes, fixed in the cache-client factory | `resource-list`, `resource-item` | The key prefixes whose entries are pinned to the retention constant; these are the keys the resource-data component writes, and a host with different resource key names changes this list rather than the requirement |
-| The default staleness window | hardcoded in the cache-client factory | `300,000` ms (5 min) | Client-wide default staleness for every query built on this client |
+| The default staleness window | exported constant, used by the cache-client factory | `300,000` ms (5 min) | Client-wide default staleness for every query built on this client |
 | The default retry count | hardcoded in the cache-client factory | `1` | Client-wide default retry count for every query built on this client |
 | The mounted subtree | required prop of the cache provider component | none (required) | Subtree the provider mounts its underlying cache-provider wrapper around |
 | The test client | optional prop of the cache provider component, for tests only | the browser singleton | A client to hand down instead of the singleton, so a test gets an isolated cache without the library's own provider |

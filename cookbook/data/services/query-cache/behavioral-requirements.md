@@ -3,7 +3,9 @@
   constant MUST equal `30 * 60 * 1000` (1,800,000 ms).
 - **query-defaults-stale-and-retry**: The cache-client factory MUST
   construct a cache client whose default query options set the staleness
-  window to `5 * 60 * 1000` (300,000 ms) and the retry count to `1`.
+  window to `5 * 60 * 1000` (300,000 ms) and the retry count to `1`. The
+  staleness window MUST be exported as the default staleness constant, so a
+  component that varies a prefix's staleness falls back to the same value.
 - **resource-key-gc-time-pinned**: The cache-client factory MUST pin a
   retention time equal to the resource-cache retention constant for every
   query whose key begins with one of the configured long-retention key
@@ -173,3 +175,13 @@ off until a host turns it on.
   resource-cache retention constant: their retention covers every resource
   entry, including those the cache-key denylist refuses to persist, and
   persistence MUST NOT keep those in memory any longer.
+- **prefix-defaults-merge**: pinning an option on a key prefix (the retention
+  persistence pins, and the pushed staleness window below) MUST merge it into
+  whatever that prefix's defaults already hold, never replace them, so two
+  components that pin different options on the same prefix both keep theirs.
+- **pushed-stale-time**: the pushed-staleness pin MUST set, on each prefix it
+  is given, a staleness window read from a function the caller supplies, so a
+  component that pushes changes for those prefixes (the workspace change
+  stream) can lengthen their staleness only while its push is live and fall
+  back to the default staleness constant otherwise. It is part of the query
+  module's internal API, not the persistence entry point.

@@ -1,0 +1,283 @@
+// The workspace change stream (workspace-changes.ts): each kind invalidates exactly its row of the
+// table, with and without ecosystem ids; `all` and an unparseable payload invalidate every row;
+// `extra` keys go with their kind; in fallback the interval does not invalidate and focus
+// invalidates everything; and the pushed stale time is 30 minutes while a watch is open and 5 after.
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { QueryClient, type QueryKey } from "@tanstack/react-query";
+
+const token = vi.hoisted(() => ({ read: vi.fn(() => "tok") }));
+vi.mock("@adh-sdk/auth/client", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@adh-sdk/auth/client")>()),
+  readAccessToken: token.read,
+}));
+
+import {
+  invalidateWorkspaceChanges,
+  parseWorkspaceChange,
+  watchWorkspaceChanges,
+  workspaceChangesUrl,
+  workspacePushedStaleTime,
+  WORKSPACE_CHANGE_KINDS,
+  WORKSPACE_PUSHED_STALE_MS,
+  type WorkspaceChangeKind,
+} from "../workspace-changes";
+import { TOOLKIT_STALE_MS } from "../query";
+import { WORKSPACE_ROWS_QUERY_KEY, WORKSPACES_QUERY_KEY } from "../workspaces";
+import { ORGANIZATIONS_QUERY_KEY } from "../organizations/organizations";
+import { workspaceBootstrapKey } from "../workspace-bootstrap-seed";
+import { workspaceDefaultEcosystemKey } from "../ecosystems/use-workspace-default-ecosystem";
+import { workspaceHubEcosystemKey } from "../ecosystems/use-workspace-hub-ecosystem";
+import { ecosystemFeatureKeys } from "../ecosystems/ecosystem-features";
+import { resourceListQueryKey } from "../use-resource-list";
+import { resourceItemQueryKey } from "../use-resource-item";
+
+const T = "t1";
+const SLUG = "acme";
+
+// Every key the table can touch for `acme`, plus neighbours it must leave alone.
+const KEYS = {
+  workspaces: WORKSPACES_QUERY_KEY,
+  rows: WORKSPACE_ROWS_QUERY_KEY,
+  organizations: [...ORGANIZATIONS_QUERY_KEY, SLUG],
+  bootstrap: workspaceBootstrapKey(T, SLUG),
+  members: ["workspace-members", SLUG],
+  roles: ["workspace-roles", SLUG],
+  assignments: ["workspace-assignments", SLUG],
+  itemAccess: resourceItemQueryKey(T, `workspace:${SLUG}:item-access:notes`, "n1"),
+  effectiveAccess: resourceItemQueryKey(T, `workspace:${SLUG}:effective-access:notes:n1`, "customer:c1"),
+  defaultEco: workspaceDefaultEcosystemKey(T, SLUG),
+  hubEco: workspaceHubEcosystemKey(T, SLUG),
+  ecoList: resourceListQueryKey(T, `/${SLUG}/ecosystems`),
+  productsList: resourceListQueryKey(T, `/${SLUG}/products`),
+  gamesList: resourceListQueryKey(T, `/${SLUG}/games`),
+  provisioned1: ecosystemFeatureKeys.provisioned("eco-1"),
+  availability1: ecosystemFeatureKeys.availability("eco-1"),
+  provisioned2: ecosystemFeatureKeys.provisioned("eco-2"),
+  flags1: ["ecosystem-feature-flags", "eco-1"],
+  flags2: ["ecosystem-feature-flags", "eco-2"],
+  // Never touched.
+  catalog: ecosystemFeatureKeys.catalog,
+  otherMembers: ["workspace-members", "other"],
+  otherItemAccess: resourceItemQueryKey(T, "workspace:other:item-access:notes", "n1"),
+  otherTenantList: resourceListQueryKey("t2", `/${SLUG}/ecosystems`),
+  projectsList: resourceListQueryKey(T, `/${SLUG}/projects`),
+  otherBootstrap: workspaceBootstrapKey(T, "other"),
+} satisfies Record<string, QueryKey>;
+type Name = keyof typeof KEYS;
+
+const ALL_ROWS: Name[] = [
+  "workspaces", "rows", "organizations", "bootstrap", "members", "roles", "assignments",
+  "itemAccess", "effectiveAccess", "defaultEco", "hubEco", "ecoList", "productsList", "gamesList",
+  "provisioned1", "availability1", "provisioned2", "flags1", "flags2",
+];
+
+function seeded(): QueryClient {
+  const client = new QueryClient();
+  for (const key of Object.values(KEYS)) client.setQueryData(key, { seeded: true });
+  return client;
+}
+
+const invalidated = (client: QueryClient): Name[] =>
+  (Object.keys(KEYS) as Name[]).filter((n) => client.getQueryState(KEYS[n])?.isInvalidated).sort();
+
+const run = (kinds: readonly WorkspaceChangeKind[], ecosystemIds: string[] = [], client = seeded()) => {
+  invalidateWorkspaceChanges(client, kinds, { tenantId: T, slug: SLUG, ecosystemIds });
+  return invalidated(client);
+};
+
+describe("workspaceChangeFilters — each kind is exactly its row", () => {
+  it("workspace", () => {
+    expect(run(["workspace"])).toEqual(["bootstrap", "organizations", "rows", "workspaces"]);
+  });
+
+  it("members", () => {
+    expect(run(["members"])).toEqual(["bootstrap", "members"]);
+  });
+
+  it("access", () => {
+    expect(run(["access"])).toEqual(["assignments", "effectiveAccess", "itemAccess", "roles"]);
+  });
+
+  it("ecosystems", () => {
+    expect(run(["ecosystems"])).toEqual(
+      ["bootstrap", "defaultEco", "ecoList", "gamesList", "hubEco", "productsList"].sort(),
+    );
+  });
+
+  it("features, with ids: only those ecosystems", () => {
+    expect(run(["features"], ["eco-1"])).toEqual(["availability1", "bootstrap", "provisioned1"]);
+  });
+
+  it("features, without ids: every ecosystem, never the catalog", () => {
+    expect(run(["features"])).toEqual(
+      ["availability1", "bootstrap", "provisioned1", "provisioned2"].sort(),
+    );
+  });
+
+  it("flags, with ids: only those ecosystems", () => {
+    expect(run(["flags"], ["eco-2"])).toEqual(["flags2"]);
+  });
+
+  it("flags, without ids: every ecosystem", () => {
+    expect(run(["flags"])).toEqual(["flags1", "flags2"]);
+  });
+
+  it("every kind together is every row, and nothing else", () => {
+    expect(run(WORKSPACE_CHANGE_KINDS)).toEqual([...ALL_ROWS].sort());
+  });
+});
+
+describe("parseWorkspaceChange", () => {
+  it("reads kinds and ecosystem ids", () => {
+    expect(parseWorkspaceChange('{"kinds":["features","flags"],"ecosystemIds":["eco-1"]}')).toEqual({
+      kinds: ["features", "flags"],
+      ecosystemIds: ["eco-1"],
+    });
+  });
+
+  it("reads the v1 spec's spelling of the ids too", () => {
+    expect(parseWorkspaceChange('{"kinds":["flags"],"ecosystem_ids":["eco-2"]}').ecosystemIds).toEqual(["eco-2"]);
+  });
+
+  it("drops unknown kinds", () => {
+    expect(parseWorkspaceChange('{"kinds":["members","personas"]}')).toEqual({
+      kinds: ["members"],
+      ecosystemIds: [],
+    });
+  });
+
+  it.each(['{"kinds":["all"]}', "not json", "null", '{"kinds":"members"}', "{}"])(
+    "%s is every kind with no ids",
+    (data) => {
+      expect(parseWorkspaceChange(data)).toEqual({ kinds: [...WORKSPACE_CHANGE_KINDS], ecosystemIds: [] });
+    },
+  );
+});
+
+describe("extra", () => {
+  it("is invalidated under its own kind only", () => {
+    const client = seeded();
+    const hubKey = ["workspace-ecosystems", SLUG];
+    client.setQueryData(hubKey, []);
+    const extra = { ecosystems: [hubKey] };
+    invalidateWorkspaceChanges(client, ["members"], { tenantId: T, slug: SLUG, ecosystemIds: [] }, extra);
+    expect(client.getQueryState(hubKey)?.isInvalidated).toBe(false);
+    invalidateWorkspaceChanges(client, ["ecosystems"], { tenantId: T, slug: SLUG, ecosystemIds: [] }, extra);
+    expect(client.getQueryState(hubKey)?.isInvalidated).toBe(true);
+  });
+});
+
+// ── the watch ────────────────────────────────────────────────────────────────────────────────
+
+class FakeEventSource {
+  static readonly CONNECTING = 0;
+  static readonly OPEN = 1;
+  static readonly CLOSED = 2;
+  static all: FakeEventSource[] = [];
+
+  readyState = FakeEventSource.OPEN;
+  onerror: (() => void) | null = null;
+  listeners = new Map<string, EventListenerObject>();
+
+  constructor(readonly url: string) {
+    FakeEventSource.all.push(this);
+  }
+
+  addEventListener(name: string, l: EventListenerObject): void {
+    this.listeners.set(name, l);
+  }
+  removeEventListener(name: string): void {
+    this.listeners.delete(name);
+  }
+  close(): void {
+    this.readyState = FakeEventSource.CLOSED;
+  }
+  emit(name: string, data: string): void {
+    this.listeners.get(name)?.handleEvent(Object.assign(new Event(name), { data }));
+  }
+}
+
+beforeEach(() => {
+  FakeEventSource.all = [];
+  token.read.mockReturnValue("tok");
+  vi.useFakeTimers();
+  vi.stubGlobal("EventSource", FakeEventSource);
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+
+describe("watchWorkspaceChanges", () => {
+  it("opens the slug's stream and invalidates what a `changed` event names", () => {
+    const client = seeded();
+    const handle = watchWorkspaceChanges({ tenantId: T, slug: SLUG, client });
+    const source = FakeEventSource.all[0]!;
+    expect(source.url).toContain(workspaceChangesUrl(SLUG));
+    expect(source.url).toContain("access_token=tok");
+
+    source.emit("ready", "{}");
+    expect(invalidated(client)).toEqual([]);
+
+    source.emit("changed", '{"kinds":["flags"],"ecosystemIds":["eco-1"]}');
+    expect(invalidated(client)).toEqual(["flags1"]);
+    handle.close();
+  });
+
+  it("`all` invalidates every row", () => {
+    const client = seeded();
+    const handle = watchWorkspaceChanges({ tenantId: T, slug: SLUG, client });
+    FakeEventSource.all[0]!.emit("changed", '{"kinds":["all"]}');
+    expect(invalidated(client)).toEqual([...ALL_ROWS].sort());
+    handle.close();
+  });
+
+  it("in fallback the interval does not invalidate, and focus invalidates everything", () => {
+    token.read.mockReturnValue("");
+    const client = seeded();
+    const handle = watchWorkspaceChanges({ tenantId: T, slug: SLUG, client });
+    expect(FakeEventSource.all).toHaveLength(0);
+    vi.advanceTimersByTime(60_000);
+    expect(invalidated(client)).toEqual([]);
+    window.dispatchEvent(new Event("focus"));
+    expect(invalidated(client)).toEqual([...ALL_ROWS].sort());
+    handle.close();
+  });
+
+  it("pins a 30-minute staleTime while open and 5 minutes after close", () => {
+    const client = new QueryClient();
+    const extraKey = ["workspace-ecosystems", SLUG];
+    const staleOf = (key: QueryKey) => {
+      const staleTime = client.getQueryDefaults(key).staleTime;
+      return typeof staleTime === "function" ? staleTime(undefined as never) : staleTime;
+    };
+
+    const handle = watchWorkspaceChanges({
+      tenantId: T,
+      slug: SLUG,
+      client,
+      extra: { ecosystems: [extraKey] },
+    });
+    expect(workspacePushedStaleTime()).toBe(WORKSPACE_PUSHED_STALE_MS);
+    for (const key of [KEYS.workspaces, KEYS.members, KEYS.flags1, KEYS.ecoList, KEYS.defaultEco, extraKey]) {
+      expect(staleOf(key)).toBe(WORKSPACE_PUSHED_STALE_MS);
+    }
+    // Not pinned: the bootstrap keeps its own 30 s, and the projects list is not pushed.
+    expect(staleOf(KEYS.bootstrap)).toBeUndefined();
+    expect(staleOf(KEYS.projectsList)).toBeUndefined();
+
+    handle.close();
+    handle.close(); // twice is harmless
+    expect(workspacePushedStaleTime()).toBe(TOOLKIT_STALE_MS);
+    expect(staleOf(KEYS.workspaces)).toBe(TOOLKIT_STALE_MS);
+  });
+
+  it("keeps a gcTime pinned on the same prefix", () => {
+    const client = new QueryClient();
+    client.setQueryDefaults(["resource-list"], { gcTime: 123 });
+    const handle = watchWorkspaceChanges({ tenantId: T, slug: SLUG, client });
+    expect(client.getQueryDefaults(KEYS.ecoList).gcTime).toBe(123);
+    handle.close();
+  });
+});

@@ -414,8 +414,43 @@ function stopRun(): void {
 function pinPersistedLifetimes(client: QueryClient): void {
   for (const prefix of PERSISTED_QUERY_PREFIXES) {
     if (RESOURCE_PREFIXES.has(prefix)) continue;
-    client.setQueryDefaults([prefix], { gcTime: PERSIST_MAX_AGE });
+    mergeQueryDefaults(client, [prefix], { gcTime: PERSIST_MAX_AGE });
   }
+}
+
+/**
+ * Add `options` to the defaults registered under `queryKey`, keeping what is already there.
+ *
+ * `setQueryDefaults` REPLACES the entry for a key, and two things here pin the same prefixes for
+ * different reasons: persistence their `gcTime`, the workspace change stream their `staleTime`
+ * ({@link pinPushedStaleTimes}). Either can run first, so each merges rather than overwrites.
+ * `getQueryDefaults` folds every registered prefix of the key, so the merged entry also carries a
+ * shorter prefix's options; that is the value the key resolves to anyway.
+ */
+function mergeQueryDefaults(
+  client: QueryClient,
+  queryKey: QueryKey,
+  options: Parameters<QueryClient["setQueryDefaults"]>[1],
+): void {
+  client.setQueryDefaults(queryKey, { ...client.getQueryDefaults(queryKey), ...options });
+}
+
+/**
+ * Pin `staleTime` on every query under each of `prefixes` (a key prefix, as `setQueryDefaults` takes
+ * it), merged with whatever lifetime is already pinned there.
+ *
+ * For the workspace change stream (`../workspace-changes.ts`): while it is live, its keys are kept
+ * fresh by push and need not refetch every five minutes. Pinned on the CLIENT, by prefix, for the
+ * reason {@link pinPersistedLifetimes} is: the readers of these keys sit in three tiers and some
+ * entries have no reader at all (the bootstrap seed, the idle warmers, a post-write
+ * `setQueryData`). A hook that passes its own `staleTime` still wins. Idempotent.
+ */
+export function pinPushedStaleTimes(
+  client: QueryClient,
+  prefixes: readonly QueryKey[],
+  staleTime: () => number,
+): void {
+  for (const prefix of prefixes) mergeQueryDefaults(client, prefix, { staleTime });
 }
 
 /**
