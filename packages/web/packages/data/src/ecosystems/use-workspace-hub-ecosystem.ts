@@ -14,7 +14,7 @@ import { useTenantId } from "../tenant";
 export function workspaceHubEcosystemKey(
   tenantId: string | null,
   workspaceSlug: string | null | undefined,
-) {
+): readonly ["workspace-hub-ecosystem", string | null, string | null] {
   return ["workspace-hub-ecosystem", tenantId, workspaceSlug ?? null] as const;
 }
 
