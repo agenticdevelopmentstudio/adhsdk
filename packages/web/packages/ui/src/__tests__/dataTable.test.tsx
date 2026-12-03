@@ -280,6 +280,15 @@ describe('DataTable row activation', () => {
     expect(row('Dirac').className).toContain('cursor-pointer')
   })
 
+  it('opens a row once for a double-click in action-list mode', () => {
+    const onActivate = vi.fn()
+    render(<DataTable<Row> columns={COLS} rows={ROWS} getRowId={(r) => r.id} onRowActivate={onActivate} ariaLabel="People" />)
+
+    fireEvent.click(row('Dirac'), { detail: 1 })
+    fireEvent.click(row('Dirac'), { detail: 2 })
+    expect(onActivate).toHaveBeenCalledTimes(1)
+  })
+
   it('opens a focused row on Enter or Space in action-list mode', () => {
     const onActivate = vi.fn()
     render(<DataTable<Row> columns={COLS} rows={ROWS} getRowId={(r) => r.id} onRowActivate={onActivate} ariaLabel="People" />)

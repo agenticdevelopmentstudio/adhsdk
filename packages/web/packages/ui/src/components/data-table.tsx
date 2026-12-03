@@ -543,7 +543,12 @@ export function DataTable<T>({
           selectable
             ? (e) => { if (!fromPortal(e)) onRowClick(e, id) }
             : onRowActivate
-              ? (e) => { if (!fromPortal(e) && !fromCellControl(e.target)) onRowActivate(id) }
+              ? (e) => {
+                  if (fromPortal(e) || fromCellControl(e.target)) return
+                  // The second click of a double-click is not a second open.
+                  if (e.detail > 1) return
+                  onRowActivate(id)
+                }
               : undefined
         }
         // Without selection a row is the only way in, so it is reachable from the keyboard itself.
