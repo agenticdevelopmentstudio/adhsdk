@@ -160,7 +160,14 @@ export function workspaceChangeFilters(
         bootstrap,
       ];
     case "members":
-      return [{ queryKey: [WORKSPACE_CHANGE_FEATURE_KEYS.members, slug] }, bootstrap];
+      // The assignments too: removing a member deletes only the roster row (the backend's
+      // `removeTeamMember`), its role assignments stay and `GET /assignments` does not filter by
+      // membership, so the access triggers never fire and only `members` says it happened.
+      return [
+        { queryKey: [WORKSPACE_CHANGE_FEATURE_KEYS.members, slug] },
+        { queryKey: [WORKSPACE_CHANGE_FEATURE_KEYS.assignments, slug] },
+        bootstrap,
+      ];
     case "access": {
       const prefixes = [
         WORKSPACE_CHANGE_FEATURE_KEYS.itemAccess(slug),
