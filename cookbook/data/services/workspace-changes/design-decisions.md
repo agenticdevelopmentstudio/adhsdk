@@ -47,8 +47,8 @@
 **Rationale**: The comment on `watchWorkspaceChanges` says a timer-driven refetch of the whole topology is what push replaces, and a focus catch-up is enough.
 **Approved**: pending
 
-**Decision**: A change that lands while the stream reconnects is missed, and reconnects do not invalidate everything.
-**Rationale**: The comment on `watchWorkspaceChanges` says invalidating everything on each reconnect would refetch the topology every five minutes (the server's close interval), "which is most of what the stream removes". The cost is staleness for up to 30 minutes in the worst case; the source accepts it and states no mitigation.
+**Decision**: A `ready` after a drop invalidates every kind with `refetchType: "none"`; the first `ready` invalidates nothing.
+**Rationale**: The comment on `watchWorkspaceChanges` says a change in the gap is never pushed, so without a catch-up its keys could sit out the 30-minute window. `"active"` would refetch every mounted topology query at each of the server's five-minute closes, in every open tab including background ones: the timer-driven refetch push replaces, paid for a gap of seconds. `"none"` costs no request: the entries are marked stale, so their next reader, remount or window focus refetches them. The first `ready` catches up on nothing, because the initial fetch follows it.
 **Approved**: pending
 
 **Decision**: `invalidateWorkspaceChanges` is fire-and-forget and discards the invalidation's promise with an empty catch.
