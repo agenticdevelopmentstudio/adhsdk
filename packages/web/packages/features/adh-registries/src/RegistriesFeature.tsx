@@ -15,6 +15,7 @@ import { CreateRegistryDialog } from './CreateRegistryDialog';
 import { EntryEditorRoute } from './EntryEditorRoute';
 import { registryTopics } from './registryTopics';
 import { useRegistryClient } from './useRegistryClient';
+import { loadRegistries, registriesListKey } from './first-read';
 import { useRegistryDraft } from './useRegistryDraft';
 import type { RegistriesSelection } from './paths';
 
@@ -79,8 +80,8 @@ function RegistryExplorer({
   const client = useRegistryClient();
   // `useRegistryClient` memoises on `[]`, so this is referentially stable across renders —
   // which `useResourceList` requires of `load`.
-  const load = useCallback(() => client.listRegistries().then((res) => res.items), [client]);
-  const { items, reload, error } = useResourceList(basePath, load);
+  const load = useCallback(() => loadRegistries(client), [client]);
+  const { items, reload, error } = useResourceList(registriesListKey(basePath), load);
 
   // ONE draft for the open registry, shared by every topic that edits it. Called
   // unconditionally with a possibly-undefined id: "nothing selected" is a state the explorer

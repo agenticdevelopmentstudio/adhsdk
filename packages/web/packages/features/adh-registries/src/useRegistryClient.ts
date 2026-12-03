@@ -5,7 +5,8 @@ import { authedFetch } from '@adh-sdk/auth/client';
 import { createRegistryClient, type RegistryClient } from '@adh-sdk/registry/client';
 
 /**
- * The hub's registry client.
+ * The hub's registry client, as a plain factory: the hook below memoises it, and the idle warmer
+ * (`first-read.ts`), which runs outside React, calls it directly.
  *
  * Two things it does NOT do, both of which are easy to write by reflex and both wrong here:
  *
@@ -24,6 +25,12 @@ import { createRegistryClient, type RegistryClient } from '@adh-sdk/registry/cli
  * defaults it to `{}` too (`@adh-sdk/auth/client`), so it satisfies `Fetcher` directly
  * and can be passed straight through.
  */
+export function createHubRegistryClient(): RegistryClient {
+  return createRegistryClient(authedFetch);
+}
+
+/** {@link createHubRegistryClient}, memoised once per component — referentially stable, which
+ *  `useResourceList` requires of a loader built on it. */
 export function useRegistryClient(): RegistryClient {
-  return useMemo(() => createRegistryClient(authedFetch), []);
+  return useMemo(() => createHubRegistryClient(), []);
 }
