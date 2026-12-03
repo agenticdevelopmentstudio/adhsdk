@@ -15,12 +15,16 @@ import {
   resourceListQueryKey,
   type WorkspaceWarmContext,
 } from "@adh-sdk/data";
+import { reportUnexpectedAuthError } from "@adh-sdk/auth";
 import { getToolkitQueryClient } from "@adh-sdk/data/query";
 import { gamificationApi } from "@adh-sdk/data/gamification";
 import {
   REALM_CATALOG_KEY,
   REALM_CONFIG_KEY,
   eventTypesCacheKey,
+  loadEventTypes,
+  loadRealmCatalog,
+  loadRealmConfig,
   warmGamification,
 } from "./first-read";
 
@@ -76,5 +80,18 @@ describe("warmGamification", () => {
     expect(client.getQueryState(configKey)).toBeUndefined();
     expect(client.getQueryState(catalogKey)).toBeUndefined();
     expect(client.getQueryState(eventTypesKey)).toBeUndefined();
+    // A failed guess no user saw is not an incident.
+    expect(reportUnexpectedAuthError).not.toHaveBeenCalled();
+  });
+
+  it("leaves reporting on for the pane's path: the loaders report by default", async () => {
+    vi.mocked(gamificationApi.getRealmConfig).mockRejectedValue(new Error("boom"));
+    vi.mocked(gamificationApi.getCatalog).mockRejectedValue(new Error("boom"));
+    vi.mocked(gamificationApi.listEventTypes).mockRejectedValue(new Error("boom"));
+
+    await expect(loadRealmConfig("eco-1")).rejects.toThrow("boom");
+    await expect(loadRealmCatalog("eco-1")).rejects.toThrow("boom");
+    await expect(loadEventTypes("eco-1")).rejects.toThrow();
+    expect(reportUnexpectedAuthError).toHaveBeenCalledTimes(3);
   });
 });

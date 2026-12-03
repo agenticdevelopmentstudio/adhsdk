@@ -11,9 +11,10 @@ vi.mock("@adh-sdk/data/markdown", () => ({
 }));
 
 import { resourceListQueryKey, type WorkspaceWarmContext } from "@adh-sdk/data";
+import { reportUnexpectedAuthError } from "@adh-sdk/auth";
 import { getToolkitQueryClient } from "@adh-sdk/data/query";
 import { markdownApi } from "@adh-sdk/data/markdown";
-import { researchKeys, warmResearch } from "./first-read";
+import { loadResearchTags, researchKeys, warmResearch } from "./first-read";
 
 const client = getToolkitQueryClient();
 const ctx: WorkspaceWarmContext = {
@@ -61,5 +62,14 @@ describe("warmResearch", () => {
 
     await expect(warmResearch(ctx)).resolves.toBeUndefined();
     expect(client.getQueryState(resourceListQueryKey("t1", ROOT_LIST))).toBeUndefined();
+    // A failed guess no user saw is not an incident.
+    expect(reportUnexpectedAuthError).not.toHaveBeenCalled();
+  });
+
+  it("leaves reporting on for the pane's path: the loaders report by default", async () => {
+    vi.mocked(markdownApi.tags).mockRejectedValue(new Error("boom"));
+
+    await expect(loadResearchTags("acme")).rejects.toThrow("boom");
+    expect(reportUnexpectedAuthError).toHaveBeenCalledTimes(1);
   });
 });

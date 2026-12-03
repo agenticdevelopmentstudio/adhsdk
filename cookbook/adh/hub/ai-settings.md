@@ -102,6 +102,9 @@ Available column and "No longer offered" were added in the same phase.
   `warmAiSettings`, a workspace warmer that fetches the services list under `PERSONA_SERVICES_CACHE_KEY`
   with that fetcher, so the warmed entry is the one `useUserServices` reads. It MUST NOT throw, and a
   failed read MUST leave no entry behind.
+- **warm-failure-unreported**: `loadUserServices` MUST take an optional reporter, defaulting to
+  `reportUnexpectedAuthError`, so the hook's path keeps reporting; `warmAiSettings` MUST pass `null`, so a
+  failed warm read, which no user saw, is never reported.
 
 ### The services section
 
@@ -399,6 +402,7 @@ the phase 8 design.
 | ai-settings-034 | refresh-models-failure, connect-result | Press Connect while `connect` rejects with "network down", then again while it resolves with a connected service (test "shows a failed Connect request beside the button, and a retry that succeeds clears it") | An alert reads "network down" and "Connected successfully." is not shown; after the retry no alert shows and "Connected successfully." does. |
 | ai-settings-035 | refresh-models-failure | Press Refresh while `refreshModels` rejects with "provider unreachable", then again while it resolves (test "shows a failed Refresh beside the button, and a retry that succeeds clears it") | An alert reads "provider unreachable"; after the retry no alert shows and `refreshModels` was called twice. |
 | ai-settings-036 | services-idle-warmer | Run `warmAiSettings`, then run it with `api.services.list` rejecting (`warmAiSettings.test.ts`) | The services are cached under `PERSONA_SERVICES_CACHE_KEY`; on failure it resolves and leaves no entry under that key. |
+| ai-settings-037 | warm-failure-unreported | Run `warmAiSettings` with `api.services.list` rejecting, then call `loadUserServices()` with it rejecting (`warmAiSettings.test.ts`) | The warm reports nothing; `loadUserServices()` rejects and reports once. |
 ## Edge Cases
 
 - **Null and empty input**: A null list with no error shows "Loading…" (MUST). An empty list shows "No
@@ -665,7 +669,7 @@ and a return to the pane paints from cache while re-reading.
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
-| 1.1.0 | 2026-12-03 | Mike Fullerton | Idle warmer: loadUserServices is exported, and warmAiSettings warms the services list under the hook's key. |
+| 1.1.0 | 2026-12-03 | Mike Fullerton | Idle warmer: loadUserServices is exported, and warmAiSettings warms the services list under the hook's key; a failed warm read is not reported (loadUserServices takes a reporter, null from the warmer), vector ai-settings-037. |
 | 1.0.4 | 2026-11-23 | Mike Fullerton | Overview: the connections and the Available switch are the user's, applying in every one of their workspaces, not one workspace's |
 | 1.0.3 | 2026-11-23 | Mike Fullerton | Phase 8 review fixes: a failed Connect or Refresh request shows its message (refresh-models-failure settled), the editor reads its service from the prop, availability answers patch only their own model, errors are per model, unreadable model entries are dropped |
 | 1.0.2 | 2026-11-23 | Mike Fullerton | Track availability changes per model: overlapping changes on different models each keep their own box disabled until their own request settles; vector ai-settings-031. |

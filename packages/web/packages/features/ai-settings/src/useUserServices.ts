@@ -28,10 +28,15 @@ export const PERSONA_SERVICES_CACHE_KEY = "persona-services";
 /** Reported here and RETHROWN, because this list IS the surface — the panes show the failure.
  *  `reportErrors: false` below is what keeps one failure from being reported twice under two
  *  different contexts. Module scope, which is what `useResourceList` requires of a fetcher: a new
- *  identity means "the scope changed, read again", so an inline closure would read every render. */
-export function loadUserServices(): Promise<UserService[]> {
+ *  identity means "the scope changed, read again", so an inline closure would read every render.
+ *
+ *  `report` is where the failure is reported: the auth reporter by default (the panes' path),
+ *  `null` from the idle warmer — a failed guess no user saw is not an incident. */
+export function loadUserServices(
+  report: typeof reportUnexpectedAuthError | null = reportUnexpectedAuthError,
+): Promise<UserService[]> {
   return api.services.list().catch((err) => {
-    reportUnexpectedAuthError(err, { feature: "services", step: "list" });
+    report?.(err, { feature: "services", step: "list" });
     throw err;
   });
 }
@@ -44,8 +49,9 @@ export function useUserServices(): ResourceList<UserService> {
 
 /**
  * Idle warmer for the services list: the entry {@link useUserServices} reads, under the same key
- * and loader, so the Services pane and the persona editor's picker both paint from it. The list is
- * the caller's own, not the workspace's, so the slug plays no part. Never throws.
+ * and loader (with reporting off), so the Services pane and the persona editor's picker both paint
+ * from it. The list is the caller's own, not the workspace's, so the slug plays no part. Never
+ * throws.
  */
 export const warmAiSettings: WorkspaceWarmer = ({ client, tenantId }) =>
-  prefetchResourceList(client, tenantId, PERSONA_SERVICES_CACHE_KEY, loadUserServices);
+  prefetchResourceList(client, tenantId, PERSONA_SERVICES_CACHE_KEY, () => loadUserServices(null));

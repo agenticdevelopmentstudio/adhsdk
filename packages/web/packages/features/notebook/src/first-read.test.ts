@@ -14,11 +14,13 @@ vi.mock("@adh-sdk/data/docs", () => ({
 }));
 
 import { resourceListQueryKey, type WorkspaceWarmContext } from "@adh-sdk/data";
+import { reportUnexpectedAuthError } from "@adh-sdk/auth";
 import { getToolkitQueryClient } from "@adh-sdk/data/query";
 import { notesApi } from "@adh-sdk/data/notes";
 import { docsApi } from "@adh-sdk/data/docs";
 import { DOCS_CORPUS, NOTES_CORPUS } from "./corpus";
 import {
+  loadNotebookTags,
   notebookCategoriesKey,
   notebookListKey,
   notebookTagsKey,
@@ -79,5 +81,14 @@ describe.each([
         resourceListQueryKey("t1", notebookListKey(corpus, "acme", "", NO_FILTERS)),
       ),
     ).toBeUndefined();
+    // A failed guess no user saw is not an incident.
+    expect(reportUnexpectedAuthError).not.toHaveBeenCalled();
+  });
+
+  it("leaves reporting on for the pane's path: the loaders report by default", async () => {
+    vi.mocked(api.tagSet).mockRejectedValue(new Error("boom"));
+
+    await expect(loadNotebookTags(corpus, "acme")).rejects.toThrow("boom");
+    expect(reportUnexpectedAuthError).toHaveBeenCalledTimes(1);
   });
 });

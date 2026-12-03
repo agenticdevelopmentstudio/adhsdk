@@ -39,6 +39,9 @@
   `warmAiSettings`, a workspace warmer that fetches the services list under `PERSONA_SERVICES_CACHE_KEY`
   with that fetcher, so the warmed entry is the one `useUserServices` reads. It MUST NOT throw, and a
   failed read MUST leave no entry behind.
+- **warm-failure-unreported**: `loadUserServices` MUST take an optional reporter, defaulting to
+  `reportUnexpectedAuthError`, so the hook's path keeps reporting; `warmAiSettings` MUST pass `null`, so a
+  failed warm read, which no user saw, is never reported.
 
 ### The services section
 

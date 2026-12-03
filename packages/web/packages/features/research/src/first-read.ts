@@ -5,6 +5,9 @@
 // the whole-list documents (no category chain, no filters), the unfiltered universe (the gear's
 // option source), and the flat category and tag vocabularies (the editor's autocomplete).
 // `warmResearch` fetches all five into the toolkit cache, so the first click paints from cache.
+//
+// Each loader reports its unexpected failures through its `report` parameter, the auth reporter by
+// default — the pane's path. The warmer passes `null`: a failed speculative read is not an incident.
 
 import { reportUnexpectedAuthError } from "@adh-sdk/auth";
 import { prefetchResourceList, type WorkspaceWarmer } from "@adh-sdk/data";
@@ -46,11 +49,12 @@ export const researchKeys = {
 /** The account's category TREE — the rail's rows. Reports under the pane's step and rethrows. */
 export async function loadResearchCategoryTree(
   workspaceSlug?: string,
+  report: typeof reportUnexpectedAuthError | null = reportUnexpectedAuthError,
 ): Promise<MarkdownCategoryNode[]> {
   try {
     return await markdownApi.categoryTree({ workspace: workspaceSlug });
   } catch (err) {
-    reportUnexpectedAuthError(err, { feature: FEATURE, step: "taxonomy" });
+    report?.(err, { feature: FEATURE, step: "taxonomy" });
     throw err instanceof Error ? err : new Error("Failed to load categories.");
   }
 }
@@ -64,6 +68,7 @@ export async function loadResearchDocs(
   workspaceSlug: string | undefined,
   plan: ListCategoryQuery,
   filters: ResearchListFilters,
+  report: typeof reportUnexpectedAuthError | null = reportUnexpectedAuthError,
 ): Promise<ResearchSummary[]> {
   if (plan.empty) return [];
   try {
@@ -75,56 +80,68 @@ export async function loadResearchDocs(
     );
     return plan.uncategorizedOnly ? rows.filter((row) => !row.category) : rows;
   } catch (err) {
-    reportUnexpectedAuthError(err, { feature: FEATURE, step: "list" });
+    report?.(err, { feature: FEATURE, step: "list" });
     throw err instanceof Error ? err : new Error("Failed to load documents.");
   }
 }
 
 /** The unfiltered universe — the gear's category/tag option source. */
-export async function loadResearchUniverse(workspaceSlug?: string): Promise<ResearchSummary[]> {
+export async function loadResearchUniverse(
+  workspaceSlug?: string,
+  report: typeof reportUnexpectedAuthError | null = reportUnexpectedAuthError,
+): Promise<ResearchSummary[]> {
   try {
     return await markdownApi.list({}, { workspace: workspaceSlug });
   } catch (err) {
-    reportUnexpectedAuthError(err, { feature: FEATURE, step: "universe" });
+    report?.(err, { feature: FEATURE, step: "universe" });
     throw err;
   }
 }
 
 /** The account's flat category names — the editor's autocomplete source. */
-export async function loadResearchCategories(workspaceSlug?: string): Promise<string[]> {
+export async function loadResearchCategories(
+  workspaceSlug?: string,
+  report: typeof reportUnexpectedAuthError | null = reportUnexpectedAuthError,
+): Promise<string[]> {
   try {
     return await markdownApi.categories({ workspace: workspaceSlug });
   } catch (err) {
-    reportUnexpectedAuthError(err, { feature: FEATURE, step: "taxonomy" });
+    report?.(err, { feature: FEATURE, step: "taxonomy" });
     throw err;
   }
 }
 
 /** The account's tags — the editor's autocomplete source. */
-export async function loadResearchTags(workspaceSlug?: string): Promise<string[]> {
+export async function loadResearchTags(
+  workspaceSlug?: string,
+  report: typeof reportUnexpectedAuthError | null = reportUnexpectedAuthError,
+): Promise<string[]> {
   try {
     return await markdownApi.tags({ workspace: workspaceSlug });
   } catch (err) {
-    reportUnexpectedAuthError(err, { feature: FEATURE, step: "taxonomy" });
+    report?.(err, { feature: FEATURE, step: "taxonomy" });
     throw err;
   }
 }
 
-/** Idle warmer for the research rail item: the pane's five first reads. Never throws. */
+/** Idle warmer for the research rail item: the pane's five first reads, through the pane's loaders
+ *  with reporting off. Never throws. */
 export const warmResearch: WorkspaceWarmer = async ({ client, tenantId, slug }) => {
   await Promise.all([
     prefetchResourceList(client, tenantId, researchKeys.categoryTree(slug), () =>
-      loadResearchCategoryTree(slug),
+      loadResearchCategoryTree(slug, null),
     ),
     prefetchResourceList(client, tenantId, researchKeys.list(slug, "", NO_FILTERS), () =>
-      loadResearchDocs(slug, WHOLE_LIST, NO_FILTERS),
+      loadResearchDocs(slug, WHOLE_LIST, NO_FILTERS, null),
     ),
     prefetchResourceList(client, tenantId, researchKeys.universe(slug), () =>
-      loadResearchUniverse(slug),
+      loadResearchUniverse(slug, null),
     ),
     prefetchResourceList(client, tenantId, researchKeys.categories(slug), () =>
-      loadResearchCategories(slug),
+      loadResearchCategories(slug, null),
     ),
-    prefetchResourceList(client, tenantId, researchKeys.tags(slug), () => loadResearchTags(slug)),
+    prefetchResourceList(client, tenantId, researchKeys.tags(slug), () =>
+      loadResearchTags(slug, null),
+    ),
   ]);
 };
