@@ -181,7 +181,7 @@ public final class PartnerController: ObservableObject {
         let model: String
         switch PartnerModelChoice.resolve(
             provider: settings.get(UserSettings.partnerProvider),
-            configurations: settings.get(UserSettings.aiProviderConfigurations),
+            configurations: AIProviderConfigStore.backing.configurations,
             model: { [settings] in settings.get(UserSettings.partnerModel(config: $0)) },
             legacyModel: settings.get(UserSettings.partnerModel)) {
         case .success(let resolved): model = resolved

@@ -1,3 +1,4 @@
+import Combine
 //
 //  AIPluginLanguageModelProvider.swift
 //  AgenticDeveloperHubSDK
@@ -28,7 +29,7 @@ import AIPluginKit
 /// selector matching one layer up (`MainThreadLanguageModels`), so this lists
 /// the cross product of every configuration the user has saved and every
 /// model its template declares — not
-/// `UserSettings.selectedAIProviderConfigurationId`, which is the app's own
+/// `AIProviderConfigStore.backing.selectedConfigurationId`, which is the app's own
 /// chat choice and has nothing to say about what an extension may ask for.
 ///
 /// ### The descriptor id is the routing key
@@ -53,7 +54,7 @@ public final class AIPluginLanguageModelProvider: ExtensionLanguageModelProvidin
     public enum ProviderError: Error, Equatable, CustomStringConvertible {
 
         /// The descriptor id did not parse, or named a configuration that is
-        /// no longer in `UserSettings.aiProviderConfigurations`. Both are the
+        /// no longer in `AIProviderConfigStore.backing`. Both are the
         /// same event from an extension's point of view: it held a model
         /// descriptor across the user deleting the provider behind it.
         case unknownModel(String)
@@ -88,15 +89,15 @@ public final class AIPluginLanguageModelProvider: ExtensionLanguageModelProvidin
     /// nothing.
     public var onAvailableChatModelsChanged: (() -> Void)?
 
-    private var configurationsObserver: UserSettingObserver<[AIProviderConfiguration]>?
+    private var configurationsObserver: AnyCancellable?
 
     public init(pluginManager: AIPluginManager) {
         self.pluginManager = pluginManager
-        configurationsObserver = UserSettingObserver(
-            UserSettings.aiProviderConfigurations
-        ) { [weak self] _ in
-            self?.onAvailableChatModelsChanged?()
-        }
+        // Fires on any configuration edit, not only the list's; publishing
+        // is debounced by identity one layer up, so the extra calls are free.
+        configurationsObserver = AIProviderConfigStore.backing.changes
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in self?.onAvailableChatModelsChanged?() }
     }
 
     // MARK: - ExtensionLanguageModelProviding
@@ -113,7 +114,7 @@ public final class AIPluginLanguageModelProvider: ExtensionLanguageModelProvidin
     /// extension cannot actually send to is worse than one it never saw.
     public var availableChatModels: [LanguageModelChatDescriptor] {
         var descriptors: [LanguageModelChatDescriptor] = []
-        for configuration in UserSettings.aiProviderConfigurations.currentValue {
+        for configuration in AIProviderConfigStore.backing.configurations {
             guard let template = pluginManager.template(
                 pluginIdentifier: configuration.pluginIdentifier,
                 templateId: configuration.templateId
@@ -254,7 +255,7 @@ public final class AIPluginLanguageModelProvider: ExtensionLanguageModelProvidin
         let identifier = String(model.id[model.id.startIndex..<separator])
         let modelName = String(model.id[model.id.index(after: separator)...])
         guard let uuid = UUID(uuidString: identifier),
-              let configuration = UserSettings.aiProviderConfigurations.currentValue
+              let configuration = AIProviderConfigStore.backing.configurations
                   .first(where: { $0.id == uuid })
         else {
             throw ProviderError.unknownModel(model.id)

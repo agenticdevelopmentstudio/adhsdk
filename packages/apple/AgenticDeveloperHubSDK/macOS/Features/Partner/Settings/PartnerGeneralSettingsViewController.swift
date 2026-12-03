@@ -1,3 +1,4 @@
+import Combine
 import AppKit
 
 import AgenticDeveloperHubSDKCore
@@ -13,7 +14,7 @@ public final class PartnerGeneralSettingsViewController: ComposableSettings.Sett
     /// Why the chosen model cannot run; self-hiding, so its card row closes up while the selection can.
     private let modelNote = ComposableSettings.ExplanationView(withText: "")
     private var providerObserver: UserSettingObserver<String>?
-    private var configurationsObserver: UserSettingObserver<[AIProviderConfiguration]>?
+    private var configurationsObserver: AnyCancellable?
     private var registrySource: LocalProviderRegistrySource?
     private weak var tryButton: NSButton?
 
@@ -121,9 +122,9 @@ public final class PartnerGeneralSettingsViewController: ComposableSettings.Sett
         providerObserver = UserSettingObserver(UserSettings.partnerProvider) { [weak self] _ in
             self?.refreshModelNote()
         }
-        configurationsObserver = UserSettingObserver(UserSettings.aiProviderConfigurations) { [weak self] _ in
-            self?.refreshModelNote()
-        }
+        configurationsObserver = AIProviderConfigStore.backing.changes
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in self?.refreshModelNote() }
         refreshModelNote()
     }
 
@@ -184,7 +185,7 @@ public final class PartnerGeneralSettingsViewController: ComposableSettings.Sett
             // The picker's store, as in addModelGroup, so the note describes
             // the provider and model the picker shows.
             provider: UserSettings.partnerProvider.value,
-            configurations: UserSettings.aiProviderConfigurations.value,
+            configurations: AIProviderConfigStore.backing.configurations,
             model: { UserSettings.partnerModel(config: $0).value },
             legacyModel: UserSettings.partnerModel.value)
         if case .failure(let failure) = result { return failure.message }

@@ -57,9 +57,9 @@ public enum AIProviderMigration {
     /// are keyed by the configuration's id, so they carry over untouched.
     @MainActor
     public static func renameRetiredPluginIdentifiers() {
-        guard let renamed = renamingRetiredPluginIdentifiers(UserSettings.aiProviderConfigurations.value)
+        guard let renamed = renamingRetiredPluginIdentifiers(AIProviderConfigStore.backing.configurations)
         else { return }
-        UserSettings.aiProviderConfigurations.value = renamed
+        AIProviderConfigStore.backing.configurations = renamed
     }
 
     public struct FieldWrite: Equatable {
@@ -139,20 +139,16 @@ public enum AIProviderMigration {
             oldValues: { PluginConfigStore.configValues(for: $0) }
         )
 
+        let backing = AIProviderConfigStore.backing
         for write in plan.fieldWrites {
-            UserSetting<String>(
-                AIProviderConfigStore.fieldKey(config: write.configId, field: write.fieldKey),
-                default: "", isSecure: write.isSecret
-            ).value = write.value
+            backing.setFieldValue(write.value, config: write.configId, field: write.fieldKey, secure: write.isSecret)
         }
         for write in plan.modelWrites {
-            UserSetting<String>(
-                AIProviderConfigStore.modelKey(config: write.configId), default: ""
-            ).value = write.model
+            backing.setModel(write.model, config: write.configId)
         }
-        UserSettings.aiProviderConfigurations.value = plan.configurations
+        backing.configurations = plan.configurations
         if !plan.selectedId.isEmpty {
-            UserSettings.selectedAIProviderConfigurationId.value = plan.selectedId
+            backing.selectedConfigurationId = plan.selectedId
         }
         UserSettings.aiProvidersMigrated.value = true
     }

@@ -3,7 +3,7 @@ import AIPluginKit
 import AgenticDeveloperHubSDKCore
 
 /// Default `ChatConfigProvider`: the configuration selected in Settings
-/// (`UserSettings.selectedAIProviderConfigurationId`), resolved to its plugin,
+/// (`AIProviderConfigStore.backing.selectedConfigurationId`), resolved to its plugin,
 /// model and values. When nothing is selected, or the selection no longer
 /// resolves, the first configuration that does resolve stands in: the seeded
 /// default is deliberately left unselected, and a chat that answers "no
@@ -18,7 +18,7 @@ public final class PluginChatConfigProvider: ChatConfigProvider {
     }
 
     private var resolved: AIProviderResolver.Resolved? {
-        Self.defaultConfiguration(in: UserSettings.aiProviderConfigurations.value, manager: pluginManager)
+        Self.defaultConfiguration(in: AIProviderConfigStore.backing.configurations, manager: pluginManager)
             .flatMap { AIProviderResolver.resolve($0, manager: pluginManager) }
     }
 
@@ -29,7 +29,7 @@ public final class PluginChatConfigProvider: ChatConfigProvider {
         let resolves = { (config: AIProviderConfiguration) in
             AIProviderResolver.resolve(config, manager: manager) != nil
         }
-        if let uuid = UUID(uuidString: UserSettings.selectedAIProviderConfigurationId.value),
+        if let uuid = UUID(uuidString: AIProviderConfigStore.backing.selectedConfigurationId),
            let chosen = configurations.first(where: { $0.id == uuid }), resolves(chosen) {
             return chosen
         }

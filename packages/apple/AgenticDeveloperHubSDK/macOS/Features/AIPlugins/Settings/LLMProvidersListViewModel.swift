@@ -4,8 +4,8 @@ import AIPluginKit
 import AgenticDeveloperHubSDKCore
 
 /// Backs the AI Connections settings list: the ordered configurations, the row the
-/// editor is showing, and add/remove/rename against `UserSettings` + the
-/// per-configuration `AIProviderConfigStore`.
+/// editor is showing, and add/remove/rename against an `AIProviderConfigBacking`
+/// (the list, the selection and each configuration's values).
 @MainActor
 final class LLMProvidersListViewModel: ObservableObject {
 
@@ -14,15 +14,20 @@ final class LLMProvidersListViewModel: ObservableObject {
     @Published var selectedId: UUID?
 
     let pluginManager: AIPluginManager
+    /// Where the list, the selection and each configuration's values are kept.
+    let backing: any AIProviderConfigBacking
 
     /// Invoked when the `+` control is tapped. The hosting AppKit controller sets
     /// this to present the modal provider picker over its window (SwiftUI can't
     /// present the AppKit sheet itself).
     var onRequestAddProvider: (() -> Void)?
 
-    init(pluginManager: AIPluginManager) {
+    /// - Parameter backing: nil uses `AIProviderConfigStore.backing`.
+    init(pluginManager: AIPluginManager, backing: (any AIProviderConfigBacking)? = nil) {
         self.pluginManager = pluginManager
-        self.configurations = UserSettings.aiProviderConfigurations.value
+        let backing = backing ?? AIProviderConfigStore.backing
+        self.backing = backing
+        self.configurations = backing.configurations
     }
 
     /// The picker's rows: every available template as a (provider, LLM, config
@@ -53,7 +58,7 @@ final class LLMProvidersListViewModel: ObservableObject {
             templateId: template.id
         )
         let fields = resolvedFields(pluginIdentifier: available.pluginIdentifier, template: template)
-        AIProviderConfigStore.seed(config: config, template: template, fields: fields)
+        AIProviderConfigStore.seed(config: config, template: template, fields: fields, in: backing)
         configurations.append(config)
         persist()
         selectedId = config.id
@@ -74,12 +79,12 @@ final class LLMProvidersListViewModel: ObservableObject {
         } else {
             fields = pluginManager.descriptor(for: config.pluginIdentifier)?.fields ?? []
         }
-        AIProviderConfigStore.clearStoredValues(config: config, fields: fields)
+        backing.clear(config: config.id, fields: fields)
         configurations.remove(at: index)
         persist()
         if selectedId == id { selectedId = configurations.first?.id }
-        if UserSettings.selectedAIProviderConfigurationId.value == id.uuidString {
-            UserSettings.selectedAIProviderConfigurationId.value = ""
+        if backing.selectedConfigurationId == id.uuidString {
+            backing.selectedConfigurationId = ""
         }
     }
 
@@ -110,6 +115,6 @@ final class LLMProvidersListViewModel: ObservableObject {
     }
 
     private func persist() {
-        UserSettings.aiProviderConfigurations.value = configurations
+        backing.configurations = configurations
     }
 }
