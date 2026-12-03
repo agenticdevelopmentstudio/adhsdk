@@ -18,3 +18,7 @@ export { NotebookPane } from "./NotebookPane";
 // exported so a host can mount a third shelf without this package having to know about it.
 export { DocsFeature } from "./DocsFeature";
 export { NOTES_CORPUS, DOCS_CORPUS, type NotebookCorpus, type CorpusNoun } from "./corpus";
+
+// The idle warmers: each fetches its corpus's first read (categories, tags, the whole-shelf
+// list) under the exact keys the pane reads, from the same definitions (./first-read).
+export { warmNotebook, warmDocs } from "./first-read";
