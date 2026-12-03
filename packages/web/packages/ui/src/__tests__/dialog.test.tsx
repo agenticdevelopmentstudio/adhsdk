@@ -185,7 +185,8 @@ describe('Dialog conformance vectors', () => {
     const body = document.querySelector('[data-slot="dialog-body"]') as HTMLElement
     expect(body).not.toBeNull()
     expect(screen.getByRole('dialog').contains(body)).toBe(true)
-    for (const c of ['min-h-0', 'min-w-0', 'flex-1', 'overflow-y-auto', 'overflow-x-hidden', 'extra']) {
+    // `-m-1 p-1`: room on all four sides, so a focus ring at any edge of the body is not clipped.
+    for (const c of ['min-h-0', 'min-w-0', 'flex-1', 'overflow-y-auto', 'overflow-x-hidden', '-m-1', 'p-1', 'extra']) {
       expect(body.classList.contains(c)).toBe(true)
     }
     expect(body).toHaveTextContent('tall content')
