@@ -23,6 +23,13 @@ public enum BrowserSignIn {
     /// Runs the round trip and redeems the code it yields; the session lands
     /// in `client`'s session store.
     ///
+    /// Nothing else is told. A ``SessionController`` reading the same store
+    /// keeps its state, its cached user and its `onChange` as they were until
+    /// its next `restore()`, so sign in through the controller when one is
+    /// live, and call this only with a client whose store no controller
+    /// watches (an app that keeps its own session, as the phone persona apps
+    /// do).
+    ///
     /// The `userAgent` that comes back with the code is not decoration: the
     /// backend binds the code to whoever received it, so the exchange must
     /// present the *browser's* header rather than the app's (see
