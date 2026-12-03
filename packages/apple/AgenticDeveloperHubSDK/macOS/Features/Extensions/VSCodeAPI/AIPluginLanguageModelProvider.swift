@@ -95,7 +95,7 @@ public final class AIPluginLanguageModelProvider: ExtensionLanguageModelProvidin
         self.pluginManager = pluginManager
         // Fires on any configuration edit, not only the list's; publishing
         // is debounced by identity one layer up, so the extra calls are free.
-        configurationsObserver = AIProviderConfigStore.backing.changes
+        configurationsObserver = AIProviderConfigStore.changes
             .receive(on: DispatchQueue.main)
             .sink { [weak self] _ in self?.onAvailableChatModelsChanged?() }
     }

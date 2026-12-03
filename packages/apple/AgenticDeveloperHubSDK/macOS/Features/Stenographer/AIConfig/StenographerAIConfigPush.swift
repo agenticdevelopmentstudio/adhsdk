@@ -52,7 +52,7 @@ public enum StenographerAIConfigPush {
             // One observer covers the list, the selection and every
             // configuration's fields and model. The main queue, as
             // `UserSettingObserver` delivers: the write has landed by then.
-            let observer = AIProviderConfigStore.backing.changes
+            let observer = AIProviderConfigStore.changes
                 .receive(on: DispatchQueue.main)
                 .sink { _ in onChange() }
             return [observer]

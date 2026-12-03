@@ -81,7 +81,7 @@ public final class LocalProviderRegistrySource: ProviderRegistrySource {
     ///   leaves every configuration listed but with nothing to choose from.
     public init(pluginManager: AIPluginManager?) {
         self.pluginManager = pluginManager
-        listObserver = AIProviderConfigStore.backing.changes
+        listObserver = AIProviderConfigStore.changes
             .receive(on: DispatchQueue.main)
             .sink { [weak self] _ in
             self?.onChange?()
