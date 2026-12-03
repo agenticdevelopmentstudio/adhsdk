@@ -14,6 +14,7 @@ describe('@adh-sdk/adh/flags', () => {
       bitbucketOauth: 'bitbucket_oauth',
       microsoftOauth: 'microsoft_oauth',
       enablePasskeySignin: 'enable_passkey_signin',
+      enableTokenSignin: 'enable_token_signin',
       // `show_bitbag` is deliberately absent: bitbag stopped being flag-gated when he
       // became a permanent footer fixture (BitbagDock), so the key was retired rather
       // than left as a switch that no longer switches anything. See footerBitbag.test.tsx,

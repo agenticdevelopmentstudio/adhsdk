@@ -39,6 +39,7 @@ export {
   currentReturnTo,
   centralLoginTarget,
   centralEmailLogin,
+  centralTokenLogin,
   centralSendMfaSms,
   centralCompleteMfaCode,
   centralCompleteMfaPasskey,
@@ -53,6 +54,7 @@ export type {
   CentralParams,
   CentralLoginTarget,
   CentralEmailLoginParams,
+  CentralTokenLoginParams,
 } from './sso'
 export { isAdmin, hasCapability } from './types'
 export type { AuthUser, AuthTokens, UserAuthMethod, UserAttribute } from './types'

@@ -785,6 +785,23 @@ export function centralEmailLogin(p: CentralEmailLoginParams): Promise<MfaChalle
   })
 }
 
+export interface CentralTokenLoginParams extends CentralLoginTarget {
+  /** One of the person's own personal API tokens (`tmp_…`): no scope, not tied to an
+   *  application or persona, not expired or revoked. */
+  token: string
+}
+
+/**
+ * Central sign-in with a personal API token, for a model driving a browser. Same contract
+ * as {@link centralEmailLogin}: on success the browser navigates to the brand site with the
+ * exchange code and this resolves `null`; any refusal throws an `AuthHttpError` (401 for
+ * every token the AS will not take, 403 while the `enable_token_signin` flag is off). The
+ * AS issues a token login at aal 1, so it never answers with an MFA challenge.
+ */
+export function centralTokenLogin(p: CentralTokenLoginParams): Promise<MfaChallenge | null> {
+  return centralLoginStep('/oauth/signin/login/token', p, { token: p.token })
+}
+
 /** Push an SMS code for a central login's pending challenge. Prepares a factor
  *  rather than satisfying one, so it has no central twin on the AS — the shared
  *  path is called against the AS directly for the same reason every other step is:
