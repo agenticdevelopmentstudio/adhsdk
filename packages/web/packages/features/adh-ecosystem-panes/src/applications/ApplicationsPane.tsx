@@ -10,6 +10,7 @@ import {
   type PrototypeApplication,
 } from "../api/applications-prototype";
 import { useResourceList } from "@adh-sdk/data";
+import { applicationsCacheKey, loadApplications } from "../first-read";
 import type { ApplicationPlatform } from "@adh-sdk/data/ecosystem-config";
 import { ListToolButton } from "@adh-sdk/ui/blocks";
 import { EmptyState } from "@adh-sdk/ui/components/empty-state";
@@ -162,13 +163,15 @@ export function ApplicationsPane({
   // A failed read leaves `apps` null, which on its own would sit on "Loading…" forever and hide the
   // failure. What prevents that is the labels below reading `loadError` FIRST — the old empty-array
   // substitution is no longer what flips the pane out of the loading state.
-  const load = useCallback(() => applicationsPrototypeApi.list(ecosystemId), [ecosystemId]);
+  //
+  // The key and loader live in first-read.ts, which the idle warmer reads too.
+  const load = useCallback(() => loadApplications(ecosystemId), [ecosystemId]);
   const {
     items: apps,
     reload: refresh,
     error: loadError,
     isFetching,
-  } = useResourceList<PrototypeApplication>(`ecosystem:${ecosystemId ?? ""}:applications`, load);
+  } = useResourceList<PrototypeApplication>(applicationsCacheKey(ecosystemId), load);
 
   // URL-driven selection (the apps list is now a published stack LEVEL; the row id lives in the
   // URL leaf segment). The hook routes selection changes through `leaf.onSelect`.

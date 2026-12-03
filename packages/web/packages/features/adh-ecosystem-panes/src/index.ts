@@ -31,6 +31,11 @@ export { UserDetail } from "./users/UserDetail";
 
 export { MessagingPane } from "./messaging/MessagingPane";
 
+// The idle warmers for the Applications and Users topics' first reads, built on the same
+// definitions the panes read; each warms the default ecosystem's product site first. Storage has
+// none: its group never auto-selects a member (see first-read.ts).
+export { warmApplications, warmEcosystemUsers } from "./first-read";
+
 // Buckets / Access / All Data as one rail. Not a fifth pane but an ARRANGEMENT of three, and it
 // is here because it too has two hosts: a workspace's promoted Storage rail and a product's
 // Storage topic.
