@@ -40,6 +40,45 @@ def test_a_two_member_nullable_scalar_union_becomes_a_type_list():
     assert document["plain"] == {"type": ["string", "null"]}
 
 
+def test_a_string_format_from_the_only_string_member_is_hoisted():
+    # /v1/usage/events call_id: the generator dropped the property outright.
+    uuid = {"type": "string", "format": "uuid", "pattern": "^[0-9a-f-]+$"}
+    document = {"call_id": {"anyOf": [dict(uuid), {"type": "null"}]}}
+
+    assert g.merge_nullable_scalar_unions(document) == 1
+    assert document["call_id"] == {**uuid, "type": ["string", "null"]}
+
+
+def test_a_two_member_union_of_an_array_and_null_becomes_a_type_list():
+    # MemoryObject.semantic_embedding: the generator dropped the property, and
+    # the strict object then refused its key.
+    vector = {"minItems": 256, "maxItems": 256, "type": "array", "items": {"type": "number"}}
+    document = {"semantic_embedding": {"anyOf": [dict(vector), {"type": "null", "description": "unset"}]},
+                "one_of": {"oneOf": [{"type": "null"}, dict(vector)]}}
+
+    assert g.merge_nullable_scalar_unions(document) == 2
+    assert document["semantic_embedding"] == {**vector, "type": ["array", "null"], "description": "unset"}
+    assert document["one_of"] == {**vector, "type": ["array", "null"]}
+
+
+def test_an_array_union_whose_null_constrains_is_left_alone():
+    document = {"x": {"anyOf": [{"type": "array"}, {"type": "null", "const": None}]}}
+    before = json.loads(json.dumps(document))
+
+    assert g.merge_nullable_scalar_unions(document) == 0
+    assert document == before
+
+
+def test_a_two_member_plain_union_left_unmerged_is_reported():
+    document = {"enum": {"anyOf": [{"type": "string", "enum": ["a"]}, {"type": "null"}]},
+                "object": {"anyOf": [{"type": "object"}, {"type": "null"}]},
+                "nested": {"anyOf": [{"anyOf": [{"type": "string"}, {"type": "object"}]}, {"type": "null"}]}}
+    unmerged = []
+
+    assert g.merge_nullable_scalar_unions(document, unmerged) == 0
+    assert unmerged == ["#/enum/anyOf"]
+
+
 def test_a_two_member_union_left_unmerged_is_not_reported():
     document = {"ref": {"anyOf": [{"$ref": "#/components/schemas/X"}, {"type": "null"}]}}
     unmerged = []

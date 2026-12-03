@@ -82,4 +82,27 @@ struct ExpandableIdTests {
         let served = #"{"ecosystem":"mike","site":"status","path":"/mike/sites/status"}"#
         #expect(try site(address: served).address?.path == "/mike/sites/status")
     }
+
+    private func memory(embedding: String) throws -> Components.Schemas.MemoryObject {
+        let json = """
+            {"object":"memory","id":"mem_1","ecosystem_id":"eco_1","owner_kind":"user","owner_id":"usr_1",
+             "deleted_at":null,"persona_id":"6f1c2a52-0000-4000-8000-000000000005","scope":"ecosystem","slug":"m","memory_type":"fact",
+             "description":"","body":"b","subject_table":null,"subject_id":null,"status":"active",
+             "supersedes_id":null,"source":"user","confidence":1,"tags":[],"valid_from":null,
+             "valid_to":null,"recall_count":0,"last_recalled_at":null,
+             "semantic_embedding":\(embedding),"semantic_stamp":null,"semantic_source":null,
+             "created":1,"updated":2,"sync_version":1,"sync_stamped_at":null,"sync_txid":1}
+            """
+        return try JSONDecoder().decode(Components.Schemas.MemoryObject.self, from: Data(json.utf8))
+    }
+
+    /// `memory_id` expands to a MemoryObject, whose `semantic_embedding` is
+    /// `anyOf [array, null]`: the generator dropped that property, and the strict
+    /// object then refused the key.
+    @Test("a memory's nullable embedding decodes as nil or the vector")
+    func nullableEmbedding() throws {
+        #expect(try memory(embedding: "null").semanticEmbedding == nil)
+        let vector = "[" + Array(repeating: "0.5", count: 256).joined(separator: ",") + "]"
+        #expect(try memory(embedding: vector).semanticEmbedding?.count == 256)
+    }
 }

@@ -163,7 +163,8 @@ def member_types(member):
 # one member of that kind. Integers are numbers, so integer and number are one kind.
 KIND_OF_TYPE = {"string": "string", "integer": "numeric", "number": "numeric"}
 KIND_KEYWORDS = {
-    "string": {"maxLength", "minLength", "pattern"},
+    # `format` too: a string format (uuid, date-time) constrains only strings.
+    "string": {"maxLength", "minLength", "pattern", "format"},
     "numeric": {"minimum", "maximum", "exclusiveMinimum", "exclusiveMaximum", "multipleOf"},
 }
 # Keywords that describe rather than constrain; hoisted when the members agree.
@@ -176,8 +177,8 @@ def merged_scalar_union(members):
     once. A member's keyword is hoisted only when it cannot constrain another
     member: a kind-specific keyword (maxLength, minimum, ...) from the only member
     of that kind, or an annotation every member that sets it agrees on. Anything
-    else (enum, const, format, default, a kind keyword shared by two members of
-    one kind, ...) would constrain the other members too, so the merge bails."""
+    else (enum, const, default, a kind keyword shared by two members of one
+    kind, ...) would constrain the other members too, so the merge bails."""
     typed = []
     for member in members:
         types = member_types(member)
@@ -204,6 +205,45 @@ def merged_scalar_union(members):
             else:
                 return None
     return merged
+
+
+ANNOTATION_OR_TYPE = ANNOTATION_KEYWORDS | {"type"}
+
+
+def merged_nullable_array(members):
+    """`{"type": ["array", "null"], ...}` for a two-member union of one array
+    schema and null, or None when it is not one. The array keeps its own keywords
+    (items, minItems, ...), which constrain only arrays; the null member may carry
+    only annotations, hoisted when the array does not set them differently.
+    swift-openapi-generator 1.12.2 drops a property typed `anyOf [array, null]`
+    (MemoryObject.semantic_embedding), and a strict object then refuses its key;
+    a type list with null is an optional array."""
+    if len(members) != 2:
+        return None
+    nulls = [m for m in members if is_null_member(m)]
+    arrays = [m for m in members if isinstance(m, dict) and m.get("type") == "array"]
+    if len(nulls) != 1 or len(arrays) != 1 or not set(nulls[0]) <= ANNOTATION_OR_TYPE:
+        return None
+    merged = {**arrays[0], "type": ["array", "null"]}
+    for keyword, value in nulls[0].items():
+        if keyword == "type":
+            continue
+        if keyword in merged and merged[keyword] != value:
+            return None
+        merged[keyword] = value
+    return merged
+
+
+def is_plain_typed(member):
+    """Whether a union member is a plain typed schema other than an object: no
+    `$ref`, no nested union or allOf. The generator gets such a member wrong in a
+    two-member union with null; a `$ref` or an object with null it makes optional."""
+    return (
+        isinstance(member, dict)
+        and "type" in member
+        and member.get("type") != "object"
+        and not any(k in member for k in ("$ref", "anyOf", "oneOf", "allOf"))
+    )
 
 
 def member_types_overlap(members):
@@ -299,10 +339,13 @@ def merge_nullable_scalar_unions(node, unmerged=None, path="#"):
     the caller can warn that the generator will likely still fail on it, unless
     it is an expandable id (see nullable_ref_union): as an object's property
     it becomes optional (see optional_expandable_properties), and anywhere
-    else its null member becomes `nullable`. A
-    two-member union it cannot express (a `$ref` or an object with null) is left
-    alone without a warning: the generator makes that an optional. A null member
-    is any member whose `type` is "null", whatever else it carries.
+    else its null member becomes `nullable`. A two-member union of an array and
+    null becomes a type list too (see merged_nullable_array). A two-member union
+    of a `$ref`, an object or a nested union with null is left alone without a
+    warning: the generator makes that an optional. Any other two-member union
+    the merge cannot express (a string with an enum and null, say) is left as it
+    is and reported in `unmerged`. A null member is any member whose `type` is
+    "null", whatever else it carries.
     Returns the number of unions rewritten.
     """
     rewritten = 0
@@ -313,17 +356,22 @@ def merge_nullable_scalar_unions(node, unmerged=None, path="#"):
             if not (isinstance(members, list) and len(members) >= 2 and any(is_null_member(m) for m in members)):
                 continue
             merged = merged_scalar_union(members)
+            overlap = merged is not None and key == "oneOf" and member_types_overlap(members)
+            if merged is None:
+                merged = merged_nullable_array(members)
             if (
                 merged is None
                 or any(k in node and node[k] != v for k, v in merged.items())
-                or (key == "oneOf" and member_types_overlap(members))
+                or overlap
             ):
                 rest = nullable_ref_union(members) if len(members) > 2 else None
                 if rest is not None:
                     node[key] = rest
                     node["nullable"] = True
                     rewritten += 1
-                elif unmerged is not None and len(members) > 2:
+                elif unmerged is not None and (
+                    len(members) > 2 or all(is_null_member(m) or is_plain_typed(m) for m in members)
+                ):
                     unmerged.append(f"{path}/{key}")
                 continue
             del node[key]
@@ -387,9 +435,9 @@ def generator_spec(spec: Path, out: Path = GENERATOR_SPEC) -> Path:
     count = merge_nullable_scalar_unions(document, unmerged)
     for pointer in unmerged:
         print(
-            f"warning: {pointer} is a union of 3+ members with a null member that "
-            "could not be merged; swift-openapi-generator may emit a type that does "
-            "not compile for it",
+            f"warning: {pointer} is a union with a null member that could not be "
+            "merged; swift-openapi-generator may drop its null or its property, or "
+            "emit a type that does not compile for it",
             file=sys.stderr,
         )
     loosened = loosen_strict_allof_parts(document)
