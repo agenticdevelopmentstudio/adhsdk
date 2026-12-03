@@ -186523,7 +186523,7 @@
             "name": "id",
             "in": "path",
             "required": true,
-            "description": "A workspace slug, or the reserved `~home`: the workspace /home would open, the caller's saved preference (prefs.slug) when it names one of their workspaces, else the first row of GET /workspaces. `~` is never in a slug. The answer's workspace.slug says which workspace it resolved to",
+            "description": "A workspace slug, or the reserved `~home`: the workspace /home would open, the caller's saved preference (prefs.slug) when it names one of their workspaces, else the first row of GET /workspaces. A listed workspace whose slug is literally `~home` wins over the selector. The answer's workspace.slug says which workspace it resolved to",
             "schema": {
               "type": "string"
             }
