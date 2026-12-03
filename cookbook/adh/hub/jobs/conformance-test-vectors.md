@@ -22,4 +22,4 @@ client's `jobs/__tests__/` MUST carry. The data client, the package and their te
 | jobs-016 | run-steps | A template job's run whose step run at position 1 has step id `summarize` and name `Summarize`; then the same step run with no name | The row reads "Summarize", with no "Step 2" and no bare id; with no name it reads "Step 2" with `summarize` beside it. |
 | jobs-017 | status-table | `JobStatusPane` whose Load more read fails | The error is shown and the rows already loaded stay. |
 | jobs-018 | job-runs-list | A job's runs after Load more, then Run now while the newest page gains a run | The list is read again from the newest; the new run is first and the older pages stay. |
-
+| jobs-019 | jobs-pane-query-definitions, jobs-idle-warmer | `warmJobsFor("acme")` with one job, then `warmJobsFor(undefined)` with none, then with both reads failing (`__tests__/first-read.test.ts`) | The first writes `jobsKeys.instances("acme")`, `jobsKeys.catalog("acme")` and the runs key; the second reads no runs; the third resolves and leaves no entry under either key. |

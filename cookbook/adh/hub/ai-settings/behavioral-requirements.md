@@ -35,6 +35,11 @@
 - **fetcher-identity**: The fetcher passed to the list resource MUST be a module-scope function, since
   a new function identity means the scope changed and the list is read again.
 
+- **services-idle-warmer**: The package MUST export `loadUserServices`, the hook's own fetcher, and
+  `warmAiSettings`, a workspace warmer that fetches the services list under `PERSONA_SERVICES_CACHE_KEY`
+  with that fetcher, so the warmed entry is the one `useUserServices` reads. It MUST NOT throw, and a
+  failed read MUST leave no entry behind.
+
 ### The services section
 
 - **url-or-internal-selection**: When `urlSelection` is passed, the open service MUST come from

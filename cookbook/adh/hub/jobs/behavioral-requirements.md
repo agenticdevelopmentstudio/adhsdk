@@ -176,6 +176,19 @@
   `onDeleted`), and the host turns that into a route. Owner panes take an optional `workspace` slug and pass
   it to every call.
 
+### Idle warmer
+
+- **jobs-pane-query-definitions**: `JobsPane`'s three reads (the owner's jobs, the catalog and the
+  recent runs, `RECENT_RUNS` = 200) MUST each come from one exported query definition
+  (`jobInstancesQuery`, `jobCatalogQuery`, `jobRecentRunsQuery`), keyed by the data client's
+  `jobsKeys`, which the pane and the idle warmer both read.
+- **jobs-idle-warmer**: The barrel MUST export `warmJobsFor(workspace)`, which returns a workspace
+  warmer for that jobs owner. It MUST warm the jobs and the catalog together, then the recent runs only
+  when there is at least one job, as the pane does. It MUST NOT throw, and a failed read MUST leave no
+  entry behind for the pane to paint as an error. The owner is a parameter because the hub passes an
+  organization workspace's slug and none for a personal one, and the warm context does not carry the
+  workspace's kind.
+
 ### Registration outside the package
 
 - **jobs-reserved-handle-word**: `RESERVED_HANDLE_WORDS` in `@adh-sdk/adh` (`site/reservedSlugs.ts`) MUST contain `jobs`, in its alphabetical place (it is read through `reservedWorkspaceSlugs()`, the package's one accessor for that constant), so no workspace is ever given the handle the hub serves as a feature segment. The registry side (the `jobs` hub segment, the route lines and the universal reserved slug) is specified by [adhsdk.ingredient.adh.sites.site-registry](cookbook:9069ccf9-0357-4311-9671-91ee2793adae), and the `/jobs` menu icon by [adhsdk.recipe.adh.sites.site-menu](cookbook:f2d56415-ac36-4a27-bee5-b447c4186513).

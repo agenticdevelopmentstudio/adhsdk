@@ -2,11 +2,11 @@
 id: 0bcb370d-a44f-48a8-a313-0266c2f86e51
 title: "Jobs"
 type: ingredient
-version: 1.4.2
+version: 1.5.0
 status: draft
 language: en
 created: 2026-11-23
-modified: 2026-11-26
+modified: 2026-12-03
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -253,6 +253,19 @@ AI Settings feature ([adhsdk.ingredient.adh.hub.ai-settings](cookbook:5fdf4ce9-c
   `onDeleted`), and the host turns that into a route. Owner panes take an optional `workspace` slug and pass
   it to every call.
 
+### Idle warmer
+
+- **jobs-pane-query-definitions**: `JobsPane`'s three reads (the owner's jobs, the catalog and the
+  recent runs, `RECENT_RUNS` = 200) MUST each come from one exported query definition
+  (`jobInstancesQuery`, `jobCatalogQuery`, `jobRecentRunsQuery`), keyed by the data client's
+  `jobsKeys`, which the pane and the idle warmer both read.
+- **jobs-idle-warmer**: The barrel MUST export `warmJobsFor(workspace)`, which returns a workspace
+  warmer for that jobs owner. It MUST warm the jobs and the catalog together, then the recent runs only
+  when there is at least one job, as the pane does. It MUST NOT throw, and a failed read MUST leave no
+  entry behind for the pane to paint as an error. The owner is a parameter because the hub passes an
+  organization workspace's slug and none for a personal one, and the warm context does not carry the
+  workspace's kind.
+
 ### Registration outside the package
 
 - **jobs-reserved-handle-word**: `RESERVED_HANDLE_WORDS` in `@adh-sdk/adh` (`site/reservedSlugs.ts`) MUST contain `jobs`, in its alphabetical place (it is read through `reservedWorkspaceSlugs()`, the package's one accessor for that constant), so no workspace is ever given the handle the hub serves as a feature segment. The registry side (the `jobs` hub segment, the route lines and the universal reserved slug) is specified by [adhsdk.ingredient.adh.sites.site-registry](cookbook:9069ccf9-0357-4311-9671-91ee2793adae), and the `/jobs` menu icon by [adhsdk.recipe.adh.sites.site-menu](cookbook:f2d56415-ac36-4a27-bee5-b447c4186513).
@@ -324,7 +337,7 @@ client's `jobs/__tests__/` MUST carry. The data client, the package and their te
 | jobs-016 | run-steps | A template job's run whose step run at position 1 has step id `summarize` and name `Summarize`; then the same step run with no name | The row reads "Summarize", with no "Step 2" and no bare id; with no name it reads "Step 2" with `summarize` beside it. |
 | jobs-017 | status-table | `JobStatusPane` whose Load more read fails | The error is shown and the rows already loaded stay. |
 | jobs-018 | job-runs-list | A job's runs after Load more, then Run now while the newest page gains a run | The list is read again from the newest; the new run is first and the older pages stay. |
-
+| jobs-019 | jobs-pane-query-definitions, jobs-idle-warmer | `warmJobsFor("acme")` with one job, then `warmJobsFor(undefined)` with none, then with both reads failing (`__tests__/first-read.test.ts`) | The first writes `jobsKeys.instances("acme")`, `jobsKeys.catalog("acme")` and the runs key; the second reads no runs; the third resolves and leaves no entry under either key. |
 ## Edge Cases
 
 - **Null and empty input**: No jobs, no catalog, no templates and no environments each show their own empty
@@ -494,6 +507,7 @@ Each check was read against the package and the data client:
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.5.0 | 2026-12-03 | Mike Fullerton | Idle warmer: JobsPane's reads become one exported query definition each, and warmJobsFor(owner) warms them. |
 | 1.4.2 | 2026-11-26 | Mike Fullerton | jobsProductAdminTopics hrefs under the console's /admin: /admin/jobs, /admin/jobs/templates |
 | 1.4.1 | 2026-11-23 | Mike Fullerton | Accessibility: the notify boxes, the Offered-by boxes and the once-shown secret's confirm carry names that say what they do. |
 | 1.4.0 | 2026-11-23 | Mike Fullerton | A template job's inputs and defaults come from its pinned-version read and are editable against that version; a step run shows the name its run froze, else Step N. |

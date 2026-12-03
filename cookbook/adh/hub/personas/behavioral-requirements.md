@@ -266,3 +266,12 @@
   unwrap a `{ rows }` envelope, while creating/updating MUST treat the response as a bare row —
   the two shapes MUST NOT be assumed interchangeable.
 
+### Idle warmer
+
+- **personas-list-query-definition**: The persona list's read MUST come from one exported query
+  definition, `personasListQuery(tenant, workspaceSlug)`, keyed `["personas", tenant, workspaceSlug ??
+  null]`, which `PersonasSection` and the idle warmer both read.
+- **personas-idle-warmer**: The barrel MUST export `warmPersonas`, a workspace warmer that warms the
+  persona list under the principal read at warm time (`readTokenSubject()`, as the section reads it at
+  render) and the services list through `@adh-sdk/ai-settings`' `warmAiSettings`. It MUST NOT throw,
+  and a failed read MUST leave no entry behind for the section to paint as an error.
