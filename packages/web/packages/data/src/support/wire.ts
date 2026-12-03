@@ -95,7 +95,7 @@ export interface SupportGrant {
   revokedAt: string | null;
   /**
    * The backend's own word on where the grant stands, worked out on its clock when the list was
-   * read. `grantState` prefers it; absent (a hand-built grant) the state comes from the times.
+   * read. `grantStatus` and `grantState` prefer it; absent (a hand-built grant) the state comes from the times.
    */
   status?: SupportGrantStatus;
 }

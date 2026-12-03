@@ -99,26 +99,54 @@ describe("CustomerDataRequestsTab: the list", () => {
     const bg = screen.getByRole("region", { name: "Emergency access" });
     const consented = screen.getByRole("region", { name: "With permission" });
     expect(within(bg).getAllByRole("article").map((a) => a.getAttribute("aria-label"))).toEqual([
-      "Support grant for Kai",
-      "Support grant for Lee",
+      "Access to Kai's data",
+      "Access to Lee's data",
     ]);
     expect(within(consented).getAllByRole("article")).toHaveLength(2);
   });
 
   it("draws an emergency access ended early in red, and no other", () => {
     render(<CustomerDataRequestsTab onViewHistory={() => {}} />);
-    const revoked = screen.getByRole("article", { name: "Support grant for Kai" });
+    const revoked = screen.getByRole("article", { name: "Access to Kai's data" });
     expect(revoked.getAttribute("data-revoked-break-glass")).toBe("true");
     expect(revoked.className).toContain("border-apt-red");
     expect(revoked.className).not.toContain("opacity-60");
-    expect(within(revoked).getByText("Revoked").className).toContain("text-apt-red");
-    for (const name of ["Support grant for Lee", "Support grant for Sam", "Support grant for Ann"]) {
+    expect(within(revoked).getByText("Ended early").className).toContain("text-apt-red");
+    for (const name of ["Access to Lee's data", "Access to Sam's data", "Access to Ann's data"]) {
       const card = screen.getByRole("article", { name });
       expect(card.getAttribute("data-revoked-break-glass")).toBeNull();
       expect(card.className).not.toContain("border-apt-red");
     }
-    // An ordinary ended grant is greyed, not red.
-    expect(screen.getByRole("article", { name: "Support grant for Ann" }).className).toContain("opacity-60");
+    // An ordinary ended access is greyed, not red.
+    expect(screen.getByRole("article", { name: "Access to Ann's data" }).className).toContain("opacity-60");
+  });
+
+  it("badges each card in the Status filter's words, never \"grant\"", () => {
+    const LAPSED = grant({ id: "g-lapsed", targetName: "Lou", decision: null, decidedAt: null, expiresAt: null, status: "lapsed" });
+    const EXPIRED = grant({ id: "g-expired", targetName: "Eve", expiresAt: ago(HOUR) });
+    listIs([LIVE, BG_REVOKED, PENDING, DENIED, LAPSED, EXPIRED]);
+    render(<CustomerDataRequestsTab onViewHistory={() => {}} />);
+    const filter = screen.getByLabelText("Status") as HTMLSelectElement;
+    const words = Array.from(filter.options).map((o) => o.textContent);
+    for (const [who, badge] of [
+      ["Sam", "Open"],
+      ["Kai", "Ended early"],
+      ["Pat", "Waiting for an answer"],
+      ["Ann", "Declined"],
+      ["Lou", "Never answered"],
+      ["Eve", "Ran out"],
+    ] as const) {
+      const card = screen.getByRole("article", { name: `Access to ${who}'s data` });
+      expect(within(card).getByText(badge)).toBeTruthy();
+      expect(words).toContain(badge);
+      expect(card.textContent).not.toMatch(/grant|Revoked|Lapsed|Expired|Denied/);
+    }
+  });
+
+  it("shows the access id beside View history, for the Viewing history tab", () => {
+    render(<CustomerDataRequestsTab onViewHistory={() => {}} />);
+    const card = screen.getByRole("article", { name: "Access to Sam's data" });
+    expect(within(card).getByText("Access id g-live")).toBeTruthy();
   });
 
   it("ends an open access, and offers End access on open ones only", async () => {

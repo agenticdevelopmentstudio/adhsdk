@@ -4,6 +4,7 @@ import { useState, type FormEvent, type ReactElement } from "react";
 
 import {
   grantState,
+  grantStatus,
   isSupportOff,
   SUPPORT_HOURS_DEFAULT,
   SUPPORT_HOURS_MAX,
@@ -14,7 +15,7 @@ import {
   type SupportAdminGrant,
   type SupportGrantStatus,
 } from "@adh-sdk/data/support";
-import { AdminGrantCard } from "@adh-sdk/support-access";
+import { AdminGrantCard, type AdminGrantWords } from "@adh-sdk/support-access";
 import { Button } from "@adh-sdk/ui/components/button";
 import { ErrorText } from "@adh-sdk/ui/components/error-text";
 import { Label } from "@adh-sdk/ui/components/label";
@@ -29,15 +30,28 @@ import {
   type SupportTargetDraft,
 } from "./supportTarget";
 
-/** The status filter, in the page's words. The values are the backend's. */
-const STATUSES: { value: SupportGrantStatus; label: string }[] = [
-  { value: "pending", label: "Waiting for an answer" },
-  { value: "live", label: "Open" },
-  { value: "denied", label: "Declined" },
-  { value: "lapsed", label: "Never answered" },
-  { value: "expired", label: "Ran out" },
-  { value: "revoked", label: "Ended early" },
-];
+/** Where a request stands, in the page's words. The keys are the backend's statuses; the Status
+ *  filter and every card use these, so the filter and what it finds always say the same thing. */
+const STATUS_LABEL: Record<SupportGrantStatus, string> = {
+  pending: "Waiting for an answer",
+  live: "Open",
+  denied: "Declined",
+  lapsed: "Never answered",
+  expired: "Ran out",
+  revoked: "Ended early",
+};
+
+const STATUSES = (Object.keys(STATUS_LABEL) as SupportGrantStatus[]).map((value) => ({
+  value,
+  label: STATUS_LABEL[value],
+}));
+
+/** The cards' words: the same as the filter's, and never "grant". */
+const WORDS: AdminGrantWords = {
+  status: (grant) => STATUS_LABEL[grantStatus(grant)],
+  name: (target) => `Access to ${target}'s data`,
+  revoked: "Ended early",
+};
 
 /** What the tab says while the backend's `consented_access` switch is off. */
 export const CUSTOMER_DATA_OFF = "Customer data access is turned off on this hub.";
@@ -66,9 +80,9 @@ function AccessList({
         const who = g.targetName ?? g.targetId;
         const history = openedAccess(g);
         return (
-          <AdminGrantCard key={g.id} grant={g} state={state}>
+          <AdminGrantCard key={g.id} grant={g} state={state} words={WORDS}>
             {(state === "live" || history) && (
-              <div className="flex flex-wrap gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 {state === "live" && (
                   <Button
                     size="sm"
@@ -90,6 +104,7 @@ function AccessList({
                     View history
                   </Button>
                 )}
+                {history && <span className="font-mono text-xs text-apt-text-muted">Access id {g.id}</span>}
               </div>
             )}
           </AdminGrantCard>

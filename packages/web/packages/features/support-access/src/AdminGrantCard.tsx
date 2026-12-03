@@ -7,6 +7,24 @@ import { Badge } from "@adh-sdk/ui/components/badge";
 
 import { endedLabel, grantTime, hoursPhrase } from "./GrantCard";
 
+/** The words a card uses for where a grant stands and what it is. A page with its own vocabulary
+ *  passes its own; the defaults are the product admin's. */
+export interface AdminGrantWords {
+  /** The status badge. */
+  status: (grant: SupportAdminGrant, state: SupportGrantState) => string;
+  /** The card's accessible name, from whose content it covers. */
+  name: (target: string) => string;
+  /** The word before the time an access was ended early. */
+  revoked: string;
+}
+
+export const ADMIN_GRANT_WORDS: AdminGrantWords = {
+  status: (grant, state) =>
+    state === "pending" ? "Waiting for consent" : state === "live" ? "Live" : endedLabel(grant),
+  name: (target) => `Support grant for ${target}`,
+  revoked: "Revoked",
+};
+
 /**
  * One grant as the side that asked for it sees it: a product admin, or an operator. Whose content
  * it covers, who asked, why, for how long and where it stands; the caller's actions go in
@@ -17,10 +35,12 @@ import { endedLabel, grantTime, hoursPhrase } from "./GrantCard";
 export function AdminGrantCard({
   grant,
   state,
+  words = ADMIN_GRANT_WORDS,
   children,
 }: {
   grant: SupportAdminGrant;
   state: SupportGrantState;
+  words?: AdminGrantWords;
   /** The actions: open and revoke on a live grant. */
   children?: ReactNode;
 }): ReactElement {
@@ -31,7 +51,7 @@ export function AdminGrantCard({
   const faded = state === "ended" && !revokedBreakGlass ? "opacity-60" : "";
   return (
     <article
-      aria-label={`Support grant for ${target}`}
+      aria-label={words.name(target)}
       data-state={state}
       data-revoked-break-glass={revokedBreakGlass ? "true" : undefined}
       className={`flex flex-col gap-2 rounded-md border p-4 ${border} ${faded}`}
@@ -41,11 +61,9 @@ export function AdminGrantCard({
         <span className="text-xs text-apt-text-muted">
           asked by {grant.granteeName}, {grant.granteeRole}
         </span>
-        {state === "pending" && <Badge variant="accent">Waiting for consent</Badge>}
-        {state === "live" && <Badge variant="success">Live</Badge>}
-        {state === "ended" && (
-          <Badge variant={revokedBreakGlass ? "error" : "neutral"}>{endedLabel(grant)}</Badge>
-        )}
+        <Badge variant={state === "pending" ? "accent" : state === "live" ? "success" : revokedBreakGlass ? "error" : "neutral"}>
+          {words.status(grant, state)}
+        </Badge>
         {breakGlass && <Badge variant="error">Emergency access</Badge>}
       </header>
 
@@ -54,7 +72,7 @@ export function AdminGrantCard({
       <p className={`text-xs ${revokedBreakGlass ? "text-apt-red" : "text-apt-text-muted"}`}>
         {`Asked ${grantTime(grant.requestedAt)} for ${hoursPhrase(grant.requestedFor)}.`}
         {state === "live" && grant.expiresAt ? ` Ends ${grantTime(grant.expiresAt)}.` : ""}
-        {grant.revokedAt ? ` Revoked ${grantTime(grant.revokedAt)}.` : ""}
+        {grant.revokedAt ? ` ${words.revoked} ${grantTime(grant.revokedAt)}.` : ""}
       </p>
 
       {children}

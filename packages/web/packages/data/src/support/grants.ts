@@ -205,24 +205,27 @@ const STATUS_STATE: Record<SupportGrantStatus, SupportGrantState> = {
 };
 
 /**
- * Where a grant stands. The backend's `status` is the authority and is used whenever the grant
- * carries one, so a client clock that runs fast or slow never hides Revoke on a grant Support can
- * still read under. Without a status the state is worked out at `now`: `pending` while undecided
- * and not yet lapsed, `live` while approved, unrevoked and before `expiresAt`, `ended` for
- * everything else (denied, revoked, expired, or lapsed after `SUPPORT_LAPSE_DAYS` undecided).
+ * The backend's word for where a grant stands. Its own `status` is the authority and is used
+ * whenever the grant carries one, so a client clock that runs fast or slow never hides Revoke on a
+ * grant Support can still read under. Without a status it is worked out at `now`: `revoked` once
+ * revoked, `pending` while undecided (`lapsed` after `SUPPORT_LAPSE_DAYS`), `denied`, `live` while
+ * approved and before `expiresAt`, and `expired` after it.
  */
-export function grantState(grant: SupportGrant, now: Date = new Date()): SupportGrantState {
-  if (grant.status && Object.prototype.hasOwnProperty.call(STATUS_STATE, grant.status)) {
-    return STATUS_STATE[grant.status];
-  }
+export function grantStatus(grant: SupportGrant, now: Date = new Date()): SupportGrantStatus {
+  if (grant.status && Object.prototype.hasOwnProperty.call(STATUS_STATE, grant.status)) return grant.status;
   const t = now.getTime();
-  if (grant.revokedAt) return "ended";
+  if (grant.revokedAt) return "revoked";
   if (grant.decision === null) {
     const asked = Date.parse(grant.requestedAt);
-    return Number.isFinite(asked) && t - asked >= SUPPORT_LAPSE_DAYS * DAY_MS ? "ended" : "pending";
+    return Number.isFinite(asked) && t - asked >= SUPPORT_LAPSE_DAYS * DAY_MS ? "lapsed" : "pending";
   }
-  if (grant.decision === "approved" && grant.expiresAt && Date.parse(grant.expiresAt) > t) return "live";
-  return "ended";
+  if (grant.decision === "denied") return "denied";
+  return grant.expiresAt && Date.parse(grant.expiresAt) > t ? "live" : "expired";
+}
+
+/** Where a grant stands, as the three states a pane shows: `pending`, `live`, or `ended`. */
+export function grantState(grant: SupportGrant, now: Date = new Date()): SupportGrantState {
+  return STATUS_STATE[grantStatus(grant, now)];
 }
 
 /** A path segment decoded, or as logged when its escapes are malformed: one odd log row must

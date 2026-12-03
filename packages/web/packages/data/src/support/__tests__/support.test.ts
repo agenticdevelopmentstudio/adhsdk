@@ -16,6 +16,7 @@ import { AuthHttpError } from "@adh-sdk/auth/client";
 import {
   accessTable,
   grantState,
+  grantStatus,
   groupAccess,
   isStepUpRequired,
   isSupportOff,
@@ -394,6 +395,34 @@ describe("grantState", () => {
         NOW,
       ),
     ).toBe("ended");
+  });
+});
+
+describe("grantStatus", () => {
+  const NOW = new Date("2026-11-22T12:00:00.000Z");
+  const grant = (over: Partial<SupportGrantWire>): SupportGrant => ({
+    ...toSupportGrant(wireGrant(over)),
+    status: undefined,
+  });
+  const DAY = 24 * 3600 * 1000;
+
+  it("is the backend's status when the grant carries one", () => {
+    expect(grantStatus(toSupportGrant(wireGrant({ status: "lapsed" })), NOW)).toBe("lapsed");
+  });
+
+  it("works out each status from the times without one", () => {
+    const longAgo = new Date(NOW.getTime() - SUPPORT_LAPSE_DAYS * DAY).toISOString();
+    expect(grantStatus(grant({}), NOW)).toBe("pending");
+    expect(grantStatus(grant({ requested_at: longAgo }), NOW)).toBe("lapsed");
+    expect(grantStatus(grant({ decision: "denied" }), NOW)).toBe("denied");
+    expect(grantStatus(grant({ decision: "approved", expires_at: "2026-11-23T00:00:00.000Z" }), NOW)).toBe("live");
+    expect(grantStatus(grant({ decision: "approved", expires_at: "2026-11-22T00:00:00.000Z" }), NOW)).toBe("expired");
+    expect(
+      grantStatus(
+        grant({ decision: "approved", expires_at: "2026-11-23T00:00:00.000Z", revoked_at: "2026-11-22T11:00:00.000Z" }),
+        NOW,
+      ),
+    ).toBe("revoked");
   });
 });
 

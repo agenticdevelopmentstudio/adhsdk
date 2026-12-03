@@ -15,7 +15,7 @@
 export { SupportAccessPane } from "./SupportAccessPane";
 export { GrantCard, endedLabel, grantTime, hoursPhrase, type GrantAction } from "./GrantCard";
 export { AccessLogList, dayPhrase, describeAccess } from "./AccessLogList";
-export { AdminGrantCard } from "./AdminGrantCard";
+export { ADMIN_GRANT_WORDS, AdminGrantCard, type AdminGrantWords } from "./AdminGrantCard";
 export { SupportGrantsPane, type SupportGrantsPaneProps } from "./SupportGrantsPane";
 export { SupportViewer } from "./SupportViewer";
 export {
