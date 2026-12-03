@@ -108,9 +108,14 @@ when this happens.
 
 ## Next.js
 
-Every package and the site-template skeleton pins Next to one version (16.4.5
-as of the 2026-12-02 pass, which moved the seven package devDependencies up
-from 16.4.3 to meet the skeleton). The "Next is pinned" section of
+Next runs on two majors in this workspace, on purpose. The seven packages
+that build against Next 16 (adh, adh-next-config, adh-registry, api-explorer,
+crud, site-template and status-web) and the site-template skeleton pin it to
+one exact version: 16.4.5 as of the 2026-12-02 pass, which moved the seven
+devDependencies up from 16.4.3 to meet the skeleton. The other packages
+(auth, data, resource, adh-site-homes and every package under `features/`) keep `next: ^15.1.0`
+devDependencies; adh's vitest alias relies on that second copy, so do not
+move them with the pin. The "Next is pinned" section of
 `packages/web/packages/site-template/README.md` says how to move it. The test
 `assemble_site_test.py` asserts the version, so it must change alongside the
 pin. Next 15 stays where it is: the demo site asks for `^15.5.29`, and the
