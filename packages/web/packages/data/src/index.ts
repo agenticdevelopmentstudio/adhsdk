@@ -40,7 +40,18 @@ export { compact, enc, narrow, scopeByOwner, sortByText } from "./client-helpers
 // The /v1 wire boundary for a client that keeps camelCase row types: map a snake_case /v1
 // object to its camelCase row (and `FromV1<T>`, that row's type), and a camelCase body back.
 // Published so a host's own /v1 clients use the same mapping as the toolkit's.
-export { fromV1, toV1Body, v1Json, v1List, v1Page, v1Write, type FromV1 } from "./v1-case";
+// `v1Id` reads an expandable id (`V1Id`: the id, or its object under `expand[]`) as the id.
+export {
+  fromV1,
+  toV1Body,
+  v1Id,
+  v1Json,
+  v1List,
+  v1Page,
+  v1Write,
+  type FromV1,
+  type V1Id,
+} from "./v1-case";
 
 // Host-injectable runtime config (the FTD storage-key prefix, default "adh").
 export { configureData, dataConfig } from "./config";
@@ -130,6 +141,7 @@ export {
   toWorkspaceBootstrap,
   type WorkspaceBootstrap,
   type WorkspaceBootstrapRow,
+  type WorkspaceBootstrapRowRead,
   type WorkspaceBootstrapRowWire,
   type WorkspaceBootstrapWire,
 } from "./workspace-bootstrap";

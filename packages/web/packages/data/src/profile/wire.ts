@@ -27,6 +27,8 @@
 //                          standalone privacy route in /v1.
 //   UsageRowWire           backend `lib/usage/summary.ts` `UsageSummaryRow`. GET `/v1/usage/summary`.
 
+import type { V1Id } from "../v1-case";
+
 // ── Owner-polymorphic profile content ─────────────────────────────────────────────────────
 //
 // Both tables are owned by `(ownerKind, ownerId)`, which is what lets an ORGANIZATION hold
@@ -171,7 +173,8 @@ interface OwnerScopedWire {
   author_kind: string | null;
   author_id: string | null;
   deleted_at: string | null;
-  ecosystem_id: string;
+  /** Expandable in the spec (the id, or the ecosystem object under `expand[]`); read as the id. */
+  ecosystem_id: V1Id;
   owner_kind: string;
   owner_id: string;
   created: number;

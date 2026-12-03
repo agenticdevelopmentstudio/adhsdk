@@ -96,6 +96,9 @@
   field of the shared owner-scoped-row shape (`id`, `customerId`, `deletedAt`, `ecosystemId`,
   `ownerKind`, `ownerId`, `createdAt`, `updatedAt`, `syncVersion`, `syncStampedAt`, `syncTxid`) in
   addition to their own fields.
+- **ecosystem-id-read-as-id**: the wire `ecosystem_id` is expandable in the spec (the id, or the
+  ecosystem object under `expand[]`), so the wire row types it `V1Id`; the mapping MUST read it
+  through `v1Id`, so a record's `ecosystemId` is always the id string.
 - **write-shapes-exclude-server-managed-fields**: a social-link create/update input and an
   address create/update input MUST include only the caller-writable fields
   (`platform`/`url`/`handle`/`sortOrder?` for the social-link input;

@@ -2,11 +2,11 @@
 id: 70f5dcb1-9d00-445b-a691-0dc1e7dd7a67
 title: "Profile"
 type: ingredient
-version: 1.1.2
+version: 1.2.0
 status: review
 language: en
 created: 2026-09-24
-modified: 2026-11-14
+modified: 2026-12-03
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -150,6 +150,9 @@ authored under.
   field of the shared owner-scoped-row shape (`id`, `customerId`, `deletedAt`, `ecosystemId`,
   `ownerKind`, `ownerId`, `createdAt`, `updatedAt`, `syncVersion`, `syncStampedAt`, `syncTxid`) in
   addition to their own fields.
+- **ecosystem-id-read-as-id**: the wire `ecosystem_id` is expandable in the spec (the id, or the
+  ecosystem object under `expand[]`), so the wire row types it `V1Id`; the mapping MUST read it
+  through `v1Id`, so a record's `ecosystemId` is always the id string.
 - **write-shapes-exclude-server-managed-fields**: a social-link create/update input and an
   address create/update input MUST include only the caller-writable fields
   (`platform`/`url`/`handle`/`sortOrder?` for the social-link input;
@@ -470,6 +473,7 @@ leak through logging here.
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.2.0 | 2026-12-03 | Mike Fullerton | The wire ecosystem_id is expandable in the spec; typed V1Id and read through v1Id |
 | 1.1.2 | 2026-11-14 | Mike Fullerton | Conformance tests added (conformance-vectors.test.ts, 26 of 34 vectors); unit-test-coverage now partial. |
 | 1.1.1 | 2026-10-04 | Mike Fullerton | Design Decisions keep the Decision / Rationale / Approved triple; each decision's platform line is folded into its rationale. |
 | 1.1.0 | 2026-09-27 | Mike Fullerton | Platform-neutral description; platform specifics in Platform Notes; moved to adh/hub/. |

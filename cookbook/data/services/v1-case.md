@@ -2,11 +2,11 @@
 id: 92720f75-89b0-484f-8c0c-403fadc40179
 title: "V1 Case"
 type: ingredient
-version: 1.0.1
+version: 1.1.0
 status: review
 language: en
 created: 2026-11-14
-modified: 2026-11-14
+modified: 2026-12-03
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -38,6 +38,7 @@ The `/v1` API speaks snake_case and reports `created` and `updated` as unix seco
 
 - `fromV1` turns a `/v1` object, or an array of them, into the camelCase row the client was written against.
 - `toV1Body` turns a camelCase request body into the snake_case body `/v1` accepts.
+- `v1Id` reads an expandable id as the id. The spec types every id the gateway's `expand[]` can expand as `anyOf [id, <Object>]`, exported here as the type `V1Id` (`string | { id: string }`); `v1Id` returns the string as sent, or an expanded object's `id`.
 - `v1Write`, `v1Json`, `v1List` and `v1Page` compose those mappers with `authedJson`, `listAllV1` and `listV1Page`, which this module imports from the data package's `http` module (a re-export of the auth package's client).
 
 The source's header comment explains why the mapping is not a plain case conversion. The gateway renames only the properties the legacy spec declares. A property it does not know, such as a work item's `itemKey` or an iteration row's `projectName`, passes through in camelCase. So `fromV1` camelizes idempotently: `project_id` and `projectId` both land on `projectId`. Free-form maps keep the keys they were stored with and are never re-cased.
@@ -68,6 +69,12 @@ Reading, `fromV1`:
 - **timestamp-nonfinite-null**: When `created` or `updated` is a number that is not finite, `fromV1` MUST emit `createdAt` or `updatedAt` as `null`, because `unixToIso` returns `null` for non-finite input.
 - **timestamp-nonnumber-passthrough**: When `created` or `updated` is not a number, including `null`, `fromV1` MUST treat it as an ordinary key and emit it under its own name (`created` or `updated`), not under `createdAt` or `updatedAt`.
 - **fromv1-unchecked-cast**: `fromV1<T>` MUST return its result typed as `T` without validating the shape.
+
+Expandable ids, `v1Id`:
+
+- **v1id-string**: `v1Id` MUST return a string argument unchanged.
+- **v1id-object**: `v1Id` MUST return an object argument's `id`, because an id the caller named in `expand[]` arrives as the object it points at.
+- **v1id-null**: `v1Id` MUST return `null` for `null` or `undefined`, and its overloads MUST type the result `string` when the argument cannot be `null` or `undefined`.
 
 Writing, `toV1Body`:
 
@@ -250,5 +257,6 @@ The module separates concerns cleanly: pure key mapping is split from the thin f
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.1.0 | 2026-12-03 | Mike Fullerton | v1Id and V1Id: read an expandable id (the id, or its object under expand[]) as the id |
 | 1.0.1 | 2026-11-14 | Mike Fullerton | Conformance tests added (v1-case.test.ts, 24 of 24 vectors); unit-test-coverage now passed. |
 | 1.0.0 | 2026-11-14 | Mike Fullerton | Initial creation |
