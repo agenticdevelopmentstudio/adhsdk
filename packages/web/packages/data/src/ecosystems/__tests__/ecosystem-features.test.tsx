@@ -115,6 +115,11 @@ describe("useApplyFeatureChange", () => {
   beforeEach(() => {
     mockedList.mockResolvedValue([]);
   });
+  // clearAllMocks in the file's afterEach keeps the implementation, so drop it here, or the next
+  // describe's first test would read this empty catalog.
+  afterEach(() => {
+    mockedList.mockReset();
+  });
 
   function Probe({ ecosystemId }: { ecosystemId: string }): ReactElement {
     const apply = useApplyFeatureChange(ecosystemId);
