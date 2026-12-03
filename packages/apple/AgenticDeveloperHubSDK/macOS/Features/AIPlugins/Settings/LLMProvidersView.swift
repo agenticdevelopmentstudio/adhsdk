@@ -27,6 +27,31 @@ enum ProviderConfigTitles {
     }
 }
 
+/// What a secret field's row shows besides its value. A backing that holds
+/// a secret the app never reads back (`AIProviderConfigBacking.hasStoredSecret`)
+/// leaves the field empty, so the row says the key is stored and offers
+/// Clear; otherwise it shows the field's own placeholder and no Clear.
+struct SecretFieldState: Equatable {
+    static let storedPlaceholder = "Stored — type to replace"
+
+    let placeholder: String?
+    let showsClear: Bool
+
+    init(placeholder: String?, showsClear: Bool) {
+        self.placeholder = placeholder
+        self.showsClear = showsClear
+    }
+
+    @MainActor
+    init(config id: UUID, field: AIPluginDescriptor.Field) {
+        if AIProviderConfigStore.hasStoredSecret(config: id, field: field) {
+            self.init(placeholder: Self.storedPlaceholder, showsClear: true)
+        } else {
+            self.init(placeholder: field.placeholder, showsClear: false)
+        }
+    }
+}
+
 /// Editor for one configuration: its name, the fields that connect to and
 /// authenticate with the provider, and the configuration's default model.
 ///
@@ -58,6 +83,9 @@ final class LLMProviderEditorView: NSView {
     private var nameModel: ComposableSettings.ViewModel<String>!
     /// One model per field row, re-read when the backing changes under them.
     private var fieldModels: [ComposableSettings.ViewModel<String>] = []
+    /// Each secret field's row, whose stored state is shown again when the
+    /// backing changes under it.
+    private var secretRows: [(field: AIPluginDescriptor.Field, row: ComposableSettings.SecureTextEditView)] = []
     /// Follows the backing: the Test Chat below writes the same model, and an
     /// edit to a connection field (base URL, API key) changes what the Default
     /// Model row's context describes.
@@ -109,14 +137,30 @@ final class LLMProviderEditorView: NSView {
                     get: { AIProviderConfigStore.fieldValue(config: id, field: field) },
                     set: { AIProviderConfigStore.setFieldValue($0, config: id, field: field) })
                 fieldModels.append(model)
-                let row: ComposableSettings.TextEditView = field.isSecret
-                    ? ComposableSettings.SecureTextEditView(with: model)
-                    : ComposableSettings.TextEditView(with: model)
-                row.placeholder = field.placeholder
+                let row: ComposableSettings.TextEditView
+                if field.isSecret {
+                    let secure = ComposableSettings.SecureTextEditView(with: model)
+                    secure.clearAction = { AIProviderConfigStore.clearSecret(config: id, field: field) }
+                    secretRows.append((field, secure))
+                    row = secure
+                } else {
+                    row = ComposableSettings.TextEditView(with: model)
+                    row.placeholder = field.placeholder
+                }
                 fieldRows.append(row)
                 group.addSettingSubview(row)
             }
+            showSecretStates()
             addModelPicker(template: template)
+        }
+    }
+
+    /// Shows each secret row as stored or not (``SecretFieldState``).
+    private func showSecretStates() {
+        for (field, row) in secretRows {
+            let state = SecretFieldState(config: configuration.id, field: field)
+            row.placeholder = state.placeholder
+            row.showsClear = state.showsClear
         }
     }
 
@@ -153,6 +197,7 @@ final class LLMProviderEditorView: NSView {
             .sink { [weak self, weak picker] _ in
                 guard let self else { return }
                 for model in self.fieldModels { model.refresh() }
+                self.showSecretStates()
                 let current = fieldValues()
                 if current != self.contextFieldValues {
                     self.contextFieldValues = current

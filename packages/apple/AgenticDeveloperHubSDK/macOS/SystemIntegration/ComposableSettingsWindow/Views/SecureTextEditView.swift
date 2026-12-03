@@ -9,6 +9,10 @@ extension ComposableSettings {
     /// resigns active, the row leaves its window, or the setting changes from
     /// outside the row. The shown state lives only in the view; nothing stores it.
     ///
+    /// A row given a ``clearAction`` also has a Clear button, shown while
+    /// ``showsClear`` is set: for a secret that is stored but never read back,
+    /// whose field stays empty, Clear is how it is removed.
+    ///
     /// AppKit has no reveal mode on `NSSecureTextField`, so showing swaps in a
     /// plain `NSTextField` stacked in the same place, carrying the same text
     /// and keeping first responder. Both fields commit through the row's one
@@ -20,6 +24,20 @@ extension ComposableSettings {
         public let revealField = NSTextField(string: "")
         public let copyButton = NSButton()
         public let revealButton = NSButton()
+        /// Removes the stored secret through ``clearAction``; shown only while
+        /// ``showsClear`` is set and there is an action.
+        public let clearButton = NSButton()
+
+        /// What Clear does. Nil: the row has no Clear button.
+        public var clearAction: (@MainActor () -> Void)? {
+            didSet { updateClearShown() }
+        }
+
+        /// Whether the Clear button shows: set while a secret is stored that
+        /// the field cannot show.
+        public var showsClear = false {
+            didSet { updateClearShown() }
+        }
 
         /// Where Copy writes. Injected so tests do not touch the user's clipboard.
         public var pasteboard: NSPasteboard = .general
@@ -39,22 +57,28 @@ extension ComposableSettings {
             configure(revealButton, symbol: "eye", action: #selector(toggleReveal(_:)))
             copyButton.setAccessibilityLabel("Copy")
             copyButton.toolTip = "Copy"
+            configure(clearButton, symbol: "xmark.circle", action: #selector(clearValue(_:)))
+            clearButton.setAccessibilityLabel("Clear")
+            clearButton.toolTip = "Clear"
 
             let slug = AccessibilityID.slug(viewModel.title)
             textField.accessibilityID("settings.secure.\(slug).field")
             revealField.accessibilityID("settings.secure.\(slug).revealed")
             copyButton.accessibilityID("settings.secure.\(slug).copy")
             revealButton.accessibilityID("settings.secure.\(slug).reveal")
+            clearButton.accessibilityID("settings.secure.\(slug).clear")
 
             textField.nextKeyView = copyButton
             revealField.nextKeyView = copyButton
             copyButton.nextKeyView = revealButton
+            revealButton.nextKeyView = clearButton
 
             NotificationCenter.default.addObserver(
                 self, selector: #selector(obscureForNotification(_:)),
                 name: NSApplication.didResignActiveNotification, object: nil)
 
             applyRevealState()
+            updateClearShown()
         }
 
         required init?(coder: NSCoder) {
@@ -79,13 +103,13 @@ extension ComposableSettings {
             fieldStack.setContentHuggingPriority(.init(1), for: .horizontal)
             revealField.setContentHuggingPriority(.init(1), for: .horizontal)
 
-            let control = NSStackView(views: [fieldStack, copyButton, revealButton])
+            let control = NSStackView(views: [fieldStack, copyButton, revealButton, clearButton])
             control.orientation = .horizontal
             control.alignment = .centerY
             control.spacing = ComposableSettings.SettingsLayout.default[.rowSpacing]
             control.translatesAutoresizingMaskIntoConstraints = false
             control.setContentHuggingPriority(.init(1), for: .horizontal)
-            for button in [copyButton, revealButton] {
+            for button in [copyButton, revealButton, clearButton] {
                 button.translatesAutoresizingMaskIntoConstraints = false
                 button.setContentCompressionResistancePriority(.required, for: .horizontal)
                 button.setContentHuggingPriority(.required, for: .horizontal)
@@ -159,7 +183,16 @@ extension ComposableSettings {
             return field.window?.firstResponder === editor
         }
 
+        private func updateClearShown() {
+            clearButton.isHidden = !(showsClear && clearAction != nil)
+        }
+
         // MARK: - Actions
+
+        /// Runs ``clearAction``.
+        @objc private func clearValue(_ sender: Any?) {
+            clearAction?()
+        }
 
         @objc private func toggleReveal(_ sender: Any?) {
             setRevealed(!isRevealed)

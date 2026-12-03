@@ -285,9 +285,18 @@ public final class AnthropicModelManager: ProviderModelManager {
         case .claudeCLI:
             source = ModelsDevModelsSource(provider: "anthropic", excludeDatedSnapshots: true)
         }
-        self.seed = ProviderModelList(models: seed.map {
-            ProviderModel(id: $0, family: AnthropicModelFamily.family(of: $0))
-        })
+        self.seed = Self.seedList(seed)
+    }
+
+    /// A manager whose live list comes from `source` (a backing that lists
+    /// the models for the app, say), with Anthropic's names and aliases.
+    public init(source: (any ProviderModelSource)?, seed: [String]) {
+        self.source = source
+        self.seed = Self.seedList(seed)
+    }
+
+    private static func seedList(_ seed: [String]) -> ProviderModelList {
+        ProviderModelList(models: seed.map { ProviderModel(id: $0, family: AnthropicModelFamily.family(of: $0)) })
     }
 
     public func displayName(for id: String) -> String {
@@ -318,6 +327,13 @@ public final class OpenAICompatibleModelManager: ProviderModelManager {
         self.seed = ProviderModelList(ids: seed)
     }
 
+    /// A manager whose live list comes from `source` rather than the
+    /// endpoint's own `/models`.
+    public init(source: (any ProviderModelSource)?, seed: [String]) {
+        self.source = source
+        self.seed = ProviderModelList(ids: seed)
+    }
+
     public func displayName(for id: String) -> String { id }
     public func resolve(_ id: String) -> String { id }
 }
@@ -344,20 +360,53 @@ public enum ProviderModels {
     public static func manager(pluginIdentifier: String,
                                template: AIPluginDescriptor.ProviderTemplate,
                                baseURL: String?, apiKey: String?) -> any ProviderModelManager {
+        manager(pluginIdentifier: pluginIdentifier, template: template,
+                source: source(pluginIdentifier: pluginIdentifier, template: template, baseURL: baseURL,
+                               apiKey: apiKey))
+    }
+
+    /// The manager for a provider configuration whose live list comes from
+    /// `source`, chosen by its template as above; nil `source`: its
+    /// template's list only.
+    @MainActor
+    public static func manager(pluginIdentifier: String,
+                               template: AIPluginDescriptor.ProviderTemplate,
+                               source: (any ProviderModelSource)?) -> any ProviderModelManager {
+        switch template.id {
+        case "anthropic-api", "claude-max-token", "claude-local":
+            return AnthropicModelManager(source: source, seed: template.models)
+        default:
+            if isOpenAIStyle(pluginIdentifier: pluginIdentifier) {
+                return OpenAICompatibleModelManager(source: source, seed: template.models)
+            }
+            return StaticModelManager(seed: template.models)
+        }
+    }
+
+    /// Where a provider configuration's live list comes from, chosen by its
+    /// template as ``manager(pluginIdentifier:template:baseURL:apiKey:)``
+    /// chooses: the account's own listing over `baseURL` with `apiKey` (the
+    /// template's `baseURL` when none is given), falling back to the public
+    /// catalog; the catalog alone for the local Claude CLI; nil for a
+    /// provider with no live list. Off the main actor, for a process that
+    /// lists models without a manager.
+    public static func source(pluginIdentifier: String,
+                              template: AIPluginDescriptor.ProviderTemplate,
+                              baseURL: String?, apiKey: String?) -> (any ProviderModelSource)? {
         let resolvedBase = (baseURL?.isEmpty == false ? baseURL : nil)
             ?? template.defaultValues["baseURL"] ?? ""
         switch template.id {
         case "anthropic-api", "claude-max-token":
             let oauth = template.defaultValues["authMode"] == "bearer-oauth"
-            return AnthropicModelManager(
-                access: .api(baseURL: resolvedBase, apiKey: apiKey, oauth: oauth), seed: template.models)
+            return FallbackModelSource([
+                AnthropicModelsSource(baseURL: resolvedBase, apiKey: apiKey ?? "", oauth: oauth),
+                ModelsDevModelsSource(provider: "anthropic")
+            ])
         case "claude-local":
-            return AnthropicModelManager(access: .claudeCLI, seed: template.models)
+            return ModelsDevModelsSource(provider: "anthropic", excludeDatedSnapshots: true)
         default:
-            if isOpenAIStyle(pluginIdentifier: pluginIdentifier) {
-                return OpenAICompatibleModelManager(baseURL: resolvedBase, apiKey: apiKey, seed: template.models)
-            }
-            return StaticModelManager(seed: template.models)
+            guard isOpenAIStyle(pluginIdentifier: pluginIdentifier), !resolvedBase.isEmpty else { return nil }
+            return OpenAICompatibleModelsSource(baseURL: resolvedBase, apiKey: apiKey)
         }
     }
 

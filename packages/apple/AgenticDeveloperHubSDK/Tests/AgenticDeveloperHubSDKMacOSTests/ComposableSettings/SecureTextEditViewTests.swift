@@ -232,4 +232,37 @@ struct SecureTextEditViewTests {
         let again = ComposableSettings.SecureTextEditView(with: harness.model)
         #expect(!again.isRevealed, "a new row over the same setting starts hidden")
     }
+
+    // MARK: - Clear
+
+    @Test func clearIsHiddenWithoutAnAction() {
+        let harness = Harness("")
+        harness.row.showsClear = true
+        #expect(harness.row.clearButton.isHidden, "no action, no Clear")
+    }
+
+    @Test func clearShowsOnlyWhileAStoredSecretIsShown() {
+        let harness = Harness("")
+        harness.row.clearAction = {}
+        #expect(harness.row.clearButton.isHidden)
+        harness.row.showsClear = true
+        #expect(!harness.row.clearButton.isHidden)
+        harness.row.showsClear = false
+        #expect(harness.row.clearButton.isHidden)
+    }
+
+    @Test func clearRunsTheAction() {
+        let harness = Harness("")
+        var cleared = 0
+        harness.row.clearAction = { cleared += 1 }
+        harness.row.showsClear = true
+        harness.row.clearButton.performClick(nil)
+        #expect(cleared == 1)
+    }
+
+    @Test func clearIsLabelledAndFollowsTheEyeInTheKeyLoop() {
+        let harness = Harness("")
+        #expect(harness.row.clearButton.accessibilityLabel() == "Clear")
+        #expect(harness.row.revealButton.nextKeyView === harness.row.clearButton)
+    }
 }

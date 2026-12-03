@@ -17,11 +17,17 @@ public struct ModelChooserContext {
     /// provider only by its stored model (the daemon's registry has no model
     /// list), so a different model can still be named.
     public let allowsCustomModel: Bool
+    /// Where the live model list comes from when the provider is not asked
+    /// directly with ``baseURL`` and ``apiKey``: a configuration whose
+    /// backing lists its models (`AIProviderConfigStore.modelSource`). Nil:
+    /// the provider is asked directly.
+    public let modelSource: (any ProviderModelSource)?
     public init(pluginIdentifier: String, template: AIPluginDescriptor.ProviderTemplate,
                 baseURL: String, apiKey: String?, currentModel: String,
                 warnPct: Int = ModelFitPolicy.defaultWarnPct,
                 blockPct: Int = ModelFitPolicy.defaultBlockPct,
-                allowsCustomModel: Bool = false) {
+                allowsCustomModel: Bool = false,
+                modelSource: (any ProviderModelSource)? = nil) {
         self.pluginIdentifier = pluginIdentifier
         self.template = template
         self.baseURL = baseURL
@@ -30,6 +36,7 @@ public struct ModelChooserContext {
         self.warnPct = warnPct
         self.blockPct = blockPct
         self.allowsCustomModel = allowsCustomModel
+        self.modelSource = modelSource
     }
 
     /// `model` as people read it ("Opus 5.5" for `claude-opus-5-5`): an alias
@@ -39,9 +46,19 @@ public struct ModelChooserContext {
     @MainActor
     public func displayName(for model: String) -> String {
         guard !model.isEmpty else { return model }
-        let manager = ProviderModels.manager(
-            pluginIdentifier: pluginIdentifier, template: template, baseURL: baseURL, apiKey: apiKey)
+        let manager = modelManager()
         return manager.displayName(for: manager.resolve(model))
+    }
+
+    /// The provider's model manager: over ``modelSource`` when there is
+    /// one, else over the provider asked directly.
+    @MainActor
+    public func modelManager() -> any ProviderModelManager {
+        if let modelSource {
+            return ProviderModels.manager(pluginIdentifier: pluginIdentifier, template: template, source: modelSource)
+        }
+        return ProviderModels.manager(
+            pluginIdentifier: pluginIdentifier, template: template, baseURL: baseURL, apiKey: apiKey)
     }
 }
 
@@ -126,9 +143,7 @@ public final class ModelChooserViewController: NSViewController {
         self.context = context
         // Seed from the last loaded list (or the template's) immediately; the live
         // list and metadata replace it.
-        let manager = ProviderModels.manager(
-            pluginIdentifier: context.pluginIdentifier, template: context.template,
-            baseURL: context.baseURL, apiKey: context.apiKey)
+        let manager = context.modelManager()
         // A bare alias (`opus`) is the model it runs, so it selects that row
         // rather than adding one of its own.
         let current = manager.resolve(context.currentModel)

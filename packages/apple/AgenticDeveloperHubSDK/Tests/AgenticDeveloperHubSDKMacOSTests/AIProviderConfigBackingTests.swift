@@ -328,4 +328,225 @@ struct AIProviderConfigBackingTests {
         #expect(values["model"] == "m1")
         #expect(backing.fieldValue(config: config.id, field: "baseURL", secure: false) == "https://edited.test/v1")
     }
+
+    // MARK: - Stored secrets and model listing: the defaults
+
+    @Test("A backing that reads back what it stores holds no unreadable secret")
+    func defaultHasNoStoredSecret() {
+        let backing = RecordingAIProviderConfigBacking()
+        let id = UUID()
+        backing.setFieldValue("sk-1", config: id, field: "apiKey", secure: true)
+        #expect(!backing.hasStoredSecret(config: id, field: "apiKey"))
+        #expect(!UserSettingsAIProviderConfigBacking().hasStoredSecret(config: id, field: "apiKey"))
+    }
+
+    @Test("Clearing a secret by default stores an empty one, which deletes it")
+    func defaultClearSecretWritesEmpty() {
+        let backing = RecordingAIProviderConfigBacking()
+        let id = UUID()
+        backing.setFieldValue("sk-1", config: id, field: "apiKey", secure: true)
+
+        backing.clearSecret(config: id, field: "apiKey")
+
+        #expect(backing.writes.last == .field(id, "apiKey", "", secure: true))
+        #expect(backing.fieldValue(config: id, field: "apiKey", secure: true) == "")
+    }
+
+    @Test("A backing lists no models by default, so the provider is asked directly")
+    func defaultListsNoModels() async throws {
+        let backing = RecordingAIProviderConfigBacking()
+        #expect(try await backing.listModels(config: UUID()) == nil)
+        #expect(try await UserSettingsAIProviderConfigBacking().listModels(config: UUID()) == nil)
+    }
+
+    @Test("The store asks the installed backing about a stored secret, for secret fields only")
+    func storeHasStoredSecret() {
+        let backing = KeyHoldingAIProviderConfigBacking()
+        let id = UUID()
+        backing.storedSecrets = ["\(id.uuidString).apiKey", "\(id.uuidString).baseURL"]
+        let original = AIProviderConfigStore.backing
+        AIProviderConfigStore.backing = backing
+        defer { AIProviderConfigStore.backing = original }
+
+        #expect(AIProviderConfigStore.hasStoredSecret(config: id, field: apiKey))
+        #expect(!AIProviderConfigStore.hasStoredSecret(config: id, field: baseURL), "not a secret field")
+        #expect(!AIProviderConfigStore.hasStoredSecret(config: UUID(), field: apiKey))
+    }
+
+    @Test("The store clears a secret through the installed backing")
+    func storeClearSecret() {
+        let backing = KeyHoldingAIProviderConfigBacking()
+        let id = UUID()
+        backing.storedSecrets = ["\(id.uuidString).apiKey"]
+        let original = AIProviderConfigStore.backing
+        AIProviderConfigStore.backing = backing
+        defer { AIProviderConfigStore.backing = original }
+
+        AIProviderConfigStore.clearSecret(config: id, field: apiKey)
+
+        #expect(backing.cleared == ["\(id.uuidString).apiKey"])
+        #expect(!AIProviderConfigStore.hasStoredSecret(config: id, field: apiKey))
+    }
+
+    // MARK: - The panel's secret rows
+
+    @Test("A stored secret's row says it is stored and offers Clear")
+    func secretFieldStateStored() {
+        let backing = KeyHoldingAIProviderConfigBacking()
+        let id = UUID()
+        backing.storedSecrets = ["\(id.uuidString).apiKey"]
+        let original = AIProviderConfigStore.backing
+        AIProviderConfigStore.backing = backing
+        defer { AIProviderConfigStore.backing = original }
+
+        let state = SecretFieldState(config: id, field: apiKey)
+
+        #expect(state == SecretFieldState(placeholder: "Stored — type to replace", showsClear: true))
+    }
+
+    @Test("A secret field without a stored secret shows its own placeholder and no Clear")
+    func secretFieldStateNotStored() {
+        let backing = KeyHoldingAIProviderConfigBacking()
+        let original = AIProviderConfigStore.backing
+        AIProviderConfigStore.backing = backing
+        defer { AIProviderConfigStore.backing = original }
+        let field = AIPluginDescriptor.Field(key: "apiKey", label: "API Key", kind: .secret, placeholder: "sk-…")
+
+        #expect(SecretFieldState(config: UUID(), field: field)
+                == SecretFieldState(placeholder: "sk-…", showsClear: false))
+    }
+
+    // MARK: - Model listing through the backing
+
+    @Test("The backing's source answers the backing's list under the configuration's key")
+    func backingSourceAnswersTheList() async {
+        let backing = KeyHoldingAIProviderConfigBacking()
+        let id = UUID()
+        backing.models[id] = ProviderModelList(ids: ["m9"])
+        let source = BackingModelSource(config: id, backing: backing)
+
+        let answer = await source.load()
+
+        #expect(source.cacheKey == "backing|\(id.uuidString)")
+        #expect(answer?.cacheKey == "backing|\(id.uuidString)")
+        #expect(answer?.list == ProviderModelList(ids: ["m9"]))
+        #expect(backing.listed == [id])
+    }
+
+    @Test("The backing's source answers nil when the backing does not list or fails")
+    func backingSourceAnswersNil() async {
+        let backing = KeyHoldingAIProviderConfigBacking()
+        let id = UUID()
+        #expect(await BackingModelSource(config: id, backing: backing).fetch() == nil, "the backing lists none")
+
+        backing.listFailure = true
+        backing.models[id] = ProviderModelList(ids: ["m9"])
+        #expect(await BackingModelSource(config: id, backing: backing).fetch() == nil, "the listing failed")
+    }
+
+    @Test("A configuration's model source asks the backing first, then the provider")
+    func storeModelSourceAsksTheBackingFirst() async throws {
+        let backing = KeyHoldingAIProviderConfigBacking()
+        let original = AIProviderConfigStore.backing
+        AIProviderConfigStore.backing = backing
+        defer { AIProviderConfigStore.backing = original }
+        let config = AIProviderConfiguration(name: "Groq", pluginIdentifier: "com.x.openai-compatible",
+                                             templateId: "groq")
+        let template = AIPluginDescriptor.ProviderTemplate(
+            id: "groq", displayName: "Groq", defaultValues: ["baseURL": "https://api.groq.com/openai/v1"],
+            models: ["m1"], defaultModel: "m1")
+        backing.models[config.id] = ProviderModelList(ids: ["m9"])
+
+        let source = try #require(AIProviderConfigStore.modelSource(
+            config: config, template: template, baseURL: nil, apiKey: ""))
+
+        #expect(source.cacheKeys.first == "backing|\(config.id.uuidString)")
+        #expect(source.cacheKeys.dropFirst().first?.hasPrefix("openai|https://api.groq.com/openai/v1") == true)
+        let answer = await source.load()
+        #expect(answer?.cacheKey == "backing|\(config.id.uuidString)")
+        #expect(answer?.list == ProviderModelList(ids: ["m9"]))
+    }
+
+    @Test("A provider with no live list has no model source, whatever the backing")
+    func storeModelSourceForAStaticProvider() {
+        let config = AIProviderConfiguration(name: "Local", pluginIdentifier: "com.x.static", templateId: "t")
+        let template = AIPluginDescriptor.ProviderTemplate(
+            id: "t", displayName: "T", defaultValues: [:], models: ["m1"], defaultModel: "m1")
+        #expect(AIProviderConfigStore.modelSource(config: config, template: template, baseURL: nil, apiKey: nil)
+                == nil)
+    }
+
+    @Test("The model chooser's context lists through the installed backing")
+    func chooserContextListsThroughTheBacking() async throws {
+        let backing = KeyHoldingAIProviderConfigBacking()
+        let pluginManager = manager()
+        let original = AIProviderConfigStore.backing
+        AIProviderConfigStore.backing = backing
+        defer { AIProviderConfigStore.backing = original }
+        let config = AIProviderConfiguration(name: "Groq", pluginIdentifier: "com.x.openai-compatible",
+                                             templateId: "groq")
+        let template = try #require(pluginManager.template(
+            pluginIdentifier: config.pluginIdentifier, templateId: config.templateId))
+        backing.models[config.id] = ProviderModelList(ids: ["m9"])
+
+        let context = ProviderChooserContexts.context(
+            config: config, template: template, pluginManager: pluginManager, currentModel: "")
+
+        #expect(context.apiKey == "", "the app cannot read the key the backing holds")
+        let source = try #require(context.modelSource)
+        #expect(await source.load()?.list == ProviderModelList(ids: ["m9"]))
+        #expect(context.modelManager().source?.cacheKeys == source.cacheKeys)
+    }
+}
+
+/// A backing that holds secrets it never reads back, as a daemon-backed one
+/// does, and lists models with them.
+@MainActor
+final class KeyHoldingAIProviderConfigBacking: AIProviderConfigBacking {
+
+    struct ListFailure: Error {}
+
+    /// `"<uuid>.<field key>"` of each secret held.
+    var storedSecrets: Set<String> = []
+    /// `"<uuid>.<field key>"` of each secret cleared, in order.
+    private(set) var cleared: [String] = []
+    /// What `listModels` answers per configuration; nil: it lists none.
+    var models: [UUID: ProviderModelList] = [:]
+    /// Each configuration `listModels` was asked for, in order.
+    private(set) var listed: [UUID] = []
+    /// `listModels` throws instead of answering.
+    var listFailure = false
+
+    var configurations: [AIProviderConfiguration] = []
+    var selectedConfigurationId = ""
+    private let subject = PassthroughSubject<Void, Never>()
+
+    func fieldValue(config id: UUID, field key: String, secure: Bool) -> String { "" }
+
+    func hasStoredSecret(config id: UUID, field key: String) -> Bool {
+        storedSecrets.contains("\(id.uuidString).\(key)")
+    }
+
+    func clearSecret(config id: UUID, field key: String) {
+        storedSecrets.remove("\(id.uuidString).\(key)")
+        cleared.append("\(id.uuidString).\(key)")
+        subject.send()
+    }
+
+    func listModels(config id: UUID) async throws -> ProviderModelList? {
+        listed.append(id)
+        if listFailure { throw ListFailure() }
+        return models[id]
+    }
+
+    func setFieldValue(_ value: String, config id: UUID, field key: String, secure: Bool) {
+        if secure, !value.isEmpty { storedSecrets.insert("\(id.uuidString).\(key)") }
+        subject.send()
+    }
+
+    func model(config id: UUID) -> String { "" }
+    func setModel(_ model: String, config id: UUID) {}
+    func clear(config id: UUID, fields: [AIPluginDescriptor.Field]) {}
+
+    var changes: AnyPublisher<Void, Never> { subject.eraseToAnyPublisher() }
 }

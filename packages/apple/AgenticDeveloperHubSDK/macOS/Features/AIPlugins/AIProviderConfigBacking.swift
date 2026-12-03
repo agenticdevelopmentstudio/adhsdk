@@ -37,6 +37,24 @@ public protocol AIProviderConfigBacking: AnyObject, Sendable {
     /// default.
     func secretIsUnreadable(config id: UUID, field key: String) -> Bool
 
+    /// Whether a secret field holds a value this backing keeps but never reads
+    /// back: a key another process holds for the app. The AI Connections panel
+    /// then shows the field as stored, with a Clear action, rather than empty.
+    /// A backing that reads back what it stores answers false, the default.
+    func hasStoredSecret(config id: UUID, field key: String) -> Bool
+
+    /// Removes the secret stored for a configuration's field. The default
+    /// stores "" through `setFieldValue`, which deletes the secret in a backing
+    /// that reads back what it stores.
+    func clearSecret(config id: UUID, field key: String)
+
+    /// The configuration's models, listed by the backing with the secrets it
+    /// holds, for a backing whose secrets the app cannot read. Nil, the
+    /// default, means the backing does not list them: the provider is asked
+    /// directly with the values read through `fieldValue`, as before. Throws
+    /// when the backing lists models but could not this time.
+    func listModels(config id: UUID) async throws -> ProviderModelList?
+
     /// Stores one field's value for a configuration.
     func setFieldValue(_ value: String, config id: UUID, field key: String, secure: Bool)
 
@@ -62,6 +80,14 @@ public protocol AIProviderConfigBacking: AnyObject, Sendable {
 extension AIProviderConfigBacking {
 
     public func secretIsUnreadable(config id: UUID, field key: String) -> Bool { false }
+
+    public func hasStoredSecret(config id: UUID, field key: String) -> Bool { false }
+
+    public func clearSecret(config id: UUID, field key: String) {
+        setFieldValue("", config: id, field: key, secure: true)
+    }
+
+    public func listModels(config id: UUID) async throws -> ProviderModelList? { nil }
 
     public var detailedChanges: AnyPublisher<AIProviderConfigChange, Never> {
         changes.map { _ in AIProviderConfigChange.unknown }.eraseToAnyPublisher()
@@ -173,5 +199,31 @@ public final class UserSettingsAIProviderConfigBacking: AIProviderConfigBacking 
 
     private func modelSetting(config id: UUID) -> UserSetting<String> {
         UserSetting(AIProviderConfigKeys.modelKey(config: id), default: "")
+    }
+}
+
+/// A configuration's models as its backing lists them
+/// (`AIProviderConfigBacking.listModels`), cached under the configuration's
+/// own key. A backing that does not list, or that could not this time,
+/// answers nil, so a `FallbackModelSource` goes on to the provider itself.
+public struct BackingModelSource: ProviderModelSource {
+    public let config: UUID
+    public let backing: any AIProviderConfigBacking
+
+    public init(config: UUID, backing: any AIProviderConfigBacking) {
+        self.config = config
+        self.backing = backing
+    }
+
+    /// `backing|<uuid>`: the backing holds the credential, so the
+    /// configuration stands for the account.
+    public var cacheKey: String { "backing|\(config.uuidString)" }
+
+    public func fetch() async -> ProviderModelList? {
+        do {
+            return try await backing.listModels(config: config)
+        } catch {
+            return nil
+        }
     }
 }

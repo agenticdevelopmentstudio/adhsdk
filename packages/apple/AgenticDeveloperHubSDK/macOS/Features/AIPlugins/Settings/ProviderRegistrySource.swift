@@ -40,7 +40,9 @@ public protocol ProviderRegistrySource: AnyObject {
 }
 
 /// The chooser's context for one configuration: its resolved field values
-/// (base URL, API key), so live catalog lookups reach the right server.
+/// (base URL, API key), so live catalog lookups reach the right server, and
+/// the backing's own listing first, for a backing that keeps the key where
+/// the app cannot read it (`AIProviderConfigStore.modelSource`).
 @MainActor
 enum ProviderChooserContexts {
     static func context(
@@ -54,7 +56,9 @@ enum ProviderChooserContexts {
         return ModelChooserContext(
             pluginIdentifier: config.pluginIdentifier, template: template,
             baseURL: values["baseURL"] ?? "", apiKey: values["apiKey"],
-            currentModel: currentModel.isEmpty ? template.resolvedDefaultModel : currentModel)
+            currentModel: currentModel.isEmpty ? template.resolvedDefaultModel : currentModel,
+            modelSource: AIProviderConfigStore.modelSource(
+                config: config, template: template, baseURL: values["baseURL"], apiKey: values["apiKey"]))
     }
 
     /// The config's own default model (`AIProviderConfigStore.selectedModel`),

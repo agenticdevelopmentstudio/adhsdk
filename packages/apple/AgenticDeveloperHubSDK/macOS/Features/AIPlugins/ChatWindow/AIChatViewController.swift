@@ -543,13 +543,15 @@ public final class AIChatViewController: NSViewController, Themeable {
         onSelectionChange?()
     }
 
-    /// The model manager for the connection as it is configured right now.
+    /// The model manager for the connection as it is configured right now,
+    /// listing through the backing first (`AIProviderConfigStore.modelSource`).
     private func modelManager(config: AIProviderConfiguration,
                               template: AIPluginDescriptor.ProviderTemplate) -> any ProviderModelManager {
         let values = connectionValues(config: config, template: template)
         return ProviderModels.manager(
             pluginIdentifier: config.pluginIdentifier, template: template,
-            baseURL: values["baseURL"], apiKey: values["apiKey"])
+            source: AIProviderConfigStore.modelSource(
+                config: config, template: template, baseURL: values["baseURL"], apiKey: values["apiKey"]))
     }
 
     /// The connection's stored settings (`baseURL`, `apiKey`, …). An
@@ -570,7 +572,9 @@ public final class AIChatViewController: NSViewController, Themeable {
         let context = ModelChooserContext(
             pluginIdentifier: config.pluginIdentifier, template: template,
             baseURL: values["baseURL"] ?? "", apiKey: values["apiKey"],
-            currentModel: currentModel.isEmpty ? template.resolvedDefaultModel : currentModel)
+            currentModel: currentModel.isEmpty ? template.resolvedDefaultModel : currentModel,
+            modelSource: AIProviderConfigStore.modelSource(
+                config: config, template: template, baseURL: values["baseURL"], apiKey: values["apiKey"]))
         choosingModel = true
         ModelChooser.present(relativeTo: chooseModelButton, context: context, onChoose: { [weak self] model in
             guard let self else { return }

@@ -112,6 +112,32 @@ public enum AIProviderConfigStore {
         backing.setFieldValue(value, config: id, field: field.key, secure: field.isSecret)
     }
 
+    /// Whether the backing holds a secret for the field that it never reads
+    /// back (`AIProviderConfigBacking.hasStoredSecret`).
+    public static func hasStoredSecret(config id: UUID, field: AIPluginDescriptor.Field) -> Bool {
+        field.isSecret && backing.hasStoredSecret(config: id, field: field.key)
+    }
+
+    /// Removes the secret stored for the field (`AIProviderConfigBacking.clearSecret`).
+    public static func clearSecret(config id: UUID, field: AIPluginDescriptor.Field) {
+        backing.clearSecret(config: id, field: field.key)
+    }
+
+    /// Where the model list for a configuration comes from: the backing's own
+    /// listing first (`AIProviderConfigBacking.listModels`), then the provider
+    /// asked directly with `baseURL` and `apiKey`. Nil for a provider with no
+    /// live list, whose template's list is its list.
+    public static func modelSource(
+        config: AIProviderConfiguration,
+        template: AIPluginDescriptor.ProviderTemplate,
+        baseURL: String?, apiKey: String?
+    ) -> (any ProviderModelSource)? {
+        guard let direct = ProviderModels.source(
+            pluginIdentifier: config.pluginIdentifier, template: template, baseURL: baseURL, apiKey: apiKey)
+        else { return nil }
+        return FallbackModelSource([BackingModelSource(config: config.id, backing: backing), direct])
+    }
+
     /// The `AIPluginConfig` bag for one configuration: the template's default
     /// values (baseURL, authMode, …) overlaid with any edited field values, plus
     /// the resolved `model`.
