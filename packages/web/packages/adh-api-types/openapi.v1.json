@@ -17711,6 +17711,67 @@
           }
         }
       },
+      "SiteAddress": {
+        "type": "object",
+        "description": "A site's address on the hub: `/<ecosystem>/sites/<site>`. The first segment names the site's ecosystem, not the workspace that owns it.",
+        "required": [
+          "ecosystem",
+          "site",
+          "path"
+        ],
+        "properties": {
+          "ecosystem": {
+            "type": "string",
+            "description": "The ecosystem's site handle; for a workspace ecosystem, the workspace's own handle."
+          },
+          "site": {
+            "type": "string",
+            "description": "The site's slug."
+          },
+          "path": {
+            "type": "string",
+            "description": "The path on the hub: `/<ecosystem>/sites/<site>`."
+          }
+        }
+      },
+      "SiteEcosystemAddress": {
+        "type": "object",
+        "description": "How an ecosystem is named in its sites' addresses.",
+        "required": [
+          "handle",
+          "from_workspace",
+          "path"
+        ],
+        "properties": {
+          "handle": {
+            "type": "string",
+            "description": "The first segment of the addresses. Unique across the hub: no workspace and no other ecosystem has it."
+          },
+          "from_workspace": {
+            "type": "boolean",
+            "description": "True for a workspace ecosystem: the handle is the workspace's own name and cannot be changed here."
+          },
+          "path": {
+            "type": "string",
+            "description": "The ecosystem's sites list: `/<handle>/sites`."
+          }
+        }
+      },
+      "SiteAddressUpdate": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "handle"
+        ],
+        "properties": {
+          "handle": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "The new handle, trimmed and lower-cased: 2 to 63 lower-case letters, digits and hyphens, starting and ending with a letter or digit."
+          }
+        }
+      },
       "SiteLifespan": {
         "type": "object",
         "required": [
@@ -17774,6 +17835,7 @@
           "id",
           "ecosystem_id",
           "owner",
+          "address",
           "slug",
           "title",
           "description",
@@ -17802,7 +17864,7 @@
           },
           "owner": {
             "type": "object",
-            "description": "The ecosystem's workspace owner, whose workspace the site's URL names.",
+            "description": "The ecosystem's workspace owner, the workspace the site belongs to.",
             "required": [
               "kind",
               "id"
@@ -17820,6 +17882,11 @@
                 "format": "uuid"
               }
             }
+          },
+          "address": {
+            "$ref": "#/components/schemas/SiteAddress",
+            "nullable": true,
+            "description": "Where the site is served: `/<ecosystem handle>/sites/<slug>` on the hub. Null only when the ecosystem is a workspace whose owner has no slug."
           },
           "slug": {
             "type": "string"
@@ -17938,7 +18005,7 @@
             "minLength": 1,
             "maxLength": 64,
             "pattern": "^[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?$",
-            "description": "Lower-case letters, digits and interior hyphens, unique across the workspace. `settings`, `catalog`, `validate`, `new`, `archived` are reserved (422). A slug given is used as given, or refused. With none, the title slugified and cut to 64 (`site` when nothing is left), counted on (`-2`, `-3`, …) past a slug in use."
+            "description": "Lower-case letters, digits and interior hyphens, unique within the ecosystem. `settings`, `catalog`, `validate`, `new`, `archived`, `address` are reserved (422). A slug given is used as given, or refused. With none, the title slugified and cut to 64 (`site` when nothing is left), counted on (`-2`, `-3`, …) past a slug in use."
           },
           "description": {
             "type": "string",
@@ -18030,7 +18097,7 @@
             "minLength": 1,
             "maxLength": 64,
             "pattern": "^[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?$",
-            "description": "Lower-case letters, digits and interior hyphens, unique across the workspace. `settings`, `catalog`, `validate`, `new`, `archived` are reserved (422)."
+            "description": "Lower-case letters, digits and interior hyphens, unique within the ecosystem. `settings`, `catalog`, `validate`, `new`, `archived`, `address` are reserved (422)."
           },
           "description": {
             "type": "string",
@@ -21182,10 +21249,11 @@
       },
       "VisitorSite": {
         "type": "object",
-        "description": "A site as a visitor sees it. It leaves out what only a manager needs (the ecosystem id, the lifespan, the schedule, `createdBy` and the activity clocks) and adds `canManage` and the owner's handle.",
+        "description": "A site as a visitor sees it. It leaves out what only a manager needs (the ecosystem id, the lifespan, the schedule, `createdBy` and the activity clocks) and adds `canManage` the owner's handle and the site's current `address`.",
         "required": [
           "id",
           "owner",
+          "address",
           "slug",
           "title",
           "description",
@@ -21205,7 +21273,7 @@
           },
           "owner": {
             "type": "object",
-            "description": "The workspace the URL names.",
+            "description": "The workspace the site belongs to.",
             "required": [
               "kind",
               "handle"
@@ -21223,6 +21291,10 @@
                 "description": "The workspace handle, lower case."
               }
             }
+          },
+          "address": {
+            "$ref": "#/components/schemas/SiteAddress",
+            "description": "Where the site is served now. When it differs from the address that was asked for (an old workspace address, or a handle the ecosystem gave up), redirect to `path`."
           },
           "slug": {
             "type": "string"
@@ -25472,6 +25544,39 @@
               "$ref": "#/components/schemas/CatalogFeature"
             },
             "description": "The feature catalog, GET /ecosystem/features/catalog's features"
+          }
+        }
+      },
+      "WorkspaceChangesEvent": {
+        "type": "object",
+        "required": [
+          "kinds"
+        ],
+        "description": "The payload of a `changed` event on GET /workspaces/{slug}/changes: which kinds of workspace data changed in the last batch (gathered for 250 ms), and in which ecosystems. It carries no row data; refetch what the kinds name. `all` stands alone and means the server may have missed changes: refetch everything. The `ready` event carries `{}`.",
+        "properties": {
+          "kinds": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "enum": [
+                "workspace",
+                "members",
+                "access",
+                "ecosystems",
+                "features",
+                "flags",
+                "all"
+              ]
+            },
+            "description": "Sorted and de-duplicated. `workspace`: the workspace row (name, slug, visibility, owner). `members`: its members or teams. `access`: roles, role grants and item access. `ecosystems`: its ecosystems. `features`: provisioned features. `flags`: feature flags. `all`: everything."
+          },
+          "ecosystem_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The ecosystems the changes were in, sorted and de-duplicated. Absent when no change named one, and always absent with `all`."
           }
         }
       },
@@ -164290,6 +164395,253 @@
         ]
       }
     },
+    "/v1/site_address": {
+      "get": {
+        "tags": [
+          "sites"
+        ],
+        "summary": "How an ecosystem is named in its sites' addresses",
+        "description": "A site is served at `/<handle>/sites/<slug>`. A workspace ecosystem answers its workspace's handle (`fromWorkspace: true`). Any other ecosystem answers its own site handle, made from its slug with its first site: the slug, or the slug with a number when a workspace or another ecosystem already has that name. Before its first site this read answers the handle it would get now, which nothing holds until then.\n\nReplaces GET /ecosystem/sites/{ecosystemId}/address.",
+        "operationId": "getV1SiteAddress",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "ecosystem",
+            "in": "query",
+            "required": true,
+            "description": "Scopes the call; the caller passes it as a parameter, not in the path.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "expand[]",
+            "in": "query",
+            "required": false,
+            "description": "Related objects to return in full instead of as an id, up to four levels deep.",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "style": "form",
+            "explode": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The address",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "object": {
+                          "type": "string",
+                          "const": "site_address"
+                        }
+                      }
+                    },
+                    {
+                      "$ref": "#/components/schemas/SiteEcosystemAddress"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          }
+        },
+        "x-adh-object": "site_address",
+        "x-adh-replaces": [
+          "GET /ecosystem/sites/{ecosystemId}/address"
+        ]
+      },
+      "post": {
+        "tags": [
+          "sites"
+        ],
+        "summary": "Change an ecosystem's site handle",
+        "description": "Moves every site of the ecosystem to `/<handle>/sites/<slug>`. The handle it gives up stays reserved for this ecosystem, and the old addresses keep answering with the new `address`, so a client redirects them. An ecosystem keeps the last 5 handles it gave up; an older one is released, so its addresses stop answering and anyone may take it. Renaming the ecosystem never changes the handle; only this does.\n\nReplaces PUT /ecosystem/sites/{ecosystemId}/address.",
+        "operationId": "postV1SiteAddress",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/SiteAddressUpdate"
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "ecosystem": {
+                        "type": "string",
+                        "description": "Scopes the call; the caller passes it as a parameter, not in the path."
+                      }
+                    },
+                    "required": [
+                      "ecosystem"
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The address after the change",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "object": {
+                          "type": "string",
+                          "const": "site_address"
+                        }
+                      }
+                    },
+                    {
+                      "$ref": "#/components/schemas/SiteEcosystemAddress"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          }
+        },
+        "x-adh-object": "site_address",
+        "x-adh-replaces": [
+          "PUT /ecosystem/sites/{ecosystemId}/address"
+        ]
+      }
+    },
     "/v1/site_catalog": {
       "get": {
         "tags": [
@@ -186591,6 +186943,97 @@
         "x-adh-object": "workspace_bootstrap",
         "x-adh-replaces": [
           "GET /workspaces/{slug}/bootstrap"
+        ]
+      }
+    },
+    "/v1/workspaces/{id}/changes": {
+      "get": {
+        "tags": [
+          "registry"
+        ],
+        "summary": "Wake when one of the caller's workspaces changes (SSE)",
+        "description": "Server-Sent Events (`text/event-stream`). Emits `ready` (payload `{}`) on open, then a `changed` event (`WorkspaceChangesEvent`) after each committed change to the workspace: its row, its members and teams, roles and access, its ecosystems, their provisioned features and flags. Changes are gathered for 250 ms, so a burst is one event naming every kind it touched.\n\nIf the backend was started without a notification hub, the stream emits `ready` and closes immediately: rely on your own refresh. Otherwise it writes a `: ping` comment every 15 seconds and closes after at most 5 minutes, or when the access token expires if that is sooner, with no terminal event; reconnect (with a fresh token). The session is re-checked before each `changed` event, and membership before one that could have removed the caller: once either fails the stream closes without an event, and the reconnect is a 401 or a 404.\n\nBecause a browser `EventSource` cannot set headers, the bearer token may be passed as an `access_token` query parameter instead. A delegated (acting) token is refused.\n\nReplaces GET /workspaces/{slug}/changes.",
+        "operationId": "getV1WorkspacesByIdChanges",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "A workspace slug from GET /workspaces. The reserved `~home` is not accepted here",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "access_token",
+            "in": "query",
+            "required": false,
+            "description": "The bearer token, for clients that cannot send an Authorization header.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "expand[]",
+            "in": "query",
+            "required": false,
+            "description": "Related objects to return in full instead of as an id, up to four levels deep.",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "style": "form",
+            "explode": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "SSE stream: one `ready` event, then `changed` events",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "object": {
+                      "type": "string",
+                      "const": "change"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          }
+        },
+        "x-adh-object": "change",
+        "x-adh-replaces": [
+          "GET /workspaces/{slug}/changes"
         ]
       }
     },
