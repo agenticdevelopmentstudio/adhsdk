@@ -179,7 +179,17 @@ describe("NewSiteWizard", () => {
     for (const c of ["flex", "flex-col", "sm:h-[min(46rem,90dvh)]", "sm:w-[min(60rem,calc(100vw-2rem))]", "sm:max-w-none"]) {
       expect(start.split(/\s+/)).toContain(c);
     }
-    expect(screen.getByRole("dialog")).toHaveTextContent("Arrange");
+    // The track's own labels, not the dialog's text: the Starting point description says
+    // "Arrange" too, so a check of the whole dialog passes whatever the track reads.
+    const track = screen.getByRole("dialog").querySelector('[data-slot="step-track"]') as HTMLElement;
+    const labels = [...track.querySelectorAll("li[data-state]")].map((li) =>
+      [...li.childNodes]
+        .filter((node) => !(node instanceof HTMLElement && node.getAttribute("aria-hidden") === "true"))
+        .map((node) => node.textContent ?? "")
+        .join("")
+        .trim(),
+    );
+    expect(labels).toEqual(["Starting point", "Name", "Arrange", "Access and lifespan", "Done"]);
     expect(screen.getByRole("dialog")).not.toHaveTextContent("Custom only");
 
     fireEvent.click(screen.getByRole("radio", { name: /^Custom/ }));
