@@ -41,9 +41,12 @@ export interface WorkspaceBootstrapRowWire {
   hub_ecosystem_id: string | null;
 }
 
-/** The `/v1/workspaces/{slug}/bootstrap` body. Not a list and not wrapped: it has several
- *  object-valued keys and no top-level `id`, so the gateway neither unwraps nor stamps it. */
+/** The `/v1/workspaces/{slug}/bootstrap` body. Not a list and not wrapped, but STAMPED: the gateway
+ *  tags it `object: "workspace_bootstrap"` as it does any single object, and the spec declares the
+ *  200 body as `allOf [{ object: const "workspace_bootstrap" }, WorkspaceBootstrap]`. The mapping
+ *  ignores the tag; it is declared here so the drift gate's key coverage sees it. */
 export interface WorkspaceBootstrapWire {
+  object?: "workspace_bootstrap";
   workspace: WorkspaceBootstrapRowWire;
   workspaces: WorkspaceBootstrapRowWire[];
   prefs: { slug?: string };
