@@ -1,6 +1,6 @@
 {
   "name": "@adh-sdk/adh-sites",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "ADH Sites (phase 8): a workspace's live sites on the hub — the Sites rail, the list, a site in the detail panel, and its settings.",
   "license": "Apache-2.0",
   "type": "module",
