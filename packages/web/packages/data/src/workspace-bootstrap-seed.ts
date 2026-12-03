@@ -8,7 +8,7 @@
 // every value is the shape that hook's `queryFn` returns.
 
 import type { QueryClient, QueryKey } from "@tanstack/react-query";
-import { readAccessToken } from "@adh-sdk/auth/client";
+import { readAccessToken, readTokenSubject } from "@adh-sdk/auth/client";
 import { getToolkitQueryClient } from "./query";
 import { tenantIdFromToken } from "./tenant";
 import { resourceItemQueryKey } from "./use-resource-item";
@@ -45,6 +45,16 @@ function seedKey(client: QueryClient, key: QueryKey, value: unknown, startedAt: 
   client.setQueryData(key, value, { updatedAt: startedAt });
 }
 
+/** True while the session is still the one a bootstrap was started for: the current access token's
+ *  tenant is `tenantId` and, when `subject` is given, its subject is `subject`. Not every key the
+ *  seed writes names the tenant (`WORKSPACE_ROWS_QUERY_KEY`, the catalog), and none names the user,
+ *  while the toolkit client is process-wide — so an answer that lands after a sign-out and another
+ *  account's sign-in must write nothing, or the new account is served the old one's workspaces. */
+function sessionMatches(tenantId: string | null, subject: string | null | undefined): boolean {
+  if (tenantIdFromToken(readAccessToken()) !== tenantId) return false;
+  return subject === undefined || readTokenSubject() === subject;
+}
+
 /** `useWorkspaces` caches `workspacesApi.listAll()`'s bare rows; the bootstrap's carry two
  *  ecosystem ids more, which that entry has never held. */
 function toWorkspaceRow(r: WorkspaceRow): WorkspaceRow {
@@ -59,13 +69,19 @@ function toWorkspaceRow(r: WorkspaceRow): WorkspaceRow {
  * Features, their availability and the catalog are seeded only when the workspace has a default
  * ecosystem, under that ecosystem's id (the one the server read them for). A `null` `features` or
  * `unavailableFeatures` means the server did not read it, so it seeds nothing and the hook asks.
+ *
+ * `tenantId` (and `subject`, the token's `sub`, when given) name the session the bootstrap was
+ * started for. When the current access token no longer matches them — the user signed out, or
+ * another account signed in while the request was in flight — NOTHING is written, to any key.
  */
 export function seedWorkspaceBootstrap(
   client: QueryClient,
   tenantId: string | null,
   b: WorkspaceBootstrap,
   startedAt: number,
+  subject?: string | null,
 ): void {
+  if (!sessionMatches(tenantId, subject)) return;
   const slug = b.workspace.slug;
   seedKey(client, WORKSPACE_ROWS_QUERY_KEY, b.workspaces.map(toWorkspaceRow), startedAt);
   seedKey(client, resourceItemQueryKey(tenantId, WORKSPACE_PREFS_CACHE_KEY, WORKSPACE_PREFS_ID), b.prefs, startedAt);
@@ -87,12 +103,15 @@ export function seedWorkspaceBootstrap(
  * it resolved to, so a later `/<slug>` call finds it.
  *
  * Never throws and never retries: a failure resolves `null`, and the hooks fall back to their own
- * requests. With no access token it resolves `null` without a request.
+ * requests. With no access token it resolves `null` without a request. An answer that arrives after
+ * the session changed (another tenant or user signed in) seeds nothing, is not cached under its own
+ * key either, and resolves `null`.
  */
 export async function startWorkspaceBootstrap(slugOrHome: string): Promise<WorkspaceBootstrap | null> {
   const token = readAccessToken();
   if (!token) return null;
   const tenantId = tenantIdFromToken(token);
+  const subject = readTokenSubject();
   const client = getToolkitQueryClient();
   try {
     return await client.fetchQuery({
@@ -101,7 +120,10 @@ export async function startWorkspaceBootstrap(slugOrHome: string): Promise<Works
         // Inside the queryFn, so a joined call neither restarts the clock nor seeds twice.
         const startedAt = Date.now();
         const b = await fetchWorkspaceBootstrap(slugOrHome);
-        seedWorkspaceBootstrap(client, tenantId, b, startedAt);
+        // Thrown, not returned: fetchQuery would otherwise cache the old session's answer under
+        // the bootstrap key, which names the tenant but not the user.
+        if (!sessionMatches(tenantId, subject)) throw new Error("The session changed during the workspace bootstrap.");
+        seedWorkspaceBootstrap(client, tenantId, b, startedAt, subject);
         if (slugOrHome === HOME_WORKSPACE) {
           seedKey(client, workspaceBootstrapKey(tenantId, b.workspace.slug), b, startedAt);
         }

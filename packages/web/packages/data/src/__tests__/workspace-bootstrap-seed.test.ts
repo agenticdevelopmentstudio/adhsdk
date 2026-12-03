@@ -2,7 +2,7 @@
 // the key its hook reads, in the shape that hook's queryFn returns; a fresher entry is left alone; a
 // null seeds nothing; and the start shares one request, never throws, and files a `~home` answer
 // under the slug it resolved to.
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { QueryClient } from "@tanstack/react-query";
 import {
   HOME_WORKSPACE,
@@ -22,9 +22,10 @@ import { fetchMock, installFetch, pathAt, respondOnce } from "./v1-fetch";
 
 const base64url = (json: string) =>
   btoa(json).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-const tokenForTenant = (id: string) => `x.${base64url(JSON.stringify({ ecosystem_id: id }))}.y`;
-const signInAs = (tenant: string) =>
-  localStorage.setItem("auth_tokens", JSON.stringify({ accessToken: tokenForTenant(tenant) }));
+const tokenFor = (id: string, sub?: string) =>
+  `x.${base64url(JSON.stringify(sub === undefined ? { ecosystem_id: id } : { ecosystem_id: id, sub }))}.y`;
+const signInAs = (tenant: string, sub?: string) =>
+  localStorage.setItem("auth_tokens", JSON.stringify({ accessToken: tokenFor(tenant, sub) }));
 
 const wire: WorkspaceBootstrapWire = {
   workspace: { slug: "acme", name: "Acme", type: "organization", default_ecosystem_id: "eco-1", hub_ecosystem_id: "hub-1" },
@@ -57,6 +58,13 @@ const keys = {
 };
 
 describe("seedWorkspaceBootstrap", () => {
+  beforeEach(() => {
+    signInAs(T);
+  });
+  afterEach(() => {
+    localStorage.clear();
+  });
+
   it("workspace-bootstrap-016 writes every key its hook reads, in that hook's shape, stamped startedAt", () => {
     const client = new QueryClient();
     seedWorkspaceBootstrap(client, T, b, 1_000);
@@ -104,6 +112,29 @@ describe("seedWorkspaceBootstrap", () => {
     expect(client.getQueryState(keys.availability)).toBeUndefined();
     expect(client.getQueryState(keys.catalog)).toBeUndefined();
   });
+
+  it("workspace-bootstrap-024 writes nothing, to any key, when the current session's tenant is not the one it was started for", () => {
+    signInAs("t-other");
+    const client = new QueryClient();
+    seedWorkspaceBootstrap(client, T, b, 1_000);
+    for (const key of Object.values(keys)) {
+      expect(client.getQueryState(key)).toBeUndefined();
+    }
+  });
+
+  it("workspace-bootstrap-025 given a subject, writes nothing when the current token's subject differs, and seeds when it matches", () => {
+    signInAs(T, "user-b");
+    const client = new QueryClient();
+    seedWorkspaceBootstrap(client, T, b, 1_000, "user-a");
+    for (const key of Object.values(keys)) {
+      expect(client.getQueryState(key)).toBeUndefined();
+    }
+    seedWorkspaceBootstrap(client, T, b, 1_000, "user-b");
+    expect(client.getQueryData(keys.rows)).toEqual([
+      { slug: "me", name: "Me", type: "individual" },
+      { slug: "acme", name: "Acme", type: "organization" },
+    ]);
+  });
 });
 
 describe("startWorkspaceBootstrap", () => {
@@ -150,5 +181,22 @@ describe("startWorkspaceBootstrap", () => {
   it("workspace-bootstrap-023 resolves null without a request when there is no access token", async () => {
     await expect(startWorkspaceBootstrap("acme")).resolves.toBeNull();
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("workspace-bootstrap-026 an answer that lands after another account signed in seeds nothing and resolves null", async () => {
+    signInAs(T, "user-a");
+    let answer!: (r: unknown) => void;
+    fetchMock.mockImplementationOnce(() => new Promise((r) => (answer = r)));
+    const started = startWorkspaceBootstrap("acme");
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+    // User A signs out and user B, in the same tenant, signs in before A's request resolves.
+    signInAs(T, "user-b");
+    answer({ ok: true, status: 200, json: async () => wire, text: async () => JSON.stringify(wire) });
+    await expect(started).resolves.toBeNull();
+    const client = getToolkitQueryClient();
+    for (const key of Object.values(keys)) {
+      expect(client.getQueryState(key)).toBeUndefined();
+    }
+    expect(client.getQueryData(workspaceBootstrapKey(T, "acme"))).toBeUndefined();
   });
 });

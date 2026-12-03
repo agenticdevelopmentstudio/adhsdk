@@ -24,8 +24,11 @@
 | workspace-bootstrap-021 | start-never-throws | `startWorkspaceBootstrap("acme")` answered 500 | Resolves `null` after one request; nothing is seeded |
 | workspace-bootstrap-022 | home-selector, start-home-resolved, start-one-request | `startWorkspaceBootstrap("~home")` resolving to `acme`, then `startWorkspaceBootstrap("acme")` | One request, to `/api/v1/workspaces/~home/bootstrap`; the answer is under both the `~home` and the `acme` key; the second call is answered from cache |
 | workspace-bootstrap-023 | start-never-throws | `startWorkspaceBootstrap("acme")` with no access token | Resolves `null`; no request |
+| workspace-bootstrap-024 | seed-session-match | A seed for tenant `t-1` while the current token's tenant is `t-other` | No key from vector 016 has an entry |
+| workspace-bootstrap-025 | seed-session-match | Signed in as tenant `t-1`, subject `user-b`: a seed for subject `user-a`, then one for `user-b` | The first writes no key; the second seeds the rows |
+| workspace-bootstrap-026 | start-session-match, start-never-throws | `startWorkspaceBootstrap("acme")` as `user-a`; `user-b` (same tenant) signs in before the answer arrives | Resolves `null`; no key from vector 016 has an entry and nothing is cached under `workspaceBootstrapKey("t-1", "acme")` |
 
-Vectors 016 to 023 are written in `workspace-bootstrap-seed.test.ts` and have not been run yet.
+Vectors 016 to 026 are written in `workspace-bootstrap-seed.test.ts` and have not been run yet.
 
 The SHOULD-level statements in this recipe: there are none, so no SHOULD vector is omitted. Vectors 009 to 012 are derived from the source and are not asserted by `workspace-bootstrap.test.ts`; the requirements `mapping-pure`, `no-input-mutation`, `wire-types-handwritten`, `exports`, `no-shared-state` and `request-authenticated` are structural and are verified by reading the module and its package index rather than by a numbered vector.
 
