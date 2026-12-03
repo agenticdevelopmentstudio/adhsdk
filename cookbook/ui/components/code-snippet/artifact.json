@@ -4,11 +4,11 @@
     "id": "97fd36fe-589c-451b-9f89-f500c8802341",
     "title": "CodeSnippet",
     "type": "ingredient",
-    "version": "1.0.0",
+    "version": "2.0.0",
     "status": "review",
     "language": "en",
     "created": "2026-12-01",
-    "modified": "2026-12-01",
+    "modified": "2026-12-02",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -31,7 +31,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "7172fa740a82497f",
+  "synced": "9657e6445248a6d9",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

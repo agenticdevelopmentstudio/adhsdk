@@ -2,11 +2,11 @@
 id: 972be0d0-a9f5-45cd-a23b-c8329410b3d1
 title: "Dialog"
 type: ingredient
-version: 1.1.2
+version: 1.2.0
 status: review
 language: en
 created: 2026-06-26
-modified: 2026-11-14
+modified: 2026-12-02
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -33,7 +33,7 @@ approved-date: ""
 
 **Dialog** is the shared centered-modal primitive, built on `@base-ui/react/dialog`
 and themed with the family `apt-*` tokens. It is composed from parts —
-`Dialog` (root), `DialogTrigger`, `DialogContent`, `DialogHeader`, `DialogFooter`,
+`Dialog` (root), `DialogTrigger`, `DialogContent`, `DialogHeader`, `DialogBody`, `DialogFooter`,
 `DialogTitle`, `DialogDescription`, and `DialogClose` — and is the base every
 larger overlay (AlertModal, the invitation and add-users modals) is built on.
 
@@ -45,6 +45,7 @@ larger overlay (AlertModal, the invitation and add-users modals) is built on.
 - **escape-overridable**: A composing component MAY keep the dialog open on Escape by supplying its own `onOpenChange` handler (see Edge Cases, "Escape override, uncontrolled" and "Escape override, controlled").
 - **close-affordance**: `DialogContent` MUST render a labelled `×` close button by default, and activating it MUST close the dialog; `showClose={false}` MUST hide it.
 - **focus-trap**: While open, focus MUST be trapped within the dialog and restored to the opener on close.
+- **dialog-body-scrolls**: `DialogBody` MUST take the height the header and footer leave in a fixed-height flex-column `DialogContent`, scroll its content vertically, and never scroll or widen the dialog sideways; it MUST set `data-slot="dialog-body"`.
 - **dialog-labelling**: Every composing dialog MUST render a `DialogTitle` so the dialog is labelled for assistive technology; `DialogDescription` SHOULD be rendered whenever the dialog has descriptive text.
 
 ## Appearance
@@ -53,6 +54,7 @@ larger overlay (AlertModal, the invitation and add-users modals) is built on.
 - **Popup container**: Centered at `top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2`, width `w-[calc(100%-2rem)]` (100% minus 16px side margins), max-width `max-w-md` (448px), `rounded-xl` corner radius (12px), `border` 1px `border-apt-border`, background `bg-apt-surface`, text color `text-apt-text`, padding `p-5` (20px all sides), `shadow-xl` shadow effect, `z-50` stacking.
 - **Close button (×)**: Positioned `absolute top-3.5 right-3.5`, icon size `size-4` (16px × 16px), rounding `rounded`, default text color `text-apt-text-muted`, hover state transitions to `text-apt-text`, focus ring `ring-2 ring-apt-gold/40`, no outline.
 - **DialogHeader**: Flex layout `flex-col`, vertical gap `gap-1.5` (6px).
+- **DialogBody**: `flex-1 min-h-0 min-w-0`, scrolls vertically (`overflow-y-auto`) and never sideways (`overflow-x-hidden`); `-mx-1 px-1` so focus rings at its edges are not clipped.
 - **DialogFooter**: Flex layout with `items-center justify-end`, horizontal gap `gap-3` (12px).
 - **DialogTitle**: Font size `text-base` (16px), weight `font-semibold` (600), text color `text-apt-text`.
 - **DialogDescription**: Font size `text-sm` (14px), text color `text-apt-text-muted`.
@@ -91,7 +93,7 @@ larger overlay (AlertModal, the invitation and add-users modals) is built on.
 | T8 | backdrop-dismissal-disabled (opt-in) | Set `disablePointerDismissal={false}` and click backdrop | Dialog closes on backdrop click |
 | T9 | escape-overridable | Composing component passes its own `onOpenChange`, calling `eventDetails.cancel()` when the dismissal reason is Escape (or, with a controlled `open`, simply not setting it to `false`), then Escape is pressed while the dialog is open and focused | Dialog remains open — the composing component's override suppresses the default Escape-to-close behavior |
 | T10 | dialog-labelling (missing title) | Render `<DialogContent>` with no `<DialogTitle>` child | Popup renders without an `aria-labelledby` attribute; assistive technology announces the dialog with no accessible name |
-
+| T11 | dialog-body-scrolls | Render `<DialogBody>` inside `<DialogContent className="flex flex-col sm:h-[20rem]">` with content taller than the dialog | The body has `data-slot="dialog-body"`, `overflow-y-auto` and `overflow-x-hidden`; the dialog keeps its height and the body scrolls |
 ## Edge Cases
 
 - **Backdrop dismissal**: see [backdrop-dismissal-disabled](#requirements/backdrop-dismissal-disabled) for the default and the opt-in.
@@ -110,6 +112,7 @@ Subcomponents and their key props:
 - **DialogClose**: Forwards Base UI Close props; used in footer buttons or standalone.
 - **DialogContent**: `showClose` (bool, default `true`), `className` (string for overrides); forwards Base UI Popup props.
 - **DialogHeader**: `className` override; forwards div props.
+- **DialogBody**: `className` override; forwards div props. The scrolling part of a fixed-size dialog: use it in a `DialogContent` laid out as a flex column with a fixed height (`flex flex-col sm:h-[…]`), with the header and footer `shrink-0`.
 - **DialogFooter**: `className` override; forwards div props.
 - **DialogTitle**: Forwards Base UI Title props.
 - **DialogDescription**: Forwards Base UI Description props.
@@ -206,6 +209,7 @@ Statuses rest on `dialog.tsx`: the explicit `aria-label="Close"` plus Base UI's 
 
 | Version | Date | Author | Summary |
 |---|---|---|---|
+| 1.2.0 | 2026-12-02 | Mike Fullerton | Add DialogBody, the scrolling part of a fixed-size dialog |
 | 1.1.2 | 2026-11-14 | Mike Fullerton | Split Escape into default and overridable requirements, made the close button and description requirements testable, replaced duplicate prose with requirement fragments, and recorded the touch-target and close-label gaps as decisions. |
 | 1.1.1 | 2026-09-25 | Mike Fullerton | Fixed T9/Escape-override to use eventDetails.cancel() (or controlled open) not event.preventDefault(); fixed dangling backdrop-dismissal-disabled cross-ref to point locally instead of alert-and-dialog. Added best-practices compliance rows (separation-of-concerns: passed, unit-test-coverage: partial). |
 | 1.1.0 | 2026-09-22 | Mike Fullerton | Lint pass: renamed Behavioral Requirements to subject-only kebab-case and updated every citation; corrected the WinUI 3 and AppKit/UIKit Platform Notes bullets to real APIs and verified against `packages/apple`; relabeled Platform Notes bullets to the standard names; rebuilt Compliance as canonical linked accessibility/internationalization checks with a supporting sentence; reformatted Design Decisions into Decision/Rationale/Approved blocks and cited the alert-and-dialog requirement by fragment instead of a wiki-link and section number; corrected the Localization and Target size claims against `dialog.tsx`; narrowed Logging to stop repeating Analytics; documented the escape-override mechanism and the no-title edge case with new test vectors; noted the backdrop/popup z-order dependency and the unaddressed Reduce Transparency gap |

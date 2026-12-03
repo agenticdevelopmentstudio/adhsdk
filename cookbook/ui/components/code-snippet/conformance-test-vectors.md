@@ -17,4 +17,4 @@ Tests sit beside the component in `packages/web/packages/ui/src/__tests__/site-e
 | code-snippet-012 | language-label-uppercase, language-not-used-elsewhere | `language="bash"` then `language="python"`, same `code` | the label text is the given value with class `uppercase`; the `pre` markup and the copied text are identical in both renders |
 | code-snippet-013 | label-before-button, copy-overlay-position | `language="bash"` | in the overlay row (`absolute right-2 top-2`) the label `span` precedes the button |
 | code-snippet-014 | copy-reads-current-code | render with `code="one"`, rerender with `code="two"`, click `Copy code` | the stub is called with `two` |
-
+| code-snippet-015 | wraps-when-asked, never-widens-container | `code="adh sites data put …"`, `wrap` | the `pre` has `whitespace-pre-wrap` and not `overflow-x-auto`; the `code` has `whitespace-pre-wrap`; the outer `div` has `min-w-0` |

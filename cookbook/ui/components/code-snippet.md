@@ -2,11 +2,11 @@
 id: 97fd36fe-589c-451b-9f89-f500c8802341
 title: "CodeSnippet"
 type: ingredient
-version: 1.0.0
+version: 2.0.0
 status: review
 language: en
 created: 2026-12-01
-modified: 2026-12-01
+modified: 2026-12-02
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -31,7 +31,7 @@ approved-date: ""
 
 ## Overview
 
-The shared `CodeSnippet` in `@adh-sdk/ui`: a bordered block that shows a piece of code verbatim in a monospace face. Per the source comment it "follows the Code card in the ADH Sites elements mockup" (`pre.code`): the block scrolls sideways instead of wrapping, the language appears as a small label, and a copy button sits in the top-right corner.
+The shared `CodeSnippet` in `@adh-sdk/ui`: a bordered block that shows a piece of code verbatim in a monospace face. Per the source comment it "follows the Code card in the ADH Sites elements mockup" (`pre.code`): the block scrolls sideways instead of wrapping (or wraps, with `wrap`), the language appears as a small label, and a copy button sits in the top-right corner.
 
 It takes three props: `code` (the text, required), `language` (an optional label) and `className`. The source states that there is no syntax highlighting: "`ui` cannot import a highlighter, so the code renders as plain text."
 
@@ -40,10 +40,12 @@ The copy button is the shared [adc.recipe.ui.copy-button](cookbook:ecaba9e2-de10
 ## Behavioral Requirements
 
 - **renders-code-verbatim**: The component MUST render the `code` string as the text of a `code` element inside a `pre` element, with no transformation of its characters.
-- **preserves-whitespace**: The component MUST keep spaces and line breaks in `code` as written (`whitespace-pre` on the `code` element).
+- **preserves-whitespace**: The component MUST keep spaces and line breaks in `code` as written (`whitespace-pre` on the `code` element, or `whitespace-pre-wrap` with `wrap`).
 - **no-highlighting**: The component MUST NOT apply syntax highlighting; the code is one run of plain text with one color.
-- **scrolls-horizontally**: The component MUST let the `pre` scroll horizontally when a line is wider than the block (`overflow-x-auto`).
-- **no-line-wrap**: The component MUST NOT wrap a long line onto a second line.
+- **scrolls-horizontally**: Without `wrap`, the component MUST let the `pre` scroll horizontally when a line is wider than the block (`overflow-x-auto`).
+- **no-line-wrap**: Without `wrap`, the component MUST NOT wrap a long line onto a second line.
+- **wraps-when-asked**: With `wrap`, the component MUST wrap a long line inside the block, breaking anywhere when a word is wider than it (`whitespace-pre-wrap` on the `pre` and the `code`, `overflow-wrap: anywhere` on the `code`), and MUST NOT scroll sideways.
+- **never-widens-container**: The outer block MUST be able to shrink below its content's width (`min-w-0`), so a long line never widens a flex or grid container.
 - **marks-slot**: The component MUST set `data-slot="code-snippet"` on its outer `div`.
 - **language-label-shown**: When `language` is a non-empty string, the component MUST render it in a `span` marked `data-slot="code-snippet-language"`.
 - **language-label-uppercase**: The language label MUST be displayed in uppercase mono type by CSS (`uppercase`), leaving the stored text in its original case.
@@ -81,7 +83,7 @@ The copy button itself is `size-6` (24px; the shared `Button` can raise that flo
 | With language | The uppercase label appears to the left of the copy button |
 | Without language | No label; only the copy button sits in the corner |
 | Copied | The copy button flashes a check in `apt-green` for 1200ms; this state belongs to the copy button, the snippet itself does not change |
-| Overflowing | A horizontal scrollbar appears on the `pre` when a line is wider than the block |
+| Overflowing | A horizontal scrollbar appears on the `pre` when a line is wider than the block; with `wrap`, the line wraps instead and the block grows taller |
 | Pressed | Not applicable: the snippet is not a control; only the nested copy button is pressable, and it owns its own pressed styling. |
 | Disabled | Not applicable: the component has no disabled prop or styling. |
 | Focused | Not applicable: the snippet adds no focus styling; the nested copy button is the only focusable element it renders. |
@@ -116,12 +118,12 @@ Tests sit beside the component in `packages/web/packages/ui/src/__tests__/site-e
 | code-snippet-012 | language-label-uppercase, language-not-used-elsewhere | `language="bash"` then `language="python"`, same `code` | the label text is the given value with class `uppercase`; the `pre` markup and the copied text are identical in both renders |
 | code-snippet-013 | label-before-button, copy-overlay-position | `language="bash"` | in the overlay row (`absolute right-2 top-2`) the label `span` precedes the button |
 | code-snippet-014 | copy-reads-current-code | render with `code="one"`, rerender with `code="two"`, click `Copy code` | the stub is called with `two` |
-
+| code-snippet-015 | wraps-when-asked, never-widens-container | `code="adh sites data put …"`, `wrap` | the `pre` has `whitespace-pre-wrap` and not `overflow-x-auto`; the `code` has `whitespace-pre-wrap`; the outer `div` has `min-w-0` |
 ## Edge Cases
 
 - **Empty `code`.** The block renders an empty `pre`/`code` with the copy button; the copy button does nothing because the empty string is not copied (MUST, via the shared `CopyButton`).
 - **Empty `language`.** An empty string is falsy, so no label renders (MUST).
-- **Very long line.** The line does not wrap; the `pre` scrolls horizontally (MUST). The block never grows wider than its container.
+- **Very long line.** The line does not wrap; the `pre` scrolls horizontally (MUST). With `wrap`, it wraps inside the block, breaking inside a word when it has to (MUST). Either way the block never grows wider than its container.
 - **Many lines.** The block grows in height with the line count; the source sets no maximum height and no vertical scroll (MUST NOT truncate).
 - **Long language name.** The label has no truncation and sits in an absolutely positioned row. A name wider than about `3.5rem` (the `6rem` reserve minus the `0.5rem` right inset, the 24px button and the `0.5rem` gap) can overlap the first line of code; the source does not guard against it (SHOULD keep names short).
 - **Short first line.** The `pre` reserves `6rem` on the right even when the first line is short, so the code never sits under the overlay row (MUST).
@@ -137,6 +139,7 @@ Tests sit beside the component in `packages/web/packages/ui/src/__tests__/site-e
 |--------|------|---------|-------------|
 | `code` | `string` | required | The code, rendered verbatim as text and copied by the button. |
 | `language` | `string` | none | Optional label shown in uppercase beside the copy button; omit for no label. |
+| `wrap` | `boolean` | `false` | Wrap long lines inside the box instead of scrolling it sideways; for a narrow surface such as a dialog. Line breaks in `code` stay, and copy still copies `code` exactly. |
 | `className` | `string` | none | Extra classes merged onto the outer block through `cn()`. |
 
 ## Deep Linking
@@ -203,6 +206,10 @@ Not applicable: CodeSnippet has no branching logic that could fail and the sourc
 **Rationale**: The source comment describes "a bordered monospace block that scrolls sideways", following the mockup's `pre.code`, so that command lines and indentation keep their shape.
 **Approved**: pending
 
+**Decision**: A `wrap` option wraps long lines inside the box instead, and the block always carries `min-w-0`.
+**Rationale**: In a dialog's grid, a long command's min-content width widened the whole dialog and gave it a horizontal scrollbar; wrapping in place keeps the command readable in a narrow surface, and copying still reads `code` itself, so the pasted command is unchanged.
+**Approved**: pending
+
 **Decision**: The language label and the copy button are absolutely positioned over the block, and the `pre` reserves `6rem` of right padding instead of laying them out in a header row.
 **Rationale**: The overlay keeps the block a single bordered surface as in the mockup; the fixed padding is a trade-off that works only while the label is short, which is why a long language name can collide with code.
 **Approved**: pending
@@ -233,3 +240,4 @@ Not applicable: CodeSnippet has no branching logic that could fail and the sourc
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 2.0.0 | 2026-12-02 | Mike Fullerton | Add wrap option (wraps inside the box) and min-w-0 so a long line never widens its container |
