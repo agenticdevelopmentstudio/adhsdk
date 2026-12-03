@@ -27,7 +27,7 @@ import { Input } from "@adh-sdk/ui/components/input";
 import { List, ListItem } from "@adh-sdk/ui/components/list";
 import { DialogErrorText, ErrorText } from "@adh-sdk/ui/components/error-text";
 
-import { forbiddenAware } from "./err-text";
+import { eventTypesCacheKey, eventTypesErrText, loadEventTypes } from "./first-read";
 
 /**
  * The realm CUSTOM EVENT TYPES editor — mirrors {@link CatalogSection}'s add/edit-dialog +
@@ -66,30 +66,19 @@ type DialogState = { mode: "closed" } | { mode: "add" } | { mode: "edit"; id: st
  *  error `submit()` sets on its (now click-unreachable) guard path, so the two can't drift apart. */
 const REQUIRED_FIELDS_MESSAGE = "Name and stat key are required.";
 
-const errText = forbiddenAware("You don't have access to change this realm's event types.");
+const errText = eventTypesErrText;
 
 export function EventTypesSection({ ecosystemId }: { ecosystemId?: string }) {
   // Cached per realm, so coming back to a realm's event types paints them on the first frame and
   // re-reads behind that paint instead of blanking the list on every visit.
-  const loadTypes = useCallback(async () => {
-    if (!ecosystemId) return [] as RealmEventType[];
-    try {
-      return await gamificationApi.listEventTypes(ecosystemId);
-    } catch (err) {
-      // A 403 is EXPECTED on a realm the caller cannot author, so it is not an incident. Reported
-      // here and rethrown with this section's own wording, which is why the call site passes
-      // `reportErrors: false` — one failure reported twice under two contexts is worse than one.
-      if (!isForbidden(err)) {
-        reportUnexpectedAuthError(err, { feature: "gamification-event-types", step: "load" });
-      }
-      throw new Error(errText(err, "Failed to load event types."));
-    }
-  }, [ecosystemId]);
+  // The key and loader live in first-read.ts, which the idle warmer reads too; the loader reports
+  // its own failures, which is why the call site passes `reportErrors: false`.
+  const loadTypes = useCallback(() => loadEventTypes(ecosystemId), [ecosystemId]);
   const {
     items: types,
     error: loadError,
     reload,
-  } = useResourceList<RealmEventType>(`realm:${ecosystemId ?? ""}:event-types`, loadTypes, {
+  } = useResourceList<RealmEventType>(eventTypesCacheKey(ecosystemId), loadTypes, {
     reportErrors: false,
   });
 

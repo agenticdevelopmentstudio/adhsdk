@@ -2,9 +2,10 @@
 
 import { createContext, useCallback, useContext, useMemo, type ReactNode } from "react";
 
-import { reportUnexpectedAuthError } from "@adh-sdk/auth";
-import { isForbidden, useResourceItemQuery } from "@adh-sdk/data";
-import { gamificationApi, type RealmCatalog } from "@adh-sdk/data/gamification";
+import { useResourceItemQuery } from "@adh-sdk/data";
+import type { RealmCatalog } from "@adh-sdk/data/gamification";
+// The key and loader live in first-read.ts, which the idle warmer reads too.
+import { REALM_CATALOG_KEY, loadRealmCatalog } from "./first-read";
 
 /**
  * The realm's effective catalog, fetched ONCE for however many sections read it.
@@ -41,29 +42,6 @@ export function useRealmCatalog(): RealmCatalogValue {
   return ctx;
 }
 
-/**
- * Read one realm's catalog, classifying the failure itself.
- *
- * A 403 is EXPECTED here — it is what a realm the caller cannot see returns — so it is turned into
- * a sentence about permissions and deliberately NOT reported as an incident. That is also why the
- * call site passes `reportErrors: false`: this function reports the failures that are worth
- * reporting, and one failure reported twice under two contexts would be worse than none.
- *
- * Module scope, so one identity serves every mount. The realm is the query key's id, not something
- * closed over.
- */
-async function loadRealmCatalog(ecosystemId: string): Promise<RealmCatalog> {
-  try {
-    return await gamificationApi.getCatalog(ecosystemId);
-  } catch (err) {
-    if (isForbidden(err)) throw new Error("You don't have access to this realm's catalog.");
-    reportUnexpectedAuthError(err, { feature: "gamification-catalog", step: "load" });
-    // A non-Error rejection would otherwise reach the user as the hook's generic wording; keep the
-    // sentence this provider has always shown for it.
-    throw err instanceof Error ? err : new Error("Failed to load the catalog.");
-  }
-}
-
 export function RealmCatalogProvider({
   ecosystemId,
   children,
@@ -72,7 +50,7 @@ export function RealmCatalogProvider({
   children: ReactNode;
 }) {
   const { item: catalog, error: loadError, reload } = useResourceItemQuery<RealmCatalog>(
-    "realm-catalog",
+    REALM_CATALOG_KEY,
     ecosystemId ?? null,
     loadRealmCatalog,
     { reportErrors: false },

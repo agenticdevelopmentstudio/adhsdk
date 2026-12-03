@@ -26,6 +26,11 @@ export { CatalogTopicPane, LevelsTopicPane, EventTypesTopicPane } from "./topic-
 
 export { RealmCatalogProvider, useRealmCatalog } from "./realm-catalog";
 
+// The idle warmer for the combined pane's first reads (realm config, catalog, event types), built
+// on the same definitions the sections read. It does not warm the product site the hub's topic
+// gate reads; the hub's warmer table runs @adh-sdk/ecosystem-config's `warmProductSite` first.
+export { warmGamification } from "./first-read";
+
 // The URL grammar lives at the SERVER-SAFE ./parse subpath ONLY — deliberately NOT re-exported
 // here: this barrel's dist is a "use client" module, so an RSC page that imported the parse
 // helper from it would throw in prod (render-only client refs). Same rule as
