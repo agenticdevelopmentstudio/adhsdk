@@ -331,8 +331,8 @@ Not applicable: no log call is made; a failed read reaches the menu as
 
 | Platform | Location | Conformance |
 |----------|----------|-------------|
-| web | `packages/web/packages/adh/src/header/workspaces-feed.tsx` | confirmed (1.0.0) |
-| web | `packages/web/packages/adh/src/header/workspaces-menu.tsx` | confirmed (1.0.0) |
+| web | `packages/web/packages/adh/src/header/workspaces-feed.tsx` | confirmed (2.1.0) |
+| web | `packages/web/packages/adh/src/header/workspaces-menu.tsx` | confirmed (2.1.0) |
 
 ## Design Decisions
 
