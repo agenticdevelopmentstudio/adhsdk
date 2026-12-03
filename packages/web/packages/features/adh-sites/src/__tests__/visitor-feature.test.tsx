@@ -14,6 +14,9 @@ const hooks = vi.hoisted(() => ({
   signedIn: { current: false },
   principal: { current: null as ProfilePrincipal | null },
   liveGone: { current: false },
+  /** The site the backend answers for the address; undefined derives it from the list, as the
+   *  backend picks when this reader may see every row. */
+  feedSite: { current: undefined as AdhOwnerSite | null | undefined },
 }));
 
 vi.mock("@adh-sdk/data/adh-sites", async (importOriginal) => {
@@ -26,6 +29,19 @@ vi.mock("@adh-sdk/data/adh-sites", async (importOriginal) => {
       isPending: hooks.pending.current,
       isSuccess: !hooks.pending.current,
       isError: false,
+      error: null,
+    }),
+    useSiteFeed: (target: { owner: string; slug: string } | null) => ({
+      status: "ready",
+      site:
+        hooks.feedSite.current !== undefined
+          ? hooks.feedSite.current
+          : target
+            ? (actual.ownerSiteAt(hooks.owned.current, target.owner, target.slug).site ?? null)
+            : null,
+      data: {},
+      logs: {},
+      files: {},
       error: null,
     }),
   };
@@ -111,6 +127,7 @@ beforeEach(() => {
   hooks.signedIn.current = false;
   hooks.principal.current = mike;
   hooks.liveGone.current = false;
+  hooks.feedSite.current = undefined;
   navigate.mockReset();
   onMoved.mockReset();
 });
@@ -307,6 +324,44 @@ describe("AdhSitesVisitorFeature: a site asked for at an old address", () => {
       />,
     );
     expect(screen.getByTestId("live-site")).toBeInTheDocument();
+  });
+
+  // The owner's own `docs` is hidden from this reader, so the backend answers 404 for the address;
+  // the public `docs` of another ecosystem in the list is a different site, not a move.
+  it("does not send the reader to a twin when the backend does not answer it for this address", () => {
+    hooks.owned.current = [
+      ownerSite({
+        id: "elsewhere",
+        slug: "docs",
+        title: "The other docs",
+        address: { ecosystem: "narratives", site: "docs", path: "/narratives/sites/docs" },
+      }),
+    ];
+    hooks.feedSite.current = null;
+    hooks.liveGone.current = true;
+    renderAt(["docs"]);
+    expect(onMoved).not.toHaveBeenCalled();
+    expect(screen.getByText("This site is not available")).toBeInTheDocument();
+    expect(screen.getByRole("navigation", { name: "Site" })).toHaveTextContent("docs");
+    expect(screen.queryByText("The other docs")).toBeNull();
+  });
+
+  it("without an onMoved lists one card per slug, the one its slug opens", () => {
+    hooks.owned.current = [
+      ownerSite({
+        id: "elsewhere",
+        slug: "docs",
+        title: "The other docs",
+        address: { ecosystem: "narratives", site: "docs", path: "/narratives/sites/docs" },
+      }),
+      ownerSite({ id: "here", slug: "docs", title: "The workspace docs" }),
+    ];
+    render(
+      <AdhSitesVisitorFeature owner="mikefullerton" path={[]} navigate={navigate} signInHref="/sign-in?next=here" />,
+    );
+    expect(screen.queryByRole("button", { name: "The other docs" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "The workspace docs" }));
+    expect(navigate).toHaveBeenCalledWith(["docs"]);
   });
 });
 

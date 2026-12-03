@@ -14,7 +14,15 @@ import { Card } from "@adh-sdk/ui/components/card";
 import { EmptyState } from "@adh-sdk/ui/components/empty-state";
 import { cn } from "@adh-sdk/ui/lib/utils";
 import { usePublicPrincipal, type ProfilePrincipal } from "@adh-sdk/adh/profile";
-import { ownerSiteAt, useOwnerSites, useSiteReaderSignedIn, type AdhOwnerSite } from "@adh-sdk/data/adh-sites";
+import {
+  ownerSiteAt,
+  ownerSitesBySlug,
+  pathElsewhere,
+  useOwnerSites,
+  useSiteFeed,
+  useSiteReaderSignedIn,
+  type AdhOwnerSite,
+} from "@adh-sdk/data/adh-sites";
 import { LiveSite } from "@adh-sdk/site-renderer/live";
 import { SiteVisibilityChip, siteDisplayName } from "./site-badges";
 import { agoText } from "./site-time";
@@ -127,14 +135,18 @@ function VisitorList({
   const now = useSitesNow();
   const list = useOwnerSites(owner);
   const name = ownerName(owner, principal);
+  // A workspace's list can hold one slug twice, once per ecosystem. With an `onMoved` every row is
+  // listed, and one served under another handle opens at its own address. A host that does not
+  // redirect can only open a row by its slug below this owner, which names the one the backend
+  // picks, so it gets one row per slug and never a card that opens a different site.
+  const rows = list.data ?? [];
+  const reachable = onMoved ? rows : ownerSitesBySlug(rows, owner);
   // Only active sites are listed: an inactive or archived one would open on "not available", and
   // the list must not hint that it exists.
-  const sites = (list.data ?? []).filter((s) => s.state === "active");
+  const sites = reachable.filter((s) => s.state === "active");
 
-  // A row served under another handle opens at its own address: below this owner the slug may
-  // name a different site. A host that does not redirect gets the slug, as before.
   const open = (site: AdhOwnerSite) => {
-    const elsewhere = site.address && site.address.ecosystem !== owner.toLowerCase() ? site.address.path : null;
+    const elsewhere = pathElsewhere(site, owner);
     if (elsewhere && onMoved) onMoved(elsewhere);
     else navigate([site.slug]);
   };
@@ -191,12 +203,19 @@ function VisitorSite({
   signInHref: string;
   onMoved?: (path: string) => void;
 }) {
-  // The list names the site; a cache hit when the visitor came from it.
+  const target = { kind: "visitor", owner, slug } as const;
+  // The site the backend answers for this address, from the same shared feed LiveSite reads (one
+  // subscription, keyed by the target). An old address (the workspace's, or a handle the ecosystem
+  // gave up) answers the site with the address it has now: go there. Only the backend's answer
+  // says so: the visitor's list holds only the rows this reader may see, so a twin of another
+  // ecosystem there is no move when the owner's own site of that slug is hidden from them.
+  const feed = useSiteFeed(target);
+  const movedTo = pathElsewhere(feed.site, owner);
+  // The list names the site until the feed answers; a cache hit when the visitor came from it.
+  // Its row is used only when it is served here: a twin elsewhere may not be this address's site.
   const list = useOwnerSites(owner);
-  // An old address (the workspace's, or a handle the ecosystem gave up) answers the site with the
-  // address it has now: go there. A workspace's list can hold the slug twice, once per ecosystem;
-  // the site served under `owner` itself is the one this page shows, and nothing has moved.
-  const { site, movedTo } = ownerSiteAt(list.data, owner, slug);
+  const listed = ownerSiteAt(list.data, owner, slug);
+  const site = feed.site ?? (listed.movedTo ? undefined : listed.site);
   // Told once per address: a host passes a new `onMoved` on every render, so it is read through
   // a ref and the effect waits on the address alone.
   const onMovedRef = useRef(onMoved);
@@ -228,7 +247,7 @@ function VisitorSite({
         <span className="truncate font-semibold text-apt-text">{site ? siteDisplayName(site) : slug}</span>
       </nav>
       <div className="p-6">
-        <LiveSite target={{ kind: "visitor", owner, slug }} gone={<NotAvailable signInHref={signInHref} />} />
+        <LiveSite target={target} gone={<NotAvailable signInHref={signInHref} />} />
       </div>
     </div>
   );
