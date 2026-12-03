@@ -25,14 +25,14 @@ type CustomerCreate = RequestBody<'/v1/customers', 'post'>
 // Update is POST on the item path; every writable column is optional.
 type CustomerUpdate = RequestBody<'/v1/customers/{id}', 'post'>
 
-// Exported so the assertions are referenced (never dead-stripped); any `false`
-// element fails its `Expect<… extends true>` and breaks the build.
 // expand[] swaps an id for its object, so the spec types an expandable id as either (an
 // anyOf, as Stripe does). SuccessBody is the body of a request that expands nothing.
 type Workspace = SuccessBody<'/v1/workspaces', 'get'>['data'][number]
 type ExpandedWorkspace = ExpandableBody<'/v1/workspaces', 'get'>['data'][number]
 type Ecosystem = components['schemas']['EcosystemObject']
 
+// Exported so the assertions are referenced (never dead-stripped); any `false`
+// element fails its `Expect<… extends true>` and breaks the build.
 export type Checks = [
   // ── expandable ids ──
   Expect<Equal<Workspace['default_ecosystem_id'], string | null>>,
