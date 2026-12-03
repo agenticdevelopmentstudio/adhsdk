@@ -182,6 +182,10 @@
   defaulting to `/<workspace slug>` when the context names none. Every warmer
   whose pane keys its first read by its mount path MUST build that key with
   this operation.
+- **first-read-query-shape**: The package MUST export a named first-read query
+  definition type, a query key paired with a load operation answering the
+  data, so a feature's exported query factory names its key and data type as
+  its return type instead of leaving them inferred.
 - **revalidate-resources-delegates**: The resource-list cache invalidation
   operation, given a match predicate, MUST invalidate every resource-list
   cache entry whose key the predicate accepts.

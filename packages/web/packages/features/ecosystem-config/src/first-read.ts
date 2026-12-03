@@ -6,12 +6,20 @@
 // first — `warmProductSite` — and then its own pane's first read, both on the bootstrap's default
 // ecosystem id. No id: nothing to warm.
 
-import { prefetchQueryQuietly, prefetchResourceItem, type WorkspaceWarmer } from "@adh-sdk/data";
+import {
+  prefetchQueryQuietly,
+  prefetchResourceItem,
+  type FirstReadQuery,
+  type WorkspaceWarmer,
+} from "@adh-sdk/data";
 import {
   clientAuthApi,
   ecosystemFeatureFlagsApi,
   ecosystemServerBagsApi,
   syncTablesApi,
+  type EcosystemFeatureFlag,
+  type EcosystemServerBag,
+  type SyncTableEnrollment,
   type SyncTablesFamily,
 } from "@adh-sdk/data/ecosystem-config";
 import { PRODUCT_SITE_KEY, productSiteApi } from "@adh-sdk/data/product-sites";
@@ -21,7 +29,9 @@ import { PRODUCT_SITE_KEY, productSiteApi } from "@adh-sdk/data/product-sites";
 export const ECOSYSTEM_CLIENT_AUTH_KEY = "ecosystem-client-auth";
 
 /** Feature flags: the query the pane reads (and invalidates after every write). */
-export function featureFlagsQuery(ecosystemId: string | undefined) {
+export function featureFlagsQuery(
+  ecosystemId: string | undefined,
+): FirstReadQuery<EcosystemFeatureFlag[], readonly ["ecosystem-feature-flags", string | undefined]> {
   return {
     queryKey: ["ecosystem-feature-flags", ecosystemId] as const,
     queryFn: () => ecosystemFeatureFlagsApi.get(ecosystemId!),
@@ -29,7 +39,9 @@ export function featureFlagsQuery(ecosystemId: string | undefined) {
 }
 
 /** Server bags: the query the pane reads (and invalidates after every write). */
-export function serverBagsQuery(ecosystemId: string | undefined) {
+export function serverBagsQuery(
+  ecosystemId: string | undefined,
+): FirstReadQuery<EcosystemServerBag[], readonly ["ecosystem-server-bags", string | undefined]> {
   return {
     queryKey: ["ecosystem-server-bags", ecosystemId] as const,
     queryFn: () => ecosystemServerBagsApi.get(ecosystemId!),
@@ -39,11 +51,17 @@ export function serverBagsQuery(ecosystemId: string | undefined) {
 /** The sync-table catalog's key. The family is part of it: the two route families read the same
  *  rows, but a write through one must not reseed a cache the other filled under a different
  *  caller's authority. */
-export const syncTablesKey = (family: SyncTablesFamily, ecosystemId: string) =>
+export type SyncTablesKey = readonly ["ecosystem-config", "sync-tables", SyncTablesFamily, string];
+
+/** The sync-table catalog's key; see {@link SyncTablesKey}. */
+export const syncTablesKey = (family: SyncTablesFamily, ecosystemId: string): SyncTablesKey =>
   ["ecosystem-config", "sync-tables", family, ecosystemId] as const;
 
 /** The sync-table catalog: the query `useSyncTables` reads. */
-export function syncTablesQuery(family: SyncTablesFamily, ecosystemId: string | undefined) {
+export function syncTablesQuery(
+  family: SyncTablesFamily,
+  ecosystemId: string | undefined,
+): FirstReadQuery<SyncTableEnrollment[], SyncTablesKey> {
   return {
     queryKey: syncTablesKey(family, ecosystemId ?? ""),
     queryFn: () => syncTablesApi(family).get(ecosystemId!),

@@ -2,7 +2,7 @@
 // RegistryExplorer and the idle warmer read the same key and loader. (dry)
 
 import { prefetchResourceList, workspaceFeaturePath, type WorkspaceWarmer } from '@adh-sdk/data';
-import type { RegistryClient } from '@adh-sdk/registry/client';
+import type { RegistryClient, RegistryRow } from '@adh-sdk/registry/client';
 import { createHubRegistryClient } from './useRegistryClient';
 
 /**
@@ -14,7 +14,7 @@ export function registriesListKey(basePath: string): string {
 }
 
 /** The registries list, read through `client`. */
-export function loadRegistries(client: RegistryClient) {
+export function loadRegistries(client: RegistryClient): Promise<RegistryRow[]> {
   return client.listRegistries().then((res) => res.items);
 }
 

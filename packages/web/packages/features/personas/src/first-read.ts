@@ -2,7 +2,12 @@
 // picker shares with ai-settings — as one definition each, so PersonasSection and the idle warmer
 // read the same keys and loaders. (dry)
 
-import { prefetchQueryQuietly, readTokenSubject, type WorkspaceWarmer } from "@adh-sdk/data";
+import {
+  prefetchQueryQuietly,
+  readTokenSubject,
+  type FirstReadQuery,
+  type WorkspaceWarmer,
+} from "@adh-sdk/data";
 import { api, type Persona } from "@adh-sdk/data/personas";
 import { warmAiSettings } from "@adh-sdk/ai-settings";
 
@@ -11,7 +16,10 @@ import { warmAiSettings } from "@adh-sdk/ai-settings";
  * cache outlives an identity change, so an unscoped key could serve the PREVIOUS account's personas
  * as fresh. `workspaceSlug` scopes the list to a workspace.
  */
-export function personasListQuery(tenant: string | null, workspaceSlug: string | undefined) {
+export function personasListQuery(
+  tenant: string | null,
+  workspaceSlug: string | undefined,
+): FirstReadQuery<Persona[], readonly ["personas", string | null, string | null]> {
   return {
     queryKey: ["personas", tenant, workspaceSlug ?? null] as const,
     queryFn: (): Promise<Persona[]> => api.personas.list({ workspace: workspaceSlug }),

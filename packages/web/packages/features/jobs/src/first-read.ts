@@ -2,14 +2,22 @@
 // give each job its last status — as one query definition each, so JobsPane and the idle warmer
 // read the same keys and loaders. (dry)
 
-import { prefetchQueryQuietly, type WorkspaceWarmer } from "@adh-sdk/data";
-import { jobsApi, jobsKeys } from "@adh-sdk/data/jobs";
+import { prefetchQueryQuietly, type FirstReadQuery, type WorkspaceWarmer } from "@adh-sdk/data";
+import {
+  jobsApi,
+  jobsKeys,
+  type JobCatalogTemplate,
+  type JobInstance,
+  type JobRunPage,
+} from "@adh-sdk/data/jobs";
 
 /** How many recent runs are read to show each job's last run. */
 export const RECENT_RUNS = 200;
 
 /** The owner's jobs. `workspace` is an organization workspace's slug; omitted for the caller's own. */
-export function jobInstancesQuery(workspace: string | undefined) {
+export function jobInstancesQuery(
+  workspace: string | undefined,
+): FirstReadQuery<JobInstance[], ReturnType<typeof jobsKeys.instances>> {
   return {
     queryKey: jobsKeys.instances(workspace),
     queryFn: () => jobsApi.list({ workspace }),
@@ -17,7 +25,9 @@ export function jobInstancesQuery(workspace: string | undefined) {
 }
 
 /** The template catalog offered to the owner. */
-export function jobCatalogQuery(workspace: string | undefined) {
+export function jobCatalogQuery(
+  workspace: string | undefined,
+): FirstReadQuery<JobCatalogTemplate[], ReturnType<typeof jobsKeys.catalog>> {
   return {
     queryKey: jobsKeys.catalog(workspace),
     queryFn: () => jobsApi.catalog({ workspace }),
@@ -25,7 +35,9 @@ export function jobCatalogQuery(workspace: string | undefined) {
 }
 
 /** The owner's recent runs, newest first. The pane reads it only once the owner has a job. */
-export function jobRecentRunsQuery(workspace: string | undefined) {
+export function jobRecentRunsQuery(
+  workspace: string | undefined,
+): FirstReadQuery<JobRunPage, ReturnType<typeof jobsKeys.runs>> {
   return {
     queryKey: jobsKeys.runs({ limit: RECENT_RUNS }, workspace),
     queryFn: () => jobsApi.runs({ limit: RECENT_RUNS }, { workspace }),
