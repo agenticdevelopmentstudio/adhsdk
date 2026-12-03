@@ -39,7 +39,7 @@
   "comment:devDependencies": "@adh-sdk/product-admin is for one test only (src/sites/__tests__/product-sites-topics.test.ts): its rail must match the product-sites share of the route table. The test lives here because product-admin is a portable package and may not import the registry; the registry may import it, and nothing it imports depends on the registry.",
   "devDependencies": {
     "@adh-sdk/product-admin": "workspace:*",
-    "next": "16.4.3",
+    "next": "16.4.5",
     "tsup": "^8.3.5",
     "typescript": "^5.7.2",
     "vite": "^7.1.0",
