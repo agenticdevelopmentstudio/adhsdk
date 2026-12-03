@@ -15,6 +15,7 @@ const hooks = vi.hoisted(() => ({
   managedEcosystemIds: [] as (string | undefined)[],
   addressEcosystemIds: [] as (string | undefined)[],
   handle: "acme-product" as string | null,
+  handleError: null as Error | null,
   error: null as unknown,
 }));
 
@@ -55,6 +56,8 @@ vi.mock("@adh-sdk/data/adh-sites", async (importOriginal) => {
           ecosystemId === undefined || hooks.handle === null
             ? undefined
             : { handle: hooks.handle, fromWorkspace: false, path: `/${hooks.handle}/sites` },
+        isError: ecosystemId !== undefined && hooks.handleError !== null,
+        error: ecosystemId === undefined ? null : hooks.handleError,
       };
     },
     useAdhSiteMutations: () => ({
@@ -136,6 +139,7 @@ beforeEach(() => {
   hooks.managedEcosystemIds = [];
   hooks.addressEcosystemIds = [];
   hooks.handle = "acme-product";
+  hooks.handleError = null;
   hooks.error = null;
   navigate.mockReset();
 });
@@ -209,6 +213,23 @@ describe("AdhSitesFeature scoped to a named ecosystem", () => {
     hooks.handle = null;
     renderScoped([]);
     expect(screen.getByText("agenticdeveloperhub.com/…/sites/<name>")).toBeInTheDocument();
+  });
+
+  it("says so when the named ecosystem's handle cannot be read", () => {
+    hooks.sites = [];
+    hooks.handle = null;
+    hooks.handleError = new Error("the backend is down");
+    renderScoped([]);
+    expect(screen.getByRole("alert").textContent).toBe(
+      "Couldn't read this ecosystem's site address: the backend is down",
+    );
+  });
+
+  it("says nothing of the handle while it is only still being read", () => {
+    hooks.sites = [];
+    hooks.handle = null;
+    renderScoped([]);
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 
   it("lists the named ecosystem's sites, not the workspace's", () => {

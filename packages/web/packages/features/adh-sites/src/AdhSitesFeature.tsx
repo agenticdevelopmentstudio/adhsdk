@@ -8,6 +8,7 @@ import { useMemo, type ReactElement } from "react";
 import { Archive, Plus } from "lucide-react";
 import { Button } from "@adh-sdk/ui/components/button";
 import { EmptyState } from "@adh-sdk/ui/components/empty-state";
+import { ErrorText } from "@adh-sdk/ui/components/error-text";
 import type { TopicDetailItem, TopicLevel } from "@adh-sdk/ui/blocks";
 import { RailHostBoundary, StackLevels } from "@adh-sdk/resource";
 import {
@@ -114,6 +115,9 @@ function SitesFeatureBody({ workspaceSlug, path, navigate, ecosystemId }: AdhSit
   // it); an ecosystem the host named has its own handle, and shows none until it is known.
   const ecoAddress = useSiteEcosystemAddress(manager ? scope.ecosystemId : undefined);
   const siteHandle = ecoAddress.data?.handle ?? (ecosystemId ? undefined : scope.owner);
+  // A named ecosystem whose address read failed has no handle to show, and the panes draw `…` in
+  // its place: say why, instead of leaving that there with no reason.
+  const handleError = !siteHandle && ecoAddress.isError ? errorText(ecoAddress.error) : undefined;
 
   const list = manager ? managed : owned;
   // A member's list is the workspace's, across every ecosystem it owns, and a slug is unique per
@@ -204,6 +208,9 @@ function SitesFeatureBody({ workspaceSlug, path, navigate, ecosystemId }: AdhSit
           navigate: go,
         }}
       >
+        {handleError && (
+          <ErrorText error={`Couldn't read this ecosystem's site address: ${handleError}`} className="px-6 pt-4 text-xs" />
+        )}
         {view.kind === "site" ? (
           <SiteViewPane key={view.slug} slug={view.slug} />
         ) : view.kind === "layout" ? (
