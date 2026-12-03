@@ -3,12 +3,13 @@
 // and loaders. (dry)
 
 import { prefetchQueryQuietly, type WorkspaceWarmer } from "@adh-sdk/data";
-import { tokensApi } from "@adh-sdk/data/security";
+import { tokensApi, type ApiToken } from "@adh-sdk/data/security";
 
 /** The caller's API tokens. The caller's own, not the workspace's: the key carries no slug. */
 export const apiTokensQuery = {
   queryKey: ["api-tokens"] as const,
-  queryFn: () => tokensApi.list(),
+  // Annotated: the inferred type names the package-private `security/wire` module (TS2742).
+  queryFn: (): Promise<ApiToken[]> => tokensApi.list(),
 };
 
 /** The scope prefixes a new token may carry. */
