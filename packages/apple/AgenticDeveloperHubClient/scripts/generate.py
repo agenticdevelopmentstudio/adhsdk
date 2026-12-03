@@ -219,7 +219,7 @@ def member_types_overlap(members):
     return False
 
 
-def nullable_ref_union(key, members):
+def nullable_ref_union(members):
     """The members without their null, for an expandable id: a union of three
     or more members with one null member and a `$ref` that cannot merge into a
     type list (`anyOf: [id, {$ref}, null]`). None when it is not one, or when
@@ -261,7 +261,7 @@ def optional_expandable_properties(node):
                 continue
             if merged_scalar_union(members) is not None:
                 continue
-            rest = nullable_ref_union(key, members)
+            rest = nullable_ref_union(members)
             if rest is None:
                 continue
             schema[key] = rest
@@ -312,7 +312,7 @@ def merge_nullable_scalar_unions(node, unmerged=None, path="#"):
                 or any(k in node and node[k] != v for k, v in merged.items())
                 or (key == "oneOf" and member_types_overlap(members))
             ):
-                rest = nullable_ref_union(key, members) if len(members) > 2 else None
+                rest = nullable_ref_union(members) if len(members) > 2 else None
                 if rest is not None:
                     node[key] = rest
                     node["nullable"] = True
@@ -389,7 +389,7 @@ def generator_spec(spec: Path, out: Path = GENERATOR_SPEC) -> Path:
     loosened = loosen_strict_allof_parts(document)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(document))
-    print(f"Generator spec {out} ({count} nullable scalar unions merged, "
+    print(f"Generator spec {out} ({count} nullable unions rewritten, "
           f"{loosened} strict allOf parts loosened)")
     return out
 
