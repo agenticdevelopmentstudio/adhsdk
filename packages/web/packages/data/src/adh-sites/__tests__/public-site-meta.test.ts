@@ -61,7 +61,17 @@ describe('fetchPublicSiteMeta', () => {
       state: 'active',
       // Asked for by the workspace's handle; the site's own address names its ecosystem.
       address: { ecosystem: 'acme-docs', site: 'status', path: '/acme-docs/sites/status' },
+      // The workspace the site belongs to, whichever handle it was asked for by.
+      owner: 'acme',
     })
+  })
+
+  it('answers a null owner when the backend names no handle', async () => {
+    const { owner: _owner, ...unowned } = visitorSite
+    answer = () => json({ site: unowned })
+    expect((await fetchPublicSiteMeta('acme', 'status'))?.owner).toBeNull()
+    answer = () => json({ site: { ...visitorSite, owner: { kind: 'customer', id: 'c1' } } })
+    expect((await fetchPublicSiteMeta('acme', 'status'))?.owner).toBeNull()
   })
 
   it('answers a null address when the backend sends none', async () => {
