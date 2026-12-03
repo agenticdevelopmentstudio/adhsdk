@@ -53,7 +53,10 @@ destructure the named export.
   `pnpm patch`, or drop it if the new redocly imports minimatch correctly.
 - To check the patch, call redocly's header matcher (`readFileFromUrl` with
   a `headers` matcher). It is the code path that calls minimatch. Generating
-  types with openapi-typescript does not reach it.
+  types with openapi-typescript does not reach it. Last checked on
+  2026-12-02 against minimatch 11.0.10: `readFileFromUrl` against a local
+  server sent the header for a matching `matches` glob and left it off for a
+  non-matching one.
 
 glob 14 also keeps the `./raw` subpath that `@bundled-es-modules/glob`
 re-exports, so the glob floor is safe for style-dictionary. The themes token
