@@ -100,3 +100,22 @@ def test_a_kind_keyword_from_the_only_member_of_its_kind_is_hoisted():
         "minimum": 0,
         "description": "flag",
     }
+
+
+def test_a_one_of_whose_members_can_overlap_is_left_alone():
+    unions = {
+        "integer_and_number": [{"type": "integer"}, {"type": "number"}, {"type": "null"}],
+        "same_type_twice": [{"type": "string"}, {"type": ["string", "boolean"]}, {"type": "null"}],
+    }
+    document = {name: {"oneOf": members} for name, members in unions.items()}
+    before = json.loads(json.dumps(document))
+
+    assert g.merge_nullable_scalar_unions(document) == 0
+    assert document == before
+
+
+def test_an_any_of_with_integer_and_number_is_merged():
+    document = {"anyOf": [{"type": "integer"}, {"type": "number"}, {"type": "null"}]}
+
+    assert g.merge_nullable_scalar_unions(document) == 1
+    assert document == {"type": ["integer", "number", "null"]}

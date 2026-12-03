@@ -187,9 +187,24 @@ def merged_scalar_union(members):
     return merged
 
 
+def member_types_overlap(members):
+    """Whether one value could match two of these plain scalar members: two of
+    them name the same type, or one names integer and another number (every
+    integer is a number)."""
+    seen = set()
+    for member in members:
+        kinds = {"number" if t == "integer" else t for t in member_types(member)}
+        if kinds & seen:
+            return True
+        seen |= kinds
+    return False
+
+
 def merge_nullable_scalar_unions(node):
-    """Rewrite every anyOf/oneOf of three or more plain scalar members, one of
-    them {"type": "null"}, as a single schema whose `type` lists them all.
+    """Rewrite every anyOf of three or more plain scalar members, one of them
+    {"type": "null"}, as a single schema whose `type` lists them all. A oneOf is
+    rewritten the same way only when no value can match two of its members, since
+    a type list cannot say "exactly one".
 
     swift-openapi-generator 1.12.2 makes a two-member union with null an
     optional, but in a larger union it drops the null member's type while still
@@ -208,6 +223,8 @@ def merge_nullable_scalar_unions(node):
                 continue
             merged = merged_scalar_union(members)
             if merged is None or any(k in node and node[k] != v for k, v in merged.items()):
+                continue
+            if key == "oneOf" and member_types_overlap(members):
                 continue
             del node[key]
             node.update(merged)
