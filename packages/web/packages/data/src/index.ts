@@ -129,19 +129,18 @@ export {
 } from "./workspace-bootstrap";
 
 // Which of those workspaces the user last chose — the server row that makes the choice follow
-// them across the family's many domains, plus its per-browser localStorage cache.
+// them across the family's many domains, plus its per-browser localStorage cache, and the row's
+// identity in the shared item cache (cache key, id, loader) that every reader and writer of it
+// shares: /home's route, the header's menu, the workspace bootstrap's seed.
 export {
   workspacePrefsApi,
   readCachedWorkspace,
   writeCachedWorkspace,
-  type WorkspacePrefs,
-} from "./workspace-prefs";
-// The same preference as one shared cache entry, for a surface that records a pick without
-// navigating (a satellite's header workspace menu); its key is what /home's route reads too.
-export {
-  useWorkspacePreference,
   loadWorkspacePrefs,
   WORKSPACE_PREFS_CACHE_KEY,
   WORKSPACE_PREFS_ID,
-  type WorkspacePreference,
-} from "./use-workspace-preference";
+  type WorkspacePrefs,
+} from "./workspace-prefs";
+// The same preference as one shared cache entry, for a surface that records a pick without
+// navigating (a satellite's header workspace menu).
+export { useWorkspacePreference, type WorkspacePreference } from "./use-workspace-preference";

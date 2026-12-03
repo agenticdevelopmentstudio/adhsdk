@@ -3,24 +3,14 @@
 import { useCallback, useReducer } from "react";
 import { useResourceItemQuery, useResourceItemWriter } from "./use-resource-item";
 import {
+  loadWorkspacePrefs,
   readCachedWorkspace,
   workspacePrefsApi,
   writeCachedWorkspace,
+  WORKSPACE_PREFS_CACHE_KEY,
+  WORKSPACE_PREFS_ID,
   type WorkspacePrefs,
 } from "./workspace-prefs";
-
-/**
- * The preference row's identity in the shared item cache. A collection of exactly one member — the
- * signed-in caller's own row — so the id is a constant: `useTenantId` inside the item hook already
- * separates one signed-in caller from the next. Exported so every reader and writer of the row
- * (`/home`'s `useWorkspaceRoute`, the header's workspace menu) shares ONE entry; two keys would let
- * a pick in the header leave `/home` resolving the old preference from its cache.
- */
-export const WORKSPACE_PREFS_CACHE_KEY = "workspace-prefs";
-export const WORKSPACE_PREFS_ID = "me";
-
-/** Module scope: the item hook holds `load` in a dependency array. */
-export const loadWorkspacePrefs = (): Promise<WorkspacePrefs> => workspacePrefsApi.get();
 
 export interface WorkspacePreference {
   /** The chosen slug: the server's row once read, the browser cache before that, null for a caller

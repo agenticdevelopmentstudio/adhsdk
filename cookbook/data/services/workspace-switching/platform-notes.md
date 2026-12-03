@@ -18,10 +18,13 @@
   unsubscribe }>` that counts readers and subscribes through
   `onWorkspacesChangedElsewhere`); `workspace-rows.ts`
   (`workspaceCompositeId`, `workspaceListLabel`, `firstWorkspacePerSlug`);
-  `use-workspace-preference.ts` (`useWorkspacePreference`,
-  `WORKSPACE_PREFS_CACHE_KEY`, `WORKSPACE_PREFS_ID`, `loadWorkspacePrefs`,
-  built on `useResourceItemQuery` and `useResourceItemWriter`, with a
-  `useReducer` counter to re-render after a choice). Both hook modules are
+  `use-workspace-preference.ts` (`useWorkspacePreference`, built on
+  `useResourceItemQuery` and `useResourceItemWriter`, with a `useReducer`
+  counter to re-render after a choice). The row's identity
+  (`WORKSPACE_PREFS_CACHE_KEY`, `WORKSPACE_PREFS_ID`) and its loader
+  (`loadWorkspacePrefs`) live in Resource Data's `workspace-prefs.ts`,
+  outside any React module, so a non-React writer such as the workspace
+  bootstrap's seed names the same entry. Both hook modules are
   `"use client"`; `workspace-rows.ts` is not, so a server module can import
   it.
 - **AppKit / UIKit**: The same store as SwiftUI, observed with Combine

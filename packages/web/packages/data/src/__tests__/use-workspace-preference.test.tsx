@@ -9,7 +9,9 @@ const get = vi.fn()
 const put = vi.fn()
 vi.mock('../workspace-prefs', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../workspace-prefs')>()
-  return { ...actual, workspacePrefsApi: { get, put } }
+  // The loader lives in the mocked module and calls the REAL `workspacePrefsApi` binding there,
+  // out of reach of the stub above, so it is replaced too.
+  return { ...actual, workspacePrefsApi: { get, put }, loadWorkspacePrefs: () => get() }
 })
 
 const { useWorkspacePreference } = await import('../use-workspace-preference')

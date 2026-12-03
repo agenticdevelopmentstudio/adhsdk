@@ -76,6 +76,36 @@ describe("the localStorage mirror", () => {
   });
 });
 
+describe("the row's identity in the shared item cache", () => {
+  it("resource-data-102 is cache key 'workspace-prefs', id 'me', the key every reader and writer builds", async () => {
+    const { WORKSPACE_PREFS_CACHE_KEY, WORKSPACE_PREFS_ID } = await import("../workspace-prefs");
+    const { resourceItemQueryKey } = await import("../use-resource-item");
+    expect(WORKSPACE_PREFS_CACHE_KEY).toBe("workspace-prefs");
+    expect(WORKSPACE_PREFS_ID).toBe("me");
+    expect(resourceItemQueryKey("t1", WORKSPACE_PREFS_CACHE_KEY, WORKSPACE_PREFS_ID)).toEqual([
+      "resource-item",
+      "t1",
+      "workspace-prefs",
+      "me",
+    ]);
+  });
+
+  it("resource-data-103 loads through workspacePrefsApi.get()", async () => {
+    const { loadWorkspacePrefs } = await import("../workspace-prefs");
+    authedJson.mockResolvedValue({ workspace_prefs: { prefs: { slug: "acme" } } });
+    await expect(loadWorkspacePrefs()).resolves.toEqual({ slug: "acme" });
+    expect(authedJson).toHaveBeenCalledWith("/api/v1/account?include%5B%5D=workspace_prefs");
+  });
+
+  it("is what the package index exports, so /home's route and the header read one entry", async () => {
+    const index = await import("../index");
+    const prefs = await import("../workspace-prefs");
+    expect(index.WORKSPACE_PREFS_CACHE_KEY).toBe(prefs.WORKSPACE_PREFS_CACHE_KEY);
+    expect(index.WORKSPACE_PREFS_ID).toBe(prefs.WORKSPACE_PREFS_ID);
+    expect(index.loadWorkspacePrefs).toBe(prefs.loadWorkspacePrefs);
+  });
+});
+
 // Conformance vectors for resource-data (cookbook/data/services/resource-data).
 describe("workspace-prefs conformance", () => {
   it("resource-data-072 caches the workspace under '<prefix>:home:workspace'", () => {

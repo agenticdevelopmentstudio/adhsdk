@@ -15,15 +15,10 @@ import {
 } from '@adh-sdk/data'
 import type { WorkspaceOption } from './WorkspaceOption'
 
-/**
- * The preference row's identity in the shared cache — `@adh-sdk/data`'s, so a pick recorded by a
- * satellite's header workspace menu (`useWorkspacePreference`) is the row this route reads, not a
- * second entry for the same server row. A collection of exactly one member, so the id is a
- * constant; the fetcher is module scope because the item hook holds `load` in a dependency array.
- */
-const PREFS_CACHE_KEY = WORKSPACE_PREFS_CACHE_KEY
-const PREFS_ID = WORKSPACE_PREFS_ID
-const loadPrefs = loadWorkspacePrefs
+// The preference row's identity in the shared cache (WORKSPACE_PREFS_CACHE_KEY, WORKSPACE_PREFS_ID)
+// and its loader are `@adh-sdk/data`'s, used here by name with no local alias: a pick recorded by a
+// satellite's header workspace menu (`useWorkspacePreference`) and the workspace bootstrap's seed
+// write the row this route reads, so there is one definition of where it lives.
 
 /**
  * The slug this hook last wrote into the URL itself, i.e. a SEED rather than anyone's instruction.
@@ -181,9 +176,9 @@ export function useWorkspaceRoute({
   // Each of those mounts spent a round trip on a preference that cannot have changed in between.
   // Now the first one pays and the rest read the answer already in hand.
   const { item: prefs, error: prefsError } = useResourceItemQuery<WorkspacePrefs>(
-    PREFS_CACHE_KEY,
-    PREFS_ID,
-    loadPrefs,
+    WORKSPACE_PREFS_CACHE_KEY,
+    WORKSPACE_PREFS_ID,
+    loadWorkspacePrefs,
   )
   // Record a PUT into the same entry. Without it the cache would hand the NEXT mount the row we
   // read BEFORE writing, and the mirror below — whose `wroteLocally` guard is per-mount — would
@@ -191,7 +186,7 @@ export function useWorkspaceRoute({
   // prevent, arrived at one mount later. Writing the row beats invalidating it: the PUT sends a
   // full representation (workspace-prefs.ts), so what we sent IS the row, and a re-read would
   // spend a request to arrive back at it.
-  const writePrefs = useResourceItemWriter<WorkspacePrefs>(PREFS_CACHE_KEY)
+  const writePrefs = useResourceItemWriter<WorkspacePrefs>(WORKSPACE_PREFS_CACHE_KEY)
 
   // The read has answered — with a row, with `{}`, or with a failure. (`prefs` is non-null for the
   // empty answer: `get()` resolves `{}` for a caller who has never chosen, never a 404.)
@@ -412,7 +407,7 @@ export function useWorkspaceRoute({
     // the two lines above precede it: all three carry the caller's own choice, which is the
     // freshest thing anyone here knows. A PUT that fails leaves that choice standing in all three,
     // which is the behaviour the `.catch` below already chose.
-    writePrefs(PREFS_ID, { slug: resolved })
+    writePrefs(WORKSPACE_PREFS_ID, { slug: resolved })
     workspacePrefsApi.put({ slug: resolved }).catch(() => {
       // Silent, deliberately: the URL and the caches already carry the choice.
     })

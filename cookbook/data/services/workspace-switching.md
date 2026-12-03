@@ -2,11 +2,11 @@
 id: 14a8624d-5527-47e5-9513-1727910a5f47
 title: "Workspace Switching"
 type: ingredient
-version: 1.0.0
+version: 1.0.1
 status: review
 language: en
 created: 2026-11-25
-modified: 2026-11-25
+modified: 2026-12-03
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -117,8 +117,10 @@ surface.
   UI-framework or network dependency.
 - **preference-shared-entry**: The workspace-preference read state MUST read
   and write the caller's preference row through the shared item cache under
-  the cache key `workspace-prefs` and the item id `me`, both exported so
-  every reader and writer of the row shares one entry.
+  the cache key `workspace-prefs` and the item id `me`, both exported (by
+  Resource Data, beside the preference row's read operation and outside any
+  UI-framework module) so every reader and writer of the row shares one
+  entry.
 - **preference-load**: The workspace-preference read state MUST load the
   row with Resource Data's workspace-preferences read operation.
 - **preference-disabled**: While `enabled` is `false`, the
@@ -306,10 +308,13 @@ Decisions).
   unsubscribe }>` that counts readers and subscribes through
   `onWorkspacesChangedElsewhere`); `workspace-rows.ts`
   (`workspaceCompositeId`, `workspaceListLabel`, `firstWorkspacePerSlug`);
-  `use-workspace-preference.ts` (`useWorkspacePreference`,
-  `WORKSPACE_PREFS_CACHE_KEY`, `WORKSPACE_PREFS_ID`, `loadWorkspacePrefs`,
-  built on `useResourceItemQuery` and `useResourceItemWriter`, with a
-  `useReducer` counter to re-render after a choice). Both hook modules are
+  `use-workspace-preference.ts` (`useWorkspacePreference`, built on
+  `useResourceItemQuery` and `useResourceItemWriter`, with a `useReducer`
+  counter to re-render after a choice). The row's identity
+  (`WORKSPACE_PREFS_CACHE_KEY`, `WORKSPACE_PREFS_ID`) and its loader
+  (`loadWorkspacePrefs`) live in Resource Data's `workspace-prefs.ts`,
+  outside any React module, so a non-React writer such as the workspace
+  bootstrap's seed names the same entry. Both hook modules are
   `"use client"`; `workspace-rows.ts` is not, so a server module can import
   it.
 - **AppKit / UIKit**: The same store as SwiftUI, observed with Combine
@@ -450,4 +455,5 @@ fallbacks are English literals with no catalog (see Localization).
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.0.1 | 2026-12-03 | Mike Fullerton | The preference row's identity and loader are Resource Data's (workspace-prefs.ts); useWorkspacePreference and /home's route import them. |
 | 1.0.0 | 2026-11-25 | Mike Fullerton | Initial recipe: the every-row read state, the workspace preference read state and the row helpers moved from the hub. |

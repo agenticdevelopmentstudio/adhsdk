@@ -102,4 +102,6 @@
 | resource-data-099 | prefetch-never-rejects-cleanup | a list prefetch whose load fails | the returned promise resolves; no entry remains under the key |
 | resource-data-100 | prefetch-skips-fresh | prefetching item `'p-1'` when its entry holds data written just now | the load is not invoked |
 | resource-data-101 | prefetch-hooks-options, prefetch-never-rejects-cleanup | an item prefetch that succeeds, and one whose load fails | the entry's retention is 30 minutes; the failing prefetch resolves, its load is invoked exactly once, and no entry remains under its key |
+| resource-data-102 | workspace-prefs-cache-identity | the exported preference cache key and id, built into a resource-item key for tenant `'t1'` | `'workspace-prefs'`, `'me'`, and `('resource-item', 't1', 'workspace-prefs', 'me')` |
+| resource-data-103 | workspace-prefs-cache-identity | calling the exported loader when the account answer's workspace-preferences include holds `{ prefs: { slug: 'acme' } }` | resolves to `{ slug: 'acme' }`, read from `/api/v1/account` with the workspace-preferences include |
 

@@ -4,11 +4,11 @@
     "id": "14a8624d-5527-47e5-9513-1727910a5f47",
     "title": "Workspace Switching",
     "type": "ingredient",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "status": "review",
     "language": "en",
     "created": "2026-11-25",
-    "modified": "2026-11-25",
+    "modified": "2026-12-03",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -40,7 +40,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "10fcca92d88715ee",
+  "synced": "f36a61cd5b0607f6",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

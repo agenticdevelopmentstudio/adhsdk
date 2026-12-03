@@ -52,8 +52,10 @@
   UI-framework or network dependency.
 - **preference-shared-entry**: The workspace-preference read state MUST read
   and write the caller's preference row through the shared item cache under
-  the cache key `workspace-prefs` and the item id `me`, both exported so
-  every reader and writer of the row shares one entry.
+  the cache key `workspace-prefs` and the item id `me`, both exported (by
+  Resource Data, beside the preference row's read operation and outside any
+  UI-framework module) so every reader and writer of the row shares one
+  entry.
 - **preference-load**: The workspace-preference read state MUST load the
   row with Resource Data's workspace-preferences read operation.
 - **preference-disabled**: While `enabled` is `false`, the

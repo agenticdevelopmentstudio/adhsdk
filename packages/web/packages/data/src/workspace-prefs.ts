@@ -62,3 +62,19 @@ export const workspacePrefsApi = {
     });
   },
 };
+
+/**
+ * The preference row's identity in the shared item cache
+ * (`resourceItemQueryKey(tenantId, WORKSPACE_PREFS_CACHE_KEY, WORKSPACE_PREFS_ID)`). A collection of
+ * exactly one member — the signed-in caller's own row — so the id is a constant: the tenant segment
+ * already separates one signed-in caller from the next. Exported so every reader and writer of the
+ * row (`/home`'s `useWorkspaceRoute`, the header's `useWorkspacePreference`, the workspace
+ * bootstrap's seed) shares ONE entry; two keys would let a pick in the header leave `/home`
+ * resolving the old preference from its cache. It lives here, beside the API it caches and outside
+ * any React module, so a non-React writer can name it.
+ */
+export const WORKSPACE_PREFS_CACHE_KEY = "workspace-prefs";
+export const WORKSPACE_PREFS_ID = "me";
+
+/** The row's loader. Module scope: the item hook holds `load` in a dependency array. */
+export const loadWorkspacePrefs = (): Promise<WorkspacePrefs> => workspacePrefsApi.get();
