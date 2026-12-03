@@ -1,5 +1,5 @@
 
-Vectors are asserted in `src/__tests__/SupportAccessPane.test.tsx` and `SupportGrantsPane.test.tsx` under `features/support-access`, and in `breakGlassPane.test.tsx`, `supportAccessLogPane.test.tsx` and `supportGrantsAdminPane.test.tsx` under `features/adh-admin/src/__tests__/`.
+Vectors are asserted in `src/__tests__/SupportAccessPane.test.tsx` and `SupportGrantsPane.test.tsx` under `features/support-access`, and in `customerDataAccessPane.test.tsx`, `customerDataRequestsTab.test.tsx`, `customerDataEmergencyTab.test.tsx` and `customerDataHistoryTab.test.tsx` under `features/adh-admin/src/__tests__/`.
 
 | ID | Requirements | Input | Expected |
 |----|-------------|-------|----------|
@@ -16,5 +16,6 @@ Vectors are asserted in `src/__tests__/SupportAccessPane.test.tsx` and `SupportG
 | support-panes-011 | settings-tab | The hub settings registry | A `support-access` topic with its endpoint `/v1/account/support/grants`, hidden on a 404 |
 | support-panes-012 | grant-list | A product with one live and one ended grant | Both listed with their states, live first; open and revoke only on the live one |
 | support-panes-013 | viewer-open | A live grant opened | The tables of `SUPPORT_CONTENT_TABLES` are offered; one table pages its rows (Next, Previous) and one row opens |
-| support-panes-014 | log-pane, pane-ids | The log pane with a grant id applied, and with none; the registries | Only that grant's reads, newest first, and nothing read before an id is applied; the three ids present in `adminPanes.ts` and `adminTopics.ts` and exported |
+| support-panes-014 | log-pane, pane-ids | The log pane with a grant id applied, and with none; the registries | Only that grant's reads, newest first, and nothing read before an id is applied; the `customer-data` id present in `adminPanes.ts` and `adminTopics.ts` and exported |
 | support-panes-015 | break-glass-form | The form open | It says a second factor is required, and refuses a missing reference |
+| support-panes-016 | operator-page | `?tab=emergency`; then View history on an ended request | The page opens on Emergency access; View history switches to Viewing history, writes `?tab=history` and applies that request's id |

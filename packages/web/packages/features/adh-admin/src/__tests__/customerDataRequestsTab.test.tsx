@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
-// The operator's Support Grants pane: every grant, filtered by status and consent, break-glass
-// listed apart and a revoked break-glass drawn in red, revoke on a live grant, and the request on
-// someone's behalf with its checks and the step-up refusal. Mocks only the data boundary (the
+// Customer Data Access's Permission requests tab: every request, filtered by status and kind,
+// emergency access listed apart and an emergency ended early drawn in red, End access on an open
+// one, View history on any that was answered, and the request on someone's behalf with its checks
+// and the step-up refusal. Mocks only the data boundary (the
 // hooks); the rules (grantState, supportRequestProblem, isStepUpRequired) are the real ones.
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -21,7 +22,7 @@ vi.mock("@adh-sdk/data/support", async (importOriginal) => ({
 
 import { AuthHttpError } from "@adh-sdk/auth/client";
 import type { SupportAdminGrant } from "@adh-sdk/data/support";
-import { SupportGrantsAdminPane } from "../panes/SupportGrantsAdminPane";
+import { CustomerDataRequestsTab } from "../panes/CustomerDataRequestsTab";
 
 const HOUR = 3600 * 1000;
 const ago = (ms: number) => new Date(Date.now() - ms).toISOString();
@@ -57,6 +58,13 @@ const BG_REVOKED = grant({
   revokedAt: ago(HOUR / 2),
 });
 const BG_LIVE = grant({ id: "g-bg-live", targetName: "Lee", consent: "break_glass", requestedFor: 1 });
+const PENDING = grant({
+  id: "g-pending",
+  targetName: "Pat",
+  decision: null,
+  decidedAt: null,
+  expiresAt: null,
+});
 const DENIED = grant({ id: "g-denied", targetName: "Ann", decision: "denied", expiresAt: null });
 
 const listIs = (items: SupportAdminGrant[] | undefined, nextCursor: string | null = null, error: unknown = null) =>
@@ -66,17 +74,17 @@ const listIs = (items: SupportAdminGrant[] | undefined, nextCursor: string | nul
     isLoading: !items && !error,
   });
 
-const form = () => screen.getByRole("form", { name: "Ask for consent" });
+const form = () => screen.getByRole("form", { name: "Ask for permission" });
 const fill = (over: Partial<Record<"kind" | "target" | "ecosystem" | "reason" | "hours", string>> = {}) => {
   const f = form();
-  if (over.kind) fireEvent.change(within(f).getByLabelText("Whose content"), { target: { value: over.kind } });
-  fireEvent.change(within(f).getByLabelText("Target id"), { target: { value: over.target ?? TARGET } });
-  const eco = within(f).queryByLabelText("Product (ecosystem id)");
+  if (over.kind) fireEvent.change(within(f).getByLabelText("Whose data"), { target: { value: over.kind } });
+  fireEvent.change(within(f).getByLabelText("Person's id"), { target: { value: over.target ?? TARGET } });
+  const eco = within(f).queryByLabelText("Product id");
   if (eco) fireEvent.change(eco, { target: { value: over.ecosystem ?? ECO } });
   fireEvent.change(within(f).getByLabelText("Reason"), { target: { value: over.reason ?? REASON } });
-  fireEvent.change(within(f).getByLabelText("Hours"), { target: { value: over.hours ?? "24" } });
+  fireEvent.change(within(f).getByLabelText("How long (hours)"), { target: { value: over.hours ?? "24" } });
 };
-const send = () => fireEvent.click(within(form()).getByRole("button", { name: "Ask for consent" }));
+const send = () => fireEvent.click(within(form()).getByRole("button", { name: "Send request" }));
 
 beforeEach(() => {
   hooks.request.mockReset().mockResolvedValue(LIVE);
@@ -85,11 +93,11 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-describe("SupportGrantsAdminPane: the list", () => {
-  it("lists break-glass grants apart from consented ones", () => {
-    render(<SupportGrantsAdminPane />);
-    const bg = screen.getByRole("region", { name: "Break-glass grants" });
-    const consented = screen.getByRole("region", { name: "Consented grants" });
+describe("CustomerDataRequestsTab: the list", () => {
+  it("lists emergency access apart from access with permission", () => {
+    render(<CustomerDataRequestsTab onViewHistory={() => {}} />);
+    const bg = screen.getByRole("region", { name: "Emergency access" });
+    const consented = screen.getByRole("region", { name: "With permission" });
     expect(within(bg).getAllByRole("article").map((a) => a.getAttribute("aria-label"))).toEqual([
       "Support grant for Kai",
       "Support grant for Lee",
@@ -97,8 +105,8 @@ describe("SupportGrantsAdminPane: the list", () => {
     expect(within(consented).getAllByRole("article")).toHaveLength(2);
   });
 
-  it("draws a revoked break-glass grant in red, and no other", () => {
-    render(<SupportGrantsAdminPane />);
+  it("draws an emergency access ended early in red, and no other", () => {
+    render(<CustomerDataRequestsTab onViewHistory={() => {}} />);
     const revoked = screen.getByRole("article", { name: "Support grant for Kai" });
     expect(revoked.getAttribute("data-revoked-break-glass")).toBe("true");
     expect(revoked.className).toContain("border-apt-red");
@@ -113,23 +121,46 @@ describe("SupportGrantsAdminPane: the list", () => {
     expect(screen.getByRole("article", { name: "Support grant for Ann" }).className).toContain("opacity-60");
   });
 
-  it("revokes a live grant, and offers revoke on live grants only", async () => {
-    render(<SupportGrantsAdminPane />);
-    expect(within(screen.getByRole("article", { name: "Support grant for Kai" })).queryByRole("button")).toBeNull();
-    expect(within(screen.getByRole("article", { name: "Support grant for Ann" })).queryByRole("button")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Revoke the grant for Lee" }));
+  it("ends an open access, and offers End access on open ones only", async () => {
+    render(<CustomerDataRequestsTab onViewHistory={() => {}} />);
+    expect(screen.queryByRole("button", { name: "End access to Kai" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "End access to Ann" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "End access to Lee" }));
     await waitFor(() => expect(hooks.revoke).toHaveBeenCalledWith("g-bg-live"));
   });
 
-  it("filters by status and consent", () => {
-    render(<SupportGrantsAdminPane />);
+  it("offers View history on answered requests, not waiting ones, and hands back the access id", () => {
+    listIs([LIVE, BG_REVOKED, PENDING]);
+    const onViewHistory = vi.fn();
+    render(<CustomerDataRequestsTab onViewHistory={onViewHistory} />);
+    expect(screen.queryByRole("button", { name: "View history for Pat" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "View history for Kai" }));
+    expect(onViewHistory).toHaveBeenCalledWith("g-bg-revoked");
+  });
+
+  it("labels the status filter in plain words", () => {
+    render(<CustomerDataRequestsTab onViewHistory={() => {}} />);
+    const labels = Array.from((screen.getByLabelText("Status") as HTMLSelectElement).options).map((o) => o.text);
+    expect(labels).toEqual([
+      "Any status",
+      "Waiting for an answer",
+      "Open",
+      "Declined",
+      "Never answered",
+      "Ran out",
+      "Ended early",
+    ]);
+  });
+
+  it("filters by status and kind", () => {
+    render(<CustomerDataRequestsTab onViewHistory={() => {}} />);
     fireEvent.change(screen.getByLabelText("Status"), { target: { value: "revoked" } });
     expect(hooks.useOperatorSupportGrants).toHaveBeenLastCalledWith({
       status: "revoked",
       consent: undefined,
       cursor: undefined,
     });
-    fireEvent.change(screen.getByLabelText("Consent"), { target: { value: "break_glass" } });
+    fireEvent.change(screen.getByLabelText("Kind"), { target: { value: "break_glass" } });
     expect(hooks.useOperatorSupportGrants).toHaveBeenLastCalledWith({
       status: "revoked",
       consent: "break_glass",
@@ -139,7 +170,7 @@ describe("SupportGrantsAdminPane: the list", () => {
 
   it("pages by the next cursor", () => {
     listIs([LIVE], "g-live");
-    render(<SupportGrantsAdminPane />);
+    render(<CustomerDataRequestsTab onViewHistory={() => {}} />);
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
     expect(hooks.useOperatorSupportGrants).toHaveBeenLastCalledWith({
       status: undefined,
@@ -148,17 +179,17 @@ describe("SupportGrantsAdminPane: the list", () => {
     });
   });
 
-  it("says support access is off when the list answers 404", () => {
+  it("says customer data access is off when the list answers 404", () => {
     listIs(undefined, null, new AuthHttpError(404, "Not found"));
-    render(<SupportGrantsAdminPane />);
-    expect(screen.getByText("Support access is not turned on.")).toBeTruthy();
+    render(<CustomerDataRequestsTab onViewHistory={() => {}} />);
+    expect(screen.getByText("Customer data access is turned off on this hub.")).toBeTruthy();
     expect(screen.queryByRole("form")).toBeNull();
   });
 });
 
-describe("SupportGrantsAdminPane: asking on someone's behalf", () => {
+describe("CustomerDataRequestsTab: asking on someone's behalf", () => {
   it("sends a customer's request with the product", async () => {
-    render(<SupportGrantsAdminPane />);
+    render(<CustomerDataRequestsTab onViewHistory={() => {}} />);
     fill({ hours: "48" });
     send();
     await waitFor(() =>
@@ -173,9 +204,9 @@ describe("SupportGrantsAdminPane: asking on someone's behalf", () => {
   });
 
   it("sends a hub user's request with no product", async () => {
-    render(<SupportGrantsAdminPane />);
+    render(<CustomerDataRequestsTab onViewHistory={() => {}} />);
     fill({ kind: "account" });
-    expect(within(form()).queryByLabelText("Product (ecosystem id)")).toBeNull();
+    expect(within(form()).queryByLabelText("Product id")).toBeNull();
     send();
     await waitFor(() =>
       expect(hooks.request).toHaveBeenCalledWith({
@@ -189,12 +220,12 @@ describe("SupportGrantsAdminPane: asking on someone's behalf", () => {
   });
 
   it.each([
-    ["a target that is not a uuid", { target: "sam" }, /target id must be a uuid/],
-    ["a customer with no product", { ecosystem: "" }, /ecosystem id/],
+    ["a target that is not a uuid", { target: "sam" }, /person's id isn't valid/],
+    ["a customer with no product", { ecosystem: "" }, /full id of their product/],
     ["a short reason", { reason: "short" }, /at least 10/],
     ["more than seven days", { hours: "169" }, /1 to 168/],
   ])("refuses %s before sending", (_n, over, text) => {
-    render(<SupportGrantsAdminPane />);
+    render(<CustomerDataRequestsTab onViewHistory={() => {}} />);
     fill(over);
     send();
     expect(within(form()).getByRole("alert").textContent).toMatch(text);
@@ -203,7 +234,7 @@ describe("SupportGrantsAdminPane: asking on someone's behalf", () => {
 
   it("says to sign in again on step_up_required", async () => {
     hooks.request.mockRejectedValueOnce(new AuthHttpError(403, "x", "step_up_required"));
-    render(<SupportGrantsAdminPane />);
+    render(<CustomerDataRequestsTab onViewHistory={() => {}} />);
     fill();
     send();
     expect((await within(form()).findByRole("alert")).textContent).toMatch(/second factor/);

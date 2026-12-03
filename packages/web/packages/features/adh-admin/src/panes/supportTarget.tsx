@@ -2,9 +2,9 @@
 
 import type { ReactElement } from "react";
 
-// The fields an operator's support grant names, shared by the Support Grants pane's request form
-// and the Break Glass pane: whose content (a product's customer or a hub user), the product for a
-// customer, the reason and the length. The limits are 0309's (supportRequestProblem); the backend
+// The fields an operator's request for someone's data names, shared by Customer Data Access's
+// Permission requests and Emergency access tabs: whose data (a product's customer or a hub user),
+// the product for a customer, the reason and the length. The limits are 0309's (supportRequestProblem); the backend
 // answers 422 for anything these let through.
 
 import {
@@ -42,9 +42,9 @@ export const emptySupportTarget = (hours: number): SupportTargetDraft => ({
 
 /** What is wrong with the draft, as one sentence; null when it can be sent. */
 export function supportTargetProblem(d: SupportTargetDraft, maxHours: number): string | null {
-  if (!isUuidText(d.targetId)) return "The target id must be a uuid.";
+  if (!isUuidText(d.targetId)) return "The person's id isn't valid. Paste their full id.";
   if (d.targetKind === "customer" && !isUuidText(d.ecosystemId)) {
-    return "A customer's grant needs the product's ecosystem id, a uuid.";
+    return "For a customer, paste the full id of their product.";
   }
   return supportRequestProblem({ reason: d.reason, hours: Number(d.hours) }, maxHours);
 }
@@ -67,7 +67,7 @@ export function toOperatorGrantRequest(d: SupportTargetDraft): OperatorGrantRequ
  */
 export function supportRefusalText(err: unknown): string {
   if (isStepUpRequired(err)) {
-    return "This needs a second factor from a sign-in in the last ten minutes. Sign out, sign in again with your second factor, then try again.";
+    return "You need to have signed in with your second factor in the last ten minutes. Sign out, sign back in with your second factor, and try again.";
   }
   return err instanceof Error && err.message ? err.message : "Something went wrong.";
 }
@@ -87,32 +87,32 @@ export function SupportTargetFields({
   return (
     <>
       <div className="flex flex-col gap-1">
-        <Label htmlFor={`${idPrefix}-kind`}>Whose content</Label>
+        <Label htmlFor={`${idPrefix}-kind`}>Whose data</Label>
         <Select
           id={`${idPrefix}-kind`}
           value={draft.targetKind}
           onChange={(e) => set({ targetKind: e.target.value as SupportTargetDraft["targetKind"] })}
         >
-          <option value="customer">A product&apos;s customer</option>
+          <option value="customer">A customer of a product</option>
           <option value="account">A hub user</option>
         </Select>
       </div>
       <div className="flex flex-col gap-1">
-        <Label htmlFor={`${idPrefix}-target`}>Target id</Label>
+        <Label htmlFor={`${idPrefix}-target`}>Person&apos;s id</Label>
         <Input
           id={`${idPrefix}-target`}
           value={draft.targetId}
-          placeholder="uuid"
+          placeholder="Their full id, from their profile"
           onChange={(e) => set({ targetId: e.target.value })}
         />
       </div>
       {draft.targetKind === "customer" && (
         <div className="flex flex-col gap-1">
-          <Label htmlFor={`${idPrefix}-ecosystem`}>Product (ecosystem id)</Label>
+          <Label htmlFor={`${idPrefix}-ecosystem`}>Product id</Label>
           <Input
             id={`${idPrefix}-ecosystem`}
             value={draft.ecosystemId}
-            placeholder="uuid"
+            placeholder="The product's full id, from Products"
             onChange={(e) => set({ ecosystemId: e.target.value })}
           />
         </div>
@@ -128,7 +128,7 @@ export function SupportTargetFields({
         />
       </div>
       <div className="flex flex-col gap-1">
-        <Label htmlFor={`${idPrefix}-hours`}>Hours</Label>
+        <Label htmlFor={`${idPrefix}-hours`}>How long (hours)</Label>
         <Input
           id={`${idPrefix}-hours`}
           type="number"

@@ -26,9 +26,7 @@ import {
   Settings2,
   Wallet,
   Eye,
-  Siren,
   LifeBuoy,
-  FileSearch,
   type LucideIcon,
 } from "lucide-react";
 
@@ -73,9 +71,7 @@ export type AdminTopicId =
   | "operator-access"
   | "operators"
   | "security"
-  | "support-grants"
-  | "break-glass"
-  | "support-access";
+  | "customer-data";
 
 /** One category row of the rail's first level. */
 export type AdminCategory = {
@@ -167,13 +163,6 @@ export const ADMIN_TOPICS: AdminTopic[] = [
     icon: Shield,
   },
   {
-    id: "break-glass",
-    category: "access",
-    label: "Break Glass",
-    description: "Open a support grant at once, in an emergency, with an attestation",
-    icon: Siren,
-  },
-  {
     id: "breakdown",
     category: "usage-costs",
     label: "Breakdown",
@@ -186,6 +175,13 @@ export const ADMIN_TOPICS: AdminTopic[] = [
     label: "Costs",
     description: "Run rate, cost items, and the prices behind them",
     icon: Receipt,
+  },
+  {
+    id: "customer-data",
+    category: "access",
+    label: "Customer Data Access",
+    description: "Ask permission to see a customer's data, open it in an emergency, and see what was viewed",
+    icon: LifeBuoy,
   },
   {
     id: "feature-flags",
@@ -263,20 +259,6 @@ export const ADMIN_TOPICS: AdminTopic[] = [
     label: "Server Bags",
     description: "Global key → JSON config values",
     icon: Boxes,
-  },
-  {
-    id: "support-access",
-    category: "access",
-    label: "Support Access Log",
-    description: "Every read made under a support grant",
-    icon: FileSearch,
-  },
-  {
-    id: "support-grants",
-    category: "access",
-    label: "Support Grants",
-    description: "Every support grant: ask for consent, see where each stands, revoke",
-    icon: LifeBuoy,
   },
   {
     id: "sync",

@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
-// The Support Access Log pane: nothing is read until a grant id is applied, a non-uuid is refused
-// beside the field, the reads list with method and path, paging, and the switch off. Mocks only
-// the hook.
+// Customer Data Access's Viewing history tab: nothing is read until an access id is given, a bad
+// id is refused beside the field, the pages viewed list with method and path, paging, an id handed
+// in from outside, and the switch off. Mocks only the hook.
+import { useState } from "react";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -14,7 +15,13 @@ vi.mock("@adh-sdk/data/support", async (importOriginal) => ({
 
 import { AuthHttpError } from "@adh-sdk/auth/client";
 import type { SupportAccess } from "@adh-sdk/data/support";
-import { SupportAccessLogPane } from "../panes/SupportAccessLogPane";
+import { CustomerDataHistoryTab } from "../panes/CustomerDataHistoryTab";
+
+/** The tab is controlled by its page; this holds the access id the way the page does. */
+function Harness({ initial }: { initial?: string }) {
+  const [accessId, setAccessId] = useState<string | undefined>(initial);
+  return <CustomerDataHistoryTab accessId={accessId} onAccessIdChange={setAccessId} />;
+}
 
 const GRANT = "5f0e1d2c-3b4a-4958-8776-655443322110";
 
@@ -36,8 +43,8 @@ const logIs = (items: SupportAccess[] | undefined, nextCursor: string | null = n
   );
 
 const apply = (id: string) => {
-  fireEvent.change(screen.getByLabelText("Grant id"), { target: { value: id } });
-  fireEvent.click(screen.getByRole("button", { name: "Show reads" }));
+  fireEvent.change(screen.getByLabelText("Access id"), { target: { value: id } });
+  fireEvent.click(screen.getByRole("button", { name: "Show history" }));
 };
 
 beforeEach(() => {
@@ -46,25 +53,25 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-describe("SupportAccessLogPane", () => {
-  it("asks for a grant id before reading", () => {
-    render(<SupportAccessLogPane />);
+describe("CustomerDataHistoryTab", () => {
+  it("asks for an access before reading", () => {
+    render(<Harness />);
     expect(hooks.useOperatorSupportAccess).toHaveBeenLastCalledWith({ grantId: undefined, cursor: undefined });
-    expect(screen.getByText(/Enter a grant id/)).toBeTruthy();
+    expect(screen.getByText(/Choose View history on a request/)).toBeTruthy();
   });
 
-  it("refuses a grant id that is not a uuid", () => {
-    render(<SupportAccessLogPane />);
+  it("refuses an id that isn't an access id", () => {
+    render(<Harness />);
     apply("not-a-grant");
-    expect(screen.getByRole("alert").textContent).toMatch(/uuid/);
+    expect(screen.getByRole("alert").textContent).toMatch(/isn't an access id/);
     expect(hooks.useOperatorSupportAccess).toHaveBeenLastCalledWith({ grantId: undefined, cursor: undefined });
   });
 
-  it("lists the reads under the grant applied", () => {
-    render(<SupportAccessLogPane />);
+  it("lists the pages viewed under the access given", () => {
+    render(<Harness />);
     apply(` ${GRANT.toUpperCase()} `);
     expect(hooks.useOperatorSupportAccess).toHaveBeenLastCalledWith({ grantId: GRANT, cursor: undefined });
-    const rows = within(screen.getByRole("table", { name: "Reads" })).getAllByRole("row");
+    const rows = within(screen.getByRole("table", { name: "Pages viewed" })).getAllByRole("row");
     expect(rows).toHaveLength(3);
     expect(rows[1]!.textContent).toContain("GET");
     expect(rows[1]!.textContent).toContain("/content/notes");
@@ -72,23 +79,30 @@ describe("SupportAccessLogPane", () => {
 
   it("pages by the next cursor", () => {
     logIs([read("r1", "/v1/x")], "r1");
-    render(<SupportAccessLogPane />);
+    render(<Harness />);
     apply(GRANT);
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
     expect(hooks.useOperatorSupportAccess).toHaveBeenLastCalledWith({ grantId: GRANT, cursor: "r1" });
   });
 
-  it("says when there are no reads", () => {
+  it("says when nothing was viewed", () => {
     logIs([]);
-    render(<SupportAccessLogPane />);
+    render(<Harness />);
     apply(GRANT);
-    expect(screen.getByText("No reads under this grant.")).toBeTruthy();
+    expect(screen.getByText("Nothing was viewed under this access.")).toBeTruthy();
   });
 
   it("says when the log answers 404", () => {
     logIs(undefined, null, new AuthHttpError(404, "Not found"));
-    render(<SupportAccessLogPane />);
+    render(<Harness />);
     apply(GRANT);
-    expect(screen.getByText(/not turned on/)).toBeTruthy();
+    expect(screen.getByText(/turned off on this hub/)).toBeTruthy();
+  });
+
+  it("reads the access handed in from outside, and shows its id in the box", () => {
+    render(<Harness initial={GRANT} />);
+    expect(hooks.useOperatorSupportAccess).toHaveBeenLastCalledWith({ grantId: GRANT, cursor: undefined });
+    expect((screen.getByLabelText("Access id") as HTMLInputElement).value).toBe(GRANT);
+    expect(within(screen.getByRole("table", { name: "Pages viewed" })).getAllByRole("row")).toHaveLength(3);
   });
 });

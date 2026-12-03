@@ -44,9 +44,11 @@ describe("the product-sites console rail", () => {
     expect(SITE_ROUTES["product-sites"]).toContain("/admin/support");
   });
 
-  it("has the operator site's three support pages in the admin share", () => {
+  // The three support pages became one, Customer Data Access; the old routes redirect to its tabs.
+  it("has the operator site's Customer Data Access page in the admin share, and not the old three", () => {
+    expect(SITE_ROUTES.admin).toContain("/customer-data");
     for (const r of ["/support-grants", "/break-glass", "/support-access"]) {
-      expect(SITE_ROUTES.admin).toContain(r);
+      expect(SITE_ROUTES.admin).not.toContain(r);
     }
   });
 

@@ -482,7 +482,16 @@ export const SITE_BUILD: Partial<Record<SiteId, SiteBuildConfig>> = {
   // other fields here on purpose — their redirects derive from site-local modules
   // (`OVERVIEW_PATH`, `featureIds`) this package cannot import; freezing those values
   // here would re-create the drift their own comments exist to prevent.
-  admin: { handRolledConfig: true },
+  admin: {
+    handRolledConfig: true,
+    // The three support pages became one, Customer Data Access (2026-12-02); each old address
+    // opens the tab that holds what it used to show.
+    extraRedirects: [
+      { source: '/support-grants', destination: '/customer-data?tab=requests', permanent: true },
+      { source: '/break-glass', destination: '/customer-data?tab=emergency', permanent: true },
+      { source: '/support-access', destination: '/customer-data?tab=history', permanent: true },
+    ],
+  },
   'product-sites': { handRolledConfig: true },
   'hub-help': { handRolledConfig: true },
   status: { handRolledConfig: true },

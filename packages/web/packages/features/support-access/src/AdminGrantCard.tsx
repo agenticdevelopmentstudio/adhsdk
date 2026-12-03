@@ -46,7 +46,7 @@ export function AdminGrantCard({
         {state === "ended" && (
           <Badge variant={revokedBreakGlass ? "error" : "neutral"}>{endedLabel(grant)}</Badge>
         )}
-        {breakGlass && <Badge variant="error">Break-glass</Badge>}
+        {breakGlass && <Badge variant="error">Emergency access</Badge>}
       </header>
 
       <p className="text-sm text-apt-text">{grant.reason}</p>

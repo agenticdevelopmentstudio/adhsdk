@@ -15,9 +15,9 @@ tags:
 depends-on:
   - 059c2877-d705-4ff4-b649-554fdafcfaaa
   - 3ea9329e-5acc-4c43-b5ce-bb8c50570104
-version: 1.1.0
+version: 2.0.0
 created: 2026-11-23
-modified: 2026-11-23
+modified: 2026-12-02
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -28,12 +28,12 @@ references: []
 
 ## Overview
 
-These are the panes of consented support access. A customer, or a hub user, sees who asked to look at their content, approves or refuses, ends a grant and reads the log of what was read. A product's admin asks for a grant, and once it is approved opens a read-only viewer. An operator sees every grant, asks on a person's behalf, uses break-glass in an emergency, and reads the whole log. The data calls and the grant rules are in the support client ([adhsdk.ingredient.adh.hub.support.support-client](cookbook:059c2877-d705-4ff4-b649-554fdafcfaaa)); the step-up is the product admin session in the authentication client ([adhsdk.ingredient.data.services.auth.auth-client](cookbook:3ea9329e-5acc-4c43-b5ce-bb8c50570104)).
+These are the panes of consented support access. A customer, or a hub user, sees who asked to look at their content, approves or refuses, ends a grant and reads the log of what was read. A product's admin asks for a grant, and once it is approved opens a read-only viewer. An operator, on one Customer Data Access page, sees every request, asks on a person's behalf, opens emergency access when it can't wait, and reads what was viewed under each. The data calls and the grant rules are in the support client ([adhsdk.ingredient.adh.hub.support.support-client](cookbook:059c2877-d705-4ff4-b649-554fdafcfaaa)); the step-up is the product admin session in the authentication client ([adhsdk.ingredient.data.services.auth.auth-client](cookbook:3ea9329e-5acc-4c43-b5ce-bb8c50570104)).
 
 The pieces:
 
 - `@adh-sdk/support-access` (`packages/web/packages/features/support-access/src/`, a new package): `SupportAccessPane` (customer and hub user), `GrantCard`, `AccessLogList`, `SupportGrantsPane` (product admin), `SupportViewer` and `AdminGrantCard` (the card of a grant for a product admin or an operator, reused by the operator panes).
-- `@adh-sdk/adh-admin` (`packages/web/packages/features/adh-admin/src/panes/`): `SupportGrantsAdminPane`, `BreakGlassPane` and `SupportAccessLogPane`, registered as the operator site's panes `support-grants`, `break-glass` and `support-access`.
+- `@adh-sdk/adh-admin` (`packages/web/packages/features/adh-admin/src/panes/`): `CustomerDataAccessPane`, registered as the operator site's pane `customer-data`, with three tabs: Permission requests (`CustomerDataRequestsTab`), Emergency access (`CustomerDataEmergencyTab`) and Viewing history (`CustomerDataHistoryTab`).
 - The hub's settings topic `support-access` (`topics.ts`, `registry.tsx` and `UserSettingsOverlay.tsx` in `packages/web/packages/adh/src/settings/`), which renders `SupportAccessPane side="account"` for the signed-in hub user and is hidden when the grants read answers 404.
 
 ## Behavioral Requirements
@@ -56,10 +56,11 @@ The pieces:
 
 ### The operator panes
 
-- **operator-grants**: `SupportGrantsAdminPane` MUST list all grants (`/v1/system/support_grants`) with a filter by status and by consent, break-glass grants apart from consented ones, paged with Previous and Next; MUST offer a request on behalf of a target (a customer, with the product's ecosystem id, or a hub user; ids as uuids; reason and length as in [request-form](#requirements/request-form)) and revoke on a live grant; and MUST show a revoked break-glass grant in red. A refused request is shown as the backend words it, and a `step_up_required` refusal as an instruction to sign in again with a second factor, since the operator console has no step-up redirect.
-- **break-glass-form**: `BreakGlassPane` MUST ask for the target (a customer or a hub user, by uuid), the product for a customer, a reason of 10 to 500 characters (counted trimmed), an attestation of at least 40 characters (counted trimmed), a case or ticket reference of at most 500 characters and a length of 1 to 4 hours (default 1), MUST say that a second factor (aal 2, from a sign-in in the last ten minutes) is required, and MUST refuse a reason outside its bounds, a short attestation, a missing reference or a length outside the bounds without a request.
-- **log-pane**: `SupportAccessLogPane` MUST list the read log of one grant (`/v1/system/support_access`), newest first, with each read's time, method and path, paged with Previous and Next. The backend reads it one grant at a time, so the pane MUST ask for a grant id (a uuid) first and read nothing before one is applied.
-- **pane-ids**: the three panes MUST be registered in `adminPanes.ts` and the topics in `adminTopics.ts` with the ids `support-grants`, `break-glass` and `support-access` (labeled "Support Grants", "Break Glass" and "Support Access Log"), and `index.ts` MUST export them.
+- **operator-page**: the operator's panes MUST be one page, `CustomerDataAccessPane` ("Customer Data Access"), with the tabs Permission requests, Emergency access and Viewing history, in that order, worded for someone who does not know the backend's terms (no "grant", "break glass" or "attestation" on screen). The tab shown MUST be kept in `?tab=` (`requests`, `emergency`, `history`), read after mount and written with `history.replaceState` when the tab changes; an unknown value shows Permission requests. View history on a request MUST switch to Viewing history with that request's id applied.
+- **operator-grants**: the Permission requests tab (`CustomerDataRequestsTab`) MUST list all grants (`/v1/system/support_grants`) with a filter by status and by kind (the statuses in plain words: Waiting for an answer, Open, Declined, Never answered, Ran out, Ended early), emergency grants apart from those with permission, paged with Previous and Next; MUST offer a request on behalf of a target (a customer, with the product's ecosystem id, or a hub user; ids as uuids; reason and length as in [request-form](#requirements/request-form)) End access on a live grant, and View history on any grant that is not waiting for an answer; and MUST show a revoked emergency grant in red. A refused request is shown as the backend words it, and a `step_up_required` refusal as an instruction to sign in again with a second factor, since the operator console has no step-up redirect.
+- **break-glass-form**: the Emergency access tab (`CustomerDataEmergencyTab`) MUST ask for the target (a customer or a hub user, by uuid), the product for a customer, a reason of 10 to 500 characters (counted trimmed), an explanation of why it can't wait (the attestation) of at least 40 characters (counted trimmed), an incident or ticket reference of at most 500 characters and a length of 1 to 4 hours (default 1), MUST say that a second factor (aal 2, from a sign-in in the last ten minutes) is required, and MUST refuse a reason outside its bounds, a short attestation, a missing reference or a length outside the bounds without a request.
+- **log-pane**: the Viewing history tab (`CustomerDataHistoryTab`) MUST list the read log of one grant (`/v1/system/support_access`), newest first, with each read's time, method and path, paged with Previous and Next. The backend reads it one grant at a time, so the tab MUST take an access id (a grant's uuid), from View history or pasted, and read nothing before one is applied.
+- **pane-ids**: the pane MUST be registered in `adminPanes.ts` and the topic in `adminTopics.ts` with the id `customer-data` (labeled "Customer Data Access", under Access), and `index.ts` MUST export it. The admin site's old addresses `/support-grants`, `/break-glass` and `/support-access` MUST redirect permanently to `/customer-data?tab=requests`, `?tab=emergency` and `?tab=history` (the `admin` entry's `extraRedirects` in the site registry).
 
 ### The topic and the route
 
@@ -68,7 +69,7 @@ The pieces:
 
 ## Appearance
 
-Panes use the shared pane layout, card and list components. A grant is a card with the grantee's name and role, the reason, the length and a state badge: on the person's pane "Waiting for you", "Can view now" or why it ended (Revoked, Denied, Lapsed, Expired); on a product admin's or operator's, "Waiting for consent", "Live" or why it ended. A break-glass grant carries an extra badge ("Emergency access" on the person's pane, "Break-glass" on the others), and a revoked one is red on the operator site; the operator list shows break-glass grants apart from consented ones. The log is a list of sentences under its grant. The viewer is a plain table with an Open button for each row that has an id and no edit actions.
+Panes use the shared pane layout, card and list components. A grant is a card with the grantee's name and role, the reason, the length and a state badge: on the person's pane "Waiting for you", "Can view now" or why it ended (Revoked, Denied, Lapsed, Expired); on a product admin's or operator's, "Waiting for consent", "Live" or why it ended. A break-glass grant carries an extra badge ("Emergency access" everywhere), and a revoked one is red on the operator site; the operator list shows emergency grants apart from those with permission. The operator's three panes are tabs of one page under a short paragraph that says what the page is for. The log is a list of sentences under its grant. The viewer is a plain table with an Open button for each row that has an id and no edit actions.
 ## States
 
 | State | Behaviour |
@@ -85,7 +86,7 @@ Each action is a button with a name that includes the grantee ("Approve Ana's re
 
 ## Conformance Test Vectors
 
-Vectors are asserted in `src/__tests__/SupportAccessPane.test.tsx` and `SupportGrantsPane.test.tsx` under `features/support-access`, and in `breakGlassPane.test.tsx`, `supportAccessLogPane.test.tsx` and `supportGrantsAdminPane.test.tsx` under `features/adh-admin/src/__tests__/`.
+Vectors are asserted in `src/__tests__/SupportAccessPane.test.tsx` and `SupportGrantsPane.test.tsx` under `features/support-access`, and in `customerDataAccessPane.test.tsx`, `customerDataRequestsTab.test.tsx`, `customerDataEmergencyTab.test.tsx` and `customerDataHistoryTab.test.tsx` under `features/adh-admin/src/__tests__/`.
 
 | ID | Requirements | Input | Expected |
 |----|-------------|-------|----------|
@@ -102,8 +103,9 @@ Vectors are asserted in `src/__tests__/SupportAccessPane.test.tsx` and `SupportG
 | support-panes-011 | settings-tab | The hub settings registry | A `support-access` topic with its endpoint `/v1/account/support/grants`, hidden on a 404 |
 | support-panes-012 | grant-list | A product with one live and one ended grant | Both listed with their states, live first; open and revoke only on the live one |
 | support-panes-013 | viewer-open | A live grant opened | The tables of `SUPPORT_CONTENT_TABLES` are offered; one table pages its rows (Next, Previous) and one row opens |
-| support-panes-014 | log-pane, pane-ids | The log pane with a grant id applied, and with none; the registries | Only that grant's reads, newest first, and nothing read before an id is applied; the three ids present in `adminPanes.ts` and `adminTopics.ts` and exported |
+| support-panes-014 | log-pane, pane-ids | The log pane with a grant id applied, and with none; the registries | Only that grant's reads, newest first, and nothing read before an id is applied; the `customer-data` id present in `adminPanes.ts` and `adminTopics.ts` and exported |
 | support-panes-015 | break-glass-form | The form open | It says a second factor is required, and refuses a missing reference |
+| support-panes-016 | operator-page | `?tab=emergency`; then View history on an ended request | The page opens on Emergency access; View history switches to Viewing history, writes `?tab=history` and applies that request's id |
 ## Edge Cases
 
 - **A lapsed request (MUST)**: a request undecided for seven days shows as ended ("Lapsed"), with no approve button.
@@ -167,13 +169,14 @@ Not applicable: the panes log nothing.
 
 | Platform | Location | Conformance |
 |----------|----------|-------------|
-| web | `packages/web/packages/features/support-access/` | confirmed (1.1.0) |
-| web | `packages/web/packages/features/adh-admin/src/panes/BreakGlassPane.tsx` | confirmed (1.1.0) |
-| web | `packages/web/packages/features/adh-admin/src/panes/SupportAccessLogPane.tsx` | confirmed (1.1.0) |
-| web | `packages/web/packages/features/adh-admin/src/panes/SupportGrantsAdminPane.tsx` | confirmed (1.1.0) |
-| web | `packages/web/packages/features/adh-admin/src/panes/supportTarget.tsx` | confirmed (1.1.0) |
-| web | `packages/web/packages/adh/src/settings/registry.tsx` | confirmed (1.1.0) |
-| web | `packages/web/packages/adh/src/settings/topics.ts` | confirmed (1.1.0) |
+| web | `packages/web/packages/features/support-access/` | confirmed (2.0.0) |
+| web | `packages/web/packages/features/adh-admin/src/panes/supportTarget.tsx` | confirmed (2.0.0) |
+| web | `packages/web/packages/adh/src/settings/registry.tsx` | confirmed (2.0.0) |
+| web | `packages/web/packages/adh/src/settings/topics.ts` | confirmed (2.0.0) |
+| web | `packages/web/packages/features/adh-admin/src/panes/CustomerDataAccessPane.tsx` | confirmed (2.0.0) |
+| web | `packages/web/packages/features/adh-admin/src/panes/CustomerDataRequestsTab.tsx` | confirmed (2.0.0) |
+| web | `packages/web/packages/features/adh-admin/src/panes/CustomerDataEmergencyTab.tsx` | confirmed (2.0.0) |
+| web | `packages/web/packages/features/adh-admin/src/panes/CustomerDataHistoryTab.tsx` | confirmed (2.0.0) |
 
 ## Design Decisions
 
@@ -206,5 +209,6 @@ The code is written. The panes hold no data rules (those are in the support clie
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 2.0.0 | 2026-12-02 | Mike Fullerton | The operator's three panes are one Customer Data Access page with three tabs, in plain words; the old routes redirect |
 | 1.1.0 | 2026-11-23 | Mike Fullerton | Matches the code: operator filters and log pane, customer search, step-up on request and revoke, viewer paging, settings tab, break-glass bounds, English-literals decision |
 | 1.0.0 | | | Initial creation |

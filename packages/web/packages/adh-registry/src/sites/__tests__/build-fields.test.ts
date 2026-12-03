@@ -40,12 +40,25 @@ describe("site build fields", () => {
   // cookbook and hub must NOT appear: they are the exempt pair, and a well-meaning
   // implementer materializing their derived redirects into static data is the specific
   // regression this pins.
-  it("gives extraRedirects to exactly help and personaregistry", () => {
+  //
+  // admin joined on 2026-12-02, deliberately: its three support pages became one, Customer
+  // Data Access, and the old addresses redirect to its tabs.
+  it("gives extraRedirects to exactly admin, help and personaregistry", () => {
     const withRedirects = Object.entries(SITE_BUILD)
       .filter(([, cfg]) => (cfg?.extraRedirects ?? []).length > 0)
       .map(([id]) => id)
       .sort();
-    expect(withRedirects).toEqual(["help", "personaregistry"]);
+    expect(withRedirects).toEqual(["admin", "help", "personaregistry"]);
+  });
+
+  // Each old support page lands on its own tab of Customer Data Access. Permanent: the old
+  // pages are gone for good.
+  it("pins admin's exact redirect entries", () => {
+    expect(SITE_BUILD.admin?.extraRedirects).toEqual([
+      { source: "/support-grants", destination: "/customer-data?tab=requests", permanent: true },
+      { source: "/break-glass", destination: "/customer-data?tab=emergency", permanent: true },
+      { source: "/support-access", destination: "/customer-data?tab=history", permanent: true },
+    ]);
   });
 
   // Hand-copied out of `frontend/src/sites/help/next.config.ts:14-27` (10 entries, all
