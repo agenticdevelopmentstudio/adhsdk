@@ -29,8 +29,9 @@ export interface SsoCallbackProps<U extends AuthUser = AuthUser> {
    *  start work it would otherwise wait for the next route to begin (the hub
    *  kicks its workspace bootstrap here). It sits below the data layer, so the
    *  host supplies the work. Not called for an already-restored session or any
-   *  `#error` result. A throw is reported and swallowed: it never blocks sign-in. */
-  onSignedIn?: () => void
+   *  `#error` result. It may be async; it is never awaited. A throw or a rejected
+   *  promise is reported and swallowed: it never blocks sign-in or the redirect. */
+  onSignedIn?: () => void | Promise<void>
 }
 
 /**
@@ -179,10 +180,14 @@ export function SsoCallback<U extends AuthUser = AuthUser>({
       // Signed in. The host's hook runs in its own try, outside the exchange's:
       // the session is already adopted, so a failure here is the host's bug to
       // report, never a sign-in error to show — the redirect below still happens.
-      try {
-        onSignedIn?.()
-      } catch (err) {
+      // The hook may be async: it is not awaited (it must not hold the redirect),
+      // and its rejection is reported exactly as a synchronous throw is.
+      const reportSignedIn = (err: unknown) =>
         reportUnexpectedAuthError(err, { feature: 'auth', step: 'onSignedIn', client: clientId })
+      try {
+        void Promise.resolve(onSignedIn?.()).catch(reportSignedIn)
+      } catch (err) {
+        reportSignedIn(err)
       }
     })()
   }, [loginWithTokens, router, homeHref, clientId, signupBlockedHref, destination, onSignedIn])
