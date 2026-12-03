@@ -2,11 +2,11 @@
 id: f2d56415-ac36-4a27-bee5-b447c4186513
 title: "SiteMenu"
 type: recipe
-version: 1.3.0
+version: 2.0.0
 status: review
 language: en
 created: 2026-07-05
-modified: 2026-11-23
+modified: 2026-12-02
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -56,8 +56,11 @@ Three config-only components sit on one shared base:
   workspace routes whenever `WorkspaceMenu` does not take over (signed out, or no
   workspaces context).
 - `SiteMenuSwitcher` is a dispatcher with no content of its own. It picks one of
-  the two menus by route, or swaps in the `WorkspaceMenu` (a different component,
-  covered elsewhere) for a signed-in hub user inside a workspace.
+  the two menus by route, or swaps in the `WorkspaceMenu` (a different component)
+  for a signed-in hub user inside a workspace. This recipe covers only what the
+  swap hands it and how it sections its rows: the personal workspace, then
+  Organizations, then Teams, then, for an admin, one Admin row to the admin site,
+  then Help.
 
 Two further modules belong to the menu. `menu-icons` is the single source of every
 row's icon. `recents` is the per-device store behind the Recents flyout; the
@@ -85,10 +88,19 @@ Dispatch (`SiteMenuSwitcher`):
 - **dispatch-marketing-route**: The switcher MUST render `MarketingSiteMenu` on the landing `/`, on every other hub page, and on every satellite site, at every auth state. A signed-out visitor on a hub workspace path gets `WorkspaceSiteMenu`, because the route test does not look at auth.
 - **dispatch-workspace-swap**: The switcher MUST render `WorkspaceMenu` in place of both site menus when the user is authenticated, the route is a workspace route, and a workspaces context is present.
 - **dispatch-no-provider**: The switcher MUST keep a site menu at every auth state on a host that supplies no workspaces context.
-- **dispatch-swap-no-admin**: The switcher MUST NOT pass `userIsAdmin` to `WorkspaceMenu`.
+- **dispatch-swap-admin**: The switcher MUST pass `userIsAdmin` through to `WorkspaceMenu`, which shows the Admin section from it (workspace-menu-admin).
 - **dispatch-swap-no-trigger-content**: The switcher MUST NOT pass `triggerContent` to `WorkspaceMenu`.
-- **dispatch-swap-passthrough**: The switcher MUST pass `currentSiteId`, `resolveHref`, `personalSlug`, `hubOffersFeature`, `onSettings`, `settingsHref`, `navLinks` and `triggerClassName` through to `WorkspaceMenu`.
+- **dispatch-swap-passthrough**: The switcher MUST pass `currentSiteId`, `resolveHref`, `personalSlug`, `hubOffersFeature`, `userIsAdmin`, `onSettings`, `settingsHref`, `navLinks` and `triggerClassName` through to `WorkspaceMenu`.
 - **dispatch-prefetch**: The switcher MUST render `PrefetchSiblingSites` beside whichever site menu it shows, and MUST NOT render it with `WorkspaceMenu`.
+
+Workspace menu sections (`WorkspaceMenu`, swapped in by the dispatcher):
+
+- **workspace-menu-personal-first**: The workspace menu MUST list the rows whose `kind` is `personal` first, under the "Workspaces" heading, together with every row that carries no `kind`.
+- **workspace-menu-organizations**: The workspace menu MUST list the rows whose `kind` is `organization` next, in their own section under an "Organizations" heading, and MUST draw no such heading when there are none.
+- **workspace-menu-teams**: The workspace menu MUST list the rows whose `kind` is `team` after the organizations, in their own section under a "Teams" heading, and MUST draw no such heading when there are none.
+- **workspace-menu-admin**: The workspace menu MUST show, below the workspace sections and above Help, an "Admin" section holding one row, "Admin", that leads to the registry's `admin` site for the current environment (the landing, never a carried workspace or an in-hub route), when `userIsAdmin` is exactly true, and MUST treat undefined and false identically.
+- **workspace-menu-admin-navigation**: Choosing the Admin row MUST go the site menu's way: a cross-site full-page load, wrapped through `resolveHref` in the current environment, after the leave-this-page confirmation.
+- **workspace-menu-help-last**: The workspace menu MUST close with the Help row in its own section, after every workspace section and the Admin section.
 
 Configs:
 
@@ -193,8 +205,18 @@ Recents store:
 SIGNED OUT, ANY SITE OFF THE HUB'S   SIGNED IN, /home AND WORKSPACE ROUTES (hub)
 WORKSPACE ROUTES (MarketingSiteMenu) (WorkspaceMenu replaces the site menu)
 ──────────────────                   ─────────────────────────────────────────
-[search: Search sites, or browse     (a different component; see dispatch-workspace-swap)
- topics]                [? or gear]
+[search: Search sites, or browse     [search: Search workspaces]      [gear]
+ topics]                [? or gear]  (host nav rows, phone only)
+                                     Workspaces
+                                       My Workspace
+                                     Organizations
+                                       Acme
+                                     Teams (hub only)
+                                       Crew
+                                     Admin (admins only)
+                                       Admin  → admin site
+                                     ── divider ──
+                                     [CircleHelp] Help
 
 SIGNED IN, `/` AND OTHER MARKETING ROUTES (MarketingSiteMenu)
 SIGNED IN OR OUT, SATELLITE SITES    WorkspaceSiteMenu, signed in
@@ -261,7 +283,7 @@ Tests live in `packages/web/packages/adh/src/header/__tests__/`. A vector with n
 | T15 | dispatch-marketing-route | `SiteMenuSwitcher` at `/`, signed in (siteMenuSwitcher.dispatch.test) | The marketing site menu renders, not the workspace menu |
 | T16 | dispatch-workspace-swap | Switcher at `/home` and at `/acme/research`, signed in, with a workspaces context (siteMenuSwitcher.dispatch.test) | The workspace menu renders on both |
 | T17 | dispatch-workspace-swap, dispatch-workspace-route | Switcher at `/home` on the hub, signed out, with a workspaces context (siteMenuSwitcher.dispatch.test, "keeps the site menu on a workspace route when signed out") | The workspace menu does not render; the site menu (`WorkspaceSiteMenu`) does |
-| T18 | dispatch-swap-no-admin, dispatch-swap-passthrough | Switcher on the hub, signed in, as an admin; and with `onSettings` (siteMenuSwitcher.test) | The workspace menu shows no operations consoles, and the settings gear passes through |
+| T18 | dispatch-swap-admin, dispatch-swap-passthrough | Switcher on the hub, signed in, as an admin; and with `onSettings` (siteMenuSwitcher.test) | The workspace menu shows the Admin section's one Admin row and none of the site menu's other consoles (Builds, Fleet Monitor), and the settings gear passes through |
 | T19 | workspaces-no-placeholder | Signed in with workspaces loading, then failed, then empty (siteMenu.test, the Workspaces flyout cases) | Home is present; no Workspaces row and no "Loading" text in any case |
 | T20 | recents-record, recents-clear | Record `/a` then `/b`; record `/a` again with a new label; clear (recents.test) | Order `/b`, `/a`; then `/a`, `/b` with the new label; then empty |
 | T21 | recents-record | Record 13 places (recents.test, "caps at RECENTS_CAP") | Length 10; `/p12` first; `/p0` absent |
@@ -277,7 +299,9 @@ Tests live in `packages/web/packages/adh/src/header/__tests__/`. A vector with n
 | T31 | site-row-href, route-row-href, site-row-sso | Hub, signed in, in workspace `acme`, `hubOffersFeature` returning true for `research`; then a satellite with `resolveHref` supplied (useSiteMenu.test, "in-hub reroute"; the Contact result is derived from `routeHref`, no test) | The Research row goes to `/acme/research`; Contact stays `/contact`, because `contact` is not a hub workspace segment; satellite rows are wrapped by `resolveHref` |
 | T32 | icon-segment-fold, icon-missing | Resolve `/research`, a segment with no hand-written key, and an unknown key (derived from `menu-icons`; no test) | `/research` takes the research site's `FlaskConical`; the unknown key returns undefined and leaves the slot empty |
 | T33 | icon-jobs, icon-single-source | Resolve `/jobs` through `menuIcon` (derived from `menu-icons`; the hub's recents-recorder test walks every hub workspace segment) | The `Workflow` glyph; not undefined |
-
+| T34 | workspace-menu-personal-first, workspace-menu-organizations, workspace-menu-teams, workspace-menu-help-last | `WorkspaceMenu` with rows `acme`/organization, `me`/personal, `crew`/team and one row with no `kind` (workspaceMenu.test, "sections the personal workspace, then Organizations, then Teams") | Headings "Workspaces", "Organizations", "Teams" in that order; `me` and the kind-less row under Workspaces, `acme` under Organizations, `crew` under Teams; Help last |
+| T35 | workspace-menu-organizations, workspace-menu-teams | `WorkspaceMenu` with only a personal row (workspaceMenu.test, "draws no Organizations or Teams heading with none to list") | No "Organizations" and no "Teams" heading |
+| T36 | workspace-menu-admin, workspace-menu-admin-navigation | `WorkspaceMenu` with `userIsAdmin` true, false and undefined; choose the Admin row (workspaceMenu.test, "shows the Admin section only to an admin") | An "Admin" heading over one "Admin" row whose href is the admin site's landing, above Help, for true only; choosing it assigns that URL as a full-page load |
 ## Edge Cases
 
 - **Null and empty input, Recents.** With nothing recorded, or signed out, the Recents flyout MUST be absent (recents-hidden). With a stored entry missing `url`, `label` or `ts`, that entry MUST be dropped and the rest kept (recents-validate).
@@ -370,6 +394,9 @@ Tests live in `packages/web/packages/adh/src/header/__tests__/`. A vector with n
 **Rationale**: The source holds no string catalog and no minimum target size for the trailing controls, so writing either as a requirement would describe behavior that does not exist.
 **Approved**: pending
 
+**Decision**: The workspace menu sections its rows by kind — the personal workspace, then Organizations, then Teams — and gives an admin one Admin row to the admin site.
+**Rationale**: Mike, 2026-12-02: "the personal workspace first, then an Organizations subtitle with the orgs under it", and "if the user is an adh admin, add Admin in its own section under the orgs, a link to the admin site". The feed says which kind each row is (`MenuWorkspace.kind`), so the menu stays data-free; a row with no kind stays under Workspaces, so a host that says nothing keeps today's one list. The Admin row is the admin site alone, not the site menu's whole Admin flyout: this menu is the workspaces, and the operations console is its one door out (Builds and Fleet Monitor stay in the site menu). It reverses the earlier rule that the swap drops `userIsAdmin`.
+**Approved**: pending
 ## Compliance
 
 | Check | Status | Category |
@@ -405,3 +432,4 @@ separation-of-concerns passes because logic sits in `SiteMenu`, the trees in `fl
 | 1.1.2 | 2026-11-14 | Mike Fullerton | Conformance tests added (siteMenuVectors.test.tsx, recents.test.ts, 11 of 12 vectors); unit-test-coverage now partial. Vectors T1, T3, T4, T5 and T6 rewritten to match the shipped trees. |
 | 1.2.0 | 2026-11-22 | Mike Fullerton | Rewritten from source: marketing and workspace trees, dispatcher, no Workspaces placeholder, Recents store, requirements and vectors re-derived; Reference Implementations removed. |
 | 1.3.0 | 2026-11-23 | Mike Fullerton | Phase 9: the jobs hub knob's menu icon (Workflow, key /jobs). |
+| 2.0.0 | 2026-12-02 | Mike Fullerton | The workspace menu sections its rows: the personal workspace, then Organizations, then Teams, then an admin's one Admin row to the admin site; the switcher passes userIsAdmin (dispatch-swap-no-admin replaced by dispatch-swap-admin); vectors T34-T36. |

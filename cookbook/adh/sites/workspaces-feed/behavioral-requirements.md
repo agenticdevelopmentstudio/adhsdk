@@ -1,7 +1,8 @@
 
 - **menu-context-contract**: The workspaces-menu context MUST carry
-  `workspaces` (rows of `id`, `label`, optional `href` and optional
-  `current`) and `loading`, and MAY carry `error`, `select`,
+  `workspaces` (rows of `id`, `label`, optional `href`, optional `current`
+  and optional `kind`, one of `personal`, `organization` or `team`) and
+  `loading`, and MAY carry `error`, `select`,
   `selectStaysOnPage`, `everyRoute` and `scopesOwnershipOnly`. A row with no
   `href` is an action: choosing it runs `select` and leads nowhere.
 - **menu-context-absent**: Reading the workspaces-menu context with no
@@ -16,6 +17,11 @@
   read has failed.
 - **feed-rows-resolved**: Each row MUST carry the row's composite id as
   `id` and the list-label helper's answer as `label`.
+- **feed-rows-kind**: Each row MUST carry `kind` from the row's type:
+  `personal` for an individual workspace, `organization` for an
+  organization and `team` for a team.
+- **feed-personal-first**: In both modes the personal row MUST come first,
+  the other rows following in the backend's order.
 - **preference-rows**: In preference mode the rows MUST be the
   non-team rows, one per slug (first per slug), in the backend's order.
 - **preference-current**: In preference mode the current row MUST be the one

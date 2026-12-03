@@ -1,7 +1,8 @@
 /** SiteMenuSwitcher's hand-over, end to end through the real popover: signed in on a host that
  *  supplies workspaces (the hub), the slot holds the WorkspaceMenu instead of the site menu — and
- *  what the site menu carried that is not about SITES has to come across with it. The admin
- *  consoles do NOT: the hub lists its own Admin workspace among the workspaces instead. */
+ *  what the site menu carried that is not about SITES has to come across with it. Of the admin
+ *  consoles only the admin site does, as the Admin section's one row (Mike, 2026-12-02): so the
+ *  switcher must hand the WorkspaceMenu `userIsAdmin`, which it once deliberately did not. */
 /// <reference types="@testing-library/jest-dom/vitest" />
 import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react'
 import { describe, it, expect, afterEach, vi } from 'vitest'
@@ -38,7 +39,7 @@ async function openMenu(trigger: string): Promise<void> {
 }
 
 describe('SiteMenuSwitcher — signed in on the hub', () => {
-  it('swaps in the workspace menu, with no operations consoles even for an admin', async () => {
+  it('swaps in the workspace menu, with the Admin row and no other console for an admin', async () => {
     render(
       <WorkspacesMenuProvider value={MENU}>
         <SiteMenuSwitcher currentSiteId="hub" authenticated userIsAdmin />
@@ -51,6 +52,19 @@ describe('SiteMenuSwitcher — signed in on the hub', () => {
       'page',
     )
     expect(screen.getByRole('menuitem', { name: 'Help' })).toBeInTheDocument()
+    // `userIsAdmin` came through: the one Admin row, and none of the site menu's other consoles.
+    expect(screen.getAllByRole('menuitem', { name: /^Admin/ })).toHaveLength(1)
+    expect(screen.queryByRole('menuitem', { name: /^Builds/ })).toBeNull()
+    expect(screen.queryByRole('menuitem', { name: /^Fleet Monitor/ })).toBeNull()
+  })
+
+  it('shows no Admin row to a non-admin', async () => {
+    render(
+      <WorkspacesMenuProvider value={MENU}>
+        <SiteMenuSwitcher currentSiteId="hub" authenticated />
+      </WorkspacesMenuProvider>,
+    )
+    await openMenu('Mike Fullerton Workspace — switch workspace')
     expect(screen.queryByRole('menuitem', { name: /^Admin/ })).toBeNull()
   })
 

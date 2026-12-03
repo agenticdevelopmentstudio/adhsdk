@@ -18,8 +18,11 @@ Three config-only components sit on one shared base:
   workspace routes whenever `WorkspaceMenu` does not take over (signed out, or no
   workspaces context).
 - `SiteMenuSwitcher` is a dispatcher with no content of its own. It picks one of
-  the two menus by route, or swaps in the `WorkspaceMenu` (a different component,
-  covered elsewhere) for a signed-in hub user inside a workspace.
+  the two menus by route, or swaps in the `WorkspaceMenu` (a different component)
+  for a signed-in hub user inside a workspace. This recipe covers only what the
+  swap hands it and how it sections its rows: the personal workspace, then
+  Organizations, then Teams, then, for an admin, one Admin row to the admin site,
+  then Help.
 
 Two further modules belong to the menu. `menu-icons` is the single source of every
 row's icon. `recents` is the per-device store behind the Recents flyout; the

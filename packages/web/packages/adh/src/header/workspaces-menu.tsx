@@ -23,7 +23,17 @@ export type MenuWorkspace = {
   href?: string
   /** True for the currently-active workspace. */
   current?: boolean
+  /** Which kind of workspace this is, so the menu can section the rows — the personal workspace
+   *  under "Workspaces", then "Organizations", then "Teams" (Mike, 2026-12-02: "the personal
+   *  workspace first, then an Organizations subtitle with the orgs under it"). Resolved by the
+   *  host from its own row type (the hub's `individual` is `personal`), because shared chrome may
+   *  not know what a workspace row is. Optional so a host that says nothing keeps the one
+   *  undivided list it always had: a row with no kind stays under "Workspaces". */
+  kind?: MenuWorkspaceKind
 }
+
+/** The sections the workspace menu draws, in its order. See {@link MenuWorkspace.kind}. */
+export type MenuWorkspaceKind = 'personal' | 'organization' | 'team'
 
 /** The Workspaces flyout's data + loading state. */
 export type WorkspacesMenu = {

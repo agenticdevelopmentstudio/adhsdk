@@ -29,7 +29,7 @@ export { buildRouteItems, currentRoutePath } from './routeEntries'
 export type { RouteDef, RouteSection } from './routeEntries'
 export { useClientHost } from './useClientHost'
 export { WorkspacesMenuProvider, useWorkspacesMenu } from './workspaces-menu'
-export type { MenuWorkspace, WorkspacesMenu } from './workspaces-menu'
+export type { MenuWorkspace, MenuWorkspaceKind, WorkspacesMenu } from './workspaces-menu'
 
 // adh's registry-bound header half, merged in from the former `@adh/chrome/header`: SiteHeader
 // composes the registry-free AdhHeader above with adh's site registry, auth wiring,

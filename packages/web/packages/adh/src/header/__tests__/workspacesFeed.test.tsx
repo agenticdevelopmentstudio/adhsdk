@@ -51,7 +51,7 @@ import {
 } from '../workspaces-feed'
 
 type Menu = {
-  workspaces: { id: string; label: string; href: string; current: boolean }[]
+  workspaces: { id: string; label: string; href: string; current: boolean; kind?: string }[]
   loading?: boolean
   error?: boolean
   select?: (w: { id: string }) => void
@@ -235,6 +235,23 @@ describe('SiteWorkspacesMenuProvider (preference, a satellite)', () => {
     }
   })
 
+  it('puts the personal workspace first, never a team, in preference mode', () => {
+    // workspaces-feed-028. The backend lists the organization first here, so it is the feed's
+    // ordering, not the fixture's, that leads with the personal row (Mike, 2026-12-02).
+    useWorkspaces.mockReturnValue({
+      data: [
+        { slug: 'acme', name: 'Acme', type: 'organization' },
+        { slug: 'me', name: 'Me', type: 'individual' },
+        { slug: 'crew', name: 'Crew', type: 'team' },
+      ],
+      isLoading: false,
+      isError: false,
+    })
+    render(<SiteWorkspacesMenuProvider>x</SiteWorkspacesMenuProvider>)
+    expect(menu().workspaces.map((w) => w.id)).toEqual(['individual:me', 'organization:acme'])
+    expect(menu().workspaces.map((w) => w.kind)).toEqual(['personal', 'organization'])
+  })
+
   it('a pick records the preference and does not navigate', () => {
     render(<SiteWorkspacesMenuProvider>x</SiteWorkspacesMenuProvider>)
     act(() => menu().select!({ id: 'organization:acme' }))
@@ -276,6 +293,28 @@ describe('SiteWorkspacesMenuProvider (route, the hub)', () => {
     expect(menu().workspaces.map((w) => w.href)).toEqual(['/me', '/acme', '/crew'])
     expect(menu().workspaces.find((w) => w.current)?.id).toBe('organization:acme')
     expect(menu().everyRoute).toBeUndefined()
+  })
+
+  it("puts the personal workspace first and says each row's kind", () => {
+    // workspaces-feed-027: the menu sections by `kind`, and the personal row leads the one list a
+    // host reads directly too.
+    route.pathname = '/acme'
+    useWorkspaces.mockReturnValue({
+      data: [
+        { slug: 'acme', name: 'Acme', type: 'organization' },
+        { slug: 'me', name: 'Me', type: 'individual' },
+        { slug: 'crew', name: 'Crew', type: 'team' },
+      ],
+      isLoading: false,
+      isError: false,
+    })
+    render(<SiteWorkspacesMenuProvider switchBy="route">x</SiteWorkspacesMenuProvider>)
+    expect(menu().workspaces.map((w) => w.id)).toEqual([
+      'individual:me',
+      'organization:acme',
+      'team:crew',
+    ])
+    expect(menu().workspaces.map((w) => w.kind)).toEqual(['personal', 'organization', 'team'])
   })
 
   it('follows /<slug> until a workspace route registers its switch, then routes picks through it', () => {

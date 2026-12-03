@@ -3,8 +3,18 @@
 SIGNED OUT, ANY SITE OFF THE HUB'S   SIGNED IN, /home AND WORKSPACE ROUTES (hub)
 WORKSPACE ROUTES (MarketingSiteMenu) (WorkspaceMenu replaces the site menu)
 ──────────────────                   ─────────────────────────────────────────
-[search: Search sites, or browse     (a different component; see dispatch-workspace-swap)
- topics]                [? or gear]
+[search: Search sites, or browse     [search: Search workspaces]      [gear]
+ topics]                [? or gear]  (host nav rows, phone only)
+                                     Workspaces
+                                       My Workspace
+                                     Organizations
+                                       Acme
+                                     Teams (hub only)
+                                       Crew
+                                     Admin (admins only)
+                                       Admin  → admin site
+                                     ── divider ──
+                                     [CircleHelp] Help
 
 SIGNED IN, `/` AND OTHER MARKETING ROUTES (MarketingSiteMenu)
 SIGNED IN OR OUT, SATELLITE SITES    WorkspaceSiteMenu, signed in

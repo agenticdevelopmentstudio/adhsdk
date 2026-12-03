@@ -10,3 +10,4 @@
 | 1.1.2 | 2026-11-14 | Mike Fullerton | Conformance tests added (siteMenuVectors.test.tsx, recents.test.ts, 11 of 12 vectors); unit-test-coverage now partial. Vectors T1, T3, T4, T5 and T6 rewritten to match the shipped trees. |
 | 1.2.0 | 2026-11-22 | Mike Fullerton | Rewritten from source: marketing and workspace trees, dispatcher, no Workspaces placeholder, Recents store, requirements and vectors re-derived; Reference Implementations removed. |
 | 1.3.0 | 2026-11-23 | Mike Fullerton | Phase 9: the jobs hub knob's menu icon (Workflow, key /jobs). |
+| 2.0.0 | 2026-12-02 | Mike Fullerton | The workspace menu sections its rows: the personal workspace, then Organizations, then Teams, then an admin's one Admin row to the admin site; the switcher passes userIsAdmin (dispatch-swap-no-admin replaced by dispatch-swap-admin); vectors T34-T36. |

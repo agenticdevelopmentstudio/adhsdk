@@ -35,6 +35,7 @@ import {
 import {
   WorkspacesMenuProvider,
   type MenuWorkspace,
+  type MenuWorkspaceKind,
   type WorkspacesMenu,
 } from '@adh-sdk/adh/header'
 
@@ -181,6 +182,28 @@ type Feed = { workspaces: MenuWorkspace[]; select?: (workspace: MenuWorkspace) =
 
 const NO_ROWS: WorkspaceRow[] = []
 
+/** The menu's section for a row, from the backend's type: the hub calls the personal workspace
+ *  `individual`, and the menu, which may not know the hub's words, calls it `personal`. */
+const KIND_FOR_TYPE: Record<WorkspaceRow['type'], MenuWorkspaceKind> = {
+  individual: 'personal',
+  organization: 'organization',
+  team: 'team',
+}
+
+/**
+ * The rows with the personal workspace FIRST, the rest in the backend's order (a stable sort, so
+ * nothing else moves). Mike, 2026-12-02: "the personal workspace first, then an Organizations
+ * subtitle with the orgs under it". The menu sections by `kind` as well, so this is not what puts
+ * the organizations under their heading; it is what keeps the personal row first in the one list
+ * a host gets when it reads `workspaces` itself (the trigger's fallback, a search's first match),
+ * so the two never disagree about which row leads.
+ */
+function personalFirst(rows: WorkspaceRow[]): WorkspaceRow[] {
+  return [...rows].sort(
+    (a, b) => Number(b.type === 'individual') - Number(a.type === 'individual'),
+  )
+}
+
 /** The hub's feed: URL-reachable rows, current by the URL, the registered route switch. */
 function useRouteSwitch(data: WorkspaceRow[] | undefined): Feed & { register: RegisterWorkspaceSelect } {
   const pathname = usePathname() ?? '/'
@@ -191,7 +214,7 @@ function useRouteSwitch(data: WorkspaceRow[] | undefined): Feed & { register: Re
   const [firstSeg] = pathname.split('/').filter(Boolean)
   const activeSlug = rows.some((w) => w.slug === firstSeg) ? firstSeg : undefined
   // One row per slug: a bare `/<slug>` opens only the first (see firstWorkspacePerSlug).
-  const reachable = useMemo(() => firstWorkspacePerSlug(rows), [rows])
+  const reachable = useMemo(() => personalFirst(firstWorkspacePerSlug(rows)), [rows])
   const workspaces = useMemo<MenuWorkspace[]>(
     () =>
       reachable.map((w) => ({
@@ -199,6 +222,7 @@ function useRouteSwitch(data: WorkspaceRow[] | undefined): Feed & { register: Re
         label: workspaceListLabel(w),
         href: `/${w.slug}`,
         current: w.slug === activeSlug,
+        kind: KIND_FOR_TYPE[w.type],
       })),
     [reachable, activeSlug],
   )
@@ -239,7 +263,7 @@ function usePreferenceSwitch(
 ): Feed & { pending: boolean } {
   const { slug: preferred, settled, choose } = useWorkspacePreference({ enabled })
   const owners = useMemo(
-    () => firstWorkspacePerSlug((data ?? NO_ROWS).filter((w) => w.type !== 'team')),
+    () => personalFirst(firstWorkspacePerSlug((data ?? NO_ROWS).filter((w) => w.type !== 'team'))),
     [data],
   )
   // A preferred slug that names one of the caller's rows is current at once, even before the
@@ -288,6 +312,7 @@ function usePreferenceSwitch(
         // No href: a pick only records whose data this site writes, so a row is an action, never
         // a link to the workspace's content on the hub (open-in-new-tab and copied links included).
         current: w.slug === currentSlug,
+        kind: KIND_FOR_TYPE[w.type],
       })),
     [owners, currentSlug],
   )

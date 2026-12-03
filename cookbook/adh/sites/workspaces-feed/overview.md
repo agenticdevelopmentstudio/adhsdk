@@ -22,6 +22,10 @@ differ:
   current by the URL, a pick goes through the switch a mounted workspace
   route registered, else follows `/<slug>`.
 
+In both modes the personal workspace comes first and every row says its kind
+(personal, organization or team), so the menu can section them without
+knowing what a workspace is.
+
 It was moved from the hub so the hub and every satellite that opts in run
 one copy. This ingredient covers the provider, the route-switch registrar,
 and the workspaces-menu context contract the provider fills. It draws

@@ -43,8 +43,11 @@ export type SiteMenuSwitcherProps = SiteMenuChromeProps
  *
  * The swap drops what is about SITES (the family tree, Home, Recents), the signed-out rows (which
  * cannot apply) and `triggerContent` (the WorkspaceMenu's trigger is its own). Everything else
- * passes through, except `userIsAdmin`: the WorkspaceMenu carries no admin consoles (they are
- * other sites, reached from the site menu off the workspace routes).
+ * passes through, `userIsAdmin` included. It used not to: the WorkspaceMenu carried no admin
+ * consoles, they being other sites reached from the site menu off the workspace routes. Since
+ * 2026-12-02 (Mike: "if the user is an adh admin, add Admin in its own section under the orgs, a
+ * link to the admin site") it shows an admin one Admin row to the admin site, and needs the flag
+ * for that. Builds and Fleet Monitor are still reached from the site menu only.
  */
 export function SiteMenuSwitcher(props: SiteMenuSwitcherProps): ReactElement {
   const pathname = usePathname() ?? '/'
@@ -59,6 +62,7 @@ export function SiteMenuSwitcher(props: SiteMenuSwitcherProps): ReactElement {
         resolveHref={props.resolveHref}
         personalSlug={props.personalSlug}
         hubOffersFeature={props.hubOffersFeature}
+        userIsAdmin={props.userIsAdmin}
         onSettings={props.onSettings}
         settingsHref={props.settingsHref}
         navLinks={props.navLinks}
