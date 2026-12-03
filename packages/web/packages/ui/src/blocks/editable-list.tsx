@@ -63,7 +63,8 @@ export interface EditableListProps<T> {
   /** Names the table for assistive tech, e.g. "Users". */
   ariaLabel: string;
   /**
-   * Open the row — double-click, or Enter on the focused row. Distinct from selection, which is
+   * Open the row — double-click, or Enter on the focused row; in a list with `selectable` off, a
+   * single click (there is no selection for a click to make). Distinct from selection, which is
    * what the BAR's actions reach: ticking three users to delete them and opening one to edit it
    * are different gestures, and a list embedded in a master/detail pane needs both.
    *
@@ -101,6 +102,14 @@ export interface EditableListProps<T> {
    * first — which is also how a sticky header stops sticking.
    */
   maxHeightClass?: string;
+  /**
+   * Fill the enclosing flex column to its bottom instead of stopping at {@link
+   * EditableListProps.maxHeightClass}: the list takes the height left over and the table scrolls
+   * inside it. For a list that IS the page, under a short description, where a cap left a band of
+   * empty pane below the last row. The parent must be a flex column with a bounded height (the
+   * admin panes' bodies are).
+   */
+  fill?: boolean;
   /** Show ONE selected row in full, under the table. See {@link EditableListDetails}. */
   details?: EditableListDetails<T>;
   /**
@@ -188,6 +197,7 @@ export function EditableList<T>({
   loading = false,
   columnWidthsKey,
   maxHeightClass = "max-h-[60vh]",
+  fill = false,
   details,
   footer,
   describeRow,
@@ -285,13 +295,13 @@ export function EditableList<T>({
       groupBy={groupBy}
       className={cn(
         "rounded-t-none border-t-0",
-        details ? "h-full rounded-none border-0" : maxHeightClass,
+        details ? "h-full rounded-none border-0" : fill ? "min-h-0 flex-1" : maxHeightClass,
       )}
     />
   );
 
   return (
-    <div className={cn("flex flex-col", className)}>
+    <div className={cn("flex flex-col", fill && "min-h-0 flex-1", className)}>
       <ButtonBar ariaLabel={`${ariaLabel} actions`} className="rounded-t-lg border-x">
         <Input
           type="search"

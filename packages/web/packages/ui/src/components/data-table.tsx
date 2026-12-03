@@ -77,8 +77,11 @@ export interface DataTableProps<T> {
    *  selects, double-click opens.
    *
    *  Enter is the keyboard twin, and it is not optional garnish — a double-click-only affordance
-   *  is unreachable without a mouse. It rides the grid's own key handler, so it applies when the
-   *  table is SELECTABLE; an action-list table (no selection) claims no keys at all. */
+   *  is unreachable without a mouse. In a SELECTABLE table it rides the grid's own key handler.
+   *
+   *  A table WITHOUT selection has nothing else a click could mean, so there a SINGLE click opens
+   *  the row, and each row takes focus and opens on Enter or Space. A row that looks clickable
+   *  (it has the pointer cursor) and does nothing on a click is the surprise this avoids. */
   onRowActivate?: (id: string) => void
   sort?: { key: string; dir: "asc" | "desc" }
   onSortChange?: (sort: { key: string; dir: "asc" | "desc" }) => void
@@ -536,16 +539,33 @@ export function DataTable<T>({
         // A portaled popup's own mousedown is not the row's either: preventing it would stop the
         // popup's option from taking the press at all.
         onMouseDown={selectable ? (e) => { if (!fromPortal(e) && !fromCellControl(e.target)) e.preventDefault() } : undefined}
-        onClick={selectable ? (e) => { if (!fromPortal(e)) onRowClick(e, id) } : undefined}
+        onClick={
+          selectable
+            ? (e) => { if (!fromPortal(e)) onRowClick(e, id) }
+            : onRowActivate
+              ? (e) => { if (!fromPortal(e) && !fromCellControl(e.target)) onRowActivate(id) }
+              : undefined
+        }
+        // Without selection a row is the only way in, so it is reachable from the keyboard itself.
+        tabIndex={!selectable && onRowActivate ? 0 : undefined}
+        onKeyDown={
+          !selectable && onRowActivate
+            ? (e) => {
+                if (fromPortal(e) || fromCellControl(e.target)) return
+                if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onRowActivate(id) }
+              }
+            : undefined
+        }
         // Same carve-out as the click: a double-click that lands on an in-cell control belongs
         // to the control (double-clicking a word in an inline editor selects it), not to the row.
         onDoubleClick={
-          onRowActivate
+          selectable && onRowActivate
             ? (e) => { if (!fromPortal(e) && !fromCellControl(e.target)) onRowActivate(id) }
             : undefined
         }
         className={cn(inlineCommitHoverScopeClass, "grid border-t border-apt-border text-sm text-apt-text",
           (selectable || onRowActivate) && "cursor-pointer",
+          !selectable && onRowActivate && "outline-none focus-visible:bg-apt-surface-2 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-apt-gold/25",
           selected ? "bg-apt-highlight/15" : "hover:bg-apt-surface-2")}
         // The drag's transform comes LAST: while a row is being dragged its position is the
         // pointer's, not the layout's.

@@ -145,10 +145,6 @@ function rowOf(text: string): HTMLElement {
   return screen.getByText(text).closest('[role="row"]') as HTMLElement;
 }
 
-const select = (label: string) =>
-  fireEvent.click(screen.getByRole("checkbox", { name: `Select ${label}` }));
-
-const button = (name: string) => screen.getByRole("button", { name }) as HTMLButtonElement;
 
 function groupHeaders(): string[] {
   return Array.from(document.querySelectorAll("[data-group-header]")).map(
@@ -391,31 +387,36 @@ describe("facets", () => {
   });
 });
 
-describe("Edit", () => {
-  it("is enabled with exactly one row selected", async () => {
+describe("opening a setting", () => {
+  it("has no selection checkboxes and no bulk buttons", async () => {
     mount();
     await loaded();
-    expect(button("Edit").disabled).toBe(true);
-    select("Search index interval");
-    expect(button("Edit").disabled).toBe(false);
-    select("Chat size limit");
-    expect(button("Edit").disabled).toBe(true);
+    expect(screen.queryByRole("checkbox", { name: /^Select / })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Edit" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Reset to default" })).toBeNull();
   });
 
-  it("opens the dialog for the selected setting", async () => {
+  it("says how to change a setting", async () => {
     mount();
     await loaded();
-    select("Chat size limit");
-    fireEvent.click(button("Edit"));
+    expect(screen.getByText(/Click a setting to change it or put it back to its default\./)).toBeTruthy();
+  });
+
+  it("opens the dialog on a single click of the row", async () => {
+    mount();
+    await loaded();
+    fireEvent.click(rowOf("Chat size limit"));
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).getByRole("heading", { name: "Chat size limit" })).toBeTruthy();
     expect((within(dialog).getByLabelText("Value") as HTMLInputElement).value).toBe("64");
   });
 
-  it("opens on a double-click of the row", async () => {
+  it("opens the dialog on Enter from the focused row", async () => {
     mount();
     await loaded();
-    fireEvent.doubleClick(rowOf("Search index interval"));
+    const r = rowOf("Search index interval");
+    expect(r.tabIndex).toBe(0);
+    fireEvent.keyDown(r, { key: "Enter" });
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).getByRole("heading", { name: "Search index interval" })).toBeTruthy();
   });
@@ -423,8 +424,7 @@ describe("Edit", () => {
   it("saves through the item path and closes", async () => {
     mount();
     await loaded();
-    select("Chat size limit");
-    fireEvent.click(button("Edit"));
+    fireEvent.click(rowOf("Chat size limit"));
     const dialog = await screen.findByRole("dialog");
     fireEvent.change(within(dialog).getByLabelText("Value"), { target: { value: "100" } });
     fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
@@ -435,71 +435,5 @@ describe("Edit", () => {
       }),
     );
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-  });
-});
-
-describe("Reset to default", () => {
-  it("is disabled when no selected row is changed", async () => {
-    mount();
-    await loaded();
-    expect(button("Reset to default").disabled).toBe(true);
-    select("Visitor chat cleanup interval");
-    expect(button("Reset to default").disabled).toBe(true);
-  });
-
-  it("is enabled by a changed row", async () => {
-    mount();
-    await loaded();
-    select("Search index interval");
-    expect(button("Reset to default").disabled).toBe(false);
-  });
-
-  it("is enabled by a set secret", async () => {
-    mount();
-    await loaded();
-    select("Web search API key");
-    expect(button("Reset to default").disabled).toBe(false);
-  });
-
-  it("DELETEs only the changed rows of the selection, behind a progress modal", async () => {
-    mount();
-    await loaded();
-    select("Search index interval");
-    select("Visitor chat cleanup interval");
-    select("Web search API key");
-    fireEvent.click(button("Reset to default"));
-    expect(await screen.findByText("Resetting settings")).toBeTruthy();
-    await waitFor(() => {
-      expect(authedJson).toHaveBeenCalledWith(
-        "/api/admin/hub-settings/jobs.semanticIndexIntervalMs",
-        { method: "DELETE" },
-      );
-      expect(authedJson).toHaveBeenCalledWith("/api/admin/hub-settings/webSearch.apiKey", {
-        method: "DELETE",
-      });
-    });
-    expect(authedJson).not.toHaveBeenCalledWith(
-      "/api/admin/hub-settings/jobs.visitorChatReapIntervalMs",
-      { method: "DELETE" },
-    );
-  });
-});
-
-describe("a batch reset", () => {
-  it("refreshes the list once at the end, not after every item", async () => {
-    mount();
-    await loaded();
-    select("Search index interval");
-    select("Web search API key");
-    fireEvent.click(button("Reset to default"));
-    await waitFor(() => {
-      expect(authedJson).toHaveBeenCalledWith("/api/admin/hub-settings/webSearch.apiKey", {
-        method: "DELETE",
-      });
-    });
-    const listGets = () => authedJson.mock.calls.filter(([url, init]) => url === LIST && !init?.method);
-    await waitFor(() => expect(listGets()).toHaveLength(2));
-    await new Promise((resolve) => setTimeout(resolve, 50));
-    expect(listGets()).toHaveLength(2);
   });
 });

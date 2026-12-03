@@ -270,14 +270,42 @@ describe('DataTable row activation', () => {
     expect(onActivate).not.toHaveBeenCalled()
   })
 
-  it('activates on double-click even in action-list mode (no selection)', () => {
+  it('opens a row on a single click in action-list mode (no selection)', () => {
     const onActivate = vi.fn()
     render(<DataTable<Row> columns={COLS} rows={ROWS} getRowId={(r) => r.id} onRowActivate={onActivate} ariaLabel="People" />)
 
-    fireEvent.doubleClick(row('Dirac'))
+    fireEvent.click(row('Dirac'))
     expect(onActivate).toHaveBeenCalledWith('d')
     // …and the rows say so: an openable row is a pointer target even with nothing to select.
     expect(row('Dirac').className).toContain('cursor-pointer')
+  })
+
+  it('opens a focused row on Enter or Space in action-list mode', () => {
+    const onActivate = vi.fn()
+    render(<DataTable<Row> columns={COLS} rows={ROWS} getRowId={(r) => r.id} onRowActivate={onActivate} ariaLabel="People" />)
+
+    expect(row('Curie').tabIndex).toBe(0)
+    fireEvent.keyDown(row('Curie'), { key: 'Enter' })
+    expect(onActivate).toHaveBeenLastCalledWith('c')
+    fireEvent.keyDown(row('Babbage'), { key: ' ' })
+    expect(onActivate).toHaveBeenLastCalledWith('b')
+    expect(onActivate).toHaveBeenCalledTimes(2)
+  })
+
+  it('does not open the row for a click on an in-cell control in action-list mode', () => {
+    const onActivate = vi.fn()
+    const cols: DataTableColumn<Row>[] = [
+      { key: 'name', header: 'Name', render: (r) => <button type="button">{`act ${r.name}`}</button> },
+    ]
+    render(<DataTable<Row> columns={cols} rows={ROWS} getRowId={(r) => r.id} onRowActivate={onActivate} ariaLabel="People" />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'act Ada' }))
+    expect(onActivate).not.toHaveBeenCalled()
+  })
+
+  it('leaves rows out of the tab order when nothing opens them', () => {
+    render(<DataTable<Row> columns={COLS} rows={ROWS} getRowId={(r) => r.id} ariaLabel="People" />)
+    expect(row('Ada').getAttribute('tabindex')).toBeNull()
   })
 })
 

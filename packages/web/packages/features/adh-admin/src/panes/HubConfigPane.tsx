@@ -10,14 +10,11 @@ import {
   type ReactNode,
 } from "react";
 import { useRouter } from "next/navigation";
-import { Pencil, RotateCcw } from "lucide-react";
 import { AuthHttpError } from "@adh-sdk/auth/client";
 import {
-  resetHubSetting,
   useHubSettings,
   useResetHubSetting,
   useUpdateHubSetting,
-  HUB_SETTINGS_KEY,
   type HubSetting,
   type HubSettingValue,
 } from "../api/hub-settings";
@@ -50,11 +47,9 @@ import {
 import { DialogActions } from "@adh-sdk/ui/components/dialog-actions";
 import { UnsavedChangesGuard } from "@adh-sdk/ui/components/unsaved-changes-guard";
 import { Field } from "@adh-sdk/ui/blocks/field";
-import { ProgressModal } from "@adh-sdk/ui/blocks";
 import { FeatureTitle } from "@adh-sdk/resource";
 import {
   EditableList,
-  useBatchRun,
   useEditableList,
   type EditableListColumn,
 } from "../components/editable-list";
@@ -63,8 +58,10 @@ import {
  * Hub Config: every tunable backend setting the hub reads from the database instead of an env
  * var, grouped as the registry groups them.
  *
- * It works like Feature Flags: select rows, act from the bar. Edit opens one setting in a dialog
- * whose control follows the setting's type; Reset to default runs over the selection. The rows
+ * A click on a setting (or Enter on it) opens it in a dialog whose control follows the setting's
+ * type, and the dialog is where it is changed or reset to its default. There is no selection:
+ * every action is on one setting, so tick boxes would only be a second way to reach the dialog
+ * that a reader has to work out (they asked what the boxes did). The rows
  * are not sortable — they are grouped, and a column sort would scatter each group under repeated
  * headers — so the list shows the registry's own order inside each group.
  */
@@ -121,9 +118,6 @@ function choiceText(key: string, value: string): { label: string; description?: 
 
 const SECRET_MASK = "••••••••";
 const NOT_SET = "Not set";
-
-/** The module-level key the reset run invalidates, so it is not a new array every render. */
-const RESET_KEY = [...HUB_SETTINGS_KEY];
 
 /**
  * Whether a setting differs from its default. A secret has no default to differ from: it counts
@@ -201,8 +195,6 @@ export function HubConfigPane({ help }: { help?: ReactNode } = {}): ReactElement
 
   const [editingKey, setEditingKey] = useState<string | null>(null);
 
-  const resetRun = useBatchRun({ invalidateKey: RESET_KEY, successMessage: "reset" });
-
   const rows = useMemo(() => (data ? orderByGroup(data) : undefined), [data]);
 
   const columns = useMemo<EditableListColumn<HubSetting>[]>(
@@ -278,8 +270,6 @@ export function HubConfigPane({ help }: { help?: ReactNode } = {}): ReactElement
     facets,
   });
 
-  const selected = list.selectedRows;
-  const resettable = selected.filter(isChanged);
   const editing = editingKey ? (list.allRows.find((s) => s.key === editingKey) ?? null) : null;
 
   const closeDialog = useCallback(() => setEditingKey(null), []);
@@ -287,18 +277,6 @@ export function HubConfigPane({ help }: { help?: ReactNode } = {}): ReactElement
   // The row the dialog points at can drop out of the list (a refetch after a registry change).
   // Clear the key then, so the dialog closes for good rather than reopening if the row returns.
   if (editingKey && !editing && data) setEditingKey(null);
-
-  /**
-   * Reset only the selected rows that differ from their default: a no-op DELETE is still a write.
-   * It calls the plain DELETE, not the mutation hook, whose onSuccess refetches the whole registry
-   * after every item; the run's `invalidateKey` refreshes the list once, at the end.
-   */
-  const resetSelected = () => {
-    void resetRun.run(
-      resettable.map((s) => ({ id: s.key, label: s.label })),
-      (item) => resetHubSetting(item.id),
-    );
-  };
 
   const hasRows = (data?.length ?? 0) > 0;
 
@@ -336,32 +314,12 @@ export function HubConfigPane({ help }: { help?: ReactNode } = {}): ReactElement
         columnWidthsKey="admin-hub-config"
         describeRow={(s) => s.label}
         groupBy={(s) => groupLabel(s.group)}
+        selectable={false}
+        fill
         onRowActivate={(id) => setEditingKey(id)}
         searchPlaceholder="Search settings…"
         emptyLabel="No settings."
         emptyFilteredLabel="No settings match these filters."
-        actions={
-          <>
-            <Button
-              size="sm"
-              variant="ghost"
-              disabled={selected.length !== 1}
-              onClick={() => setEditingKey(selected[0]!.key)}
-            >
-              <Pencil data-icon="inline-start" />
-              Edit
-            </Button>
-            <Button
-              size="sm"
-              variant="ghost"
-              disabled={resettable.length === 0}
-              onClick={resetSelected}
-            >
-              <RotateCcw data-icon="inline-start" />
-              Reset to default
-            </Button>
-          </>
-        }
       />
     );
   }
@@ -369,32 +327,17 @@ export function HubConfigPane({ help }: { help?: ReactNode } = {}): ReactElement
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
       <FeatureTitle title="Hub Config" help={help} />
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto px-6 pb-8 pt-2">
-        <p className="mb-6 max-w-2xl text-sm text-apt-text-muted">
+      {/* Not a scroller: the list fills what is left under the description and scrolls inside
+          itself, so its last row sits at the bottom of the pane rather than above a gap. */}
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col px-6 pb-6 pt-2">
+        <p className="mb-6 max-w-2xl shrink-0 text-sm text-apt-text-muted">
           How the hub&apos;s backend behaves: how often its background jobs run, its limits, and
-          its providers. A change takes effect within 30 seconds, with no deploy. A setting nobody
-          has changed uses its default.
+          its providers. Click a setting to change it or put it back to its default. A change
+          takes effect within 30 seconds, with no deploy. A setting nobody has changed uses its
+          default.
         </p>
 
         {body}
-
-        <ProgressModal
-          open={resetRun.state.running || resetRun.state.finished}
-          title="Resetting settings"
-          description="Each setting is reset on its own; a failure leaves the earlier resets in place. A secret is cleared."
-          total={resetRun.state.total}
-          done={resetRun.state.done}
-          currentLabel={resetRun.state.currentLabel}
-          error={resetRun.state.error}
-          results={resetRun.state.results}
-          finished={resetRun.state.finished}
-          onContinue={resetRun.continueRun}
-          onStop={resetRun.stop}
-          onClose={() => {
-            resetRun.reset();
-            list.clearSelection();
-          }}
-        />
 
         {editing && (
           <HubSettingDialog
