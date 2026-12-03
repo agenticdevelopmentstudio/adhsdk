@@ -116,6 +116,6 @@ public enum BrowserSignIn {
     /// The `URLError` codes that mean the request never left the device.
     private static let preSendFailures: Set<URLError.Code> = [
         .notConnectedToInternet, .cannotFindHost, .dnsLookupFailed, .cannotConnectToHost,
-        .secureConnectionFailed, .dataNotAllowed, .internationalRoamingOff, .callIsActive,
+        .secureConnectionFailed, .dataNotAllowed, .internationalRoamingOff, .callIsActive
     ]
 }
