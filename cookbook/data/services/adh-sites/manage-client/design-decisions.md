@@ -31,6 +31,14 @@
   **Rationale**: A 404 is also an unknown site and a 403 is also a refused caller; only the backend's guard codes mean Sites is off for the ecosystem.
   **Approved**: pending
 
+- **Decision**: A site's address comes from the backend (`address.path`) and names the site's ecosystem; the client never builds one from the workspace slug.
+  **Rationale**: The first segment of `/<handle>/sites/<slug>` is the ecosystem's handle, which is the workspace's own slug only for a workspace's own ecosystem, and a handle can change; only the backend knows the current one, and a slug is unique only within its ecosystem.
+  **Approved**: pending
+
+- **Decision**: The ecosystem's handle has its own read, write, hook and mutation (`fetchSiteEcosystemAddress`, `saveSiteEcosystemAddress`, `useSiteEcosystemAddress`, `saveAddress`) under `adhSitesKeys.address`.
+  **Rationale**: The handle belongs to the ecosystem, not to a site: one write moves every site's address, and the same invalidation as every other write refreshes each list and site that carries it.
+  **Approved**: pending
+
 - **Decision**: A file upload goes straight from the browser to storage through a presigned PUT, between a start call and a complete call.
   **Rationale**: The bytes never pass through the API, so its body limits and memory never see them. The start call lets the backend refuse the name, size and quota before any byte moves, and the complete call is where it confirms the object.
   **Approved**: pending

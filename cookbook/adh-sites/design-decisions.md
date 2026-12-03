@@ -3,6 +3,14 @@
   **Rationale**: The host keeps routing and URL building; the package keeps every view decision. The grammar is plain functions so the host's server page reads the same rules.
   **Approved**: pending
 
+- **Decision**: A site's address is built from the ecosystem's handle (`siteHandle`, or the site's own `address`), never from the workspace slug.
+  **Rationale**: The first segment of `/<handle>/sites/<slug>` names the site's ecosystem, which is the workspace's own slug only for the workspace's own ecosystem; a named ecosystem has a handle of its own, and a slug is unique only within it. A pane that does not know the handle yet shows none (`…`) rather than a wrong one.
+  **Approved**: pending
+
+- **Decision**: The visitor feature reports a moved site through an optional `onMoved(path)` and never navigates itself.
+  **Rationale**: A public site is redirected by the host's server before the page draws, but a site only a signed-in reader may see is known only after the owner list loads; the host owns the URL, as it owns the prefix, so the feature hands it the path and a host that does not redirect passes nothing.
+  **Approved**: pending
+
 - **Decision**: The role decides the routes: a manager reads the ecosystem's manager routes and sees every control; a member reads the visitor list for the workspace handle and sees none.
   **Rationale**: The backend's visitor list is what a member may see, and the manager routes are what a manager may change, so the client never shows a control the backend would refuse.
   **Approved**: pending

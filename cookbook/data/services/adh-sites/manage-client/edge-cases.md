@@ -13,6 +13,9 @@
 - A file's name is placed under `/files/` as it is. The backend refuses a path it cannot use (`invalid_file_path`), a file over its limit (`file_too_large`), a site over its quota (`quota_exceeded`) or file count (`too_many_files`), and a site that is not active (`site_not_active`); `siteRefusalCode` reads each code for the caller.
 - `putPresigned` reports `body.size` as the total when the browser cannot compute the event's total.
 - The files read uses the site reader's call, which reads an unavailable storage service (503 `storage_unavailable`) as no files.
+- A site asked for by an old address (the workspace's handle, or a handle its ecosystem gave up) is answered with the address it has now, which names another ecosystem than the one asked; the client does not follow it, and the caller redirects to `address.path`.
+- A site slug is unique within its ecosystem, not across a workspace's ecosystems, so a workspace's handle can answer two sites of the same slug; read a site by its own `address.ecosystem`.
+- `address` is a reserved site slug, because `/api/ecosystem/sites/<ecosystemId>/address` is the address route.
 - A hook given an undefined argument stays disabled.
 - A mutation made before the ecosystem is known throws before any request, and react-query reports that as the mutation's error.
 - Every successful write invalidates every Sites read for every tenant, not only the site it changed.
