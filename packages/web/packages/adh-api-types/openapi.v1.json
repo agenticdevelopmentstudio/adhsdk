@@ -30098,14 +30098,7 @@
                 ],
                 "properties": {
                   "team_id": {
-                    "anyOf": [
-                      {
-                        "type": "string"
-                      },
-                      {
-                        "$ref": "#/components/schemas/TeamObject"
-                      }
-                    ]
+                    "type": "string"
                   },
                   "key_id": {
                     "type": "string"
@@ -136750,14 +136743,7 @@
                                 ],
                                 "properties": {
                                   "team_id": {
-                                    "anyOf": [
-                                      {
-                                        "type": "string"
-                                      },
-                                      {
-                                        "$ref": "#/components/schemas/TeamObject"
-                                      }
-                                    ]
+                                    "type": "string"
                                   },
                                   "key_id": {
                                     "type": "string"
@@ -137009,14 +136995,7 @@
                                 ],
                                 "properties": {
                                   "team_id": {
-                                    "anyOf": [
-                                      {
-                                        "type": "string"
-                                      },
-                                      {
-                                        "$ref": "#/components/schemas/TeamObject"
-                                      }
-                                    ]
+                                    "type": "string"
                                   },
                                   "key_id": {
                                     "type": "string"
@@ -137349,14 +137328,7 @@
                           ],
                           "properties": {
                             "team_id": {
-                              "anyOf": [
-                                {
-                                  "type": "string"
-                                },
-                                {
-                                  "$ref": "#/components/schemas/TeamObject"
-                                }
-                              ]
+                              "type": "string"
                             },
                             "key_id": {
                               "type": "string"
@@ -137627,14 +137599,7 @@
                           ],
                           "properties": {
                             "team_id": {
-                              "anyOf": [
-                                {
-                                  "type": "string"
-                                },
-                                {
-                                  "$ref": "#/components/schemas/TeamObject"
-                                }
-                              ]
+                              "type": "string"
                             },
                             "key_id": {
                               "type": "string"
@@ -137953,14 +137918,7 @@
                           ],
                           "properties": {
                             "team_id": {
-                              "anyOf": [
-                                {
-                                  "type": "string"
-                                },
-                                {
-                                  "$ref": "#/components/schemas/TeamObject"
-                                }
-                              ]
+                              "type": "string"
                             },
                             "key_id": {
                               "type": "string"
