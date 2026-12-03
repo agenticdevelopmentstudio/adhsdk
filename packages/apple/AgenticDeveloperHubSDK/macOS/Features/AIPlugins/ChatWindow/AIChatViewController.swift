@@ -322,7 +322,7 @@ public final class AIChatViewController: NSViewController, Themeable {
         reloadProviders()
         // The main queue, as `UserSettingObserver` delivers: the write has
         // landed by then.
-        backingObserver = AIProviderConfigStore.backing.changes
+        backingObserver = AIProviderConfigStore.changes
             .receive(on: DispatchQueue.main)
             .sink { [weak self] _ in self?.backingChanged() }
         modelCacheObserver = UserSettingObserver(ProviderModelCache.setting) { [weak self] _ in

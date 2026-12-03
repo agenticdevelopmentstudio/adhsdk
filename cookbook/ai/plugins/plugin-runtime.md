@@ -223,6 +223,10 @@ Settings panel: [adhsdk.ingredient.ai.plugins.ai-providers-panel](cookbook:d3863
   carrying no detail, after anything it stores changes, whether the write
   came from this app or from elsewhere; a consumer that shows or pushes
   configurations MUST re-read on it.
+- **config-store-backing-replacement**: A consumer MUST hear the changes of
+  whichever backing is installed when the change happens, not the one
+  installed when the consumer subscribed, and replacing the backing MUST
+  itself signal a change.
 - **config-store-key-delegation**: Deriving a field's or model's setting key
   for a configuration MUST delegate to the shared per-configuration key
   logic, producing `"aiplugin.config.<id>.field.<key>"` and

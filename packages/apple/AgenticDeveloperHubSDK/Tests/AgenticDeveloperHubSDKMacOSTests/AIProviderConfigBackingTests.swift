@@ -166,6 +166,29 @@ struct AIProviderConfigBackingTests {
         #expect(backing.model(config: id) == "")
     }
 
+    // MARK: - The store's changes
+
+    @Test("The store's changes follow a backing installed after they were subscribed to")
+    func changesFollowAReplacedBacking() {
+        let original = AIProviderConfigStore.backing
+        defer { AIProviderConfigStore.backing = original }
+        var fired = 0
+        let subscription = AIProviderConfigStore.changes.sink { fired += 1 }
+        defer { subscription.cancel() }
+
+        let replacement = RecordingAIProviderConfigBacking()
+        AIProviderConfigStore.backing = replacement
+        #expect(fired == 1, "replacing the backing is itself a change")
+
+        replacement.setModel("m2", config: UUID())
+        #expect(fired == 2, "a write to the new backing reaches an earlier subscriber")
+
+        let stale = RecordingAIProviderConfigBacking()
+        AIProviderConfigStore.backing = stale
+        replacement.setModel("m3", config: UUID())
+        #expect(fired == 3, "a write to a backing no longer installed is not heard")
+    }
+
     // MARK: - The list view model over a backing
 
     @Test("A backing sees every write from add, rename and remove")

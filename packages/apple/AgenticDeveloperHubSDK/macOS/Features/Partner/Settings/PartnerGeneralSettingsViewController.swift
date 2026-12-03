@@ -122,7 +122,7 @@ public final class PartnerGeneralSettingsViewController: ComposableSettings.Sett
         providerObserver = UserSettingObserver(UserSettings.partnerProvider) { [weak self] _ in
             self?.refreshModelNote()
         }
-        configurationsObserver = AIProviderConfigStore.backing.changes
+        configurationsObserver = AIProviderConfigStore.changes
             .receive(on: DispatchQueue.main)
             .sink { [weak self] _ in self?.refreshModelNote() }
         refreshModelNote()

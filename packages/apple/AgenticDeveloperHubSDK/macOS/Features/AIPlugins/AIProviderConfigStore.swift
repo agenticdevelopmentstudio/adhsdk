@@ -1,4 +1,5 @@
 import Foundation
+import Combine
 import AIPluginKit
 import AgenticDeveloperHubSDKCore
 
@@ -17,7 +18,22 @@ public enum AIProviderConfigStore {
     /// Where the configurations and their values are kept. Set once at launch,
     /// before any AI settings or chat view is built; the default is
     /// `UserSettingsAIProviderConfigBacking`.
-    public static var backing: any AIProviderConfigBacking = UserSettingsAIProviderConfigBacking()
+    public static var backing: any AIProviderConfigBacking = UserSettingsAIProviderConfigBacking() {
+        didSet { backingRelay.follow(backing) }
+    }
+
+    /// The changes of whichever backing is ``backing`` now, and one more each
+    /// time ``backing`` itself is replaced, since every value may then differ.
+    ///
+    /// An observer subscribes here rather than to `backing.changes`. Bound to
+    /// the backing that happened to be installed when it was made, it would
+    /// stay on that one after an app replaced it, and read from one store
+    /// while listening to another.
+    public static var changes: AnyPublisher<Void, Never> {
+        backingRelay.subject.eraseToAnyPublisher()
+    }
+
+    private static let backingRelay = BackingRelay(following: backing)
 
     public static func fieldKey(config id: UUID, field key: String) -> String {
         AIProviderConfigKeys.fieldKey(config: id, field: key)
@@ -127,5 +143,27 @@ public enum AIProviderConfigStore {
         fields: [AIPluginDescriptor.Field]
     ) {
         backing.clear(config: config.id, fields: fields)
+    }
+}
+
+/// Forwards the current ``AIProviderConfigStore/backing``'s changes, and
+/// announces each replacement of it, for ``AIProviderConfigStore/changes``.
+@MainActor
+private final class BackingRelay {
+    let subject = PassthroughSubject<Void, Never>()
+    private var cancellable: AnyCancellable?
+
+    init(following backing: any AIProviderConfigBacking) {
+        cancellable = Self.forward(backing, to: subject)
+    }
+
+    func follow(_ backing: any AIProviderConfigBacking) {
+        cancellable = Self.forward(backing, to: subject)
+        subject.send()
+    }
+
+    private static func forward(_ backing: any AIProviderConfigBacking,
+                                to subject: PassthroughSubject<Void, Never>) -> AnyCancellable {
+        backing.changes.sink { subject.send() }
     }
 }
