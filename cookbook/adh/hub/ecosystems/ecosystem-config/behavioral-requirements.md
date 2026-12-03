@@ -477,3 +477,19 @@ replaces the allow-list field the client-auth form used to carry.
 ### Product totals job counts (web)
 
 - **totals-pane-jobs**: `ProductTotalsPane` MUST show, after Storage and before the two waiting counts, a "Jobs" figure that is the sum of every status in `jobsByStatus`, followed by one figure for each status in name order, labeled "Jobs <status>" with underscores read as spaces ("Jobs timed out"). When the map is empty it MUST show "Jobs" as 0 and no status figures. The sum is the only total the pane derives; it never filters a status out.
+
+### Idle warmers (web)
+
+- **warm-one-definition**: each warmed topic's first read (product site, feature flags,
+  server bags, sync tables, client auth) MUST be defined once in `first-read.ts`, as a
+  cache key plus loader (or a `{queryKey, queryFn}` pair), and the pane and its idle
+  warmer MUST both read that definition, so a warmed entry lands under the exact key the
+  pane reads.
+- **warm-default-ecosystem**: `warmProductSite`, `warmFeatureFlags`, `warmServerBags`,
+  `warmSync` and `warmClientAuth` MUST read the workspace's default ecosystem, as the
+  workspace gate does, and MUST do nothing when it is null. Each topic warmer MUST warm
+  the product site before its own read, because the gate reads the product site for
+  every topic.
+- **warm-never-throws**: a warmer MUST resolve, never reject, when its loader fails, and
+  MUST NOT leave an errored entry in the cache that the pane would show instead of
+  fetching.

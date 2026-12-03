@@ -2,11 +2,11 @@
 id: 87ca0139-6cd0-46dd-a9fb-40ad3406f175
 title: "Ecosystem Config"
 type: ingredient
-version: 2.3.1
+version: 2.4.0
 status: review
 language: en
 created: 2026-09-24
-modified: 2026-11-26
+modified: 2026-12-03
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -533,6 +533,22 @@ replaces the allow-list field the client-auth form used to carry.
 ### Product totals job counts (web)
 
 - **totals-pane-jobs**: `ProductTotalsPane` MUST show, after Storage and before the two waiting counts, a "Jobs" figure that is the sum of every status in `jobsByStatus`, followed by one figure for each status in name order, labeled "Jobs <status>" with underscores read as spaces ("Jobs timed out"). When the map is empty it MUST show "Jobs" as 0 and no status figures. The sum is the only total the pane derives; it never filters a status out.
+
+### Idle warmers (web)
+
+- **warm-one-definition**: each warmed topic's first read (product site, feature flags,
+  server bags, sync tables, client auth) MUST be defined once in `first-read.ts`, as a
+  cache key plus loader (or a `{queryKey, queryFn}` pair), and the pane and its idle
+  warmer MUST both read that definition, so a warmed entry lands under the exact key the
+  pane reads.
+- **warm-default-ecosystem**: `warmProductSite`, `warmFeatureFlags`, `warmServerBags`,
+  `warmSync` and `warmClientAuth` MUST read the workspace's default ecosystem, as the
+  workspace gate does, and MUST do nothing when it is null. Each topic warmer MUST warm
+  the product site before its own read, because the gate reads the product site for
+  every topic.
+- **warm-never-throws**: a warmer MUST resolve, never reject, when its loader fails, and
+  MUST NOT leave an errored entry in the cache that the pane would show instead of
+  fetching.
 ## Appearance
 
 Not applicable: this is a set of navigation/data-orchestration topics and data
@@ -1026,6 +1042,7 @@ console already sits above it. The owner approved this in the Temporal plan on 2
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 2.4.0 | 2026-12-03 | Mike Fullerton | Idle warmers: each topic's first read defined once in first-read.ts, shared by the pane and its warmer (warm-one-definition, warm-default-ecosystem, warm-never-throws) |
 | 2.3.1 | 2026-11-26 | Mike Fullerton | ProductSitePane replaces AdminSitePane; SettingRow is exported |
 | 2.3.0 | 2026-11-23 | Mike Fullerton | Phase 7: consented support access |
 | 2.2.0 | 2026-11-23 | Mike Fullerton | Phase 6: a pane caller for the sign-up list, roles and sets panes; admin seats protected, usage tier hidden, storage quota capped for a product admin |
