@@ -57,6 +57,12 @@ function ownerSite(over: Partial<AdhOwnerSite> = {}): AdhOwnerSite {
   return {
     id: "s1",
     owner: { kind: "customer", handle: "mikefullerton" },
+    // The workspace's own ecosystem: the address is the one these tests ask at.
+    address: {
+      ecosystem: "mikefullerton",
+      site: over.slug ?? "stenographer-status",
+      path: `/mikefullerton/sites/${over.slug ?? "stenographer-status"}`,
+    },
     slug: "stenographer-status",
     title: "Stenographer release status",
     description: "Where the Stenographer 1.0 release stands.",
@@ -85,9 +91,17 @@ const mike: ProfilePrincipal = {
   personas: [],
 } as ProfilePrincipal;
 
+const onMoved = vi.fn();
+
 function renderAt(path: string[]) {
   return render(
-    <AdhSitesVisitorFeature owner="mikefullerton" path={path} navigate={navigate} signInHref="/sign-in?next=here" />,
+    <AdhSitesVisitorFeature
+      owner="mikefullerton"
+      path={path}
+      navigate={navigate}
+      signInHref="/sign-in?next=here"
+      onMoved={onMoved}
+    />,
   );
 }
 
@@ -98,6 +112,7 @@ beforeEach(() => {
   hooks.principal.current = mike;
   hooks.liveGone.current = false;
   navigate.mockReset();
+  onMoved.mockReset();
 });
 
 afterEach(cleanup);
@@ -175,6 +190,56 @@ describe("AdhSitesVisitorFeature: a site", () => {
 
     expect(screen.getByText("This site is not available")).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Sign in" })).not.toBeInTheDocument();
+  });
+});
+
+// A site's address names its ECOSYSTEM. The workspace's handle (the address before that) and a
+// handle the ecosystem gave up still answer the site, with the address it has now.
+describe("AdhSitesVisitorFeature: a site asked for at an old address", () => {
+  it("tells the host the address the site has now", () => {
+    hooks.owned.current = [
+      ownerSite({
+        slug: "narratives-run",
+        address: { ecosystem: "narratives", site: "narratives-run", path: "/narratives/sites/narratives-run" },
+      }),
+    ];
+    renderAt(["narratives-run"]);
+    expect(onMoved).toHaveBeenCalledWith("/narratives/sites/narratives-run");
+  });
+
+  it("says nothing when the site is asked for at its own address", () => {
+    hooks.owned.current = [ownerSite({ slug: "narratives-run" })];
+    renderAt(["narratives-run"]);
+    expect(onMoved).not.toHaveBeenCalled();
+  });
+
+  it("says nothing on the list, whatever addresses its sites have", () => {
+    hooks.owned.current = [
+      ownerSite({
+        slug: "narratives-run",
+        address: { ecosystem: "narratives", site: "narratives-run", path: "/narratives/sites/narratives-run" },
+      }),
+    ];
+    renderAt([]);
+    expect(onMoved).not.toHaveBeenCalled();
+  });
+
+  it("draws without an onMoved, as a host that does not redirect mounts it", () => {
+    hooks.owned.current = [
+      ownerSite({
+        slug: "narratives-run",
+        address: { ecosystem: "narratives", site: "narratives-run", path: "/narratives/sites/narratives-run" },
+      }),
+    ];
+    render(
+      <AdhSitesVisitorFeature
+        owner="mikefullerton"
+        path={["narratives-run"]}
+        navigate={navigate}
+        signInHref="/sign-in?next=here"
+      />,
+    );
+    expect(screen.getByTestId("live-site")).toBeInTheDocument();
   });
 });
 

@@ -13,6 +13,8 @@ const hooks = vi.hoisted(() => ({
   canManage: true,
   sites: [] as unknown[],
   managedEcosystemIds: [] as (string | undefined)[],
+  addressEcosystemIds: [] as (string | undefined)[],
+  handle: "acme-product" as string | null,
   error: null as unknown,
 }));
 
@@ -46,10 +48,20 @@ vi.mock("@adh-sdk/data/adh-sites", async (importOriginal) => {
       return query(ecosystemId !== undefined && state === undefined);
     },
     useOwnerSites: (owner: string | undefined) => query(owner !== undefined),
+    useSiteEcosystemAddress: (ecosystemId: string | undefined) => {
+      hooks.addressEcosystemIds.push(ecosystemId);
+      return {
+        data:
+          ecosystemId === undefined || hooks.handle === null
+            ? undefined
+            : { handle: hooks.handle, fromWorkspace: false, path: `/${hooks.handle}/sites` },
+      };
+    },
     useAdhSiteMutations: () => ({
       setState: mutation(),
       remove: mutation(),
       saveSettings: mutation(),
+      saveAddress: mutation(),
       update: mutation(),
       extend: mutation(),
       clearData: mutation(),
@@ -91,6 +103,7 @@ function site(over: Partial<AdhManagedSite> = {}): AdhManagedSite {
     id: "s1",
     ecosystemId: "eco-1",
     owner: { kind: "customer", id: "c1" },
+    address: { ecosystem: "acme", site: "narratives-run", path: "/acme/sites/narratives-run" },
     slug: "narratives-run",
     title: "Narratives run",
     description: "",
@@ -121,6 +134,8 @@ beforeEach(() => {
   hooks.canManage = true;
   hooks.sites = [site()];
   hooks.managedEcosystemIds = [];
+  hooks.addressEcosystemIds = [];
+  hooks.handle = "acme-product";
   hooks.error = null;
   navigate.mockReset();
 });
@@ -180,6 +195,21 @@ describe("AdhSitesFeature scoped to a named ecosystem", () => {
   function renderScoped(path: string[]) {
     return render(<AdhSitesFeature workspaceSlug="acme" ecosystemId="eco-product" path={path} navigate={navigate} />);
   }
+
+  it("shows the named ecosystem's handle in the address, never the workspace's", () => {
+    hooks.sites = [];
+    renderScoped([]);
+    expect(hooks.addressEcosystemIds).toContain("eco-product");
+    expect(screen.getByText("agenticdeveloperhub.com/acme-product/sites/<name>")).toBeInTheDocument();
+    expect(screen.queryByText("agenticdeveloperhub.com/acme/sites/<name>")).not.toBeInTheDocument();
+  });
+
+  it("shows no handle while the named ecosystem's is still being read", () => {
+    hooks.sites = [];
+    hooks.handle = null;
+    renderScoped([]);
+    expect(screen.getByText("agenticdeveloperhub.com/…/sites/<name>")).toBeInTheDocument();
+  });
 
   it("lists the named ecosystem's sites, not the workspace's", () => {
     renderScoped([]);

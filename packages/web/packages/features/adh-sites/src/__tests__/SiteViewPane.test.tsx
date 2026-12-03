@@ -61,6 +61,7 @@ function managed(over: Partial<AdhManagedSite> = {}): AdhManagedSite {
     id: "s1",
     ecosystemId: "eco-1",
     owner: { kind: "customer", id: "c1" },
+    address: { ecosystem: "mikefullerton", site: "narratives-run", path: "/mikefullerton/sites/narratives-run" },
     slug: "narratives-run",
     title: "Narratives run",
     description: "",
@@ -91,6 +92,7 @@ function renderPane(canManage: boolean) {
     ecosystemId: "eco-1",
     canManage,
     owner: "mikefullerton",
+    siteHandle: "mikefullerton",
     workspaceSlug: "mikefullerton",
     navigate,
     now: NOW,
@@ -230,6 +232,7 @@ describe("SiteViewPane", () => {
       {
         id: "s1",
         owner: { kind: "customer", handle: "mikefullerton" },
+        address: { ecosystem: "mikefullerton", site: "narratives-run", path: "/mikefullerton/sites/narratives-run" },
         slug: "narratives-run",
         title: "Narratives run",
         description: null,

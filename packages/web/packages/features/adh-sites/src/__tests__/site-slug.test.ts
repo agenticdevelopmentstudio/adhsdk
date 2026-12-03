@@ -61,7 +61,7 @@ describe('siteSlugProblem', () => {
   });
 
   it('refuses every reserved slug', () => {
-    expect([...RESERVED_SITE_SLUG_SET].sort()).toEqual(['archived', 'catalog', 'new', 'settings', 'validate']);
+    expect([...RESERVED_SITE_SLUG_SET].sort()).toEqual(['address', 'archived', 'catalog', 'new', 'settings', 'validate']);
     for (const slug of RESERVED_SITE_SLUG_SET) {
       expect(siteSlugProblem(slug, taken)).toBe('That address is reserved.');
     }

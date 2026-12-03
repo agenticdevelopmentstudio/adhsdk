@@ -6,7 +6,7 @@
 // workspace or tenant context: every read is the visitor's own (the owner list and the site's
 // visitor routes, each signed out when the reader is).
 
-import type { ReactElement, ReactNode } from "react";
+import { useEffect, type ReactElement, type ReactNode } from "react";
 import { Lock } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@adh-sdk/ui/components/avatar";
 import { buttonVariants } from "@adh-sdk/ui/components/button";
@@ -22,7 +22,10 @@ import { parseSitesPath } from "./sites-path";
 import { useSitesNow } from "./sites-scope";
 
 export interface AdhSitesVisitorFeatureProps {
-  /** The handle whose sites to show: the `<owner>` in `/<owner>/sites`. */
+  /**
+   * The handle whose sites to show, the `<owner>` in `/<owner>/sites`: an ecosystem's site handle,
+   * or a workspace's handle (its own ecosystem, and every site's address before migration 0341).
+   */
   owner: string;
   /** The path segments below `/<owner>/sites`. */
   path: readonly string[];
@@ -30,6 +33,12 @@ export interface AdhSitesVisitorFeatureProps {
   navigate: (segments: string[]) => void;
   /** The host's sign-in link, returning to this page; offered on "not available" when signed out. */
   signInHref: string;
+  /**
+   * The site that was asked for is served at another address now (`/<ecosystem>/sites/<site>`):
+   * the host replaces the URL with this path. A public site is redirected by the host's server
+   * before the page draws; this covers a site only a signed-in reader may see.
+   */
+  onMoved?: (path: string) => void;
 }
 
 function errorText(err: unknown): string {
@@ -161,16 +170,24 @@ function VisitorSite({
   principal,
   navigate,
   signInHref,
+  onMoved,
 }: {
   owner: string;
   slug: string;
   principal: ProfilePrincipal | null;
   navigate: (segments: string[]) => void;
   signInHref: string;
+  onMoved?: (path: string) => void;
 }) {
   // The list names the site; a cache hit when the visitor came from it.
   const list = useOwnerSites(owner);
   const site = list.data?.find((s) => s.slug === slug);
+  // An old address (the workspace's, or a handle the ecosystem gave up) answers the site with the
+  // address it has now: go there.
+  const movedTo = site && site.address.ecosystem !== owner ? site.address.path : null;
+  useEffect(() => {
+    if (movedTo) onMoved?.(movedTo);
+  }, [movedTo, onMoved]);
   const name = ownerName(owner, principal);
 
   return (
@@ -204,7 +221,13 @@ function VisitorSite({
  * one site. Every other path (`archived`, `new`, a site's `settings` or `layout`) is a manager's
  * page and draws "not available".
  */
-export function AdhSitesVisitorFeature({ owner, path, navigate, signInHref }: AdhSitesVisitorFeatureProps): ReactElement {
+export function AdhSitesVisitorFeature({
+  owner,
+  path,
+  navigate,
+  signInHref,
+  onMoved,
+}: AdhSitesVisitorFeatureProps): ReactElement {
   const { principal } = usePublicPrincipal(owner);
   const view = parseSitesPath(path);
 
@@ -219,6 +242,7 @@ export function AdhSitesVisitorFeature({ owner, path, navigate, signInHref }: Ad
         principal={principal}
         navigate={navigate}
         signInHref={signInHref}
+        onMoved={onMoved}
       />
     );
   return (

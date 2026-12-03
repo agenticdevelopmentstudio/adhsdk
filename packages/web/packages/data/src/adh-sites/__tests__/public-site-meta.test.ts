@@ -22,6 +22,7 @@ const json = (body: unknown, status = 200) => ({
 const visitorSite = {
   id: '00000000-0000-4000-8000-000000000001',
   owner: { kind: 'customer', handle: 'acme' },
+  address: { ecosystem: 'acme-docs', site: 'status', path: '/acme-docs/sites/status' },
   slug: 'status',
   title: 'Status',
   description: 'How the build is going',
@@ -52,13 +53,22 @@ afterEach(() => {
 })
 
 describe('fetchPublicSiteMeta', () => {
-  it('maps a 200 to the site’s title, description, visibility and state', async () => {
+  it('maps a 200 to the site’s title, description, visibility, state and address', async () => {
     await expect(fetchPublicSiteMeta('acme', 'status')).resolves.toEqual({
       title: 'Status',
       description: 'How the build is going',
       visibility: 'public',
       state: 'active',
+      // Asked for by the workspace's handle; the site's own address names its ecosystem.
+      address: { ecosystem: 'acme-docs', site: 'status', path: '/acme-docs/sites/status' },
     })
+  })
+
+  it('answers a null address when the backend sends none', async () => {
+    const { address: _address, ...old } = visitorSite
+    answer = () => json({ site: old })
+    const meta = await fetchPublicSiteMeta('acme', 'status')
+    expect(meta?.address).toBeNull()
   })
 
   it('calls the anonymous twin on the trimmed backend, with no credential and a 30 s revalidate', async () => {

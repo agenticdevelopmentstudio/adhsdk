@@ -4,6 +4,7 @@
 // the hub's `/api/:path*` rewrite, as ./site-client.ts reads them:
 //
 //   an ecosystem's sites     /api/ecosystem/sites/<ecosystemId>[/<slug>[/…]]
+//   its address handle       /api/ecosystem/sites/<ecosystemId>/address
 //   an owner's sites         /api/sites/<owner>             (the signed-in visitor's list)
 //                            /api/public/sites/<owner>      (the anonymous visitor's list, phase 10)
 //
@@ -23,6 +24,7 @@ import type {
   AdhManagedSiteUpdate,
   AdhOwnerSite,
   AdhOwnerSitesPage,
+  AdhSiteEcosystemAddress,
   AdhSiteFile,
   AdhSitesSettings,
   AdhSiteState,
@@ -152,6 +154,37 @@ export async function saveSitesSettings(
     jsonInit('PUT', settings),
   )
   return body.settings
+}
+
+/**
+ * How the ecosystem is named in its sites' addresses: `/<handle>/sites/<slug>`. The backend gives
+ * an ecosystem that has none its handle on this read.
+ */
+export async function fetchSiteEcosystemAddress(
+  ecosystemId: string,
+): Promise<AdhSiteEcosystemAddress> {
+  const body = await authedJson<{ address: AdhSiteEcosystemAddress }>(
+    `${ecosystemSitesPath(ecosystemId)}/address`,
+    { cache: 'no-store' },
+  )
+  return body.address
+}
+
+/**
+ * Change the ecosystem's handle, which moves every one of its sites to `/<handle>/sites/<slug>`.
+ * Answers the address as saved. A 409 `handle_taken` when a workspace or another ecosystem has the
+ * handle; a 422 `invalid_handle`, `handle_reserved`, or `address_fixed` (a workspace's own
+ * ecosystem, named by its workspace).
+ */
+export async function saveSiteEcosystemAddress(
+  ecosystemId: string,
+  handle: string,
+): Promise<AdhSiteEcosystemAddress> {
+  const body = await authedJson<{ address: AdhSiteEcosystemAddress }>(
+    `${ecosystemSitesPath(ecosystemId)}/address`,
+    jsonInit('PUT', { handle }),
+  )
+  return body.address
 }
 
 /** Delete one data document of a site. */

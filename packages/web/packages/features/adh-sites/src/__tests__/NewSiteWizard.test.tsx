@@ -55,6 +55,12 @@ function created(body: AdhManagedSiteCreate): AdhManagedSite {
     id: "s1",
     ecosystemId: "eco-1",
     owner: { kind: "customer", id: "c1" },
+    // The backend's answer, under the ecosystem's handle (never the workspace's `acme`).
+    address: {
+      ecosystem: "acme-docs",
+      site: body.slug ?? "site",
+      path: `/acme-docs/sites/${body.slug ?? "site"}`,
+    },
     slug: body.slug ?? "site",
     title: body.title,
     description: body.description ?? "",
@@ -74,11 +80,15 @@ function created(body: AdhManagedSiteCreate): AdhManagedSite {
   } as AdhManagedSite;
 }
 
-function renderWizard(props: { initialTemplateKey?: string; takenSlugs?: string[] } = {}) {
+function renderWizard(
+  props: { initialTemplateKey?: string; takenSlugs?: string[]; siteHandle?: string | null } = {},
+) {
   const scope: SitesScopeValue = {
     ecosystemId: "eco-1",
     canManage: true,
     owner: "acme",
+    // The ecosystem's handle, which is not the workspace's; `null` here is "not read yet".
+    siteHandle: props.siteHandle === null ? undefined : (props.siteHandle ?? "acme-docs"),
     workspaceSlug: "acme",
     navigate,
     now: Date.parse("2026-12-01T12:00:00Z"),
@@ -126,6 +136,25 @@ afterEach(() => {
 });
 
 describe("NewSiteWizard", () => {
+  it("names the ecosystem, not the workspace, in the address prefix", () => {
+    renderWizard();
+    fireEvent.click(screen.getByRole("radio", { name: /^Progress/ }));
+    fireEvent.click(button("Next"));
+    enterTitle("Narratives run");
+    expect(screen.getByText(`${window.location.host}/acme-docs/sites/`)).toBeInTheDocument();
+    expect(screen.queryByText(`${window.location.origin}/acme/sites/narratives-run`)).not.toBeInTheDocument();
+  });
+
+  it("shows no address until the ecosystem's handle is known, and still says the slug is available", () => {
+    renderWizard({ siteHandle: null });
+    fireEvent.click(screen.getByRole("radio", { name: /^Progress/ }));
+    fireEvent.click(button("Next"));
+    enterTitle("Narratives run");
+    expect(screen.queryByText(/Your site will be at/)).not.toBeInTheDocument();
+    expect(screen.queryByText(new RegExp("/acme/sites/"))).not.toBeInTheDocument();
+    expect(screen.getByText("✓ available")).toBeInTheDocument();
+  });
+
   it("walks a template through Name and Access without Arrange, sends templateKey only, and shows Done", () => {
     renderWizard();
     expect(heading("Choose a starting point")).toBeInTheDocument();
@@ -137,7 +166,7 @@ describe("NewSiteWizard", () => {
 
     enterTitle("Narratives run");
     expect(screen.getByLabelText("Slug")).toHaveValue("narratives-run");
-    expect(screen.getByText(`${window.location.origin}/acme/sites/narratives-run`)).toBeInTheDocument();
+    expect(screen.getByText(`${window.location.origin}/acme-docs/sites/narratives-run`)).toBeInTheDocument();
     fireEvent.click(button("Next"));
 
     expect(heading("Arrange")).not.toBeInTheDocument();
@@ -158,7 +187,7 @@ describe("NewSiteWizard", () => {
 
     expect(heading("Done")).toBeInTheDocument();
     expect(screen.getByText("Narratives run is live. Push data to it and the page updates.")).toBeInTheDocument();
-    expect(screen.getByText(`${window.location.origin}/acme/sites/narratives-run`)).toBeInTheDocument();
+    expect(screen.getByText(`${window.location.origin}/acme-docs/sites/narratives-run`)).toBeInTheDocument();
     expect(screen.getByText(/^adh sites data put -E eco-1 narratives-run /)).toBeInTheDocument();
 
     fireEvent.click(button("Open site"));

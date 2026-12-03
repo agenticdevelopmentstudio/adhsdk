@@ -125,7 +125,13 @@ function MemberSiteView({ slug }: { slug: string }) {
   return (
     <div className="flex min-w-0 flex-col gap-4 p-6">
       {head}
-      {missing ? <MissingSite /> : <LiveSite target={{ kind: "visitor", owner, slug }} />}
+      {missing ? (
+        <MissingSite />
+      ) : (
+        // Read by the site's own address once the list names it: the workspace's handle answers
+        // the workspace's own ecosystem first, which may hold another site of the same slug.
+        <LiveSite target={{ kind: "visitor", owner: site?.address.ecosystem ?? owner, slug }} />
+      )}
     </div>
   );
 }

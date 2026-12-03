@@ -126,7 +126,7 @@ function lifespanNote(lifespan: AdhSiteLifespan): string {
 }
 
 export function NewSiteWizard({ initialTemplateKey, takenSlugs, onClose, onCreated }: NewSiteWizardProps): ReactElement {
-  const { ecosystemId, workspaceSlug, navigate } = useSitesContext();
+  const { ecosystemId, siteHandle, navigate } = useSitesContext();
   const { create } = useAdhSiteMutations(ecosystemId);
   const origin = usePageOrigin();
   const ids = useId();
@@ -143,7 +143,7 @@ export function NewSiteWizard({ initialTemplateKey, takenSlugs, onClose, onCreat
   const [checkError, setCheckError] = useState<string | null>(null);
   const [visibility, setVisibility] = useState<AdhSiteVisibility>("ecosystem");
   const [lifespan, setLifespan] = useState<AdhSiteLifespan>(DEFAULT_LIFESPAN);
-  // Slugs the server said are taken elsewhere in the workspace, which the lists do not hold.
+  // Slugs the server said are taken in this ecosystem, which the lists did not hold yet.
   const [serverTaken, setServerTaken] = useState<ReadonlySet<string>>(() => new Set());
   const [createError, setCreateError] = useState<string | null>(null);
   const [created, setCreated] = useState<AdhManagedSite | null>(null);
@@ -154,7 +154,8 @@ export function NewSiteWizard({ initialTemplateKey, takenSlugs, onClose, onCreat
   const slug = slugInput ?? siteSlugFromTitle(title);
   const slugProblem =
     siteSlugProblem(slug, takenSlugs) ?? (serverTaken.has(slug) ? SLUG_TAKEN : null);
-  const siteUrl = `${origin}/${workspaceSlug}/sites/${slug}`;
+  // The address names the site's ECOSYSTEM. None is shown until the ecosystem's handle is known.
+  const siteUrl = siteHandle ? `${origin}/${siteHandle}/sites/${slug}` : null;
   const host = origin.replace(/^[a-z]+:\/\//, "");
 
   const entered =
@@ -282,7 +283,7 @@ export function NewSiteWizard({ initialTemplateKey, takenSlugs, onClose, onCreat
                     )}
                   >
                     <span className="shrink-0 pl-3 font-mono text-xs whitespace-nowrap text-apt-text-dim">
-                      {host}/{workspaceSlug}/sites/
+                      {host}/{siteHandle ?? "…"}/sites/
                     </span>
                     <Input
                       id={`${ids}-slug`}
@@ -298,7 +299,12 @@ export function NewSiteWizard({ initialTemplateKey, takenSlugs, onClose, onCreat
                       <ErrorText error={slugProblem} className="text-xs" />
                     ) : (
                       <p className="text-xs text-apt-text-dim">
-                        Your site will be at <code className="font-mono text-apt-text-muted">{siteUrl}</code> ·{" "}
+                        {siteUrl && (
+                          <>
+                            Your site will be at{" "}
+                            <code className="font-mono text-apt-text-muted">{siteUrl}</code> ·{" "}
+                          </>
+                        )}
                         <span className="text-apt-green">✓ available</span>
                       </p>
                     )}
@@ -355,7 +361,8 @@ export function NewSiteWizard({ initialTemplateKey, takenSlugs, onClose, onCreat
             {step === "done" && created && (
               <DoneStep
                 site={created}
-                siteUrl={`${origin}/${workspaceSlug}/sites/${created.slug}`}
+                // The created site's own address, as the backend answers it.
+                siteUrl={`${origin}${created.address?.path ?? `/${siteHandle ?? ""}/sites/${created.slug}`}`}
                 ecosystemId={ecosystemId}
                 document={isCustom ? document : (template?.document ?? emptySiteDocument())}
               />

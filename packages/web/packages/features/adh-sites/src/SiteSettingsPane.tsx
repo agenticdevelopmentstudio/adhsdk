@@ -92,7 +92,7 @@ function ManagedSiteSettings({ slug }: SiteSettingsPaneProps) {
 
 /** The settings form for a loaded site. */
 function SiteSettingsEditor({ site }: { site: AdhManagedSite }) {
-  const { ecosystemId, owner, navigate, now } = useSitesContext();
+  const { ecosystemId, siteHandle, navigate, now } = useSitesContext();
   const settings = useSitesSettings(ecosystemId);
   const { update, setState, remove } = useAdhSiteMutations(ecosystemId);
   const ids = useId();
@@ -213,7 +213,7 @@ function SiteSettingsEditor({ site }: { site: AdhManagedSite }) {
                 )}
               >
                 <span className="shrink-0 pl-3 font-mono text-xs whitespace-nowrap text-apt-text-dim">
-                  agenticdeveloperhub.com/{owner}/sites/
+                  agenticdeveloperhub.com/{site.address?.ecosystem ?? siteHandle ?? "…"}/sites/
                 </span>
                 <Input
                   id={`${ids}-slug`}

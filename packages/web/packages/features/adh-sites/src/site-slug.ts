@@ -1,7 +1,7 @@
 // A site's slug, checked in the browser before Create sends it: the backend's own rules
 // (adhbackend `lib/sites/model.ts`: `SITE_SLUG_RE`, `RESERVED_SITE_SLUGS`, `deriveSlug`), so the
-// wizard refuses what the server would. The server still checks; a slug taken in another of the
-// workspace's ecosystems is only known from its 409.
+// wizard refuses what the server would. The server still checks. A slug is unique within its
+// ecosystem (the address names the ecosystem), so another ecosystem's site never takes one.
 
 import { RESERVED_SITE_SLUGS } from './sites-path';
 
@@ -14,13 +14,14 @@ export const SITE_SLUG_MAX = 64;
 /**
  * The slugs the backend refuses because the Sites routes and paths use them: the path grammar's own
  * first segments (`RESERVED_SITE_SLUGS` in ./sites-path.ts, `archived` and `new`) plus the routes'
- * `settings`, `catalog` and `validate`.
+ * `settings`, `catalog`, `validate` and `address` (the ecosystem's address handle, migration 0341).
  */
 export const RESERVED_SITE_SLUG_SET: ReadonlySet<string> = new Set([
   ...RESERVED_SITE_SLUGS,
   'settings',
   'catalog',
   'validate',
+  'address',
 ]);
 
 /** What a title of only symbols slugifies to. */
