@@ -7,8 +7,17 @@ import AgenticDeveloperHubSDKCore
 /// (`aiplugin.<x>.field.<key>` / `aiplugin.<x>.model`) but with `<x>` = the
 /// configuration id instead of the plugin id, so several configurations of one
 /// plugin coexist. Secrets route to the Keychain via `isSecure`.
+///
+/// The values themselves are kept by `backing`. The default is the app's own
+/// settings under the keys above; an app that keeps its configurations
+/// elsewhere sets `backing` once at launch.
 @MainActor
 public enum AIProviderConfigStore {
+
+    /// Where the configurations and their values are kept. Set once at launch,
+    /// before any AI settings or chat view is built; the default is
+    /// `UserSettingsAIProviderConfigBacking`.
+    public static var backing: any AIProviderConfigBacking = UserSettingsAIProviderConfigBacking()
 
     public static func fieldKey(config id: UUID, field key: String) -> String {
         AIProviderConfigKeys.fieldKey(config: id, field: key)
@@ -18,10 +27,16 @@ public enum AIProviderConfigStore {
         AIProviderConfigKeys.modelKey(config: id)
     }
 
+    /// The `UserSetting` under the default backing's key for one field. It is
+    /// the app's own settings, not `backing`: read and write a value through
+    /// `fieldValue(config:field:)` and `setFieldValue(_:config:field:)`.
     public static func fieldSetting(config id: UUID, field: AIPluginDescriptor.Field) -> UserSetting<String> {
         UserSetting(fieldKey(config: id, field: field.key), default: "", isSecure: field.isSecret)
     }
 
+    /// The `UserSetting` under the default backing's key for the model. It is
+    /// the app's own settings, not `backing`: read and write the model through
+    /// `selectedModel(config:template:)` and `setModel(_:config:)`.
     public static func modelSetting(
         config id: UUID,
         template: AIPluginDescriptor.ProviderTemplate
@@ -33,8 +48,23 @@ public enum AIProviderConfigStore {
         config: AIProviderConfiguration,
         template: AIPluginDescriptor.ProviderTemplate
     ) -> String {
-        let value = modelSetting(config: config.id, template: template).currentValue
+        let value = backing.model(config: config.id)
         return value.isEmpty ? template.resolvedDefaultModel : value
+    }
+
+    /// Stores `model` as the configuration's model.
+    public static func setModel(_ model: String, config id: UUID) {
+        backing.setModel(model, config: id)
+    }
+
+    /// One field's stored value for a configuration; empty when nothing is stored.
+    public static func fieldValue(config id: UUID, field: AIPluginDescriptor.Field) -> String {
+        backing.fieldValue(config: id, field: field.key, secure: field.isSecret)
+    }
+
+    /// Stores one field's value for a configuration.
+    public static func setFieldValue(_ value: String, config id: UUID, field: AIPluginDescriptor.Field) {
+        backing.setFieldValue(value, config: id, field: field.key, secure: field.isSecret)
     }
 
     /// The `AIPluginConfig` bag for one configuration: the template's default
@@ -53,7 +83,7 @@ public enum AIProviderConfigStore {
     ) -> [String: String] {
         var values = template.defaultValues
         for field in fields {
-            let stored = fieldSetting(config: config.id, field: field).currentValue
+            let stored = fieldValue(config: config.id, field: field)
             if field.isSecret || !stored.isEmpty { values[field.key] = stored }
         }
         values["model"] = selectedModel(config: config, template: template)
@@ -67,12 +97,22 @@ public enum AIProviderConfigStore {
         template: AIPluginDescriptor.ProviderTemplate,
         fields: [AIPluginDescriptor.Field]
     ) {
+        seed(config: config, template: template, fields: fields, in: backing)
+    }
+
+    /// `seed(config:template:fields:)` into a given backing.
+    static func seed(
+        config: AIProviderConfiguration,
+        template: AIPluginDescriptor.ProviderTemplate,
+        fields: [AIPluginDescriptor.Field],
+        in backing: any AIProviderConfigBacking
+    ) {
         for field in fields {
             if let defaultValue = template.defaultValues[field.key] {
-                fieldSetting(config: config.id, field: field).value = defaultValue
+                backing.setFieldValue(defaultValue, config: config.id, field: field.key, secure: field.isSecret)
             }
         }
-        modelSetting(config: config.id, template: template).value = template.resolvedDefaultModel
+        backing.setModel(template.resolvedDefaultModel, config: config.id)
     }
 
     /// Clear a removed configuration's stored field values, secrets, and model by
@@ -86,9 +126,6 @@ public enum AIProviderConfigStore {
         config: AIProviderConfiguration,
         fields: [AIPluginDescriptor.Field]
     ) {
-        for field in fields {
-            fieldSetting(config: config.id, field: field).value = ""
-        }
-        UserSetting<String>(modelKey(config: config.id), default: "").value = ""
+        backing.clear(config: config.id, fields: fields)
     }
 }

@@ -1,4 +1,5 @@
 import AppKit
+import Combine
 import AgenticDeveloperHubSDKCore
 import AIPluginKit
 
@@ -17,7 +18,7 @@ public struct ProviderRegistryEntry: Equatable, Sendable {
 /// which fetches one provider's model catalog.)
 ///
 /// Two registries answer it: this process's own (``LocalProviderRegistrySource``,
-/// the app's `AIPluginManager` and `UserSettings.aiProviderConfigurations`) and
+/// the app's `AIPluginManager` and `AIProviderConfigStore.backing`) and
 /// the session daemon's (``DaemonProviderRegistrySource``, its pushed list).
 @MainActor
 public protocol ProviderRegistrySource: AnyObject {
@@ -72,7 +73,7 @@ enum ProviderChooserContexts {
 public final class LocalProviderRegistrySource: ProviderRegistrySource {
 
     private let pluginManager: AIPluginManager?
-    private var listObserver: UserSettingObserver<[AIProviderConfiguration]>?
+    private var listObserver: AnyCancellable?
     public var onChange: (@MainActor () -> Void)?
     public let isAuthoritative = true
 
@@ -80,13 +81,15 @@ public final class LocalProviderRegistrySource: ProviderRegistrySource {
     ///   leaves every configuration listed but with nothing to choose from.
     public init(pluginManager: AIPluginManager?) {
         self.pluginManager = pluginManager
-        listObserver = UserSettingObserver(UserSettings.aiProviderConfigurations) { [weak self] _ in
+        listObserver = AIProviderConfigStore.backing.changes
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in
             self?.onChange?()
         }
     }
 
     public var providers: [ProviderRegistryEntry] {
-        UserSettings.aiProviderConfigurations.value.map { .init(id: $0.id, name: $0.name) }
+        AIProviderConfigStore.backing.configurations.map { .init(id: $0.id, name: $0.name) }
     }
 
     public func reload() {}
@@ -94,7 +97,7 @@ public final class LocalProviderRegistrySource: ProviderRegistrySource {
     /// The configuration for `id` and its template, nil when either is gone.
     public func resolved(_ id: UUID)
         -> (config: AIProviderConfiguration, template: AIPluginDescriptor.ProviderTemplate)? {
-        guard let config = UserSettings.aiProviderConfigurations.value.first(where: { $0.id == id }),
+        guard let config = AIProviderConfigStore.backing.configurations.first(where: { $0.id == id }),
               let template = pluginManager?.template(
                   pluginIdentifier: config.pluginIdentifier, templateId: config.templateId)
         else { return nil }

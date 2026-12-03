@@ -42,7 +42,7 @@ final class PartnerCardSource: TabPaneDataSource {
         let settings = controller.settings
         return Self.modelName(
             provider: settings.get(UserSettings.partnerProvider),
-            configurations: settings.get(UserSettings.aiProviderConfigurations),
+            configurations: AIProviderConfigStore.backing.configurations,
             model: { settings.get(UserSettings.partnerModel(config: $0)) })
     }
 

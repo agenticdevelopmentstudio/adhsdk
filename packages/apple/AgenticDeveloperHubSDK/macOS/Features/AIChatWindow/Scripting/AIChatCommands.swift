@@ -39,7 +39,7 @@ public final class SendChatMessageCommand: MainActorScriptCommand, @unchecked Se
             return nil
         }
         // Say what the fix is rather than build a chat that has nothing to talk to.
-        guard !UserSettings.aiProviderConfigurations.value.isEmpty else {
+        guard !AIProviderConfigStore.backing.configurations.isEmpty else {
             scriptErrorNumber = errOSACantAssign
             scriptErrorString = "No AI connection is configured. Add one in Settings, under AI Providers."
             return nil

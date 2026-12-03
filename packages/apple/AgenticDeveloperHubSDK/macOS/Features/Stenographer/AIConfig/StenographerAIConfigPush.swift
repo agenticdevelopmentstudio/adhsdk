@@ -1,4 +1,5 @@
 import Foundation
+import Combine
 import OSLog
 import AgenticDeveloperHubSDKCore
 import AIPluginKit
@@ -6,25 +7,19 @@ import AIPluginKit
 /// The single owner of the "LLM provider configurations → daemon" contract.
 ///
 /// The AI Connections pane edits the configuration list, the selection and each
-/// configuration's model and fields. One set of observers lives here; on any
+/// configuration's model and fields, all kept by `AIProviderConfigStore.backing`.
+/// One observer of that backing lives here; on any
 /// change, at startup and on every daemon reconnect the whole registry (every
 /// configuration fully resolved, secrets read from the Keychain) is pushed
 /// through `POST /preferences/ai`. The body still carries `enabled` and
 /// `selectedConfigId`, which the daemon ignores; it takes the summaries switch
 /// and configuration only from `POST /preferences/summaries`. The engine is Core's
 /// `SettingsSnapshotPush`; the transport is the service's `setAIPreferences`.
-///
-/// The configuration-scoped observers are dynamic: they re-subscribe to EVERY
-/// configuration's settings whenever the selection or the list changes, since
-/// those setting keys are configuration-specific and the daemon mirrors the
-/// whole set.
 @MainActor
 public enum StenographerAIConfigPush {
 
     private static var push: SettingsSnapshotPush?
-    private static var configScopedObservers: [UserSettingObserver<String>] = []
     private static var observedManager: AIPluginManager?
-    private static var onChange: (@MainActor () -> Void)?
     /// The ids this host last pushed. The daemon's registry is shared with other hosts, so
     /// a push names only the ones dropped from this list and never deletes anyone else's.
     private nonisolated static let ledger = AIConfigPushLedger(
@@ -54,17 +49,13 @@ public enum StenographerAIConfigPush {
         )
         push = engine
         engine.start { onChange -> [AnyObject] in
-            Self.onChange = onChange
-            let selection = UserSettingObserver(UserSettings.selectedAIProviderConfigurationId) { _ in
-                Self.resubscribeConfigScopedObservers()
-                onChange()
-            }
-            let list = UserSettingObserver(UserSettings.aiProviderConfigurations) { _ in
-                Self.resubscribeConfigScopedObservers()
-                onChange()
-            }
-            Self.resubscribeConfigScopedObservers()
-            return [selection, list]
+            // One observer covers the list, the selection and every
+            // configuration's fields and model. The main queue, as
+            // `UserSettingObserver` delivers: the write has landed by then.
+            let observer = AIProviderConfigStore.backing.changes
+                .receive(on: DispatchQueue.main)
+                .sink { _ in onChange() }
+            return [observer]
         }
     }
 
@@ -72,42 +63,12 @@ public enum StenographerAIConfigPush {
     public static func stopObserving() {
         push?.stop()
         push = nil
-        configScopedObservers.removeAll()
         observedManager = nil
-        onChange = nil
     }
 
     /// Awaits the most recent push (test-only determinism hook).
     public static func awaitPendingPush() async {
         await push?.awaitPendingPush()
-    }
-
-    /// Re-binds field and model observers to EVERY configuration's id-scoped
-    /// settings, so a token or model edit on any configuration pushes.
-    private static func resubscribeConfigScopedObservers() {
-        configScopedObservers.removeAll()
-        guard let manager = observedManager, let onChange else { return }
-        for config in UserSettings.aiProviderConfigurations.value {
-            guard let template = manager.template(
-                pluginIdentifier: config.pluginIdentifier, templateId: config.templateId)
-            else { continue }
-            // Only field names are needed to wire observers, so read the
-            // descriptor's field list rather than resolving (which would also
-            // read every secret from the Keychain).
-            let fields = manager.fields(pluginIdentifier: config.pluginIdentifier, template: template)
-            configScopedObservers.append(
-                UserSettingObserver(AIProviderConfigStore.modelSetting(config: config.id, template: template)) { _ in
-                    onChange()
-                }
-            )
-            for field in fields {
-                configScopedObservers.append(
-                    UserSettingObserver(AIProviderConfigStore.fieldSetting(config: config.id, field: field)) { _ in
-                        onChange()
-                    }
-                )
-            }
-        }
     }
 
     /// Assembles the sync from all configurations. `resolve` returns
@@ -176,11 +137,12 @@ public enum StenographerAIConfigPush {
         guard let manager = observedManager else { return nil }
         // `selectedConfigId` and `enabled` fill fields the wire format still requires;
         // the daemon ignores both (POST /preferences/summaries owns them).
+        let backing = AIProviderConfigStore.backing
         let sync = makeSync(
-            configurations: UserSettings.aiProviderConfigurations.value,
-            selectedConfigId: UserSettings.selectedAIProviderConfigurationId.value,
+            configurations: backing.configurations,
+            selectedConfigId: backing.selectedConfigurationId,
             enabled: true,
-            removedConfigIds: ledger.removed(configured: UserSettings.aiProviderConfigurations.value.map(\.id)),
+            removedConfigIds: ledger.removed(configured: backing.configurations.map(\.id)),
             resolve: { config in
                 guard let resolved = AIProviderResolver.resolve(config, manager: manager) else { return nil }
                 return wireConfig(config, resolved: resolved)

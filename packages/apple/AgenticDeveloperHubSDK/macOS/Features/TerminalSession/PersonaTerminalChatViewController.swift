@@ -94,7 +94,7 @@ public final class PersonaTerminalChatViewController: NSViewController {
     /// The chosen LLM provider configuration, if it still exists in Settings.
     private var configuration: AIProviderConfiguration? {
         guard let id = stateStore.paneStateValue(forKey: Keys.configurationID) else { return nil }
-        return UserSettings.aiProviderConfigurations.currentValue.first { $0.id.uuidString == id }
+        return AIProviderConfigStore.backing.configurations.first { $0.id.uuidString == id }
     }
 
     /// The model chosen for this pane, or nil for the provider's own.
@@ -267,7 +267,7 @@ extension PersonaTerminalChatViewController: PaneOptionsProviding {
         let provider = NSPopUpButton()
         provider.addItem(withTitle: "None")
         provider.lastItem?.representedObject = nil
-        for configuration in UserSettings.aiProviderConfigurations.currentValue {
+        for configuration in AIProviderConfigStore.backing.configurations {
             provider.addItem(withTitle: configuration.name)
             provider.lastItem?.representedObject = configuration.id.uuidString
         }

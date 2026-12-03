@@ -22,7 +22,7 @@ public enum AIProviderDefaults {
         guard !UserSettings.aiDefaultConfigSeeded.value else { return }
         defer { UserSettings.aiDefaultConfigSeeded.value = true }
 
-        guard UserSettings.aiProviderConfigurations.value.isEmpty else { return }
+        guard AIProviderConfigStore.backing.configurations.isEmpty else { return }
 
         guard let available = pluginManager.availableTemplates.first(where: {
             $0.template.id == defaultTemplateId
@@ -36,6 +36,6 @@ public enum AIProviderDefaults {
         )
         let fields = pluginManager.fields(pluginIdentifier: available.pluginIdentifier, template: template)
         AIProviderConfigStore.seed(config: config, template: template, fields: fields)
-        UserSettings.aiProviderConfigurations.value = [config]
+        AIProviderConfigStore.backing.configurations = [config]
     }
 }

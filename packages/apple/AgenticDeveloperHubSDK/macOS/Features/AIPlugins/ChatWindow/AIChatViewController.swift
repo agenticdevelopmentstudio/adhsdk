@@ -1,4 +1,5 @@
 import AppKit
+import Combine
 import AIPluginKit
 import AgenticDeveloperHubSDKCore
 import AgenticDeveloperHubSDKCoreMacOS
@@ -83,16 +84,14 @@ public final class AIChatViewController: NSViewController, Themeable {
     private var chatAtTop: NSLayoutConstraint?
 
     private var themeObserver: ThemePaletteObserver?
-    /// Follows add/remove/rename edits in Settings, so an open chat never offers a
-    /// connection that was deleted or misses one that was added.
-    private var configurationsObserver: UserSettingObserver<[AIProviderConfiguration]>?
-    /// Follows the selected connection's stored model, which another chat on the
-    /// same connection, the settings Test Chat or the host app can change.
-    private var modelObserver: UserSettingObserver<String>?
-    /// Follows the selected connection's fields (Base URL, API key, …), which
-    /// decide whether a model list can be loaded at all, so Choose Model wakes
-    /// up the moment an endpoint is typed in AI Connections.
-    private var fieldObservers: [UserSettingObserver<String>] = []
+    /// Follows `AIProviderConfigStore.backing`. Add/remove/rename edits in
+    /// Settings, so an open chat never offers a connection that was deleted or
+    /// misses one that was added. The selected connection's stored model, which
+    /// another chat on the same connection, the settings Test Chat or the host
+    /// app can change. And its fields (Base URL, API key, …), which decide
+    /// whether a model list can be loaded at all, so Choose Model wakes up the
+    /// moment an endpoint is typed in AI Connections.
+    private var backingObserver: AnyCancellable?
     /// Follows every loaded model list. The row resolves an alias (`sonnet`)
     /// against the cached list to name it, so a refresh from anywhere — this
     /// chat's own, a chooser that was then cancelled, another window — has to
@@ -132,7 +131,7 @@ public final class AIChatViewController: NSViewController, Themeable {
         self.toolSource = toolSource
         self.showsChoiceButtons = showsChoiceButtons
         self.pinsConfiguration = pinsConfiguration && configuration != nil
-        let configs = UserSettings.aiProviderConfigurations.value
+        let configs = AIProviderConfigStore.backing.configurations
         self.configurations = configs
         let wanted = configuration
             ?? PluginChatConfigProvider.defaultConfiguration(in: configs, manager: pluginManager)
@@ -321,9 +320,11 @@ public final class AIChatViewController: NSViewController, Themeable {
     public override func viewDidLoad() {
         super.viewDidLoad()
         reloadProviders()
-        configurationsObserver = UserSettingObserver(UserSettings.aiProviderConfigurations) { [weak self] _ in
-            self?.refresh()
-        }
+        // The main queue, as `UserSettingObserver` delivers: the write has
+        // landed by then.
+        backingObserver = AIProviderConfigStore.backing.changes
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in self?.backingChanged() }
         modelCacheObserver = UserSettingObserver(ProviderModelCache.setting) { [weak self] _ in
             self?.updateModelRow()
         }
@@ -388,7 +389,7 @@ public final class AIChatViewController: NSViewController, Themeable {
     /// changes provider: `configuration` is ignored.
     public func refresh(selecting configuration: AIProviderConfiguration? = nil, model: String? = nil) {
         let previous = selectedConfiguration?.id
-        configurations = UserSettings.aiProviderConfigurations.value
+        configurations = AIProviderConfigStore.backing.configurations
         let wanted = pinsConfiguration ? previous : (configuration?.id ?? previous)
         let fallback = pinsConfiguration ? nil
             : PluginChatConfigProvider.defaultConfiguration(in: configurations, manager: pluginManager)?.id
@@ -450,9 +451,6 @@ public final class AIChatViewController: NSViewController, Themeable {
         chatView?.removeFromSuperview()
         chatView = nil
         chatSession = nil
-        modelObserver = nil
-        fieldObservers = []
-
         guard let config = selectedConfiguration else {
             emptyLabel.isHidden = false
             modelValue.stringValue = "—"
@@ -485,19 +483,19 @@ public final class AIChatViewController: NSViewController, Themeable {
         chatSession = session
         chatView = view
         announcedModel = currentModel
-        if let template = selectedTemplate {
-            modelObserver = UserSettingObserver(
-                AIProviderConfigStore.modelSetting(config: config.id, template: template)
-            ) { [weak self] _ in
-                self?.updateModelRow()
-                self?.noteModelChange()
-            }
-            let fields = pluginManager.fields(pluginIdentifier: config.pluginIdentifier, template: template)
-            fieldObservers = fields.map { field in
-                let setting = AIProviderConfigStore.fieldSetting(config: config.id, field: field)
-                return UserSettingObserver(setting) { [weak self] _ in self?.updateModelRow() }
-            }
+    }
+
+    /// Something the backing keeps has changed. A changed list re-reads the
+    /// providers; otherwise the selected connection's model or fields may have
+    /// moved, so the model row is redrawn and a new model is noted.
+    private func backingChanged() {
+        guard AIProviderConfigStore.backing.configurations == configurations else {
+            refresh()
+            return
         }
+        guard chatSession != nil, selectedTemplate != nil else { return }
+        updateModelRow()
+        noteModelChange()
     }
 
     /// Posts "Model changed to …" into the transcript when the model the chat
@@ -584,7 +582,7 @@ public final class AIChatViewController: NSViewController, Themeable {
     private func selectModel(_ model: String,
                              template: AIPluginDescriptor.ProviderTemplate,
                              config: AIProviderConfiguration) {
-        AIProviderConfigStore.modelSetting(config: config.id, template: template).value = model
+        AIProviderConfigStore.setModel(model, config: config.id)
         // The store now holds the answer, so the presenter's override has to go —
         // leaving it would make the view ignore the choice just made.
         overrideModel = ""
