@@ -67,23 +67,64 @@ function firstBinding(document: SiteDocument): FirstBinding | null {
   return null;
 }
 
-/** A placeholder value of the bound prop's schema type, from the catalog. */
-function placeholderFor(elementType: string, prop: string): unknown {
-  const declared = catalogElement(elementType)?.props.find((p) => p.name === prop)?.schema.type;
-  const type = Array.isArray(declared) ? declared[0] : declared;
+/** The member name an object placeholder shows when its schema names none (a free-form map). */
+const MEMBER_PLACEHOLDER = '<key>';
+
+/** The most items an array placeholder shows, however many its schema's `minItems` asks for. */
+const MAX_PLACEHOLDER_ITEMS = 5;
+
+/** How deep a schema is followed before the placeholder falls back to text. */
+const MAX_SCHEMA_DEPTH = 8;
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+/**
+ * A placeholder that shows the shape a schema asks for, so the command names what to fill in:
+ * the first branch of a choice, the first value of an enum, an object's required members, one
+ * item of an array whose items are described, and one `<key>` member of a free-form map.
+ */
+function placeholderOf(schema: unknown, depth = 0): unknown {
+  if (!isRecord(schema) || depth > MAX_SCHEMA_DEPTH) return TEXT_PLACEHOLDER;
+  const branches = schema.anyOf ?? schema.oneOf;
+  if (Array.isArray(branches) && branches.length > 0) return placeholderOf(branches[0], depth + 1);
+  if (Array.isArray(schema.enum) && schema.enum.length > 0) return schema.enum[0];
+  const type = Array.isArray(schema.type) ? schema.type[0] : schema.type;
   switch (type) {
     case 'number':
     case 'integer':
       return 0;
     case 'boolean':
       return false;
-    case 'array':
-      return [];
-    case 'object':
-      return {};
+    case 'null':
+      return null;
+    case 'array': {
+      if (schema.items === undefined) return [];
+      const least = typeof schema.minItems === 'number' ? schema.minItems : 1;
+      const count = Math.min(Math.max(least, 1), MAX_PLACEHOLDER_ITEMS);
+      return Array.from({ length: count }, () => placeholderOf(schema.items, depth + 1));
+    }
+    case 'object': {
+      const properties = isRecord(schema.properties) ? schema.properties : {};
+      const required = Array.isArray(schema.required) ? schema.required : [];
+      const value: Record<string, unknown> = {};
+      for (const name of required) {
+        if (typeof name === 'string') value[name] = placeholderOf(properties[name], depth + 1);
+      }
+      if (required.length === 0 && isRecord(schema.additionalProperties)) {
+        value[MEMBER_PLACEHOLDER] = placeholderOf(schema.additionalProperties, depth + 1);
+      }
+      return value;
+    }
     default:
       return TEXT_PLACEHOLDER;
   }
+}
+
+/** A placeholder for the bound prop, shaped by its schema in the catalog. */
+function placeholderFor(elementType: string, prop: string): unknown {
+  return placeholderOf(catalogElement(elementType)?.props.find((p) => p.name === prop)?.schema);
 }
 
 /** A pointer token that is an array index: `0`, or digits with no leading zero (RFC 6901). */

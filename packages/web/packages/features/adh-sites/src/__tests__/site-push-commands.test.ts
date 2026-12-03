@@ -74,15 +74,31 @@ describe('sitePushCommands', () => {
     expect(put('/rows/100000')).toBe(`adh sites data put -E eco-123 s rows '{"100000":"<text>"}'`);
   });
 
-  it("shapes the placeholder by the prop's schema type", () => {
+  it("shapes the placeholder by the prop's schema", () => {
     const doc: SiteDocument = {
       schemaVersion: 1,
       root: ['bar'],
       elements: { bar: { type: 'progress-bar', props: { progress: { $data: '/progress' } } } },
     };
     const commands = sitePushCommands({ ecosystemId: ECO, slug: 'custom', document: doc });
-    expect(commands.dataPut).toBe(`adh sites data put -E eco-123 custom progress '{}'`);
+    expect(commands.dataPut).toBe(`adh sites data put -E eco-123 custom progress '{"done":0,"total":0}'`);
     expect(commands.logAppend).toBeNull();
+  });
+
+  // Review fix f2: the placeholder shows the shape the schema asks for, not a bare `{}` or `[]`.
+  it('shows required members, one array item, the first enum value and the first choice', () => {
+    const put = (type: string, prop: string) =>
+      sitePushCommands({
+        ecosystemId: ECO,
+        slug: 's',
+        document: { schemaVersion: 1, root: ['e'], elements: { e: { type, props: { [prop]: { $data: '/k' } } } } },
+      }).dataPut.replace('adh sites data put -E eco-123 s k ', '');
+    expect(put('checklist', 'items')).toBe(`'[{"text":"<text>","status":"done"}]'`);
+    expect(put('chart', 'series')).toBe(`'[{"name":"<text>","values":[0]}]'`);
+    expect(put('badge', 'tone')).toBe(`'"neutral"'`);
+    expect(put('key-value', 'items')).toBe(`'{"<key>":"<text>"}'`);
+    expect(put('stat-tile', 'value')).toBe(`'"<text>"'`);
+    expect(put('list', 'items')).toBe(`'["<text>"]'`);
   });
 
   it('shows a key placeholder for a document with no binding', () => {
