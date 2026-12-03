@@ -335,9 +335,13 @@ async function restore(r: PersistRun, client: QueryClient, buster: string): Prom
     await r.persister.removeClient();
     return;
   }
+  // The write-side rules are applied again on the way in. A toolkit release can deny a key (or a
+  // whole prefix) that an older build wrote, and a blob under an unchanged buster would otherwise
+  // paint it: only what THIS build would persist is hydrated, and never a mutation.
+  const queries = (blob.clientState.queries ?? []).filter((q) => shouldPersistQuery(q));
   // Synchronous with the `live` check above. `hydrate` never overwrites an entry holding newer
   // data, so a query already answered (or the workspace bootstrap's seed) keeps its own answer.
-  hydrate(client, blob.clientState);
+  hydrate(client, { queries, mutations: [] });
 }
 
 /**

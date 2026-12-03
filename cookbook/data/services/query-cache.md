@@ -183,7 +183,10 @@ off until a host turns it on.
   written for a different subject, under a different buster, older than the
   maximum age, or that cannot be read. Restore MUST NOT block rendering, MUST
   NOT replace an entry holding newer data, and MUST NOT hydrate once the
-  subject it started for is no longer the signed-in one.
+  subject it started for is no longer the signed-in one. Restore MUST hydrate
+  only the queries the current build would persist (the persistence-allowlist
+  rules, applied again on the way in) and no mutations, so a key a later
+  release denies is never painted from a blob an older one wrote.
 - **persistence-buster**: the buster an entry is checked against MUST be the
   toolkit's cache-schema number joined to the host's buster, so a change to
   either starts every device from an empty cache.
@@ -275,6 +278,7 @@ component.
 | query-cache-041 | persistence-sweep | Sign in from no subject before persistence is configured, then configure, with another subject's entry stored | Nothing is deleted before configuration; afterwards the other entry is deleted and the new subject's is kept |
 | query-cache-042 | persistence-sweep | With persistence on and no subject, store another subject's entry, then sign in | The other entry is deleted |
 | query-cache-043 | persistence-pins-lifetime | Turn persistence on and read the retention of resource-list and resource-item keys (one denylisted) and of a non-resource persisted prefix | The resource keys keep the resource-cache retention constant; the other resolves to the maximum age |
+| query-cache-044 | persistence-restore-checks | Restore the subject's current entry holding an allowlisted query, a denylisted resource key, a never-persisted prefix and an unlisted prefix | Only the allowlisted query is hydrated |
 ## Edge Cases
 
 - **Null/empty input**: the session-watch guard's initial last-seen subject
@@ -330,6 +334,9 @@ component.
   still live in the same step as the hydrate and drops its rows otherwise.
 - **An entry under the right key for the wrong subject**: treated as unreadable
   and deleted.
+- **A blob holding a key a later release denies**: written before the key was
+  denied, under a buster nobody changed. Restore filters every query through
+  the current rules, so the denied key is dropped rather than hydrated.
 - **A sign-out whose deletion never commits**: the page navigates away in the
   same tick, or the tab that saw the sign-out never configured persistence. The
   entry is left on the device until the next configured load of the origin,

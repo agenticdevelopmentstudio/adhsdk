@@ -52,6 +52,9 @@
   still live in the same step as the hydrate and drops its rows otherwise.
 - **An entry under the right key for the wrong subject**: treated as unreadable
   and deleted.
+- **A blob holding a key a later release denies**: written before the key was
+  denied, under a buster nobody changed. Restore filters every query through
+  the current rules, so the denied key is dropped rather than hydrated.
 - **A sign-out whose deletion never commits**: the page navigates away in the
   same tick, or the tab that saw the sign-out never configured persistence. The
   entry is left on the device until the next configured load of the origin,

@@ -200,6 +200,26 @@ describe('restore', () => {
     expect(client.getQueryData(['workspaces'])).toBeUndefined()
   })
 
+  it('query-cache-044 hydrates only what the current allowlist and denylists would persist', async () => {
+    // Written by an older build, before these keys were denied, under a buster nobody changed.
+    const scratch = new rq.QueryClient()
+    scratch.setQueryData(['workspaces'], [{ id: 'ws-1' }])
+    scratch.setQueryData(['resource-list', 'u', 'billing:eco-1:accounts'], [{ id: 'payer' }])
+    scratch.setQueryData(['api-tokens'], [{ id: 'tok' }])
+    scratch.setQueryData(['never-listed'], { x: 1 })
+    idb.data.set('rq:user-1', JSON.stringify({
+      sub: 'user-1',
+      client: { timestamp: Date.now(), buster: '1:b1', clientState: rq.dehydrate(scratch) },
+    }))
+    const mod = await freshQueryModule()
+    const client = mod.getToolkitQueryClient()
+    mod.configureQueryPersistence({ buster: 'b1' })
+    await waitFor(() => expect(client.getQueryData(['workspaces'])).toEqual([{ id: 'ws-1' }]))
+    expect(client.getQueryData(['resource-list', 'u', 'billing:eco-1:accounts'])).toBeUndefined()
+    expect(client.getQueryData(['api-tokens'])).toBeUndefined()
+    expect(client.getQueryData(['never-listed'])).toBeUndefined()
+  })
+
   it('query-cache-033 hydrates the signed-in subject’s current blob', async () => {
     idb.data.set('rq:user-1', entry({ sub: 'user-1', buster: '1:b1' }))
     const mod = await freshQueryModule()

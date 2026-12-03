@@ -133,7 +133,10 @@ off until a host turns it on.
   written for a different subject, under a different buster, older than the
   maximum age, or that cannot be read. Restore MUST NOT block rendering, MUST
   NOT replace an entry holding newer data, and MUST NOT hydrate once the
-  subject it started for is no longer the signed-in one.
+  subject it started for is no longer the signed-in one. Restore MUST hydrate
+  only the queries the current build would persist (the persistence-allowlist
+  rules, applied again on the way in) and no mutations, so a key a later
+  release denies is never painted from a blob an older one wrote.
 - **persistence-buster**: the buster an entry is checked against MUST be the
   toolkit's cache-schema number joined to the host's buster, so a change to
   either starts every device from an empty cache.
