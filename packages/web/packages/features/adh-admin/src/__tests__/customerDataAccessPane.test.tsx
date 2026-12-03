@@ -1,13 +1,19 @@
 // @vitest-environment jsdom
-// Customer Data Access: its three parts are each a page (the admin rail lists them), the bare page
-// forwards a `?tab=` link from when they were tabs, View history on a request opens the Viewing
-// history page for that access, and that page keeps the access in `?access=`. Mocks only the data
-// boundary (the hooks) and the router.
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+// Customer Data Access: its three parts are each a page (the admin rail lists them), each says
+// what the section is for, a form with something typed in asks before it is left, View history on
+// a request opens the Viewing history page for that access, and that page keeps the access in
+// `?access=`. (A `?tab=` link from when the parts were tabs is the site's redirect, pinned in
+// adh-registry's build-fields test.) Mocks only the data boundary (the hooks) and the router,
+// whose address is `search` below: `replace` and `push` move it, as Next's router does.
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+const nav = vi.hoisted(() => ({ search: "" }));
 const router = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn() }));
-vi.mock("next/navigation", () => ({ useRouter: () => router }));
+vi.mock("next/navigation", () => ({
+  useRouter: () => router,
+  useSearchParams: () => new URLSearchParams(nav.search),
+}));
 
 const hooks = vi.hoisted(() => ({
   useOperatorSupportGrants: vi.fn(),
@@ -24,6 +30,8 @@ vi.mock("@adh-sdk/data/support", async (importOriginal) => ({
 }));
 
 import type { SupportAdminGrant } from "@adh-sdk/data/support";
+import { confirmNavigation } from "@adh-sdk/ui/lib/navigation-guard";
+import { CUSTOMER_DATA_OVERVIEW } from "../adminTopics";
 import {
   CustomerDataAccessPane,
   CustomerDataEmergencyPane,
@@ -52,12 +60,16 @@ const ENDED: SupportAdminGrant = {
   targetName: "Sam",
 };
 
-const setUrl = (path: string) => window.history.replaceState(null, "", path);
+/** Where the router is: only the query matters to these pages. */
+const setUrl = (path: string) => {
+  nav.search = path.includes("?") ? path.slice(path.indexOf("?")) : "";
+};
 
 beforeEach(() => {
   setUrl("/customer-data");
-  router.push.mockClear();
-  router.replace.mockClear();
+  router.push.mockReset();
+  router.replace.mockReset();
+  router.replace.mockImplementation((href: string) => setUrl(href));
   hooks.useOperatorSupportGrants.mockReturnValue({ data: { items: [ENDED], nextCursor: null }, error: null, isLoading: false });
   hooks.useOperatorSupportAccess.mockReturnValue({ data: undefined, error: null, isLoading: false });
 });
@@ -66,27 +78,9 @@ afterEach(cleanup);
 const title = () => screen.getAllByRole("heading", { level: 2 })[0]?.textContent;
 
 describe("CustomerDataAccessPane (the bare /customer-data page)", () => {
-  it("renders nothing of its own: the rail's nudge fills the detail", () => {
+  it("renders nothing of its own: the rail's overview fills the detail", () => {
     const { container } = render(<CustomerDataAccessPane />);
     expect(container.textContent).toBe("");
-    expect(router.replace).not.toHaveBeenCalled();
-  });
-
-  it.each([
-    ["?tab=requests", "/customer-data/requests"],
-    ["?tab=emergency", "/customer-data/emergency"],
-    ["?tab=history", "/customer-data/history"],
-    [`?tab=history&access=${GRANT_ID}`, `/customer-data/history?access=${GRANT_ID}`],
-  ])("forwards the old tab link %s to %s", async (search, to) => {
-    setUrl(`/customer-data${search}`);
-    render(<CustomerDataAccessPane />);
-    await waitFor(() => expect(router.replace).toHaveBeenCalledWith(to));
-  });
-
-  it("ignores a ?tab= it doesn't know", () => {
-    setUrl("/customer-data?tab=nope");
-    render(<CustomerDataAccessPane />);
-    expect(router.replace).not.toHaveBeenCalled();
   });
 });
 
@@ -96,6 +90,31 @@ describe("the three parts", () => {
     expect(title()).toBe("Permission requests");
     expect(screen.getByRole("form", { name: "Ask for permission" })).toBeTruthy();
     expect(hooks.useOperatorSupportAccess).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["Permission requests", CustomerDataRequestsPane],
+    ["Emergency access", CustomerDataEmergencyPane],
+    ["Viewing history", CustomerDataHistoryPane],
+  ])("%s says what the section is for, since a link can land straight on it", (_name, Pane) => {
+    render(<Pane />);
+    expect(screen.getByText(CUSTOMER_DATA_OVERVIEW)).toBeTruthy();
+  });
+
+  it.each([
+    ["Permission requests", CustomerDataRequestsPane, "Reason"],
+    ["Emergency access", CustomerDataEmergencyPane, "Reason"],
+  ])("%s asks before throwing away what was typed", async (_name, Pane, field) => {
+    render(<Pane />);
+    // Nothing typed: leaving is not questioned.
+    await expect(confirmNavigation()).resolves.toBe(true);
+    fireEvent.change(screen.getByLabelText(field), { target: { value: "Their sync stalled" } });
+    let answer: Promise<boolean> | undefined;
+    act(() => {
+      answer = confirmNavigation();
+    });
+    fireEvent.click(await screen.findByRole("button", { name: /stay/i }));
+    await expect(answer).resolves.toBe(false);
   });
 
   it("Emergency access: its title and form, without fetching the requests", () => {
@@ -120,24 +139,21 @@ describe("the three parts", () => {
     expect((screen.getByLabelText("Access id") as HTMLInputElement).value).toBe(GRANT_ID);
   });
 
-  it("Viewing history writes a pasted access to ?access= and shows it", async () => {
+  it("Viewing history writes a pasted access to ?access= and shows it", () => {
     setUrl("/customer-data/history");
-    render(<CustomerDataHistoryPane />);
+    const { rerender } = render(<CustomerDataHistoryPane />);
     fireEvent.change(screen.getByLabelText("Access id"), { target: { value: GRANT_ID } });
     fireEvent.click(screen.getByRole("button", { name: "Show history" }));
-    await waitFor(() => expect(window.location.search).toBe(`?access=${GRANT_ID}`));
+    expect(router.replace).toHaveBeenCalledWith(`/customer-data/history?access=${GRANT_ID}`);
+    rerender(<CustomerDataHistoryPane />);
     expect(hooks.useOperatorSupportAccess).toHaveBeenLastCalledWith({ grantId: GRANT_ID, cursor: undefined });
   });
 
-  it("Viewing history follows the address back and forward", async () => {
+  it("Viewing history follows the router to another access", () => {
     setUrl("/customer-data/history");
-    render(<CustomerDataHistoryPane />);
+    const { rerender } = render(<CustomerDataHistoryPane />);
     setUrl(`/customer-data/history?access=${GRANT_ID}`);
-    act(() => {
-      window.dispatchEvent(new PopStateEvent("popstate"));
-    });
-    await waitFor(() =>
-      expect((screen.getByLabelText("Access id") as HTMLInputElement).value).toBe(GRANT_ID),
-    );
+    rerender(<CustomerDataHistoryPane />);
+    expect((screen.getByLabelText("Access id") as HTMLInputElement).value).toBe(GRANT_ID);
   });
 });

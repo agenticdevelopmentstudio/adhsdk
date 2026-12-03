@@ -1,11 +1,15 @@
 "use client";
 
-import { useEffect, useSyncExternalStore, type ReactElement, type ReactNode } from "react";
-import { useRouter } from "next/navigation";
+import { Suspense, type ReactElement, type ReactNode } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 
 import { FeatureTitle } from "@adh-sdk/resource";
 
-import { CUSTOMER_DATA_SUBTOPICS, type CustomerDataSubtopicId } from "../adminTopics";
+import {
+  CUSTOMER_DATA_OVERVIEW,
+  CUSTOMER_DATA_SUBTOPICS,
+  type CustomerDataSubtopicId,
+} from "../adminTopics";
 import { CustomerDataEmergencyTab } from "./CustomerDataEmergencyTab";
 import { CustomerDataHistoryTab } from "./CustomerDataHistoryTab";
 import { CustomerDataRequestsTab } from "./CustomerDataRequestsTab";
@@ -17,52 +21,20 @@ const BASE = "/customer-data";
 export const customerDataHistoryHref = (accessId: string): string =>
   `${BASE}/history?access=${encodeURIComponent(accessId)}`;
 
-const isPart = (v: string | null): v is CustomerDataSubtopicId =>
-  CUSTOMER_DATA_SUBTOPICS.some((p) => p.id === v);
-
-/** Fired after the history page rewrites the address, which `replaceState` does not announce. */
-const URL_CHANGED = "adh:customer-data-url";
-
-const subscribeToUrl = (onChange: () => void) => {
-  window.addEventListener("popstate", onChange);
-  window.addEventListener(URL_CHANGED, onChange);
-  return () => {
-    window.removeEventListener("popstate", onChange);
-    window.removeEventListener(URL_CHANGED, onChange);
-  };
-};
-
-/** The address's query, or null on the server and while hydrating, before the address is known.
- *  Read with `useSyncExternalStore`, not `useSearchParams`, which would need a Suspense boundary
- *  in every page that renders these panes. */
-const useSearch = (): string | null =>
-  useSyncExternalStore(
-    subscribeToUrl,
-    () => window.location.search,
-    () => null,
-  );
-
 /**
  * Customer Data Access itself, the page at /customer-data. Its three parts are the admin rail's
- * topic list under it, so with none chosen the rail's own nudge fills the detail and this renders
- * nothing. It only forwards a link from when the parts were tabs on this one page
- * (`?tab=requests|emergency|history`, with `&access=` for a history) to the part's own page.
+ * topic list under it, so with none chosen the rail shows the section's overview in the detail
+ * and this renders nothing. A link from when the parts were tabs on this one page
+ * (`?tab=requests|emergency|history`) never reaches it: the site's redirects send it to the part
+ * before anything renders (the `admin` entry's `extraRedirects` in the site registry).
  */
-export function CustomerDataAccessPane(_props: { help?: ReactNode } = {}): null {
-  const router = useRouter();
-  const search = useSearch();
-  useEffect(() => {
-    if (search === null) return;
-    const query = new URLSearchParams(search);
-    const tab = query.get("tab");
-    if (!isPart(tab)) return;
-    const access = query.get("access");
-    router.replace(tab === "history" && access ? customerDataHistoryHref(access) : `${BASE}/${tab}`);
-  }, [search, router]);
+export function CustomerDataAccessPane(): null {
   return null;
 }
 
-/** The frame every part shares: the part's title, then its body scrolling under it. */
+/** The frame every part shares: the part's title, what the section is for, then the part's body
+ *  scrolling under it. The notice is here, not only in the rail's overview, because a link or an
+ *  old address lands straight on a part. */
 function PartFrame({
   part,
   help,
@@ -76,7 +48,10 @@ function PartFrame({
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
       <FeatureTitle title={title} help={help} />
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-4 overflow-y-auto px-6 pb-8 pt-2">{children}</div>
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-4 overflow-y-auto px-6 pb-8 pt-2">
+        <p className="max-w-2xl text-sm text-apt-text">{CUSTOMER_DATA_OVERVIEW}</p>
+        {children}
+      </div>
     </div>
   );
 }
@@ -101,26 +76,34 @@ export function CustomerDataEmergencyPane({ help }: { help?: ReactNode } = {}): 
   );
 }
 
+/** The history for the access the address names. `useSearchParams` follows the router, so the
+ *  access View history pushed is the one shown on the first render after it, and a pasted access
+ *  written back with `router.replace` re-renders here like any other navigation. */
+function HistoryForAddress(): ReactElement {
+  const router = useRouter();
+  const accessId = useSearchParams().get("access") ?? undefined;
+  return (
+    // Keyed by the access, so another access starts the page afresh.
+    <CustomerDataHistoryTab
+      key={accessId ?? ""}
+      accessId={accessId}
+      onAccessIdChange={(id) => router.replace(customerDataHistoryHref(id))}
+    />
+  );
+}
+
 /**
  * Viewing history: every page viewed under one access. The access is in the address,
- * `?access=`, so a reload or a shared link shows the same history. Nothing renders until the
- * address is known, so the page never fetches without the access it names.
+ * `?access=`, so a reload or a shared link shows the same history. The Suspense boundary is what
+ * `useSearchParams` needs on a prerendered page; nothing renders until the address is known, so
+ * the page never fetches without the access it names.
  */
 export function CustomerDataHistoryPane({ help }: { help?: ReactNode } = {}): ReactElement {
-  const search = useSearch();
-  const accessId = new URLSearchParams(search ?? "").get("access") ?? undefined;
-  const show = (id: string) => {
-    const url = new URL(window.location.href);
-    url.searchParams.set("access", id);
-    window.history.replaceState(window.history.state, "", url);
-    window.dispatchEvent(new Event(URL_CHANGED));
-  };
   return (
     <PartFrame part="history" help={help}>
-      {search !== null && (
-        // Keyed by the access, so another access starts the page afresh.
-        <CustomerDataHistoryTab key={accessId ?? ""} accessId={accessId} onAccessIdChange={show} />
-      )}
+      <Suspense fallback={null}>
+        <HistoryForAddress />
+      </Suspense>
     </PartFrame>
   );
 }

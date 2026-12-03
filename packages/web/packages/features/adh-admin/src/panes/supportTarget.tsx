@@ -40,6 +40,10 @@ export const emptySupportTarget = (hours: number): SupportTargetDraft => ({
   hours: String(hours),
 });
 
+/** Whether anything has been typed into the draft: what leaving the page would throw away. */
+export const supportTargetTyped = (d: SupportTargetDraft): boolean =>
+  [d.targetId, d.ecosystemId, d.reason].some((v) => v.trim() !== "");
+
 /** What is wrong with the draft, as one sentence; null when it can be sent. */
 export function supportTargetProblem(d: SupportTargetDraft, maxHours: number): string | null {
   if (!isUuidText(d.targetId)) return "The person's id isn't valid. Paste their full id.";

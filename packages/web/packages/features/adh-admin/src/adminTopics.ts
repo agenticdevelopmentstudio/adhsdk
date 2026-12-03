@@ -110,6 +110,11 @@ export type AdminTopic = {
   overviewHelp?: string;
 };
 
+/** What Customer Data Access is for: the section's overview while no part is chosen, and the
+ *  notice at the top of each part, since a link or an old address lands straight on a part. */
+export const CUSTOMER_DATA_OVERVIEW =
+  "Support sometimes needs to see a customer's data to help them. Ask the person for permission first. In an emergency you can open access without asking; the person is told and can end it. Every page viewed is recorded.";
+
 /** Customer Data Access's three parts, in rail (alphabetical) order. Each is its own page under
  *  /customer-data, so the hub's topic list does what tabs did on one page before 2026-12-03. */
 export const CUSTOMER_DATA_SUBTOPICS = [
@@ -226,8 +231,7 @@ export const ADMIN_TOPICS: AdminTopic[] = [
     description: "Ask permission to see a customer's data, open it in an emergency, and see what was viewed",
     icon: LifeBuoy,
     subtopics: CUSTOMER_DATA_SUBTOPICS,
-    overviewHelp:
-      "Support sometimes needs to see a customer's data to help them. Ask the person for permission first. In an emergency you can open access without asking; the person is told and can end it. Every page viewed is recorded.",
+    overviewHelp: CUSTOMER_DATA_OVERVIEW,
   },
   {
     id: "feature-flags",

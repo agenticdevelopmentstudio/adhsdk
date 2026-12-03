@@ -13,6 +13,9 @@ const hooks = vi.hoisted(() => ({
   revoke: vi.fn(),
 }));
 
+// The form asks before a navigation throws away what was typed, through the router.
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }) }));
+
 vi.mock("@adh-sdk/data/support", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@adh-sdk/data/support")>()),
   useOperatorSupportGrants: hooks.useOperatorSupportGrants,

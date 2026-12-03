@@ -13,10 +13,13 @@ import { ErrorText } from "@adh-sdk/ui/components/error-text";
 import { Input } from "@adh-sdk/ui/components/input";
 import { Label } from "@adh-sdk/ui/components/label";
 import { Textarea } from "@adh-sdk/ui/components/textarea";
+import { UnsavedChangesGuard } from "@adh-sdk/ui/components/unsaved-changes-guard";
+import { useRouter } from "next/navigation";
 
 import { formatDateTime } from "../lib/timestamps";
 import {
   emptySupportTarget,
+  supportTargetTyped,
   supportRefusalText,
   supportTargetProblem,
   SupportTargetFields,
@@ -41,6 +44,8 @@ export function CustomerDataEmergencyTab(): ReactElement {
   const [reference, setReference] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [opened, setOpened] = useState<SupportAdminGrant | null>(null);
+  const router = useRouter();
+  const typed = supportTargetTyped(draft) || attestation.trim() !== "" || reference.trim() !== "";
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -74,6 +79,9 @@ export function CustomerDataEmergencyTab(): ReactElement {
 
   return (
     <form aria-label="Emergency access" noValidate onSubmit={submit} className="flex max-w-xl flex-col gap-3">
+      {/* Each part of Customer Data Access is its own page, so moving to another part unmounts
+          this form: ask before throwing away what was typed. */}
+      <UnsavedChangesGuard when={typed} onNavigate={(href) => router.push(href)} />
       <p className="text-sm text-apt-text">
         Use this only when someone can&apos;t be asked and it can&apos;t wait, such as an outage that is hiding
         their data. Access opens at once, for up to {SUPPORT_BREAK_GLASS_HOURS_MAX} hours. The person is told and

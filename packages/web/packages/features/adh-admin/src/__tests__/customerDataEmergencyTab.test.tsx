@@ -6,6 +6,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const hooks = vi.hoisted(() => ({ breakGlass: vi.fn() }));
 
+// The form asks before a navigation throws away what was typed, through the router.
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }) }));
+
 vi.mock("@adh-sdk/data/support", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@adh-sdk/data/support")>()),
   useBreakGlass: () => ({ mutateAsync: hooks.breakGlass, isPending: false }),
