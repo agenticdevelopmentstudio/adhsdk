@@ -14,6 +14,7 @@ const hooks = vi.hoisted(() => ({
   sites: [] as unknown[],
   managedEcosystemIds: [] as (string | undefined)[],
   addressEcosystemIds: [] as (string | undefined)[],
+  ownerReads: [] as string[],
   handle: "acme-product" as string | null,
   handleError: null as Error | null,
   error: null as unknown,
@@ -48,7 +49,10 @@ vi.mock("@adh-sdk/data/adh-sites", async (importOriginal) => {
       if (state === undefined) hooks.managedEcosystemIds.push(ecosystemId);
       return query(ecosystemId !== undefined && state === undefined);
     },
-    useOwnerSites: (owner: string | undefined) => query(owner !== undefined),
+    useOwnerSites: (owner: string | undefined) => {
+      if (owner !== undefined) hooks.ownerReads.push(owner);
+      return query(owner !== undefined);
+    },
     useSiteEcosystemAddress: (ecosystemId: string | undefined) => {
       hooks.addressEcosystemIds.push(ecosystemId);
       return {
@@ -138,6 +142,7 @@ beforeEach(() => {
   hooks.sites = [site()];
   hooks.managedEcosystemIds = [];
   hooks.addressEcosystemIds = [];
+  hooks.ownerReads = [];
   hooks.handle = "acme-product";
   hooks.handleError = null;
   hooks.error = null;
@@ -254,5 +259,76 @@ describe("AdhSitesFeature scoped to a named ecosystem", () => {
 
     renderFeature([]);
     expect(screen.getByText("Sites isn't turned on for this workspace yet.")).toBeInTheDocument();
+  });
+});
+
+// A member at the workspace's old address `/<workspace>/sites/<slug>` for a site of another
+// ecosystem the workspace owns (every site's address before migration 0341) is told where the site
+// is now, as the visitor view is.
+describe("AdhSitesFeature onMoved", () => {
+  const elsewhere = () =>
+    site({ address: { ecosystem: "acme-docs", site: "narratives-run", path: "/acme-docs/sites/narratives-run" } });
+
+  it("tells the host the address of a site of another ecosystem at the workspace's path, once", () => {
+    hooks.canManage = false;
+    hooks.sites = [elsewhere()];
+    const onMoved = vi.fn();
+    const { rerender } = render(
+      <AdhSitesFeature workspaceSlug="acme" path={["narratives-run"]} navigate={navigate} onMoved={onMoved} />,
+    );
+    expect(onMoved).toHaveBeenCalledTimes(1);
+    expect(onMoved).toHaveBeenCalledWith("/acme-docs/sites/narratives-run");
+    expect(hooks.ownerReads).toContain("acme");
+    expect(screen.getByText("Loading…")).toBeInTheDocument();
+    // A host passes a new callback on every render; the address is still told once.
+    rerender(
+      <AdhSitesFeature workspaceSlug="acme" path={["narratives-run"]} navigate={navigate} onMoved={onMoved} />,
+    );
+    expect(onMoved).toHaveBeenCalledTimes(1);
+  });
+
+  it("reads the workspace handle lower-cased", () => {
+    hooks.canManage = false;
+    hooks.sites = [elsewhere()];
+    const onMoved = vi.fn();
+    render(<AdhSitesFeature workspaceSlug="Acme" path={["narratives-run"]} navigate={navigate} onMoved={onMoved} />);
+    expect(hooks.ownerReads).toContain("acme");
+    expect(onMoved).toHaveBeenCalledWith("/acme-docs/sites/narratives-run");
+  });
+
+  it("says nothing for the workspace's own site", () => {
+    const onMoved = vi.fn();
+    render(<AdhSitesFeature workspaceSlug="acme" path={["narratives-run"]} navigate={navigate} onMoved={onMoved} />);
+    expect(onMoved).not.toHaveBeenCalled();
+    expect(screen.queryByText("Loading…")).not.toBeInTheDocument();
+  });
+
+  it("says nothing on the list, whatever addresses its sites have", () => {
+    hooks.sites = [elsewhere()];
+    const onMoved = vi.fn();
+    render(<AdhSitesFeature workspaceSlug="acme" path={[]} navigate={navigate} onMoved={onMoved} />);
+    expect(onMoved).not.toHaveBeenCalled();
+  });
+
+  it("says nothing when the host named the ecosystem", () => {
+    hooks.sites = [elsewhere()];
+    const onMoved = vi.fn();
+    render(
+      <AdhSitesFeature
+        workspaceSlug="acme"
+        ecosystemId="eco-product"
+        path={["narratives-run"]}
+        navigate={navigate}
+        onMoved={onMoved}
+      />,
+    );
+    expect(onMoved).not.toHaveBeenCalled();
+    expect(hooks.ownerReads).toEqual([]);
+  });
+
+  it("reads no owner list without an onMoved (a manager's view reads the managed list instead)", () => {
+    hooks.sites = [elsewhere()];
+    render(<AdhSitesFeature workspaceSlug="acme" path={["narratives-run"]} navigate={navigate} />);
+    expect(hooks.ownerReads).toEqual([]);
   });
 });
