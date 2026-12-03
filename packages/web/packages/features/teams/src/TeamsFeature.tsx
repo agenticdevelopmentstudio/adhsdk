@@ -4,7 +4,6 @@ import { useCallback, type ReactElement } from "react";
 import { useRouter } from "next/navigation";
 import { Settings, Users, Shield, UsersRound } from "lucide-react";
 import { teamsApi, type Team } from "@adh-sdk/data/teams";
-import { ecosystemsApi } from "@adh-sdk/data/ecosystems";
 import {
   useResourceItemQuery,
   useResourceList,
@@ -19,6 +18,7 @@ import { TeamSettingsPane } from "./TeamSettingsPane";
 import { TeamMembersPane } from "./TeamMembersPane";
 import { TeamPermissionsPane } from "./TeamPermissionsPane";
 import { TeamDetail, teamBlank, teamValidate } from "./TeamDetail";
+import { TEAMS_ECOSYSTEM_LOOKUP_KEY, loadTeams, loadTeamsEcosystemId } from "./first-read";
 
 /**
  * The Teams feature workspace (FTD model): a team selector popup whose unselected
@@ -75,9 +75,9 @@ export function TeamsFeature({
     isSettled: lookupSettled,
     error: lookupError,
   } = useResourceItemQuery<string | null>(
-    "workspace:default-ecosystem-id",
+    TEAMS_ECOSYSTEM_LOOKUP_KEY,
     slug ?? null,
-    ecosystemsApi.ecosystemIdForSlug,
+    loadTeamsEcosystemId,
   );
   const ecosystemId = resolvedEcosystemId ?? undefined;
   // The lookup's terminal non-success states get DEFINED surfaces (never an eternal
@@ -101,7 +101,7 @@ export function TeamsFeature({
   const load = useCallback(
     () =>
       ecosystemId
-        ? teamsApi.list(ecosystemId)
+        ? loadTeams(ecosystemId)
         : slug != null && lookup === "pending"
           ? new Promise<Team[]>(() => {}) // slug resolving: leave items = null (Loading…)
           : Promise.resolve<Team[]>([]), // unscoped / failed / no-ecosystem: defined empty state
