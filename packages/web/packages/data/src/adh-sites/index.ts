@@ -4,6 +4,7 @@
 // owner's sites, and their react-query hooks. Hand-written wire types, as every client in this
 // package (see ../sets/wire.ts).
 export * from './wire'
+export * from './owner-site-pick'
 export * from './site-client'
 export * from './feed'
 export * from './manage-client'
