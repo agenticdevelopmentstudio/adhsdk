@@ -433,7 +433,7 @@ final class SessionControllerTests: XCTestCase {
         let harness = makeHarness()
         let attempts = Counter()
         harness.stub.on(.post, "/oauth/signin/exchange") { _, _ in
-            if attempts.next() == 1 { throw URLError(.networkConnectionLost) }
+            if attempts.next() == 1 { throw URLError(.cannotConnectToHost) }
             return StubClientTransport.Response(json: Self.exchangeJSON)
         }
         let social = CannedSocial()
@@ -483,8 +483,12 @@ final class SessionControllerTests: XCTestCase {
     }
 
     func testOnlyAFailureBeforeAnAnswerIsRetried() {
-        XCTAssertTrue(BrowserSignIn.shouldRetryExchange(after: URLError(.networkConnectionLost)))
-        XCTAssertTrue(BrowserSignIn.shouldRetryExchange(after: URLError(.timedOut)))
+        XCTAssertTrue(BrowserSignIn.shouldRetryExchange(after: URLError(.notConnectedToInternet)))
+        XCTAssertTrue(BrowserSignIn.shouldRetryExchange(after: URLError(.cannotConnectToHost)))
+        XCTAssertTrue(BrowserSignIn.shouldRetryExchange(after: URLError(.dnsLookupFailed)))
+        // Either may come after the backend took the code.
+        XCTAssertFalse(BrowserSignIn.shouldRetryExchange(after: URLError(.timedOut)))
+        XCTAssertFalse(BrowserSignIn.shouldRetryExchange(after: URLError(.networkConnectionLost)))
         XCTAssertFalse(BrowserSignIn.shouldRetryExchange(after: URLError(.cancelled)))
         XCTAssertFalse(BrowserSignIn.shouldRetryExchange(after: CancellationError()))
         XCTAssertFalse(BrowserSignIn.shouldRetryExchange(after: SessionError.invalidCredentials))

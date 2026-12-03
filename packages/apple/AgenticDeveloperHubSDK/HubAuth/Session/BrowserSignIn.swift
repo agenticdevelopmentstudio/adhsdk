@@ -65,24 +65,23 @@ public enum BrowserSignIn {
     }
 
     /// Whether a failed exchange may be sent again with the same code. Only a
-    /// failure that never reached the backend qualifies, so the code is still
-    /// unused:
+    /// connection that failed before the request went out qualifies (no
+    /// network, a host that could not be found or reached, a TLS handshake
+    /// that failed), because only then is the code certainly unused.
     ///
-    /// - a `SessionError` means the backend answered, and the code is spent;
-    /// - a `DecodingError` means it answered 200 with a body that did not
-    ///   decode, so the code is spent too;
-    /// - a cancellation (`CancellationError`, `URLError.cancelled`) is the
-    ///   caller giving up, not a failure to recover from.
-    ///
-    /// Everything else is the transport failing before an answer.
+    /// Everything else is not retried: an answer of any kind (a
+    /// `SessionError`, a body that did not decode), a cancellation, and a
+    /// failure after the request may have been sent (a timeout, a connection
+    /// lost mid-answer), since the backend may already have redeemed the
+    /// single-use code and a second try could only be refused.
     public static func shouldRetryExchange(after error: any Error) -> Bool {
-        switch error {
-        case is SessionError, is DecodingError, is CancellationError:
-            false
-        case let error as URLError where error.code == .cancelled:
-            false
-        default:
-            true
-        }
+        guard let error = error as? URLError else { return false }
+        return preSendFailures.contains(error.code)
     }
+
+    /// The `URLError` codes that mean the request never left the device.
+    private static let preSendFailures: Set<URLError.Code> = [
+        .notConnectedToInternet, .cannotFindHost, .dnsLookupFailed, .cannotConnectToHost,
+        .secureConnectionFailed, .dataNotAllowed, .internationalRoamingOff, .callIsActive,
+    ]
 }
