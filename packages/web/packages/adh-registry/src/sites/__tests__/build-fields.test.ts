@@ -58,6 +58,12 @@ describe("site build fields", () => {
       { source: "/support-grants", destination: "/customer-data/requests", permanent: true },
       { source: "/break-glass", destination: "/customer-data/emergency", permanent: true },
       { source: "/support-access", destination: "/customer-data/history", permanent: true },
+      ...["emergency", "history", "requests"].map((part) => ({
+        source: "/customer-data",
+        has: [{ type: "query", key: "tab", value: part }],
+        destination: `/customer-data/${part}`,
+        permanent: true,
+      })),
     ]);
   });
 

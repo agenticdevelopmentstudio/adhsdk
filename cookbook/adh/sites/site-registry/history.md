@@ -1,7 +1,7 @@
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
-| 4.0.0 | 2026-12-03 | Mike Fullerton | The admin share lists Customer Data Access and its three part pages; the old support pages are redirects. |
+| 4.0.0 | 2026-12-03 | Mike Fullerton | The admin share lists Customer Data Access and its three part pages; the old support pages are redirects. extraRedirects may match on the query (has), for the admin site's ?tab= links. |
 | 3.0.0 | 2026-11-26 | Mike Fullerton | The product-site hub segment replaces admin-site |
 | 2.0.0 | 2026-11-26 | Mike Fullerton | Breaking: the 'product-admin' SiteId is renamed 'product-sites': the wildcard site (wildcardHost, env after the handle, hostForEnv patterns, single-URL helpers and siteIdentity refuse it, no SSO origin), not admin-gated and unlisted; its share under /admin |
 | 1.6.1 | 2026-11-24 | Mike Fullerton | workspace-route-not-derived-from-has-home names myagenticdevteam: hasHome true, no workspace route |

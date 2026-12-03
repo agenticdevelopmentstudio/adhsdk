@@ -87,6 +87,9 @@ export type SiteRedirect = {
   readonly source: string
   readonly destination: string
   readonly permanent: boolean
+  /** Next's `has`: the redirect applies only when the request carries this query value. A
+   *  mutable array, because that is the type Next's own `Redirect` takes. */
+  readonly has?: { type: 'query'; key: string; value?: string }[]
 }
 
 export interface SiteDef {
@@ -486,10 +489,19 @@ export const SITE_BUILD: Partial<Record<SiteId, SiteBuildConfig>> = {
     handRolledConfig: true,
     // The three support pages became Customer Data Access (2026-12-02), whose parts are each a
     // page under it (2026-12-03); each old address opens the part that shows what it used to.
+    // A link from when the parts were tabs on the one page, `/customer-data?tab=<part>`, is sent
+    // to that part here, before anything renders. Next passes the query on, so an `access=`
+    // reaches Viewing history.
     extraRedirects: [
       { source: '/support-grants', destination: '/customer-data/requests', permanent: true },
       { source: '/break-glass', destination: '/customer-data/emergency', permanent: true },
       { source: '/support-access', destination: '/customer-data/history', permanent: true },
+      ...(['emergency', 'history', 'requests'] as const).map((part) => ({
+        source: '/customer-data',
+        has: [{ type: 'query' as const, key: 'tab', value: part }],
+        destination: `/customer-data/${part}`,
+        permanent: true,
+      })),
     ],
   },
   'product-sites': { handRolledConfig: true },
