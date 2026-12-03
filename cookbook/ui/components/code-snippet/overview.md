@@ -1,5 +1,5 @@
 
-The shared `CodeSnippet` in `@adh-sdk/ui`: a bordered block that shows a piece of code verbatim in a monospace face. Per the source comment it "follows the Code card in the ADH Sites elements mockup" (`pre.code`): the block scrolls sideways instead of wrapping, the language appears as a small label, and a copy button sits in the top-right corner.
+The shared `CodeSnippet` in `@adh-sdk/ui`: a bordered block that shows a piece of code verbatim in a monospace face. Per the source comment it "follows the Code card in the ADH Sites elements mockup" (`pre.code`): the block scrolls sideways instead of wrapping (or wraps, with `wrap`), the language appears as a small label, and a copy button sits in the top-right corner.
 
 It takes three props: `code` (the text, required), `language` (an optional label) and `className`. The source states that there is no syntax highlighting: "`ui` cannot import a highlighter, so the code renders as plain text."
 

@@ -5,7 +5,7 @@ import { CopyButton } from "./copy-button"
 
 // Follows the "Code" card in the ADH Sites elements mockup
 // (docs/planning/2026-12-01-adh-sites-checklist-mockups/elements.html, `pre.code`):
-// a bordered monospace block that scrolls sideways, with the language as a
+// a bordered monospace block that scrolls sideways (or wraps, with `wrap`), with the language as a
 // small label and a copy button. No syntax highlighting: `ui` cannot import a
 // highlighter, so the code renders as plain text.
 
@@ -14,15 +14,21 @@ export interface CodeSnippetProps {
   code: string
   /** An optional language name, shown as a small label. */
   language?: string
+  /**
+   * Wrap long lines inside the box instead of scrolling it sideways: for a shell command in a
+   * narrow surface (a dialog), where a long line would otherwise push its container wider. Line
+   * breaks in `code` stay where they are, and the copy button still copies `code` exactly.
+   */
+  wrap?: boolean
   className?: string
 }
 
-export function CodeSnippet({ code, language, className }: CodeSnippetProps) {
+export function CodeSnippet({ code, language, wrap = false, className }: CodeSnippetProps) {
   return (
     <div
       data-slot="code-snippet"
       className={cn(
-        "relative overflow-hidden rounded-lg border border-apt-border bg-apt-surface-2",
+        "relative min-w-0 overflow-hidden rounded-lg border border-apt-border bg-apt-surface-2",
         className,
       )}
     >
@@ -37,8 +43,13 @@ export function CodeSnippet({ code, language, className }: CodeSnippetProps) {
         ) : null}
         <CopyButton getText={() => code} label="Copy code" />
       </div>
-      <pre className="m-0 overflow-x-auto px-3.5 py-2.5 pr-24 font-mono text-[0.78rem] leading-relaxed text-apt-text">
-        <code className="whitespace-pre">{code}</code>
+      <pre
+        className={cn(
+          "m-0 px-3.5 py-2.5 pr-24 font-mono text-[0.78rem] leading-relaxed text-apt-text",
+          wrap ? "whitespace-pre-wrap" : "overflow-x-auto",
+        )}
+      >
+        <code className={wrap ? "whitespace-pre-wrap [overflow-wrap:anywhere]" : "whitespace-pre"}>{code}</code>
       </pre>
     </div>
   )

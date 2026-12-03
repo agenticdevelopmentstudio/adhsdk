@@ -1,0 +1,22 @@
+
+- **renders-code-verbatim**: The component MUST render the `code` string as the text of a `code` element inside a `pre` element, with no transformation of its characters.
+- **preserves-whitespace**: The component MUST keep spaces and line breaks in `code` as written (`whitespace-pre` on the `code` element).
+- **no-highlighting**: The component MUST NOT apply syntax highlighting; the code is one run of plain text with one color.
+- **scrolls-horizontally**: The component MUST let the `pre` scroll horizontally when a line is wider than the block (`overflow-x-auto`).
+- **no-line-wrap**: The component MUST NOT wrap a long line onto a second line.
+- **marks-slot**: The component MUST set `data-slot="code-snippet"` on its outer `div`.
+- **language-label-shown**: When `language` is a non-empty string, the component MUST render it in a `span` marked `data-slot="code-snippet-language"`.
+- **language-label-uppercase**: The language label MUST be displayed in uppercase mono type by CSS (`uppercase`), leaving the stored text in its original case.
+- **language-label-omitted**: When `language` is omitted or an empty string, the component MUST NOT render the language `span`.
+- **language-not-used-elsewhere**: The component MUST NOT change highlighting, copy output or layout based on the value of `language`; it is a display label only.
+- **copy-button-present**: The component MUST render one copy button whose accessible name is `Copy code`.
+- **copy-copies-code**: Activating the copy button MUST copy the exact `code` string, unmodified.
+- **copy-reads-current-code**: The text to copy MUST be read from the `code` prop at click time.
+- **copy-overlay-position**: The copy button and the language label MUST sit in a flex row pinned `0.5rem` from the top and right edges of the outer block (`absolute right-2 top-2`), with a `0.5rem` gap between them.
+- **label-before-button**: The language label MUST come before the copy button in that row, so the label sits to the left of the button.
+- **reserves-overlay-space**: The `pre` MUST reserve `6rem` of right padding (`pr-24`) so the first line is not covered by the overlay row.
+- **clips-corners**: The outer block MUST clip its content to its rounded corners (`overflow-hidden`, `rounded-lg`).
+- **merges-classname**: The component MUST merge `className` onto the outer `div` through `cn()`, after its own classes.
+- **empty-code-copies-nothing**: When `code` is the empty string, activating the copy button MUST NOT write to the clipboard.
+- **focus-scroll-access**: NEEDS REVIEW: Not implemented in source. The scrolling `pre` has no `tabindex` and no accessible name, so a keyboard-only user may be unable to scroll a long line; testing in the target browsers would settle whether the `pre` needs `tabindex="0"` and a label.
+

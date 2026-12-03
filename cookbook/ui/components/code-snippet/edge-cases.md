@@ -1,7 +1,7 @@
 
 - **Empty `code`.** The block renders an empty `pre`/`code` with the copy button; the copy button does nothing because the empty string is not copied (MUST, via the shared `CopyButton`).
 - **Empty `language`.** An empty string is falsy, so no label renders (MUST).
-- **Very long line.** The line does not wrap; the `pre` scrolls horizontally (MUST). The block never grows wider than its container.
+- **Very long line.** The line does not wrap; the `pre` scrolls horizontally (MUST). With `wrap`, it wraps inside the block, breaking inside a word when it has to (MUST). Either way the block never grows wider than its container.
 - **Many lines.** The block grows in height with the line count; the source sets no maximum height and no vertical scroll (MUST NOT truncate).
 - **Long language name.** The label has no truncation and sits in an absolutely positioned row. A name wider than about `3.5rem` (the `6rem` reserve minus the `0.5rem` right inset, the 24px button and the `0.5rem` gap) can overlap the first line of code; the source does not guard against it (SHOULD keep names short).
 - **Short first line.** The `pre` reserves `6rem` on the right even when the first line is short, so the code never sits under the overlay row (MUST).

@@ -102,6 +102,20 @@ function DialogHeader({ className, ...props }: React.ComponentProps<"div">) {
   )
 }
 
+// The part of a fixed-size dialog that scrolls: it takes the height the header and footer leave
+// and scrolls up and down inside it, never sideways, so a step with more content than room never
+// resizes the dialog. Use it in a DialogContent sized with a fixed height and laid out as a flex
+// column (`sm:h-[…] flex flex-col`): `min-h-0` lets it shrink below its content there.
+function DialogBody({ className, ...props }: React.ComponentProps<"div">) {
+  return (
+    <div
+      data-slot="dialog-body"
+      className={cn("-mx-1 min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto px-1", className)}
+      {...props}
+    />
+  )
+}
+
 function DialogFooter({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
@@ -141,6 +155,7 @@ export {
   DialogClose,
   DialogContent,
   DialogHeader,
+  DialogBody,
   DialogFooter,
   DialogTitle,
   DialogDescription,

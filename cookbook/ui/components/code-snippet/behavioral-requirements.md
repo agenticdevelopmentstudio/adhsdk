@@ -1,9 +1,11 @@
 
 - **renders-code-verbatim**: The component MUST render the `code` string as the text of a `code` element inside a `pre` element, with no transformation of its characters.
-- **preserves-whitespace**: The component MUST keep spaces and line breaks in `code` as written (`whitespace-pre` on the `code` element).
+- **preserves-whitespace**: The component MUST keep spaces and line breaks in `code` as written (`whitespace-pre` on the `code` element, or `whitespace-pre-wrap` with `wrap`).
 - **no-highlighting**: The component MUST NOT apply syntax highlighting; the code is one run of plain text with one color.
-- **scrolls-horizontally**: The component MUST let the `pre` scroll horizontally when a line is wider than the block (`overflow-x-auto`).
-- **no-line-wrap**: The component MUST NOT wrap a long line onto a second line.
+- **scrolls-horizontally**: Without `wrap`, the component MUST let the `pre` scroll horizontally when a line is wider than the block (`overflow-x-auto`).
+- **no-line-wrap**: Without `wrap`, the component MUST NOT wrap a long line onto a second line.
+- **wraps-when-asked**: With `wrap`, the component MUST wrap a long line inside the block, breaking anywhere when a word is wider than it (`whitespace-pre-wrap` on the `pre` and the `code`, `overflow-wrap: anywhere` on the `code`), and MUST NOT scroll sideways.
+- **never-widens-container**: The outer block MUST be able to shrink below its content's width (`min-w-0`), so a long line never widens a flex or grid container.
 - **marks-slot**: The component MUST set `data-slot="code-snippet"` on its outer `div`.
 - **language-label-shown**: When `language` is a non-empty string, the component MUST render it in a `span` marked `data-slot="code-snippet-language"`.
 - **language-label-uppercase**: The language label MUST be displayed in uppercase mono type by CSS (`uppercase`), leaving the stored text in its original case.

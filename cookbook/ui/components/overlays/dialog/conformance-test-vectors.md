@@ -12,4 +12,4 @@
 | T8 | backdrop-dismissal-disabled (opt-in) | Set `disablePointerDismissal={false}` and click backdrop | Dialog closes on backdrop click |
 | T9 | escape-overridable | Composing component passes its own `onOpenChange`, calling `eventDetails.cancel()` when the dismissal reason is Escape (or, with a controlled `open`, simply not setting it to `false`), then Escape is pressed while the dialog is open and focused | Dialog remains open — the composing component's override suppresses the default Escape-to-close behavior |
 | T10 | dialog-labelling (missing title) | Render `<DialogContent>` with no `<DialogTitle>` child | Popup renders without an `aria-labelledby` attribute; assistive technology announces the dialog with no accessible name |
-
+| T11 | dialog-body-scrolls | Render `<DialogBody>` inside `<DialogContent className="flex flex-col sm:h-[20rem]">` with content taller than the dialog | The body has `data-slot="dialog-body"`, `overflow-y-auto` and `overflow-x-hidden`; the dialog keeps its height and the body scrolls |
