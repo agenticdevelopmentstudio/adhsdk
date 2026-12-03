@@ -25280,7 +25280,8 @@
         "required": [
           "slug",
           "name",
-          "type"
+          "type",
+          "default_ecosystem_id"
         ],
         "properties": {
           "slug": {
@@ -25297,6 +25298,11 @@
               "organization",
               "team"
             ]
+          },
+          "default_ecosystem_id": {
+            "type": "string",
+            "nullable": true,
+            "description": "The workspace's own ecosystem (canonical rdid), the one GET /ecosystems?workspace=<slug>&infrastructure=true answers. Null for a team, and for an owner with none provisioned"
           }
         }
       },
@@ -186314,7 +186320,7 @@
             "name": "expand[]",
             "in": "query",
             "required": false,
-            "description": "Related objects to return in full instead of as an id, up to four levels deep; each path starts at `data.`.",
+            "description": "Related objects to return in full instead of as an id, up to four levels deep; each path starts at `data.`, e.g. `data.default_ecosystem_id`.",
             "schema": {
               "type": "array",
               "items": {
