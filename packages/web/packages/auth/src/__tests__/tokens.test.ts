@@ -8,6 +8,7 @@ import {
   readAccessToken,
   decodeBase64UrlJson,
   readTokenSubject,
+  isTokenExpired,
 } from '../tokens'
 
 beforeEach(() => {
@@ -121,5 +122,22 @@ describe('decodeBase64UrlJson', () => {
     expect(readTokenSubject()).toBeNull()
     writeTokens({ accessToken: `x.${b64url(JSON.stringify({ sub: 7 }))}.y`, refreshToken: '' })
     expect(readTokenSubject()).toBeNull()
+  })
+})
+
+describe('isTokenExpired', () => {
+  const jwt = (claims: object) => `h.${btoa(JSON.stringify(claims)).replace(/=+$/, '')}.s`
+  const NOW = 1_700_000_000_000
+
+  it('is true once exp has passed, false before', () => {
+    expect(isTokenExpired(jwt({ exp: NOW / 1000 - 1 }), NOW)).toBe(true)
+    expect(isTokenExpired(jwt({ exp: NOW / 1000 + 60 }), NOW)).toBe(false)
+  })
+
+  it('is false for a token with no readable expiry', () => {
+    expect(isTokenExpired(null, NOW)).toBe(false)
+    expect(isTokenExpired('opaque-token', NOW)).toBe(false)
+    expect(isTokenExpired(jwt({ sub: 'u' }), NOW)).toBe(false)
+    expect(isTokenExpired('h.!!!.s', NOW)).toBe(false)
   })
 })

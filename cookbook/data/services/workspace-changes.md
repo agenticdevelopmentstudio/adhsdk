@@ -93,6 +93,7 @@ Several keys in the table are built in feature packages that sit above this one,
 - **watch-changed**: On a `changed` event, `watchWorkspaceChanges` MUST parse the payload with `parseWorkspaceChange` and invalidate the kinds and ecosystem ids it returns, with the watch's `extra`.
 - **watch-ready-ignored**: On a `ready` event (payload `{}`), `watchWorkspaceChanges` MUST invalidate nothing; the first one only starts the watch's pushed window (`pushed-since-first-ready`).
 - **watch-no-interval-poll**: While no stream is live, the interval tick MUST only retry opening the stream and MUST NOT invalidate anything, because a timer-driven refetch of the whole topology is what push replaces.
+- **watch-retry-refreshes-expired-token**: Because no poll runs on the tick to refresh the access token as a side effect, a tick whose stored access token has expired (by its `exp` claim) MUST refresh it through the auth client's single-flight refresh before retrying the stream, and MUST NOT start a second refresh while one is in flight; a tick whose token is unexpired, or has no readable expiry, MUST retry the stream without refreshing.
 - **watch-focus-poll**: While no stream is live, window focus MUST invalidate every kind in `WORKSPACE_CHANGE_KINDS` with no ecosystem ids.
 - **watch-default-client**: `watchWorkspaceChanges` MUST use the toolkit query client when `client` is not given.
 - **watch-server-noop**: On the server (no `window`), `watchWorkspaceChanges` MUST return a handle whose `close()` does nothing, and MUST NOT open a stream or pin a `staleTime`.
