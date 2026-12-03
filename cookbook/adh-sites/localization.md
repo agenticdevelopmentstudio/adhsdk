@@ -27,7 +27,7 @@
 | settings.slug-taken | "Another site already uses this slug. Choose another." | Slug refusal |
 | settings.slug-reserved | "This slug is reserved. Choose another." | Slug refusal |
 | data.clear-needs-active | "Activate the site to clear its data" | Clear tooltip on a site that is not active |
-| wizard.steps | "Starting point", "Name", "Arrange (Custom only)", "Access and lifespan", "Done" | Wizard step track |
+| wizard.steps | "Starting point", "Name", "Arrange", "Access and lifespan", "Done" | Wizard step track |
 | wizard.create | "Create site" / "Creating…" | Wizard Create button |
 | wizard.checking | "Checking…" | Wizard Next and layout Save while validating |
 | wizard.faults | "The page can't be saved yet:" | Wizard Arrange faults |

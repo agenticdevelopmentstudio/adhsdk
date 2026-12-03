@@ -11,40 +11,63 @@ function template(key: string) {
 }
 
 describe('sitePushCommands', () => {
-  it('writes the Run monitor template its first key and its log stream', () => {
+  it('writes the Run monitor template a placeholder at its first key, and its log stream', () => {
     const run = template('run-monitor');
-    const commands = sitePushCommands({
-      ecosystemId: ECO,
-      slug: 'narratives-run',
-      document: run.document,
-      sampleData: run.sampleData,
-    });
-    expect(commands.dataPut).toBe(`adh sites data put -E eco-123 narratives-run status '"running"'`);
+    const commands = sitePushCommands({ ecosystemId: ECO, slug: 'narratives-run', document: run.document });
+    expect(commands.dataPut).toBe(`adh sites data put -E eco-123 narratives-run status '"<text>"'`);
     expect(commands.logAppend).toBe('adh sites log append -E eco-123 narratives-run main "Started"');
   });
 
-  it('writes the whole value at the key a deeper pointer starts with', () => {
+  it("never carries a template's sample data", () => {
+    for (const t of siteTemplates) {
+      const { dataPut, logAppend } = sitePushCommands({ ecosystemId: ECO, slug: 's', document: t.document });
+      for (const value of Object.values(t.sampleData)) {
+        if (typeof value === 'string' && value.length > 8) {
+          expect(dataPut).not.toContain(value);
+          expect(logAppend ?? '').not.toContain(value);
+        }
+      }
+      expect(dataPut).not.toContain('\\n');
+    }
+  });
+
+  it('writes a Markdown key as a heredoc with real line breaks', () => {
+    const docs = template('docs-page');
+    const { dataPut } = sitePushCommands({ ecosystemId: ECO, slug: 'notes', document: docs.document });
+    expect(dataPut).toBe(
+      ["adh sites data put -E eco-123 notes content --markdown <<'EOF'", '# <heading>', '', '<your Markdown>', 'EOF'].join(
+        '\n',
+      ),
+    );
+  });
+
+  it('nests the placeholder under the pointer a deeper binding names', () => {
     const doc: SiteDocument = {
       schemaVersion: 1,
       root: ['tile'],
-      elements: { tile: { type: 'stat-tile', props: { label: 'Tokens', value: { $data: '/stats/tokens/value' } } } },
+      elements: { tile: { type: 'badge', props: { text: { $data: '/stats/tokens/value' } } } },
     };
-    const commands = sitePushCommands({
-      ecosystemId: ECO,
-      slug: 'dash',
-      document: doc,
-      sampleData: { stats: { tokens: { value: '1.84M' } } },
-    });
-    expect(commands.dataPut).toBe(`adh sites data put -E eco-123 dash stats '{"tokens":{"value":"1.84M"}}'`);
+    const commands = sitePushCommands({ ecosystemId: ECO, slug: 'dash', document: doc });
+    expect(commands.dataPut).toBe(`adh sites data put -E eco-123 dash stats '{"tokens":{"value":"<text>"}}'`);
   });
 
-  it('writes {} when the sample has nothing at the key', () => {
+  it('writes an array for an index in the pointer', () => {
+    const doc: SiteDocument = {
+      schemaVersion: 1,
+      root: ['b'],
+      elements: { b: { type: 'badge', props: { text: { $data: '/items/0' } } } },
+    };
+    const commands = sitePushCommands({ ecosystemId: ECO, slug: 's', document: doc });
+    expect(commands.dataPut).toBe(`adh sites data put -E eco-123 s items '["<text>"]'`);
+  });
+
+  it("shapes the placeholder by the prop's schema type", () => {
     const doc: SiteDocument = {
       schemaVersion: 1,
       root: ['bar'],
       elements: { bar: { type: 'progress-bar', props: { progress: { $data: '/progress' } } } },
     };
-    const commands = sitePushCommands({ ecosystemId: ECO, slug: 'custom', document: doc, sampleData: undefined });
+    const commands = sitePushCommands({ ecosystemId: ECO, slug: 'custom', document: doc });
     expect(commands.dataPut).toBe(`adh sites data put -E eco-123 custom progress '{}'`);
     expect(commands.logAppend).toBeNull();
   });
@@ -55,7 +78,7 @@ describe('sitePushCommands', () => {
       root: ['title'],
       elements: { title: { type: 'title', props: { text: 'Hello' } } },
     };
-    const commands = sitePushCommands({ ecosystemId: ECO, slug: 'hello', document: doc, sampleData: {} });
+    const commands = sitePushCommands({ ecosystemId: ECO, slug: 'hello', document: doc });
     expect(commands.dataPut).toBe(`adh sites data put -E eco-123 hello <key> '{}'`);
     expect(commands.logAppend).toBeNull();
   });
@@ -70,33 +93,18 @@ describe('sitePushCommands', () => {
         later: { type: 'badge', props: { text: { $data: '/second' } } },
       },
     };
-    const commands = sitePushCommands({ ecosystemId: ECO, slug: 's', document: doc, sampleData: { first: 'a', second: 'b' } });
-    expect(commands.dataPut).toBe(`adh sites data put -E eco-123 s first '"a"'`);
+    const commands = sitePushCommands({ ecosystemId: ECO, slug: 's', document: doc });
+    expect(commands.dataPut).toBe(`adh sites data put -E eco-123 s first '"<text>"'`);
   });
 
-  it("escapes a single quote in the JSON for a POSIX shell", () => {
-    const doc: SiteDocument = {
-      schemaVersion: 1,
-      root: ['callout'],
-      elements: { callout: { type: 'callout', props: { text: { $data: '/callout' } } } },
-    };
-    const commands = sitePushCommands({
-      ecosystemId: ECO,
-      slug: 'landing',
-      document: doc,
-      sampleData: { callout: "It's live" },
-    });
-    expect(commands.dataPut).toBe(`adh sites data put -E eco-123 landing callout '"It'\\''s live"'`);
-  });
-
-  it('unescapes the pointer token for the key', () => {
+  it('unescapes the pointer tokens and quotes the key for a POSIX shell', () => {
     const doc: SiteDocument = {
       schemaVersion: 1,
       root: ['b'],
-      elements: { b: { type: 'badge', props: { text: { $data: '/a~0b/c' } } } },
+      elements: { b: { type: 'badge', props: { text: { $data: "/it's~0here/c~1d" } } } },
     };
-    const commands = sitePushCommands({ ecosystemId: ECO, slug: 's', document: doc, sampleData: { 'a~b': { c: 1 } } });
-    expect(commands.dataPut).toBe(`adh sites data put -E eco-123 s 'a~b' '{"c":1}'`);
+    const commands = sitePushCommands({ ecosystemId: ECO, slug: 's', document: doc });
+    expect(commands.dataPut).toBe(`adh sites data put -E eco-123 s 'it'\\''s~here' '{"c/d":"<text>"}'`);
   });
 
   it('uses the first log stream element in page order', () => {
@@ -109,7 +117,7 @@ describe('sitePushCommands', () => {
         log2: { type: 'log-stream', props: { stream: 'deploy' } },
       },
     };
-    const commands = sitePushCommands({ ecosystemId: ECO, slug: 's', document: doc, sampleData: {} });
+    const commands = sitePushCommands({ ecosystemId: ECO, slug: 's', document: doc });
     expect(commands.logAppend).toBe('adh sites log append -E eco-123 s build "Started"');
   });
 });
