@@ -45,6 +45,17 @@ describe('warmRegistries', () => {
     expect(createRegistryClient).toHaveBeenCalledWith(authedFetch);
   });
 
+  it("keys the list by the host's route root when the context names one", async () => {
+    listRegistries.mockResolvedValue({ items: [{ id: 'r1' }] });
+
+    await warmRegistries({ ...ctx, basePath: '/admin/acme' });
+
+    expect(
+      client.getQueryData(resourceListQueryKey('t1', registriesListKey('/admin/acme/registries'))),
+    ).toEqual([{ id: 'r1' }]);
+    expect(client.getQueryState(KEY)).toBeUndefined();
+  });
+
   it('never throws when the loader fails, and leaves no failed entry behind', async () => {
     listRegistries.mockRejectedValue(new Error('boom'));
 

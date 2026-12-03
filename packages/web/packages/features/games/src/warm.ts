@@ -6,16 +6,22 @@
 // bootstrap; the per-product game reads wait for a selection.) The key and loader come from
 // @adh-sdk/ecosystems' one definition, the same one EcosystemsFeature reads.
 
-import { prefetchResourceList, type WorkspaceWarmer } from "@adh-sdk/data";
+import {
+  prefetchResourceList,
+  workspaceFeaturePath,
+  type WorkspaceWarmContext,
+  type WorkspaceWarmer,
+} from "@adh-sdk/data";
 import { ecosystemsListKey, loadEcosystemsList } from "@adh-sdk/ecosystems";
 
-/** The base path the hub mounts Games at (FleetSiteRoute's `/<workspace>/<segment>`). */
-export function gamesBasePath(slug: string): string {
-  return `/${slug}/games`;
+/** The base path the host mounts Games at for this workspace: the context's route root (the hub's
+ *  `/<workspace>` by default, FleetSiteRoute's `/<workspace>/<segment>`) plus `/games`. */
+export function gamesBasePath(ctx: Pick<WorkspaceWarmContext, "slug" | "basePath">): string {
+  return workspaceFeaturePath(ctx, "games");
 }
 
 /** Idle warmer for the games rail item: the workspace's owned ecosystem list. Never throws. */
-export const warmGames: WorkspaceWarmer = ({ client, tenantId, slug }) =>
-  prefetchResourceList(client, tenantId, ecosystemsListKey(gamesBasePath(slug)), () =>
-    loadEcosystemsList(true, slug),
+export const warmGames: WorkspaceWarmer = (ctx) =>
+  prefetchResourceList(ctx.client, ctx.tenantId, ecosystemsListKey(gamesBasePath(ctx)), () =>
+    loadEcosystemsList(true, ctx.slug),
   );

@@ -35,10 +35,21 @@ describe("warmGames", () => {
 
     await warmGames(ctx(null));
 
-    expect(gamesBasePath("acme")).toBe("/acme/games");
+    expect(gamesBasePath({ slug: "acme" })).toBe("/acme/games");
     expect(client.getQueryData(listKey)).toEqual([{ id: "eco-1" }]);
     expect(ecosystemsApi.listForWorkspace).toHaveBeenCalledWith("acme");
     expect(ecosystemsApi.list).not.toHaveBeenCalled();
+  });
+
+  it("keys the list by the host's route root when the context names one", async () => {
+    vi.mocked(ecosystemsApi.listForWorkspace).mockResolvedValue([{ id: "eco-1" }] as never);
+
+    await warmGames({ ...ctx(null), basePath: "/admin/acme" });
+
+    expect(client.getQueryData(resourceListQueryKey("t1", "/admin/acme/games"))).toEqual([
+      { id: "eco-1" },
+    ]);
+    expect(client.getQueryState(listKey)).toBeUndefined();
   });
 
   it("never throws when the list fails, and leaves no failed entry behind", async () => {

@@ -2,7 +2,12 @@
 import { act, cleanup, renderHook } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { notifyManager } from '@tanstack/react-query'
-import { prefetchQueryQuietly, prefetchResourceItem, prefetchResourceList } from '../prefetch'
+import {
+  prefetchQueryQuietly,
+  prefetchResourceItem,
+  prefetchResourceList,
+  workspaceFeaturePath,
+} from '../prefetch'
 import { resourceListQueryKey, useResourceList } from '../use-resource-list'
 import { resourceItemQueryKey, useResourceItemQuery } from '../use-resource-item'
 import { RESOURCE_GC_TIME, getToolkitQueryClient } from '../query'
@@ -211,5 +216,14 @@ describe('prefetchQueryQuietly', () => {
     await prefetchQueryQuietly(client, { queryKey: key, queryFn: load, staleTime: 60_000 })
     expect(load).not.toHaveBeenCalled()
     expect(client.getQueryData(key)).toEqual(['seed'])
+  })
+})
+
+describe('workspaceFeaturePath', () => {
+  it('resource-data-105 builds the hub route by default, and the host route root when one is named', () => {
+    expect(workspaceFeaturePath({ slug: 'acme' }, 'teams')).toBe('/acme/teams')
+    expect(workspaceFeaturePath({ slug: 'acme', basePath: '/admin/acme' }, 'teams')).toBe(
+      '/admin/acme/teams',
+    )
   })
 })

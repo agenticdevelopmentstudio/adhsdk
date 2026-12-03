@@ -47,8 +47,20 @@ describe("warmTeams", () => {
     expect(client.getQueryData(resourceListQueryKey("t1", "/acme/teams"))).toEqual([
       { id: "team-1" },
     ]);
-    expect(teamsBasePath("acme")).toBe("/acme/teams");
+    expect(teamsBasePath({ slug: "acme" })).toBe("/acme/teams");
     expect(teamsApi.list).toHaveBeenCalledWith("eco-hub");
+  });
+
+  it("keys the list by the host's route root when the context names one", async () => {
+    vi.mocked(ecosystemsApi.ecosystemIdForSlug).mockResolvedValue("eco-1");
+    vi.mocked(teamsApi.list).mockResolvedValue([{ id: "team-1" }] as never);
+
+    await warmTeams({ ...ctx("eco-1"), basePath: "/admin/acme" });
+
+    expect(client.getQueryData(resourceListQueryKey("t1", "/admin/acme/teams"))).toEqual([
+      { id: "team-1" },
+    ]);
+    expect(client.getQueryState(resourceListQueryKey("t1", "/acme/teams"))).toBeUndefined();
   });
 
   it("warms no list when the lookup resolves no ecosystem", async () => {

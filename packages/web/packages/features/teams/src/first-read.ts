@@ -10,6 +10,8 @@ import {
   prefetchResourceItem,
   prefetchResourceList,
   resourceItemQueryKey,
+  workspaceFeaturePath,
+  type WorkspaceWarmContext,
   type WorkspaceWarmer,
 } from "@adh-sdk/data";
 import { teamsApi, type Team } from "@adh-sdk/data/teams";
@@ -22,9 +24,10 @@ export const TEAMS_ECOSYSTEM_LOOKUP_KEY = "workspace:default-ecosystem-id";
 export const loadTeamsEcosystemId = (slug: string): Promise<string | null> =>
   ecosystemsApi.ecosystemIdForSlug(slug);
 
-/** The base path the hub mounts Teams at, which is also the list's cache key. */
-export function teamsBasePath(slug: string): string {
-  return `/${slug}/teams`;
+/** The base path the host mounts Teams at for this workspace (the context's route root, the hub's
+ *  `/<slug>` by default, plus `/teams`), which is also the list's cache key. */
+export function teamsBasePath(ctx: Pick<WorkspaceWarmContext, "slug" | "basePath">): string {
+  return workspaceFeaturePath(ctx, "teams");
 }
 
 /** The teams of one ecosystem: the list the pane reads once the lookup has resolved. */
@@ -50,7 +53,7 @@ export const warmTeams: WorkspaceWarmer = async (ctx) => {
     resourceItemQueryKey(ctx.tenantId, TEAMS_ECOSYSTEM_LOOKUP_KEY, ctx.slug),
   );
   if (!ecosystemId) return;
-  await prefetchResourceList(ctx.client, ctx.tenantId, teamsBasePath(ctx.slug), () =>
+  await prefetchResourceList(ctx.client, ctx.tenantId, teamsBasePath(ctx), () =>
     loadTeams(ecosystemId),
   );
 };

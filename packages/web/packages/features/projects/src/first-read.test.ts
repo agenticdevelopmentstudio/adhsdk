@@ -43,6 +43,16 @@ describe("warmProjects", () => {
     expect(projectTemplatesApi.list).toHaveBeenCalledWith({ workspace: "acme" });
   });
 
+  it("keys the projects list by the host's route root when the context names one", async () => {
+    vi.mocked(projectsApi.list).mockResolvedValue([{ id: "p1" }] as never);
+    vi.mocked(projectTemplatesApi.list).mockResolvedValue([] as never);
+
+    await warmProjects({ ...ctx, basePath: "/admin/acme" });
+
+    expect(read(projectsListKey("/admin/acme/projects"))).toEqual([{ id: "p1" }]);
+    expect(read(projectsListKey("/acme/projects"))).toBeUndefined();
+  });
+
   it("never throws when the loaders fail, and leaves no failed entry behind", async () => {
     vi.mocked(projectsApi.list).mockRejectedValue(new Error("boom"));
     vi.mocked(projectTemplatesApi.list).mockRejectedValue(new Error("boom"));

@@ -45,6 +45,17 @@ describe("warmProducts", () => {
     expect(ecosystemsApi.list).not.toHaveBeenCalled();
   });
 
+  it("keys the list by the host's route root when the context names one", async () => {
+    vi.mocked(ecosystemsApi.listForWorkspace).mockResolvedValue([{ id: "e1" }] as never);
+
+    await warmProducts({ ...ctx, basePath: "/admin/acme" });
+
+    expect(
+      client.getQueryData(resourceListQueryKey("t1", ecosystemsListKey("/admin/acme/products"))),
+    ).toEqual([{ id: "e1" }]);
+    expect(client.getQueryState(KEY)).toBeUndefined();
+  });
+
   it("never throws when the loader fails, and leaves no failed entry behind", async () => {
     vi.mocked(ecosystemsApi.listForWorkspace).mockRejectedValue(new Error("boom"));
 
