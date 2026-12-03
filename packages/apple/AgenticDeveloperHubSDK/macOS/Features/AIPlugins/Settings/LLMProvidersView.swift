@@ -103,12 +103,11 @@ final class LLMProviderEditorView: NSView {
         if let template {
             let fields = viewModel.pluginManager.fields(
                 pluginIdentifier: configuration.pluginIdentifier, template: template)
-            let backing = viewModel.backing
             for field in fields {
                 let model = ComposableSettings.ViewModel<String>(
                     title: field.label,
-                    get: { backing.fieldValue(config: id, field: field.key, secure: field.isSecret) },
-                    set: { backing.setFieldValue($0, config: id, field: field.key, secure: field.isSecret) })
+                    get: { AIProviderConfigStore.fieldValue(config: id, field: field) },
+                    set: { AIProviderConfigStore.setFieldValue($0, config: id, field: field) })
                 fieldModels.append(model)
                 let row: ComposableSettings.TextEditView = field.isSecret
                     ? ComposableSettings.SecureTextEditView(with: model)
@@ -124,10 +123,8 @@ final class LLMProviderEditorView: NSView {
     private func addModelPicker(template: AIPluginDescriptor.ProviderTemplate) {
         let configuration = configuration
         let pluginManager = viewModel.pluginManager
-        let backing = viewModel.backing
         let selectedModel: @MainActor @Sendable () -> String = {
-            let stored = backing.model(config: configuration.id)
-            return stored.isEmpty ? template.resolvedDefaultModel : stored
+            AIProviderConfigStore.selectedModel(config: configuration, template: template)
         }
         let picker = AIModelPickerControl(
             label: "Default Model",
@@ -142,12 +139,12 @@ final class LLMProviderEditorView: NSView {
         group.addSettingSubview(picker)
         let fields = pluginManager.fields(pluginIdentifier: configuration.pluginIdentifier, template: template)
         let fieldValues = {
-            fields.map { backing.fieldValue(config: configuration.id, field: $0.key, secure: $0.isSecret) }
+            fields.map { AIProviderConfigStore.fieldValue(config: configuration.id, field: $0) }
         }
         contextFieldValues = fieldValues()
         // The main queue, as `UserSettingObserver` delivers: the write has
         // landed by then, and it is drained while a control is tracking.
-        backingObserver = backing.changes
+        backingObserver = AIProviderConfigStore.changes
             .receive(on: DispatchQueue.main)
             .sink { [weak self, weak picker] _ in
                 guard let self else { return }
@@ -165,7 +162,7 @@ final class LLMProviderEditorView: NSView {
     /// the Default Model row's chooser does.
     func chooseDefaultModel(_ model: String) {
         guard template != nil else { return }
-        viewModel.backing.setModel(model, config: configuration.id)
+        AIProviderConfigStore.setModel(model, config: configuration.id)
         modelPicker?.refresh()
     }
 

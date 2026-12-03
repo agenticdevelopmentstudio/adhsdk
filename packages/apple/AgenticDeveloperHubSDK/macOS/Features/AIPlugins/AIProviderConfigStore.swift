@@ -113,16 +113,6 @@ public enum AIProviderConfigStore {
         template: AIPluginDescriptor.ProviderTemplate,
         fields: [AIPluginDescriptor.Field]
     ) {
-        seed(config: config, template: template, fields: fields, in: backing)
-    }
-
-    /// `seed(config:template:fields:)` into a given backing.
-    static func seed(
-        config: AIProviderConfiguration,
-        template: AIPluginDescriptor.ProviderTemplate,
-        fields: [AIPluginDescriptor.Field],
-        in backing: any AIProviderConfigBacking
-    ) {
         for field in fields {
             if let defaultValue = template.defaultValues[field.key] {
                 backing.setFieldValue(defaultValue, config: config.id, field: field.key, secure: field.isSecret)
