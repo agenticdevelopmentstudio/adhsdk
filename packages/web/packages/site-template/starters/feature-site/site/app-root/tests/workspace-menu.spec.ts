@@ -229,6 +229,8 @@ test.describe("signed in", () => {
     expect(new URL(page.url()).pathname).toBe("/privacy");
     expect(await page.evaluate(() => (window as unknown as { __stayed?: boolean }).__stayed)).toBe(true);
     expect(dialogs).toBe(0);
-    expect(await page.evaluate(() => window.localStorage.getItem("adh:home:workspace"))).toBe("acme");
+    // The entry records the signed-in user it was written for: `{ slug, sub }`.
+    const cached = await page.evaluate(() => window.localStorage.getItem("adh:home:workspace"));
+    expect((JSON.parse(cached ?? "null") as { slug?: string } | null)?.slug).toBe("acme");
   });
 });

@@ -8,10 +8,11 @@
 // source of truth; localStorage is a per-browser CACHE of it that exists so the first paint
 // doesn't wait on a round trip — SiteHomeShell seeds its first resolution from
 // `readCachedWorkspace()` synchronously and lets `get()` settle behind it. (Unlike
-// @adh-sdk/themes's appearance cache, this one carries no clear-on-sign-out: the shell
-// validates any cached slug against the signed-in user's own workspace list before it can
-// affect anything, so a stale entry from a previous user is inert.)
+// @adh-sdk/themes's appearance cache, this one carries no clear-on-sign-out. Instead each entry
+// records the signed-in user it was written for, and a read answers only for that same user; see
+// readCachedWorkspace.)
 
+import { readTokenSubject } from "@adh-sdk/auth/client";
 import { authedJson, withV1Query } from "./http";
 import { dataConfig } from "./config";
 
@@ -25,20 +26,59 @@ export interface WorkspacePrefs {
 // configureData({ storageKeyPrefix }) namespaces this too.
 const key = (): string => `${dataConfig().storageKeyPrefix}:home:workspace`;
 
-/** The cached slug, or null (server-side, never chosen, or storage unreadable). */
+/** The stored entry: the slug, and the token subject of the signed-in user it was written for. */
+interface CachedWorkspaceEntry {
+  slug: string;
+  sub: string;
+}
+
+function parseEntry(raw: string | null): CachedWorkspaceEntry | null {
+  if (!raw) return null;
+  try {
+    const v = JSON.parse(raw) as Partial<CachedWorkspaceEntry> | null;
+    return v && typeof v.slug === "string" && typeof v.sub === "string"
+      ? { slug: v.slug, sub: v.sub }
+      : null;
+  } catch {
+    // The old format, a bare slug: written for an unknown owner.
+    return null;
+  }
+}
+
+/**
+ * The slug this browser last saved FOR THE SIGNED-IN USER, or null: server-side, never chosen,
+ * storage unreadable, nobody signed in, or the saved slug was written for a different user (its
+ * recorded token subject is not `readTokenSubject()`'s). An entry in the old bare-slug format has
+ * no recorded owner and also reads as null; the next write replaces it.
+ *
+ * The owner check matters because callers TRUST this answer before any list has loaded: the hub's
+ * early shell (adhubwebsite `WorkspaceGate`) draws the workspace frame for the saved slug at once,
+ * and its bootstrap (`workspace-bootstrap.ts`) reads that workspace first. On a shared browser,
+ * without the check, the previous user's workspace would name both. The entry has no
+ * clear-on-sign-out; this check is what keeps a previous user's entry inert.
+ */
 export function readCachedWorkspace(): string | null {
   if (typeof window === "undefined") return null;
   try {
-    return localStorage.getItem(key());
+    const entry = parseEntry(localStorage.getItem(key()));
+    const sub = readTokenSubject();
+    return entry && sub && entry.sub === sub ? entry.slug : null;
   } catch {
     return null;
   }
 }
 
-/** Cache the chosen slug for this browser. Best effort — see readCachedWorkspace. */
+/**
+ * Cache the chosen slug for this browser, recorded against the signed-in user's token subject.
+ * Writes nothing when nobody is signed in: an entry with no owner could never be read back. Best
+ * effort — see readCachedWorkspace.
+ */
 export function writeCachedWorkspace(slug: string): void {
   try {
-    localStorage.setItem(key(), slug);
+    const sub = readTokenSubject();
+    if (!sub) return;
+    const entry: CachedWorkspaceEntry = { slug, sub };
+    localStorage.setItem(key(), JSON.stringify(entry));
   } catch {
     // ignore storage failures (private mode, quota)
   }

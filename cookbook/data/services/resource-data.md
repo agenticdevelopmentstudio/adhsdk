@@ -298,6 +298,16 @@ app is a consumer of this contract, not part of it.
   reload's failure is swallowed.
 - **workspace-prefs-cache-key**: The cached workspace slug MUST be stored
   under the key `<prefix>:home:workspace`.
+- **cached-workspace-owner**: Caching a workspace slug MUST record, beside
+  the slug, the token subject of the signed-in user it was written for, and
+  MUST write nothing when nobody is signed in. Reading the cached workspace
+  MUST answer the slug only when the recorded subject is the signed-in
+  user's current token subject, and MUST answer the empty result otherwise:
+  nobody signed in, a different user, or an entry in the earlier bare-slug
+  format, which records no owner. Hosts trust this answer before any
+  workspace list has loaded (the hub's early shell draws the saved
+  workspace's frame from it), so a previous user's entry on a shared browser
+  must never answer.
 - **read-cached-workspace-safe-without-storage**: Reading the cached
   workspace MUST return a safe empty result (no raised failure) both when no
   persisted-storage environment is available and when reading storage fails.
@@ -477,7 +487,7 @@ component.
 | resource-data-069 | make-entity-delete-handler-sequence | the delete resolves, and the last-shown id differs from the deleted id | the last-shown id is not cleared; navigation and reload still occur |
 | resource-data-070 | make-entity-delete-handler-del-not-caught | the delete itself fails | the handler's outcome carries that failure; navigation never occurs |
 | resource-data-071 | make-entity-delete-handler-del-not-caught | the delete resolves but the subsequent reload fails | the handler's outcome still resolves successfully (the reload failure is swallowed) |
-| resource-data-072 | workspace-prefs-cache-key | caching workspace `'acme'` with prefix `'x'` | writes under storage key `'x:home:workspace'` |
+| resource-data-072 | workspace-prefs-cache-key, cached-workspace-owner | caching workspace `'acme'` with prefix `'x'`, signed in as subject `'user-a'` | writes `{ slug: 'acme', sub: 'user-a' }` under storage key `'x:home:workspace'` |
 | resource-data-073 | read-cached-workspace-safe-without-storage | reading the cached workspace with no persisted-storage environment available | returns a safe empty result, no failure raised |
 | resource-data-074 | write-cached-workspace-swallow | caching workspace `'acme'` when storage fails | resolves without raising |
 | resource-data-075 | workspace-prefs-get-unwraps | reading workspace preferences when the account answers without the workspace-preferences include (a user who never chose) | resolves to an empty object, never raises |
@@ -511,6 +521,9 @@ component.
 | resource-data-103 | workspace-prefs-cache-identity | calling the exported loader when the account answer's workspace-preferences include holds `{ prefs: { slug: 'acme' } }` | resolves to `{ slug: 'acme' }`, read from `/api/v1/account` with the workspace-preferences include |
 | resource-data-104 | prefetch-never-rejects-cleanup, resource-item-prefetch-cleanup-conditional | a list prefetch of `'projects'` for `'t1'` whose load fails while the resource-list read state for `'projects'` is mounted and observing the key | the load is invoked once; the entry remains, in error; the read state's error is the load's message |
 | resource-data-105 | workspace-feature-path | the feature path for segment `'teams'` from a context with slug `'acme'` and no route root, then from one whose route root is `'/admin/acme'` | `'/acme/teams'`, then `'/admin/acme/teams'` |
+| resource-data-106 | cached-workspace-owner | caching `'acme'` as subject `'user-a'`, then reading as `'user-b'`, then as `'user-a'` | null, then `'acme'` |
+| resource-data-107 | cached-workspace-owner | caching `'acme'` as `'user-a'`, then reading signed out; caching `'globex'` signed out, then reading as `'user-a'` | null; then `'acme'` (the signed-out write wrote nothing) |
+| resource-data-108 | cached-workspace-owner | the storage key holds the bare slug `'acme'` (the earlier format) and `'user-a'` is signed in | null; after caching `'acme'` as `'user-a'`, `'acme'` |
 
 ## Edge Cases
 
@@ -639,7 +652,9 @@ documents — failure telemetry, not product-analytics events.
   `<prefix>:home:workspace` as plaintext — readable by anything with access
   to that storage, the same tradeoff the Auth Client recipe's own Privacy
   section documents for the access token; none of these values is itself a
-  credential. Resource lists/items live only in an in-memory cache, never
+  credential. The cached workspace slug is stored with the signed-in user's
+  token subject (an opaque user id, already in the stored access token), so
+  it answers only that user. Resource lists/items live only in an in-memory cache, never
   written to persisted storage.
 - **Transmission**: Every network call this component makes goes through
   the shared authenticated request layer the Auth Client recipe documents;
@@ -914,13 +929,13 @@ lookup table or locale parameter anywhere in this component (see
 Localization) — a plain, honestly-reported gap in the source, not a hidden
 one.
 
-`separation-of-concerns` passes because each of the eleven source files owns one concern — `http.ts` request helpers, `tenant.ts` the tenant-id read state, `ftd-storage.ts` browser persistence, `workspace-prefs.ts` the preference row's API, browser cache and shared-cache identity, `use-resource-item.ts` and `use-resource-list.ts` the read states over the shared cache and their public key builders, `prefetch.ts` the out-of-React warmers over those keys and `query/prefetch-quietly.ts` the one quiet-prefetch path the warmers and the hover prefetch share, `workspaces.ts` the workspace client and its change announcements (the every-row read state and the row helpers built on it are the Workspace Switching ingredient's), `config.ts` the host-injectable prefix, `client-helpers.ts` pure list helpers — with no presentation code. `unit-test-coverage` passes: the data package's `__tests__` directory (`client-helpers.test.ts`, `config.test.ts`, `ftd-storage.test.ts`, `http.test.ts`, `tenant.test.ts`, `use-resource-item.test.tsx`, `use-resource-list.test.tsx`, `workspace-prefs.test.ts`, `workspaces.test.ts` and `workspaces-changed.test.ts`) holds one passing test for each of the 85 conformance vectors, the reload-without-id behavior included. Vector 086 is the exported constant, whose sweep `workspaces-changed.test.ts` asserts beside the list key's; vectors 087-091 are pinned by `workspace-rows.test.ts` (`workspacesApi.listAll` in backend order and through `fromV1`, `workspaceCursor`) and `use-workspaces.test.tsx` (one sweep per change, and one for another copy's event); vector 092 is the type-level gate `adh-api-types/src/data-workspace-wire.test-d.ts`, run by `tsc --noEmit`. Vectors 093-101, 104 and 105 (the prefetch operations and the workspace feature path) are written in `prefetch.test.tsx`, and vectors 102-103 (the preference row's cache identity) in `workspace-prefs.test.ts`; neither has been run yet.
+`separation-of-concerns` passes because each of the eleven source files owns one concern — `http.ts` request helpers, `tenant.ts` the tenant-id read state, `ftd-storage.ts` browser persistence, `workspace-prefs.ts` the preference row's API, browser cache and shared-cache identity, `use-resource-item.ts` and `use-resource-list.ts` the read states over the shared cache and their public key builders, `prefetch.ts` the out-of-React warmers over those keys and `query/prefetch-quietly.ts` the one quiet-prefetch path the warmers and the hover prefetch share, `workspaces.ts` the workspace client and its change announcements (the every-row read state and the row helpers built on it are the Workspace Switching ingredient's), `config.ts` the host-injectable prefix, `client-helpers.ts` pure list helpers — with no presentation code. `unit-test-coverage` passes: the data package's `__tests__` directory (`client-helpers.test.ts`, `config.test.ts`, `ftd-storage.test.ts`, `http.test.ts`, `tenant.test.ts`, `use-resource-item.test.tsx`, `use-resource-list.test.tsx`, `workspace-prefs.test.ts`, `workspaces.test.ts` and `workspaces-changed.test.ts`) holds one passing test for each of the 85 conformance vectors, the reload-without-id behavior included. Vector 086 is the exported constant, whose sweep `workspaces-changed.test.ts` asserts beside the list key's; vectors 087-091 are pinned by `workspace-rows.test.ts` (`workspacesApi.listAll` in backend order and through `fromV1`, `workspaceCursor`) and `use-workspaces.test.tsx` (one sweep per change, and one for another copy's event); vector 092 is the type-level gate `adh-api-types/src/data-workspace-wire.test-d.ts`, run by `tsc --noEmit`. Vectors 093-101, 104 and 105 (the prefetch operations and the workspace feature path) are written in `prefetch.test.tsx`, and vectors 102-103 (the preference row's cache identity) and 106-108 (the cached workspace's owner) in `workspace-prefs.test.ts`; neither has been run yet.
 
 ## Change History
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
-| 1.4.0 | 2026-12-03 | Mike Fullerton | Key builders are public (resourceListQueryKey(tenantId, cacheKey), resourceItemQueryKey(tenantId, cacheKey, id)); prefetchResourceList and prefetchResourceItem warm an entry outside React with the read states' options, skipping fresh data, sharing one quiet-prefetch path with the hover prefetch, whose cleanup leaves an observed failed entry alone; the warm context's optional route root and workspaceFeaturePath; the FirstReadQuery type; vectors 093-101, 104 and 105. |
+| 1.4.0 | 2026-12-03 | Mike Fullerton | Key builders are public (resourceListQueryKey(tenantId, cacheKey), resourceItemQueryKey(tenantId, cacheKey, id)); prefetchResourceList and prefetchResourceItem warm an entry outside React with the read states' options, skipping fresh data, sharing one quiet-prefetch path with the hover prefetch, whose cleanup leaves an observed failed entry alone; the warm context's optional route root and workspaceFeaturePath; the FirstReadQuery type; the cached workspace records its owner's token subject and answers only that user; vectors 093-101 and 104-108, 072 amended. |
 | 1.3.0 | 2026-11-25 | Mike Fullerton | Workspace client follows the branch: workspacesApi.listAll reads through v1List (fromV1, slug cursor) under its own workspace-rows key, notifyWorkspacesChanged sweeps both keys and marks its own event for onWorkspacesChangedElsewhere, the slug check reads /api/v1/handles, and the hand-written WorkspaceRow is held to the spec by the adh-api-types wire-fit gate. |
 | 1.2.2 | 2026-11-14 | Mike Fullerton | Conformance tests added (client-helpers, config, workspaces, ftd-storage, http, tenant, use-resource-item, use-resource-list, workspace-prefs, workspaces-changed; 85 of 85 vectors); vectors 075-077 and their two requirements corrected to the source's real /api/v1/account endpoints; unit-test-coverage now passed. |
 | 1.2.1 | 2026-10-04 | Mike Fullerton | Hub framing removed: vector ids take this spec's own name, and the ADH host's default names move to Platform Notes as the web implementation's shipped values. |
