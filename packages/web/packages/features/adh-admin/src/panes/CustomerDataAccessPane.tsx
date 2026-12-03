@@ -1,6 +1,6 @@
 "use client";
 
-import { useSyncExternalStore, type ReactElement, type ReactNode } from "react";
+import { useState, useSyncExternalStore, type ReactElement, type ReactNode } from "react";
 
 import { FeatureTitle } from "@adh-sdk/resource";
 import { Tabs, TabsList, TabsPanel, TabsTab } from "@adh-sdk/ui/components/tabs";
@@ -65,6 +65,13 @@ export function CustomerDataAccessPane({ help }: { help?: ReactNode } = {}): Rea
   const tab: CustomerDataTab = isTab(fromUrl) ? fromUrl : "requests";
   const accessId = query.get("access") ?? undefined;
 
+  // Every tab opened stays mounted, so leaving one and coming back keeps what was typed in it and
+  // the page it was on. A tab is added while rendering, as React's docs prescribe for state that
+  // follows a value, rather than in an effect.
+  const [opened, setOpened] = useState<ReadonlySet<CustomerDataTab>>(() => new Set());
+  if (search !== null && !opened.has(tab)) setOpened(new Set(opened).add(tab));
+  const isOpen = (t: CustomerDataTab) => t === tab || opened.has(t);
+
   const show = (next: CustomerDataTab) => writeSearch((q) => q.set("tab", next));
   const showHistory = (id: string) =>
     writeSearch((q) => {
@@ -91,15 +98,17 @@ export function CustomerDataAccessPane({ help }: { help?: ReactNode } = {}): Rea
           </TabsList>
           {search !== null && (
             <>
-              <TabsPanel value="requests">
-                <CustomerDataRequestsTab onViewHistory={showHistory} />
+              <TabsPanel value="requests" keepMounted>
+                {isOpen("requests") && <CustomerDataRequestsTab onViewHistory={showHistory} />}
               </TabsPanel>
-              <TabsPanel value="emergency">
-                <CustomerDataEmergencyTab />
+              <TabsPanel value="emergency" keepMounted>
+                {isOpen("emergency") && <CustomerDataEmergencyTab />}
               </TabsPanel>
-              <TabsPanel value="history">
+              <TabsPanel value="history" keepMounted>
                 {/* Keyed by the access, so another access starts the tab afresh. */}
-                <CustomerDataHistoryTab key={accessId ?? ""} accessId={accessId} onAccessIdChange={showHistory} />
+                {isOpen("history") && (
+                  <CustomerDataHistoryTab key={accessId ?? ""} accessId={accessId} onAccessIdChange={showHistory} />
+                )}
               </TabsPanel>
             </>
           )}

@@ -2,7 +2,7 @@
 // Customer Data Access: one page with three tabs in plain words, the tab kept in `?tab=` (so the
 // old routes' redirects land on the right one), and View history on a request opening its history.
 // Mocks only the data boundary (the hooks).
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const hooks = vi.hoisted(() => ({
@@ -84,6 +84,17 @@ describe("CustomerDataAccessPane", () => {
     expect(selected()).toBe("Viewing history");
     expect(hooks.useOperatorSupportAccess).toHaveBeenLastCalledWith({ grantId: GRANT_ID, cursor: undefined });
     expect((screen.getByLabelText("Access id") as HTMLInputElement).value).toBe(GRANT_ID);
+  });
+
+  it("keeps what was typed in a tab when the operator leaves it and comes back", async () => {
+    render(<CustomerDataAccessPane />);
+    const reason = () => within(screen.getByRole("form", { name: "Ask for permission" })).getByLabelText("Reason") as HTMLTextAreaElement;
+    fireEvent.change(reason(), { target: { value: "Half-written reason" } });
+    fireEvent.click(screen.getByRole("tab", { name: "Emergency access" }));
+    await waitFor(() => expect(selected()).toBe("Emergency access"));
+    fireEvent.click(screen.getByRole("tab", { name: "Permission requests" }));
+    await waitFor(() => expect(selected()).toBe("Permission requests"));
+    expect(reason().value).toBe("Half-written reason");
   });
 
   it("follows the address back and forward", async () => {
