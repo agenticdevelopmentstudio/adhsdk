@@ -581,7 +581,7 @@ Not applicable: the feature writes no log; failures are shown to the user in the
 
 | Platform | Location | Conformance |
 |----------|----------|-------------|
-| web | `packages/web/packages/features/adh-sites/src/` | unverified |
+| web | `packages/web/packages/features/adh-sites/src/` | confirmed (2.0.0) |
 
 ## Design Decisions
 

@@ -160,7 +160,7 @@ None — a presentational primitive that emits no logs of its own.
 
 | Platform | Location | Conformance |
 |----------|----------|-------------|
-| web | `packages/web/packages/ui/src/components/dialog.tsx` | confirmed (1.1.2) |
+| web | `packages/web/packages/ui/src/components/dialog.tsx` | confirmed (1.2.0) |
 
 ## Design Decisions
 
