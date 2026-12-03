@@ -40,3 +40,19 @@ export function prefetchResourceItem<T>(
 ): Promise<void> {
   return prefetchQuietly(client, resourceItemQueryKey(tenantId, cacheKey, id), () => load(id));
 }
+
+/**
+ * What a rail feature's idle warmer is handed. The hub fills it from the workspace bootstrap, so a
+ * warmer whose pane chains on the default or hub ecosystem starts from the seeded id instead of a
+ * round trip. A null id means the bootstrap did not learn it: the warmer skips that chain.
+ */
+export interface WorkspaceWarmContext {
+  client: QueryClient;
+  tenantId: string | null;
+  slug: string;
+  defaultEcosystemId: string | null;
+  hubEcosystemId: string | null;
+}
+
+/** One rail feature's warmer: fetches that feature's first read; never throws. */
+export type WorkspaceWarmer = (ctx: WorkspaceWarmContext) => Promise<void>;
