@@ -30,6 +30,14 @@ public enum AIProviderConfigStore {
     /// stay on that one after an app replaced it, and read from one store
     /// while listening to another.
     public static var changes: AnyPublisher<Void, Never> {
+        backingRelay.subject.map { _ in () }.eraseToAnyPublisher()
+    }
+
+    /// ``changes``, each saying what it touched (the installed backing's
+    /// `detailedChanges`). Replacing ``backing`` is `.unknown`. An observer
+    /// that shows one configuration, or only the list, filters on this so a
+    /// write to another configuration costs it nothing.
+    public static var detailedChanges: AnyPublisher<AIProviderConfigChange, Never> {
         backingRelay.subject.eraseToAnyPublisher()
     }
 
@@ -161,7 +169,7 @@ public enum AIProviderConfigStore {
 /// announces each replacement of it, for ``AIProviderConfigStore/changes``.
 @MainActor
 private final class BackingRelay {
-    let subject = PassthroughSubject<Void, Never>()
+    let subject = PassthroughSubject<AIProviderConfigChange, Never>()
     private var cancellable: AnyCancellable?
 
     init(following backing: any AIProviderConfigBacking) {
@@ -170,11 +178,11 @@ private final class BackingRelay {
 
     func follow(_ backing: any AIProviderConfigBacking) {
         cancellable = Self.forward(backing, to: subject)
-        subject.send()
+        subject.send(.unknown)
     }
 
     private static func forward(_ backing: any AIProviderConfigBacking,
-                                to subject: PassthroughSubject<Void, Never>) -> AnyCancellable {
-        backing.changes.sink { subject.send() }
+                                to subject: PassthroughSubject<AIProviderConfigChange, Never>) -> AnyCancellable {
+        backing.detailedChanges.sink { subject.send($0) }
     }
 }

@@ -143,8 +143,12 @@ final class LLMProviderEditorView: NSView {
         }
         contextFieldValues = fieldValues()
         // The main queue, as `UserSettingObserver` delivers: the write has
-        // landed by then, and it is drained while a control is tracking.
-        backingObserver = AIProviderConfigStore.changes
+        // landed by then, and it is drained while a control is tracking. Only
+        // this configuration's values are shown, so a write to another one is
+        // skipped rather than re-reading every field, secrets included.
+        let configID = configuration.id
+        backingObserver = AIProviderConfigStore.detailedChanges
+            .filter { $0.mayChangeValues(of: configID) }
             .receive(on: DispatchQueue.main)
             .sink { [weak self, weak picker] _ in
                 guard let self else { return }
