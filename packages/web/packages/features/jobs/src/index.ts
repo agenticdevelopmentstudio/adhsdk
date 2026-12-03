@@ -12,3 +12,11 @@ export { JobEnvironmentsPane, type JobEnvironmentsPaneProps } from "./JobEnviron
 export { JobStatusPane, type JobStatusPaneProps } from "./JobStatusPane";
 export type { JobsOpen, JobsOwnerProps } from "./job-ui";
 export { jobsTopics, jobsProductAdminTopics, type JobsTopic } from "./jobs-topics";
+
+// The Jobs pane's first reads, one definition each, and the idle warmer built on them.
+export {
+  jobInstancesQuery,
+  jobCatalogQuery,
+  jobRecentRunsQuery,
+  warmJobsFor,
+} from "./first-read";
