@@ -16,18 +16,27 @@
 //
 // HOST CONTRACT: mount <ToolkitQueryProvider> once, above any toolkit feature
 // that fetches (EcosystemsFeature, TokensPanel, the ecosystem-invitation
-// hooks). It is independent of any react-query the host
-// uses for its own code — separate copy, separate context, separate cache; the
-// two coexist without interference.
+// hooks). A host's OWN queries go through this same client too: import
+// `useQuery`, `useQueries`, `useMutation`, `QueryClient`, `QueryClientProvider`
+// and their types from `@adh-sdk/data/query` — they are re-exported below from
+// the toolkit's copy — and use `useToolkitQueryClient()` where it would call
+// `useQueryClient()`. A host that does that needs no react-query of its own, and
+// should not keep one.
 //
-// "Without interference" cuts BOTH ways, and that is the trap: a host mutation
-// that invalidates its own cache does not touch this one. The host's
-// `useQueryClient()` is its copy's hook reading its copy's context, so
-// `invalidateQueries()` — even fully unscoped — sweeps only host-owned queries
-// and silently no-ops on every toolkit query. The write lands on the server and
-// the toolkit-rendered view keeps showing pre-write data, which reads as "the
-// feature did nothing". `useToolkitQueryClient` below is the seam that closes
-// it: a host whose write affects data a toolkit panel renders invalidates BOTH.
+// A host that still keeps its own copy gets a separate context and a separate
+// cache, and that is the trap: a host mutation that invalidates its own cache
+// does not touch this one. The host's `useQueryClient()` is its copy's hook
+// reading its copy's context, so `invalidateQueries()` — even fully unscoped —
+// sweeps only host-owned queries and silently no-ops on every toolkit query. The
+// write lands on the server and the toolkit-rendered view keeps showing
+// pre-write data, which reads as "the feature did nothing". The host's cache is
+// also never cleared on a change of user and never persisted. Importing the
+// hooks from here closes all three; `useToolkitQueryClient` remains the seam for
+// a host that cannot yet.
+//
+// PERSISTENCE is opt-in per host: `configureQueryPersistence({ buster })` (see
+// ./persist.ts) keeps an allowlisted slice of this cache in IndexedDB, one entry
+// per signed-in user, wiped on sign-out.
 //
 // The defaults below are the platform's single source of truth for how toolkit
 // panels fetch (retry once, 5-minute staleness — not react-query's retry-3/
@@ -54,6 +63,7 @@ import {
 } from "@tanstack/react-query";
 import { onSessionChange, readTokenSubject } from "@adh-sdk/auth/client";
 import { type ReactNode } from "react";
+import { attachQueryPersistence, changeQueryPersistenceSubject } from "./persist";
 
 // ONE client per browser tab, at MODULE scope — not in component state.
 //
@@ -116,14 +126,21 @@ let cachedFor: string | null = null;
  * `storage` covers the same swap performed in ANOTHER tab of this origin: it fires only in the
  * tabs that did not write, which is exactly the set that would otherwise keep serving the previous
  * account's rows.
+ *
+ * When the host turned persistence on, the same change also deletes what the device keeps: the
+ * previous user's entry, or on sign-out every entry (see `changeQueryPersistenceSubject`).
  */
 function watchSession(): void {
   cachedFor = readTokenSubject();
   const check = () => {
     const subject = readTokenSubject();
     if (subject === cachedFor) return;
+    const previous = cachedFor;
     cachedFor = subject;
-    browserClient?.clear();
+    // The persisted copy follows the memory: the previous user's run stops before the clear (so
+    // the clear cannot be written out), the device copy is deleted — the whole store on sign-out —
+    // and the next user's entry is restored and watched.
+    void changeQueryPersistenceSubject(previous, subject, () => browserClient?.clear());
   };
   onSessionChange(check);
   window.addEventListener("storage", check);
@@ -141,6 +158,7 @@ export function getToolkitQueryClient(): QueryClientType {
   if (!browserClient) {
     browserClient = makeQueryClient();
     watchSession();
+    attachQueryPersistence(browserClient, cachedFor);
   }
   return browserClient;
 }
@@ -163,3 +181,42 @@ export {
   type UseBatchRunOptions,
   type BatchRunController,
 } from "./use-batch-run";
+
+// The toolkit's react-query, for hosts: import these from here rather than from a copy of your own,
+// so every query in the tab shares ONE client, ONE cache and the session wipe (see the header).
+// `useQueryClient` is deliberately absent — call `useToolkitQueryClient()`, which cannot resolve to
+// a different client than the one the toolkit's hooks read.
+export {
+  QueryClient,
+  QueryClientProvider,
+  useQuery,
+  useQueries,
+  useMutation,
+  useIsFetching,
+  useIsMutating,
+  keepPreviousData,
+  type QueryClientConfig,
+  type QueryKey,
+  type QueryFunction,
+  type QueryFunctionContext,
+  type UseQueryOptions,
+  type UseQueryResult,
+  type UseMutationOptions,
+  type UseMutationResult,
+  type DefinedUseQueryResult,
+  type InvalidateQueryFilters,
+} from "@tanstack/react-query";
+
+export {
+  configureQueryPersistence,
+  isQueryPersistenceConfigured,
+  shouldPersistQuery,
+  isPersistedQueryKey,
+  TOOLKIT_CACHE_SCHEMA,
+  QUERY_CACHE_STORE_NAME,
+  PERSIST_MAX_AGE,
+  PERSISTED_QUERY_PREFIXES,
+  NEVER_PERSISTED_QUERY_PREFIXES,
+  RESOURCE_CACHE_KEY_DENYLIST,
+  type QueryPersistenceOptions,
+} from "./persist";

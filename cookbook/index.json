@@ -1505,6 +1505,13 @@
           },
           "location": "packages/web/packages/data/src/__tests__/query-client.test.tsx",
           "platform": "web"
+        },
+        {
+          "conformance": {
+            "state": "unverified"
+          },
+          "location": "packages/web/packages/data/src/query/persist.ts",
+          "platform": "web"
         }
       ],
       "kind": "ingredient",

@@ -2,11 +2,11 @@
 id: 0fcd16c1-a8da-4184-b63f-97b68ed6378d
 title: "Query Cache"
 type: ingredient
-version: 1.3.0
+version: 1.4.0
 status: review
 language: en
 created: 2026-09-24
-modified: 2026-11-13
+modified: 2026-12-03
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -148,6 +148,53 @@ default failure message.
 - **batch-invalidate-at-end**: when given an invalidation key, the runner MUST
   invalidate it once the run ends, however it ended.
 
+
+### Shared react-query for hosts
+
+- **hooks-re-exported**: the query module MUST re-export the cache library's
+  query, queries and mutation hooks, its client and provider classes, and the
+  types a host's own queries need, from the same copy its own hooks use, so a
+  host needs no copy of its own. It MUST NOT re-export the library's
+  client-reading hook; the consumer accessor is the only way to read the
+  client from a component.
+
+### Persistence
+
+The browser singleton's cache MAY be kept on the device between visits. It is
+off until a host turns it on.
+
+- **persistence-opt-in**: nothing MUST be read from or written to device
+  storage until the host calls the persistence configuration entry point with a
+  buster. A repeated call with the same buster MUST change nothing; one with a
+  different buster MUST restart persistence under it. The call MUST work
+  whether it comes before or after the browser singleton is built, and MUST do
+  nothing on the server or where the device store is unavailable.
+- **persistence-per-subject**: the persisted cache MUST be stored as one entry
+  per signed-in subject, keyed `rq:<subject>`, in a store of its own, and the
+  entry MUST record the subject it was written for. With no signed-in subject
+  nothing is persisted.
+- **persistence-restore-checks**: restore MUST discard, and delete, an entry
+  written for a different subject, under a different buster, older than the
+  maximum age, or that cannot be read. Restore MUST NOT block rendering, MUST
+  NOT replace an entry holding newer data, and MUST NOT hydrate once the
+  subject it started for is no longer the signed-in one.
+- **persistence-buster**: the buster an entry is checked against MUST be the
+  toolkit's cache-schema number joined to the host's buster, so a change to
+  either starts every device from an empty cache.
+- **persistence-allowlist**: a query MUST be persisted only when it is a
+  settled success with data, its key's first element is on the persisted
+  prefix list and not on the never-persisted list, and its data is plain JSON
+  (no maps, sets, dates or class instances). Inside the resource-data keys, the
+  resource cache key MUST NOT match the cache-key denylist. Mutations MUST NOT
+  be persisted.
+- **persistence-follows-session**: on a change to another subject, the previous
+  subject's persistence MUST stop before the in-memory cache is cleared, its
+  entry MUST be deleted, and the next subject's entry restored and watched. On
+  sign-out every entry in the store MUST be deleted and persistence MUST stop.
+  The cross-tab storage notification MUST take the same path.
+- **persistence-pins-lifetime**: while persistence is on, every persisted prefix
+  MUST keep unobserved entries for the maximum age, so a restored entry no
+  screen has read yet is not collected and dropped from the next write.
 ## Appearance
 
 Not applicable — this is a headless query-cache runtime, not a visual
@@ -190,6 +237,20 @@ component.
 | query-cache-021 | batch-halt-on-failure | The second of three items fails, then the caller continues | The third item is performed; results are ok, failed, ok; `done` is 2; the run ends |
 | query-cache-022 | batch-release-on-reset | The second of three items fails, the run is halted, then `reset()` is called (or the owner unmounts) | The halted run is released as if stopped: the third item is never performed, the run reaches its end, and the invalidation key is invalidated; after `reset()` the run's results and error are cleared and the state is not running |
 | query-cache-023 | batch-invalidate-at-end | The second of three items fails, then the caller stops, with an invalidation key | The key is invalidated once after the stop, even though the run did not complete |
+| query-cache-024 | persistence-allowlist | Ask whether queries under a listed prefix, an unlisted one, a non-string head and each never-persisted prefix may be persisted | Listed: yes; unlisted, non-string and never-persisted: no |
+| query-cache-025 | persistence-allowlist | Ask the same for resource-list and resource-item keys under kept and denied resource cache keys, and with no cache key | Kept keys: yes; every denied key, and a missing one: no |
+| query-cache-026 | persistence-allowlist | Ask for an unsettled or failed query, undefined data, and data holding a map, a set or a date | No in each case; plain JSON data: yes |
+| query-cache-027 | persistence-opt-in | Write an allowlisted query and wait past the throttle, then configure and write again | Nothing is stored before configuration; afterwards the subject's entry is stored with the full buster |
+| query-cache-028 | persistence-opt-in | Configure twice with the same buster before the browser singleton exists, then build it | The stored entry is restored into the new client |
+| query-cache-029 | persistence-opt-in | Configure with no interactive host environment | Persistence stays off |
+| query-cache-030 | persistence-restore-checks | Restore an entry under the subject's key written for another subject | It is deleted and nothing is hydrated |
+| query-cache-031 | persistence-restore-checks, persistence-buster | Restore an entry written under an older host buster | It is deleted and nothing is hydrated |
+| query-cache-032 | persistence-restore-checks | Restore an entry older than the maximum age | It is deleted and nothing is hydrated |
+| query-cache-033 | persistence-restore-checks, persistence-pins-lifetime | Restore the subject's own current entry | Its queries are hydrated, and persisted prefixes resolve their retention to the maximum age |
+| query-cache-034 | persistence-follows-session | Change from subject `'user-1'` to `'user-2'` with both entries stored, then wait past the throttle | `'user-1'`'s entry is deleted and stays deleted; `'user-2'`'s queries are hydrated |
+| query-cache-035 | persistence-follows-session | Change subject through the cross-tab storage notification | The previous subject's entry is deleted |
+| query-cache-036 | persistence-follows-session | Sign out with two entries stored, then write a query and wait past the throttle | The store is empty, the memory cache is cleared, and nothing more is written |
+| query-cache-037 | hooks-re-exported | Seed the singleton, then render a component using the re-exported query hook under the cache provider | The hook returns the seeded data, the consumer accessor returns the singleton, and no client-reading hook is exported |
 ## Edge Cases
 
 - **Null/empty input**: the session-watch guard's initial last-seen subject
@@ -237,6 +298,17 @@ component.
   resilience beyond one retry MUST layer it on its own query function, not
   on this shared client.
 
+
+- **A throttled write pending when the user changes**: the stopped run's
+  storage write is a no-op, so a write queued for the previous subject cannot
+  re-create the entry the change just deleted.
+- **A restore in flight when the user changes**: the restore checks the run is
+  still live in the same step as the hydrate and drops its rows otherwise.
+- **An entry under the right key for the wrong subject**: treated as unreadable
+  and deleted.
+- **A first write racing the restore**: the subscription starts only after the
+  restore settles, so an emptier cache never overwrites the stored entry before
+  it is read.
 ## Configuration
 
 | Option | Type | Default | Description |
@@ -252,6 +324,19 @@ configuration function exists in this component, unlike the [adhsdk.ingredient.d
 ingredient's own configuration entry point); changing any of them requires
 editing the source module itself.
 
+
+### Persistence
+
+| Option | Type | Default | Description |
+|--------|------|---------|-------------|
+| The host's buster | required field of the persistence configuration entry point | none | The host's release; a change empties every device's persisted cache |
+| The cache-schema number | exported constant | `1` | The toolkit's half of the buster; raised when a persisted key's or value's shape changes |
+| The store name | exported constant | `adh-query-cache` | The device store (database and object store) the entries live in |
+| The maximum age | exported constant | `86,400,000` ms (24 h) | Oldest entry restore accepts, and the retention pinned on persisted prefixes |
+| The write throttle | fixed | `1,000` ms | At most one write per second |
+| The persisted prefixes | exported list | see Platform Notes | Query-key first elements that may be persisted |
+| The never-persisted prefixes | exported list | see Platform Notes | First elements never persisted, checked before the allowlist |
+| The resource cache-key denylist | exported list of patterns | see Platform Notes | Resource cache keys never persisted |
 ## Deep Linking
 
 Not applicable: this component defines no app URL scheme, platform
@@ -300,6 +385,13 @@ product-telemetry event, and calls no reporting sink of its own.
   mechanism that keeps a second principal on a shared machine from ever
   reading rows cached under the first.
 
+- **Persistence (opt-in)**: when a host turns it on, an allowlisted slice of the
+  cache is written to the device's IndexedDB, one entry per signed-in subject,
+  for at most 24 hours. Secrets, tokens, credentials, operator and support
+  data, the account's own security records, and other people's personal data
+  (an ecosystem's customers, email lists, billing, registry submissions) are
+  never written. A change of user deletes the previous user's entry; sign-out
+  deletes every entry.
 ## Logging
 
 Not applicable: this component contains no logging call of any kind.
@@ -354,6 +446,17 @@ Not applicable: this component contains no logging call of any kind.
   separate-process scenario (e.g. a companion process) would instead need
   an explicit IPC channel, which has no counterpart in this source.
 
+
+### Persistence on the web
+
+`configureQueryPersistence({ buster })` in `@adh-sdk/data/query`
+(`src/query/persist.ts`). Storage is idb-keyval with a custom store; writes use
+`persistQueryClientSubscribe` and `createAsyncStoragePersister` from TanStack's
+persist packages, pinned to the same version as query-core. The persisted
+prefixes, the never-persisted prefixes and the resource cache-key denylist are
+exported as `PERSISTED_QUERY_PREFIXES`, `NEVER_PERSISTED_QUERY_PREFIXES` and
+`RESOURCE_CACHE_KEY_DENYLIST`; the audit of every resource cache key sits in the
+comment above the denylist.
 ## Reference Implementations
 
 | Platform | Location | Conformance |
@@ -362,6 +465,7 @@ Not applicable: this component contains no logging call of any kind.
 | web | `packages/web/packages/data/src/query/use-batch-run.ts` | confirmed (1.3.0) |
 | web | `packages/web/packages/data/src/query/__tests__/toolkit-query-provider.test.tsx` | confirmed (1.3.0) |
 | web | `packages/web/packages/data/src/__tests__/query-client.test.tsx` | confirmed (1.3.0) |
+| web | `packages/web/packages/data/src/query/persist.ts` | unverified |
 
 ## Design Decisions
 
@@ -446,6 +550,18 @@ expect server-fetched data to "already be there" on first paint.
 **Rationale**: The two default prefixes name the entries the resource-data component writes, and the factory applies them directly, so a host with different key names must edit the source; the requirement is stated over "configured prefixes" so the behavior survives that change. Closing the gap would take a configuration entry point (for example a factory option) that the resource-data component and this one share.
 **Approved**: pending
 
+
+**Decision**: The query module re-exports the cache library's hooks and classes, and hosts import them from it instead of keeping their own copy.
+**Rationale**: Two copies of the library mean two contexts and two caches. A host's invalidation then silently misses every toolkit query, its cache is never cleared on a change of user, and it is never persisted. One copy, reached through one module, removes the class of bug rather than one instance of it. The client-reading hook is left out so a host cannot resolve a different client than the toolkit's.
+**Approved**: pending
+
+**Decision**: Persistence is opt-in per host, allowlisted by key, and denylisted inside the resource-data keys.
+**Rationale**: Writing to the device is a privacy decision a host makes, not a library default. An allowlist means a new query stays in memory until someone decides it may be stored. Inside the resource-data keys, which hold most of the toolkit's data, the cache keys holding secrets, tokens or other people's personal data are denied by name, with the audit beside the list in the source.
+**Approved**: pending
+
+**Decision**: Restore is implemented in the component rather than with the persistence library's restore helper; writes use the library's subscriber and storage persister.
+**Rationale**: The read is asynchronous and the signed-in subject can change while it is in flight. The check that the restore's subject is still the live one has to run in the same synchronous step as the hydrate, and the library's helper puts microtask hops between them. The library's rules (maximum age, buster, delete on discard) are kept.
+**Approved**: pending
 ## Compliance
 
 | Check | Status | Category |
@@ -486,6 +602,7 @@ transmitted, or exposed beyond that comparison.
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.4.0 | 2026-12-03 | Mike Fullerton | Host-facing react-query re-exports, and opt-in IndexedDB persistence of an allowlisted slice of the cache |
 | 1.3.0 | 2026-11-13 | Mike Fullerton | useBatchRun moves to @adh-sdk/data/query, shared by the admin console and the hub |
 | 1.2.1 | 2026-10-04 | Mike Fullerton | Hub framing removed: vector ids take this spec's own name, and the ADH host's default names move to Platform Notes as the web implementation's shipped values. |
 | 1.2.0 | 2026-10-04 | Mike Fullerton | Make the long-retention cache-key prefixes configuration instead of hard-coded ADH keys; drop ADH-specific references. |

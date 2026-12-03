@@ -12,3 +12,16 @@ configuration function exists in this component, unlike the [adhsdk.ingredient.d
 ingredient's own configuration entry point); changing any of them requires
 editing the source module itself.
 
+
+### Persistence
+
+| Option | Type | Default | Description |
+|--------|------|---------|-------------|
+| The host's buster | required field of the persistence configuration entry point | none | The host's release; a change empties every device's persisted cache |
+| The cache-schema number | exported constant | `1` | The toolkit's half of the buster; raised when a persisted key's or value's shape changes |
+| The store name | exported constant | `adh-query-cache` | The device store (database and object store) the entries live in |
+| The maximum age | exported constant | `86,400,000` ms (24 h) | Oldest entry restore accepts, and the retention pinned on persisted prefixes |
+| The write throttle | fixed | `1,000` ms | At most one write per second |
+| The persisted prefixes | exported list | see Platform Notes | Query-key first elements that may be persisted |
+| The never-persisted prefixes | exported list | see Platform Notes | First elements never persisted, checked before the allowlist |
+| The resource cache-key denylist | exported list of patterns | see Platform Notes | Resource cache keys never persisted |

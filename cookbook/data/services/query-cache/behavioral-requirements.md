@@ -98,3 +98,50 @@ default failure message.
 - **batch-invalidate-at-end**: when given an invalidation key, the runner MUST
   invalidate it once the run ends, however it ended.
 
+
+### Shared react-query for hosts
+
+- **hooks-re-exported**: the query module MUST re-export the cache library's
+  query, queries and mutation hooks, its client and provider classes, and the
+  types a host's own queries need, from the same copy its own hooks use, so a
+  host needs no copy of its own. It MUST NOT re-export the library's
+  client-reading hook; the consumer accessor is the only way to read the
+  client from a component.
+
+### Persistence
+
+The browser singleton's cache MAY be kept on the device between visits. It is
+off until a host turns it on.
+
+- **persistence-opt-in**: nothing MUST be read from or written to device
+  storage until the host calls the persistence configuration entry point with a
+  buster. A repeated call with the same buster MUST change nothing; one with a
+  different buster MUST restart persistence under it. The call MUST work
+  whether it comes before or after the browser singleton is built, and MUST do
+  nothing on the server or where the device store is unavailable.
+- **persistence-per-subject**: the persisted cache MUST be stored as one entry
+  per signed-in subject, keyed `rq:<subject>`, in a store of its own, and the
+  entry MUST record the subject it was written for. With no signed-in subject
+  nothing is persisted.
+- **persistence-restore-checks**: restore MUST discard, and delete, an entry
+  written for a different subject, under a different buster, older than the
+  maximum age, or that cannot be read. Restore MUST NOT block rendering, MUST
+  NOT replace an entry holding newer data, and MUST NOT hydrate once the
+  subject it started for is no longer the signed-in one.
+- **persistence-buster**: the buster an entry is checked against MUST be the
+  toolkit's cache-schema number joined to the host's buster, so a change to
+  either starts every device from an empty cache.
+- **persistence-allowlist**: a query MUST be persisted only when it is a
+  settled success with data, its key's first element is on the persisted
+  prefix list and not on the never-persisted list, and its data is plain JSON
+  (no maps, sets, dates or class instances). Inside the resource-data keys, the
+  resource cache key MUST NOT match the cache-key denylist. Mutations MUST NOT
+  be persisted.
+- **persistence-follows-session**: on a change to another subject, the previous
+  subject's persistence MUST stop before the in-memory cache is cleared, its
+  entry MUST be deleted, and the next subject's entry restored and watched. On
+  sign-out every entry in the store MUST be deleted and persistence MUST stop.
+  The cross-tab storage notification MUST take the same path.
+- **persistence-pins-lifetime**: while persistence is on, every persisted prefix
+  MUST keep unobserved entries for the maximum age, so a restored entry no
+  screen has read yet is not collected and dropped from the next write.

@@ -24,3 +24,17 @@
 | query-cache-021 | batch-halt-on-failure | The second of three items fails, then the caller continues | The third item is performed; results are ok, failed, ok; `done` is 2; the run ends |
 | query-cache-022 | batch-release-on-reset | The second of three items fails, the run is halted, then `reset()` is called (or the owner unmounts) | The halted run is released as if stopped: the third item is never performed, the run reaches its end, and the invalidation key is invalidated; after `reset()` the run's results and error are cleared and the state is not running |
 | query-cache-023 | batch-invalidate-at-end | The second of three items fails, then the caller stops, with an invalidation key | The key is invalidated once after the stop, even though the run did not complete |
+| query-cache-024 | persistence-allowlist | Ask whether queries under a listed prefix, an unlisted one, a non-string head and each never-persisted prefix may be persisted | Listed: yes; unlisted, non-string and never-persisted: no |
+| query-cache-025 | persistence-allowlist | Ask the same for resource-list and resource-item keys under kept and denied resource cache keys, and with no cache key | Kept keys: yes; every denied key, and a missing one: no |
+| query-cache-026 | persistence-allowlist | Ask for an unsettled or failed query, undefined data, and data holding a map, a set or a date | No in each case; plain JSON data: yes |
+| query-cache-027 | persistence-opt-in | Write an allowlisted query and wait past the throttle, then configure and write again | Nothing is stored before configuration; afterwards the subject's entry is stored with the full buster |
+| query-cache-028 | persistence-opt-in | Configure twice with the same buster before the browser singleton exists, then build it | The stored entry is restored into the new client |
+| query-cache-029 | persistence-opt-in | Configure with no interactive host environment | Persistence stays off |
+| query-cache-030 | persistence-restore-checks | Restore an entry under the subject's key written for another subject | It is deleted and nothing is hydrated |
+| query-cache-031 | persistence-restore-checks, persistence-buster | Restore an entry written under an older host buster | It is deleted and nothing is hydrated |
+| query-cache-032 | persistence-restore-checks | Restore an entry older than the maximum age | It is deleted and nothing is hydrated |
+| query-cache-033 | persistence-restore-checks, persistence-pins-lifetime | Restore the subject's own current entry | Its queries are hydrated, and persisted prefixes resolve their retention to the maximum age |
+| query-cache-034 | persistence-follows-session | Change from subject `'user-1'` to `'user-2'` with both entries stored, then wait past the throttle | `'user-1'`'s entry is deleted and stays deleted; `'user-2'`'s queries are hydrated |
+| query-cache-035 | persistence-follows-session | Change subject through the cross-tab storage notification | The previous subject's entry is deleted |
+| query-cache-036 | persistence-follows-session | Sign out with two entries stored, then write a query and wait past the throttle | The store is empty, the memory cache is cleared, and nothing more is written |
+| query-cache-037 | hooks-re-exported | Seed the singleton, then render a component using the re-exported query hook under the cache provider | The hook returns the seeded data, the consumer accessor returns the singleton, and no client-reading hook is exported |

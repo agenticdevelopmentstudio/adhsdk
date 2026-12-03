@@ -16,3 +16,10 @@
   mechanism that keeps a second principal on a shared machine from ever
   reading rows cached under the first.
 
+- **Persistence (opt-in)**: when a host turns it on, an allowlisted slice of the
+  cache is written to the device's IndexedDB, one entry per signed-in subject,
+  for at most 24 hours. Secrets, tokens, credentials, operator and support
+  data, the account's own security records, and other people's personal data
+  (an ecosystem's customers, email lists, billing, registry submissions) are
+  never written. A change of user deletes the previous user's entry; sign-out
+  deletes every entry.

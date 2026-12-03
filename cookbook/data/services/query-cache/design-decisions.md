@@ -80,3 +80,15 @@ expect server-fetched data to "already be there" on first paint.
 **Rationale**: The two default prefixes name the entries the resource-data component writes, and the factory applies them directly, so a host with different key names must edit the source; the requirement is stated over "configured prefixes" so the behavior survives that change. Closing the gap would take a configuration entry point (for example a factory option) that the resource-data component and this one share.
 **Approved**: pending
 
+
+**Decision**: The query module re-exports the cache library's hooks and classes, and hosts import them from it instead of keeping their own copy.
+**Rationale**: Two copies of the library mean two contexts and two caches. A host's invalidation then silently misses every toolkit query, its cache is never cleared on a change of user, and it is never persisted. One copy, reached through one module, removes the class of bug rather than one instance of it. The client-reading hook is left out so a host cannot resolve a different client than the toolkit's.
+**Approved**: pending
+
+**Decision**: Persistence is opt-in per host, allowlisted by key, and denylisted inside the resource-data keys.
+**Rationale**: Writing to the device is a privacy decision a host makes, not a library default. An allowlist means a new query stays in memory until someone decides it may be stored. Inside the resource-data keys, which hold most of the toolkit's data, the cache keys holding secrets, tokens or other people's personal data are denied by name, with the audit beside the list in the source.
+**Approved**: pending
+
+**Decision**: Restore is implemented in the component rather than with the persistence library's restore helper; writes use the library's subscriber and storage persister.
+**Rationale**: The read is asynchronous and the signed-in subject can change while it is in flight. The check that the restore's subject is still the live one has to run in the same synchronous step as the hydrate, and the library's helper puts microtask hops between them. The library's rules (maximum age, buster, delete on discard) are kept.
+**Approved**: pending

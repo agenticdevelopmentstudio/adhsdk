@@ -47,3 +47,14 @@
   separate-process scenario (e.g. a companion process) would instead need
   an explicit IPC channel, which has no counterpart in this source.
 
+
+### Persistence on the web
+
+`configureQueryPersistence({ buster })` in `@adh-sdk/data/query`
+(`src/query/persist.ts`). Storage is idb-keyval with a custom store; writes use
+`persistQueryClientSubscribe` and `createAsyncStoragePersister` from TanStack's
+persist packages, pinned to the same version as query-core. The persisted
+prefixes, the never-persisted prefixes and the resource cache-key denylist are
+exported as `PERSISTED_QUERY_PREFIXES`, `NEVER_PERSISTED_QUERY_PREFIXES` and
+`RESOURCE_CACHE_KEY_DENYLIST`; the audit of every resource cache key sits in the
+comment above the denylist.

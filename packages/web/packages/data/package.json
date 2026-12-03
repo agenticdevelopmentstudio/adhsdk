@@ -166,11 +166,15 @@
     "lint": "tsc --noEmit",
     "test": "vitest run"
   },
+  "comment:dependencies": "The two @tanstack persist packages are pinned to the EXACT query-core version @tanstack/react-query resolves to in pnpm-lock.yaml: a different version installs a second query-core, and persistence would dehydrate/hydrate the toolkit client through a copy it was not built from. Move all three together.",
   "dependencies": {
     "@adh-sdk/adh-ui": "workspace:*",
     "@adh-sdk/auth": "workspace:*",
+    "@adh-sdk/ui": "workspace:*",
+    "@tanstack/query-async-storage-persister": "5.104.0",
+    "@tanstack/query-persist-client-core": "5.104.0",
     "@tanstack/react-query": "^5.62.0",
-    "@adh-sdk/ui": "workspace:*"
+    "idb-keyval": "^6.2.1"
   },
   "peerDependencies": {
     "react": "^19.0.0"

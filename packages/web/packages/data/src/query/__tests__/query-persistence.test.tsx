@@ -1,0 +1,282 @@
+/// <reference types="@testing-library/jest-dom/vitest" />
+import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import * as rq from '@tanstack/react-query'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+// IndexedDB is replaced by an in-memory map behind idb-keyval's API (fake-indexeddb is not a
+// dependency here). The map is hoisted so every fresh copy of the modules shares it.
+const idb = vi.hoisted(() => ({
+  data: new Map<string, string>(),
+  sets: [] as string[],
+}))
+
+vi.mock('idb-keyval', () => ({
+  createStore: () => 'adh-query-cache-store',
+  get: async (key: string) => idb.data.get(key),
+  set: async (key: string, value: string) => {
+    idb.sets.push(key)
+    idb.data.set(key, value)
+  },
+  del: async (key: string) => {
+    idb.data.delete(key)
+  },
+  clear: async () => {
+    idb.data.clear()
+  },
+}))
+
+const h = vi.hoisted(() => ({
+  subject: null as string | null,
+  listeners: [] as Array<() => void>,
+}))
+
+type QueryModule = typeof import('..')
+
+// The persistence state and the session watch are once-per-module, so each test loads a FRESH copy
+// with the signed-in subject mocked (the pattern of query-client.test.tsx).
+async function freshQueryModule(): Promise<QueryModule> {
+  vi.resetModules()
+  vi.doMock('@adh-sdk/auth/client', () => ({
+    readTokenSubject: () => h.subject,
+    onSessionChange: (fn: () => void) => {
+      h.listeners.push(fn)
+      return () => {}
+    },
+  }))
+  return import('..')
+}
+
+/** A stored entry as the persister writes it, holding one workspaces row. */
+function entry(opts: { sub: string; buster: string; timestamp?: number; rows?: unknown }): string {
+  const scratch = new rq.QueryClient()
+  scratch.setQueryData(['workspaces'], opts.rows ?? [{ id: 'ws-1' }])
+  return JSON.stringify({
+    sub: opts.sub,
+    client: {
+      timestamp: opts.timestamp ?? Date.now(),
+      buster: opts.buster,
+      clientState: rq.dehydrate(scratch),
+    },
+  })
+}
+
+function query(queryKey: unknown[], data: unknown, status: 'success' | 'pending' | 'error' = 'success') {
+  return { queryKey, state: { status, data } } as unknown as Parameters<QueryModule['shouldPersistQuery']>[0]
+}
+
+const flush = () => new Promise((r) => setTimeout(r, 0))
+
+beforeEach(() => {
+  idb.data.clear()
+  idb.sets.length = 0
+  h.subject = 'user-1'
+  h.listeners = []
+  // jsdom has no IndexedDB; persistence only needs to see that one exists.
+  vi.stubGlobal('indexedDB', {})
+})
+
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+  vi.doUnmock('@adh-sdk/auth/client')
+  vi.resetModules()
+})
+
+describe('what is persisted', () => {
+  it('query-cache-024 the allowlist on queryKey[0] decides, and the never-list beats it', async () => {
+    const { shouldPersistQuery } = await freshQueryModule()
+    expect(shouldPersistQuery(query(['workspaces'], [{ id: 'a' }]))).toBe(true)
+    expect(shouldPersistQuery(query(['workspace-members', 'ws-1'], []))).toBe(true)
+    expect(shouldPersistQuery(query(['eco-features', 'eco-1'], {}))).toBe(true)
+    // Not listed: stays in memory.
+    expect(shouldPersistQuery(query(['something-new'], 1))).toBe(false)
+    expect(shouldPersistQuery(query([42], 1))).toBe(false)
+    for (const head of ['api-tokens', 'api-token-scopes', 'token-principals', 'status-tokens',
+      'ecosystem-server-bags', 'admin', 'support', 'account', 'profile', 'auth', 'audience']) {
+      expect(shouldPersistQuery(query([head], { x: 1 }))).toBe(false)
+    }
+  })
+
+  it('query-cache-025 inside resource-list and resource-item the cache-key denylist decides', async () => {
+    const { shouldPersistQuery } = await freshQueryModule()
+    const list = (cacheKey: string) => query(['resource-list', 'u', cacheKey], [])
+    const item = (cacheKey: string) => query(['resource-item', 'u', cacheKey], {})
+    expect(shouldPersistQuery(list('/ws-1/projects'))).toBe(true)
+    expect(shouldPersistQuery(list('persona-services'))).toBe(true)
+    expect(shouldPersistQuery(item('workspace-prefs'))).toBe(true)
+    for (const denied of [
+      'billing:eco-1:accounts', 'billing:context:ws-1', 'application:app-1:access-tokens',
+      'ecosystem:eco-1:applications', 'ecosystem:eco-1:users',
+      'ecosystem:eco-1:access-principal-users', 'ecosystem:eco-1:access-principal-apps',
+      'ecosystem:eco-1:access-subjects', 'product:p-1:access-assignments',
+      'bucket-markdown-rows:eco-1:b-1', 'ecosystem:eco-1:integrations',
+      'ecosystem:eco-1:integration-connections', 'ecosystem-client-auth',
+      'application-client-auth', 'signup-list:eco-1', 'storage-download-url',
+      'registries/r-1/entries', 'registries/r-1/entries?status=pending',
+    ]) {
+      expect(shouldPersistQuery(list(denied)), denied).toBe(false)
+      expect(shouldPersistQuery(item(denied)), denied).toBe(false)
+    }
+    // A resource key with no cache key is not persisted.
+    expect(shouldPersistQuery(query(['resource-list', 'u'], []))).toBe(false)
+  })
+
+  it('query-cache-026 only settled successes with plain-JSON data', async () => {
+    const { shouldPersistQuery } = await freshQueryModule()
+    expect(shouldPersistQuery(query(['workspaces'], undefined))).toBe(false)
+    expect(shouldPersistQuery(query(['workspaces'], [], 'pending'))).toBe(false)
+    expect(shouldPersistQuery(query(['workspaces'], [], 'error'))).toBe(false)
+    expect(shouldPersistQuery(query(['workspaces'], new Map([['a', 1]])))).toBe(false)
+    expect(shouldPersistQuery(query(['workspaces'], { byId: new Set(['a']) }))).toBe(false)
+    expect(shouldPersistQuery(query(['workspaces'], [{ at: new Date() }]))).toBe(false)
+    expect(shouldPersistQuery(query(['workspaces'], { n: null, list: [1, 'a', true] }))).toBe(true)
+  })
+})
+
+describe('turning persistence on', () => {
+  it('query-cache-027 writes nothing until a host configures it', async () => {
+    const mod = await freshQueryModule()
+    const client = mod.getToolkitQueryClient()
+    client.setQueryData(['workspaces'], [{ id: 'ws-1' }])
+    await new Promise((r) => setTimeout(r, 1200))
+    expect(mod.isQueryPersistenceConfigured()).toBe(false)
+    expect(idb.sets).toHaveLength(0)
+
+    mod.configureQueryPersistence({ buster: 'b1' })
+    client.setQueryData(['workspaces'], [{ id: 'ws-2' }])
+    await waitFor(() => expect(idb.data.has('rq:user-1')).toBe(true), { timeout: 3000 })
+    const stored = JSON.parse(idb.data.get('rq:user-1')!)
+    expect(stored.sub).toBe('user-1')
+    expect(stored.client.buster).toBe(`${mod.TOOLKIT_CACHE_SCHEMA}:b1`)
+  })
+
+  it('query-cache-028 configuring before the client exists works the same', async () => {
+    const mod = await freshQueryModule()
+    mod.configureQueryPersistence({ buster: 'b1' })
+    mod.configureQueryPersistence({ buster: 'b1' }) // idempotent
+    idb.data.set('rq:user-1', entry({ sub: 'user-1', buster: '1:b1' }))
+    const client = mod.getToolkitQueryClient()
+    await waitFor(() => expect(client.getQueryData(['workspaces'])).toEqual([{ id: 'ws-1' }]))
+  })
+
+  it('query-cache-029 is a no-op on the server', async () => {
+    const mod = await freshQueryModule()
+    vi.stubGlobal('window', undefined)
+    mod.configureQueryPersistence({ buster: 'b1' })
+    vi.unstubAllGlobals()
+    expect(mod.isQueryPersistenceConfigured()).toBe(false)
+  })
+})
+
+describe('restore', () => {
+  it('query-cache-030 ignores, and deletes, a blob written for another subject', async () => {
+    idb.data.set('rq:user-1', entry({ sub: 'user-2', buster: '1:b1' }))
+    const mod = await freshQueryModule()
+    const client = mod.getToolkitQueryClient()
+    mod.configureQueryPersistence({ buster: 'b1' })
+    await waitFor(() => expect(idb.data.has('rq:user-1')).toBe(false))
+    expect(client.getQueryData(['workspaces'])).toBeUndefined()
+  })
+
+  it('query-cache-031 ignores, and deletes, a blob under an old buster', async () => {
+    idb.data.set('rq:user-1', entry({ sub: 'user-1', buster: '1:old-release' }))
+    const mod = await freshQueryModule()
+    const client = mod.getToolkitQueryClient()
+    mod.configureQueryPersistence({ buster: 'new-release' })
+    await waitFor(() => expect(idb.data.has('rq:user-1')).toBe(false))
+    expect(client.getQueryData(['workspaces'])).toBeUndefined()
+  })
+
+  it('query-cache-032 ignores, and deletes, a blob older than a day', async () => {
+    idb.data.set('rq:user-1', entry({ sub: 'user-1', buster: '1:b1', timestamp: Date.now() - 25 * 3600_000 }))
+    const mod = await freshQueryModule()
+    const client = mod.getToolkitQueryClient()
+    mod.configureQueryPersistence({ buster: 'b1' })
+    await waitFor(() => expect(idb.data.has('rq:user-1')).toBe(false))
+    expect(client.getQueryData(['workspaces'])).toBeUndefined()
+  })
+
+  it('query-cache-033 hydrates the signed-in subject’s current blob', async () => {
+    idb.data.set('rq:user-1', entry({ sub: 'user-1', buster: '1:b1' }))
+    const mod = await freshQueryModule()
+    const client = mod.getToolkitQueryClient()
+    mod.configureQueryPersistence({ buster: 'b1' })
+    await waitFor(() => expect(client.getQueryData(['workspaces'])).toEqual([{ id: 'ws-1' }]))
+    expect(client.getQueryDefaults(['workspaces']).gcTime).toBe(mod.PERSIST_MAX_AGE)
+  })
+})
+
+describe('a change of user', () => {
+  it('query-cache-034 a change to another subject deletes the previous entry and restores the next', async () => {
+    idb.data.set('rq:user-1', entry({ sub: 'user-1', buster: '1:b1' }))
+    idb.data.set('rq:user-2', entry({ sub: 'user-2', buster: '1:b1', rows: [{ id: 'ws-2' }] }))
+    const mod = await freshQueryModule()
+    const client = mod.getToolkitQueryClient()
+    mod.configureQueryPersistence({ buster: 'b1' })
+    await waitFor(() => expect(client.getQueryData(['workspaces'])).toEqual([{ id: 'ws-1' }]))
+
+    h.subject = 'user-2'
+    h.listeners[0]!()
+    await waitFor(() => expect(idb.data.has('rq:user-1')).toBe(false))
+    await waitFor(() => expect(client.getQueryData(['workspaces'])).toEqual([{ id: 'ws-2' }]))
+    // The previous user's run is stopped: a throttled write cannot bring its entry back.
+    await new Promise((r) => setTimeout(r, 1200))
+    expect(idb.data.has('rq:user-1')).toBe(false)
+  })
+
+  it('query-cache-035 the storage event path does the same', async () => {
+    idb.data.set('rq:user-1', entry({ sub: 'user-1', buster: '1:b1' }))
+    const mod = await freshQueryModule()
+    mod.getToolkitQueryClient()
+    mod.configureQueryPersistence({ buster: 'b1' })
+    await flush()
+    h.subject = 'user-2'
+    window.dispatchEvent(new StorageEvent('storage', { key: 'auth_tokens' }))
+    await waitFor(() => expect(idb.data.has('rq:user-1')).toBe(false))
+  })
+
+  it('query-cache-036 sign-out empties the whole store and stops persisting', async () => {
+    idb.data.set('rq:user-1', entry({ sub: 'user-1', buster: '1:b1' }))
+    idb.data.set('rq:someone-else', entry({ sub: 'someone-else', buster: '1:b1' }))
+    const mod = await freshQueryModule()
+    const client = mod.getToolkitQueryClient()
+    mod.configureQueryPersistence({ buster: 'b1' })
+    await waitFor(() => expect(client.getQueryData(['workspaces'])).toEqual([{ id: 'ws-1' }]))
+
+    h.subject = null
+    h.listeners[0]!()
+    await waitFor(() => expect(idb.data.size).toBe(0))
+    expect(client.getQueryData(['workspaces'])).toBeUndefined()
+
+    idb.sets.length = 0
+    client.setQueryData(['workspaces'], [{ id: 'anon' }])
+    await new Promise((r) => setTimeout(r, 1200))
+    expect(idb.sets).toHaveLength(0)
+  })
+})
+
+describe('the re-exported react-query', () => {
+  it('query-cache-037 useQuery from @adh-sdk/data/query reads the same client as useToolkitQueryClient', async () => {
+    const mod = await freshQueryModule()
+    const client = mod.getToolkitQueryClient()
+    client.setQueryData(['workspaces'], [{ id: 'seeded' }])
+    let seen: unknown
+    function Probe() {
+      seen = mod.useToolkitQueryClient()
+      const q = mod.useQuery({
+        queryKey: ['workspaces'],
+        queryFn: () => [{ id: 'fetched' }],
+        staleTime: Infinity,
+      })
+      return <div data-testid="rows">{JSON.stringify(q.data)}</div>
+    }
+    render(
+      <mod.ToolkitQueryProvider>
+        <Probe />
+      </mod.ToolkitQueryProvider>,
+    )
+    expect(screen.getByTestId('rows')).toHaveTextContent('seeded')
+    expect(seen).toBe(client)
+    expect('useQueryClient' in mod).toBe(false)
+  })
+})

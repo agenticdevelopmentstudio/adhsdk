@@ -44,3 +44,14 @@
   resilience beyond one retry MUST layer it on its own query function, not
   on this shared client.
 
+
+- **A throttled write pending when the user changes**: the stopped run's
+  storage write is a no-op, so a write queued for the previous subject cannot
+  re-create the entry the change just deleted.
+- **A restore in flight when the user changes**: the restore checks the run is
+  still live in the same step as the hydrate and drops its rows otherwise.
+- **An entry under the right key for the wrong subject**: treated as unreadable
+  and deleted.
+- **A first write racing the restore**: the subscription starts only after the
+  restore settles, so an emptier cache never overwrites the stored entry before
+  it is read.
