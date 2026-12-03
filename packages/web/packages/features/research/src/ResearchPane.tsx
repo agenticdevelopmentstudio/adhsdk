@@ -54,6 +54,14 @@ import {
 import { ResearchDetail } from "./ResearchDetail";
 import { ResearchFilters, type FilterState } from "./ResearchFilters";
 import { PublishSection } from "./PublishSection";
+import {
+  loadResearchCategories,
+  loadResearchCategoryTree,
+  loadResearchDocs,
+  loadResearchTags,
+  loadResearchUniverse,
+  researchKeys,
+} from "./first-read";
 
 const EMPTY_FILTERS: FilterState = { q: "", category: "", tag: "" };
 // Module scope: a fresh `[]` literal in a default param or as a `??` fallback would hand out a
@@ -200,20 +208,16 @@ export function ResearchPane({
   // autocomplete source) and from the Documents toolbar gear's category filter, whose options
   // come from `universe`: the rail SCOPES which part of the list you are standing in, the gear's
   // filter NARROWS within it, and they are not the same axis (see `plan` below).
-  const loadCategoryTree = useCallback(async () => {
-    try {
-      return await markdownApi.categoryTree({ workspace: workspaceSlug });
-    } catch (err) {
-      reportUnexpectedAuthError(err, { feature: "research-pane", step: "taxonomy" });
-      throw err instanceof Error ? err : new Error("Failed to load categories.");
-    }
-  }, [workspaceSlug]);
+  const loadCategoryTree = useCallback(
+    () => loadResearchCategoryTree(workspaceSlug),
+    [workspaceSlug],
+  );
   const {
     items: categoryRows,
     error: categoryTreeError,
     reload: reloadCategoryTree,
   } = useResourceList<MarkdownCategoryNode>(
-    `research:${workspaceSlug ?? ""}:category-tree`,
+    researchKeys.categoryTree(workspaceSlug),
     loadCategoryTree,
     { reportErrors: false },
   );
@@ -266,24 +270,10 @@ export function ResearchPane({
   // Every read here reports under THIS pane's step and rethrows, which is why each call site
   // passes `reportErrors: false` — one failure reported twice, under two contexts, is worse than
   // one.
-  const loadDocs = useCallback(async () => {
-    // The rail and the filter name two different categories: nothing can match, so there is
-    // nothing worth asking the backend. An empty list, not a skipped read — under a cache the
-    // rows ARE the answer, and "no request" still has to produce one.
-    if (plan.empty) return [];
-    try {
-      // `category` is an EXACT name match on the backend, which is what makes a category hold
-      // only its own documents; the subcategories are their own levels.
-      const rows = await markdownApi.list(
-        { q: applied.q, tag: applied.tag, category: plan.query },
-        { workspace: workspaceSlug },
-      );
-      return plan.uncategorizedOnly ? rows.filter((row) => !row.category) : rows;
-    } catch (err) {
-      reportUnexpectedAuthError(err, { feature: "research-pane", step: "list" });
-      throw err instanceof Error ? err : new Error("Failed to load documents.");
-    }
-  }, [plan, applied.q, applied.tag, workspaceSlug]);
+  const loadDocs = useCallback(
+    () => loadResearchDocs(workspaceSlug, plan, applied),
+    [workspaceSlug, plan, applied],
+  );
 
   // Keyed by the rail's SCOPE as well as the filters and the workspace: walking into a category
   // and back out is two keys, each already read, so the second walk is a repaint rather than a
@@ -291,27 +281,20 @@ export function ResearchPane({
   // category name can express, and an unfiltered list under a named category is not the whole
   // list.
   const scopeKey = uncategorized ? UNCATEGORIZED_SLUG : activeCategoryName;
-  const listPrefix = `research:${workspaceSlug ?? ""}:list:`;
-  const listKey = `${listPrefix}${scopeKey}|${applied.q}|${applied.category}|${applied.tag}`;
+  const listPrefix = researchKeys.listPrefix(workspaceSlug);
+  const listKey = researchKeys.list(workspaceSlug, scopeKey, applied);
   const {
     items: docs,
     error: listError,
     reload: reloadDocs,
   } = useResourceList<ResearchSummary>(listKey, loadDocs, { reportErrors: false });
 
-  const loadUniverse = useCallback(async () => {
-    try {
-      return await markdownApi.list({}, { workspace: workspaceSlug });
-    } catch (err) {
-      reportUnexpectedAuthError(err, { feature: "research-pane", step: "universe" });
-      throw err;
-    }
-  }, [workspaceSlug]);
+  const loadUniverse = useCallback(() => loadResearchUniverse(workspaceSlug), [workspaceSlug]);
 
   // The unfiltered universe, only for the filter dropdown options — so narrowing
   // the list (which refetches `docs`) never empties its own category/tag menus.
   const { items: universeDocs, reload: reloadUniverse } = useResourceList<ResearchSummary>(
-    `research:${workspaceSlug ?? ""}:universe`,
+    researchKeys.universe(workspaceSlug),
     loadUniverse,
     { reportErrors: false },
   );
@@ -327,30 +310,19 @@ export function ResearchPane({
   //
   // Two lists rather than the one `Promise.all` this replaced: they are two routes, they cache
   // separately, and the pair fetches in parallel either way.
-  const loadCategories = useCallback(async () => {
-    try {
-      return await markdownApi.categories({ workspace: workspaceSlug });
-    } catch (err) {
-      reportUnexpectedAuthError(err, { feature: "research-pane", step: "taxonomy" });
-      throw err;
-    }
-  }, [workspaceSlug]);
-  const loadTags = useCallback(async () => {
-    try {
-      return await markdownApi.tags({ workspace: workspaceSlug });
-    } catch (err) {
-      reportUnexpectedAuthError(err, { feature: "research-pane", step: "taxonomy" });
-      throw err;
-    }
-  }, [workspaceSlug]);
+  const loadCategories = useCallback(
+    () => loadResearchCategories(workspaceSlug),
+    [workspaceSlug],
+  );
+  const loadTags = useCallback(() => loadResearchTags(workspaceSlug), [workspaceSlug]);
 
   const { items: categoryOptions, reload: reloadCategories } = useResourceList<string>(
-    `research:${workspaceSlug ?? ""}:categories`,
+    researchKeys.categories(workspaceSlug),
     loadCategories,
     { reportErrors: false },
   );
   const { items: tagOptions, reload: reloadTags } = useResourceList<string>(
-    `research:${workspaceSlug ?? ""}:tags`,
+    researchKeys.tags(workspaceSlug),
     loadTags,
     { reportErrors: false },
   );
