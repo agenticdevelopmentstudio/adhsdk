@@ -64,6 +64,13 @@ export type Checks = [
   Expect<Extends<null, WorkspaceBootstrapWire["features"]>>,
   Expect<Extends<null, WireBootstrap["unavailable_features"]>>,
   Expect<Extends<null, WorkspaceBootstrapWire["unavailable_features"]>>,
+  Expect<Extends<null, WireBootstrap["hub_ecosystem_id"]>>,
+  Expect<Extends<null, WorkspaceBootstrapWire["hub_ecosystem_id"]>>,
+  // The row's two ecosystem ids (`type: string, nullable: true` on the `Workspace` schema).
+  Expect<Extends<null, WireBootstrap["workspace"]["default_ecosystem_id"]>>,
+  Expect<Extends<null, WorkspaceBootstrapWire["workspace"]["default_ecosystem_id"]>>,
+  Expect<Extends<null, WireBootstrap["workspace"]["hub_ecosystem_id"]>>,
+  Expect<Extends<null, WorkspaceBootstrapWire["workspace"]["hub_ecosystem_id"]>>,
 
   // The rows as read: the `/v1/workspaces` row plus the two ecosystem ids, camelCased.
   Expect<Extends<ReadWorkspace, WorkspaceBootstrapRow>>,
