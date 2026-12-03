@@ -103,7 +103,10 @@ export function OrgSettingsGroup({
    *  (`social`, `addresses`, `usage`, `profile`) or that reads as Settings (id `settings`, or
    *  labelled "Settings") is left out — the first would make two rows answer one selection, and
    *  the second would close the list in the org's own Settings row's place (`settingsLast` takes
-   *  the first row that reads as Settings). */
+   *  the first row that reads as Settings).
+   *
+   *  Pass a stable array (memoized, or module-level): it is a dependency of the group's row list,
+   *  so an array built inline rebuilds every row on every render. The hub memoizes its one. */
   extraItems?: readonly GroupTopicItem[];
 }): ReactElement {
   // The org's own record — the body behind the Profile row, and the ONE read this group makes.
