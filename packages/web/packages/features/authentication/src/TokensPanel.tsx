@@ -24,6 +24,7 @@ import { Input } from "@adh-sdk/ui/components/input";
 import { Label } from "@adh-sdk/ui/components/label";
 import { Checkbox } from "@adh-sdk/ui/components/checkbox";
 import { tokensApi, type ApiToken } from "@adh-sdk/data/security";
+import { apiTokenScopesQuery, apiTokensQuery } from "./first-read";
 import {
   ListBarActions,
   SettingsBody,
@@ -56,15 +57,9 @@ export function TokensPanel(): ReactElement {
   const [confirmingDropSecret, setConfirmingDropSecret] = useState(false);
 
   // ── Server state ───────────────────────────────────────────────────────────
-  const tokensQuery = useQuery({
-    queryKey: ["api-tokens"],
-    queryFn: tokensApi.list,
-  });
-
-  const scopesQuery = useQuery({
-    queryKey: ["api-token-scopes"],
-    queryFn: tokensApi.scopes,
-  });
+  // One definition per read, shared with ApiTokensSection and the idle warmer (first-read.ts).
+  const tokensQuery = useQuery(apiTokensQuery);
+  const scopesQuery = useQuery(apiTokenScopesQuery);
 
   const tokens: ApiToken[] = tokensQuery.data ?? [];
   const prefixes: string[] = scopesQuery.data ?? [];
