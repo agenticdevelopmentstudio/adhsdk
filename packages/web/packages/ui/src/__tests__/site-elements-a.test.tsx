@@ -4,8 +4,8 @@
  *  classes that produce them. */
 /// <reference types="@testing-library/jest-dom/vitest" />
 import { useLayoutEffect, useRef } from 'react'
-import { fireEvent, render, screen } from '@testing-library/react'
-import { describe, it, expect } from 'vitest'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { describe, it, expect, vi } from 'vitest'
 import { Callout } from '../components/callout'
 import { CodeSnippet } from '../components/code-snippet'
 import { KeyValueList } from '../components/key-value-list'
@@ -64,6 +64,35 @@ describe('CodeSnippet', () => {
   it('omits the language label when none is given', () => {
     const { container } = render(<CodeSnippet code="x" />)
     expect(slot(container, 'code-snippet-language')).toBeNull()
+  })
+
+  // Vectors 006 and 007: without `wrap` the block keeps its lines and scrolls sideways.
+  it('scrolls sideways and keeps its lines by default', () => {
+    const { container } = render(<CodeSnippet code={'a\n  b'} />)
+    const pre = container.querySelector('pre') as HTMLElement
+    const code = container.querySelector('pre > code') as HTMLElement
+    expect(pre).toHaveClass('overflow-x-auto', 'pr-24')
+    expect(pre).not.toHaveClass('whitespace-pre-wrap')
+    expect(code).toHaveClass('whitespace-pre')
+    expect(code.textContent).toBe('a\n  b')
+  })
+
+  // Vector 015: with `wrap` long lines wrap inside the box, which can shrink below its content.
+  it('wraps long lines inside the box with wrap, and still copies the code exactly', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
+    const code = "adh sites data put -E eco-1 notes content --markdown <<'EOF'\n# <heading>\n\n<your Markdown>\nEOF"
+    const { container } = render(<CodeSnippet code={code} wrap />)
+    const pre = container.querySelector('pre') as HTMLElement
+    const el = container.querySelector('pre > code') as HTMLElement
+    expect(pre).toHaveClass('whitespace-pre-wrap')
+    expect(pre).not.toHaveClass('overflow-x-auto')
+    expect(el).toHaveClass('whitespace-pre-wrap')
+    expect(el).not.toHaveClass('whitespace-pre')
+    expect(slot(container, 'code-snippet')).toHaveClass('min-w-0')
+    expect(el.textContent).toBe(code)
+    fireEvent.click(screen.getByRole('button', { name: 'Copy code' }))
+    await waitFor(() => expect(writeText).toHaveBeenCalledWith(code))
   })
 })
 
