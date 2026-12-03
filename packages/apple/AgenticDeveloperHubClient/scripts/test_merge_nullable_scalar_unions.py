@@ -62,3 +62,41 @@ def test_each_type_is_listed_once():
 
     assert g.merge_nullable_scalar_unions(document) == 1
     assert document == {"type": ["string", "null", "number"]}
+
+
+def test_a_keyword_that_would_constrain_other_members_is_never_hoisted():
+    unions = {
+        "enum": [{"type": "string", "enum": ["a", "b"]}, {"type": "number"}, {"type": "null"}],
+        "const": [{"type": "string", "const": "a"}, {"type": "number"}, {"type": "null"}],
+        "default": [{"type": "string", "default": "a"}, {"type": "number"}, {"type": "null"}],
+        "format": [{"type": "string", "format": "date-time"}, {"type": "string"}, {"type": "null"}],
+        "shared_numeric": [{"type": "integer", "minimum": 0}, {"type": "number"}, {"type": "null"}],
+        "shared_string": [{"type": "string", "maxLength": 5}, {"type": "string"}, {"type": "null"}],
+        "described_apart": [
+            {"type": "string", "description": "label"},
+            {"type": "number", "description": "amount"},
+            {"type": "null"},
+        ],
+    }
+    document = {name: {"anyOf": members} for name, members in unions.items()}
+    before = json.loads(json.dumps(document))
+
+    assert g.merge_nullable_scalar_unions(document) == 0
+    assert document == before
+
+
+def test_a_kind_keyword_from_the_only_member_of_its_kind_is_hoisted():
+    document = {"anyOf": [
+        {"type": "string", "pattern": "^a"},
+        {"type": "integer", "minimum": 0},
+        {"type": "boolean", "description": "flag"},
+        {"type": "null"},
+    ]}
+
+    assert g.merge_nullable_scalar_unions(document) == 1
+    assert document == {
+        "type": ["string", "integer", "boolean", "null"],
+        "pattern": "^a",
+        "minimum": 0,
+        "description": "flag",
+    }

@@ -139,22 +139,51 @@ def member_types(member):
     return types
 
 
+# Keywords that only ever constrain values of one kind: hoisted to the merged
+# schema they still constrain only that kind, so they are safe to hoist from the
+# one member of that kind. Integers are numbers, so integer and number are one kind.
+KIND_OF_TYPE = {"string": "string", "integer": "numeric", "number": "numeric"}
+KIND_KEYWORDS = {
+    "string": {"maxLength", "minLength", "pattern"},
+    "numeric": {"minimum", "maximum", "exclusiveMinimum", "exclusiveMaximum", "multipleOf"},
+}
+# Keywords that describe rather than constrain; hoisted when the members agree.
+ANNOTATION_KEYWORDS = {"description", "title"}
+
+
 def merged_scalar_union(members):
-    """The one schema `{"type": [...], ...}` equal to a union of plain scalar
-    schemas, or None when any member is not a plain scalar or two members set
-    the same keyword differently. Each type is listed once."""
-    merged = {"type": []}
+    """The one schema `{"type": [...], ...}` that accepts exactly the values of a
+    union of plain scalar schemas, or None when there is none. Each type is listed
+    once. A member's keyword is hoisted only when it cannot constrain another
+    member: a kind-specific keyword (maxLength, minimum, ...) from the only member
+    of that kind, or an annotation every member that sets it agrees on. Anything
+    else (enum, const, format, default, a kind keyword shared by two members of
+    one kind, ...) would constrain the other members too, so the merge bails."""
+    typed = []
     for member in members:
         types = member_types(member)
         if types is None:
             return None
+        typed.append((member, types))
+    members_of_kind = {}
+    for _, types in typed:
+        for kind in {KIND_OF_TYPE[t] for t in types if t in KIND_OF_TYPE}:
+            members_of_kind[kind] = members_of_kind.get(kind, 0) + 1
+
+    merged = {"type": []}
+    for member, types in typed:
+        member_kinds = {KIND_OF_TYPE[t] for t in types if t in KIND_OF_TYPE}
         for keyword, value in member.items():
             if keyword == "type":
                 merged["type"].extend(t for t in types if t not in merged["type"])
-            elif keyword in merged and merged[keyword] != value:
-                return None
-            else:
+            elif keyword in ANNOTATION_KEYWORDS:
+                if keyword in merged and merged[keyword] != value:
+                    return None
                 merged[keyword] = value
+            elif any(keyword in KIND_KEYWORDS[k] and members_of_kind[k] == 1 for k in member_kinds):
+                merged[keyword] = value
+            else:
+                return None
     return merged
 
 
