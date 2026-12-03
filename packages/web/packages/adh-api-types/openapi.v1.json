@@ -26738,6 +26738,39 @@
           }
         }
       },
+      "WorkspaceChangesEvent": {
+        "type": "object",
+        "required": [
+          "kinds"
+        ],
+        "description": "The payload of a `changed` event on GET /workspaces/{slug}/changes: which kinds of workspace data changed in the last batch (gathered for 250 ms), and in which ecosystems. It carries no row data; refetch what the kinds name. `all` stands alone and means the server may have missed changes: refetch everything. The `ready` event carries `{}`.",
+        "properties": {
+          "kinds": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "enum": [
+                "workspace",
+                "members",
+                "access",
+                "ecosystems",
+                "features",
+                "flags",
+                "all"
+              ]
+            },
+            "description": "Sorted and de-duplicated. `workspace`: the workspace row (name, slug, visibility, owner). `members`: its members or teams. `access`: roles, role grants and item access. `ecosystems`: its ecosystems. `features`: provisioned features. `flags`: feature flags. `all`: everything."
+          },
+          "ecosystem_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The ecosystems the changes were in, sorted and de-duplicated. Absent when no change named one, and always absent with `all`."
+          }
+        }
+      },
       "StripeError": {
         "type": "object",
         "required": [
@@ -194907,6 +194940,97 @@
         "x-adh-object": "workspace_bootstrap",
         "x-adh-replaces": [
           "GET /workspaces/{slug}/bootstrap"
+        ]
+      }
+    },
+    "/v1/workspaces/{id}/changes": {
+      "get": {
+        "tags": [
+          "registry"
+        ],
+        "summary": "Wake when one of the caller's workspaces changes (SSE)",
+        "description": "Server-Sent Events (`text/event-stream`). Emits `ready` (payload `{}`) on open, then a `changed` event (`WorkspaceChangesEvent`) after each committed change to the workspace: its row, its members and teams, roles and access, its ecosystems, their provisioned features and flags. Changes are gathered for 250 ms, so a burst is one event naming every kind it touched.\n\nIf the backend was started without a notification hub, the stream emits `ready` and closes immediately: rely on your own refresh. Otherwise it writes a `: ping` comment every 15 seconds and closes after at most 5 minutes, or when the access token expires if that is sooner, with no terminal event; reconnect (with a fresh token). The session is re-checked before each `changed` event, and membership before one that could have removed the caller: once either fails the stream closes without an event, and the reconnect is a 401 or a 404.\n\nBecause a browser `EventSource` cannot set headers, the bearer token may be passed as an `access_token` query parameter instead. A delegated (acting) token is refused.\n\nReplaces GET /workspaces/{slug}/changes.",
+        "operationId": "getV1WorkspacesByIdChanges",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "A workspace slug from GET /workspaces. The reserved `~home` is not accepted here",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "access_token",
+            "in": "query",
+            "required": false,
+            "description": "The bearer token, for clients that cannot send an Authorization header.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "expand[]",
+            "in": "query",
+            "required": false,
+            "description": "Related objects to return in full instead of as an id, up to four levels deep.",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "style": "form",
+            "explode": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "SSE stream: one `ready` event, then `changed` events",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "object": {
+                      "type": "string",
+                      "const": "change"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          }
+        },
+        "x-adh-object": "change",
+        "x-adh-replaces": [
+          "GET /workspaces/{slug}/changes"
         ]
       }
     },
