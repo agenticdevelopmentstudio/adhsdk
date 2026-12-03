@@ -33,7 +33,7 @@ approved-date: ""
 This ingredient is the data layer under the hub's Sites feature: three modules in `@adh-sdk/data/adh-sites`, one server-only module published as `@adh-sdk/data/adh-sites/server`, and one at the root of `@adh-sdk/data`.
 
 - `manage-client.ts` holds the plain calls. The manager's calls address an ecosystem's sites at `/api/ecosystem/sites/<ecosystemId>[/<slug>[/…]]`: list them (every page), create one, check a page document against the catalog without saving it, read one, change its fields, move it to a state, restart its inactivity clock, delete it, read and save the ecosystem's Sites settings, read and change the ecosystem's address handle (`/api/ecosystem/sites/<ecosystemId>/address`), delete one data document, upload a file and delete a file. The visitor's call lists the sites an owner's handle shows the caller: signed in at `/api/sites/<owner>`, signed out at the anonymous twin `/api/public/sites/<owner>`. `isSitesFeatureOff` recognises the backend's Sites feature guard in an error, and `siteRefusalCode` reads the backend's refusal code off one.
-- `public-site-meta.ts` holds `fetchPublicSiteMeta`, a server read of one site's title, description, visibility, state and address for a public site page's `generateMetadata`. It is always anonymous: it calls the backend directly at `${API_BACKEND_URL}/public/sites/<owner>/<slug>` with no credential and a 30-second revalidate. It is its own entry, `./adh-sites/server`, and is not in the `./adh-sites` barrel, so a client component cannot reach it through the normal import.
+- `public-site-meta.ts` holds `fetchPublicSiteMeta`, a server read of one site's title, description, visibility, state, address and owning workspace's handle for a public site page's `generateMetadata`. It is always anonymous: it calls the backend directly at `${API_BACKEND_URL}/public/sites/<owner>/<slug>` with no credential and a 30-second revalidate. It is its own entry, `./adh-sites/server`, and is not in the `./adh-sites` barrel, so a client component cannot reach it through the normal import.
 - `use-managed-sites.ts` wraps those calls in react-query: the query keys (`adhSitesKeys`), one hook per read (`useManagedSites`, `useManagedSite`, `useSitesSettings`, `useSiteEcosystemAddress`, `useOwnerSites`, and `useManagedSiteFiles`, which reads a site's files through the site reader's `fetchSiteFiles`) and one hook returning every write (`useAdhSiteMutations`).
 - `wire.ts` holds the wire shapes: `AdhManagedSite`, `AdhSiteLifespan`, `AdhSiteSchedule`, `AdhSitesSettings`, `AdhSiteAddress`, `AdhSiteEcosystemAddress`, `AdhManagedSiteUpdate`, `AdhManagedSiteCreate`, `AdhSiteValidation`, `AdhSiteValidationError`, `AdhSiteFile`, `AdhSiteUploadStart`, `AdhOwnerSite` and the page types. A site's public address is `/<ecosystem handle>/sites/<site slug>`: the handle names the site's ecosystem, not its workspace (the two are the same word only for a workspace's own ecosystem), and every site the manager or the owner list answers carries it as `address: { ecosystem, site, path }`.
 - `presigned-put.ts` holds `putPresigned`, a PUT of bytes to a presigned storage URL with upload progress. A file upload takes three steps: the backend opens a pending file and hands back a presigned URL, the browser PUTs the bytes straight to storage, and the backend marks the file complete.
@@ -79,7 +79,7 @@ Every call but the presigned PUT, the signed-out owner list and the server metad
 ### The server metadata read
 
 - **public-meta-entry**: `fetchPublicSiteMeta` MUST be exported only from its own entry, `@adh-sdk/data/adh-sites/server` (`src/adh-sites/public-site-meta.ts`), never from the `@adh-sdk/data/adh-sites` barrel, and MUST import nothing but types, so its bundle carries no client module.
-- **public-meta-type**: The entry MUST export the answer's type, `AdhPublicSiteMeta` (`Pick<AdhSiteRecord, "title" | "description" | "visibility" | "state">` plus `address: AdhSiteAddress | null`), so a caller can name what `fetchPublicSiteMeta` resolves.
+- **public-meta-type**: The entry MUST export the answer's type, `AdhPublicSiteMeta` (`Pick<AdhSiteRecord, "title" | "description" | "visibility" | "state">` plus `address: AdhSiteAddress | null` and `owner: string | null`, the handle of the workspace the site belongs to, null when the answer names none), so a caller can name what `fetchPublicSiteMeta` resolves.
 - **public-meta-backend**: `fetchPublicSiteMeta(owner, slug)` MUST read `API_BACKEND_URL` from the environment, trimmed and with any trailing slashes stripped; when it is unset or empty it MUST throw an `Error` naming `API_BACKEND_URL` and make no request.
 - **public-meta-call**: It MUST make one `fetch` of `<backend>/public/sites/<owner>/<slug>`, each segment encoded with `encodeURIComponent`, with no `Authorization` header and no credentials, and with Next's `next: { revalidate: 30 }`.
 - **public-meta-answer**: On a 2xx it MUST return `{ title, description, visibility, state, address }` from the body's `site`, a missing description read as `null`. A missing `address` (a backend older than migration 0341) MUST read as `null`; otherwise it is the site's address now, which is not the path asked for when the site was asked for by an old workspace address or a handle the ecosystem gave up, and the page redirects to it. On a 404 it MUST return `null` (no such site, or none this anonymous request may see, which the backend does not tell apart). On any other status it MUST throw an `Error` whose message holds the status ("Failed to fetch site: <status>").
@@ -170,6 +170,7 @@ Not applicable — this is a data client and its react-query hooks, not a visual
 | adh-sites-manage-client-042 | public-meta-answer | `fetchPublicSiteMeta("acme", "status")` answered 200 with a site whose `address` is `{ ecosystem: "acme-docs", site: "status", path: "/acme-docs/sites/status" }`; then a site with no `address` | the first resolves with `address` equal to that object; the second with `address: null` (public-site-meta.test.ts "maps a 200 to the site's title, description, visibility, state and address", "answers a null address when the backend sends none") |
 | adh-sites-manage-client-043 | owner-site-pick | `ownerSiteAt` over a list holding `docs` under `acme-docs` and under `acme`, asked as `acme` (either order, and as `Acme`); then over a list holding it only under `acme-docs`; then a row with no `address`; then a slug not held and an undefined list | the `acme` row with `movedTo: null`; the `acme-docs` row with `movedTo: "/acme-docs/sites/docs"`; the row with `movedTo: null`; `{ site: undefined, movedTo: null }` (owner-site-pick.test.ts "ownerSiteAt") |
 | adh-sites-manage-client-044 | owner-site-pick | `ownerSitesBySlug` over `docs`@`acme-docs`, `docs`@`acme`, `status`@`acme-status`, `status`@`acme-other`, as `acme` | `docs`@`acme`, then `status`@`acme-status` (owner-site-pick.test.ts "ownerSitesBySlug") |
+| adh-sites-manage-client-045 | public-meta-type, public-meta-answer | `fetchPublicSiteMeta("acme", "status")` answered 200 with a site whose `owner` is `{ kind: "customer", handle: "acme" }`; then a site with no `owner`; then one whose `owner` is `{ kind, id }` | `owner: "acme"`; `owner: null`; `owner: null` (public-site-meta.test.ts "maps a 200 to the site's title, description, visibility, state and address", "answers a null owner when the backend names no handle") |
 ## Edge Cases
 
 - A list page without a `sites` field adds no rows; a page without `nextCursor` ends the read like `nextCursor: null`.
@@ -264,12 +265,12 @@ Not applicable: the client contains no logging call; failures reach the caller a
 
 | Platform | Location | Conformance |
 |----------|----------|-------------|
-| web | `packages/web/packages/data/src/adh-sites/manage-client.ts` | unverified |
-| web | `packages/web/packages/data/src/adh-sites/use-managed-sites.ts` | unverified |
-| web | `packages/web/packages/data/src/presigned-put.ts` | unverified |
-| web | `packages/web/packages/data/src/adh-sites/wire.ts` | unverified |
-| web | `packages/web/packages/data/src/adh-sites/public-site-meta.ts` | unverified |
-| web | `packages/web/packages/data/src/adh-sites/owner-site-pick.ts` | unverified |
+| web | `packages/web/packages/data/src/adh-sites/manage-client.ts` | confirmed (2.0.0) |
+| web | `packages/web/packages/data/src/adh-sites/use-managed-sites.ts` | confirmed (2.0.0) |
+| web | `packages/web/packages/data/src/presigned-put.ts` | confirmed (2.0.0) |
+| web | `packages/web/packages/data/src/adh-sites/wire.ts` | confirmed (2.0.0) |
+| web | `packages/web/packages/data/src/adh-sites/public-site-meta.ts` | confirmed (2.0.0) |
+| web | `packages/web/packages/data/src/adh-sites/owner-site-pick.ts` | confirmed (2.0.0) |
 
 ## Design Decisions
 

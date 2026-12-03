@@ -24,6 +24,12 @@ export type AdhPublicSiteMeta = Pick<
    * permanently and names it as the canonical URL. Null from a backend older than migration 0341.
    */
   address: AdhSiteAddress | null
+  /**
+   * The handle of the workspace the site belongs to, for naming who publishes it. It is not the
+   * handle the site was asked for by when that names an ecosystem. Null when the backend names
+   * no handle.
+   */
+  owner: string | null
 }
 
 /**
@@ -62,5 +68,6 @@ export async function fetchPublicSiteMeta(
     visibility: site.visibility,
     state: site.state,
     address: site.address ?? null,
+    owner: site.owner && 'handle' in site.owner ? site.owner.handle : null,
   }
 }
