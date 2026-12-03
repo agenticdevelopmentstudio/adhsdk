@@ -40,10 +40,14 @@ version (`"postcss": "^8.5.23"`, `"undici@7": "^7.30.1"`), never an exact pin.
 - **`ws@8: ^8.23.0`** clears GHSA-37g9-w4hg-h9qr (memory exhaustion
   from unbounded pong replies). ws arrives only through
   `@libsql/isomorphic-ws` (`^8.13.0`), so the floor is scoped to major 8.
-- **`glob@>=9 <14.0.6: ^14.0.6`** (raised from `<14.0.2: ^14.0.2`) clears
-  GHSA-qxr8-q827-836c (`ignore` patterns skip the brace-expansion limit).
-  Every glob from 9 up is lifted onto 14, the line `@bundled-es-modules/glob`
-  already used.
+- **`glob@>=13 <14.0.6: ^14.0.6`** (was `glob@>=9 <14.0.2: ^14.0.2`) clears
+  GHSA-qxr8-q827-836c (`ignore` patterns skip the brace-expansion limit),
+  which covers 13.0.5 through 14.0.5. It is the one floor that crosses a
+  major on purpose: glob 13 has no patched release, so
+  `@bundled-es-modules/glob`'s `^13.0.6` can only be cleared by lifting it
+  onto 14, the line it already resolved to. The range starts at 13 so that
+  a glob 9 to 12 consumer arriving later keeps its own major, as the rule
+  above asks.
 - **`@hono/node-server` needs no override** for GHSA-jpvv-r467-5p4w and
   GHSA-qv5m-9pm6-hqp3. status-server's devDependency asks for
   `^2.1.6`, and `@modelcontextprotocol/sdk` (`^1.19.9 || ^2.0.5`) dedupes onto
