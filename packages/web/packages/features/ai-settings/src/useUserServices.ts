@@ -1,7 +1,12 @@
 "use client";
 
 import { reportUnexpectedAuthError } from "@adh-sdk/auth";
-import { useResourceList, type ResourceList } from "@adh-sdk/data";
+import {
+  prefetchResourceList,
+  useResourceList,
+  type ResourceList,
+  type WorkspaceWarmer,
+} from "@adh-sdk/data";
 import { api, type UserService } from "@adh-sdk/data/personas";
 
 /**
@@ -24,7 +29,7 @@ export const PERSONA_SERVICES_CACHE_KEY = "persona-services";
  *  `reportErrors: false` below is what keeps one failure from being reported twice under two
  *  different contexts. Module scope, which is what `useResourceList` requires of a fetcher: a new
  *  identity means "the scope changed, read again", so an inline closure would read every render. */
-function loadUserServices(): Promise<UserService[]> {
+export function loadUserServices(): Promise<UserService[]> {
   return api.services.list().catch((err) => {
     reportUnexpectedAuthError(err, { feature: "services", step: "list" });
     throw err;
@@ -36,3 +41,11 @@ export function useUserServices(): ResourceList<UserService> {
     reportErrors: false,
   });
 }
+
+/**
+ * Idle warmer for the services list: the entry {@link useUserServices} reads, under the same key
+ * and loader, so the Services pane and the persona editor's picker both paint from it. The list is
+ * the caller's own, not the workspace's, so the slug plays no part. Never throws.
+ */
+export const warmAiSettings: WorkspaceWarmer = ({ client, tenantId }) =>
+  prefetchResourceList(client, tenantId, PERSONA_SERVICES_CACHE_KEY, loadUserServices);

@@ -44,3 +44,6 @@ export { PersonasFeature } from "./PersonasFeature";
 // The tool-provenance labelling (agent-tool-source.ts) is INTERNAL: its two consumers —
 // the Abilities facet and the AssistantsPanel consent view — both live in this package now,
 // so nothing outside imports the labelling directly.
+
+// The persona list's one query definition and the rail item's idle warmer.
+export { personasListQuery, warmPersonas } from "./first-read";
