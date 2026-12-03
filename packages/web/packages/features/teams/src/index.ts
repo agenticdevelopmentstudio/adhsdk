@@ -7,6 +7,9 @@
 // barrel exposes only the feature entry (the host passes `basePath` — the hub
 // passes `/<slug>/teams`).
 export { TeamsFeature } from "./TeamsFeature";
+// The idle warmer for the pane's first read (the slug → default ecosystem lookup, then the list),
+// built on the same definition the pane reads; `teamsBasePath` is the base a host mounts it at.
+export { warmTeams, teamsBasePath } from "./first-read";
 
 // The Teams URL grammar, owned here so a host can't drift its parsing away from
 // what the feature expects.
