@@ -1,7 +1,8 @@
 
-This ingredient is the app's cross-cutting data substrate: nine
+This ingredient is the app's cross-cutting data substrate: eleven
 dependency-light modules that together give every per-domain feature area a
-shared tenant-scoped resource cache, persisted last-shown/view-mode state
+shared tenant-scoped resource cache (with public key builders and prefetches
+that warm an entry before its pane mounts), persisted last-shown/view-mode state
 (FTD: which id a collection last showed, and whether it renders as cards or a
 list), a cached workspace-preferences round-trip, and workspace
 listing (the owner-scopable list and every row, teams included) and its

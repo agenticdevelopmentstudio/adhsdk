@@ -22651,6 +22651,20 @@
           },
           "location": "packages/web/packages/data/src/workspaces.ts",
           "platform": "web"
+        },
+        {
+          "conformance": {
+            "state": "unverified"
+          },
+          "location": "packages/web/packages/data/src/prefetch.ts",
+          "platform": "web"
+        },
+        {
+          "conformance": {
+            "state": "unverified"
+          },
+          "location": "packages/web/packages/data/src/query/prefetch-quietly.ts",
+          "platform": "web"
         }
       ],
       "kind": "ingredient",

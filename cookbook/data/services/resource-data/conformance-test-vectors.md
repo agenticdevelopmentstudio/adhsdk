@@ -93,4 +93,13 @@
 | resource-data-090 | on-workspaces-changed-elsewhere-skips-own, notify-workspaces-changed-marks-own-event | a listener subscribed for announcements made elsewhere, then this copy announces a change | the listener is not called; the workspace-rows entry is invalidated exactly once (by the direct invalidation) |
 | resource-data-091 | on-workspaces-changed-elsewhere-skips-own | a listener subscribed for announcements made elsewhere, then a workspaces-changed event another copy broadcast | the listener is called exactly once |
 | resource-data-092 | workspace-row-wire-fit | the generated `/v1/workspaces` row, read through the /v1 mapping | assignable to the workspace row; its `type` equals the row's `type` set both ways; the row names no key the generated row lacks |
+| resource-data-093 | prefetch-resource-list-key | prefetching list `'projects'` for tenant `'t1'` with a load resolving `['warmed']`, then mounting the resource-list read state for `'projects'` as `'t1'` | the read state's own load is not invoked and its rows are `['warmed']` |
+| resource-data-094 | prefetch-resource-item-key | prefetching item `'p-1'` of `'projects'` for tenant `'t1'`, then mounting the resource-item read state for that id | the prefetch load is called with `'p-1'`; the read state's own load is not invoked and its item is the prefetched value |
+| resource-data-095 | prefetch-skips-fresh | prefetching list `'projects'` when its entry holds data written just now | the load is not invoked and the entry is unchanged |
+| resource-data-096 | prefetch-skips-fresh | prefetching list `'projects'` when its entry holds data written six minutes ago | the load is invoked once and the entry holds its result |
+| resource-data-097 | prefetch-skips-fresh | two list prefetches of the same key started before the first settles | the load is invoked once |
+| resource-data-098 | prefetch-hooks-options | a list prefetch that succeeds, and one whose load fails | the entry's retention is 30 minutes; the failing load is invoked exactly once |
+| resource-data-099 | prefetch-never-rejects-cleanup | a list prefetch whose load fails | the returned promise resolves; no entry remains under the key |
+| resource-data-100 | prefetch-skips-fresh | prefetching item `'p-1'` when its entry holds data written just now | the load is not invoked |
+| resource-data-101 | prefetch-hooks-options, prefetch-never-rejects-cleanup | an item prefetch that succeeds, and one whose load fails | the entry's retention is 30 minutes; the failing prefetch resolves, its load is invoked exactly once, and no entry remains under its key |
 

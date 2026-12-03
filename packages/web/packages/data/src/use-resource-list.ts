@@ -8,10 +8,15 @@ import { RESOURCE_GC_TIME, getToolkitQueryClient } from "./query";
 import { useTenantId } from "./tenant";
 import { readLastId, clearLastId } from "./ftd-storage";
 
-// Every resource list lives in the toolkit's ONE QueryClient under this key. The tenant is a key
-// SEGMENT, not a scope check on a box of rows: an account switch without a full reload simply
-// reads a DIFFERENT key, so there is no path by which one identity can be handed another's rows.
-function resourceListKey(cacheKey: string, tenantId: string | null): QueryKey {
+/**
+ * The key every resource list lives under in the toolkit's ONE QueryClient. The tenant is a key
+ * SEGMENT, not a scope check on a box of rows: an account switch without a full reload simply
+ * reads a DIFFERENT key, so there is no path by which one identity can be handed another's rows.
+ *
+ * Exported so a writer outside this hook (a bootstrap seed, an idle warmer) builds the exact key
+ * {@link useResourceList} reads — one definition, so the two cannot drift apart.
+ */
+export function resourceListQueryKey(tenantId: string | null, cacheKey: string): QueryKey {
   return ["resource-list", tenantId, cacheKey];
 }
 
@@ -131,7 +136,7 @@ export function useResourceList<T>(
 
   const query = useQuery<T[] | null, Error>(
     {
-      queryKey: resourceListKey(cacheKey, tenantId),
+      queryKey: resourceListQueryKey(tenantId, cacheKey),
       queryFn: async () => {
         try {
           return await load();
@@ -183,7 +188,7 @@ export function useResourceList<T>(
     lastRef.current = { load, cacheKey, tenantId };
     if (prev.load === load) return;
     if (prev.cacheKey !== cacheKey || prev.tenantId !== tenantId) return;
-    const filters = { queryKey: resourceListKey(cacheKey, tenantId), exact: true };
+    const filters = { queryKey: resourceListQueryKey(tenantId, cacheKey), exact: true };
     void client
       .cancelQueries(filters)
       .then(() => client.refetchQueries(filters))
@@ -204,7 +209,7 @@ export function useResourceList<T>(
   // makes it survive the page remount a navigation triggers.
   const setItems = useCallback<ResourceList<T>["setItems"]>(
     (next) => {
-      client.setQueryData<T[] | null>(resourceListKey(cacheKey, tenantId), (prev) =>
+      client.setQueryData<T[] | null>(resourceListQueryKey(tenantId, cacheKey), (prev) =>
         typeof next === "function" ? next(prev ?? null) : next,
       );
     },
