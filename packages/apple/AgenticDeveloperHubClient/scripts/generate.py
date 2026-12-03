@@ -115,6 +115,13 @@ def parse_args(argv=None):
 def resolve_spec(args) -> Path:
     """Decide which spec to generate from and ensure SPEC holds it."""
     if args.spec:
+        # The merge reads the spec as JSON, so reject anything else before it
+        # replaces the tracked snapshot rather than after.
+        try:
+            json.loads(Path(args.spec).read_text())
+        except (OSError, UnicodeDecodeError, json.JSONDecodeError) as error:
+            sys.exit(f"--spec {args.spec} is not a readable JSON OpenAPI spec ({error}); "
+                     f"{SPEC} is unchanged.")
         shutil.copyfile(args.spec, SPEC)
     elif args.refresh_spec:
         refresh_spec()
