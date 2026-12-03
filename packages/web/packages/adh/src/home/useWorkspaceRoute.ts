@@ -351,6 +351,14 @@ export function useWorkspaceRoute({
     // not shorten this wait — a cache written on another device is exactly what the server row
     // exists to correct.
     if (!prefsSettled) return undefined
+    // THE SERVER HAS A COPY OF THIS RULE. adhbackend's
+    // `src/adh/src/provisioning/workspace-bootstrap.ts` `homeWorkspace` answers the `~home`
+    // selector (`GET /v1/workspaces/~home/bootstrap`) with the same choice: the preferred slug when
+    // it names a listed row, else the first row, over the same list in the same order. Its int
+    // test (test/workspace-bootstrap.int.test.ts, "loadWorkspaceBootstrap: the ~home selector")
+    // pins that side only; nothing checks the two against each other. A change here — what
+    // `known()` accepts, the fallback, or where the preference comes from — MUST be matched there,
+    // with that test, or the hub's bootstrap warms a different workspace than /home opens.
     return known(preference) ?? workspaces[0]?.slug ?? null
   }, [workspaces, workspaceSlug, preference, prefsSettled])
 
