@@ -2,7 +2,7 @@
 id: 79098ad4-9f25-402b-86a5-0b4ffb9a5258
 title: "Workspace Bootstrap"
 type: ingredient
-version: 1.0.3
+version: 1.0.4
 status: review
 language: en
 created: 2026-12-03
@@ -89,7 +89,7 @@ Not applicable — this is a data client with no visual surface, not a visual co
 
 | ID | Requirements | Input | Expected |
 |----|-------------|-------|----------|
-| workspace-bootstrap-001 | request-method, request-path | `fetchWorkspaceBootstrap("a b")` with a successful response (test "GETs the encoded slug's bootstrap") | One request to `/api/v1/workspaces/a%20b/bootstrap`; its method is GET (or unset, which fetch treats as GET) |
+| workspace-bootstrap-001 | request-method, request-path, request-no-extras | `fetchWorkspaceBootstrap("a b")` with a successful response (test "GETs the encoded slug's bootstrap") | One request to `/api/v1/workspaces/a%20b/bootstrap`; its method is GET (or unset, which fetch treats as GET); the URL has no query string and the request has no body |
 | workspace-bootstrap-002 | result-mapped, row-case, row-null-ecosystems | Wire `workspace` `{ slug: "acme", name: "Acme", type: "organization", default_ecosystem_id: "eco-1", hub_ecosystem_id: "hub-1" }` (test "maps every field to the shape the hooks cache") | `workspace` equals `{ slug: "acme", name: "Acme", type: "organization", defaultEcosystemId: "eco-1", hubEcosystemId: "hub-1" }` |
 | workspace-bootstrap-003 | workspaces-order, row-null-ecosystems | Wire `workspaces` `me` (`eco-0`, hub `null`) then `acme` (`eco-1`, `hub-1`) | `workspaces` is `me`, `acme` in that order, with `[slug, defaultEcosystemId, hubEcosystemId]` of `["me", "eco-0", null]` and `["acme", "eco-1", "hub-1"]` |
 | workspace-bootstrap-004 | prefs-slug, default-ecosystem-mapped, can-manage-default-true, hub-ecosystem-id | Wire `prefs: { slug: "acme" }`, `default_ecosystem: { id: "eco-1", can_manage: false }`, `hub_ecosystem_id: "hub-1"` | `prefs` is `{ slug: "acme" }`, `defaultEcosystem` is `{ id: "eco-1", canManage: false }`, `hubEcosystemId` is `"hub-1"` |
@@ -105,7 +105,7 @@ Not applicable — this is a data client with no visual surface, not a visual co
 | workspace-bootstrap-014 | seeding-key-contract | `workspaceDefaultEcosystemKey("t-1", "acme")`, `workspaceDefaultEcosystemKey("t-1", undefined)`, `workspaceHubEcosystemKey(null, "acme")`, `workspaceHubEcosystemKey("t-1", undefined)` (test "are the keys the workspace ecosystem hooks read") | `["workspace-default-ecosystem", "t-1", "acme"]`, `["workspace-default-ecosystem", "t-1", null]`, `["workspace-hub-ecosystem", null, "acme"]`, `["workspace-hub-ecosystem", "t-1", null]` |
 | workspace-bootstrap-015 | features-row-mapping | Wire `features` of one row `{ feature_key: "notes", state: "active", provisioned_at: "2026-01-02T00:00:00.000Z", updated: 0 }` with no `provisioned_by` (test "maps a feature row with no provisioned_by to provisionedBy null, never undefined") | `features` is `[{ featureKey: "notes", state: "active", provisionedAt: "2026-01-02T00:00:00.000Z", provisionedBy: null, updatedAt: "1970-01-01T00:00:00.000Z" }]`; `provisionedBy` is `null`, never `undefined` |
 
-The SHOULD-level statements in this recipe: there are none, so no SHOULD vector is omitted. Vectors 009 to 012 are derived from the source and are not asserted by `workspace-bootstrap.test.ts`; the requirements `mapping-pure`, `no-input-mutation`, `wire-types-handwritten`, `exports`, `no-shared-state`, `request-authenticated` and `request-no-extras` are structural and are verified by reading the module and its package index rather than by a numbered vector.
+The SHOULD-level statements in this recipe: there are none, so no SHOULD vector is omitted. Vectors 009 to 012 are derived from the source and are not asserted by `workspace-bootstrap.test.ts`; the requirements `mapping-pure`, `no-input-mutation`, `wire-types-handwritten`, `exports`, `no-shared-state` and `request-authenticated` are structural and are verified by reading the module and its package index rather than by a numbered vector.
 
 ## Edge Cases
 
@@ -220,6 +220,7 @@ Not applicable: the source makes no log call.
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.0.4 | 2026-12-03 | Mike Fullerton | Vector workspace-bootstrap-001 also asserts request-no-extras: no query string and no body. |
 | 1.0.3 | 2026-12-03 | Mike Fullerton | Vector workspace-bootstrap-015: a feature row with no provisioned_by maps to provisionedBy null, with its test. |
 | 1.0.2 | 2026-12-03 | Mike Fullerton | Record the gateway object stamp workspace_bootstrap on the body, declared optional on the wire type and ignored by the mapping. |
 | 1.0.1 | 2026-12-03 | Mike Fullerton | State that features and unavailableFeatures are the default ecosystem's and are seeded under ecosystemFeatureKeys.provisioned/availability(defaultEcosystem.id). |

@@ -6,7 +6,7 @@ import { fetchWorkspaceBootstrap, type WorkspaceBootstrapWire } from "../workspa
 import { ecosystemFeatureKeys } from "../ecosystems/ecosystem-features";
 import { workspaceDefaultEcosystemKey } from "../ecosystems/use-workspace-default-ecosystem";
 import { workspaceHubEcosystemKey } from "../ecosystems/use-workspace-hub-ecosystem";
-import { fetchMock, installFetch, pathAt, respondOnce } from "./v1-fetch";
+import { fetchMock, initAt, installFetch, pathAt, respondOnce, urlAt } from "./v1-fetch";
 
 beforeEach(() => {
   installFetch();
@@ -36,6 +36,11 @@ describe("fetchWorkspaceBootstrap", () => {
     await fetchWorkspaceBootstrap("a b");
     expect(pathAt(0)).toBe("/api/v1/workspaces/a%20b/bootstrap");
     expect((fetchMock.mock.calls[0]![1] as RequestInit | undefined)?.method ?? "GET").toBe("GET");
+    // request-no-extras: no query string (an `expand[]` would turn an id into an object) and no
+    // body — the method check above passes with no method set, so it does not cover these.
+    expect(urlAt(0)).not.toContain("?");
+    expect(new URL(urlAt(0), "http://x").search).toBe("");
+    expect(initAt(0).body).toBeUndefined();
   });
 
   it("maps every field to the shape the hooks cache", async () => {
