@@ -90,7 +90,7 @@ export {
   prefetchQueryQuietly,
   workspaceFeaturePath,
 } from "./prefetch";
-export type { WorkspaceWarmContext, WorkspaceWarmer } from "./prefetch";
+export type { FirstReadQuery, WorkspaceWarmContext, WorkspaceWarmer } from "./prefetch";
 
 // The caller's owner-scopable workspaces (personal + orgs) — the root of a feature
 // site's stack, and what `?workspace=<slug>` pins a list/create to. Its cache key ships too:

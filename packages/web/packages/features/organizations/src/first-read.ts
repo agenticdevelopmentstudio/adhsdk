@@ -1,7 +1,7 @@
 // The Organizations rail's first read — the workspace's organizations list — as one query
 // definition, so OrganizationsFeature and the idle warmer read the same key and loader. (dry)
 
-import { prefetchQueryQuietly, type WorkspaceWarmer } from "@adh-sdk/data";
+import { prefetchQueryQuietly, type FirstReadQuery, type WorkspaceWarmer } from "@adh-sdk/data";
 import {
   organizationsApi,
   ORGANIZATIONS_QUERY_KEY,
@@ -13,7 +13,9 @@ import {
  * workspace — a single shared key would serve the previous workspace's rows for one frame after
  * every switch.
  */
-export function organizationsListQuery(workspaceSlug: string) {
+export function organizationsListQuery(
+  workspaceSlug: string,
+): FirstReadQuery<OrganizationListRow[], readonly [...typeof ORGANIZATIONS_QUERY_KEY, string]> {
   return {
     queryKey: [...ORGANIZATIONS_QUERY_KEY, workspaceSlug] as const,
     queryFn: (): Promise<OrganizationListRow[]> => organizationsApi.list(workspaceSlug),
