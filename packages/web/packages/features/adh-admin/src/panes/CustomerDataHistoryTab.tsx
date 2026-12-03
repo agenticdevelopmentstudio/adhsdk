@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type FormEvent, type ReactElement } from "react";
+import { useState, type FormEvent, type ReactElement } from "react";
 
 import { isSupportOff, useOperatorSupportAccess } from "@adh-sdk/data/support";
 import { Button } from "@adh-sdk/ui/components/button";
@@ -16,7 +16,8 @@ import { isUuidText, supportRefusalText } from "./supportTarget";
  * support viewed under one access, newest first, with its time, method and path. The backend reads
  * it one access at a time, so the tab shows the one `accessId` names: View history on a request
  * sets it, or the operator pastes an id. While the backend's `consented_access` switch is off it
- * answers 404 and the tab says so.
+ * answers 404 and the tab says so. The caller keys it by `accessId`, so another access starts it
+ * afresh: the box filled with that id, on page one.
  */
 export function CustomerDataHistoryTab({
   accessId,
@@ -32,13 +33,6 @@ export function CustomerDataHistoryTab({
   const cursor = cursors.length > 0 ? cursors[cursors.length - 1] : undefined;
   const log = useOperatorSupportAccess({ grantId: accessId, cursor });
   const rows = log.data?.items ?? [];
-
-  // A new access from outside (View history on a request) fills the box and starts at page one.
-  useEffect(() => {
-    setDraft(accessId ?? "");
-    setDraftError(null);
-    setCursors([]);
-  }, [accessId]);
 
   const apply = (e: FormEvent) => {
     e.preventDefault();

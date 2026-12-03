@@ -2,7 +2,7 @@
 // Customer Data Access: one page with three tabs in plain words, the tab kept in `?tab=` (so the
 // old routes' redirects land on the right one), and View history on a request opening its history.
 // Mocks only the data boundary (the hooks).
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const hooks = vi.hoisted(() => ({
@@ -70,10 +70,21 @@ describe("CustomerDataAccessPane", () => {
   it.each([
     ["emergency", "Emergency access"],
     ["history", "Viewing history"],
-  ])("opens on the tab ?tab=%s names", async (tab, label) => {
+  ])("opens on the tab ?tab=%s names, without drawing Permission requests first", (tab, label) => {
     setUrl(`?tab=${tab}`);
+    hooks.useOperatorSupportGrants.mockClear();
     render(<CustomerDataAccessPane />);
-    await waitFor(() => expect(selected()).toBe(label));
+    expect(selected()).toBe(label);
+    expect(hooks.useOperatorSupportGrants).not.toHaveBeenCalled();
+  });
+
+  it("follows the address back and forward", async () => {
+    render(<CustomerDataAccessPane />);
+    setUrl("?tab=emergency");
+    act(() => {
+      window.dispatchEvent(new PopStateEvent("popstate"));
+    });
+    await waitFor(() => expect(selected()).toBe("Emergency access"));
   });
 
   it("ignores a ?tab= it doesn't know", () => {

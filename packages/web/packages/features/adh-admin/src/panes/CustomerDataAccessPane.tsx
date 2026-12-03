@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type ReactElement, type ReactNode } from "react";
+import { useState, useSyncExternalStore, type ReactElement, type ReactNode } from "react";
 
 import { FeatureTitle } from "@adh-sdk/resource";
 import { Tabs, TabsList, TabsPanel, TabsTab } from "@adh-sdk/ui/components/tabs";
@@ -20,29 +20,50 @@ export type CustomerDataTab = (typeof CUSTOMER_DATA_TABS)[number]["value"];
 
 const isTab = (v: string | null): v is CustomerDataTab => CUSTOMER_DATA_TABS.some((t) => t.value === v);
 
+/** Fired after the pane rewrites the address, which `replaceState` does not announce itself. */
+const URL_CHANGED = "adh:customer-data-url";
+
+const subscribeToUrl = (onChange: () => void) => {
+  window.addEventListener("popstate", onChange);
+  window.addEventListener(URL_CHANGED, onChange);
+  return () => {
+    window.removeEventListener("popstate", onChange);
+    window.removeEventListener(URL_CHANGED, onChange);
+  };
+};
+
+/** The address's query, or null on the server and while hydrating, before the address is known. */
+const useSearch = (): string | null =>
+  useSyncExternalStore(
+    subscribeToUrl,
+    () => window.location.search,
+    () => null,
+  );
+
+/** Rewrite the address's query in place and tell `useSearch`. */
+const writeSearch = (edit: (params: URLSearchParams) => void) => {
+  const url = new URL(window.location.href);
+  edit(url.searchParams);
+  window.history.replaceState(window.history.state, "", url);
+  window.dispatchEvent(new Event(URL_CHANGED));
+};
+
 /**
  * Customer Data Access: everything about support seeing someone's data, on one page. Permission
  * requests asks a person and lists every request; Emergency access opens access without asking;
- * Viewing history shows each page viewed under one access. The tab is kept in `?tab=` so the old
- * /support-grants, /break-glass and /support-access routes can redirect to the right one. It is
- * read from `window.location` after mount, not `useSearchParams`, which would need a Suspense
- * boundary in every page that renders the pane.
+ * Viewing history shows each page viewed under one access. The tab lives in the address, `?tab=`,
+ * so the old /support-grants, /break-glass and /support-access routes can redirect to the right
+ * one; it is read with `useSyncExternalStore`, not `useSearchParams`, which would need a Suspense
+ * boundary in every page that renders the pane. No tab's content renders until the address is
+ * known, so a redirect never draws, or fetches for, the wrong tab first.
  */
 export function CustomerDataAccessPane({ help }: { help?: ReactNode } = {}): ReactElement {
-  const [tab, setTab] = useState<CustomerDataTab>("requests");
+  const search = useSearch();
+  const fromUrl = search === null ? null : new URLSearchParams(search).get("tab");
+  const tab: CustomerDataTab = isTab(fromUrl) ? fromUrl : "requests";
   const [accessId, setAccessId] = useState<string | undefined>(undefined);
 
-  useEffect(() => {
-    const fromUrl = new URLSearchParams(window.location.search).get("tab");
-    if (isTab(fromUrl)) setTab(fromUrl);
-  }, []);
-
-  const show = (next: CustomerDataTab) => {
-    setTab(next);
-    const url = new URL(window.location.href);
-    url.searchParams.set("tab", next);
-    window.history.replaceState(window.history.state, "", url);
-  };
+  const show = (next: CustomerDataTab) => writeSearch((q) => q.set("tab", next));
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
@@ -61,20 +82,25 @@ export function CustomerDataAccessPane({ help }: { help?: ReactNode } = {}): Rea
               </TabsTab>
             ))}
           </TabsList>
-          <TabsPanel value="requests">
-            <CustomerDataRequestsTab
-              onViewHistory={(id) => {
-                setAccessId(id);
-                show("history");
-              }}
-            />
-          </TabsPanel>
-          <TabsPanel value="emergency">
-            <CustomerDataEmergencyTab />
-          </TabsPanel>
-          <TabsPanel value="history">
-            <CustomerDataHistoryTab accessId={accessId} onAccessIdChange={setAccessId} />
-          </TabsPanel>
+          {search !== null && (
+            <>
+              <TabsPanel value="requests">
+                <CustomerDataRequestsTab
+                  onViewHistory={(id) => {
+                    setAccessId(id);
+                    show("history");
+                  }}
+                />
+              </TabsPanel>
+              <TabsPanel value="emergency">
+                <CustomerDataEmergencyTab />
+              </TabsPanel>
+              <TabsPanel value="history">
+                {/* Keyed by the access, so another access starts the tab afresh. */}
+                <CustomerDataHistoryTab key={accessId ?? ""} accessId={accessId} onAccessIdChange={setAccessId} />
+              </TabsPanel>
+            </>
+          )}
         </Tabs>
       </div>
     </div>
