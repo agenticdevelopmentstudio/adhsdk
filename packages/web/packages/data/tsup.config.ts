@@ -5,6 +5,9 @@ export default defineConfig({
   entry: [
     'src/index.ts',
     'src/query/index.tsx',
+    // No "use client": the persistence API and constants, importable from server code. Shares
+    // `src/query/persist.ts` with the entry above through a split chunk, so both reach ONE state.
+    'src/query-persist/index.ts',
     'src/projects/index.ts',
     'src/reactions/index.ts',
     'src/teams/index.ts',

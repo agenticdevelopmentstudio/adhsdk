@@ -162,6 +162,10 @@ off until a host turns it on.
   Cleanup MUST NOT depend on the sign-out deletion completing: that deletion is
   best-effort, and the next configured load of the origin removes what it
   left.
+- **persistence-server-importable**: the persistence configuration entry point
+  and the persistence constants MUST also be published from an entry that is
+  not marked client-only, so server code that imports them gets their values.
+  That entry MUST share the query module's persistence state.
 - **persistence-pins-lifetime**: while persistence is on, every persisted prefix
   other than the resource-data prefixes MUST keep unobserved entries for the
   maximum age, so a restored entry no screen has read yet is not collected and

@@ -51,7 +51,12 @@
 ### Persistence on the web
 
 `configureQueryPersistence({ buster })` in `@adh-sdk/data/query`
-(`src/query/persist.ts`). Storage is idb-keyval with a custom store; writes use
+(`src/query/persist.ts`). The persistence API and its constants also ship from
+`@adh-sdk/data/query-persist` (`src/query-persist/index.ts`), which has no
+`"use client"`, so a Next.js server component gets real values rather than
+client references; `@adh-sdk/data/query` is `"use client"`, and its react-query
+re-exports are for client components only. Both entries share one
+`persist.ts` module state through the build's split chunk. Storage is idb-keyval with a custom store; writes use
 `persistQueryClientSubscribe` and `createAsyncStoragePersister` from TanStack's
 persist packages, pinned to the same version as query-core. The persisted
 prefixes, the never-persisted prefixes and the resource cache-key denylist are

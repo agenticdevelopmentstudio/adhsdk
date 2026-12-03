@@ -47,6 +47,13 @@
 // ./persist.ts) keeps an allowlisted slice of this cache in IndexedDB, one entry
 // per signed-in user, wiped on sign-out.
 //
+// CLIENT ONLY. This module is "use client", so a server component importing a
+// value from it gets a client reference, not the value. Every react-query
+// re-export below is for client components alone. The persistence API and its
+// constants also ship from `@adh-sdk/data/query-persist`, which has no "use
+// client" and is the import for server code; they are re-exported here too,
+// for client callers that already import them from this module.
+//
 // The defaults below are the platform's single source of truth for how toolkit
 // panels fetch (retry once, 5-minute staleness — not react-query's retry-3/
 // stale-0), so the SAME panel behaves identically on every host.
@@ -275,16 +282,5 @@ export {
   dataTagErrorSymbol,
 } from "@tanstack/react-query";
 
-export {
-  configureQueryPersistence,
-  isQueryPersistenceConfigured,
-  shouldPersistQuery,
-  isPersistedQueryKey,
-  TOOLKIT_CACHE_SCHEMA,
-  QUERY_CACHE_STORE_NAME,
-  PERSIST_MAX_AGE,
-  PERSISTED_QUERY_PREFIXES,
-  NEVER_PERSISTED_QUERY_PREFIXES,
-  RESOURCE_CACHE_KEY_DENYLIST,
-  type QueryPersistenceOptions,
-} from "./persist";
+// Also published, without "use client", as `@adh-sdk/data/query-persist` (see the header).
+export * from "../query-persist";

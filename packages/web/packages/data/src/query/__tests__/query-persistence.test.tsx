@@ -347,6 +347,20 @@ describe('sweeping the store', () => {
   })
 })
 
+describe('the server-safe persistence entry', () => {
+  it('query-cache-046 @adh-sdk/data/query-persist has no "use client" and shares the query module’s state', async () => {
+    const { readFileSync } = await import('node:fs')
+    const source = readFileSync(new URL('../../query-persist/index.ts', import.meta.url), 'utf8')
+    expect(source).not.toMatch(/^\s*["']use client["']/m)
+    const mod = await freshQueryModule()
+    const persist = await import('../../query-persist')
+    expect(persist.PERSIST_MAX_AGE).toBe(24 * 60 * 60 * 1000)
+    expect(persist.configureQueryPersistence).toBe(mod.configureQueryPersistence)
+    persist.configureQueryPersistence({ buster: 'b1' })
+    expect(mod.isQueryPersistenceConfigured()).toBe(true)
+  })
+})
+
 describe('the re-exported react-query', () => {
   it('query-cache-037 useQuery from @adh-sdk/data/query reads the same client as useToolkitQueryClient', async () => {
     const mod = await freshQueryModule()

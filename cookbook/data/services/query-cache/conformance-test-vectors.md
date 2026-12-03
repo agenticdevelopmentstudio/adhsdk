@@ -46,3 +46,4 @@
 | query-cache-042 | persistence-sweep | With persistence on and no subject, store another subject's entry, then sign in | The other entry is deleted |
 | query-cache-043 | persistence-pins-lifetime | Turn persistence on and read the retention of resource-list and resource-item keys (one denylisted) and of a non-resource persisted prefix | The resource keys keep the resource-cache retention constant; the other resolves to the maximum age |
 | query-cache-044 | persistence-restore-checks | Restore the subject's current entry holding an allowlisted query, a denylisted resource key, a never-persisted prefix and an unlisted prefix | Only the allowlisted query is hydrated |
+| query-cache-046 | persistence-server-importable | Read the server-safe persistence entry, then configure persistence through it | It carries no client-only marker, its constants are real values, and the query module reports persistence configured |

@@ -212,6 +212,10 @@ off until a host turns it on.
   Cleanup MUST NOT depend on the sign-out deletion completing: that deletion is
   best-effort, and the next configured load of the origin removes what it
   left.
+- **persistence-server-importable**: the persistence configuration entry point
+  and the persistence constants MUST also be published from an entry that is
+  not marked client-only, so server code that imports them gets their values.
+  That entry MUST share the query module's persistence state.
 - **persistence-pins-lifetime**: while persistence is on, every persisted prefix
   other than the resource-data prefixes MUST keep unobserved entries for the
   maximum age, so a restored entry no screen has read yet is not collected and
@@ -283,6 +287,7 @@ component.
 | query-cache-042 | persistence-sweep | With persistence on and no subject, store another subject's entry, then sign in | The other entry is deleted |
 | query-cache-043 | persistence-pins-lifetime | Turn persistence on and read the retention of resource-list and resource-item keys (one denylisted) and of a non-resource persisted prefix | The resource keys keep the resource-cache retention constant; the other resolves to the maximum age |
 | query-cache-044 | persistence-restore-checks | Restore the subject's current entry holding an allowlisted query, a denylisted resource key, a never-persisted prefix and an unlisted prefix | Only the allowlisted query is hydrated |
+| query-cache-046 | persistence-server-importable | Read the server-safe persistence entry, then configure persistence through it | It carries no client-only marker, its constants are real values, and the query module reports persistence configured |
 ## Edge Cases
 
 - **Null/empty input**: the session-watch guard's initial last-seen subject
@@ -493,7 +498,12 @@ Not applicable: this component contains no logging call of any kind.
 ### Persistence on the web
 
 `configureQueryPersistence({ buster })` in `@adh-sdk/data/query`
-(`src/query/persist.ts`). Storage is idb-keyval with a custom store; writes use
+(`src/query/persist.ts`). The persistence API and its constants also ship from
+`@adh-sdk/data/query-persist` (`src/query-persist/index.ts`), which has no
+`"use client"`, so a Next.js server component gets real values rather than
+client references; `@adh-sdk/data/query` is `"use client"`, and its react-query
+re-exports are for client components only. Both entries share one
+`persist.ts` module state through the build's split chunk. Storage is idb-keyval with a custom store; writes use
 `persistQueryClientSubscribe` and `createAsyncStoragePersister` from TanStack's
 persist packages, pinned to the same version as query-core. The persisted
 prefixes, the never-persisted prefixes and the resource cache-key denylist are
