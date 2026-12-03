@@ -175,6 +175,13 @@
   if it is still in error and nothing observes it), so a failed guess
   leaves nothing for a mounting read state to show as an error, and never
   removes the entry a mounted read state is showing.
+- **workspace-feature-path**: The warm context MUST carry an optional route
+  root, the path under which the host mounts the workspace's feature panes,
+  and the workspace feature-path operation, given a warm context and a
+  feature segment, MUST answer `<route root>/<segment>`, the route root
+  defaulting to `/<workspace slug>` when the context names none. Every warmer
+  whose pane keys its first read by its mount path MUST build that key with
+  this operation.
 - **revalidate-resources-delegates**: The resource-list cache invalidation
   operation, given a match predicate, MUST invalidate every resource-list
   cache entry whose key the predicate accepts.

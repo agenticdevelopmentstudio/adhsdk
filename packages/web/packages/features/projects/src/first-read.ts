@@ -5,7 +5,7 @@
 // the workspace's templates (the create dialog's picker, shared with the Templates pane and the
 // work-item create dialog). `warmProjects` fetches both into the toolkit cache.
 
-import { prefetchResourceList, type WorkspaceWarmer } from "@adh-sdk/data";
+import { prefetchResourceList, workspaceFeaturePath, type WorkspaceWarmer } from "@adh-sdk/data";
 import { projectTemplatesApi, projectsApi, type Project, type Template } from "@adh-sdk/data/projects";
 
 /**
@@ -33,13 +33,14 @@ export function loadWorkspaceTemplates(workspaceSlug?: string): Promise<Template
 }
 
 /**
- * Idle warmer for the projects rail item. The projects list is keyed by the host's base path, and
- * the warmer runs for the hub, which mounts the feature at `/<slug>/projects`
- * (`FleetSiteRoute`'s `scopedBase`). Never throws.
+ * Idle warmer for the projects rail item. The projects list is keyed by the base path the host
+ * mounts the feature at: the context's route root (the hub's `/<slug>` by default, so
+ * `FleetSiteRoute`'s `scopedBase`) plus `/projects`. Never throws.
  */
-export const warmProjects: WorkspaceWarmer = async ({ client, tenantId, slug }) => {
+export const warmProjects: WorkspaceWarmer = async (ctx) => {
+  const { client, tenantId, slug } = ctx;
   await Promise.all([
-    prefetchResourceList(client, tenantId, projectsListKey(`/${slug}/projects`), () =>
+    prefetchResourceList(client, tenantId, projectsListKey(workspaceFeaturePath(ctx, "projects")), () =>
       loadProjects(slug),
     ),
     prefetchResourceList(client, tenantId, workspaceTemplatesKey(slug), () =>

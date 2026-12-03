@@ -1,7 +1,7 @@
 // The Registries feature's first read — the workspace's registries list — as one definition, so
 // RegistryExplorer and the idle warmer read the same key and loader. (dry)
 
-import { prefetchResourceList, type WorkspaceWarmer } from '@adh-sdk/data';
+import { prefetchResourceList, workspaceFeaturePath, type WorkspaceWarmer } from '@adh-sdk/data';
 import type { RegistryClient } from '@adh-sdk/registry/client';
 import { createHubRegistryClient } from './useRegistryClient';
 
@@ -19,10 +19,14 @@ export function loadRegistries(client: RegistryClient) {
 }
 
 /**
- * Idle warmer for the registries rail item. The list is keyed by the host's base path, and the
- * warmer runs for the hub, which mounts the feature at `/<slug>/registries`. Never throws.
+ * Idle warmer for the registries rail item. The list is keyed by the base path the host mounts the
+ * feature at: the context's route root (the hub's `/<slug>` by default) plus `/registries`. Never
+ * throws.
  */
-export const warmRegistries: WorkspaceWarmer = ({ client, tenantId, slug }) =>
-  prefetchResourceList(client, tenantId, registriesListKey(`/${slug}/registries`), () =>
-    loadRegistries(createHubRegistryClient()),
+export const warmRegistries: WorkspaceWarmer = (ctx) =>
+  prefetchResourceList(
+    ctx.client,
+    ctx.tenantId,
+    registriesListKey(workspaceFeaturePath(ctx, 'registries')),
+    () => loadRegistries(createHubRegistryClient()),
   );

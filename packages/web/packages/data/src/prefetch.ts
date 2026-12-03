@@ -54,6 +54,26 @@ export interface WorkspaceWarmContext {
   slug: string;
   defaultEcosystemId: string | null;
   hubEcosystemId: string | null;
+  /**
+   * The workspace's route root: the path under which the host mounts the feature panes, so a
+   * pane for segment `teams` is mounted at `${basePath}/teams`. Several panes key their first
+   * read by the base path they are mounted at, so a warmer for one of them must build that same
+   * path or it fills an entry the pane never reads. Defaults to `/${slug}`, the hub's routes
+   * (`/<workspace>/<segment>`); a host that mounts the panes elsewhere (say `/admin/<slug>`) passes
+   * its own. Build a pane's path with {@link workspaceFeaturePath}, never by hand.
+   */
+  basePath?: string;
+}
+
+/**
+ * The base path the host mounts the feature at `segment` under, for a warmer's cache key:
+ * `${ctx.basePath ?? `/${ctx.slug}`}/${segment}`. The one rule every route-keyed warmer uses.
+ */
+export function workspaceFeaturePath(
+  ctx: Pick<WorkspaceWarmContext, "slug" | "basePath">,
+  segment: string,
+): string {
+  return `${ctx.basePath ?? `/${ctx.slug}`}/${segment}`;
 }
 
 /** One rail feature's warmer: fetches that feature's first read; never throws. */
