@@ -25308,7 +25308,7 @@
           "hub_ecosystem_id": {
             "type": "string",
             "nullable": true,
-            "description": "The workspace's hub-data ecosystem, its Personal or Organization child (canonical rdid, else its uuid). Null for a team, and for an owner with none provisioned"
+            "description": "The ecosystem the workspace's hub data lives in, as the server resolves it: the owner's live Personal (individual) or Organization (organization) child, else, for an owner that has none yet, the workspace's own ecosystem (defaultEcosystemId). Canonical rdid, else its uuid, as GET /ecosystems?workspace=<slug> names the row. Null for a team, and for an owner with neither"
           }
         }
       },
@@ -25396,7 +25396,7 @@
           },
           "can_manage": {
             "type": "boolean",
-            "description": "The caller manages this ecosystem (its owner or an org admin). False for a plain org member, and when the caller may not read it"
+            "description": "True when the caller may manage this ecosystem: its owner, an org admin, an owner further up its ecosystem chain, or a platform operator. False for a plain org member, when the caller may not read it, and when it is not live (archived)"
           }
         }
       },
@@ -25448,7 +25448,7 @@
           "hub_ecosystem_id": {
             "type": "string",
             "nullable": true,
-            "description": "The workspace row's hubEcosystemId"
+            "description": "The workspace row's hubEcosystemId: its hub-data child, else its own ecosystem. Null for a team"
           },
           "features": {
             "type": "array",
