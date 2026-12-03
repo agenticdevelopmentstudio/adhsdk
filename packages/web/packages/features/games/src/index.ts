@@ -92,3 +92,6 @@ export { inlineUrlSelection } from "./inlineSelection";
 export { sortByGroup } from "./group";
 export { GAME_TOPICS } from "./topics";
 export { GamesFeature, type GamesFeatureProps } from "./GamesFeature";
+// The idle warmer for the rail's first read (the workspace's owned ecosystem list), built on
+// @adh-sdk/ecosystems' one definition of that read.
+export { warmGames, gamesBasePath } from "./warm";
