@@ -54,13 +54,23 @@ export type ExpandableBody<
  * field is the id alone. The spec types an expandable id as the id or its object (an
  * `anyOf`, as Stripe does), because `expand[]` swaps one for the other; a request that
  * expands nothing always gets the id. Applies to a generated schema read directly too:
- * `Unexpanded<components['schemas']['Workspace']>`.
+ * `Unexpanded<components['schemas']['Workspace']>`. Only a `*_id` field typed as a string
+ * or an object is expandable; any other `*_id` field (an object alone, a list) is left as
+ * the spec types it.
  */
 export type Unexpanded<T> = T extends readonly (infer U)[]
   ? Unexpanded<U>[]
   : T extends object
-    ? { [K in keyof T]: K extends `${string}_id` ? Exclude<T[K], object> : Unexpanded<T[K]> }
+    ? { [K in keyof T]: K extends `${string}_id` ? UnexpandedId<T[K]> : Unexpanded<T[K]> }
     : T
+
+/** An expandable id (a string or an object) as the id alone; any other field recursed into. */
+type UnexpandedId<F> = [Extract<F, string>] extends [never]
+  ? Unexpanded<F>
+  : [Extract<Exclude<F, string>, object>] extends [never]
+    ? F
+    : Exclude<F, object>
+
 
 /**
  * The JSON request body for an operation, keyed by path + method. Examples:

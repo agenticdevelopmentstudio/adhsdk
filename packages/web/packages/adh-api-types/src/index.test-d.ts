@@ -43,6 +43,9 @@ export type Checks = [
   // Unexpanded reaches into lists and nested objects, and leaves a non-id field alone.
   Expect<Equal<Unexpanded<{ a_id: string | { id: string }; rows: { b_id: string | { x: 1 } | null }[]; meta: { id: string } }>,
     { a_id: string; rows: { b_id: string | null }[]; meta: { id: string } }>>,
+  // A `*_id` field that is not a string-or-object union is left as the spec types it.
+  Expect<Equal<Unexpanded<{ scope_id: { kind: string; id: string }; tag_id: string[]; n_id: number | null }>,
+    { scope_id: { kind: string; id: string }; tag_id: string[]; n_id: number | null }>>,
   // ── SuccessBody (response side) ──
   Expect<Equal<CustomerList['object'], 'list'>>, //           the list envelope
   Expect<Equal<CustomerList['has_more'], boolean>>,
