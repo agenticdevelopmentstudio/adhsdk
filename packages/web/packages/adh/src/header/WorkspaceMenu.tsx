@@ -47,7 +47,10 @@ const SECTION_LABELS = {
   [ADMIN_SECTION]: 'Admin',
 }
 // Which section a row goes in. A row with no kind stays with the personal workspace, so a host
-// that says nothing about kinds keeps the one undivided "Workspaces" list it always had.
+// that says nothing about kinds keeps the one undivided "Workspaces" list it always had. So does a
+// row whose kind this menu does not know: the type rules one out, but a host that builds its rows
+// from a wire value (or plain JS) can still hand one over, and a row that maps to no section is in
+// none of SECTION_ORDER's lists — it would vanish from the menu rather than land somewhere.
 const SECTION_FOR_KIND: Record<MenuWorkspaceKind, number> = {
   personal: WORKSPACES_SECTION,
   organization: ORGANIZATIONS_SECTION,
@@ -55,7 +58,7 @@ const SECTION_FOR_KIND: Record<MenuWorkspaceKind, number> = {
 }
 const SECTION_ORDER = [WORKSPACES_SECTION, ORGANIZATIONS_SECTION, TEAMS_SECTION]
 function sectionOf(w: MenuWorkspace): number {
-  return w.kind ? SECTION_FOR_KIND[w.kind] : WORKSPACES_SECTION
+  return (w.kind && SECTION_FOR_KIND[w.kind]) ?? WORKSPACES_SECTION
 }
 
 // No site rows for anyone but an admin, and for an admin one. The platform's Toolkit, Tools and
