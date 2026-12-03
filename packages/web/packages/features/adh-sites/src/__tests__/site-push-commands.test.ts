@@ -101,6 +101,37 @@ describe('sitePushCommands', () => {
     expect(put('list', 'items')).toBe(`'["<text>"]'`);
   });
 
+  // Review fix f3: the command writes the whole value at the key, so it carries every binding
+  // under that key, not the first one alone.
+  it('carries a placeholder for every binding under the first key', () => {
+    const put = (key: string) =>
+      sitePushCommands({ ecosystemId: ECO, slug: 's', document: template(key).document }).dataPut;
+    expect(put('status-page')).toBe(
+      `adh sites data put -E eco-123 s alert '{"text":"<text>","title":"<text>"}'`,
+    );
+    const tile = '{"value":"<text>","detail":"<text>"}';
+    expect(put('dashboard')).toBe(
+      `adh sites data put -E eco-123 s stats '{"tokens":${tile},"cost":${tile},"failed":${tile},"eta":${tile}}'`,
+    );
+  });
+
+  it('keeps the first binding at a place and leaves out a later one that needs another shape there', () => {
+    const doc: SiteDocument = {
+      schemaVersion: 1,
+      root: ['a', 'b', 'c', 'd'],
+      elements: {
+        a: { type: 'badge', props: { text: { $data: '/rows/1/name' } } },
+        b: { type: 'badge', props: { text: { $data: '/rows/0/name' } } },
+        c: { type: 'badge', props: { text: { $data: '/rows/label' } } },
+        d: { type: 'badge', props: { text: { $data: '/rows/1' } } },
+      },
+    };
+    const commands = sitePushCommands({ ecosystemId: ECO, slug: 's', document: doc });
+    expect(commands.dataPut).toBe(
+      `adh sites data put -E eco-123 s rows '[{"name":"<text>"},{"name":"<text>"}]'`,
+    );
+  });
+
   it('shows a key placeholder for a document with no binding', () => {
     const doc: SiteDocument = {
       schemaVersion: 1,
