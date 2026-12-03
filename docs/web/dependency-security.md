@@ -37,6 +37,17 @@ version (`"postcss": "^8.5.23"`, `"undici@7": "^7.30.1"`), never an exact pin.
   has its own patched line (6.0.7), so an unscoped floor would drag a 6.x
   consumer across a major. The demo site's npm `overrides` carry the same
   floor, unscoped, because only 7.x is in its tree.
+- **`ws@8: ^8.23.0`** clears GHSA-37g9-w4hg-h9qr (memory exhaustion
+  from unbounded pong replies). ws arrives only through
+  `@libsql/isomorphic-ws` (`^8.13.0`), so the floor is scoped to major 8.
+- **`glob@>=9 <14.0.6: ^14.0.6`** (raised from `<14.0.2: ^14.0.2`) clears
+  GHSA-qxr8-q827-836c (`ignore` patterns skip the brace-expansion limit).
+  Every glob from 9 up is lifted onto 14, the line `@bundled-es-modules/glob`
+  already used.
+- **`@hono/node-server` needs no floor** for GHSA-jpvv-r467-5p4w and
+  GHSA-qv5m-9pm6-hqp3. status-server's devDependency asks for
+  `^2.1.6`, and `@modelcontextprotocol/sdk` (`^1.19.9 || ^2.0.5`) dedupes onto
+  the same copy. Its peer range stays `^2.0.4`: hosts bring their own adapter.
 
 ## The minimatch 11 patch
 
@@ -90,11 +101,14 @@ when this happens.
 
 ## Next.js
 
-Every package and the site-template skeleton pins Next to one version (16.4.3
-as of this pass). The "Next is pinned" section of
+Every package and the site-template skeleton pins Next to one version (16.4.5
+as of the 2026-12-02 pass, which moved the seven package devDependencies up
+from 16.4.3 to meet the skeleton). The "Next is pinned" section of
 `packages/web/packages/site-template/README.md` says how to move it. The test
 `assemble_site_test.py` asserts the version, so it must change alongside the
-pin. The demo site is still on Next 15, kept at `^15.5.28`.
+pin. Next 15 stays where it is: the demo site asks for `^15.5.29`, and the
+feature packages' `^15.1.0` devDependencies are lifted by the `next@15: ^15.5.29`
+floor.
 
 ## The terminal client
 
