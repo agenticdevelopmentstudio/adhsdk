@@ -1,0 +1,116 @@
+"use client";
+
+// Seeding the workspace bootstrap into the keys the hooks already read, and starting it early.
+//
+// `fetchWorkspaceBootstrap` answers everything a workspace page reads first in one request; this
+// module puts each field where its hook looks, so no hook changes and every one finds its answer in
+// cache. Every key comes from the builder its hook reads through — never a copied literal — and
+// every value is the shape that hook's `queryFn` returns.
+
+import type { QueryClient, QueryKey } from "@tanstack/react-query";
+import { readAccessToken } from "@adh-sdk/auth/client";
+import { getToolkitQueryClient } from "./query";
+import { tenantIdFromToken } from "./tenant";
+import { resourceItemQueryKey } from "./use-resource-item";
+import { WORKSPACE_ROWS_QUERY_KEY, type WorkspaceRow } from "./workspaces";
+import { WORKSPACE_PREFS_CACHE_KEY, WORKSPACE_PREFS_ID } from "./workspace-prefs";
+import { ecosystemFeatureKeys } from "./ecosystems/ecosystem-features";
+import { workspaceDefaultEcosystemKey } from "./ecosystems/use-workspace-default-ecosystem";
+import { workspaceHubEcosystemKey } from "./ecosystems/use-workspace-hub-ecosystem";
+import { fetchWorkspaceBootstrap, type WorkspaceBootstrap } from "./workspace-bootstrap";
+
+/** The reserved selector for "the workspace /home would open": the caller's saved preference when
+ *  it names one of their workspaces, else their first. `~` is never in a slug. The answer's
+ *  `workspace.slug` says which workspace it resolved to. */
+export const HOME_WORKSPACE = "~home";
+
+/** How long a bootstrap answer counts as fresh: long enough that `/auth/callback`'s call and
+ *  `/home`'s mount share one request. */
+const BOOTSTRAP_STALE_MS = 30_000;
+
+/** The key one bootstrap answer lives under on the toolkit client: tenant-scoped, one entry per
+ *  slug or selector. */
+export function workspaceBootstrapKey(
+  tenantId: string | null,
+  slugOrHome: string,
+): readonly ["workspace-bootstrap", string | null, string] {
+  return ["workspace-bootstrap", tenantId, slugOrHome] as const;
+}
+
+/** Write `value` under `key` unless the key already holds data at least as new as `startedAt`:
+ *  a write made while the bootstrap was in flight (a prefs PUT, an invalidation's refetch) wins. */
+function seedKey(client: QueryClient, key: QueryKey, value: unknown, startedAt: number): void {
+  const state = client.getQueryState(key);
+  if (state && state.data !== undefined && state.dataUpdatedAt >= startedAt) return;
+  client.setQueryData(key, value, { updatedAt: startedAt });
+}
+
+/** `useWorkspaces` caches `workspacesApi.listAll()`'s bare rows; the bootstrap's carry two
+ *  ecosystem ids more, which that entry has never held. */
+function toWorkspaceRow(r: WorkspaceRow): WorkspaceRow {
+  return { slug: r.slug, name: r.name, type: r.type };
+}
+
+/**
+ * Write the bootstrap `b` into the keys the hooks read, on `client` (the toolkit client — every one
+ * of these keys lives there). `startedAt` is when the bootstrap request began: a key is written only
+ * when it holds no data or data older than that, and is stamped `updatedAt: startedAt`.
+ *
+ * Features, their availability and the catalog are seeded only when the workspace has a default
+ * ecosystem, under that ecosystem's id (the one the server read them for). A `null` `features` or
+ * `unavailableFeatures` means the server did not read it, so it seeds nothing and the hook asks.
+ */
+export function seedWorkspaceBootstrap(
+  client: QueryClient,
+  tenantId: string | null,
+  b: WorkspaceBootstrap,
+  startedAt: number,
+): void {
+  const slug = b.workspace.slug;
+  seedKey(client, WORKSPACE_ROWS_QUERY_KEY, b.workspaces.map(toWorkspaceRow), startedAt);
+  seedKey(client, resourceItemQueryKey(tenantId, WORKSPACE_PREFS_CACHE_KEY, WORKSPACE_PREFS_ID), b.prefs, startedAt);
+  seedKey(client, workspaceDefaultEcosystemKey(tenantId, slug), b.defaultEcosystem, startedAt);
+  seedKey(client, workspaceHubEcosystemKey(tenantId, slug), b.hubEcosystemId, startedAt);
+  const eco = b.defaultEcosystem;
+  if (!eco) return;
+  if (b.features !== null) seedKey(client, ecosystemFeatureKeys.provisioned(eco.id), b.features, startedAt);
+  if (b.unavailableFeatures !== null) {
+    seedKey(client, ecosystemFeatureKeys.availability(eco.id), b.unavailableFeatures, startedAt);
+  }
+  seedKey(client, ecosystemFeatureKeys.catalog, b.catalog, startedAt);
+}
+
+/**
+ * Fetch the bootstrap for `slugOrHome` (a slug, or {@link HOME_WORKSPACE}) on the toolkit client and
+ * seed it. Two calls inside the 30 s stale window share one request: `/auth/callback`'s kick and
+ * `/home`'s mount join the same fetch. Asked for `~home`, the answer is also stored under the slug
+ * it resolved to, so a later `/<slug>` call finds it.
+ *
+ * Never throws and never retries: a failure resolves `null`, and the hooks fall back to their own
+ * requests. With no access token it resolves `null` without a request.
+ */
+export async function startWorkspaceBootstrap(slugOrHome: string): Promise<WorkspaceBootstrap | null> {
+  const token = readAccessToken();
+  if (!token) return null;
+  const tenantId = tenantIdFromToken(token);
+  const client = getToolkitQueryClient();
+  try {
+    return await client.fetchQuery({
+      queryKey: workspaceBootstrapKey(tenantId, slugOrHome),
+      queryFn: async () => {
+        // Inside the queryFn, so a joined call neither restarts the clock nor seeds twice.
+        const startedAt = Date.now();
+        const b = await fetchWorkspaceBootstrap(slugOrHome);
+        seedWorkspaceBootstrap(client, tenantId, b, startedAt);
+        if (slugOrHome === HOME_WORKSPACE) {
+          seedKey(client, workspaceBootstrapKey(tenantId, b.workspace.slug), b, startedAt);
+        }
+        return b;
+      },
+      staleTime: BOOTSTRAP_STALE_MS,
+      retry: false,
+    });
+  } catch {
+    return null;
+  }
+}

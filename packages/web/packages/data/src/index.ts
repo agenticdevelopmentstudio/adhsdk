@@ -128,6 +128,14 @@ export {
   type WorkspaceBootstrapRowWire,
   type WorkspaceBootstrapWire,
 } from "./workspace-bootstrap";
+// …and the seed that writes it into those keys (a fresher entry left alone), plus the early start
+// `/auth/callback` and `/home` share: one request per tenant and slug (or `~home`), never throwing.
+export {
+  HOME_WORKSPACE,
+  seedWorkspaceBootstrap,
+  startWorkspaceBootstrap,
+  workspaceBootstrapKey,
+} from "./workspace-bootstrap-seed";
 
 // Which of those workspaces the user last chose — the server row that makes the choice follow
 // them across the family's many domains, plus its per-browser localStorage cache, and the row's

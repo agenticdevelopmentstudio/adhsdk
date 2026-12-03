@@ -1,0 +1,154 @@
+// The workspace bootstrap's seed and early start (workspace-bootstrap-seed.ts): every field lands in
+// the key its hook reads, in the shape that hook's queryFn returns; a fresher entry is left alone; a
+// null seeds nothing; and the start shares one request, never throws, and files a `~home` answer
+// under the slug it resolved to.
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { QueryClient } from "@tanstack/react-query";
+import {
+  HOME_WORKSPACE,
+  seedWorkspaceBootstrap,
+  startWorkspaceBootstrap,
+  workspaceBootstrapKey,
+} from "../workspace-bootstrap-seed";
+import { toWorkspaceBootstrap, type WorkspaceBootstrapWire } from "../workspace-bootstrap";
+import { ecosystemFeatureKeys } from "../ecosystems/ecosystem-features";
+import { workspaceDefaultEcosystemKey } from "../ecosystems/use-workspace-default-ecosystem";
+import { workspaceHubEcosystemKey } from "../ecosystems/use-workspace-hub-ecosystem";
+import { resourceItemQueryKey } from "../use-resource-item";
+import { WORKSPACE_ROWS_QUERY_KEY } from "../workspaces";
+import { WORKSPACE_PREFS_CACHE_KEY, WORKSPACE_PREFS_ID } from "../workspace-prefs";
+import { getToolkitQueryClient } from "../query";
+import { fetchMock, installFetch, pathAt, respondOnce } from "./v1-fetch";
+
+const base64url = (json: string) =>
+  btoa(json).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const tokenForTenant = (id: string) => `x.${base64url(JSON.stringify({ ecosystem_id: id }))}.y`;
+const signInAs = (tenant: string) =>
+  localStorage.setItem("auth_tokens", JSON.stringify({ accessToken: tokenForTenant(tenant) }));
+
+const wire: WorkspaceBootstrapWire = {
+  workspace: { slug: "acme", name: "Acme", type: "organization", default_ecosystem_id: "eco-1", hub_ecosystem_id: "hub-1" },
+  workspaces: [
+    { slug: "me", name: "Me", type: "individual", default_ecosystem_id: "eco-0", hub_ecosystem_id: null },
+    { slug: "acme", name: "Acme", type: "organization", default_ecosystem_id: "eco-1", hub_ecosystem_id: "hub-1" },
+  ],
+  prefs: { slug: "acme" },
+  default_ecosystem: { id: "eco-1", can_manage: false },
+  hub_ecosystem_id: "hub-1",
+  features: [
+    { feature_key: "storage", state: "active", provisioned_at: "2026-01-01T00:00:00.000Z", provisioned_by: "u-1", updated: 0 },
+  ],
+  unavailable_features: [{ key: "organizations", reason: "Not here." }],
+  catalog: [
+    { key: "storage", label: "Storage", description: "Files.", subscription_tier: "Free", feature_site: true },
+  ],
+};
+const b = toWorkspaceBootstrap(wire);
+
+const T = "t-1";
+const keys = {
+  rows: WORKSPACE_ROWS_QUERY_KEY,
+  prefs: resourceItemQueryKey(T, WORKSPACE_PREFS_CACHE_KEY, WORKSPACE_PREFS_ID),
+  defaultEco: workspaceDefaultEcosystemKey(T, "acme"),
+  hubEco: workspaceHubEcosystemKey(T, "acme"),
+  provisioned: ecosystemFeatureKeys.provisioned("eco-1"),
+  availability: ecosystemFeatureKeys.availability("eco-1"),
+  catalog: ecosystemFeatureKeys.catalog,
+};
+
+describe("seedWorkspaceBootstrap", () => {
+  it("workspace-bootstrap-016 writes every key its hook reads, in that hook's shape, stamped startedAt", () => {
+    const client = new QueryClient();
+    seedWorkspaceBootstrap(client, T, b, 1_000);
+    // useWorkspaces caches workspacesApi.listAll()'s bare rows: no ecosystem ids.
+    expect(client.getQueryData(keys.rows)).toEqual([
+      { slug: "me", name: "Me", type: "individual" },
+      { slug: "acme", name: "Acme", type: "organization" },
+    ]);
+    expect(client.getQueryData(keys.prefs)).toEqual({ slug: "acme" });
+    expect(client.getQueryData(keys.defaultEco)).toEqual({ id: "eco-1", canManage: false });
+    expect(client.getQueryData(keys.hubEco)).toBe("hub-1");
+    expect(client.getQueryData(keys.provisioned)).toEqual(b.features);
+    expect(client.getQueryData(keys.availability)).toEqual([{ key: "organizations", reason: "Not here." }]);
+    expect(client.getQueryData(keys.catalog)).toEqual(b.catalog);
+    for (const key of Object.values(keys)) {
+      expect(client.getQueryState(key)?.dataUpdatedAt).toBe(1_000);
+    }
+  });
+
+  it("workspace-bootstrap-017 leaves a key written at or after startedAt alone, and overwrites an older one", () => {
+    const client = new QueryClient();
+    client.setQueryData(keys.prefs, { slug: "picked-meanwhile" }, { updatedAt: 2_000 });
+    client.setQueryData(keys.hubEco, "old-hub", { updatedAt: 500 });
+    seedWorkspaceBootstrap(client, T, b, 1_000);
+    expect(client.getQueryData(keys.prefs)).toEqual({ slug: "picked-meanwhile" });
+    expect(client.getQueryState(keys.prefs)?.dataUpdatedAt).toBe(2_000);
+    expect(client.getQueryData(keys.hubEco)).toBe("hub-1");
+    expect(client.getQueryState(keys.hubEco)?.dataUpdatedAt).toBe(1_000);
+  });
+
+  it("workspace-bootstrap-018 seeds nothing from a null features or unavailableFeatures", () => {
+    const client = new QueryClient();
+    seedWorkspaceBootstrap(client, T, { ...b, features: null, unavailableFeatures: null }, 1_000);
+    expect(client.getQueryState(keys.provisioned)).toBeUndefined();
+    expect(client.getQueryState(keys.availability)).toBeUndefined();
+    expect(client.getQueryData(keys.catalog)).toEqual(b.catalog);
+  });
+
+  it("workspace-bootstrap-019 with no default ecosystem seeds no feature key and no catalog", () => {
+    const client = new QueryClient();
+    seedWorkspaceBootstrap(client, T, { ...b, defaultEcosystem: null }, 1_000);
+    expect(client.getQueryData(keys.defaultEco)).toBeNull();
+    expect(client.getQueryState(keys.defaultEco)?.dataUpdatedAt).toBe(1_000);
+    expect(client.getQueryState(keys.provisioned)).toBeUndefined();
+    expect(client.getQueryState(keys.availability)).toBeUndefined();
+    expect(client.getQueryState(keys.catalog)).toBeUndefined();
+  });
+});
+
+describe("startWorkspaceBootstrap", () => {
+  beforeEach(() => {
+    installFetch();
+  });
+  afterEach(() => {
+    getToolkitQueryClient().clear();
+    localStorage.clear();
+  });
+
+  it("workspace-bootstrap-020 shares one request between two concurrent calls, and seeds the toolkit client", async () => {
+    signInAs(T);
+    respondOnce(wire);
+    const [one, two] = await Promise.all([startWorkspaceBootstrap("acme"), startWorkspaceBootstrap("acme")]);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(pathAt(0)).toBe("/api/v1/workspaces/acme/bootstrap");
+    expect(one).toEqual(b);
+    expect(two).toEqual(b);
+    expect(getToolkitQueryClient().getQueryData(keys.hubEco)).toBe("hub-1");
+  });
+
+  it("workspace-bootstrap-021 resolves null on a failure, after one request", async () => {
+    signInAs(T);
+    respondOnce({ error: { message: "boom" } }, 500);
+    await expect(startWorkspaceBootstrap("acme")).resolves.toBeNull();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(getToolkitQueryClient().getQueryState(keys.hubEco)).toBeUndefined();
+  });
+
+  it("workspace-bootstrap-022 files a ~home answer under the slug it resolved to as well", async () => {
+    signInAs(T);
+    respondOnce(wire);
+    const got = await startWorkspaceBootstrap(HOME_WORKSPACE);
+    expect(pathAt(0)).toBe("/api/v1/workspaces/~home/bootstrap");
+    const client = getToolkitQueryClient();
+    expect(client.getQueryData(workspaceBootstrapKey(T, HOME_WORKSPACE))).toEqual(got);
+    expect(client.getQueryData(workspaceBootstrapKey(T, "acme"))).toEqual(got);
+    // …so a later call for the resolved slug is answered from cache.
+    await expect(startWorkspaceBootstrap("acme")).resolves.toEqual(got);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("workspace-bootstrap-023 resolves null without a request when there is no access token", async () => {
+    await expect(startWorkspaceBootstrap("acme")).resolves.toBeNull();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+});

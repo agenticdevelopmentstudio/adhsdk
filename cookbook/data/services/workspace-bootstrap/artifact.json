@@ -4,7 +4,7 @@
     "id": "79098ad4-9f25-402b-86a5-0b4ffb9a5258",
     "title": "Workspace Bootstrap",
     "type": "ingredient",
-    "version": "1.0.4",
+    "version": "1.1.0",
     "status": "review",
     "language": "en",
     "created": "2026-12-03",
@@ -38,7 +38,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "5e1b1fc4c8feed5a",
+  "synced": "3847b761e6fa2154",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},
