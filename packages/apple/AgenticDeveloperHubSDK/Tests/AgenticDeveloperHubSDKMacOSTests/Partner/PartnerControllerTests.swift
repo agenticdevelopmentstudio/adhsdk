@@ -1,4 +1,5 @@
 import XCTest
+import AIPluginKit
 import AgenticDeveloperHubSDKCore
 @testable import AgenticDeveloperHubSDKMacOS
 
@@ -169,6 +170,7 @@ final class PartnerControllerTests: XCTestCase {
 
     private func makeController(
         endpoint: PartnerController.Endpoint? = .init(port: 1, token: "t"),
+        aiConfigurations: @escaping @MainActor () -> [AIProviderConfiguration] = { [] },
         turnTimeout: (() -> Duration)? = nil,
         isPIDAlive: @escaping (Int32) -> Bool = { _ in false },
         purgeInterval: TimeInterval = 86_400,
@@ -185,8 +187,8 @@ final class PartnerControllerTests: XCTestCase {
                 log.add(process)
                 return process
             },
-            settings: settings, turnTimeout: turnTimeout, pid: 4242, isPIDAlive: isPIDAlive,
-            purgeInterval: purgeInterval, parentEnvironment: parentEnvironment)
+            settings: settings, aiConfigurations: aiConfigurations, turnTimeout: turnTimeout, pid: 4242,
+            isPIDAlive: isPIDAlive, purgeInterval: purgeInterval, parentEnvironment: parentEnvironment)
         controller = made
         return made
     }
@@ -521,6 +523,15 @@ final class PartnerControllerTests: XCTestCase {
         let controller = makeController()
         await controller.start()
         XCTAssertEqual(controller.state, .failed("The Coding Partner's provider is no longer configured."))
+    }
+
+    func testStartMatchesTheProviderAgainstTheInjectedConfigurations() async {
+        let claude = AIProviderConfiguration(
+            name: "Claude", pluginIdentifier: PartnerModelChoice.claudeLocalPluginIdentifier, templateId: "claude")
+        settings.set(claude.id.uuidString, for: UserSettings.partnerProvider)
+        settings.set("opus", for: UserSettings.partnerModel(config: claude.id))
+        await startIdle(makeController(aiConfigurations: { [claude] }))
+        XCTAssertEqual(process.configuration.model, "opus")
     }
 
     func testFailureClearsTheCallerID() async {
