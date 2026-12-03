@@ -3,7 +3,7 @@ import Testing
 @testable import AIPluginKit
 @testable import AgenticDeveloperHubSDKMacOS
 
-@Suite("AIProviderConfigStore")
+@Suite("AIProviderConfigStore", .exclusiveAccess(to: .userSettings))
 @MainActor
 struct AIProviderConfigStoreTests {
 
@@ -52,7 +52,7 @@ struct AIProviderConfigStoreTests {
     }
 }
 
-@Suite("AIProviderResolver")
+@Suite("AIProviderResolver", .exclusiveAccess(to: .userSettings))
 @MainActor
 struct AIProviderResolverTests {
 

@@ -3,7 +3,7 @@ import Testing
 @testable import AIPluginKit
 @testable import AgenticDeveloperHubSDKMacOS
 
-@Suite("SingleConfigurationChatConfigProvider")
+@Suite("SingleConfigurationChatConfigProvider", .exclusiveAccess(to: .userSettings))
 @MainActor
 struct SingleConfigChatConfigProviderTests {
 
