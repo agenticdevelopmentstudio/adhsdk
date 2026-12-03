@@ -327,9 +327,10 @@ export function HubConfigPane({ help }: { help?: ReactNode } = {}): ReactElement
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
       <FeatureTitle title="Hub Config" help={help} />
-      {/* Not a scroller: the list fills what is left under the description and scrolls inside
-          itself, so its last row sits at the bottom of the pane rather than above a gap. */}
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col px-6 pb-6 pt-2">
+      {/* The list fills what is left under the description and scrolls inside itself, so its
+          last row sits at the bottom of the pane rather than above a gap. It never shrinks below
+          16rem (its search and filters, then about 12rem of rows): on a window too short for that, the pane scrolls instead, so rows stay reachable. */}
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto px-6 pb-6 pt-2">
         <p className="mb-6 max-w-2xl shrink-0 text-sm text-apt-text-muted">
           How the hub&apos;s backend behaves: how often its background jobs run, its limits, and
           its providers. Click a setting to change it or put it back to its default. A change
@@ -337,7 +338,7 @@ export function HubConfigPane({ help }: { help?: ReactNode } = {}): ReactElement
           default.
         </p>
 
-        {body}
+        <div className="flex min-h-64 min-w-0 flex-1 flex-col">{body}</div>
 
         {editing && (
           <HubSettingDialog
