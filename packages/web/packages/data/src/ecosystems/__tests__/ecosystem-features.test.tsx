@@ -1,7 +1,7 @@
 /// <reference types="@testing-library/jest-dom/vitest" />
 import type { ReactElement } from "react";
 import { render, renderHook, screen, cleanup, act } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { notifyManager } from "@tanstack/react-query";
 
 // Only the transport, so the client, its query keys and its cache are all the real ones.
@@ -108,6 +108,14 @@ describe("ecosystemFeaturesApi.remove", () => {
 });
 
 describe("useApplyFeatureChange", () => {
+  // Removing more than one key reads the catalog first, to order the DELETEs. An unmocked
+  // `listAllV1` answers undefined, the catalog read throws, and the app's client (retry: 1) waits
+  // a second before retrying — so every assertion below would see a mutation still pending and no
+  // DELETE sent. An empty catalog orders nothing: the removals go as one level, as these tests mean.
+  beforeEach(() => {
+    mockedList.mockResolvedValue([]);
+  });
+
   function Probe({ ecosystemId }: { ecosystemId: string }): ReactElement {
     const apply = useApplyFeatureChange(ecosystemId);
     return (
