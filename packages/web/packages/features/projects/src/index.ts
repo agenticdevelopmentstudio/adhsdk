@@ -14,6 +14,10 @@ export { ProjectsFeature } from "./ProjectsFeature";
 // product topic rail (hub ProductsTab) and the persona editor (host seams).
 export { SubjectProjectPane } from "./SubjectProjectPane";
 
+// The idle warmer: the projects list and the workspace templates, under the exact keys the
+// feature reads, from the same definitions (./first-read).
+export { warmProjects } from "./first-read";
+
 // The Projects URL grammar BELOW the workspace, owned here so both hosts parse it
 // identically.
 // The URL grammar lives at the SERVER-SAFE ./parse subpath ONLY — deliberately NOT

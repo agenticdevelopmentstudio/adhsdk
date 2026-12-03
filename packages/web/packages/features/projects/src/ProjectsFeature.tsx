@@ -20,6 +20,12 @@ import { projectTopics } from "./projectTopics";
 import { ProjectsCommandPalette } from "./ProjectsCommandPalette";
 import { itemWordsOf } from "./vocabulary";
 import { useBoardLive } from "./useBoardLive";
+import {
+  loadProjects,
+  loadWorkspaceTemplates,
+  projectsListKey,
+  workspaceTemplatesKey,
+} from "./first-read";
 
 /**
  * The Projects feature workspace (FTD model, mirroring TeamsTab): a project rail
@@ -161,11 +167,8 @@ export function ProjectsFeature({
    *  mutation. */
   renderTransferOwnership?: (project: { id: string; name: string }) => ReactNode;
 }): ReactElement {
-  const loadProjects = useCallback(
-    () => projectsApi.list({ workspace: workspaceSlug }),
-    [workspaceSlug],
-  );
-  const { items: projects, reload } = useResourceList(basePath, loadProjects);
+  const loadProjectRows = useCallback(() => loadProjects(workspaceSlug), [workspaceSlug]);
+  const { items: projects, reload } = useResourceList(projectsListKey(basePath), loadProjectRows);
 
   // Warm the RECORD as the pointer rests on a project row, onto the same entry the Overview, the
   // board and the triage queue read. The explorer already warms the route; without this the click
@@ -188,12 +191,9 @@ export function ProjectsFeature({
   // board ones are selected out at the call site. No templates means no picker here, never no
   // create — but the read does NOT swallow its failure, because the Templates pane owns this entry
   // and a fabricated empty success would tell it, silently, that the workspace has no templates.
-  const loadTemplates = useCallback(
-    () => projectTemplatesApi.list({ workspace: workspaceSlug }),
-    [workspaceSlug],
-  );
+  const loadTemplates = useCallback(() => loadWorkspaceTemplates(workspaceSlug), [workspaceSlug]);
   const { items: templateRows } = useResourceList<Template>(
-    `workspace:${workspaceSlug ?? ""}:templates`,
+    workspaceTemplatesKey(workspaceSlug),
     loadTemplates,
   );
   const boardTemplates = (templateRows ?? []).filter((t) => t.kind === "project");
