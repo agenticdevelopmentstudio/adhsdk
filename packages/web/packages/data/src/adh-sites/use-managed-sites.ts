@@ -128,7 +128,9 @@ export function useSitesSettings(ecosystemId: string | undefined) {
  * How the ecosystem is named in its sites' addresses (`/<handle>/sites/<slug>`). Off until
  * `ecosystemId` is given. A manager's read: the backend refuses anybody else.
  */
-export function useSiteEcosystemAddress(ecosystemId: string | undefined) {
+export function useSiteEcosystemAddress(
+  ecosystemId: string | undefined,
+): UseQueryResult<AdhSiteEcosystemAddress, Error> {
   const tenant = useTenantId()
   const client = useToolkitQueryClient()
   return useQuery(
