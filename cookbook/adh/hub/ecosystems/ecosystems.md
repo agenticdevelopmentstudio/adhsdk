@@ -811,7 +811,7 @@ owns accessibility presentation.
 | ecosystems-074 | ecosystem-display-name, organization-row-in-its-workspace | Workspace `acme` is the organization "FishLamp Design"; its owned list is `Widgets` (product) and `Organization` (organization); a second case lists `Personal` (personal) in the individual workspace "Mike Fullerton" | The rows read `FishLamp Design` (no sublabel, first, accent icon) then `Widgets` (no sublabel); `Personal` reads `Mike Fullerton` (no sublabel, first, person icon), and `Personal` while no workspace is known; a workspace row for another slug renames nothing |
 | ecosystems-075 | feature-row-label | Rows Users, Product roles, Sign-up list and Sets each standing on `["users"]`, Gaming on `["gaming","gamification"]`, and Settings on none; the catalog labels `users` as `Customers` | The rows read `Customers`, `Product roles`, `Sign-up list`, `Sets`, `Gaming`, `Settings`; only the Users row owns `users`, and no row owns `gaming` |
 | ecosystems-076 | features-query-keys-exported, workspace-default-hook-key-builder, hub-ecosystem-key-builder | The exported key builders for ecosystem `eco-1`, tenant `t-1` and workspace `acme`, and for no workspace slug (test: `workspace-bootstrap.test.ts`, "the exported key builders") | Catalog `["eco-features","catalog"]`; provisioned `["eco-features","eco-1"]`; availability `["eco-features","eco-1","availability"]`; default `["workspace-default-ecosystem","t-1","acme"]`, and `null` in the slug's place when none is given; hub `["workspace-hub-ecosystem","t-1","acme"]`, likewise `null` with no slug |
-| ecosystems-077 | features-provisioned-shape | Mapping a provisioned wire row that has no `provisioned_by` field at all | Who provisioned it is nothing (`null`), never absent |
+| ecosystems-077 | features-provisioned-shape | Mapping a provisioned wire row that has no `provisioned_by` field at all (test: `workspace-bootstrap.test.ts`, "maps a feature row with no provisioned_by to provisionedBy null, never undefined") | Who provisioned it is nothing (`null`), never absent |
 
 ## Edge Cases
 
@@ -1463,8 +1463,8 @@ one test per vector). Vectors `ecosystems-067` through `-073`, which cover the
 feature requirement rules, the feature manager, the hub-data predicate and the
 hub-data ecosystem hooks, are derived from source and have no test of their
 own. Vector `ecosystems-076` is covered by the key-builder tests in
-`__tests__/workspace-bootstrap.test.ts`; `ecosystems-077` is derived from
-source and has no test of its own. Vectors
+`__tests__/workspace-bootstrap.test.ts`, and `ecosystems-077` by that
+file's test "maps a feature row with no provisioned_by to provisionedBy null, never undefined". Vectors
 `ecosystems-001` through `-018` describe the Apple `EcosystemsModule` and
 `Ecosystem` type, which the web client has no equivalent of; they are
 exercised by `EcosystemsModuleTests.swift` (root listing, manageability gate,

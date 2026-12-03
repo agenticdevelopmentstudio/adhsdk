@@ -30,8 +30,8 @@ one test per vector). Vectors `ecosystems-067` through `-073`, which cover the
 feature requirement rules, the feature manager, the hub-data predicate and the
 hub-data ecosystem hooks, are derived from source and have no test of their
 own. Vector `ecosystems-076` is covered by the key-builder tests in
-`__tests__/workspace-bootstrap.test.ts`; `ecosystems-077` is derived from
-source and has no test of its own. Vectors
+`__tests__/workspace-bootstrap.test.ts`, and `ecosystems-077` by that
+file's test "maps a feature row with no provisioned_by to provisionedBy null, never undefined". Vectors
 `ecosystems-001` through `-018` describe the Apple `EcosystemsModule` and
 `Ecosystem` type, which the web client has no equivalent of; they are
 exercised by `EcosystemsModuleTests.swift` (root listing, manageability gate,

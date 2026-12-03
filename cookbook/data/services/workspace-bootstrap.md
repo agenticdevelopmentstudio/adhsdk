@@ -2,7 +2,7 @@
 id: 79098ad4-9f25-402b-86a5-0b4ffb9a5258
 title: "Workspace Bootstrap"
 type: ingredient
-version: 1.0.2
+version: 1.0.3
 status: review
 language: en
 created: 2026-12-03
@@ -103,6 +103,7 @@ Not applicable — this is a data client with no visual surface, not a visual co
 | workspace-bootstrap-012 | error-propagates | `fetchWorkspaceBootstrap("missing")` where the backend answers 404 (derived from the doc comment on `fetchWorkspaceBootstrap`; no test asserts it) | The promise rejects with the error `authedJson` throws; no mapped value is returned |
 | workspace-bootstrap-013 | seeding-key-contract | `ecosystemFeatureKeys.catalog`, `.provisioned("eco-1")`, `.availability("eco-1")` (test "are the keys the feature hooks read") | `["eco-features", "catalog"]`, `["eco-features", "eco-1"]`, `["eco-features", "eco-1", "availability"]` |
 | workspace-bootstrap-014 | seeding-key-contract | `workspaceDefaultEcosystemKey("t-1", "acme")`, `workspaceDefaultEcosystemKey("t-1", undefined)`, `workspaceHubEcosystemKey(null, "acme")`, `workspaceHubEcosystemKey("t-1", undefined)` (test "are the keys the workspace ecosystem hooks read") | `["workspace-default-ecosystem", "t-1", "acme"]`, `["workspace-default-ecosystem", "t-1", null]`, `["workspace-hub-ecosystem", null, "acme"]`, `["workspace-hub-ecosystem", "t-1", null]` |
+| workspace-bootstrap-015 | features-row-mapping | Wire `features` of one row `{ feature_key: "notes", state: "active", provisioned_at: "2026-01-02T00:00:00.000Z", updated: 0 }` with no `provisioned_by` (test "maps a feature row with no provisioned_by to provisionedBy null, never undefined") | `features` is `[{ featureKey: "notes", state: "active", provisionedAt: "2026-01-02T00:00:00.000Z", provisionedBy: null, updatedAt: "1970-01-01T00:00:00.000Z" }]`; `provisionedBy` is `null`, never `undefined` |
 
 The SHOULD-level statements in this recipe: there are none, so no SHOULD vector is omitted. Vectors 009 to 012 are derived from the source and are not asserted by `workspace-bootstrap.test.ts`; the requirements `mapping-pure`, `no-input-mutation`, `wire-types-handwritten`, `exports`, `no-shared-state`, `request-authenticated` and `request-no-extras` are structural and are verified by reading the module and its package index rather than by a numbered vector.
 
@@ -219,6 +220,7 @@ Not applicable: the source makes no log call.
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.0.3 | 2026-12-03 | Mike Fullerton | Vector workspace-bootstrap-015: a feature row with no provisioned_by maps to provisionedBy null, with its test. |
 | 1.0.2 | 2026-12-03 | Mike Fullerton | Record the gateway object stamp workspace_bootstrap on the body, declared optional on the wire type and ignored by the mapping. |
 | 1.0.1 | 2026-12-03 | Mike Fullerton | State that features and unavailableFeatures are the default ecosystem's and are seeded under ecosystemFeatureKeys.provisioned/availability(defaultEcosystem.id). |
 | 1.0.0 |  |  | Initial recipe: the workspace bootstrap client, its wire and mapped types, and the pure mapping. |

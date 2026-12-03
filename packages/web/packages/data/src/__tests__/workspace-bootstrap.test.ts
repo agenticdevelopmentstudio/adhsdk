@@ -70,6 +70,24 @@ describe("fetchWorkspaceBootstrap", () => {
     ]);
   });
 
+  it("maps a feature row with no provisioned_by to provisionedBy null, never undefined", async () => {
+    respondOnce({
+      ...full,
+      features: [{ feature_key: "notes", state: "active", provisioned_at: "2026-01-02T00:00:00.000Z", updated: 0 }],
+    });
+    const b = await fetchWorkspaceBootstrap("acme");
+    expect(b.features).toEqual([
+      {
+        featureKey: "notes",
+        state: "active",
+        provisionedAt: "2026-01-02T00:00:00.000Z",
+        provisionedBy: null,
+        updatedAt: new Date(0).toISOString(),
+      },
+    ]);
+    expect(b.features![0]!.provisionedBy).toBeNull();
+  });
+
   it("keeps the nulls a caller must not seed from", async () => {
     respondOnce({
       ...full,
