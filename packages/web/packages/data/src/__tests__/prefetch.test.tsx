@@ -189,6 +189,21 @@ describe('prefetchQueryQuietly', () => {
     expect(client.getQueryState(key)).toBeUndefined()
   })
 
+  it('resource-data-104 keeps a failed entry a mounted read state observes', async () => {
+    signInAs('t1')
+    const client = getToolkitQueryClient()
+    let reject!: (err: Error) => void
+    const load = vi.fn(() => new Promise<string[]>((_, r) => (reject = r)))
+    const warming = prefetchResourceList(client, 't1', 'projects', load)
+    const { result } = renderHook(() => useResourceList<string>('projects', load))
+    reject(new Error('boom'))
+    await warming
+    await flush()
+    expect(load).toHaveBeenCalledTimes(1)
+    expect(client.getQueryState(resourceListQueryKey('t1', 'projects'))?.status).toBe('error')
+    expect(result.current.error).toBe('boom')
+  })
+
   it('leaves fresh data alone', async () => {
     const client = getToolkitQueryClient()
     client.setQueryData(key, ['seed'])
