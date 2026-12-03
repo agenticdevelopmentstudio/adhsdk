@@ -158,6 +158,66 @@ describe("NewSiteWizard", () => {
     expect(navigate).toHaveBeenCalledWith({ kind: "site", slug: "narratives-run" });
   });
 
+  // wizard-fixed-size: the dialog carries the same size classes on every step, the step under it
+  // sits in the scrolling DialogBody, and the track's labels are the short ones.
+  it("keeps one size from Starting point to Done and scrolls the step inside the body", () => {
+    renderWizard();
+    const sizeOf = () => {
+      const dialog = screen.getByRole("dialog");
+      expect(dialog.querySelector('[data-slot="dialog-body"]')).not.toBeNull();
+      return dialog.className;
+    };
+    const start = sizeOf();
+    for (const c of ["flex", "flex-col", "sm:h-[min(46rem,90dvh)]", "sm:w-[min(60rem,calc(100vw-2rem))]", "sm:max-w-none"]) {
+      expect(start.split(/\s+/)).toContain(c);
+    }
+    expect(screen.getByRole("dialog")).toHaveTextContent("Arrange");
+    expect(screen.getByRole("dialog")).not.toHaveTextContent("Custom only");
+
+    fireEvent.click(screen.getByRole("radio", { name: /^Custom/ }));
+    fireEvent.click(button("Next"));
+    expect(sizeOf()).toBe(start);
+    enterTitle("My page");
+    fireEvent.click(button("Next"));
+    expect(heading("Arrange")).toBeInTheDocument();
+    expect(sizeOf()).toBe(start);
+    expect(screen.getByRole("region", { name: "Elements" }).closest('[data-slot="dialog-body"]')).not.toBeNull();
+  });
+
+  // wizard-done, push-markdown: the Docs page's command is a heredoc with real line breaks and no
+  // sample text, wrapped inside its box, and Copy copies exactly what is shown.
+  it("shows the Docs page command wrapped, with real line breaks, and copies it whole", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+    renderWizard({ initialTemplateKey: "docs-page" });
+    const before = screen.getByRole("dialog").className;
+    enterTitle("Team notes");
+    fireEvent.click(button("Next"));
+    fireEvent.click(button("Create site"));
+    expect(heading("Done")).toBeInTheDocument();
+    expect(screen.getByRole("dialog").className).toBe(before);
+
+    const command = [
+      "adh sites data put -E eco-1 team-notes content --markdown <<'EOF'",
+      "# <heading>",
+      "",
+      "<your Markdown>",
+      "EOF",
+    ].join("\n");
+    const snippets = [...document.querySelectorAll('[data-slot="code-snippet"]')] as HTMLElement[];
+    expect(snippets.length).toBeGreaterThanOrEqual(2);
+    for (const snippet of snippets) {
+      expect(snippet.closest('[data-slot="dialog-body"]')).not.toBeNull();
+      expect(snippet.querySelector("pre")).toHaveClass("whitespace-pre-wrap");
+      expect(snippet.querySelector("pre")).not.toHaveClass("overflow-x-auto");
+      expect(snippet.querySelector("code")!.textContent).not.toContain("\\n");
+    }
+    const data = snippets.find((s) => s.querySelector("code")!.textContent!.startsWith("adh sites data put"))!;
+    expect(data.querySelector("code")!.textContent).toBe(command);
+    fireEvent.click(within(data).getByRole("button", { name: "Copy code" }));
+    await vi.waitFor(() => expect(writeText).toHaveBeenCalledWith(command));
+  });
+
   it("opens on Name with the template chosen", () => {
     renderWizard({ initialTemplateKey: "run-monitor" });
     expect(heading("Name")).toBeInTheDocument();

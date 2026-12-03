@@ -1,5 +1,5 @@
 /**
- * Conformance tests for the Dialog recipe (ui/components/overlays/dialog), vectors T1-T10.
+ * Conformance tests for the Dialog recipe (ui/components/overlays/dialog), vectors T1-T11.
  * Uses the real base-ui dialog wrapped by components/dialog.tsx.
  */
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
@@ -10,6 +10,7 @@ import {
   Dialog,
   DialogTrigger,
   DialogContent,
+  DialogBody,
   DialogTitle,
   DialogDescription,
 } from '../components/dialog'
@@ -166,5 +167,27 @@ describe('Dialog conformance vectors', () => {
     render(<Sample withTitle={false} />)
     await openIt()
     expect(screen.getByRole('dialog').hasAttribute('aria-labelledby')).toBe(false)
+  })
+
+  it('T11 dialog-body-scrolls: DialogBody takes the room left and scrolls up and down only', async () => {
+    render(
+      <Dialog>
+        <DialogTrigger>Open it</DialogTrigger>
+        <DialogContent className="flex flex-col sm:h-[20rem]">
+          <DialogTitle>The title</DialogTitle>
+          <DialogBody className="extra">
+            <p>tall content</p>
+          </DialogBody>
+        </DialogContent>
+      </Dialog>,
+    )
+    await openIt()
+    const body = document.querySelector('[data-slot="dialog-body"]') as HTMLElement
+    expect(body).not.toBeNull()
+    expect(screen.getByRole('dialog').contains(body)).toBe(true)
+    for (const c of ['min-h-0', 'min-w-0', 'flex-1', 'overflow-y-auto', 'overflow-x-hidden', 'extra']) {
+      expect(body.classList.contains(c)).toBe(true)
+    }
+    expect(body).toHaveTextContent('tall content')
   })
 })
