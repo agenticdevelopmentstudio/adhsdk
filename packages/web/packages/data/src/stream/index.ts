@@ -69,6 +69,13 @@ export interface ConnectSseOptions {
    * retries the stream; an unexpired token, or one with no readable expiry, is retried as is.
    */
   pollOnInterval?: boolean
+  /**
+   * Called each time the live stream errors: a transient drop the browser will reconnect from
+   * (the server's periodic close, a network blip) as well as a permanent close that drops to the
+   * fallback. Between this call and the stream's next frame nothing is being delivered, so a
+   * caller that treats its data as kept current by the stream stops doing so here.
+   */
+  onDisconnect?: () => void
   /** Fallback poll cadence (ms); defaults to {@link DEFAULT_SSE_POLL_INTERVAL_MS}. */
   pollIntervalMs?: number
   /**
@@ -169,6 +176,7 @@ export function connectSse(opts: ConnectSseOptions): SseHandle {
     // once the token expired. A transient blip (CONNECTING) is left to the browser's
     // own auto-reconnect. On a hard close, drop to polling; a poll tick will re-open.
     s.onerror = () => {
+      opts.onDisconnect?.()
       if (s.readyState !== EventSource.CLOSED) return
       unlisten(s)
       s.onerror = null

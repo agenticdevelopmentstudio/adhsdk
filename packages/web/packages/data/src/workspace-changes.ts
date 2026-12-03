@@ -9,9 +9,10 @@
 //
 // While a watch is open those keys are kept fresh by push, so they get a long `staleTime`
 // ({@link WORKSPACE_PUSHED_STALE_MS}) instead of the client's five minutes, but only an entry that
-// is (a) under a prefix of a watch that is live now and (b) was fetched at or after that watch's
-// first `ready`. Anything else keeps five minutes: a host that never watches, a workspace the user
-// has left, and an entry restored from IndexedDB or fetched before the stream could push to it.
+// is (a) under a prefix of a watch whose stream is open now and (b) was fetched at or after that
+// stream's latest `ready`. Anything else keeps five minutes: a host that never watches, a workspace
+// the user has left, a watch whose stream has dropped (reconnecting, or closed into the fallback),
+// and an entry restored from IndexedDB or fetched before the stream could push to it.
 //
 // DEPENDENCIES POINT DOWN. Several keys below are built in feature packages that sit ABOVE this one
 // (`@adh-sdk/organizations`, `@adh-sdk/ecosystem-config`, `@adh-sdk/teams`) and may not be imported
@@ -288,7 +289,11 @@ export function workspacePushedPrefixes(
 interface LiveWatch {
   client: QueryClient;
   prefixes: readonly QueryKey[];
-  /** When this handle's stream first said `ready`; kept across its reconnects. Null until then. */
+  /**
+   * When this handle's stream last said `ready` after being down. Null until the first `ready`,
+   * and again from the moment the stream errors (a reconnect, or a close into the fallback) until
+   * its next `ready`: nothing is pushed in between, so nothing counts as kept current by push.
+   */
   since: number | null;
 }
 
@@ -300,10 +305,11 @@ const watchKey = (tenantId: string | null, slug: string): string => JSON.stringi
 
 /**
  * THE RULE. An entry is fresh for {@link WORKSPACE_PUSHED_STALE_MS} only when (a) a watch is live on
- * this client for the workspace its key belongs to (one of that watch's prefixes matches it) and (b)
- * its data was fetched at or after that watch began receiving pushes (its first `ready`). Otherwise
- * {@link TOOLKIT_STALE_MS}: a left workspace's entries, and an entry restored from IndexedDB or
- * fetched before the stream opened, which no push could have kept current.
+ * this client for the workspace its key belongs to (one of that watch's prefixes matches it), (b)
+ * that watch's stream is open now, and (c) its data was fetched at or after the stream's latest
+ * `ready` (`since`). Otherwise {@link TOOLKIT_STALE_MS}: a left workspace's entries, every entry
+ * while the stream is down, and an entry restored from IndexedDB or fetched before the stream
+ * (re)opened, which no push could have kept current.
  */
 function pushedStaleTime(client: QueryClient, query: Query<unknown, unknown>): number {
   const fetchedAt = query.state.dataUpdatedAt;
@@ -350,7 +356,8 @@ export interface WatchWorkspaceChangesOptions {
  *
  * With no live stream (no token yet, or the stream closed for good), `connectSse` falls back: the
  * interval only retries the stream (`pollOnInterval: false`: a timer-driven refetch of the whole
- * topology is what push replaces), and window focus invalidates every kind.
+ * topology is what push replaces), and window focus invalidates every kind. From the stream's
+ * first error until its next `ready` the watch's `since` is null, so its entries keep five minutes.
  *
  * A change that lands while `EventSource` reconnects after the server's 5-minute close is missed,
  * and its keys stay stale until the next focus in fallback or {@link WORKSPACE_PUSHED_STALE_MS}.
@@ -378,14 +385,18 @@ export function watchWorkspaceChanges(opts: WatchWorkspaceChangesOptions): SseHa
     url: workspaceChangesUrl(slug),
     event: ["changed", "ready"],
     onEvent: (data, event) => {
-      // `ready` carries `{}`: the stream is open, nothing changed. The first one starts the window
-      // in which a fetched entry is kept current by push; a reconnect's `ready` does not move it.
+      // `ready` carries `{}`: the stream is open, nothing changed. It starts the window in which a
+      // fetched entry is kept current by push; a stream that dropped and came back starts a new one.
       if (event !== "changed") {
         if (event === "ready" && open && watch.since === null) watch.since = Date.now();
         return;
       }
       const change = parseWorkspaceChange(data);
       invalidate(change.kinds, change.ecosystemIds);
+    },
+    // The stream dropped: nothing is pushed until its next `ready`, so nothing counts as pushed.
+    onDisconnect: () => {
+      watch.since = null;
     },
     onPoll: () => invalidate(WORKSPACE_CHANGE_KINDS, []),
     pollOnInterval: false,

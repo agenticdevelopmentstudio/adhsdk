@@ -5,7 +5,7 @@
 | `slug` | string | none (required) | The workspace's slug as the URL names it, never `~home` |
 | `client` | `QueryClient` | the toolkit query client (`getToolkitQueryClient()`; the hook uses `useToolkitQueryClient()`) | The cache that is invalidated and that the `staleTime` is pinned on |
 | `extra` | `WorkspaceChangeExtra` | none | A host's own query keys per kind, invalidated by prefix with that kind and pinned with the rest; the hook compares it by JSON value |
-| `WORKSPACE_PUSHED_STALE_MS` | milliseconds | 1,800,000 (30 minutes) | `staleTime` of an entry a live watch of its workspace matches and that was fetched after that watch's first `ready`; fixed in source |
+| `WORKSPACE_PUSHED_STALE_MS` | milliseconds | 1,800,000 (30 minutes) | `staleTime` of an entry a live watch of its workspace matches and that was fetched after its stream's latest `ready`, while the stream is open; fixed in source |
 | `TOOLKIT_STALE_MS` | milliseconds | 300,000 (five minutes) | `staleTime` of every other pinned entry; imported from the query module |
 | `WORKSPACE_ECOSYSTEM_LIST_SEGMENTS` | string list | `ecosystems`, `products`, `games` | Route segments whose resource lists hold the workspace's ecosystems, in the default route shape |
 | `pollOnInterval` | boolean | `false` (fixed by this module) | Passed to the shared stream helper so the interval tick only retries the stream |

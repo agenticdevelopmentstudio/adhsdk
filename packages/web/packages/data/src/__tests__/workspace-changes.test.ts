@@ -2,7 +2,8 @@
 // table, with and without ecosystem ids; `all` and an unparseable payload invalidate every row;
 // `extra` keys go with their kind; in fallback the interval does not invalidate and focus
 // invalidates everything; and the pushed stale time is 30 minutes only for a live watch's own
-// entries fetched after its first `ready`, and 5 minutes for everything else.
+// entries fetched after its stream's latest `ready` while that stream is open, and 5 minutes for
+// everything else.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { QueryClient, type QueryKey } from "@tanstack/react-query";
 
@@ -320,16 +321,46 @@ describe("the pushed stale time", () => {
     handle.close();
   });
 
-  it("is 30 minutes for data fetched after ready, across the stream's own reconnects", () => {
+  it("drops to 5 minutes while the stream reconnects, and starts again at the next ready", () => {
     const client = new QueryClient();
     const handle = watchWorkspaceChanges({ tenantId: T, slug: SLUG, client });
-    FakeEventSource.all[0]!.emit("ready", "{}");
+    const source = FakeEventSource.all[0]!;
+    source.emit("ready", "{}");
     vi.advanceTimersByTime(1_000);
     fetchedAt(client, KEYS.defaultEco);
-    // A reconnect's `ready` does not move the window: the entry stays fresh by push.
+    // A second `ready` with no drop between does not move the window.
     vi.advanceTimersByTime(1_000);
-    FakeEventSource.all[0]!.emit("ready", "{}");
+    source.emit("ready", "{}");
     expect(staleOf(client, KEYS.defaultEco)).toBe(WORKSPACE_PUSHED_STALE_MS);
+
+    // The server closes the stream and the browser reconnects: nothing is pushed meanwhile.
+    source.readyState = FakeEventSource.CONNECTING;
+    source.onerror?.();
+    expect(staleOf(client, KEYS.defaultEco)).toBe(TOOLKIT_STALE_MS);
+
+    // Back: the entry was fetched before this `ready`, so it keeps five minutes until refetched.
+    vi.advanceTimersByTime(1_000);
+    source.readyState = FakeEventSource.OPEN;
+    source.emit("ready", "{}");
+    expect(staleOf(client, KEYS.defaultEco)).toBe(TOOLKIT_STALE_MS);
+    vi.advanceTimersByTime(1_000);
+    fetchedAt(client, KEYS.defaultEco);
+    expect(staleOf(client, KEYS.defaultEco)).toBe(WORKSPACE_PUSHED_STALE_MS);
+    handle.close();
+  });
+
+  it("is 5 minutes while the stream is in the fallback", () => {
+    const client = new QueryClient();
+    const handle = watchWorkspaceChanges({ tenantId: T, slug: SLUG, client });
+    const source = FakeEventSource.all[0]!;
+    source.emit("ready", "{}");
+    vi.advanceTimersByTime(1_000);
+    fetchedAt(client, KEYS.members);
+    expect(staleOf(client, KEYS.members)).toBe(WORKSPACE_PUSHED_STALE_MS);
+    // A 401 on reconnect, or a server error: the stream reaches CLOSED and the watch polls.
+    source.readyState = FakeEventSource.CLOSED;
+    source.onerror?.();
+    expect(staleOf(client, KEYS.members)).toBe(TOOLKIT_STALE_MS);
     handle.close();
   });
 
