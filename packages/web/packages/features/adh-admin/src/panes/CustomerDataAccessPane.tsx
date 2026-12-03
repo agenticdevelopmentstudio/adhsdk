@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useSyncExternalStore, type ReactElement, type ReactNode } from "react";
+import { useSyncExternalStore, type ReactElement, type ReactNode } from "react";
 
 import { FeatureTitle } from "@adh-sdk/resource";
 import { Tabs, TabsList, TabsPanel, TabsTab } from "@adh-sdk/ui/components/tabs";
@@ -52,18 +52,25 @@ const writeSearch = (edit: (params: URLSearchParams) => void) => {
  * Customer Data Access: everything about support seeing someone's data, on one page. Permission
  * requests asks a person and lists every request; Emergency access opens access without asking;
  * Viewing history shows each page viewed under one access. The tab lives in the address, `?tab=`,
- * so the old /support-grants, /break-glass and /support-access routes can redirect to the right
+ * and so does the access whose history is shown, `?access=`, so a reload or a shared link shows
+ * the same thing; the old /support-grants, /break-glass and /support-access routes can redirect to the right
  * one; it is read with `useSyncExternalStore`, not `useSearchParams`, which would need a Suspense
  * boundary in every page that renders the pane. No tab's content renders until the address is
  * known, so a redirect never draws, or fetches for, the wrong tab first.
  */
 export function CustomerDataAccessPane({ help }: { help?: ReactNode } = {}): ReactElement {
   const search = useSearch();
-  const fromUrl = search === null ? null : new URLSearchParams(search).get("tab");
+  const query = new URLSearchParams(search ?? "");
+  const fromUrl = query.get("tab");
   const tab: CustomerDataTab = isTab(fromUrl) ? fromUrl : "requests";
-  const [accessId, setAccessId] = useState<string | undefined>(undefined);
+  const accessId = query.get("access") ?? undefined;
 
   const show = (next: CustomerDataTab) => writeSearch((q) => q.set("tab", next));
+  const showHistory = (id: string) =>
+    writeSearch((q) => {
+      q.set("tab", "history");
+      q.set("access", id);
+    });
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
@@ -85,19 +92,14 @@ export function CustomerDataAccessPane({ help }: { help?: ReactNode } = {}): Rea
           {search !== null && (
             <>
               <TabsPanel value="requests">
-                <CustomerDataRequestsTab
-                  onViewHistory={(id) => {
-                    setAccessId(id);
-                    show("history");
-                  }}
-                />
+                <CustomerDataRequestsTab onViewHistory={showHistory} />
               </TabsPanel>
               <TabsPanel value="emergency">
                 <CustomerDataEmergencyTab />
               </TabsPanel>
               <TabsPanel value="history">
                 {/* Keyed by the access, so another access starts the tab afresh. */}
-                <CustomerDataHistoryTab key={accessId ?? ""} accessId={accessId} onAccessIdChange={setAccessId} />
+                <CustomerDataHistoryTab key={accessId ?? ""} accessId={accessId} onAccessIdChange={showHistory} />
               </TabsPanel>
             </>
           )}

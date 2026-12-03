@@ -78,6 +78,14 @@ describe("CustomerDataAccessPane", () => {
     expect(hooks.useOperatorSupportGrants).not.toHaveBeenCalled();
   });
 
+  it("shows the access the address names, so a reload or a shared link keeps it", () => {
+    setUrl(`?tab=history&access=${GRANT_ID}`);
+    render(<CustomerDataAccessPane />);
+    expect(selected()).toBe("Viewing history");
+    expect(hooks.useOperatorSupportAccess).toHaveBeenLastCalledWith({ grantId: GRANT_ID, cursor: undefined });
+    expect((screen.getByLabelText("Access id") as HTMLInputElement).value).toBe(GRANT_ID);
+  });
+
   it("follows the address back and forward", async () => {
     render(<CustomerDataAccessPane />);
     setUrl("?tab=emergency");
@@ -104,7 +112,7 @@ describe("CustomerDataAccessPane", () => {
     render(<CustomerDataAccessPane />);
     fireEvent.click(screen.getByRole("button", { name: "View history for Sam" }));
     await waitFor(() => expect(selected()).toBe("Viewing history"));
-    expect(window.location.search).toBe("?tab=history");
+    expect(window.location.search).toBe(`?tab=history&access=${GRANT_ID}`);
     expect(hooks.useOperatorSupportAccess).toHaveBeenLastCalledWith({ grantId: GRANT_ID, cursor: undefined });
     expect((screen.getByLabelText("Access id") as HTMLInputElement).value).toBe(GRANT_ID);
   });
