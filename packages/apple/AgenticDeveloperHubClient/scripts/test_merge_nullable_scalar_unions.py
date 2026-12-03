@@ -33,11 +33,9 @@ def test_generator_spec_leaves_the_tracked_spec_untouched(tmp_path):
     spec = tmp_path / "openapi.v1.json"
     original = {"anyOf": [{"type": "string"}, {"type": "number"}, {"type": "null"}]}
     spec.write_text(json.dumps(original))
-    workdir = tmp_path / "work"
-    workdir.mkdir()
+    out = g.generator_spec(spec, tmp_path / "kept" / "generator.json")
 
-    out = g.generator_spec(spec, workdir)
-
+    assert out == tmp_path / "kept" / "generator.json"
     assert json.loads(spec.read_text()) == original
     assert json.loads(out.read_text()) == {"type": ["string", "number", "null"]}
 
@@ -135,9 +133,7 @@ def test_generator_spec_warns_about_unmerged_unions(tmp_path, capsys):
     spec = tmp_path / "openapi.v1.json"
     spec.write_text(json.dumps({"x": {"anyOf": [{"type": "string"}, {"type": "object"}, {"type": "null"}]}}))
 
-    workdir = tmp_path / "work"
-    workdir.mkdir()
-    g.generator_spec(spec, workdir)
+    g.generator_spec(spec, tmp_path / "generator.json")
 
     assert "#/x/anyOf" in capsys.readouterr().err
 
@@ -147,3 +143,7 @@ def test_an_any_of_with_integer_and_number_is_merged():
 
     assert g.merge_nullable_scalar_unions(document) == 1
     assert document == {"type": ["integer", "number", "null"]}
+
+
+def test_the_generator_copy_is_kept_under_the_gitignored_tooling_dir():
+    assert g.GENERATOR_SPEC.parent == g.ROOT / ".tooling"
