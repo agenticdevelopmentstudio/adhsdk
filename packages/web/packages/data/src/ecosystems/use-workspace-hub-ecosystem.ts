@@ -7,6 +7,18 @@ import { useToolkitQueryClient } from "../query";
 import { useTenantId } from "../tenant";
 
 /**
+ * The query key {@link useWorkspaceHubEcosystemId} reads: tenant-scoped, one entry per slug.
+ * Exported so a caller that already holds the answer (the workspace bootstrap, phase 3) seeds
+ * exactly the entry the hook reads.
+ */
+export function workspaceHubEcosystemKey(
+  tenantId: string | null,
+  workspaceSlug: string | null | undefined,
+) {
+  return ["workspace-hub-ecosystem", tenantId, workspaceSlug ?? null] as const;
+}
+
+/**
  * The ecosystem a workspace's HUB DATA (Notes, Research, Documents, Integrations, Planning,
  * Storage) lives in: the workspace's live `personal` / `organization` child, else — for a user
  * or backend the move has not reached — the workspace's default (infrastructure) ecosystem, which
@@ -23,7 +35,7 @@ export function useWorkspaceHubEcosystemId(
   const client = useToolkitQueryClient();
   const hub = useQuery(
     {
-      queryKey: ["workspace-hub-ecosystem", tenantId, workspaceSlug ?? null],
+      queryKey: workspaceHubEcosystemKey(tenantId, workspaceSlug),
       queryFn: () =>
         workspaceSlug != null ? ecosystemsApi.hubDataEcosystemId(workspaceSlug) : null,
       retry: false,

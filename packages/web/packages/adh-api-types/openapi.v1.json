@@ -25281,7 +25281,8 @@
           "slug",
           "name",
           "type",
-          "default_ecosystem_id"
+          "default_ecosystem_id",
+          "hub_ecosystem_id"
         ],
         "properties": {
           "slug": {
@@ -25303,6 +25304,11 @@
             "type": "string",
             "nullable": true,
             "description": "The workspace's own ecosystem (canonical rdid), the one GET /ecosystems?workspace=<slug>&infrastructure=true answers. Null for a team, and for an owner with none provisioned"
+          },
+          "hub_ecosystem_id": {
+            "type": "string",
+            "nullable": true,
+            "description": "The workspace's hub-data ecosystem, its Personal or Organization child (canonical rdid, else its uuid). Null for a team, and for an owner with none provisioned"
           }
         }
       },
@@ -25374,6 +25380,98 @@
           "can_restore": {
             "type": "boolean",
             "description": "False when the caller can see the org (they are a member) but may not restore it. True for the org's creator, an admin of one of its live org-owned teams, or a site admin."
+          }
+        }
+      },
+      "WorkspaceBootstrapEcosystem": {
+        "type": "object",
+        "required": [
+          "id",
+          "can_manage"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The workspace row's defaultEcosystemId (canonical rdid, else its uuid)"
+          },
+          "can_manage": {
+            "type": "boolean",
+            "description": "The caller manages this ecosystem (its owner or an org admin). False for a plain org member, and when the caller may not read it"
+          }
+        }
+      },
+      "WorkspaceBootstrap": {
+        "type": "object",
+        "required": [
+          "workspace",
+          "workspaces",
+          "prefs",
+          "default_ecosystem",
+          "hub_ecosystem_id",
+          "features",
+          "unavailable_features",
+          "catalog"
+        ],
+        "properties": {
+          "workspace": {
+            "$ref": "#/components/schemas/Workspace",
+            "description": "The first row of the caller's list whose slug is the one asked for"
+          },
+          "workspaces": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Workspace"
+            },
+            "description": "The caller's whole list, in the order GET /workspaces returns it"
+          },
+          "prefs": {
+            "type": "object",
+            "properties": {
+              "slug": {
+                "type": "string",
+                "description": "The workspace the user's /home chooser last landed on (a workspace slug)"
+              }
+            },
+            "description": "Empty object when the user has never chosen a workspace"
+          },
+          "default_ecosystem": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WorkspaceBootstrapEcosystem"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null when the workspace has no ecosystem: a team, or an owner never provisioned"
+          },
+          "hub_ecosystem_id": {
+            "type": "string",
+            "nullable": true,
+            "description": "The workspace row's hubEcosystemId"
+          },
+          "features": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProvisionedFeature"
+            },
+            "nullable": true,
+            "description": "GET /ecosystem/features/{id}'s features. Null for a workspace with no ecosystem, and when the caller may not read it"
+          },
+          "unavailable_features": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UnavailableFeature"
+            },
+            "nullable": true,
+            "description": "GET /ecosystem/features/{id}/availability's unavailable. Null exactly when features is"
+          },
+          "catalog": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CatalogFeature"
+            },
+            "description": "The feature catalog, GET /ecosystem/features/catalog's features"
           }
         }
       },
@@ -186404,6 +186502,94 @@
         "x-adh-replaces": [
           "GET /workspaces",
           "GET /workspaces/archived"
+        ]
+      }
+    },
+    "/v1/workspaces/{id}/bootstrap": {
+      "get": {
+        "tags": [
+          "registry"
+        ],
+        "summary": "Everything the hub reads to open one of the caller's workspaces, in one answer",
+        "description": "Replaces GET /workspaces/{slug}/bootstrap.",
+        "operationId": "getV1WorkspacesByIdBootstrap",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "expand[]",
+            "in": "query",
+            "required": false,
+            "description": "Related objects to return in full instead of as an id, up to four levels deep, e.g. `hub_ecosystem_id`.",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "style": "form",
+            "explode": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The workspace bootstrap",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "object": {
+                          "type": "string",
+                          "const": "workspace_bootstrap"
+                        }
+                      }
+                    },
+                    {
+                      "$ref": "#/components/schemas/WorkspaceBootstrap"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          }
+        },
+        "x-adh-object": "workspace_bootstrap",
+        "x-adh-replaces": [
+          "GET /workspaces/{slug}/bootstrap"
         ]
       }
     },

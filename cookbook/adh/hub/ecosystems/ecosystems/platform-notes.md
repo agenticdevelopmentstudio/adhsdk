@@ -81,7 +81,9 @@
   is a `@tanstack/react-query` wrapper implementing the **Workspace default
   resolution** group; it passes the module-scoped `useToolkitQueryClient()`
   singleton explicitly to `useQuery` rather than reading a client from
-  React context (**workspace-default-hook-shared-client**).
+  React context (**workspace-default-hook-shared-client**). Its cache key
+  comes from the exported `workspaceDefaultEcosystemKey(tenantId,
+  workspaceSlug)` (**workspace-default-hook-key-builder**).
 
   `ecosystem-invitations.ts`'s hooks (`useEcoInvitationRequests`,
   `useEcoPendingUsers`, `useEcoInvites`, `useEcoRowNotes`,
@@ -101,7 +103,12 @@
   `toCatalogFeature`/`toProvisionedFeature` are the row mappers.
   Unlike `useWorkspaceDefaultEcosystemId`, these hooks read the query
   client from React context rather than the module singleton
-  (**features-hooks-context-client**). This data has no counterpart in the
+  (**features-hooks-context-client**). Every one of them keys its cache through the
+  exported `ecosystemFeatureKeys` (`catalog`, `provisioned(id)`,
+  `availability(id)`), and the wire rows `CatalogRow` and `ProvisionedRow`
+  are exported beside it (`provisioned_by` optional on the wire, mapped to
+  `null`); `workspace-bootstrap.ts` imports all three to type and seed its
+  `catalog` and `features` (**features-query-keys-exported**). This data has no counterpart in the
   other reference implementation.
 
   `feature-requirements.ts` holds the pure rules (`requiredClosure`,
@@ -111,8 +118,9 @@
   `featureUnavailableReason`, `featuresAddedWith`, `useEcosystemFeatures`)
   implements the **Feature manager** group.
   `use-workspace-hub-ecosystem.ts` (`useWorkspaceHubEcosystemId`,
-  `useWorkspaceHubScope`) implements the **Hub-data ecosystem resolution**
-  group, resolving through `ecosystemsApi.hubDataEcosystemId` and
+  `useWorkspaceHubScope`, and the exported key builder
+  `workspaceHubEcosystemKey(tenantId, workspaceSlug)`) implements the
+  **Hub-data ecosystem resolution** group, resolving through `ecosystemsApi.hubDataEcosystemId` and
   `isHubDataEcosystem`. `wire.ts` holds the wire row and body types, among
   them `EcosystemType`. The update call is a POST to the ecosystem's own
   route, and every list read pages through `listAllV1`.

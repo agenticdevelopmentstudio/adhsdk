@@ -2,11 +2,11 @@
 id: 201572ee-2e0f-4839-94f5-252f8044c4bf
 title: "Ecosystems"
 type: ingredient
-version: 2.4.0
+version: 2.5.0
 status: review
 language: en
 created: 2026-09-24
-modified: 2026-12-02
+modified: 2026-12-03
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -392,6 +392,11 @@ any of it in these sources.
   (true on a cached mount that is re-reading, where nothing is pending).
 - **workspace-default-hook-no-retry**: The query MUST be configured not to
   retry automatically on failure.
+- **workspace-default-hook-key-builder**: The query's cache key MUST be
+  produced by one exported key builder, taking the tenant id and the
+  workspace slug, which the query itself uses, so a caller that already
+  holds the answer (the workspace bootstrap) seeds exactly the entry the
+  query reads.
 
 ### Invitations topic data
 
@@ -468,7 +473,8 @@ any of it in these sources.
   unfiltered - callers filter.
 - **features-provisioned-shape**: A provisioned feature MUST carry its
   feature key, state, when it was provisioned, who provisioned it (or
-  nothing), and when it was last updated. The last-updated value MUST be an
+  nothing, including when the wire row omits the field), and when it was
+  last updated. The last-updated value MUST be an
   ISO timestamp, converted from the wire's UNIX seconds when the wire sends a
   number and passed through when it sends a string.
 - **features-state-readings**: The one provisioned list MUST be read two ways
@@ -516,6 +522,12 @@ any of it in these sources.
   id - the catalog is a property of the server build, shared by every
   ecosystem - and the provisioned-features cache key MUST include the
   ecosystem id (or an explicit empty marker).
+- **features-query-keys-exported**: The catalog, provisioned-features and
+  availability cache keys MUST come from one exported set of key builders
+  that every feature query and mutation in this group uses, so a caller that
+  already holds the data (the workspace bootstrap) seeds exactly the entries
+  these hooks read. The catalog and provisioned-features wire row types MUST
+  be exported with them, because the bootstrap carries the same rows.
 - **features-catalog-stale-time**: The feature catalog MUST be considered
   fresh for 30 minutes (1,800,000 ms), so opening the picker again within
   that window does not refetch it.
@@ -681,6 +693,11 @@ any of it in these sources.
 - **hub-ecosystem-query-key**: The hub-child query's cache key MUST include
   the tenant id and the workspace slug (or an explicit absent marker), and
   the query MUST use the module-scoped shared query client.
+- **hub-ecosystem-key-builder**: The hub-child query's cache key MUST be
+  produced by one exported key builder, taking the tenant id and the
+  workspace slug, which the query itself uses, so a caller that already
+  holds the answer (the workspace bootstrap) seeds exactly the entry the
+  query reads.
 - **hub-scope-shape**: The hub scope MUST be the workspace default query's
   result with its ecosystem id replaced by the hub-data ecosystem id, keeping
   the workspace's management flag and error flags, because the hub-data
@@ -791,6 +808,8 @@ owns accessibility presentation.
 | ecosystems-073 | hub-ecosystem-id-prefers-hub-child, hub-ecosystem-failed-child-falls-back | A workspace whose hub-child lookup fails while its default ecosystem is `eco-1` | The hub-data ecosystem id is `eco-1`; with a hub child `hub-1` it is `hub-1`; with neither it is nothing, and it is undefined until both settle |
 | ecosystems-074 | ecosystem-display-name, organization-row-in-its-workspace | Workspace `acme` is the organization "FishLamp Design"; its owned list is `Widgets` (product) and `Organization` (organization); a second case lists `Personal` (personal) in the individual workspace "Mike Fullerton" | The rows read `FishLamp Design` (no sublabel, first, accent icon) then `Widgets` (no sublabel); `Personal` reads `Mike Fullerton` (no sublabel, first, person icon), and `Personal` while no workspace is known; a workspace row for another slug renames nothing |
 | ecosystems-075 | feature-row-label | Rows Users, Product roles, Sign-up list and Sets each standing on `["users"]`, Gaming on `["gaming","gamification"]`, and Settings on none; the catalog labels `users` as `Customers` | The rows read `Customers`, `Product roles`, `Sign-up list`, `Sets`, `Gaming`, `Settings`; only the Users row owns `users`, and no row owns `gaming` |
+| ecosystems-076 | features-query-keys-exported, workspace-default-hook-key-builder, hub-ecosystem-key-builder | The exported key builders for ecosystem `eco-1`, tenant `t-1` and workspace `acme`, and for no workspace slug (test: `workspace-bootstrap.test.ts`, "the exported key builders") | Catalog `["eco-features","catalog"]`; provisioned `["eco-features","eco-1"]`; availability `["eco-features","eco-1","availability"]`; default `["workspace-default-ecosystem","t-1","acme"]`, and `null` in the slug's place when none is given; hub `["workspace-hub-ecosystem","t-1","acme"]`, likewise `null` with no slug |
+| ecosystems-077 | features-provisioned-shape | Mapping a provisioned wire row that has no `provisioned_by` field at all | Who provisioned it is nothing (`null`), never absent |
 
 ## Edge Cases
 
@@ -1096,7 +1115,9 @@ component.
   is a `@tanstack/react-query` wrapper implementing the **Workspace default
   resolution** group; it passes the module-scoped `useToolkitQueryClient()`
   singleton explicitly to `useQuery` rather than reading a client from
-  React context (**workspace-default-hook-shared-client**).
+  React context (**workspace-default-hook-shared-client**). Its cache key
+  comes from the exported `workspaceDefaultEcosystemKey(tenantId,
+  workspaceSlug)` (**workspace-default-hook-key-builder**).
 
   `ecosystem-invitations.ts`'s hooks (`useEcoInvitationRequests`,
   `useEcoPendingUsers`, `useEcoInvites`, `useEcoRowNotes`,
@@ -1116,7 +1137,12 @@ component.
   `toCatalogFeature`/`toProvisionedFeature` are the row mappers.
   Unlike `useWorkspaceDefaultEcosystemId`, these hooks read the query
   client from React context rather than the module singleton
-  (**features-hooks-context-client**). This data has no counterpart in the
+  (**features-hooks-context-client**). Every one of them keys its cache through the
+  exported `ecosystemFeatureKeys` (`catalog`, `provisioned(id)`,
+  `availability(id)`), and the wire rows `CatalogRow` and `ProvisionedRow`
+  are exported beside it (`provisioned_by` optional on the wire, mapped to
+  `null`); `workspace-bootstrap.ts` imports all three to type and seed its
+  `catalog` and `features` (**features-query-keys-exported**). This data has no counterpart in the
   other reference implementation.
 
   `feature-requirements.ts` holds the pure rules (`requiredClosure`,
@@ -1126,8 +1152,9 @@ component.
   `featureUnavailableReason`, `featuresAddedWith`, `useEcosystemFeatures`)
   implements the **Feature manager** group.
   `use-workspace-hub-ecosystem.ts` (`useWorkspaceHubEcosystemId`,
-  `useWorkspaceHubScope`) implements the **Hub-data ecosystem resolution**
-  group, resolving through `ecosystemsApi.hubDataEcosystemId` and
+  `useWorkspaceHubScope`, and the exported key builder
+  `workspaceHubEcosystemKey(tenantId, workspaceSlug)`) implements the
+  **Hub-data ecosystem resolution** group, resolving through `ecosystemsApi.hubDataEcosystemId` and
   `isHubDataEcosystem`. `wire.ts` holds the wire row and body types, among
   them `EcosystemType`. The update call is a POST to the ecosystem's own
   route, and every list read pages through `listAllV1`.
@@ -1200,16 +1227,16 @@ component.
 
 | Platform | Location | Conformance |
 |----------|----------|-------------|
-| web | `packages/web/packages/data/src/ecosystems/` | confirmed (2.4.0) |
+| web | `packages/web/packages/data/src/ecosystems/` | confirmed (2.5.0) |
 | apple | `packages/apple/AgenticDeveloperHubSDK/Hub/Features/Ecosystems/EcosystemsDataSource.swift` | confirmed (2.4.0) |
 | apple | `packages/apple/AgenticDeveloperHubSDK/Hub/Features/Support/HubError+Wrap.swift` | confirmed (2.4.0) |
 | apple | `packages/apple/AgenticDeveloperHubSDK/Hub/Features/Support/RailPath.swift` | confirmed (2.4.0) |
 | apple | `packages/apple/AgenticDeveloperHubSDK/Hub/Features/Support/FormDetails.swift` | confirmed (2.4.0) |
 | web | `packages/web/packages/data/src/ecosystems/ecosystems.ts` | confirmed (2.4.0) |
 | web | `packages/web/packages/data/src/ecosystems/identifiers.ts` | confirmed (2.4.0) |
-| web | `packages/web/packages/data/src/ecosystems/use-workspace-default-ecosystem.ts` | confirmed (2.4.0) |
+| web | `packages/web/packages/data/src/ecosystems/use-workspace-default-ecosystem.ts` | confirmed (2.5.0) |
 | web | `packages/web/packages/data/src/ecosystems/ecosystem-invitations.ts` | confirmed (2.4.0) |
-| web | `packages/web/packages/data/src/ecosystems/ecosystem-features.ts` | confirmed (2.4.0) |
+| web | `packages/web/packages/data/src/ecosystems/ecosystem-features.ts` | confirmed (2.5.0) |
 | web | `packages/web/packages/data/src/ecosystems/wire.ts` | confirmed (2.4.0) |
 | web | `packages/web/packages/data/src/ecosystems/__tests__/ecosystems.test.ts` | confirmed (2.4.0) |
 | web | `packages/web/packages/data/src/ecosystems/__tests__/use-workspace-default-ecosystem.test.tsx` | confirmed (2.4.0) |
@@ -1388,6 +1415,15 @@ backend refuses to provision them, so the client needs no filter.
 **Rationale**: failing fast on the client avoids sending a request to a path holding a literal absent-marker; the gap is kept visible here as a known gap until a guard lands.
 **Approved**: pending
 
+**Decision**: The feature hooks' cache keys (`ecosystemFeatureKeys`) and the
+workspace-default and hub-child key builders are exported, and the hooks
+build their keys through them.
+**Rationale**: The workspace bootstrap answers these same queries in one
+request and seeds their caches. A seed under a key the hook does not read
+lands in an entry nobody reads, so the key exists in one place that both the
+hook and the seeding caller use, rather than as a copied literal.
+**Approved**: pending
+
 ## Compliance
 
 | Check | Status | Category |
@@ -1420,7 +1456,9 @@ are covered by web tests in `ecosystems.test.ts`,
 one test per vector). Vectors `ecosystems-067` through `-073`, which cover the
 feature requirement rules, the feature manager, the hub-data predicate and the
 hub-data ecosystem hooks, are derived from source and have no test of their
-own. Vectors
+own. Vector `ecosystems-076` is covered by the key-builder tests in
+`__tests__/workspace-bootstrap.test.ts`; `ecosystems-077` is derived from
+source and has no test of its own. Vectors
 `ecosystems-001` through `-018` describe the Apple `EcosystemsModule` and
 `Ecosystem` type, which the web client has no equivalent of; they are
 exercised by `EcosystemsModuleTests.swift` (root listing, manageability gate,
@@ -1471,6 +1509,7 @@ nullable `ecosystemId` and send it unguarded (a known gap) (see #requirements/fe
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 2.5.0 | 2026-12-03 | Mike Fullerton | Export the cache key builders the workspace bootstrap seeds (features-query-keys-exported, workspace-default-hook-key-builder, hub-ecosystem-key-builder) and the catalog/provisioned wire rows; a provisioned row's provisioned_by may be absent on the wire; vectors ecosystems-076, -077 |
 | 2.4.0 | 2026-12-02 | Mike Fullerton | feature-row-label: a feature's own row (the first standing on it alone) keeps the catalog label; later rows keep their names (ecosystems-075 now uses a differing catalog label) |
 | 2.3.0 | 2026-12-02 | Mike Fullerton | Hub-data ecosystems offer the Manage features button; no list row has a sublabel; a personal ecosystem reads by its individual owner's name; vector ecosystems-074 updated |
 | 2.2.0 | 2026-12-01 | Mike Fullerton | Add ecosystem-display-name and organization-row-in-its-workspace: inside its organization, the organization's hub-data ecosystem reads by the organization's name, with its stored name as sublabel and an accent icon; vector ecosystems-074 |

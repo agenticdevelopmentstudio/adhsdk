@@ -6,6 +6,18 @@ import { useToolkitQueryClient } from "../query";
 import { useTenantId } from "../tenant";
 
 /**
+ * The query key {@link useWorkspaceDefaultEcosystemId} reads: tenant-scoped, one entry per slug, and
+ * `null` for the caller's own (slug-less) resolution. Exported so a caller that already holds the
+ * answer (the workspace bootstrap, phase 3) seeds exactly the entry the hook reads.
+ */
+export function workspaceDefaultEcosystemKey(
+  tenantId: string | null,
+  workspaceSlug: string | null | undefined,
+) {
+  return ["workspace-default-ecosystem", tenantId, workspaceSlug ?? null] as const;
+}
+
+/**
  * The default (account-infrastructure) ecosystem id — THE resolver for workspace-level panes
  * (Storage / Integrations) that scope to the ecosystem their PRINCIPAL owns, and for the create
  * dialogs that preview the address a new ecosystem will be minted at. Ownership-correct:
@@ -73,7 +85,7 @@ export function useWorkspaceDefaultEcosystemId(workspaceSlug: string | undefined
   const client = useToolkitQueryClient();
   const query = useQuery(
     {
-      queryKey: ["workspace-default-ecosystem", tenantId, workspaceSlug ?? null],
+      queryKey: workspaceDefaultEcosystemKey(tenantId, workspaceSlug),
       queryFn: () => ecosystemsApi.workspaceDefaultEcosystemId(workspaceSlug),
       retry: false,
     },

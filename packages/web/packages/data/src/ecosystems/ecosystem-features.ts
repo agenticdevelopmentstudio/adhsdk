@@ -155,8 +155,8 @@ export interface FeatureChange {
   remove: string[];
 }
 
-/** `/v1/features` row. */
-interface CatalogRow {
+/** `/v1/features` row. Exported for the workspace bootstrap, whose `catalog` is the same row. */
+export interface CatalogRow {
   key: string;
   label: string;
   description: string;
@@ -169,12 +169,14 @@ interface CatalogRow {
   included_with?: string;
   set_entries?: SetEntriesWire;
 }
-/** `/v1/ecosystems/{id}/features` row. */
-interface ProvisionedRow {
+/** `/v1/ecosystems/{id}/features` row. Exported for the workspace bootstrap, whose `features`
+ *  are the same row. `provisioned_by` is optional, as the spec's `ProvisionedFeature` declares
+ *  it (held there by adh-api-types' `data-workspace-bootstrap-wire.test-d.ts`). */
+export interface ProvisionedRow {
   feature_key: string;
   state: FeatureState;
   provisioned_at: string;
-  provisioned_by: string | null;
+  provisioned_by?: string | null;
   updated: number | string;
 }
 interface ProvisionedResponse {
@@ -325,7 +327,11 @@ export const ecosystemFeaturesApi = {
 /** The catalog is a property of the server build, not of any ecosystem — see `useFeatureCatalog`. */
 const CATALOG_STALE_MS = 30 * 60 * 1000;
 
-const KEYS = {
+/**
+ * The react-query keys every hook in this file reads and writes. Exported so a caller that already
+ * holds the data (the workspace bootstrap, phase 3) can seed exactly the entries these hooks read.
+ */
+export const ecosystemFeatureKeys = {
   catalog: ["eco-features", "catalog"] as const,
   provisioned: (ecosystemId: string) => ["eco-features", ecosystemId] as const,
   availability: (ecosystemId: string) => ["eco-features", ecosystemId, "availability"] as const,
@@ -341,7 +347,7 @@ const KEYS = {
  */
 export function useFeatureCatalog() {
   return useQuery({
-    queryKey: KEYS.catalog,
+    queryKey: ecosystemFeatureKeys.catalog,
     queryFn: () => ecosystemFeaturesApi.catalog(),
     staleTime: CATALOG_STALE_MS,
   });
@@ -350,7 +356,7 @@ export function useFeatureCatalog() {
 /** What `ecosystemId` is provisioned with. Disabled until there is an id to ask about. */
 export function useProvisionedFeatures(ecosystemId: string | null | undefined) {
   return useQuery({
-    queryKey: KEYS.provisioned(ecosystemId ?? ""),
+    queryKey: ecosystemFeatureKeys.provisioned(ecosystemId ?? ""),
     queryFn: () => ecosystemFeaturesApi.list(ecosystemId as string),
     enabled: Boolean(ecosystemId),
   });
@@ -363,7 +369,7 @@ export function useProvisionedFeatures(ecosystemId: string | null | undefined) {
  */
 export function useFeatureAvailability(ecosystemId: string | null | undefined) {
   return useQuery({
-    queryKey: KEYS.availability(ecosystemId ?? ""),
+    queryKey: ecosystemFeatureKeys.availability(ecosystemId ?? ""),
     queryFn: () => ecosystemFeaturesApi.availability(ecosystemId as string),
     enabled: Boolean(ecosystemId),
     staleTime: CATALOG_STALE_MS,
@@ -381,8 +387,8 @@ export function useProvisionFeatures(ecosystemId: string | null | undefined) {
   return useMutation({
     mutationFn: (keys: string[]) => ecosystemFeaturesApi.provision(ecosystemId as string, keys),
     onSuccess: (features) => {
-      qc.setQueryData(KEYS.provisioned(ecosystemId ?? ""), features);
-      void qc.invalidateQueries({ queryKey: KEYS.provisioned(ecosystemId ?? "") });
+      qc.setQueryData(ecosystemFeatureKeys.provisioned(ecosystemId ?? ""), features);
+      void qc.invalidateQueries({ queryKey: ecosystemFeatureKeys.provisioned(ecosystemId ?? "") });
     },
   });
 }
@@ -394,7 +400,7 @@ export function useRemoveFeature(ecosystemId: string | null | undefined) {
     mutationFn: (featureKey: string) =>
       ecosystemFeaturesApi.remove(ecosystemId as string, featureKey),
     onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: KEYS.provisioned(ecosystemId ?? "") });
+      void qc.invalidateQueries({ queryKey: ecosystemFeatureKeys.provisioned(ecosystemId ?? "") });
     },
   });
 }
@@ -479,7 +485,7 @@ export function useApplyFeatureChange(ecosystemId: string | null | undefined) {
       if (remove.length > 1) {
         try {
           const catalog = await qc.fetchQuery({
-            queryKey: KEYS.catalog,
+            queryKey: ecosystemFeatureKeys.catalog,
             queryFn: () => ecosystemFeaturesApi.catalog(),
             staleTime: CATALOG_STALE_MS,
           });
@@ -522,7 +528,7 @@ export function useApplyFeatureChange(ecosystemId: string | null | undefined) {
       }
     },
     onSettled: () => {
-      void qc.invalidateQueries({ queryKey: KEYS.provisioned(ecosystemId ?? "") });
+      void qc.invalidateQueries({ queryKey: ecosystemFeatureKeys.provisioned(ecosystemId ?? "") });
     },
   });
 }

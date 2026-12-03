@@ -325,6 +325,11 @@
   (true on a cached mount that is re-reading, where nothing is pending).
 - **workspace-default-hook-no-retry**: The query MUST be configured not to
   retry automatically on failure.
+- **workspace-default-hook-key-builder**: The query's cache key MUST be
+  produced by one exported key builder, taking the tenant id and the
+  workspace slug, which the query itself uses, so a caller that already
+  holds the answer (the workspace bootstrap) seeds exactly the entry the
+  query reads.
 
 ### Invitations topic data
 
@@ -401,7 +406,8 @@
   unfiltered - callers filter.
 - **features-provisioned-shape**: A provisioned feature MUST carry its
   feature key, state, when it was provisioned, who provisioned it (or
-  nothing), and when it was last updated. The last-updated value MUST be an
+  nothing, including when the wire row omits the field), and when it was
+  last updated. The last-updated value MUST be an
   ISO timestamp, converted from the wire's UNIX seconds when the wire sends a
   number and passed through when it sends a string.
 - **features-state-readings**: The one provisioned list MUST be read two ways
@@ -449,6 +455,12 @@
   id - the catalog is a property of the server build, shared by every
   ecosystem - and the provisioned-features cache key MUST include the
   ecosystem id (or an explicit empty marker).
+- **features-query-keys-exported**: The catalog, provisioned-features and
+  availability cache keys MUST come from one exported set of key builders
+  that every feature query and mutation in this group uses, so a caller that
+  already holds the data (the workspace bootstrap) seeds exactly the entries
+  these hooks read. The catalog and provisioned-features wire row types MUST
+  be exported with them, because the bootstrap carries the same rows.
 - **features-catalog-stale-time**: The feature catalog MUST be considered
   fresh for 30 minutes (1,800,000 ms), so opening the picker again within
   that window does not refetch it.
@@ -614,6 +626,11 @@
 - **hub-ecosystem-query-key**: The hub-child query's cache key MUST include
   the tenant id and the workspace slug (or an explicit absent marker), and
   the query MUST use the module-scoped shared query client.
+- **hub-ecosystem-key-builder**: The hub-child query's cache key MUST be
+  produced by one exported key builder, taking the tenant id and the
+  workspace slug, which the query itself uses, so a caller that already
+  holds the answer (the workspace bootstrap) seeds exactly the entry the
+  query reads.
 - **hub-scope-shape**: The hub scope MUST be the workspace default query's
   result with its ecosystem id replaced by the hub-data ecosystem id, keeping
   the workspace's management flag and error flags, because the hub-data

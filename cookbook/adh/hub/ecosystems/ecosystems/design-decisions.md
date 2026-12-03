@@ -160,3 +160,12 @@ backend refuses to provision them, so the client needs no filter.
 **Rationale**: failing fast on the client avoids sending a request to a path holding a literal absent-marker; the gap is kept visible here as a known gap until a guard lands.
 **Approved**: pending
 
+**Decision**: The feature hooks' cache keys (`ecosystemFeatureKeys`) and the
+workspace-default and hub-child key builders are exported, and the hooks
+build their keys through them.
+**Rationale**: The workspace bootstrap answers these same queries in one
+request and seeds their caches. A seed under a key the hook does not read
+lands in an entry nobody reads, so the key exists in one place that both the
+hook and the seeding caller use, rather than as a copied literal.
+**Approved**: pending
+

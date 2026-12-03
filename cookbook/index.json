@@ -3284,9 +3284,9 @@
       "implementations": [
         {
           "conformance": {
-            "hash": "sha256:282cb0544f620954ab4ec2bc0ee67348eb343d33ba028492dc8809d685a3d881",
+            "hash": "sha256:9f91a68a9bf44f2c6134462ebbf18fee779314e2cab976ef325535fb1dc565b8",
             "state": "confirmed",
-            "version": "2.4.0"
+            "version": "2.5.0"
           },
           "location": "packages/web/packages/data/src/ecosystems/",
           "platform": "web"
@@ -3347,9 +3347,9 @@
         },
         {
           "conformance": {
-            "hash": "sha256:0bf3a2404d4e1111f1af957405243bdb49714f4504756e6500046ff403150f42",
+            "hash": "sha256:9a81296ffa6bd171119300ac64f9f4a2e932199d0730858e9835b6f1e6e419b7",
             "state": "confirmed",
-            "version": "2.4.0"
+            "version": "2.5.0"
           },
           "location": "packages/web/packages/data/src/ecosystems/use-workspace-default-ecosystem.ts",
           "platform": "web"
@@ -3365,9 +3365,9 @@
         },
         {
           "conformance": {
-            "hash": "sha256:bc1a948a9ad1c9bc5b449dee77582385bf0dd3d2ac62cfe0200b3e2772438c5e",
+            "hash": "sha256:65d434a9a80480389ac1ecb7c83f4b1b890352dfa6e7c5c3e7e825b14256b3c9",
             "state": "confirmed",
-            "version": "2.4.0"
+            "version": "2.5.0"
           },
           "location": "packages/web/packages/data/src/ecosystems/ecosystem-features.ts",
           "platform": "web"
@@ -11084,6 +11084,22 @@
       "kind": "ingredient",
       "path": "landing/blocks/trust",
       "rdid": "adhsdk.ingredient.landing.blocks.trust"
+    },
+    "79098ad4-9f25-402b-86a5-0b4ffb9a5258": {
+      "implementations": [
+        {
+          "conformance": {
+            "hash": "sha256:e8565685a122ccb150c8c9fc6f11a0e31dcf1073807358320ab0844a3787c864",
+            "state": "confirmed",
+            "version": "1.0.0"
+          },
+          "location": "packages/web/packages/data/src/workspace-bootstrap.ts",
+          "platform": "web"
+        }
+      ],
+      "kind": "ingredient",
+      "path": "data/services/workspace-bootstrap",
+      "rdid": "adhsdk.ingredient.data.services.workspace-bootstrap"
     },
     "794a60b5-7833-4dc3-a7b9-8280333cde8b": {
       "implementations": [

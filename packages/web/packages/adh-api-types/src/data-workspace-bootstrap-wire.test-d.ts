@@ -1,0 +1,87 @@
+// The drift gate for `@adh-sdk/data`'s workspace bootstrap — the same arrangement, for the same
+// reason, as ./data-workspace-wire.test-d.ts and ./data-profile-wire.test-d.ts (read the latter's
+// header first). `data` types `WorkspaceBootstrapWire` by hand because `tools/check_boundaries.py`
+// refuses the import that would let it derive the body from ./schema.ts. A backend rename there
+// regenerates ./schema.ts, every consumer still compiles, and a workspace page seeds its caches
+// with `undefined`. So the measuring happens here, pointing the sanctioned way.
+//
+// The body is measured as `data` READS it. `toWorkspaceBootstrap` reads the snake_case body raw
+// (features through `toProvisionedFeature`, the catalog through `toCatalogFeature`), so the body
+// is compared raw; the two workspace-row fields go through `fromV1`, so those rows go through
+// `FromV1` (the type of that mapping) and are compared with the camelCase row the client sees.
+//
+// Like the other `data` gates, this reads `data`'s BUILT `dist/*.d.ts` (fail-closed: an unbuilt
+// `data` fails to resolve) and the spec straight from ./schema.ts. Run by `tsc --noEmit`, not
+// vitest.
+import type { SuccessBody } from "./index";
+import type {
+  FromV1,
+  WorkspaceBootstrapRow,
+  WorkspaceBootstrapWire,
+  WorkspaceType,
+} from "@adh-sdk/data";
+
+// ── assertion utilities (same set as ./index.test-d.ts) ──────────────────────────────────
+type Expect<T extends true> = T;
+type Equal<A, B> =
+  (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false;
+type Extends<A, B> = A extends B ? true : false;
+type IsNever<T> = [T] extends [never] ? true : false;
+type IsAny<T> = 0 extends 1 & T ? true : false;
+
+// ── what the backend actually declares ───────────────────────────────────────────────────
+type WireBootstrap = SuccessBody<"/v1/workspaces/{id}/bootstrap", "get">;
+// The rows as `fromV1` hands them to `data`: the asked-for workspace and each one in the list.
+type ReadWorkspace = FromV1<WireBootstrap["workspace"]>;
+type ReadListWorkspace = FromV1<WireBootstrap["workspaces"][number]>;
+
+// Exported so every assertion is referenced and none can be dead-stripped.
+export type Checks = [
+  // ── FAIL TO CHECK ───────────────────────────────────────────────────────────────────
+  // A mistyped path resolves to `never`, which satisfies every check below; `any` likewise.
+  Expect<Equal<IsNever<WireBootstrap>, false>>,
+  Expect<Equal<IsAny<WireBootstrap>, false>>,
+  Expect<Equal<IsNever<ReadWorkspace>, false>>,
+  Expect<Equal<IsNever<ReadListWorkspace>, false>>,
+  Expect<Equal<IsNever<NonNullable<WireBootstrap["features"]>[number]>, false>>,
+  Expect<Equal<IsNever<WireBootstrap["catalog"][number]>, false>>,
+
+  // ── READ SIDE ───────────────────────────────────────────────────────────────────────
+  // Every body the backend sends satisfies the transcription: a renamed, removed or retyped
+  // field anywhere in it (the rows, prefs, the default ecosystem, a feature, an unavailable
+  // feature, a catalog entry) stops it being assignable. One way only, as in the profile gate:
+  // a field the client does not read cannot come out `undefined` anywhere.
+  Expect<Extends<WireBootstrap, WorkspaceBootstrapWire>>,
+
+  // ── NULLS ───────────────────────────────────────────────────────────────────────────
+  // The check above runs one way, so a spec that lost a null would still satisfy it. These pin
+  // the null on both sides for every field the endpoint can send null in: the spec declares it
+  // (`anyOf [$ref, null]` for `default_ecosystem`; a `$ref` with a sibling `nullable: true` is
+  // dropped by an OpenAPI 3.1 generator) and the transcription accepts it.
+  Expect<Extends<null, WireBootstrap["default_ecosystem"]>>,
+  Expect<Extends<null, WorkspaceBootstrapWire["default_ecosystem"]>>,
+  Expect<Extends<null, WireBootstrap["features"]>>,
+  Expect<Extends<null, WorkspaceBootstrapWire["features"]>>,
+  Expect<Extends<null, WireBootstrap["unavailable_features"]>>,
+  Expect<Extends<null, WorkspaceBootstrapWire["unavailable_features"]>>,
+
+  // The rows as read: the `/v1/workspaces` row plus the two ecosystem ids, camelCased.
+  Expect<Extends<ReadWorkspace, WorkspaceBootstrapRow>>,
+  Expect<Extends<ReadListWorkspace, WorkspaceBootstrapRow>>,
+
+  // `type` is pinned EXACTLY, both ways, for the reason ./data-workspace-wire.test-d.ts gives.
+  Expect<Equal<ReadWorkspace["type"], WorkspaceType>>,
+
+  // The keys the client names are all keys the backend sends: no field the backend dropped.
+  Expect<Equal<Exclude<keyof WorkspaceBootstrapWire, keyof WireBootstrap>, never>>,
+  Expect<Equal<Exclude<keyof WorkspaceBootstrapRow, keyof ReadWorkspace>, never>>,
+  Expect<
+    Equal<
+      Exclude<
+        keyof NonNullable<WorkspaceBootstrapWire["default_ecosystem"]>,
+        keyof NonNullable<WireBootstrap["default_ecosystem"]>
+      >,
+      never
+    >
+  >,
+];

@@ -109,6 +109,18 @@ export {
   firstWorkspacePerSlug,
 } from "./workspace-rows";
 
+// Everything a workspace page reads first, in one request (`GET /v1/workspaces/{slug}/bootstrap`).
+// Each field seeds a query a hook already reads; the key builders ship on `./ecosystems`
+// (`ecosystemFeatureKeys`, `workspaceDefaultEcosystemKey`, `workspaceHubEcosystemKey`).
+export {
+  fetchWorkspaceBootstrap,
+  toWorkspaceBootstrap,
+  type WorkspaceBootstrap,
+  type WorkspaceBootstrapRow,
+  type WorkspaceBootstrapRowWire,
+  type WorkspaceBootstrapWire,
+} from "./workspace-bootstrap";
+
 // Which of those workspaces the user last chose — the server row that makes the choice follow
 // them across the family's many domains, plus its per-browser localStorage cache.
 export {

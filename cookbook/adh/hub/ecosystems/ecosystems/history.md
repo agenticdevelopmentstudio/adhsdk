@@ -1,6 +1,7 @@
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 2.5.0 | 2026-12-03 | Mike Fullerton | Export the cache key builders the workspace bootstrap seeds (features-query-keys-exported, workspace-default-hook-key-builder, hub-ecosystem-key-builder) and the catalog/provisioned wire rows; a provisioned row's provisioned_by may be absent on the wire; vectors ecosystems-076, -077 |
 | 2.4.0 | 2026-12-02 | Mike Fullerton | feature-row-label: a feature's own row (the first standing on it alone) keeps the catalog label; later rows keep their names (ecosystems-075 now uses a differing catalog label) |
 | 2.3.0 | 2026-12-02 | Mike Fullerton | Hub-data ecosystems offer the Manage features button; no list row has a sublabel; a personal ecosystem reads by its individual owner's name; vector ecosystems-074 updated |
 | 2.2.0 | 2026-12-01 | Mike Fullerton | Add ecosystem-display-name and organization-row-in-its-workspace: inside its organization, the organization's hub-data ecosystem reads by the organization's name, with its stored name as sublabel and an accent icon; vector ecosystems-074 |
