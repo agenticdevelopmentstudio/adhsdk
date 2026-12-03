@@ -2,11 +2,11 @@
 id: 5fdf4ce9-cb7e-4490-a6d6-066690ef07ca
 title: "AI Settings"
 type: ingredient
-version: 1.0.4
+version: 1.1.0
 status: review
 language: en
 created: 2026-11-23
-modified: 2026-11-23
+modified: 2026-12-03
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -97,6 +97,11 @@ Available column and "No longer offered" were added in the same phase.
   one failure is reported once.
 - **fetcher-identity**: The fetcher passed to the list resource MUST be a module-scope function, since
   a new function identity means the scope changed and the list is read again.
+
+- **services-idle-warmer**: The package MUST export `loadUserServices`, the hook's own fetcher, and
+  `warmAiSettings`, a workspace warmer that fetches the services list under `PERSONA_SERVICES_CACHE_KEY`
+  with that fetcher, so the warmed entry is the one `useUserServices` reads. It MUST NOT throw, and a
+  failed read MUST leave no entry behind.
 
 ### The services section
 
@@ -393,7 +398,7 @@ the phase 8 design.
 | ai-settings-033 | available-change | Untick `m1` then `m2` with both calls unresolved and every re-read failing; `m2`'s call answers first with both off, then `m1`'s with `m1` off and `m2` on (test "answers that arrive out of order each change only their own model") | `m2`'s box reads unticked after its answer; after `m1`'s later answer `m1` is unticked and `m2` stays unticked. |
 | ai-settings-034 | refresh-models-failure, connect-result | Press Connect while `connect` rejects with "network down", then again while it resolves with a connected service (test "shows a failed Connect request beside the button, and a retry that succeeds clears it") | An alert reads "network down" and "Connected successfully." is not shown; after the retry no alert shows and "Connected successfully." does. |
 | ai-settings-035 | refresh-models-failure | Press Refresh while `refreshModels` rejects with "provider unreachable", then again while it resolves (test "shows a failed Refresh beside the button, and a retry that succeeds clears it") | An alert reads "provider unreachable"; after the retry no alert shows and `refreshModels` was called twice. |
-
+| ai-settings-036 | services-idle-warmer | Run `warmAiSettings`, then run it with `api.services.list` rejecting (`warmAiSettings.test.ts`) | The services are cached under `PERSONA_SERVICES_CACHE_KEY`; on failure it resolves and leaves no entry under that key. |
 ## Edge Cases
 
 - **Null and empty input**: A null list with no error shows "Loading…" (MUST). An empty list shows "No
@@ -660,6 +665,7 @@ and a return to the pane paints from cache while re-reading.
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.1.0 | 2026-12-03 | Mike Fullerton | Idle warmer: loadUserServices is exported, and warmAiSettings warms the services list under the hook's key. |
 | 1.0.4 | 2026-11-23 | Mike Fullerton | Overview: the connections and the Available switch are the user's, applying in every one of their workspaces, not one workspace's |
 | 1.0.3 | 2026-11-23 | Mike Fullerton | Phase 8 review fixes: a failed Connect or Refresh request shows its message (refresh-models-failure settled), the editor reads its service from the prop, availability answers patch only their own model, errors are per model, unreadable model entries are dropped |
 | 1.0.2 | 2026-11-23 | Mike Fullerton | Track availability changes per model: overlapping changes on different models each keep their own box disabled until their own request settles; vector ai-settings-031. |
