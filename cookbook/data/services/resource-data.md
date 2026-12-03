@@ -216,8 +216,10 @@ app is a consumer of this contract, not part of it.
   underlying read with no automatic retry.
 - **resource-item-prefetch-cleanup-conditional**: After the prefetch
   settles, its cleanup MUST remove the cache entry only if the entry's state
-  is still an error at that time, and MUST leave the entry alone if a
-  concurrent successful read has since replaced it.
+  is still an error at that time and no mounted read state observes the
+  entry, and MUST leave the entry alone if a concurrent successful read has
+  since replaced it or a read state observes it (the failure may be that
+  read state's own joined read, and it shows the error itself).
 - **resource-list-key-shape**: The resource-list cache-key builder, given a
   tenant id and a cache key, MUST return the ordered tuple `('resource-list',
   tenantId, cacheKey)`. It is public, and the read state and the list
@@ -241,8 +243,9 @@ app is a consumer of this contract, not part of it.
 - **prefetch-never-rejects-cleanup**: Both prefetch operations MUST resolve,
   never reject, once the read has settled, and MUST apply the same
   conditional cleanup as the resource-item prefetch (remove the entry only
-  if it is still in error), so a failed guess leaves nothing for a mounting
-  read state to show as an error.
+  if it is still in error and nothing observes it), so a failed guess
+  leaves nothing for a mounting read state to show as an error, and never
+  removes the entry a mounted read state is showing.
 - **revalidate-resources-delegates**: The resource-list cache invalidation
   operation, given a match predicate, MUST invalidate every resource-list
   cache entry whose key the predicate accepts.
@@ -495,6 +498,7 @@ component.
 | resource-data-101 | prefetch-hooks-options, prefetch-never-rejects-cleanup | an item prefetch that succeeds, and one whose load fails | the entry's retention is 30 minutes; the failing prefetch resolves, its load is invoked exactly once, and no entry remains under its key |
 | resource-data-102 | workspace-prefs-cache-identity | the exported preference cache key and id, built into a resource-item key for tenant `'t1'` | `'workspace-prefs'`, `'me'`, and `('resource-item', 't1', 'workspace-prefs', 'me')` |
 | resource-data-103 | workspace-prefs-cache-identity | calling the exported loader when the account answer's workspace-preferences include holds `{ prefs: { slug: 'acme' } }` | resolves to `{ slug: 'acme' }`, read from `/api/v1/account` with the workspace-preferences include |
+| resource-data-104 | prefetch-never-rejects-cleanup, resource-item-prefetch-cleanup-conditional | a list prefetch of `'projects'` for `'t1'` whose load fails while the resource-list read state for `'projects'` is mounted and observing the key | the load is invoked once; the entry remains, in error; the read state's error is the load's message |
 
 ## Edge Cases
 
@@ -898,13 +902,13 @@ lookup table or locale parameter anywhere in this component (see
 Localization) — a plain, honestly-reported gap in the source, not a hidden
 one.
 
-`separation-of-concerns` passes because each of the eleven source files owns one concern — `http.ts` request helpers, `tenant.ts` the tenant-id read state, `ftd-storage.ts` browser persistence, `workspace-prefs.ts` the preference row's API, browser cache and shared-cache identity, `use-resource-item.ts` and `use-resource-list.ts` the read states over the shared cache and their public key builders, `prefetch.ts` the out-of-React warmers over those keys and `query/prefetch-quietly.ts` the one quiet-prefetch path the warmers and the hover prefetch share, `workspaces.ts` the workspace client and its change announcements (the every-row read state and the row helpers built on it are the Workspace Switching ingredient's), `config.ts` the host-injectable prefix, `client-helpers.ts` pure list helpers — with no presentation code. `unit-test-coverage` passes: the data package's `__tests__` directory (`client-helpers.test.ts`, `config.test.ts`, `ftd-storage.test.ts`, `http.test.ts`, `tenant.test.ts`, `use-resource-item.test.tsx`, `use-resource-list.test.tsx`, `workspace-prefs.test.ts`, `workspaces.test.ts` and `workspaces-changed.test.ts`) holds one passing test for each of the 85 conformance vectors, the reload-without-id behavior included. Vector 086 is the exported constant, whose sweep `workspaces-changed.test.ts` asserts beside the list key's; vectors 087-091 are pinned by `workspace-rows.test.ts` (`workspacesApi.listAll` in backend order and through `fromV1`, `workspaceCursor`) and `use-workspaces.test.tsx` (one sweep per change, and one for another copy's event); vector 092 is the type-level gate `adh-api-types/src/data-workspace-wire.test-d.ts`, run by `tsc --noEmit`. Vectors 093-101 (the prefetch operations) are written in `prefetch.test.tsx`, and vectors 102-103 (the preference row's cache identity) in `workspace-prefs.test.ts`; neither has been run yet.
+`separation-of-concerns` passes because each of the eleven source files owns one concern — `http.ts` request helpers, `tenant.ts` the tenant-id read state, `ftd-storage.ts` browser persistence, `workspace-prefs.ts` the preference row's API, browser cache and shared-cache identity, `use-resource-item.ts` and `use-resource-list.ts` the read states over the shared cache and their public key builders, `prefetch.ts` the out-of-React warmers over those keys and `query/prefetch-quietly.ts` the one quiet-prefetch path the warmers and the hover prefetch share, `workspaces.ts` the workspace client and its change announcements (the every-row read state and the row helpers built on it are the Workspace Switching ingredient's), `config.ts` the host-injectable prefix, `client-helpers.ts` pure list helpers — with no presentation code. `unit-test-coverage` passes: the data package's `__tests__` directory (`client-helpers.test.ts`, `config.test.ts`, `ftd-storage.test.ts`, `http.test.ts`, `tenant.test.ts`, `use-resource-item.test.tsx`, `use-resource-list.test.tsx`, `workspace-prefs.test.ts`, `workspaces.test.ts` and `workspaces-changed.test.ts`) holds one passing test for each of the 85 conformance vectors, the reload-without-id behavior included. Vector 086 is the exported constant, whose sweep `workspaces-changed.test.ts` asserts beside the list key's; vectors 087-091 are pinned by `workspace-rows.test.ts` (`workspacesApi.listAll` in backend order and through `fromV1`, `workspaceCursor`) and `use-workspaces.test.tsx` (one sweep per change, and one for another copy's event); vector 092 is the type-level gate `adh-api-types/src/data-workspace-wire.test-d.ts`, run by `tsc --noEmit`. Vectors 093-101 and 104 (the prefetch operations) are written in `prefetch.test.tsx`, and vectors 102-103 (the preference row's cache identity) in `workspace-prefs.test.ts`; neither has been run yet.
 
 ## Change History
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
-| 1.4.0 | 2026-12-03 | Mike Fullerton | Key builders are public (resourceListQueryKey(tenantId, cacheKey), resourceItemQueryKey(tenantId, cacheKey, id)); prefetchResourceList and prefetchResourceItem warm an entry outside React with the read states' options, skipping fresh data, sharing one quiet-prefetch path with the hover prefetch; vectors 093-101. |
+| 1.4.0 | 2026-12-03 | Mike Fullerton | Key builders are public (resourceListQueryKey(tenantId, cacheKey), resourceItemQueryKey(tenantId, cacheKey, id)); prefetchResourceList and prefetchResourceItem warm an entry outside React with the read states' options, skipping fresh data, sharing one quiet-prefetch path with the hover prefetch, whose cleanup leaves an observed failed entry alone; vectors 093-101 and 104. |
 | 1.3.0 | 2026-11-25 | Mike Fullerton | Workspace client follows the branch: workspacesApi.listAll reads through v1List (fromV1, slug cursor) under its own workspace-rows key, notifyWorkspacesChanged sweeps both keys and marks its own event for onWorkspacesChangedElsewhere, the slug check reads /api/v1/handles, and the hand-written WorkspaceRow is held to the spec by the adh-api-types wire-fit gate. |
 | 1.2.2 | 2026-11-14 | Mike Fullerton | Conformance tests added (client-helpers, config, workspaces, ftd-storage, http, tenant, use-resource-item, use-resource-list, workspace-prefs, workspaces-changed; 85 of 85 vectors); vectors 075-077 and their two requirements corrected to the source's real /api/v1/account endpoints; unit-test-coverage now passed. |
 | 1.2.1 | 2026-10-04 | Mike Fullerton | Hub framing removed: vector ids take this spec's own name, and the ADH host's default names move to Platform Notes as the web implementation's shipped values. |

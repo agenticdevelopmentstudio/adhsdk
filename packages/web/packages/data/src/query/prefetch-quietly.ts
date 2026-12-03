@@ -14,7 +14,10 @@ import { RESOURCE_GC_TIME } from "./index";
  *   forced.
  * - **Never throws, never leaves a failure behind.** A rejection is written into the SHARED entry,
  *   so the pane that mounts next would paint "Failed to load" before its own read had a chance. It
- *   is removed — but only while still in error: a real reader may have mounted and succeeded since.
+ *   is removed — but only while still in error (a real reader may have mounted and succeeded
+ *   since) AND while nothing observes it: `fetchQuery` joins a mounted pane's read already in
+ *   flight, so the failure may be the pane's own. Removing an observed entry would strand that
+ *   pane on a destroyed query, so its error stays for the pane to show.
  *
  * Resolves when the guess has settled either way, so a scheduler can bound how many run at once.
  * Read the result from the cache (`client.getQueryData`) when it is needed.
@@ -30,7 +33,8 @@ export function prefetchQueryQuietly<T, K extends QueryKey = QueryKey>(
       () => {},
     )
     .then(() => {
-      if (client.getQueryState(options.queryKey)?.status === "error") {
+      const query = client.getQueryCache().find({ queryKey: options.queryKey, exact: true });
+      if (query && query.state.status === "error" && query.getObserversCount() === 0) {
         client.removeQueries({ queryKey: options.queryKey, exact: true });
       }
     });

@@ -145,8 +145,10 @@
   underlying read with no automatic retry.
 - **resource-item-prefetch-cleanup-conditional**: After the prefetch
   settles, its cleanup MUST remove the cache entry only if the entry's state
-  is still an error at that time, and MUST leave the entry alone if a
-  concurrent successful read has since replaced it.
+  is still an error at that time and no mounted read state observes the
+  entry, and MUST leave the entry alone if a concurrent successful read has
+  since replaced it or a read state observes it (the failure may be that
+  read state's own joined read, and it shows the error itself).
 - **resource-list-key-shape**: The resource-list cache-key builder, given a
   tenant id and a cache key, MUST return the ordered tuple `('resource-list',
   tenantId, cacheKey)`. It is public, and the read state and the list
@@ -170,8 +172,9 @@
 - **prefetch-never-rejects-cleanup**: Both prefetch operations MUST resolve,
   never reject, once the read has settled, and MUST apply the same
   conditional cleanup as the resource-item prefetch (remove the entry only
-  if it is still in error), so a failed guess leaves nothing for a mounting
-  read state to show as an error.
+  if it is still in error and nothing observes it), so a failed guess
+  leaves nothing for a mounting read state to show as an error, and never
+  removes the entry a mounted read state is showing.
 - **revalidate-resources-delegates**: The resource-list cache invalidation
   operation, given a match predicate, MUST invalidate every resource-list
   cache entry whose key the predicate accepts.
