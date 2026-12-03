@@ -484,12 +484,12 @@ export const SITE_BUILD: Partial<Record<SiteId, SiteBuildConfig>> = {
   // here would re-create the drift their own comments exist to prevent.
   admin: {
     handRolledConfig: true,
-    // The three support pages became one, Customer Data Access (2026-12-02); each old address
-    // opens the tab that holds what it used to show.
+    // The three support pages became Customer Data Access (2026-12-02), whose parts are each a
+    // page under it (2026-12-03); each old address opens the part that shows what it used to.
     extraRedirects: [
-      { source: '/support-grants', destination: '/customer-data?tab=requests', permanent: true },
-      { source: '/break-glass', destination: '/customer-data?tab=emergency', permanent: true },
-      { source: '/support-access', destination: '/customer-data?tab=history', permanent: true },
+      { source: '/support-grants', destination: '/customer-data/requests', permanent: true },
+      { source: '/break-glass', destination: '/customer-data/emergency', permanent: true },
+      { source: '/support-access', destination: '/customer-data/history', permanent: true },
     ],
   },
   'product-sites': { handRolledConfig: true },

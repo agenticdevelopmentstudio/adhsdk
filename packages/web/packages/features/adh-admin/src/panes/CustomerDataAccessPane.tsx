@@ -1,26 +1,26 @@
 "use client";
 
-import { useState, useSyncExternalStore, type ReactElement, type ReactNode } from "react";
+import { useEffect, useSyncExternalStore, type ReactElement, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
 
 import { FeatureTitle } from "@adh-sdk/resource";
-import { Tabs, TabsList, TabsPanel, TabsTab } from "@adh-sdk/ui/components/tabs";
 
+import { CUSTOMER_DATA_SUBTOPICS, type CustomerDataSubtopicId } from "../adminTopics";
 import { CustomerDataEmergencyTab } from "./CustomerDataEmergencyTab";
 import { CustomerDataHistoryTab } from "./CustomerDataHistoryTab";
 import { CustomerDataRequestsTab } from "./CustomerDataRequestsTab";
 
-/** The three tabs, in order. The value is what `?tab=` carries. */
-export const CUSTOMER_DATA_TABS = [
-  { value: "requests", label: "Permission requests" },
-  { value: "emergency", label: "Emergency access" },
-  { value: "history", label: "Viewing history" },
-] as const;
+/** Where Customer Data Access lives on the admin site; each part is a page under it. */
+const BASE = "/customer-data";
 
-export type CustomerDataTab = (typeof CUSTOMER_DATA_TABS)[number]["value"];
+/** The page that shows one access's viewing history. */
+export const customerDataHistoryHref = (accessId: string): string =>
+  `${BASE}/history?access=${encodeURIComponent(accessId)}`;
 
-const isTab = (v: string | null): v is CustomerDataTab => CUSTOMER_DATA_TABS.some((t) => t.value === v);
+const isPart = (v: string | null): v is CustomerDataSubtopicId =>
+  CUSTOMER_DATA_SUBTOPICS.some((p) => p.id === v);
 
-/** Fired after the pane rewrites the address, which `replaceState` does not announce itself. */
+/** Fired after the history page rewrites the address, which `replaceState` does not announce. */
 const URL_CHANGED = "adh:customer-data-url";
 
 const subscribeToUrl = (onChange: () => void) => {
@@ -32,7 +32,9 @@ const subscribeToUrl = (onChange: () => void) => {
   };
 };
 
-/** The address's query, or null on the server and while hydrating, before the address is known. */
+/** The address's query, or null on the server and while hydrating, before the address is known.
+ *  Read with `useSyncExternalStore`, not `useSearchParams`, which would need a Suspense boundary
+ *  in every page that renders these panes. */
 const useSearch = (): string | null =>
   useSyncExternalStore(
     subscribeToUrl,
@@ -40,80 +42,85 @@ const useSearch = (): string | null =>
     () => null,
   );
 
-/** Rewrite the address's query in place and tell `useSearch`. */
-const writeSearch = (edit: (params: URLSearchParams) => void) => {
-  const url = new URL(window.location.href);
-  edit(url.searchParams);
-  window.history.replaceState(window.history.state, "", url);
-  window.dispatchEvent(new Event(URL_CHANGED));
-};
-
 /**
- * Customer Data Access: everything about support seeing someone's data, on one page. Permission
- * requests asks a person and lists every request; Emergency access opens access without asking;
- * Viewing history shows each page viewed under one access. The tab lives in the address, `?tab=`,
- * and so does the access whose history is shown, `?access=`, so a reload or a shared link shows
- * the same thing; the old /support-grants, /break-glass and /support-access routes can redirect to the right
- * one; it is read with `useSyncExternalStore`, not `useSearchParams`, which would need a Suspense
- * boundary in every page that renders the pane. No tab's content renders until the address is
- * known, so a redirect never draws, or fetches for, the wrong tab first.
+ * Customer Data Access itself, the page at /customer-data. Its three parts are the admin rail's
+ * topic list under it, so with none chosen the rail's own nudge fills the detail and this renders
+ * nothing. It only forwards a link from when the parts were tabs on this one page
+ * (`?tab=requests|emergency|history`, with `&access=` for a history) to the part's own page.
  */
-export function CustomerDataAccessPane({ help }: { help?: ReactNode } = {}): ReactElement {
+export function CustomerDataAccessPane(_props: { help?: ReactNode } = {}): null {
+  const router = useRouter();
   const search = useSearch();
-  const query = new URLSearchParams(search ?? "");
-  const fromUrl = query.get("tab");
-  const tab: CustomerDataTab = isTab(fromUrl) ? fromUrl : "requests";
-  const accessId = query.get("access") ?? undefined;
+  useEffect(() => {
+    if (search === null) return;
+    const query = new URLSearchParams(search);
+    const tab = query.get("tab");
+    if (!isPart(tab)) return;
+    const access = query.get("access");
+    router.replace(tab === "history" && access ? customerDataHistoryHref(access) : `${BASE}/${tab}`);
+  }, [search, router]);
+  return null;
+}
 
-  // Every tab opened stays mounted, so leaving one and coming back keeps what was typed in it and
-  // the page it was on. A tab is added while rendering, as React's docs prescribe for state that
-  // follows a value, rather than in an effect.
-  const [opened, setOpened] = useState<ReadonlySet<CustomerDataTab>>(() => new Set());
-  if (search !== null && !opened.has(tab)) setOpened(new Set(opened).add(tab));
-  const isOpen = (t: CustomerDataTab) => t === tab || opened.has(t);
-
-  const show = (next: CustomerDataTab) => writeSearch((q) => q.set("tab", next));
-  const showHistory = (id: string) =>
-    writeSearch((q) => {
-      q.set("tab", "history");
-      q.set("access", id);
-    });
-
+/** The frame every part shares: the part's title, then its body scrolling under it. */
+function PartFrame({
+  part,
+  help,
+  children,
+}: {
+  part: CustomerDataSubtopicId;
+  help?: ReactNode;
+  children: ReactNode;
+}): ReactElement {
+  const title = CUSTOMER_DATA_SUBTOPICS.find((p) => p.id === part)!.label;
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-      <FeatureTitle title="Customer Data Access" help={help} />
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-4 overflow-y-auto px-6 pb-8 pt-2">
-        <p className="max-w-2xl text-sm text-apt-text">
-          Support sometimes needs to see a customer&apos;s data to help them. Ask the person for permission
-          first. In an emergency you can open access without asking; the person is told and can end it.
-          Every page viewed is recorded.
-        </p>
-        <Tabs value={tab} onValueChange={(v) => isTab(v as string) && show(v as CustomerDataTab)}>
-          <TabsList>
-            {CUSTOMER_DATA_TABS.map((t) => (
-              <TabsTab key={t.value} value={t.value}>
-                {t.label}
-              </TabsTab>
-            ))}
-          </TabsList>
-          {search !== null && (
-            <>
-              <TabsPanel value="requests" keepMounted>
-                {isOpen("requests") && <CustomerDataRequestsTab onViewHistory={showHistory} />}
-              </TabsPanel>
-              <TabsPanel value="emergency" keepMounted>
-                {isOpen("emergency") && <CustomerDataEmergencyTab />}
-              </TabsPanel>
-              <TabsPanel value="history" keepMounted>
-                {/* Keyed by the access, so another access starts the tab afresh. */}
-                {isOpen("history") && (
-                  <CustomerDataHistoryTab key={accessId ?? ""} accessId={accessId} onAccessIdChange={showHistory} />
-                )}
-              </TabsPanel>
-            </>
-          )}
-        </Tabs>
-      </div>
+      <FeatureTitle title={title} help={help} />
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-4 overflow-y-auto px-6 pb-8 pt-2">{children}</div>
     </div>
+  );
+}
+
+/** Permission requests: ask a person to let support see their data, and every request so far.
+ *  View history on a request opens the Viewing history page for that access. */
+export function CustomerDataRequestsPane({ help }: { help?: ReactNode } = {}): ReactElement {
+  const router = useRouter();
+  return (
+    <PartFrame part="requests" help={help}>
+      <CustomerDataRequestsTab onViewHistory={(id) => router.push(customerDataHistoryHref(id))} />
+    </PartFrame>
+  );
+}
+
+/** Emergency access: open access at once, without asking. The person is told and can end it. */
+export function CustomerDataEmergencyPane({ help }: { help?: ReactNode } = {}): ReactElement {
+  return (
+    <PartFrame part="emergency" help={help}>
+      <CustomerDataEmergencyTab />
+    </PartFrame>
+  );
+}
+
+/**
+ * Viewing history: every page viewed under one access. The access is in the address,
+ * `?access=`, so a reload or a shared link shows the same history. Nothing renders until the
+ * address is known, so the page never fetches without the access it names.
+ */
+export function CustomerDataHistoryPane({ help }: { help?: ReactNode } = {}): ReactElement {
+  const search = useSearch();
+  const accessId = new URLSearchParams(search ?? "").get("access") ?? undefined;
+  const show = (id: string) => {
+    const url = new URL(window.location.href);
+    url.searchParams.set("access", id);
+    window.history.replaceState(window.history.state, "", url);
+    window.dispatchEvent(new Event(URL_CHANGED));
+  };
+  return (
+    <PartFrame part="history" help={help}>
+      {search !== null && (
+        // Keyed by the access, so another access starts the page afresh.
+        <CustomerDataHistoryTab key={accessId ?? ""} accessId={accessId} onAccessIdChange={show} />
+      )}
+    </PartFrame>
   );
 }

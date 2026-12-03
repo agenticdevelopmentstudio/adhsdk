@@ -53,7 +53,7 @@ const WORDS: AdminGrantWords = {
   revoked: "Ended early",
 };
 
-/** What the tab says while the backend's `consented_access` switch is off. */
+/** What the page says while the backend's `consented_access` switch is off. */
 export const CUSTOMER_DATA_OFF = "Customer data access is turned off on this hub.";
 
 /** Whether support could ever have viewed anything under this: it was approved, or opened in an
@@ -115,17 +115,17 @@ function AccessList({
 }
 
 /**
- * The Permission requests tab of Customer Data Access (the backend's support grants): ask a person
+ * The Permission requests page of Customer Data Access (the backend's support grants): ask a person
  * for permission to see their data, and list every request and emergency opening, filtered by
  * status and kind. An open one can be ended early, and any that opened access links to its viewing
  * history. Emergency openings are listed apart. Asking needs a second factor from a sign-in in the
  * last ten minutes. While the backend's `consented_access` switch is off the list answers 404 and
- * the tab says so.
+ * the page says so.
  */
 export function CustomerDataRequestsTab({
   onViewHistory,
 }: {
-  /** Show what was viewed under this access, on the Viewing history tab. */
+  /** Show what was viewed under this access, on the Viewing history page. */
   onViewHistory: (accessId: string) => void;
 }): ReactElement {
   const [status, setStatus] = useState<OperatorGrantFilters["status"]>(undefined);

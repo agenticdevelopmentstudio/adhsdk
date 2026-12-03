@@ -28,11 +28,11 @@ import {
 const REFERENCE_MAX = 500;
 
 /**
- * The Emergency access tab of Customer Data Access (the backend's "break glass", design section 7):
+ * The Emergency access page of Customer Data Access (the backend's "break glass", design section 7):
  * an operator opens access to someone's data at once, without asking, when it can't wait. It needs
  * the person, the product for a customer, a reason, why it can't wait (at least 40 characters),
  * the incident or ticket, and 1 to 4 hours; and a second factor from a sign-in in the last ten
- * minutes (aal 2), which the tab says up front. The person is told, and can still end it.
+ * minutes (aal 2), which the page says up front. The person is told, and can still end it.
  */
 export function CustomerDataEmergencyTab(): ReactElement {
   const breakGlass = useBreakGlass();

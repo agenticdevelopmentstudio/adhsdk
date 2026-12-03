@@ -1,9 +1,13 @@
 // @vitest-environment jsdom
-// Customer Data Access: one page with three tabs in plain words, the tab kept in `?tab=` (so the
-// old routes' redirects land on the right one), and View history on a request opening its history.
-// Mocks only the data boundary (the hooks).
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+// Customer Data Access: its three parts are each a page (the admin rail lists them), the bare page
+// forwards a `?tab=` link from when they were tabs, View history on a request opens the Viewing
+// history page for that access, and that page keeps the access in `?access=`. Mocks only the data
+// boundary (the hooks) and the router.
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+const router = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn() }));
+vi.mock("next/navigation", () => ({ useRouter: () => router }));
 
 const hooks = vi.hoisted(() => ({
   useOperatorSupportGrants: vi.fn(),
@@ -20,7 +24,12 @@ vi.mock("@adh-sdk/data/support", async (importOriginal) => ({
 }));
 
 import type { SupportAdminGrant } from "@adh-sdk/data/support";
-import { CustomerDataAccessPane } from "../panes/CustomerDataAccessPane";
+import {
+  CustomerDataAccessPane,
+  CustomerDataEmergencyPane,
+  CustomerDataHistoryPane,
+  CustomerDataRequestsPane,
+} from "../panes/CustomerDataAccessPane";
 
 const HOUR = 3600 * 1000;
 const GRANT_ID = "5f0e1d2c-3b4a-4958-8776-655443322110";
@@ -43,88 +52,92 @@ const ENDED: SupportAdminGrant = {
   targetName: "Sam",
 };
 
-const setUrl = (search: string) => window.history.replaceState(null, "", `/customer-data${search}`);
+const setUrl = (path: string) => window.history.replaceState(null, "", path);
 
 beforeEach(() => {
-  setUrl("");
+  setUrl("/customer-data");
+  router.push.mockClear();
+  router.replace.mockClear();
   hooks.useOperatorSupportGrants.mockReturnValue({ data: { items: [ENDED], nextCursor: null }, error: null, isLoading: false });
   hooks.useOperatorSupportAccess.mockReturnValue({ data: undefined, error: null, isLoading: false });
 });
 afterEach(cleanup);
 
-const selected = () => screen.getAllByRole("tab").find((t) => t.getAttribute("aria-selected") === "true")?.textContent;
+const title = () => screen.getAllByRole("heading", { level: 2 })[0]?.textContent;
 
-describe("CustomerDataAccessPane", () => {
-  it("has one title and three tabs in plain words, starting on Permission requests", () => {
-    render(<CustomerDataAccessPane />);
-    expect(screen.getByText("Customer Data Access")).toBeTruthy();
-    expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual([
-      "Permission requests",
-      "Emergency access",
-      "Viewing history",
-    ]);
-    expect(selected()).toBe("Permission requests");
-    expect(screen.getByRole("form", { name: "Ask for permission" })).toBeTruthy();
+describe("CustomerDataAccessPane (the bare /customer-data page)", () => {
+  it("renders nothing of its own: the rail's nudge fills the detail", () => {
+    const { container } = render(<CustomerDataAccessPane />);
+    expect(container.textContent).toBe("");
+    expect(router.replace).not.toHaveBeenCalled();
   });
 
   it.each([
-    ["emergency", "Emergency access"],
-    ["history", "Viewing history"],
-  ])("opens on the tab ?tab=%s names, without drawing Permission requests first", (tab, label) => {
-    setUrl(`?tab=${tab}`);
-    hooks.useOperatorSupportGrants.mockClear();
+    ["?tab=requests", "/customer-data/requests"],
+    ["?tab=emergency", "/customer-data/emergency"],
+    ["?tab=history", "/customer-data/history"],
+    [`?tab=history&access=${GRANT_ID}`, `/customer-data/history?access=${GRANT_ID}`],
+  ])("forwards the old tab link %s to %s", async (search, to) => {
+    setUrl(`/customer-data${search}`);
     render(<CustomerDataAccessPane />);
-    expect(selected()).toBe(label);
-    expect(hooks.useOperatorSupportGrants).not.toHaveBeenCalled();
-  });
-
-  it("shows the access the address names, so a reload or a shared link keeps it", () => {
-    setUrl(`?tab=history&access=${GRANT_ID}`);
-    render(<CustomerDataAccessPane />);
-    expect(selected()).toBe("Viewing history");
-    expect(hooks.useOperatorSupportAccess).toHaveBeenLastCalledWith({ grantId: GRANT_ID, cursor: undefined });
-    expect((screen.getByLabelText("Access id") as HTMLInputElement).value).toBe(GRANT_ID);
-  });
-
-  it("keeps what was typed in a tab when the operator leaves it and comes back", async () => {
-    render(<CustomerDataAccessPane />);
-    const reason = () => within(screen.getByRole("form", { name: "Ask for permission" })).getByLabelText("Reason") as HTMLTextAreaElement;
-    fireEvent.change(reason(), { target: { value: "Half-written reason" } });
-    fireEvent.click(screen.getByRole("tab", { name: "Emergency access" }));
-    await waitFor(() => expect(selected()).toBe("Emergency access"));
-    fireEvent.click(screen.getByRole("tab", { name: "Permission requests" }));
-    await waitFor(() => expect(selected()).toBe("Permission requests"));
-    expect(reason().value).toBe("Half-written reason");
-  });
-
-  it("follows the address back and forward", async () => {
-    render(<CustomerDataAccessPane />);
-    setUrl("?tab=emergency");
-    act(() => {
-      window.dispatchEvent(new PopStateEvent("popstate"));
-    });
-    await waitFor(() => expect(selected()).toBe("Emergency access"));
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith(to));
   });
 
   it("ignores a ?tab= it doesn't know", () => {
-    setUrl("?tab=nope");
+    setUrl("/customer-data?tab=nope");
     render(<CustomerDataAccessPane />);
-    expect(selected()).toBe("Permission requests");
+    expect(router.replace).not.toHaveBeenCalled();
+  });
+});
+
+describe("the three parts", () => {
+  it("Permission requests: its title, the ask form, and no other part's fetch", () => {
+    render(<CustomerDataRequestsPane />);
+    expect(title()).toBe("Permission requests");
+    expect(screen.getByRole("form", { name: "Ask for permission" })).toBeTruthy();
+    expect(hooks.useOperatorSupportAccess).not.toHaveBeenCalled();
   });
 
-  it("writes the tab chosen to ?tab=", async () => {
-    render(<CustomerDataAccessPane />);
-    fireEvent.click(screen.getByRole("tab", { name: "Emergency access" }));
-    await waitFor(() => expect(window.location.search).toBe("?tab=emergency"));
+  it("Emergency access: its title and form, without fetching the requests", () => {
+    hooks.useOperatorSupportGrants.mockClear();
+    render(<CustomerDataEmergencyPane />);
+    expect(title()).toBe("Emergency access");
     expect(screen.getByRole("form", { name: "Emergency access" })).toBeTruthy();
+    expect(hooks.useOperatorSupportGrants).not.toHaveBeenCalled();
   });
 
-  it("opens a request's viewing history from View history", async () => {
-    render(<CustomerDataAccessPane />);
+  it("View history on a request opens the Viewing history page for that access", () => {
+    render(<CustomerDataRequestsPane />);
     fireEvent.click(screen.getByRole("button", { name: "View history for Sam" }));
-    await waitFor(() => expect(selected()).toBe("Viewing history"));
-    expect(window.location.search).toBe(`?tab=history&access=${GRANT_ID}`);
+    expect(router.push).toHaveBeenCalledWith(`/customer-data/history?access=${GRANT_ID}`);
+  });
+
+  it("Viewing history shows the access the address names, so a reload or a shared link keeps it", () => {
+    setUrl(`/customer-data/history?access=${GRANT_ID}`);
+    render(<CustomerDataHistoryPane />);
+    expect(title()).toBe("Viewing history");
     expect(hooks.useOperatorSupportAccess).toHaveBeenLastCalledWith({ grantId: GRANT_ID, cursor: undefined });
     expect((screen.getByLabelText("Access id") as HTMLInputElement).value).toBe(GRANT_ID);
+  });
+
+  it("Viewing history writes a pasted access to ?access= and shows it", async () => {
+    setUrl("/customer-data/history");
+    render(<CustomerDataHistoryPane />);
+    fireEvent.change(screen.getByLabelText("Access id"), { target: { value: GRANT_ID } });
+    fireEvent.click(screen.getByRole("button", { name: "Show history" }));
+    await waitFor(() => expect(window.location.search).toBe(`?access=${GRANT_ID}`));
+    expect(hooks.useOperatorSupportAccess).toHaveBeenLastCalledWith({ grantId: GRANT_ID, cursor: undefined });
+  });
+
+  it("Viewing history follows the address back and forward", async () => {
+    setUrl("/customer-data/history");
+    render(<CustomerDataHistoryPane />);
+    setUrl(`/customer-data/history?access=${GRANT_ID}`);
+    act(() => {
+      window.dispatchEvent(new PopStateEvent("popstate"));
+    });
+    await waitFor(() =>
+      expect((screen.getByLabelText("Access id") as HTMLInputElement).value).toBe(GRANT_ID),
+    );
   });
 });

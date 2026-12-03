@@ -20,7 +20,12 @@ export { AuditPane } from "./panes/AuditPane";
 export { AuthenticationPane } from "./panes/AuthenticationPane";
 export { BreakdownPane } from "./panes/BreakdownPane";
 export { CostsPane } from "./panes/CostsPane";
-export { CustomerDataAccessPane } from "./panes/CustomerDataAccessPane";
+export {
+  CustomerDataAccessPane,
+  CustomerDataEmergencyPane,
+  CustomerDataHistoryPane,
+  CustomerDataRequestsPane,
+} from "./panes/CustomerDataAccessPane";
 export { FeatureFlagsPane, FlagDialog } from "./panes/FeatureFlagsPane";
 export { FeedbackPane, FeedbackDialog } from "./panes/FeedbackPane";
 export { HubConfigPane, HubSettingDialog } from "./panes/HubConfigPane";

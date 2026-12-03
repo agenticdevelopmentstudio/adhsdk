@@ -2,11 +2,11 @@
 id: 9069ccf9-0357-4311-9671-91ee2793adae
 title: "Site Registry"
 type: ingredient
-version: 3.0.0
+version: 4.0.0
 status: review
 language: en
 created: 2026-09-24
-modified: 2026-11-26
+modified: 2026-12-03
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -98,7 +98,7 @@ router, and a downstream OAuth-return-origin sync process.
 - **admin-only-derives-admin-ids-and-drops-footer**: The admin-only id set MUST be
   exactly the identifiers of every site definition marked `adminOnly`, and every such
   entry MUST be excluded from the footer site list.
-- **support-routes-in-shares**: The hub's generated route shares MUST list the hosted `/support` page in the `hub` share, the console's `/admin/support` topic in the `product-sites` share, and the operator admin site's three pages, `/break-glass`, `/support-access` and `/support-grants`, in the `admin` share, each in the sorted place [route-list-per-site-is-normalized](#requirements/route-list-per-site-is-normalized) gives it.
+- **support-routes-in-shares**: The hub's generated route shares MUST list the hosted `/support` page in the `hub` share, the console's `/admin/support` topic in the `product-sites` share, and the operator admin site's Customer Data Access page and its three parts, `/customer-data`, `/customer-data/emergency`, `/customer-data/history` and `/customer-data/requests`, in the `admin` share (the old `/break-glass`, `/support-access` and `/support-grants` are redirects now, not pages), each in the sorted place [route-list-per-site-is-normalized](#requirements/route-list-per-site-is-normalized) gives it.
 - **ai-settings-extra-segment**: The hub-only extra segments MUST include `ai-settings`, the hub knob that holds the workspace's AI Settings (services and their models).
 - **ai-settings-hub-route-line**: The hub route share MUST carry one workspace line for `ai-settings`, `/[workspace]/ai-settings/[[...path]]`, matching its one `llm-providers` workspace line, in sorted place (after `/[workspace]/academy/[[...path]]`). The share MUST keep its `/[workspace]/llm-providers/[[...path]]` and `/[workspace]/persona-services/[[...path]]` lines, which serve the redirects (legacy-provider-segments-redirect-only).
 - **admin-share-no-ai-settings**: The admin route share MUST NOT gain an `ai-settings` line. Its `/llm-providers` line is the operator console's own provider page, whose identifier stays.
@@ -555,7 +555,7 @@ Not applicable: this is the site family's data registry and routing-resolution m
 | site-registry-061 | site-prod-url-ignores-current-environment | The production URL builder for `hub`, path `/` (traced to "siteProdUrl is host-independent and always https") | `'https://agenticdeveloperhub.com/'` |
 | site-registry-062 | site-home-path-fallback | The home path for `hub` (traced to "siteHomePath is /home only for sites that expose one") | `'/home'` when `hasHome` is true; `'/'` otherwise |
 | site-registry-063 | product-sites-site-registered | The `product-sites` site's definition, the main-family roster, the listed and footer lists and the listed roster's tail (traced to "registers product-sites: a wildcard site, its folder, not crawlable, not admin-gated, a main app" and "ends with the status + admin + builds console section") | It is a wildcard site with `wildcardHost` `*.agenticdeveloperhub.com`; its `prodHost` is `product-sites.agenticdeveloperhub.com`; the directory name `product-sites.agenticdeveloperhub` identifies it; it is not crawlable and `listed` is false; it is in the main-family roster and not in the admin-only ids, the listed sites or the footer list; the listed roster ends `status`, `admin`, `builds` |
-| site-registry-064 | support-routes-in-shares | The `hub`, `product-sites` and `admin` route shares | `/support` is in `hub` and `/admin/support` in `product-sites`, `/break-glass`, `/support-access` and `/support-grants` are in `admin`, and the website generator's `--check` reports no drift |
+| site-registry-064 | support-routes-in-shares | The `hub`, `product-sites` and `admin` route shares | `/support` is in `hub` and `/admin/support` in `product-sites`, `/customer-data` and `/customer-data/{emergency,history,requests}` are in `admin`, and the website generator's `--check` reports no drift |
 | site-registry-065 | ai-settings-extra-segment | The hub-only extra segments and the hub workspace segments, for `ai-settings` (traced to `registry.test.ts`'s "lists ai-settings among the hub extra feature segments") | The extra-segments list contains `ai-settings`, and it is a hub workspace segment |
 | site-registry-066 | legacy-provider-segments-redirect-only | The hub-only extra segments, for `llm-providers` and `persona-services` (traced to "keeps llm-providers and persona-services, which redirect to it until Cleanup"; that test checks the extra-segments list only, and every extra segment is a hub workspace segment by construction) | The extra-segments list still contains both, and both are still hub workspace segments |
 | site-registry-067 | ai-settings-hub-route-line | The `hub` route share | It contains `/[workspace]/ai-settings/[[...path]]` in sorted place, still contains the `llm-providers` and `persona-services` workspace lines, and has no `/ai-settings`, and the website generator's `--check` reports no drift |
@@ -891,6 +891,7 @@ the page it sends the reader to.
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 4.0.0 | 2026-12-03 | Mike Fullerton | The admin share lists Customer Data Access and its three part pages; the old support pages are redirects. |
 | 3.0.0 | 2026-11-26 | Mike Fullerton | The product-site hub segment replaces admin-site |
 | 2.0.0 | 2026-11-26 | Mike Fullerton | Breaking: the 'product-admin' SiteId is renamed 'product-sites': the wildcard site (wildcardHost, env after the handle, hostForEnv patterns, single-URL helpers and siteIdentity refuse it, no SSO origin), not admin-gated and unlisted; its share under /admin |
 | 1.6.1 | 2026-11-24 | Mike Fullerton | workspace-route-not-derived-from-has-home names myagenticdevteam: hasHome true, no workspace route |

@@ -55,9 +55,9 @@ describe("site build fields", () => {
   // pages are gone for good.
   it("pins admin's exact redirect entries", () => {
     expect(SITE_BUILD.admin?.extraRedirects).toEqual([
-      { source: "/support-grants", destination: "/customer-data?tab=requests", permanent: true },
-      { source: "/break-glass", destination: "/customer-data?tab=emergency", permanent: true },
-      { source: "/support-access", destination: "/customer-data?tab=history", permanent: true },
+      { source: "/support-grants", destination: "/customer-data/requests", permanent: true },
+      { source: "/break-glass", destination: "/customer-data/emergency", permanent: true },
+      { source: "/support-access", destination: "/customer-data/history", permanent: true },
     ]);
   });
 
