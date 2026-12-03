@@ -1,6 +1,6 @@
 "use client";
 
-import type { RequestBody, SuccessBody, Unexpanded, components } from "@adh-sdk/adh-api-types";
+import type { RequestBody, SuccessBody, components } from "@adh-sdk/adh-api-types";
 import {
   useInfiniteQuery,
   useMutation,
@@ -21,8 +21,8 @@ export type ConfigSet = components["schemas"]["AiProcessingConfigSet"];
 export type ConfigSetInput = RequestBody<"/v1/processing/config_sets", "post">;
 export type ConfigSetParams = components["schemas"]["AiProcessingConfigSetParams"];
 export type ProcessingNode = components["schemas"]["AiProcessingNode"];
-export type NodeLog = Unexpanded<components["schemas"]["AiProcessingNodeLog"]>;
-export type NodeLogPage = Unexpanded<components["schemas"]["AiProcessingNodeLogPage"]>;
+export type NodeLog = components["schemas"]["AiProcessingNodeLog"];
+export type NodeLogPage = components["schemas"]["AiProcessingNodeLogPage"];
 export type LogLevel = NodeLog["level"];
 export type ProcessingSettings = components["schemas"]["AiProcessingSettings"];
 export type ConfigSetList = ConfigSet[];
