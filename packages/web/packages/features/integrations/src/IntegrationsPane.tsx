@@ -45,7 +45,13 @@ import {
   type MaskedProviderConfig,
   type ProviderCatalogEntry,
 } from "@adh-sdk/data/integrations";
-import { isForbidden, useResourceItemQuery, useResourceList } from "@adh-sdk/data";
+import { useResourceItemQuery, useResourceList } from "@adh-sdk/data";
+import {
+  INTEGRATION_PROVIDERS_CACHE_KEY,
+  integrationConfigsCacheKey,
+  loadIntegrationConfigs,
+  loadIntegrationProviders,
+} from "./first-read";
 import { DetailHeaderActions } from "@adh-sdk/resource";
 import { useMasterDetailForm } from "@adh-sdk/resource";
 import { useMasterDetailLevel } from "@adh-sdk/resource";
@@ -224,32 +230,15 @@ export function IntegrationsPane({
 
   // Cached by ecosystem, so coming back to Integrations paints the rows it already had and
   // revalidates behind them. `useCallback` is load-bearing: the hook treats a NEW fetcher identity
-  // as "re-read", so an inline closure here would re-fetch on every render.
-  //
-  // The forbidden case is rewritten HERE, in the fetcher, because that is the only place still
-  // holding the error object — the hook hands back a message, not a throwable. The rewrite keeps
-  // `status` on the replacement: `reportUnexpectedAuthError` gates on it (anything under 500 is
-  // dropped), so a bare `new Error` would start reporting the 403 this pane has always swallowed.
-  const loadConfigs = useCallback(async () => {
-    if (!ecosystemId) return [];
-    try {
-      return await integrationsApi.listProviderConfigs(ecosystemId);
-    } catch (err) {
-      if (!isForbidden(err)) throw err;
-      throw Object.assign(new Error("You don't have access to this ecosystem's integrations."), {
-        status: 403,
-      });
-    }
-  }, [ecosystemId]);
+  // as "re-read", so an inline closure here would re-fetch on every render. The key and the loader
+  // (with its forbidden-case rewrite) live in first-read.ts, which the idle warmer reads too.
+  const loadConfigs = useCallback(() => loadIntegrationConfigs(ecosystemId), [ecosystemId]);
   const {
     items: configs,
     reload: refreshConfigs,
     error: loadError,
     isFetching: configsFetching,
-  } = useResourceList<MaskedProviderConfig>(
-    `ecosystem:${ecosystemId ?? ""}:integrations`,
-    loadConfigs,
-  );
+  } = useResourceList<MaskedProviderConfig>(integrationConfigsCacheKey(ecosystemId), loadConfigs);
 
   // The provider catalog is ecosystem-independent, so it is cached WITHOUT a scope segment: every
   // ecosystem's pane reads the same rows, and after the first visit nobody fetches it again.
@@ -257,7 +246,10 @@ export function IntegrationsPane({
     items: providers,
     error: catalogError,
     isFetching: catalogFetching,
-  } = useResourceList<ProviderCatalogEntry>("integrations:providers", integrationsApi.listProviders);
+  } = useResourceList<ProviderCatalogEntry>(
+    INTEGRATION_PROVIDERS_CACHE_KEY,
+    loadIntegrationProviders,
+  );
 
   // A failed read used to be substituted with `[]` so the pane didn't hang on "Loading…" forever;
   // the hook leaves `items` null instead, so make that substitution here — once, for both lists.
@@ -355,7 +347,7 @@ export function IntegrationsPane({
   // The item type carries the null: this endpoint answers "no such config" with a null body rather
   // than a 404, so it is a legitimate cached ANSWER and not an absence to re-ask for.
   const { item: fetchedCfg } = useResourceItemQuery<MaskedProviderConfig | null>(
-    `ecosystem:${ecosystemId ?? ""}:integrations`,
+    integrationConfigsCacheKey(ecosystemId),
     selectedId && ecosystemId && !selectedInList ? selectedId : null,
     loadById,
   );
