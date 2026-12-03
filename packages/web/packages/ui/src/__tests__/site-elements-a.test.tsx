@@ -5,7 +5,7 @@
 /// <reference types="@testing-library/jest-dom/vitest" />
 import { useLayoutEffect, useRef } from 'react'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { describe, it, expect, vi } from 'vitest'
+import { afterEach, describe, it, expect, vi } from 'vitest'
 import { Callout } from '../components/callout'
 import { CodeSnippet } from '../components/code-snippet'
 import { KeyValueList } from '../components/key-value-list'
@@ -52,6 +52,14 @@ describe('Callout', () => {
 })
 
 describe('CodeSnippet', () => {
+  // A test that stubs the clipboard defines it on `navigator` itself; put back what was there,
+  // so the stub never reaches a later test in this file.
+  const clipboardBefore = Object.getOwnPropertyDescriptor(navigator, 'clipboard')
+  afterEach(() => {
+    if (clipboardBefore) Object.defineProperty(navigator, 'clipboard', clipboardBefore)
+    else Reflect.deleteProperty(navigator, 'clipboard')
+  })
+
   it('renders the code as text in a pre/code with a language label and copy button', () => {
     const code = 'adh sites data put <run> /progress'
     const { container } = render(<CodeSnippet code={code} language="bash" />)
