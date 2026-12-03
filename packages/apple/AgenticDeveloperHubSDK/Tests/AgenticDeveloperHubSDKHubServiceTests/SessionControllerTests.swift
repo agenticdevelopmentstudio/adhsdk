@@ -478,7 +478,10 @@ final class SessionControllerTests: XCTestCase {
         do {
             _ = try await harness.controller.signInWithSocial(.github, using: CannedSocial())
             XCTFail("expected the cancellation")
-        } catch {}
+        } catch {
+            XCTAssertTrue(error is CancellationError, "\(error)")
+        }
+        XCTAssertEqual(harness.controller.state, .signedOut)
         XCTAssertEqual(harness.stub.requestCount(.post, "/oauth/signin/exchange"), 1)
     }
 
