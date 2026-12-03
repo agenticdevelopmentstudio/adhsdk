@@ -13678,37 +13678,56 @@
       "implementations": [
         {
           "conformance": {
-            "state": "unverified"
+            "hash": "sha256:ec2d8adab66a1a6f3bc7255626564593622480f0b01b9c4f14e76a21376d3970",
+            "state": "confirmed",
+            "version": "2.0.0"
           },
           "location": "packages/web/packages/data/src/adh-sites/manage-client.ts",
           "platform": "web"
         },
         {
           "conformance": {
-            "state": "unverified"
+            "hash": "sha256:83bf0a62815935955781fded6f9b85f0c66aaaf0adf11ea5deec0ffe20d0eea1",
+            "state": "confirmed",
+            "version": "2.0.0"
           },
           "location": "packages/web/packages/data/src/adh-sites/use-managed-sites.ts",
           "platform": "web"
         },
         {
           "conformance": {
-            "state": "unverified"
+            "hash": "sha256:c0e884d4a0a09ff8daf945fe5c3e8cae8ab764c48cc1e554957e0cc5b6caa4d0",
+            "state": "confirmed",
+            "version": "2.0.0"
           },
           "location": "packages/web/packages/data/src/presigned-put.ts",
           "platform": "web"
         },
         {
           "conformance": {
-            "state": "unverified"
+            "hash": "sha256:2c91f50404790696e88ea347c1f7efa1ccbcd0a6f18b05e7f31b50e5a3b75476",
+            "state": "confirmed",
+            "version": "2.0.0"
           },
           "location": "packages/web/packages/data/src/adh-sites/wire.ts",
           "platform": "web"
         },
         {
           "conformance": {
-            "state": "unverified"
+            "hash": "sha256:000eff76a0cd7fe34154b945ef251da52ec4b06edbfc62d12fb1fea7f48673e1",
+            "state": "confirmed",
+            "version": "2.0.0"
           },
           "location": "packages/web/packages/data/src/adh-sites/public-site-meta.ts",
+          "platform": "web"
+        },
+        {
+          "conformance": {
+            "hash": "sha256:6f57f71c837c664287c7ad66288a604256a7ec581189d7979641b242c3ed8de0",
+            "state": "confirmed",
+            "version": "2.0.0"
+          },
+          "location": "packages/web/packages/data/src/adh-sites/owner-site-pick.ts",
           "platform": "web"
         }
       ],
@@ -18764,7 +18783,7 @@
       "implementations": [
         {
           "conformance": {
-            "hash": "sha256:08f66a11f1e5c3cd83df60bc6641864ab6c34ad41700c6b00eb6019ff891bfe7",
+            "hash": "sha256:80b284d8664715a2a5bcc9bac1e040b2e579a2e590d1a8641f3e0cb19433484b",
             "state": "confirmed",
             "version": "2.0.0"
           },
