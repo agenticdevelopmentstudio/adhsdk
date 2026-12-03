@@ -127,17 +127,30 @@ NULL_SCHEMA = {"type": "null"}
 SCALAR_TYPES = {"string", "number", "integer", "boolean", "null"}
 
 
+def member_types(member):
+    """The scalar types a union member's `type` names, as a list (a member may
+    give one type or a list of them), or None when it is not a plain scalar."""
+    if not isinstance(member, dict):
+        return None
+    declared = member.get("type")
+    types = declared if isinstance(declared, list) else [declared]
+    if not types or not all(isinstance(t, str) and t in SCALAR_TYPES for t in types):
+        return None
+    return types
+
+
 def merged_scalar_union(members):
     """The one schema `{"type": [...], ...}` equal to a union of plain scalar
     schemas, or None when any member is not a plain scalar or two members set
-    the same keyword differently."""
+    the same keyword differently. Each type is listed once."""
     merged = {"type": []}
     for member in members:
-        if not isinstance(member, dict) or member.get("type") not in SCALAR_TYPES:
+        types = member_types(member)
+        if types is None:
             return None
         for keyword, value in member.items():
             if keyword == "type":
-                merged["type"].append(value)
+                merged["type"].extend(t for t in types if t not in merged["type"])
             elif keyword in merged and merged[keyword] != value:
                 return None
             else:
