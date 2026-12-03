@@ -44,10 +44,13 @@ version (`"postcss": "^8.5.23"`, `"undici@7": "^7.30.1"`), never an exact pin.
   GHSA-qxr8-q827-836c (`ignore` patterns skip the brace-expansion limit).
   Every glob from 9 up is lifted onto 14, the line `@bundled-es-modules/glob`
   already used.
-- **`@hono/node-server` needs no floor** for GHSA-jpvv-r467-5p4w and
+- **`@hono/node-server` needs no override** for GHSA-jpvv-r467-5p4w and
   GHSA-qv5m-9pm6-hqp3. status-server's devDependency asks for
   `^2.1.6`, and `@modelcontextprotocol/sdk` (`^1.19.9 || ^2.0.5`) dedupes onto
-  the same copy. Its peer range stays `^2.0.4`: hosts bring their own adapter.
+  the same copy in this workspace. The peer range is raised to `^2.1.6` too:
+  hosts bring their own adapter, and `./mcp` runs on the host's copy, so a
+  host whose lockfile still holds 2.0.x–2.1.5 gets a peer warning instead of
+  a silent vulnerable install. A host clears it by asking for `^2.1.6` itself.
 
 ## The minimatch 11 patch
 
