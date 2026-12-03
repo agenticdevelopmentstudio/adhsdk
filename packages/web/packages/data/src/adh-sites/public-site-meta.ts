@@ -21,7 +21,8 @@ export type AdhPublicSiteMeta = Pick<
   /**
    * The site's address now, `/<ecosystem>/sites/<site>`. When it is not the path that was asked
    * for (an old workspace address, or a handle the ecosystem gave up), the page redirects to it
-   * permanently and names it as the canonical URL. Null from a backend older than migration 0341.
+   * with a temporary redirect (307: an ecosystem can give a handle up and another take it, so a
+   * browser must not keep the redirect) and names it as the canonical URL. Null from a backend older than migration 0341.
    */
   address: AdhSiteAddress | null
   /**

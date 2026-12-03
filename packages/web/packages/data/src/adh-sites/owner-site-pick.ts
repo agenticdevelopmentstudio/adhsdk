@@ -5,19 +5,25 @@ import type { AdhOwnerSite, AdhSiteAddress } from './wire'
 
 /**
  * The path a site is served at when that is not under `owner`: a list row, or the site the backend
- * answered for `/<owner>/sites/<slug>`. Null when its address names `owner` (compared lower-case),
- * when it has no address to say otherwise, or when there is no site.
+ * answered for `/<owner>/sites/<slug>`. Null when its address names `owner` (both compared
+ * lower-case: a handle is matched without regard to case), when it has no address to say
+ * otherwise, or when there is no site.
  */
 export function pathElsewhere(
   site: { address?: AdhSiteAddress | null } | null | undefined,
   owner: string,
 ): string | null {
-  return site?.address && site.address.ecosystem !== owner.toLowerCase() ? site.address.path : null
+  return site?.address && !sameHandle(site.address.ecosystem, owner) ? site.address.path : null
+}
+
+/** Two handles name the same owner: compared lower-case on both sides. */
+function sameHandle(a: string, b: string): boolean {
+  return a.toLowerCase() === b.toLowerCase()
 }
 
 /** True when the row is served under `owner`: its address names it, or it has none to say otherwise. */
 function isAt(site: AdhOwnerSite, owner: string): boolean {
-  return !site.address || site.address.ecosystem === owner.toLowerCase()
+  return !site.address || sameHandle(site.address.ecosystem, owner)
 }
 
 /** What {@link ownerSiteAt} answers. */
