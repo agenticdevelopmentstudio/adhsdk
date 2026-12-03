@@ -93,9 +93,10 @@ public final class AIPluginLanguageModelProvider: ExtensionLanguageModelProvidin
 
     public init(pluginManager: AIPluginManager) {
         self.pluginManager = pluginManager
-        // Fires on any configuration edit, not only the list's; publishing
-        // is debounced by identity one layer up, so the extra calls are free.
-        configurationsObserver = AIProviderConfigStore.changes
+        // The list only: the models offered come from each configuration and
+        // its template, not from its field values or stored model.
+        configurationsObserver = AIProviderConfigStore.detailedChanges
+            .filter(\.mayChangeList)
             .receive(on: DispatchQueue.main)
             .sink { [weak self] _ in self?.onAvailableChatModelsChanged?() }
     }

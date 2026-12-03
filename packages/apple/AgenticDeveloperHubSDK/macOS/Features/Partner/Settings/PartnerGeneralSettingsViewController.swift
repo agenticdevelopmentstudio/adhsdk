@@ -122,7 +122,9 @@ public final class PartnerGeneralSettingsViewController: ComposableSettings.Sett
         providerObserver = UserSettingObserver(UserSettings.partnerProvider) { [weak self] _ in
             self?.refreshModelNote()
         }
-        configurationsObserver = AIProviderConfigStore.changes
+        // The list only: the note reads the partner's own model settings.
+        configurationsObserver = AIProviderConfigStore.detailedChanges
+            .filter(\.mayChangeList)
             .receive(on: DispatchQueue.main)
             .sink { [weak self] _ in self?.refreshModelNote() }
         refreshModelNote()

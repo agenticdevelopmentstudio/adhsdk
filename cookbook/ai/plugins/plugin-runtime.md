@@ -223,6 +223,12 @@ Settings panel: [adhsdk.ingredient.ai.plugins.ai-providers-panel](cookbook:d3863
   carrying no detail, after anything it stores changes, whether the write
   came from this app or from elsewhere; a consumer that shows or pushes
   configurations MUST re-read on it.
+- **config-store-backing-change-detail**: A backing MAY also say what each
+  change touched: the list, the selection, or one configuration's values;
+  one that cannot say MUST report the change as touching anything. A consumer
+  that shows only the list, or only one configuration's values, SHOULD skip a
+  change that cannot touch them, so a write to another configuration does not
+  make it re-read secrets.
 - **config-store-backing-replacement**: A consumer MUST hear the changes of
   whichever backing is installed when the change happens, not the one
   installed when the consumer subscribed, and replacing the backing MUST

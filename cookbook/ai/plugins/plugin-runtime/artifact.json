@@ -32,7 +32,7 @@
     "approved-date": ""
   },
   "names_hosts": "`claude-local` is the literal id of the default plugin template the runtime seeds.",
-  "synced": "3009673f0c357494",
+  "synced": "f2d8c446394b3381",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

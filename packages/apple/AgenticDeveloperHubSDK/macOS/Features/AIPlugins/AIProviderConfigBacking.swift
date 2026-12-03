@@ -52,11 +52,42 @@ public protocol AIProviderConfigBacking: AnyObject, Sendable {
     /// Fires after anything this backing stores has changed, from this app or
     /// from elsewhere. It carries no detail: a listener re-reads what it shows.
     var changes: AnyPublisher<Void, Never> { get }
+
+    /// The same events as `changes`, each saying what it touched, so a
+    /// listener that shows one configuration can skip writes to the others.
+    /// The default says `.unknown` for every one.
+    var detailedChanges: AnyPublisher<AIProviderConfigChange, Never> { get }
 }
 
 extension AIProviderConfigBacking {
 
     public func secretIsUnreadable(config id: UUID, field key: String) -> Bool { false }
+
+    public var detailedChanges: AnyPublisher<AIProviderConfigChange, Never> {
+        changes.map { _ in AIProviderConfigChange.unknown }.eraseToAnyPublisher()
+    }
+}
+
+/// What one of a backing's changes touched.
+public enum AIProviderConfigChange: Equatable, Sendable {
+    /// The list of configurations: one added, removed, renamed or moved.
+    case configurations
+    /// The selected configuration id.
+    case selection
+    /// One configuration's field values or model.
+    case values(UUID)
+    /// Anything may have changed: the backing cannot say what.
+    case unknown
+
+    /// Whether the list of configurations may have changed.
+    public var mayChangeList: Bool {
+        self == .configurations || self == .unknown
+    }
+
+    /// Whether the field values or model of configuration `id` may have changed.
+    public func mayChangeValues(of id: UUID) -> Bool {
+        self == .values(id) || self == .unknown
+    }
 }
 
 /// The default backing: today's `UserSetting` keys, unchanged. The list is
@@ -113,15 +144,27 @@ public final class UserSettingsAIProviderConfigBacking: AIProviderConfigBacking 
     }
 
     public var changes: AnyPublisher<Void, Never> {
+        detailedChanges.map { _ in () }.eraseToAnyPublisher()
+    }
+
+    public var detailedChanges: AnyPublisher<AIProviderConfigChange, Never> {
         UserSettings.sharedChanges
-            .filter { name in
-                guard let name else { return true }
-                return name == SharedSettingKeys.aiProviderConfigurations
-                    || name == UserSettings.selectedAIProviderConfigurationId.name
-                    || name.hasPrefix(SharedSettingKeys.aiProviderConfigPrefix)
-            }
-            .map { _ in () }
+            .compactMap { Self.change(forSettingNamed: $0) }
             .eraseToAnyPublisher()
+    }
+
+    /// What a change to the setting `name` touched, or nil when the setting is
+    /// not one of this backing's. A nil name (settings reloaded wholesale) and
+    /// a per-configuration key whose id does not parse are `.unknown`.
+    static func change(forSettingNamed name: String?) -> AIProviderConfigChange? {
+        guard let name else { return .unknown }
+        if name == SharedSettingKeys.aiProviderConfigurations { return .configurations }
+        if name == UserSettings.selectedAIProviderConfigurationId.name { return .selection }
+        guard name.hasPrefix(SharedSettingKeys.aiProviderConfigPrefix) else { return nil }
+        let rest = name.dropFirst(SharedSettingKeys.aiProviderConfigPrefix.count)
+        guard let id = rest.split(separator: ".", maxSplits: 1).first.flatMap({ UUID(uuidString: String($0)) })
+        else { return .unknown }
+        return .values(id)
     }
 
     private func fieldSetting(config id: UUID, field key: String, secure: Bool) -> UserSetting<String> {

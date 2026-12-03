@@ -195,6 +195,48 @@ struct AIProviderConfigBackingTests {
         #expect(fired == 3, "a write to a backing no longer installed is not heard")
     }
 
+    @Test("The default backing says which configuration a value write touched")
+    func defaultBackingNamesTheConfiguration() {
+        let id = UUID()
+        let change = UserSettingsAIProviderConfigBacking.change(forSettingNamed:)
+        #expect(change(AIProviderConfigKeys.fieldKey(config: id, field: "baseURL")) == .values(id))
+        #expect(change(AIProviderConfigKeys.modelKey(config: id)) == .values(id))
+        #expect(change(SharedSettingKeys.aiProviderConfigurations) == .configurations)
+        #expect(change(UserSettings.selectedAIProviderConfigurationId.name) == .selection)
+        #expect(change(nil) == .unknown, "a wholesale reload may have changed anything")
+        #expect(change(SharedSettingKeys.aiProviderConfigPrefix + "not-a-uuid.model") == .unknown)
+        #expect(change("partner.provider") == nil, "another feature's setting is not this backing's")
+    }
+
+    @Test("A change touches the list, or one configuration's values, or anything")
+    func changeScopes() {
+        let mine = UUID()
+        let other = UUID()
+        #expect(AIProviderConfigChange.values(mine).mayChangeValues(of: mine))
+        #expect(!AIProviderConfigChange.values(other).mayChangeValues(of: mine))
+        #expect(!AIProviderConfigChange.values(mine).mayChangeList)
+        #expect(!AIProviderConfigChange.selection.mayChangeList)
+        #expect(!AIProviderConfigChange.selection.mayChangeValues(of: mine))
+        #expect(AIProviderConfigChange.configurations.mayChangeList)
+        #expect(AIProviderConfigChange.unknown.mayChangeList)
+        #expect(AIProviderConfigChange.unknown.mayChangeValues(of: mine))
+    }
+
+    @Test("A backing without detail, and a replaced backing, report unknown changes")
+    func detailedChangesWithoutDetail() {
+        let original = AIProviderConfigStore.backing
+        defer { AIProviderConfigStore.backing = original }
+        var seen: [AIProviderConfigChange] = []
+        let subscription = AIProviderConfigStore.detailedChanges.sink { seen.append($0) }
+        defer { subscription.cancel() }
+
+        let replacement = RecordingAIProviderConfigBacking()
+        AIProviderConfigStore.backing = replacement
+        replacement.setModel("m", config: UUID())
+
+        #expect(seen == [.unknown, .unknown])
+    }
+
     // MARK: - The list view model over the installed backing
 
     @Test("The installed backing sees every write from add, rename and remove")

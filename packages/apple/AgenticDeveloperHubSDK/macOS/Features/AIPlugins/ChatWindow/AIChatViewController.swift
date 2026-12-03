@@ -321,10 +321,15 @@ public final class AIChatViewController: NSViewController, Themeable {
         super.viewDidLoad()
         reloadProviders()
         // The main queue, as `UserSettingObserver` delivers: the write has
-        // landed by then.
-        backingObserver = AIProviderConfigStore.changes
+        // landed by then. Only the list and the selected connection's values
+        // matter here; a write to another connection would re-read this one's
+        // secrets for nothing.
+        backingObserver = AIProviderConfigStore.detailedChanges
             .receive(on: DispatchQueue.main)
-            .sink { [weak self] _ in self?.backingChanged() }
+            .sink { [weak self] change in
+                guard let self, self.concerns(change) else { return }
+                self.backingChanged()
+            }
         modelCacheObserver = UserSettingObserver(ProviderModelCache.setting) { [weak self] _ in
             self?.updateModelRow()
         }
@@ -483,6 +488,14 @@ public final class AIChatViewController: NSViewController, Themeable {
         chatSession = session
         chatView = view
         announcedModel = currentModel
+    }
+
+    /// Whether `change` may touch what this chat shows: the list it offers, or
+    /// the selected connection's model and fields.
+    func concerns(_ change: AIProviderConfigChange) -> Bool {
+        if change.mayChangeList { return true }
+        guard let id = selectedConfiguration?.id else { return false }
+        return change.mayChangeValues(of: id)
     }
 
     /// Something the backing keeps has changed. A changed list re-reads the
