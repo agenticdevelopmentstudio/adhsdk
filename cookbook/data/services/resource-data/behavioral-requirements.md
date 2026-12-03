@@ -227,6 +227,16 @@
   reload's failure is swallowed.
 - **workspace-prefs-cache-key**: The cached workspace slug MUST be stored
   under the key `<prefix>:home:workspace`.
+- **cached-workspace-owner**: Caching a workspace slug MUST record, beside
+  the slug, the token subject of the signed-in user it was written for, and
+  MUST write nothing when nobody is signed in. Reading the cached workspace
+  MUST answer the slug only when the recorded subject is the signed-in
+  user's current token subject, and MUST answer the empty result otherwise:
+  nobody signed in, a different user, or an entry in the earlier bare-slug
+  format, which records no owner. Hosts trust this answer before any
+  workspace list has loaded (the hub's early shell draws the saved
+  workspace's frame from it), so a previous user's entry on a shared browser
+  must never answer.
 - **read-cached-workspace-safe-without-storage**: Reading the cached
   workspace MUST return a safe empty result (no raised failure) both when no
   persisted-storage environment is available and when reading storage fails.

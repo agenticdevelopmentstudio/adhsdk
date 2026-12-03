@@ -72,7 +72,7 @@
 | resource-data-069 | make-entity-delete-handler-sequence | the delete resolves, and the last-shown id differs from the deleted id | the last-shown id is not cleared; navigation and reload still occur |
 | resource-data-070 | make-entity-delete-handler-del-not-caught | the delete itself fails | the handler's outcome carries that failure; navigation never occurs |
 | resource-data-071 | make-entity-delete-handler-del-not-caught | the delete resolves but the subsequent reload fails | the handler's outcome still resolves successfully (the reload failure is swallowed) |
-| resource-data-072 | workspace-prefs-cache-key | caching workspace `'acme'` with prefix `'x'` | writes under storage key `'x:home:workspace'` |
+| resource-data-072 | workspace-prefs-cache-key, cached-workspace-owner | caching workspace `'acme'` with prefix `'x'`, signed in as subject `'user-a'` | writes `{ slug: 'acme', sub: 'user-a' }` under storage key `'x:home:workspace'` |
 | resource-data-073 | read-cached-workspace-safe-without-storage | reading the cached workspace with no persisted-storage environment available | returns a safe empty result, no failure raised |
 | resource-data-074 | write-cached-workspace-swallow | caching workspace `'acme'` when storage fails | resolves without raising |
 | resource-data-075 | workspace-prefs-get-unwraps | reading workspace preferences when the account answers without the workspace-preferences include (a user who never chose) | resolves to an empty object, never raises |
@@ -106,4 +106,7 @@
 | resource-data-103 | workspace-prefs-cache-identity | calling the exported loader when the account answer's workspace-preferences include holds `{ prefs: { slug: 'acme' } }` | resolves to `{ slug: 'acme' }`, read from `/api/v1/account` with the workspace-preferences include |
 | resource-data-104 | prefetch-never-rejects-cleanup, resource-item-prefetch-cleanup-conditional | a list prefetch of `'projects'` for `'t1'` whose load fails while the resource-list read state for `'projects'` is mounted and observing the key | the load is invoked once; the entry remains, in error; the read state's error is the load's message |
 | resource-data-105 | workspace-feature-path | the feature path for segment `'teams'` from a context with slug `'acme'` and no route root, then from one whose route root is `'/admin/acme'` | `'/acme/teams'`, then `'/admin/acme/teams'` |
+| resource-data-106 | cached-workspace-owner | caching `'acme'` as subject `'user-a'`, then reading as `'user-b'`, then as `'user-a'` | null, then `'acme'` |
+| resource-data-107 | cached-workspace-owner | caching `'acme'` as `'user-a'`, then reading signed out; caching `'globex'` signed out, then reading as `'user-a'` | null; then `'acme'` (the signed-out write wrote nothing) |
+| resource-data-108 | cached-workspace-owner | the storage key holds the bare slug `'acme'` (the earlier format) and `'user-a'` is signed in | null; after caching `'acme'` as `'user-a'`, `'acme'` |
 

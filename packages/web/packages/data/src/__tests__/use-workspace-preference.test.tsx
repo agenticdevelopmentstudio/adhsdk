@@ -18,7 +18,17 @@ const { useWorkspacePreference } = await import('../use-workspace-preference')
 const { readCachedWorkspace, writeCachedWorkspace } = await import('../workspace-prefs')
 const { getToolkitQueryClient } = await import('../query')
 
+const base64url = (json: string) =>
+  btoa(json).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+// The browser cache answers only the user it was written for, so every test runs signed in.
+const signInAs = (sub: string) =>
+  localStorage.setItem(
+    'auth_tokens',
+    JSON.stringify({ accessToken: `x.${base64url(JSON.stringify({ sub }))}.y` }),
+  )
+
 beforeEach(() => {
+  signInAs('user-a')
   get.mockReset()
   put.mockReset()
   put.mockResolvedValue(undefined)
@@ -53,13 +63,24 @@ describe('useWorkspacePreference', () => {
     // Mounted signed out, then a sign-in writes a different user's cached slug: the hook must not
     // keep the one it saw at mount.
     get.mockReturnValue(new Promise(() => {}))
+    signInAs('previous-user')
     writeCachedWorkspace('previous-user')
     const { result, rerender } = renderHook(({ enabled }) => useWorkspacePreference({ enabled }), {
       initialProps: { enabled: false },
     })
+    signInAs('this-user')
     writeCachedWorkspace('this-user')
     rerender({ enabled: true })
     expect(result.current.slug).toBe('this-user')
+  })
+
+  it("never seeds from a previous user's cached slug", () => {
+    get.mockReturnValue(new Promise(() => {}))
+    signInAs('previous-user')
+    writeCachedWorkspace('previous-users-workspace')
+    signInAs('this-user')
+    const { result } = renderHook(() => useWorkspacePreference())
+    expect(result.current.slug).toBeNull()
   })
 
   it('a pick made while the first read is in flight is not overwritten when that read lands', async () => {

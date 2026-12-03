@@ -14,8 +14,18 @@ const { workspacePrefsApi, readCachedWorkspace, writeCachedWorkspace } = await i
   "../workspace-prefs"
 );
 
+const base64url = (json: string) =>
+  btoa(json).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+/** Sign in as the user with token subject `sub` (the access token `readTokenSubject()` reads). */
+const signInAs = (sub: string) =>
+  localStorage.setItem(
+    "auth_tokens",
+    JSON.stringify({ accessToken: `x.${base64url(JSON.stringify({ sub }))}.y` }),
+  );
+
 beforeEach(() => {
   localStorage.clear();
+  signInAs("user-a");
   authedJson.mockReset();
   authedJson.mockResolvedValue({});
 });
@@ -51,6 +61,30 @@ describe("workspacePrefsApi", () => {
 
 describe("the localStorage mirror", () => {
   it("round-trips the slug", () => {
+    expect(readCachedWorkspace()).toBeNull();
+    writeCachedWorkspace("acme");
+    expect(readCachedWorkspace()).toBe("acme");
+  });
+
+  it("resource-data-106 answers only the user it was written for", () => {
+    writeCachedWorkspace("acme");
+    signInAs("user-b");
+    expect(readCachedWorkspace()).toBeNull();
+    signInAs("user-a");
+    expect(readCachedWorkspace()).toBe("acme");
+  });
+
+  it("resource-data-107 answers null when nobody is signed in, and writes nothing then", () => {
+    writeCachedWorkspace("acme");
+    localStorage.removeItem("auth_tokens");
+    expect(readCachedWorkspace()).toBeNull();
+    writeCachedWorkspace("globex");
+    signInAs("user-a");
+    expect(readCachedWorkspace()).toBe("acme");
+  });
+
+  it("resource-data-108 reads the old bare-slug format as an unknown owner: null", () => {
+    localStorage.setItem("adh:home:workspace", "acme");
     expect(readCachedWorkspace()).toBeNull();
     writeCachedWorkspace("acme");
     expect(readCachedWorkspace()).toBe("acme");
@@ -112,14 +146,17 @@ describe("workspace-prefs conformance", () => {
     configureData({ storageKeyPrefix: "x" });
     try {
       writeCachedWorkspace("acme");
-      expect(localStorage.getItem("x:home:workspace")).toBe("acme");
+      expect(JSON.parse(localStorage.getItem("x:home:workspace")!)).toEqual({
+        slug: "acme",
+        sub: "user-a",
+      });
     } finally {
       configureData({ storageKeyPrefix: "adh" });
     }
   });
 
   it("resource-data-073 reading the cached workspace with no window is null", () => {
-    localStorage.setItem("adh:home:workspace", "acme");
+    writeCachedWorkspace("acme");
     vi.stubGlobal("window", undefined);
     try {
       expect(readCachedWorkspace()).toBeNull();

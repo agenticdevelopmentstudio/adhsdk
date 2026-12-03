@@ -11,7 +11,9 @@
   `<prefix>:home:workspace` as plaintext — readable by anything with access
   to that storage, the same tradeoff the Auth Client recipe's own Privacy
   section documents for the access token; none of these values is itself a
-  credential. Resource lists/items live only in an in-memory cache, never
+  credential. The cached workspace slug is stored with the signed-in user's
+  token subject (an opaque user id, already in the stored access token), so
+  it answers only that user. Resource lists/items live only in an in-memory cache, never
   written to persisted storage.
 - **Transmission**: Every network call this component makes goes through
   the shared authenticated request layer the Auth Client recipe documents;
