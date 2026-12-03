@@ -15,6 +15,10 @@ const hooks = vi.hoisted(() => ({
   managedEcosystemIds: [] as (string | undefined)[],
   addressEcosystemIds: [] as (string | undefined)[],
   ownerReads: [] as string[],
+  /** The owner list is re-reading (a cached answer is served meanwhile). */
+  ownerFetching: false,
+  /** A manager's archived list, once read; undefined leaves it loading. */
+  archived: undefined as unknown[] | undefined,
   handle: "acme-product" as string | null,
   handleError: null as Error | null,
   error: null as unknown,
@@ -47,11 +51,13 @@ vi.mock("@adh-sdk/data/adh-sites", async (importOriginal) => {
     ...actual,
     useManagedSites: (ecosystemId: string | undefined, state?: string) => {
       if (state === undefined) hooks.managedEcosystemIds.push(ecosystemId);
+      if (state === "archived" && ecosystemId !== undefined && hooks.archived !== undefined)
+        return { ...query(true), data: hooks.archived };
       return query(ecosystemId !== undefined && state === undefined);
     },
     useOwnerSites: (owner: string | undefined) => {
       if (owner !== undefined) hooks.ownerReads.push(owner);
-      return query(owner !== undefined);
+      return { ...query(owner !== undefined), isFetching: owner !== undefined && hooks.ownerFetching };
     },
     useSiteEcosystemAddress: (ecosystemId: string | undefined) => {
       hooks.addressEcosystemIds.push(ecosystemId);
@@ -143,6 +149,8 @@ beforeEach(() => {
   hooks.managedEcosystemIds = [];
   hooks.addressEcosystemIds = [];
   hooks.ownerReads = [];
+  hooks.ownerFetching = false;
+  hooks.archived = undefined;
   hooks.handle = "acme-product";
   hooks.handleError = null;
   hooks.error = null;
@@ -330,5 +338,36 @@ describe("AdhSitesFeature onMoved", () => {
     hooks.sites = [elsewhere()];
     render(<AdhSitesFeature workspaceSlug="acme" path={["narratives-run"]} navigate={navigate} />);
     expect(hooks.ownerReads).toEqual([]);
+  });
+
+  it("waits for the owner list to settle, and tells the address once across re-reads", () => {
+    hooks.canManage = false;
+    hooks.sites = [elsewhere()];
+    hooks.ownerFetching = true;
+    const onMoved = vi.fn();
+    const ui = () => (
+      <AdhSitesFeature workspaceSlug="acme" path={["narratives-run"]} navigate={navigate} onMoved={onMoved} />
+    );
+    const { rerender } = render(ui());
+    expect(onMoved).not.toHaveBeenCalled();
+    hooks.ownerFetching = false;
+    rerender(ui());
+    expect(onMoved).toHaveBeenCalledTimes(1);
+    hooks.ownerFetching = true;
+    rerender(ui());
+    hooks.ownerFetching = false;
+    rerender(ui());
+    expect(onMoved).toHaveBeenCalledTimes(1);
+  });
+
+  it("never sends a manager away from a site their own lists hold, whatever the owner list says", () => {
+    hooks.canManage = true;
+    hooks.archived = [];
+    // The managed list holds the slug; the owner list (the same rows here) names another ecosystem.
+    hooks.sites = [elsewhere()];
+    const onMoved = vi.fn();
+    render(<AdhSitesFeature workspaceSlug="acme" path={["narratives-run"]} navigate={navigate} onMoved={onMoved} />);
+    expect(onMoved).not.toHaveBeenCalled();
+    expect(screen.queryByText("Loading…")).not.toBeInTheDocument();
   });
 });
