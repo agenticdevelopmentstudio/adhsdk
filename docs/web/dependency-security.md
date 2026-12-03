@@ -32,10 +32,17 @@ version (`"postcss": "^8.5.23"`, `"undici@7": "^7.30.1"`), never an exact pin.
   would pull that consumer across a breaking change.
 - **Drop an entry** once every dependent resolves above it without help. Floors
   that outlive their reason hide the real version tree.
+- **`cross-spawn@7: ^7.1.0`** clears GHSA-ghv9-86vm-4v8m (command injection
+  on Windows when spawning batch files). It is scoped to major 7 because 6.x
+  has its own patched line (6.0.7), so an unscoped floor would drag a 6.x
+  consumer across a major. The demo site's npm `overrides` carry the same
+  floor, unscoped, because only 7.x is in its tree.
 
 ## The minimatch 11 patch
 
-The floor `minimatch: ^11.0.1` breaks `@redocly/openapi-core` 1.34.20.
+The floor `minimatch: ^11.0.8` (raised from `^11.0.1` for GHSA-cf2h-pxjq-68xw,
+GHSA-hqmv-qgp3-jx75 and GHSA-c859-jr93-m5j4; every 10.x release is inside the
+last one's range) breaks `@redocly/openapi-core` 1.34.20.
 minimatch 11's CommonJS build exports only a named `minimatch`, but redocly
 calls `require("minimatch")` as a function. The fix is a pnpm patch,
 `patches/@redocly__openapi-core@1.34.20.patch`, which changes `lib/utils.js` to
