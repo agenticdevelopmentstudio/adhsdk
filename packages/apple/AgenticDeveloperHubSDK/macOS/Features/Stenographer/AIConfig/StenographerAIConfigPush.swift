@@ -10,7 +10,7 @@ import AIPluginKit
 /// configuration's model and fields, all kept by `AIProviderConfigStore.backing`.
 /// One observer of that backing lives here; on any
 /// change, at startup and on every daemon reconnect the whole registry (every
-/// configuration fully resolved, secrets read from the Keychain) is pushed
+/// configuration fully resolved, secrets read through the backing) is pushed
 /// through `POST /preferences/ai`. The body still carries `enabled` and
 /// `selectedConfigId`, which the daemon ignores; it takes the summaries switch
 /// and configuration only from `POST /preferences/summaries`. The engine is Core's
@@ -89,20 +89,17 @@ public enum StenographerAIConfigPush {
         )
     }
 
-    /// The Keychain keys of every empty secret in `sync` that has a stored item
-    /// `read` cannot return. A cleared secret is stored as "" and reads back as
-    /// "", and a secret never set has no item at all; only an item that exists
-    /// yet reads back nil is unreadable. Pure and injectable.
+    /// The setting keys of every empty secret in `sync` that `isUnreadable`
+    /// (the backing's `secretIsUnreadable`) says is held but cannot be read.
+    /// Pure and injectable.
     static func unreadableSecretKeys(
         in sync: AIProviderConfigSync,
-        exists: (String) -> Bool,
-        read: (String) -> String?
+        isUnreadable: (_ config: UUID, _ field: String) -> Bool
     ) -> [String] {
         sync.configs.flatMap { config in
             config.secrets
-                .filter { $0.value.isEmpty }
+                .filter { $0.value.isEmpty && isUnreadable(config.id, $0.key) }
                 .map { AIProviderConfigKeys.fieldKey(config: config.id, field: $0.key) }
-                .filter { exists($0) && read($0) == nil }
         }
         .sorted()
     }
@@ -150,12 +147,11 @@ public enum StenographerAIConfigPush {
         )
         let unreadable = unreadableSecretKeys(
             in: sync,
-            exists: { KeychainHelper.exists(forKey: $0) },
-            read: { KeychainHelper.get(forKey: $0) }
+            isUnreadable: { backing.secretIsUnreadable(config: $0, field: $1) }
         )
         guard unreadable.isEmpty else {
             logger.warning(
-                "Not pushing AI config: \(unreadable.count) stored secret(s) could not be read from the Keychain")
+                "Not pushing AI config: \(unreadable.count) stored secret(s) could not be read")
             return nil
         }
         return try? JSONEncoder().encode(sync)

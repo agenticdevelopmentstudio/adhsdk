@@ -29,6 +29,14 @@ public protocol AIProviderConfigBacking: AnyObject, Sendable {
     /// `secure` says the field is a secret (an API key).
     func fieldValue(config id: UUID, field key: String, secure: Bool) -> String
 
+    /// Whether a secret this backing holds for a configuration cannot be read
+    /// right now, so `fieldValue` answers "" for a value that is not empty.
+    /// The daemon push sends nothing while any secret is unreadable: an empty
+    /// secret deletes the daemon's copy, and that empty value is not the user's.
+    /// A backing that always reads back what it stores answers false, the
+    /// default.
+    func secretIsUnreadable(config id: UUID, field key: String) -> Bool
+
     /// Stores one field's value for a configuration.
     func setFieldValue(_ value: String, config id: UUID, field key: String, secure: Bool)
 
@@ -44,6 +52,11 @@ public protocol AIProviderConfigBacking: AnyObject, Sendable {
     /// Fires after anything this backing stores has changed, from this app or
     /// from elsewhere. It carries no detail: a listener re-reads what it shows.
     var changes: AnyPublisher<Void, Never> { get }
+}
+
+extension AIProviderConfigBacking {
+
+    public func secretIsUnreadable(config id: UUID, field key: String) -> Bool { false }
 }
 
 /// The default backing: today's `UserSetting` keys, unchanged. The list is
@@ -68,6 +81,14 @@ public final class UserSettingsAIProviderConfigBacking: AIProviderConfigBacking 
 
     public func fieldValue(config id: UUID, field key: String, secure: Bool) -> String {
         fieldSetting(config: id, field: key, secure: secure).currentValue
+    }
+
+    /// A cleared secret is stored as "" and reads back as "", and a secret
+    /// never set has no Keychain item at all; only an item that exists yet
+    /// reads back nil is unreadable (a locked Keychain, or access denied).
+    public func secretIsUnreadable(config id: UUID, field key: String) -> Bool {
+        let keychainKey = AIProviderConfigKeys.fieldKey(config: id, field: key)
+        return KeychainHelper.exists(forKey: keychainKey) && KeychainHelper.get(forKey: keychainKey) == nil
     }
 
     public func setFieldValue(_ value: String, config id: UUID, field key: String, secure: Bool) {

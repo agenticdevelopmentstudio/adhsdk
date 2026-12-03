@@ -173,6 +173,11 @@
   whichever backing is installed when the change happens, not the one
   installed when the consumer subscribed, and replacing the backing MUST
   itself signal a change.
+- **config-store-backing-unreadable-secret**: A backing MUST say whether a
+  secret it holds for a configuration cannot be read right now, and the
+  daemon push MUST ask the installed backing, not secure storage directly,
+  and send nothing while any secret it would send empty is unreadable. A
+  backing that always reads back what it stores MAY answer that none is.
 - **config-store-key-delegation**: Deriving a field's or model's setting key
   for a configuration MUST delegate to the shared per-configuration key
   logic, producing `"aiplugin.config.<id>.field.<key>"` and

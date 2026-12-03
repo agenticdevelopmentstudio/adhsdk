@@ -7,7 +7,7 @@ import Testing
 
 /// A backing that keeps everything in memory and records each write, in order.
 @MainActor
-private final class RecordingAIProviderConfigBacking: AIProviderConfigBacking {
+final class RecordingAIProviderConfigBacking: AIProviderConfigBacking {
 
     enum Write: Equatable {
         case configurations([AIProviderConfiguration])
@@ -23,6 +23,8 @@ private final class RecordingAIProviderConfigBacking: AIProviderConfigBacking {
     private var fields: [String: String] = [:]
     private var models: [UUID: String] = [:]
     private let subject = PassthroughSubject<Void, Never>()
+    /// `"<uuid>.<field key>"` of each secret `secretIsUnreadable` reports.
+    var unreadableSecrets: Set<String> = []
 
     var configurations: [AIProviderConfiguration] {
         get { storedConfigurations }
@@ -44,6 +46,10 @@ private final class RecordingAIProviderConfigBacking: AIProviderConfigBacking {
 
     func fieldValue(config id: UUID, field key: String, secure: Bool) -> String {
         fields["\(id.uuidString).\(key)"] ?? ""
+    }
+
+    func secretIsUnreadable(config id: UUID, field key: String) -> Bool {
+        unreadableSecrets.contains("\(id.uuidString).\(key)")
     }
 
     func setFieldValue(_ value: String, config id: UUID, field key: String, secure: Bool) {
