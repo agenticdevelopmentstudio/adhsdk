@@ -289,17 +289,22 @@ shown in the panel rather than logged by it.
   `ComposableSettings.TextEditView`, and the connection group is a
   `ComposableSettings.GroupView` with an empty header view. The default
   model row is an `AIModelPickerControl` labelled "Default Model" over
-  `AIProviderConfigStore.modelSetting(config:template:)`, refreshed by a
-  `UserSettingObserver` on that setting. The subtitle and title come from
+  `AIProviderConfigStore.selectedModel(config:template:)` and
+  `setModel(_:config:)`, refreshed from `AIProviderConfigStore.changes`; the
+  field rows read and write `fieldValue(config:field:)` and
+  `setFieldValue(_:config:field:)`, so every value goes through the installed
+  backing. The deprecated `fieldSetting(config:field:)` and
+  `modelSetting(config:template:)` reach only the app's UserSettings and are
+  not used. The subtitle and title come from
   `ProviderConfigTitles` (`template.resolvedProvider`, `resolvedLLM`,
   `resolvedConfigType`), and the subtitle is set on the panel's
   `descriptor.subtitle`. The Test Chat is
   `AIChatViewController(pluginManager:configuration:pinsConfiguration: true)`
   inside a themed card, whose "Choose Model…" button presents
   `ModelChooser` in a popover. Deleting calls
-  `AIProviderConfigStore.clearStoredValues(config:fields:)`, which writes
-  `""` to each field setting and the model setting; a secure setting's
-  value lives in the Keychain.
+  `AIProviderConfigStore.clearStoredValues(config:fields:)`, which asks the
+  installed backing to clear each field and the model; the default backing
+  writes `""` to each, and its secure values live in the Keychain.
 - **SwiftUI**: A SwiftUI port would keep the list model as an observable
   object and host `ComposableSettings.SecureTextEditView` and
   `AIModelPickerControl` through `NSViewRepresentable`, or port those rows.

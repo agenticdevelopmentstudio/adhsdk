@@ -43,7 +43,8 @@ struct AIProviderConfigStoreTests {
         defer {
             AIProviderConfigStore.clearStoredValues(config: cfg, fields: providerTemplate.fields!)
         }
-        AIProviderConfigStore.fieldSetting(config: cfg.id, field: providerTemplate.fields![1]).value = "sk-test"
+        AIProviderConfigStore.defaultBackingFieldSetting(
+            config: cfg.id, field: providerTemplate.fields![1]).value = "sk-test"
         let values = AIProviderConfigStore.configValues(
             for: cfg, template: providerTemplate, fields: providerTemplate.fields!
         )
@@ -76,7 +77,7 @@ struct AIProviderResolverTests {
         defer {
             AIProviderConfigStore.clearStoredValues(config: cfg, fields: template.fields!)
         }
-        AIProviderConfigStore.fieldSetting(config: cfg.id, field: template.fields![0]).value = "tok-123"
+        AIProviderConfigStore.defaultBackingFieldSetting(config: cfg.id, field: template.fields![0]).value = "tok-123"
 
         let resolved = try #require(AIProviderResolver.resolve(cfg, manager: manager))
         #expect(resolved.pluginIdentifier == descriptor.identifier)

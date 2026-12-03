@@ -152,8 +152,8 @@ struct AIProviderConfigBackingTests {
             id: "groq", displayName: "Groq", defaultValues: [:], models: ["m1"], defaultModel: "m1")
         defer { backing.clear(config: id, fields: [baseURL]) }
 
-        AIProviderConfigStore.fieldSetting(config: id, field: baseURL).value = "https://a.test"
-        AIProviderConfigStore.modelSetting(config: id, template: template).value = "m3"
+        AIProviderConfigStore.defaultBackingFieldSetting(config: id, field: baseURL).value = "https://a.test"
+        AIProviderConfigStore.defaultBackingModelSetting(config: id, template: template).value = "m3"
 
         #expect(backing.fieldValue(config: id, field: "baseURL", secure: false) == "https://a.test")
         #expect(backing.model(config: id) == "m3")

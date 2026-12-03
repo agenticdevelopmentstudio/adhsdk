@@ -44,16 +44,37 @@ public enum AIProviderConfigStore {
     }
 
     /// The `UserSetting` under the default backing's key for one field. It is
-    /// the app's own settings, not `backing`: read and write a value through
-    /// `fieldValue(config:field:)` and `setFieldValue(_:config:field:)`.
+    /// the app's own settings, not `backing`, so under any other backing a
+    /// value written here is never read and one read here is not the
+    /// configuration's. Deprecated for that reason.
+    @available(*, deprecated, message: "Not the installed backing: use fieldValue/setFieldValue, observe changes")
     public static func fieldSetting(config id: UUID, field: AIPluginDescriptor.Field) -> UserSetting<String> {
-        UserSetting(fieldKey(config: id, field: field.key), default: "", isSecure: field.isSecret)
+        defaultBackingFieldSetting(config: id, field: field)
     }
 
     /// The `UserSetting` under the default backing's key for the model. It is
-    /// the app's own settings, not `backing`: read and write the model through
-    /// `selectedModel(config:template:)` and `setModel(_:config:)`.
+    /// the app's own settings, not `backing`, so under any other backing a
+    /// model written here is never read. Deprecated for that reason.
+    @available(*, deprecated, message: "Not the installed backing: use selectedModel/setModel, observe changes")
     public static func modelSetting(
+        config id: UUID,
+        template: AIPluginDescriptor.ProviderTemplate
+    ) -> UserSetting<String> {
+        defaultBackingModelSetting(config: id, template: template)
+    }
+
+    /// `fieldSetting(config:field:)` for this module's tests, which seed the
+    /// default backing's store directly.
+    static func defaultBackingFieldSetting(
+        config id: UUID,
+        field: AIPluginDescriptor.Field
+    ) -> UserSetting<String> {
+        UserSetting(fieldKey(config: id, field: field.key), default: "", isSecure: field.isSecret)
+    }
+
+    /// `modelSetting(config:template:)` for this module's tests, which seed
+    /// the default backing's store directly.
+    static func defaultBackingModelSetting(
         config id: UUID,
         template: AIPluginDescriptor.ProviderTemplate
     ) -> UserSetting<String> {

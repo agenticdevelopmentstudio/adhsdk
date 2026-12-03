@@ -27,7 +27,7 @@ struct SingleConfigChatConfigProviderTests {
         defer {
             AIProviderConfigStore.clearStoredValues(config: cfg, fields: template.fields!)
         }
-        AIProviderConfigStore.fieldSetting(config: cfg.id, field: template.fields![1]).value = "sk"
+        AIProviderConfigStore.defaultBackingFieldSetting(config: cfg.id, field: template.fields![1]).value = "sk"
 
         let provider = SingleConfigurationChatConfigProvider(configuration: cfg, pluginManager: manager)
         #expect(provider.selectedPluginIdentifier == "com.x.oc")
