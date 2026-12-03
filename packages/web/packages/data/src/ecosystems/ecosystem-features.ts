@@ -23,9 +23,10 @@
 
 import { toSetEntries } from "../sets/sets";
 import type { SetEntries, SetEntriesWire } from "../sets/wire";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useMutation } from "@tanstack/react-query";
 import { authedJson, authedRequest, isNotFound, listAllV1, unixToIso, withV1Query } from "../http";
 import { enc } from "../client-helpers";
+import { useToolkitQueryClient } from "../query";
 // `AuthHttpError` only, straight from the auth package rather than re-exported through
 // ../http — the same direct-import pattern tenant.ts and stream/index.ts already use for
 // functions ../http doesn't re-export. Needed here to read the parsed body a 409
@@ -330,6 +331,9 @@ const CATALOG_STALE_MS = 30 * 60 * 1000;
 /**
  * The react-query keys every hook in this file reads and writes. Exported so a caller that already
  * holds the data (the workspace bootstrap, phase 3) can seed exactly the entries these hooks read.
+ * Every key here lives on `getToolkitQueryClient()`: every hook in this file reads and writes
+ * through that singleton (`useToolkitQueryClient()`), never a client from React context, so a
+ * caller seeds and invalidates these entries on that client and no other.
  */
 export const ecosystemFeatureKeys = {
   catalog: ["eco-features", "catalog"] as const,
@@ -346,20 +350,28 @@ export const ecosystemFeatureKeys = {
  * the same 35 rows every time.
  */
 export function useFeatureCatalog() {
-  return useQuery({
-    queryKey: ecosystemFeatureKeys.catalog,
-    queryFn: () => ecosystemFeaturesApi.catalog(),
-    staleTime: CATALOG_STALE_MS,
-  });
+  const client = useToolkitQueryClient();
+  return useQuery(
+    {
+      queryKey: ecosystemFeatureKeys.catalog,
+      queryFn: () => ecosystemFeaturesApi.catalog(),
+      staleTime: CATALOG_STALE_MS,
+    },
+    client,
+  );
 }
 
 /** What `ecosystemId` is provisioned with. Disabled until there is an id to ask about. */
 export function useProvisionedFeatures(ecosystemId: string | null | undefined) {
-  return useQuery({
-    queryKey: ecosystemFeatureKeys.provisioned(ecosystemId ?? ""),
-    queryFn: () => ecosystemFeaturesApi.list(ecosystemId as string),
-    enabled: Boolean(ecosystemId),
-  });
+  const client = useToolkitQueryClient();
+  return useQuery(
+    {
+      queryKey: ecosystemFeatureKeys.provisioned(ecosystemId ?? ""),
+      queryFn: () => ecosystemFeaturesApi.list(ecosystemId as string),
+      enabled: Boolean(ecosystemId),
+    },
+    client,
+  );
 }
 
 /**
@@ -368,12 +380,16 @@ export function useProvisionedFeatures(ecosystemId: string | null | undefined) {
  * by a provision or a removal. Disabled until there is an id to ask about.
  */
 export function useFeatureAvailability(ecosystemId: string | null | undefined) {
-  return useQuery({
-    queryKey: ecosystemFeatureKeys.availability(ecosystemId ?? ""),
-    queryFn: () => ecosystemFeaturesApi.availability(ecosystemId as string),
-    enabled: Boolean(ecosystemId),
-    staleTime: CATALOG_STALE_MS,
-  });
+  const client = useToolkitQueryClient();
+  return useQuery(
+    {
+      queryKey: ecosystemFeatureKeys.availability(ecosystemId ?? ""),
+      queryFn: () => ecosystemFeaturesApi.availability(ecosystemId as string),
+      enabled: Boolean(ecosystemId),
+      staleTime: CATALOG_STALE_MS,
+    },
+    client,
+  );
 }
 
 /**
@@ -383,26 +399,32 @@ export function useFeatureAvailability(ecosystemId: string | null | undefined) {
  * refetch. The invalidate still follows, to pick up anything a concurrent session did.
  */
 export function useProvisionFeatures(ecosystemId: string | null | undefined) {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (keys: string[]) => ecosystemFeaturesApi.provision(ecosystemId as string, keys),
-    onSuccess: (features) => {
-      qc.setQueryData(ecosystemFeatureKeys.provisioned(ecosystemId ?? ""), features);
-      void qc.invalidateQueries({ queryKey: ecosystemFeatureKeys.provisioned(ecosystemId ?? "") });
+  const qc = useToolkitQueryClient();
+  return useMutation(
+    {
+      mutationFn: (keys: string[]) => ecosystemFeaturesApi.provision(ecosystemId as string, keys),
+      onSuccess: (features) => {
+        qc.setQueryData(ecosystemFeatureKeys.provisioned(ecosystemId ?? ""), features);
+        void qc.invalidateQueries({ queryKey: ecosystemFeatureKeys.provisioned(ecosystemId ?? "") });
+      },
     },
-  });
+    qc,
+  );
 }
 
 /** Remove one. DELETE returns no list, so this one can only invalidate. */
 export function useRemoveFeature(ecosystemId: string | null | undefined) {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (featureKey: string) =>
-      ecosystemFeaturesApi.remove(ecosystemId as string, featureKey),
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ecosystemFeatureKeys.provisioned(ecosystemId ?? "") });
+  const qc = useToolkitQueryClient();
+  return useMutation(
+    {
+      mutationFn: (featureKey: string) =>
+        ecosystemFeaturesApi.remove(ecosystemId as string, featureKey),
+      onSuccess: () => {
+        void qc.invalidateQueries({ queryKey: ecosystemFeatureKeys.provisioned(ecosystemId ?? "") });
+      },
     },
-  });
+    qc,
+  );
 }
 
 /**
@@ -476,59 +498,62 @@ export function removalLevels(remove: readonly string[], catalog: readonly Catal
  * is invalidated whatever happened, since a failure partway still changed some of it.
  */
 export function useApplyFeatureChange(ecosystemId: string | null | undefined) {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: async ({ add, remove }: FeatureChange) => {
-      const id = ecosystemId as string;
-      if (add.length > 0) await ecosystemFeaturesApi.provision(id, add);
-      let levels: string[][] = [remove];
-      if (remove.length > 1) {
-        try {
-          const catalog = await qc.fetchQuery({
-            queryKey: ecosystemFeatureKeys.catalog,
-            queryFn: () => ecosystemFeaturesApi.catalog(),
-            staleTime: CATALOG_STALE_MS,
-          });
-          // The picker removes LISTED keys, and a listed key's requirements include those of
-          // the features that come with it (Applications brings Client Auth, which needs Users) —
-          // so order over the listed catalog, or Applications and Users would go in parallel.
-          levels = removalLevels(remove, listedCatalog(catalog));
-        } catch {
-          // Unordered is still correct, only less polite — see the doc above.
+  const qc = useToolkitQueryClient();
+  return useMutation(
+    {
+      mutationFn: async ({ add, remove }: FeatureChange) => {
+        const id = ecosystemId as string;
+        if (add.length > 0) await ecosystemFeaturesApi.provision(id, add);
+        let levels: string[][] = [remove];
+        if (remove.length > 1) {
+          try {
+            const catalog = await qc.fetchQuery({
+              queryKey: ecosystemFeatureKeys.catalog,
+              queryFn: () => ecosystemFeaturesApi.catalog(),
+              staleTime: CATALOG_STALE_MS,
+            });
+            // The picker removes LISTED keys, and a listed key's requirements include those of
+            // the features that come with it (Applications brings Client Auth, which needs Users) —
+            // so order over the listed catalog, or Applications and Users would go in parallel.
+            levels = removalLevels(remove, listedCatalog(catalog));
+          } catch {
+            // Unordered is still correct, only less polite — see the doc above.
+          }
         }
-      }
-      const settled = new Map<string, PromiseSettledResult<void>>();
-      for (const level of levels) {
-        const outcomes = await Promise.allSettled(level.map((key) => ecosystemFeaturesApi.remove(id, key)));
-        level.forEach((key, i) => settled.set(key, outcomes[i] as PromiseSettledResult<void>));
-      }
-      // Back in the caller's order, so the reporting below reads exactly as it always has.
-      const results = remove.map((key) => settled.get(key) as PromiseSettledResult<void>);
-      const failed = remove.filter((_, i) => results[i]?.status === "rejected");
-      if (failed.length > 0) {
-        // A FeatureRequiredError is a race with another session (it added something between the
-        // picker's confirm and this DELETE landing) that the caller can explain by name — rethrow
-        // it (as a NEW instance, `otherFailures` filled in) rather than folding it into the
-        // generic message below, which would read as a plain failure instead of the reason the
-        // removal is now blocked. Any OTHER key that failed in the same batch — another
-        // FeatureRequiredError or a plain one — must still be named on the error that wins: the
-        // old code threw only the first FeatureRequiredError it found and dropped every other
-        // failure on the floor.
-        const requiredIndex = results.findIndex(
-          (r): r is PromiseRejectedResult => r.status === "rejected" && r.reason instanceof FeatureRequiredError,
-        );
-        if (requiredIndex !== -1) {
-          const required = (results[requiredIndex] as PromiseRejectedResult).reason as FeatureRequiredError;
-          const otherFailures = remove.filter(
-            (_, i) => i !== requiredIndex && results[i]?.status === "rejected",
+        const settled = new Map<string, PromiseSettledResult<void>>();
+        for (const level of levels) {
+          const outcomes = await Promise.allSettled(level.map((key) => ecosystemFeaturesApi.remove(id, key)));
+          level.forEach((key, i) => settled.set(key, outcomes[i] as PromiseSettledResult<void>));
+        }
+        // Back in the caller's order, so the reporting below reads exactly as it always has.
+        const results = remove.map((key) => settled.get(key) as PromiseSettledResult<void>);
+        const failed = remove.filter((_, i) => results[i]?.status === "rejected");
+        if (failed.length > 0) {
+          // A FeatureRequiredError is a race with another session (it added something between the
+          // picker's confirm and this DELETE landing) that the caller can explain by name — rethrow
+          // it (as a NEW instance, `otherFailures` filled in) rather than folding it into the
+          // generic message below, which would read as a plain failure instead of the reason the
+          // removal is now blocked. Any OTHER key that failed in the same batch — another
+          // FeatureRequiredError or a plain one — must still be named on the error that wins: the
+          // old code threw only the first FeatureRequiredError it found and dropped every other
+          // failure on the floor.
+          const requiredIndex = results.findIndex(
+            (r): r is PromiseRejectedResult => r.status === "rejected" && r.reason instanceof FeatureRequiredError,
           );
-          throw new FeatureRequiredError(required.message, required.neededBy, otherFailures);
+          if (requiredIndex !== -1) {
+            const required = (results[requiredIndex] as PromiseRejectedResult).reason as FeatureRequiredError;
+            const otherFailures = remove.filter(
+              (_, i) => i !== requiredIndex && results[i]?.status === "rejected",
+            );
+            throw new FeatureRequiredError(required.message, required.neededBy, otherFailures);
+          }
+          throw new Error(`Couldn't remove: ${failed.join(", ")}`);
         }
-        throw new Error(`Couldn't remove: ${failed.join(", ")}`);
-      }
+      },
+      onSettled: () => {
+        void qc.invalidateQueries({ queryKey: ecosystemFeatureKeys.provisioned(ecosystemId ?? "") });
+      },
     },
-    onSettled: () => {
-      void qc.invalidateQueries({ queryKey: ecosystemFeatureKeys.provisioned(ecosystemId ?? "") });
-    },
-  });
+    qc,
+  );
 }

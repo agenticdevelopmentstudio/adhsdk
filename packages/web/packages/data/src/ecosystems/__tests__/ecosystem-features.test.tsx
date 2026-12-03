@@ -2,7 +2,7 @@
 import type { ReactElement } from "react";
 import { render, renderHook, screen, cleanup, act } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { QueryClient, QueryClientProvider, notifyManager } from "@tanstack/react-query";
+import { notifyManager } from "@tanstack/react-query";
 
 // Only the transport, so the client, its query keys and its cache are all the real ones.
 vi.mock("../../http", async (importOriginal) => ({
@@ -24,6 +24,7 @@ import {
   type CatalogFeature,
 } from "../ecosystem-features";
 import { authedRequest, authedJson, listAllV1 } from "../../http";
+import { getToolkitQueryClient } from "../../query";
 import { AuthHttpError } from "@adh-sdk/auth/client";
 
 // Notify observers synchronously — react-query's default scheduler batches into a macrotask,
@@ -37,9 +38,17 @@ const mockedList = vi.mocked(listAllV1);
 /** A status-carrying HTTP error, the shape `isNotFound` duck-types on. */
 const httpError = (status: number) => Object.assign(new Error(`HTTP ${status}`), { status });
 
+/** The app's own client, not one made here: every feature hook passes `useToolkitQueryClient()`
+ *  explicitly, so a client handed down through a provider is never the one they read or write — a
+ *  local client would leave these assertions describing a cache the hooks do not use. It is a
+ *  module-scope singleton, so it is cleared after every test, and the spies on it restored. */
+const qc = getToolkitQueryClient();
+
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
+  vi.restoreAllMocks();
+  qc.clear();
 });
 
 describe("ecosystemFeaturesApi.remove", () => {
@@ -115,12 +124,7 @@ describe("useApplyFeatureChange", () => {
   }
 
   function mount() {
-    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    render(
-      <QueryClientProvider client={qc}>
-        <Probe ecosystemId="eco-1" />
-      </QueryClientProvider>,
-    );
+    render(<Probe ecosystemId="eco-1" />);
   }
 
   // Sequential `for … await` removal would abort on the first rejection and never attempt "c".
@@ -256,12 +260,7 @@ describe("useApplyFeatureChange — removal order", () => {
       return Promise.resolve();
     });
 
-    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    render(
-      <QueryClientProvider client={qc}>
-        <Probe remove={["users", "signin-apps"]} />
-      </QueryClientProvider>,
-    );
+    render(<Probe remove={["users", "signin-apps"]} />);
     await act(async () => {
       screen.getByText("go").click();
     });
@@ -306,12 +305,7 @@ describe("useApplyFeatureChange — removal order", () => {
       return Promise.resolve();
     });
 
-    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    render(
-      <QueryClientProvider client={qc}>
-        <Probe remove={["users", "applications"]} />
-      </QueryClientProvider>,
-    );
+    render(<Probe remove={["users", "applications"]} />);
     await act(async () => {
       screen.getByText("go").click();
     });
@@ -334,12 +328,7 @@ describe("useApplyFeatureChange — removal order", () => {
       return Promise.reject(httpError(500));
     });
 
-    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    render(
-      <QueryClientProvider client={qc}>
-        <Probe remove={["users", "signin-apps"]} />
-      </QueryClientProvider>,
-    );
+    render(<Probe remove={["users", "signin-apps"]} />);
     await act(async () => {
       screen.getByText("go").click();
     });
@@ -465,11 +454,9 @@ describe("the feature hooks' cache behavior", () => {
     mockedRequest.mockReset();
   });
 
+  /** No provider: the hooks read the toolkit singleton whether or not one is mounted. */
   function setup() {
-    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    const wrapper = ({ children }: { children: React.ReactNode }) => (
-      <QueryClientProvider client={qc}>{children}</QueryClientProvider>
-    );
+    const wrapper = ({ children }: { children: React.ReactNode }) => <>{children}</>;
     return { qc, wrapper };
   }
 

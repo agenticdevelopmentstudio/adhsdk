@@ -111,7 +111,8 @@ export {
 
 // Everything a workspace page reads first, in one request (`GET /v1/workspaces/{slug}/bootstrap`).
 // Each field seeds a query a hook already reads; the key builders ship on `./ecosystems`
-// (`ecosystemFeatureKeys`, `workspaceDefaultEcosystemKey`, `workspaceHubEcosystemKey`).
+// (`ecosystemFeatureKeys`, `workspaceDefaultEcosystemKey`, `workspaceHubEcosystemKey`), and every
+// one of those keys lives on `getToolkitQueryClient()`, so that is the one client to seed.
 export {
   fetchWorkspaceBootstrap,
   toWorkspaceBootstrap,

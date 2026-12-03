@@ -533,10 +533,12 @@ any of it in these sources.
   that window does not refetch it.
 - **features-provisioned-query-gated**: The provisioned-features query MUST
   be disabled while the ecosystem id is nothing, undefined, or empty.
-- **features-hooks-context-client**: The feature queries and mutations MUST
-  use the shared query client from ambient context - unlike the
-  workspace-default-ecosystem query, which uses the module singleton
-  explicitly.
+- **features-hooks-shared-client**: The feature queries and mutations MUST
+  pass the toolkit's module-singleton query client explicitly, as the
+  workspace-default-ecosystem query does, and MUST NOT read a client from
+  ambient context, so every feature cache key lives on that one client and a
+  caller that seeds or invalidates it (the workspace bootstrap) reaches the
+  entries the hooks read whether or not the host mounts its own client.
 - **features-provision-writes-cache-then-invalidates**: Provisioning, on
   success, MUST first write the returned full list into the
   provisioned-features cache entry and then invalidate that same entry, so
@@ -1135,9 +1137,11 @@ component.
   `useApplyFeatureChange` are the query/mutation hooks, and `removalLevels`
   orders a batch of removals. `FeatureRequiredError` is the typed refusal and
   `toCatalogFeature`/`toProvisionedFeature` are the row mappers.
-  Unlike `useWorkspaceDefaultEcosystemId`, these hooks read the query
-  client from React context rather than the module singleton
-  (**features-hooks-context-client**). Every one of them keys its cache through the
+  Like `useWorkspaceDefaultEcosystemId`, these hooks pass the module-scoped
+  `useToolkitQueryClient()` singleton explicitly to `useQuery` and
+  `useMutation`, and their writes and invalidations go to that same client,
+  rather than reading a client from React context
+  (**features-hooks-shared-client**). Every one of them keys its cache through the
   exported `ecosystemFeatureKeys` (`catalog`, `provisioned(id)`,
   `availability(id)`), and the wire rows `CatalogRow` and `ProvisionedRow`
   are exported beside it (`provisioned_by` optional on the wire, mapped to

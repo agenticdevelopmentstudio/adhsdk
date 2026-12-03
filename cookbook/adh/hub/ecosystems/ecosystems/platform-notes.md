@@ -101,9 +101,11 @@
   `useApplyFeatureChange` are the query/mutation hooks, and `removalLevels`
   orders a batch of removals. `FeatureRequiredError` is the typed refusal and
   `toCatalogFeature`/`toProvisionedFeature` are the row mappers.
-  Unlike `useWorkspaceDefaultEcosystemId`, these hooks read the query
-  client from React context rather than the module singleton
-  (**features-hooks-context-client**). Every one of them keys its cache through the
+  Like `useWorkspaceDefaultEcosystemId`, these hooks pass the module-scoped
+  `useToolkitQueryClient()` singleton explicitly to `useQuery` and
+  `useMutation`, and their writes and invalidations go to that same client,
+  rather than reading a client from React context
+  (**features-hooks-shared-client**). Every one of them keys its cache through the
   exported `ecosystemFeatureKeys` (`catalog`, `provisioned(id)`,
   `availability(id)`), and the wire rows `CatalogRow` and `ProvisionedRow`
   are exported beside it (`provisioned_by` optional on the wire, mapped to

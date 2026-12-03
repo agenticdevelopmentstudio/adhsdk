@@ -466,10 +466,12 @@
   that window does not refetch it.
 - **features-provisioned-query-gated**: The provisioned-features query MUST
   be disabled while the ecosystem id is nothing, undefined, or empty.
-- **features-hooks-context-client**: The feature queries and mutations MUST
-  use the shared query client from ambient context - unlike the
-  workspace-default-ecosystem query, which uses the module singleton
-  explicitly.
+- **features-hooks-shared-client**: The feature queries and mutations MUST
+  pass the toolkit's module-singleton query client explicitly, as the
+  workspace-default-ecosystem query does, and MUST NOT read a client from
+  ambient context, so every feature cache key lives on that one client and a
+  caller that seeds or invalidates it (the workspace bootstrap) reaches the
+  entries the hooks read whether or not the host mounts its own client.
 - **features-provision-writes-cache-then-invalidates**: Provisioning, on
   success, MUST first write the returned full list into the
   provisioned-features cache entry and then invalidate that same entry, so
