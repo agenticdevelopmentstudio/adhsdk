@@ -2,7 +2,7 @@
 id: c476a083-02a4-44ae-ba3e-2544f7dfb3ee
 title: "ADH Sites Feature"
 type: ingredient
-version: 1.4.0
+version: 2.0.0
 status: review
 language: en
 created: 2026-12-01
@@ -215,7 +215,8 @@ All reads and writes go through `@adh-sdk/data/adh-sites` (`useManagedSites`, `u
 
 ### The new site wizard
 
-- **wizard-steps**: `NewSiteWizard` MUST be a dialog whose steps are Starting point, Name, Arrange, Access and lifespan, and Done, shown in a step track labelled "Starting point", "Name", "Arrange (Custom only)", "Access and lifespan" and "Done". Each step MUST carry its heading and line: "Choose a starting point" / "Pick a template, or build the page yourself. You can change the layout later."; "Name" / "The title is shown on the page. The slug is its address."; "Arrange" / "Add elements from the left, order them in the middle, and set the selected one on the right."; "Access and lifespan" / "Who can open the site, and how long it stays live."; and "Done" / "<title> is live. Push data to it and the page updates.". On a phone the dialog MUST be a sheet.
+- **wizard-steps**: `NewSiteWizard` MUST be a dialog whose steps are Starting point, Name, Arrange, Access and lifespan, and Done, shown in a step track labelled "Starting point", "Name", "Arrange", "Access and lifespan" and "Done". Each step MUST carry its heading and line: "Choose a starting point" / "Pick a template, or choose Custom to arrange the page yourself (a template skips Arrange). You can change the layout later."; "Name" / "The title is shown on the page. The slug is its address."; "Arrange" / "For a Custom page: add elements from the left, order them in the middle, and set the selected one on the right."; "Access and lifespan" / "Who can open the site, and how long it stays live."; and "Done" / "<title> is live. Push data to it and the page updates.". On a phone the dialog MUST be a sheet.
+- **wizard-fixed-size**: From `sm` up the dialog MUST keep one width and height on every step, from Starting point to Done; a step with more content than room MUST scroll up and down inside the dialog's body, and nothing in it MUST make the dialog scroll sideways. The step track MUST fit on one line.
 - **wizard-initial-template**: Given an `initialTemplateKey` the catalog knows, the wizard MUST open on Name with that template chosen; an unknown key MUST be ignored and the wizard open on Starting point.
 - **wizard-start**: The Starting point step MUST show `SiteTemplateGallery`, and Next MUST be disabled until a choice is made.
 - **wizard-slug**: On Name, the slug MUST follow `siteSlugFromTitle(title)` until the slug field is edited by hand, and then keep what was typed. Its problem MUST be `siteSlugProblem` against the taken slugs, or "A site already uses that address." for a slug the server has refused as taken.
@@ -226,7 +227,7 @@ All reads and writes go through `@adh-sdk/data/adh-sites` (`useManagedSites`, `u
 - **wizard-back**: Back MUST walk the steps in reverse, skipping Arrange for a template.
 - **wizard-create**: "Create site" MUST call `create` with the trimmed title, the slug, the visibility, the lifespan, the trimmed description only when it is not blank, and either the arranged `document` (Custom) or the `templateKey` (a template), never both. While it is pending both buttons MUST be disabled and Create MUST read "Creating…".
 - **wizard-create-refused**: A create refused with code `slug_taken` MUST mark that slug taken and return to Name, where it shows as the slug's problem. Any other failure MUST show its message on the Access and lifespan step.
-- **wizard-done**: Done MUST show code snippets labelled "Site address" (the site's URL), "Set a value" (`sitePushCommands`'s `dataPut`) and, only when it is not null, "Append a log line" (`logAppend`); the line "Models can do the same through MCP: the hub's MCP server has the same set-data and append-log tools."; and a lifespan line: "This site stays active until you make it inactive." with no inactivity timer, "This site goes inactive <span> after its last data push." when it restarts on push, and "This site goes inactive <span> after it was created." otherwise. Its buttons MUST be an outline Settings and an Open site, each calling `onCreated` and then navigating to the new site's settings or page.
+- **wizard-done**: Done MUST show code snippets labelled "Site address" (the site's URL), "Set a value" (`sitePushCommands`'s `dataPut`) and, only when it is not null, "Append a log line" (`logAppend`), each wrapping its long lines inside its own box (`CodeSnippet` with `wrap`) and copying the whole command exactly; the line "Models can do the same through MCP: the hub's MCP server has the same set-data and append-log tools."; and a lifespan line: "This site stays active until you make it inactive." with no inactivity timer, "This site goes inactive <span> after its last data push." when it restarts on push, and "This site goes inactive <span> after it was created." otherwise. Its buttons MUST be an outline Settings and an Open site, each calling `onCreated` and then navigating to the new site's settings or page.
 - **wizard-close**: Closing after the site was created MUST open the site. Before that, closing with anything entered (a title, a description, a slug edited by hand, or an element placed) MUST ask through the unsaved-changes alert, whose Discard calls `onClose`; with nothing entered it MUST call `onClose` at once.
 
 ### The template gallery
@@ -268,8 +269,9 @@ All reads and writes go through `@adh-sdk/data/adh-sites` (`useManagedSites`, `u
 
 ### The push commands
 
-- **push-target**: `sitePushCommands({ ecosystemId, slug, document, sampleData })` MUST address the site as `-E <ecosystemId> <slug>`, each a shell word, single-quoted unless it is made only of letters, digits and `_./:@%+=-`.
-- **push-data**: `dataPut` MUST read `adh sites data put <target> <key> '<json>'`, where the key is the first segment of the first `$data` pointer in page order (unescaped), or `<key>` when the page reads no data, and the JSON is the sample's whole value at that key, or `{}` when the sample has none, single-quoted for a POSIX shell.
+- **push-target**: `sitePushCommands({ ecosystemId, slug, document })` MUST be built from the new site alone (its ecosystem, slug and page), never from a template's sample data, and MUST address the site as `-E <ecosystemId> <slug>`, each a shell word, single-quoted unless it is made only of letters, digits and `_./:@%+=-`.
+- **push-data**: `dataPut` MUST read `adh sites data put <target> <key> '<json>'`, where the key is the first segment of the first `$data` pointer in page order (unescaped), or `<key>` when the page reads no data, single-quoted for a POSIX shell. The JSON is a placeholder shaped by the bound prop's catalog schema type (`"<text>"` for a string or anything untyped, `0` for a number, `false` for a boolean, `[]` for an array, `{}` for an object), nested under the pointer's later tokens (an all-digit token makes an array), or `{}` when the page reads no data.
+- **push-markdown**: When the first binding is a `markdown` element bound to a whole key, `dataPut` MUST instead read `adh sites data put <target> <key> --markdown <<'EOF'`, then `# <heading>`, a blank line, `<your Markdown>` and `EOF`, each on its own line, so the value carries real line breaks.
 - **push-log**: `logAppend` MUST read `adh sites log append <target> <stream> "Started"` for the first log-stream element in page order, and be `null` when the page has none.
 
 ### The layout view
@@ -302,7 +304,7 @@ All reads and writes go through `@adh-sdk/data/adh-sites` (`useManagedSites`, `u
 - **Foreground/Text**: Primary text `text-apt-text`, secondary `text-apt-text-muted`, tertiary `text-apt-text-dim`; lifespan tones as in **tone-colours**; the Deletes column, Archive menu row and Danger zone heading `text-apt-red`; Activate row actions `text-apt-green`.
 - **Border**: Cards `border-apt-border`; the Danger zone `border-apt-red/40`; the Archived card's foot `border-t border-apt-border`; the chosen theme option `border-apt-gold`; the slug field `border-apt-red` while it carries a slug error.
 - **Shadow**: None of its own; dialogs and menus use the `@adh-sdk/ui` components' own.
-- **Min/Max size**: The Site column `minmax(10rem, 2fr)`; the data key and stream columns `minmax(7rem, 2fr)`; the span select `w-32`; the days input `w-20`; the JSON viewer `max-h-[60vh]`; the settings grid is two columns from the `lg` breakpoint and one below it. The wizard dialog is 860px wide on Starting point, 640px on Name and on Access and lifespan, 1240px on Arrange and 760px on Done. The arranger's columns are `minmax(0, 13rem)`, `minmax(0, 1fr)` and `minmax(0, 17rem)` from `md`; a gallery thumbnail frame is `h-28`.
+- **Min/Max size**: The Site column `minmax(10rem, 2fr)`; the data key and stream columns `minmax(7rem, 2fr)`; the span select `w-32`; the days input `w-20`; the JSON viewer `max-h-[60vh]`; the settings grid is two columns from the `lg` breakpoint and one below it. The wizard dialog keeps one size on every step, from Starting point to Done: `min(60rem, 100vw - 2rem)` wide and `min(46rem, 90dvh)` high from `sm` (a sheet below it); the step track and header sit above a `DialogBody` that scrolls up and down, never sideways, and the footer sits below it. The step track fits on one line at that width. The arranger's columns are `minmax(0, 13rem)`, `minmax(0, 1fr)` and `minmax(0, 17rem)` from `md`; a gallery thumbnail frame is `h-28`.
 
 All colours are the family's `apt-*` tokens; the feature sets no raw colour. Badges, buttons, menus, dialogs, tables, the disclosure, switches, radio groups, inputs, selects and the callout are the `@adh-sdk/ui` components.
 
@@ -374,8 +376,8 @@ All colours are the family's `apt-*` tokens; the feature sets no raw colour. Bad
 | adh-sites-035 | parse-drop-empty | `["new", "run-monitor", "extra"]`; `["release-train", "layout", "extra"]` | `{ kind: "new", templateKey: "run-monitor" }`; `{ kind: "layout", slug: "release-train" }` ("ignores segments past the template key") |
 | adh-sites-036 | slug-from-title | "Narratives Run"; "  Release -- train! (v2) "; "Café menu"; 63 a's, a space and 16 b's; "" and "日本語" | `narratives-run`; `release-train-v2`; `caf-menu`; 63 a's; `site` (site-slug.test.ts) |
 | adh-sites-037 | slug-problem, slug-reserved | "Release", "-release", 65 x's; each reserved slug; "release-train" when taken; "narratives-run" | "Use lower-case letters, digits and hyphens."; "That address is reserved."; "A site already uses that address."; `null` |
-| adh-sites-038 | push-target, push-data, push-log | the Run monitor template at `eco-123` / `narratives-run` | `adh sites data put -E eco-123 narratives-run status '"running"'`; `adh sites log append -E eco-123 narratives-run main "Started"` (site-push-commands.test.ts) |
-| adh-sites-039 | push-data | a tile bound to `/stats/tokens/value`, sample `{ stats: { tokens: { value: "1.84M" } } }`; a bar bound to `/progress` with no sample; a page with no binding | `… dash stats '{"tokens":{"value":"1.84M"}}'`; `… custom progress '{}'` and `logAppend` null; `… hello <key> '{}'` |
+| adh-sites-038 | push-target, push-data, push-log | the Run monitor template at `eco-123` / `narratives-run` | `adh sites data put -E eco-123 narratives-run status '"<text>"'`; `adh sites log append -E eco-123 narratives-run main "Started"` (site-push-commands.test.ts) |
+| adh-sites-039 | push-data | a badge bound to `/stats/tokens/value`; a badge bound to `/items/0`; a progress bar bound to `/progress`; a page with no binding | `… dash stats '{"tokens":{"value":"<text>"}}'`; `… s items '["<text>"]'`; `… custom progress '{}'` and `logAppend` null; `… hello <key> '{}'` (site-push-commands.test.ts) |
 | adh-sites-040 | files-accept | an image, a PDF and a text file; `notes.md` with no type; a zip; exactly 25 MB and a byte more; an oversized zip | accepted; accepted; "isn't an image, PDF or text file."; accepted, then "is over 25 MB."; the size named first (site-file-accept.test.ts) |
 | adh-sites-041 | prop-kind-rules | a one-line string; a `maxLength` 2000 string and one named `markdown`; string-or-number; an enum, a boolean, a number; an array, an object, a choice admitting one | `text`; `longText`; `text`; `enum`, `boolean`, `number`; `json` (site-prop-kind.test.ts) |
 | adh-sites-042 | edit-add, edit-pure | `addSiteElement` of a known type at the top level; into a container; refused | appended with the catalog defaults, the input untouched; added to the container's children; the same document and a `null` id (site-document-edit.test.ts) |
@@ -518,7 +520,7 @@ The package owns the grammar below the prefix (`parseSitesPath`, `sitesPathOf`);
 | settings.slug-taken | "Another site already uses this slug. Choose another." | Slug refusal |
 | settings.slug-reserved | "This slug is reserved. Choose another." | Slug refusal |
 | data.clear-needs-active | "Activate the site to clear its data" | Clear tooltip on a site that is not active |
-| wizard.steps | "Starting point", "Name", "Arrange (Custom only)", "Access and lifespan", "Done" | Wizard step track |
+| wizard.steps | "Starting point", "Name", "Arrange", "Access and lifespan", "Done" | Wizard step track |
 | wizard.create | "Create site" / "Creating…" | Wizard Create button |
 | wizard.checking | "Checking…" | Wizard Next and layout Save while validating |
 | wizard.faults | "The page can't be saved yet:" | Wizard Arrange faults |
@@ -643,8 +645,12 @@ Not applicable: the feature writes no log; failures are shown to the user in the
   **Rationale**: Changing a page must not change anything else about the site, and leaving the template key keeps the site's template name; the validator is checked first so a refused save never leaves the reader guessing.
   **Approved**: pending
 
-- **Decision**: The Done step shows the exact `adh` commands for the new site, built from its page and its sample data.
-  **Rationale**: The next thing a new site needs is data; a command that works when pasted, against the key the page actually reads, is the shortest path to a live page.
+- **Decision**: The Done step shows the exact `adh` commands for the new site, built from its page alone, with placeholders where the values go.
+  **Rationale**: The next thing a new site needs is data; a command that works when pasted, against the key the page actually reads, is the shortest path to a live page. A template's sample data is the gallery's demo content, not the reader's: putting it in the command pasted someone else's text, with escaped line breaks, into the new site.
+  **Approved**: pending
+
+- **Decision**: The wizard dialog keeps one size on every step and scrolls its body.
+  **Rationale**: A dialog that resized per step moved its buttons under the pointer and wrapped its step track; one size, with the body scrolling, keeps every control where it was.
   **Approved**: pending
 
 - **Decision**: The Files card checks size and type in the browser, uploads straight to storage, and names each backend refusal in a sentence.
@@ -691,6 +697,7 @@ The feature separates its concerns: the path grammar, the time wording, the sett
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 2.0.0 | 2026-12-02 | Mike Fullerton | Wizard keeps one size on every step and scrolls its body; step track reads Arrange; Done snippets wrap; push commands built from the new site alone (placeholders, Markdown heredoc), never template sample data |
 | 1.4.0 | 2026-12-02 | Mike Fullerton | Add named-ecosystem-scope: a host may open Sites on one named ecosystem (a product's Sites row), as its manager; vector adh-sites-079 |
 | 1.3.0 | 2026-12-01 | Mike Fullerton | Phase 10: the visitor view (AdhSitesVisitorFeature: owner header, active-site cards, slim site bar, one not-available state with Sign in when signed out), useSitesNow and the shared siteDisplayName (vectors 070-077) |
 | 1.2.0 | 2026-12-01 | Mike Fullerton | Phase 9: the new site wizard and template gallery, the arranger and prop editor, document edits, slug rules (reserved set built on RESERVED_SITE_SLUGS), push commands, the layout view and Edit layout, the Files card, shared access fields, New site enabled for managers, and the new and layout path views |

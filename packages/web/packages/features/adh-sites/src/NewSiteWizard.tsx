@@ -28,6 +28,7 @@ import { Button } from "@adh-sdk/ui/components/button";
 import { CodeSnippet } from "@adh-sdk/ui/components/code-snippet";
 import {
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -64,31 +65,31 @@ export interface NewSiteWizardProps {
 
 type Step = "start" | "name" | "arrange" | "access" | "done";
 
-const STEP_LABELS = ["Starting point", "Name", "Arrange (Custom only)", "Access and lifespan", "Done"] as const;
+// Short labels, so the track fits on one line at the dialog's width. That Arrange is for Custom
+// only is said where it matters: under the Starting point heading and the Arrange one.
+const STEP_LABELS = ["Starting point", "Name", "Arrange", "Access and lifespan", "Done"] as const;
 const STEP_INDEX: Record<Step, number> = { start: 0, name: 1, arrange: 2, access: 3, done: 4 };
 
 /** Each step's heading and the line under it. */
 const STEP_TEXT: Record<Exclude<Step, "done">, { title: string; description: string }> = {
   start: {
     title: "Choose a starting point",
-    description: "Pick a template, or build the page yourself. You can change the layout later.",
+    description:
+      "Pick a template, or choose Custom to arrange the page yourself (a template skips Arrange). You can change the layout later.",
   },
   name: { title: "Name", description: "The title is shown on the page. The slug is its address." },
   arrange: {
     title: "Arrange",
-    description: "Add elements from the left, order them in the middle, and set the selected one on the right.",
+    description:
+      "For a Custom page: add elements from the left, order them in the middle, and set the selected one on the right.",
   },
   access: { title: "Access and lifespan", description: "Who can open the site, and how long it stays live." },
 };
 
-/** The dialog's width on each step, as the mockup draws it. */
-const STEP_WIDTH: Record<Step, string> = {
-  start: "sm:max-w-[860px]",
-  name: "sm:max-w-[640px]",
-  arrange: "sm:max-w-[1240px]",
-  access: "sm:max-w-[640px]",
-  done: "sm:max-w-[760px]",
-};
+// One size from the first step to Done, so the dialog never resizes while it is used: wide
+// enough for Arrange's three columns, and as tall as the screen allows up to 46rem. A step with
+// more than fits scrolls up and down inside DialogBody; the header, track and buttons stay put.
+const WIZARD_SIZE = "flex flex-col sm:h-[min(46rem,90dvh)] sm:w-[min(60rem,calc(100vw-2rem))] sm:max-w-none";
 
 const DEFAULT_LIFESPAN: AdhSiteLifespan = {
   inactiveAfterMinutes: SITE_DEFAULT_SPAN_MINUTES,
@@ -247,12 +248,9 @@ export function NewSiteWizard({ initialTemplateKey, takenSlugs, onClose, onCreat
           if (!open) requestClose();
         }}
       >
-        <DialogContent
-          sheetOnPhone
-          className={cn("max-h-[90dvh] overflow-y-auto", STEP_WIDTH[step])}
-        >
-          <StepTrack steps={STEP_LABELS} current={STEP_INDEX[step]} className="pr-8" />
-          <DialogHeader>
+        <DialogContent sheetOnPhone className={WIZARD_SIZE}>
+          <StepTrack steps={STEP_LABELS} current={STEP_INDEX[step]} className="shrink-0 pr-8" />
+          <DialogHeader className="shrink-0">
             <DialogTitle>{heading.title}</DialogTitle>
             <DialogDescription>
               {step === "done" && created
@@ -262,108 +260,109 @@ export function NewSiteWizard({ initialTemplateKey, takenSlugs, onClose, onCreat
             </DialogDescription>
           </DialogHeader>
 
-          {step === "start" && <SiteTemplateGallery selected={templateKey} onSelect={setTemplateKey} />}
+          <DialogBody>
+            {step === "start" && <SiteTemplateGallery selected={templateKey} onSelect={setTemplateKey} />}
 
-          {step === "name" && (
-            <div className="flex flex-col gap-4">
-              <Field label="Title" htmlFor={`${ids}-title`}>
-                <Input
-                  id={`${ids}-title`}
-                  value={title}
-                  autoFocus
-                  onChange={(e) => setTitle(e.target.value)}
-                />
-              </Field>
-              <Field label="Slug" htmlFor={`${ids}-slug`}>
-                <div
-                  className={cn(
-                    fieldShellClass,
-                    "flex h-9 items-center overflow-hidden focus-within:border-apt-gold",
-                    slugProblem && "border-apt-red",
-                  )}
-                >
-                  <span className="shrink-0 pl-3 font-mono text-xs whitespace-nowrap text-apt-text-dim">
-                    {host}/{workspaceSlug}/sites/
-                  </span>
+            {step === "name" && (
+              <div className="flex flex-col gap-4">
+                <Field label="Title" htmlFor={`${ids}-title`}>
                   <Input
-                    id={`${ids}-slug`}
-                    value={slug}
-                    aria-invalid={slugProblem ? true : undefined}
-                    aria-describedby={`${ids}-slug-hint`}
-                    onChange={(e) => setSlugInput(e.target.value)}
-                    className="h-full min-w-0 rounded-none border-0 bg-transparent pl-0.5 font-mono focus-visible:ring-0 aria-invalid:ring-0"
+                    id={`${ids}-title`}
+                    value={title}
+                    autoFocus
+                    onChange={(e) => setTitle(e.target.value)}
                   />
-                </div>
-                <div id={`${ids}-slug-hint`}>
-                  {slugProblem ? (
-                    <ErrorText error={slugProblem} className="text-xs" />
-                  ) : (
-                    <p className="text-xs text-apt-text-dim">
-                      Your site will be at <code className="font-mono text-apt-text-muted">{siteUrl}</code> ·{" "}
-                      <span className="text-apt-green">✓ available</span>
-                    </p>
-                  )}
-                </div>
-              </Field>
-              <Field
-                label={
-                  <>
-                    Description <span className="text-apt-text-dim">(optional)</span>
-                  </>
-                }
-                htmlFor={`${ids}-description`}
-              >
-                <Textarea
-                  id={`${ids}-description`}
-                  rows={2}
-                  value={description}
-                  onChange={(e) => setDescription(e.target.value)}
+                </Field>
+                <Field label="Slug" htmlFor={`${ids}-slug`}>
+                  <div
+                    className={cn(
+                      fieldShellClass,
+                      "flex h-9 items-center overflow-hidden focus-within:border-apt-gold",
+                      slugProblem && "border-apt-red",
+                    )}
+                  >
+                    <span className="shrink-0 pl-3 font-mono text-xs whitespace-nowrap text-apt-text-dim">
+                      {host}/{workspaceSlug}/sites/
+                    </span>
+                    <Input
+                      id={`${ids}-slug`}
+                      value={slug}
+                      aria-invalid={slugProblem ? true : undefined}
+                      aria-describedby={`${ids}-slug-hint`}
+                      onChange={(e) => setSlugInput(e.target.value)}
+                      className="h-full min-w-0 rounded-none border-0 bg-transparent pl-0.5 font-mono focus-visible:ring-0 aria-invalid:ring-0"
+                    />
+                  </div>
+                  <div id={`${ids}-slug-hint`}>
+                    {slugProblem ? (
+                      <ErrorText error={slugProblem} className="text-xs" />
+                    ) : (
+                      <p className="text-xs text-apt-text-dim">
+                        Your site will be at <code className="font-mono text-apt-text-muted">{siteUrl}</code> ·{" "}
+                        <span className="text-apt-green">✓ available</span>
+                      </p>
+                    )}
+                  </div>
+                </Field>
+                <Field
+                  label={
+                    <>
+                      Description <span className="text-apt-text-dim">(optional)</span>
+                    </>
+                  }
+                  htmlFor={`${ids}-description`}
+                >
+                  <Textarea
+                    id={`${ids}-description`}
+                    rows={2}
+                    value={description}
+                    onChange={(e) => setDescription(e.target.value)}
+                  />
+                </Field>
+              </div>
+            )}
+
+            {step === "arrange" && (
+              <div className="flex flex-col gap-3">
+                <SiteArranger
+                  document={document}
+                  disabled={checking}
+                  onChange={(next) => {
+                    // Read-only while the check runs, so the checked document is the one created.
+                    if (checking) return;
+                    setDocument(next);
+                    setFaults(null);
+                  }}
                 />
-              </Field>
-            </div>
-          )}
+                <ErrorText error={checkError} />
+                {faults && <LayoutFaults document={document} {...faults} />}
+              </div>
+            )}
 
-          {step === "arrange" && (
-            <div className="flex flex-col gap-3">
-              <SiteArranger
-                document={document}
-                disabled={checking}
-                onChange={(next) => {
-                  // Read-only while the check runs, so the checked document is the one created.
-                  if (checking) return;
-                  setDocument(next);
-                  setFaults(null);
-                }}
+            {step === "access" && (
+              <div className="flex flex-col gap-4">
+                <div className="flex flex-col gap-1.5">
+                  <span className="text-xs font-medium text-apt-text-muted">Visibility</span>
+                  <SiteVisibilityField value={visibility} onChange={setVisibility} />
+                </div>
+                <div className="flex flex-col gap-2.5">
+                  <span className="text-xs font-medium text-apt-text-muted">Lifespan</span>
+                  <SiteLifespanFields value={lifespan} onChange={setLifespan} />
+                </div>
+              </div>
+            )}
+
+            {step === "done" && created && (
+              <DoneStep
+                site={created}
+                siteUrl={`${origin}/${workspaceSlug}/sites/${created.slug}`}
+                ecosystemId={ecosystemId}
+                document={isCustom ? document : (template?.document ?? emptySiteDocument())}
               />
-              <ErrorText error={checkError} />
-              {faults && <LayoutFaults document={document} {...faults} />}
-            </div>
-          )}
+            )}
+          </DialogBody>
 
-          {step === "access" && (
-            <div className="flex flex-col gap-4">
-              <div className="flex flex-col gap-1.5">
-                <span className="text-xs font-medium text-apt-text-muted">Visibility</span>
-                <SiteVisibilityField value={visibility} onChange={setVisibility} />
-              </div>
-              <div className="flex flex-col gap-2.5">
-                <span className="text-xs font-medium text-apt-text-muted">Lifespan</span>
-                <SiteLifespanFields value={lifespan} onChange={setLifespan} />
-              </div>
-            </div>
-          )}
-
-          {step === "done" && created && (
-            <DoneStep
-              site={created}
-              siteUrl={`${origin}/${workspaceSlug}/sites/${created.slug}`}
-              ecosystemId={ecosystemId}
-              document={isCustom ? document : (template?.document ?? emptySiteDocument())}
-              sampleData={isCustom ? undefined : template?.sampleData}
-            />
-          )}
-
-          <DialogFooter>
+          <DialogFooter className="shrink-0">
             {step === "start" && (
               <>
                 <Button variant="ghost" size="sm" onClick={requestClose}>
@@ -453,15 +452,14 @@ function DoneStep({
   siteUrl,
   ecosystemId,
   document,
-  sampleData,
 }: {
   site: AdhManagedSite;
   siteUrl: string;
   ecosystemId: string;
   document: SiteDocument;
-  sampleData: Record<string, unknown> | undefined;
 }) {
-  const { dataPut, logAppend } = sitePushCommands({ ecosystemId, slug: site.slug, document, sampleData });
+  // Built from the new site alone (its ecosystem, slug and document), never a template's sample data.
+  const { dataPut, logAppend } = sitePushCommands({ ecosystemId, slug: site.slug, document });
   return (
     <div className="flex flex-col gap-4">
       <Snippet label="Site address" code={siteUrl} />
@@ -485,7 +483,7 @@ function Snippet({ label, code }: { label: string; code: string }) {
   return (
     <div className="flex flex-col gap-1.5">
       <span className="text-xs font-medium text-apt-text-muted">{label}</span>
-      <CodeSnippet code={code} />
+      <CodeSnippet code={code} wrap />
     </div>
   );
 }

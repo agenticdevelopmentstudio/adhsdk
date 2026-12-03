@@ -59,8 +59,12 @@
   **Rationale**: Changing a page must not change anything else about the site, and leaving the template key keeps the site's template name; the validator is checked first so a refused save never leaves the reader guessing.
   **Approved**: pending
 
-- **Decision**: The Done step shows the exact `adh` commands for the new site, built from its page and its sample data.
-  **Rationale**: The next thing a new site needs is data; a command that works when pasted, against the key the page actually reads, is the shortest path to a live page.
+- **Decision**: The Done step shows the exact `adh` commands for the new site, built from its page alone, with placeholders where the values go.
+  **Rationale**: The next thing a new site needs is data; a command that works when pasted, against the key the page actually reads, is the shortest path to a live page. A template's sample data is the gallery's demo content, not the reader's: putting it in the command pasted someone else's text, with escaped line breaks, into the new site.
+  **Approved**: pending
+
+- **Decision**: The wizard dialog keeps one size on every step and scrolls its body.
+  **Rationale**: A dialog that resized per step moved its buttons under the pointer and wrapped its step track; one size, with the body scrolling, keeps every control where it was.
   **Approved**: pending
 
 - **Decision**: The Files card checks size and type in the browser, uploads straight to storage, and names each backend refusal in a sentence.
