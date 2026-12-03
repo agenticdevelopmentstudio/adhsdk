@@ -1,0 +1,708 @@
+{
+  "products": [
+    {
+      "name": "AIPlugins",
+      "path": "packages/apple/AIPlugins",
+      "version": {
+        "format": "xcodegen",
+        "file": "packages/apple/AIPlugins/project.yml"
+      }
+    },
+    {
+      "name": "AgenticDeveloperHubClient",
+      "path": "packages/apple/AgenticDeveloperHubClient",
+      "version": {
+        "format": "xcodegen",
+        "file": "packages/apple/AgenticDeveloperHubClient/project.yml"
+      }
+    },
+    {
+      "name": "AgenticDeveloperHubSDK",
+      "path": "packages/apple/AgenticDeveloperHubSDK",
+      "version": {
+        "format": "version_file",
+        "file": "packages/apple/AgenticDeveloperHubSDK/VERSION"
+      }
+    },
+    {
+      "name": "AgenticDeveloperHubSDKApp",
+      "path": "packages/apple/AgenticDeveloperHubSDKApp",
+      "version": {
+        "format": "xcodegen",
+        "file": "packages/apple/AgenticDeveloperHubSDKApp/project.yml"
+      }
+    },
+    {
+      "name": "AvatarAnimationEngine",
+      "path": "packages/apple/AvatarAnimationEngine",
+      "version": {
+        "format": "xcodegen",
+        "file": "packages/apple/AvatarAnimationEngine/project.yml"
+      }
+    },
+    {
+      "name": "AgenticDeveloperHubSDKSampleApp",
+      "path": "packages/apple/SampleApp",
+      "version": {
+        "format": "xcodegen",
+        "file": "packages/apple/SampleApp/project.yml"
+      }
+    },
+    {
+      "name": "apt-terminal",
+      "path": "packages/terminal",
+      "version": {
+        "format": "pyproject",
+        "file": "packages/terminal/pyproject.toml"
+      },
+      "clis": [
+        {
+          "name": "apt",
+          "command": [
+            "apt"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "adhsdk",
+      "path": "packages/web",
+      "version": {
+        "format": "package_json",
+        "file": "packages/web/package.json"
+      }
+    },
+    {
+      "name": "adh",
+      "path": "packages/web/packages/adh",
+      "version": {
+        "format": "package_json",
+        "file": "packages/web/packages/adh/package.json"
+      }
+    },
+    {
+      "name": "adh-api-types",
+      "path": "packages/web/packages/adh-api-types",
+      "version": {
+        "format": "package_json",
+        "file": "packages/web/packages/adh-api-types/package.json"
+      }
+    },
+    {
+      "name": "adh-next-config",
+      "path": "packages/web/packages/adh-next-config",
+      "version": {
+        "format": "package_json",
+        "file": "packages/web/packages/adh-next-config/package.json"
+      }
+    },
+    {
+      "name": "adh-registry",
+      "path": "packages/web/packages/adh-registry",
+      "version": {
+        "format": "package_json",
+        "file": "packages/web/packages/adh-registry/package.json"
+      }
+    },
+    {
+      "name": "adh-site-config",
+      "path": "packages/web/packages/adh-site-config",
+      "version": {
+        "format": "package_json",
+        "file": "packages/web/packages/adh-site-config/package.json"
+      }
+    },
+    {
+      "name": "adh-site-homes",
+      "path": "packages/web/packages/adh-site-homes",
+      "version": {
+        "format": "package_json",
+        "file": "packages/web/packages/adh-site-homes/package.json"
+      }
+    },
+    {
+      "name": "adh-ui",
+      "path": "packages/web/packages/adh-ui",
+      "version": {
+        "format": "package_json",
+        "file": "packages/web/packages/adh-ui/package.json"
+      }
+    },
+    {
+      "name": "analytics",
+      "path": "packages/web/packages/analytics",
+      "version": {
+        "format": "package_json",
+        "file": "packages/web/packages/analytics/package.json"
+      }
+    },
+    {
+      "name": "api-explorer",
+      "path": "packages/web/packages/api-explorer",
+      "version": {
+        "format": "package_json",
+        "file": "packages/web/packages/api-explorer/package.json"
+      }
+    },
+    {
+      "name": "auth",
+      "path": "packages/web/packages/auth",
+      "version": {
+        "format": "package_json",
+        "file": "packages/web/packages/auth/package.json"
+      }
+    },
+    {
+      "name": "avatar",
+      "path": "packages/web/packages/avatar",
+      "version": {
+        "format": "package_json",
+        "file": "packages/web/packages/avatar/package.json"
+      }
+    },
+    {
+      "name": "avatar-engine",
+      "path": "packages/web/packages/avatar-engine",
+      "version": {
+        "format": "package_json",
+        "file": "packages/web/packages/avatar-engine/package.json"
+      }
+    },
+    {
+      "name": "chat",
+      "path": "packages/web/packages/chat",
+      "version": {
+        "format": "package_json",
+        "file": "packages/web/packages/chat/package.json"
+      }
+    },
+    {
+      "name": "chrome",
+      "path": "packages/web/packages/chrome",
+      "version": {
+        "format": "package_json",
+        "file": "packages/web/packages/chrome/package.json"
+      }
+    },
+    {
+      "name": "controls",
+      "path": "packages/web/packages/controls",
+      "version": {
+        "format": "package_json",
+        "file": "packages/web/packages/controls/package.json"
+      }
+    },
+    {
+      "name": "crud",
+      "path": "packages/web/packages/crud",
+      "version": {
+        "format": "package_json",
+        "file": "packages/web/packages/crud/package.json"
+      }
+    },
+    {
+      "name": "data",
+      "path": "packages/web/packages/data",
+      "version": {
+        "format": "package_json",
+        "file": "packages/web/packages/data/package.json"
+      }
+    },
+    {
+      "name": "deploy-platform",
+      "path": "packages/web/packages/deploy-platform",
+      "version": {
+        "format": "package_json",
+        "file": "packages/web/packages/deploy-platform/package.json"
+      }
+    },
+    {
+      "name": "editing",
+      "path": "packages/web/packages/editing",
+      "version": {
+        "format": "package_json",
+        "file": "packages/web/packages/editing/package.json"
+      }
+    },
+    {
+      "name": "account",
+      "path": "packages/web/packages/features/account",
+      "version": {
+        "format": "package_json",
+        "file": "packages/web/packages/features/account/package.json"
+      }
+    },
+    {
+      "name": "adh-admin",
+      "path": "packages/web/packages/features/adh-admin",
+      "version": {
+        "format": "package_json",
+        "file": "packages/web/packages/features/adh-admin/package.json"
+      }
+    },
+    {
+      "name": "adh-billing",
+      "path": "packages/web/packages/features/adh-billing",
+      "version": {
+        "format": "package_json",
+        "file": "packages/web/packages/features/adh-billing/package.json"
+      }
+    },
+    {
+      "name": "adh-ecosystem-panes",
+      "path": "packages/web/packages/features/adh-ecosystem-panes",
+      "version": {
+        "format": "package_json",
+        "file": "packages/web/packages/features/adh-ecosystem-panes/package.json"
+      }
+    },
+    {
+      "name": "adh-products",
+      "path": "packages/web/packages/features/adh-products",
+      "version": {
+        "format": "package_json",
+        "file": "packages/web/packages/features/adh-products/package.json"
+      }
+    },
+    {
+      "name": "adh-registries",
+      "path": "packages/web/packages/features/adh-registries",
+      "version": {
+        "format": "package_json",
+        "file": "packages/web/packages/features/adh-registries/package.json"
+      }
+    },
+    {
+      "name": "adh-sites",
+      "path": "packages/web/packages/features/adh-sites",
+      "version": {
+        "format": "package_json",
+        "file": "packages/web/packages/features/adh-sites/package.json"
+      }
+    },
+    {
+      "name": "ai-settings",
+      "path": "packages/web/packages/features/ai-settings",
+      "version": {
+        "format": "package_json",
+        "file": "packages/web/packages/features/ai-settings/package.json"
+      }
+    },
+    {
+      "name": "authentication",
+      "path": "packages/web/packages/features/authentication",
+      "version": {
+        "format": "package_json",
+        "file": "packages/web/packages/features/authentication/package.json"
+      }
+    },
+    {
+      "name": "bitbag",
+      "path": "packages/web/packages/features/bitbag",
+      "version": {
+        "format": "package_json",
+        "file": "packages/web/packages/features/bitbag/package.json"
+      }
+    },
+    {
+      "name": "categories",
+      "path": "packages/web/packages/features/categories",
+      "version": {
+        "format": "package_json",
+        "file": "packages/web/packages/features/categories/package.json"
+      }
+    },
+    {
+      "name": "dashboards",
+      "path": "packages/web/packages/features/dashboards",
+      "version": {
+        "format": "package_json",
+        "file": "packages/web/packages/features/dashboards/package.json"
+      }
+    },
+    {
+      "name": "ecosystem-config",
+      "path": "packages/web/packages/features/ecosystem-config",
+      "version": {
+        "format": "package_json",
+        "file": "packages/web/packages/features/ecosystem-config/package.json"
+      }
+    },
+    {
+      "name": "ecosystems",
+      "path": "packages/web/packages/features/ecosystems",
+      "version": {
+        "format": "package_json",
+        "file": "packages/web/packages/features/ecosystems/package.json"
+      }
+    },
+    {
+      "name": "games",
+      "path": "packages/web/packages/features/games",
+      "version": {
+        "format": "package_json",
+        "file": "packages/web/packages/features/games/package.json"
+      }
+    },
+    {
+      "name": "gamification",
+      "path": "packages/web/packages/features/gamification",
+      "version": {
+        "format": "package_json",
+        "file": "packages/web/packages/features/gamification/package.json"
+      }
+    },
+    {
+      "name": "hosted-login",
+      "path": "packages/web/packages/features/hosted-login",
+      "version": {
+        "format": "package_json",
+        "file": "packages/web/packages/features/hosted-login/package.json"
+      }
+    },
+    {
+      "name": "integrations",
+      "path": "packages/web/packages/features/integrations",
+      "version": {
+        "format": "package_json",
+        "file": "packages/web/packages/features/integrations/package.json"
+      }
+    },
+    {
+      "name": "jobs",
+      "path": "packages/web/packages/features/jobs",
+      "version": {
+        "format": "package_json",
+        "file": "packages/web/packages/features/jobs/package.json"
+      }
+    },
+    {
+      "name": "knowledgebases",
+      "path": "packages/web/packages/features/knowledgebases",
+      "version": {
+        "format": "package_json",
+        "file": "packages/web/packages/features/knowledgebases/package.json"
+      }
+    },
+    {
+      "name": "notebook",
+      "path": "packages/web/packages/features/notebook",
+      "version": {
+        "format": "package_json",
+        "file": "packages/web/packages/features/notebook/package.json"
+      }
+    },
+    {
+      "name": "organizations",
+      "path": "packages/web/packages/features/organizations",
+      "version": {
+        "format": "package_json",
+        "file": "packages/web/packages/features/organizations/package.json"
+      }
+    },
+    {
+      "name": "personas",
+      "path": "packages/web/packages/features/personas",
+      "version": {
+        "format": "package_json",
+        "file": "packages/web/packages/features/personas/package.json"
+      }
+    },
+    {
+      "name": "product-admin",
+      "path": "packages/web/packages/features/product-admin",
+      "version": {
+        "format": "package_json",
+        "file": "packages/web/packages/features/product-admin/package.json"
+      }
+    },
+    {
+      "name": "profile",
+      "path": "packages/web/packages/features/profile",
+      "version": {
+        "format": "package_json",
+        "file": "packages/web/packages/features/profile/package.json"
+      }
+    },
+    {
+      "name": "projects",
+      "path": "packages/web/packages/features/projects",
+      "version": {
+        "format": "package_json",
+        "file": "packages/web/packages/features/projects/package.json"
+      }
+    },
+    {
+      "name": "registry",
+      "path": "packages/web/packages/features/registry",
+      "version": {
+        "format": "package_json",
+        "file": "packages/web/packages/features/registry/package.json"
+      }
+    },
+    {
+      "name": "research",
+      "path": "packages/web/packages/features/research",
+      "version": {
+        "format": "package_json",
+        "file": "packages/web/packages/features/research/package.json"
+      }
+    },
+    {
+      "name": "shipr",
+      "path": "packages/web/packages/features/shipr",
+      "version": {
+        "format": "package_json",
+        "file": "packages/web/packages/features/shipr/package.json"
+      }
+    },
+    {
+      "name": "support-access",
+      "path": "packages/web/packages/features/support-access",
+      "version": {
+        "format": "package_json",
+        "file": "packages/web/packages/features/support-access/package.json"
+      }
+    },
+    {
+      "name": "teams",
+      "path": "packages/web/packages/features/teams",
+      "version": {
+        "format": "package_json",
+        "file": "packages/web/packages/features/teams/package.json"
+      }
+    },
+    {
+      "name": "hub-mail",
+      "path": "packages/web/packages/hub-mail",
+      "version": {
+        "format": "package_json",
+        "file": "packages/web/packages/hub-mail/package.json"
+      }
+    },
+    {
+      "name": "landing",
+      "path": "packages/web/packages/landing",
+      "version": {
+        "format": "package_json",
+        "file": "packages/web/packages/landing/package.json"
+      }
+    },
+    {
+      "name": "markdown",
+      "path": "packages/web/packages/markdown",
+      "version": {
+        "format": "package_json",
+        "file": "packages/web/packages/markdown/package.json"
+      }
+    },
+    {
+      "name": "messaging",
+      "path": "packages/web/packages/messaging",
+      "version": {
+        "format": "package_json",
+        "file": "packages/web/packages/messaging/package.json"
+      }
+    },
+    {
+      "name": "model",
+      "path": "packages/web/packages/model",
+      "version": {
+        "format": "package_json",
+        "file": "packages/web/packages/model/package.json"
+      }
+    },
+    {
+      "name": "next-env",
+      "path": "packages/web/packages/next-env",
+      "version": {
+        "format": "package_json",
+        "file": "packages/web/packages/next-env/package.json"
+      }
+    },
+    {
+      "name": "next-headers",
+      "path": "packages/web/packages/next-headers",
+      "version": {
+        "format": "package_json",
+        "file": "packages/web/packages/next-headers/package.json"
+      }
+    },
+    {
+      "name": "next-preflight",
+      "path": "packages/web/packages/next-preflight",
+      "version": {
+        "format": "package_json",
+        "file": "packages/web/packages/next-preflight/package.json"
+      }
+    },
+    {
+      "name": "persona",
+      "path": "packages/web/packages/persona",
+      "version": {
+        "format": "package_json",
+        "file": "packages/web/packages/persona/package.json"
+      }
+    },
+    {
+      "name": "popover",
+      "path": "packages/web/packages/popover",
+      "version": {
+        "format": "package_json",
+        "file": "packages/web/packages/popover/package.json"
+      }
+    },
+    {
+      "name": "registry-profile",
+      "path": "packages/web/packages/registry-profile",
+      "version": {
+        "format": "package_json",
+        "file": "packages/web/packages/registry-profile/package.json"
+      }
+    },
+    {
+      "name": "registry-types",
+      "path": "packages/web/packages/registry-types",
+      "version": {
+        "format": "package_json",
+        "file": "packages/web/packages/registry-types/package.json"
+      }
+    },
+    {
+      "name": "releases",
+      "path": "packages/web/packages/releases",
+      "version": {
+        "format": "package_json",
+        "file": "packages/web/packages/releases/package.json"
+      }
+    },
+    {
+      "name": "resource",
+      "path": "packages/web/packages/resource",
+      "version": {
+        "format": "package_json",
+        "file": "packages/web/packages/resource/package.json"
+      }
+    },
+    {
+      "name": "search",
+      "path": "packages/web/packages/search",
+      "version": {
+        "format": "package_json",
+        "file": "packages/web/packages/search/package.json"
+      }
+    },
+    {
+      "name": "site-renderer",
+      "path": "packages/web/packages/site-renderer",
+      "version": {
+        "format": "package_json",
+        "file": "packages/web/packages/site-renderer/package.json"
+      }
+    },
+    {
+      "name": "site-template",
+      "path": "packages/web/packages/site-template",
+      "version": {
+        "format": "package_json",
+        "file": "packages/web/packages/site-template/package.json"
+      }
+    },
+    {
+      "name": "skeleton",
+      "path": "packages/web/packages/site-template/skeleton",
+      "version": {
+        "format": "package_json",
+        "file": "packages/web/packages/site-template/skeleton/package.json"
+      }
+    },
+    {
+      "name": "app-root",
+      "path": "packages/web/packages/site-template/starters/feature-site/site/app-root",
+      "version": {
+        "format": "version_file",
+        "file": "packages/web/packages/site-template/starters/feature-site/site/app-root/VERSION"
+      }
+    },
+    {
+      "name": "status-server",
+      "path": "packages/web/packages/status-server",
+      "version": {
+        "format": "package_json",
+        "file": "packages/web/packages/status-server/package.json"
+      }
+    },
+    {
+      "name": "status-web",
+      "path": "packages/web/packages/status-web",
+      "version": {
+        "format": "package_json",
+        "file": "packages/web/packages/status-web/package.json"
+      }
+    },
+    {
+      "name": "textlens",
+      "path": "packages/web/packages/textlens",
+      "version": {
+        "format": "package_json",
+        "file": "packages/web/packages/textlens/package.json"
+      }
+    },
+    {
+      "name": "themes",
+      "path": "packages/web/packages/themes",
+      "version": {
+        "format": "package_json",
+        "file": "packages/web/packages/themes/package.json"
+      }
+    },
+    {
+      "name": "ui",
+      "path": "packages/web/packages/ui",
+      "version": {
+        "format": "package_json",
+        "file": "packages/web/packages/ui/package.json"
+      }
+    },
+    {
+      "name": "viewport",
+      "path": "packages/web/packages/viewport",
+      "version": {
+        "format": "package_json",
+        "file": "packages/web/packages/viewport/package.json"
+      }
+    },
+    {
+      "name": "adk-textmate-resources",
+      "path": "tools/apple/textmate",
+      "version": {
+        "format": "version_file",
+        "file": "tools/apple/textmate/VERSION"
+      }
+    },
+    {
+      "name": "embedding-parity-node",
+      "path": "tools/embedding-parity/node",
+      "version": {
+        "format": "version_file",
+        "file": "tools/embedding-parity/node/VERSION"
+      }
+    },
+    {
+      "name": "adhsdk-demo",
+      "path": "websites/demo",
+      "version": {
+        "format": "package_json",
+        "file": "websites/demo/package.json"
+      }
+    },
+    {
+      "name": "adhsdk-web-site",
+      "path": "websites/site",
+      "version": {
+        "format": "version_file",
+        "file": "websites/site/VERSION"
+      }
+    }
+  ]
+}
