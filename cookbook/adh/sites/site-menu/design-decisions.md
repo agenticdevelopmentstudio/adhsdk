@@ -51,3 +51,6 @@
 **Rationale**: The source holds no string catalog and no minimum target size for the trailing controls, so writing either as a requirement would describe behavior that does not exist.
 **Approved**: pending
 
+**Decision**: The workspace menu sections its rows by kind — the personal workspace, then Organizations, then Teams — and gives an admin one Admin row to the admin site.
+**Rationale**: Mike, 2026-12-02: "the personal workspace first, then an Organizations subtitle with the orgs under it", and "if the user is an adh admin, add Admin in its own section under the orgs, a link to the admin site". The feed says which kind each row is (`MenuWorkspace.kind`), so the menu stays data-free; a row with no kind stays under Workspaces, so a host that says nothing keeps today's one list. The Admin row is the admin site alone, not the site menu's whole Admin flyout: this menu is the workspaces, and the operations console is its one door out (Builds and Fleet Monitor stay in the site menu). It reverses the earlier rule that the swap drops `userIsAdmin`.
+**Approved**: pending

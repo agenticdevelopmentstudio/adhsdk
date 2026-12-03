@@ -5,10 +5,19 @@ Dispatch (`SiteMenuSwitcher`):
 - **dispatch-marketing-route**: The switcher MUST render `MarketingSiteMenu` on the landing `/`, on every other hub page, and on every satellite site, at every auth state. A signed-out visitor on a hub workspace path gets `WorkspaceSiteMenu`, because the route test does not look at auth.
 - **dispatch-workspace-swap**: The switcher MUST render `WorkspaceMenu` in place of both site menus when the user is authenticated, the route is a workspace route, and a workspaces context is present.
 - **dispatch-no-provider**: The switcher MUST keep a site menu at every auth state on a host that supplies no workspaces context.
-- **dispatch-swap-no-admin**: The switcher MUST NOT pass `userIsAdmin` to `WorkspaceMenu`.
+- **dispatch-swap-admin**: The switcher MUST pass `userIsAdmin` through to `WorkspaceMenu`, which shows the Admin section from it (workspace-menu-admin).
 - **dispatch-swap-no-trigger-content**: The switcher MUST NOT pass `triggerContent` to `WorkspaceMenu`.
-- **dispatch-swap-passthrough**: The switcher MUST pass `currentSiteId`, `resolveHref`, `personalSlug`, `hubOffersFeature`, `onSettings`, `settingsHref`, `navLinks` and `triggerClassName` through to `WorkspaceMenu`.
+- **dispatch-swap-passthrough**: The switcher MUST pass `currentSiteId`, `resolveHref`, `personalSlug`, `hubOffersFeature`, `userIsAdmin`, `onSettings`, `settingsHref`, `navLinks` and `triggerClassName` through to `WorkspaceMenu`.
 - **dispatch-prefetch**: The switcher MUST render `PrefetchSiblingSites` beside whichever site menu it shows, and MUST NOT render it with `WorkspaceMenu`.
+
+Workspace menu sections (`WorkspaceMenu`, swapped in by the dispatcher):
+
+- **workspace-menu-personal-first**: The workspace menu MUST list the rows whose `kind` is `personal` first, under the "Workspaces" heading, together with every row that carries no `kind`.
+- **workspace-menu-organizations**: The workspace menu MUST list the rows whose `kind` is `organization` next, in their own section under an "Organizations" heading, and MUST draw no such heading when there are none.
+- **workspace-menu-teams**: The workspace menu MUST list the rows whose `kind` is `team` after the organizations, in their own section under a "Teams" heading, and MUST draw no such heading when there are none.
+- **workspace-menu-admin**: The workspace menu MUST show, below the workspace sections and above Help, an "Admin" section holding one row, "Admin", that leads to the registry's `admin` site for the current environment (the landing, never a carried workspace or an in-hub route), when `userIsAdmin` is exactly true, and MUST treat undefined and false identically.
+- **workspace-menu-admin-navigation**: Choosing the Admin row MUST go the site menu's way: a cross-site full-page load, wrapped through `resolveHref` in the current environment, after the leave-this-page confirmation.
+- **workspace-menu-help-last**: The workspace menu MUST close with the Help row in its own section, after every workspace section and the Admin section.
 
 Configs:
 

@@ -1763,18 +1763,18 @@
       "implementations": [
         {
           "conformance": {
-            "hash": "sha256:eff87d4af12db17dd2f3595d5b2dd0a4df8fdcbc69d4b7c74b266c34f5138904",
+            "hash": "sha256:830846a2d94a76d52b4d7402b36edfeaf9486f07c018eb66b829c53d54c860d5",
             "state": "confirmed",
-            "version": "1.0.0"
+            "version": "2.1.0"
           },
           "location": "packages/web/packages/adh/src/header/workspaces-feed.tsx",
           "platform": "web"
         },
         {
           "conformance": {
-            "hash": "sha256:4d06044c010f66cef72ca26a85ca93d318dfca1486875fd0fdede9de5fa43ebc",
+            "hash": "sha256:851d33149b4f7b9bcdc369c0a6777585b40abe2bab0222954733d357d13b8b2e",
             "state": "confirmed",
-            "version": "1.0.0"
+            "version": "2.1.0"
           },
           "location": "packages/web/packages/adh/src/header/workspaces-menu.tsx",
           "platform": "web"
@@ -23120,18 +23120,18 @@
       "implementations": [
         {
           "conformance": {
-            "hash": "sha256:8102c7a9dd585a3626e83c916b2bdbc8af5b19c83516070306e1c246f1bc3b43",
+            "hash": "sha256:53a72e866af06f4e5949790db136e25fed3e03ffaa8be95c3109a77300c584a7",
             "state": "confirmed",
-            "version": "1.3.0"
+            "version": "2.0.0"
           },
           "location": "packages/web/packages/adh/src/header/SiteMenu.tsx",
           "platform": "web"
         },
         {
           "conformance": {
-            "hash": "sha256:a312baa1a3549e70363ca2df99b70a026b7dc5adf137f02505db83eef540b901",
+            "hash": "sha256:dd4484e4b3a26f54cbaf0845fb8048adea7323b322ea9e4b6a4a8da06f1464a2",
             "state": "confirmed",
-            "version": "1.3.0"
+            "version": "2.0.0"
           },
           "location": "packages/web/packages/adh/src/header/SiteMenuSwitcher.tsx",
           "platform": "web"
@@ -23140,7 +23140,7 @@
           "conformance": {
             "hash": "sha256:96ada3f62ca738c7e61394be1f0ef7753a213141807286085104f12bd9c483ea",
             "state": "confirmed",
-            "version": "1.3.0"
+            "version": "2.0.0"
           },
           "location": "packages/web/packages/adh/src/header/MarketingSiteMenu.tsx",
           "platform": "web"
@@ -23149,16 +23149,16 @@
           "conformance": {
             "hash": "sha256:727ecc7baa281ffe969f32ec2603fdb948196b439e4a0f0914f4c3572f12a71c",
             "state": "confirmed",
-            "version": "1.3.0"
+            "version": "2.0.0"
           },
           "location": "packages/web/packages/adh/src/header/WorkspaceSiteMenu.tsx",
           "platform": "web"
         },
         {
           "conformance": {
-            "hash": "sha256:9da061d7e46dd33225337f1a591b2572e844124ec2e5c6019f3db022e2eb0049",
+            "hash": "sha256:da845ac25c633ea2c78ac7798cb5e7a85973046037a8785c0873a0d2268ca55e",
             "state": "confirmed",
-            "version": "1.3.0"
+            "version": "2.0.0"
           },
           "location": "packages/web/packages/adh/src/header/menu-icons.ts",
           "platform": "web"
@@ -23167,7 +23167,7 @@
           "conformance": {
             "hash": "sha256:7cbe29bc4078eacdf2477f366bea4972100db562265bfdcb0451bb5a677cec0a",
             "state": "confirmed",
-            "version": "1.3.0"
+            "version": "2.0.0"
           },
           "location": "packages/web/packages/adh/src/header/recents.ts",
           "platform": "web"

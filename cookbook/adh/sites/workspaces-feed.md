@@ -2,11 +2,11 @@
 id: 13339f1f-e815-4199-bdaa-dad533a94591
 title: "Workspaces Feed"
 type: ingredient
-version: 2.0.0
+version: 2.1.0
 status: review
 language: en
 created: 2026-11-25
-modified: 2026-12-01
+modified: 2026-12-02
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -60,6 +60,10 @@ differ:
   current by the URL, a pick goes through the switch a mounted workspace
   route registered, else follows `/<slug>`.
 
+In both modes the personal workspace comes first and every row says its kind
+(personal, organization or team), so the menu can section them without
+knowing what a workspace is.
+
 It was moved from the hub so the hub and every satellite that opts in run
 one copy. This ingredient covers the provider, the route-switch registrar,
 and the workspaces-menu context contract the provider fills. It draws
@@ -68,8 +72,9 @@ nothing itself.
 ## Behavioral Requirements
 
 - **menu-context-contract**: The workspaces-menu context MUST carry
-  `workspaces` (rows of `id`, `label`, optional `href` and optional
-  `current`) and `loading`, and MAY carry `error`, `select`,
+  `workspaces` (rows of `id`, `label`, optional `href`, optional `current`
+  and optional `kind`, one of `personal`, `organization` or `team`) and
+  `loading`, and MAY carry `error`, `select`,
   `selectStaysOnPage`, `everyRoute` and `scopesOwnershipOnly`. A row with no
   `href` is an action: choosing it runs `select` and leads nowhere.
 - **menu-context-absent**: Reading the workspaces-menu context with no
@@ -84,6 +89,11 @@ nothing itself.
   read has failed.
 - **feed-rows-resolved**: Each row MUST carry the row's composite id as
   `id` and the list-label helper's answer as `label`.
+- **feed-rows-kind**: Each row MUST carry `kind` from the row's type:
+  `personal` for an individual workspace, `organization` for an
+  organization and `team` for a team.
+- **feed-personal-first**: In both modes the personal row MUST come first,
+  the other rows following in the backend's order.
 - **preference-rows**: In preference mode the rows MUST be the
   non-team rows, one per slug (first per slug), in the backend's order.
 - **preference-current**: In preference mode the current row MUST be the one
@@ -195,6 +205,8 @@ component.
 | workspaces-feed-024 | preference-wait-bounded, preference-current | preference mode, signed in; preference not settled for 3000 ms, then `'acme'` and settled | current `individual:me`, then `organization:acme` ("still lets a preference that answers after the stand-in take over") |
 | workspaces-feed-025 | preference-wait-afresh, preference-wait-bounded | preference mode; preference not settled; subject `user-1` waits out 3000 ms, signs out, signs back in, then 3000 ms more | after sign-in no row current and `loading: true`, then current `individual:me` and `loading: false` ("waits afresh after signing out and back in") |
 | workspaces-feed-026 | preference-wait-afresh, preference-wait-bounded | preference mode; preference not settled; subject `user-1` waits out 3000 ms, then the subject becomes `user-2` directly; 2999 ms, then 1 ms more | no row current and `loading: true`, then current `individual:me` and `loading: false` ("waits afresh when the subject switches straight to another user") |
+| workspaces-feed-027 | feed-rows-kind, feed-personal-first | route mode at `/acme`; rows `acme`/organization, `me`/individual, `crew`/team, in that order (`workspacesFeed.test.tsx`, "puts the personal workspace first and says each row's kind") | ids `['individual:me', 'organization:acme', 'team:crew']`; kinds `['personal', 'organization', 'team']` |
+| workspaces-feed-028 | feed-rows-kind, feed-personal-first, preference-rows | preference mode; rows `acme`/organization, `me`/individual, `crew`/team ("puts the personal workspace first, never a team, in preference mode") | ids `['individual:me', 'organization:acme']`; kinds `['personal', 'organization']` |
 ## Edge Cases
 
 - **Host auth ahead of the token**: The host can count the visitor signed in
@@ -432,6 +444,7 @@ and current.
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 2.1.0 | 2026-12-02 | Mike Fullerton | Rows carry their kind (personal, organization, team) and the personal row comes first in both modes; vectors 027-028. |
 | 2.0.0 | 2026-12-01 | Mike Fullerton | Preference-mode rows carry no href and are actions; the menu declares scopesOwnershipOnly, which keeps the header's Home on the site's own landing |
 | 1.2.0 | 2026-11-25 | Mike Fullerton | The preference wait is bounded at 3000 ms and timed afresh per wait and subject; a failed list suppresses loading only when it leaves no rows; test vectors 021-026. |
 | 1.1.0 | 2026-11-25 | Mike Fullerton | Preference mode marks the personal fallback current only once the server's preference has settled; until then loading, unless a cached preference names a row |

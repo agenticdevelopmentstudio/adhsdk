@@ -32,6 +32,8 @@ vi.mock('@adh-sdk/adh/header', async (importOriginal) => ({
 
 import { WorkspaceMenu } from '../WorkspaceMenu'
 import type { MenuWorkspace } from '../workspaces-menu'
+import { ADMIN_SITE_IDS } from '@adh-sdk/adh-registry'
+import { ADMIN_CONSOLE_SITE_ID } from '../WorkspaceMenu'
 
 const WORKSPACES: MenuWorkspace[] = [
   { id: 'individual:mine', label: 'Mike Fullerton', href: '/mine', current: true },
@@ -235,10 +237,10 @@ describe('WorkspaceMenu', () => {
     await waitFor(() => expect(push).toHaveBeenCalledWith('/temporal'))
   })
 
-  it('ends on Help: no platform rows and no admin consoles, for anyone', () => {
+  it('ends on Help: no platform rows and no admin consoles, for a non-admin', () => {
     // Toolkit, Tools, Support and an admin's operations consoles used to close this list. They
-    // left on 2026-09-26: this menu is the workspaces, and the hub lists its own Admin workspace
-    // among them for an admin.
+    // left on 2026-09-26: this menu is the workspaces. An ADMIN has had one row back since
+    // 2026-12-02 (the Admin section, tested below); everyone else still sees none.
     render(
       <WorkspaceMenu
         currentSiteId="hub"
@@ -250,6 +252,111 @@ describe('WorkspaceMenu', () => {
     expect(order.at(-1)).toBe('Help')
     for (const gone of ['Toolkit', 'Tools', 'Support']) expect(order).not.toContain(gone)
     expect(topic('Admin')).toBeUndefined()
+  })
+
+  describe('sections', () => {
+    // Mike, 2026-12-02: "the personal workspace first, then an Organizations subtitle with the
+    // orgs under it". The host says which kind each row is; the menu groups by it.
+    const MIXED: MenuWorkspace[] = [
+      { id: 'organization:acme', label: 'Acme', href: '/acme', kind: 'organization' },
+      { id: 'individual:me', label: 'Me', href: '/me', current: true, kind: 'personal' },
+      { id: 'team:crew', label: 'Crew', href: '/crew', kind: 'team' },
+      { id: 'legacy:old', label: 'Old', href: '/old' },
+    ]
+
+    /** Each workspace row's label beside the heading of the section it sits in. */
+    function headed(): Array<[string, string | undefined]> {
+      const { entries, sectionLabels } = props()
+      return entries
+        .filter((e): e is Extract<PopoverEntry, { kind: 'leaf' }> => e.kind === 'leaf')
+        .filter((e) => e.item.key.startsWith('ws:'))
+        .map((e) => [e.item.label, sectionLabels[e.section]])
+    }
+
+    it('sections the personal workspace, then Organizations, then Teams', () => {
+      render(<WorkspaceMenu currentSiteId="hub" menu={{ workspaces: MIXED, loading: false }} />)
+      // The kind-less row stays with the personal workspace: a host that names no kinds keeps
+      // the one undivided list it always had.
+      expect(headed()).toEqual([
+        ['Me', 'Workspaces'],
+        ['Old', 'Workspaces'],
+        ['Acme', 'Organizations'],
+        ['Crew', 'Teams'],
+      ])
+      expect(labels().at(-1)).toBe('Help')
+    })
+
+    it('draws no Organizations or Teams heading with none to list', () => {
+      render(
+        <WorkspaceMenu
+          currentSiteId="hub"
+          menu={{ workspaces: [MIXED[1]!], loading: false }}
+        />,
+      )
+      // A heading is drawn over a section's rows, so no rows means no heading — asked of the
+      // rows' sections rather than of `sectionLabels`, which names every section there could be.
+      const used = new Set(props().entries.map((e) => props().sectionLabels[e.section]))
+      expect(used.has('Organizations')).toBe(false)
+      expect(used.has('Teams')).toBe(false)
+      expect(headed()).toEqual([['Me', 'Workspaces']])
+    })
+
+    it('shows the Admin section only to an admin', async () => {
+      // The admin site's landing, resolved from the registry for the host you are on — so the
+      // fixture puts the page on production's hub, and spies the full-page load.
+      const loc = Object.getOwnPropertyDescriptor(window, 'location')
+      const assign = vi.fn()
+      Object.defineProperty(window, 'location', {
+        configurable: true,
+        value: { host: 'agenticdeveloperhub.com', hostname: 'agenticdeveloperhub.com', assign },
+      })
+      try {
+        for (const userIsAdmin of [false, undefined]) {
+          cleanup()
+          render(
+            <WorkspaceMenu
+              currentSiteId="hub"
+              userIsAdmin={userIsAdmin}
+              menu={{ workspaces: MIXED, loading: false }}
+            />,
+          )
+          expect(labels()).not.toContain('Admin')
+          expect(props().entries.map((e) => props().sectionLabels[e.section])).not.toContain('Admin')
+        }
+
+        cleanup()
+        render(
+          <WorkspaceMenu currentSiteId="hub" userIsAdmin menu={{ workspaces: MIXED, loading: false }} />,
+        )
+        const adminRow = (): Extract<PopoverEntry, { kind: 'leaf' }> | undefined =>
+          props().entries.find(
+            (e): e is Extract<PopoverEntry, { kind: 'leaf' }> =>
+              e.kind === 'leaf' && e.item.key === ADMIN_CONSOLE_SITE_ID,
+          )
+        // The host resolves after mount (useClientHost), so the href settles a render later.
+        await waitFor(() =>
+          expect(adminRow()?.item.href).toMatch(/^https:\/\/admin\.agenticdeveloperhub\.com\/?$/),
+        )
+        const row = adminRow()!
+        expect(row.item.label).toBe('Admin')
+        expect(props().sectionLabels[row.section]).toBe('Admin')
+        // One row, below every workspace section and above Help.
+        expect(labels().filter((l) => l === 'Admin')).toHaveLength(1)
+        expect(labels().slice(-2)).toEqual(['Admin', 'Help'])
+
+        props().onChoose(row.item)
+        await waitFor(() => expect(assign).toHaveBeenCalledWith(row.item.href))
+        expect(push).not.toHaveBeenCalled()
+      } finally {
+        if (loc) Object.defineProperty(window, 'location', loc)
+      }
+    })
+
+    it("names a registry site that is still one of the admin consoles", () => {
+      // A rename in the registry would leave the Admin row resolving to nothing (an unknown site
+      // is dropped, silently); this fails instead.
+      expect(ADMIN_SITE_IDS).toContain(ADMIN_CONSOLE_SITE_ID)
+    })
   })
 
   describe('the command row', () => {

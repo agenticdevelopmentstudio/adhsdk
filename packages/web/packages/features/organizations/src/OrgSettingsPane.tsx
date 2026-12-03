@@ -77,6 +77,7 @@ export function OrgSettingsGroup({
   slug,
   hrefs,
   leaf,
+  extraItems,
 }: {
   /** The organization being edited. Optional because a resource rail hands its topics the
    *  selected id, and nothing is selected until one is picked. */
@@ -84,6 +85,16 @@ export function OrgSettingsGroup({
   hrefs: OrgSettingsHrefs;
   /** The group's own row selection (`…/settings/<row>`). */
   leaf?: TopicLeaf;
+  /** Rows the HOST adds to this group, drawn after Usage and before the trailing Settings row.
+   *
+   *  The hub's AI Settings is the reason (Mike, 2026-12-02: "move AI Settings into Settings for
+   *  users and orgs"). It is the signed-in user's own provider connections, a hub feature this
+   *  package does not depend on, so the host builds the row — its pane, and the deep link to the
+   *  service it opens — and this group only places it. Taking rows rather than naming AI Settings
+   *  keeps the package host-agnostic: the organizations site passes nothing and draws the four
+   *  rows it always did. A row's `render` may ignore the sub-leaf it is handed and route its own
+   *  inner selection; the hub's does, because it owns the URL below `…/settings/<row>`. */
+  extraItems?: readonly GroupTopicItem[];
 }): ReactElement {
   // The org's own record — the body behind the Profile row, and the ONE read this group makes.
   //
@@ -133,6 +144,9 @@ export function OrgSettingsGroup({
         icon: <Gauge size={16} aria-hidden />,
         render: () => <UsagePanel workspaceSlug={slug} />,
       },
+      // The host's own rows, before Settings. `StackGroupDetail` would move Settings last anyway
+      // (settingsLast), so this order is only the authored one made to agree with the drawn one.
+      ...(extraItems ?? []),
       // Last: the org's editable fields. It used to be Settings ▸ Profile, which named a public
       // page the org does not have. The id stays `profile` so every existing deep link still
       // resolves.
@@ -143,7 +157,7 @@ export function OrgSettingsGroup({
         render: () => <OrgSettingsPane org={org} hrefs={hrefs} onSaved={onSaved} />,
       },
     ],
-    [slug, hrefs, org, onSaved],
+    [slug, hrefs, org, onSaved, extraItems],
   );
   return (
     <StackGroupDetail
