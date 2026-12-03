@@ -86,15 +86,33 @@ function placeholderFor(elementType: string, prop: string): unknown {
   }
 }
 
+/** A pointer token that is an array index: `0`, or digits with no leading zero (RFC 6901). */
+const ARRAY_INDEX = /^(0|[1-9]\d*)$/;
+
+/**
+ * The largest index a placeholder array is padded up to. A larger index reads as an object
+ * member, which a pointer resolves just the same, so a huge index never builds a huge array.
+ */
+const MAX_PLACEHOLDER_INDEX = 99;
+
+/** The array index a pointer token names, or null when it names an object member. */
+function arrayIndex(token: string): number | null {
+  if (!ARRAY_INDEX.test(token)) return null;
+  const index = Number(token);
+  return index <= MAX_PLACEHOLDER_INDEX ? index : null;
+}
+
 /**
  * The whole value at the binding's key: the prop's placeholder, nested under the pointer's later
- * tokens (an all-digit token is an array index, any other an object member).
+ * tokens. An index token makes an array with the value at that index and `null` before it, so
+ * the pointer resolves to the value; any other token makes an object member.
  */
 function valueAtKey({ elementType, prop, tokens }: FirstBinding): unknown {
   let value = placeholderFor(elementType, prop);
   for (let i = tokens.length - 1; i >= 1; i -= 1) {
     const token = tokens[i] ?? '';
-    value = /^\d+$/.test(token) ? [value] : { [token]: value };
+    const index = arrayIndex(token);
+    value = index === null ? { [token]: value } : [...Array<null>(index).fill(null), value];
   }
   return value;
 }

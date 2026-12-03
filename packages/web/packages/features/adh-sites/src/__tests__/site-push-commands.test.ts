@@ -61,6 +61,19 @@ describe('sitePushCommands', () => {
     expect(commands.dataPut).toBe(`adh sites data put -E eco-123 s items '["<text>"]'`);
   });
 
+  // Review fix f1: the value lands at the index the pointer names, and only a real index is one.
+  it('puts the placeholder at the index the pointer names, and reads a leading zero as a member', () => {
+    const bound = (pointer: string): SiteDocument => ({
+      schemaVersion: 1,
+      root: ['b'],
+      elements: { b: { type: 'badge', props: { text: { $data: pointer } } } },
+    });
+    const put = (pointer: string) => sitePushCommands({ ecosystemId: ECO, slug: 's', document: bound(pointer) }).dataPut;
+    expect(put('/items/3')).toBe(`adh sites data put -E eco-123 s items '[null,null,null,"<text>"]'`);
+    expect(put('/years/01')).toBe(`adh sites data put -E eco-123 s years '{"01":"<text>"}'`);
+    expect(put('/rows/100000')).toBe(`adh sites data put -E eco-123 s rows '{"100000":"<text>"}'`);
+  });
+
   it("shapes the placeholder by the prop's schema type", () => {
     const doc: SiteDocument = {
       schemaVersion: 1,
