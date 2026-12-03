@@ -181,6 +181,17 @@ export function readTokenSubject(): string | null {
   return typeof claims?.sub === 'string' ? claims.sub : null
 }
 
+/** Whether `token` is a JWT whose `exp` claim has passed at `now` (ms). Parsed locally WITHOUT
+ *  verification, so it is only a hint for WHEN to refresh, never for authorization. A token with
+ *  no readable `exp` (not a JWT, malformed, or null) is NOT reported expired: a caller that
+ *  refreshes on `true` then does nothing it did not do before. */
+export function isTokenExpired(token: string | null, now: number = Date.now()): boolean {
+  const payload = token?.split('.')[1]
+  if (!payload) return false
+  const claims = decodeBase64UrlJson(payload) as { exp?: unknown } | null
+  return typeof claims?.exp === 'number' && claims.exp * 1000 <= now
+}
+
 /** The last user the backend confirmed for this session, cached so a returning
  *  visitor's signed-in UI can render from it immediately while /api/v1/account
  *  revalidates in the background. Only meaningful alongside readTokens(). */

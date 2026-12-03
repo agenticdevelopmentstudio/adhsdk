@@ -2,11 +2,19 @@
 // focus is the one thing that still calls `onPoll`. The default (unset) is today's behaviour.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-const token = vi.hoisted(() => ({ read: vi.fn(() => 'tok') }))
+const token = vi.hoisted(() => ({
+  read: vi.fn(() => 'tok'),
+  refresh: vi.fn(async (): Promise<string | null> => null),
+}))
 vi.mock('@adh-sdk/auth/client', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@adh-sdk/auth/client')>()),
   readAccessToken: token.read,
+  refreshAccessToken: token.refresh,
 }))
+
+/** A JWT-shaped token whose `exp` is `expSeconds` (unsigned: only the expiry is read). */
+const jwt = (expSeconds: number, tag = 'a') =>
+  `h.${btoa(JSON.stringify({ exp: expSeconds, tag })).replace(/=+$/, '')}.s`
 
 import { connectSse } from '../index'
 
@@ -35,6 +43,8 @@ class FakeEventSource {
 beforeEach(() => {
   sources.length = 0
   token.read.mockReturnValue('')
+  token.refresh.mockReset()
+  token.refresh.mockResolvedValue(null)
   vi.useFakeTimers()
   vi.stubGlobal('EventSource', FakeEventSource)
 })
@@ -90,6 +100,49 @@ describe('connectSse — pollOnInterval', () => {
     const handle = open({ pollOnInterval: false }, onPoll)
     window.dispatchEvent(new Event('focus'))
     expect(onPoll).toHaveBeenCalledTimes(1)
+    handle.close()
+  })
+
+  it('false: an expired token is refreshed before the stream is retried', async () => {
+    const now = Math.floor(Date.now() / 1000)
+    const expired = jwt(now - 60, 'old')
+    const fresh = jwt(now + 3600, 'new')
+    token.read.mockReturnValue(expired)
+    const handle = open({ pollOnInterval: false })
+    // The first open uses the stored (expired) token; the server refuses it and the stream closes.
+    expect(sources).toHaveLength(1)
+    sources[0]!.readyState = FakeEventSource.CLOSED
+    sources[0]!.onerror?.()
+
+    token.refresh.mockImplementation(async () => {
+      token.read.mockReturnValue(fresh)
+      return fresh
+    })
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(token.refresh).toHaveBeenCalledTimes(1)
+    expect(sources).toHaveLength(2)
+    expect(sources[1]!.url).toContain(`access_token=${encodeURIComponent(fresh)}`)
+    handle.close()
+  })
+
+  it('false: an unexpired token is retried without a refresh', async () => {
+    token.read.mockReturnValue(jwt(Math.floor(Date.now() / 1000) + 3600))
+    const handle = open({ pollOnInterval: false })
+    sources[0]!.readyState = FakeEventSource.CLOSED
+    sources[0]!.onerror?.()
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(token.refresh).not.toHaveBeenCalled()
+    expect(sources).toHaveLength(2)
+    handle.close()
+  })
+
+  it('default: the tick never refreshes (the poll does that through authedJson)', async () => {
+    token.read.mockReturnValue(jwt(Math.floor(Date.now() / 1000) - 60))
+    const handle = open({})
+    sources[0]!.readyState = FakeEventSource.CLOSED
+    sources[0]!.onerror?.()
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(token.refresh).not.toHaveBeenCalled()
     handle.close()
   })
 })
