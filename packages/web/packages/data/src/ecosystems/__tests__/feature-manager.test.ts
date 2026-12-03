@@ -9,6 +9,7 @@ import {
   featureRowState,
   featureUnavailableReason,
   featuresAddedWith,
+  singleKeyRowCounts,
 } from "../feature-manager";
 
 const row = (featureKey: string, state: FeatureState): ProvisionedFeature => ({
@@ -89,6 +90,26 @@ describe("featureRowLabel", () => {
     expect(featureRowLabel(["signin-apps", "users"], "Group", catalog)).toBe("Group");
     expect(featureRowLabel(undefined, "Settings", catalog)).toBe("Settings");
     expect(featureRowLabel(["signin-apps"], "Client Auth", undefined)).toBe("Client Auth");
+  });
+
+  // The four "Users" rows (2026-12-02): Product roles, Sign-up list and Sets stand on `users`
+  // alone beside the Users row, and each must keep its own name.
+  it("keeps every row's own name when several rows stand on one key", () => {
+    const users = [{ key: "users", label: "Users" }];
+    const rows = [
+      { label: "Users", features: ["users"] },
+      { label: "Product roles", features: ["users"] },
+      { label: "Sign-up list", features: ["users"] },
+      { label: "Sets", features: ["users"] },
+      { label: "Gaming", features: ["gaming", "gamification"] },
+      { label: "Settings" },
+    ];
+    const counts = singleKeyRowCounts(rows);
+    expect(counts.get("users")).toBe(4);
+    expect(counts.has("gaming")).toBe(false);
+    expect(
+      rows.map((r) => featureRowLabel(r.features, r.label, users, counts)),
+    ).toEqual(["Users", "Product roles", "Sign-up list", "Sets", "Gaming", "Settings"]);
   });
 });
 

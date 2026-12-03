@@ -35,6 +35,7 @@ import {
   ecosystemsApi,
   featureRowLabel,
   isHubDataEcosystem,
+  singleKeyRowCounts,
   useFeatureCatalog,
   useProvisionedFeatures,
   useWorkspaceDefaultEcosystemId,
@@ -697,9 +698,12 @@ export function EcosystemsFeature({
     </div>
   );
 
+  // Counted over the FULL config, not the shown rows: whether a row is its key's only row is a
+  // fact about the list, and must not flip as the ecosystem adds or drops the siblings' feature.
+  const rowsOnKey = singleKeyRowCounts(topicsConfig);
   const labelledTopics = shownTopics.map((t) => ({
     ...t,
-    label: featureRowLabel(t.features, t.label, catalog),
+    label: featureRowLabel(t.features, t.label, catalog, rowsOnKey),
   }));
   const topics: ResourceTopic[] = labelledTopics.map((t) => ({
     id: t.id,

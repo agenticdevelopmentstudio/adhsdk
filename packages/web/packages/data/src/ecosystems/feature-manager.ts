@@ -85,14 +85,37 @@ export function featureRowState(
  * feature, else `fallback`. The rail and the dialog are two views of one list, so a feature is
  * called what the dialog calls it — the backend's catalog label, never a copy that drifts from it.
  * A row covering several features (Gaming: gaming + gamification) or none keeps its own name.
+ *
+ * So does a row that is only ONE OF the rows its feature brings. Standing on one key is not the
+ * same as being that key's row: Product roles, Sign-up list and Sets each stand on `users` alone,
+ * beside the Users row itself, and naming every one after the catalog drew four rows called
+ * "Users" (Mike, 2026-12-02). `rowsOnKey` ({@link singleKeyRowCounts} over the caller's FULL
+ * list, not only the shown rows) says how many rows stand on each single key; a row whose key has
+ * more than one keeps its own name. Left out, every row is taken to be its key's only row, which
+ * is what every caller before this assumed.
  */
 export function featureRowLabel(
   features: readonly string[] | undefined,
   fallback: string,
   catalog: readonly Pick<CatalogFeature, "key" | "label">[] | undefined,
+  rowsOnKey?: ReadonlyMap<string, number>,
 ): string {
-  if (features?.length !== 1) return fallback;
-  return catalog?.find((f) => f.key === features[0])?.label ?? fallback;
+  const key = features?.length === 1 ? features[0] : undefined;
+  if (key === undefined || (rowsOnKey?.get(key) ?? 1) > 1) return fallback;
+  return catalog?.find((f) => f.key === key)?.label ?? fallback;
+}
+
+/** How many of `rows` stand on each single feature key: {@link featureRowLabel}'s `rowsOnKey`. A
+ *  multi-feature or structural row counts toward no key, since it is never named after one. */
+export function singleKeyRowCounts(
+  rows: readonly { features?: readonly string[] }[],
+): ReadonlyMap<string, number> {
+  const counts = new Map<string, number>();
+  for (const r of rows) {
+    const key = r.features?.length === 1 ? r.features[0] : undefined;
+    if (key !== undefined) counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+  return counts;
 }
 
 /**
