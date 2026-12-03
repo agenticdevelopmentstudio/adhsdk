@@ -109,9 +109,8 @@ describe("ecosystemFeaturesApi.remove", () => {
 
 describe("useApplyFeatureChange", () => {
   // Removing more than one key reads the catalog first, to order the DELETEs. An unmocked
-  // `listAllV1` answers undefined, the catalog read throws, and the app's client (retry: 1) waits
-  // a second before retrying — so every assertion below would see a mutation still pending and no
-  // DELETE sent. An empty catalog orders nothing: the removals go as one level, as these tests mean.
+  // `listAllV1` answers undefined, so the read would fail; an empty catalog states what these tests
+  // mean instead: it orders nothing, and the removals go as one level.
   beforeEach(() => {
     mockedList.mockResolvedValue([]);
   });
@@ -351,6 +350,27 @@ describe("useApplyFeatureChange — removal order", () => {
       "/api/v1/ecosystems/eco-1/features/users",
     ]);
     expect(screen.getByTestId("status").textContent).toBe("error");
+  });
+
+  it("sends every removal as one level, at once, when the catalog cannot be read", async () => {
+    mockedList.mockRejectedValue(httpError(503));
+    const calls: string[] = [];
+    mockedRequest.mockImplementation((url: string) => {
+      calls.push(url);
+      return Promise.resolve();
+    });
+
+    render(<Probe remove={["users", "signin-apps"]} />);
+    await act(async () => {
+      screen.getByText("go").click();
+    });
+
+    // No retry wait and no order: both DELETEs go out together, in the caller's order.
+    expect(calls).toEqual([
+      "/api/v1/ecosystems/eco-1/features/users",
+      "/api/v1/ecosystems/eco-1/features/signin-apps",
+    ]);
+    expect(screen.getByTestId("status").textContent).toBe("success");
   });
 });
 

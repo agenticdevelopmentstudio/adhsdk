@@ -511,6 +511,9 @@ export function useApplyFeatureChange(ecosystemId: string | null | undefined) {
               queryKey: ecosystemFeatureKeys.catalog,
               queryFn: () => ecosystemFeaturesApi.catalog(),
               staleTime: CATALOG_STALE_MS,
+              // The order is only a courtesy: a failed read falls through to one level straight
+              // away instead of holding every DELETE behind the client's one-second retry.
+              retry: false,
             });
             // The picker removes LISTED keys, and a listed key's requirements include those of
             // the features that come with it (Applications brings Client Auth, which needs Users) —
