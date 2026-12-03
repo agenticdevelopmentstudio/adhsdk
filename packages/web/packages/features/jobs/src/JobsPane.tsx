@@ -6,7 +6,6 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   JOBS_KEY,
   jobsApi,
-  jobsKeys,
   type JobCatalogTemplate,
   type JobInputValues,
   type JobInstance,
@@ -26,6 +25,7 @@ import { ErrorText } from "@adh-sdk/ui/components/error-text";
 import { Input } from "@adh-sdk/ui/components/input";
 
 import { JobInputsForm, requiredInputsFilled } from "./JobInputsForm";
+import { jobCatalogQuery, jobInstancesQuery, jobRecentRunsQuery } from "./first-read";
 import {
   JobsReadError,
   Loading,
@@ -46,27 +46,17 @@ export interface JobsPaneProps extends JobsOwnerProps {
   onOpenTemplates?: () => void;
 }
 
-/** How many recent runs are read to show each job's last run. */
-const RECENT_RUNS = 200;
-
 /**
  * The owner's jobs, each with its template (or "Custom"), status and last run, and the catalog of
  * templates offered to the owner at their latest versions. A job is created from a catalog entry in
  * a modal that asks for its name and the template's declared inputs, then opened.
  */
 export function JobsPane({ side, workspace, onOpenJob, onOpenTemplates }: JobsPaneProps): ReactElement {
-  const scope = { workspace };
-  const jobs = useQuery({
-    queryKey: jobsKeys.instances(workspace),
-    queryFn: () => jobsApi.list(scope),
-  });
-  const catalog = useQuery({
-    queryKey: jobsKeys.catalog(workspace),
-    queryFn: () => jobsApi.catalog(scope),
-  });
+  // One definition per read, shared with the idle warmer (first-read.ts).
+  const jobs = useQuery(jobInstancesQuery(workspace));
+  const catalog = useQuery(jobCatalogQuery(workspace));
   const runs = useQuery({
-    queryKey: jobsKeys.runs({ limit: RECENT_RUNS }, workspace),
-    queryFn: () => jobsApi.runs({ limit: RECENT_RUNS }, scope),
+    ...jobRecentRunsQuery(workspace),
     enabled: (jobs.data?.length ?? 0) > 0,
   });
   const [creating, setCreating] = useState<JobCatalogTemplate | null>(null);
