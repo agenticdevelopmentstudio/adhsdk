@@ -9,7 +9,8 @@ an XcodeGen .xcodeproj. This script:
 
   1. Ensures a pinned checkout of apple/swift-openapi-generator under .tooling/
      (cloned on demand; .tooling/ is gitignored).
-  2. Writes a generator-ready copy of the spec (see merge_nullable_scalar_unions) and
+  2. Writes a generator-ready copy of the spec to .tooling/openapi.v1.generator.json
+     (see merge_nullable_scalar_unions) and
      runs the generator against it once per target, emitting
      Client.swift + Types.swift for each:
        - openapi-generator-config.yaml      -> Sources/Generated/
@@ -35,7 +36,6 @@ from __future__ import annotations
 import argparse
 import json
 import shutil
-import tempfile
 import subprocess
 import sys
 import urllib.request
@@ -50,6 +50,9 @@ SPEC_URL = "https://api.agenticdeveloperhub.com/v1/openapi.json"
 
 ROOT = Path(__file__).resolve().parent.parent
 TOOLING = ROOT / ".tooling" / "swift-openapi-generator"
+# The merged copy of the spec the generator reads (see merge_nullable_scalar_unions).
+# Kept under the gitignored .tooling/ so a generator error's path still exists.
+GENERATOR_SPEC = ROOT / ".tooling" / "openapi.v1.generator.json"
 # The one tracked copy of the /v1 spec, shared with the web generators, lives in the
 # web workspace (packages/web/packages/adh-api-types/) so web library packages never
 # reach outside it; this script reads and refreshes that file.
@@ -260,8 +263,10 @@ def merge_nullable_scalar_unions(node, unmerged=None, path="#"):
     return rewritten
 
 
-def generator_spec(spec: Path, workdir: Path) -> Path:
-    """Write the copy of `spec` the generator reads; the tracked spec is untouched."""
+def generator_spec(spec: Path, out: Path = GENERATOR_SPEC) -> Path:
+    """Write the copy of `spec` the generator reads to `out`; the tracked spec is
+    untouched. The copy is kept after the run, so a generator error naming it
+    can be looked at."""
     document = json.loads(spec.read_text())
     unmerged = []
     count = merge_nullable_scalar_unions(document, unmerged)
@@ -272,7 +277,7 @@ def generator_spec(spec: Path, workdir: Path) -> Path:
             "not compile for it",
             file=sys.stderr,
         )
-    out = workdir / spec.name
+    out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(document))
     print(f"Generator spec {out} ({count} nullable scalar unions merged)")
     return out
@@ -311,10 +316,9 @@ def main() -> None:
     args = parse_args()
     resolve_spec(args)
     ensure_generator()
-    with tempfile.TemporaryDirectory() as workdir:
-        spec = generator_spec(SPEC, Path(workdir))
-        for config, output in TARGETS:
-            generate(spec, config, output)
+    spec = generator_spec(SPEC)
+    for config, output in TARGETS:
+        generate(spec, config, output)
     rename_auth_client(TARGETS[1][1])
 
 
