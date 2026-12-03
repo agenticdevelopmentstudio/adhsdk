@@ -100,9 +100,16 @@ let browserClient: QueryClientType | undefined;
  */
 export const RESOURCE_GC_TIME = 30 * 60 * 1000;
 
+/**
+ * The client's default `staleTime`: how long a query counts as fresh when nothing more specific
+ * says otherwise. Named so a longer, conditional window (the workspace change stream's, in
+ * `../workspace-changes.ts`) can fall back to exactly this when its condition lapses.
+ */
+export const TOOLKIT_STALE_MS = 5 * 60 * 1000;
+
 function makeQueryClient(): QueryClientType {
   const client = new QueryClient({
-    defaultOptions: { queries: { staleTime: 5 * 60 * 1000, retry: 1 } },
+    defaultOptions: { queries: { staleTime: TOOLKIT_STALE_MS, retry: 1 } },
   });
   // Pinned on the CLIENT, by key prefix, and not only in the two reading hooks. A cache entry's
   // gcTime is whatever its most recent observer asked for, and the resource hooks are not the only
