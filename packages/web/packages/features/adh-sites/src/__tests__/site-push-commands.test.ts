@@ -18,16 +18,27 @@ describe('sitePushCommands', () => {
     expect(commands.logAppend).toBe('adh sites log append -E eco-123 narratives-run main "Started"');
   });
 
-  it("never carries a template's sample data", () => {
+  // Review fix f6: the whole command is pinned for every template, so sample data of any type or
+  // depth (a nested string, a number, a short word) cannot reach it unnoticed.
+  it("writes each template placeholders only, never its sample data", () => {
+    const tile = '{"value":"<text>","detail":"<text>"}';
+    const expected: Record<string, string> = {
+      progress: `progress '{"done":0,"total":0}'`,
+      checklist: `progress '{"done":0,"total":0}'`,
+      'run-monitor': `status '"<text>"'`,
+      'status-page': `alert '{"text":"<text>","title":"<text>"}'`,
+      dashboard: `stats '{"tokens":${tile},"cost":${tile},"failed":${tile},"eta":${tile}}'`,
+      'docs-page': "content --markdown <<'EOF'\n# <heading>\n\n<your Markdown>\nEOF",
+      changelog: `entries '[{"time":"<text>","text":"<text>"}]'`,
+      'landing-page': `callout '"<text>"'`,
+      custom: `<key> '{}'`,
+    };
+    expect(siteTemplates.map((t) => t.key).sort()).toEqual(Object.keys(expected).sort());
     for (const t of siteTemplates) {
       const { dataPut, logAppend } = sitePushCommands({ ecosystemId: ECO, slug: 's', document: t.document });
-      for (const value of Object.values(t.sampleData)) {
-        if (typeof value === 'string' && value.length > 8) {
-          expect(dataPut).not.toContain(value);
-          expect(logAppend ?? '').not.toContain(value);
-        }
-      }
+      expect(dataPut).toBe(`adh sites data put -E eco-123 s ${expected[t.key]}`);
       expect(dataPut).not.toContain('\\n');
+      if (logAppend !== null) expect(logAppend).toMatch(/^adh sites log append -E eco-123 s [\w-]+ "Started"$/);
     }
   });
 
