@@ -115,7 +115,15 @@ beforeEach(() => {
   onCreated.mockReset();
 });
 
-afterEach(cleanup);
+// A test that stubs the clipboard defines it on `navigator` itself; put back what was there, so
+// the stub never reaches a later test in this file.
+const clipboardBefore = Object.getOwnPropertyDescriptor(navigator, "clipboard");
+
+afterEach(() => {
+  cleanup();
+  if (clipboardBefore) Object.defineProperty(navigator, "clipboard", clipboardBefore);
+  else Reflect.deleteProperty(navigator, "clipboard");
+});
 
 describe("NewSiteWizard", () => {
   it("walks a template through Name and Access without Arrange, sends templateKey only, and shows Done", () => {
