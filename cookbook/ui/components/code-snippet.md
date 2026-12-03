@@ -194,7 +194,7 @@ Not applicable: CodeSnippet has no branching logic that could fail and the sourc
 
 | Platform | Location | Conformance |
 |----------|----------|-------------|
-| web | `packages/web/packages/ui/src/components/code-snippet.tsx` | unverified |
+| web | `packages/web/packages/ui/src/components/code-snippet.tsx` | confirmed (2.0.0) |
 
 ## Design Decisions
 

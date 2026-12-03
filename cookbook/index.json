@@ -14685,9 +14685,9 @@
       "implementations": [
         {
           "conformance": {
-            "hash": "sha256:4091ee34318e91f647ecae6f98030363913bdb6d449a465dd42f0409619d6b25",
+            "hash": "sha256:98206621c93cdfcedb637777a1c515cdde8fd5fb1a9f57d4622593242878f34d",
             "state": "confirmed",
-            "version": "1.1.2"
+            "version": "1.2.0"
           },
           "location": "packages/web/packages/ui/src/components/dialog.tsx",
           "platform": "web"
@@ -14701,7 +14701,9 @@
       "implementations": [
         {
           "conformance": {
-            "state": "unverified"
+            "hash": "sha256:887866381b4bf951a9e53adb6540ea47a9becdaa6bee7745745f2a87d0df1aba",
+            "state": "confirmed",
+            "version": "2.0.0"
           },
           "location": "packages/web/packages/ui/src/components/code-snippet.tsx",
           "platform": "web"
@@ -18729,7 +18731,9 @@
       "implementations": [
         {
           "conformance": {
-            "state": "unverified"
+            "hash": "sha256:08f66a11f1e5c3cd83df60bc6641864ab6c34ad41700c6b00eb6019ff891bfe7",
+            "state": "confirmed",
+            "version": "2.0.0"
           },
           "location": "packages/web/packages/features/adh-sites/src/",
           "platform": "web"
