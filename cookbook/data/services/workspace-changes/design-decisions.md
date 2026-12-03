@@ -40,7 +40,7 @@
 **Approved**: pending
 
 **Decision**: The ecosystem catalog is never invalidated.
-**Rationale**: The doc comment on `workspaceChangeFilters` says the catalog is a property of the server build, not of a workspace. The catalog's `eco-features` head is nonetheless in `workspacePushedPrefixes`, so while a watch is open a catalog entry fetched after its first `ready` resolves to the 30-minute `staleTime` by default; the catalog hook passes its own `staleTime` (`CATALOG_STALE_MS`), which wins, and the source gives no reason for naming the shared `eco-features` head.
+**Rationale**: The doc comment on `workspaceChangeFilters` says the catalog is a property of the server build, not of a workspace. The catalog's `eco-features` head is in `workspacePushedPrefixes` because per-ecosystem feature keys share it, but a watch owns an entry under that head only for its own ecosystems' ids, and `catalog` is never one, so the catalog keeps its hook's own `staleTime` (`CATALOG_STALE_MS`) or five minutes.
 **Approved**: pending
 
 **Decision**: While no stream is live, the interval tick only retries the stream (`pollOnInterval: false`), and window focus invalidates every kind.
