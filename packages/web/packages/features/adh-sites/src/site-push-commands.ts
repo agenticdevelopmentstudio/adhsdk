@@ -43,28 +43,33 @@ function pointerTokens(pointer: string): string[] {
     .map((token) => token.replace(/~1/g, '/').replace(/~0/g, '~'));
 }
 
-/** The first binding in page order that names a key: its element type, its prop and its tokens. */
-interface FirstBinding {
+/** A binding that names a key: its element type, its prop and its pointer's tokens. */
+interface KeyBinding {
   elementType: string;
   prop: string;
   tokens: string[];
 }
 
 /**
- * The first binding in page order that writes under a data key. A pointer with an empty first
+ * The bindings under the first data key the page reads, in page order: the first binding that
+ * names a key, then every later one under that same key. The command writes the whole value at
+ * the key, so it has to carry a placeholder for each of them. A pointer with an empty first
  * segment (`""` binds the whole data) names no key and is passed over.
  */
-function firstBinding(document: SiteDocument): FirstBinding | null {
+function bindingsAtFirstKey(document: SiteDocument): KeyBinding[] {
+  const found: KeyBinding[] = [];
   for (const row of siteElementRows(document)) {
     const element = document.elements[row.id];
     if (!element) continue;
     for (const [prop, value] of Object.entries(element.props ?? {})) {
       if (!isBinding(value) || !value.$data.startsWith('/')) continue;
       const tokens = pointerTokens(value.$data);
-      if ((tokens[0] ?? '').length > 0) return { elementType: element.type, prop, tokens };
+      const key = tokens[0] ?? '';
+      if (key.length === 0) continue;
+      if (found.length === 0 || found[0]?.tokens[0] === key) found.push({ elementType: element.type, prop, tokens });
     }
   }
-  return null;
+  return found;
 }
 
 /** The member name an object placeholder shows when its schema names none (a free-form map). */
@@ -144,16 +149,36 @@ function arrayIndex(token: string): number | null {
 }
 
 /**
- * The whole value at the binding's key: the prop's placeholder, nested under the pointer's later
- * tokens. An index token makes an array with the value at that index and `null` before it, so
- * the pointer resolves to the value; any other token makes an object member.
+ * `current` with `value` set at `path`. An index token makes an array with the value at that
+ * index and `null` before it, so the pointer resolves to the value; any other token makes an
+ * object member. What is already there stays: the first binding to claim a place keeps it, and a
+ * later one that needs a different shape there (a member of what is an array, say) is left out.
  */
-function valueAtKey({ elementType, prop, tokens }: FirstBinding): unknown {
-  let value = placeholderFor(elementType, prop);
-  for (let i = tokens.length - 1; i >= 1; i -= 1) {
-    const token = tokens[i] ?? '';
-    const index = arrayIndex(token);
-    value = index === null ? { [token]: value } : [...Array<null>(index).fill(null), value];
+function setAt(current: unknown, path: string[], value: unknown): unknown {
+  const [token, ...rest] = path;
+  if (token === undefined) return current === undefined ? value : current;
+  const index = arrayIndex(token);
+  if (index !== null) {
+    if (current !== undefined && !Array.isArray(current)) return current;
+    const list: unknown[] = Array.isArray(current) ? [...current] : [];
+    while (list.length <= index) list.push(null);
+    list[index] = setAt(list[index] ?? undefined, rest, value);
+    return list;
+  }
+  if (current !== undefined && !isRecord(current)) return current;
+  const members = new Map<string, unknown>(isRecord(current) ? Object.entries(current) : []);
+  members.set(token, setAt(members.get(token), rest, value));
+  return Object.fromEntries(members);
+}
+
+/**
+ * The whole value at the bindings' key: each bound prop's placeholder, set at its pointer's later
+ * tokens, so every element that reads under the key has something to show after the push.
+ */
+function valueAtKey(bindings: KeyBinding[]): unknown {
+  let value: unknown;
+  for (const { elementType, prop, tokens } of bindings) {
+    value = setAt(value, tokens.slice(1), placeholderFor(elementType, prop));
   }
   return value;
 }
@@ -187,20 +212,21 @@ export function sitePushCommands({
   document: SiteDocument;
 }): { dataPut: string; logAppend: string | null } {
   const target = `-E ${shellWord(ecosystemId)} ${shellWord(slug)}`;
-  const binding = firstBinding(document);
+  const bindings = bindingsAtFirstKey(document);
+  const first = bindings[0];
   let dataPut: string;
-  if (binding === null) {
+  if (first === undefined) {
     dataPut = `adh sites data put ${target} ${KEY_PLACEHOLDER} '{}'`;
   } else {
-    const key = shellWord(binding.tokens[0] ?? '');
+    const key = shellWord(first.tokens[0] ?? '');
     dataPut =
-      binding.elementType === 'markdown' && binding.tokens.length === 1
+      first.elementType === 'markdown' && first.tokens.length === 1
         ? [
             `adh sites data put ${target} ${key} --markdown <<'${HEREDOC_END}'`,
             ...MARKDOWN_PLACEHOLDER,
             HEREDOC_END,
           ].join('\n')
-        : `adh sites data put ${target} ${key} ${singleQuoted(JSON.stringify(valueAtKey(binding)))}`;
+        : `adh sites data put ${target} ${key} ${singleQuoted(JSON.stringify(valueAtKey(bindings)))}`;
   }
   const stream = firstLogStream(document);
   const logAppend = stream === null ? null : `adh sites log append ${target} ${shellWord(stream)} "Started"`;
