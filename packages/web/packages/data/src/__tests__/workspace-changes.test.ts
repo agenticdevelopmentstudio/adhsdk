@@ -92,7 +92,7 @@ describe("workspaceChangeFilters — each kind is exactly its row", () => {
   });
 
   it("members", () => {
-    expect(run(["members"])).toEqual(["bootstrap", "members"]);
+    expect(run(["members"])).toEqual(["assignments", "bootstrap", "members"]);
   });
 
   it("access", () => {
