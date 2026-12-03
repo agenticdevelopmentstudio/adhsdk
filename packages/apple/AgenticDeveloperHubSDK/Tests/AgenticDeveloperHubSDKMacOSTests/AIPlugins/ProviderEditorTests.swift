@@ -96,7 +96,7 @@ struct ProviderEditorTests {
         try withEditor { editor, config in
             let template = try #require(manager().template(
                 pluginIdentifier: config.pluginIdentifier, templateId: config.templateId))
-            let setting = AIProviderConfigStore.modelSetting(config: config.id, template: template)
+            let setting = AIProviderConfigStore.defaultBackingModelSetting(config: config.id, template: template)
             setting.value = ""
             defer { setting.value = "" }
             editor.modelPicker?.refresh()

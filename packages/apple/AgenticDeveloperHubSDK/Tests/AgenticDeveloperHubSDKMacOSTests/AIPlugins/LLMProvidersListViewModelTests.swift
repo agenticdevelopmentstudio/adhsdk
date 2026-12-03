@@ -43,7 +43,7 @@ struct LLMProvidersListViewModelTests {
         #expect(viewModel.configurations.map(\.name) == ["Groq", "Groq 2"])
         // Seeded baseURL is present for the first configuration.
         let first = viewModel.configurations[0]
-        let baseURL = AIProviderConfigStore.fieldSetting(
+        let baseURL = AIProviderConfigStore.defaultBackingFieldSetting(
             config: first.id, field: .init(key: "baseURL", label: "Base URL", kind: .text)
         ).currentValue
         #expect(baseURL == "https://api.groq.com/openai/v1")
