@@ -2,7 +2,7 @@
 // picker shares with ai-settings — as one definition each, so PersonasSection and the idle warmer
 // read the same keys and loaders. (dry)
 
-import { readTokenSubject, type WorkspaceWarmer } from "@adh-sdk/data";
+import { prefetchQueryQuietly, readTokenSubject, type WorkspaceWarmer } from "@adh-sdk/data";
 import { api, type Persona } from "@adh-sdk/data/personas";
 import { warmAiSettings } from "@adh-sdk/ai-settings";
 
@@ -25,16 +25,8 @@ export function personasListQuery(tenant: string | null, workspaceSlug: string |
  */
 export const warmPersonas: WorkspaceWarmer = async (ctx) => {
   const { client, slug } = ctx;
-  const query = personasListQuery(readTokenSubject(), slug);
   await Promise.all([
-    client.fetchQuery(query).then(
-      () => {},
-      () => {
-        if (client.getQueryState(query.queryKey)?.status === "error") {
-          client.removeQueries({ queryKey: query.queryKey, exact: true });
-        }
-      },
-    ),
+    prefetchQueryQuietly(client, personasListQuery(readTokenSubject(), slug)),
     warmAiSettings(ctx),
   ]);
 };

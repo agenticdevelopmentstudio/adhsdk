@@ -2,7 +2,7 @@
 import { act, cleanup, renderHook } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { notifyManager } from '@tanstack/react-query'
-import { prefetchResourceItem, prefetchResourceList } from '../prefetch'
+import { prefetchQueryQuietly, prefetchResourceItem, prefetchResourceList } from '../prefetch'
 import { resourceListQueryKey, useResourceList } from '../use-resource-list'
 import { resourceItemQueryKey, useResourceItemQuery } from '../use-resource-item'
 import { RESOURCE_GC_TIME, getToolkitQueryClient } from '../query'
@@ -162,5 +162,39 @@ describe('prefetchResourceItem', () => {
     ).resolves.toBeUndefined()
     expect(failing).toHaveBeenCalledTimes(1)
     expect(client.getQueryState(resourceItemQueryKey('t1', 'projects', 'p-2'))).toBeUndefined()
+  })
+})
+
+describe('prefetchQueryQuietly', () => {
+  const key = ['pane', 'x'] as const
+
+  it('fills the key with the options given and forces no gcTime', async () => {
+    const client = getToolkitQueryClient()
+    await prefetchQueryQuietly(client, {
+      queryKey: key,
+      queryFn: () => Promise.resolve(['a']),
+      gcTime: 1234,
+    })
+    expect(client.getQueryData(key)).toEqual(['a'])
+    expect(client.getQueryCache().find({ queryKey: key })?.gcTime).toBe(1234)
+  })
+
+  it('never rejects, tries once, and leaves no failed entry behind', async () => {
+    const client = getToolkitQueryClient()
+    const failing = vi.fn(() => Promise.reject(new Error('boom')))
+    await expect(
+      prefetchQueryQuietly(client, { queryKey: key, queryFn: failing }),
+    ).resolves.toBeUndefined()
+    expect(failing).toHaveBeenCalledTimes(1)
+    expect(client.getQueryState(key)).toBeUndefined()
+  })
+
+  it('leaves fresh data alone', async () => {
+    const client = getToolkitQueryClient()
+    client.setQueryData(key, ['seed'])
+    const load = vi.fn(() => Promise.resolve(['new']))
+    await prefetchQueryQuietly(client, { queryKey: key, queryFn: load, staleTime: 60_000 })
+    expect(load).not.toHaveBeenCalled()
+    expect(client.getQueryData(key)).toEqual(['seed'])
   })
 })

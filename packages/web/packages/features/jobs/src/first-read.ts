@@ -2,8 +2,7 @@
 // give each job its last status — as one query definition each, so JobsPane and the idle warmer
 // read the same keys and loaders. (dry)
 
-import type { QueryClient, QueryKey } from "@tanstack/react-query";
-import type { WorkspaceWarmer } from "@adh-sdk/data";
+import { prefetchQueryQuietly, type WorkspaceWarmer } from "@adh-sdk/data";
 import { jobsApi, jobsKeys } from "@adh-sdk/data/jobs";
 
 /** How many recent runs are read to show each job's last run. */
@@ -33,21 +32,6 @@ export function jobRecentRunsQuery(workspace: string | undefined) {
   };
 }
 
-/** Fetch one query as a guess: never throws, and a failure leaves no entry for the pane to paint. */
-async function fetchQuietly<T>(
-  client: QueryClient,
-  query: { queryKey: QueryKey; queryFn: () => Promise<T> },
-): Promise<T | undefined> {
-  try {
-    return await client.fetchQuery(query);
-  } catch {
-    if (client.getQueryState(query.queryKey)?.status === "error") {
-      client.removeQueries({ queryKey: query.queryKey, exact: true });
-    }
-    return undefined;
-  }
-}
-
 /**
  * The idle warmer for one jobs OWNER. Whose jobs a workspace shows is the host's call — the hub
  * passes an ORGANIZATION workspace's slug and nothing for a personal one (the caller's own jobs) —
@@ -57,10 +41,12 @@ async function fetchQuietly<T>(
  */
 export function warmJobsFor(workspace: string | undefined): WorkspaceWarmer {
   return async ({ client }) => {
-    const [jobs] = await Promise.all([
-      fetchQuietly(client, jobInstancesQuery(workspace)),
-      fetchQuietly(client, jobCatalogQuery(workspace)),
+    const instances = jobInstancesQuery(workspace);
+    await Promise.all([
+      prefetchQueryQuietly(client, instances),
+      prefetchQueryQuietly(client, jobCatalogQuery(workspace)),
     ]);
-    if ((jobs?.length ?? 0) > 0) await fetchQuietly(client, jobRecentRunsQuery(workspace));
+    const jobs = client.getQueryData<Awaited<ReturnType<typeof instances.queryFn>>>(instances.queryKey);
+    if ((jobs?.length ?? 0) > 0) await prefetchQueryQuietly(client, jobRecentRunsQuery(workspace));
   };
 }
