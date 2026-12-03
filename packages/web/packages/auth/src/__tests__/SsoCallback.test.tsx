@@ -131,7 +131,7 @@ describe('SsoCallback onSignedIn', () => {
   // A host whose auth context flips `isAuthenticated` when loginWithTokens adopts the
   // session — the real shape, so the redirect effect's router.replace happens where it
   // does in the hub, and the order against it is the one a visitor gets.
-  function Host({ onSignedIn, login }: { onSignedIn?: () => void; login: () => void }) {
+  function Host({ onSignedIn, login }: { onSignedIn?: () => void | Promise<void>; login: () => void }) {
     const [authed, setAuthed] = useState(false);
     const loginWithTokens = async () => {
       login();
@@ -141,7 +141,7 @@ describe('SsoCallback onSignedIn', () => {
     return <SsoCallback loginWithTokens={loginWithTokens} isAuthenticated={authed}
       homeHref="/home" clientId="adh" onSignedIn={onSignedIn} />;
   }
-  function renderHostAt(hash: string, props: { onSignedIn?: () => void; login?: () => void }) {
+  function renderHostAt(hash: string, props: { onSignedIn?: () => void | Promise<void>; login?: () => void }) {
     window.history.replaceState(null, '', `/auth/callback${hash}`);
     return render(<Host login={props.login ?? vi.fn()} onSignedIn={props.onSignedIn} />);
   }
@@ -171,6 +171,25 @@ describe('SsoCallback onSignedIn', () => {
     expect(screen.getByText(/Signing you in/)).toBeTruthy();
     expect(reportUnexpectedAuthError).toHaveBeenCalledWith(expect.any(Error),
       expect.objectContaining({ step: 'onSignedIn', client: 'adh' }));
+  });
+
+  it('an async rejection from it is reported and never blocks sign-in', async () => {
+    const onSignedIn = vi.fn(async () => { throw new Error('async host bug'); });
+    renderHostAt('#code=c1', { onSignedIn });
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('/home'));
+    expect(onSignedIn).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(reportUnexpectedAuthError).toHaveBeenCalledWith(
+      expect.objectContaining({ message: 'async host bug' }),
+      expect.objectContaining({ feature: 'auth', step: 'onSignedIn', client: 'adh' })));
+    expect(screen.queryByText('async host bug')).toBeNull();
+    expect(screen.getByText(/Signing you in/)).toBeTruthy();
+  });
+
+  it('is not awaited: a pending async hook does not hold the redirect', async () => {
+    const onSignedIn = vi.fn(() => new Promise<void>(() => {}));
+    renderHostAt('#code=c1', { onSignedIn });
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('/home'));
+    expect(onSignedIn).toHaveBeenCalledTimes(1);
   });
 
   it('is optional: sign-in completes without it', async () => {
