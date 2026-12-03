@@ -136,6 +136,25 @@ describe('connectSse — pollOnInterval', () => {
     handle.close()
   })
 
+  it('onDisconnect runs on a transient error and on a close into the fallback', () => {
+    token.read.mockReturnValue('tok')
+    const onDisconnect = vi.fn()
+    const handle = connectSse({
+      url: '/api/x/stream',
+      event: 'ping',
+      onEvent: vi.fn(),
+      onPoll: vi.fn(),
+      onDisconnect,
+    })
+    sources[0]!.readyState = FakeEventSource.CONNECTING
+    sources[0]!.onerror?.()
+    expect(onDisconnect).toHaveBeenCalledTimes(1)
+    sources[0]!.readyState = FakeEventSource.CLOSED
+    sources[0]!.onerror?.()
+    expect(onDisconnect).toHaveBeenCalledTimes(2)
+    handle.close()
+  })
+
   it('default: the tick never refreshes (the poll does that through authedJson)', async () => {
     token.read.mockReturnValue(jwt(Math.floor(Date.now() / 1000) - 60))
     const handle = open({})
