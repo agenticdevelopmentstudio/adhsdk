@@ -1,6 +1,6 @@
 {
   "name": "@adh-sdk/integrations",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "The Integrations feature: a destination (the workspace, a persona, a product) and the provider-config instances connected to it.",
   "license": "Apache-2.0",
   "type": "module",

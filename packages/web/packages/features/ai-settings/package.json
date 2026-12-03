@@ -1,6 +1,6 @@
 {
   "name": "@adh-sdk/ai-settings",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "The AI Settings feature: a workspace's AI service connections and which of their models it may use.",
   "license": "Apache-2.0",
   "type": "module",

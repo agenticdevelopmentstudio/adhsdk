@@ -1,6 +1,6 @@
 {
   "name": "@adh-sdk/gamification",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "The Gamification feature: a product's realm config, badge catalog, level ladder, and custom event types — as one composite pane or four topic panes.",
   "license": "Apache-2.0",
   "type": "module",

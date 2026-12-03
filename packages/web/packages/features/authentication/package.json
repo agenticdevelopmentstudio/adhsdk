@@ -1,6 +1,6 @@
 {
   "name": "@adh-sdk/authentication",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "The Authentication feature: API tokens, ecosystem access, and bucket-access panes.",
   "license": "Apache-2.0",
   "type": "module",

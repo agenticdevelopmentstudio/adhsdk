@@ -1,6 +1,6 @@
 {
   "name": "@adh-sdk/research",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "The Research feature: markdown research documents — search, editor, publish flow.",
   "license": "Apache-2.0",
   "type": "module",

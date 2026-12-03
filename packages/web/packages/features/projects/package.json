@@ -1,6 +1,6 @@
 {
   "name": "@adh-sdk/projects",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "The Projects feature: ProjectsFeature + its panes/views (overview, work-items surface with five views, editor, activity) over the resource substrate.",
   "license": "Apache-2.0",
   "type": "module",

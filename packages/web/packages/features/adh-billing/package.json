@@ -1,6 +1,6 @@
 {
   "name": "@adh-sdk/adh-billing",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "The Billing feature: connect Stripe, declare what is for sale, and see who is paying.",
   "license": "Apache-2.0",
   "type": "module",

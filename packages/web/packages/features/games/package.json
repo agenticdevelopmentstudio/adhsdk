@@ -1,6 +1,6 @@
 {
   "name": "@adh-sdk/games",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "The games authoring workspace: a game catalog, its engine, and the definitions, connections and effects it declares.",
   "license": "Apache-2.0",
   "type": "module",

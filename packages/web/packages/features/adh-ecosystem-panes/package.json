@@ -1,6 +1,6 @@
 {
   "name": "@adh-sdk/adh-ecosystem-panes",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "An ecosystem's own sub-resources as panes: Applications, Storage Buckets, Users and Messaging — the four surfaces of an ecosystem that are typed against adh's backend API.",
   "license": "Apache-2.0",
   "type": "module",

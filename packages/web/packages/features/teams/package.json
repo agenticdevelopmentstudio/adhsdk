@@ -1,6 +1,6 @@
 {
   "name": "@adh-sdk/teams",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "The Teams feature: team list/settings/members/permissions over the resource substrate.",
   "license": "Apache-2.0",
   "type": "module",
