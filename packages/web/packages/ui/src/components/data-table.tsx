@@ -274,6 +274,12 @@ export function DataTable<T>({
     [columnWidthsKey],
   )
 
+  /** True when the page holds a text selection that starts inside `row`: the click ends a drag. */
+  function endsTextSelection(row: HTMLElement): boolean {
+    const sel = typeof window === "undefined" ? null : window.getSelection()
+    return sel != null && !sel.isCollapsed && sel.anchorNode != null && row.contains(sel.anchorNode)
+  }
+
   function rowDomId(id: string): string {
     return `${baseId}-row-${id}`
   }
@@ -545,8 +551,9 @@ export function DataTable<T>({
             : onRowActivate
               ? (e) => {
                   if (fromPortal(e) || fromCellControl(e.target)) return
-                  // The second click of a double-click is not a second open.
-                  if (e.detail > 1) return
+                  // The second click of a double-click is not a second open, and a click that ends
+                  // a drag across the row's text is the reader copying it, not opening the row.
+                  if (e.detail > 1 || endsTextSelection(e.currentTarget)) return
                   onRowActivate(id)
                 }
               : undefined

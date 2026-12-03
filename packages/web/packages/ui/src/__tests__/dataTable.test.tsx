@@ -289,6 +289,26 @@ describe('DataTable row activation', () => {
     expect(onActivate).toHaveBeenCalledTimes(1)
   })
 
+  it('does not open a row when the click ends a drag across its text', () => {
+    const onActivate = vi.fn()
+    render(<DataTable<Row> columns={COLS} rows={ROWS} getRowId={(r) => r.id} onRowActivate={onActivate} ariaLabel="People" />)
+
+    const range = document.createRange()
+    range.selectNodeContents(row('Dirac'))
+    const sel = window.getSelection()!
+    sel.removeAllRanges()
+    sel.addRange(range)
+    try {
+      fireEvent.click(row('Dirac'))
+      expect(onActivate).not.toHaveBeenCalled()
+    } finally {
+      sel.removeAllRanges()
+    }
+    // With the selection gone, the same click opens it.
+    fireEvent.click(row('Dirac'))
+    expect(onActivate).toHaveBeenCalledWith('d')
+  })
+
   it('opens a focused row on Enter or Space in action-list mode', () => {
     const onActivate = vi.fn()
     render(<DataTable<Row> columns={COLS} rows={ROWS} getRowId={(r) => r.id} onRowActivate={onActivate} ariaLabel="People" />)
