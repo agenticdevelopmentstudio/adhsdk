@@ -12,6 +12,7 @@ import type { TopicDetailItem, TopicLevel } from "@adh-sdk/ui/blocks";
 import { RailHostBoundary, StackLevels } from "@adh-sdk/resource";
 import {
   isSitesFeatureOff,
+  ownerSitesBySlug,
   useManagedSites,
   useOwnerSites,
   useSiteEcosystemAddress,
@@ -115,7 +116,14 @@ function SitesFeatureBody({ workspaceSlug, path, navigate, ecosystemId }: AdhSit
   const siteHandle = ecoAddress.data?.handle ?? (ecosystemId ? undefined : scope.owner);
 
   const list = manager ? managed : owned;
-  const rows: ReadonlyArray<AdhManagedSite | AdhOwnerSite> | undefined = list.data;
+  // A member's list is the workspace's, across every ecosystem it owns, and a slug is unique per
+  // ecosystem only. The rail's rows and the pane are named by slug, so each slug gets one row:
+  // the workspace's own site, else the first.
+  const ownedRows = useMemo(
+    () => (owned.data ? ownerSitesBySlug(owned.data, scope.owner) : undefined),
+    [owned.data, scope.owner],
+  );
+  const rows: ReadonlyArray<AdhManagedSite | AdhOwnerSite> | undefined = manager ? managed.data : ownedRows;
   // The manager's unfiltered list is active and inactive only; filtered anyway so an archived row
   // (a member's visitor list, or a race with an archive) never lands among the live ones.
   const sites = useMemo(() => (rows ?? []).filter((s) => s.state !== "archived"), [rows]);

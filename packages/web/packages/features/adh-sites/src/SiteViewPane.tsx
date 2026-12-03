@@ -14,6 +14,7 @@ import { isNotFound } from "@adh-sdk/data";
 import {
   useAdhSiteMutations,
   useManagedSite,
+  ownerSiteAt,
   useOwnerSites,
   type AdhSiteMutations,
 } from "@adh-sdk/data/adh-sites";
@@ -117,7 +118,8 @@ function MemberSiteView({ slug }: { slug: string }) {
   // The feature's rail reads the same list, so this is a cache hit; it names the site and tells a
   // missing one apart from one still loading.
   const owned = useOwnerSites(owner);
-  const site = owned.data?.find((s) => s.slug === slug);
+  // The list can hold the slug twice, once per ecosystem: the same row the rail shows.
+  const { site } = ownerSiteAt(owned.data, owner, slug);
   const missing = owned.isSuccess && !site;
 
   const head = useSiteTitle(site?.title || slug, null);

@@ -231,6 +231,24 @@ describe("AdhSitesVisitorFeature: a site asked for at an old address", () => {
     expect(onMoved).not.toHaveBeenCalled();
   });
 
+  it("lists two sites with one slug, and opens the one served elsewhere at its own address", () => {
+    hooks.owned.current = [
+      ownerSite({ id: "here", slug: "docs", title: "The workspace docs" }),
+      ownerSite({
+        id: "elsewhere",
+        slug: "docs",
+        title: "The other docs",
+        address: { ecosystem: "narratives", site: "docs", path: "/narratives/sites/docs" },
+      }),
+    ];
+    renderAt([]);
+    fireEvent.click(screen.getByRole("button", { name: "The other docs" }));
+    expect(onMoved).toHaveBeenCalledWith("/narratives/sites/docs");
+    expect(navigate).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "The workspace docs" }));
+    expect(navigate).toHaveBeenCalledWith(["docs"]);
+  });
+
   it("says nothing on the list, whatever addresses its sites have", () => {
     hooks.owned.current = [
       ownerSite({

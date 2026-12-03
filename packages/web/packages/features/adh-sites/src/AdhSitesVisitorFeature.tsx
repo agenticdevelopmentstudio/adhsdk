@@ -36,7 +36,8 @@ export interface AdhSitesVisitorFeatureProps {
   /**
    * The site that was asked for is served at another address now (`/<ecosystem>/sites/<site>`):
    * the host replaces the URL with this path. A public site is redirected by the host's server
-   * before the page draws; this covers a site only a signed-in reader may see.
+   * before the page draws; this covers a site only a signed-in reader may see, and a row of the
+   * list that is served under another handle, when it is opened.
    */
   onMoved?: (path: string) => void;
 }
@@ -116,10 +117,12 @@ function VisitorList({
   owner,
   principal,
   navigate,
+  onMoved,
 }: {
   owner: string;
   principal: ProfilePrincipal | null;
   navigate: (segments: string[]) => void;
+  onMoved?: (path: string) => void;
 }) {
   const now = useSitesNow();
   const list = useOwnerSites(owner);
@@ -127,6 +130,14 @@ function VisitorList({
   // Only active sites are listed: an inactive or archived one would open on "not available", and
   // the list must not hint that it exists.
   const sites = (list.data ?? []).filter((s) => s.state === "active");
+
+  // A row served under another handle opens at its own address: below this owner the slug may
+  // name a different site. A host that does not redirect gets the slug, as before.
+  const open = (site: AdhOwnerSite) => {
+    const elsewhere = site.address && site.address.ecosystem !== owner.toLowerCase() ? site.address.path : null;
+    if (elsewhere && onMoved) onMoved(elsewhere);
+    else navigate([site.slug]);
+  };
 
   let body: ReactNode;
   if (list.isPending) body = <EmptyState title="Loading…" />;
@@ -144,7 +155,8 @@ function VisitorList({
     body = (
       <ul aria-label="Sites" className="m-0 flex list-none flex-col gap-3 p-0">
         {sites.map((site) => (
-          <VisitorSiteCard key={site.slug} site={site} now={now} onOpen={() => navigate([site.slug])} />
+          // Keyed by id: a workspace's list can hold one slug twice, once per ecosystem.
+          <VisitorSiteCard key={site.id} site={site} now={now} onOpen={() => open(site)} />
         ))}
       </ul>
     );
@@ -232,7 +244,7 @@ export function AdhSitesVisitorFeature({
   const view = parseSitesPath(path);
 
   if (view.kind === "list" && !view.archived)
-    return <VisitorList owner={owner} principal={principal} navigate={navigate} />;
+    return <VisitorList owner={owner} principal={principal} navigate={navigate} onMoved={onMoved} />;
   if (view.kind === "site")
     return (
       <VisitorSite

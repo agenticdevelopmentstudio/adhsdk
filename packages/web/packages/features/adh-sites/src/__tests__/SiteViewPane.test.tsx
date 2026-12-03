@@ -47,7 +47,11 @@ vi.mock("@adh-sdk/data/adh-sites", async (importOriginal) => {
 });
 
 vi.mock("@adh-sdk/site-renderer/live", () => ({
-  LiveSite: ({ target }: { target: { kind: string } }) => <div data-testid="live-site">{target.kind}</div>,
+  LiveSite: ({ target }: { target: { kind: string; owner?: string } }) => (
+    <div data-testid="live-site" data-owner={target.owner}>
+      {target.kind}
+    </div>
+  ),
 }));
 
 import { SiteViewPane } from "../SiteViewPane";
@@ -253,5 +257,52 @@ describe("SiteViewPane", () => {
     expect(screen.queryByRole("button", { name: /^Visibility:/ })).toBeNull();
     expect(screen.queryByRole("button", { name: "Extend" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Site settings" })).toBeNull();
+  });
+
+  // A member's list is the workspace's, across its ecosystems, and can hold one slug twice.
+  it("shows a member the workspace's own site when another ecosystem's has the same slug", () => {
+    const row = (id: string, title: string, ecosystem: string): AdhOwnerSite => ({
+      id,
+      owner: { kind: "customer", handle: "mikefullerton" },
+      address: { ecosystem, site: "narratives-run", path: `/${ecosystem}/sites/narratives-run` },
+      slug: "narratives-run",
+      title,
+      description: null,
+      templateKey: "run-monitor",
+      themeKey: null,
+      colorMode: "system",
+      visibility: "hub",
+      state: "active",
+      revision: 1,
+      updatedAt: null,
+      canManage: false,
+    });
+    hooks.owned.current = [row("elsewhere", "The other run", "narratives"), row("here", "Narratives run", "mikefullerton")];
+    renderPane(false);
+    expect(screen.getByRole("heading", { name: "Narratives run" })).toBeTruthy();
+    expect(screen.getByTestId("live-site").getAttribute("data-owner")).toBe("mikefullerton");
+  });
+
+  it("reads a member's site by the handle its address names", () => {
+    hooks.owned.current = [
+      {
+        id: "s1",
+        owner: { kind: "customer", handle: "mikefullerton" },
+        address: { ecosystem: "narratives", site: "narratives-run", path: "/narratives/sites/narratives-run" },
+        slug: "narratives-run",
+        title: "Narratives run",
+        description: null,
+        templateKey: "run-monitor",
+        themeKey: null,
+        colorMode: "system",
+        visibility: "hub",
+        state: "active",
+        revision: 1,
+        updatedAt: null,
+        canManage: false,
+      },
+    ];
+    renderPane(false);
+    expect(screen.getByTestId("live-site").getAttribute("data-owner")).toBe("narratives");
   });
 });
