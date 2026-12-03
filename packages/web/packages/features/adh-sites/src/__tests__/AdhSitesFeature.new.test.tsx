@@ -3,7 +3,7 @@
 // only for a member; `["new", "progress"]` opens the wizard on Name; `[slug, "layout"]` draws the
 // layout pane. The rail stack is a pass-through, the data hooks are mocked, the gallery's
 // thumbnails are not drawn, and the layout pane is a stand-in (its own test covers it).
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AdhManagedSite } from "@adh-sdk/data/adh-sites";
@@ -92,6 +92,15 @@ vi.mock("@adh-sdk/resource", async (importOriginal) => ({
   StackLevels: ({ levels, children }: { levels: TopicLevel[]; children: ReactNode }) => (
     <>
       <div data-testid="rail-selected">{levels[0]?.selectedId ?? ""}</div>
+      {/* Each rail row, named by an aria-label alone so its label is not on the page twice. */}
+      {levels[0]?.items.map((item) => (
+        <button
+          key={item.id}
+          type="button"
+          aria-label={`Rail: ${String(item.label)}`}
+          onClick={() => levels[0]?.onSelect?.(item.id)}
+        />
+      ))}
       {levels[0]?.titleActions}
       {children}
     </>
@@ -302,6 +311,47 @@ describe("AdhSitesFeature onMoved", () => {
     render(<AdhSitesFeature workspaceSlug="Acme" path={["narratives-run"]} navigate={navigate} onMoved={onMoved} />);
     expect(hooks.ownerReads).toContain("acme");
     expect(onMoved).toHaveBeenCalledWith("/acme-docs/sites/narratives-run");
+  });
+
+  // A slug is unique per ecosystem only: the workspace's list can hold `narratives-run` twice.
+  const twins = () => [
+    site({ id: "here", title: "Workspace run" }),
+    site({
+      id: "there",
+      title: "Docs run",
+      address: { ecosystem: "acme-docs", site: "narratives-run", path: "/acme-docs/sites/narratives-run" },
+    }),
+  ];
+
+  it("lists both of a member's sites that share a slug, and opens the other ecosystem's at its address", () => {
+    hooks.canManage = false;
+    hooks.sites = twins();
+    const onMoved = vi.fn();
+    render(<AdhSitesFeature workspaceSlug="acme" path={[]} navigate={navigate} onMoved={onMoved} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Open Docs run" }));
+    expect(onMoved).toHaveBeenCalledWith("/acme-docs/sites/narratives-run");
+    expect(navigate).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Open Workspace run" }));
+    expect(navigate).toHaveBeenCalledWith(["narratives-run"]);
+
+    onMoved.mockReset();
+    navigate.mockReset();
+    fireEvent.click(screen.getByRole("button", { name: "Rail: Docs run" }));
+    expect(onMoved).toHaveBeenCalledWith("/acme-docs/sites/narratives-run");
+    expect(navigate).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Rail: Workspace run" }));
+    expect(navigate).toHaveBeenCalledWith(["narratives-run"]);
+  });
+
+  it("without an onMoved shows a member one row per slug, the workspace's own", () => {
+    hooks.canManage = false;
+    hooks.sites = twins();
+    render(<AdhSitesFeature workspaceSlug="acme" path={[]} navigate={navigate} />);
+    expect(screen.queryByRole("button", { name: "Open Docs run" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Rail: Docs run" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Open Workspace run" }));
+    expect(navigate).toHaveBeenCalledWith(["narratives-run"]);
   });
 
   it("says nothing for the workspace's own site", () => {
