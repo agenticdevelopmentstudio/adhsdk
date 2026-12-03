@@ -28,7 +28,7 @@
 // WHAT: an allowlist on `queryKey[0]` (a key nobody listed stays in memory), a denylist on the
 // resource cache key inside `resource-list` / `resource-item`, and only plain-JSON values.
 
-import { hydrate, type Query, type QueryClient, type QueryKey } from "@tanstack/react-query";
+import { hydrate, type Query, type QueryClient, type QueryKey, type StaleTime } from "@tanstack/react-query";
 import {
   persistQueryClientSubscribe,
   type PersistedClient,
@@ -450,7 +450,7 @@ function mergeQueryDefaults(
 export function pinPushedStaleTimes(
   client: QueryClient,
   prefixes: readonly QueryKey[],
-  staleTime: (query: Query<unknown, unknown>) => number,
+  staleTime: (query: Query<unknown, unknown>) => StaleTime,
 ): void {
   for (const prefix of prefixes) mergeQueryDefaults(client, prefix, { staleTime });
 }

@@ -437,6 +437,39 @@ describe("the pushed stale time", () => {
     current.close();
   });
 
+  it("falls back to what the host had pinned on the prefix, not to 5 minutes", () => {
+    const client = new QueryClient();
+    const extraKey = extraOf(SLUG);
+    client.setQueryDefaults(["workspace-ecosystems"], { staleTime: 60_000 });
+    client.setQueryDefaults(KEYS.roles, { staleTime: (query) => (query.queryKey[1] === SLUG ? 7_000 : 0) });
+    const handle = watchWorkspaceChanges({ tenantId: T, slug: SLUG, client, extra: { ecosystems: [extraKey] } });
+    fetchedAt(client, extraKey);
+    fetchedAt(client, KEYS.roles);
+    // No `ready` yet: what the entries resolved to before the pin, a function called with the query.
+    expect(staleOf(client, extraKey)).toBe(60_000);
+    expect(staleOf(client, KEYS.roles)).toBe(7_000);
+
+    FakeEventSource.all[0]!.emit("ready", "{}");
+    vi.advanceTimersByTime(1_000);
+    fetchedAt(client, extraKey);
+    expect(staleOf(client, extraKey)).toBe(WORKSPACE_PUSHED_STALE_MS);
+
+    // Closed, and reopened: the second pin does not record our own function as the prior.
+    handle.close();
+    expect(staleOf(client, extraKey)).toBe(60_000);
+    const again = watchWorkspaceChanges({ tenantId: T, slug: SLUG, client, extra: { ecosystems: [extraKey] } });
+    expect(staleOf(client, extraKey)).toBe(60_000);
+    again.close();
+  });
+
+  it("falls back to the client's own default staleTime", () => {
+    const client = new QueryClient({ defaultOptions: { queries: { staleTime: 0 } } });
+    const handle = watchWorkspaceChanges({ tenantId: T, slug: SLUG, client });
+    fetchedAt(client, KEYS.members);
+    expect(staleOf(client, KEYS.members)).toBe(0);
+    handle.close();
+  });
+
   it("stays 30 minutes until the last watcher of a workspace closes", () => {
     const client = new QueryClient();
     const first = watchWorkspaceChanges({ tenantId: T, slug: SLUG, client });
