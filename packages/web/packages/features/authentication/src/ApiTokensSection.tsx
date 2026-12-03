@@ -5,6 +5,7 @@ import { KeyRound } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { tokensApi, type ApiToken, type ApiTokenCreated } from "@adh-sdk/data/security";
+import { apiTokenScopesQuery, apiTokensQuery } from "./first-read";
 import { Button } from "@adh-sdk/ui/components/button";
 import { Checkbox } from "@adh-sdk/ui/components/checkbox";
 import { Input } from "@adh-sdk/ui/components/input";
@@ -53,10 +54,10 @@ export function ApiTokensSection({ leaf }: { leaf?: TopicLeaf }) {
   // and a navigation remounts this subtree (see useMintedSecret).
   const { minted, remember, forget } = useMintedSecret("api-tokens");
 
-  const tokensQuery = useQuery({ queryKey: ["api-tokens"], queryFn: tokensApi.list });
+  const tokensQuery = useQuery(apiTokensQuery);
   // Fetched at the SECTION, not inside the modal: it gates whether the modal may save at all, and
   // a query that mounts with the dialog would make that gate flicker open on every re-open.
-  const scopesQuery = useQuery({ queryKey: ["api-token-scopes"], queryFn: tokensApi.scopes });
+  const scopesQuery = useQuery(apiTokenScopesQuery);
 
   const tokens: ApiToken[] = tokensQuery.data ?? [];
   const prefixes: string[] = scopesQuery.data ?? [];
