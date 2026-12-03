@@ -13,6 +13,10 @@ export { IntegrationsFeature, type IntegrationsFeatureProps } from "./Integratio
 // resolving the ecosystem itself.
 export { IntegrationsPane, addressOf, mergeFetchedRow } from "./IntegrationsPane";
 
+// The idle warmer for the pane's first reads (the ecosystem's configs and the provider catalog),
+// built on the same definition the pane reads.
+export { warmIntegrations } from "./first-read";
+
 // The destination model, exported because a host that mounts the PANE still has to answer "which
 // ecosystem?" and this is where that question is answered for the three kinds.
 export {
