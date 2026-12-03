@@ -10,6 +10,7 @@
 - **Offline**: The component has no offline path and no cache; a call made while offline rejects like any other network failure.
 - **Concurrent calls**: Each `fetchWorkspaceBootstrap` call issues its own request. `startWorkspaceBootstrap` is the de-duplicating entry point: calls for the same tenant and slug (or `~home`) inside the 30-second stale window share one request through the query client.
 - **A write during the request**: A key written after the bootstrap request began (a prefs PUT, an invalidation's refetch) is newer than `startedAt`, so the seed leaves it alone.
+- **The session changes during the request**: An answer that arrives after a sign-out and another account's sign-in (another tenant, or another user in the same tenant) is for a session that has ended. It seeds nothing, is not cached under the bootstrap key, and the start resolves `null`; the new session's hooks read for themselves.
 - **`~home` then the resolved slug**: The answer for `~home` is also filed under the slug it resolved to, so `/<slug>` after `/home` reads it from cache; a direct `/<slug>` answer is not filed under `~home`.
 - **No token, or a tenant-less token**: With no access token the start sends nothing and resolves `null`; a token with no tenant claim uses a `null` tenant segment, as the hooks' keys do.
 - **Extra wire properties**: A wire workspace row carrying properties beyond the declared ones passes through `fromV1`, which camelizes them (and maps a numeric `created` or `updated` to `createdAt` or `updatedAt`); a wire `object` type tag is dropped.
