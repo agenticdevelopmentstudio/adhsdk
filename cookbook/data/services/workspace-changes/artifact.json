@@ -1,0 +1,63 @@
+{
+  "format": 2,
+  "meta": {
+    "id": "8a1b08c5-fbcc-4ae5-b4c2-a1857a7dc00f",
+    "title": "Workspace Changes",
+    "type": "ingredient",
+    "version": "1.0.0",
+    "status": "review",
+    "language": "en",
+    "created": "2026-12-03",
+    "modified": "2026-12-03",
+    "author": "Mike Fullerton",
+    "copyright": "2026 Mike Fullerton",
+    "license": "MIT",
+    "summary": "Push-driven freshness for an open workspace: turns each change-stream wake into invalidations of exactly the cache keys it names, and pins a long staleTime while a watch is open.",
+    "platforms": [
+      "typescript",
+      "web"
+    ],
+    "tags": [
+      "data",
+      "workspace",
+      "cache",
+      "sse"
+    ],
+    "depends-on": [
+      "0fcd16c1-a8da-4184-b63f-97b68ed6378d",
+      "79098ad4-9f25-402b-86a5-0b4ffb9a5258"
+    ],
+    "related": [
+      "14a8624d-5527-47e5-9513-1727910a5f47"
+    ],
+    "references": [
+      "packages/web/packages/data/src/workspace-changes.ts (adhsdk)",
+      "packages/web/packages/data/src/__tests__/workspace-changes.test.ts (adhsdk)"
+    ],
+    "approved-by": "",
+    "approved-date": ""
+  },
+  "synced": "7c8813bb70dfc60c",
+  "parts": [
+    {"part": "intro"},
+    {"part": "overview", "heading": "Overview"},
+    {"part": "behavioral-requirements", "heading": "Behavioral Requirements"},
+    {"part": "appearance", "heading": "Appearance"},
+    {"part": "states", "heading": "States"},
+    {"part": "accessibility", "heading": "Accessibility"},
+    {"part": "conformance-test-vectors", "heading": "Conformance Test Vectors"},
+    {"part": "edge-cases", "heading": "Edge Cases"},
+    {"part": "configuration", "heading": "Configuration"},
+    {"part": "deep-linking", "heading": "Deep Linking"},
+    {"part": "localization", "heading": "Localization"},
+    {"part": "accessibility-options", "heading": "Accessibility Options"},
+    {"part": "feature-flags", "heading": "Feature Flags"},
+    {"part": "analytics", "heading": "Analytics"},
+    {"part": "privacy", "heading": "Privacy"},
+    {"part": "logging", "heading": "Logging"},
+    {"part": "platform-notes", "heading": "Platform Notes"},
+    {"part": "design-decisions", "heading": "Design Decisions"},
+    {"part": "compliance", "heading": "Compliance"},
+    {"part": "history", "heading": "Change History"}
+  ]
+}

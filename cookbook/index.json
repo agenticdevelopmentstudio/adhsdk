@@ -13206,6 +13206,20 @@
       "path": "workspace/terminal/private-terminal-view",
       "rdid": "adhsdk.ingredient.workspace.terminal.private-terminal-view"
     },
+    "8a1b08c5-fbcc-4ae5-b4c2-a1857a7dc00f": {
+      "implementations": [
+        {
+          "conformance": {
+            "state": "unverified"
+          },
+          "location": "packages/web/packages/data/src/workspace-changes.ts",
+          "platform": "web"
+        }
+      ],
+      "kind": "ingredient",
+      "path": "data/services/workspace-changes",
+      "rdid": "adhsdk.ingredient.data.services.workspace-changes"
+    },
     "8a2a51ce-eee3-4c8b-b6df-90daa35f7ad0": {
       "implementations": [
         {

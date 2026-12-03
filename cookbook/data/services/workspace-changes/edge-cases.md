@@ -1,0 +1,21 @@
+
+- **Empty `kinds`, or only unknown kinds**: A `changed` payload whose `kinds` is `[]` or holds only unknown kinds MUST parse to an empty `kinds`, so nothing is invalidated; this differs from a payload that does not parse, which invalidates everything.
+- **`all` with ids**: A payload naming `all` and ecosystem ids MUST drop the ids, so the per-ecosystem rows fall back to their prefixes.
+- **Empty or non-string ids**: An empty `ecosystemIds`, or one holding only non-string entries, MUST be treated as no ids, so `features` and `flags` invalidate every ecosystem.
+- **Ids on a kind that takes none**: `ecosystemIds` MUST be ignored for `workspace`, `members`, `access` and `ecosystems`, which have no per-ecosystem rows.
+- **Slug needing encoding**: A slug containing a space, slash or other reserved character MUST be percent-encoded as one path segment in the stream URL (`a b` becomes `a%20b`); the table's keys use the slug unencoded.
+- **Empty slug**: `watchWorkspaceChanges` does not check its slug, so an empty one opens `/api/v1/workspaces//changes`; the hook skips a falsy slug and the backend decides the rest.
+- **The `~home` selector**: `watchWorkspaceChanges` itself does not reject `~home`; the hook MUST skip it, and a caller of the function MUST pass a real slug.
+- **Null tenant**: A `null` tenant id MUST be a valid context; the resource predicate then matches only entries whose tenant segment is `null`.
+- **Feature predicate over unrelated keys**: The no-ids `features` predicate matches every query whose key starts with `eco-features` and whose second element is not `catalog`, so it also invalidates each ecosystem's availability entry; it matches no key outside that prefix.
+- **Unmounted entries**: An invalidated key with no mounted reader MUST only be marked stale and MUST NOT be refetched, so naming a key with no observer costs no request.
+- **Refetch fails after invalidation**: A refetch that fails MUST leave the error in that query's own state; the invalidation neither retries nor reports it, and its returned promise is discarded with an empty catch.
+- **Missed change during reconnect**: The server closes the stream after five minutes and the browser reconnects; a change that lands in the gap is missed, and its keys stay stale until the next window focus in fallback or until `WORKSPACE_PUSHED_STALE_MS` elapses. The source deliberately does not invalidate everything on each reconnect.
+- **No token, or a token that expires**: With no access token the stream does not open and the transport polls; each tick retries opening the stream with a freshly read token, and focus invalidates everything meanwhile. A stream that closes for good (for example a 401 on reconnect) falls back the same way.
+- **Offline**: A connectivity loss leaves the `EventSource` connecting, and the browser's own reconnect handles it; the fallback starts only if the stream reaches CLOSED. Refetches of invalidated keys fail into their own queries until the network returns.
+- **Concurrent watches**: Two open watches, in one tab or on one client, each hold their own stream and count; `workspacePushedStaleTime()` stays long until both close, and `pinPushedStaleTimes` is idempotent. JavaScript runs this module single-threaded, so the count and the pinning cannot interleave.
+- **Watch closed before an event arrives**: After `close()` the transport's listener is removed, so a late frame invalidates nothing.
+- **Reader with its own `staleTime`**: A hook that passes its own `staleTime` keeps it; the pinned default applies only to readers that pass none.
+- **Pinned defaults outlive the watch**: The pin is never removed; `workspacePushedStaleTime` reads the open-watch count on every check, so a closed watch returns every pinned key to five minutes at once without unregistering anything.
+- **Server rendering**: On the server `watchWorkspaceChanges` returns an inert handle and the hook's effect does not run, so nothing is pinned or opened.
+

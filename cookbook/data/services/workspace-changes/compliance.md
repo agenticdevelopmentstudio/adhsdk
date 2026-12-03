@@ -1,0 +1,12 @@
+
+| Check | Status | Category |
+|-------|--------|----------|
+| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
+| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | partial | Best Practices |
+| [adc.check.best-practices.explicit-error-handling](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0813f93d-65e6-5559-8d81-422b37af430a) | partial | Best Practices |
+| [adc.check.performance.caching-strategy](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3b773606-ab90-5e7d-8e96-093777dcf070) | passed | Performance |
+| [adc.check.access-patterns.reconnection-strategy](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/9200a653-2bfd-5ea2-adbe-758243dc9228) | partial | Access Patterns |
+| [adc.check.security.secure-transport](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0a75f61f-9508-506e-b92e-0f5b29a91c95) | partial | Security |
+
+`separation-of-concerns` passes: the module holds only the kind-to-key table, the payload parse, the invalidation, the pinned freshness and the watch; transport comes from the shared stream helper, the cache from the toolkit query client, the lifetime merge from `query/persist.ts`, and every key it names is built by the module that owns it or named by string where that module sits above. `unit-test-coverage` is partial: `workspace-changes.test.ts` covers every kind with and without ids, `parseWorkspaceChange`, `extra`, the stream, `all`, the fallback and the pinned stale time, but no test asserts the server no-op, the hook's skips and by-value `extra`, the empty-catch path, or the exact `workspacePushedPrefixes` list (it is covered through the keys it resolves). `explicit-error-handling` is partial: a malformed payload is handled as every kind, but a rejected invalidation is discarded without a log, relying on the owning query's error state. `caching-strategy` passes: freshness is a stated window tied to the open-watch count, with the bootstrap and item-access entries excluded for stated reasons. `reconnection-strategy` is partial: reconnect and fallback belong to the shared helper, and this module deliberately accepts a missed change in the reconnect gap instead of invalidating on reconnect. `secure-transport` is partial: the stream rides the backend's HTTPS origin, but the token travels in the query string, which this module inherits from the transport.
+
