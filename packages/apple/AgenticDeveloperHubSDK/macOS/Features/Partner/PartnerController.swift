@@ -1,5 +1,6 @@
 import Combine
 import Foundation
+import AIPluginKit
 import AgenticDeveloperHubSDKCore
 import os
 
@@ -58,6 +59,11 @@ public final class PartnerController: ObservableObject {
     let findClaude: () -> String?
     let makeProcess: @Sendable (PartnerProcessConfiguration, [String: String]) -> any PartnerProcessing
     let settings: SettingsStore
+    /// The AI provider configurations `partnerProvider` names one of, read at
+    /// each start: `AIProviderConfigStore.backing`'s by default. Injected
+    /// beside `settings`, so a controller's provider, its model and the list
+    /// it is matched against come from the stores its maker chose.
+    let aiConfigurations: @MainActor () -> [AIProviderConfiguration]
     let turnTimeout: (() -> Duration)?
     let pid: Int32
     let isPIDAlive: (Int32) -> Bool
@@ -113,6 +119,9 @@ public final class PartnerController: ObservableObject {
                 makeProcess: @escaping @Sendable (PartnerProcessConfiguration, [String: String])
                     -> any PartnerProcessing = { PartnerProcess(configuration: $0, environment: $1) },
                 settings: SettingsStore = UserSettings.shared,
+                aiConfigurations: @escaping @MainActor () -> [AIProviderConfiguration] = {
+                    AIProviderConfigStore.backing.configurations
+                },
                 turnTimeout: (() -> Duration)? = nil,
                 pid: Int32 = ProcessInfo.processInfo.processIdentifier,
                 isPIDAlive: @escaping (Int32) -> Bool = { kill($0, 0) == 0 },
@@ -129,6 +138,7 @@ public final class PartnerController: ObservableObject {
         self.findClaude = findClaude
         self.makeProcess = makeProcess
         self.settings = settings
+        self.aiConfigurations = aiConfigurations
         self.turnTimeout = turnTimeout
         self.pid = pid
         self.isPIDAlive = isPIDAlive
@@ -181,7 +191,7 @@ public final class PartnerController: ObservableObject {
         let model: String
         switch PartnerModelChoice.resolve(
             provider: settings.get(UserSettings.partnerProvider),
-            configurations: AIProviderConfigStore.backing.configurations,
+            configurations: aiConfigurations(),
             model: { [settings] in settings.get(UserSettings.partnerModel(config: $0)) },
             legacyModel: settings.get(UserSettings.partnerModel)) {
         case .success(let resolved): model = resolved
