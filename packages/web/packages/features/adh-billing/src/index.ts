@@ -14,6 +14,7 @@
 //   ./parse    the URL grammar        — a host ROUTE, which parses and 404s before a pane exists
 //                                       (also the one server-safe entry; this dist is `use client`)
 //   ./context  useBillingContext      — a host SHELL, deciding what to render before the rail mounts
+//              warmBilling            — the rail item's idle warmer, on the hook's own key and loader
 //   ./claim    claimPurchase          — the PUBLIC `/claim` page, which shows no operator surface
 //
 // The types below are re-exported as types only. A `export type` is erased at build time, so it

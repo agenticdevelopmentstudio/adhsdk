@@ -1,15 +1,31 @@
 "use client";
 
-import { useCallback } from "react";
-import { useResourceList } from "@adh-sdk/data";
+import { prefetchResourceList, useResourceList, type WorkspaceWarmer } from "@adh-sdk/data";
 import { getBillingContext, type BillingContext } from "./api/billing";
 
-/** This module's own react-query key prefix for `GET /billing/context`, interpolated below into
- *  the per-workspace cache key. A named constant rather than an inline literal so the prefix
- *  reads as what it is at the call site instead of as an unexplained string; nothing outside
- *  this file imports it — each of the three hosts gets its resolution via `useBillingContext`,
- *  not by reading the cache key directly. */
+/** This module's own react-query key prefix for `GET /billing/context`, interpolated into the
+ *  per-workspace cache key by {@link billingContextKey}. A named constant rather than an inline
+ *  literal so the prefix reads as what it is at the call site instead of as an unexplained string. */
 const BILLING_CONTEXT_CACHE_KEY = "billing:context";
+
+/** The billing context's cache key: one definition for {@link useBillingContext} and
+ *  {@link warmBilling}, so the warmed entry is the one the hook reads. */
+export function billingContextKey(workspaceSlug?: string): string {
+  return `${BILLING_CONTEXT_CACHE_KEY}:${workspaceSlug ?? ""}`;
+}
+
+/** The billing context as the list of one `useResourceList` caches. */
+export async function loadBillingContext(): Promise<BillingContext[]> {
+  return [await getBillingContext()];
+}
+
+/**
+ * Idle warmer for the billing rail item: the context every billing pane gates on, under the key
+ * {@link useBillingContext} reads. On this `./context` subpath rather than the barrel, for the
+ * reason the hook is: importing anything from the barrel costs all five panes. Never throws.
+ */
+export const warmBilling: WorkspaceWarmer = ({ client, tenantId, slug }) =>
+  prefetchResourceList(client, tenantId, billingContextKey(slug), loadBillingContext);
 
 /**
  * How far the caller got resolving billing's scope — the injected resolution `BillingGroup`
@@ -56,10 +72,10 @@ export interface BillingContextResolution {
 export function useBillingContext(
   workspaceSlug?: string,
 ): BillingContextResolution & { reload: () => Promise<void> } {
-  const load = useCallback(async () => [await getBillingContext()], []);
+  // A module-level loader is already stable, so it needs no useCallback.
   const { items, error, reload } = useResourceList<BillingContext>(
-    `${BILLING_CONTEXT_CACHE_KEY}:${workspaceSlug ?? ""}`,
-    load,
+    billingContextKey(workspaceSlug),
+    loadBillingContext,
   );
   const ctx = items?.[0];
   return {
