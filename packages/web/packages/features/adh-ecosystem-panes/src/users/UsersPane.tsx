@@ -9,6 +9,7 @@ import {
   type EcosystemUserInput,
 } from "../api/customers";
 import { useResourceList } from "@adh-sdk/data";
+import { ecosystemUsersCacheKey, loadEcosystemUsers } from "../first-read";
 import { Field } from "@adh-sdk/ui/blocks";
 import { Input } from "@adh-sdk/ui/components/input";
 import { ErrorText } from "@adh-sdk/ui/components/error-text";
@@ -58,13 +59,14 @@ export function UsersPane({
 
   // Cached by ecosystem, so coming back to Users paints the rows it already had and revalidates
   // behind them. `useCallback` is load-bearing: the hook treats a NEW fetcher identity as "re-read",
-  // so an inline closure here would re-fetch on every render.
-  const load = useCallback(() => ecosystemUsersApi.list(ecosystemId), [ecosystemId]);
+  // so an inline closure here would re-fetch on every render. The key and loader live in
+  // first-read.ts, which the idle warmer reads too.
+  const load = useCallback(() => loadEcosystemUsers(ecosystemId), [ecosystemId]);
   const {
     items: users,
     reload: refresh,
     error: loadError,
-  } = useResourceList<EcosystemUser>(`ecosystem:${ecosystemId ?? ""}:users`, load);
+  } = useResourceList<EcosystemUser>(ecosystemUsersCacheKey(ecosystemId), load);
 
   const urlSelection = leaf
     ? { selectedId: leaf.leafId, onSelect: leaf.onSelect }
