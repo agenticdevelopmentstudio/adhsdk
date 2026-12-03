@@ -286,6 +286,19 @@ describe('WorkspaceMenu', () => {
       expect(labels().at(-1)).toBe('Help')
     })
 
+    it('keeps a row whose kind it does not know, with the personal workspace', () => {
+      // Outside the type, as a host reading kinds off the wire could send one: the row must not
+      // drop out of every section and vanish.
+      const odd = { id: 'x:lab', label: 'Lab', href: '/lab', kind: 'ecosystem' } as unknown as MenuWorkspace
+      render(
+        <WorkspaceMenu currentSiteId="hub" menu={{ workspaces: [MIXED[1]!, odd], loading: false }} />,
+      )
+      expect(headed()).toEqual([
+        ['Me', 'Workspaces'],
+        ['Lab', 'Workspaces'],
+      ])
+    })
+
     it('draws no Organizations or Teams heading with none to list', () => {
       render(
         <WorkspaceMenu
