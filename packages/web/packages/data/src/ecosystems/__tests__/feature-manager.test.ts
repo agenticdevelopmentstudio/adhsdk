@@ -9,7 +9,7 @@ import {
   featureRowState,
   featureUnavailableReason,
   featuresAddedWith,
-  singleKeyRowCounts,
+  keyOwnerRowIds,
 } from "../feature-manager";
 
 const row = (featureKey: string, state: FeatureState): ProvisionedFeature => ({
@@ -93,23 +93,24 @@ describe("featureRowLabel", () => {
   });
 
   // The four "Users" rows (2026-12-02): Product roles, Sign-up list and Sets stand on `users`
-  // alone beside the Users row, and each must keep its own name.
-  it("keeps every row's own name when several rows stand on one key", () => {
-    const users = [{ key: "users", label: "Users" }];
+  // alone beside the Users row, and each must keep its own name — while the Users row itself, the
+  // key's own, still takes the catalog's label (here one that differs from the row's, so the test
+  // can tell them apart).
+  it("names only a key's own row after the catalog when several rows stand on it", () => {
+    const users = [{ key: "users", label: "Customers" }];
     const rows = [
-      { label: "Users", features: ["users"] },
-      { label: "Product roles", features: ["users"] },
-      { label: "Sign-up list", features: ["users"] },
-      { label: "Sets", features: ["users"] },
-      { label: "Gaming", features: ["gaming", "gamification"] },
-      { label: "Settings" },
+      { id: "invitations", label: "Users", features: ["users"] },
+      { id: "roles", label: "Product roles", features: ["users"] },
+      { id: "signup-list", label: "Sign-up list", features: ["users"] },
+      { id: "sets", label: "Sets", features: ["users"] },
+      { id: "gaming", label: "Gaming", features: ["gaming", "gamification"] },
+      { id: "settings", label: "Settings" },
     ];
-    const counts = singleKeyRowCounts(rows);
-    expect(counts.get("users")).toBe(4);
-    expect(counts.has("gaming")).toBe(false);
+    const owners = keyOwnerRowIds(rows);
+    expect([...owners]).toEqual(["invitations"]);
     expect(
-      rows.map((r) => featureRowLabel(r.features, r.label, users, counts)),
-    ).toEqual(["Users", "Product roles", "Sign-up list", "Sets", "Gaming", "Settings"]);
+      rows.map((r) => featureRowLabel(r.features, r.label, users, owners.has(r.id))),
+    ).toEqual(["Customers", "Product roles", "Sign-up list", "Sets", "Gaming", "Settings"]);
   });
 });
 

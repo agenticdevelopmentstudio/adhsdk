@@ -89,33 +89,40 @@ export function featureRowState(
  * So does a row that is only ONE OF the rows its feature brings. Standing on one key is not the
  * same as being that key's row: Product roles, Sign-up list and Sets each stand on `users` alone,
  * beside the Users row itself, and naming every one after the catalog drew four rows called
- * "Users" (Mike, 2026-12-02). `rowsOnKey` ({@link singleKeyRowCounts} over the caller's FULL
- * list, not only the shown rows) says how many rows stand on each single key; a row whose key has
- * more than one keeps its own name. Left out, every row is taken to be its key's only row, which
- * is what every caller before this assumed.
+ * "Users" (Mike, 2026-12-02). The key's OWN row — the first of the caller's FULL list to stand on
+ * it alone ({@link keyOwnerRowIds}) — still takes the catalog label, so the rail and the dialog
+ * keep agreeing on what the feature is called; the rows after it keep their own names. Counting
+ * the rows instead and giving the label to none when there were several would have broken that
+ * agreement for exactly the features that bring the most rows. `ownsKey` says which this row is;
+ * left out, the row is taken to be its key's own, which is what every caller before this assumed.
  */
 export function featureRowLabel(
   features: readonly string[] | undefined,
   fallback: string,
   catalog: readonly Pick<CatalogFeature, "key" | "label">[] | undefined,
-  rowsOnKey?: ReadonlyMap<string, number>,
+  ownsKey = true,
 ): string {
   const key = features?.length === 1 ? features[0] : undefined;
-  if (key === undefined || (rowsOnKey?.get(key) ?? 1) > 1) return fallback;
+  if (key === undefined || !ownsKey) return fallback;
   return catalog?.find((f) => f.key === key)?.label ?? fallback;
 }
 
-/** How many of `rows` stand on each single feature key: {@link featureRowLabel}'s `rowsOnKey`. A
- *  multi-feature or structural row counts toward no key, since it is never named after one. */
-export function singleKeyRowCounts(
-  rows: readonly { features?: readonly string[] }[],
-): ReadonlyMap<string, number> {
-  const counts = new Map<string, number>();
+/** The ids of the rows that OWN their feature key — for each key, the first of `rows` to stand on
+ *  it alone: {@link featureRowLabel}'s `ownsKey`. Taken over the full list, not only the rows
+ *  shown, so hiding the owner never hands its name to the row after it. A multi-feature or
+ *  structural row owns no key, since it is never named after one. */
+export function keyOwnerRowIds(
+  rows: readonly { id: string; features?: readonly string[] }[],
+): ReadonlySet<string> {
+  const seen = new Set<string>();
+  const owners = new Set<string>();
   for (const r of rows) {
     const key = r.features?.length === 1 ? r.features[0] : undefined;
-    if (key !== undefined) counts.set(key, (counts.get(key) ?? 0) + 1);
+    if (key === undefined || seen.has(key)) continue;
+    seen.add(key);
+    owners.add(r.id);
   }
-  return counts;
+  return owners;
 }
 
 /**

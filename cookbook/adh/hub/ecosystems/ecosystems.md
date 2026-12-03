@@ -2,7 +2,7 @@
 id: 201572ee-2e0f-4839-94f5-252f8044c4bf
 title: "Ecosystems"
 type: ingredient
-version: 2.3.1
+version: 2.4.0
 status: review
 language: en
 created: 2026-09-24
@@ -640,11 +640,12 @@ any of it in these sources.
 - **feature-row-label**: A row standing on exactly one feature MUST be
   labeled with that feature's catalog label, and MUST fall back to the given
   name when the catalog is absent, does not list the feature, or when the row
-  stands on several features or none. A row MUST also keep its given name when
-  more than one row of the topic list stands on its one feature (Users,
-  Product roles, Sign-up list and Sets all stand on `users`), counted over the
-  whole list rather than the rows shown, so four rows are never all called
-  `Users`.
+  stands on several features or none. When more than one row of the topic list
+  stands on the same one feature (Users, Product roles, Sign-up list and Sets
+  all stand on `users`), only the first of them in the whole list, rather than
+  the rows shown, is that feature's own row and MUST take the catalog label;
+  every later one MUST keep its given name, so four rows are never all called
+  `Users` and the rail and the dialog still agree on the feature's name.
 - **feature-unavailable-reason**: The reason a feature cannot be added MUST be
   nothing when the ecosystem already holds it (so its tick stays live for
   unticking), else `Coming soon.` when it is coming soon, else the server's
@@ -789,7 +790,7 @@ owns accessibility presentation.
 | ecosystems-072 | hub-data-ecosystem-predicate, hub-data-ecosystem-id-shape | Rows of type `product`, `personal`, and one with no type, listed for workspace `fishlamp` | The predicate is true only for `personal`; the resolved hub-data id is the `personal` row's id; with only the other two rows it resolves to nothing |
 | ecosystems-073 | hub-ecosystem-id-prefers-hub-child, hub-ecosystem-failed-child-falls-back | A workspace whose hub-child lookup fails while its default ecosystem is `eco-1` | The hub-data ecosystem id is `eco-1`; with a hub child `hub-1` it is `hub-1`; with neither it is nothing, and it is undefined until both settle |
 | ecosystems-074 | ecosystem-display-name, organization-row-in-its-workspace | Workspace `acme` is the organization "FishLamp Design"; its owned list is `Widgets` (product) and `Organization` (organization); a second case lists `Personal` (personal) in the individual workspace "Mike Fullerton" | The rows read `FishLamp Design` (no sublabel, first, accent icon) then `Widgets` (no sublabel); `Personal` reads `Mike Fullerton` (no sublabel, first, person icon), and `Personal` while no workspace is known; a workspace row for another slug renames nothing |
-| ecosystems-075 | feature-row-label | Rows Users, Product roles, Sign-up list and Sets each standing on `["users"]`, Gaming on `["gaming","gamification"]`, and Settings on none; the catalog labels `users` as `Users` | The rows read `Users`, `Product roles`, `Sign-up list`, `Sets`, `Gaming`, `Settings`; `users` counts four rows and `gaming` none |
+| ecosystems-075 | feature-row-label | Rows Users, Product roles, Sign-up list and Sets each standing on `["users"]`, Gaming on `["gaming","gamification"]`, and Settings on none; the catalog labels `users` as `Customers` | The rows read `Customers`, `Product roles`, `Sign-up list`, `Sets`, `Gaming`, `Settings`; only the Users row owns `users`, and no row owns `gaming` |
 
 ## Edge Cases
 
@@ -1199,30 +1200,30 @@ component.
 
 | Platform | Location | Conformance |
 |----------|----------|-------------|
-| web | `packages/web/packages/data/src/ecosystems/` | confirmed (2.2.0) |
-| apple | `packages/apple/AgenticDeveloperHubSDK/Hub/Features/Ecosystems/EcosystemsDataSource.swift` | confirmed (2.2.0) |
-| apple | `packages/apple/AgenticDeveloperHubSDK/Hub/Features/Support/HubError+Wrap.swift` | confirmed (2.2.0) |
-| apple | `packages/apple/AgenticDeveloperHubSDK/Hub/Features/Support/RailPath.swift` | confirmed (2.2.0) |
-| apple | `packages/apple/AgenticDeveloperHubSDK/Hub/Features/Support/FormDetails.swift` | confirmed (2.2.0) |
-| web | `packages/web/packages/data/src/ecosystems/ecosystems.ts` | confirmed (2.2.0) |
-| web | `packages/web/packages/data/src/ecosystems/identifiers.ts` | confirmed (2.2.0) |
-| web | `packages/web/packages/data/src/ecosystems/use-workspace-default-ecosystem.ts` | confirmed (2.2.0) |
-| web | `packages/web/packages/data/src/ecosystems/ecosystem-invitations.ts` | confirmed (2.2.0) |
-| web | `packages/web/packages/data/src/ecosystems/ecosystem-features.ts` | confirmed (2.2.0) |
-| web | `packages/web/packages/data/src/ecosystems/wire.ts` | confirmed (2.2.0) |
-| web | `packages/web/packages/data/src/ecosystems/__tests__/ecosystems.test.ts` | confirmed (2.2.0) |
-| web | `packages/web/packages/data/src/ecosystems/__tests__/use-workspace-default-ecosystem.test.tsx` | confirmed (2.2.0) |
-| web | `packages/web/packages/data/src/ecosystems/__tests__/ecosystem-features.test.tsx` | confirmed (2.2.0) |
-| apple | `packages/apple/AgenticDeveloperHubSDK/Hub/Features/Ecosystems/EcosystemsModule.swift` | unverified |
-| apple | `packages/apple/AgenticDeveloperHubSDK/Hub/Features/Ecosystems/` | unverified |
-| apple | `packages/apple/AgenticDeveloperHubSDK/Hub/Features/Ecosystems/EcosystemSettingsTopic.swift` | unverified |
-| apple | `packages/apple/AgenticDeveloperHubSDK/Tests/AgenticDeveloperHubSDKHubTests/EcosystemsModuleTests.swift` | unverified |
-| web | `packages/web/packages/data/src/ecosystems/ecosystem-display-name.ts` | confirmed (2.2.0) |
-| web | `packages/web/packages/data/src/ecosystems/__tests__/ecosystem-display-name.test.ts` | confirmed (2.2.0) |
-| web | `packages/web/packages/features/ecosystems/src/EcosystemsFeature.tsx` | confirmed (2.2.0) |
-| web | `packages/web/packages/features/ecosystems/src/EcosystemSettingsPane.tsx` | confirmed (2.2.0) |
-| web | `packages/web/packages/features/ecosystems/src/EcosystemsFeature.hubData.test.tsx` | confirmed (2.2.0) |
-| web | `packages/web/packages/features/ecosystems/src/EcosystemSettingsPane.test.tsx` | confirmed (2.2.0) |
+| web | `packages/web/packages/data/src/ecosystems/` | confirmed (2.4.0) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/Hub/Features/Ecosystems/EcosystemsDataSource.swift` | confirmed (2.4.0) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/Hub/Features/Support/HubError+Wrap.swift` | confirmed (2.4.0) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/Hub/Features/Support/RailPath.swift` | confirmed (2.4.0) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/Hub/Features/Support/FormDetails.swift` | confirmed (2.4.0) |
+| web | `packages/web/packages/data/src/ecosystems/ecosystems.ts` | confirmed (2.4.0) |
+| web | `packages/web/packages/data/src/ecosystems/identifiers.ts` | confirmed (2.4.0) |
+| web | `packages/web/packages/data/src/ecosystems/use-workspace-default-ecosystem.ts` | confirmed (2.4.0) |
+| web | `packages/web/packages/data/src/ecosystems/ecosystem-invitations.ts` | confirmed (2.4.0) |
+| web | `packages/web/packages/data/src/ecosystems/ecosystem-features.ts` | confirmed (2.4.0) |
+| web | `packages/web/packages/data/src/ecosystems/wire.ts` | confirmed (2.4.0) |
+| web | `packages/web/packages/data/src/ecosystems/__tests__/ecosystems.test.ts` | confirmed (2.4.0) |
+| web | `packages/web/packages/data/src/ecosystems/__tests__/use-workspace-default-ecosystem.test.tsx` | confirmed (2.4.0) |
+| web | `packages/web/packages/data/src/ecosystems/__tests__/ecosystem-features.test.tsx` | confirmed (2.4.0) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/Hub/Features/Ecosystems/EcosystemsModule.swift` | confirmed (2.4.0) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/Hub/Features/Ecosystems/` | confirmed (2.4.0) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/Hub/Features/Ecosystems/EcosystemSettingsTopic.swift` | confirmed (2.4.0) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/Tests/AgenticDeveloperHubSDKHubTests/EcosystemsModuleTests.swift` | confirmed (2.4.0) |
+| web | `packages/web/packages/data/src/ecosystems/ecosystem-display-name.ts` | confirmed (2.4.0) |
+| web | `packages/web/packages/data/src/ecosystems/__tests__/ecosystem-display-name.test.ts` | confirmed (2.4.0) |
+| web | `packages/web/packages/features/ecosystems/src/EcosystemsFeature.tsx` | confirmed (2.4.0) |
+| web | `packages/web/packages/features/ecosystems/src/EcosystemSettingsPane.tsx` | confirmed (2.4.0) |
+| web | `packages/web/packages/features/ecosystems/src/EcosystemsFeature.hubData.test.tsx` | confirmed (2.4.0) |
+| web | `packages/web/packages/features/ecosystems/src/EcosystemSettingsPane.test.tsx` | confirmed (2.4.0) |
 
 ## Design Decisions
 
@@ -1470,7 +1471,7 @@ nullable `ecosystemId` and send it unguarded (a known gap) (see #requirements/fe
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
-| 2.3.1 | 2026-12-02 | Mike Fullerton | A row keeps its own name when several rows stand on its one feature (the four Users rows) |
+| 2.4.0 | 2026-12-02 | Mike Fullerton | feature-row-label: a feature's own row (the first standing on it alone) keeps the catalog label; later rows keep their names (ecosystems-075 now uses a differing catalog label) |
 | 2.3.0 | 2026-12-02 | Mike Fullerton | Hub-data ecosystems offer the Manage features button; no list row has a sublabel; a personal ecosystem reads by its individual owner's name; vector ecosystems-074 updated |
 | 2.2.0 | 2026-12-01 | Mike Fullerton | Add ecosystem-display-name and organization-row-in-its-workspace: inside its organization, the organization's hub-data ecosystem reads by the organization's name, with its stored name as sublabel and an accent icon; vector ecosystems-074 |
 | 2.1.0 | 2026-11-22 | Mike Fullerton | Add the web feature-requirement rules, feature manager, hub-data ecosystem resolution, dependents-first removal with the typed feature-required refusal, availability, catalog dependency fields and paging; drop the Reference Implementations section |

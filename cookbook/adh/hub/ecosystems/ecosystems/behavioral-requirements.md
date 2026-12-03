@@ -573,11 +573,12 @@
 - **feature-row-label**: A row standing on exactly one feature MUST be
   labeled with that feature's catalog label, and MUST fall back to the given
   name when the catalog is absent, does not list the feature, or when the row
-  stands on several features or none. A row MUST also keep its given name when
-  more than one row of the topic list stands on its one feature (Users,
-  Product roles, Sign-up list and Sets all stand on `users`), counted over the
-  whole list rather than the rows shown, so four rows are never all called
-  `Users`.
+  stands on several features or none. When more than one row of the topic list
+  stands on the same one feature (Users, Product roles, Sign-up list and Sets
+  all stand on `users`), only the first of them in the whole list, rather than
+  the rows shown, is that feature's own row and MUST take the catalog label;
+  every later one MUST keep its given name, so four rows are never all called
+  `Users` and the rail and the dialog still agree on the feature's name.
 - **feature-unavailable-reason**: The reason a feature cannot be added MUST be
   nothing when the ecosystem already holds it (so its tick stays live for
   unticking), else `Coming soon.` when it is coming soon, else the server's
