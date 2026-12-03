@@ -17,3 +17,6 @@
 
 export { RegistriesFeature } from './RegistriesFeature';
 export type { RegistriesFeatureProps } from './RegistriesFeature';
+
+// The registries list's key and loader, and the rail item's idle warmer built on them.
+export { registriesListKey, loadRegistries, warmRegistries } from './first-read';
