@@ -13,8 +13,8 @@ export default defineConfig({
       // ONE `next` in the test process, forced by
       // Task 7 (the User Settings overlay): its render tree now crosses into
       // @adh-sdk/account and @adh-sdk/resource, both pinned to next ^15.1.0,
-      // while this package's own devDependency is next 16.4.5 — two genuinely different
-      // installed copies (confirmed: 15.5.18 vs 16.2.10, resolving to different files under
+      // while this package's own devDependency pins next 16 — two genuinely different
+      // installed copies (a next@15.x and a next@16.x, resolving to different files under
       // node_modules/.pnpm). Unlike react, that mismatch is silent up to this task: nothing
       // under src/ rendered an account/resource component before. Without this alias,
       // `vi.mock('next/navigation', …)` in a test here (see settings/__tests__/
