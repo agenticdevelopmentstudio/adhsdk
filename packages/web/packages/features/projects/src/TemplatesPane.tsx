@@ -4,6 +4,7 @@ import { useCallback, useState, type ReactElement } from "react";
 import { FileStack } from "lucide-react";
 import { Badge } from "@adh-sdk/ui/components/badge";
 import { useResourceList } from "@adh-sdk/data";
+import { loadWorkspaceTemplates, workspaceTemplatesKey } from "./first-read";
 import {
   cardCountOf,
   projectTemplatesApi,
@@ -79,16 +80,13 @@ export function TemplatesPane({
 
   // The SAME cache key the create dialogs read their pickers from, so a template saved here is
   // what "New work item" offers on the next mount rather than a stale copy.
-  const load = useCallback(
-    () => projectTemplatesApi.list({ workspace: workspaceSlug }),
-    [workspaceSlug],
-  );
+  const load = useCallback(() => loadWorkspaceTemplates(workspaceSlug), [workspaceSlug]);
   const {
     items: templates,
     reload,
     error: loadError,
     isFetching,
-  } = useResourceList<Template>(`workspace:${workspaceSlug ?? ""}:templates`, load);
+  } = useResourceList<Template>(workspaceTemplatesKey(workspaceSlug), load);
 
   const ws = { workspace: workspaceSlug };
   const form = useMasterDetailForm<Template, TemplateDraft>({

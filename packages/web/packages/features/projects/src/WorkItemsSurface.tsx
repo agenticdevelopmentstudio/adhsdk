@@ -28,7 +28,6 @@ import {
 import {
   projectIterationsApi,
   projectMilestonesApi,
-  projectTemplatesApi,
   projectsApi,
   type EstimateScale,
   type Iteration,
@@ -42,6 +41,7 @@ import {
 import { useResourceItemQuery, useResourceList } from "@adh-sdk/data";
 import { FeatureTitle, useStackLevel, type TopicLeaf } from "@adh-sdk/resource";
 import { WorkItemEditor } from "./WorkItemEditor";
+import { loadWorkspaceTemplates, workspaceTemplatesKey } from "./first-read";
 import { NewWorkItemDialog } from "./NewWorkItemDialog";
 import { WorkItemFilterBar } from "./WorkItemFilterBar";
 import { SavedViewBar } from "./SavedViewBar";
@@ -227,10 +227,7 @@ export function WorkItemsSurface({
   // the Templates pane fills — the dialog selects the card ones out, because one cache key must
   // mean one list: a `kind`-filtered read stored here would silently hide half the pane's rows.
   // No templates simply means no picker here, never no create.
-  const loadTemplates = useCallback(
-    () => projectTemplatesApi.list({ workspace: workspaceSlug }),
-    [workspaceSlug],
-  );
+  const loadTemplates = useCallback(() => loadWorkspaceTemplates(workspaceSlug), [workspaceSlug]);
   const {
     items,
     setItems,
@@ -259,7 +256,7 @@ export function WorkItemsSurface({
     loadMilestones,
   );
   const { items: templateRows } = useResourceList<Template>(
-    `workspace:${workspaceSlug ?? ""}:templates`,
+    workspaceTemplatesKey(workspaceSlug),
     loadTemplates,
   );
   const statuses = statusRows ?? [];
