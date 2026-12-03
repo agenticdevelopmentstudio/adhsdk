@@ -114,6 +114,34 @@ def test_a_one_of_whose_members_can_overlap_is_left_alone():
     assert document == before
 
 
+def test_a_null_member_with_a_description_still_counts_as_null():
+    document = {"anyOf": [{"type": "string"}, {"type": "number"}, {"type": "null", "description": "unset"}]}
+
+    assert g.merge_nullable_scalar_unions(document) == 1
+    assert document == {"type": ["string", "number", "null"], "description": "unset"}
+
+
+def test_each_nullable_union_left_unmerged_is_reported_by_pointer():
+    document = {"paths": {"/v1/a": {"anyOf": [{"type": "string"}, {"$ref": "#/x"}, {"type": "null"}]}},
+                "ok": {"anyOf": [{"type": "string"}, {"type": "number"}, {"type": "null"}]},
+                "no_null": {"anyOf": [{"type": "string"}, {"type": "object"}, {"type": "array"}]}}
+    unmerged = []
+
+    assert g.merge_nullable_scalar_unions(document, unmerged) == 1
+    assert unmerged == ["#/paths/~1v1~1a/anyOf"]
+
+
+def test_generator_spec_warns_about_unmerged_unions(tmp_path, capsys):
+    spec = tmp_path / "openapi.v1.json"
+    spec.write_text(json.dumps({"x": {"anyOf": [{"type": "string"}, {"type": "object"}, {"type": "null"}]}}))
+
+    workdir = tmp_path / "work"
+    workdir.mkdir()
+    g.generator_spec(spec, workdir)
+
+    assert "#/x/anyOf" in capsys.readouterr().err
+
+
 def test_an_any_of_with_integer_and_number_is_merged():
     document = {"anyOf": [{"type": "integer"}, {"type": "number"}, {"type": "null"}]}
 

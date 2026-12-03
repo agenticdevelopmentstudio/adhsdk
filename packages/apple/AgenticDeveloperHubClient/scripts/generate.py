@@ -123,8 +123,17 @@ def resolve_spec(args) -> Path:
     return SPEC
 
 
-NULL_SCHEMA = {"type": "null"}
 SCALAR_TYPES = {"string", "number", "integer", "boolean", "null"}
+
+
+def is_null_member(member):
+    """Whether a union member is the null schema, with or without annotations."""
+    return isinstance(member, dict) and member.get("type") == "null"
+
+
+def pointer_token(name) -> str:
+    """`name` escaped as one JSON pointer reference token (RFC 6901)."""
+    return str(name).replace("~", "~0").replace("/", "~1")
 
 
 def member_types(member):
@@ -200,7 +209,7 @@ def member_types_overlap(members):
     return False
 
 
-def merge_nullable_scalar_unions(node):
+def merge_nullable_scalar_unions(node, unmerged=None, path="#"):
     """Rewrite every anyOf of three or more plain scalar members, one of them
     {"type": "null"}, as a single schema whose `type` lists them all. A oneOf is
     rewritten the same way only when no value can match two of its members, since
@@ -212,35 +221,50 @@ def merge_nullable_scalar_unions(node):
     (SiteDocument's table rows and list items, whose values are string, number,
     boolean or null). A type list accepts exactly the same values, and the
     generator already handles it elsewhere in the spec (it becomes
-    OpenAPIValueContainer). A union the merge cannot express is left as it is.
+    OpenAPIValueContainer). A union the merge cannot express is left as it is,
+    and its JSON pointer is appended to `unmerged` (when given) so the caller can
+    warn that the generator will likely still fail on it. A null member is any
+    member whose `type` is "null", whatever else it carries.
     Returns the number of unions rewritten.
     """
     rewritten = 0
     if isinstance(node, dict):
         for key in ("anyOf", "oneOf"):
             members = node.get(key)
-            if not (isinstance(members, list) and len(members) > 2 and NULL_SCHEMA in members):
+            if not (isinstance(members, list) and len(members) > 2 and any(is_null_member(m) for m in members)):
                 continue
             merged = merged_scalar_union(members)
-            if merged is None or any(k in node and node[k] != v for k, v in merged.items()):
-                continue
-            if key == "oneOf" and member_types_overlap(members):
+            if (
+                merged is None
+                or any(k in node and node[k] != v for k, v in merged.items())
+                or (key == "oneOf" and member_types_overlap(members))
+            ):
+                if unmerged is not None:
+                    unmerged.append(f"{path}/{key}")
                 continue
             del node[key]
             node.update(merged)
             rewritten += 1
-        for value in node.values():
-            rewritten += merge_nullable_scalar_unions(value)
+        for name, value in node.items():
+            rewritten += merge_nullable_scalar_unions(value, unmerged, f"{path}/{pointer_token(name)}")
     elif isinstance(node, list):
-        for value in node:
-            rewritten += merge_nullable_scalar_unions(value)
+        for index, value in enumerate(node):
+            rewritten += merge_nullable_scalar_unions(value, unmerged, f"{path}/{index}")
     return rewritten
 
 
 def generator_spec(spec: Path, workdir: Path) -> Path:
     """Write the copy of `spec` the generator reads; the tracked spec is untouched."""
     document = json.loads(spec.read_text())
-    count = merge_nullable_scalar_unions(document)
+    unmerged = []
+    count = merge_nullable_scalar_unions(document, unmerged)
+    for pointer in unmerged:
+        print(
+            f"warning: {pointer} is a union of 3+ members with a null member that "
+            "could not be merged; swift-openapi-generator may emit a type that does "
+            "not compile for it",
+            file=sys.stderr,
+        )
     out = workdir / spec.name
     out.write_text(json.dumps(document))
     print(f"Generator spec {out} ({count} nullable scalar unions merged)")
