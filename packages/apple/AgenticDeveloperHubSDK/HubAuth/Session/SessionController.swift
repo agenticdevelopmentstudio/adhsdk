@@ -130,14 +130,11 @@ public final class SessionController {
         }
     }
 
-    /// A `ClientError` is the generated client's envelope, not a failure in
-    /// its own right: the error worth classifying is always the one it wraps,
-    /// however many layers deep. This is the single place in this type that
-    /// knows that — `isTransportFailure` and `userMessage(for:)` both start
-    /// here instead of each recursing through `underlyingError` themselves.
+    /// `isTransportFailure` and `userMessage(for:)` both start from
+    /// ``BrowserSignIn/unwrapped(_:)``, the one place that knows a
+    /// `ClientError` is an envelope.
     private static func unwrapped(_ error: any Error) -> any Error {
-        guard let clientError = error as? ClientError else { return error }
-        return unwrapped(clientError.underlyingError)
+        BrowserSignIn.unwrapped(error)
     }
 
     /// `true` only when the backend was never reached at all — a `URLError`,
@@ -220,67 +217,30 @@ public final class SessionController {
 
     // MARK: Social
 
-    /// Runs the browser round-trip and redeems the code it yields.
-    ///
-    /// The `userAgent` that comes back with the code is not decoration: the
-    /// backend binds the code to whoever received it, so the exchange must
-    /// present the *browser's* header rather than the app's (see
-    /// ``SignInConfiguration`` and ``LoopbackAuthServer``).
-    ///
-    /// The exchange is retried once, and only when the failure was the
-    /// transport — a `SessionError` means the backend answered, and a stale or
-    /// rejected code will not improve on retry. The code is single-use even on
-    /// a rejection, so a retry after an answer would burn it for nothing.
+    /// Signs in with a hub sign-in provider in a browser: the round trip,
+    /// the `User-Agent` forwarding and the one transport retry are
+    /// ``BrowserSignIn``'s.
     public func signInWithSocial(
         _ provider: SocialProvider,
         using session: any SocialSignInProvider
     ) async throws -> HubUser {
-        let configuration = self.configuration
-        return try await signInThroughBrowser(using: session) { returnURL in
-            configuration.socialStartURL(provider: provider, returnURL: returnURL)
-        }
+        try await signInThroughBrowser(to: .provider(provider), using: session)
     }
 
     /// Signs in on the hub's hosted login page (`/oauth/signin/authorize`),
     /// which comes back exactly as a social provider does, so it shares the
     /// round-trip, the `User-Agent` forwarding and the one transport retry.
     public func signInWithWeb(using session: any SocialSignInProvider) async throws -> HubUser {
-        let configuration = self.configuration
-        return try await signInThroughBrowser(using: session) { returnURL in
-            configuration.webSignInStartURL(returnURL: returnURL)
-        }
+        try await signInThroughBrowser(to: .hostedLogin, using: session)
     }
 
     private func signInThroughBrowser(
-        using session: any SocialSignInProvider,
-        makeStartURL: @escaping @Sendable (URL) -> URL
+        to destination: BrowserSignIn.Destination,
+        using session: any SocialSignInProvider
     ) async throws -> HubUser {
         try await attemptingSignIn {
-            let configuration = self.configuration
-            let result = try await session.authenticate(
-                SocialSignInRequest(
-                    makeStartURL: makeStartURL,
-                    callbackScheme: configuration.callbackScheme,
-                    dismissURL: configuration.callbackURL
-                )
-            )
-            // A code that lands after the caller gave up must not sign in.
-            try Task.checkCancellation()
-            let generated: Components.Schemas.User
-            do {
-                generated = try await environment.client.exchangeOAuthCode(
-                    result.code,
-                    userAgent: result.userAgent
-                )
-            } catch let error as SessionError {
-                throw error
-            } catch {
-                generated = try await environment.client.exchangeOAuthCode(
-                    result.code,
-                    userAgent: result.userAgent
-                )
-            }
-            return finishSignIn(generated)
+            finishSignIn(try await BrowserSignIn.signIn(
+                to: destination, configuration: configuration, using: session, client: environment.client))
         }
     }
 

@@ -433,7 +433,7 @@ final class SessionControllerTests: XCTestCase {
         let harness = makeHarness()
         let attempts = Counter()
         harness.stub.on(.post, "/oauth/signin/exchange") { _, _ in
-            if attempts.next() == 1 { throw URLError(.networkConnectionLost) }
+            if attempts.next() == 1 { throw URLError(.cannotConnectToHost) }
             return StubClientTransport.Response(json: Self.exchangeJSON)
         }
         let social = CannedSocial()
@@ -453,6 +453,80 @@ final class SessionControllerTests: XCTestCase {
             XCTAssertEqual(error as? SessionError, .invalidCredentials)
         }
         XCTAssertEqual(harness.stub.requestCount(.post, "/oauth/signin/exchange"), 1)
+    }
+
+    /// A 200 whose body does not decode means the backend took the code, so
+    /// sending it again could only be refused.
+    func testSocialExchangeDoesNotRetryAnAnswerThatDidNotDecode() async {
+        let harness = makeHarness()
+        harness.stub.on(.post, "/oauth/signin/exchange", json: #"{"token":42}"#)
+        do {
+            _ = try await harness.controller.signInWithSocial(.github, using: CannedSocial())
+            XCTFail("expected a decoding failure")
+        } catch {
+            XCTAssertFalse(error is SessionError, "\(error)")
+        }
+        XCTAssertEqual(harness.controller.state, .signedOut)
+        XCTAssertEqual(harness.stub.requestCount(.post, "/oauth/signin/exchange"), 1)
+    }
+
+    /// A request the caller cancelled is the caller giving up, not the
+    /// network failing: it is not sent again.
+    func testSocialExchangeDoesNotRetryACancelledRequest() async {
+        let harness = makeHarness()
+        harness.stub.on(.post, "/oauth/signin/exchange") { _, _ in throw URLError(.cancelled) }
+        do {
+            _ = try await harness.controller.signInWithSocial(.github, using: CannedSocial())
+            XCTFail("expected the cancellation")
+        } catch {
+            XCTAssertTrue(error is CancellationError, "\(error)")
+        }
+        XCTAssertEqual(harness.controller.state, .signedOut)
+        XCTAssertEqual(harness.stub.requestCount(.post, "/oauth/signin/exchange"), 1)
+    }
+
+    func testOnlyAFailureBeforeAnAnswerIsRetried() {
+        XCTAssertTrue(BrowserSignIn.shouldRetryExchange(after: URLError(.notConnectedToInternet)))
+        XCTAssertTrue(BrowserSignIn.shouldRetryExchange(after: URLError(.cannotConnectToHost)))
+        XCTAssertTrue(BrowserSignIn.shouldRetryExchange(after: URLError(.dnsLookupFailed)))
+        // Either may come after the backend took the code.
+        XCTAssertFalse(BrowserSignIn.shouldRetryExchange(after: URLError(.timedOut)))
+        XCTAssertFalse(BrowserSignIn.shouldRetryExchange(after: URLError(.networkConnectionLost)))
+        XCTAssertFalse(BrowserSignIn.shouldRetryExchange(after: URLError(.cancelled)))
+        let wrapped = { (error: any Error) in
+            ClientError(operationID: "exchange", operationInput: "", causeDescription: "", underlyingError: error)
+        }
+        XCTAssertTrue(BrowserSignIn.shouldRetryExchange(after: wrapped(URLError(.cannotConnectToHost))))
+        XCTAssertFalse(BrowserSignIn.shouldRetryExchange(after: wrapped(URLError(.cancelled))))
+        XCTAssertFalse(BrowserSignIn.shouldRetryExchange(after: wrapped(SessionError.invalidCredentials)))
+        XCTAssertFalse(BrowserSignIn.shouldRetryExchange(after: CancellationError()))
+        XCTAssertFalse(BrowserSignIn.shouldRetryExchange(after: SessionError.invalidCredentials))
+        XCTAssertFalse(BrowserSignIn.shouldRetryExchange(
+            after: SessionError.unexpectedResponse("upstream request failed")))
+        XCTAssertFalse(BrowserSignIn.shouldRetryExchange(
+            after: DecodingError.dataCorrupted(.init(codingPath: [], debugDescription: "bad"))))
+    }
+
+    /// An app with its own client (the phone's in-process daemon) runs the
+    /// round trip directly; the session lands in that client's store and no
+    /// controller is involved.
+    func testBrowserSignInRunsAgainstAnyClient() async throws {
+        let harness = makeHarness()
+        harness.stub.on(.post, "/oauth/signin/exchange", json: Self.exchangeJSON)
+        let starts = StartURLs()
+        let user = try await BrowserSignIn.signIn(
+            to: .provider(.github),
+            configuration: SignInConfiguration(clientID: "adh", backendURL: URL(string: "https://api.example.com")!),
+            using: CannedSocial(startURLs: starts),
+            client: harness.environment.client
+        )
+        XCTAssertEqual(user.id, "u1")
+        XCTAssertEqual(harness.store.currentSession()?.credentials.token, "jwt-1")
+        if case .signedIn = harness.controller.state { XCTFail("the controller was never asked to sign in") }
+        let components = try XCTUnwrap(URLComponents(url: try XCTUnwrap(starts.last), resolvingAgainstBaseURL: false))
+        XCTAssertEqual(components.path, "/oauth/signin/start")
+        XCTAssertEqual(harness.stub.lastRequest(.post, "/oauth/signin/exchange")?.headerFields[.userAgent],
+                       "Mozilla/5.0 (Macintosh) TestBrowser/1.0")
     }
 
     private final class Counter: @unchecked Sendable {
