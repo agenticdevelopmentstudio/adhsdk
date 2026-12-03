@@ -4,7 +4,7 @@
 // renders the pane the path names. Under the hub's rail host the level merges into the shell's one
 // stack; with no host, RailHostBoundary renders the stack itself (as ResourceExplorer does).
 
-import { useMemo, type ReactElement } from "react";
+import { useEffect, useMemo, useRef, type ReactElement } from "react";
 import { Archive, Plus } from "lucide-react";
 import { Button } from "@adh-sdk/ui/components/button";
 import { EmptyState } from "@adh-sdk/ui/components/empty-state";
@@ -13,6 +13,7 @@ import type { TopicDetailItem, TopicLevel } from "@adh-sdk/ui/blocks";
 import { RailHostBoundary, StackLevels } from "@adh-sdk/resource";
 import {
   isSitesFeatureOff,
+  ownerSiteAt,
   ownerSitesBySlug,
   useManagedSites,
   useOwnerSites,
@@ -42,6 +43,14 @@ export interface AdhSitesFeatureProps {
    *  ecosystem, never while that is still loading: it is taken as the manager's. Omitted ⇒ the
    *  workspace's own infrastructure ecosystem, resolved from `workspaceSlug`. */
   ecosystemId?: string;
+  /**
+   * The site asked for is served at another address now (`/<ecosystem>/sites/<site>`): the host
+   * replaces the URL with this path. It is the workspace's old address for a site of another
+   * ecosystem it owns (every site's address before migration 0341), sent on the way a visitor is
+   * (`AdhSitesVisitorFeature`'s `onMoved`). Not called when the workspace holds a site of that slug
+   * itself, nor when the host named `ecosystemId`.
+   */
+  onMoved?: (path: string) => void;
 }
 
 /** The rail row that opens the list with Archived unfolded. `@` is never in a slug, so this id
@@ -91,6 +100,31 @@ function NewSiteTool({ manager, member, onNew }: { manager: boolean; member: boo
   );
 }
 
+/**
+ * Where a site asked for at `/<workspace>/sites/<slug>` is served now, read from the workspace
+ * handle's owner list by the visitor pane's rule (`ownerSiteAt`): null while that is the workspace's
+ * own site, or no site, or `slug` is undefined. `onMoved` is told once per address, read through a
+ * ref because a host passes a new one on every render.
+ */
+function useMovedSite(
+  slug: string | undefined,
+  workspaceSlug: string,
+  onMoved: ((path: string) => void) | undefined,
+): string | null {
+  const owner = workspaceSlug.toLowerCase();
+  const asked = slug !== undefined && onMoved !== undefined;
+  const list = useOwnerSites(asked ? owner : undefined);
+  const movedTo = asked ? ownerSiteAt(list.data, owner, slug).movedTo : null;
+  const onMovedRef = useRef(onMoved);
+  useEffect(() => {
+    onMovedRef.current = onMoved;
+  });
+  useEffect(() => {
+    if (movedTo) onMovedRef.current?.(movedTo);
+  }, [movedTo]);
+  return movedTo;
+}
+
 /** The Sites feature: the "Sites" rail level and the list, site, settings or layout pane the path
  *  names, with the new site wizard over the list for `["new"]`. */
 export function AdhSitesFeature(props: AdhSitesFeatureProps): ReactElement {
@@ -101,9 +135,10 @@ export function AdhSitesFeature(props: AdhSitesFeatureProps): ReactElement {
   );
 }
 
-function SitesFeatureBody({ workspaceSlug, path, navigate, ecosystemId }: AdhSitesFeatureProps): ReactElement {
+function SitesFeatureBody({ workspaceSlug, path, navigate, ecosystemId, onMoved }: AdhSitesFeatureProps): ReactElement {
   const scope = useSitesScope(workspaceSlug, ecosystemId);
   const view = parseSitesPath(path);
+  const movedTo = useMovedSite(view.kind === "site" && !ecosystemId ? view.slug : undefined, workspaceSlug, onMoved);
   const manager = scope.status === "ready" && scope.canManage;
   const member = scope.status === "ready" && !scope.canManage;
 
@@ -182,7 +217,8 @@ function SitesFeatureBody({ workspaceSlug, path, navigate, ecosystemId }: AdhSit
   return <StackLevels levels={[level]}>{renderDetail()}</StackLevels>;
 
   function renderDetail(): ReactElement {
-    if (scope.status === "loading") return <EmptyState title="Loading…" />;
+    // On its way to the address the site has now: nothing of this workspace's to draw.
+    if (movedTo || scope.status === "loading") return <EmptyState title="Loading…" />;
     if (scope.status === "error")
       return <EmptyState title="Couldn't load this workspace's sites." description="Reload the page to try again." />;
     if (scope.status === "none" || !scope.ecosystemId)
