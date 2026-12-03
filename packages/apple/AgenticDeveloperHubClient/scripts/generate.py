@@ -10,7 +10,7 @@ an XcodeGen .xcodeproj. This script:
   1. Ensures a pinned checkout of apple/swift-openapi-generator under .tooling/
      (cloned on demand; .tooling/ is gitignored).
   2. Writes a generator-ready copy of the spec to .tooling/openapi.v1.generator.json
-     (see merge_nullable_scalar_unions) and
+     (see merge_nullable_scalar_unions and loosen_strict_allof_parts) and
      runs the generator against it once per target, emitting
      Client.swift + Types.swift for each:
        - openapi-generator-config.yaml      -> Sources/Generated/
@@ -331,6 +331,47 @@ def merge_nullable_scalar_unions(node, unmerged=None, path="#"):
     return rewritten
 
 
+def loosen_strict_allof_parts(document) -> int:
+    """Drop `additionalProperties: false` from every part of every allOf of two or
+    more parts, inline or a component schema a part `$ref`s.
+
+    swift-openapi-generator 1.12.2 decodes each allOf part from the same decoder,
+    and a strict part calls `ensureNoAdditionalProperties` with only its own keys,
+    so it refuses every key another part declares: an expanded EcosystemObject
+    carrying `auth_settings` or `client_auth` (its second part) fails to decode,
+    and so does a ProductSite response carrying the allOf's `object`. A client
+    decoder that accepts unknown keys reads every value the strict one did.
+    Returns the number of schemas loosened."""
+    schemas = document.get("components", {}).get("schemas", {}) if isinstance(document, dict) else {}
+    strict = []
+
+    def collect(node):
+        if isinstance(node, dict):
+            parts = node.get("allOf")
+            if isinstance(parts, list) and len(parts) > 1:
+                for part in parts:
+                    if not isinstance(part, dict):
+                        continue
+                    ref = part.get("$ref")
+                    if isinstance(ref, str) and ref.startswith("#/components/schemas/"):
+                        part = schemas.get(ref.rsplit("/", 1)[-1])
+                    if isinstance(part, dict) and part.get("additionalProperties") is False:
+                        strict.append(part)
+            for value in node.values():
+                collect(value)
+        elif isinstance(node, list):
+            for value in node:
+                collect(value)
+
+    collect(document)
+    loosened = 0
+    for part in strict:
+        if part.get("additionalProperties") is False:
+            del part["additionalProperties"]
+            loosened += 1
+    return loosened
+
+
 def generator_spec(spec: Path, out: Path = GENERATOR_SPEC) -> Path:
     """Write the copy of `spec` the generator reads to `out`; the tracked spec is
     untouched. The copy is kept after the run, so a generator error naming it
@@ -345,9 +386,11 @@ def generator_spec(spec: Path, out: Path = GENERATOR_SPEC) -> Path:
             "not compile for it",
             file=sys.stderr,
         )
+    loosened = loosen_strict_allof_parts(document)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(document))
-    print(f"Generator spec {out} ({count} nullable scalar unions merged)")
+    print(f"Generator spec {out} ({count} nullable scalar unions merged, "
+          f"{loosened} strict allOf parts loosened)")
     return out
 
 

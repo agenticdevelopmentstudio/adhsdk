@@ -202,3 +202,47 @@ def test_a_union_whose_other_member_takes_null_keeps_its_null():
     assert g.merge_nullable_scalar_unions(node, unmerged) == 0
     assert node == {"anyOf": members}
     assert unmerged == ["#/anyOf"]
+
+
+def test_a_strict_all_of_part_is_loosened():
+    # The generator decodes each allOf part from one decoder, so a strict part
+    # refuses the keys the other parts declare (EcosystemObject's auth_settings).
+    strict = {"type": "object", "properties": {"id": {"type": "string"}}, "additionalProperties": False}
+    extra = {"type": "object", "properties": {"auth_settings": {"type": "object"}}}
+    document = {"components": {"schemas": {"EcosystemObject": {"allOf": [strict, extra]}}}}
+
+    assert g.loosen_strict_allof_parts(document) == 1
+    assert document["components"]["schemas"]["EcosystemObject"]["allOf"] == [
+        {"type": "object", "properties": {"id": {"type": "string"}}}, extra,
+    ]
+
+
+def test_a_strict_schema_an_all_of_part_refers_to_is_loosened_once():
+    product_site = {"type": "object", "properties": {"host": {"type": "string"}}, "additionalProperties": False}
+    tagged = {"allOf": [
+        {"type": "object", "properties": {"object": {"type": "string"}}},
+        {"$ref": "#/components/schemas/ProductSite"},
+    ]}
+    document = {"components": {"schemas": {"ProductSite": product_site}},
+                "paths": {"/a": tagged, "/b": json.loads(json.dumps(tagged))}}
+
+    assert g.loosen_strict_allof_parts(document) == 1
+    assert "additionalProperties" not in product_site
+
+
+def test_a_strict_schema_outside_a_multi_part_all_of_stays_strict():
+    strict = {"type": "object", "additionalProperties": False}
+    document = {"components": {"schemas": {"Alone": dict(strict), "Wrapped": {"allOf": [dict(strict)]}}}}
+    before = json.loads(json.dumps(document))
+
+    assert g.loosen_strict_allof_parts(document) == 0
+    assert document == before
+
+
+def test_generator_spec_loosens_strict_all_of_parts(tmp_path):
+    spec = tmp_path / "openapi.v1.json"
+    spec.write_text(json.dumps({"allOf": [{"type": "object", "additionalProperties": False}, {"type": "object"}]}))
+
+    out = g.generator_spec(spec, tmp_path / "generator.json")
+
+    assert json.loads(out.read_text()) == {"allOf": [{"type": "object"}, {"type": "object"}]}
