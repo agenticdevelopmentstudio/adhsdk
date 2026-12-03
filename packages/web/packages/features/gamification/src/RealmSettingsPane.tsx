@@ -6,6 +6,8 @@ import type { ReactNode } from "react";
 import { reportUnexpectedAuthError } from "@adh-sdk/auth";
 import { isForbidden, useResourceItemQuery, useResourceItemWriter } from "@adh-sdk/data";
 import { gamificationApi, type RealmConfig, type RealmConfigInput } from "@adh-sdk/data/gamification";
+// The key and loader live in first-read.ts, which the idle warmer reads too.
+import { REALM_CONFIG_KEY, loadRealmConfig } from "./first-read";
 import {
   DetailsPane,
   SettingsDirtyProvider,
@@ -131,31 +133,6 @@ function toDraft(cfg: RealmConfig): Draft {
   };
 }
 
-/**
- * Read one realm's gamification config, classifying the failure itself.
- *
- * A 403 is EXPECTED here — it is what a realm the caller cannot administer returns — so it becomes
- * a sentence about permissions and is deliberately NOT reported as an incident. That is why the
- * call site passes `reportErrors: false`: this function reports the failures worth reporting, and
- * one failure reported twice under two contexts would be worse than none.
- *
- * Module scope, so one identity serves every mount. The realm is the query key's id, not something
- * closed over.
- */
-async function loadRealmConfig(ecosystemId: string): Promise<RealmConfig> {
-  try {
-    return await gamificationApi.getRealmConfig(ecosystemId);
-  } catch (err) {
-    if (isForbidden(err)) {
-      throw new Error("You don't have access to this realm's gamification settings.");
-    }
-    reportUnexpectedAuthError(err, { feature: "gamification-realm", step: "load" });
-    // A non-Error rejection would otherwise reach the user as the hook's generic wording; keep the
-    // sentence this pane has always shown for it.
-    throw err instanceof Error ? err : new Error("Failed to load gamification settings.");
-  }
-}
-
 /** The realm config endpoint, for the pane's API button. */
 export function realmConfigApi(ecosystemId: string | undefined) {
   return {
@@ -196,12 +173,12 @@ function RealmSettingsSection({ ecosystemId, children }: { ecosystemId?: string;
   // Cached per realm, so coming back to this topic paints the saved settings on the first frame
   // and revalidates behind them, instead of blanking to "Loading…" on every visit.
   const { item: config, error: loadError } = useResourceItemQuery<RealmConfig>(
-    "realm-config",
+    REALM_CONFIG_KEY,
     ecosystemId ?? null,
     loadRealmConfig,
     { reportErrors: false },
   );
-  const writeConfig = useResourceItemWriter<RealmConfig>("realm-config");
+  const writeConfig = useResourceItemWriter<RealmConfig>(REALM_CONFIG_KEY);
 
   // A backfill the last save triggered. "Saved." is the pane's; this is the part only this
   // section knows.
