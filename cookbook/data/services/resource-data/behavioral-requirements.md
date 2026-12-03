@@ -90,8 +90,11 @@
   access token once per render and MUST memoize the derived tenant id on the
   token's own identity.
 - **resource-item-key-shape**: The resource-item cache-key builder, given a
-  cache key, a tenant id, and an item id, MUST return the ordered tuple
-  `('resource-item', tenantId, cacheKey, id)`.
+  tenant id, a cache key, and an item id, MUST return the ordered tuple
+  `('resource-item', tenantId, cacheKey, id)`. It is public, and the read
+  state, writer, and prefetches build their keys through it, so a writer
+  outside the read state (a seed, a warmer) cannot build a key that drifts
+  from the one the read state reads.
 - **revalidate-resource-items-delegates**: The resource-item cache
   invalidation operation, given a match predicate, MUST invalidate every
   resource-item cache entry whose key the predicate accepts.
@@ -145,8 +148,30 @@
   is still an error at that time, and MUST leave the entry alone if a
   concurrent successful read has since replaced it.
 - **resource-list-key-shape**: The resource-list cache-key builder, given a
-  cache key and a tenant id, MUST return the ordered tuple `('resource-list',
-  tenantId, cacheKey)`.
+  tenant id and a cache key, MUST return the ordered tuple `('resource-list',
+  tenantId, cacheKey)`. It is public, and the read state and the list
+  prefetch build their keys through it.
+- **prefetch-resource-list-key**: The resource-list prefetch operation, given
+  a cache client, a tenant id, a cache key, and a load operation, MUST read
+  into the resource-list cache key built from that tenant id and cache key —
+  the entry the resource-list read state for that cache key reads.
+- **prefetch-resource-item-key**: The resource-item prefetch operation, given
+  a cache client, a tenant id, a cache key, an item id, and a load operation,
+  MUST invoke the load operation with that item id and read into the
+  resource-item cache key built from that tenant id, cache key, and item id.
+- **prefetch-skips-fresh**: Both prefetch operations, and the resource-item
+  prefetch's returned function, MUST NOT invoke the load operation when the
+  entry already holds data younger than the cache client's default staleness
+  period (5 minutes, the same period the read states use), and MUST join a
+  read of the same key already in flight rather than start a second one.
+- **prefetch-hooks-options**: Both prefetch operations MUST read with no
+  automatic retry and MUST retain the entry for the resource cache-retention
+  period (30 minutes), the options the read states use.
+- **prefetch-never-rejects-cleanup**: Both prefetch operations MUST resolve,
+  never reject, once the read has settled, and MUST apply the same
+  conditional cleanup as the resource-item prefetch (remove the entry only
+  if it is still in error), so a failed guess leaves nothing for a mounting
+  read state to show as an error.
 - **revalidate-resources-delegates**: The resource-list cache invalidation
   operation, given a match predicate, MUST invalidate every resource-list
   cache entry whose key the predicate accepts.

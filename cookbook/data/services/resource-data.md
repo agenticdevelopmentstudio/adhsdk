@@ -2,11 +2,11 @@
 id: ec6e6ca5-8780-4ce2-8b3a-087adc50ed35
 title: "Resource Data"
 type: ingredient
-version: 1.3.0
+version: 1.4.0
 status: review
 language: en
 created: 2026-09-24
-modified: 2026-11-25
+modified: 2026-12-03
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -54,9 +54,10 @@ approved-date: ""
 
 ## Overview
 
-This ingredient is the app's cross-cutting data substrate: nine
+This ingredient is the app's cross-cutting data substrate: eleven
 dependency-light modules that together give every per-domain feature area a
-shared tenant-scoped resource cache, persisted last-shown/view-mode state
+shared tenant-scoped resource cache (with public key builders and prefetches
+that warm an entry before its pane mounts), persisted last-shown/view-mode state
 (FTD: which id a collection last showed, and whether it renders as cards or a
 list), a cached workspace-preferences round-trip, and workspace
 listing (the owner-scopable list and every row, teams included) and its
@@ -160,8 +161,11 @@ app is a consumer of this contract, not part of it.
   access token once per render and MUST memoize the derived tenant id on the
   token's own identity.
 - **resource-item-key-shape**: The resource-item cache-key builder, given a
-  cache key, a tenant id, and an item id, MUST return the ordered tuple
-  `('resource-item', tenantId, cacheKey, id)`.
+  tenant id, a cache key, and an item id, MUST return the ordered tuple
+  `('resource-item', tenantId, cacheKey, id)`. It is public, and the read
+  state, writer, and prefetches build their keys through it, so a writer
+  outside the read state (a seed, a warmer) cannot build a key that drifts
+  from the one the read state reads.
 - **revalidate-resource-items-delegates**: The resource-item cache
   invalidation operation, given a match predicate, MUST invalidate every
   resource-item cache entry whose key the predicate accepts.
@@ -215,8 +219,30 @@ app is a consumer of this contract, not part of it.
   is still an error at that time, and MUST leave the entry alone if a
   concurrent successful read has since replaced it.
 - **resource-list-key-shape**: The resource-list cache-key builder, given a
-  cache key and a tenant id, MUST return the ordered tuple `('resource-list',
-  tenantId, cacheKey)`.
+  tenant id and a cache key, MUST return the ordered tuple `('resource-list',
+  tenantId, cacheKey)`. It is public, and the read state and the list
+  prefetch build their keys through it.
+- **prefetch-resource-list-key**: The resource-list prefetch operation, given
+  a cache client, a tenant id, a cache key, and a load operation, MUST read
+  into the resource-list cache key built from that tenant id and cache key —
+  the entry the resource-list read state for that cache key reads.
+- **prefetch-resource-item-key**: The resource-item prefetch operation, given
+  a cache client, a tenant id, a cache key, an item id, and a load operation,
+  MUST invoke the load operation with that item id and read into the
+  resource-item cache key built from that tenant id, cache key, and item id.
+- **prefetch-skips-fresh**: Both prefetch operations, and the resource-item
+  prefetch's returned function, MUST NOT invoke the load operation when the
+  entry already holds data younger than the cache client's default staleness
+  period (5 minutes, the same period the read states use), and MUST join a
+  read of the same key already in flight rather than start a second one.
+- **prefetch-hooks-options**: Both prefetch operations MUST read with no
+  automatic retry and MUST retain the entry for the resource cache-retention
+  period (30 minutes), the options the read states use.
+- **prefetch-never-rejects-cleanup**: Both prefetch operations MUST resolve,
+  never reject, once the read has settled, and MUST apply the same
+  conditional cleanup as the resource-item prefetch (remove the entry only
+  if it is still in error), so a failed guess leaves nothing for a mounting
+  read state to show as an error.
 - **revalidate-resources-delegates**: The resource-list cache invalidation
   operation, given a match predicate, MUST invalidate every resource-list
   cache entry whose key the predicate accepts.
@@ -452,6 +478,15 @@ component.
 | resource-data-090 | on-workspaces-changed-elsewhere-skips-own, notify-workspaces-changed-marks-own-event | a listener subscribed for announcements made elsewhere, then this copy announces a change | the listener is not called; the workspace-rows entry is invalidated exactly once (by the direct invalidation) |
 | resource-data-091 | on-workspaces-changed-elsewhere-skips-own | a listener subscribed for announcements made elsewhere, then a workspaces-changed event another copy broadcast | the listener is called exactly once |
 | resource-data-092 | workspace-row-wire-fit | the generated `/v1/workspaces` row, read through the /v1 mapping | assignable to the workspace row; its `type` equals the row's `type` set both ways; the row names no key the generated row lacks |
+| resource-data-093 | prefetch-resource-list-key | prefetching list `'projects'` for tenant `'t1'` with a load resolving `['warmed']`, then mounting the resource-list read state for `'projects'` as `'t1'` | the read state's own load is not invoked and its rows are `['warmed']` |
+| resource-data-094 | prefetch-resource-item-key | prefetching item `'p-1'` of `'projects'` for tenant `'t1'`, then mounting the resource-item read state for that id | the prefetch load is called with `'p-1'`; the read state's own load is not invoked and its item is the prefetched value |
+| resource-data-095 | prefetch-skips-fresh | prefetching list `'projects'` when its entry holds data written just now | the load is not invoked and the entry is unchanged |
+| resource-data-096 | prefetch-skips-fresh | prefetching list `'projects'` when its entry holds data written six minutes ago | the load is invoked once and the entry holds its result |
+| resource-data-097 | prefetch-skips-fresh | two list prefetches of the same key started before the first settles | the load is invoked once |
+| resource-data-098 | prefetch-hooks-options | a list prefetch that succeeds, and one whose load fails | the entry's retention is 30 minutes; the failing load is invoked exactly once |
+| resource-data-099 | prefetch-never-rejects-cleanup | a list prefetch whose load fails | the returned promise resolves; no entry remains under the key |
+| resource-data-100 | prefetch-skips-fresh | prefetching item `'p-1'` when its entry holds data written just now | the load is not invoked |
+| resource-data-101 | prefetch-hooks-options, prefetch-never-rejects-cleanup | an item prefetch that succeeds, and one whose load fails | the entry's retention is 30 minutes; the failing prefetch resolves, its load is invoked exactly once, and no entry remains under its key |
 
 ## Edge Cases
 
@@ -667,6 +702,8 @@ Auth Client recipe's own Logging section documents, not duplicated here.
 | web | `packages/web/packages/data/src/use-resource-list.ts` | confirmed (1.3.0) |
 | web | `packages/web/packages/data/src/workspace-prefs.ts` | confirmed (1.3.0) |
 | web | `packages/web/packages/data/src/workspaces.ts` | confirmed (1.3.0) |
+| web | `packages/web/packages/data/src/prefetch.ts` | unverified |
+| web | `packages/web/packages/data/src/query/prefetch-quietly.ts` | unverified |
 
 ## Design Decisions
 
@@ -853,12 +890,13 @@ lookup table or locale parameter anywhere in this component (see
 Localization) — a plain, honestly-reported gap in the source, not a hidden
 one.
 
-`separation-of-concerns` passes because each of the nine source files owns one concern — `http.ts` request helpers, `tenant.ts` the tenant-id read state, `ftd-storage.ts` and `workspace-prefs.ts` browser persistence, `use-resource-item.ts` and `use-resource-list.ts` the read states over the shared cache, `workspaces.ts` the workspace client and its change announcements (the every-row read state and the row helpers built on it are the Workspace Switching ingredient's), `config.ts` the host-injectable prefix, `client-helpers.ts` pure list helpers — with no presentation code. `unit-test-coverage` passes: the data package's `__tests__` directory (`client-helpers.test.ts`, `config.test.ts`, `ftd-storage.test.ts`, `http.test.ts`, `tenant.test.ts`, `use-resource-item.test.tsx`, `use-resource-list.test.tsx`, `workspace-prefs.test.ts`, `workspaces.test.ts` and `workspaces-changed.test.ts`) holds one passing test for each of the 85 conformance vectors, the reload-without-id behavior included. Vector 086 is the exported constant, whose sweep `workspaces-changed.test.ts` asserts beside the list key's; vectors 087-091 are pinned by `workspace-rows.test.ts` (`workspacesApi.listAll` in backend order and through `fromV1`, `workspaceCursor`) and `use-workspaces.test.tsx` (one sweep per change, and one for another copy's event); vector 092 is the type-level gate `adh-api-types/src/data-workspace-wire.test-d.ts`, run by `tsc --noEmit`.
+`separation-of-concerns` passes because each of the eleven source files owns one concern — `http.ts` request helpers, `tenant.ts` the tenant-id read state, `ftd-storage.ts` and `workspace-prefs.ts` browser persistence, `use-resource-item.ts` and `use-resource-list.ts` the read states over the shared cache and their public key builders, `prefetch.ts` the out-of-React warmers over those keys and `query/prefetch-quietly.ts` the one quiet-prefetch path the warmers and the hover prefetch share, `workspaces.ts` the workspace client and its change announcements (the every-row read state and the row helpers built on it are the Workspace Switching ingredient's), `config.ts` the host-injectable prefix, `client-helpers.ts` pure list helpers — with no presentation code. `unit-test-coverage` passes: the data package's `__tests__` directory (`client-helpers.test.ts`, `config.test.ts`, `ftd-storage.test.ts`, `http.test.ts`, `tenant.test.ts`, `use-resource-item.test.tsx`, `use-resource-list.test.tsx`, `workspace-prefs.test.ts`, `workspaces.test.ts` and `workspaces-changed.test.ts`) holds one passing test for each of the 85 conformance vectors, the reload-without-id behavior included. Vector 086 is the exported constant, whose sweep `workspaces-changed.test.ts` asserts beside the list key's; vectors 087-091 are pinned by `workspace-rows.test.ts` (`workspacesApi.listAll` in backend order and through `fromV1`, `workspaceCursor`) and `use-workspaces.test.tsx` (one sweep per change, and one for another copy's event); vector 092 is the type-level gate `adh-api-types/src/data-workspace-wire.test-d.ts`, run by `tsc --noEmit`. Vectors 093-101 (the prefetch operations) are written in `prefetch.test.tsx` and have not been run yet.
 
 ## Change History
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.4.0 | 2026-12-03 | Mike Fullerton | Key builders are public (resourceListQueryKey(tenantId, cacheKey), resourceItemQueryKey(tenantId, cacheKey, id)); prefetchResourceList and prefetchResourceItem warm an entry outside React with the read states' options, skipping fresh data, sharing one quiet-prefetch path with the hover prefetch; vectors 093-101. |
 | 1.3.0 | 2026-11-25 | Mike Fullerton | Workspace client follows the branch: workspacesApi.listAll reads through v1List (fromV1, slug cursor) under its own workspace-rows key, notifyWorkspacesChanged sweeps both keys and marks its own event for onWorkspacesChangedElsewhere, the slug check reads /api/v1/handles, and the hand-written WorkspaceRow is held to the spec by the adh-api-types wire-fit gate. |
 | 1.2.2 | 2026-11-14 | Mike Fullerton | Conformance tests added (client-helpers, config, workspaces, ftd-storage, http, tenant, use-resource-item, use-resource-list, workspace-prefs, workspaces-changed; 85 of 85 vectors); vectors 075-077 and their two requirements corrected to the source's real /api/v1/account endpoints; unit-test-coverage now passed. |
 | 1.2.1 | 2026-10-04 | Mike Fullerton | Hub framing removed: vector ids take this spec's own name, and the ADH host's default names move to Platform Notes as the web implementation's shipped values. |

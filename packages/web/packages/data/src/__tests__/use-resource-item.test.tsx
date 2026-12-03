@@ -207,7 +207,7 @@ describe('useResourceItemWriter', () => {
     expect(load).toHaveBeenCalledTimes(1)
   })
 
-  // The tenant is a key SEGMENT (see resourceItemKey), so a write made while signed in as A must
+  // The tenant is a key SEGMENT (see resourceItemQueryKey), so a write made while signed in as A must
   // be unreachable to B — the same guarantee the list cache gives, and the reason an account
   // switch cannot hand one identity another's document.
   it('writes under the signed-in tenant only', () => {

@@ -63,6 +63,7 @@ export {
 // delete-with-confirm handler its rows wire to a trash affordance.
 export {
   useResourceList,
+  resourceListQueryKey,
   revalidateResources,
   makeEntityDeleteHandler,
   type ResourceList,
@@ -73,12 +74,17 @@ export {
 // and the writer a mutation posts its response through.
 export {
   useResourceItemQuery,
+  resourceItemQueryKey,
   useResourceItemPrefetch,
   useResourceItemWriter,
   revalidateResourceItems,
   type ResourceItem,
   type ResourceItemQuery,
 } from "./use-resource-item";
+
+// Warm a pane's first read outside React (the hub's idle rail warmers): the hooks' keys and
+// options, a fresh entry left alone, a failure left nowhere for the pane to paint.
+export { prefetchResourceList, prefetchResourceItem } from "./prefetch";
 
 // The caller's owner-scopable workspaces (personal + orgs) — the root of a feature
 // site's stack, and what `?workspace=<slug>` pins a list/create to. Its cache key ships too:

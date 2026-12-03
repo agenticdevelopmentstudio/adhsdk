@@ -4,10 +4,20 @@ import { useCallback, useState } from "react";
 import { useQuery, type QueryKey, type PlaceholderDataFunction } from "@tanstack/react-query";
 import { reportUnexpectedAuthError } from "@adh-sdk/auth";
 import { RESOURCE_GC_TIME, getToolkitQueryClient } from "./query";
+import { prefetchQuietly } from "./query/prefetch-quietly";
 import { isNotFound } from "./http";
 import { useTenantId } from "./tenant";
 
-function resourceItemKey(cacheKey: string, tenantId: string | null, id: string): QueryKey {
+/**
+ * The key one cached item lives under in the toolkit's ONE QueryClient — the tenant a key SEGMENT,
+ * as in `resourceListQueryKey`. Exported so a writer outside this hook (a bootstrap seed, an idle
+ * warmer) builds the exact key {@link useResourceItemQuery} reads.
+ */
+export function resourceItemQueryKey(
+  tenantId: string | null,
+  cacheKey: string,
+  id: string,
+): QueryKey {
   return ["resource-item", tenantId, cacheKey, id];
 }
 
@@ -107,7 +117,7 @@ export function useResourceItemQuery<T>(
 
   const query = useQuery<T, Error>(
     {
-      queryKey: resourceItemKey(cacheKey, tenantId, id ?? ""),
+      queryKey: resourceItemQueryKey(tenantId, cacheKey, id ?? ""),
       // Reported HERE, not at the call sites, for the same reason the list hook reports in its
       // own fetcher: a pane that hand-rolled its loader used to make this call itself, and moving
       // to the hook must not silently drop the platform's auth telemetry.
@@ -219,7 +229,7 @@ export function useResourceItemWriter<T>(cacheKey: string): (id: string, next: T
   const client = getToolkitQueryClient();
   return useCallback(
     (id: string, next: T | null) => {
-      const key = resourceItemKey(cacheKey, tenantId, id);
+      const key = resourceItemQueryKey(tenantId, cacheKey, id);
       const write = () => {
         if (next === null) client.removeQueries({ queryKey: key, exact: true });
         else client.setQueryData<T>(key, next);
@@ -250,24 +260,10 @@ export function useResourceItemPrefetch<T>(
   const client = getToolkitQueryClient();
   return useCallback(
     (id: string) => {
-      const key = resourceItemKey(cacheKey, tenantId, id);
-      void client
-        .prefetchQuery({ queryKey: key, queryFn: () => load(id), retry: false })
-        .catch(() => {})
-        .then(() => {
-          // Leave NOTHING behind on failure. `.catch` above only silences the promise this
-          // function threw away; react-query has already written the rejection into the SHARED
-          // entry, and `retry: false` means one hover is enough. The click that follows would
-          // mount its pane against an entry that is already in error and paint "Failed to load"
-          // before its own read had a chance — a guess turning into a user-visible event, which
-          // is exactly what this hook promises not to do.
-          //
-          // Only when the entry is STILL in error: a real reader may have mounted and succeeded
-          // in the meantime, and dropping its rows would cost the very read this was warming.
-          if (client.getQueryState(key)?.status === "error") {
-            client.removeQueries({ queryKey: key, exact: true });
-          }
-        });
+      // The same guess an idle warmer makes (`prefetchResourceItem`): fresh data is left alone,
+      // and a failure is removed rather than left in the SHARED entry for the click that follows
+      // to paint as "Failed to load" — see `prefetchQuietly`.
+      void prefetchQuietly(client, resourceItemQueryKey(tenantId, cacheKey, id), () => load(id));
     },
     [client, cacheKey, tenantId, load],
   );
