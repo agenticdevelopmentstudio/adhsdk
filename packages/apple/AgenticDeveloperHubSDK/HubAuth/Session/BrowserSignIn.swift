@@ -84,17 +84,21 @@ public enum BrowserSignIn {
     /// task's own, or the request's.
     ///
     /// The error's own type decides first. A `CancellationError` or a
-    /// cancelled request always counts; any other transport failure counts
-    /// only when the calling task was cancelled, since that is what cut it
-    /// short. Anything else is the backend's answer (a `SessionError` such as
-    /// a refused code, a body that did not decode) and never counts: a
-    /// cancellation that lands while the backend is refusing the code must
-    /// not hide the refusal.
+    /// cancelled request always counts. The backend's answer never counts:
+    /// a `SessionError` such as a refused code, or a `DecodingError` from a
+    /// body that did not decode, so a cancellation that lands while the
+    /// backend is refusing the code does not hide the refusal. Any other
+    /// failure counts when the calling task was cancelled, since that is what
+    /// cut it short. That includes transport errors that are not `URLError`s
+    /// (a `POSIXError`, a custom transport's or middleware's own error),
+    /// because a client may run over a transport other than URLSession.
+    /// A `ClientError` is looked through to the error it wraps.
     static func isCancellation(_ error: any Error) -> Bool {
         switch unwrapped(error) {
         case is CancellationError: return true
-        case let error as URLError: return error.code == .cancelled || Task.isCancelled
-        default: return false
+        case let error as URLError where error.code == .cancelled: return true
+        case is SessionError, is DecodingError: return false
+        default: return Task.isCancelled
         }
     }
 
