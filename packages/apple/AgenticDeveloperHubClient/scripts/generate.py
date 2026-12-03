@@ -219,29 +219,92 @@ def member_types_overlap(members):
     return False
 
 
+def nullable_ref_union(key, members):
+    """The members without their null, for an expandable id: a union of three
+    or more members with one null member and a `$ref` that cannot merge into a
+    type list (`anyOf: [id, {$ref}, null]`). None when it is not one, or when
+    dropping the null would change what it accepts (another member accepts
+    null itself). The caller marks the union `nullable`: swift-openapi-generator
+    1.12.2 drops the property for the 3.1 shape, and for `[anyOf[id, ref],
+    null]` too, but OpenAPIKit reads a nullable union as an optional, which is
+    exactly this union."""
+    nulls = [m for m in members if is_null_member(m)]
+    rest = [m for m in members if not is_null_member(m)]
+    if len(nulls) != 1 or len(rest) < 2 or not any(isinstance(m, dict) and "$ref" in m for m in rest):
+        return None
+    for member in rest:
+        declared = member.get("type") if isinstance(member, dict) else None
+        if declared == "null" or (isinstance(declared, list) and "null" in declared):
+            return None
+    return rest
+
+
+def optional_expandable_properties(node):
+    """Make each property of `node` that is an expandable id with null (see
+    nullable_ref_union) an optional property of the union without its null:
+    the null member is dropped and the name taken out of `required`.
+    swift-openapi-generator 1.12.2 silently drops a required property whose
+    union is nullable (Workspace.default_ecosystem_id), but makes an optional
+    property `T?`, and its decoder reads a JSON null as nil, so the same
+    values decode. Returns the number of properties rewritten."""
+    properties = node.get("properties")
+    if not isinstance(properties, dict):
+        return 0
+    rewritten = 0
+    required = node.get("required")
+    for name, schema in properties.items():
+        if not isinstance(schema, dict):
+            continue
+        for key in ("anyOf", "oneOf"):
+            members = schema.get(key)
+            if not (isinstance(members, list) and len(members) > 2):
+                continue
+            if merged_scalar_union(members) is not None:
+                continue
+            rest = nullable_ref_union(key, members)
+            if rest is None:
+                continue
+            schema[key] = rest
+            if isinstance(required, list) and name in required:
+                required.remove(name)
+            rewritten += 1
+    return rewritten
+
+
 def merge_nullable_scalar_unions(node, unmerged=None, path="#"):
-    """Rewrite every anyOf of three or more plain scalar members, one of them
+    """Rewrite every anyOf of two or more plain scalar members, one of them
     {"type": "null"}, as a single schema whose `type` lists them all. A oneOf is
     rewritten the same way only when no value can match two of its members, since
     a type list cannot say "exactly one".
 
-    swift-openapi-generator 1.12.2 makes a two-member union with null an
-    optional, but in a larger union it drops the null member's type while still
-    declaring a property of it (`ValueNPayload`), so Types.swift does not compile
+    swift-openapi-generator 1.12.2 gets every such union wrong. In a union of
+    three or more it drops the null member's type while still declaring a
+    property of it (`ValueNPayload`), so Types.swift does not compile
     (SiteDocument's table rows and list items, whose values are string, number,
-    boolean or null). A type list accepts exactly the same values, and the
-    generator already handles it elsewhere in the spec (it becomes
-    OpenAPIValueContainer). A union the merge cannot express is left as it is,
-    and its JSON pointer is appended to `unmerged` (when given) so the caller can
-    warn that the generator will likely still fail on it. A null member is any
-    member whose `type` is "null", whatever else it carries.
+    boolean or null). A two-member `anyOf: [string, null]` loses its null: the
+    property becomes a non-optional `String` that a null fails to decode
+    (Campaign.created_by), and inside an allOf part the property is dropped
+    altogether, so a strict object refuses the key it no longer knows
+    (EcosystemObject's owner_kind, dedicated_db_connection_id, namespace_id and
+    parent_id). A type list accepts exactly the same values, and the generator
+    handles it (`type: [string, null]` is `String?`; a wider list becomes
+    OpenAPIValueContainer). A union of three or more the merge cannot express is
+    left as it is, and its JSON pointer is appended to `unmerged` (when given) so
+    the caller can warn that the generator will likely still fail on it, unless
+    it is an expandable id (see nullable_ref_union): as an object's property
+    it becomes optional (see optional_expandable_properties), and anywhere
+    else its null member becomes `nullable`. A
+    two-member union it cannot express (a `$ref` or an object with null) is left
+    alone without a warning: the generator makes that an optional. A null member
+    is any member whose `type` is "null", whatever else it carries.
     Returns the number of unions rewritten.
     """
     rewritten = 0
     if isinstance(node, dict):
+        rewritten += optional_expandable_properties(node)
         for key in ("anyOf", "oneOf"):
             members = node.get(key)
-            if not (isinstance(members, list) and len(members) > 2 and any(is_null_member(m) for m in members)):
+            if not (isinstance(members, list) and len(members) >= 2 and any(is_null_member(m) for m in members)):
                 continue
             merged = merged_scalar_union(members)
             if (
@@ -249,7 +312,12 @@ def merge_nullable_scalar_unions(node, unmerged=None, path="#"):
                 or any(k in node and node[k] != v for k, v in merged.items())
                 or (key == "oneOf" and member_types_overlap(members))
             ):
-                if unmerged is not None:
+                rest = nullable_ref_union(key, members) if len(members) > 2 else None
+                if rest is not None:
+                    node[key] = rest
+                    node["nullable"] = True
+                    rewritten += 1
+                elif unmerged is not None and len(members) > 2:
                     unmerged.append(f"{path}/{key}")
                 continue
             del node[key]

@@ -36,7 +36,31 @@ export type SuccessBody<
   P extends keyof paths,
   M extends keyof paths[P],
   Status extends number = 200,
+> = Unexpanded<ExpandableBody<P, M, Status>>
+
+/**
+ * The success body as the spec types it: every expandable `*_id` field is the id OR the
+ * object it names. Use it for a request that passes `expand[]`; narrow each field you
+ * expanded with `typeof x === 'string'`. Everything else uses `SuccessBody`.
+ */
+export type ExpandableBody<
+  P extends keyof paths,
+  M extends keyof paths[P],
+  Status extends number = 200,
 > = paths[P][M] extends { responses: Record<Status, infer R> } ? JsonBody<R> : never
+
+/**
+ * A response as the backend sends it when the request names no `expand[]`: each `*_id`
+ * field is the id alone. The spec types an expandable id as the id or its object (an
+ * `anyOf`, as Stripe does), because `expand[]` swaps one for the other; a request that
+ * expands nothing always gets the id. Applies to a generated schema read directly too:
+ * `Unexpanded<components['schemas']['Workspace']>`.
+ */
+export type Unexpanded<T> = T extends readonly (infer U)[]
+  ? Unexpanded<U>[]
+  : T extends object
+    ? { [K in keyof T]: K extends `${string}_id` ? Exclude<T[K], object> : Unexpanded<T[K]> }
+    : T
 
 /**
  * The JSON request body for an operation, keyed by path + method. Examples:

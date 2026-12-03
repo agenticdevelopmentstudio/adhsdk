@@ -19,14 +19,33 @@ def test_nullable_scalar_unions_become_one_type_list():
 
 
 def test_unions_the_merge_cannot_express_are_left_alone():
-    two = {"anyOf": [{"type": "string"}, {"type": "null"}]}
     with_object = {"anyOf": [{"type": "string"}, {"type": "object"}, {"type": "null"}]}
     clashing = {"anyOf": [{"type": "string", "maxLength": 5}, {"type": "string", "maxLength": 9}, {"type": "null"}]}
-    document = {"two": two, "object": with_object, "clash": clashing}
+    ref_or_null = {"anyOf": [{"$ref": "#/components/schemas/X"}, {"type": "null"}]}
+    document = {"object": with_object, "clash": clashing, "ref": ref_or_null}
     before = json.loads(json.dumps(document))
 
     assert g.merge_nullable_scalar_unions(document) == 0
     assert document == before
+
+
+def test_a_two_member_nullable_scalar_union_becomes_a_type_list():
+    # The generator turns anyOf [string, null] into a non-optional String, or
+    # drops the property inside an allOf part; [string, null] is String?.
+    document = {"owner_kind": {"anyOf": [{"type": "string", "maxLength": 16}, {"type": "null"}]},
+                "plain": {"anyOf": [{"type": "string"}, {"type": "null"}]}}
+
+    assert g.merge_nullable_scalar_unions(document) == 2
+    assert document["owner_kind"] == {"type": ["string", "null"], "maxLength": 16}
+    assert document["plain"] == {"type": ["string", "null"]}
+
+
+def test_a_two_member_union_left_unmerged_is_not_reported():
+    document = {"ref": {"anyOf": [{"$ref": "#/components/schemas/X"}, {"type": "null"}]}}
+    unmerged = []
+
+    assert g.merge_nullable_scalar_unions(document, unmerged) == 0
+    assert unmerged == []
 
 
 def test_generator_spec_leaves_the_tracked_spec_untouched(tmp_path):
@@ -120,7 +139,7 @@ def test_a_null_member_with_a_description_still_counts_as_null():
 
 
 def test_each_nullable_union_left_unmerged_is_reported_by_pointer():
-    document = {"paths": {"/v1/a": {"anyOf": [{"type": "string"}, {"$ref": "#/x"}, {"type": "null"}]}},
+    document = {"paths": {"/v1/a": {"anyOf": [{"type": "string"}, {"type": "object"}, {"type": "null"}]}},
                 "ok": {"anyOf": [{"type": "string"}, {"type": "number"}, {"type": "null"}]},
                 "no_null": {"anyOf": [{"type": "string"}, {"type": "object"}, {"type": "array"}]}}
     unmerged = []
@@ -147,3 +166,39 @@ def test_an_any_of_with_integer_and_number_is_merged():
 
 def test_the_generator_copy_is_kept_under_the_gitignored_tooling_dir():
     assert g.GENERATOR_SPEC.parent == g.ROOT / ".tooling"
+
+
+def test_an_expandable_id_with_null_becomes_a_nullable_union():
+    ref = {"$ref": "#/components/schemas/EcosystemObject"}
+    node = {"anyOf": [{"type": "string"}, ref, {"type": "null"}]}
+    unmerged = []
+    assert g.merge_nullable_scalar_unions(node, unmerged) == 1
+    assert node == {"anyOf": [{"type": "string"}, ref], "nullable": True}
+    assert unmerged == []
+
+
+def test_a_required_expandable_id_with_null_becomes_an_optional_property():
+    ref = {"$ref": "#/components/schemas/EcosystemObject"}
+    workspace = {
+        "type": "object",
+        "required": ["slug", "default_ecosystem_id"],
+        "properties": {
+            "slug": {"type": "string"},
+            "default_ecosystem_id": {"description": "d", "anyOf": [{"type": "string"}, ref, {"type": "null"}]},
+        },
+    }
+
+    assert g.merge_nullable_scalar_unions(workspace) == 1
+    assert workspace["required"] == ["slug"]
+    assert workspace["properties"]["default_ecosystem_id"] == {"description": "d", "anyOf": [{"type": "string"}, ref]}
+
+
+def test_a_union_whose_other_member_takes_null_keeps_its_null():
+    ref = {"$ref": "#/components/schemas/EcosystemObject"}
+    members = [{"type": ["string", "null"], "format": "uuid"}, ref, {"type": "null"}]
+    # The format keeps it from merging into a type list.
+    node = {"anyOf": list(members)}
+    unmerged = []
+    assert g.merge_nullable_scalar_unions(node, unmerged) == 0
+    assert node == {"anyOf": members}
+    assert unmerged == ["#/anyOf"]
