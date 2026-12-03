@@ -313,12 +313,31 @@ describe('DataTable row activation', () => {
     const onActivate = vi.fn()
     render(<DataTable<Row> columns={COLS} rows={ROWS} getRowId={(r) => r.id} onRowActivate={onActivate} ariaLabel="People" />)
 
-    expect(row('Curie').tabIndex).toBe(0)
     fireEvent.keyDown(row('Curie'), { key: 'Enter' })
     expect(onActivate).toHaveBeenLastCalledWith('c')
     fireEvent.keyDown(row('Babbage'), { key: ' ' })
     expect(onActivate).toHaveBeenLastCalledWith('b')
     expect(onActivate).toHaveBeenCalledTimes(2)
+  })
+
+  it('is one Tab stop, with the arrow keys, Home and End moving between rows', () => {
+    render(<DataTable<Row> columns={COLS} rows={ROWS} getRowId={(r) => r.id} onRowActivate={vi.fn()} ariaLabel="People" />)
+    const stops = () => ROWS.filter((r) => row(r.name).tabIndex === 0).map((r) => r.name)
+
+    expect(stops()).toEqual(['Ada'])
+    row('Ada').focus()
+    fireEvent.keyDown(row('Ada'), { key: 'ArrowDown' })
+    expect(document.activeElement).toBe(row('Babbage'))
+    expect(stops()).toEqual(['Babbage'])
+    fireEvent.keyDown(row('Babbage'), { key: 'End' })
+    expect(document.activeElement).toBe(row('Dirac'))
+    fireEvent.keyDown(row('Dirac'), { key: 'ArrowDown' })
+    expect(document.activeElement).toBe(row('Dirac'))
+    fireEvent.keyDown(row('Dirac'), { key: 'ArrowUp' })
+    expect(document.activeElement).toBe(row('Curie'))
+    fireEvent.keyDown(row('Curie'), { key: 'Home' })
+    expect(document.activeElement).toBe(row('Ada'))
+    expect(stops()).toEqual(['Ada'])
   })
 
   it('does not open the row for a click on an in-cell control in action-list mode', () => {

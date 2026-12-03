@@ -198,6 +198,9 @@ export function DataTable<T>({
   const anchorRef = React.useRef<string | null>(null)
   const ids = React.useMemo(() => rows.map(getRowId), [rows, getRowId])
   const [focusedId, setFocusedId] = React.useState<string | null>(null)
+  // Action-list mode's one Tab stop (a roving tabindex): the row last focused, or the first row.
+  const [tabStopId, setTabStopId] = React.useState<string | null>(null)
+  const rovingId = tabStopId != null && ids.includes(tabStopId) ? tabStopId : (ids[0] ?? null)
 
   // The synthetic leading column. `columns` below means "what the table renders", so the width
   // template, the header row, the cells and the auto-size measuring pass all pick it up without
@@ -558,13 +561,25 @@ export function DataTable<T>({
                 }
               : undefined
         }
-        // Without selection a row is the only way in, so it is reachable from the keyboard itself.
-        tabIndex={!selectable && onRowActivate ? 0 : undefined}
+        // Without selection a row is the only way in, so it is reachable from the keyboard itself:
+        // the list is one Tab stop, and the arrow keys (and Home/End) move between its rows.
+        tabIndex={!selectable && onRowActivate ? (id === rovingId ? 0 : -1) : undefined}
+        onFocus={!selectable && onRowActivate ? () => setTabStopId(id) : undefined}
         onKeyDown={
           !selectable && onRowActivate
             ? (e) => {
                 if (fromPortal(e) || fromCellControl(e.target)) return
-                if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onRowActivate(id) }
+                if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onRowActivate(id); return }
+                const at = ids.indexOf(id)
+                const next = e.key === "ArrowDown" ? ids[at + 1]
+                  : e.key === "ArrowUp" ? ids[at - 1]
+                  : e.key === "Home" ? ids[0]
+                  : e.key === "End" ? ids[ids.length - 1]
+                  : undefined
+                if (next == null) return
+                e.preventDefault()
+                setTabStopId(next)
+                document.getElementById(rowDomId(next))?.focus()
               }
             : undefined
         }
