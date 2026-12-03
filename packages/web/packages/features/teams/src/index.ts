@@ -23,6 +23,7 @@ export { warmTeams, teamsBasePath } from "./first-read";
 // HTD "Access" topic on a project (projects site) or persona (hub); the member
 // directory is host-injected (the AccessPane usersDirectory seam).
 export { ItemAccessPanel, type ItemAccessPanelProps } from "./ItemAccessPanel";
+export { itemAccessCacheKey, effectiveAccessCacheKey } from "./item-access-keys";
 // The batteries-included subjects directory for ItemAccessPanel mounts (members +
 // personas + teams from the shared platform APIs); hosts may still inject their own.
 export {
