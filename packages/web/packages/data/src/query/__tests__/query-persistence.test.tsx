@@ -20,6 +20,10 @@ vi.mock('idb-keyval', () => ({
   del: async (key: string) => {
     idb.data.delete(key)
   },
+  delMany: async (keys: string[]) => {
+    for (const key of keys) idb.data.delete(key)
+  },
+  keys: async () => [...idb.data.keys()],
   clear: async () => {
     idb.data.clear()
   },
@@ -252,6 +256,59 @@ describe('a change of user', () => {
     client.setQueryData(['workspaces'], [{ id: 'anon' }])
     await new Promise((r) => setTimeout(r, 1200))
     expect(idb.sets).toHaveLength(0)
+  })
+})
+
+describe('sweeping the store', () => {
+  it('query-cache-039 a configured load deletes every entry but the signed-in subject’s', async () => {
+    // Left behind by a sign-out whose wipe never committed (the page navigated away first).
+    idb.data.set('rq:user-1', entry({ sub: 'user-1', buster: '1:b1' }))
+    idb.data.set('rq:left-behind', entry({ sub: 'left-behind', buster: '1:b1' }))
+    const mod = await freshQueryModule()
+    const client = mod.getToolkitQueryClient()
+    mod.configureQueryPersistence({ buster: 'b1' })
+    await waitFor(() => expect(idb.data.has('rq:left-behind')).toBe(false))
+    await waitFor(() => expect(client.getQueryData(['workspaces'])).toEqual([{ id: 'ws-1' }]))
+    expect(idb.data.has('rq:user-1')).toBe(true)
+  })
+
+  it('query-cache-040 a configured load with no one signed in empties the store', async () => {
+    idb.data.set('rq:left-behind', entry({ sub: 'left-behind', buster: '1:b1' }))
+    h.subject = null
+    const mod = await freshQueryModule()
+    mod.configureQueryPersistence({ buster: 'b1' })
+    mod.getToolkitQueryClient()
+    await waitFor(() => expect(idb.data.size).toBe(0))
+  })
+
+  it('query-cache-041 a sign-in from no one deletes a previous user’s entry left on the device', async () => {
+    h.subject = null
+    const mod = await freshQueryModule()
+    mod.getToolkitQueryClient()
+    // Persistence is configured only after the load, so the attach-time sweep never ran.
+    idb.data.set('rq:left-behind', entry({ sub: 'left-behind', buster: '1:b1' }))
+    idb.data.set('rq:user-2', entry({ sub: 'user-2', buster: '1:b1', rows: [{ id: 'ws-2' }] }))
+    h.subject = 'user-2'
+    h.listeners[0]!()
+    // Not yet configured: nothing is touched.
+    await flush()
+    expect(idb.data.has('rq:left-behind')).toBe(true)
+    mod.configureQueryPersistence({ buster: 'b1' })
+    await waitFor(() => expect(idb.data.has('rq:left-behind')).toBe(false))
+    expect(idb.data.has('rq:user-2')).toBe(true)
+  })
+
+  it('query-cache-042 a change from no one to a subject, while configured, sweeps the rest', async () => {
+    h.subject = null
+    const mod = await freshQueryModule()
+    mod.getToolkitQueryClient()
+    mod.configureQueryPersistence({ buster: 'b1' })
+    await flush()
+    // Written by another tab that never ran the wipe.
+    idb.data.set('rq:left-behind', entry({ sub: 'left-behind', buster: '1:b1' }))
+    h.subject = 'user-2'
+    h.listeners[0]!()
+    await waitFor(() => expect(idb.data.has('rq:left-behind')).toBe(false))
   })
 })
 

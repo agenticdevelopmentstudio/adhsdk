@@ -198,6 +198,14 @@ off until a host turns it on.
   entry MUST be deleted, and the next subject's entry restored and watched. On
   sign-out every entry in the store MUST be deleted and persistence MUST stop.
   The cross-tab storage notification MUST take the same path.
+- **persistence-sweep**: whenever persistence is on and a subject is bound —
+  when the browser singleton is built, when persistence is configured, and on
+  every change of subject, including from no subject — every entry in the store
+  that is not the current subject's MUST be deleted, and with no subject the
+  whole store MUST be emptied. The current subject's entry is aged by restore.
+  Cleanup MUST NOT depend on the sign-out deletion completing: that deletion is
+  best-effort, and the next configured load of the origin removes what it
+  left.
 - **persistence-pins-lifetime**: while persistence is on, every persisted prefix
   MUST keep unobserved entries for the maximum age, so a restored entry no
   screen has read yet is not collected and dropped from the next write.
@@ -258,6 +266,10 @@ component.
 | query-cache-036 | persistence-follows-session | Sign out with two entries stored, then write a query and wait past the throttle | The store is empty, the memory cache is cleared, and nothing more is written |
 | query-cache-037 | hooks-re-exported | Seed the singleton, then render a component using the re-exported query hook under the cache provider | The hook returns the seeded data, the consumer accessor returns the singleton, and neither the client-reading hook nor the library's provider is exported |
 | query-cache-038 | provider-test-client | Render one cache provider given a test client and one given none, and read the context under each | The first hands down the test client; the second hands down the browser singleton |
+| query-cache-039 | persistence-sweep | Configure with the subject's entry and another subject's entry stored | The other entry is deleted; the subject's entry is kept and hydrated |
+| query-cache-040 | persistence-sweep | Configure with no signed-in subject and an entry stored | The store is emptied |
+| query-cache-041 | persistence-sweep | Sign in from no subject before persistence is configured, then configure, with another subject's entry stored | Nothing is deleted before configuration; afterwards the other entry is deleted and the new subject's is kept |
+| query-cache-042 | persistence-sweep | With persistence on and no subject, store another subject's entry, then sign in | The other entry is deleted |
 ## Edge Cases
 
 - **Null/empty input**: the session-watch guard's initial last-seen subject
@@ -313,6 +325,11 @@ component.
   still live in the same step as the hydrate and drops its rows otherwise.
 - **An entry under the right key for the wrong subject**: treated as unreadable
   and deleted.
+- **A sign-out whose deletion never commits**: the page navigates away in the
+  same tick, or the tab that saw the sign-out never configured persistence. The
+  entry is left on the device until the next configured load of the origin,
+  which sweeps every entry but the signed-in subject's (all of them, with no
+  one signed in).
 - **A first write racing the restore**: the subscription starts only after the
   restore settles, so an emptier cache never overwrites the stored entry before
   it is read.
@@ -399,7 +416,9 @@ product-telemetry event, and calls no reporting sink of its own.
   data, the account's own security records, and other people's personal data
   (an ecosystem's customers, email lists, billing, registry submissions) are
   never written. A change of user deletes the previous user's entry; sign-out
-  deletes every entry.
+  deletes every entry. That deletion is best-effort (a sign-out that leaves the
+  page can abort it), so every configured load of the origin also sweeps the
+  store, deleting every entry but the signed-in user's.
 ## Logging
 
 Not applicable: this component contains no logging call of any kind.

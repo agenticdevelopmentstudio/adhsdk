@@ -148,6 +148,14 @@ off until a host turns it on.
   entry MUST be deleted, and the next subject's entry restored and watched. On
   sign-out every entry in the store MUST be deleted and persistence MUST stop.
   The cross-tab storage notification MUST take the same path.
+- **persistence-sweep**: whenever persistence is on and a subject is bound —
+  when the browser singleton is built, when persistence is configured, and on
+  every change of subject, including from no subject — every entry in the store
+  that is not the current subject's MUST be deleted, and with no subject the
+  whole store MUST be emptied. The current subject's entry is aged by restore.
+  Cleanup MUST NOT depend on the sign-out deletion completing: that deletion is
+  best-effort, and the next configured load of the origin removes what it
+  left.
 - **persistence-pins-lifetime**: while persistence is on, every persisted prefix
   MUST keep unobserved entries for the maximum age, so a restored entry no
   screen has read yet is not collected and dropped from the next write.

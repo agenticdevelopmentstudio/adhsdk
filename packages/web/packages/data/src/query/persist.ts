@@ -16,6 +16,15 @@
 // previous user's rows to land in the next user's cache. The rules are TanStack's: a blob that is
 // expired, busted, unreadable or written for someone else is deleted, never hydrated.
 //
+// CLEANUP does not depend on the sign-out wipe. That wipe is fire-and-forget, a sign-out that
+// navigates the page away in the same tick can abort it, and a tab that never configured
+// persistence does not run it at all. So every time a configured tab binds a subject — at attach,
+// at configure, and on every change of user — it SWEEPS the store: every `rq:*` entry that is not
+// the current subject's is deleted, and with no subject the store is emptied. The current
+// subject's own entry is aged by restore, which reads its timestamp and deletes it past
+// PERSIST_MAX_AGE. A device a user signed out of is therefore cleaned by the next configured load
+// of this origin, whoever signs in.
+//
 // WHAT: an allowlist on `queryKey[0]` (a key nobody listed stays in memory), a denylist on the
 // resource cache key inside `resource-list` / `resource-item`, and only plain-JSON values.
 
@@ -26,7 +35,7 @@ import {
   type Persister,
 } from "@tanstack/query-persist-client-core";
 import { createAsyncStoragePersister } from "@tanstack/query-async-storage-persister";
-import { clear, createStore, del, get, set, type UseStore } from "idb-keyval";
+import { clear, createStore, del, delMany, get, keys, set, type UseStore } from "idb-keyval";
 
 /**
  * The toolkit's half of the buster. Bump it whenever the SHAPE of a persisted query's data or key
@@ -331,6 +340,32 @@ async function restore(r: PersistRun, client: QueryClient, buster: string): Prom
   hydrate(client, blob.clientState);
 }
 
+/**
+ * Delete what the store holds for anyone but `keep`: every other `rq:*` entry, or with no subject
+ * every entry. `keep`'s own entry is left for restore, which checks its age, buster and owner (and
+ * which a sweep racing it must not delete from under). Never throws.
+ */
+async function sweepStore(keep: string | null): Promise<void> {
+  try {
+    const db = idbStore();
+    if (keep === null) {
+      await clear(db);
+      return;
+    }
+    const all = await keys(db);
+    // Re-read the live subject AFTER the await: a change of user while the listing was in flight
+    // makes that user's entry the one to keep, and their fresh write must not be swept.
+    const keepKeys = new Set([persistedEntryKey(keep)]);
+    if (boundSubject !== null) keepKeys.add(persistedEntryKey(boundSubject));
+    const stale = all.filter(
+      (k): k is string => typeof k === "string" && k.startsWith("rq:") && !keepKeys.has(k),
+    );
+    if (stale.length > 0) await delMany(stale, db);
+  } catch {
+    // Best-effort: the next configured load sweeps again.
+  }
+}
+
 function startRun(): void {
   if (!config || !boundClient || boundSubject === null || run) return;
   const client = boundClient;
@@ -386,6 +421,7 @@ export function configureQueryPersistence({ buster }: QueryPersistenceOptions): 
   if (!boundClient) return;
   if (restarting) stopRun();
   pinPersistedLifetimes(boundClient);
+  void sweepStore(boundSubject);
   startRun();
 }
 
@@ -404,32 +440,30 @@ export function attachQueryPersistence(client: QueryClient, subject: string | nu
   boundSubject = subject;
   if (!config) return;
   pinPersistedLifetimes(client);
+  void sweepStore(subject);
   startRun();
 }
 
 /**
  * The signed-in principal changed from `previous` to `next`. Stops the previous user's run, calls
  * `clearMemory` (the caller's in-memory wipe — after the stop, so the wipe's own cache events
- * cannot write), deletes what the device keeps, and starts the next user's run.
+ * cannot write), sweeps the store for `next`, and starts the next user's run.
  *
- * Sign-out (`next === null`) empties the whole store; a change to another user deletes only the
- * previous user's entry. Returns the deletion, for tests; callers need not wait on it.
+ * Sign-out (`next === null`) empties the whole store; a change to another user deletes every entry
+ * but the next user's — the previous user's, and any a past sign-out failed to delete. Returns the
+ * deletion, for tests; callers need not wait on it.
  */
 export function changeQueryPersistenceSubject(
   previous: string | null,
   next: string | null,
   clearMemory: () => void,
 ): Promise<void> {
+  void previous; // Swept with every other entry that is not `next`'s.
   stopRun();
   clearMemory();
   boundSubject = next;
   if (!config || !persistenceAvailable()) return Promise.resolve();
-  const wiped =
-    next === null
-      ? clear(idbStore())
-      : previous !== null
-        ? del(persistedEntryKey(previous), idbStore())
-        : Promise.resolve();
+  const swept = sweepStore(next);
   startRun();
-  return wiped.catch(() => {});
+  return swept;
 }

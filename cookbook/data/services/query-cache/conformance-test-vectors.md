@@ -39,3 +39,7 @@
 | query-cache-036 | persistence-follows-session | Sign out with two entries stored, then write a query and wait past the throttle | The store is empty, the memory cache is cleared, and nothing more is written |
 | query-cache-037 | hooks-re-exported | Seed the singleton, then render a component using the re-exported query hook under the cache provider | The hook returns the seeded data, the consumer accessor returns the singleton, and neither the client-reading hook nor the library's provider is exported |
 | query-cache-038 | provider-test-client | Render one cache provider given a test client and one given none, and read the context under each | The first hands down the test client; the second hands down the browser singleton |
+| query-cache-039 | persistence-sweep | Configure with the subject's entry and another subject's entry stored | The other entry is deleted; the subject's entry is kept and hydrated |
+| query-cache-040 | persistence-sweep | Configure with no signed-in subject and an entry stored | The store is emptied |
+| query-cache-041 | persistence-sweep | Sign in from no subject before persistence is configured, then configure, with another subject's entry stored | Nothing is deleted before configuration; afterwards the other entry is deleted and the new subject's is kept |
+| query-cache-042 | persistence-sweep | With persistence on and no subject, store another subject's entry, then sign in | The other entry is deleted |

@@ -52,6 +52,11 @@
   still live in the same step as the hydrate and drops its rows otherwise.
 - **An entry under the right key for the wrong subject**: treated as unreadable
   and deleted.
+- **A sign-out whose deletion never commits**: the page navigates away in the
+  same tick, or the tab that saw the sign-out never configured persistence. The
+  entry is left on the device until the next configured load of the origin,
+  which sweeps every entry but the signed-in subject's (all of them, with no
+  one signed in).
 - **A first write racing the restore**: the subscription starts only after the
   restore settles, so an emptier cache never overwrites the stored entry before
   it is read.

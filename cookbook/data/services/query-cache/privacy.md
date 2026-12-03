@@ -22,4 +22,6 @@
   data, the account's own security records, and other people's personal data
   (an ecosystem's customers, email lists, billing, registry submissions) are
   never written. A change of user deletes the previous user's entry; sign-out
-  deletes every entry.
+  deletes every entry. That deletion is best-effort (a sign-out that leaves the
+  page can abort it), so every configured load of the origin also sweeps the
+  store, deleting every entry but the signed-in user's.
