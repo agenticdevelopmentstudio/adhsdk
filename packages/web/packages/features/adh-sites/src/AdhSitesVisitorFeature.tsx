@@ -184,7 +184,7 @@ function VisitorSite({
   const site = list.data?.find((s) => s.slug === slug);
   // An old address (the workspace's, or a handle the ecosystem gave up) answers the site with the
   // address it has now: go there.
-  const movedTo = site && site.address.ecosystem !== owner ? site.address.path : null;
+  const movedTo = site?.address && site.address.ecosystem !== owner ? site.address.path : null;
   useEffect(() => {
     if (movedTo) onMoved?.(movedTo);
   }, [movedTo, onMoved]);

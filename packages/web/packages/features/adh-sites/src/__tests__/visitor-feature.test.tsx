@@ -224,6 +224,14 @@ describe("AdhSitesVisitorFeature: a site asked for at an old address", () => {
     expect(onMoved).not.toHaveBeenCalled();
   });
 
+  // A backend from before migration 0341 sends no address: the site is where it was asked for.
+  it("draws a site whose list row has no address, and says nothing", () => {
+    hooks.owned.current = [ownerSite({ slug: "narratives-run", address: undefined })];
+    renderAt(["narratives-run"]);
+    expect(screen.getByTestId("live-site").textContent).toBe("visitor:mikefullerton/narratives-run");
+    expect(onMoved).not.toHaveBeenCalled();
+  });
+
   it("draws without an onMoved, as a host that does not redirect mounts it", () => {
     hooks.owned.current = [
       ownerSite({

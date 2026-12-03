@@ -258,8 +258,12 @@ export interface AdhSiteUploadStart {
 export interface AdhOwnerSite {
   id: string
   owner: { kind: 'customer' | 'organization'; handle: string }
-  /** Where the site is served now: link to `address.path`. */
-  address: AdhSiteAddress
+  /**
+   * Where the site is served now: link to `address.path`. Absent from a backend older than
+   * migration 0341, whose sites are all at `/<owner.handle>/sites/<slug>`, and null when the
+   * backend cannot name the address.
+   */
+  address?: AdhSiteAddress | null
   slug: string
   title: string
   description: string | null
