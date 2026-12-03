@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // Customer Data Access's Permission requests tab: every request, filtered by status and kind,
 // emergency access listed apart and an emergency ended early drawn in red, End access on an open
-// one, View history on any that was answered, and the request on someone's behalf with its checks
+// one, View history on any that opened access, and the request on someone's behalf with its checks
 // and the step-up refusal. Mocks only the data boundary (the
 // hooks); the rules (grantState, supportRequestProblem, isStepUpRequired) are the real ones.
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
@@ -129,11 +129,15 @@ describe("CustomerDataRequestsTab: the list", () => {
     await waitFor(() => expect(hooks.revoke).toHaveBeenCalledWith("g-bg-live"));
   });
 
-  it("offers View history on answered requests, not waiting ones, and hands back the access id", () => {
-    listIs([LIVE, BG_REVOKED, PENDING]);
+  it("offers View history only where access was opened, and hands back the access id", () => {
+    const LAPSED = grant({ id: "g-lapsed", targetName: "Lou", decision: null, decidedAt: null, expiresAt: null, status: "lapsed" });
+    listIs([LIVE, BG_REVOKED, PENDING, DENIED, LAPSED]);
     const onViewHistory = vi.fn();
     render(<CustomerDataRequestsTab onViewHistory={onViewHistory} />);
-    expect(screen.queryByRole("button", { name: "View history for Pat" })).toBeNull();
+    for (const who of ["Pat", "Ann", "Lou"]) {
+      expect(screen.queryByRole("button", { name: `View history for ${who}` })).toBeNull();
+    }
+    expect(screen.getByRole("button", { name: "View history for Sam" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "View history for Kai" }));
     expect(onViewHistory).toHaveBeenCalledWith("g-bg-revoked");
   });

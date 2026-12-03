@@ -42,7 +42,11 @@ const STATUSES: { value: SupportGrantStatus; label: string }[] = [
 /** What the tab says while the backend's `consented_access` switch is off. */
 export const CUSTOMER_DATA_OFF = "Customer data access is turned off on this hub.";
 
-/** One list of access cards: End access on an open one, View history on any that was answered. */
+/** Whether support could ever have viewed anything under this: it was approved, or opened in an
+ *  emergency. A declined or never-answered request opened nothing, so it has no history to show. */
+const openedAccess = (g: SupportAdminGrant): boolean => g.decision === "approved" || g.consent === "break_glass";
+
+/** One list of access cards: End access on an open one, View history on any that opened access. */
 function AccessList({
   grants,
   busyId,
@@ -60,9 +64,10 @@ function AccessList({
       {grants.map((g) => {
         const state = grantState(g, now);
         const who = g.targetName ?? g.targetId;
+        const history = openedAccess(g);
         return (
           <AdminGrantCard key={g.id} grant={g} state={state}>
-            {state !== "pending" && (
+            {(state === "live" || history) && (
               <div className="flex flex-wrap gap-2">
                 {state === "live" && (
                   <Button
@@ -75,14 +80,16 @@ function AccessList({
                     End access
                   </Button>
                 )}
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  aria-label={`View history for ${who}`}
-                  onClick={() => onViewHistory(g)}
-                >
-                  View history
-                </Button>
+                {history && (
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    aria-label={`View history for ${who}`}
+                    onClick={() => onViewHistory(g)}
+                  >
+                    View history
+                  </Button>
+                )}
               </div>
             )}
           </AdminGrantCard>
@@ -95,7 +102,7 @@ function AccessList({
 /**
  * The Permission requests tab of Customer Data Access (the backend's support grants): ask a person
  * for permission to see their data, and list every request and emergency opening, filtered by
- * status and kind. An open one can be ended early, and any that was answered links to its viewing
+ * status and kind. An open one can be ended early, and any that opened access links to its viewing
  * history. Emergency openings are listed apart. Asking needs a second factor from a sign-in in the
  * last ten minutes. While the backend's `consented_access` switch is off the list answers 404 and
  * the tab says so.
