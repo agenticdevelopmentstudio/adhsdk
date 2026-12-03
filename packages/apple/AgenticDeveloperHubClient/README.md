@@ -114,10 +114,22 @@ python3 scripts/generate.py --spec /path/to/openapi.v1.json
 ```
 
 `generate.py` clones swift-openapi-generator `1.12.2` into a gitignored `.tooling/`
-and generates both targets from the snapshot as-is (no spec patches):
-`Sources/Generated/{Client,Types}.swift` for the full client and
-`AuthSources/Generated/{HubAuthClient,Types}.swift` for the auth-only one. Commit
-the spec when it changes; the generated sources stay out of git.
+and generates both targets: `Sources/Generated/{Client,Types}.swift` for the full
+client and `AuthSources/Generated/{HubAuthClient,Types}.swift` for the auth-only
+one. Commit the spec when it changes; the generated sources stay out of git.
+
+The generator does not read the snapshot directly. It reads a copy,
+`.tooling/openapi.v1.generator.json`, which `generate.py` writes and keeps after
+the run, and the copy differs from the snapshot in one way. The generator turns a
+union of three or more members that includes `null` into a type that does not
+compile. `merge_nullable_scalar_unions` rewrites each such union whose members
+are all scalars (string, number, integer, boolean, null) as one schema with a
+`type` list that accepts the same values. In the current spec those are the
+SiteDocument table row and list item values, so in `Types.swift` they are
+`OpenAPIValueContainer`, not the union the spec describes. A union the rewrite
+cannot express exactly is left as it is, and `generate.py` prints a warning
+naming it, since the generated code will probably not compile. The snapshot
+itself is never changed, and `--spec` accepts JSON only.
 
 The `/v1` wire is snake_case, with unix-seconds `created`/`updated`, lists in a
 `{object: "list", data, has_more, url}` envelope paged by `limit` and

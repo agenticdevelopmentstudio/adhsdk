@@ -35,5 +35,6 @@ def test_a_non_json_spec_arg_leaves_the_snapshot_alone(tmp_path, monkeypatch):
 
 
 def test_no_patch_spec_symbol():
-    # The vestigial patcher is removed entirely.
+    # The old in-place spec patcher stays gone. The one rewrite generate.py makes
+    # (merge_nullable_scalar_unions) goes to a separate copy, never the snapshot.
     assert not hasattr(g, "patch_spec")
