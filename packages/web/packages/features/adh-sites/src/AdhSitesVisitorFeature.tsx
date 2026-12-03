@@ -6,7 +6,7 @@
 // workspace or tenant context: every read is the visitor's own (the owner list and the site's
 // visitor routes, each signed out when the reader is).
 
-import { useEffect, type ReactElement, type ReactNode } from "react";
+import { useEffect, useRef, type ReactElement, type ReactNode } from "react";
 import { Lock } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@adh-sdk/ui/components/avatar";
 import { buttonVariants } from "@adh-sdk/ui/components/button";
@@ -197,9 +197,15 @@ function VisitorSite({
   // address it has now: go there. A workspace's list can hold the slug twice, once per ecosystem;
   // the site served under `owner` itself is the one this page shows, and nothing has moved.
   const { site, movedTo } = ownerSiteAt(list.data, owner, slug);
+  // Told once per address: a host passes a new `onMoved` on every render, so it is read through
+  // a ref and the effect waits on the address alone.
+  const onMovedRef = useRef(onMoved);
   useEffect(() => {
-    if (movedTo) onMoved?.(movedTo);
-  }, [movedTo, onMoved]);
+    onMovedRef.current = onMoved;
+  });
+  useEffect(() => {
+    if (movedTo) onMovedRef.current?.(movedTo);
+  }, [movedTo]);
   const name = ownerName(owner, principal);
 
   return (

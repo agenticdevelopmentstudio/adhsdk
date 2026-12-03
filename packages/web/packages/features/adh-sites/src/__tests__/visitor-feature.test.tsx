@@ -225,6 +225,29 @@ describe("AdhSitesVisitorFeature: a site asked for at an old address", () => {
     expect(screen.queryByText("The other docs")).toBeNull();
   });
 
+  it("tells the host once, however often the host redraws with a new onMoved", () => {
+    hooks.owned.current = [
+      ownerSite({
+        slug: "narratives-run",
+        address: { ecosystem: "narratives", site: "narratives-run", path: "/narratives/sites/narratives-run" },
+      }),
+    ];
+    const calls: string[] = [];
+    const page = () => (
+      <AdhSitesVisitorFeature
+        owner="mikefullerton"
+        path={["narratives-run"]}
+        navigate={navigate}
+        signInHref="/sign-in"
+        onMoved={(p) => calls.push(p)}
+      />
+    );
+    const view = render(page());
+    view.rerender(page());
+    view.rerender(page());
+    expect(calls).toEqual(["/narratives/sites/narratives-run"]);
+  });
+
   it("says nothing when the site is asked for at its own address", () => {
     hooks.owned.current = [ownerSite({ slug: "narratives-run" })];
     renderAt(["narratives-run"]);
