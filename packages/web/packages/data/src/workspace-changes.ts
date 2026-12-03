@@ -26,11 +26,13 @@
 
 import { useEffect, useRef } from "react";
 import {
+  hashKey,
   partialMatchKey,
   type InvalidateQueryFilters,
   type Query,
   type QueryClient,
   type QueryKey,
+  type StaleTime,
 } from "@tanstack/react-query";
 import { connectSse, type SseHandle } from "./stream";
 import { getToolkitQueryClient, TOOLKIT_STALE_MS, useToolkitQueryClient } from "./query";
@@ -355,15 +357,53 @@ function watchOwns(watch: LiveWatch, queryKey: QueryKey): boolean {
   return false;
 }
 
+type PinnedStaleTime = (query: Query<unknown, unknown>) => StaleTime;
+
+/** A `staleTime` default as react-query holds it: a value, a function of the query, or unset. */
+type StaleTimeDefault = ReturnType<QueryClient["getQueryDefaults"]>["staleTime"];
+
+/** What a pinned prefix resolved its `staleTime` to before the first pin on it replaced that. */
+interface PriorStaleTime {
+  prefix: QueryKey;
+  staleTime: StaleTimeDefault;
+}
+
+/** A client's pinned function, and the prior `staleTime` of every prefix it was pinned on. */
+interface ClientPin {
+  staleTime: PinnedStaleTime;
+  priors: Map<string, PriorStaleTime>;
+}
+
+// One pin per client, so pinning again (another slug, a reopened watch) registers the same function.
+const clientPins = new WeakMap<QueryClient, ClientPin>();
+
+/**
+ * The `staleTime` `query` resolves to when no live watch owns it: what it would have been with no
+ * pin. That is the prior default of the longest pinned prefix that matches it (a host's own
+ * `setQueryDefaults`, captured when the pin replaced it), else the client's default, else
+ * {@link TOOLKIT_STALE_MS}. A function is called with the query, as react-query would have.
+ */
+function unpinnedStaleTime(client: QueryClient, pin: ClientPin, query: Query<unknown, unknown>): StaleTime {
+  let best: PriorStaleTime | undefined;
+  for (const prior of pin.priors.values()) {
+    if (prior.staleTime === undefined || !partialMatchKey(query.queryKey, prior.prefix)) continue;
+    if (!best || prior.prefix.length > best.prefix.length) best = prior;
+  }
+  const staleTime = best?.staleTime ?? client.getDefaultOptions().queries?.staleTime ?? TOOLKIT_STALE_MS;
+  // react-query calls a default's function with the query it resolves for; so does this.
+  return typeof staleTime === "function" ? (staleTime as PinnedStaleTime)(query) : staleTime;
+}
+
 /**
  * THE RULE. An entry is fresh for {@link WORKSPACE_PUSHED_STALE_MS} only when (a) a watch is live on
  * this client for the workspace its key belongs to ({@link watchOwns}), (b)
  * that watch's stream is open now, and (c) its data was fetched at or after the stream's latest
- * `ready` (`since`). Otherwise {@link TOOLKIT_STALE_MS}: a left workspace's entries, every entry
- * while the stream is down, and an entry restored from IndexedDB or fetched before the stream
- * (re)opened, which no push could have kept current.
+ * `ready` (`since`). Otherwise what it would have been with no pin ({@link unpinnedStaleTime}, five
+ * minutes on the toolkit's client): a left workspace's entries, every entry while the stream is
+ * down, and an entry restored from IndexedDB or fetched before the stream (re)opened, which no push
+ * could have kept current.
  */
-function pushedStaleTime(client: QueryClient, query: Query<unknown, unknown>): number {
+function pushedStaleTime(client: QueryClient, pin: ClientPin, query: Query<unknown, unknown>): StaleTime {
   const fetchedAt = query.state.dataUpdatedAt;
   for (const watches of liveWatches.values()) {
     for (const watch of watches) {
@@ -371,19 +411,33 @@ function pushedStaleTime(client: QueryClient, query: Query<unknown, unknown>): n
       if (watchOwns(watch, query.queryKey)) return WORKSPACE_PUSHED_STALE_MS;
     }
   }
-  return TOOLKIT_STALE_MS;
+  return unpinnedStaleTime(client, pin, query);
 }
 
-// One function per client, so pinning again (another slug, a reopened watch) registers the same one.
-const pinnedStaleTimes = new WeakMap<QueryClient, (query: Query<unknown, unknown>) => number>();
-
-function pushedStaleTimeFor(client: QueryClient): (query: Query<unknown, unknown>) => number {
-  let staleTime = pinnedStaleTimes.get(client);
-  if (!staleTime) {
-    staleTime = (query) => pushedStaleTime(client, query);
-    pinnedStaleTimes.set(client, staleTime);
+/**
+ * The client's pinned `staleTime` function, after recording the `staleTime` each of `prefixes`
+ * resolves to now, unless the pin already covers it. Called just before the pin, so a host default
+ * registered on one of these prefixes (or a shorter one) is kept as the fallback rather than
+ * silently replaced by five minutes.
+ */
+function pushedStaleTimeFor(client: QueryClient, prefixes: readonly QueryKey[]): PinnedStaleTime {
+  let pin = clientPins.get(client);
+  if (!pin) {
+    const created: ClientPin = {
+      staleTime: (query) => pushedStaleTime(client, created, query),
+      priors: new Map(),
+    };
+    clientPins.set(client, created);
+    pin = created;
   }
-  return staleTime;
+  for (const prefix of prefixes) {
+    const hash = hashKey(prefix);
+    if (pin.priors.has(hash)) continue;
+    const current = client.getQueryDefaults(prefix).staleTime;
+    // A shorter prefix this pin already covers resolves to our own function: not a prior.
+    pin.priors.set(hash, { prefix, staleTime: current === pin.staleTime ? undefined : current });
+  }
+  return pin.staleTime;
 }
 
 /** Where the backend serves one workspace's change stream. */
@@ -425,7 +479,7 @@ export function watchWorkspaceChanges(opts: WatchWorkspaceChangesOptions): SseHa
   const watches = liveWatches.get(key) ?? new Set<LiveWatch>();
   watches.add(watch);
   liveWatches.set(key, watches);
-  pinPushedStaleTimes(client, prefixes, pushedStaleTimeFor(client));
+  pinPushedStaleTimes(client, prefixes, pushedStaleTimeFor(client, prefixes));
   let open = true;
 
   const invalidate = (kinds: readonly WorkspaceChangeKind[], ecosystemIds: readonly string[]) =>
