@@ -43,7 +43,7 @@ vi.mock("@adh-sdk/site-renderer", async (importOriginal) => {
   return { ...actual, SiteRenderer: () => null };
 });
 
-import { NewSiteWizard } from "../NewSiteWizard";
+import { createdSiteUrl, NewSiteWizard } from "../NewSiteWizard";
 import { SitesScopeContext, type SitesScopeValue } from "../sites-scope";
 
 const navigate = vi.fn();
@@ -401,5 +401,27 @@ describe("NewSiteWizard", () => {
     expect(onClose).not.toHaveBeenCalled();
     fireEvent.click(button("Discard"));
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+});
+
+// The Done step's address: never a half-built one.
+describe("createdSiteUrl", () => {
+  const origin = "https://hub.test";
+  const site = created({ title: "Docs", slug: "docs" } as AdhManagedSiteCreate);
+
+  it("is the address the backend answered, whatever handle the scope has", () => {
+    expect(createdSiteUrl(origin, site, "other")).toBe("https://hub.test/acme-docs/sites/docs");
+    expect(createdSiteUrl(origin, site, undefined)).toBe("https://hub.test/acme-docs/sites/docs");
+  });
+
+  it("is made from the ecosystem's handle when the backend named no address", () => {
+    expect(createdSiteUrl(origin, { ...site, address: null }, "acme-docs")).toBe(
+      "https://hub.test/acme-docs/sites/docs",
+    );
+  });
+
+  it("is null, never `//sites/<slug>`, when neither is known", () => {
+    expect(createdSiteUrl(origin, { ...site, address: null }, undefined)).toBeNull();
+    expect(createdSiteUrl(origin, { ...site, address: undefined }, "")).toBeNull();
   });
 });
