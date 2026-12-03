@@ -21,6 +21,7 @@ import {
 import { ErrorText } from "@adh-sdk/ui/components/error-text";
 import { api, type Persona } from "@adh-sdk/data/personas";
 import { PersonaEditor } from "./PersonaEditor";
+import { personasListQuery } from "./first-read";
 import { PERSONA_SERVICES_CACHE_KEY, useUserServices } from "@adh-sdk/ai-settings";
 
 /**
@@ -96,10 +97,8 @@ export function PersonasSection({
   // its module cache.
   const tenant = readTokenSubject();
   const queryClient = useQueryClient();
-  const personasQuery = useQuery({
-    queryKey: ["personas", tenant, workspaceSlug ?? null],
-    queryFn: () => api.personas.list({ workspace: workspaceSlug }),
-  });
+  // One definition, shared with the idle warmer (first-read.ts).
+  const personasQuery = useQuery(personasListQuery(tenant, workspaceSlug));
   // The services ride the SHARED hook, not a second `useQuery` of their own: the Services pane
   // reads the same list, and two keys for one list meant two requests and two invalidations that
   // never reached each other — a service created over there stayed missing from this editor's
