@@ -42,6 +42,7 @@ import {
   type Ecosystem,
 } from "@adh-sdk/data/ecosystems";
 import { heldTopics } from "./heldTopics";
+import { ecosystemsListKey, loadEcosystemsList } from "./first-read";
 import { EcosystemSettingsPane } from "./EcosystemSettingsPane";
 import { ManageFeaturesButton } from "./ManageFeaturesButton";
 import { ManageFeaturesDialog } from "./ManageFeaturesDialog";
@@ -435,12 +436,8 @@ export function EcosystemsFeature({
   // listFirst: OWNERSHIP scope (the workspace's own ecosystems) — else the caller's
   // manageable set. useCallback keeps the fetcher referentially stable per scope
   // (useResourceList refetches on identity change).
-  const load = useCallback(
-    () =>
-      listFirst && slug != null ? ecosystemsApi.listForWorkspace(slug) : ecosystemsApi.list(),
-    [listFirst, slug],
-  );
-  const { items: ecosystems, reload, error } = useResourceList(basePath, load);
+  const load = useCallback(() => loadEcosystemsList(listFirst, slug), [listFirst, slug]);
+  const { items: ecosystems, reload, error } = useResourceList(ecosystemsListKey(basePath), load);
 
   // The HOME (account-infrastructure) ecosystem a new product hangs under, so its identifier is
   // `<home rdid>.<slug>`. Resolved from the server rather than assembled from the workspace slug:

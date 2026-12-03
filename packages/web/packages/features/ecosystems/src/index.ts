@@ -28,6 +28,9 @@ export { ManageFeaturesDialog } from "./ManageFeaturesDialog";
 export { ManageFeaturesButton } from "./ManageFeaturesButton";
 export { FeatureSwitch } from "./FeatureSwitch";
 
+// The list read's key and loader, one definition for the feature and a host's idle warmer.
+export { ecosystemsListKey, loadEcosystemsList } from "./first-read";
+
 // How every features list closes — Settings last, alone under a rule — is `settingsLast` in
 // @adh-sdk/resource, the tier below both this list and the group sub-rails that share it.
 

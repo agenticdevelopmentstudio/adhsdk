@@ -21,6 +21,9 @@ export { ProductsFeature, PRODUCT_TOPIC_CONFIGS, type ProductsFeatureProps } fro
 // Exported because the hub's workspace rail draws the same row, scoped to its default ecosystem.
 export { ApplicationsGroup } from "./ApplicationsGroup";
 
+// The idle warmer: the workspace's owned ecosystem list, under the key the feature reads.
+export { warmProducts } from "./warm";
+
 // The rail as data. Re-exported for convenience, but a SERVER-safe consumer must import it from
 // `@adh-sdk/adh-products/topics` instead — this barrel is `use client` end to end.
 export {
