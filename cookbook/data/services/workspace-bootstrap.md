@@ -2,7 +2,7 @@
 id: 79098ad4-9f25-402b-86a5-0b4ffb9a5258
 title: "Workspace Bootstrap"
 type: ingredient
-version: 1.0.0
+version: 1.0.1
 status: review
 language: en
 created: 2026-12-03
@@ -36,7 +36,7 @@ approved-date: ""
 
 ## Overview
 
-A workspace page used to load as a waterfall: the workspace list, the user's preferences, the default ecosystem, the hub-data ecosystem, then that ecosystem's features, their availability and the catalog. The backend route `GET /v1/workspaces/{slug}/bootstrap` answers all of them at once. This component is the client for that route. It has three parts:
+A workspace page used to load as a waterfall: the workspace list, the user's preferences, the default ecosystem, the hub-data ecosystem, then the default ecosystem's features, their availability and the catalog. The backend route `GET /v1/workspaces/{slug}/bootstrap` answers all of them at once. This component is the client for that route. It has three parts:
 
 - the **wire types** (`WorkspaceBootstrapRowWire`, `WorkspaceBootstrapWire`), written by hand and held to the backend spec by a type-level test in the API types package, because the data package may not import that package;
 - the **mapped types** (`WorkspaceBootstrapRow`, `WorkspaceBootstrap`) a caller reads;
@@ -71,7 +71,7 @@ Each mapped field corresponds to the query a hook already reads, so a caller can
 - **wire-types-handwritten**: The wire types MUST be declared in this module rather than imported from the API types package, which the package-boundary check (`tools/check_boundaries.py`) refuses; their agreement with the backend spec is held by the API types package's `data-workspace-bootstrap-wire.test-d.ts`.
 - **exports**: The package index MUST export `fetchWorkspaceBootstrap`, `toWorkspaceBootstrap` and the types `WorkspaceBootstrap`, `WorkspaceBootstrapRow`, `WorkspaceBootstrapRowWire` and `WorkspaceBootstrapWire`.
 - **no-shared-state**: The component MUST keep no module-level state, so concurrent calls for the same or different slugs are independent.
-- **seeding-key-contract**: The caches a caller seeds from a bootstrap MUST use the same keys the hooks read (`ecosystemFeatureKeys.catalog`, `ecosystemFeatureKeys.provisioned(id)`, `ecosystemFeatureKeys.availability(id)`, `workspaceDefaultEcosystemKey` and `workspaceHubEcosystemKey`), or the seed lands in an entry nobody reads; the key builders' test pins those keys.
+- **seeding-key-contract**: The caches a caller seeds from a bootstrap MUST use the same keys the hooks read (`ecosystemFeatureKeys.catalog`, `ecosystemFeatureKeys.provisioned(id)`, `ecosystemFeatureKeys.availability(id)`, `workspaceDefaultEcosystemKey` and `workspaceHubEcosystemKey`), or the seed lands in an entry nobody reads; the key builders' test pins those keys. `features` and `unavailableFeatures` are the workspace's DEFAULT ecosystem's, as the backend reads them for the workspace's `defaultEcosystemId`, so a caller MUST seed them under `ecosystemFeatureKeys.provisioned(defaultEcosystem.id)` and `ecosystemFeatureKeys.availability(defaultEcosystem.id)`, never under `hubEcosystemId`, which can name a different ecosystem.
 
 ## Appearance
 
@@ -218,4 +218,5 @@ Not applicable: the source makes no log call.
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.0.1 | 2026-12-03 | Mike Fullerton | State that features and unavailableFeatures are the default ecosystem's and are seeded under ecosystemFeatureKeys.provisioned/availability(defaultEcosystem.id). |
 | 1.0.0 |  |  | Initial recipe: the workspace bootstrap client, its wire and mapped types, and the pure mapping. |

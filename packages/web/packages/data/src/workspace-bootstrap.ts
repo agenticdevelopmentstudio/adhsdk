@@ -2,10 +2,13 @@
 // backend's `GET /v1/workspaces/{slug}/bootstrap`.
 //
 // Today a workspace load is a waterfall — the workspace list, the user's prefs, the default
-// ecosystem, the hub-data ecosystem, then that ecosystem's features, their availability and the
-// catalog. The bootstrap answers all of them at once; each field maps onto the query a hook
+// ecosystem, the hub-data ecosystem, then the DEFAULT ecosystem's features, their availability and
+// the catalog. The bootstrap answers all of them at once; each field maps onto the query a hook
 // already reads (see the key builders `ecosystemFeatureKeys`, `workspaceDefaultEcosystemKey` and
 // `workspaceHubEcosystemKey`), so a caller can seed those caches and the hooks never ask.
+// `features` and `unavailableFeatures` belong to `defaultEcosystem.id` — never to
+// `hubEcosystemId` — so they seed `ecosystemFeatureKeys.provisioned(defaultEcosystem.id)` and
+// `ecosystemFeatureKeys.availability(defaultEcosystem.id)`.
 //
 // Wire types are hand-written rather than imported from `@adh-sdk/adh-api-types`:
 // `tools/check_boundaries.py` refuses that import from this package. They are held to the spec
@@ -61,7 +64,11 @@ export type WorkspaceBootstrapRow = WorkspaceRow & {
 };
 
 /**
- * The bootstrap, mapped. `features` and `unavailableFeatures` are `null` when the server did not
+ * The bootstrap, mapped. `features` and `unavailableFeatures` are the workspace's DEFAULT
+ * ecosystem's (`defaultEcosystem.id`), not the hub-data ecosystem's (`hubEcosystemId`), which may
+ * be a different ecosystem: a caller seeds them under
+ * `ecosystemFeatureKeys.provisioned(defaultEcosystem.id)` and
+ * `ecosystemFeatureKeys.availability(defaultEcosystem.id)`. Both are `null` when the server did not
  * read them (a team, no default ecosystem, or a caller who may not read its features): a caller
  * seeds nothing from a `null` and the hook asks for itself, exactly as it does today.
  */
@@ -74,7 +81,9 @@ export interface WorkspaceBootstrap {
   prefs: WorkspacePrefs;
   defaultEcosystem: { id: string; canManage: boolean } | null;
   hubEcosystemId: string | null;
+  /** `defaultEcosystem.id`'s features — seed `ecosystemFeatureKeys.provisioned(defaultEcosystem.id)`. */
   features: ProvisionedFeature[] | null;
+  /** `defaultEcosystem.id`'s availability — seed `ecosystemFeatureKeys.availability(defaultEcosystem.id)`. */
   unavailableFeatures: UnavailableFeature[] | null;
   catalog: CatalogFeature[];
 }

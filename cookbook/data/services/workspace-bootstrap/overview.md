@@ -1,5 +1,5 @@
 
-A workspace page used to load as a waterfall: the workspace list, the user's preferences, the default ecosystem, the hub-data ecosystem, then that ecosystem's features, their availability and the catalog. The backend route `GET /v1/workspaces/{slug}/bootstrap` answers all of them at once. This component is the client for that route. It has three parts:
+A workspace page used to load as a waterfall: the workspace list, the user's preferences, the default ecosystem, the hub-data ecosystem, then the default ecosystem's features, their availability and the catalog. The backend route `GET /v1/workspaces/{slug}/bootstrap` answers all of them at once. This component is the client for that route. It has three parts:
 
 - the **wire types** (`WorkspaceBootstrapRowWire`, `WorkspaceBootstrapWire`), written by hand and held to the backend spec by a type-level test in the API types package, because the data package may not import that package;
 - the **mapped types** (`WorkspaceBootstrapRow`, `WorkspaceBootstrap`) a caller reads;
