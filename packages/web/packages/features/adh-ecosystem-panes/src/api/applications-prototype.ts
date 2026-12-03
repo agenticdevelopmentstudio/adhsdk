@@ -33,7 +33,7 @@ import {
   APPLICATION_PLATFORMS,
   type ApplicationPlatform,
 } from "@adh-sdk/data/ecosystem-config";
-import { compact, enc, narrow, scopeByOwner, sortByText } from "@adh-sdk/data";
+import { compact, enc, narrow, scopeByOwner, sortByText, v1Id } from "@adh-sdk/data";
 import {
   CRUD_KEYS,
   type Crud,
@@ -93,7 +93,7 @@ export function toApp(r: ApplicationRow, schemaGrants: SchemaGrant[] = []): Prot
     // Tokens are fetched on demand by the detail's AccessTokensSection (real backend),
     // not carried on the list row — avoids an N+1 token fetch across the list.
     tokens: [],
-    ecosystemId: r.ecosystem_id,
+    ecosystemId: v1Id(r.ecosystem_id),
     createdAt: unixToIso(r.created),
     updatedAt: unixToIso(r.updated),
   };
@@ -178,7 +178,7 @@ export const applicationsPrototypeApi = {
     // schemaGrants off the list row (useMasterDetailForm.toInput), so load each app's grants here —
     // one call per app, in parallel. Fine at settings volume (a handful of apps).
     const rows = await listAllV1<ApplicationRow>(BASE);
-    const scoped = scopeByOwner(rows, ecosystemId, (r) => r.ecosystem_id);
+    const scoped = scopeByOwner(rows, ecosystemId, (r) => v1Id(r.ecosystem_id));
     const apps = await Promise.all(scoped.map(async (r) => toApp(r, await getGrants(r.id))));
     return sortByText(apps, (a) => a.name);
   },

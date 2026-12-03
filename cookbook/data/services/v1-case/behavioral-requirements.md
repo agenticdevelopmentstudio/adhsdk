@@ -22,6 +22,12 @@ Reading, `fromV1`:
 - **timestamp-nonnumber-passthrough**: When `created` or `updated` is not a number, including `null`, `fromV1` MUST treat it as an ordinary key and emit it under its own name (`created` or `updated`), not under `createdAt` or `updatedAt`.
 - **fromv1-unchecked-cast**: `fromV1<T>` MUST return its result typed as `T` without validating the shape.
 
+Expandable ids, `v1Id`:
+
+- **v1id-string**: `v1Id` MUST return a string argument unchanged.
+- **v1id-object**: `v1Id` MUST return an object argument's `id`, because an id the caller named in `expand[]` arrives as the object it points at.
+- **v1id-null**: `v1Id` MUST return `null` for `null` or `undefined`, and its overloads MUST type the result `string` when the argument cannot be `null` or `undefined`.
+
 Writing, `toV1Body`:
 
 - **snakeize-rule**: `toV1Body` MUST rename each key by replacing every uppercase ASCII letter with an underscore followed by its lowercase form.

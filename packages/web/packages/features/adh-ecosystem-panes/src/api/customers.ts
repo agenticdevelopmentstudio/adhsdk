@@ -13,7 +13,7 @@
 
 import type { RequestBody, SuccessBody } from "@adh-sdk/adh-api-types";
 import { authedJson, listAllV1, unixToIso, withV1Query } from "@adh-sdk/auth/client";
-import { compact, enc, sortByText } from "@adh-sdk/data";
+import { compact, enc, sortByText, v1Id } from "@adh-sdk/data";
 
 export interface EcosystemUser {
   id: string;
@@ -43,7 +43,7 @@ type CustomerRow = SuccessBody<"/v1/customers", "get">["data"][number];
 export function toUser(r: CustomerRow): EcosystemUser {
   return {
     id: r.id,
-    ecosystemId: r.ecosystem_id,
+    ecosystemId: v1Id(r.ecosystem_id),
     email: r.email ?? "",
     displayName: r.display_name ?? "",
     externalId: r.external_id ?? "",

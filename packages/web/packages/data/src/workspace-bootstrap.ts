@@ -16,7 +16,7 @@
 
 import { authedJson } from "./http";
 import { enc } from "./client-helpers";
-import { fromV1 } from "./v1-case";
+import { fromV1, v1Id, type V1Id } from "./v1-case";
 import type { WorkspaceRow, WorkspaceType } from "./workspaces";
 import type { WorkspacePrefs } from "./workspace-prefs";
 import {
@@ -32,13 +32,14 @@ import {
 // ── Wire ──────────────────────────────────────────────────────────────────────
 
 /** One workspace row as the bootstrap sends it: the `/v1/workspaces` row plus the two ecosystem
- *  ids that row now carries. */
+ *  ids that row now carries. Each id is a `V1Id` because the spec types it expandable (the id, or
+ *  the ecosystem object under `expand[]`); the mapping reads either as the id. */
 export interface WorkspaceBootstrapRowWire {
   slug: string;
   name: string;
   type: WorkspaceType;
-  default_ecosystem_id: string | null;
-  hub_ecosystem_id: string | null;
+  default_ecosystem_id: V1Id | null;
+  hub_ecosystem_id: V1Id | null;
 }
 
 /** The `/v1/workspaces/{slug}/bootstrap` body. Not a list and not wrapped, but STAMPED: the gateway
@@ -51,7 +52,7 @@ export interface WorkspaceBootstrapWire {
   workspaces: WorkspaceBootstrapRowWire[];
   prefs: { slug?: string };
   default_ecosystem: { id: string; can_manage: boolean } | null;
-  hub_ecosystem_id: string | null;
+  hub_ecosystem_id: V1Id | null;
   features: ProvisionedRow[] | null;
   unavailable_features: UnavailableFeature[] | null;
   catalog: CatalogRow[];
@@ -64,6 +65,14 @@ export interface WorkspaceBootstrapWire {
 export type WorkspaceBootstrapRow = WorkspaceRow & {
   defaultEcosystemId: string | null;
   hubEcosystemId: string | null;
+};
+
+/** A bootstrap row as `fromV1` hands it to the mapping, before the two ecosystem ids collapse to
+ *  their id: `WorkspaceBootstrapRow` with each still a `V1Id`. The drift gate measures the spec's
+ *  row against this, since it is what the mapping actually receives. */
+export type WorkspaceBootstrapRowRead = WorkspaceRow & {
+  defaultEcosystemId: V1Id | null;
+  hubEcosystemId: V1Id | null;
 };
 
 /**
@@ -92,11 +101,11 @@ export interface WorkspaceBootstrap {
 }
 
 function toBootstrapRow(r: WorkspaceBootstrapRowWire): WorkspaceBootstrapRow {
-  const row = fromV1<WorkspaceBootstrapRow>(r);
+  const row = fromV1<WorkspaceBootstrapRowRead>(r);
   return {
     ...row,
-    defaultEcosystemId: row.defaultEcosystemId ?? null,
-    hubEcosystemId: row.hubEcosystemId ?? null,
+    defaultEcosystemId: v1Id(row.defaultEcosystemId),
+    hubEcosystemId: v1Id(row.hubEcosystemId),
   };
 }
 
@@ -109,7 +118,7 @@ export function toWorkspaceBootstrap(w: WorkspaceBootstrapWire): WorkspaceBootst
     defaultEcosystem: w.default_ecosystem
       ? { id: w.default_ecosystem.id, canManage: w.default_ecosystem.can_manage !== false }
       : null,
-    hubEcosystemId: w.hub_ecosystem_id ?? null,
+    hubEcosystemId: v1Id(w.hub_ecosystem_id),
     features: w.features ? w.features.map(toProvisionedFeature) : null,
     unavailableFeatures: w.unavailable_features
       ? w.unavailable_features.map((u) => ({ key: u.key, reason: u.reason }))

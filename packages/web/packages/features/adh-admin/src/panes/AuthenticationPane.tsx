@@ -44,8 +44,10 @@ import {
   useAuthMethods,
   useUpdateAuthMethod,
   type ClientShowResponse,
+  type CreateProviderInput,
   type ProviderTemplate,
 } from "../api/auth-config";
+import { v1Id } from "@adh-sdk/data";
 import { authedJson } from "../api/http";
 import { reportUnexpectedAuthError } from "@adh-sdk/auth";
 
@@ -149,24 +151,27 @@ interface SecretJwtDraft {
 }
 
 type IdentityMapping = ProviderTemplate["identity_mapping"];
+/** The mapping as a provider write takes it: `team_id` a plain string, where a read's is a `V1Id`. */
+type IdentityMappingWrite = NonNullable<CreateProviderInput["identity_mapping"]>;
 
 function secretJwtDraft(mapping: IdentityMapping | undefined): SecretJwtDraft | null {
   const jwt = mapping?.client_secret_jwt;
-  return jwt ? { teamId: jwt.team_id, keyId: jwt.key_id } : null;
+  return jwt ? { teamId: v1Id(jwt.team_id), keyId: jwt.key_id } : null;
 }
 
 /** The mapping with the admin's keys in it. A blank key is the backend's to refuse. */
 function withSecretJwt(
   mapping: IdentityMapping,
   draft: SecretJwtDraft | null,
-): IdentityMapping {
-  if (!mapping.client_secret_jwt || !draft) return mapping;
+): IdentityMappingWrite {
+  const { client_secret_jwt: jwt, ...rest } = mapping;
+  if (!jwt) return rest;
   return {
-    ...mapping,
+    ...rest,
     client_secret_jwt: {
-      ...mapping.client_secret_jwt,
-      team_id: draft.teamId.trim(),
-      key_id: draft.keyId.trim(),
+      ...jwt,
+      team_id: draft ? draft.teamId.trim() : v1Id(jwt.team_id),
+      key_id: draft ? draft.keyId.trim() : jwt.key_id,
     },
   };
 }

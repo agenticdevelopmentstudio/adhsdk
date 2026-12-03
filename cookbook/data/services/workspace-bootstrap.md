@@ -2,7 +2,7 @@
 id: 79098ad4-9f25-402b-86a5-0b4ffb9a5258
 title: "Workspace Bootstrap"
 type: ingredient
-version: 1.1.0
+version: 1.2.0
 status: review
 language: en
 created: 2026-12-03
@@ -56,12 +56,13 @@ Each mapped field corresponds to the query a hook already reads, so a caller can
 - **mapping-pure**: `toWorkspaceBootstrap` MUST be a pure function of its argument, with no network or cache access, so a test can pin the mapping without a fetch.
 - **row-case**: `toWorkspaceBootstrap` MUST map each workspace row (`workspace` and every entry of `workspaces`) through `fromV1`, so `default_ecosystem_id` becomes `defaultEcosystemId` and `hub_ecosystem_id` becomes `hubEcosystemId`.
 - **row-null-ecosystems**: A mapped workspace row's `defaultEcosystemId` and `hubEcosystemId` MUST each be `null` when the wire row omits them or carries `null`.
+- **row-expandable-ecosystems**: The spec types each row's two ecosystem ids, and the body's `hub_ecosystem_id`, as expandable (`anyOf [id, EcosystemObject, null]`), so the wire types declare them `V1Id | null`. The mapping MUST read each through `v1Id`, so a mapped id is always the id string, never an expanded object.
 - **workspace-single**: `workspace` MUST be the mapped row the server sent as `workspace`; the mapping MUST NOT search `workspaces` for it.
 - **workspaces-order**: `workspaces` MUST keep the order of the wire array and the same number of rows.
 - **prefs-slug**: `prefs` MUST be `{ slug }` when the wire `prefs.slug` is not `undefined`, and `{}` otherwise, including when `prefs` itself is absent.
 - **default-ecosystem-mapped**: `defaultEcosystem` MUST be `{ id, canManage }` taken from the wire `default_ecosystem`, and `null` when that field is `null` or absent.
 - **can-manage-default-true**: `canManage` MUST be `false` only when the wire `can_manage` is exactly `false`; any other value, a missing one included, MUST yield `true`.
-- **hub-ecosystem-id**: `hubEcosystemId` MUST be the wire `hub_ecosystem_id`, and `null` when it is `null` or absent.
+- **hub-ecosystem-id**: `hubEcosystemId` MUST be the id of the wire `hub_ecosystem_id` (read through `v1Id`), and `null` when it is `null` or absent.
 - **features-null-passthrough**: `features` MUST be `null` when the wire `features` is `null` or absent, and otherwise each row mapped by `toProvisionedFeature` in order. An empty wire array MUST map to an empty array, not `null`.
 - **features-row-mapping**: Each provisioned row MUST map `feature_key` to `featureKey`, `provisioned_at` to `provisionedAt` and `provisioned_by` to `provisionedBy` (`null` when absent), and MUST map `updated` to `updatedAt` as an ISO timestamp when `updated` is a number and unchanged when it is a string.
 - **unavailable-null-passthrough**: `unavailableFeatures` MUST be `null` when the wire `unavailable_features` is `null` or absent, and otherwise a new array of `{ key, reason }` objects in order, carrying no other wire property.
@@ -257,6 +258,7 @@ Not applicable: the source makes no log call.
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.2.0 | 2026-12-03 | Mike Fullerton | The ecosystem ids are expandable in the spec; the wire types say V1Id and the mapping reads them through v1Id |
 | 1.1.0 | 2026-12-03 | Mike Fullerton | Seed and start: HOME_WORKSPACE (~home), seedWorkspaceBootstrap writes each field into the key its hook reads (fresher entries kept, nulls seed nothing), startWorkspaceBootstrap shares one request on the toolkit client, files a ~home answer under its resolved slug and never throws; an answer for a session that has since changed (tenant or token subject) seeds and caches nothing; vectors 016-026. |
 | 1.0.4 | 2026-12-03 | Mike Fullerton | Vector workspace-bootstrap-001 also asserts request-no-extras: no query string and no body. |
 | 1.0.3 | 2026-12-03 | Mike Fullerton | Vector workspace-bootstrap-015: a feature row with no provisioned_by maps to provisionedBy null, with its test. |
