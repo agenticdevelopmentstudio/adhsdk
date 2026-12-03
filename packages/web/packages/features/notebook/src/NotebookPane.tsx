@@ -42,6 +42,15 @@ import {
 } from "./note-model";
 import { UNCATEGORIZED_SLUG } from "./parse-path";
 import { NOTES_CORPUS, type NotebookCorpus } from "./corpus";
+import {
+  loadNotebookCategories,
+  loadNotebookNotes,
+  loadNotebookTags,
+  notebookCategoriesKey,
+  notebookListKey,
+  notebookListPrefix,
+  notebookTagsKey,
+} from "./first-read";
 import { usePreviewLines } from "./preview-lines";
 import { NoteDetail, NoteFields } from "./NoteDetail";
 import { NoteListOptions, type FilterState } from "./NoteListOptions";
@@ -153,43 +162,26 @@ export function NotebookPane({
   //
   // Workspace-scoped like the notes themselves: the backend scopes the category/tag vocabulary
   // to the same owner it scopes the documents to, so the workspace is in the key.
-  const loadCategories = useCallback(async () => {
-    try {
-      return await api.categories({ workspace: workspaceSlug });
-    } catch (err) {
-      reportUnexpectedAuthError(err, {
-        feature: corpus.feature,
-        step: "taxonomy",
-      });
-      throw err instanceof Error
-        ? err
-        : new Error("Failed to load categories.");
-    }
-  }, [api, corpus.feature, workspaceSlug]);
-
-  const loadTags = useCallback(async () => {
-    try {
-      return await api.tagSet({ workspace: workspaceSlug });
-    } catch (err) {
-      reportUnexpectedAuthError(err, {
-        feature: corpus.feature,
-        step: "taxonomy",
-      });
-      throw err;
-    }
-  }, [api, corpus.feature, workspaceSlug]);
+  const loadCategories = useCallback(
+    () => loadNotebookCategories(corpus, workspaceSlug),
+    [corpus, workspaceSlug],
+  );
+  const loadTags = useCallback(
+    () => loadNotebookTags(corpus, workspaceSlug),
+    [corpus, workspaceSlug],
+  );
 
   const {
     items: categoryRows,
     error: categoriesError,
     reload: reloadCategories,
   } = useResourceList<NoteCategory>(
-    `${corpus.cacheKey}:${workspaceSlug ?? ""}:categories`,
+    notebookCategoriesKey(corpus, workspaceSlug),
     loadCategories,
     { reportErrors: false },
   );
   const { items: tagItems, reload: reloadTags } = useResourceList<NoteTag>(
-    `${corpus.cacheKey}:${workspaceSlug ?? ""}:tags`,
+    notebookTagsKey(corpus, workspaceSlug),
     loadTags,
     { reportErrors: false },
   );
@@ -257,45 +249,18 @@ export function NotebookPane({
     [uncategorized, activeCategoryName, applied.category],
   );
 
-  const loadNotes = useCallback(async () => {
-    // The rail and the filter name two different categories: nothing can match, so there is
-    // nothing worth asking the backend. An empty list, not a skipped read — under a cache the
-    // rows ARE the answer, and "no request" still has to produce one.
-    if (plan.empty) return [];
-    try {
-      // `category` is an EXACT name match on the backend, which is what makes a category
-      // hold only its own notes; the subcategories are their own levels.
-      const rows = await api.list(
-        { q: applied.q, tag: applied.tag, category: plan.query },
-        { workspace: workspaceSlug },
-      );
-      return plan.uncategorizedOnly
-        ? rows.filter((row) => !row.category)
-        : rows;
-    } catch (err) {
-      reportUnexpectedAuthError(err, { feature: corpus.feature, step: "list" });
-      // `errorText`'s wording, raised here so it survives the hook's own generic fallback.
-      throw err instanceof Error
-        ? err
-        : new Error(`Failed to load ${noun.many}.`);
-    }
-  }, [
-    api,
-    corpus.feature,
-    noun.many,
-    plan,
-    applied.q,
-    applied.tag,
-    workspaceSlug,
-  ]);
+  const loadNotes = useCallback(
+    () => loadNotebookNotes(corpus, workspaceSlug, plan, applied),
+    [corpus, workspaceSlug, plan, applied],
+  );
 
   // Keyed by the rail's SCOPE as well as the filters: walking into a category and back out is
   // two keys, each already read, so the second walk is a repaint rather than a round trip. The
   // scope has to be in the key spelled out — "uncategorized" is a scope no category name can
   // express, and an unfiltered list under a named category is not the whole notebook.
   const scopeKey = uncategorized ? UNCATEGORIZED_SLUG : activeCategoryName;
-  const listPrefix = `${corpus.cacheKey}:${workspaceSlug ?? ""}:list:`;
-  const listKey = `${listPrefix}${scopeKey}|${applied.q}|${applied.category}|${applied.tag}`;
+  const listPrefix = notebookListPrefix(corpus, workspaceSlug);
+  const listKey = notebookListKey(corpus, workspaceSlug, scopeKey, applied);
   const {
     items: notes,
     error: listError,
