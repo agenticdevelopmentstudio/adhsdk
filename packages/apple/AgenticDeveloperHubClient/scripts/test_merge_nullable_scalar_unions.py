@@ -193,6 +193,28 @@ def test_a_required_expandable_id_with_null_becomes_an_optional_property():
     assert workspace["properties"]["default_ecosystem_id"] == {"description": "d", "anyOf": [{"type": "string"}, ref]}
 
 
+def test_only_a_response_side_id_becomes_an_optional_property():
+    # A request body's null can mean "clear it", and an optional's nil is never
+    # sent; a property not named *_id is not an expandable id.
+    ref = {"$ref": "#/components/schemas/ParentObject"}
+
+    def body(name):
+        return {"type": "object", "required": [name],
+                "properties": {name: {"anyOf": [{"type": "string"}, ref, {"type": "null"}]}}}
+
+    document = {
+        "paths": {"/v1/x": {"post": {"requestBody": {"content": {"application/json": {"schema": body("parent_id")}}}}}},
+        "components": {"schemas": {"Named": body("parent")}},
+    }
+
+    assert g.merge_nullable_scalar_unions(document) == 2
+    request = document["paths"]["/v1/x"]["post"]["requestBody"]["content"]["application/json"]["schema"]
+    named = document["components"]["schemas"]["Named"]
+    for schema, name in ((request, "parent_id"), (named, "parent")):
+        assert schema["required"] == [name]
+        assert schema["properties"][name] == {"anyOf": [{"type": "string"}, ref], "nullable": True}
+
+
 def test_a_union_whose_other_member_takes_null_keeps_its_null():
     ref = {"$ref": "#/components/schemas/EcosystemObject"}
     members = [{"type": ["string", "null"], "format": "uuid"}, ref, {"type": "null"}]

@@ -239,21 +239,27 @@ def nullable_ref_union(members):
     return rest
 
 
-def optional_expandable_properties(node):
+def optional_expandable_properties(node, path="#"):
     """Make each property of `node` that is an expandable id with null (see
     nullable_ref_union) an optional property of the union without its null:
     the null member is dropped and the name taken out of `required`.
     swift-openapi-generator 1.12.2 silently drops a required property whose
     union is nullable (Workspace.default_ecosystem_id), but makes an optional
     property `T?`, and its decoder reads a JSON null as nil, so the same
-    values decode. Returns the number of properties rewritten."""
+    values decode.
+
+    Only a response-side expandable id is rewritten: a property named `*_id`
+    (expand[] swaps only ids), outside any requestBody (`path` is node's JSON
+    pointer). On the request side an optional's nil is encoded by leaving the
+    key out, so a null that means "clear it" would never be sent.
+    Returns the number of properties rewritten."""
     properties = node.get("properties")
-    if not isinstance(properties, dict):
+    if not isinstance(properties, dict) or "/requestBody/" in f"{path}/":
         return 0
     rewritten = 0
     required = node.get("required")
     for name, schema in properties.items():
-        if not isinstance(schema, dict):
+        if not isinstance(schema, dict) or not str(name).endswith("_id"):
             continue
         for key in ("anyOf", "oneOf"):
             members = schema.get(key)
@@ -301,7 +307,7 @@ def merge_nullable_scalar_unions(node, unmerged=None, path="#"):
     """
     rewritten = 0
     if isinstance(node, dict):
-        rewritten += optional_expandable_properties(node)
+        rewritten += optional_expandable_properties(node, path)
         for key in ("anyOf", "oneOf"):
             members = node.get(key)
             if not (isinstance(members, list) and len(members) >= 2 and any(is_null_member(m) for m in members)):
