@@ -5,7 +5,12 @@ import { AuditPane } from "./panes/AuditPane";
 import { AuthenticationPane } from "./panes/AuthenticationPane";
 import { BreakdownPane } from "./panes/BreakdownPane";
 import { CostsPane } from "./panes/CostsPane";
-import { CustomerDataAccessPane } from "./panes/CustomerDataAccessPane";
+import {
+  CustomerDataAccessPane,
+  CustomerDataEmergencyPane,
+  CustomerDataHistoryPane,
+  CustomerDataRequestsPane,
+} from "./panes/CustomerDataAccessPane";
 import { FeatureFlagsPane } from "./panes/FeatureFlagsPane";
 import { FeedbackPane } from "./panes/FeedbackPane";
 import { HubConfigPane } from "./panes/HubConfigPane";
@@ -23,7 +28,7 @@ import { UsageOverviewPane } from "./panes/UsageOverviewPane";
 import { UsagePane } from "./panes/UsagePane";
 import { UsersPane } from "./panes/UsersPane";
 
-import type { AdminTopicId } from "./adminTopics";
+import type { AdminTopicId, CustomerDataSubtopicId } from "./adminTopics";
 
 // Apart from adminTopics.ts so the topic list stays cheap to import: the admin site's shell (and
 // any rail or route that only needs the names, icons and the id guard) reads `./topics`, and a
@@ -57,4 +62,14 @@ export const ADMIN_PANES: Record<AdminTopicId, ComponentType<{ help?: ReactNode 
   operators: OperatorsPane,
   security: SecurityPane,
   "customer-data": CustomerDataAccessPane,
+};
+
+/** Customer Data Access's parts, each a page at `/customer-data/<part>`. The same check as
+ *  ADMIN_PANES, one level down: a part added to CUSTOMER_DATA_SUBTOPICS without a pane is a
+ *  compile error here, and the admin site's admin-pages test checks every topic's subtopics
+ *  against its app/(admin)/<topic>/<part>/page.tsx files. */
+export const CUSTOMER_DATA_PANES: Record<CustomerDataSubtopicId, ComponentType<{ help?: ReactNode }>> = {
+  emergency: CustomerDataEmergencyPane,
+  history: CustomerDataHistoryPane,
+  requests: CustomerDataRequestsPane,
 };

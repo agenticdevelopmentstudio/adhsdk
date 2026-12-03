@@ -20,11 +20,14 @@ import { Button } from "@adh-sdk/ui/components/button";
 import { ErrorText } from "@adh-sdk/ui/components/error-text";
 import { Label } from "@adh-sdk/ui/components/label";
 import { Select } from "@adh-sdk/ui/components/select";
+import { UnsavedChangesGuard } from "@adh-sdk/ui/components/unsaved-changes-guard";
+import { useRouter } from "next/navigation";
 
 import {
   emptySupportTarget,
   supportRefusalText,
   supportTargetProblem,
+  supportTargetTyped,
   SupportTargetFields,
   toOperatorGrantRequest,
   type SupportTargetDraft,
@@ -141,6 +144,7 @@ export function CustomerDataRequestsTab({
   const [sent, setSent] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [listError, setListError] = useState<string | null>(null);
+  const router = useRouter();
 
   const off = list.error && isSupportOff(list.error);
   const items = list.data?.items ?? [];
@@ -198,6 +202,9 @@ export function CustomerDataRequestsTab({
   return (
     <div className="flex flex-col gap-8">
       <form aria-label="Ask for permission" noValidate onSubmit={submit} className="flex max-w-xl flex-col gap-3">
+        {/* Each part of Customer Data Access is its own page, so moving to another part unmounts
+            this form: ask before throwing away what was typed. */}
+        <UnsavedChangesGuard when={supportTargetTyped(draft)} onNavigate={(href) => router.push(href)} />
         <h2 className="text-base font-medium text-apt-text">Ask for permission</h2>
         <p className="text-sm text-apt-text-muted">
           The person gets your request and decides. You need to have signed in with your second factor in the

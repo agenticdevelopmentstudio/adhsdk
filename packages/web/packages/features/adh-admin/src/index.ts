@@ -6,7 +6,7 @@
 // the names should import — this barrel carries every pane.
 export { ADMIN_TOPICS } from "./adminTopics";
 export type { AdminTopic, AdminTopicId } from "./adminTopics";
-export { ADMIN_PANES } from "./adminPanes";
+export { ADMIN_PANES, CUSTOMER_DATA_PANES } from "./adminPanes";
 
 // The query scope every pane reads through — the toolkit's client with the admin freshness pinned.
 // Also published on its own as `./query`, for a host layout that wraps panes it does not import.
