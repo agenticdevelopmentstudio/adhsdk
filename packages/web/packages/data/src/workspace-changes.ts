@@ -235,21 +235,23 @@ export function parseWorkspaceChange(data: string): {
 
 /**
  * Invalidate everything `kinds` names for one workspace, plus the host's `extra` keys under those
- * kinds. Fire-and-forget: a mounted reader refetches, an unmounted entry is only marked stale, and
- * a failed refetch is already recorded in its own query's error.
+ * kinds. Fire-and-forget: with `refetchType` `"active"` (the default) a mounted reader refetches;
+ * an unmounted entry, or every entry with `"none"`, is only marked stale, so its next reader or
+ * window focus refetches it. A failed refetch is already recorded in its own query's error.
  */
 export function invalidateWorkspaceChanges(
   client: QueryClient,
   kinds: readonly WorkspaceChangeKind[],
   ctx: WorkspaceChangeContext,
   extra?: WorkspaceChangeExtra,
+  refetchType: "active" | "none" = "active",
 ): void {
   const filters: InvalidateQueryFilters[] = [];
   for (const kind of kinds) {
     filters.push(...workspaceChangeFilters(kind, ctx));
     for (const queryKey of extra?.[kind] ?? []) filters.push({ queryKey });
   }
-  for (const filter of filters) void client.invalidateQueries(filter).catch(() => {});
+  for (const filter of filters) void client.invalidateQueries({ ...filter, refetchType }).catch(() => {});
 }
 
 /**
@@ -463,10 +465,13 @@ export interface WatchWorkspaceChangesOptions {
  * topology is what push replaces), and window focus invalidates every kind. From the stream's
  * first error until its next `ready` the watch's `since` is null, so its entries keep five minutes.
  *
- * A change that lands while `EventSource` reconnects after the server's 5-minute close is missed,
- * and its keys stay stale until the next focus in fallback or {@link WORKSPACE_PUSHED_STALE_MS}.
- * Invalidating everything on each reconnect would refetch the topology every 5 minutes, which is
- * most of what the stream removes.
+ * A change that lands while the stream is down (`EventSource` reconnecting after the server's
+ * 5-minute close, or the fallback) is never pushed. So a `ready` that follows a drop catches up: it
+ * marks every kind stale with `refetchType: "none"`, and the entries refetch at their next reader,
+ * remount or window focus rather than sitting out 30 minutes. Not `"active"`: the server closes
+ * every stream every 5 minutes, and refetching every mounted topology query at each of those, in
+ * every open tab, background ones included, is the timer-driven refetch push replaces, paid for a
+ * gap of a few seconds. The first `ready` does not catch up: nothing was missed before it.
  */
 export function watchWorkspaceChanges(opts: WatchWorkspaceChangesOptions): SseHandle {
   if (typeof window === "undefined") return { close() {} };
@@ -482,8 +487,13 @@ export function watchWorkspaceChanges(opts: WatchWorkspaceChangesOptions): SseHa
   pinPushedStaleTimes(client, prefixes, pushedStaleTimeFor(client, prefixes));
   let open = true;
 
-  const invalidate = (kinds: readonly WorkspaceChangeKind[], ecosystemIds: readonly string[]) =>
-    invalidateWorkspaceChanges(client, kinds, { tenantId, slug, ecosystemIds }, extra);
+  const invalidate = (
+    kinds: readonly WorkspaceChangeKind[],
+    ecosystemIds: readonly string[],
+    refetchType: "active" | "none" = "active",
+  ) => invalidateWorkspaceChanges(client, kinds, { tenantId, slug, ecosystemIds }, extra, refetchType);
+  // Whether the stream has said `ready` before: a later `ready` after a drop is a reconnect.
+  let wasReady = false;
 
   const stream = connectSse({
     url: workspaceChangesUrl(slug),
@@ -492,7 +502,12 @@ export function watchWorkspaceChanges(opts: WatchWorkspaceChangesOptions): SseHa
       // `ready` carries `{}`: the stream is open, nothing changed. It starts the window in which a
       // fetched entry is kept current by push; a stream that dropped and came back starts a new one.
       if (event !== "changed") {
-        if (event === "ready" && open && watch.since === null) watch.since = Date.now();
+        if (event === "ready" && open && watch.since === null) {
+          watch.since = Date.now();
+          // Back after a drop: whatever changed in the gap was not pushed (see the doc above).
+          if (wasReady) invalidate(WORKSPACE_CHANGE_KINDS, [], "none");
+          wasReady = true;
+        }
         return;
       }
       const change = parseWorkspaceChange(data);

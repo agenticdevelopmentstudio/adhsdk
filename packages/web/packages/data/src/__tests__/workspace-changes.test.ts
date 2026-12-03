@@ -246,6 +246,28 @@ describe("watchWorkspaceChanges", () => {
     handle.close();
   });
 
+  it("a ready after a drop marks every row stale without refetching; the first ready does not", () => {
+    const client = seeded();
+    const spy = vi.spyOn(client, "invalidateQueries");
+    const handle = watchWorkspaceChanges({ tenantId: T, slug: SLUG, client });
+    const source = FakeEventSource.all[0]!;
+    source.emit("ready", "{}");
+    expect(invalidated(client)).toEqual([]);
+    // A second `ready` with no drop between is not a reconnect.
+    source.emit("ready", "{}");
+    expect(invalidated(client)).toEqual([]);
+
+    source.readyState = FakeEventSource.CONNECTING;
+    source.onerror?.();
+    expect(invalidated(client)).toEqual([]);
+    source.readyState = FakeEventSource.OPEN;
+    source.emit("ready", "{}");
+    expect(invalidated(client)).toEqual([...ALL_ROWS].sort());
+    expect(spy).toHaveBeenCalled();
+    for (const [filter] of spy.mock.calls) expect(filter).toMatchObject({ refetchType: "none" });
+    handle.close();
+  });
+
   it("keeps a gcTime pinned on the same prefix", () => {
     const client = new QueryClient();
     client.setQueryDefaults(["resource-list"], { gcTime: 123 });
