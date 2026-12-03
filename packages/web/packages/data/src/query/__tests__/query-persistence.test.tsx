@@ -208,6 +208,21 @@ describe('restore', () => {
     await waitFor(() => expect(client.getQueryData(['workspaces'])).toEqual([{ id: 'ws-1' }]))
     expect(client.getQueryDefaults(['workspaces']).gcTime).toBe(mod.PERSIST_MAX_AGE)
   })
+
+  it('query-cache-043 persistence leaves resource-list and resource-item at the resource lifetime', async () => {
+    const mod = await freshQueryModule()
+    const client = mod.getToolkitQueryClient()
+    mod.configureQueryPersistence({ buster: 'b1' })
+    // Their defaults cover denylisted entries (tokens, signed URLs) too, so persistence must not
+    // raise them to a day.
+    expect(client.getQueryDefaults(['resource-list', 'u', 'storage-download-url']).gcTime).toBe(
+      mod.RESOURCE_GC_TIME,
+    )
+    expect(client.getQueryDefaults(['resource-item', 'u', 'workspace-prefs']).gcTime).toBe(
+      mod.RESOURCE_GC_TIME,
+    )
+    expect(client.getQueryDefaults(['personas']).gcTime).toBe(mod.PERSIST_MAX_AGE)
+  })
 })
 
 describe('a change of user', () => {

@@ -207,8 +207,12 @@ off until a host turns it on.
   best-effort, and the next configured load of the origin removes what it
   left.
 - **persistence-pins-lifetime**: while persistence is on, every persisted prefix
-  MUST keep unobserved entries for the maximum age, so a restored entry no
-  screen has read yet is not collected and dropped from the next write.
+  other than the resource-data prefixes MUST keep unobserved entries for the
+  maximum age, so a restored entry no screen has read yet is not collected and
+  dropped from the next write. The resource-data prefixes MUST keep the
+  resource-cache retention constant: their retention covers every resource
+  entry, including those the cache-key denylist refuses to persist, and
+  persistence MUST NOT keep those in memory any longer.
 ## Appearance
 
 Not applicable — this is a headless query-cache runtime, not a visual
@@ -270,6 +274,7 @@ component.
 | query-cache-040 | persistence-sweep | Configure with no signed-in subject and an entry stored | The store is emptied |
 | query-cache-041 | persistence-sweep | Sign in from no subject before persistence is configured, then configure, with another subject's entry stored | Nothing is deleted before configuration; afterwards the other entry is deleted and the new subject's is kept |
 | query-cache-042 | persistence-sweep | With persistence on and no subject, store another subject's entry, then sign in | The other entry is deleted |
+| query-cache-043 | persistence-pins-lifetime | Turn persistence on and read the retention of resource-list and resource-item keys (one denylisted) and of a non-resource persisted prefix | The resource keys keep the resource-cache retention constant; the other resolves to the maximum age |
 ## Edge Cases
 
 - **Null/empty input**: the session-watch guard's initial last-seen subject
@@ -357,7 +362,7 @@ editing the source module itself.
 | The host's buster | required field of the persistence configuration entry point | none | The host's release; a change empties every device's persisted cache |
 | The cache-schema number | exported constant | `1` | The toolkit's half of the buster; raised when a persisted key's or value's shape changes |
 | The store name | exported constant | `adh-query-cache` | The device store (database and object store) the entries live in |
-| The maximum age | exported constant | `86,400,000` ms (24 h) | Oldest entry restore accepts, and the retention pinned on persisted prefixes |
+| The maximum age | exported constant | `86,400,000` ms (24 h) | Oldest entry restore accepts, and the retention pinned on persisted prefixes other than the resource-data ones |
 | The write throttle | fixed | `1,000` ms | At most one write per second |
 | The persisted prefixes | exported list | see Platform Notes | Query-key first elements that may be persisted |
 | The never-persisted prefixes | exported list | see Platform Notes | First elements never persisted, checked before the allowlist |

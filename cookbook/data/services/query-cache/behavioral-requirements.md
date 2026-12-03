@@ -157,5 +157,9 @@ off until a host turns it on.
   best-effort, and the next configured load of the origin removes what it
   left.
 - **persistence-pins-lifetime**: while persistence is on, every persisted prefix
-  MUST keep unobserved entries for the maximum age, so a restored entry no
-  screen has read yet is not collected and dropped from the next write.
+  other than the resource-data prefixes MUST keep unobserved entries for the
+  maximum age, so a restored entry no screen has read yet is not collected and
+  dropped from the next write. The resource-data prefixes MUST keep the
+  resource-cache retention constant: their retention covers every resource
+  entry, including those the cache-key denylist refuses to persist, and
+  persistence MUST NOT keep those in memory any longer.

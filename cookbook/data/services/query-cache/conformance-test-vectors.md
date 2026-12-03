@@ -43,3 +43,4 @@
 | query-cache-040 | persistence-sweep | Configure with no signed-in subject and an entry stored | The store is emptied |
 | query-cache-041 | persistence-sweep | Sign in from no subject before persistence is configured, then configure, with another subject's entry stored | Nothing is deleted before configuration; afterwards the other entry is deleted and the new subject's is kept |
 | query-cache-042 | persistence-sweep | With persistence on and no subject, store another subject's entry, then sign in | The other entry is deleted |
+| query-cache-043 | persistence-pins-lifetime | Turn persistence on and read the retention of resource-list and resource-item keys (one denylisted) and of a non-resource persisted prefix | The resource keys keep the resource-cache retention constant; the other resolves to the maximum age |

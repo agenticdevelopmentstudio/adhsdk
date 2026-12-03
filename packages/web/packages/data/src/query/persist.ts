@@ -400,8 +400,16 @@ function stopRun(): void {
 
 // So an entry restored but not yet observed is not collected after five minutes and dropped from
 // the next write. Applied only when persistence is on, so other hosts keep their lifetimes.
+//
+// NOT on `resource-list` / `resource-item`. Those defaults cover every resource entry, including
+// the ones RESOURCE_CACHE_KEY_DENYLIST refuses to write (access tokens, billing, signed download
+// URLs, customers), and gcTime is per prefix, not per cache key. Raising it would keep exactly the
+// data persistence refuses in memory for a day — an expired signed URL painted from cache — for no
+// persistence benefit. They keep the client's RESOURCE_GC_TIME; a restored resource entry nobody
+// reads within that window is dropped, and the next visit refetches it.
 function pinPersistedLifetimes(client: QueryClient): void {
   for (const prefix of PERSISTED_QUERY_PREFIXES) {
+    if (RESOURCE_PREFIXES.has(prefix)) continue;
     client.setQueryDefaults([prefix], { gcTime: PERSIST_MAX_AGE });
   }
 }
