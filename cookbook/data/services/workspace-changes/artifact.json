@@ -12,7 +12,7 @@
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
-    "summary": "Push-driven freshness for an open workspace: turns each change-stream wake into invalidations of exactly the cache keys it names, and pins a long staleTime while a watch is open.",
+    "summary": "Push-driven freshness for an open workspace: turns each change-stream wake into invalidations of exactly the cache keys it names, and pins a long staleTime on the entries a live watch of their workspace has kept current since its stream opened.",
     "platforms": [
       "typescript",
       "web"
@@ -37,7 +37,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "7c8813bb70dfc60c",
+  "synced": "7f335e2d8f72d035",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

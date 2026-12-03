@@ -1,7 +1,8 @@
 // The workspace change stream (workspace-changes.ts): each kind invalidates exactly its row of the
 // table, with and without ecosystem ids; `all` and an unparseable payload invalidate every row;
 // `extra` keys go with their kind; in fallback the interval does not invalidate and focus
-// invalidates everything; and the pushed stale time is 30 minutes while a watch is open and 5 after.
+// invalidates everything; and the pushed stale time is 30 minutes only for a live watch's own
+// entries fetched after its first `ready`, and 5 minutes for everything else.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { QueryClient, type QueryKey } from "@tanstack/react-query";
 
@@ -16,7 +17,6 @@ import {
   parseWorkspaceChange,
   watchWorkspaceChanges,
   workspaceChangesUrl,
-  workspacePushedStaleTime,
   WORKSPACE_CHANGE_KINDS,
   WORKSPACE_PUSHED_STALE_MS,
   type WorkspaceChangeKind,
@@ -245,39 +245,139 @@ describe("watchWorkspaceChanges", () => {
     handle.close();
   });
 
-  it("pins a 30-minute staleTime while open and 5 minutes after close", () => {
-    const client = new QueryClient();
-    const extraKey = ["workspace-ecosystems", SLUG];
-    const staleOf = (key: QueryKey) => {
-      const staleTime = client.getQueryDefaults(key).staleTime;
-      return typeof staleTime === "function" ? staleTime(undefined as never) : staleTime;
-    };
-
-    const handle = watchWorkspaceChanges({
-      tenantId: T,
-      slug: SLUG,
-      client,
-      extra: { ecosystems: [extraKey] },
-    });
-    expect(workspacePushedStaleTime()).toBe(WORKSPACE_PUSHED_STALE_MS);
-    for (const key of [KEYS.workspaces, KEYS.members, KEYS.flags1, KEYS.ecoList, KEYS.defaultEco, extraKey]) {
-      expect(staleOf(key)).toBe(WORKSPACE_PUSHED_STALE_MS);
-    }
-    // Not pinned: the bootstrap keeps its own 30 s, and the projects list is not pushed.
-    expect(staleOf(KEYS.bootstrap)).toBeUndefined();
-    expect(staleOf(KEYS.projectsList)).toBeUndefined();
-
-    handle.close();
-    handle.close(); // twice is harmless
-    expect(workspacePushedStaleTime()).toBe(TOOLKIT_STALE_MS);
-    expect(staleOf(KEYS.workspaces)).toBe(TOOLKIT_STALE_MS);
-  });
-
   it("keeps a gcTime pinned on the same prefix", () => {
     const client = new QueryClient();
     client.setQueryDefaults(["resource-list"], { gcTime: 123 });
     const handle = watchWorkspaceChanges({ tenantId: T, slug: SLUG, client });
     expect(client.getQueryDefaults(KEYS.ecoList).gcTime).toBe(123);
     handle.close();
+  });
+});
+
+// ── the pushed stale time ────────────────────────────────────────────────────────────────────
+
+/** The `staleTime` `key`'s entry resolves to from the client's pinned defaults. */
+function staleOf(client: QueryClient, key: QueryKey): number | "static" | undefined {
+  const staleTime = client.getQueryDefaults(key).staleTime;
+  if (typeof staleTime !== "function") return staleTime;
+  const query = client.getQueryCache().find({ queryKey: key, exact: true });
+  if (!query) throw new Error(`no entry for ${JSON.stringify(key)}`);
+  return staleTime(query as never);
+}
+
+/** Store data under `key` as if fetched at `at`. */
+function fetchedAt(client: QueryClient, key: QueryKey, at: number = Date.now()): void {
+  client.setQueryData(key, { seeded: true }, { updatedAt: at });
+}
+
+describe("the pushed stale time", () => {
+  const extraOf = (slug: string) => ["workspace-ecosystems", slug];
+  const PUSHED: Name[] = ["workspaces", "members", "flags1", "ecoList", "defaultEco", "hubEco"];
+
+  it("is 30 minutes for entries fetched after the first ready, and 5 minutes after close", () => {
+    const client = new QueryClient();
+    const extraKey = extraOf(SLUG);
+    const handle = watchWorkspaceChanges({ tenantId: T, slug: SLUG, client, extra: { ecosystems: [extraKey] } });
+    FakeEventSource.all[0]!.emit("ready", "{}");
+    vi.advanceTimersByTime(1_000);
+    for (const key of [...PUSHED.map((n) => KEYS[n]), extraKey]) {
+      fetchedAt(client, key);
+      expect(staleOf(client, key)).toBe(WORKSPACE_PUSHED_STALE_MS);
+    }
+    // Not pinned: the bootstrap keeps its own 30 s, and the projects list is not pushed.
+    expect(client.getQueryDefaults(KEYS.bootstrap).staleTime).toBeUndefined();
+    expect(client.getQueryDefaults(KEYS.projectsList).staleTime).toBeUndefined();
+
+    handle.close();
+    handle.close(); // twice is harmless
+    for (const key of [KEYS.workspaces, KEYS.members, extraKey]) {
+      expect(staleOf(client, key)).toBe(TOOLKIT_STALE_MS);
+    }
+  });
+
+  it("is 5 minutes for data restored or fetched before the watch's first ready", () => {
+    const client = new QueryClient();
+    const extraKey = extraOf(SLUG);
+    // Restored from IndexedDB: fetched ten minutes ago, while no stream was open.
+    fetchedAt(client, extraKey, Date.now() - 10 * 60 * 1000);
+    const handle = watchWorkspaceChanges({ tenantId: T, slug: SLUG, client, extra: { ecosystems: [extraKey] } });
+    // Fetched while the watch is open but before the stream said `ready`.
+    fetchedAt(client, KEYS.members);
+    expect(staleOf(client, extraKey)).toBe(TOOLKIT_STALE_MS);
+    expect(staleOf(client, KEYS.members)).toBe(TOOLKIT_STALE_MS);
+
+    vi.advanceTimersByTime(1_000);
+    FakeEventSource.all[0]!.emit("ready", "{}");
+    expect(staleOf(client, extraKey)).toBe(TOOLKIT_STALE_MS);
+    expect(staleOf(client, KEYS.members)).toBe(TOOLKIT_STALE_MS);
+
+    // Refetched after `ready`: now kept current by push.
+    vi.advanceTimersByTime(1_000);
+    fetchedAt(client, extraKey);
+    fetchedAt(client, KEYS.members);
+    expect(staleOf(client, extraKey)).toBe(WORKSPACE_PUSHED_STALE_MS);
+    expect(staleOf(client, KEYS.members)).toBe(WORKSPACE_PUSHED_STALE_MS);
+    handle.close();
+  });
+
+  it("is 30 minutes for data fetched after ready, across the stream's own reconnects", () => {
+    const client = new QueryClient();
+    const handle = watchWorkspaceChanges({ tenantId: T, slug: SLUG, client });
+    FakeEventSource.all[0]!.emit("ready", "{}");
+    vi.advanceTimersByTime(1_000);
+    fetchedAt(client, KEYS.defaultEco);
+    // A reconnect's `ready` does not move the window: the entry stays fresh by push.
+    vi.advanceTimersByTime(1_000);
+    FakeEventSource.all[0]!.emit("ready", "{}");
+    expect(staleOf(client, KEYS.defaultEco)).toBe(WORKSPACE_PUSHED_STALE_MS);
+    handle.close();
+  });
+
+  it("falls back to 5 minutes for a workspace the user has left", () => {
+    const client = new QueryClient();
+    const OTHER = "other";
+    const left = watchWorkspaceChanges({ tenantId: T, slug: SLUG, client, extra: { ecosystems: [extraOf(SLUG)] } });
+    FakeEventSource.all[0]!.emit("ready", "{}");
+    vi.advanceTimersByTime(1_000);
+    const leftKeys = [extraOf(SLUG), KEYS.members, KEYS.defaultEco, KEYS.ecoList];
+    for (const key of leftKeys) fetchedAt(client, key);
+    left.close();
+
+    const current = watchWorkspaceChanges({
+      tenantId: T,
+      slug: OTHER,
+      client,
+      extra: { ecosystems: [extraOf(OTHER)] },
+    });
+    FakeEventSource.all[1]!.emit("ready", "{}");
+    vi.advanceTimersByTime(1_000);
+    const currentKeys = [
+      extraOf(OTHER),
+      KEYS.otherMembers,
+      workspaceDefaultEcosystemKey(T, OTHER),
+      resourceListQueryKey(T, `/${OTHER}/ecosystems`),
+      KEYS.workspaces, // tenant-wide: belongs to every live watch
+    ];
+    for (const key of currentKeys) fetchedAt(client, key);
+
+    // Still pinned (the pin is never removed), but no live watch owns them any more.
+    for (const key of leftKeys) expect(staleOf(client, key)).toBe(TOOLKIT_STALE_MS);
+    // The second watch's pins did not overwrite the first's, and its own entries are pushed.
+    for (const key of currentKeys) expect(staleOf(client, key)).toBe(WORKSPACE_PUSHED_STALE_MS);
+    current.close();
+  });
+
+  it("stays 30 minutes until the last watcher of a workspace closes", () => {
+    const client = new QueryClient();
+    const first = watchWorkspaceChanges({ tenantId: T, slug: SLUG, client });
+    const second = watchWorkspaceChanges({ tenantId: T, slug: SLUG, client });
+    FakeEventSource.all[0]!.emit("ready", "{}");
+    FakeEventSource.all[1]!.emit("ready", "{}");
+    vi.advanceTimersByTime(1_000);
+    fetchedAt(client, KEYS.members);
+    first.close();
+    expect(staleOf(client, KEYS.members)).toBe(WORKSPACE_PUSHED_STALE_MS);
+    second.close();
+    expect(staleOf(client, KEYS.members)).toBe(TOOLKIT_STALE_MS);
   });
 });

@@ -8,9 +8,10 @@
 // ordinary REST route that already serves it, under the access checks that route already makes.
 //
 // While a watch is open those keys are kept fresh by push, so they get a long `staleTime`
-// ({@link WORKSPACE_PUSHED_STALE_MS}) instead of the client's five minutes. The window is a
-// function of how many watches are open: a host that never watches keeps five minutes, and a host
-// whose watch closes falls back to five minutes at once.
+// ({@link WORKSPACE_PUSHED_STALE_MS}) instead of the client's five minutes, but only an entry that
+// is (a) under a prefix of a watch that is live now and (b) was fetched at or after that watch's
+// first `ready`. Anything else keeps five minutes: a host that never watches, a workspace the user
+// has left, and an entry restored from IndexedDB or fetched before the stream could push to it.
 //
 // DEPENDENCIES POINT DOWN. Several keys below are built in feature packages that sit ABOVE this one
 // (`@adh-sdk/organizations`, `@adh-sdk/ecosystem-config`, `@adh-sdk/teams`) and may not be imported
@@ -21,7 +22,13 @@
 // `extra`.
 
 import { useEffect, useRef } from "react";
-import type { InvalidateQueryFilters, Query, QueryClient, QueryKey } from "@tanstack/react-query";
+import {
+  partialMatchKey,
+  type InvalidateQueryFilters,
+  type Query,
+  type QueryClient,
+  type QueryKey,
+} from "@tanstack/react-query";
 import { connectSse, type SseHandle } from "./stream";
 import { getToolkitQueryClient, TOOLKIT_STALE_MS, useToolkitQueryClient } from "./query";
 import { pinPushedStaleTimes } from "./query/persist";
@@ -46,7 +53,7 @@ export const WORKSPACE_CHANGE_KINDS = [
 
 export type WorkspaceChangeKind = (typeof WORKSPACE_CHANGE_KINDS)[number];
 
-/** How long a pushed key counts as fresh while a watch is open. */
+/** How long a pushed key counts as fresh while a watch of its workspace is live and pushing. */
 export const WORKSPACE_PUSHED_STALE_MS = 30 * 60 * 1000;
 
 /**
@@ -243,7 +250,11 @@ export function invalidateWorkspaceChanges(
 /**
  * The key prefixes a watch on `slug` pins {@link WORKSPACE_PUSHED_STALE_MS} on: every prefix the
  * table invalidates that a `setQueryDefaults` prefix can name, the workspace's route-keyed
- * ecosystem lists, and the host's `extra`.
+ * ecosystem lists, and the host's `extra`. They are also how the pinned `staleTime` maps an entry
+ * back to the watch it belongs to, so every key that carries the slug is named down to the slug
+ * (`["workspace-members", slug]`, not the bare head): a left workspace's entries then match no live
+ * watch. The tenant-wide lists (workspaces, rows, organizations) and the per-ecosystem heads
+ * (`eco-features`, `ecosystem-feature-flags`) carry no slug, so they belong to every live watch.
  *
  * Not the bootstrap key: `startWorkspaceBootstrap` passes its own 30-second `staleTime`. Not the
  * item-access entries: they share the `resource-item` prefix with every resource in the app and
@@ -259,11 +270,11 @@ export function workspacePushedPrefixes(
     WORKSPACES_QUERY_KEY,
     WORKSPACE_ROWS_QUERY_KEY,
     ORGANIZATIONS_QUERY_KEY,
-    [WORKSPACE_CHANGE_FEATURE_KEYS.members],
-    [WORKSPACE_CHANGE_FEATURE_KEYS.roles],
-    [WORKSPACE_CHANGE_FEATURE_KEYS.assignments],
-    [workspaceDefaultEcosystemKey(tenantId, slug)[0]],
-    [workspaceHubEcosystemKey(tenantId, slug)[0]],
+    [WORKSPACE_CHANGE_FEATURE_KEYS.members, slug],
+    [WORKSPACE_CHANGE_FEATURE_KEYS.roles, slug],
+    [WORKSPACE_CHANGE_FEATURE_KEYS.assignments, slug],
+    workspaceDefaultEcosystemKey(tenantId, slug),
+    workspaceHubEcosystemKey(tenantId, slug),
     [ecosystemFeatureKeys.catalog[0]],
     [WORKSPACE_CHANGE_FEATURE_KEYS.featureFlags],
     ...workspaceEcosystemListCacheKeys(slug).flatMap((cacheKey) =>
@@ -273,12 +284,50 @@ export function workspacePushedPrefixes(
   ];
 }
 
-// How many watches are open in this tab. The pinned `staleTime` reads it on every check.
-let liveWatchers = 0;
+/** One open watch handle, as the pinned `staleTime` sees it. */
+interface LiveWatch {
+  client: QueryClient;
+  prefixes: readonly QueryKey[];
+  /** When this handle's stream first said `ready`; kept across its reconnects. Null until then. */
+  since: number | null;
+}
 
-/** The `staleTime` pinned on pushed keys: long while a watch is open, the client default otherwise. */
-export function workspacePushedStaleTime(): number {
-  return liveWatchers > 0 ? WORKSPACE_PUSHED_STALE_MS : TOOLKIT_STALE_MS;
+// The open watches of this tab, per (tenant, slug). A set, because two watchers of one workspace
+// each hold a handle: the workspace stays watched until the last of them closes.
+const liveWatches = new Map<string, Set<LiveWatch>>();
+
+const watchKey = (tenantId: string | null, slug: string): string => JSON.stringify([tenantId, slug]);
+
+/**
+ * THE RULE. An entry is fresh for {@link WORKSPACE_PUSHED_STALE_MS} only when (a) a watch is live on
+ * this client for the workspace its key belongs to (one of that watch's prefixes matches it) and (b)
+ * its data was fetched at or after that watch began receiving pushes (its first `ready`). Otherwise
+ * {@link TOOLKIT_STALE_MS}: a left workspace's entries, and an entry restored from IndexedDB or
+ * fetched before the stream opened, which no push could have kept current.
+ */
+function pushedStaleTime(client: QueryClient, query: Query<unknown, unknown>): number {
+  const fetchedAt = query.state.dataUpdatedAt;
+  for (const watches of liveWatches.values()) {
+    for (const watch of watches) {
+      if (watch.client !== client || watch.since === null || fetchedAt < watch.since) continue;
+      if (watch.prefixes.some((prefix) => partialMatchKey(query.queryKey, prefix))) {
+        return WORKSPACE_PUSHED_STALE_MS;
+      }
+    }
+  }
+  return TOOLKIT_STALE_MS;
+}
+
+// One function per client, so pinning again (another slug, a reopened watch) registers the same one.
+const pinnedStaleTimes = new WeakMap<QueryClient, (query: Query<unknown, unknown>) => number>();
+
+function pushedStaleTimeFor(client: QueryClient): (query: Query<unknown, unknown>) => number {
+  let staleTime = pinnedStaleTimes.get(client);
+  if (!staleTime) {
+    staleTime = (query) => pushedStaleTime(client, query);
+    pinnedStaleTimes.set(client, staleTime);
+  }
+  return staleTime;
 }
 
 /** Where the backend serves one workspace's change stream. */
@@ -313,8 +362,14 @@ export function watchWorkspaceChanges(opts: WatchWorkspaceChangesOptions): SseHa
   const { tenantId, slug, extra } = opts;
   const client = opts.client ?? getToolkitQueryClient();
 
-  liveWatchers += 1;
-  pinPushedStaleTimes(client, workspacePushedPrefixes(tenantId, slug, extra), workspacePushedStaleTime);
+  const prefixes = workspacePushedPrefixes(tenantId, slug, extra);
+  const watch: LiveWatch = { client, prefixes, since: null };
+  const key = watchKey(tenantId, slug);
+  const watches = liveWatches.get(key) ?? new Set<LiveWatch>();
+  watches.add(watch);
+  liveWatches.set(key, watches);
+  pinPushedStaleTimes(client, prefixes, pushedStaleTimeFor(client));
+  let open = true;
 
   const invalidate = (kinds: readonly WorkspaceChangeKind[], ecosystemIds: readonly string[]) =>
     invalidateWorkspaceChanges(client, kinds, { tenantId, slug, ecosystemIds }, extra);
@@ -323,8 +378,12 @@ export function watchWorkspaceChanges(opts: WatchWorkspaceChangesOptions): SseHa
     url: workspaceChangesUrl(slug),
     event: ["changed", "ready"],
     onEvent: (data, event) => {
-      // `ready` carries `{}`: the stream is open, nothing changed.
-      if (event !== "changed") return;
+      // `ready` carries `{}`: the stream is open, nothing changed. The first one starts the window
+      // in which a fetched entry is kept current by push; a reconnect's `ready` does not move it.
+      if (event !== "changed") {
+        if (event === "ready" && open && watch.since === null) watch.since = Date.now();
+        return;
+      }
       const change = parseWorkspaceChange(data);
       invalidate(change.kinds, change.ecosystemIds);
     },
@@ -332,12 +391,12 @@ export function watchWorkspaceChanges(opts: WatchWorkspaceChangesOptions): SseHa
     pollOnInterval: false,
   });
 
-  let open = true;
   return {
     close() {
       if (!open) return;
       open = false;
-      liveWatchers -= 1;
+      watches.delete(watch);
+      if (watches.size === 0 && liveWatches.get(key) === watches) liveWatches.delete(key);
       stream.close();
     },
   };
