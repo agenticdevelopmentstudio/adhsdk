@@ -16,6 +16,7 @@ import {
   type EcosystemFeatureFlagCreate,
   type EcosystemFeatureFlagUpdate,
 } from "@adh-sdk/data/ecosystem-config";
+import { featureFlagsQuery } from "./first-read";
 import {
   duplicateFlagKeyMessage,
   flagFormBlockedReason,
@@ -67,13 +68,11 @@ export function FeatureFlagsPane({
   help?: ReactNode;
 }) {
   const queryClient = useQueryClient();
-  const queryKey = ["ecosystem-feature-flags", ecosystemId] as const;
+  // The key and loader live in first-read.ts, which the idle warmer reads too.
+  const flagsRead = featureFlagsQuery(ecosystemId);
+  const { queryKey } = flagsRead;
 
-  const flagsQuery = useQuery({
-    queryKey,
-    queryFn: () => ecosystemFeatureFlagsApi.get(ecosystemId!),
-    enabled: !!ecosystemId,
-  });
+  const flagsQuery = useQuery({ ...flagsRead, enabled: !!ecosystemId });
 
   // This pane publishes no topic list, so the read above has nowhere of its own to show itself —
   // the Configuration list one component up owns the spinner, and reporting is how the read gets

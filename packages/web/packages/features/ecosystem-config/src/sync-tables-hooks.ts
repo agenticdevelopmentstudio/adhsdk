@@ -10,17 +10,14 @@ import {
   type SyncTableEnrollment,
   type SyncTablesFamily,
 } from "@adh-sdk/data/ecosystem-config";
+import { syncTablesKey, syncTablesQuery } from "./first-read";
 
-export const syncTablesKey = (family: SyncTablesFamily, ecosystemId: string) =>
-  ["ecosystem-config", "sync-tables", family, ecosystemId] as const;
+// The key and the read live in first-read.ts, which the idle warmer reads too.
+export { syncTablesKey };
 
 /** The enrollment catalog for one ecosystem (idle until an id is given). */
 export function useSyncTables(family: SyncTablesFamily, ecosystemId: string | undefined) {
-  return useQuery({
-    queryKey: syncTablesKey(family, ecosystemId ?? ""),
-    enabled: !!ecosystemId,
-    queryFn: () => syncTablesApi(family).get(ecosystemId!),
-  });
+  return useQuery({ ...syncTablesQuery(family, ecosystemId), enabled: !!ecosystemId });
 }
 
 /** Every write answers the full catalog: reseed from it, then refetch once things settle, because

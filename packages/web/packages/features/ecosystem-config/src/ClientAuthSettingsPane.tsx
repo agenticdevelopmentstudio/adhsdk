@@ -17,6 +17,7 @@ import {
   type DetailsSection,
 } from "@adh-sdk/resource";
 import { ClientAuthPolicyFields } from "./ClientAuthFields";
+import { ECOSYSTEM_CLIENT_AUTH_KEY } from "./first-read";
 import {
   ALLOW_LIST_NOT_SAVED,
   allowListDropped,
@@ -25,9 +26,8 @@ import {
   samePolicy,
 } from "./client-auth-model";
 
-/** The cache key the ecosystem's client auth is read under. An application's override section
- *  reads the same entry for the providers and the ecosystem's settings. */
-export const ECOSYSTEM_CLIENT_AUTH_KEY = "ecosystem-client-auth";
+// The cache key lives in first-read.ts, which the idle warmer reads too.
+export { ECOSYSTEM_CLIENT_AUTH_KEY };
 
 const toDraft = (c: EcosystemClientAuth): ClientAuthPolicy => c.settings;
 
