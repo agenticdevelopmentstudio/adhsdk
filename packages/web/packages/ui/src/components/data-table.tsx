@@ -681,10 +681,11 @@ export function DataTable<T>({
             ) : col.header}
             {/* Resize handle on the column's TRAILING border (auto-size mode). Drag sets an explicit
                 px width; double-click drops it, so the column springs back to fitting its content.
-                It straddles the border, half over the next column, EXCEPT on the last column with
-                no filler track after it: there the border is the grid's own edge, and a handle half
-                past it made the scroller 3px wider than its box, so a horizontal scroll bar showed
-                on every such list (Hub Config) whether or not anything was cut off. */}
+                It straddles the border, half over the next column, EXCEPT on the last column: its
+                border is the grid's own edge, or a filler track's that can shrink to nothing once
+                the columns fill the box, and a handle half past it made the scroller 3px wider than
+                its box, so a horizontal scroll bar showed on every such list (Hub Config) whether
+                or not anything was cut off. */}
             {autoSizeColumns && col.resizable !== false && (
               <div
                 role="separator"
@@ -693,7 +694,7 @@ export function DataTable<T>({
                 onPointerDown={(e) => onColumnDragStart(e, col.key)}
                 onDoubleClick={() => setWidth(col.key, null)}
                 className={cn("absolute top-0 right-0 z-10 h-full w-1.5 cursor-col-resize touch-none bg-transparent transition-colors hover:bg-apt-gold/40",
-                  !(colIndex === renderedColumns.length - 1 && !needsFiller) && "translate-x-1/2")}
+                  colIndex !== renderedColumns.length - 1 && "translate-x-1/2")}
               />
             )}
           </div>

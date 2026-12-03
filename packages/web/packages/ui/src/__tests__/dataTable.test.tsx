@@ -580,6 +580,22 @@ describe('DataTable auto-sized tracks', () => {
     return header.style.gridTemplateColumns
   }
 
+  // resize-columns-by-drag: a handle MUST NOT reach past the grid's own edge. Each handle
+  // straddles its column's trailing border except the last column's, filler or not: a filler
+  // track shrinks to nothing once the columns fill the box, and then the straddling handle
+  // stuck out past the edge and the list scrolled sideways though nothing was cut off.
+  it.each([
+    ['content-sized, with a filler after', [{ width: '6rem' }, { width: '8rem' }]],
+    ['the last one claiming the leftover', [{ width: '6rem' }, { width: 'minmax(8rem, 1fr)' }]],
+  ])('keeps the last column\'s resize handle inside the grid (%s)', (_case, widths) => {
+    const cols: DataTableColumn<Row>[] = widths.map((w, i) => ({ key: `c${i}`, header: `C${i}`, ...w }))
+    render(<DataTable<Row> columns={cols} rows={ROWS} getRowId={(r) => r.id} ariaLabel="People" autoSizeColumns />)
+    const straddles = (key: string) =>
+      screen.getByRole('separator', { name: `Resize column ${key}` }).className.includes('translate-x-1/2')
+    expect(straddles('c0')).toBe(true)
+    expect(straddles('c1')).toBe(false)
+  })
+
   it('adds a filler track that packs content-sized columns to the left', () => {
     expect(template([{ key: 'name', header: 'Name', width: '10rem' }])).toBe('10rem minmax(0,1fr)')
   })
