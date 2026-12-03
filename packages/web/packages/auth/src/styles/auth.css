@@ -83,6 +83,39 @@
   transition: opacity 0.15s ease;
 }
 .auth-card__provider-btn:hover { opacity: 0.9; }
+/* The icon keeps its size whatever the label's length. */
+.auth-card__provider-btn > svg { flex: none; }
+
+/* The divider between the providers and the credential methods sits inside the list,
+   whose own gap already spaces it, so it drops its stand-alone margin. */
+.auth-card__providers > .auth-card__divider { margin: 0.25rem 0; }
+
+/* A credential method's form opens with the method's name and icon — the same pair as
+   its button in the list, so the reader sees which way in they picked. */
+.auth-card__method {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--auth-text);
+}
+.auth-card__method > svg { flex: none; }
+
+/* The way back from a method's form to the list of every way in. */
+.auth-card__back {
+  align-self: center;
+  padding: 0;
+  background: transparent;
+  border: none;
+  font: inherit;
+  font-size: 0.8125rem;
+  cursor: pointer;
+  color: var(--auth-accent);
+}
+.auth-card__back:hover { opacity: 0.8; }
+.auth-card__back:disabled { opacity: 0.5; cursor: default; }
 
 .auth-card__divider {
   display: flex;
@@ -136,6 +169,8 @@
   box-sizing: border-box;
 }
 .auth-card__input:focus { border-color: var(--auth-accent); }
+/* A pasted token: monospace, so a reader who reveals it can tell 0 from O and l from 1. */
+.auth-card__input--mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
 
 /* Helper text under the identifier field (accepted login forms). */
 .auth-card__hint {

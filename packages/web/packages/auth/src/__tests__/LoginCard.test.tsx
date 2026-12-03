@@ -5,6 +5,7 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 
 const push = vi.fn()
 const centralEmailLogin = vi.fn()
+const centralTokenLogin = vi.fn()
 const centralPasswordlessPasskey = vi.fn()
 const centralCompleteMfaCode = vi.fn()
 const centralCompleteMfaPasskey = vi.fn()
@@ -32,6 +33,7 @@ vi.mock('../sso', async () => ({
           authApiBase: opts.authApiBase,
         },
   centralEmailLogin: (...a: unknown[]) => centralEmailLogin(...a),
+  centralTokenLogin: (...a: unknown[]) => centralTokenLogin(...a),
   centralPasswordlessPasskey: (...a: unknown[]) => centralPasswordlessPasskey(...a),
   centralCompleteMfaCode: (...a: unknown[]) => centralCompleteMfaCode(...a),
   centralCompleteMfaPasskey: (...a: unknown[]) => centralCompleteMfaPasskey(...a),
@@ -52,15 +54,34 @@ const refusal = (): AuthHttpError =>
     error: { message: 'this client does not use the central sign-in' },
   })
 
+/** Pick a credential method from the card's list of methods. */
+function pick(method: 'email' | 'a passkey' | 'a token'): void {
+  fireEvent.click(screen.getByRole('button', { name: `Continue with ${method}` }))
+}
+
+/** The one submit every method's form shares. */
+function submit(): void {
+  fireEvent.click(screen.getByRole('button', { name: /^log in$/i }))
+}
+
 function fillAndSubmit(): void {
+  pick('email')
   fireEvent.change(screen.getByLabelText(/email/i), { target: { value: 'a@b.com' } })
   fireEvent.change(screen.getByLabelText(/password/i), { target: { value: 'pw' } })
-  fireEvent.click(screen.getByRole('button', { name: /log in with email/i }))
+  submit()
+}
+
+/** Open the passkey form, name the account, and submit it. */
+function passkeyFor(identifier: string): void {
+  pick('a passkey')
+  fireEvent.change(screen.getByLabelText(/email/i), { target: { value: identifier } })
+  submit()
 }
 
 beforeEach(() => {
   push.mockReset()
   centralEmailLogin.mockReset().mockResolvedValue(null)
+  centralTokenLogin.mockReset().mockResolvedValue(null)
   centralPasswordlessPasskey.mockReset().mockResolvedValue(null)
   centralCompleteMfaCode.mockReset().mockResolvedValue(null)
   centralCompleteMfaPasskey.mockReset().mockResolvedValue(null)
@@ -94,9 +115,10 @@ describe('LoginCard central credential login', () => {
 
   it('trims the identifier before posting it', async () => {
     render(<LoginCard clientId="adh" postLoginRedirect="/home" />)
+    pick('email')
     fireEvent.change(screen.getByLabelText(/email/i), { target: { value: '  a@b.com  ' } })
     fireEvent.change(screen.getByLabelText(/password/i), { target: { value: 'pw' } })
-    fireEvent.click(screen.getByRole('button', { name: /log in with email/i }))
+    submit()
     await waitFor(() =>
       expect(centralEmailLogin).toHaveBeenCalledWith(expect.objectContaining({ identifier: 'a@b.com' })),
     )
@@ -112,8 +134,7 @@ describe('LoginCard central credential login', () => {
 
   it('runs the passkey login centrally when showPasskey is set, with no handler', async () => {
     render(<LoginCard clientId="adh" authApiBase="https://as.example" postLoginRedirect="/home" showPasskey />)
-    fireEvent.change(screen.getByLabelText(/email/i), { target: { value: 'a@b.com' } })
-    fireEvent.click(screen.getByRole('button', { name: /sign in with a passkey/i }))
+    passkeyFor('a@b.com')
     await waitFor(() =>
       expect(centralPasswordlessPasskey).toHaveBeenCalledWith(
         expect.objectContaining({ clientId: 'adh', authApiBase: 'https://as.example' }),
@@ -122,9 +143,9 @@ describe('LoginCard central credential login', () => {
     )
   })
 
-  it('hides the passkey button unless asked for it', () => {
+  it('hides the passkey method unless asked for it', () => {
     render(<LoginCard clientId="adh" postLoginRedirect="/home" />)
-    expect(screen.queryByRole('button', { name: /sign in with a passkey/i })).toBeNull()
+    expect(screen.queryByRole('button', { name: /continue with a passkey/i })).toBeNull()
   })
 })
 
@@ -138,8 +159,7 @@ describe('LoginCard for a relayed client', () => {
   it('runs the passkey login for the relayed admin client', async () => {
     relayed = { clientId: 'admin', returnUrl: 'https://admin.example/auth/callback' }
     render(<LoginCard clientId="adh" authApiBase="https://as.example" postLoginRedirect="/home" showPasskey />)
-    fireEvent.change(screen.getByLabelText(/email/i), { target: { value: 'root@example.com' } })
-    fireEvent.click(screen.getByRole('button', { name: /sign in with a passkey/i }))
+    passkeyFor('root@example.com')
     await waitFor(() =>
       expect(centralPasswordlessPasskey).toHaveBeenCalledWith(
         { clientId: 'admin', returnUrl: 'https://admin.example/auth/callback', authApiBase: 'https://as.example' },
@@ -150,14 +170,15 @@ describe('LoginCard for a relayed client', () => {
 
   // Which clients sign in with a password is the AS's call (it goes by the client's ecosystem
   // tag, and a site's own registration in the hub ecosystem looks like any other slug), so a
-  // relayed login always starts with the form.
+  // relayed login always starts with the credential methods offered.
   it('offers the password form to any relayed client until the AS refuses it', () => {
     relayed = { clientId: 'hub-site-registration', returnUrl: 'https://site.example/auth/callback' }
     render(
       <LoginCard clientId="adh" postLoginRedirect="/home" showPasskey showGithub={false} oauthProviders={google} />,
     )
+    expect(screen.getByRole('button', { name: /continue with a passkey/i })).toBeTruthy()
+    pick('email')
     expect(screen.getByLabelText(/email/i)).toBeTruthy()
-    expect(screen.getByRole('button', { name: /sign in with a passkey/i })).toBeTruthy()
   })
 
   // A customer (ecosystem) client signs in with a social provider only. The AS's 400 is not a
@@ -174,7 +195,8 @@ describe('LoginCard for a relayed client', () => {
       "This site doesn't sign in with a password or a passkey. Use one of the options above.",
     )
     expect(screen.queryByLabelText(/password/i)).toBeNull()
-    expect(screen.queryByRole('button', { name: /sign in with a passkey/i })).toBeNull()
+    expect(screen.queryByRole('button', { name: /continue with email/i })).toBeNull()
+    expect(screen.queryByRole('button', { name: /continue with a passkey/i })).toBeNull()
     expect(screen.queryByText('or')).toBeNull()
     expect(screen.getByRole('button', { name: /continue with google/i })).toBeTruthy()
   })
@@ -184,10 +206,10 @@ describe('LoginCard for a relayed client', () => {
     relayed = { clientId: 'acme-shop', returnUrl: 'https://acme.example/auth/callback' }
     centralPasswordlessPasskey.mockRejectedValue(new AuthHttpError(400, 'client not found'))
     render(<LoginCard clientId="adh" postLoginRedirect="/home" showPasskey oauthProviders={google} />)
-    fireEvent.change(screen.getByLabelText(/email/i), { target: { value: 'a@b.com' } })
-    fireEvent.click(screen.getByRole('button', { name: /sign in with a passkey/i }))
-    await screen.findByRole('alert')
+    passkeyFor('a@b.com')
+    await screen.findByText("This site doesn't sign in with a password or a passkey. Use one of the options above.")
     expect(screen.queryByLabelText(/email/i)).toBeNull()
+    expect(screen.queryByRole('button', { name: /continue with email/i })).toBeNull()
   })
 
   // With no provider buttons either, the card never goes blank.
@@ -257,9 +279,10 @@ describe('LoginCard for a relayed client', () => {
     render(
       <LoginCard clientId="adh" postLoginRedirect="/home" showPasskey showGithub={false} oauthProviders={google} />,
     )
+    expect(screen.getByRole('button', { name: /continue with email/i })).toBeTruthy()
+    expect(screen.getByRole('button', { name: /continue with a passkey/i })).toBeTruthy()
+    pick('email')
     expect(screen.getByLabelText(/email/i)).toBeTruthy()
-    expect(screen.getByRole('button', { name: /log in with email/i })).toBeTruthy()
-    expect(screen.getByRole('button', { name: /sign in with a passkey/i })).toBeTruthy()
   })
 
   // In-site mode is an app that is its own authorization server; the central client
@@ -267,6 +290,7 @@ describe('LoginCard for a relayed client', () => {
   it('leaves in-site mode alone', () => {
     relayed = { clientId: 'acme-shop', returnUrl: 'https://acme.example/auth/callback' }
     render(<LoginCard clientId="builds" loginMode="in-site" onEmailLogin={vi.fn()} postLoginRedirect="/overview" />)
+    pick('email')
     expect(screen.getByLabelText(/email/i)).toBeTruthy()
   })
 })
@@ -309,7 +333,8 @@ describe('LoginCard second factor', () => {
     fillAndSubmit()
     await screen.findByText(/Two-factor authentication/i)
     fireEvent.click(screen.getByRole('button', { name: /back to sign in/i }))
-    await screen.findByRole('button', { name: /log in with email/i })
+    await screen.findByRole('button', { name: /^log in$/i })
+    expect(screen.getByLabelText(/password/i)).toBeTruthy()
   })
 })
 
@@ -328,7 +353,7 @@ describe('LoginCard in-site mode', () => {
     await waitFor(() => expect(push).toHaveBeenCalledWith('/overview'))
   })
 
-  it('renders the passkey button from the handler alone', () => {
+  it('renders the passkey method from the handler alone', () => {
     render(
       <LoginCard
         clientId="builds"
@@ -338,7 +363,7 @@ describe('LoginCard in-site mode', () => {
         postLoginRedirect="/overview"
       />,
     )
-    expect(screen.getByRole('button', { name: /sign in with a passkey/i })).toBeTruthy()
+    expect(screen.getByRole('button', { name: /continue with a passkey/i })).toBeTruthy()
   })
 
   // Fail fast, and visibly: a mode whose entire job is to call the handler is
@@ -356,8 +381,7 @@ describe('LoginCard in-site mode', () => {
   // INSIDE the awaited step, so assert it at both call sites rather than trusting one.
   it('reports a missing passkey handler the same way', async () => {
     render(<LoginCard clientId="builds" loginMode="in-site" onEmailLogin={vi.fn()} showPasskey postLoginRedirect="/overview" />)
-    fireEvent.change(screen.getByLabelText(/email/i), { target: { value: 'a@b.com' } })
-    fireEvent.click(screen.getByRole('button', { name: /sign in with a passkey/i }))
+    passkeyFor('a@b.com')
     await screen.findByText(/needs `onPasskeyLogin`/i)
     expect(centralPasswordlessPasskey).not.toHaveBeenCalled()
   })
@@ -467,7 +491,7 @@ describe('LoginCard while the sign-in methods are still unknown', () => {
     expect(screen.queryByRole('button', { name: /continue with github/i })).toBeNull()
     expect(screen.queryByLabelText(/email/i)).toBeNull()
     expect(screen.queryByLabelText(/password/i)).toBeNull()
-    expect(screen.queryByRole('button', { name: /log in with email/i })).toBeNull()
+    expect(screen.queryByRole('button', { name: /continue with email/i })).toBeNull()
   })
 
   it('takes the pending copy from the host', () => {
@@ -495,7 +519,286 @@ describe('LoginCard while the sign-in methods are still unknown', () => {
     )
     expect(screen.queryByRole('status')).toBeNull()
     expect(screen.getByRole('button', { name: /continue with google/i })).toBeTruthy()
-    expect(screen.getByLabelText(/email/i)).toBeTruthy()
-    expect(screen.getByRole('button', { name: /log in with email/i })).toBeTruthy()
+    expect(screen.getByRole('button', { name: /continue with email/i })).toBeTruthy()
+  })
+})
+
+// The card opens on ONE list of every way in, each the same button: the providers in the
+// host's order, the divider, then email, passkey and token. Each credential method opens
+// its own form, built the same way every time.
+describe('LoginCard list of sign-in methods', () => {
+  const providers = [
+    { id: 'github', label: 'Continue with GitHub' },
+    { id: 'google', label: 'Continue with Google' },
+  ]
+
+  it('lists the providers in the host order, then the divider, then email, passkey and token', () => {
+    render(
+      <LoginCard
+        clientId="adh"
+        postLoginRedirect="/home"
+        showGithub={false}
+        oauthProviders={providers}
+        showPasskey
+        showToken
+      />,
+    )
+    expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual([
+      'Continue with GitHub',
+      'Continue with Google',
+      'Continue with email',
+      'Continue with a passkey',
+      'Continue with a token',
+    ])
+    expect(screen.getByText('or')).toBeTruthy()
+    // Nothing is a form until a method is picked.
+    expect(screen.queryByLabelText(/password/i)).toBeNull()
+    expect(screen.queryByLabelText(/token/i)).toBeNull()
+  })
+
+  it('gives every method the same button style', () => {
+    render(
+      <LoginCard clientId="adh" postLoginRedirect="/home" showGithub={false} oauthProviders={providers} showPasskey showToken />,
+    )
+    for (const b of screen.getAllByRole('button')) expect(b.className).toBe('auth-card__provider-btn')
+  })
+
+  it('leaves the token method off by default', () => {
+    render(<LoginCard clientId="adh" postLoginRedirect="/home" showPasskey />)
+    expect(screen.queryByRole('button', { name: /continue with a token/i })).toBeNull()
+  })
+
+  it('shows each credential method only when it is enabled', () => {
+    render(
+      <LoginCard
+        clientId="adh"
+        postLoginRedirect="/home"
+        showGithub={false}
+        oauthProviders={providers}
+        showEmail={false}
+        showPasskey={false}
+        showToken
+      />,
+    )
+    expect(screen.queryByRole('button', { name: /continue with email/i })).toBeNull()
+    expect(screen.queryByRole('button', { name: /continue with a passkey/i })).toBeNull()
+    expect(screen.getByRole('button', { name: /continue with a token/i })).toBeTruthy()
+  })
+
+  it('draws no divider when there is nothing on one side of it', () => {
+    render(<LoginCard clientId="adh" postLoginRedirect="/home" showGithub={false} oauthProviders={providers} showEmail={false} />)
+    expect(screen.queryByText('or')).toBeNull()
+  })
+
+  // The AS checks the token, so a card that is its own authorization server has nothing to
+  // call: the method never shows there, whatever the host passes.
+  it('never offers the token method in in-site mode', () => {
+    render(
+      <LoginCard clientId="builds" loginMode="in-site" onEmailLogin={vi.fn()} showToken postLoginRedirect="/overview" />,
+    )
+    expect(screen.queryByRole('button', { name: /continue with a token/i })).toBeNull()
+  })
+
+  it('opens each method as its own form with the same parts, and goes back to the list', () => {
+    render(<LoginCard clientId="adh" postLoginRedirect="/home" showPasskey showToken identifierMode="identifier" />)
+    for (const [method, title] of [
+      ['email', 'Continue with email'],
+      ['a passkey', 'Continue with a passkey'],
+      ['a token', 'Continue with a token'],
+    ] as const) {
+      pick(method)
+      expect(screen.getByRole('heading', { level: 2 }).textContent).toBe(title)
+      expect(screen.getByRole('button', { name: /^log in$/i })).toBeTruthy()
+      fireEvent.click(screen.getByRole('button', { name: '← All sign-in options' }))
+      expect(screen.queryByRole('heading', { level: 2 })).toBeNull()
+      expect(screen.getByRole('button', { name: `Continue with ${method}` })).toBeTruthy()
+    }
+  })
+
+  it('asks the passkey form for the account and says what happens next', () => {
+    render(<LoginCard clientId="adh" postLoginRedirect="/home" showPasskey identifierMode="identifier" />)
+    pick('a passkey')
+    expect(screen.getByLabelText('Email, user ID, or phone')).toBeTruthy()
+    expect(screen.getByText('Your browser will ask for the passkey saved for this account.')).toBeTruthy()
+    expect(screen.queryByLabelText(/password/i)).toBeNull()
+  })
+
+  it('asks the passkey form for the account before running the ceremony', async () => {
+    render(<LoginCard clientId="adh" postLoginRedirect="/home" showPasskey identifierMode="identifier" />)
+    pick('a passkey')
+    submit()
+    await screen.findByText('Enter your email, user ID, or phone to sign in with a passkey.')
+    expect(centralPasswordlessPasskey).not.toHaveBeenCalled()
+  })
+
+  it('shows the email form hint in identifier mode', () => {
+    render(<LoginCard clientId="adh" postLoginRedirect="/home" identifierMode="identifier" />)
+    pick('email')
+    expect(
+      screen.getByText('Your email, your user ID, or a verified phone number with country code (e.g. +1…).'),
+    ).toBeTruthy()
+  })
+
+  it('shows "Logging in…" on the submit while a login runs', async () => {
+    let finish: (v: null) => void = () => {}
+    centralEmailLogin.mockReturnValue(new Promise((resolve) => (finish = resolve)))
+    render(<LoginCard clientId="adh" postLoginRedirect="/home" />)
+    fillAndSubmit()
+    expect(await screen.findByRole('button', { name: 'Logging in…' })).toHaveProperty('disabled', true)
+    finish(null)
+  })
+
+  it('clears a method’s error when the reader goes back to the list', async () => {
+    centralEmailLogin.mockRejectedValue(new Error('Invalid email or password'))
+    render(<LoginCard clientId="adh" postLoginRedirect="/home" showToken />)
+    fillAndSubmit()
+    await screen.findByText('Invalid email or password')
+    fireEvent.click(screen.getByRole('button', { name: '← All sign-in options' }))
+    pick('a token')
+    expect(screen.queryByText('Invalid email or password')).toBeNull()
+  })
+
+  it('keeps the sign-up line at the bottom of every view', () => {
+    render(<LoginCard clientId="adh" postLoginRedirect="/home" showSignup showToken />)
+    expect(screen.getByRole('link', { name: 'Sign up' })).toBeTruthy()
+    pick('a token')
+    expect(screen.getByRole('link', { name: 'Sign up' })).toBeTruthy()
+  })
+})
+
+describe('LoginCard token sign-in', () => {
+  const REFUSED =
+    "That token can't be used to sign in. Use a personal token with no scope that hasn't expired or been revoked."
+
+  function tokenField(): HTMLInputElement {
+    return screen.getByLabelText('Token') as HTMLInputElement
+  }
+
+  function pasteAndSubmit(value: string): void {
+    pick('a token')
+    fireEvent.change(tokenField(), { target: { value } })
+    submit()
+  }
+
+  it('masks the field, sets it in monospace and keeps every password manager out of it', () => {
+    render(<LoginCard clientId="adh" postLoginRedirect="/home" showToken />)
+    pick('a token')
+    const field = tokenField()
+    expect(field.type).toBe('password')
+    expect(field.className).toContain('auth-card__input--mono')
+    expect(field.getAttribute('autocomplete')).toBe('off')
+    // The fleet's opt-out (@adh-sdk/ui lib/autofill): autocomplete="off" alone moves no manager.
+    for (const attr of ['data-1p-ignore', 'data-lpignore', 'data-bwignore', 'data-protonpass-ignore']) {
+      expect(field.hasAttribute(attr)).toBe(true)
+    }
+    expect(field.getAttribute('data-form-type')).toBe('other')
+    expect(
+      screen.getByText(
+        'Paste a personal token from Tokens in your hub account. Anyone with it can sign in as you, so keep it secret.',
+      ),
+    ).toBeTruthy()
+  })
+
+  it('signs in centrally with the pasted token, trimmed, and leaves the navigation to the step', async () => {
+    render(<LoginCard clientId="adh" authApiBase="https://as.example" postLoginRedirect="/home" showToken />)
+    pasteAndSubmit('  tmp_abc123\n')
+    await waitFor(() =>
+      expect(centralTokenLogin).toHaveBeenCalledWith({
+        clientId: 'adh',
+        returnUrl: 'https://site.example/auth/callback',
+        authApiBase: 'https://as.example',
+        token: 'tmp_abc123',
+      }),
+    )
+    // Like the password step: the central step assigns window.location itself.
+    expect(push).not.toHaveBeenCalled()
+    expect(centralEmailLogin).not.toHaveBeenCalled()
+  })
+
+  it('signs in for the relayed client, like every other method', async () => {
+    relayed = { clientId: 'acme-hub-site', returnUrl: 'https://acme.example/auth/callback' }
+    render(<LoginCard clientId="adh" authApiBase="https://as.example" postLoginRedirect="/home" showToken />)
+    pasteAndSubmit('tmp_abc123')
+    await waitFor(() =>
+      expect(centralTokenLogin).toHaveBeenCalledWith(
+        expect.objectContaining({ clientId: 'acme-hub-site', returnUrl: 'https://acme.example/auth/callback' }),
+      ),
+    )
+  })
+
+  it.each([
+    ['an unknown, expired, revoked or scoped token (401)', new AuthHttpError(401, 'invalid credentials')],
+    ['the flag switched off (403)', new AuthHttpError(403, 'token sign-in is not available')],
+  ])('shows the one refusal message for %s', async (_label, err) => {
+    centralTokenLogin.mockRejectedValue(err)
+    render(<LoginCard clientId="adh" postLoginRedirect="/home" showToken />)
+    pasteAndSubmit('tmp_nope')
+    expect(await screen.findByRole('alert')).toHaveProperty('textContent', REFUSED)
+    // The form stays, so the reader can paste another.
+    expect(tokenField()).toBeTruthy()
+    expect(screen.queryByText(err.message)).toBeNull()
+  })
+
+  it('keeps a server failure’s own message, since that is not a refusal', async () => {
+    centralTokenLogin.mockRejectedValue(new AuthHttpError(503, 'Service unavailable'))
+    render(<LoginCard clientId="adh" postLoginRedirect="/home" showToken />)
+    pasteAndSubmit('tmp_abc123')
+    await screen.findByText('Service unavailable')
+    expect(screen.queryByText(REFUSED)).toBeNull()
+  })
+
+  it('asks for a token before posting an empty one', async () => {
+    render(<LoginCard clientId="adh" postLoginRedirect="/home" showToken />)
+    pasteAndSubmit('   ')
+    await screen.findByText('Paste a token to sign in.')
+    expect(centralTokenLogin).not.toHaveBeenCalled()
+  })
+
+  it('drops every credential method when the AS refuses the client', async () => {
+    relayed = { clientId: 'acme-shop', returnUrl: 'https://acme.example/auth/callback' }
+    centralTokenLogin.mockRejectedValue(refusal())
+    render(
+      <LoginCard
+        clientId="adh"
+        postLoginRedirect="/home"
+        showToken
+        showGithub={false}
+        oauthProviders={[{ id: 'google', label: 'Continue with Google' }]}
+      />,
+    )
+    pasteAndSubmit('tmp_abc123')
+    await screen.findByText("This site doesn't sign in with a password or a passkey. Use one of the options above.")
+    expect(screen.queryByRole('button', { name: /continue with a token/i })).toBeNull()
+    expect(screen.queryByRole('button', { name: /continue with email/i })).toBeNull()
+    expect(screen.getByRole('button', { name: /continue with google/i })).toBeTruthy()
+  })
+
+  it('forgets the pasted token when the reader goes back to the list', () => {
+    render(<LoginCard clientId="adh" postLoginRedirect="/home" showToken />)
+    pick('a token')
+    fireEvent.change(tokenField(), { target: { value: 'tmp_secret' } })
+    fireEvent.click(screen.getByRole('button', { name: '← All sign-in options' }))
+    pick('a token')
+    expect(tokenField().value).toBe('')
+  })
+
+  it('takes its copy from the host', () => {
+    render(
+      <LoginCard
+        clientId="adh"
+        postLoginRedirect="/home"
+        showToken
+        tokenButtonLabel="Use a token"
+        tokenLabel="Personal token"
+        tokenHint="Hint text"
+        submitLabel="Sign in"
+        backLabel="Back"
+      />,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Use a token' }))
+    expect(screen.getByLabelText('Personal token')).toBeTruthy()
+    expect(screen.getByText('Hint text')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Sign in' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Back' })).toBeTruthy()
   })
 })

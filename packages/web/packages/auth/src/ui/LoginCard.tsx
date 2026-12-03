@@ -3,7 +3,9 @@
 import { useState, useSyncExternalStore, type FormEvent, type ReactElement, type ReactNode } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
+import { noAutofillProps } from '@adh-sdk/ui/lib/autofill'
 import { reportUnexpectedAuthError } from '../report'
+import { AuthHttpError } from '../client'
 import {
   centralCompleteMfaCode,
   centralCompleteMfaPasskey,
@@ -11,6 +13,7 @@ import {
   centralLoginTarget,
   centralPasswordlessPasskey,
   centralSendMfaSms,
+  centralTokenLogin,
   isCentralClientRefusal,
   providerSigninUrl,
   readCentralParams,
@@ -19,6 +22,11 @@ import {
 import type { MfaChallenge } from '../mfa'
 import { MfaStep, type MfaOperations } from './MfaStep'
 import { GithubIcon } from './GithubIcon'
+import { EmailIcon, PasskeyIcon, TokenIcon } from './MethodIcons'
+
+/** Which part of the card is showing: the list of every way in, or one credential
+ *  method's own form. Providers have no form — their button leaves for the provider. */
+type CardView = 'list' | 'email' | 'passkey' | 'token'
 
 // The relayed query never changes while the login page is open, so there is nothing to
 // subscribe to. The store exists for its server snapshot: the server render and the
@@ -85,18 +93,24 @@ export interface LoginCardProps {
    *  Central mode runs the same ceremony against the AS instead, so it needs no handler —
    *  use {@link LoginCardProps.showPasskey} to show the button there. */
   onPasskeyLogin?: (identifier: string) => Promise<unknown>
-  /** Show the "Sign in with a passkey" button. Defaults to `Boolean(onPasskeyLogin)`,
+  /** Show the "Continue with a passkey" method. Defaults to `Boolean(onPasskeyLogin)`,
    *  which is the whole story in in-site mode; central mode has no handler to infer it
    *  from, so a site gating passkeys behind a feature flag passes the flag's answer
    *  here. */
   showPasskey?: boolean
+  /** Show the "Continue with a token" method (default false): sign-in with one of the
+   *  person's own personal API tokens, for a model driving a browser. Central mode only —
+   *  the authorization server is what checks the token — so in-site mode never shows it.
+   *  The hub passes its `enable_token_signin` flag's answer; the AS refuses the route
+   *  while that flag is off, so the two agree. */
+  showToken?: boolean
   /** Where to navigate after a successful email login. */
   postLoginRedirect: string
   /** OAuth provider id (default "github"). */
   githubProviderId?: string
   /** Path the OAuth callback returns to (default "/auth/callback"). */
   callbackPath?: string
-  /** Show the email/password form (default true). */
+  /** Show the "Continue with email" method and its email/password form (default true). */
   showEmail?: boolean
   /**
    * The set of sign-in methods is not KNOWN yet (default false).
@@ -145,18 +159,41 @@ export interface LoginCardProps {
   /** Copy overrides. */
   heading?: string
   subheading?: string
+  /** The email method's button in the list, and its form's title.
+   *  Default: "Continue with email" */
   emailButtonLabel?: string
   githubButtonLabel?: string
   dividerLabel?: string
-  /** Label for the identifier field. Defaults to "Email" in email mode, or
-   *  "Email, user ID, or phone" in identifier mode. */
+  /** Label for the identifier field (the email form's and the passkey form's). Defaults
+   *  to "Email" in email mode, or "Email, user ID, or phone" in identifier mode. */
   emailLabel?: string
-  /** Helper text under the identifier field noting the accepted login forms.
-   *  Defaults to empty in email mode, or an email/user-id/phone blurb in
+  /** Helper text under the email form's identifier field noting the accepted login
+   *  forms. Defaults to empty in email mode, or an email/user-id/phone blurb in
    *  identifier mode. Pass an empty string to suppress it. */
   identifierHint?: string
   passwordLabel?: string
+  /** The passkey method's button in the list, and its form's title.
+   *  Default: "Continue with a passkey" */
   passkeyButtonLabel?: string
+  /** Helper text under the passkey form's identifier field.
+   *  Default: "Your browser will ask for the passkey saved for this account." */
+  passkeyHint?: string
+  /** The token method's button in the list, and its form's title.
+   *  Default: "Continue with a token" */
+  tokenButtonLabel?: string
+  /** Label for the token field. Default: "Token" */
+  tokenLabel?: string
+  /** Helper text under the token field. */
+  tokenHint?: string
+  /** The one message for every refused token, whatever the reason, so a guesser learns
+   *  nothing from it. */
+  tokenRefusedLabel?: string
+  /** Error shown when the token form is submitted empty. Default: "Paste a token to sign in." */
+  tokenRequiredLabel?: string
+  /** The submit button of every method's form. Default: "Log in" */
+  submitLabel?: string
+  /** The way back from a method's form to the list. Default: "← All sign-in options" */
+  backLabel?: string
   signupPromptLabel?: string
   signupLinkLabel?: string
   /** Label shown inside the submit button while logging in. Default: "Logging in…" */
@@ -185,6 +222,7 @@ export function LoginCard({
   onEmailLogin,
   onPasskeyLogin,
   showPasskey,
+  showToken = false,
   postLoginRedirect,
   notice,
   githubProviderId = 'github',
@@ -199,13 +237,21 @@ export function LoginCard({
   identifierMode = 'email',
   heading = 'Welcome back.',
   subheading = 'Log in to your account',
-  emailButtonLabel = 'Log in with email',
+  emailButtonLabel = 'Continue with email',
   githubButtonLabel = 'Continue with GitHub',
   dividerLabel = 'or',
   emailLabel,
   identifierHint,
   passwordLabel = 'Password',
-  passkeyButtonLabel = 'Sign in with a passkey',
+  passkeyButtonLabel = 'Continue with a passkey',
+  passkeyHint = 'Your browser will ask for the passkey saved for this account.',
+  tokenButtonLabel = 'Continue with a token',
+  tokenLabel = 'Token',
+  tokenHint = 'Paste a personal token from Tokens in your hub account. Anyone with it can sign in as you, so keep it secret.',
+  tokenRefusedLabel = "That token can't be used to sign in. Use a personal token with no scope that hasn't expired or been revoked.",
+  tokenRequiredLabel = 'Paste a token to sign in.',
+  submitLabel = 'Log in',
+  backLabel = '← All sign-in options',
   signupPromptLabel = "Don't have an account?",
   signupLinkLabel = 'Sign up',
   loadingLabel = 'Logging in…',
@@ -223,7 +269,7 @@ export function LoginCard({
   const resolvedHint =
     identifierHint ??
     (acceptsAnyIdentifier
-      ? 'You can log in with your email, your user ID, or a verified phone number with country code (e.g. +1…).'
+      ? 'Your email, your user ID, or a verified phone number with country code (e.g. +1…).'
       : '')
   const resolvedPasskeyRequiredLabel =
     passkeyEmailRequiredLabel ??
@@ -236,6 +282,9 @@ export function LoginCard({
   // backend classifies it, so this field applies no format validation.
   const [identifier, setIdentifier] = useState('')
   const [password, setPassword] = useState('')
+  const [token, setToken] = useState('')
+  // The list of methods first; picking email, passkey or token opens that method's form.
+  const [view, setView] = useState<CardView>('list')
   const [error, setError] = useState<string | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
   // Set when password login returns a 202 second-factor challenge; swaps the card to
@@ -261,9 +310,28 @@ export function LoginCard({
   // authorization server and never sees that refusal.
   const [credentialsRefused, setCredentialsRefused] = useState(false)
   const emailVisible = showEmail && !credentialsRefused
-  // The passkey button sits inside the form, so the form's gate already covers it.
-  const passkeyVisible = showPasskey ?? Boolean(onPasskeyLogin)
+  // Each credential method is its own entry in the list, so each carries the AS's refusal
+  // itself: a client refused the password is refused the passkey and the token too.
+  const passkeyVisible = (showPasskey ?? Boolean(onPasskeyLogin)) && !credentialsRefused
+  // The AS checks the token, so there is nothing for in-site mode to call.
+  const tokenVisible = showToken && isCentral && !credentialsRefused
+  const hasCredentialMethods = emailVisible || passkeyVisible || tokenVisible
   const hasProviders = Boolean(oauthProviders && oauthProviders.length > 0) || showGithub
+  // The form showing, or the list when the picked method has since gone (the AS refused the
+  // client, or the host switched the method off): never a form for a method that is hidden.
+  const shownView: CardView =
+    (view === 'email' && emailVisible) ||
+    (view === 'passkey' && passkeyVisible) ||
+    (view === 'token' && tokenVisible)
+      ? view
+      : 'list'
+
+  function openView(next: CardView) {
+    setError(null)
+    // A pasted token is a credential; it does not outlive its form.
+    if (next !== 'token') setToken('')
+    setView(next)
+  }
   // undefined until the browser has read the query (see readRelayUnknown); null when the
   // visitor came here directly.
   const relayedClientId = useSyncExternalStore(subscribeNever, readRelayedClientId, readRelayUnknown)
@@ -323,11 +391,14 @@ export function LoginCard({
   }
 
   /** Run a login step, showing its MFA challenge or navigating on success. Shared by
-   *  the password and passkey paths so both treat a 202 the same way. */
+   *  the password, passkey and token paths so all three treat a 202 the same way.
+   *  `errorText` turns a failure into the message shown above the form's fields; it
+   *  defaults to the error's own message, else `failureLabel`. */
   async function runLogin(
     step: () => Promise<unknown>,
     target: CentralLoginTarget | null,
     failureLabel: string,
+    errorText: (err: unknown) => string = (err) => (err instanceof Error ? err.message : failureLabel),
   ): Promise<void> {
     setError(null)
     setIsSubmitting(true)
@@ -355,13 +426,14 @@ export function LoginCard({
         setError(null)
         return
       }
-      setError(err instanceof Error ? err.message : failureLabel)
+      setError(errorText(err))
     } finally {
       setIsSubmitting(false)
     }
   }
 
-  async function handlePasskey() {
+  async function handlePasskey(e: FormEvent) {
+    e.preventDefault()
     if (!identifier.trim()) {
       setError(resolvedPasskeyRequiredLabel)
       return
@@ -410,6 +482,76 @@ export function LoginCard({
     )
   }
 
+  async function handleToken(e: FormEvent) {
+    e.preventDefault()
+    // A pasted token often carries a trailing newline or space; the token itself never does.
+    const trimmedToken = token.trim()
+    if (!trimmedToken) {
+      setError(tokenRequiredLabel)
+      return
+    }
+    // Central only (tokenVisible): the AS checks the token, sets the central session and
+    // hands back the exchange code, exactly as for a password.
+    const target = resolveCentralTarget()
+    await runLogin(
+      () => centralTokenLogin({ ...target, token: trimmedToken }),
+      target,
+      tokenRefusedLabel,
+      // Every refusal (unknown, expired, revoked, scoped, the flag off) is the one
+      // message, so the card says no more than the AS does about which it was. A 5xx or a
+      // network failure is not a refusal and keeps its own message.
+      (err) =>
+        err instanceof AuthHttpError && err.status < 500
+          ? tokenRefusedLabel
+          : err instanceof Error
+            ? err.message
+            : tokenRefusedLabel,
+    )
+  }
+
+  /** A method's button in the list. Every method — provider or credential — is the same
+   *  full-width button, so the list reads as one set of equal choices. */
+  function methodButton(key: string, icon: ReactNode, label: string, onClick: () => void): ReactElement {
+    return (
+      <button key={key} type="button" onClick={onClick} className="auth-card__provider-btn">
+        {icon}
+        {label}
+      </button>
+    )
+  }
+
+  /** The parts every credential form shares, in the same order each time: the method's
+   *  name with its icon, the one place errors show (above the fields), the fields, one
+   *  "Log in" submit, and the way back to the list. */
+  function methodForm(
+    icon: ReactNode,
+    title: string,
+    onSubmit: (e: FormEvent) => void,
+    fields: ReactNode,
+  ): ReactElement {
+    return (
+      <form onSubmit={onSubmit} className="auth-card__form">
+        <h2 className="auth-card__method">
+          {icon}
+          {title}
+        </h2>
+        {error && <div className="auth-card__error" role="alert">{error}</div>}
+        {fields}
+        <button type="submit" disabled={isSubmitting} className="auth-card__submit">
+          {isSubmitting ? loadingLabel : submitLabel}
+        </button>
+        <button
+          type="button"
+          onClick={() => openView('list')}
+          disabled={isSubmitting}
+          className="auth-card__back"
+        >
+          {backLabel}
+        </button>
+      </form>
+    )
+  }
+
   if (challenge) {
     // Central completions, when the password step was central: only these mint the
     // central session, and finishing a central challenge on the site's own
@@ -443,7 +585,6 @@ export function LoginCard({
     )
   }
 
-
   return (
     <div className="auth-card">
       <h1 className="auth-card__heading">{heading}</h1>
@@ -458,40 +599,36 @@ export function LoginCard({
         <p className="auth-card__pending" role="status">{methodsPendingLabel}</p>
       )}
 
-      {!methodsPending && (oauthProviders && oauthProviders.length > 0 ? (
+      {/* The list: every way in, each the same button. Providers first, in the order the
+          host gives them, then the divider, then the credential methods. A provider button
+          leaves for the provider; a credential one opens its own form below. */}
+      {!methodsPending && shownView === 'list' && (hasProviders || hasCredentialMethods) && (
         <div className="auth-card__providers">
-          {oauthProviders.map((p) => (
-            <button
-              key={p.id}
-              type="button"
-              onClick={() => handleProvider(p.id)}
-              className="auth-card__provider-btn"
-            >
-              {p.icon}
-              {p.label}
-            </button>
-          ))}
-        </div>
-      ) : showGithub ? (
-        <div className="auth-card__providers">
-          <button type="button" onClick={() => handleProvider(githubProviderId)} className="auth-card__provider-btn">
-            <GithubIcon />
-            {githubButtonLabel}
-          </button>
-        </div>
-      ) : null)}
+          {oauthProviders && oauthProviders.length > 0
+            ? oauthProviders.map((p) => methodButton(p.id, p.icon, p.label, () => handleProvider(p.id)))
+            : showGithub
+              ? methodButton(githubProviderId, <GithubIcon />, githubButtonLabel, () => handleProvider(githubProviderId))
+              : null}
 
-      {!methodsPending && hasProviders && emailVisible && (
-        <div className="auth-card__divider">
-          <span className="auth-card__divider-line" />
-          <span className="auth-card__divider-text">{dividerLabel}</span>
-          <span className="auth-card__divider-line" />
+          {hasProviders && hasCredentialMethods && (
+            <div className="auth-card__divider">
+              <span className="auth-card__divider-line" />
+              <span className="auth-card__divider-text">{dividerLabel}</span>
+              <span className="auth-card__divider-line" />
+            </div>
+          )}
+
+          {emailVisible && methodButton('email', <EmailIcon />, emailButtonLabel, () => openView('email'))}
+          {passkeyVisible && methodButton('passkey', <PasskeyIcon />, passkeyButtonLabel, () => openView('passkey'))}
+          {tokenVisible && methodButton('token', <TokenIcon />, tokenButtonLabel, () => openView('token'))}
         </div>
       )}
 
-      {!methodsPending && emailVisible && (
-        <form onSubmit={handleSubmit} className="auth-card__form">
-          {error && <div className="auth-card__error">{error}</div>}
+      {!methodsPending && shownView === 'email' && methodForm(
+        <EmailIcon />,
+        emailButtonLabel,
+        handleSubmit,
+        <>
           <div className="auth-card__field">
             <label htmlFor="auth-email" className="auth-card__label">{resolvedEmailLabel}</label>
             {/* In identifier mode this is type=text, NOT email: the field also takes a
@@ -524,20 +661,52 @@ export function LoginCard({
               className="auth-card__input"
             />
           </div>
-          <button type="submit" disabled={isSubmitting} className="auth-card__submit">
-            {isSubmitting ? loadingLabel : emailButtonLabel}
-          </button>
-          {passkeyVisible && (
-            <button
-              type="button"
-              onClick={handlePasskey}
-              disabled={isSubmitting}
-              className="auth-card__mfa-link auth-card__passkey-link"
-            >
-              {passkeyButtonLabel}
-            </button>
-          )}
-        </form>
+        </>,
+      )}
+
+      {/* The passwordless passkey ceremony needs the account first, so its form asks for it. */}
+      {!methodsPending && shownView === 'passkey' && methodForm(
+        <PasskeyIcon />,
+        passkeyButtonLabel,
+        handlePasskey,
+        <div className="auth-card__field">
+          <label htmlFor="auth-passkey-identifier" className="auth-card__label">{resolvedEmailLabel}</label>
+          <input
+            id="auth-passkey-identifier"
+            type={identifierInputType}
+            autoComplete={acceptsAnyIdentifier ? 'username webauthn' : 'email webauthn'}
+            value={identifier}
+            onChange={(e) => setIdentifier(e.target.value)}
+            className="auth-card__input"
+          />
+          {passkeyHint && <p className="auth-card__hint">{passkeyHint}</p>}
+        </div>,
+      )}
+
+      {!methodsPending && shownView === 'token' && methodForm(
+        <TokenIcon />,
+        tokenButtonLabel,
+        handleToken,
+        <div className="auth-card__field">
+          <label htmlFor="auth-token" className="auth-card__label">{tokenLabel}</label>
+          {/* Masked, and no password manager may fill or save it: a token is not this
+              site's password, and a manager that offered to save one would keep a
+              credential that signs in as the person. The full opt-out is the fleet's
+              (@adh-sdk/ui lib/autofill), spread first so the field's own props win. */}
+          <input
+            {...noAutofillProps}
+            id="auth-token"
+            type="password"
+            autoComplete="off"
+            spellCheck={false}
+            autoCapitalize="off"
+            autoCorrect="off"
+            value={token}
+            onChange={(e) => setToken(e.target.value)}
+            className="auth-card__input auth-card__input--mono"
+          />
+          {tokenHint && <p className="auth-card__hint">{tokenHint}</p>}
+        </div>,
       )}
 
       {!methodsPending && credentialsRefused && (
