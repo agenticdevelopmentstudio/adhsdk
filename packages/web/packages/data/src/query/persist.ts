@@ -66,7 +66,7 @@ export function persistedEntryKey(sub: string): string {
  *  - `workspaces`, `workspace-rows`: data/src/workspaces.ts (WORKSPACES_QUERY_KEY, WORKSPACE_ROWS_QUERY_KEY)
  *  - `organizations`: data/src/organizations/organizations.ts (ORGANIZATIONS_QUERY_KEY)
  *  - `personas`: features/personas/src/first-read.ts
- *  - `workspace-members`, `workspace-roles`, `workspace-assignments`: features/organizations/src/MembersPanel.tsx
+ *  - `workspace-members`, `workspace-roles`, `workspace-assignments`: features/organizations/src/members-keys.ts
  *  - `ecosystem-feature-flags`: features/ecosystem-config/src/first-read.ts
  *  - `workspace-default-ecosystem`: data/src/ecosystems/use-workspace-default-ecosystem.ts (workspaceDefaultEcosystemKey)
  *  - `workspace-hub-ecosystem`: data/src/ecosystems/use-workspace-hub-ecosystem.ts (workspaceHubEcosystemKey)

@@ -89,17 +89,17 @@ export type WorkspaceChangeExtra = Partial<Record<WorkspaceChangeKind, readonly 
  * has a test that pins it (see the header).
  */
 export const WORKSPACE_CHANGE_FEATURE_KEYS = {
-  /** `features/organizations/src/MembersPanel.tsx` (`workspaceMembersQueryKey`). */
+  /** `features/organizations/src/members-keys.ts` (`workspaceMembersQueryKey`). */
   members: "workspace-members",
-  /** `features/organizations/src/MembersPanel.tsx` (`workspaceRolesQueryKey`). */
+  /** `features/organizations/src/members-keys.ts` (`workspaceRolesQueryKey`). */
   roles: "workspace-roles",
-  /** `features/organizations/src/MembersPanel.tsx` (`workspaceAssignmentsQueryKey`). */
+  /** `features/organizations/src/members-keys.ts` (`workspaceAssignmentsQueryKey`). */
   assignments: "workspace-assignments",
   /** `features/ecosystem-config/src/first-read.ts` (`featureFlagsQuery`). */
   featureFlags: "ecosystem-feature-flags",
-  /** `features/teams/src/ItemAccessPanel.tsx` (`itemAccessCacheKey`): a resource cache-key prefix. */
+  /** `features/teams/src/item-access-keys.ts` (`itemAccessCacheKey`): a resource cache-key prefix. */
   itemAccess: (slug: string) => `workspace:${slug}:item-access:`,
-  /** `features/teams/src/ItemAccessPanel.tsx` (`effectiveAccessCacheKey`): a resource cache-key prefix. */
+  /** `features/teams/src/item-access-keys.ts` (`effectiveAccessCacheKey`): a resource cache-key prefix. */
   effectiveAccess: (slug: string) => `workspace:${slug}:effective-access:`,
 } as const;
 
