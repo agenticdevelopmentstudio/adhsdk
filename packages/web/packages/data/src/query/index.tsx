@@ -17,11 +17,19 @@
 // HOST CONTRACT: mount <ToolkitQueryProvider> once, above any toolkit feature
 // that fetches (EcosystemsFeature, TokensPanel, the ecosystem-invitation
 // hooks). A host's OWN queries go through this same client too: import
-// `useQuery`, `useQueries`, `useMutation`, `QueryClient`, `QueryClientProvider`
-// and their types from `@adh-sdk/data/query` — they are re-exported below from
-// the toolkit's copy — and use `useToolkitQueryClient()` where it would call
-// `useQueryClient()`. A host that does that needs no react-query of its own, and
-// should not keep one.
+// `useQuery`, `useQueries`, `useMutation`, `QueryClient` and their types from
+// `@adh-sdk/data/query` — they are re-exported below from the toolkit's copy —
+// and use `useToolkitQueryClient()` where it would call `useQueryClient()`. A
+// host that does that needs no react-query of its own, and should not keep one.
+//
+// `QueryClientProvider` is deliberately NOT re-exported. It is the one export
+// that could undo the point of this module: imported from the toolkit's copy, a
+// host's `<QueryClientProvider client={hostClient}>` would publish into the very
+// context the toolkit's hooks read, and every toolkit panel under it would fetch
+// through the host's client — no session wipe, no persistence, other defaults —
+// so after a change of user the next user is served the last one's rows. The
+// only provider of the toolkit's context is <ToolkitQueryProvider>, and it hands
+// down the toolkit client.
 //
 // A host that still keeps its own copy gets a separate context and a separate
 // cache, and that is the trap: a host mutation that invalidates its own cache
@@ -163,8 +171,22 @@ export function getToolkitQueryClient(): QueryClientType {
   return browserClient;
 }
 
-export function ToolkitQueryProvider({ children }: { children: ReactNode }) {
-  return <QueryClientProvider client={getToolkitQueryClient()}>{children}</QueryClientProvider>;
+export interface ToolkitQueryProviderProps {
+  children: ReactNode;
+  /**
+   * FOR TESTS ONLY: the client to hand down instead of the toolkit's. A test that needs an isolated
+   * cache passes its own here rather than mounting a react-query `QueryClientProvider` (which this
+   * package does not export — see the header). Defaults to {@link getToolkitQueryClient}; a host
+   * never passes it, since a different client under this provider loses the session wipe and
+   * persistence.
+   */
+  client?: QueryClientType;
+}
+
+export function ToolkitQueryProvider({ children, client }: ToolkitQueryProviderProps) {
+  return (
+    <QueryClientProvider client={client ?? getToolkitQueryClient()}>{children}</QueryClientProvider>
+  );
 }
 
 /** The client toolkit panels fetch through. Passing the singleton explicitly means this resolves
@@ -185,10 +207,10 @@ export {
 // The toolkit's react-query, for hosts: import these from here rather than from a copy of your own,
 // so every query in the tab shares ONE client, ONE cache and the session wipe (see the header).
 // `useQueryClient` is deliberately absent — call `useToolkitQueryClient()`, which cannot resolve to
-// a different client than the one the toolkit's hooks read.
+// a different client than the one the toolkit's hooks read — and so is `QueryClientProvider`: the
+// toolkit's context is provided by <ToolkitQueryProvider> alone (see the header).
 export {
   QueryClient,
-  QueryClientProvider,
   useQuery,
   useQueries,
   useMutation,

@@ -6,6 +6,7 @@
 | The default staleness window | hardcoded in the cache-client factory | `300,000` ms (5 min) | Client-wide default staleness for every query built on this client |
 | The default retry count | hardcoded in the cache-client factory | `1` | Client-wide default retry count for every query built on this client |
 | The mounted subtree | required prop of the cache provider component | none (required) | Subtree the provider mounts its underlying cache-provider wrapper around |
+| The test client | optional prop of the cache provider component, for tests only | the browser singleton | A client to hand down instead of the singleton, so a test gets an isolated cache without the library's own provider |
 
 None of these values is exposed through a caller-facing setter (no
 configuration function exists in this component, unlike the [adhsdk.ingredient.data.services.resource-data](cookbook:ec6e6ca5-8780-4ce2-8b3a-087adc50ed35)

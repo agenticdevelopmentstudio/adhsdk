@@ -82,7 +82,7 @@ expect server-fetched data to "already be there" on first paint.
 
 
 **Decision**: The query module re-exports the cache library's hooks and classes, and hosts import them from it instead of keeping their own copy.
-**Rationale**: Two copies of the library mean two contexts and two caches. A host's invalidation then silently misses every toolkit query, its cache is never cleared on a change of user, and it is never persisted. One copy, reached through one module, removes the class of bug rather than one instance of it. The client-reading hook is left out so a host cannot resolve a different client than the toolkit's.
+**Rationale**: Two copies of the library mean two contexts and two caches. A host's invalidation then silently misses every toolkit query, its cache is never cleared on a change of user, and it is never persisted. One copy, reached through one module, removes the class of bug rather than one instance of it. The client-reading hook is left out so a host cannot resolve a different client than the toolkit's, and the library's provider is left out so a host cannot publish its own client into the toolkit's context; the toolkit's cache provider is the only provider, and its optional client exists for tests.
 **Approved**: pending
 
 **Decision**: Persistence is opt-in per host, allowlisted by key, and denylisted inside the resource-data keys.

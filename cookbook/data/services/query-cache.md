@@ -152,11 +152,17 @@ default failure message.
 ### Shared react-query for hosts
 
 - **hooks-re-exported**: the query module MUST re-export the cache library's
-  query, queries and mutation hooks, its client and provider classes, and the
-  types a host's own queries need, from the same copy its own hooks use, so a
-  host needs no copy of its own. It MUST NOT re-export the library's
-  client-reading hook; the consumer accessor is the only way to read the
-  client from a component.
+  query, queries and mutation hooks, its client class, and the types a host's
+  own queries need, from the same copy its own hooks use, so a host needs no
+  copy of its own. It MUST NOT re-export the library's client-reading hook; the
+  consumer accessor is the only way to read the client from a component. It
+  MUST NOT re-export the library's provider component either: imported from
+  the toolkit's copy, a host's provider with its own client would publish into
+  the context the toolkit's hooks read, and every toolkit panel under it would
+  fetch through a client with no session wipe and no persistence.
+- **provider-test-client**: the cache provider component MAY take an optional
+  client, for tests only, and MUST hand down the browser singleton when none is
+  given.
 
 ### Persistence
 
@@ -250,7 +256,8 @@ component.
 | query-cache-034 | persistence-follows-session | Change from subject `'user-1'` to `'user-2'` with both entries stored, then wait past the throttle | `'user-1'`'s entry is deleted and stays deleted; `'user-2'`'s queries are hydrated |
 | query-cache-035 | persistence-follows-session | Change subject through the cross-tab storage notification | The previous subject's entry is deleted |
 | query-cache-036 | persistence-follows-session | Sign out with two entries stored, then write a query and wait past the throttle | The store is empty, the memory cache is cleared, and nothing more is written |
-| query-cache-037 | hooks-re-exported | Seed the singleton, then render a component using the re-exported query hook under the cache provider | The hook returns the seeded data, the consumer accessor returns the singleton, and no client-reading hook is exported |
+| query-cache-037 | hooks-re-exported | Seed the singleton, then render a component using the re-exported query hook under the cache provider | The hook returns the seeded data, the consumer accessor returns the singleton, and neither the client-reading hook nor the library's provider is exported |
+| query-cache-038 | provider-test-client | Render one cache provider given a test client and one given none, and read the context under each | The first hands down the test client; the second hands down the browser singleton |
 ## Edge Cases
 
 - **Null/empty input**: the session-watch guard's initial last-seen subject
@@ -318,6 +325,7 @@ component.
 | The default staleness window | hardcoded in the cache-client factory | `300,000` ms (5 min) | Client-wide default staleness for every query built on this client |
 | The default retry count | hardcoded in the cache-client factory | `1` | Client-wide default retry count for every query built on this client |
 | The mounted subtree | required prop of the cache provider component | none (required) | Subtree the provider mounts its underlying cache-provider wrapper around |
+| The test client | optional prop of the cache provider component, for tests only | the browser singleton | A client to hand down instead of the singleton, so a test gets an isolated cache without the library's own provider |
 
 None of these values is exposed through a caller-facing setter (no
 configuration function exists in this component, unlike the [adhsdk.ingredient.data.services.resource-data](cookbook:ec6e6ca5-8780-4ce2-8b3a-087adc50ed35)
@@ -552,7 +560,7 @@ expect server-fetched data to "already be there" on first paint.
 
 
 **Decision**: The query module re-exports the cache library's hooks and classes, and hosts import them from it instead of keeping their own copy.
-**Rationale**: Two copies of the library mean two contexts and two caches. A host's invalidation then silently misses every toolkit query, its cache is never cleared on a change of user, and it is never persisted. One copy, reached through one module, removes the class of bug rather than one instance of it. The client-reading hook is left out so a host cannot resolve a different client than the toolkit's.
+**Rationale**: Two copies of the library mean two contexts and two caches. A host's invalidation then silently misses every toolkit query, its cache is never cleared on a change of user, and it is never persisted. One copy, reached through one module, removes the class of bug rather than one instance of it. The client-reading hook is left out so a host cannot resolve a different client than the toolkit's, and the library's provider is left out so a host cannot publish its own client into the toolkit's context; the toolkit's cache provider is the only provider, and its optional client exists for tests.
 **Approved**: pending
 
 **Decision**: Persistence is opt-in per host, allowlisted by key, and denylisted inside the resource-data keys.

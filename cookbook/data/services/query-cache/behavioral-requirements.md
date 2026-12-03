@@ -102,11 +102,17 @@ default failure message.
 ### Shared react-query for hosts
 
 - **hooks-re-exported**: the query module MUST re-export the cache library's
-  query, queries and mutation hooks, its client and provider classes, and the
-  types a host's own queries need, from the same copy its own hooks use, so a
-  host needs no copy of its own. It MUST NOT re-export the library's
-  client-reading hook; the consumer accessor is the only way to read the
-  client from a component.
+  query, queries and mutation hooks, its client class, and the types a host's
+  own queries need, from the same copy its own hooks use, so a host needs no
+  copy of its own. It MUST NOT re-export the library's client-reading hook; the
+  consumer accessor is the only way to read the client from a component. It
+  MUST NOT re-export the library's provider component either: imported from
+  the toolkit's copy, a host's provider with its own client would publish into
+  the context the toolkit's hooks read, and every toolkit panel under it would
+  fetch through a client with no session wipe and no persistence.
+- **provider-test-client**: the cache provider component MAY take an optional
+  client, for tests only, and MUST hand down the browser singleton when none is
+  given.
 
 ### Persistence
 

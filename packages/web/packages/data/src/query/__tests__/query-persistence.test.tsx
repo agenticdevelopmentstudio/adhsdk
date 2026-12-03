@@ -278,5 +278,31 @@ describe('the re-exported react-query', () => {
     expect(screen.getByTestId('rows')).toHaveTextContent('seeded')
     expect(seen).toBe(client)
     expect('useQueryClient' in mod).toBe(false)
+    // A host cannot mount the toolkit's context with its own client: the provider is not exported.
+    expect('QueryClientProvider' in mod).toBe(false)
+  })
+
+  it('query-cache-038 ToolkitQueryProvider hands down a test-supplied client, and the toolkit one by default', async () => {
+    const mod = await freshQueryModule()
+    const isolated = new mod.QueryClient()
+    let inside: unknown
+    let byDefault: unknown
+    function Probe({ onClient }: { onClient: (c: unknown) => void }) {
+      // The context value, read with the toolkit's own copy of the hook.
+      onClient(rq.useQueryClient())
+      return null
+    }
+    render(
+      <>
+        <mod.ToolkitQueryProvider client={isolated}>
+          <Probe onClient={(c) => (inside = c)} />
+        </mod.ToolkitQueryProvider>
+        <mod.ToolkitQueryProvider>
+          <Probe onClient={(c) => (byDefault = c)} />
+        </mod.ToolkitQueryProvider>
+      </>,
+    )
+    expect(inside).toBe(isolated)
+    expect(byDefault).toBe(mod.getToolkitQueryClient())
   })
 })
