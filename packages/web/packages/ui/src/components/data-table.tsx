@@ -669,7 +669,7 @@ export function DataTable<T>({
         selectable && "focus-visible:ring-2 focus-visible:ring-apt-gold/25", className)}>
       <div role="row" className="sticky top-0 z-10 grid bg-apt-surface-2 text-xs font-medium text-apt-text-muted"
         style={{ gridTemplateColumns: template }}>
-        {renderedColumns.map((col) => (
+        {renderedColumns.map((col, colIndex) => (
           <div key={col.key} role="columnheader" data-col={col.key}
             aria-sort={sort?.key === col.key ? (sort.dir === "asc" ? "ascending" : "descending") : undefined}
             className={cn("relative px-3 py-2", col.align === "end" && "text-right", col.align === "center" && "text-center")}>
@@ -680,7 +680,11 @@ export function DataTable<T>({
               </button>
             ) : col.header}
             {/* Resize handle on the column's TRAILING border (auto-size mode). Drag sets an explicit
-                px width; double-click drops it, so the column springs back to fitting its content. */}
+                px width; double-click drops it, so the column springs back to fitting its content.
+                It straddles the border, half over the next column, EXCEPT on the last column with
+                no filler track after it: there the border is the grid's own edge, and a handle half
+                past it made the scroller 3px wider than its box, so a horizontal scroll bar showed
+                on every such list (Hub Config) whether or not anything was cut off. */}
             {autoSizeColumns && col.resizable !== false && (
               <div
                 role="separator"
@@ -688,7 +692,8 @@ export function DataTable<T>({
                 aria-label={`Resize column ${col.key}`}
                 onPointerDown={(e) => onColumnDragStart(e, col.key)}
                 onDoubleClick={() => setWidth(col.key, null)}
-                className="absolute top-0 right-0 z-10 h-full w-1.5 translate-x-1/2 cursor-col-resize touch-none bg-transparent transition-colors hover:bg-apt-gold/40"
+                className={cn("absolute top-0 right-0 z-10 h-full w-1.5 cursor-col-resize touch-none bg-transparent transition-colors hover:bg-apt-gold/40",
+                  !(colIndex === renderedColumns.length - 1 && !needsFiller) && "translate-x-1/2")}
               />
             )}
           </div>
