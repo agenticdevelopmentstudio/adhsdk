@@ -108,7 +108,7 @@ function DialogHeader({ className, ...props }: React.ComponentProps<"div">) {
 // column (`sm:h-[…] flex flex-col`): `min-h-0` lets it shrink below its content there. A box
 // that scrolls clips at its padding edge on all four sides, so it is 4px larger than its content
 // each way (`-m-1 p-1`): a focus ring on a control at any edge of the body is drawn in full.
-function DialogBody({ className, ...props }: React.ComponentProps<"div">) {
+function DialogBody({ className, ...props }: React.ComponentProps<"div">): React.ReactElement {
   return (
     <div
       data-slot="dialog-body"
