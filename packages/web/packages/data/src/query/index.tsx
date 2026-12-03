@@ -16,11 +16,12 @@
 //
 // HOST CONTRACT: mount <ToolkitQueryProvider> once, above any toolkit feature
 // that fetches (EcosystemsFeature, TokensPanel, the ecosystem-invitation
-// hooks). A host's OWN queries go through this same client too: import
-// `useQuery`, `useQueries`, `useMutation`, `QueryClient` and their types from
-// `@adh-sdk/data/query` — they are re-exported below from the toolkit's copy —
-// and use `useToolkitQueryClient()` where it would call `useQueryClient()`. A
-// host that does that needs no react-query of its own, and should not keep one.
+// hooks). A host's OWN queries go through this same client too: import its
+// react-query hooks, helpers, classes and types from `@adh-sdk/data/query` —
+// the library's whole public surface is re-exported below from the toolkit's
+// copy, every type and every runtime value but the few listed there — and use
+// `useToolkitQueryClient()` where it would call `useQueryClient()`. A host that
+// does that needs no react-query of its own, and should not keep one.
 //
 // `QueryClientProvider` is deliberately NOT re-exported. It is the one export
 // that could undo the point of this module: imported from the toolkit's copy, a
@@ -206,27 +207,72 @@ export {
 
 // The toolkit's react-query, for hosts: import these from here rather than from a copy of your own,
 // so every query in the tab shares ONE client, ONE cache and the session wipe (see the header).
-// `useQueryClient` is deliberately absent — call `useToolkitQueryClient()`, which cannot resolve to
-// a different client than the one the toolkit's hooks read — and so is `QueryClientProvider`: the
-// toolkit's context is provided by <ToolkitQueryProvider> alone (see the header).
+//
+// EVERY TYPE the library exports comes through `export type *`. The RUNTIME values are listed, and
+// these are deliberately left out:
+//  - `useQueryClient` — call `useToolkitQueryClient()`, which cannot resolve to a different client
+//    than the one the toolkit's hooks read;
+//  - `QueryClientProvider`, `QueryClientContext` — the toolkit's context is provided by
+//    <ToolkitQueryProvider> alone (see the header);
+//  - `IsRestoringProvider` — restore is this package's job (./persist.ts), not a host's;
+//  - the library's internals and experiments (`noop`, `replaceEqualDeep`, `partialMatchKey`,
+//    `unsetMarker`, `dehydrateQuery`, `defaultScheduler`, `timeoutManager`, `environmentManager`,
+//    `experimental_streamedQuery`).
+// A left-out value is still visible as a TYPE, so importing it as a value fails at type-check.
+export type * from "@tanstack/react-query";
 export {
-  QueryClient,
+  // hooks
   useQuery,
   useQueries,
+  useInfiniteQuery,
+  useSuspenseQuery,
+  useSuspenseQueries,
+  useSuspenseInfiniteQuery,
+  usePrefetchQuery,
+  usePrefetchInfiniteQuery,
   useMutation,
+  useMutationState,
   useIsFetching,
   useIsMutating,
+  useIsRestoring,
+  useQueryErrorResetBoundary,
+  // option helpers
+  queryOptions,
+  infiniteQueryOptions,
+  mutationOptions,
   keepPreviousData,
-  type QueryClientConfig,
-  type QueryKey,
-  type QueryFunction,
-  type QueryFunctionContext,
-  type UseQueryOptions,
-  type UseQueryResult,
-  type UseMutationOptions,
-  type UseMutationResult,
-  type DefinedUseQueryResult,
-  type InvalidateQueryFilters,
+  skipToken,
+  // components
+  HydrationBoundary,
+  QueryErrorResetBoundary,
+  // classes
+  QueryClient,
+  QueryCache,
+  MutationCache,
+  Query,
+  Mutation,
+  QueryObserver,
+  QueriesObserver,
+  InfiniteQueryObserver,
+  MutationObserver,
+  CancelledError,
+  // hydration
+  dehydrate,
+  hydrate,
+  defaultShouldDehydrateQuery,
+  defaultShouldDehydrateMutation,
+  // utilities and managers
+  hashKey,
+  matchQuery,
+  matchMutation,
+  isCancelledError,
+  isServer,
+  shouldThrowError,
+  focusManager,
+  onlineManager,
+  notifyManager,
+  dataTagSymbol,
+  dataTagErrorSymbol,
 } from "@tanstack/react-query";
 
 export {

@@ -38,6 +38,7 @@
 | query-cache-035 | persistence-follows-session | Change subject through the cross-tab storage notification | The previous subject's entry is deleted |
 | query-cache-036 | persistence-follows-session | Sign out with two entries stored, then write a query and wait past the throttle | The store is empty, the memory cache is cleared, and nothing more is written |
 | query-cache-037 | hooks-re-exported | Seed the singleton, then render a component using the re-exported query hook under the cache provider | The hook returns the seeded data, the consumer accessor returns the singleton, and neither the client-reading hook nor the library's provider is exported |
+| query-cache-045 | hooks-re-exported | Compare the query module's runtime exports with the library's | Every listed hook, helper, component, class and hydration function is the library's own value; the client-reading hook, the provider, the context object and the restoring-state provider are absent |
 | query-cache-038 | provider-test-client | Render one cache provider given a test client and one given none, and read the context under each | The first hands down the test client; the second hands down the browser singleton |
 | query-cache-039 | persistence-sweep | Configure with the subject's entry and another subject's entry stored | The other entry is deleted; the subject's entry is kept and hydrated |
 | query-cache-040 | persistence-sweep | Configure with no signed-in subject and an entry stored | The store is emptied |

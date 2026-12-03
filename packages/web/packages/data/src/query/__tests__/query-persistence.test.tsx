@@ -374,6 +374,26 @@ describe('the re-exported react-query', () => {
     expect('QueryClientProvider' in mod).toBe(false)
   })
 
+  it('query-cache-045 re-exports the library’s runtime surface from the same copy, minus the client readers and providers', async () => {
+    const mod = (await freshQueryModule()) as unknown as Record<string, unknown>
+    const lib = rq as unknown as Record<string, unknown>
+    for (const name of [
+      'useQuery', 'useQueries', 'useInfiniteQuery', 'useSuspenseQuery', 'useSuspenseQueries',
+      'useSuspenseInfiniteQuery', 'usePrefetchQuery', 'usePrefetchInfiniteQuery', 'useMutation',
+      'useMutationState', 'useIsFetching', 'useIsMutating', 'useIsRestoring',
+      'useQueryErrorResetBoundary', 'queryOptions', 'infiniteQueryOptions', 'mutationOptions',
+      'keepPreviousData', 'skipToken', 'HydrationBoundary', 'QueryErrorResetBoundary', 'QueryClient',
+      'QueryCache', 'MutationCache', 'dehydrate', 'hydrate', 'hashKey', 'matchQuery', 'matchMutation',
+      'focusManager', 'onlineManager',
+    ]) {
+      // Identity with the toolkit's own copy: a second copy would be a second context.
+      expect(mod[name], name).toBe(lib[name])
+    }
+    for (const name of ['useQueryClient', 'QueryClientProvider', 'QueryClientContext', 'IsRestoringProvider']) {
+      expect(name in mod, name).toBe(false)
+    }
+  })
+
   it('query-cache-038 ToolkitQueryProvider hands down a test-supplied client, and the toolkit one by default', async () => {
     const mod = await freshQueryModule()
     const isolated = new mod.QueryClient()

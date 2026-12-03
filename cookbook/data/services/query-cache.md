@@ -152,14 +152,17 @@ default failure message.
 ### Shared react-query for hosts
 
 - **hooks-re-exported**: the query module MUST re-export the cache library's
-  query, queries and mutation hooks, its client class, and the types a host's
-  own queries need, from the same copy its own hooks use, so a host needs no
-  copy of its own. It MUST NOT re-export the library's client-reading hook; the
+  whole public surface from the same copy its own hooks use, so a host needs no
+  copy of its own: every type, and every runtime hook, option helper,
+  component, class, hydration function and utility except those named here and
+  the library's internals and experiments. It MUST NOT re-export the library's client-reading hook; the
   consumer accessor is the only way to read the client from a component. It
   MUST NOT re-export the library's provider component either: imported from
   the toolkit's copy, a host's provider with its own client would publish into
   the context the toolkit's hooks read, and every toolkit panel under it would
-  fetch through a client with no session wipe and no persistence.
+  fetch through a client with no session wipe and no persistence. For the same
+  reason it MUST NOT re-export the library's context object or its
+  restoring-state provider.
 - **provider-test-client**: the cache provider component MAY take an optional
   client, for tests only, and MUST hand down the browser singleton when none is
   given.
@@ -272,6 +275,7 @@ component.
 | query-cache-035 | persistence-follows-session | Change subject through the cross-tab storage notification | The previous subject's entry is deleted |
 | query-cache-036 | persistence-follows-session | Sign out with two entries stored, then write a query and wait past the throttle | The store is empty, the memory cache is cleared, and nothing more is written |
 | query-cache-037 | hooks-re-exported | Seed the singleton, then render a component using the re-exported query hook under the cache provider | The hook returns the seeded data, the consumer accessor returns the singleton, and neither the client-reading hook nor the library's provider is exported |
+| query-cache-045 | hooks-re-exported | Compare the query module's runtime exports with the library's | Every listed hook, helper, component, class and hydration function is the library's own value; the client-reading hook, the provider, the context object and the restoring-state provider are absent |
 | query-cache-038 | provider-test-client | Render one cache provider given a test client and one given none, and read the context under each | The first hands down the test client; the second hands down the browser singleton |
 | query-cache-039 | persistence-sweep | Configure with the subject's entry and another subject's entry stored | The other entry is deleted; the subject's entry is kept and hydrated |
 | query-cache-040 | persistence-sweep | Configure with no signed-in subject and an entry stored | The store is emptied |
