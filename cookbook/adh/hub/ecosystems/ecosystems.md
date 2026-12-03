@@ -1145,8 +1145,10 @@ component.
   exported `ecosystemFeatureKeys` (`catalog`, `provisioned(id)`,
   `availability(id)`), and the wire rows `CatalogRow` and `ProvisionedRow`
   are exported beside it (`provisioned_by` optional on the wire, mapped to
-  `null`); `workspace-bootstrap.ts` imports all three to type and seed its
-  `catalog` and `features` (**features-query-keys-exported**). This data has no counterpart in the
+  `null`); `workspace-bootstrap.ts` imports `CatalogRow` and `ProvisionedRow`
+  to type its wire body (its `catalog` and `features`) and seeds nothing
+  itself - a caller that holds a bootstrap seeds these hooks' caches with
+  `ecosystemFeatureKeys` (**features-query-keys-exported**). This data has no counterpart in the
   other reference implementation.
 
   `feature-requirements.ts` holds the pure rules (`requiredClosure`,
