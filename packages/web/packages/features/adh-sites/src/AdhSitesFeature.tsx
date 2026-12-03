@@ -100,27 +100,44 @@ function NewSiteTool({ manager, member, onNew }: { manager: boolean; member: boo
   );
 }
 
+/** What {@link useMovedSite} needs to know of the workspace's own ecosystem before it decides. */
+interface OwnSites {
+  /** The scope and, for a manager, the managed lists have settled: neither loading nor re-reading. */
+  settled: boolean;
+  /** A manager's own lists, archived included, hold the slug: the site is here, whatever the owner
+   *  list says (it leaves archived sites out, and may not have re-read a site just made). */
+  holdsSlug: boolean;
+}
+
 /**
  * Where a site asked for at `/<workspace>/sites/<slug>` is served now, read from the workspace
  * handle's owner list by the visitor pane's rule (`ownerSiteAt`): null while that is the workspace's
- * own site, or no site, or `slug` is undefined. `onMoved` is told once per address, read through a
- * ref because a host passes a new one on every render.
+ * own site, or no site, or `slug` is undefined. It decides only on settled reads: a cached list
+ * re-reading after a write may not hold a site just made, and would send its manager to another
+ * ecosystem's site of the same slug. `onMoved` is told once per address (a background re-read can
+ * take the answer away and give it back), read through a ref because a host passes a new one on
+ * every render.
  */
 function useMovedSite(
   slug: string | undefined,
   workspaceSlug: string,
   onMoved: ((path: string) => void) | undefined,
+  own: OwnSites,
 ): string | null {
   const owner = workspaceSlug.toLowerCase();
   const asked = slug !== undefined && onMoved !== undefined;
   const list = useOwnerSites(asked ? owner : undefined);
-  const movedTo = asked ? ownerSiteAt(list.data, owner, slug).movedTo : null;
+  const settled = own.settled && list.data !== undefined && !list.isFetching;
+  const movedTo = asked && settled && !own.holdsSlug ? ownerSiteAt(list.data, owner, slug).movedTo : null;
   const onMovedRef = useRef(onMoved);
   useEffect(() => {
     onMovedRef.current = onMoved;
   });
+  const told = useRef<string | null>(null);
   useEffect(() => {
-    if (movedTo) onMovedRef.current?.(movedTo);
+    if (!movedTo || told.current === movedTo) return;
+    told.current = movedTo;
+    onMovedRef.current?.(movedTo);
   }, [movedTo]);
   return movedTo;
 }
@@ -138,12 +155,20 @@ export function AdhSitesFeature(props: AdhSitesFeatureProps): ReactElement {
 function SitesFeatureBody({ workspaceSlug, path, navigate, ecosystemId, onMoved }: AdhSitesFeatureProps): ReactElement {
   const scope = useSitesScope(workspaceSlug, ecosystemId);
   const view = parseSitesPath(path);
-  const movedTo = useMovedSite(view.kind === "site" && !ecosystemId ? view.slug : undefined, workspaceSlug, onMoved);
   const manager = scope.status === "ready" && scope.canManage;
   const member = scope.status === "ready" && !scope.canManage;
 
   const managed = useManagedSites(manager ? scope.ecosystemId : undefined);
   const archivedQuery = useManagedSites(manager ? scope.ecosystemId : undefined, "archived");
+  const askedSlug = view.kind === "site" && !ecosystemId ? view.slug : undefined;
+  const movedTo = useMovedSite(askedSlug, workspaceSlug, onMoved, {
+    settled:
+      scope.status !== "loading" &&
+      (!manager ||
+        (!managed.isPending && !managed.isFetching && !archivedQuery.isPending && !archivedQuery.isFetching)),
+    holdsSlug:
+      manager && [...(managed.data ?? []), ...(archivedQuery.data ?? [])].some((s) => s.slug === askedSlug),
+  });
   const owned = useOwnerSites(member ? scope.owner : undefined);
   // The ecosystem's handle in its sites' addresses. The workspace's own ecosystem is named by the
   // workspace, so its slug stands in until the read lands (and for a member, who may not read
