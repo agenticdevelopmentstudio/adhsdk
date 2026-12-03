@@ -345,6 +345,8 @@ router, and a downstream OAuth-return-origin sync process.
   registry cannot import, and stamping a frozen copy here would recreate the drift
   those modules exist to prevent.
 
+- **extra-redirect-query-match**: An `extraRedirects` entry MAY carry `has`, a list of query conditions (`{ type: 'query', key, value? }`) passed unchanged to Next's `redirects()`, so a redirect can match on the query as well as the path. The `admin` entry MUST use it to send `/customer-data?tab=<part>` (`emergency`, `history`, `requests`) permanently to `/customer-data/<part>`, so a link from when the parts were tabs lands on its part before anything renders.
+
 ### Reserved slugs
 
 - **reserved-slug-per-site-lookup**: Reserved-slug lookup MUST look up the given
@@ -570,6 +572,7 @@ Not applicable: this is the site family's data registry and routing-resolution m
 | site-registry-076 | host-for-env-wildcard-pattern | `hostForEnv` for `product-sites` in production, staging, testing and local (traced to "gives a wildcard site its host pattern per env, the env after the `*.`") | `*.agenticdeveloperhub.com`, `*.staging.agenticdeveloperhub.com`, `*.testing.agenticdeveloperhub.com`, `*.agenticdeveloperhub.com`; none contains the site's `prodHost` |
 | site-registry-077 | wildcard-site-has-no-single-url | Cross-site link construction, the cross-site URL builder and the production URL builder for `product-sites`, in every env, and `siteIdentity`, `siteMetadata` and `siteSitemap` for it, including local with `NEXT_PUBLIC_LOCAL_SITES` naming it (traced to "refuses a single URL for a wildcard site, in every env" and "still refuses a wildcard site when the local list names it") | Each throws `product-sites is a wildcard site; it has no single URL` |
 | site-registry-078 | sso-return-origins-partitioned-by-env | The return-origin list in production, staging and testing (traced to "never allows a wildcard site origin, nor any `*`, in any env") | No origin contains `*` or `product-sites.agenticdeveloperhub.com`; the production list has one origin per site that is not external, not `nativeApp` and not a wildcard site |
+| site-registry-079 | extra-redirect-query-match | The `admin` entry's `extraRedirects` (traced to `build-fields.test.ts`'s admin pin) | Three entries with source `/customer-data` and `has` `[{ type: 'query', key: 'tab', value: <part> }]`, each to `/customer-data/<part>`, permanent |
 ## Edge Cases
 
 - **Null and empty input** (MUST): Building the workspace link for an empty slug
@@ -891,7 +894,7 @@ the page it sends the reader to.
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
-| 4.0.0 | 2026-12-03 | Mike Fullerton | The admin share lists Customer Data Access and its three part pages; the old support pages are redirects. |
+| 4.0.0 | 2026-12-03 | Mike Fullerton | The admin share lists Customer Data Access and its three part pages; the old support pages are redirects. extraRedirects may match on the query (has), for the admin site's ?tab= links. |
 | 3.0.0 | 2026-11-26 | Mike Fullerton | The product-site hub segment replaces admin-site |
 | 2.0.0 | 2026-11-26 | Mike Fullerton | Breaking: the 'product-admin' SiteId is renamed 'product-sites': the wildcard site (wildcardHost, env after the handle, hostForEnv patterns, single-URL helpers and siteIdentity refuse it, no SSO origin), not admin-gated and unlisted; its share under /admin |
 | 1.6.1 | 2026-11-24 | Mike Fullerton | workspace-route-not-derived-from-has-home names myagenticdevteam: hasHome true, no workspace route |

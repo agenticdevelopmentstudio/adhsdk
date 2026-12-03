@@ -278,6 +278,8 @@
   registry cannot import, and stamping a frozen copy here would recreate the drift
   those modules exist to prevent.
 
+- **extra-redirect-query-match**: An `extraRedirects` entry MAY carry `has`, a list of query conditions (`{ type: 'query', key, value? }`) passed unchanged to Next's `redirects()`, so a redirect can match on the query as well as the path. The `admin` entry MUST use it to send `/customer-data?tab=<part>` (`emergency`, `history`, `requests`) permanently to `/customer-data/<part>`, so a link from when the parts were tabs lands on its part before anything renders.
+
 ### Reserved slugs
 
 - **reserved-slug-per-site-lookup**: Reserved-slug lookup MUST look up the given
