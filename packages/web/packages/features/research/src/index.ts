@@ -14,3 +14,7 @@ export { ResearchFeature } from "./ResearchFeature";
 // `renderFeaturePanel("research")` arm is the only such call site and it is unreached
 // (`research` is in no topic list), so today every render goes through ResearchFeature.
 export { ResearchPane } from "./ResearchPane";
+
+// The idle warmer: the pane's five first reads, under the exact keys the pane reads, from the
+// same definitions (./first-read).
+export { warmResearch } from "./first-read";
