@@ -43,7 +43,7 @@ import {
 
 // Named `adminTopics.ts`, not the bare `topics.ts` the admin site's old admin-shell.tsx would
 // suggest: `abstractr` already has `topics`/`topics.tsx` claimed by three other feature packages
-// (adh/help, adh-products, games) and blocks a fourth generic collision. The distinctive names
+// (adh/help, `@adh-features/products`, games) and blocks a fourth generic collision. The distinctive names
 // this repo's newer topic-list modules use (registryTopics.tsx, entryTopics.tsx, heldTopics.ts,
 // projectTopics.tsx) are the convention to follow going forward, not the older bare name.
 
