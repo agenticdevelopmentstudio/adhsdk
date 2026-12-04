@@ -272,7 +272,7 @@ export const SITES: SiteDef[] = [
   // and this site's own workspace auth-gated an iframe of the published static bundle.
   // That bridge is gone: the bundle is one artifact, identical for every user and every
   // organization, so a workspace-scoped route rendering it promised a scoping it did not
-  // have. Both surfaces now render the family's placeholder (@adh-features/site-homes/sites/narratives)
+  // have. Both surfaces now render the family's placeholder (@adh-features/site-homes/narratives)
   // until the feature is backed by the adh backend and actually scoped. Has
   // testing+staging+production Vercel tiers (hasTesting:true) so cross-site SSO allows
   // testing.<domain>.
