@@ -16,7 +16,7 @@
 | LiveSite gone | Muted note `This site is not available.`, or the host's `gone` node when given |
 | LiveSite error | Red alert note with the feed's error text |
 | LiveSite no page | Muted note `This site has no page yet.`, or the host's `noPage` node when given |
-| LiveSite unfed | The host's `unfed` node when given, after the skeleton while the logs and files load; otherwise the page, its empty parts drawn by `renderEmptyPart` or not at all |
+| LiveSite unfed | The host's `unfed` node when given, after the skeleton while the logs load for a page that shows a log stream; otherwise the page, its empty parts drawn by `renderEmptyPart` or not at all |
 | LiveSite ready | SiteRenderer output; redrawn as the feed's data, logs and files change |
 
 Not applicable: pressed, focused and disabled states. The renderer and the placeholder have no control of their own; interactive parts (links, the Download button, accordion triggers) belong to the shared UI components the adapters wrap.

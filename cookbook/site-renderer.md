@@ -175,7 +175,7 @@ The renderer owns the page frame, the placeholder and the LiveSite states; each 
 | LiveSite gone | Muted note `This site is not available.`, or the host's `gone` node when given |
 | LiveSite error | Red alert note with the feed's error text |
 | LiveSite no page | Muted note `This site has no page yet.`, or the host's `noPage` node when given |
-| LiveSite unfed | The host's `unfed` node when given, after the skeleton while the logs and files load; otherwise the page, its empty parts drawn by `renderEmptyPart` or not at all |
+| LiveSite unfed | The host's `unfed` node when given, after the skeleton while the logs load for a page that shows a log stream; otherwise the page, its empty parts drawn by `renderEmptyPart` or not at all |
 | LiveSite ready | SiteRenderer output; redrawn as the feed's data, logs and files change |
 
 Not applicable: pressed, focused and disabled states. The renderer and the placeholder have no control of their own; interactive parts (links, the Download button, accordion triggers) belong to the shared UI components the adapters wrap.
@@ -483,8 +483,8 @@ The renderer writes to `console.error` only; it uses no logging library. The syn
   **Rationale**: Every template carried demo text in these elements and a new site kept it, so a site named "testing 123" opened under "Narratives run notes". Drawing the site's own text makes a rename in Settings rename the page heading, with nothing to keep in step.
   **Approved**: yes
 
-- **Decision**: LiveSite decides a page is unfed only once the feed's logs and files have loaded, drawing the skeleton until then, and only when the host passes `unfed`.
-  **Rationale**: The feed paints as soon as the site and its data are in (adh-sites-ui phase 6), so the logs and files can still be on their way; deciding earlier would flash the unfed state, or the page's empty parts, on a site that has only logs or files. A host that passes no `unfed` has nothing to flash, so its page draws at once.
+- **Decision**: LiveSite decides a page is unfed from what the page reads (its data keys and log streams, never a file), only once the feed's logs have loaded for a page that shows a log stream, drawing the skeleton until then, and only when the host passes `unfed`.
+  **Rationale**: The feed paints as soon as the site and its data are in (adh-sites-ui phase 6), so the logs can still be on their way; deciding earlier would flash the unfed state, or the page's empty parts, on a page fed only by its logs. A file feeds no part, so a page is not fed by one and does not wait for the files. A host that passes no `unfed` has nothing to flash, so its page draws at once.
   **Approved**: pending
 
 - **Decision**: A site with nothing to draw takes the host's `noPage` node, the same way `gone` does, and a `root` that names no element counts as nothing to draw.
