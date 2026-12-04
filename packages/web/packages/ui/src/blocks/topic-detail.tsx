@@ -1309,30 +1309,6 @@ export function TopicRail({
     if (top < list.scrollTop) list.scrollTop = top
     else if (bottom > list.scrollTop + list.clientHeight) list.scrollTop = bottom - list.clientHeight
   }, [highlighted, suggestions.length])
-  // As tall as the room below the field, and no taller. The list hangs over the rail's rows, which
-  // are hidden while it stands in for them, so a fixed ceiling (it had one, of 288px) left a short box
-  // over an empty rail (Mike, 2026-12-04: "it should use as much vertical space as it has
-  // available"). The box that clips the rows (a cascade's child menu hugs its rows,
-  // `overflow-hidden`) is still the floor: past it the last options were out of reach, where no
-  // scrollbar could bring them back; the window's bottom is the floor when that comes first.
-  // Measured again when the window resizes, since the room is now the only cap.
-  const suggestionsOpen = searchOpen && suggestions.length > 0
-  useLayoutEffect(() => {
-    const list = suggestionsRef.current
-    if (!suggestionsOpen || !list) return
-    const fit = () => {
-      let clip = list.parentElement
-      while (clip && getComputedStyle(clip).overflowY === "visible") clip = clip.parentElement
-      // The clip box may itself run below the window (a page that scrolls): the window's own
-      // bottom is then the floor, or the list's last options would sit off screen.
-      const floor = Math.min(clip ? clip.getBoundingClientRect().bottom : Infinity, window.innerHeight)
-      const room = floor - list.getBoundingClientRect().top
-      list.style.maxHeight = room > 0 ? `${Math.floor(room)}px` : ""
-    }
-    fit()
-    window.addEventListener("resize", fit)
-    return () => window.removeEventListener("resize", fit)
-  }, [suggestionsOpen])
   // The topic a suggestion chose, until the list shows it selected: it may be far down a long
   // list, scrolled out of sight behind the suggestions. Keyed on `selectedId` as well, because a
   // host may select it a render (or a route change) later. A link row selects nothing, so it is
@@ -1361,6 +1337,40 @@ export function TopicRail({
   const noMatchShown = searchShown && !listSearch.live && queryActive && !pendingQuery && suggestions.length === 0
   // The autocomplete is on screen exactly when this holds.
   const suggestionsShown = searchShown && (suggestions.length > 0 || searchingShown || noMatchShown)
+  // As tall as the room below the field, and no taller. The list hangs over the rail's rows, which
+  // are hidden while it stands in for them, so a fixed ceiling (it had one, of 288px) left a short box
+  // over an empty rail (Mike, 2026-12-04: "it should use as much vertical space as it has
+  // available"). The box that clips the rows (a cascade's child menu hugs its rows,
+  // `overflow-hidden`) is still the floor: past it the last options were out of reach, where no
+  // scrollbar could bring them back; the window's bottom is the floor when that comes first.
+  // The room is the only cap, so it is measured again whenever it can change: the window resizes,
+  // anything scrolls, or the clip box changes size. Keyed on the list being ON SCREEN
+  // (`searchShown`), not on the field being open: a toolbar that comes back mounts a new list.
+  const suggestionListShown = searchShown && suggestions.length > 0
+  useLayoutEffect(() => {
+    const list = suggestionsRef.current
+    if (!suggestionListShown || !list) return
+    let clip = list.parentElement
+    while (clip && getComputedStyle(clip).overflowY === "visible") clip = clip.parentElement
+    const fit = () => {
+      // The clip box may itself run below the window (a page that scrolls): the window's own
+      // bottom is then the floor, or the list's last options would sit off screen.
+      const floor = Math.min(clip ? clip.getBoundingClientRect().bottom : Infinity, window.innerHeight)
+      // No room is no height, never no cap: an uncapped list runs past the floor.
+      list.style.maxHeight = `${Math.max(0, Math.floor(floor - list.getBoundingClientRect().top))}px`
+    }
+    fit()
+    window.addEventListener("resize", fit)
+    // Capture: a scroll does not bubble, and any scrolling ancestor moves the field.
+    window.addEventListener("scroll", fit, true)
+    const watch = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(fit)
+    if (clip) watch?.observe(clip)
+    return () => {
+      window.removeEventListener("resize", fit)
+      window.removeEventListener("scroll", fit, true)
+      watch?.disconnect()
+    }
+  }, [suggestionListShown])
   // Reveal the topic a suggestion chose (see `revealChosen`). Not while a host's rows are still
   // catching up with the query that choosing cleared: a reveal run against the narrowed rows was
   // used up, and the full list arrived with the chosen row off-screen. Keyed on `sig` too, so it

@@ -107,7 +107,7 @@ The file also exports small shared pieces: `ListToolButton` (one icon tool on a 
 - **suggest-matches**: While the query is non-blank and `search.live` is false, the panel MUST list the matching, enabled rows (label or sublabel, case-folded, in list order) as a listbox of options under the field, with the first highlighted, and MUST keep every rail row in the list (hidden visually, not unmounted, while suggestions show).
 - **underline-match**: Each suggestion MUST underline the first case-folded occurrence of the query in its label, and in its sublabel, mapping positions back to the original text even when case-folding changes its length.
 - **show-suggestion-sublabel**: A suggestion for a row with a sublabel MUST show that sublabel beside the label, so a match made on the sublabel is visible in the option.
-- **fill-room-below-field**: The suggestion list MUST be as tall as its options need up to the room between the field and the bottom of the box that clips it or the bottom of the viewport, whichever comes first, MUST scroll beyond that, MUST NOT have a fixed maximum height, and MUST measure the room again when the window resizes.
+- **fill-room-below-field**: The suggestion list MUST be as tall as its options need up to the room between the field and the bottom of the box that clips it or the bottom of the viewport, whichever comes first, MUST scroll beyond that, MUST NOT have a fixed maximum height, MUST measure the room again when the window resizes, when anything scrolls and when that box changes size, and MUST have no height when there is no room.
 - **navigate-suggestions**: Arrow Down and Arrow Up MUST move the highlight through the suggestions, wrapping at both ends, without moving the caret; typing MUST reset the highlight; the pointer MUST take the highlight only when it moves.
 - **choose-suggestion**: Enter or a click on a suggestion MUST select that row as a click on it would, dismiss the filter and clear the query; it MUST NOT call `onSelect` for the row already selected (a link row always calls it), and MUST scroll the chosen row into view once the list shows it selected (never for a link row).
 - **ignore-ime-enter**: Enter while an IME composition is active MUST NOT choose a suggestion.
@@ -266,7 +266,8 @@ The file also exports small shared pieces: `ListToolButton` (one icon tool on a 
 | T86 | name-disabled-create | `newDisabled`, no `newLabel`, no reason | named "New"; tooltip "New" |
 | T87 | show-suggestion-sublabel | topic-rail-toolbar.test: query "a" over Alpha (sublabel "first") and Beta | Alpha's option shows "first" dim beside the label; Beta's shows no sublabel |
 | T88 | underline-match | topic-rail-toolbar.test: query "IRS" | "irs" underlined in Alpha's sublabel; nothing underlined in its label |
-| T89 | fill-room-below-field | topic-rail-toolbar.test: clip box bottom 200, then 700, then 500 below the window, list top 120, window resize | max-height "80px", then "580px", then the window's height less 120; no fixed ceiling |
+| T89 | fill-room-below-field | topic-rail-toolbar.test: clip box bottom 200, then 700, then 500 below the window, list top 120, window resize | max-height "80px", then "580px", then the window's height less 120; then clip bottom 300 and 100 on a scroll: "180px", "0px"; no fixed ceiling |
+
 ## Edge Cases
 
 - **Empty list**: MUST show `emptyLabel` in a paragraph. With a self-filtering rail and an empty result the paragraph MUST read "Nothing matches" with the query; a controlled host keeps its own label, because its empty list may still be loading.

@@ -708,7 +708,7 @@ describe('the suggestions inside a clipping box', () => {
     expect(list.className).not.toMatch(/\bmax-h-/)
   })
 
-  it('are as tall as the room left in the box that clips them, and follow it when the window resizes', () => {
+  it('are as tall as the room left in the box that clips them, and follow it when the window resizes or anything scrolls', () => {
     let floor = 200
     const real = Element.prototype.getBoundingClientRect
     Element.prototype.getBoundingClientRect = function (this: Element) {
@@ -733,6 +733,15 @@ describe('the suggestions inside a clipping box', () => {
       floor = window.innerHeight + 500
       fireEvent(window, new Event('resize'))
       expect(screen.getByRole('listbox').style.maxHeight).toBe(`${window.innerHeight - 120}px`)
+      // A scroll moves the field without resizing anything: measured again (a scroll does not
+      // bubble, so it is heard in the capture phase, from whichever box scrolled).
+      floor = 300
+      fireEvent.scroll(document.body)
+      expect(screen.getByRole('listbox').style.maxHeight).toBe('180px')
+      // No room at all is no height. Never no cap: an uncapped list runs past the floor.
+      floor = 100
+      fireEvent.scroll(document.body)
+      expect(screen.getByRole('listbox').style.maxHeight).toBe('0px')
     } finally {
       Element.prototype.getBoundingClientRect = real
     }

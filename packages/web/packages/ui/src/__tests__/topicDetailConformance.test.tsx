@@ -803,8 +803,10 @@ describe('TopicDetail conformance vectors: filter', () => {
     render(rail({ title: 'Topics' }))
     fireEvent.click(filterButton())
     typeInto(field(), 'a')
-    const selectedOption = (): string | undefined =>
-      optionLabel(screen.getAllByRole('option').find((o) => o.getAttribute('aria-selected') === 'true')!) ?? undefined
+    const selectedOption = (): string | undefined => {
+      const on = screen.getAllByRole('option').find((o) => o.getAttribute('aria-selected') === 'true')
+      return on ? (optionLabel(on) ?? undefined) : undefined
+    }
     expect(options()).toEqual(['Alpha', 'Beta', 'Gamma'])
     key('ArrowDown')
     key('ArrowDown')
