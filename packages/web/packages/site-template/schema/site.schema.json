@@ -179,6 +179,21 @@
       "description": "Extra toolkit packages, as directories under the toolkit's `packages/web/packages/` (e.g. `releases`, `features/bitbag`), linked into the app.",
       "items": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*(/[a-z0-9][a-z0-9-]*)?$" }
     },
+    "repoPackages": {
+      "type": "object",
+      "description": "Package directories under websites/external/<repo>/packages/web/packages/, linked like toolkitPackages.",
+      "additionalProperties": false,
+      "properties": {
+        "adhintegrations": {
+          "type": "array",
+          "items": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*(/[a-z0-9][a-z0-9-]*)?$" }
+        },
+        "adhfeatures": {
+          "type": "array",
+          "items": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*(/[a-z0-9][a-z0-9-]*)?$" }
+        }
+      }
+    },
     "family": {
       "type": "string",
       "pattern": "^[a-z0-9][a-z0-9-]*$",

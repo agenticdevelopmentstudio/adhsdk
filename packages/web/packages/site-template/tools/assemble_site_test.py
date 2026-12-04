@@ -20,6 +20,7 @@ from pathlib import Path
 ASSEMBLE = Path(__file__).resolve().parent / "assemble_site.py"
 sys.path.insert(0, str(ASSEMBLE.parent))
 from assemble_site import RAISED_ROOT  # noqa: E402  (the prelude the roles and tokens are written on)
+from assemble_site import workspace_globs  # noqa: E402  (a sibling repo's pnpm-workspace.yaml globs)
 OUTPUT = "websites/main"
 
 
@@ -40,6 +41,20 @@ def with_imports(path: Path) -> str:
 def selectors(prelude: str) -> set[str]:
     """A prelude's selectors, whitespace-normalised and with one quote style."""
     return {" ".join(s.split()).replace('"', "'") for s in prelude.split(",") if s.strip()}
+
+
+def write_family_repo(site: Path, repo: str, packages: dict[str, dict], globs: tuple[str, ...] = ("./packages/*",)) -> Path:
+    """A sibling family repo mounted in the site repo at `websites/external/<repo>`: its
+    `packages/web/pnpm-workspace.yaml` listing `globs`, and one `packages/<dir>/package.json`
+    per entry of `packages` (dir -> manifest). Returns the repo's `packages/web`."""
+    web = site / "websites" / "external" / repo / "packages" / "web"
+    web.mkdir(parents=True, exist_ok=True)
+    (web / "pnpm-workspace.yaml").write_text("packages:\n" + "".join(f"  - '{glob}'\n" for glob in globs))
+    for package_dir, manifest in packages.items():
+        path = web / "packages" / package_dir / "package.json"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(manifest, indent=2))
+    return web
 
 
 def run(site: Path, *extra: str) -> subprocess.CompletedProcess[str]:
@@ -1528,6 +1543,144 @@ class AssembleTest(unittest.TestCase):
         config = (self.app / "next.config.ts").read_text()
         self.assertIn("import { nextSite, transpilePackages } from './src/site/next'", config)
         self.assertIn("transpilePackages: [...transpilePackages],", config)
+
+    # --- the family's sibling repos (repoPackages) --------------------------------------------
+
+    def transpile_block(self) -> str:
+        return (self.app / "src/site/next.ts").read_text().split("export const transpilePackages", 1)[1]
+
+    def test_repo_packages_link_a_sibling_repo_package(self) -> None:
+        write_family_repo(self.site, "adhintegrations", {"pane": {"name": "@adh-integrations/pane"}})
+        self.config["repoPackages"] = {"adhintegrations": ["pane"]}
+        self.assert_ok(self.assemble())
+        pkg = json.loads((self.app / "package.json").read_text())
+        self.assertEqual(
+            pkg["dependencies"]["@adh-integrations/pane"],
+            "link:../external/adhintegrations/packages/web/packages/pane",
+        )
+        self.assertIn('"@adh-integrations/pane"', self.transpile_block())
+        self.assert_ok(run(self.site, "--check"))
+
+    def test_repo_packages_refuse_an_unknown_repo(self) -> None:
+        # The schema closes repoPackages, so an unknown repo is refused before plan_package's own
+        # check (which names the known repos) is reached.
+        self.config["repoPackages"] = {"adhbogus": ["pane"]}
+        self.assert_refused(self.assemble(), "repoPackages", "'adhbogus'")
+
+    def test_repo_packages_refuse_a_missing_package(self) -> None:
+        write_family_repo(self.site, "adhintegrations", {"pane": {"name": "@adh-integrations/pane"}})
+        self.config["repoPackages"] = {"adhintegrations": ["no-such-package"]}
+        self.assert_refused(
+            self.assemble(),
+            "'no-such-package' is not a package under websites/external/adhintegrations/packages/web/packages",
+        )
+
+    def test_transpile_packages_follow_sibling_links_and_peers(self) -> None:
+        # pane reaches core through a `link:` dependency the site does not name, and the toolkit
+        # only through peers: each is compiled, and so are data's own `workspace:` dependencies.
+        write_family_repo(
+            self.site,
+            "adhintegrations",
+            {
+                "pane": {
+                    "name": "@adh-integrations/pane",
+                    "dependencies": {"@adh-integrations/core": "link:../core"},
+                    "peerDependencies": {"@adh-integrations/hub-api": "*", "@adh-sdk/data": "*", "react": "^19.0.0"},
+                },
+                "hub-api": {"name": "@adh-integrations/hub-api"},
+                "core": {"name": "@adh-integrations/core"},
+            },
+        )
+        self.config.update({"toolkitPackages": ["data"], "repoPackages": {"adhintegrations": ["pane", "hub-api"]}})
+        self.assert_ok(self.assemble())
+        block = self.transpile_block()
+        for name in (
+            "@adh-integrations/pane",
+            "@adh-integrations/hub-api",
+            "@adh-integrations/core",
+            "@adh-sdk/data",
+            "@adh-sdk/adh-ui",
+            "@adh-sdk/auth",
+            "@adh-sdk/ui",
+        ):
+            self.assertIn(f'"{name}"', block)
+        self.assertNotIn('"react"', block)
+
+    def test_sibling_workspace_globs_skip_negations_and_parents(self) -> None:
+        web = self.site / "web"
+        web.mkdir()
+        (web / "pnpm-workspace.yaml").write_text(
+            "# the workspace\n"
+            "packages:\n"
+            "  - './packages/*'\n"
+            '  - "tools/**"\n'
+            "  - features/*  # a comment\n"
+            "  - '!./packages/skip'\n"
+            "  - '../outside/*'\n"
+            "\n"
+            "overrides:\n"
+            "  - 'not-a-glob'\n"
+        )
+        self.assertEqual(workspace_globs(web), ["packages/*", "tools/**", "features/*"])
+        self.assertEqual(workspace_globs(self.site / "missing"), [])
+
+    def test_an_absent_adhfeatures_changes_nothing(self) -> None:
+        # No sibling repo is mounted: the output is today's, with no problem. An empty
+        # adhfeatures checkout (no packages/web) adds nothing either.
+        self.assert_ok(self.assemble())
+        before = {rel: (self.app / rel).read_bytes() for rel in ("package.json", "src/site/next.ts")}
+        (self.site / "websites/external/adhfeatures").mkdir(parents=True)
+        self.assert_ok(run(self.site, "--check"))
+        self.assert_ok(self.assemble())
+        after = {rel: (self.app / rel).read_bytes() for rel in ("package.json", "src/site/next.ts")}
+        self.assertEqual(before, after)
+
+    def test_a_package_defined_by_two_repos_is_refused(self) -> None:
+        write_family_repo(self.site, "adhintegrations", {"pane": {"name": "@adh-integrations/pane"}})
+        write_family_repo(self.site, "adhfeatures", {"pane": {"name": "@adh-integrations/pane"}})
+        self.assert_refused(
+            self.assemble(),
+            "@adh-integrations/pane is defined by both "
+            "websites/external/adhintegrations/packages/web/packages/pane/package.json and "
+            "websites/external/adhfeatures/packages/web/packages/pane/package.json",
+        )
+
+    def test_an_unmet_sibling_peer_is_refused(self) -> None:
+        write_family_repo(
+            self.site,
+            "adhintegrations",
+            {"pane": {"name": "@adh-integrations/pane", "peerDependencies": {"@adh-sdk/data": "*"}}},
+        )
+        self.config["repoPackages"] = {"adhintegrations": ["pane"]}
+        self.assert_refused(
+            self.assemble(), "@adh-integrations/pane needs peer @adh-sdk/data; add it to toolkitPackages"
+        )
+
+    def test_an_unmet_sibling_repo_peer_names_its_repo(self) -> None:
+        write_family_repo(
+            self.site,
+            "adhintegrations",
+            {
+                "pane": {"name": "@adh-integrations/pane", "peerDependencies": {"@adh-integrations/hub-api": "*"}},
+                "hub-api": {"name": "@adh-integrations/hub-api"},
+            },
+        )
+        self.config["repoPackages"] = {"adhintegrations": ["pane"]}
+        self.assert_refused(
+            self.assemble(),
+            "@adh-integrations/pane needs peer @adh-integrations/hub-api; add it to repoPackages.adhintegrations",
+        )
+
+    def test_adhsdk_peers_are_still_not_followed(self) -> None:
+        # The toolkit's own peers keep today's rule. persona's peers (avatar, chat, themes,
+        # viewport) are all reached through the template already, so registry-profile, whose
+        # one peer registry-types nothing else reaches, is the case that shows it. Neither's
+        # unlinked peers are an unmet-peer problem: that refusal is for sibling-repo packages.
+        self.config["toolkitPackages"] = ["persona", "registry-profile"]
+        self.assert_ok(self.assemble())
+        block = self.transpile_block()
+        self.assertIn('"@adh-sdk/registry-profile"', block)
+        self.assertNotIn('"@adh-sdk/registry-types"', block)
 
     def test_the_suite_hosts_are_allowed_dev_origins(self) -> None:
         self.assert_ok(self.assemble())

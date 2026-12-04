@@ -48,6 +48,7 @@ import json
 import os
 import re
 import sys
+from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
 PACKAGE = Path(__file__).resolve().parent.parent
@@ -58,6 +59,17 @@ MANIFEST = ".site-template.json"
 
 # Where a site repo mounts the toolkit. `link:` dependencies point here, relative to the app dir.
 SITE_TOOLKIT = Path("websites/external/adhsdk/packages/web/packages")
+
+# The family's other repos, where a site repo mounts each, relative to the site repo: the pnpm
+# workspace root of each. `site.json`'s `repoPackages` links packages from these, and the
+# `transpilePackages` walk reads their manifests. The order is the build order (adhsdk, then
+# adhintegrations, then adhfeatures). A checkout that is not mounted contributes nothing.
+FAMILY_REPOS = {
+    "adhintegrations": Path("websites/external/adhintegrations/packages/web"),
+    "adhfeatures": Path("websites/external/adhfeatures/packages/web"),
+}
+# The family's npm scopes: one copy of each package in these is the app's own.
+FAMILY_SCOPES = ("@adh-sdk/", "@adh-integrations/", "@adh-features/")
 
 # The landing kit's sheets the frame needs, in the order the kit's own consumers load them, then
 # the template's: the bridge (theme tokens -> `--lp-*`) before the frame, which owns the rest.
@@ -1028,6 +1040,24 @@ def plan_package(base: dict, config: dict, site: Path, app: Path, web: Path, pro
             problems.append(f"site/site.json: toolkitPackages: '{package_dir}' ({name}) is already a dependency")
             continue
         deps[name] = link(package_dir)
+    # The family's other repos, each linked from where the site repo mounts it.
+    for repo, package_dirs in config.get("repoPackages", {}).items():
+        if repo not in FAMILY_REPOS:
+            problems.append(f"site/site.json: repoPackages: unknown repo {repo}; known: {', '.join(FAMILY_REPOS)}")
+            continue
+        packages = FAMILY_REPOS[repo] / "packages"
+        for package_dir in package_dirs:
+            manifest = site / packages / package_dir / "package.json"
+            if not manifest.is_file():
+                problems.append(
+                    f"site/site.json: repoPackages.{repo}: '{package_dir}' is not a package under {packages.as_posix()}"
+                )
+                continue
+            name = json.loads(manifest.read_text())["name"]
+            if name in deps or name in template_deps:
+                problems.append(f"site/site.json: repoPackages.{repo}: '{package_dir}' ({name}) is already a dependency")
+                continue
+            deps[name] = "link:" + Path(os.path.relpath(manifest.parent, app)).as_posix()
     pkg["dependencies"] = dict(sorted(deps.items()))
     return (json.dumps(pkg, indent=2) + "\n").encode()
 
@@ -1049,26 +1079,98 @@ def plan_eslint(skeleton: str, entries: list[dict]) -> str:
 WORKSPACE_MANIFEST_GLOBS = ("*/package.json", "features/*/package.json")
 
 
-def workspace_manifests(web: Path) -> dict[str, dict]:
-    """Every workspace package's manifest — the toolkit packages under `web/packages` and the
-    feature packages under `web/packages/features` — by package name."""
-    manifests = {}
-    paths = {path for pattern in WORKSPACE_MANIFEST_GLOBS for path in (web / "packages").glob(pattern)}
-    for manifest in sorted(paths):
-        data = json.loads(manifest.read_text())
-        manifests[data["name"]] = data
+@dataclass(frozen=True)
+class Manifest:
+    """A workspace package's `package.json`, where it was read, and the `FAMILY_REPOS` repo it
+    came from (None for the toolkit, adhsdk)."""
+
+    data: dict
+    path: Path
+    repo: str | None
+
+
+def workspace_globs(web: Path) -> list[str]:
+    """The package globs of `web/pnpm-workspace.yaml`'s top-level `packages:` block list, read
+    line by line (stdlib only): quotes and a leading `./` stripped, `!` negations and any glob
+    that leaves the workspace (`..`) dropped. No file is no globs."""
+    path = web / "pnpm-workspace.yaml"
+    if not path.is_file():
+        return []
+    globs: list[str] = []
+    inside_packages = False
+    for line in path.read_text().splitlines():
+        stripped = line.strip()
+        if not stripped or stripped.startswith("#"):
+            continue
+        if not line[0].isspace() and not stripped.startswith("-"):
+            # A top-level key: `packages:` opens the list, anything else closes it.
+            inside_packages = stripped.split(" #", 1)[0].rstrip() == "packages:"
+            continue
+        if not inside_packages or not stripped.startswith("-"):
+            continue
+        glob = stripped[1:].strip()
+        if glob[:1] in ("'", '"'):
+            end = glob.find(glob[0], 1)
+            glob = glob[1:end] if end > 0 else glob[1:]
+        else:
+            glob = glob.split(" #", 1)[0].strip()
+        if not glob or glob.startswith("!") or ".." in glob:
+            continue
+        if glob.startswith("./"):
+            glob = glob[2:]
+        globs.append(glob)
+    return globs
+
+
+def shown(path: Path, site: Path) -> str:
+    """A manifest's path for a message: relative to the site repo when it is inside it."""
+    try:
+        return path.relative_to(site).as_posix()
+    except ValueError:
+        return path.as_posix()
+
+
+def family_manifests(site: Path, web: Path) -> dict[str, Manifest]:
+    """Every family package's manifest, by package name: the toolkit's workspace packages under
+    `web/packages` and `web/packages/features`, then each `FAMILY_REPOS` repo the site mounts,
+    through that repo's own `pnpm-workspace.yaml` globs. A repo that is not mounted adds nothing;
+    one name defined twice is refused, naming both manifests."""
+    manifests: dict[str, Manifest] = {}
+
+    def add(path: Path, repo: str | None) -> None:
+        data = json.loads(path.read_text())
+        name = data["name"]
+        first = manifests.get(name)
+        if first is not None:
+            raise Refused([f"{name} is defined by both {shown(first.path, site)} and {shown(path, site)}"])
+        manifests[name] = Manifest(data, path, repo)
+
+    toolkit = {path for pattern in WORKSPACE_MANIFEST_GLOBS for path in (web / "packages").glob(pattern)}
+    for path in sorted(toolkit):
+        add(path, None)
+    for repo, rel in FAMILY_REPOS.items():
+        root = site / rel
+        found = {
+            path
+            for glob in workspace_globs(root)
+            for path in root.glob(glob + "/package.json")
+            if "node_modules" not in path.relative_to(root).parts
+        }
+        for path in sorted(found):
+            add(path, repo)
     return manifests
 
 
-def toolkit_packages(package_json: bytes, web: Path) -> list[str]:
-    """The toolkit packages an app reaches: its own `link:` dependencies — the template's, the
-    site's `toolkitPackages` — and, transitively, every workspace package one of those depends on
-    (`workspace:`), which the app reaches only through that package's dist — the template's own,
-    the landing kit's textlens, a feature package's own (`workspace_manifests` reads both the
-    toolkit and the feature packages, so the walk passes through either). Sorted, so the
-    generated file is stable."""
+def reached_packages(package_json: bytes, manifests: dict[str, Manifest]) -> list[str]:
+    """The family packages an app reaches: its own `link:` dependencies — the template's, the
+    site's `toolkitPackages` and `repoPackages` — and, transitively, every workspace package one
+    of those depends on (`workspace:` or `link:`), which the app reaches only through that
+    package's dist — the template's own, the landing kit's textlens, a feature package's own.
+    A package from a `FAMILY_REPOS` repo reaches the toolkit (and its own repo's siblings)
+    through peers, so its family-scope `peerDependencies` that have a manifest are followed too.
+    The toolkit's own peers are not: inside one adhsdk checkout they already resolve to the same
+    files. Sorted, so the generated file is stable."""
     app_deps = json.loads(package_json)["dependencies"]
-    manifests = workspace_manifests(web)
     names: set[str] = set()
     pending = [name for name, spec in app_deps.items() if spec.startswith("link:")]
     pending.append(json.loads((PACKAGE / "package.json").read_text())["name"])
@@ -1077,9 +1179,52 @@ def toolkit_packages(package_json: bytes, web: Path) -> list[str]:
         if name in names:
             continue
         names.add(name)
-        deps = manifests.get(name, {}).get("dependencies", {})
-        pending.extend(dep for dep, spec in deps.items() if spec.startswith("workspace:"))
+        manifest = manifests.get(name)
+        if manifest is None:
+            continue
+        deps = manifest.data.get("dependencies", {})
+        pending.extend(dep for dep, spec in deps.items() if spec.startswith(("workspace:", "link:")))
+        if manifest.repo is not None:
+            peers = manifest.data.get("peerDependencies", {})
+            pending.extend(peer for peer in peers if peer.startswith(FAMILY_SCOPES) and peer in manifests)
     return sorted(names)
+
+
+def toolkit_packages(package_json: bytes, web: Path, site: Path) -> list[str]:
+    """The family packages an app reaches (`reached_packages`), read from the toolkit's and the
+    mounted family repos' manifests."""
+    return reached_packages(package_json, family_manifests(site, web))
+
+
+def peer_problems(package_json: bytes, web: Path, site: Path) -> list[str]:
+    """Each family-scope peer of a reached `FAMILY_REPOS` package that the app does not link
+    itself. One copy means the app owns the copy every linked package resolves to; a peer with
+    no copy of the app's falls back to the linked package's own dev link, the second copy."""
+    manifests = family_manifests(site, web)
+    app_deps = json.loads(package_json)["dependencies"]
+    linked = {name for name, spec in app_deps.items() if spec.startswith("link:")}
+    problems: list[str] = []
+    for name in reached_packages(package_json, manifests):
+        manifest = manifests.get(name)
+        if manifest is None or manifest.repo is None:
+            continue
+        for peer in sorted(manifest.data.get("peerDependencies", {})):
+            if not peer.startswith(FAMILY_SCOPES) or peer in linked:
+                continue
+            if peer.startswith("@adh-sdk/"):
+                where = "toolkitPackages"
+            else:
+                holder = manifests.get(peer)
+                repo = holder.repo if holder is not None and holder.repo is not None else scope_repo(peer)
+                where = f"repoPackages.{repo}"
+            problems.append(f"site/site.json: {name} needs peer {peer}; add it to {where}")
+    return problems
+
+
+def scope_repo(name: str) -> str:
+    """The `FAMILY_REPOS` repo a family package's scope names (`@adh-integrations/x` ->
+    adhintegrations), for a peer whose repo is not mounted."""
+    return name.split("/", 1)[0].lstrip("@").replace("-", "")
 
 
 def route_url(rel: str) -> str | None:
@@ -1267,6 +1412,7 @@ def plan_app(site: Path, web: Path, source: str = SOURCE, output: str | None = N
     base = json.loads((SKELETON / "package.json").read_text())
     package_json = plan_package(base, config, site, app, web, plan.problems)
     plan.add("package.json", package_json, "generated")
+    plan.problems += peer_problems(package_json, web, site)
     next_ts = (
         f"{HEADER}\n"
         "import type { FrameNextSite } from '@adh-sdk/site-template/next'\n\n"
@@ -1279,7 +1425,7 @@ def plan_app(site: Path, web: Path, source: str = SOURCE, output: str | None = N
         + "".join(f"  {key}: {ts(config[key])},\n" for key in NEXT_OPTIONAL if key in config)
         + "}\n\n"
         + "/** Every toolkit package the app reaches, which next.config.ts hands Next to compile. */\n"
-        f"export const transpilePackages: readonly string[] = {ts(toolkit_packages(package_json, web))}\n"
+        f"export const transpilePackages: readonly string[] = {ts(toolkit_packages(package_json, web, site))}\n"
     )
     plan.add("src/site/next.ts", next_ts.encode(), "generated")
 
