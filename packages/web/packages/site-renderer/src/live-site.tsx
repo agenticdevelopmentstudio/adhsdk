@@ -75,7 +75,10 @@ export function LiveSite({ target, className, gone }: LiveSiteProps) {
       files={feed.files}
       themeKey={feed.site.themeKey}
       colorMode={feed.site.colorMode}
-      // The heading is the site's: a rename reloads the site, and the title redraws from it.
+      // The heading is the site's. A rename is a PATCH of the site record, which bumps its
+      // revision and sends a `site` stream event (adhbackend routes/sites.ts, PATCH
+      // /:ecosystemId/:site); the feed re-reads a site whose revision moved (data feed.ts,
+      // the 'site' case, or a poll without a stream), and the title redraws from it.
       site={{ title: feed.site.title, slug: feed.site.slug, description: feed.site.description }}
       className={className}
     />
