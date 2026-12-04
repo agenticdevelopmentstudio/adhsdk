@@ -8,7 +8,7 @@ const css = readFileSync(resolve(__dirname, "panels.css"), "utf8").replace(/\/\*
 
 function declarations(selector: string): string {
   const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
-    .filter(([, selectors]) => selectors.split(",").some((s) => s.trim() === selector))
+    .filter(([, selectors = ""]) => selectors.split(",").some((s) => s.trim() === selector))
     .map(([, , body]) => body);
   expect(rules.length).toBeGreaterThan(0);
   return rules.join(";");
