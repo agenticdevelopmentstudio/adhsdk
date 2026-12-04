@@ -11,7 +11,7 @@
 | hmd-008 | pin-precedence | `autoHideTopics=true`, level 0 pinned disclosed (`pins["level-0"]=false`) | Level 0 remains visible despite autoHide. |
 | hmd-009 | minimized-manual-pin | `disclosureStyle="minimized"`, `manualCollapse=true`, list header toggle clicked | List pin state flips; layout re-renders immediately. |
 | hmd-010 | render-detail | `children` provided with text "Detail" | Text "Detail" appears in the rightmost pane, beside the list columns. |
-| hmd-011 | render-toolbar | `toolbar` with a button | Button renders in strip above breadcrumb. |
+| hmd-011 | render-toolbar | `toolbar` with a button, each style, every level selected | Button renders in a strip inside the detail pane, directly under its title row; nothing renders above the breadcrumb. |
 | hmd-012 | min-detail-width | `minDetailWidth="28rem"`, `layoutMode="wide"`, `disclosureStyle="covered"`, container width 44rem, 2 levels at 10rem each; level 0 selected, level 1 `selectedId=null` (frontier) | Detail pane is at least 28rem wide; level 1 (frontier) is disclosed at 10rem; level 0 is covered to its 40px peek. |
 | hmd-013 | default-select | Level 0 appears with `defaultSelectedId="x"` and `selectedId=null` | `onSelect("x", { replace: true })` called once. Subsequent renders do not re-fire. |
 | hmd-014 | guard-exit | `exitGuard` with `isDirty=true`, breadcrumb crumb clicked | Unsaved-changes alert shown; navigation blocked until user confirms. |
@@ -24,3 +24,5 @@
 | hmd-021 | pin-parent-toggle | `disclosureStyle="covered"`, 2 levels, level 0 selected | Level 1 header carries a `«`/`»` toggle that covers or uncovers level 0; level 0 header has no such toggle. |
 | hmd-022 | frontier-cover-toggle | `disclosureStyle="cascading"`, 2 levels both selected | Frontier list has no cover toggle; the detail strip shows the immersion toggle. |
 | hmd-023 | pin-reset-on-autohide | Level 0 pinned (`pins["level-0"]=false`), root auto-hide toggle clicked | Every pin is cleared. |
+| hmd-024 | render-toolbar | `toolbar` with a button, `layoutMode="narrow"`, nothing selected | One strip, drawn above the panes, inside no inert or aria-hidden element; the detail's header row draws none. |
+| hmd-025 | keep-cascade-below-the-bar | `disclosureStyle="cascading"`, `toolbar` given, the detail's header band 110px tall, root header plus toolbar 66px | The first child list's top is 110px; with a 40px band it is 66px. |

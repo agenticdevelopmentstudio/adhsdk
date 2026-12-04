@@ -2,7 +2,7 @@
 id: 7185bc91-0646-44c0-b4ea-e59e39946623
 title: "Detail Header"
 type: ingredient
-version: 1.1.0
+version: 1.2.0
 status: review
 language: en
 created: 2026-11-14
@@ -80,6 +80,7 @@ The block has four parts: `DetailHeaderProvider`, which a stack mounts around ev
 ### What the title row may hold
 
 - **title-row-contents**: The title row MUST hold only the title, the stack's `actions` slot, the API slot and the help slot. A pane MUST NOT hoist Close, Save, Discard or a state control (an Active/Inactive switch, a visibility picker, a lifespan control) into it, through the title cell, the `actions` slot or a portal. Actions on the record the pane shows belong in the button bar directly under the title row ([adhsdk.ingredient.ui.blocks.button-bar](cookbook:81db83fc-b30c-4ba3-b4d5-572dc8b4e335), the view-panes rule); saving and discarding belong to the editor's own bar or dialog footer; a state is shown read-only in the detail's body and changed from the bar.
+- **header-band-is-sticky**: The title row and the button bar under it MUST be one band, sticky at the top of the detail pane's scroller, with a z-index below a table's own sticky header.
 - **title-row-sits-above-the-bar**: Where a detail has a button bar, the title row MUST sit directly above it, with nothing drawn between them ([adhsdk.recipe.ui.blocks.hierarchical-topic-detail](cookbook:0bba1f5b-bc8d-4f76-b1c9-329b627f7ee8), place-button-bar-under-title-row).
 ## Appearance
 
@@ -148,6 +149,7 @@ Vectors dh-001 to dh-003 are derived from `detailHeaderActions.test.tsx`, which 
 | dh-022 | portal-claims | A portal's `kind` prop changes from api to help | The api claim is released and the help claim is made |
 | dh-023 | title-row-contents | A pane on the shared host renders its detail | The title row holds the title, the stack's actions, API and help, and no Close, Save, Discard or state control |
 | dh-024 | title-row-sits-above-the-bar | A detail with a button bar | The bar is the next element under the title row, inside the detail pane |
+| dh-025 | header-band-is-sticky | A detail with a button bar | The title row and the bar share one parent, `data-slot="detail-header-band"`, which is `sticky top-0` with a z-index of 5, below DataTable's z-10 |
 ## Edge Cases
 
 - **Two claimants of a kind**: The later claimant holds the slot and the earlier renders nothing. See dh-007.
@@ -313,5 +315,6 @@ Screen-reader support is partial because disabled controls carry their reason in
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.2.0 | 2026-12-03 | Mike Fullerton | New header-band-is-sticky: the title row and the button bar are one band, sticky at the top of the detail's scroller, below a table's sticky header; dh-025 |
 | 1.1.0 | 2026-12-03 | Mike Fullerton | The title row holds only the title, the stack's actions, API and help; never Close, Save, Discard or a state control; the button bar sits directly under it |
 | 1.0.1 | 2026-11-14 | Mike Fullerton | Conformance tests added (detailHeader.test.tsx, 22 of 22 vectors); unit-test-coverage now passed. |

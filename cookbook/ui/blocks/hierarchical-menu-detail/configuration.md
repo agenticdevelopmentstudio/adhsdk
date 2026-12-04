@@ -4,7 +4,7 @@
 | `levels` | `TopicLevel[]` | — (required) | The rail levels, outermost first. Each level's selection scopes the next. |
 | `rootLabel` | `string` | — | Leading breadcrumb label; its crumb deselects every level. Omitted starts the trail at the first selection. |
 | `trailingCrumbs` | `{ label: string }[]` | — | Non-interactive crumbs appended after the level crumbs. |
-| `toolbar` | `ReactNode` | — | Content for the full-width strip above the breadcrumb; an empty toolbar slot collapses the strip. |
+| `toolbar` | `ReactNode` | — | The detail's button bar, drawn under its title row (above the panes in narrow mode while a list is current); an empty toolbar slot collapses the strip. |
 | `help` | `ReactNode` | — | Right-justified affordance on the breadcrumb bar. |
 | `showBreadcrumb` | `boolean` | `true` | Show the breadcrumb trail. |
 | `minDetailWidth` | `string` (CSS length) | `"28rem"` | Minimum width of the detail pane; the component drills down (hides ancestor lists) to protect it. |

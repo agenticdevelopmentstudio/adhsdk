@@ -39,7 +39,8 @@
 - **Detail pane**: `bg-apt-surface`, flexible width with a minimum (horizontal scroll
   below it), fills height; top to bottom it is the title row, then the button bar
   (the stack's `toolbar`, or a leaf editor's Save/Cancel/Delete and Back when drilled), directly under the title row
-  and only as wide as the pane, then the body. The title row holds only the title, the stack's actions, API and help;
+  and only as wide as the pane, then the body. The title row and the bar are one band, sticky at the top of the
+  pane's scroller. In narrow mode the bar is drawn above the panes while a list pane is current. The title row holds only the title, the stack's actions, API and help;
   a pane with no bar draws nothing between the title row and the body. Colour only via `apt-*` tokens; no raw hex; no `!important`.
 - **Breadcrumb**: `bg-apt-nav`, mono `text-xs`, `›` separators, ancestor crumbs are
   buttons, current crumb `aria-current` in `apt-gold`; help button right-justified.

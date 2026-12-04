@@ -4,11 +4,11 @@
     "id": "aaebd90e-991f-4133-a12d-0783586eae5a",
     "title": "Hierarchical Menu Detail",
     "type": "ingredient",
-    "version": "1.1.2",
+    "version": "2.0.0",
     "status": "review",
     "language": "en",
     "created": "2026-09-22",
-    "modified": "2026-11-14",
+    "modified": "2026-12-03",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -30,7 +30,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "091f3a46f2a78059",
+  "synced": "c2ae13b5f60b1fd8",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

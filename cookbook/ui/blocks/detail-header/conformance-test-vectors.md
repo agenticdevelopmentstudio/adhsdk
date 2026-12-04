@@ -27,3 +27,4 @@ Vectors dh-001 to dh-003 are derived from `detailHeaderActions.test.tsx`, which 
 | dh-022 | portal-claims | A portal's `kind` prop changes from api to help | The api claim is released and the help claim is made |
 | dh-023 | title-row-contents | A pane on the shared host renders its detail | The title row holds the title, the stack's actions, API and help, and no Close, Save, Discard or state control |
 | dh-024 | title-row-sits-above-the-bar | A detail with a button bar | The bar is the next element under the title row, inside the detail pane |
+| dh-025 | header-band-is-sticky | A detail with a button bar | The title row and the bar share one parent, `data-slot="detail-header-band"`, which is `sticky top-0` with a z-index of 5, below DataTable's z-10 |
