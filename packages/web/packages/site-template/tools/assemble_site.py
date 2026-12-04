@@ -1091,8 +1091,9 @@ class Manifest:
 
 def workspace_globs(web: Path) -> list[str]:
     """The package globs of `web/pnpm-workspace.yaml`'s top-level `packages:` block list, read
-    line by line (stdlib only): quotes and a leading `./` stripped, `!` negations and any glob
-    that leaves the workspace (`..`) dropped. No file is no globs."""
+    line by line (stdlib only): quotes and a leading `./` stripped, any glob that leaves the
+    workspace (`..`) dropped. A `!` negation is kept, `!` first (`!packages/skip`), for
+    `workspace_package_dirs` to exclude. No file is no globs."""
     path = web / "pnpm-workspace.yaml"
     if not path.is_file():
         return []
@@ -1114,12 +1115,70 @@ def workspace_globs(web: Path) -> list[str]:
             glob = glob[1:end] if end > 0 else glob[1:]
         else:
             glob = glob.split(" #", 1)[0].strip()
-        if not glob or glob.startswith("!") or ".." in glob:
-            continue
+        negated = glob.startswith("!")
+        if negated:
+            glob = glob[1:]
         if glob.startswith("./"):
             glob = glob[2:]
-        globs.append(glob)
+        if not glob or ".." in glob:
+            continue
+        globs.append("!" + glob if negated else glob)
     return globs
+
+
+def glob_segments_match(parts: list[str], pattern: list[str]) -> bool:
+    """Whether a path's segments match a glob's: `**` is any number of segments, any other
+    segment an fnmatch pattern for one."""
+    if not pattern:
+        return not parts
+    if pattern[0] == "**":
+        return glob_segments_match(parts, pattern[1:]) or (bool(parts) and glob_segments_match(parts[1:], pattern))
+    return bool(parts) and fnmatch.fnmatchcase(parts[0], pattern[0]) and glob_segments_match(parts[1:], pattern[1:])
+
+
+def glob_directories(base: Path, pattern: list[str]) -> list[Path]:
+    """The directories under `base` a glob's segments reach, walked one segment at a time so
+    `node_modules` and dot-directories are never entered (pnpm skips both), and `**` never follows
+    a symlink, so a cycle cannot loop it."""
+    if not pattern:
+        return [base]
+    head, rest = pattern[0], pattern[1:]
+    if not any(char in head for char in "*?["):
+        child = base / head
+        return glob_directories(child, rest) if child.is_dir() else []
+
+    try:
+        children = sorted(
+            child
+            for child in base.iterdir()
+            if child.is_dir() and child.name != "node_modules" and not child.name.startswith(".")
+        )
+    except OSError:
+        return []
+    if head == "**":
+        found = glob_directories(base, rest)
+        for child in children:
+            if not child.is_symlink():
+                found += glob_directories(child, pattern)
+        return found
+    return [path for child in children if fnmatch.fnmatchcase(child.name, head) for path in glob_directories(child, rest)]
+
+
+def workspace_package_dirs(root: Path, globs: list[str]) -> list[Path]:
+    """The package directories of a pnpm workspace at `root`, as pnpm finds them: each directory
+    an include glob reaches that holds a `package.json`, outside `node_modules`, and that no `!`
+    glob excludes. Sorted, each once."""
+    includes = [glob.strip("/").split("/") for glob in globs if not glob.startswith("!")]
+    excludes = [glob[1:].strip("/").split("/") for glob in globs if glob.startswith("!")]
+    found: set[Path] = set()
+    for pattern in includes:
+        for directory in glob_directories(root, pattern):
+            parts = directory.relative_to(root).parts
+            if "node_modules" in parts or any(glob_segments_match(list(parts), ex) for ex in excludes):
+                continue
+            if (directory / "package.json").is_file():
+                found.add(directory)
+    return sorted(found)
 
 
 def shown(path: Path, site: Path) -> str:
@@ -1130,19 +1189,25 @@ def shown(path: Path, site: Path) -> str:
         return path.as_posix()
 
 
-def family_manifests(site: Path, web: Path) -> dict[str, Manifest]:
-    """Every family package's manifest, by package name: the toolkit's workspace packages under
-    `web/packages` and `web/packages/features`, then each `FAMILY_REPOS` repo the site mounts,
-    through that repo's own `pnpm-workspace.yaml` globs. A repo that is not mounted adds nothing;
-    one name defined twice is refused, naming both manifests."""
+def family_manifests(site: Path, web: Path) -> tuple[dict[str, Manifest], list[str]]:
+    """Every family package's manifest, by package name, and the problems found reading them: the
+    toolkit's workspace packages under `web/packages` and `web/packages/features`, then each
+    `FAMILY_REPOS` repo the site mounts, through that repo's own `pnpm-workspace.yaml` globs
+    (`workspace_package_dirs`). A repo that is not mounted adds nothing. A manifest with no name
+    is no package. One name defined twice keeps its first manifest and is a problem naming both,
+    reported with the site's other problems rather than in place of them."""
     manifests: dict[str, Manifest] = {}
+    problems: list[str] = []
 
     def add(path: Path, repo: str | None) -> None:
         data = json.loads(path.read_text())
-        name = data["name"]
+        name = data.get("name") if isinstance(data, dict) else None
+        if not isinstance(name, str) or not name:
+            return
         first = manifests.get(name)
         if first is not None:
-            raise Refused([f"{name} is defined by both {shown(first.path, site)} and {shown(path, site)}"])
+            problems.append(f"{name} is defined by both {shown(first.path, site)} and {shown(path, site)}")
+            return
         manifests[name] = Manifest(data, path, repo)
 
     toolkit = {path for pattern in WORKSPACE_MANIFEST_GLOBS for path in (web / "packages").glob(pattern)}
@@ -1150,15 +1215,9 @@ def family_manifests(site: Path, web: Path) -> dict[str, Manifest]:
         add(path, None)
     for repo, rel in FAMILY_REPOS.items():
         root = site / rel
-        found = {
-            path
-            for glob in workspace_globs(root)
-            for path in root.glob(glob + "/package.json")
-            if "node_modules" not in path.relative_to(root).parts
-        }
-        for path in sorted(found):
-            add(path, repo)
-    return manifests
+        for directory in workspace_package_dirs(root, workspace_globs(root)):
+            add(directory / "package.json", repo)
+    return manifests, problems
 
 
 def required_peers(manifest: Manifest) -> list[str]:
@@ -1203,17 +1262,17 @@ def reached_packages(package_json: bytes, manifests: dict[str, Manifest]) -> lis
 def toolkit_packages(package_json: bytes, web: Path, site: Path) -> list[str]:
     """The family packages an app reaches (`reached_packages`), read from the toolkit's and the
     mounted family repos' manifests."""
-    return reached_packages(package_json, family_manifests(site, web))
+    return reached_packages(package_json, family_manifests(site, web)[0])
 
 
 def peer_problems(package_json: bytes, web: Path, site: Path) -> list[str]:
     """Each required (not `peerDependenciesMeta`-optional) family-scope peer of a reached
     `FAMILY_REPOS` package that the app does not link itself. One copy means the app owns the copy every linked package resolves to; a peer with
-    no copy of the app's falls back to the linked package's own dev link, the second copy."""
-    manifests = family_manifests(site, web)
+    no copy of the app's falls back to the linked package's own dev link, the second copy.
+    `family_manifests`' own problems (a package name defined twice) come first."""
+    manifests, problems = family_manifests(site, web)
     app_deps = json.loads(package_json)["dependencies"]
     linked = {name for name, spec in app_deps.items() if spec.startswith("link:")}
-    problems: list[str] = []
     for name in reached_packages(package_json, manifests):
         manifest = manifests.get(name)
         if manifest is None or manifest.repo is None:

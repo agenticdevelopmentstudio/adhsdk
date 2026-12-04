@@ -21,6 +21,7 @@ ASSEMBLE = Path(__file__).resolve().parent / "assemble_site.py"
 sys.path.insert(0, str(ASSEMBLE.parent))
 from assemble_site import RAISED_ROOT  # noqa: E402  (the prelude the roles and tokens are written on)
 from assemble_site import workspace_globs  # noqa: E402  (a sibling repo's pnpm-workspace.yaml globs)
+from assemble_site import workspace_package_dirs  # noqa: E402  (the package directories those globs reach)
 OUTPUT = "websites/main"
 
 
@@ -1609,7 +1610,7 @@ class AssembleTest(unittest.TestCase):
             self.assertIn(f'"{name}"', block)
         self.assertNotIn('"react"', block)
 
-    def test_sibling_workspace_globs_skip_negations_and_parents(self) -> None:
+    def test_sibling_workspace_globs_keep_negations_and_skip_parents(self) -> None:
         web = self.site / "web"
         web.mkdir()
         (web / "pnpm-workspace.yaml").write_text(
@@ -1624,8 +1625,53 @@ class AssembleTest(unittest.TestCase):
             "overrides:\n"
             "  - 'not-a-glob'\n"
         )
-        self.assertEqual(workspace_globs(web), ["packages/*", "tools/**", "features/*"])
+        self.assertEqual(workspace_globs(web), ["packages/*", "tools/**", "features/*", "!packages/skip"])
         self.assertEqual(workspace_globs(self.site / "missing"), [])
+
+    def test_workspace_package_dirs_walk_like_pnpm(self) -> None:
+        # `**` reaches nested packages but never enters node_modules or a dot-directory, and a `!`
+        # glob drops what it matches, fixtures included.
+        root = self.site / "ws"
+        for rel in (
+            "packages/a",
+            "packages/group/b",
+            "packages/a/node_modules/dep",
+            "packages/.cache/c",
+            "packages/a/__fixtures__/pkg",
+            "packages/skip",
+        ):
+            (root / rel).mkdir(parents=True)
+            (root / rel / "package.json").write_text(json.dumps({"name": rel}))
+        (root / "packages/group/no-manifest").mkdir()
+        found = workspace_package_dirs(root, ["packages/**", "!**/__fixtures__/**", "!packages/skip"])
+        self.assertEqual(
+            [path.relative_to(root).as_posix() for path in found],
+            ["packages/a", "packages/group/b"],
+        )
+
+    def test_a_broad_glob_reaching_a_fixture_twin_is_a_problem_not_a_refusal(self) -> None:
+        # adhintegrations' `packages/**` reaches a test fixture that reuses pane's name: the
+        # duplicate is reported with the site's other problems, not in place of them.
+        web = write_family_repo(
+            self.site,
+            "adhintegrations",
+            {
+                "pane": {"name": "@adh-integrations/pane"},
+                "pane/__fixtures__/pkg": {"name": "@adh-integrations/pane"},
+                "pane/node_modules/@adh-integrations/pane": {"name": "@adh-integrations/pane"},
+            },
+            globs=("packages/**",),
+        )
+        self.assertTrue((web / "packages/pane/__fixtures__/pkg/package.json").is_file())
+        self.config["repoPackages"] = {"adhintegrations": ["pane", "no-such-package"]}
+        self.assert_refused(
+            self.assemble(),
+            "@adh-integrations/pane is defined by both "
+            "websites/external/adhintegrations/packages/web/packages/pane/package.json and "
+            "websites/external/adhintegrations/packages/web/packages/pane/__fixtures__/pkg/package.json",
+            "'no-such-package' is not a package under",
+        )
+        self.assertNotIn("node_modules", self.assemble().stderr)
 
     def test_an_absent_adhfeatures_changes_nothing(self) -> None:
         # No sibling repo is mounted: the output is today's, with no problem. An empty
