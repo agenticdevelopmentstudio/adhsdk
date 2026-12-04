@@ -73,19 +73,19 @@ section controls) and the theme's section-list row style.
 - **section-list**: The dialog MUST show a section list on the left, one row per section, with the first section chosen when it opens. Choosing a row MUST show that section on the right without saving or discarding anything.
 - **danger-zone-last**: A section whose actions destroy or retire the record (Archive, Delete) MUST be named "Danger zone", MUST come last, under a divider, and its actions MUST each confirm on their own and act at once. They MUST NOT be part of the draft and MUST NOT wait for Save.
 - **one-draft**: Every section except the Danger zone MUST edit one shared draft of the record's settings. Moving between sections MUST keep every change made so far.
-- **footer-cancel-then-save**: The footer MUST hold Cancel then Save, at the bottom right, in that order. There MUST be no other close control: no "Close settings", no per-section Close, no per-section Save or Discard.
+- **footer-cancel-then-save**: The footer MUST hold Cancel then Save, at the bottom right, in that order. The only other close control MUST be the dialog's own × at the right of the header (accessible name "Close"), which acts exactly as Cancel: no "Close settings", no per-section Close, no per-section Save or Discard.
 - **save-disabled-when-pristine**: Save MUST be disabled while the draft equals the saved settings, and enabled once it differs.
 - **save-writes-the-draft**: Save MUST write the whole draft in one operation. While it runs, the Save button MUST read "Saving…", both footer buttons MUST be disabled, and the dialog MUST NOT be dismissible by any means. On success the dialog MUST close and the record's detail MUST show the saved values.
 - **save-error-above-footer**: A failed save MUST keep the dialog open with the draft intact and MUST show the error in one place, above the footer. It MUST mark the section that holds the failing field (section-markers).
 - **section-markers**: A section row MUST carry a dot while that section holds unsaved changes, and a red dot while it holds an error. Each dot MUST have an accessible name ("unsaved changes", "has an error"), not colour alone.
-- **guard-every-exit**: Every way out of a dirty dialog (Cancel, Escape, the backdrop, a route change or Back, closing the record) MUST raise the shared "Discard unsaved changes?" alert with Discard and Stay, and Stay focused. Discard closes the dialog and drops the draft; Stay returns to the dialog with the draft intact. A pristine dialog closes at once.
+- **guard-every-exit**: Every way out of a dirty dialog (Cancel, ×, Escape, the backdrop, a route change or Back, closing the record) MUST raise the shared "Discard unsaved changes?" alert with Discard and Stay, and Stay focused. Discard closes the dialog and drops the draft; Stay returns to the dialog with the draft intact. A pristine dialog closes at once.
 - **validate-before-save**: A field that cannot be saved as it stands MUST show its error beside it and mark its section red; Save MUST stay enabled so the reader can try, and a Save with field errors MUST NOT call the server and MUST move to the first section with an error.
 
 ## Layout
 
 ```
 +------------------------------------------------------------------+
-| <Record> settings                                       [?]      |
+| <Record> settings                                   [?]  [×]     |
 +-----------------+------------------------------------------------+
 | General       • |                                                |
 | Access          |  <the chosen section>                          |
@@ -101,7 +101,8 @@ section controls) and the theme's section-list row style.
 
 - **Size**: 960 x 736, capped to the window; the same for every section.
 - **Header**: the title (`<Record> settings`, e.g. "Site settings") and the
-  help control. No close control in the header.
+  help control, then the dialog's × (accessible name "Close") at the right,
+  which acts as Cancel.
 - **Section list**: fixed width on the left, rows of the section's name; the
   Danger zone row under a divider. The chosen row uses the theme's selection
   style.
@@ -125,11 +126,11 @@ section controls) and the theme's section-list row style.
 | ID | Requirements | Input | Expected |
 |---|---|---|---|
 | sd-001 | one-fixed-size | open the dialog, move through every section | the dialog's size never changes; a tall section scrolls inside the body |
-| sd-002 | footer-cancel-then-save, save-disabled-when-pristine | open the dialog | the footer shows Cancel then Save at the right; Save is disabled; there is no other close control |
+| sd-002 | footer-cancel-then-save, save-disabled-when-pristine | open the dialog | the footer shows Cancel then Save at the right; Save is disabled; the header's × ("Close") is the only other close control, and it closes the pristine dialog at once |
 | sd-003 | one-draft, section-markers | change a field in General, move to Access, change a field | both changes are kept; General and Access each carry a dot; Save is enabled |
 | sd-004 | save-writes-the-draft | press Save | Save reads "Saving…", both buttons are disabled, Escape and the backdrop do nothing; on success the dialog closes and the detail shows the new values |
 | sd-005 | save-error-above-footer | Save fails on a field in Access | the dialog stays open with the draft; the error shows above the footer; Access carries a red dot |
-| sd-006 | guard-every-exit | with changes, press Cancel; then Escape; then the backdrop; then browser Back | each raises "Discard unsaved changes?" with Stay focused; Stay keeps the draft; Discard closes |
+| sd-006 | guard-every-exit | with changes, press Cancel; then ×; then Escape; then the backdrop; then browser Back | each raises "Discard unsaved changes?" with Stay focused; Stay keeps the draft; Discard closes |
 | sd-007 | guard-every-exit | with no changes, press Cancel | the dialog closes at once, no alert |
 | sd-008 | danger-zone-last | open the Danger zone and choose Archive… | a confirmation opens; on confirm the record is archived at once, without Save |
 | sd-009 | open-over-the-record | open and close the dialog | the record stays visible behind it; the breadcrumb and selection do not change |
@@ -173,7 +174,8 @@ section controls) and the theme's section-list row style.
   place (principle-of-least-astonishment).
   **Approved**: yes
 - **Decision**: Cancel then Save, with Save disabled while nothing changed,
-  and no separate Close.
+  and no separate Close button; the header's × is the dialog's standard
+  dismiss and does what Cancel does (the approved mockup's header carries it).
   **Rationale**: Two ways to leave (Close and Cancel) asked the reader which
   one keeps their edits; one footer answers it.
   **Approved**: yes
