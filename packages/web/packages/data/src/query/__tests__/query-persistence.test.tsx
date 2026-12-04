@@ -8,12 +8,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 const idb = vi.hoisted(() => ({
   data: new Map<string, string>(),
   sets: [] as string[],
+  // Set to model a page that has unloaded: a write it still had queued never lands.
+  frozen: false,
 }))
 
 vi.mock('idb-keyval', () => ({
   createStore: () => 'adh-query-cache-store',
   get: async (key: string) => idb.data.get(key),
   set: async (key: string, value: string) => {
+    if (idb.frozen) return
     idb.sets.push(key)
     idb.data.set(key, value)
   },
@@ -73,6 +76,8 @@ const flush = () => new Promise((r) => setTimeout(r, 0))
 beforeEach(() => {
   idb.data.clear()
   idb.sets.length = 0
+  idb.frozen = false
+  localStorage.clear()
   h.subject = 'user-1'
   h.listeners = []
   // jsdom has no IndexedDB; persistence only needs to see that one exists.
@@ -256,6 +261,95 @@ describe('restore', () => {
       mod.RESOURCE_GC_TIME,
     )
     expect(client.getQueryDefaults(['personas']).gcTime).toBe(mod.PERSIST_MAX_AGE)
+  })
+})
+
+describe('a reload right after a change', () => {
+  /** Mounts a reader of `['workspaces']` at the client's default staleTime; returns its server reads. */
+  function mountReader(mod: QueryModule, serverRows: unknown) {
+    const reads = vi.fn(async () => serverRows)
+    function Probe() {
+      const q = mod.useQuery({ queryKey: ['workspaces'], queryFn: reads })
+      return <div data-testid="rows">{JSON.stringify(q.data)}</div>
+    }
+    render(
+      <mod.ToolkitQueryProvider>
+        <Probe />
+      </mod.ToolkitQueryProvider>,
+    )
+    return reads
+  }
+
+  // Both module copies stay alive after the test; unmount, and let any write they still have
+  // queued fall due while the store is frozen, so it cannot land in a later test.
+  async function drainWhileUnloaded() {
+    idb.frozen = true
+    cleanup()
+    await new Promise((r) => setTimeout(r, 1200))
+  }
+
+  it('query-cache-056 a reload before the throttled write lands re-reads the restored rows', async () => {
+    idb.data.set('rq:user-1', entry({ sub: 'user-1', buster: '1:b1', timestamp: Date.now() - 60_000 }))
+    const first = await freshQueryModule()
+    const firstClient = first.getToolkitQueryClient()
+    first.configureQueryPersistence({ buster: 'b1' })
+    await waitFor(() => expect(firstClient.getQueryData(['workspaces'])).toEqual([{ id: 'ws-1' }]))
+    await flush() // the run subscribes once restore settles
+    firstClient.setQueryData(['workspaces'], [{ id: 'ws-changed' }])
+    expect(localStorage.getItem('rq-changed:user-1')).not.toBeNull()
+    // The page unloads inside the throttle window: its queued write never lands.
+    idb.frozen = true
+
+    const mod = await freshQueryModule()
+    const client = mod.getToolkitQueryClient()
+    mod.configureQueryPersistence({ buster: 'b1' })
+    // The pre-change rows still paint at once...
+    await waitFor(() => expect(client.getQueryData(['workspaces'])).toEqual([{ id: 'ws-1' }]))
+    // ...but are known to be older than what the last page held, so they are not fresh.
+    expect(client.getQueryState(['workspaces'])?.isInvalidated).toBe(true)
+    const reads = mountReader(mod, [{ id: 'ws-changed' }])
+    await waitFor(() => expect(screen.getByTestId('rows')).toHaveTextContent('ws-changed'))
+    expect(reads).toHaveBeenCalledTimes(1)
+    await drainWhileUnloaded()
+  })
+
+  it('query-cache-057 a reload after the write landed trusts the restored rows', async () => {
+    idb.data.set('rq:user-1', entry({ sub: 'user-1', buster: '1:b1', timestamp: Date.now() - 60_000 }))
+    const first = await freshQueryModule()
+    const firstClient = first.getToolkitQueryClient()
+    first.configureQueryPersistence({ buster: 'b1' })
+    await waitFor(() => expect(firstClient.getQueryData(['workspaces'])).toEqual([{ id: 'ws-1' }]))
+    await flush()
+    firstClient.setQueryData(['workspaces'], [{ id: 'ws-changed' }])
+    await waitFor(() => expect(JSON.parse(idb.data.get('rq:user-1')!).client.clientState.queries[0].state.data)
+      .toEqual([{ id: 'ws-changed' }]), { timeout: 3000 })
+    const written = JSON.parse(idb.data.get('rq:user-1')!).client.timestamp
+    expect(Number(localStorage.getItem('rq-changed:user-1'))).toBeLessThanOrEqual(written)
+    idb.frozen = true
+
+    const mod = await freshQueryModule()
+    const client = mod.getToolkitQueryClient()
+    mod.configureQueryPersistence({ buster: 'b1' })
+    await waitFor(() => expect(client.getQueryData(['workspaces'])).toEqual([{ id: 'ws-changed' }]))
+    expect(client.getQueryState(['workspaces'])?.isInvalidated).toBe(false)
+    const reads = mountReader(mod, [{ id: 'from-server' }])
+    expect(screen.getByTestId('rows')).toHaveTextContent('ws-changed')
+    await new Promise((r) => setTimeout(r, 50))
+    expect(reads).not.toHaveBeenCalled()
+    expect(screen.getByTestId('rows')).toHaveTextContent('ws-changed')
+    await drainWhileUnloaded()
+  })
+
+  it('query-cache-058 a sweep removes the change marker of a user whose entry it deletes', async () => {
+    localStorage.setItem('rq-changed:left-behind', String(Date.now()))
+    localStorage.setItem('rq-changed:user-1', String(Date.now()))
+    idb.data.set('rq:left-behind', entry({ sub: 'left-behind', buster: '1:b1' }))
+    const mod = await freshQueryModule()
+    mod.getToolkitQueryClient()
+    mod.configureQueryPersistence({ buster: 'b1' })
+    await waitFor(() => expect(idb.data.has('rq:left-behind')).toBe(false))
+    expect(localStorage.getItem('rq-changed:left-behind')).toBeNull()
+    expect(localStorage.getItem('rq-changed:user-1')).not.toBeNull()
   })
 })
 
