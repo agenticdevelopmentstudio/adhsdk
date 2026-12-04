@@ -103,7 +103,7 @@
   **Rationale**: The former list table repeated the rail beside it, and row subtitles (template, state, time) made every row two lines that said what the summary line says. The no-row-subtitles rule holds for every hub list; this redesign fixes Sites, and the other lists are named as known gaps in the planning record.
   **Approved**: yes
 
-- **Decision**: A site opens three topics for a manager, Page, Data and Files, each under the same frame of title row, button bar and summary line.
+- **Decision**: A site opens three topics for a manager, Page, Data and Files, each under a title row and a button bar; Page's bar is the site's, with the summary line under it, and Data's and Files' bars hold only their rows' actions, as the approved site-detail mockup draws them.
   **Rationale**: The Data and Files cards were stacked on the settings page, away from the page they feed; as topics they sit one click from the page, and the frame tells the reader which site they are in.
   **Approved**: yes
 
