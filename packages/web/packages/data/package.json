@@ -22,6 +22,11 @@
       "development": "./src/query/index.tsx",
       "import": "./dist/query/index.js"
     },
+    "./server": {
+      "types": "./dist/server/index.d.ts",
+      "development": "./src/server/index.ts",
+      "import": "./dist/server/index.js"
+    },
     "./query-persist": {
       "types": "./dist/query-persist/index.d.ts",
       "development": "./src/query-persist/index.ts",

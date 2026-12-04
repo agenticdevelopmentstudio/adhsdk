@@ -8,6 +8,9 @@ export default defineConfig({
     // No "use client": the persistence API and constants, importable from server code. Shares
     // `src/query/persist.ts` with the entry above through a split chunk, so both reach ONE state.
     'src/query-persist/index.ts',
+    // Server only, published as `./server`: the workspace bootstrap read for a server component.
+    // Imports nothing but types, so no "use client" chunk reaches it (tools/check_boundaries.py).
+    'src/server/index.ts',
     'src/projects/index.ts',
     'src/reactions/index.ts',
     'src/teams/index.ts',
