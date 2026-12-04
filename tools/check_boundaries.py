@@ -45,6 +45,20 @@ and the exemption went with it on the standing ground that every package under
 `packages/` is library code, so neither a consumer alias nor another product's
 vocabulary has any business in one.
 
+## The server-entry rule
+
+A second, independent rule: a SERVER ENTRY — any module under a `server/`
+directory inside a package's `src/` (`@adh-sdk/auth/server`,
+`@adh-sdk/data/server`, ...) — may not reach a `"use client"` module through a
+VALUE import, directly or through any chain of them. Next.js turns every export
+of a client module into a client reference on the server, so a server component
+that calls one gets a reference, not the function, and fails at request time
+with an error that names neither file. Type-only imports (`import type`,
+`export type`, and a braced list whose every name is `type`-marked) are erased
+and are not followed. Workspace packages are followed through their
+`package.json` `exports` `development` condition (the `src` file). This rule has
+no exemptions.
+
 Catches the ban in EVERY import form — `from '…'` (default/named import +
 re-export), a side-effect `import '…'`, a dynamic `import('…')`, and a
 `require('…')`. stdlib-only, Python-3.9-safe."""
@@ -231,6 +245,166 @@ def find_violations(root: Path, include_dist: bool = False) -> list[tuple[Path, 
     return violations
 
 
+# ---------------------------------------------------------------- server entries
+
+#  Every static import or re-export with a `from`, captured whole so its clause
+#  can be judged type-only or not. DOTALL because a braced list spans lines.
+_FROM_RE = re.compile(
+    r"(?:^|[;\n])\s*(import|export)\s+(type\s+)?([^;'\"]*?)\s+from\s+['\"]([^'\"]+)['\"]",
+    re.DOTALL,
+)
+#  A side-effect import, and a dynamic import(): both always load the module.
+_BARE_RE = re.compile(
+    r"(?:^|[;\n])\s*import\s+['\"]([^'\"]+)['\"]|import\s*\(\s*['\"]([^'\"]+)['\"]",
+)
+_LINE_COMMENT_RE = re.compile(r"^\s*//.*$", re.MULTILINE)
+_BLOCK_COMMENT_RE = re.compile(r"/\*.*?\*/", re.DOTALL)
+_CLIENT_DIRECTIVE_RE = re.compile(r"""^\s*(['"])use client\1\s*;?""")
+_RESOLVE_SUFFIXES = (".ts", ".tsx", "/index.ts", "/index.tsx")
+
+
+def _strip_comments(text: str) -> str:
+    return _LINE_COMMENT_RE.sub("", _BLOCK_COMMENT_RE.sub("", text))
+
+
+def has_client_directive(text: str) -> bool:
+    """True when the module's first statement is the `"use client"` directive
+    (comments and blank lines before it are allowed, as the language allows)."""
+    return bool(_CLIENT_DIRECTIVE_RE.match(_strip_comments(text)))
+
+
+def _type_only(clause: str) -> bool:
+    """A `{ type A, type B }` clause: every name `type`-marked, so the whole
+    import is erased. A default or namespace binding is a value."""
+    clause = clause.strip()
+    if not (clause.startswith("{") and clause.endswith("}")):
+        return False
+    names = [n.strip() for n in clause[1:-1].split(",") if n.strip()]
+    return bool(names) and all(n.startswith("type ") for n in names)
+
+
+def value_specifiers(text: str) -> list[str]:
+    """The specifiers a module LOADS at runtime: every import/re-export that is
+    not type-only, every side-effect import and every dynamic import()."""
+    code = _strip_comments(text)
+    specs: list[str] = []
+    for _kind, type_kw, clause, spec in _FROM_RE.findall(code):
+        if type_kw or _type_only(clause):
+            continue
+        specs.append(spec)
+    for bare, dynamic in _BARE_RE.findall(code):
+        specs.append(bare or dynamic)
+    return specs
+
+
+def workspace_packages(root: Path) -> dict[str, Path]:
+    """Every package under root: npm name -> package directory."""
+    found: dict[str, Path] = {}
+    for dirpath, dirnames, filenames in os.walk(root):
+        dirnames[:] = [d for d in dirnames if d not in PRUNE and d != "dist"]
+        if "package.json" not in filenames:
+            continue
+        try:
+            name = json.loads((Path(dirpath) / "package.json").read_text()).get("name", "")
+        except (ValueError, OSError):
+            continue
+        if name:
+            found[name] = Path(dirpath)
+    return found
+
+
+def _resolve_file(base: Path) -> "Path | None":
+    if base.is_file() and base.suffix in SRC_SUFFIXES:
+        return base
+    stem = base.with_suffix("") if base.suffix in (".js", ".jsx", ".mjs") else base
+    for suffix in _RESOLVE_SUFFIXES:
+        cand = Path(str(stem) + suffix)
+        if cand.is_file():
+            return cand
+    return None
+
+
+def _resolve_package(spec: str, packages: dict[str, Path]) -> "Path | None":
+    """A workspace specifier -> the src file its `development` export names.
+    A package without one (or a specifier outside the workspace) is None: it is
+    not this tree's code, and the rule is about this tree's client modules."""
+    for name, pkg_dir in packages.items():
+        if spec != name and not spec.startswith(name + "/"):
+            continue
+        subpath = "." + spec[len(name):]
+        try:
+            exports = json.loads((pkg_dir / "package.json").read_text()).get("exports")
+        except (ValueError, OSError):
+            return None
+        entry = exports.get(subpath) if isinstance(exports, dict) else None
+        target = entry.get("development") if isinstance(entry, dict) else None
+        return _resolve_file(pkg_dir / target) if isinstance(target, str) else None
+    return None
+
+
+def resolve_specifier(spec: str, importer: Path, packages: dict[str, Path]) -> "Path | None":
+    if spec.startswith("."):
+        return _resolve_file((importer.parent / spec).resolve())
+    return _resolve_package(spec, packages)
+
+
+def is_server_entry(path: Path, root: Path) -> bool:
+    """A src module under a `server/` directory, tests excluded."""
+    parts = path.relative_to(root).parts
+    if "src" not in parts or "__tests__" in parts:
+        return False
+    if path.name.endswith((".test.ts", ".test.tsx", ".test-d.ts")):
+        return False
+    return "server" in parts[parts.index("src") + 1:-1]
+
+
+def find_server_client_imports(root: Path) -> list[tuple[Path, list[Path]]]:
+    """(server entry, chain) for every server entry that reaches a `"use client"`
+    module through value imports. The chain runs from the entry's first import
+    to the client module itself."""
+    packages = workspace_packages(root)
+    texts: dict[Path, str] = {}
+
+    def text(path: Path) -> str:
+        if path not in texts:
+            try:
+                texts[path] = path.read_text(encoding="utf-8", errors="replace")
+            except OSError:
+                texts[path] = ""
+        return texts[path]
+
+    found: list[tuple[Path, list[Path]]] = []
+    for entry in source_files(root):
+        if not is_server_entry(entry, root):
+            continue
+        #  Breadth-first, so the chain reported is the shortest one.
+        parent: dict[Path, "Path | None"] = {entry.resolve(): None}
+        queue = [entry.resolve()]
+        hit: "Path | None" = None
+        while queue and hit is None:
+            current = queue.pop(0)
+            for spec in value_specifiers(text(current)):
+                target = resolve_specifier(spec, current, packages)
+                if target is None:
+                    continue
+                target = target.resolve()
+                if target in parent:
+                    continue
+                parent[target] = current
+                if has_client_directive(text(target)):
+                    hit = target
+                    break
+                queue.append(target)
+        if hit is not None:
+            chain: list[Path] = []
+            node: "Path | None" = hit
+            while node is not None and node != entry.resolve():
+                chain.append(node)
+                node = parent[node]
+            found.append((entry, list(reversed(chain))))
+    return found
+
+
 def accepted_specifiers(
     violations: "list[tuple[Path, int, str, str]]",
     exemptions: "frozenset[str]",
@@ -360,6 +534,22 @@ def main(argv: "list[str] | None" = None) -> int:
             print(f"stale exemption: {path}", file=sys.stderr)
         return 1
 
+    server_client = find_server_client_imports(args.root)
+    for entry, chain in server_client:
+        print(
+            f"{entry}: server entry reaches a \"use client\" module: "
+            + " -> ".join(repo_rel(p) for p in chain),
+            file=sys.stderr,
+        )
+    if server_client:
+        print(
+            f"\n{len(server_client)} server entr{'y' if len(server_client) == 1 else 'ies'} "
+            "import a \"use client\" module. Next.js hands a server component a client "
+            "reference for every export of one, so move what the server needs into a module "
+            "with no directive and import it from there (or import only its types).",
+            file=sys.stderr,
+        )
+
     for path, lineno, spec, why in reported:
         print(f"{path}:{lineno}: imports {spec!r} — {why}", file=sys.stderr)
     if reported:
@@ -369,6 +559,7 @@ def main(argv: "list[str] | None" = None) -> int:
             f"({', '.join(sorted(vocab))}); inject the value through a seam instead.",
             file=sys.stderr,
         )
+    if server_client or reported:
         return 1
 
     if suppressed:

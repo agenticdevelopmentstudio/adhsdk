@@ -192,6 +192,95 @@ with tempfile.TemporaryDirectory() as tmp:
           "@adh-sdk/adh-fake" in guard.vocabulary_packages(root), False)
     check("node_modules contributes no sources", guard.find_violations(root), [])
 
+# ---------------------------------------------------------------- server entries
+
+SERVER_PKGS = {
+    "lib": "@adh-sdk/lib",
+    "other": "@adh-sdk/other",
+    "adh": "@adh-sdk/adh",
+}
+OTHER_PKG_JSON = json.dumps({
+    "name": "@adh-sdk/other",
+    "exports": {
+        ".": {"development": "./src/index.ts"},
+        "./client": {"development": "./src/client.ts"},
+    },
+})
+
+
+def _server_hits(files: dict[str, str]) -> list[tuple[str, list[str]]]:
+    with tempfile.TemporaryDirectory() as tmp:
+        root = make_tree(tmp, files, SERVER_PKGS)
+        return [
+            (entry.relative_to(root).as_posix(), [p.name for p in chain])
+            for entry, chain in guard.find_server_client_imports(root)
+        ]
+
+
+# (12) THE server-entry regression: a module under src/server/ that imports a
+#      "use client" module is reported. If this passes silently the rule is blind.
+check("server entry -> use client module is reported", _server_hits({
+    "lib/src/server/index.ts": "export { a } from '../a'\n",
+    "lib/src/a.ts": "'use client'\nexport const a = 1\n",
+}), [("lib/src/server/index.ts", ["a.ts"])])
+
+# (13) Reached TRANSITIVELY, through a module with no directive of its own.
+check("a transitive chain is reported, shortest first", _server_hits({
+    "lib/src/server/index.ts": "import { b } from '../b'\nexport const x = b\n",
+    "lib/src/b.ts": "import { http } from './http.js'\nexport const b = http\n",
+    "lib/src/http.ts": "// header\n\"use client\";\nexport const http = 1\n",
+}), [("lib/src/server/index.ts", ["b.ts", "http.ts"])])
+
+# (14) Type-only imports are erased and are NOT followed, in all three spellings.
+check("type-only imports are not followed", _server_hits({
+    "lib/src/server/index.ts": (
+        "import type { A } from '../a'\n"
+        "export type { B } from '../a'\n"
+        "import {\n  type C,\n  type D,\n} from '../a'\n"
+        "export const x: A | B | C | D = null as never\n"
+    ),
+    "lib/src/a.ts": "'use client'\nexport type A = 1; export type B = 1; export type C = 1; export type D = 1\n",
+}), [])
+
+# (15) A braced list with ONE value name is a value import.
+check("a mixed type/value list is followed", _server_hits({
+    "lib/src/server/index.ts": "import { type A, a } from '../a'\nexport const x: A = a\n",
+    "lib/src/a.ts": "'use client'\nexport type A = 1\nexport const a = 1\n",
+}), [("lib/src/server/index.ts", ["a.ts"])])
+
+# (16) Workspace packages are followed through their `development` export, and
+#      a subpath resolves to its own file.
+check("a workspace package subpath is followed to its src", _server_hits({
+    "other/package.json": OTHER_PKG_JSON,
+    "other/src/index.ts": "export const fine = 1\n",
+    "other/src/client.ts": "'use client'\nexport const c = 1\n",
+    "lib/src/server/ok.ts": "import { fine } from '@adh-sdk/other'\nexport const y = fine\n",
+    "lib/src/server/bad.ts": "import { c } from '@adh-sdk/other/client'\nexport const z = c\n",
+}), [("lib/src/server/bad.ts", ["client.ts"])])
+
+# (17) Only server entries are judged: a client module importing a client
+#      module, a test under server/, and a "use client" in a comment are all fine.
+check("non-entries, tests and commented directives are not reported", _server_hits({
+    "lib/src/feature.ts": "import { a } from './a'\nexport const f = a\n",
+    "lib/src/a.ts": "'use client'\nexport const a = 1\n",
+    "lib/src/server/__tests__/x.test.ts": "import { a } from '../../a'\n",
+    "lib/src/server/index.ts": "import { n } from '../n'\nexport const x = n\n",
+    "lib/src/n.ts": "// 'use client' is deliberately absent here\nexport const n = 1\n",
+}), [])
+
+# (18) The CLI fails on it, and says which module.
+with tempfile.TemporaryDirectory() as tmp:
+    import subprocess as _sp
+    root = make_tree(tmp, {
+        "lib/src/server/index.ts": "export { a } from '../a'\n",
+        "lib/src/a.ts": "'use client'\nexport const a = 1\n",
+    }, SERVER_PKGS)
+    run = _sp.run([sys.executable, str(Path(__file__).resolve().parent / "check_boundaries.py"),
+                   "--root", str(root), "--no-exempt"], capture_output=True, text=True)
+    check("the CLI exits 1 on a server entry reaching a client module", run.returncode, 1)
+    check("the CLI names the client module", "lib/src/a.ts" in run.stderr, True)
+
+
 def test_a_stale_exemption_fails_the_guard():
     """An exemption matching no real violation is a lie the guard must not keep telling."""
     import subprocess
