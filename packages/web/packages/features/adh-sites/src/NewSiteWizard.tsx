@@ -9,7 +9,7 @@
 //
 // The site's address is built from the page's own origin, so staging shows staging's address.
 
-import { useId, useState, useSyncExternalStore, type ReactElement, type ReactNode } from "react";
+import { useId, useState, type ReactElement, type ReactNode } from "react";
 import { Bot, Clock, ExternalLink, Settings } from "lucide-react";
 import {
   siteRefusalCode,
@@ -42,6 +42,7 @@ import { Textarea } from "@adh-sdk/ui/components/textarea";
 import { UnsavedChangesAlert } from "@adh-sdk/ui/components/unsaved-changes-alert";
 import { cn } from "@adh-sdk/ui/lib/utils";
 
+import { siteAddressUrl, usePageOrigin } from "./site-address";
 import { emptySiteDocument, siteElementAtPointer } from "./site-document-edit";
 import { sitePushCommands } from "./site-push-commands";
 import { SITE_DEFAULT_SPAN_MINUTES } from "./site-settings-form";
@@ -101,18 +102,6 @@ const SLUG_TAKEN = "A site already uses that address.";
 
 function templateOf(key: string | null | undefined): SiteTemplate | undefined {
   return key ? siteTemplates.find((template) => template.key === key) : undefined;
-}
-
-/** The page's origin, read on the client only (the server renders no address). */
-function usePageOrigin(): string {
-  return useSyncExternalStore(
-    noSubscribe,
-    () => window.location.origin,
-    () => "",
-  );
-}
-function noSubscribe(): () => void {
-  return () => {};
 }
 
 /** The line on the Done step that says when the new site goes inactive. */
@@ -454,15 +443,8 @@ function LayoutFaults({
   );
 }
 
-/**
- * The address of the site just created: the one the backend answered, else the one its ecosystem's
- * handle makes, else null (the backend named none and the handle is not read yet, or its read
- * failed).
- */
-export function createdSiteUrl(origin: string, site: AdhManagedSite, siteHandle: string | undefined): string | null {
-  if (site.address?.path) return `${origin}${site.address.path}`;
-  return siteHandle ? `${origin}/${siteHandle}/sites/${site.slug}` : null;
-}
+/** The address of the site just created (`siteAddressUrl`). */
+export const createdSiteUrl = siteAddressUrl;
 
 /** The Done step: the site's address (when it is known), the commands that push it data, and two notes. */
 function DoneStep({

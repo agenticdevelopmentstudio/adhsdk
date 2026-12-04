@@ -71,6 +71,8 @@ interface TopicLevel {
                                    // host's own landing (the ONLY opt-out; there is no richer mode)
   itemNoun?: string                // singular noun for one row — the nudge says "Select a <noun> …"
   overviewHelp?: ReactNode         // the nudge's bespoke body: WHAT a row is and WHY to pick one
+  overviewTitle?: ReactNode        // the nudge's headline, verbatim, in place of the generated one
+                                   // (e.g. it differs by viewer); ignored under overview: false
   onSelect: (id: string, options?: { replace?: boolean }) => void   // select THIS level (clears descendants);
                                    // options.replace avoids pushing history (used by an auto-applied
                                    // default — see #requirements/default-select-a-level). Pure nav: push(`…/<id>`)
@@ -79,6 +81,9 @@ interface TopicLevel {
   onNew?: () => void               // "New…" create affordance → a right-justified "+" in the list header
   newLabel?: string                // accessible name + tooltip for the "+" (e.g. "New Persona")
   newActive?: boolean              // tint the "+" gold while a create is in progress
+  newDisabled?: boolean            // draw the "+" dimmed and inert, with no onNew needed, for a
+                                   // viewer who may see the list but not add to it
+  newDisabledReason?: string       // with newDisabled: why — the "+"'s tooltip, appended to its name
   titleActions?: ReactNode         // extra compact controls in the TITLE row, just ahead of the "+"
   headerSlot?: ReactNode           // pinned non-scrolling strip between the title header and the rows
                                    // (hosts the shared ListHeader for entity-list levels in the stack)
@@ -403,7 +408,9 @@ Two seams on `TopicLevel`:
 
 - `itemNoun` / `overviewHelp` — the nudge's specificity: the singular noun for one row, and the
   bespoke what-and-why blurb (a string or richer nodes; hosts should source it from the same store
-  as the help popovers so copy and help never drift).
+  as the help popovers so copy and help never drift). `overviewTitle` replaces the generated
+  headline verbatim, for a level whose headline says more than the noun can or differs by viewer
+  (Sites: "… to view or edit it here." for a manager, "… to view it here." for a member).
 - `overview: false` — the opt-out, for a level whose unselected state has a REAL landing of its
   own (ResourceExplorer's searchable entity landing with New). Everything else takes the default.
 

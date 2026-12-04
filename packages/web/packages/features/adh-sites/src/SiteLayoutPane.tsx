@@ -7,7 +7,7 @@
 // unsaved draft asks first. Managers only: a member is told so.
 
 import { useState, type ReactElement } from "react";
-import { ArrowLeft, PanelsTopLeft, TriangleAlert, X } from "lucide-react";
+import { PanelsTopLeft, X } from "lucide-react";
 import { isNotFound } from "@adh-sdk/data";
 import {
   useAdhSiteMutations,
@@ -18,6 +18,7 @@ import {
 } from "@adh-sdk/data/adh-sites";
 import { ToolbarPortal, useRailExitGuard } from "@adh-sdk/resource";
 import { elementName, siteTemplates, type SiteDocument } from "@adh-sdk/site-renderer";
+import { TableSkeleton } from "@adh-sdk/ui/blocks";
 import { useDetailTitle } from "@adh-sdk/ui/blocks/detail-title";
 import { Button } from "@adh-sdk/ui/components/button";
 import { EmptyState } from "@adh-sdk/ui/components/empty-state";
@@ -25,7 +26,9 @@ import { ErrorText } from "@adh-sdk/ui/components/error-text";
 import { UnsavedChangesAlert } from "@adh-sdk/ui/components/unsaved-changes-alert";
 import { cloneSiteDocument, emptySiteDocument, siteElementAtPointer } from "./site-document-edit";
 import { SiteArranger } from "./SiteArranger";
+import { PaneReadError } from "./site-pane-parts";
 import { useSitesContext } from "./sites-scope";
+import { MissingSite } from "./SiteViewPane";
 
 export interface SiteLayoutPaneProps {
   slug: string;
@@ -49,30 +52,14 @@ export function SiteLayoutPane({ slug }: SiteLayoutPaneProps): ReactElement {
 
 /** Reads the site, then draws its arranger. */
 function ManagedSiteLayout({ slug }: SiteLayoutPaneProps) {
-  const { ecosystemId, navigate } = useSitesContext();
+  const { ecosystemId } = useSitesContext();
   const site = useManagedSite(ecosystemId, slug);
 
   if (site.data) return <SiteLayoutEditor site={site.data} />;
-  if (site.isPending) return <p className="p-6 text-sm text-apt-text-dim">Loading…</p>;
-  const missing = isNotFound(site.error);
+  if (site.isPending) return <TableSkeleton label="Loading the layout" className="m-6" />;
+  if (isNotFound(site.error)) return <MissingSite />;
   return (
-    <div className="p-6">
-      <EmptyState
-        icon={missing ? <PanelsTopLeft aria-hidden /> : <TriangleAlert aria-hidden />}
-        title={
-          <span className="text-base font-semibold text-apt-text">
-            {missing ? "This site doesn’t exist" : "Couldn’t load this site"}
-          </span>
-        }
-        description={missing ? "It may have been deleted or renamed." : site.error?.message}
-        action={
-          <Button variant="outline" size="sm" onClick={() => navigate({ kind: "list" })}>
-            <ArrowLeft aria-hidden />
-            Back to Sites
-          </Button>
-        }
-      />
-    </div>
+    <PaneReadError title="Couldn't load this site" error={site.error?.message} onRetry={() => void site.refetch()} />
   );
 }
 

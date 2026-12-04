@@ -116,7 +116,7 @@
   **Approved**: yes
 
 - **Decision**: Settings is a dialog over the page, built to the settings-dialog block, with Layout as one of its sections; there is no settings page and no layout page.
-  **Rationale**: A site's settings are a short bounded set, edited beside the site, which stays in view behind the dialog. Teams, Organizations and Ecosystems keep their settings panes, because theirs are places with sub-topics.
+  **Rationale**: A site's settings are a short bounded set, edited beside the site, which stays in view behind the dialog. Teams, Organizations and Ecosystems keep their settings panes, because theirs are places with sub-topics. Phase 5 builds the dialog; until then the settings and the layout are two interim full panes, so phase 4 could land the topics without waiting for it.
   **Approved**: yes
 
 - **Decision**: The retention for archived sites is 1 to 90 days in the dialog, set for every site at once from the Archived bar.
@@ -128,5 +128,13 @@
   **Approved**: pending
 
 - **Decision**: A site with a page and no data tells a manager, per part of the page, what is missing in a visitor's words and the command that sends it; a visitor sees one plain empty state and never a hole.
-  **Rationale**: The former placeholder, "<Element type>: waiting for data", named an internal type and said nothing of how to fix it (empty-state `no-internal-names`). The commands come from one place (`sitePartCommands`) so the Done step, the Data bar and the waiting states never disagree.
+  **Rationale**: The former placeholder, "<Element type>: waiting for data", named an internal type and said nothing of how to fix it (empty-state `no-internal-names`). The commands come from one place (`sitePartCommands`) so the Done step, the Data bar and the waiting states never disagree. Phase 6 builds this; until then the Data bar copies an interim command per key, filled with the key's current value.
   **Approved**: yes
+
+- **Decision**: The Data and Files feet name the count and the total size and no limit.
+  **Rationale**: The site's data and storage limits are not on the wire to the feature, so a foot that named them would be guessing; the backend's refusal still names the storage limit when an upload hits it.
+  **Approved**: pending
+
+- **Decision**: A site's Page, Data and Files frames draw from the site's row in the live list (`frameFromList`) while its own read runs; Settings and Layout wait for the read.
+  **Rationale**: The frame is the row's facts, so drawing it at once removes a flash of loading on every rail click; the settings and layout forms need the fields the row does not carry, so they wait rather than seed a form that would change under the reader.
+  **Approved**: pending

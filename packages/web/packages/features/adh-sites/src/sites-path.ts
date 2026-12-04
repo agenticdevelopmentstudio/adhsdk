@@ -7,7 +7,9 @@ export type SitesView =
   | { kind: 'new'; templateKey?: string }
   | { kind: 'site'; slug: string }
   | { kind: 'settings'; slug: string }
-  | { kind: 'layout'; slug: string };
+  | { kind: 'layout'; slug: string }
+  | { kind: 'data'; slug: string }
+  | { kind: 'files'; slug: string };
 
 /** The segment that opens the list with its Archived section unfolded. */
 const ARCHIVED_SEGMENT = 'archived';
@@ -17,6 +19,10 @@ const NEW_SEGMENT = 'new';
 const SETTINGS_SEGMENT = 'settings';
 /** The segment under a site that opens its layout. */
 const LAYOUT_SEGMENT = 'layout';
+/** The segment under a site that opens its Data topic. */
+const DATA_SEGMENT = 'data';
+/** The segment under a site that opens its Files topic. */
+const FILES_SEGMENT = 'files';
 
 /**
  * The first segments this grammar keeps for itself, so no site may take one as its slug: a site
@@ -36,9 +42,9 @@ export function isReservedSiteSlug(slug: string): boolean {
 /**
  * The view a path names: `[]` the list, `["archived"]` the list with Archived open, `["new"]` the
  * new site wizard, `["new", key]` the wizard with template `key` chosen, `[slug]` the site,
- * `[slug, "settings"]` its settings, `[slug, "layout"]` its layout. Empty segments are dropped, and
- * anything past the second segment is ignored, as is a second segment other than `settings` or
- * `layout` under a site (and anything after `archived`). `archived` and `new` are reserved by the
+ * `[slug, "settings"]` its settings, `[slug, "layout"]` its layout, `[slug, "data"]` its Data topic
+ * and `[slug, "files"]` its Files topic. Empty segments are dropped, and anything past the second
+ * segment is ignored, as is any other second segment under a site (and anything after `archived`). `archived` and `new` are reserved by the
  * backend, so no site is addressed by either.
  */
 export function parseSitesPath(path: readonly string[]): SitesView {
@@ -49,6 +55,8 @@ export function parseSitesPath(path: readonly string[]): SitesView {
   if (first === NEW_SEGMENT) return second === undefined ? { kind: 'new' } : { kind: 'new', templateKey: second };
   if (second === SETTINGS_SEGMENT) return { kind: 'settings', slug: first };
   if (second === LAYOUT_SEGMENT) return { kind: 'layout', slug: first };
+  if (second === DATA_SEGMENT) return { kind: 'data', slug: first };
+  if (second === FILES_SEGMENT) return { kind: 'files', slug: first };
   return { kind: 'site', slug: first };
 }
 
@@ -65,5 +73,9 @@ export function sitesPathOf(view: SitesView): string[] {
       return [view.slug, SETTINGS_SEGMENT];
     case 'layout':
       return [view.slug, LAYOUT_SEGMENT];
+    case 'data':
+      return [view.slug, DATA_SEGMENT];
+    case 'files':
+      return [view.slug, FILES_SEGMENT];
   }
 }

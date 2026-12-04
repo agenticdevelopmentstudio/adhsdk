@@ -835,6 +835,8 @@ export function TopicRail({
   onNew,
   newLabel,
   newActive,
+  newDisabled = false,
+  newDisabledReason,
   titleActions,
   collapsed,
   onToggle,
@@ -882,6 +884,13 @@ export function TopicRail({
   newLabel?: string
   /** Tint the `+` gold to signal an in-progress create (nothing selected in the list). */
   newActive?: boolean
+  /** Draw the `+` DISABLED: shown (even with no `onNew`), dimmed, `aria-disabled`, and inert —
+   *  for a viewer who may see the list but not add to it, so the control says why instead of
+   *  vanishing. */
+  newDisabled?: boolean
+  /** With {@link newDisabled}: why the `+` is disabled — its tooltip, and appended to its
+   *  accessible name in parentheses. */
+  newDisabledReason?: string
   /** Operations on the LIST (a tool menu, a gear of options, an Auto Configure), right-justified
    *  in the list toolbar. Only rendered with a `title`d, un-collapsed header. Named for where
    *  they used to ride — the title row — which every consumer across the fleet still spells. */
@@ -1060,7 +1069,7 @@ export function TopicRail({
   // fitted to short rows clipped a host's tools at its edge ("⚙ Auto C…" in the Platforms rail).
   // Whether there are tools is in the signature; a tool that changes width (a label that reads
   // "Refreshing…") is caught by the observer in the effect.
-  const headerSig = `${typeof title === "string" ? title : ""}|${!!onClose}|${!!showToggle}|${!!onNew}|${!!titleActions}`
+  const headerSig = `${typeof title === "string" ? title : ""}|${!!onClose}|${!!showToggle}|${!!onNew || newDisabled}|${!!titleActions}`
   // Held in a ref, and NOT a dependency: a parent that passes an inline arrow would otherwise
   // re-run this on every render, and every run costs two forced reflows for a width that has
   // not moved.
@@ -1188,7 +1197,18 @@ export function TopicRail({
   // rail it sits first in the list toolbar under the header (see `toolbar`); an untitled or
   // collapsed rail carries it in its bare control strip instead. Gold while a create is in
   // progress (`newActive`). Icon-only, so its label rides as the accessible name + native tooltip.
-  const newButton = onNew ? (
+  // Disabled, it is still drawn — a viewer who cannot create should learn why, not find the
+  // control missing — but `aria-disabled` rather than `disabled`, so its tooltip still shows.
+  const newButton = newDisabled ? (
+    <ListToolButton
+      label={newDisabledReason ? `${newLabel ?? "New"} (${newDisabledReason})` : (newLabel ?? "New")}
+      title={newDisabledReason ?? newLabel ?? "New"}
+      aria-disabled
+      className="cursor-not-allowed opacity-50 hover:text-apt-text-muted"
+    >
+      <Plus size={16} aria-hidden />
+    </ListToolButton>
+  ) : onNew ? (
     <ListToolButton label={newLabel ?? "New"} active={newActive} onClick={onNew}>
       <Plus size={16} aria-hidden />
     </ListToolButton>

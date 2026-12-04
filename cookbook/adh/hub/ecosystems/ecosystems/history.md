@@ -1,6 +1,7 @@
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 2.7.0 | 2026-12-03 | Mike Fullerton | The workspace-default query's result carries the last read's error and a re-read action (workspace-default-hook-refetch), the Try again behind a failed resolution. Vectors ecosystems-079 and -080. |
 | 2.6.0 | 2026-12-03 | Mike Fullerton | The workspace-default and feature hooks take the consumer accessor's client, the render's client during a server render; vector 078. |
 | 2.5.0 | 2026-12-03 | Mike Fullerton | Export the cache key builders the workspace bootstrap seeds (features-query-keys-exported, workspace-default-hook-key-builder, hub-ecosystem-key-builder) and the catalog/provisioned wire rows; a provisioned row's provisioned_by may be absent on the wire; vectors ecosystems-076, -077 |
 | 2.4.0 | 2026-12-02 | Mike Fullerton | feature-row-label: a feature's own row (the first standing on it alone) keeps the catalog label; later rows keep their names (ecosystems-075 now uses a differing catalog label) |

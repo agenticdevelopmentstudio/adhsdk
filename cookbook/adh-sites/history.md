@@ -1,6 +1,7 @@
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 2.2.0 | 2026-12-03 | Mike Fullerton | Phase 4: the topics' Data and Files panes, ArchivedSitesPane, MissingSite and the loading, error and missing states as built; site-address-url; interim settings and layout panes and the interim Copy push command (push-key-interim); feet name no limit; the settings dialog and wizard marked phase 5, push-parts and waiting states phase 6 |
 | 2.1.1 | 2026-12-03 | Mike Fullerton | Phase 3: the gallery thumbnail passes the template's sampleSite as site |
 | 2.1.0 | 2026-12-03 | Mike Fullerton | adh-sites-ui redesign: list is the rail, Page/Data/Files topics, button bar and summary line, settings dialog with Layout, Archived detail, waiting states, multi-step wizard |
 | 2.0.0 | 2026-12-02 | Mike Fullerton | Wizard keeps one size on every step and scrolls its body; step track reads Arrange; Done snippets wrap; push commands built from the new site alone (placeholders, Markdown heredoc), never template sample data |

@@ -2,7 +2,7 @@
 id: 201572ee-2e0f-4839-94f5-252f8044c4bf
 title: "Ecosystems"
 type: ingredient
-version: 2.6.0
+version: 2.7.0
 status: review
 language: en
 created: 2026-09-24
@@ -391,10 +391,16 @@ any of it in these sources.
   behind an answer still in hand), whether the read failed and there is no
   answer at all (false when a failed re-read sits behind a cached answer,
   which it MUST keep), whether no answer has arrived yet (distinct from a
-  resolved-but-empty answer), and whether a read is currently in flight
-  (true on a cached mount that is re-reading, where nothing is pending).
+  resolved-but-empty answer), whether a read is currently in flight
+  (true on a cached mount that is re-reading, where nothing is pending), and
+  the error of the last failed read (nothing when the last read did not
+  fail).
 - **workspace-default-hook-no-retry**: The query MUST be configured not to
   retry automatically on failure.
+- **workspace-default-hook-refetch**: The query's result MUST expose a
+  re-read action that reads the same entry again when called, and returns
+  nothing to its caller; it is the "Try again" behind a failed resolution,
+  since the query never retries on its own.
 - **workspace-default-hook-key-builder**: The query's cache key MUST be
   produced by one exported key builder, taking the tenant id and the
   workspace slug, which the query itself uses, so a caller that already
@@ -819,6 +825,8 @@ owns accessibility presentation.
 | ecosystems-076 | features-query-keys-exported, workspace-default-hook-key-builder, hub-ecosystem-key-builder | The exported key builders for ecosystem `eco-1`, tenant `t-1` and workspace `acme`, and for no workspace slug (test: `workspace-bootstrap.test.ts`, "the exported key builders") | Catalog `["eco-features","catalog"]`; provisioned `["eco-features","eco-1"]`; availability `["eco-features","eco-1","availability"]`; default `["workspace-default-ecosystem","t-1","acme"]`, and `null` in the slug's place when none is given; hub `["workspace-hub-ecosystem","t-1","acme"]`, likewise `null` with no slug |
 | ecosystems-077 | features-provisioned-shape | Mapping a provisioned wire row that has no `provisioned_by` field at all (test: `workspace-bootstrap.test.ts`, "maps a feature row with no provisioned_by to provisionedBy null, never undefined") | Who provisioned it is nothing (`null`), never absent |
 | ecosystems-078 | workspace-default-hook-shared-client | a server render, under one cache provider, of the workspace-default-ecosystem query after its key was written through the consumer accessor (data test "the hooks read the seeded answers under the seed's tenant, and the rows are lent") | the query returns the written ecosystem id and `canManage` |
+| ecosystems-079 | workspace-default-hook-result-shape | The first read fails with the error "boom" | The result's error is that error; after a successful read it is nothing (`null`) |
+| ecosystems-080 | workspace-default-hook-refetch | The first read fails; the endpoint then answers with a row; the caller invokes the re-read action | One more request is made; the result then carries the row's id and no error |
 ## Edge Cases
 
 - **Null/empty input**: A slug of `""` after lowercasing - the slug pattern
@@ -1127,7 +1135,10 @@ component.
   render `useToolkitQueryClient()` answers the render's client instead (see
   the Query Cache recipe's **server-render-client**). Its cache key
   comes from the exported `workspaceDefaultEcosystemKey(tenantId,
-  workspaceSlug)` (**workspace-default-hook-key-builder**).
+  workspaceSlug)` (**workspace-default-hook-key-builder**). Its result
+  passes the query's `error` through and wraps `query.refetch()` as a
+  `refetch` that returns `void` (**workspace-default-hook-refetch**); the
+  Sites feature calls it from its "Try again".
 
   `ecosystem-invitations.ts`'s hooks (`useEcoInvitationRequests`,
   `useEcoPendingUsers`, `useEcoInvites`, `useEcoRowNotes`,
@@ -1241,30 +1252,30 @@ component.
 
 | Platform | Location | Conformance |
 |----------|----------|-------------|
-| web | `packages/web/packages/data/src/ecosystems/` | confirmed (2.5.0) |
+| web | `packages/web/packages/data/src/ecosystems/` | confirmed (2.7.0) |
 | apple | `packages/apple/AgenticDeveloperHubSDK/Hub/Features/Ecosystems/EcosystemsDataSource.swift` | confirmed (2.4.0) |
 | apple | `packages/apple/AgenticDeveloperHubSDK/Hub/Features/Support/HubError+Wrap.swift` | confirmed (2.4.0) |
 | apple | `packages/apple/AgenticDeveloperHubSDK/Hub/Features/Support/RailPath.swift` | confirmed (2.4.0) |
 | apple | `packages/apple/AgenticDeveloperHubSDK/Hub/Features/Support/FormDetails.swift` | confirmed (2.4.0) |
-| web | `packages/web/packages/data/src/ecosystems/ecosystems.ts` | confirmed (2.4.0) |
-| web | `packages/web/packages/data/src/ecosystems/identifiers.ts` | confirmed (2.4.0) |
-| web | `packages/web/packages/data/src/ecosystems/use-workspace-default-ecosystem.ts` | confirmed (2.5.0) |
-| web | `packages/web/packages/data/src/ecosystems/ecosystem-invitations.ts` | confirmed (2.4.0) |
-| web | `packages/web/packages/data/src/ecosystems/ecosystem-features.ts` | confirmed (2.5.0) |
-| web | `packages/web/packages/data/src/ecosystems/wire.ts` | confirmed (2.4.0) |
-| web | `packages/web/packages/data/src/ecosystems/__tests__/ecosystems.test.ts` | confirmed (2.4.0) |
-| web | `packages/web/packages/data/src/ecosystems/__tests__/use-workspace-default-ecosystem.test.tsx` | confirmed (2.4.0) |
-| web | `packages/web/packages/data/src/ecosystems/__tests__/ecosystem-features.test.tsx` | confirmed (2.4.0) |
+| web | `packages/web/packages/data/src/ecosystems/ecosystems.ts` | confirmed (2.7.0) |
+| web | `packages/web/packages/data/src/ecosystems/identifiers.ts` | confirmed (2.7.0) |
+| web | `packages/web/packages/data/src/ecosystems/use-workspace-default-ecosystem.ts` | confirmed (2.7.0) |
+| web | `packages/web/packages/data/src/ecosystems/ecosystem-invitations.ts` | confirmed (2.7.0) |
+| web | `packages/web/packages/data/src/ecosystems/ecosystem-features.ts` | confirmed (2.7.0) |
+| web | `packages/web/packages/data/src/ecosystems/wire.ts` | confirmed (2.7.0) |
+| web | `packages/web/packages/data/src/ecosystems/__tests__/ecosystems.test.ts` | confirmed (2.7.0) |
+| web | `packages/web/packages/data/src/ecosystems/__tests__/use-workspace-default-ecosystem.test.tsx` | confirmed (2.7.0) |
+| web | `packages/web/packages/data/src/ecosystems/__tests__/ecosystem-features.test.tsx` | confirmed (2.7.0) |
 | apple | `packages/apple/AgenticDeveloperHubSDK/Hub/Features/Ecosystems/EcosystemsModule.swift` | confirmed (2.4.0) |
 | apple | `packages/apple/AgenticDeveloperHubSDK/Hub/Features/Ecosystems/` | confirmed (2.4.0) |
 | apple | `packages/apple/AgenticDeveloperHubSDK/Hub/Features/Ecosystems/EcosystemSettingsTopic.swift` | confirmed (2.4.0) |
 | apple | `packages/apple/AgenticDeveloperHubSDK/Tests/AgenticDeveloperHubSDKHubTests/EcosystemsModuleTests.swift` | confirmed (2.4.0) |
-| web | `packages/web/packages/data/src/ecosystems/ecosystem-display-name.ts` | confirmed (2.4.0) |
-| web | `packages/web/packages/data/src/ecosystems/__tests__/ecosystem-display-name.test.ts` | confirmed (2.4.0) |
-| web | `packages/web/packages/features/ecosystems/src/EcosystemsFeature.tsx` | confirmed (2.4.0) |
-| web | `packages/web/packages/features/ecosystems/src/EcosystemSettingsPane.tsx` | confirmed (2.4.0) |
-| web | `packages/web/packages/features/ecosystems/src/EcosystemsFeature.hubData.test.tsx` | confirmed (2.4.0) |
-| web | `packages/web/packages/features/ecosystems/src/EcosystemSettingsPane.test.tsx` | confirmed (2.4.0) |
+| web | `packages/web/packages/data/src/ecosystems/ecosystem-display-name.ts` | confirmed (2.7.0) |
+| web | `packages/web/packages/data/src/ecosystems/__tests__/ecosystem-display-name.test.ts` | confirmed (2.7.0) |
+| web | `packages/web/packages/features/ecosystems/src/EcosystemsFeature.tsx` | confirmed (2.7.0) |
+| web | `packages/web/packages/features/ecosystems/src/EcosystemSettingsPane.tsx` | confirmed (2.7.0) |
+| web | `packages/web/packages/features/ecosystems/src/EcosystemsFeature.hubData.test.tsx` | confirmed (2.7.0) |
+| web | `packages/web/packages/features/ecosystems/src/EcosystemSettingsPane.test.tsx` | confirmed (2.7.0) |
 
 ## Design Decisions
 
@@ -1523,6 +1534,7 @@ nullable `ecosystemId` and send it unguarded (a known gap) (see #requirements/fe
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 2.7.0 | 2026-12-03 | Mike Fullerton | The workspace-default query's result carries the last read's error and a re-read action (workspace-default-hook-refetch), the Try again behind a failed resolution. Vectors ecosystems-079 and -080. |
 | 2.6.0 | 2026-12-03 | Mike Fullerton | The workspace-default and feature hooks take the consumer accessor's client, the render's client during a server render; vector 078. |
 | 2.5.0 | 2026-12-03 | Mike Fullerton | Export the cache key builders the workspace bootstrap seeds (features-query-keys-exported, workspace-default-hook-key-builder, hub-ecosystem-key-builder) and the catalog/provisioned wire rows; a provisioned row's provisioned_by may be absent on the wire; vectors ecosystems-076, -077 |
 | 2.4.0 | 2026-12-02 | Mike Fullerton | feature-row-label: a feature's own row (the first standing on it alone) keeps the catalog label; later rows keep their names (ecosystems-075 now uses a differing catalog label) |

@@ -144,6 +144,11 @@ export interface TopicLevel {
    *  the blurb still explains what belongs here while the rail shows `emptyLabel`. Ignored
    *  when `overview` is `false`. */
   overviewHelp?: ReactNode
+  /** The nudge's headline, verbatim, in place of the generated "Select a …" line — for a level
+   *  whose headline says more than the noun can, or differs by viewer ("Select a site to view or
+   *  edit it here." for a manager, "… to view it here." for a member). Ignored when `overview`
+   *  is `false`. */
+  overviewTitle?: ReactNode
   /** Make `id` the selection at THIS level, keeping ancestors and clearing descendants.
    *  Pure navigation — the package decides WHEN to call it (a click on a not-yet-selected
    *  row, or this level's `defaultSelectedId` when the list appears). `opts` says HOW: the
@@ -205,6 +210,11 @@ export interface TopicLevel {
   newLabel?: string
   /** Tint the `+` gold to signal an in-progress create (nothing selected in the list). */
   newActive?: boolean
+  /** Draw the `+` disabled, with no `onNew` needed: for a viewer who may see this list but not
+   *  add to it (a workspace member on Sites). The control stays, dimmed and inert, and says why. */
+  newDisabled?: boolean
+  /** With `newDisabled`: why — the `+`'s tooltip, and appended to its accessible name. */
+  newDisabledReason?: string
   /** Operations on this level's list (e.g. the Sites list's Auto Configure), right-justified in
    *  its list toolbar, after the filter and the `+`. Named for the title row they used to
    *  ride. Keep them compact — the toolbar is one line. */
@@ -1059,6 +1069,7 @@ export function HierarchicalTopicDetail({
     frontierLevel.overview !== false &&
     (frontierLevel.items.length > 0 || frontierLevel.overviewHelp != null) ? (
       <TopicSelectHint
+        title={frontierLevel.overviewTitle}
         noun={frontierLevel.itemNoun}
         listTitle={frontierLevel.title}
         selectable={frontierLevel.items.length > 0}
@@ -1857,6 +1868,8 @@ function MinimizedStack({
               onNew={level.onNew}
               newLabel={level.newLabel}
               newActive={level.newActive}
+              newDisabled={level.newDisabled}
+              newDisabledReason={level.newDisabledReason}
               titleActions={level.titleActions}
               railSlot={level.railSlot}
               headerSlot={level.headerSlot}
@@ -2448,6 +2461,8 @@ function CoveredStack({
               onNew={level.onNew}
               newLabel={level.newLabel}
               newActive={level.newActive}
+              newDisabled={level.newDisabled}
+              newDisabledReason={level.newDisabledReason}
               titleActions={level.titleActions}
               railSlot={level.railSlot}
               headerSlot={level.headerSlot}
@@ -2809,6 +2824,8 @@ function NarrowStack({
             onNew={level.onNew}
             newLabel={level.newLabel}
             newActive={level.newActive}
+            newDisabled={level.newDisabled}
+            newDisabledReason={level.newDisabledReason}
             titleActions={level.titleActions}
             railSlot={level.railSlot}
             headerSlot={level.headerSlot}

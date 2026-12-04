@@ -5,11 +5,11 @@
 // stack; with no host, RailHostBoundary renders the stack itself (as ResourceExplorer does).
 
 import { useEffect, useMemo, useRef, type ReactElement } from "react";
-import { Archive, Plus } from "lucide-react";
-import { Button } from "@adh-sdk/ui/components/button";
+import { Archive, Boxes, Database, File, Folder, PanelsTopLeft, Pause, Plus, type LucideIcon } from "lucide-react";
+import { Button, buttonVariants } from "@adh-sdk/ui/components/button";
 import { EmptyState } from "@adh-sdk/ui/components/empty-state";
 import { ErrorText } from "@adh-sdk/ui/components/error-text";
-import type { TopicDetailItem, TopicLevel } from "@adh-sdk/ui/blocks";
+import { TableSkeleton, type TopicDetailItem, type TopicLevel } from "@adh-sdk/ui/blocks";
 import { RailHostBoundary, StackLevels } from "@adh-sdk/resource";
 import {
   isSitesFeatureOff,
@@ -18,16 +18,20 @@ import {
   pathElsewhere,
   useManagedSites,
   useOwnerSites,
+  usePrefetchManagedSite,
   useSiteEcosystemAddress,
   type AdhManagedSite,
   type AdhOwnerSite,
   type AdhSiteState,
 } from "@adh-sdk/data/adh-sites";
-import { siteTemplateName } from "./site-badges";
 import { parseSitesPath, sitesPathOf, type SitesView } from "./sites-path";
 import { SitesScopeProvider, useSitesScope } from "./sites-scope";
-import { SitesListPane } from "./SitesListPane";
+import { ArchivedSitesPane } from "./ArchivedSitesPane";
+import { siteDisplayName } from "./site-badges";
+import { PaneReadError } from "./site-pane-parts";
 import { SiteViewPane } from "./SiteViewPane";
+import { SiteDataPane } from "./SiteDataPane";
+import { SiteFilesPane } from "./SiteFilesPane";
 import { SiteSettingsPane } from "./SiteSettingsPane";
 import { SiteLayoutPane } from "./SiteLayoutPane";
 import { NewSiteWizard } from "./NewSiteWizard";
@@ -55,9 +59,32 @@ export interface AdhSitesFeatureProps {
   onMoved?: (path: string) => void;
 }
 
-/** The rail row that opens the list with Archived unfolded. `@` is never in a slug, so this id
- *  cannot collide with a site's row. */
+/** The rail row that opens the Archived detail. `@` is never in a slug, so this id cannot collide
+ *  with a site's row. */
 const ARCHIVED_ROW_ID = "@archived";
+
+/** A managed site's topics, in order: the child level a site row opens. */
+const SITE_TOPICS: ReadonlyArray<{ id: "page" | "data" | "files"; label: string; Icon: LucideIcon }> = [
+  { id: "page", label: "Page", Icon: File },
+  { id: "data", label: "Data", Icon: Database },
+  { id: "files", label: "Files", Icon: Folder },
+];
+
+/** The topic a site's view shows: Data and Files their own, Page for the page, its settings and
+ *  its layout; none for a view of no site. */
+function topicOf(view: SitesView): "page" | "data" | "files" | null {
+  switch (view.kind) {
+    case "data":
+    case "files":
+      return view.kind;
+    case "site":
+    case "settings":
+    case "layout":
+      return "page";
+    default:
+      return null;
+  }
+}
 
 /** Why a member's "New site" stays disabled. */
 const MANAGERS_ONLY = "Only people who manage this workspace's sites can create one";
@@ -66,39 +93,106 @@ function errorText(err: unknown): string {
   return err instanceof Error ? err.message : String(err);
 }
 
-/** The state dot in a rail row's icon slot: green for active, orange for inactive. */
-function StateDot({ state }: { state: AdhSiteState }) {
+/** The detail while the workspace's sites are read: what is happening, over a skeleton. */
+function SitesLoading() {
   return (
-    <span className="flex size-4 items-center justify-center" aria-hidden>
-      <span
-        className={
-          state === "active"
-            ? "size-2 rounded-full bg-apt-green"
-            : state === "inactive"
-              ? "size-2 rounded-full bg-apt-orange"
-              : "size-2 rounded-full bg-apt-text-dim"
-        }
-      />
+    <div className="flex flex-col gap-4 p-6">
+      <EmptyState title="Loading sites…" description="Reading this workspace's sites." />
+      <TableSkeleton label="Loading sites" rows={3} />
+    </div>
+  );
+}
+
+/** "Sites isn't turned on": who turns it on, and the way to the ecosystem's Features. `named` is a
+ *  host that opened Sites inside one ecosystem, which is asking about that one, not the workspace's. */
+function SitesFeatureOff({
+  workspaceSlug,
+  ecosystemId,
+  named,
+}: {
+  workspaceSlug: string;
+  ecosystemId: string;
+  named: boolean;
+}) {
+  return (
+    <EmptyState
+      className="m-6"
+      icon={<PanelsTopLeft aria-hidden />}
+      title={`Sites isn't turned on for this ${named ? "ecosystem" : "workspace"}`}
+      description="Sites is a feature of the workspace's ecosystem. Someone who manages the ecosystem can turn it on under Ecosystems, in the ecosystem's Features."
+      action={
+        <a
+          href={`/${workspaceSlug}/ecosystems/${encodeURIComponent(ecosystemId)}`}
+          className={buttonVariants({ variant: "outline", size: "sm" })}
+        >
+          <Boxes aria-hidden />
+          Open Ecosystems
+        </a>
+      }
+    />
+  );
+}
+
+/** A rail row's icon: the site's state by shape, not colour alone (a filled dot for active, a pause
+ *  glyph for inactive), named for assistive tech and in a tooltip. */
+function SiteRowIcon({ state }: { state: AdhSiteState }) {
+  const label = state === "active" ? "Active" : state === "inactive" ? "Inactive" : "Archived";
+  return (
+    <span role="img" aria-label={label} title={label} className="flex size-4 items-center justify-center">
+      {state === "active" ? (
+        <span className="size-2 rounded-full bg-apt-green" />
+      ) : state === "inactive" ? (
+        <Pause size={14} className="text-apt-orange" aria-hidden />
+      ) : (
+        <Archive size={14} className="text-apt-text-dim" aria-hidden />
+      )}
     </span>
   );
 }
 
-/** The level's "New site" tool: it opens the wizard for a manager. A member's stays disabled and
- *  says why; the title sits on a wrapper because a disabled button gets no pointer events and so
- *  shows no tooltip. Until the scope resolves it is disabled with no reason given. */
-function NewSiteTool({ manager, member, onNew }: { manager: boolean; member: boolean; onNew: () => void }) {
-  if (manager)
-    return (
-      <Button variant="ghost" size="icon-xs" title="New site" aria-label="New site" onClick={onNew}>
-        <Plus aria-hidden />
-      </Button>
-    );
+/** The detail for an empty list: what a site is and where it lives, and one New site action. A
+ *  member's stays disabled and says why; the tooltip sits on a wrapper because a disabled button
+ *  gets no pointer events. */
+function NoSitesYet({
+  siteHandle,
+  canManage,
+  onNew,
+}: {
+  siteHandle: string | undefined;
+  canManage: boolean;
+  onNew: () => void;
+}) {
+  const code = "rounded bg-apt-surface-2 px-1 font-mono";
   return (
-    <span title={member ? MANAGERS_ONLY : undefined}>
-      <Button variant="ghost" size="icon-xs" disabled aria-label={member ? `New site (${MANAGERS_ONLY})` : "New site"}>
-        <Plus aria-hidden />
-      </Button>
-    </span>
+    <div className="p-6">
+      <EmptyState
+        icon={<PanelsTopLeft aria-hidden />}
+        title={<span className="text-base font-semibold text-apt-text">No sites yet</span>}
+        description={
+          <>
+            A site is a small live page at{" "}
+            <code className={code}>agenticdeveloperhub.com/{siteHandle ?? "…"}/sites/&lt;name&gt;</code>. You pick a
+            starting layout, then push data to it from the <code className={code}>adh</code> command line or from a
+            model through MCP. The page updates as the data arrives.
+          </>
+        }
+        action={
+          canManage ? (
+            <Button onClick={onNew}>
+              <Plus aria-hidden />
+              New site
+            </Button>
+          ) : (
+            <span title={MANAGERS_ONLY} className="inline-flex">
+              <Button disabled aria-label={`New site (${MANAGERS_ONLY})`}>
+                <Plus aria-hidden />
+                New site
+              </Button>
+            </span>
+          )
+        }
+      />
+    </div>
   );
 }
 
@@ -172,6 +266,7 @@ function SitesFeatureBody({ workspaceSlug, path, navigate, ecosystemId, onMoved 
       manager && [...(managed.data ?? []), ...(archivedQuery.data ?? [])].some((s) => s.slug === askedSlug),
   });
   const owned = useOwnerSites(member ? scope.owner : undefined);
+  const prefetchSite = usePrefetchManagedSite(manager ? scope.ecosystemId : undefined);
   // The ecosystem's handle in its sites' addresses. The workspace's own ecosystem is named by the
   // workspace, so its slug stands in until the read lands (and for a member, who may not read
   // it); an ecosystem the host named has its own handle, and shows none until it is known.
@@ -194,11 +289,6 @@ function SitesFeatureBody({ workspaceSlug, path, navigate, ecosystemId, onMoved 
   // The address a member's row opens at when it is not below this workspace; null otherwise.
   const openElsewhere = (site: AdhManagedSite | AdhOwnerSite): string | null =>
     member && onMoved ? pathElsewhere(site, scope.owner) : null;
-  const openSite = (site: AdhManagedSite | AdhOwnerSite) => {
-    const elsewhere = openElsewhere(site);
-    if (elsewhere) onMoved?.(elsewhere);
-    else go({ kind: "site", slug: site.slug });
-  };
   const rows: ReadonlyArray<AdhManagedSite | AdhOwnerSite> | undefined = manager ? managed.data : ownedRows;
   // The manager's unfiltered list is active and inactive only; filtered anyway so an archived row
   // (a member's visitor list, or a race with an archive) never lands among the live ones.
@@ -224,9 +314,8 @@ function SitesFeatureBody({ workspaceSlug, path, navigate, ecosystemId, onMoved 
   };
   const items: TopicDetailItem[] = sites.map((s, i) => ({
     id: rowId(s),
-    label: s.title || s.slug,
-    sublabel: `${siteTemplateName(s.templateKey)} · ${s.state}`,
-    icon: <StateDot state={s.state} />,
+    label: siteDisplayName(s),
+    icon: <SiteRowIcon state={s.state} />,
     dividerAfter: manager && i === sites.length - 1,
   }));
   if (manager) {
@@ -250,7 +339,14 @@ function SitesFeatureBody({ workspaceSlug, path, navigate, ecosystemId, onMoved 
     id: "adh-sites",
     title: "Sites",
     itemNoun: "site",
-    overview: false,
+    // With nothing selected the detail is the shared select hint, worded for the viewer's role.
+    // Only while there are sites to select: an empty list, a load and an error draw their own
+    // state in the detail (the Archived row alone is nothing to point at).
+    overview: scope.status === "ready" && !featureOff && sites.length > 0,
+    overviewTitle: manager ? "Select a site to view or edit it here." : "Select a site to view it here.",
+    overviewHelp: manager
+      ? "A site is a small live page that you or your models publish and feed with data. Pick one from the list, or add one with + in the list's toolbar."
+      : "These are the sites this workspace shares with you.",
     items: scope.status === "ready" && !featureOff ? items : [],
     selectedId,
     emptyLabel: list.isPending && scope.status === "ready" ? "Loading…" : "No sites yet",
@@ -260,16 +356,57 @@ function SitesFeatureBody({ workspaceSlug, path, navigate, ecosystemId, onMoved 
       else go(id === ARCHIVED_ROW_ID ? { kind: "list", archived: true } : { kind: "site", slug: id });
     },
     onClear: () => go({ kind: "list" }),
-    titleActions: <NewSiteTool manager={manager} member={member} onNew={() => go({ kind: "new" })} />,
+    // The level's own `+`. A member sees it disabled, saying why; until the scope resolves it is
+    // disabled with no reason given.
+    ...(manager
+      ? { onNew: () => go({ kind: "new" }), newLabel: "New site", newActive: view.kind === "new" }
+      : { newDisabled: true, newLabel: "New site", newDisabledReason: member ? MANAGERS_ONLY : undefined }),
+    // Warm the site's read on hover or focus, so its frame and page are ready when it is chosen.
+    onPrefetch: (id) => {
+      if (manager && id !== ARCHIVED_ROW_ID && !elsewhereIds.has(id)) prefetchSite(id);
+    },
   };
 
-  return <StackLevels levels={[level]}>{renderDetail()}</StackLevels>;
+  // A manager's site opens a child level of its three topics; a member's site is its page alone.
+  const openSlug = manager && "slug" in view ? view.slug : undefined;
+  const openSite = openSlug !== undefined ? sites.find((s) => s.slug === openSlug) : undefined;
+  const topicsLevel: TopicLevel | null =
+    openSlug !== undefined && !featureOff
+      ? {
+          id: "adh-site-topics",
+          title: openSite ? siteDisplayName(openSite) : openSlug,
+          items: SITE_TOPICS.map(({ id, label, Icon }) => ({ id, label, icon: <Icon size={16} aria-hidden /> })),
+          selectedId: topicOf(view),
+          onSelect: (id) =>
+            go(
+              id === "data"
+                ? { kind: "data", slug: openSlug }
+                : id === "files"
+                  ? { kind: "files", slug: openSlug }
+                  : { kind: "site", slug: openSlug },
+            ),
+          // The site's own address is its Page topic, so this level always has a selection:
+          // clearing it lands on Page, and the narrow stack's Back reveals the topics instead.
+          onClear: () => go({ kind: "site", slug: openSlug }),
+          persistentSelection: true,
+        }
+      : null;
+
+  return (
+    <StackLevels levels={topicsLevel ? [level, topicsLevel] : [level]}>{renderDetail()}</StackLevels>
+  );
 
   function renderDetail(): ReactElement {
     // On its way to the address the site has now: nothing of this workspace's to draw.
-    if (movedTo || scope.status === "loading") return <EmptyState title="Loading…" />;
+    if (movedTo || scope.status === "loading") return <SitesLoading />;
     if (scope.status === "error")
-      return <EmptyState title="Couldn't load this workspace's sites." description="Reload the page to try again." />;
+      return (
+        <PaneReadError
+          title="Couldn't load this workspace's sites"
+          error={scope.error ? errorText(scope.error) : undefined}
+          onRetry={scope.retry}
+        />
+      );
     if (scope.status === "none" || !scope.ecosystemId)
       return (
         <EmptyState
@@ -280,7 +417,9 @@ function SitesFeatureBody({ workspaceSlug, path, navigate, ecosystemId, onMoved 
     // A host that named the ecosystem (a product's Sites row) is asking about that one, not the
     // workspace's: the workspace's own Sites may well be on.
     if (featureOff)
-      return <EmptyState title={`Sites isn't turned on for this ${ecosystemId ? "ecosystem" : "workspace"} yet.`} />;
+      return (
+        <SitesFeatureOff workspaceSlug={workspaceSlug} ecosystemId={scope.ecosystemId} named={Boolean(ecosystemId)} />
+      );
 
     return (
       <SitesScopeProvider
@@ -296,25 +435,31 @@ function SitesFeatureBody({ workspaceSlug, path, navigate, ecosystemId, onMoved 
         {handleError && (
           <ErrorText error={`Couldn't read this ecosystem's site address: ${handleError}`} className="px-6 pt-4 text-xs" />
         )}
-        {view.kind === "site" ? (
+        {view.kind === "site" || (!scope.canManage && "slug" in view) ? (
+          // A member's every view of a site is its page: data, files, settings and layout are a
+          // manager's.
           <SiteViewPane key={view.slug} slug={view.slug} />
+        ) : view.kind === "data" ? (
+          <SiteDataPane key={view.slug} slug={view.slug} />
+        ) : view.kind === "files" ? (
+          <SiteFilesPane key={view.slug} slug={view.slug} />
         ) : view.kind === "layout" ? (
           <SiteLayoutPane key={view.slug} slug={view.slug} />
         ) : view.kind === "settings" ? (
           <SiteSettingsPane key={view.slug} slug={view.slug} />
+        ) : view.kind === "list" && view.archived && scope.canManage ? (
+          <ArchivedSitesPane />
         ) : list.isPending ? (
-          <EmptyState title="Loading…" />
+          <SitesLoading />
         ) : list.isError ? (
-          <EmptyState title="Couldn't load the sites." description={errorText(list.error)} />
-        ) : (
-          <SitesListPane
-            sites={sites}
-            archived={archived}
-            archivedOpen={view.kind === "list" && view.archived === true}
-            canManage={scope.canManage}
-            onOpen={openSite}
+          <PaneReadError
+            title="Couldn't load this workspace's sites"
+            error={errorText(list.error)}
+            onRetry={() => void list.refetch()}
           />
-        )}
+        ) : sites.length === 0 ? (
+          <NoSitesYet siteHandle={siteHandle} canManage={scope.canManage} onNew={() => go({ kind: "new" })} />
+        ) : null}
         {view.kind === "new" && scope.canManage && (
           <NewSiteWizard
             key={view.templateKey ?? ""}

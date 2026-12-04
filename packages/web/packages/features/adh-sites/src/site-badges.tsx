@@ -4,7 +4,7 @@
 // template's name, and the name it is shown by. Drawn over @adh-sdk/ui's Badge so every Sites page
 // shows them alike.
 
-import { Globe, Network, Users, type LucideIcon } from "lucide-react";
+import { Globe, Network, Pause, Users, type LucideIcon } from "lucide-react";
 import { Badge } from "@adh-sdk/ui/components/badge";
 import type { AdhSiteState, AdhSiteVisibility } from "@adh-sdk/data/adh-sites";
 import { siteTemplates } from "@adh-sdk/site-renderer";
@@ -15,12 +15,17 @@ const STATES: Record<AdhSiteState, { label: string; variant: "success" | "orange
   archived: { label: "Archived", variant: "neutral" },
 };
 
-/** A site's state: Active (green), Inactive (orange) or Archived (muted), with a dot before it. */
+/** A site's state: Active (green), Inactive (orange, with a pause mark) or Archived (muted), with a
+ *  dot before the other two. */
 export function SiteStateBadge({ state }: { state: AdhSiteState }) {
   const { label, variant } = STATES[state];
   return (
     <Badge variant={variant}>
-      <span className="size-1.5 rounded-full bg-current" aria-hidden />
+      {state === "inactive" ? (
+        <Pause aria-hidden />
+      ) : (
+        <span className="size-1.5 rounded-full bg-current" aria-hidden />
+      )}
       {label}
     </Badge>
   );

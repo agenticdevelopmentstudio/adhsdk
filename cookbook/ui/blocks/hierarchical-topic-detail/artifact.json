@@ -4,7 +4,7 @@
     "id": "0bba1f5b-bc8d-4f76-b1c9-329b627f7ee8",
     "title": "Hierarchical Topic / Detail View",
     "type": "recipe",
-    "version": "2.0.0",
+    "version": "2.1.0",
     "status": "review",
     "language": "en",
     "created": "2026-06-30",
@@ -36,7 +36,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "c135193bcb92b4d9",
+  "synced": "37abc645664db318",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

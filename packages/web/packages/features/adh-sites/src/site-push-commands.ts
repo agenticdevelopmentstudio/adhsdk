@@ -193,6 +193,56 @@ function firstLogStream(document: SiteDocument): string | null {
   return null;
 }
 
+/** The `-E <ecosystem> <slug>` every command carries, each word quoted as the shell needs. */
+function commandTarget(ecosystemId: string, slug: string): string {
+  return `-E ${shellWord(ecosystemId)} ${shellWord(slug)}`;
+}
+
+/**
+ * The Data topic's "Copy push command" for one data key: `adh sites data put` with the key's
+ * current value (compact JSON, one line), so the command shows the shape the key holds. A
+ * Markdown key gets `--markdown` and a placeholder heredoc instead, since its text may hold any
+ * line. An interim until `sitePartCommands` names each part of the page (phase 6).
+ */
+export function siteKeyPushCommand({
+  ecosystemId,
+  slug,
+  key,
+  format,
+  value,
+}: {
+  ecosystemId: string;
+  slug: string;
+  key: string;
+  format: string;
+  value: unknown;
+}): string {
+  const head = `adh sites data put ${commandTarget(ecosystemId, slug)} ${shellWord(key)}`;
+  if (format === 'markdown') {
+    return [`${head} --markdown <<'${HEREDOC_END}'`, ...MARKDOWN_PLACEHOLDER, HEREDOC_END].join('\n');
+  }
+  let json: string;
+  try {
+    json = JSON.stringify(value === undefined ? {} : value) ?? '{}';
+  } catch {
+    json = '{}';
+  }
+  return `${head} ${singleQuoted(json)}`;
+}
+
+/** The Data topic's "Copy push command" for a log stream: append one line to it. */
+export function siteLogAppendCommand({
+  ecosystemId,
+  slug,
+  stream,
+}: {
+  ecosystemId: string;
+  slug: string;
+  stream: string;
+}): string {
+  return `adh sites log append ${commandTarget(ecosystemId, slug)} ${shellWord(stream)} "Started"`;
+}
+
 /**
  * The commands that push a site its first data and log line, built from the site alone.
  *
@@ -211,7 +261,7 @@ export function sitePushCommands({
   slug: string;
   document: SiteDocument;
 }): { dataPut: string; logAppend: string | null } {
-  const target = `-E ${shellWord(ecosystemId)} ${shellWord(slug)}`;
+  const target = commandTarget(ecosystemId, slug);
   const bindings = bindingsAtFirstKey(document);
   const first = bindings[0];
   let dataPut: string;

@@ -1,15 +1,14 @@
 "use client";
 
-// One site in the detail panel. For a manager: the title and the site's controls, hoisted into the
-// detail header, the inactive or archived banner, and the live page through the manager routes.
-// For a member: the title and the live page through the visitor routes, no controls.
+// One site in the detail panel. For a manager it is the Page topic: "Page (<name>)" in the title
+// row, the site's button bar under it, the summary line, the inactive notice, and the live page
+// through the manager routes. For a member: the site's name and the live page through the visitor
+// routes, with no bar.
 
-import type { ReactNode } from "react";
 import { ArrowLeft, PanelsTopLeft } from "lucide-react";
 import { Button } from "@adh-sdk/ui/components/button";
 import { EmptyState } from "@adh-sdk/ui/components/empty-state";
 import { ErrorText } from "@adh-sdk/ui/components/error-text";
-import { useDetailTitle } from "@adh-sdk/ui/blocks/detail-title";
 import { isNotFound } from "@adh-sdk/data";
 import {
   useAdhSiteMutations,
@@ -19,8 +18,12 @@ import {
   type AdhSiteMutations,
 } from "@adh-sdk/data/adh-sites";
 import { LiveSite } from "@adh-sdk/site-renderer/live";
-import { SiteHeaderControls } from "./SiteHeaderControls";
+import { siteDisplayName } from "./site-badges";
+import { SiteButtonBar } from "./SiteButtonBar";
 import { SiteStateBanner } from "./SiteStateBanner";
+import { SiteSummaryLine } from "./SiteSummaryLine";
+import { PaneReadError } from "./site-pane-parts";
+import { SiteTopicFrame, siteTopicTitle } from "./SiteTopicFrame";
 import { useSitesContext } from "./sites-scope";
 
 export interface SiteViewPaneProps {
@@ -40,26 +43,8 @@ function latestError(mutations: AdhSiteMutations): string | undefined {
   return failed[0]?.error?.message;
 }
 
-/** The pane's title row: the title on the left and, for a manager, the controls right-aligned.
- *  Hoisted into the detail header when the stack has one, drawn atop the pane otherwise. Render
- *  `head` first in the pane, whatever its body. */
-function useSiteTitle(title: string, controls: ReactNode): ReactNode {
-  const node = (
-    <span className="flex w-full min-w-0 items-center gap-3">
-      <span className="min-w-0 truncate">{title}</span>
-      {controls ? <span className="ml-auto flex shrink-0 items-center">{controls}</span> : null}
-    </span>
-  );
-  const { hoisted, portal } = useDetailTitle(node);
-  return hoisted ? (
-    portal
-  ) : (
-    <h2 className="flex min-w-0 items-center text-lg font-semibold text-apt-text">{node}</h2>
-  );
-}
-
 /** "This site doesn't exist", with the way back to the list. */
-function MissingSite() {
+export function MissingSite() {
   const { navigate } = useSitesContext();
   return (
     <EmptyState
@@ -78,38 +63,41 @@ function MissingSite() {
 
 function ManagedSiteView({ slug }: { slug: string }) {
   const { ecosystemId } = useSitesContext();
-  const query = useManagedSite(ecosystemId, slug);
+  // The frame (name, bar, summary) draws from the list's row until the site's own read lands.
+  const query = useManagedSite(ecosystemId, slug, { frameFromList: true });
   const mutations = useAdhSiteMutations(ecosystemId);
   const site = query.data;
   const missing = query.isError && isNotFound(query.error);
 
-  const head = useSiteTitle(
-    site?.title || slug,
-    site ? <SiteHeaderControls site={site} mutations={mutations} /> : null,
-  );
-
   return (
-    <div className="flex min-w-0 flex-col gap-4 p-6">
-      {head}
+    <SiteTopicFrame
+      title={siteTopicTitle("Page", site ? siteDisplayName(site) : slug)}
+      bar={site && !missing ? <SiteButtonBar site={site} mutations={mutations} /> : null}
+    >
       {missing ? (
         <MissingSite />
       ) : (
         <>
-          <ErrorText error={latestError(mutations)} className="-mt-2 text-xs" />
+          {site && <SiteSummaryLine site={site} />}
+          <ErrorText error={latestError(mutations)} className="text-xs" />
           {/* A failed background refetch keeps the cached site on screen with the error inline;
               the full error replaces the page only when there is nothing cached to draw. */}
           {query.isError && !site ? (
-            <ErrorText error={query.error.message} />
+            <PaneReadError
+              title="Couldn't load this site"
+              error={query.error.message}
+              onRetry={() => void query.refetch()}
+            />
           ) : (
             <>
-              {query.isError && <ErrorText error={query.error.message} className="-mt-2 text-xs" />}
-              {site && <SiteStateBanner site={site} mutations={mutations} />}
+              {query.isError && <ErrorText error={query.error.message} className="text-xs" />}
+              {site && <SiteStateBanner site={site} />}
               <LiveSite target={{ kind: "manager", ecosystemId, slug }} />
             </>
           )}
         </>
       )}
-    </div>
+    </SiteTopicFrame>
   );
 }
 
@@ -122,11 +110,8 @@ function MemberSiteView({ slug }: { slug: string }) {
   const { site } = ownerSiteAt(owned.data, owner, slug);
   const missing = owned.isSuccess && !site;
 
-  const head = useSiteTitle(site?.title || slug, null);
-
   return (
-    <div className="flex min-w-0 flex-col gap-4 p-6">
-      {head}
+    <SiteTopicFrame title={site ? siteDisplayName(site) : slug}>
       {missing ? (
         <MissingSite />
       ) : (
@@ -134,6 +119,6 @@ function MemberSiteView({ slug }: { slug: string }) {
         // the workspace's own ecosystem first, which may hold another site of the same slug.
         <LiveSite target={{ kind: "visitor", owner: site?.address?.ecosystem ?? owner, slug }} />
       )}
-    </div>
+    </SiteTopicFrame>
   );
 }

@@ -324,10 +324,16 @@
   behind an answer still in hand), whether the read failed and there is no
   answer at all (false when a failed re-read sits behind a cached answer,
   which it MUST keep), whether no answer has arrived yet (distinct from a
-  resolved-but-empty answer), and whether a read is currently in flight
-  (true on a cached mount that is re-reading, where nothing is pending).
+  resolved-but-empty answer), whether a read is currently in flight
+  (true on a cached mount that is re-reading, where nothing is pending), and
+  the error of the last failed read (nothing when the last read did not
+  fail).
 - **workspace-default-hook-no-retry**: The query MUST be configured not to
   retry automatically on failure.
+- **workspace-default-hook-refetch**: The query's result MUST expose a
+  re-read action that reads the same entry again when called, and returns
+  nothing to its caller; it is the "Try again" behind a failed resolution,
+  since the query never retries on its own.
 - **workspace-default-hook-key-builder**: The query's cache key MUST be
   produced by one exported key builder, taking the tenant id and the
   workspace slug, which the query itself uses, so a caller that already

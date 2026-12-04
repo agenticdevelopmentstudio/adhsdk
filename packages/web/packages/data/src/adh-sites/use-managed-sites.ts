@@ -91,11 +91,43 @@ export function useManagedSites(ecosystemId: string | undefined, state?: AdhSite
   )
 }
 
+export interface UseManagedSiteOptions {
+  /**
+   * Until the site's own read lands, answer with its row from a list already read for the
+   * ecosystem (any state), flagged `isPlaceholderData`. A row has no `document`, so only a caller
+   * that draws the site's frame (name, state, buttons) asks for it: never one that seeds an editor
+   * from the document.
+   */
+  frameFromList?: boolean
+}
+
+/** The site's row in any list of the ecosystem already in the cache; undefined when none holds it. */
+function managedListRow(
+  client: ReturnType<typeof useToolkitQueryClient>,
+  tenant: Tenant,
+  ecosystemId: string,
+  slug: string,
+): AdhManagedSite | undefined {
+  // The prefix of every `managed(...)` entry for the ecosystem, whatever its state filter.
+  const lists = client.getQueriesData<AdhManagedSite[]>({
+    queryKey: [...adhSitesKeys.all, tenant, 'managed', ecosystemId],
+  })
+  for (const [, rows] of lists) {
+    const row = rows?.find((s) => s.slug === slug)
+    if (row) return row
+  }
+  return undefined
+}
+
 /**
  * One site, with its document. Off until both arguments are given. Polls like the lists, so an
  * open site shows the sweep's state change: the list polls use other keys and never refresh it.
  */
-export function useManagedSite(ecosystemId: string | undefined, slug: string | undefined) {
+export function useManagedSite(
+  ecosystemId: string | undefined,
+  slug: string | undefined,
+  options: UseManagedSiteOptions = {},
+) {
   const tenant = useTenantId()
   const client = useToolkitQueryClient()
   return useQuery(
@@ -105,9 +137,30 @@ export function useManagedSite(ecosystemId: string | undefined, slug: string | u
       enabled: Boolean(ecosystemId && slug),
       refetchOnWindowFocus: 'always',
       refetchInterval: SITES_LIST_REFETCH_MS,
+      placeholderData:
+        options.frameFromList && ecosystemId && slug
+          ? () => managedListRow(client, tenant, ecosystemId, slug)
+          : undefined,
     },
     client,
   )
+}
+
+/**
+ * Warms {@link useManagedSite}'s entry for a slug before it is opened (a rail row hovered or
+ * focused): the same key and read, so the site view finds it cached. A no-op until `ecosystemId`
+ * is given; a fresh entry is not read again.
+ */
+export function usePrefetchManagedSite(ecosystemId: string | undefined): (slug: string) => void {
+  const tenant = useTenantId()
+  const client = useToolkitQueryClient()
+  return (slug: string) => {
+    if (!ecosystemId || !slug) return
+    void client.prefetchQuery({
+      queryKey: adhSitesKeys.site(tenant, ecosystemId, slug),
+      queryFn: () => fetchManagedSite(ecosystemId, slug),
+    })
+  }
 }
 
 /** The ecosystem's Sites settings. Off until `ecosystemId` is given. */

@@ -17,6 +17,7 @@
 | Delete failed | Dialog stays open, busy cleared |
 | Filter open | Panel over the toolbar; suggestions, "Searching…" or "Nothing matches" below; rows invisible under them |
 | Filter active, closed | Filter button gold |
+| Create disabled | `+` at 50% opacity, not-allowed cursor, `aria-disabled`, tooltip gives the reason |
 | Batch | Checkbox in each expanded row |
 | Below `md` | One column, rail above pane, toggle and drag handle hidden |
 

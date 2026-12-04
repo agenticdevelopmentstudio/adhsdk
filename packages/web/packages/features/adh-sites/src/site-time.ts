@@ -86,6 +86,24 @@ export function lifespanText(site: Pick<AdhManagedSite, 'schedule'>, now: number
 }
 
 /**
+ * {@link nextSweepStep} as the summary line words it: `Deleted in 5 days`, `Archived in 9 h`,
+ * `Goes inactive in 24 h`, or `Never goes inactive`.
+ */
+export function summaryLifespanText(site: Pick<AdhManagedSite, 'schedule'>, now: number): SiteLifespanText {
+  const step = nextSweepStep(site);
+  if (!step) return { text: 'Never goes inactive', tone: 'dim' };
+  const until = untilText(step.at, now);
+  switch (step.act) {
+    case 'delete':
+      return { text: `Deleted in ${until}`, tone: 'danger' };
+    case 'archive':
+      return { text: `Archived in ${until}`, tone: 'warn' };
+    case 'inactivate':
+      return { text: `Goes inactive in ${until}`, tone: 'muted' };
+  }
+}
+
+/**
  * A timer span's name: `1 hour`, `6 hours`, `24 hours`, `3 days`, `7 days`, `90 minutes`. Whole
  * days past one day read in days, whole hours in hours (so a day is `24 hours`), anything else in
  * minutes. `singular` drops the plural for use as an adjective: "Restart the 24 hour timer".

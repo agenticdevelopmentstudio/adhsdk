@@ -1,6 +1,7 @@
 
 | Version | Date | Author | Summary |
 |---|---|---|---|
+| 2.1.0 | 2026-12-03 | Mike Fullerton | A level's nudge headline can be set verbatim (overviewTitle, render-overview-title), and a level can draw its + disabled with a reason (newDisabled, newDisabledReason, offer-disabled-new-topic-button), passed to the rail in every stack. Vectors T72-T73. |
 | 2.0.0 | 2026-12-03 | Mike Fullerton | place-button-bar-under-title-row: drop the known gap, the host now draws toolbar under the detail's title row; the title row and bar are one sticky band, the narrow layout draws the bar above the panes while a list is current, and a layout change moves the bar instead of remounting it |
 | 1.23.0 | 2026-12-03 | Mike Fullerton | no-row-subtitles replaces no-unrequested-sublabels and applies to every hub list, with the known gaps; non-record rows (Archived, Settings) end a list under a divider; a detail draws its frame first; the button bar sits in the detail pane directly under its title row for every feature on the shared host |
 | 1.22.1 | 2026-11-14 | Mike Fullerton | Corrected stale hover-reveal and narrow-mode prose, named the 220ms and 350ms timing constants, scoped the cascading rules to HierarchicalMenuDetail, aligned the SwiftUI and WinUI 3 notes with the Discard/Stay guard and real-column reveal, retired the dead describe-topics and grid-ban requirements into a Design Decision, recorded the RTL debt, and marked unit-test coverage partial. |

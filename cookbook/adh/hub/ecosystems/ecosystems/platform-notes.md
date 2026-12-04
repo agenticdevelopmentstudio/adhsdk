@@ -85,7 +85,10 @@
   render `useToolkitQueryClient()` answers the render's client instead (see
   the Query Cache recipe's **server-render-client**). Its cache key
   comes from the exported `workspaceDefaultEcosystemKey(tenantId,
-  workspaceSlug)` (**workspace-default-hook-key-builder**).
+  workspaceSlug)` (**workspace-default-hook-key-builder**). Its result
+  passes the query's `error` through and wraps `query.refetch()` as a
+  `refetch` that returns `void` (**workspace-default-hook-refetch**); the
+  Sites feature calls it from its "Try again".
 
   `ecosystem-invitations.ts`'s hooks (`useEcoInvitationRequests`,
   `useEcoPendingUsers`, `useEcoInvites`, `useEcoRowNotes`,

@@ -67,6 +67,10 @@ export function useWorkspaceDefaultEcosystemId(workspaceSlug: string | undefined
    *  shown, once the entry has gone stale. A host that reports progress — a topic list's spinner —
    *  wants this one, or the only visit it ever admits to reading is the first. */
   isFetching: boolean;
+  /** Why the last read failed; null when it did not. */
+  error: Error | null;
+  /** Read it again: the "Try again" behind a failed resolution, which never retries on its own. */
+  refetch: () => void;
 } {
   // The TENANT is a key segment, exactly as it is for every resource list and item. The answer is
   // resolved server-side FOR THE CALLER (`?workspace=` is membership-gated), so an unscoped key
@@ -100,5 +104,7 @@ export function useWorkspaceDefaultEcosystemId(workspaceSlug: string | undefined
     isLoadingError: query.isLoadingError,
     isPending: query.isPending,
     isFetching: query.isFetching,
+    error: query.error,
+    refetch: () => void query.refetch(),
   };
 }

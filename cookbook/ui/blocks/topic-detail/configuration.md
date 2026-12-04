@@ -15,7 +15,7 @@
 | `railWidth` | `number` | 240 | Full rail width and drag clamp |
 | `children` | `ReactNode` | required | Pane content |
 
-**TopicRail props** add: `title`, `titleActions`, `search` (a `TopicListSearch`: `query`, `onQueryChange`, `placeholder`, `autoOpen`, `live`, `pending`), `headerSlot`, `footer`, `backSlot`, `leftControl`, `showToggle` (true), `onToggle` (required), `collapsed` (required), `onResize`, `onResizeStart`, `onResizeEnd`, `covered`, `coveredShadow`, `isRoot`, `selectionStyle` ("bar"), `rowDisclosure`, `onClose`, `closeLabel`, `denseBottom`, `hoverBar` (true), `onPrefetch`, `checkable`, `checkedIds`, `onToggleChecked`, `onFit`, `railLabel`, `busy`, `className`.
+**TopicRail props** add: `title`, `titleActions`, `search` (a `TopicListSearch`: `query`, `onQueryChange`, `placeholder`, `autoOpen`, `live`, `pending`), `headerSlot`, `footer`, `backSlot`, `leftControl`, `showToggle` (true), `onToggle` (required), `collapsed` (required), `onResize`, `onResizeStart`, `onResizeEnd`, `covered`, `coveredShadow`, `isRoot`, `selectionStyle` ("bar"), `rowDisclosure`, `newDisabled` (false; draws the `+` disabled, with no `onNew` needed), `newDisabledReason` (the disabled `+`'s tooltip, appended to its name), `onClose`, `closeLabel`, `denseBottom`, `hoverBar` (true), `onPrefetch`, `checkable`, `checkedIds`, `onToggleChecked`, `onFit`, `railLabel`, `busy`, `className`.
 
 **TopicDetailItem fields**: `id`, `label`, `labelSuffix`, `sublabel`, `inlineSublabel`, `preview`, `previewLines` (1), `description` (not rendered), `icon`, `leadsTo` (not read), `onLink`, `dividerAfter`, `dividerLabel`, `spacerAfter`, `disabled`, `checkDisabled`, `trailing`, `onDelete`, `deleteLabel`, `deleteConfirm`, `blocked`.
 

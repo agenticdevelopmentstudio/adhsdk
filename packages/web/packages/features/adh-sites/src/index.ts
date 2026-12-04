@@ -10,7 +10,9 @@ export { AdhSitesVisitorFeature, type AdhSitesVisitorFeatureProps } from "./AdhS
 export { NewSiteWizard, type NewSiteWizardProps } from "./NewSiteWizard";
 export { SiteArranger, type SiteArrangerProps } from "./SiteArranger";
 export { SiteLayoutPane, type SiteLayoutPaneProps } from "./SiteLayoutPane";
-export { SiteFilesSection, type SiteFilesSectionProps } from "./SiteFilesSection";
+export { ArchivedSitesPane } from "./ArchivedSitesPane";
+export { SiteDataPane, type SiteDataPaneProps } from "./SiteDataPane";
+export { SiteFilesPane, type SiteFilesPaneProps } from "./SiteFilesPane";
 export { parseSitesPath, sitesPathOf, type SitesView } from "./sites-path";
 export {
   RESERVED_SITE_SLUG_SET,
@@ -39,6 +41,7 @@ export {
   agoText,
   lifespanText,
   spanLabel,
+  summaryLifespanText,
   untilText,
   type SiteLifespanText,
   type SiteLifespanTone,

@@ -25,13 +25,17 @@
 | archived.title | "Archived (<n>)" / "Archived" | Rail row; archived detail title |
 | archived.delete-after | "Delete after: <n> day(s)…" | Archived bar |
 | archived.foot | "<n> archived site(s) · They do not serve and refuse data · Each is deleted <n> day(s) after it was archived" | Archived table foot |
+| archived.error | "Couldn't load the archived sites" / "Try again" | Archived read failed |
 | archived.empty | "No archived sites" / "A site moves here when it is archived, by you or by its lifespan. It can be activated again until it is deleted." | Archived empty state |
 | archived.retention | "Delete archived sites after" / "Applies to every site in this workspace." / "Between 1 and 90. Sites already archived keep the date they were given." | Retention dialog |
 | archived.delete | "Permanently delete <site name>?" / "Permanently delete <n> sites?" / "Deleting a site deletes its page, data, logs and files. This cannot be undone." / "Permanently delete" | Archived delete confirm |
 | delete.body | "Removes the page, its data, its logs and its files now. This cannot be undone." | Danger zone delete |
-| view.missing | "This site doesn't exist" / "There is no site at /<slug> in this workspace. It may have been deleted, or the address may be mistyped." / "Back to Sites" | Missing site |
+| view.missing | "This site doesn't exist" / "It may have been deleted or renamed." / "Back to Sites" | Missing site, on the Page topic and the interim settings and layout panes |
 | view.error | "Couldn't load this site" / "Try again" | Site read failed |
-| settings.title | "Site settings" | Settings dialog header |
+| pane.settings-interim | "<name> · Settings" / "Close settings" / "Discard" / "Save changes" / "Edit layout" / "Only people who manage this workspace can change a site's settings." | Interim settings pane, until phase 5 |
+| pane.layout-interim | "<name> · Layout" / "Close layout" / "Discard" / "Save" / "Checking…" / "Couldn't check the layout." / "Only people who manage this workspace can change a site's layout." | Interim layout pane, until phase 5 |
+| pane.loading | "Loading data", "Loading files", "Loading archived sites", "Loading the settings", "Loading the layout" | `TableSkeleton` accessible names |
+| settings.title | "Site settings" | Settings dialog header (phase 5) |
 | settings.sections | "General", "Access", "Lifespan", "Layout", "Danger zone" | Settings section list |
 | settings.section-lines | "How the site is named and how it looks.", "Who can open the site.", "When the site goes inactive and when it is archived.", "What the page shows and in what order. Saved with the rest of the settings.", "These act at once, after a confirmation. They are not part of Save." | Each section's opening line |
 | settings.markers | "unsaved changes", "has an error" | Section dots' accessible names |
@@ -43,13 +47,18 @@
 | settings.archive | "Archive this site" / "It stops serving and refuses data. You can activate it again for <n> day(s)." / "Archive…" | Danger zone |
 | unsaved.title | "Discard unsaved changes?" / "Discard" / "Stay" | Settings and wizard exit guard |
 | data.clear-needs-active | "Activate the site to clear its data" | Clear… tooltip on a site that is not active |
+| data.clear-log | "A log stream can't be cleared" | Clear… tooltip on a log stream |
+| data.title | "Data (<site name>)" | Data topic title |
+| data.error | "Couldn't load this site's data" / "Try again" | Data or log read failed |
 | data.bar | "View", "Copy push command", "Clear…" | Data topic bar |
-| data.foot | "<n> keys and logs · <size> of <limit>" | Data table foot |
+| data.foot | "<n> keys and logs · <size>" / "1 key and log · <size>" | Data table foot |
 | data.empty | "No data yet" / "Nothing has been pushed to this site." | Data topic |
 | data.clear | "Clear <key>?" / "Removes this data key from the site. The page shows it as empty until data is pushed again." | Data clear confirm |
-| files.bar | "Upload…", "Copy reference", "Open", "Delete…", "Cancel upload" | Files topic bar |
-| files.foot | "<n> file(s) · <size> of <limit> · Drop files anywhere on this pane to upload them" | Files table foot, active site |
-| files.needs-active | "Activate the site to add files" | Files foot on a site that is not active |
+| files.bar | "Upload…", "Copy reference", "Open", "Delete…", "Cancel upload", "Dismiss" | Files topic bar |
+| files.uploaded | "Uploading…" / "Failed" | Uploaded column for an upload row |
+| files.error | "Couldn't load this site's files" / "Try again" | Files read failed |
+| files.foot | "<n> file(s) · <size> · Drop files anywhere on this pane to upload them" | Files table foot, active site |
+| files.needs-active | "Activate the site to add files" | Files foot and Upload… tooltip on a site that is not active |
 | files.empty | "No files yet" / "Upload images and documents the page can show or link to." | Files topic |
 | files.delete-body | "Removes the file from the site. A page that shows or links to it shows nothing there." | File delete confirm |
 | wizard.steps | "Starting point", "Name", "Arrange", "Access and lifespan", "Done" | Wizard step track |
@@ -78,4 +87,4 @@
 | prop.remove | "Remove element" | Prop editor |
 | time.units | "s", "min", "h", "day"/"days", "ago", "no timer" | `site-time.ts` wording |
 
-These keys describe intent, not an implemented lookup: every string is an English literal in the source, with no resource file or i18n call. Plurals are English-only (`n === 1` checks). Byte sizes use `formatBytes` from `@adh-sdk/ui`.
+The `settings.*` and `wizard.*` keys are the strings of the settings dialog and the wizard phase 5 builds, and the `waiting.*` keys those of the waiting states phase 6 builds; until then the interim panes' strings are the `pane.*` keys and the wizard's are those version 2.0.0 of this recipe records. These keys describe intent, not an implemented lookup: every string is an English literal in the source, with no resource file or i18n call. Plurals are English-only (`n === 1` checks). Byte sizes use `formatBytes` from `@adh-sdk/ui`.

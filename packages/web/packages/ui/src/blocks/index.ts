@@ -215,6 +215,8 @@ export {
 } from "./view-source-disclosure";
 export { ViewTabBar, type ViewTabItem, type ViewTabLink } from "./view-tab-bar";
 export { ButtonBar, type ButtonBarActions } from "./button-bar";
+// A full-pane table's loading state: pulsing rows in the table's shape, announced by its label.
+export { TableSkeleton, type TableSkeletonProps } from "./table-skeleton";
 export {
   DocumentSaveBar,
   type DocumentSaveBarMessages,

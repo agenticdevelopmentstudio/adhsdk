@@ -2,7 +2,7 @@
 id: 0bba1f5b-bc8d-4f76-b1c9-329b627f7ee8
 title: "Hierarchical Topic / Detail View"
 type: recipe
-version: 2.0.0
+version: 2.1.0
 status: review
 language: en
 created: 2026-06-30
@@ -108,6 +108,8 @@ interface TopicLevel {
                                    // host's own landing (the ONLY opt-out; there is no richer mode)
   itemNoun?: string                // singular noun for one row — the nudge says "Select a <noun> …"
   overviewHelp?: ReactNode         // the nudge's bespoke body: WHAT a row is and WHY to pick one
+  overviewTitle?: ReactNode        // the nudge's headline, verbatim, in place of the generated one
+                                   // (e.g. it differs by viewer); ignored under overview: false
   onSelect: (id: string, options?: { replace?: boolean }) => void   // select THIS level (clears descendants);
                                    // options.replace avoids pushing history (used by an auto-applied
                                    // default — see #requirements/default-select-a-level). Pure nav: push(`…/<id>`)
@@ -116,6 +118,9 @@ interface TopicLevel {
   onNew?: () => void               // "New…" create affordance → a right-justified "+" in the list header
   newLabel?: string                // accessible name + tooltip for the "+" (e.g. "New Persona")
   newActive?: boolean              // tint the "+" gold while a create is in progress
+  newDisabled?: boolean            // draw the "+" dimmed and inert, with no onNew needed, for a
+                                   // viewer who may see the list but not add to it
+  newDisabledReason?: string       // with newDisabled: why — the "+"'s tooltip, appended to its name
   titleActions?: ReactNode         // extra compact controls in the TITLE row, just ahead of the "+"
   headerSlot?: ReactNode           // pinned non-scrolling strip between the title header and the rows
                                    // (hosts the shared ListHeader for entity-list levels in the stack)
@@ -440,7 +445,9 @@ Two seams on `TopicLevel`:
 
 - `itemNoun` / `overviewHelp` — the nudge's specificity: the singular noun for one row, and the
   bespoke what-and-why blurb (a string or richer nodes; hosts should source it from the same store
-  as the help popovers so copy and help never drift).
+  as the help popovers so copy and help never drift). `overviewTitle` replaces the generated
+  headline verbatim, for a level whose headline says more than the noun can or differs by viewer
+  (Sites: "… to view or edit it here." for a manager, "… to view it here." for a member).
 - `overview: false` — the opt-out, for a level whose unselected state has a REAL landing of its
   own (ResourceExplorer's searchable entity landing with New). Everything else takes the default.
 
@@ -507,6 +514,7 @@ and the stack oscillates between the two states (React's max-update-depth crash)
 - **end-with-non-record-rows** (v1.23.0; beside `settingsLast`): A list MAY end with rows that are not records (Archived, Settings). They MUST come last, under a divider (`dividerAfter` on the last record row), each with its own icon; such a row MAY carry a count beside its name (the one place a row shows a number) and opens its own detail like any row. Records MUST NOT sort among them, and a filter MUST NOT hide them. `settingsLast` (`@adh-sdk/resource`) is the helper for the Settings row; an Archived row follows the same shape.
 - **fix-list-width**: A topic list MUST be a fixed width — slightly wider than its widest topic — with consistent leading and trailing padding.
 - **offer-new-topic-button**: A topic list MAY carry a "new topic" (`onNew`) create affordance, rendered as a compact **`+` button right-justified in the list header** (NOT a leading row); activating it MUST open the create MODAL (see #requirements/create-in-modal). The `+` carries its `newLabel` as its accessible name + tooltip, and MAY tint gold (`newActive`) while the modal is open.
+- **offer-disabled-new-topic-button**: A level MAY set `newDisabled` (with or without `onNew`) for a viewer who may see the list but not add to it; its `+` MUST then render in the same place in every stack (minimized, covered and narrow), dimmed, `aria-disabled` and inert, with `newDisabledReason` as its tooltip and appended in parentheses to its accessible name (the Topic Detail ingredient's **support-disabled-create**).
 - **offer-title-actions**: A topic list MAY carry extra compact controls right-justified in its TITLE row, just ahead of the `+` (`titleActions` — e.g. the status board's Sites list hosts its Auto Configure action there, freeing the `headerSlot` filter field to take the full row width via `ListHeader`'s `search.grow`). Title-row actions render only with a titled, un-collapsed header; keep them one line high.
 - **create-in-modal**: A create MUST be a **modal over the stack** — never a blank/"new" leaf in the detail pane, and never an inline row in the list. The stack MUST NOT move while the modal is open: no level is selected or cleared, the breadcrumb is unchanged, and the pane behind it keeps showing whatever was open. On save the modal MUST return the created id, and the owning list MUST then select it — so the detail that opens is the new record's REAL detail. On cancel nothing changed. Reuse the shared `CreateResourceDialog` — the component lives in `@adh-sdk/ui/blocks` (so consumers that vendor only ui, e.g. the self-enclosed status/builds backends, can comply); a resource-feature layer may re-export it with an auth-telemetry seam (`onSaveError`) pre-wired for its own consumers. Guarded close: a dirty draft prompts Save / Discard / keep editing; the backdrop is inert.
 - **scope-create-modal-to-placement**: The create modal MUST ask only for what brings the record into existence and PLACES it (a name/title, and the parent/status/column it lands in) — not the record's full editor. Everything else belongs to the detail that opens on save. (New Project = name + description; New Work Item = title, description, status.)
@@ -596,6 +604,7 @@ and the stack oscillates between the two states (React's max-update-depth crash)
 - **hide-overview-once-selected** (v1.13.0): The nudge exists ONLY in the no-selection state. The moment the frontier gains a selection the host's real detail (`children`) MUST show — the nudge MUST NOT render beside or instead of a selected topic's view.
 - **opt-out-overview** (v1.13.0): A level whose unselected state has a REAL landing of its own (ResourceExplorer's searchable entity landing with New) MAY opt out via `TopicLevel.overview: false`; the host's `children` then render as before. This is the ONLY opt-out, and it hands the pane to the host — never to another package-drawn index.
 - **render-overview-help** (v1.17.0 shape; the standalone `TopicOverviewHelp` of v1.14.0 is FOLDED INTO `TopicSelectHint`): A level MAY set `TopicLevel.overviewHelp` (a string or nodes) as the nudge's bespoke body — what one of these rows is and why to pick one. It MUST render under the nudge's headline, MUST show alone when the list is empty, and MUST be ignored when `overview` is `false`. Nothing outranks it any more: as of v1.19.0 there is no grid for it to yield to.
+- **render-overview-title**: A level MAY set `TopicLevel.overviewTitle`; the nudge MUST then show it verbatim as its headline in place of the generated `Select a …` line, and MUST ignore it when `overview` is `false`.
 - **keep-children-mounted-under-overview** (v1.13.0): While the nudge or overview shows, the host's `children` MUST stay MOUNTED (hidden) beneath it. In the merged one-rail stack the deeper levels are PUBLISHED by components living in `children` (StackLevels); unmounting them unregisters the very frontier level the overview is for, and the stack oscillates between the two states (React max-update-depth).
 
 ### Narrow mode — the stack as a navigation controller
@@ -929,6 +938,8 @@ arguments — the measuring stays in the component, the deciding is tested.
 | T69 | no-row-subtitles | render any hub list | every row is icon and name only; no second line, no inline sublabel, no preview; a "Provisioning…" notice shows only while provisioning and clears by itself |
 | T70 | end-with-non-record-rows | a list with records plus an Archived row; type a filter that matches no record | Archived stays last, under a divider, with its icon and count, and is not hidden by the filter; selecting it opens its own detail |
 | T71 | draw-frame-first | select a row whose secondary reads are slow | the detail's title row and button bar paint at once from the row's data; slow parts show skeletons in place; a failed secondary read shows its error in its own section |
+| T72 | render-overview-title | a level with `overviewTitle: "Select a site to view it here."` and `itemNoun: "site"`, at its unselected frontier | the nudge's headline reads "Select a site to view it here." exactly; with `overview: false` no nudge shows |
+| T73 | offer-disabled-new-topic-button | a level with `newDisabled`, `newLabel: "New site"`, `newDisabledReason: "Only managers can add sites"` and no `onNew`; view it minimized, covered and narrow; click the `+` | in each stack the `+` shows dimmed with `aria-disabled="true"`, named "New site (Only managers can add sites)"; the click opens nothing |
 ## Edge Cases
 
 - **No selection (the "All" frontier):** when a level has no selection, its pane shows
@@ -1069,7 +1080,7 @@ arguments — the measuring stays in the component, the deciding is tested.
 
 | Platform | Location | Conformance |
 |----------|----------|-------------|
-| web | `packages/web/packages/ui/src/blocks/hierarchical-topic-detail.tsx` | confirmed (1.22.1) |
+| web | `packages/web/packages/ui/src/blocks/hierarchical-topic-detail.tsx` | confirmed (2.1.0) |
 
 ## Design Decisions
 
@@ -1228,6 +1239,7 @@ than extracted alongside the rest of the logic; `unit-test-coverage` is partial:
 
 | Version | Date | Author | Summary |
 |---|---|---|---|
+| 2.1.0 | 2026-12-03 | Mike Fullerton | A level's nudge headline can be set verbatim (overviewTitle, render-overview-title), and a level can draw its + disabled with a reason (newDisabled, newDisabledReason, offer-disabled-new-topic-button), passed to the rail in every stack. Vectors T72-T73. |
 | 2.0.0 | 2026-12-03 | Mike Fullerton | place-button-bar-under-title-row: drop the known gap, the host now draws toolbar under the detail's title row; the title row and bar are one sticky band, the narrow layout draws the bar above the panes while a list is current, and a layout change moves the bar instead of remounting it |
 | 1.23.0 | 2026-12-03 | Mike Fullerton | no-row-subtitles replaces no-unrequested-sublabels and applies to every hub list, with the known gaps; non-record rows (Archived, Settings) end a list under a divider; a detail draws its frame first; the button bar sits in the detail pane directly under its title row for every feature on the shared host |
 | 1.22.1 | 2026-11-14 | Mike Fullerton | Corrected stale hover-reveal and narrow-mode prose, named the 220ms and 350ms timing constants, scoped the cascading rules to HierarchicalMenuDetail, aligned the SwiftUI and WinUI 3 notes with the Discard/Stay guard and real-column reveal, retired the dead describe-topics and grid-ban requirements into a Design Decision, recorded the RTL debt, and marked unit-test coverage partial. |

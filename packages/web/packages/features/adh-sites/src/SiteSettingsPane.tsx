@@ -1,13 +1,13 @@
 "use client";
 
 // A site's settings, in the detail panel at `[<slug>, "settings"]`: General, Access and Lifespan
-// on the left; the Data card and the Danger zone on the right. Save sends one PATCH with only the
+// on the left; Layout and the Danger zone on the right. Save sends one PATCH with only the
 // changed fields (./site-settings-form.ts). Managers only: a member is told so. The Access and
-// Lifespan controls are ./SiteAccessFields.tsx, shared with the new site wizard; the Files card
-// (./SiteFilesSection.tsx) sits between Data and the Danger zone.
+// Lifespan controls are ./SiteAccessFields.tsx, shared with the new site wizard. A site's data
+// and files are its own topics (./SiteDataPane.tsx, ./SiteFilesPane.tsx).
 
 import { useId, useState, type ReactNode } from "react";
-import { Archive, Eye, Moon, Sun, Trash2, X, type LucideIcon } from "lucide-react";
+import { Archive, Eye, LayoutTemplate, Moon, Sun, Trash2, X, type LucideIcon } from "lucide-react";
 import { httpStatus } from "@adh-sdk/data";
 import {
   useAdhSiteMutations,
@@ -17,6 +17,7 @@ import {
   type AdhSiteLifespan,
 } from "@adh-sdk/data/adh-sites";
 import { ToolbarPortal, useRailExitGuard } from "@adh-sdk/resource";
+import { TableSkeleton } from "@adh-sdk/ui/blocks";
 import { useDetailTitle } from "@adh-sdk/ui/blocks/detail-title";
 import { AlertModal } from "@adh-sdk/ui/components/alert-modal";
 import { Button } from "@adh-sdk/ui/components/button";
@@ -35,10 +36,10 @@ import {
 } from "./site-settings-form";
 import { nextSweepStep, untilText } from "./site-time";
 import { SiteLifespanFields, SiteVisibilityField } from "./SiteAccessFields";
-import { SiteDataSection } from "./SiteDataSection";
-import { SiteFilesSection } from "./SiteFilesSection";
 import { RESERVED_SITE_SLUG_SET } from "./site-slug";
+import { PaneReadError } from "./site-pane-parts";
 import { useSitesContext } from "./sites-scope";
+import { MissingSite } from "./SiteViewPane";
 
 export interface SiteSettingsPaneProps {
   slug: string;
@@ -71,23 +72,16 @@ export function SiteSettingsPane({ slug }: SiteSettingsPaneProps) {
 
 /** Reads the site, then draws its form. */
 function ManagedSiteSettings({ slug }: SiteSettingsPaneProps) {
-  const { ecosystemId, navigate } = useSitesContext();
+  const { ecosystemId } = useSitesContext();
   const site = useManagedSite(ecosystemId, slug);
 
   // The site first: a refetch that fails (the old slug, just after a rename) keeps the form.
   if (site.data) return <SiteSettingsEditor site={site.data} />;
-  if (site.isPending) return <p className="p-6 text-sm text-apt-text-dim">Loading…</p>;
-  if (httpStatus(site.error) === 404) {
-    return (
-      <div className="flex flex-col items-start gap-2 p-6">
-        <p className="text-sm text-apt-text">This site doesn&apos;t exist.</p>
-        <Button variant="link" size="sm" className="px-0" onClick={() => navigate({ kind: "list" })}>
-          Back to Sites
-        </Button>
-      </div>
-    );
-  }
-  return <ErrorText error={site.error?.message ?? "Couldn't load this site."} className="p-6" />;
+  if (site.isPending) return <TableSkeleton label="Loading the settings" className="m-6" />;
+  if (httpStatus(site.error) === 404) return <MissingSite />;
+  return (
+    <PaneReadError title="Couldn't load this site" error={site.error?.message} onRetry={() => void site.refetch()} />
+  );
 }
 
 /** The settings form for a loaded site. */
@@ -271,8 +265,16 @@ function SiteSettingsEditor({ site }: { site: AdhManagedSite }) {
         </div>
 
         <div className="flex flex-col gap-4">
-          <SiteDataSection site={site} />
-          <SiteFilesSection site={site} />
+          {/* The site's button bar no longer carries Edit layout: until the settings dialog has its
+              Layout section, the layout view is opened from here. */}
+          <SettingsCard title="Layout" description="The elements the page draws, and their order.">
+            <div>
+              <Button variant="outline" size="sm" onClick={() => navigate({ kind: "layout", slug: site.slug })}>
+                <LayoutTemplate aria-hidden />
+                Edit layout
+              </Button>
+            </div>
+          </SettingsCard>
 
           <section className="flex flex-col gap-3 rounded-xl border border-apt-red/40 bg-apt-bg p-4">
             <h3 className="text-sm font-semibold text-apt-red">Danger zone</h3>

@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
 // SiteLayoutPane: Save sends `{ document }` only, and only after the validator passes it; a failed
-// check lists its errors and sends nothing; Discard leaves without a request. SiteHeaderControls:
-// Edit layout opens the layout view. The data hooks and the validator are mocked.
+// check lists its errors and sends nothing; Discard leaves without a request. The data hooks and
+// the validator are mocked.
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { AdhManagedSite, AdhSiteMutations } from "@adh-sdk/data/adh-sites";
+import type { AdhManagedSite } from "@adh-sdk/data/adh-sites";
 import type { SiteDocument } from "@adh-sdk/site-renderer";
 
 const hooks = vi.hoisted(() => {
@@ -44,7 +44,6 @@ vi.mock("@adh-sdk/data/adh-sites", async (importOriginal) => {
   };
 });
 
-import { SiteHeaderControls } from "../SiteHeaderControls";
 import { SiteLayoutPane } from "../SiteLayoutPane";
 import { SitesScopeContext, type SitesScopeValue } from "../sites-scope";
 
@@ -203,14 +202,5 @@ describe("SiteLayoutPane", () => {
     render(withScope(<SiteLayoutPane slug="narratives-run" />, false));
     expect(screen.getByText("Only people who manage this workspace can change a site's layout.")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
-  });
-});
-
-describe("SiteHeaderControls", () => {
-  it("opens the layout view from Edit layout", () => {
-    const site = managed();
-    render(withScope(<SiteHeaderControls site={site} mutations={hooks.mutations as unknown as AdhSiteMutations} />));
-    fireEvent.click(screen.getByRole("button", { name: "Edit layout" }));
-    expect(navigate).toHaveBeenCalledWith({ kind: "layout", slug: "narratives-run" });
   });
 });

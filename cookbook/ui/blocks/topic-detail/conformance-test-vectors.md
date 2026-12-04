@@ -84,4 +84,7 @@
 | T81 | skip-fit-when-unmeasurable | topic-rail-toolbar.test: query narrows rows; collapsed | no report; whole list re-measured after clear |
 | T82 | refit-on-tool-resize | topic-rail-toolbar.test: tools outgrow rows | width wide enough for the toolbar |
 | T83 | pass-through-fields | `description`, `leadsTo` set | rendered output unchanged |
+| T84 | support-disabled-create | titled rail, `newDisabled`, no `onNew`; click the `+` | `+` in the toolbar with `aria-disabled="true"` and 50% opacity; nothing called |
+| T85 | name-disabled-create | `newDisabled`, `newLabel:"New site"`, `newDisabledReason:"Only managers can add sites"` | named "New site (Only managers can add sites)"; tooltip "Only managers can add sites" |
+| T86 | name-disabled-create | `newDisabled`, no `newLabel`, no reason | named "New"; tooltip "New" |
 

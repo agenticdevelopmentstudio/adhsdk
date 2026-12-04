@@ -17,6 +17,10 @@ export interface SitesScope {
   canManage: boolean;
   /** The visitor routes' handle for the workspace's sites: the workspace slug. */
   owner: string;
+  /** Why the resolution failed, when `status` is `error`. */
+  error?: Error | null;
+  /** Resolve it again: the "Try again" behind an `error`. */
+  retry: () => void;
 }
 
 /**
@@ -34,7 +38,7 @@ export function useSitesScope(workspaceSlug: string, ecosystemId?: string): Site
   // Called either way: a hook is never conditional. Its answer is cached per workspace and unused
   // when an ecosystem is named.
   const eco = useWorkspaceDefaultEcosystemId(workspaceSlug);
-  if (ecosystemId) return { status: "ready", ecosystemId, canManage: true, owner: workspaceSlug };
+  if (ecosystemId) return { status: "ready", ecosystemId, canManage: true, owner: workspaceSlug, retry: () => {} };
   const status: SitesScope["status"] = eco.isPending
     ? "loading"
     : eco.isLoadingError
@@ -47,6 +51,8 @@ export function useSitesScope(workspaceSlug: string, ecosystemId?: string): Site
     ecosystemId: eco.ecosystemId,
     canManage: status === "ready" && eco.canManage,
     owner: workspaceSlug,
+    error: eco.error,
+    retry: eco.refetch,
   };
 }
 

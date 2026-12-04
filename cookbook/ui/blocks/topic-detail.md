@@ -2,11 +2,11 @@
 id: 8fa7aaae-df62-44ea-b10c-182f3094ed9f
 title: "Topic Detail"
 type: ingredient
-version: 2.0.0
+version: 2.1.0
 status: review
 language: en
 created: 2026-06-26
-modified: 2026-11-14
+modified: 2026-12-03
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -93,6 +93,8 @@ The file also exports small shared pieces: `ListToolButton` (one icon tool on a 
 - **support-untitled-header**: Without a `title` (or when collapsed) the rail MUST render a bare control strip, choosing in priority order `leftControl`, then `backSlot`, then the toggle and `+`, then the busy spinner alone, else nothing.
 - **support-list-toolbar**: Every titled, un-collapsed rail MUST render a toolbar (`role="toolbar"`, named "{title} tools", or "List tools" for a non-string title) under the header, ordered filter button, `+`, a flexible spacer, then `titleActions`; the toolbar MUST NOT render when the rail is untitled or collapsed.
 - **support-create-affordance**: With `onNew` the rail MUST render a `+` button named by `newLabel` (default "New"), in the toolbar of a titled rail and in the control strip of an untitled one; `newActive` MUST tint it gold.
+- **support-disabled-create**: With `newDisabled` the rail MUST render the `+` in the same places even when `onNew` is absent, drawn at 50% opacity with a not-allowed cursor and marked `aria-disabled`, and a click on it MUST do nothing.
+- **name-disabled-create**: A disabled `+` MUST be named "{newLabel} ({newDisabledReason})" when `newDisabledReason` is set and `newLabel` (default "New") otherwise, and its tooltip MUST read `newDisabledReason`, falling back to the same `newLabel`.
 - **support-close-button**: With `onClose` the rail MUST render an X button named by `closeLabel` (default "Close") in the titled header or in the control strip beside a `leftControl`; the other untitled strips (`backSlot`, toggle and `+`, busy alone) MUST NOT render it.
 - **support-header-slot**: With `headerSlot` the rail MUST render it as a full-width bordered strip between the toolbar and the rows, hidden while collapsed.
 - **support-footer**: With `footer` the rail MUST pin it below the list with a top border and 8px padding.
@@ -153,6 +155,7 @@ The file also exports small shared pieces: `ListToolButton` (one icon tool on a 
 | Delete failed | Dialog stays open, busy cleared |
 | Filter open | Panel over the toolbar; suggestions, "Searching…" or "Nothing matches" below; rows invisible under them |
 | Filter active, closed | Filter button gold |
+| Create disabled | `+` at 50% opacity, not-allowed cursor, `aria-disabled`, tooltip gives the reason |
 | Batch | Checkbox in each expanded row |
 | Below `md` | One column, rail above pane, toggle and drag handle hidden |
 
@@ -256,6 +259,9 @@ The file also exports small shared pieces: `ListToolButton` (one icon tool on a 
 | T81 | skip-fit-when-unmeasurable | topic-rail-toolbar.test: query narrows rows; collapsed | no report; whole list re-measured after clear |
 | T82 | refit-on-tool-resize | topic-rail-toolbar.test: tools outgrow rows | width wide enough for the toolbar |
 | T83 | pass-through-fields | `description`, `leadsTo` set | rendered output unchanged |
+| T84 | support-disabled-create | titled rail, `newDisabled`, no `onNew`; click the `+` | `+` in the toolbar with `aria-disabled="true"` and 50% opacity; nothing called |
+| T85 | name-disabled-create | `newDisabled`, `newLabel:"New site"`, `newDisabledReason:"Only managers can add sites"` | named "New site (Only managers can add sites)"; tooltip "Only managers can add sites" |
+| T86 | name-disabled-create | `newDisabled`, no `newLabel`, no reason | named "New"; tooltip "New" |
 
 ## Edge Cases
 
@@ -298,7 +304,7 @@ The file also exports small shared pieces: `ListToolButton` (one icon tool on a 
 | `railWidth` | `number` | 240 | Full rail width and drag clamp |
 | `children` | `ReactNode` | required | Pane content |
 
-**TopicRail props** add: `title`, `titleActions`, `search` (a `TopicListSearch`: `query`, `onQueryChange`, `placeholder`, `autoOpen`, `live`, `pending`), `headerSlot`, `footer`, `backSlot`, `leftControl`, `showToggle` (true), `onToggle` (required), `collapsed` (required), `onResize`, `onResizeStart`, `onResizeEnd`, `covered`, `coveredShadow`, `isRoot`, `selectionStyle` ("bar"), `rowDisclosure`, `onClose`, `closeLabel`, `denseBottom`, `hoverBar` (true), `onPrefetch`, `checkable`, `checkedIds`, `onToggleChecked`, `onFit`, `railLabel`, `busy`, `className`.
+**TopicRail props** add: `title`, `titleActions`, `search` (a `TopicListSearch`: `query`, `onQueryChange`, `placeholder`, `autoOpen`, `live`, `pending`), `headerSlot`, `footer`, `backSlot`, `leftControl`, `showToggle` (true), `onToggle` (required), `collapsed` (required), `onResize`, `onResizeStart`, `onResizeEnd`, `covered`, `coveredShadow`, `isRoot`, `selectionStyle` ("bar"), `rowDisclosure`, `newDisabled` (false; draws the `+` disabled, with no `onNew` needed), `newDisabledReason` (the disabled `+`'s tooltip, appended to its name), `onClose`, `closeLabel`, `denseBottom`, `hoverBar` (true), `onPrefetch`, `checkable`, `checkedIds`, `onToggleChecked`, `onFit`, `railLabel`, `busy`, `className`.
 
 **TopicDetailItem fields**: `id`, `label`, `labelSuffix`, `sublabel`, `inlineSublabel`, `preview`, `previewLines` (1), `description` (not rendered), `icon`, `leadsTo` (not read), `onLink`, `dividerAfter`, `dividerLabel`, `spacerAfter`, `disabled`, `checkDisabled`, `trailing`, `onDelete`, `deleteLabel`, `deleteConfirm`, `blocked`.
 
@@ -362,7 +368,7 @@ Not applicable: the component writes no log output.
 
 | Platform | Location | Conformance |
 |----------|----------|-------------|
-| web | `packages/web/packages/ui/src/blocks/topic-detail.tsx` | confirmed (2.0.0) |
+| web | `packages/web/packages/ui/src/blocks/topic-detail.tsx` | confirmed (2.1.0) |
 | apple | (planned) | planned |
 | android | (planned) | planned |
 | windows | (planned) | planned |
@@ -457,6 +463,7 @@ Statuses rest on `topic-detail.tsx`. Screen-reader and semantic-markup pass on r
 
 | Version | Date | Author | Summary |
 |---|---|---|---|
+| 2.1.0 | 2026-12-03 | Mike Fullerton | A disabled + for a viewer who may not create: newDisabled and newDisabledReason on TopicRail |
 | 2.0.0 | 2026-11-14 | Mike Fullerton | Verified against source: corrected behavior, states and platform notes |
 | 1.6.1 | 2026-09-25 | Mike Fullerton | Rail-slot/respond-mobile/skip-disabled/divider-spacer corrected vs source; T52/T53 added. |
 | 1.6.0 | 2026-09-22 | Mike Fullerton | Lint pass: renamed every requirement to subject-only kebab-case (dropped the `must-` prefix everywhere, including a typo and a reword) and updated all citations in test vectors, edge cases, and design decisions; corrected factual contradictions against source (preview clamping has no fallback path, non-covered re-click re-fires `onSelect` with no deselect signal, `data-blocked` lives on the row not the marker, drag-resize has no undefined range, the collapse toggle's fixed "topic list" label is independent of `railLabel`); added a requirement, test vectors, and edge-case coverage for `denseBottom`, and test vectors for `transition-collapse`, `covered-shadow`, delete-throws, prefetch-not-arming, `onFit` post-font-load re-measurement, and `onToggleChecked`; corrected the exported-surface list (`TopicList` is module-private) and documented `description`/`leadsTo` as intentional pass-through fields; rebuilt Compliance as a catalog-linked table with honest per-check status; reformatted Design Decisions into Decision/Rationale/Approved triples; rewrote Localization and Accessibility Options with real content instead of "Not applicable"; rewrote Platform Notes to drop the "Not applicable" framing, replace outdated APIs (`NavigationSplitView`, `UIControl.Event`), map WinUI resources to token-mirroring `ThemeResource` keys instead of hardcoded hex, and drop redundant manual-keyboard guidance already covered by native `Button`. |

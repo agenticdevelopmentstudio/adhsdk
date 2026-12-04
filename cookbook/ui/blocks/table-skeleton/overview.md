@@ -1,0 +1,3 @@
+
+TableSkeleton is the loading state of a full-pane table. While the table's rows are still being read, it draws a short header bar and a column of full-width placeholder rows inside a bordered box, in the table's own shape, so the pane does not jump when the rows arrive. The placeholder blocks are the Skeleton primitive ([adhsdk.ingredient.ui.components.display.skeleton](cookbook:4a3761c5-5809-43c9-9a45-6f91fe82ae97)), which pulses. Because the blocks say nothing, the caller gives the component a `label` ("Loading data") that a screen reader announces as a status. The Sites feature uses it for its sites list, Data, Files, Archived, Settings and Layout panes.
+
