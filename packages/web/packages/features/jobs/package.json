@@ -1,6 +1,6 @@
 {
   "name": "@adh-sdk/jobs",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Jobs (phase 9): a customer's or organization's jobs, triggers, runs and machine environments, template authoring, and the product admin's run status.",
   "license": "Apache-2.0",
   "type": "module",

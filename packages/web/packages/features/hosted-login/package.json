@@ -1,6 +1,6 @@
 {
   "name": "@adh-sdk/hosted-login",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "The hosted Hydra login page's body, mounted by the hub and the product site.",
   "license": "Apache-2.0",
   "type": "module",

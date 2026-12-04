@@ -1,6 +1,6 @@
 {
   "name": "@adh-sdk/support-access",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Consented support access (phase 7): the person's own view of who asked to see their content, with approve, deny, revoke and the read log.",
   "license": "Apache-2.0",
   "type": "module",
