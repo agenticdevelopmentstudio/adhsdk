@@ -2,8 +2,8 @@
 // SiteSettingsDialog: it opens at once from the list row with Layout waiting for the read; Save
 // sends one update with only the changed fields and goes to the saved slug; a reserved slug and a
 // slug_taken refusal show under the slug field and mark General; a dirty Cancel asks Discard or
-// Stay; Archive… confirms and goes to the list; and a member gets no dialog. Mocks the data hooks;
-// the arranger is a stand-in.
+// Stay; Archive… confirms and goes to the list, or stays open on unsaved edits; and a member gets
+// no dialog. Mocks the data hooks; the arranger is a stand-in.
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AdhManagedSite } from "@adh-sdk/data/adh-sites";
@@ -240,6 +240,22 @@ describe("SiteSettingsDialog", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Archive" }));
     expect(hooks.mutations.setState.mutate.mock.calls[0]![0]).toEqual({ slug: "narratives-run", state: "archived" });
     await waitFor(() => expect(navigate).toHaveBeenCalledWith({ kind: "list" }));
+  });
+
+  it("keeps the dialog open after archiving when the draft holds unsaved edits", async () => {
+    hooks.mutations.setState.mutate.mockImplementation((_vars, opts) => opts?.onSuccess?.());
+    renderDialog();
+    fireEvent.change(screen.getByLabelText("Title"), { target: { value: "Renamed" } });
+    fireEvent.click(section("Danger zone"));
+    fireEvent.click(screen.getByRole("button", { name: "Archive…" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Archive" }));
+    expect(hooks.mutations.setState.mutate.mock.calls[0]![0]).toEqual({ slug: "narratives-run", state: "archived" });
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Archive" })).toBeNull());
+    expect(navigate).not.toHaveBeenCalled();
+    fireEvent.click(section("General"));
+    expect(screen.getByLabelText("Title")).toHaveValue("Renamed");
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(await screen.findByText("Discard unsaved changes?")).toBeInTheDocument();
   });
 
   it("draws nothing for a member", () => {

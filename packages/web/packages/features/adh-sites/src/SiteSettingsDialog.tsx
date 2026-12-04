@@ -438,7 +438,9 @@ function SiteSettingsEditor({
             {
               onSuccess: () => {
                 setConfirm(null);
-                navigate({ kind: "list" });
+                // Unsaved edits keep the dialog open on the archived site, so leaving still
+                // passes the guard; with none, the site has left the live list, so go there.
+                if (!dirty) navigate({ kind: "list" });
               },
             },
           );
