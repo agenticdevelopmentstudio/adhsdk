@@ -33,13 +33,16 @@ export function partCountLine(count: number): string {
 
 /**
  * The parts of a managed site's page, each with its commands, from the same shared feed LiveSite
- * reads (one subscription per site): empty until the site's document has arrived.
+ * reads (one subscription per site): empty until the site's document has arrived. A null site
+ * reads nothing, so a pane that is not drawing the page opens no feed for it.
  */
-export function useManagedSiteParts(ecosystemId: string, slug: string): SitePart[] {
-  const feed = useSiteFeed({ kind: "manager", ecosystemId, slug });
+export function useManagedSiteParts(site: { ecosystemId: string; slug: string } | null): SitePart[] {
+  const feed = useSiteFeed(site ? { kind: "manager", ecosystemId: site.ecosystemId, slug: site.slug } : null);
   const document = feed.site ? siteDocumentOf(feed.site.document) : null;
+  const ecosystemId = site?.ecosystemId ?? null;
+  const slug = site?.slug ?? null;
   return useMemo(
-    () => (document ? sitePartCommands({ ecosystemId, slug, document }) : []),
+    () => (document && ecosystemId !== null && slug !== null ? sitePartCommands({ ecosystemId, slug, document }) : []),
     [document, ecosystemId, slug],
   );
 }
@@ -69,7 +72,7 @@ function UnfedPartBlock({ part }: { part: SitePart }) {
  */
 export function ManagerUnfed({ ecosystemId, slug }: { ecosystemId: string; slug: string }) {
   const feed = useSiteFeed({ kind: "manager", ecosystemId, slug });
-  const parts = useManagedSiteParts(ecosystemId, slug);
+  const parts = useManagedSiteParts({ ecosystemId, slug });
   const site = feed.site;
   return (
     <div className="flex min-w-0 flex-col gap-4">

@@ -74,7 +74,7 @@ The reads it makes (`fetchSite`, `fetchSiteData`, `fetchSiteLogStreams`, `fetchS
 - **first-load-success-clears-error**: The first load that succeeds MUST move `status` from `error` or `loading` to `ready` and clear `error`.
 - **first-load-single-flight**: A retry, a poll or a stream `ready` MUST NOT start a first load while one is in flight, nor once the feed is closed or gone.
 - **retry-now-on-connect-or-poll**: While `status` is `error`, a stream `ready` or a poll MUST run the first load at once, cancelling the pending backoff, and the poll MUST NOT run its usual reads in that case.
-- **site-404-gone**: A 404 on the site's own read in the first load MUST set `status` to `gone` and MUST NOT schedule a retry.
+- **site-404-gone**: A 404 on the site's own read in the first load MUST set `status` to `gone`, MUST NOT schedule a retry, and MUST close the stream (or its poll fallback), since a gone feed reads nothing it brings. Every way the feed becomes gone closes it.
 - **other-first-load-404-retries**: A 404 on the data read in the first load MUST be a failure (status `error`, retried), not a gone site.
 - **stream-list-404-first-load**: A 404 on the stream list in the first load MUST leave the feed `ready` with `logsLoaded: true` and empty `logs`.
 - **log-stream-404-dropped**: A 404 on one log stream's read MUST drop that stream from `logs` and leave the site and every other stream as they were, in the first load and in every later read.
@@ -147,7 +147,7 @@ Vectors name the test in `packages/web/packages/data/src/adh-sites/__tests__/fee
 | feed-013 | retry-now-on-connect-or-poll | The site fails; then window focus on a polling feed (test: "retries at once on a poll, without waiting for the backoff") | `status` `ready`, `error` null, `/data` read twice in all (the poll read everything again) |
 | feed-014 | retry-now-on-connect-or-poll | The site fails; then a stream `ready` (test: "retries at once on a stream ready, without waiting for the backoff") | `status` `ready`; no site read for the next 120 s because the backoff was cancelled |
 | feed-015 | first-load-single-flight | The site read is held open after a failed first load; two `ready` events arrive (test: "does not start a second load while one is in flight") | The site is read twice in all; releasing the read gives `status` `ready` |
-| feed-016 | site-404-gone | The site route answers 404 (test: "marks the feed gone on the site's own 404, and does not retry") | `status` `gone`; one site read after 120 s |
+| feed-016 | site-404-gone | The site route answers 404 (test: "marks the feed gone on the site's own 404, and does not retry") | `status` `gone`; one site read after 120 s; the stream is closed while the feed is still subscribed (test: "closes the stream on the site's own 404, while the feed is still subscribed") |
 | feed-017 | other-first-load-404-retries | `/data` answers 404 at first, then 200 (test: "treats a 404 on the data in the first load as a failure to retry, not a gone site") | `status` `error` first, then `ready` after the 2 s retry |
 | feed-018 | stream-list-404-first-load, tails-and-files-failure-not-the-site's | `/logs` answers 404 (test: "paints without the tails when the stream list 404s on the first load") | `status` `ready`, `logsLoaded` true, `logs` `{}` |
 | feed-019 | log-stream-404-dropped | Feed is ready with `build` held; `/logs/build` answers 404 and `resync` arrives (test: "drops a log stream that 404s and keeps the site") | `logs` has no `build`; `status` stays `ready` |

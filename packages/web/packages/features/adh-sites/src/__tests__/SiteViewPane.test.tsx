@@ -29,6 +29,8 @@ const hooks = vi.hoisted(() => {
     siteError: { current: null as Error | null },
     owned: { current: [] as AdhOwnerSite[] },
     refetch: vi.fn(),
+    /** Each target the panel's own feed read was given, in render order. */
+    feedTargets: [] as unknown[],
   };
 });
 
@@ -47,7 +49,10 @@ vi.mock("@adh-sdk/data/adh-sites", async (importOriginal) => {
     }),
     useOwnerSites: () => ({ data: hooks.owned.current, isSuccess: true, isError: false, error: null }),
     // The waiting states read the site's parts from the shared feed; LiveSite is mocked here.
-    useSiteFeed: () => ({ status: "loading", site: null, data: {}, logs: {}, files: {} }),
+    useSiteFeed: (target: unknown) => {
+      hooks.feedTargets.push(target);
+      return { status: "loading", site: null, data: {}, logs: {}, files: {} };
+    },
   };
 });
 
@@ -144,6 +149,8 @@ describe("SiteViewPane", () => {
     expect(screen.getByRole("group", { name: "Summary" })).toBeTruthy();
     expect(screen.getByText("Goes inactive in 21 h")).toBeTruthy();
     expect(screen.getByTestId("live-site").textContent).toBe("manager");
+    // The parts for the empty-part blocks read the same feed the page does.
+    expect(hooks.feedTargets).toContainEqual({ kind: "manager", ecosystemId: "eco-1", slug: "narratives-run" });
   });
 
   it("Deactivate calls setState('inactive')", () => {
@@ -261,6 +268,7 @@ describe("SiteViewPane", () => {
   });
 
   it("shows only the read error, with Try again, when a read fails with nothing cached", () => {
+    hooks.feedTargets.length = 0;
     hooks.site.current = null;
     hooks.siteError.current = Object.assign(new Error("Internal server error"), { status: 500 });
     renderPane(true);
@@ -268,18 +276,25 @@ describe("SiteViewPane", () => {
     expect(screen.getByText("Internal server error")).toBeTruthy();
     expect(screen.queryByTestId("live-site")).toBeNull();
     expect(screen.queryByRole("toolbar", { name: "Site actions" })).toBeNull();
+    // No page is drawn, so no feed is opened for it.
+    expect(hooks.feedTargets.length).toBeGreaterThan(0);
+    expect(hooks.feedTargets.every((target) => target === null)).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(hooks.refetch).toHaveBeenCalled();
   });
 
   // adh-sites-123
   it("shows the missing-site page when the read is a 404, with the way back", () => {
+    hooks.feedTargets.length = 0;
     hooks.site.current = null;
     hooks.siteError.current = Object.assign(new Error("Not found"), { status: 404 });
     renderPane(true);
     expect(screen.getByText("This site doesn't exist")).toBeTruthy();
     expect(screen.getByText("It may have been deleted or renamed.")).toBeTruthy();
     expect(screen.queryByTestId("live-site")).toBeNull();
+    // A missing site opens no feed: no stream, no reads, no retries behind the page.
+    expect(hooks.feedTargets.length).toBeGreaterThan(0);
+    expect(hooks.feedTargets.every((target) => target === null)).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: "Back to Sites" }));
     expect(navigate).toHaveBeenCalledWith({ kind: "list" });
   });

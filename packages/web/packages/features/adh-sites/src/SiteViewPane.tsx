@@ -71,7 +71,11 @@ function ManagedSiteView({ slug }: { slug: string }) {
   const mutations = useAdhSiteMutations(ecosystemId);
   const site = query.data;
   const missing = query.isError && isNotFound(query.error);
-  const parts = useManagedSiteParts(ecosystemId, slug);
+  // The page (and so its feed) draws only when the site is neither missing nor failed with
+  // nothing cached: the parts read the feed only then, so a missing site opens no stream.
+  const failed = query.isError && !site;
+  const showsPage = !missing && !failed;
+  const parts = useManagedSiteParts(showsPage ? { ecosystemId, slug } : null);
   const renderEmptyPart = useMemo(() => managerEmptyPart(parts), [parts]);
 
   return (
@@ -87,7 +91,7 @@ function ManagedSiteView({ slug }: { slug: string }) {
           <ErrorText error={latestError(mutations)} className="text-xs" />
           {/* A failed background refetch keeps the cached site on screen with the error inline;
               the full error replaces the page only when there is nothing cached to draw. */}
-          {query.isError && !site ? (
+          {failed ? (
             <PaneReadError
               title="Couldn't load this site"
               error={query.error.message}

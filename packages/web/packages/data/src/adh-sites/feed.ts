@@ -238,10 +238,14 @@ const lastSeqOf = (entry: SiteFeedEntry, stream: string): number | undefined => 
 const message = (err: unknown): string =>
   err instanceof Error && err.message ? err.message : 'The site could not be loaded.'
 
+/** The site is gone: the feed stops changing, and its stream (or poll) is closed, since nothing
+ *  it brings is read any more. A closing event's stream has closed itself; closing again is a
+ *  no-op. */
 function markGone(entry: SiteFeedEntry): void {
   entry.gone = true
   stopFileRefresh(entry)
   cancelRetry(entry)
+  entry.handle.close()
   update(entry, (s) => (s.status === 'gone' ? s : { ...s, status: 'gone' }))
 }
 

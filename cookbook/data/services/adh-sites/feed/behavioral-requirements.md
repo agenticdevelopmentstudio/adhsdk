@@ -32,7 +32,7 @@
 - **first-load-success-clears-error**: The first load that succeeds MUST move `status` from `error` or `loading` to `ready` and clear `error`.
 - **first-load-single-flight**: A retry, a poll or a stream `ready` MUST NOT start a first load while one is in flight, nor once the feed is closed or gone.
 - **retry-now-on-connect-or-poll**: While `status` is `error`, a stream `ready` or a poll MUST run the first load at once, cancelling the pending backoff, and the poll MUST NOT run its usual reads in that case.
-- **site-404-gone**: A 404 on the site's own read in the first load MUST set `status` to `gone` and MUST NOT schedule a retry.
+- **site-404-gone**: A 404 on the site's own read in the first load MUST set `status` to `gone`, MUST NOT schedule a retry, and MUST close the stream (or its poll fallback), since a gone feed reads nothing it brings. Every way the feed becomes gone closes it.
 - **other-first-load-404-retries**: A 404 on the data read in the first load MUST be a failure (status `error`, retried), not a gone site.
 - **stream-list-404-first-load**: A 404 on the stream list in the first load MUST leave the feed `ready` with `logsLoaded: true` and empty `logs`.
 - **log-stream-404-dropped**: A 404 on one log stream's read MUST drop that stream from `logs` and leave the site and every other stream as they were, in the first load and in every later read.

@@ -406,6 +406,14 @@ describe('useSiteFeed — what a 404 means', () => {
     unsubscribe()
   })
 
+  it("closes the stream on the site's own 404, while the feed is still subscribed", async () => {
+    route((path) => (path === '' ? missing() : undefined))
+    const unsubscribe = await openOnFakeTimers()
+    expect(state().status).toBe('gone')
+    expect(newest().closed).toBe(true)
+    unsubscribe()
+  })
+
   it('treats a 404 on the data in the first load as a failure to retry, not a gone site', async () => {
     let failing = true
     route((path) => (path === '/data' && failing ? missing() : undefined))
