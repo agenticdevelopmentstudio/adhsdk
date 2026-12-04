@@ -741,11 +741,15 @@ describe('LoginCard token sign-in', () => {
     expect(screen.queryByText(err.message)).toBeNull()
   })
 
-  it('keeps a server failure’s own message, since that is not a refusal', async () => {
-    centralTokenLogin.mockRejectedValue(new AuthHttpError(503, 'Service unavailable'))
+  it.each([
+    ['a server failure (503)', new AuthHttpError(503, 'Service unavailable')],
+    ['a rate limit (429)', new AuthHttpError(429, 'Too many requests')],
+    ['a bad client or return (400)', new AuthHttpError(400, 'return not allowed for this client')],
+  ])('keeps the own message of %s, since that is not a refusal', async (_label, err) => {
+    centralTokenLogin.mockRejectedValue(err)
     render(<LoginCard clientId="adh" postLoginRedirect="/home" showToken />)
     pasteAndSubmit('tmp_abc123')
-    await screen.findByText('Service unavailable')
+    await screen.findByText(err.message)
     expect(screen.queryByText(REFUSED)).toBeNull()
   })
 
