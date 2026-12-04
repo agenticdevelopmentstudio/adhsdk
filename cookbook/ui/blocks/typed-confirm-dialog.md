@@ -2,11 +2,11 @@
 id: ac2df2de-29a8-4dc3-84db-68ac1e3da1e1
 title: "TypedConfirmDialog"
 type: recipe
-version: 1.0.0
+version: 1.0.1
 status: review
 language: en
 created: 2026-12-03
-modified: 2026-12-03
+modified: 2026-12-04
 author: mfullerton
 copyright: 2026 mfullerton
 license: MIT
@@ -135,7 +135,7 @@ Not applicable: the component has no responsive variant of its own; it does not 
 
 ## Integration Test Vectors
 
-No test file sits beside the source (no `typed-confirm-dialog.test.tsx` exists in `packages/web/packages/ui`), so these vectors are derived from the code paths, not from a named test.
+The unit test is `packages/web/packages/ui/src/__tests__/typedConfirmDialog.test.tsx`, which asserts tcd-002, tcd-004, tcd-010 and tcd-014. tcd-021 is asserted by `deleteEntitySection.test.tsx`, and tcd-008 and tcd-022 by the browser spec `e2e/dialog-blocks.spec.ts`. The other vectors are derived from the code paths, not from a named test.
 
 | ID | Requirements | Input | Expected |
 |----|-------------|-------|----------|
@@ -220,7 +220,7 @@ SHOULD requirements: the recipe has none, so none is left without a vector. The 
 | Check | Status | Category |
 |-------|--------|----------|
 | [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | best-practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | failed | best-practices |
+| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | partial | best-practices |
 | [adc.check.accessibility.keyboard-navigable](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/56755f54-b31f-59aa-a77d-eeb0cd87731a) | passed | accessibility |
 | [adc.check.accessibility.focus-management](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/eec52703-a32a-5dee-b763-59a3bac826ea) | passed | accessibility |
 | [adc.check.accessibility.screen-reader-support](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0720ed85-3747-546a-b2ed-6a909f44dd43) | partial | accessibility |
@@ -229,9 +229,10 @@ SHOULD requirements: the recipe has none, so none is left without a vector. The 
 | [adc.check.internationalization.no-hardcoded-strings](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/c8f9f270-e8cb-57b9-a48f-296d6f260b3a) | partial | internationalization |
 | [adc.check.user-safety.safe-defaults](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/dd43bec7-e292-559a-81e3-c0cf59156abe) | passed | user-safety |
 
-Statuses rest on `typed-confirm-dialog.tsx`. Separation-of-concerns is passed because the component owns only the typing, armed rule, busy lock and failure line, takes every string and the action from the caller, and composes the shared dialog, button, input, label and error components. Unit-test-coverage is failed because no test file sits beside the source or elsewhere in the UI package, so every vector above is derived from the code, not from an assertion. Keyboard-navigable and focus-management are passed because the controls are the shared native button and input, the input takes focus on open, and Escape and the × close the dialog through the shared dialog's keyboard handling. Screen-reader-support is partial because the input is labelled and the failure line has the alert role, but no live region announces the running state (the open question on `busy-announcement`). Contrast-ratio and touch-target-size are partial because the source relies on theme tokens and the small button size and cannot show their values (the open questions on `contrast` and `target-size`). No-hardcoded-strings is partial because every label is a prop except "Cancel" (the open question on `cancel-label`). Safe-defaults is passed because the button starts disabled, an empty `confirmValue` never arms it, and the show-label option defaults to off without affecting the match.
+Statuses rest on `typed-confirm-dialog.tsx`. Separation-of-concerns is passed because the component owns only the typing, armed rule, busy lock and failure line, takes every string and the action from the caller, and composes the shared dialog, button, input, label and error components. Unit-test-coverage is partial: its unit test, `packages/web/packages/ui/src/__tests__/typedConfirmDialog.test.tsx`, asserts the exact-match rule (tcd-002, tcd-004), a failure kept inside the dialog (tcd-010) and the reset on reopening (tcd-014); `deleteEntitySection.test.tsx` asserts `finalFocus` (tcd-021) and the browser spec `e2e/dialog-blocks.spec.ts` the busy lock and focus (tcd-008, tcd-022); the other vectors are derived from the code, not from an assertion. Keyboard-navigable and focus-management are passed because the controls are the shared native button and input, the input takes focus on open, and Escape and the × close the dialog through the shared dialog's keyboard handling. Screen-reader-support is partial because the input is labelled and the failure line has the alert role, but no live region announces the running state (the open question on `busy-announcement`). Contrast-ratio and touch-target-size are partial because the source relies on theme tokens and the small button size and cannot show their values (the open questions on `contrast` and `target-size`). No-hardcoded-strings is partial because every label is a prop except "Cancel" (the open question on `cancel-label`). Safe-defaults is passed because the button starts disabled, an empty `confirmValue` never arms it, and the show-label option defaults to off without affecting the match.
 
 ## Change History
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.0.1 | 2026-12-04 | Mike Fullerton | The compliance note and the test vectors name the unit test, typedConfirmDialog.test.tsx, and the other tests that assert vectors; unit-test-coverage is partial, not failed |

@@ -4,11 +4,11 @@
     "id": "ac2df2de-29a8-4dc3-84db-68ac1e3da1e1",
     "title": "TypedConfirmDialog",
     "type": "recipe",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "status": "review",
     "language": "en",
     "created": "2026-12-03",
-    "modified": "2026-12-03",
+    "modified": "2026-12-04",
     "author": "mfullerton",
     "copyright": "2026 mfullerton",
     "license": "MIT",
@@ -39,7 +39,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "75b8af3e7a47394f",
+  "synced": "819e9743c876aefe",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

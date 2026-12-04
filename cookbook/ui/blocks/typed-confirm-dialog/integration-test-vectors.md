@@ -1,5 +1,5 @@
 
-No test file sits beside the source (no `typed-confirm-dialog.test.tsx` exists in `packages/web/packages/ui`), so these vectors are derived from the code paths, not from a named test.
+The unit test is `packages/web/packages/ui/src/__tests__/typedConfirmDialog.test.tsx`, which asserts tcd-002, tcd-004, tcd-010 and tcd-014. tcd-021 is asserted by `deleteEntitySection.test.tsx`, and tcd-008 and tcd-022 by the browser spec `e2e/dialog-blocks.spec.ts`. The other vectors are derived from the code paths, not from a named test.
 
 | ID | Requirements | Input | Expected |
 |----|-------------|-------|----------|
