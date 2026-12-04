@@ -1264,7 +1264,7 @@ describe('HUB_FEATURE_SEGMENT (in-hub workspace switching)', () => {
     //   hub — it IS the host; its own workspace is `/<slug>`, not a segment under it.
     //   myagenticteams — a full family member with a workspace route, built from its OWN repo
     //     since 2026-08-15 (see MAIN_SITE_IDS' note). Its model is not in
-    //     @adh-sdk/adh-site-homes, so there is nothing here for the hub to import. Named
+    //     @adh-features/site-homes, so there is nothing here for the hub to import. Named
     //     rather than derived for the same reason that list names it: where a site's source sits
     //     is a fact about one checkout, and this file is shared by all of them.
     const NOT_MOUNTED: string[] = ['hub', 'myagenticteams']
