@@ -174,7 +174,7 @@
   fresh on every invocation - there is no in-memory cache of the flag list between
   calls.
 - **flags-list-sort-and-sublabel**: the level's items MUST be sorted by `key`
-  ascending (e.g. `["ui-dark-mode", "new_checkout"]`); each item's sublabel MUST be
+  ascending (e.g. `["new_checkout", "ui-dark-mode"]`); each item's sublabel MUST be
   "On" or "Off", with " · <description>" appended when `description` is non-empty,
   and its icon MUST visually distinguish the enabled state from the disabled state.
 - **flags-create-fields**: the create form specification MUST expose `key`,
