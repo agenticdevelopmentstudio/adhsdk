@@ -1,0 +1,14 @@
+/* The package's own stylesheet, with Tailwind told to scan the package's sources (the fixture's
+   Vite root is e2e/fixture, outside them). */
+@import "../../src/styles/globals.css";
+@source "../../src";
+@source "./";
+
+/* The counter stays out of the stack's way; it is read, never seen. */
+output[name="saved"] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
