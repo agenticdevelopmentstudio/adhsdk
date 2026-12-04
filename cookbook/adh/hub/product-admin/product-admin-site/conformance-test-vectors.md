@@ -1,5 +1,5 @@
 
-Vectors marked with a test name are asserted in `features/product-admin/src/__tests__/`, `features/ecosystem-config/src/ProductSitePane.test.tsx`, `features/ecosystem-config/src/ProductTotalsPane.test.tsx`, `features/ecosystem-config/src/ProductDomainsSection.test.tsx` (vectors 026 to 035 and 038 to 046, from the phase 8 design and its review; 036 and 037 are in `ProductSitePane.test.tsx`), `features/adh-products/src/__tests__/topics.test.tsx` and `features/support-access/src/__tests__/SupportGrantsPane.test.tsx`. The others follow from the source.
+Vectors marked with a test name are asserted in `features/product-admin/src/__tests__/`, `features/ecosystem-config/src/ProductSitePane.test.tsx`, `features/ecosystem-config/src/ProductTotalsPane.test.tsx`, `features/ecosystem-config/src/ProductDomainsSection.test.tsx` (vectors 026 to 035 and 038 to 046, from the phase 8 design and its review; 036 and 037 are in `ProductSitePane.test.tsx`), adhfeatures' `packages/web/packages/products/src/__tests__/topics.test.tsx` and `features/support-access/src/__tests__/SupportGrantsPane.test.tsx`. The others follow from the source.
 
 | ID | Requirements | Input | Expected |
 |----|-------------|-------|----------|
