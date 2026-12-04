@@ -15,6 +15,8 @@ export {
   onSessionChange,
   type BackendTokenFields,
 } from './tokens'
+// Unverified claim reads, shared with `@adh-sdk/auth/server` from a directive-free module.
+export { jwtClaims, tokenSubject, tokenTenantId, tokenExpiresAtMs, type JwtClaims } from './jwt-claims'
 // The one refresh `authedFetch` runs after a 401 (single-flight, safe against a racing login or
 // logout), for a caller that holds a token outside a fetch: the SSE transport, whose EventSource
 // never sees the 401.
