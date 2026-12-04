@@ -39,16 +39,23 @@ export interface WorkspaceServerSeedData {
 
 /** The seeded workspace rows, for a gate that must draw the same rows on the server and in the
  *  browser's first render, before `useWorkspaces` has settled. */
-const ServerSeedRowsContext = createContext<WorkspaceRow[] | null>(null);
+const ServerSeedRowsContext = createContext<{ rows: WorkspaceRow[]; subject: string | null } | null>(null);
 
 /**
  * The workspace rows a {@link WorkspaceServerSeed} above the caller seeded, in the bare shape
  * `useWorkspaces` caches (slug, name, type), or null when there is no applied seed above it. A
  * gate reads `useWorkspaces().data ?? useServerSeedWorkspaces()`, so its first browser render
  * matches the server's even where `HydrationBoundary` defers an existing entry to an effect.
+ *
+ * In the browser it answers the rows only while the stored token's subject is still the seed's,
+ * read at every render: after a sign-out, or a sign-in as someone else, the seed's rows belong to
+ * a session that is gone, and it answers null.
  */
 export function useServerSeedWorkspaces(): WorkspaceRow[] | null {
-  return useContext(ServerSeedRowsContext);
+  const seeded = useContext(ServerSeedRowsContext);
+  if (!seeded) return null;
+  if (typeof window === "undefined") return seeded.rows;
+  return seeded.subject !== null && readTokenSubject() === seeded.subject ? seeded.rows : null;
 }
 
 export interface WorkspaceServerSeedProps {
@@ -58,7 +65,7 @@ export interface WorkspaceServerSeedProps {
 
 /**
  * Seed the toolkit query client with a workspace bootstrap a server component read, and provide
- * the session's tenant to `useTenantId` while storage holds no token.
+ * the session's tenant to `useTenantId` for the server render (the browser keys by its token).
  *
  * - ON THE SERVER it always applies, writing straight into the render's client (the one
  *   `ToolkitQueryProvider` pinned; mount this under one). Nothing subscribes during a server
@@ -97,9 +104,12 @@ export function WorkspaceServerSeed({ seed, children }: WorkspaceServerSeedProps
     () => ({ tenantId: seed.tenantId, subject: seed.subject }),
     [seed.tenantId, seed.subject],
   );
-  const rows = useMemo<WorkspaceRow[] | null>(
-    () => bootstrap?.workspaces.map((r) => ({ slug: r.slug, name: r.name, type: r.type })) ?? null,
-    [bootstrap],
+  const rows = useMemo(
+    () =>
+      bootstrap
+        ? { rows: bootstrap.workspaces.map((r): WorkspaceRow => ({ slug: r.slug, name: r.name, type: r.type })), subject: seed.subject }
+        : null,
+    [bootstrap, seed.subject],
   );
 
   if (!applies) return <>{children}</>;
