@@ -455,6 +455,11 @@ export function flagRef(flag: Pick<FeatureFlag, "id" | "key" | "scope">): FlagRe
   return flag.scope === "hub" ? { scope: "hub", key: flag.key } : { scope: "system", id: flag.id };
 }
 
+/** A `system.feature_flags` serial: a positive integer. Hub rows carry `0`. */
+function isSystemSerial(id: unknown): id is number {
+  return typeof id === "number" && Number.isInteger(id) && id > 0;
+}
+
 function toFlag(w: FlagWire): FeatureFlag {
   return {
     id: w.id,
@@ -462,8 +467,10 @@ function toFlag(w: FlagWire): FeatureFlag {
     description: w.description,
     enabled: w.enabled,
     // The backend's one marker for "not a system row" (systemConfig.ts projects hub rows with
-    // id 0; a system serial starts at 1). Read here, once, into an explicit field.
-    scope: w.id === 0 ? "hub" : "system",
+    // id 0; a system serial starts at 1). Read here, once, into an explicit field. Only a positive
+    // integer is a system serial: anything else (0, or an id the wire dropped) is addressed by key on
+    // the hub route, never sent to `/feature_flags/0` or `/feature_flags/undefined`.
+    scope: isSystemSerial(w.id) ? "system" : "hub",
     createdAt: unixToIso(w.created),
     updatedAt: unixToIso(w.updated),
   };

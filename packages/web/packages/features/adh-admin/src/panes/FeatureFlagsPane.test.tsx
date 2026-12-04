@@ -125,6 +125,19 @@ describe("FeatureFlagsPane — each flag is its own row", () => {
     });
     expect(ecoUpdate).not.toHaveBeenCalled();
   });
+
+  it("a row whose id is not a positive serial is written as a hub flag, never by id", async () => {
+    const { id: _dropped, ...noId } = wire(0, "id_less", "No id on the wire", false);
+    listAllV1.mockImplementation(async (url: string) =>
+      url === "/api/v1/feature_flags" ? [...FLAGS, noId] : [],
+    );
+    await mount();
+    select("id_less");
+    fireEvent.click(screen.getByRole("button", { name: "Enable" }));
+    await waitFor(() => expect(ecoUpdate).toHaveBeenCalledTimes(1));
+    expect(ecoUpdate).toHaveBeenCalledWith(HUB, "id_less", expect.objectContaining({ enabled: true }));
+    expect(authedJson).not.toHaveBeenCalled();
+  });
 });
 
 describe("FeatureFlagsPane — filter is key or description only", () => {
