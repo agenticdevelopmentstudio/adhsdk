@@ -14,7 +14,7 @@
 
 import { HydrationBoundary, QueryClient, dehydrate } from "@tanstack/react-query";
 import { readTokenSubject } from "@adh-sdk/auth/client";
-import { createContext, useContext, useMemo, useState, type ReactNode } from "react";
+import { createContext, useContext, useMemo, useState, type ReactElement, type ReactNode } from "react";
 import { useToolkitQueryClient } from "./query";
 import { SessionHintContext, type SessionHint } from "./tenant";
 import { toWorkspaceBootstrap, type WorkspaceBootstrap, type WorkspaceBootstrapWire } from "./workspace-bootstrap";
@@ -81,7 +81,7 @@ export interface WorkspaceServerSeedProps {
  *
  * The decision and the write are made once, on the first render.
  */
-export function WorkspaceServerSeed({ seed, children }: WorkspaceServerSeedProps) {
+export function WorkspaceServerSeed({ seed, children }: WorkspaceServerSeedProps): ReactElement {
   const client = useToolkitQueryClient();
   const onServer = typeof window === "undefined";
   // The decision, made once. A seed whose wire does not map (a body `fetchWorkspaceBootstrapWire`
