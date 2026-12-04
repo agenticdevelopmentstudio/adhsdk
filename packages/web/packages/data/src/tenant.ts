@@ -1,32 +1,19 @@
 "use client";
 
 import { useMemo } from "react";
-import { decodeBase64UrlJson, readAccessToken } from "@adh-sdk/auth/client";
+import { jwtClaims, readAccessToken, tokenTenantId, type JwtClaims } from "@adh-sdk/auth/client";
 
-interface JwtClaims {
-  /** The adh backend mints `ecosystem_id` — the real tenant claim; `tenant_id`
-   *  / `project_id` are accepted as fallbacks for a host that mints those. */
-  ecosystem_id?: string;
-  tenant_id?: string;
-  project_id?: string;
-}
-
+/** The decoded payload of a three-part JWT, or null. Delegates to auth's server-safe
+ *  `jwtClaims`, so the browser and the server decode a token the same way (base64url UTF-8, see
+ *  `decodeBase64UrlJson`). */
 export function decodeJwtClaims(token: string): JwtClaims | null {
-  const parts = token.split(".");
-  const body = parts[1];
-  if (parts.length !== 3 || !body) return null;
-  // Shared with the OAuth state decoder and with auth's own `sub` read: a JWT payload is
-  // base64url-encoded UTF-8, and `atob` alone decodes it as bytes (see decodeBase64UrlJson).
-  return decodeBase64UrlJson(body) as JwtClaims | null;
+  return jwtClaims(token);
 }
 
+/** The token's tenant: `ecosystem_id` is what the adh backend actually mints; `tenant_id` /
+ *  `project_id` are fallbacks for a differently-claimed host (auth's `tokenTenantId`). */
 export function tenantIdFromToken(token: string | null): string | null {
-  if (!token) return null;
-  const claims = decodeJwtClaims(token);
-  // `ecosystem_id` is what the adh backend actually mints; `tenant_id` /
-  // `project_id` are fallbacks for a differently-claimed host. Reading the wrong
-  // claim first made this null for every real token (a no-op scope guard).
-  return claims?.ecosystem_id ?? claims?.tenant_id ?? claims?.project_id ?? null;
+  return tokenTenantId(token);
 }
 
 /** The tenant of the CURRENT access token. Features render behind a host auth
