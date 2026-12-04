@@ -161,7 +161,7 @@ describe("SiteDataPane", () => {
     await renderLoaded();
     expect(screen.getByRole("heading", { name: "Data (Narratives run)" })).toBeTruthy();
     expect(screen.getByText("status")).toBeTruthy();
-    expect(screen.getByText("json")).toBeTruthy();
+    expect(screen.getAllByText("json")).toHaveLength(2);
     expect(screen.getByText("log: build")).toBeTruthy();
     expect(screen.getByText("2 lines")).toBeTruthy();
     expect(screen.getByText(/3 keys and logs/)).toBeTruthy();
@@ -243,6 +243,15 @@ describe("SiteDataPane", () => {
     select("extra");
     expect(button("Copy push command").disabled).toBe(true);
     expect(screen.getByTitle("The page does not read this key")).toBeTruthy();
+  });
+
+  it("holds Copy push command with no reason while the frame is the list's row, which has no page", async () => {
+    // The list's row carries no document: the page's parts are not known yet, not none.
+    hooks.site.current = managed({ document: undefined });
+    await renderLoaded();
+    select("status");
+    expect(button("Copy push command").disabled).toBe(true);
+    expect(screen.queryByTitle("The page does not read this key")).toBeNull();
   });
 
   it("holds Clear… on a log stream, which can't be cleared", async () => {

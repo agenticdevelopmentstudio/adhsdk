@@ -200,12 +200,16 @@ function SiteDataTopic({ site }: { site: AdhManagedSite }) {
     },
   ];
 
+  // The frame can still be the list's row, which carries no document (it comes only on the
+  // site's own read): until then the page's parts are unknown, not none, so Copy push command is
+  // off with no "not on the page" title.
+  const pageKnown = site.document !== undefined;
   const document = siteDocumentOf(site.document);
   const parts: SitePart[] = document ? sitePartCommands({ ecosystemId, slug: site.slug, document }) : [];
   const partOf = (row: DataRow): SitePart | null => parts.find((part) => part.ref === row.id) ?? null;
   const currentPart = current ? partOf(current) : null;
   const copyTitle =
-    current && !currentPart ? (current.kind === "data" ? NOT_ON_PAGE_KEY : NOT_ON_PAGE_LOG) : undefined;
+    current && !currentPart && pageKnown ? (current.kind === "data" ? NOT_ON_PAGE_KEY : NOT_ON_PAGE_LOG) : undefined;
 
   const clearTitle = !current
     ? undefined
