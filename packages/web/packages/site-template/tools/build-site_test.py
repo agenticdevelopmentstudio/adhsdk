@@ -206,6 +206,39 @@ class Main(unittest.TestCase):
             ],
         )
 
+    def test_family_order_follows_the_scope_not_the_checkout_directory_name(self):
+        # The mounts resolve to checkouts whose names say nothing (a worktree, a `-main` clone);
+        # `@adh-integrations/*` still builds before `@adh-features/*`.
+        checkouts = Path(self.tmp.name).resolve() / "src"
+        roots = {}
+        for checkout, name, package_dir in (
+            ("adhfeatures", "@adh-features/x", "x"),
+            ("adhintegrations-wt", "@adh-integrations/y", "y"),
+        ):
+            root = checkouts / checkout / "packages" / "web"
+            (root / "packages" / package_dir).mkdir(parents=True)
+            (root / "pnpm-workspace.yaml").write_text("packages: ['packages/*']\n")
+            roots[name] = root
+        deps = json.loads((self.site / "package.json").read_text())["dependencies"]
+        for name, root in roots.items():
+            deps[name] = "link:" + os.path.relpath(root / "packages" / name.split("/")[1], self.site)
+        (self.site / "package.json").write_text(json.dumps({"dependencies": deps}))
+        with mock.patch.object(
+            build_site, "workspace_projects",
+            side_effect=lambda env, workspace: {"@adh-sdk/site-template", *roots},
+        ):
+            build_site.main(["--site", str(self.site), "--toolkits-only"])
+        self.assertEqual(
+            [cwd for _, cwd, _ in self.calls[2:]],
+            [roots["@adh-integrations/y"]] * 2 + [roots["@adh-features/x"]] * 2,
+        )
+
+    def test_family_rank_takes_the_earliest_family_scope_and_ranks_others_last(self):
+        root = Path("/w")
+        self.assertEqual(build_site.family_rank(root, ["@adh-features/a", "@adh-integrations/b"]), (0, "/w"))
+        self.assertEqual(build_site.family_rank(root, ["@adh-features/a"]), (1, "/w"))
+        self.assertEqual(build_site.family_rank(root, ["@peer/avatar", "plain"]), (2, "/w"))
+
     def test_node_env_is_stripped_so_the_toolkit_build_tools_install(self):
         build_site.main(["--site", str(self.site)])
         self.assertTrue(all("NODE_ENV" not in env for _, _, env in self.calls))
