@@ -332,11 +332,11 @@ final class FeatureFlagsTopicTests: XCTestCase {
     func testListSortedByKey() async throws {
         let level = try await rail.level([])
         XCTAssertEqual(level.id, "feature-flags:org.acme.shop")
-        XCTAssertEqual(level.items.map(\.id), ["ui-dark-mode", "new_checkout"])
-        XCTAssertEqual(level.items[0].sublabel, "Off")
-        XCTAssertEqual(level.items[0].systemImage, "flag")
-        XCTAssertEqual(level.items[1].sublabel, "On · New checkout flow")
-        XCTAssertEqual(level.items[1].systemImage, "flag.fill")
+        XCTAssertEqual(level.items.map(\.id), ["new_checkout", "ui-dark-mode"])
+        XCTAssertEqual(level.items[0].sublabel, "On · New checkout flow")
+        XCTAssertEqual(level.items[0].systemImage, "flag.fill")
+        XCTAssertEqual(level.items[1].sublabel, "Off")
+        XCTAssertEqual(level.items[1].systemImage, "flag")
         XCTAssertEqual(level.emptyMessage, "No feature flags yet.")
         XCTAssertEqual(level.createAction?.title, "New flag")
     }

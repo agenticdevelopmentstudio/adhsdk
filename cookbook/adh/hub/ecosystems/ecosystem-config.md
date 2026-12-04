@@ -230,7 +230,7 @@ fetch-based operations with no view code of its own.
   fresh on every invocation - there is no in-memory cache of the flag list between
   calls.
 - **flags-list-sort-and-sublabel**: the level's items MUST be sorted by `key`
-  ascending (e.g. `["ui-dark-mode", "new_checkout"]`); each item's sublabel MUST be
+  ascending (e.g. `["new_checkout", "ui-dark-mode"]`); each item's sublabel MUST be
   "On" or "Off", with " · <description>" appended when `description` is non-empty,
   and its icon MUST visually distinguish the enabled state from the disabled state.
 - **flags-create-fields**: the create form specification MUST expose `key`,
@@ -584,7 +584,7 @@ component not among these given sources.
 | ecosystem-config-008 | signinapps-create-conflict-message | The create operation throws a conflict error for slug "kiosk" | Save fails with "A sign-in app \"kiosk\" already exists in this ecosystem." |
 | ecosystem-config-009 | signinapps-detail-fields, signinapps-origin-validation | `allowedReturnOrigins` set to ["https://Shop.acme.test/", "bogus"], then saved | Save fails with "Return origin \"bogus\" is not a valid URL." |
 | ecosystem-config-010 | signinapps-delete-confirmation | The delete action read for app "Shop web" | Title "Delete sign-in app"; text "Delete sign-in app \"Shop web\"? Apps using it will stop signing in." |
-| ecosystem-config-011 | flags-list-sort-and-sublabel | Flags `new_checkout` (enabled, described) and `ui-dark-mode` (disabled) | Items ordered ["ui-dark-mode", "new_checkout"]; `ui-dark-mode` sublabel "Off"; `new_checkout` sublabel "On · New checkout flow"; each item's icon reflects its enabled state |
+| ecosystem-config-011 | flags-list-sort-and-sublabel | Flags `new_checkout` (enabled, described) and `ui-dark-mode` (disabled) | Items ordered ["new_checkout", "ui-dark-mode"]; `ui-dark-mode` sublabel "Off"; `new_checkout` sublabel "On · New checkout flow"; each item's icon reflects its enabled state |
 | ecosystem-config-012 | flags-duplicate-key-check | Create attempted with key "ui-dark-mode" (taken), then "beta_search" | First save fails with "A flag named \"ui-dark-mode\" already exists."; second succeeds |
 | ecosystem-config-013 | flags-delete-confirmation, flags-detail-id-format | Delete action read for flag `new_checkout` | Detail id "feature-flag:org.acme.shop:new_checkout"; confirmation "\"new_checkout\" will be removed. Anything reading it falls back to its default." |
 | ecosystem-config-014 | bags-list-preview | Bag `onboarding` with value `{"maxItems": 20}` | Sublabel `{ "maxItems" : 20 }` |
