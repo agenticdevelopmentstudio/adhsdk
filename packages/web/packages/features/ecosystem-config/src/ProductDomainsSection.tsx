@@ -180,7 +180,7 @@ const clause = (s: string) => s.trim().replace(/\.+$/, "");
  * after its admin console section: the domains the product answers at besides its own address,
  * each with the DNS records it waits for, and the add, check, make-primary and remove actions.
  *
- * It hides itself entirely while the backend's `product_custom_domains` switch is off (the list
+ * It hides itself entirely while the backend's `product-custom-domains` switch is off (the list
  * answers 404 `not_found`), and renders nothing while loading, so a product without the switch
  * never flashes a heading. Every API string (host, records, `error`) is rendered as text.
  */

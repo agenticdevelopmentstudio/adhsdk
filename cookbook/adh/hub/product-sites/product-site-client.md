@@ -48,7 +48,7 @@ The routes are the backend's own, not `/v1` ones: the hub's `/api/:path*` rewrit
 
 The row type `ProductSite` carries `ecosystemId`, `handle`, `primaryOrigin`, `subdomainOrigin`, `adminEnabled`, `adminClientId`, `consoleLive` and `contentGated`. `consoleLive` is the one rule the rail and the Product site pane share for "the console answers at the product's address now". `primaryOrigin` is the custom domain once one is primary; `subdomainOrigin` is always the product's own `<scheme>://<handle>.<base>`, which the hub cannot derive because it does not know the base domain.
 
-The row type `ProductDomain` carries `id`, `host`, `status` (`pending`, `verified`, `failed` or `removing`), `isPrimary`, `records` (each a `type` of `A`, `CNAME` or `TXT`, a `name` and a `value`), `misconfigured`, `vercelVerified`, `error`, `createdAt`, `verifiedAt`, `checkedAt` and `expiresAt`. The domain routes answer 404 `not_found` while the backend's `product_custom_domains` switch is off.
+The row type `ProductDomain` carries `id`, `host`, `status` (`pending`, `verified`, `failed` or `removing`), `isPrimary`, `records` (each a `type` of `A`, `CNAME` or `TXT`, a `name` and a `value`), `misconfigured`, `vercelVerified`, `error`, `createdAt`, `verifiedAt`, `checkedAt` and `expiresAt`. The domain routes answer 404 `not_found` while the backend's `product-custom-domains` switch is off.
 
 ## Behavioral Requirements
 
@@ -90,7 +90,7 @@ The row type `ProductDomain` carries `id`, `host`, `status` (`pending`, `verifie
 - **domains-check-cache**: `useCheckProductDomain` MUST, on success, replace that domain's row in the cache with the answer.
 - **domains-primary-cache**: `useSetPrimaryProductDomain` MUST, on success, set the product's domain list in the cache to the answer and then invalidate `PRODUCT_SITE_KEY` for the product, so the site's `primaryOrigin` follows.
 - **domains-remove-cache**: `useRemoveProductDomain` MUST drop the row from the cache on success, MUST invalidate the domain list on a 502 (the backend leaves the row `removing`), and MUST invalidate `PRODUCT_SITE_KEY` for the product either way, since a removed primary moves the address back to the subdomain.
-- **domains-available**: `productDomainsAvailable(err)` MUST answer false for a 404 whose `code` is `not_found` or absent (the `product_custom_domains` switch is off) and true for any other failure, so the section can hide itself.
+- **domains-available**: `productDomainsAvailable(err)` MUST answer false for a 404 whose `code` is `not_found` or absent (the `product-custom-domains` switch is off) and true for any other failure, so the section can hide itself.
 
 ## Appearance
 
@@ -222,7 +222,7 @@ Not applicable: no file contains a log call; a failure surfaces only as a thrown
 **Approved**: pending
 
 **Decision**: `productDomainsAvailable` reads a 404 `not_found` as the switch being off.
-**Rationale**: The backend hides the routes while `product_custom_domains` is off, so the section hides itself rather than showing an error a manager cannot act on.
+**Rationale**: The backend hides the routes while `product-custom-domains` is off, so the section hides itself rather than showing an error a manager cannot act on.
 **Approved**: pending
 
 **Decision**: The wire types are written by hand in this package rather than taken from the generated API types.

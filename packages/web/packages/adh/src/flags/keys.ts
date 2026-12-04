@@ -5,32 +5,32 @@
  *  These are the `key` column of `system.feature_flags`; the admin console writes them and
  *  GET /v1/feature_flags (public, unauthenticated) delivers the enabled ones. */
 export const FLAG = {
-  newUserSignups: 'new_user_signups',
-  newUserInvitations: 'new_user_invitations',
-  emailAuth: 'email_auth',
-  githubOauth: 'github_oauth',
-  googleOauth: 'google_oauth',
-  appleOauth: 'apple_oauth',
-  gitlabOauth: 'gitlab_oauth',
-  bitbucketOauth: 'bitbucket_oauth',
-  microsoftOauth: 'microsoft_oauth',
+  newUserSignups: 'users-signups',
+  newUserInvitations: 'users-invitations',
+  emailAuth: 'auth-email',
+  githubOauth: 'auth-github',
+  googleOauth: 'auth-google',
+  appleOauth: 'auth-apple',
+  gitlabOauth: 'auth-gitlab',
+  bitbucketOauth: 'auth-bitbucket',
+  microsoftOauth: 'auth-microsoft',
   /** Shows the "Sign in with a passkey" option on the hub login card
    *  (LoginPage → LoginCard `onPasskeyLogin`). Off ⇒ the passkey button is hidden. */
-  enablePasskeySignin: 'enable_passkey_signin',
+  enablePasskeySignin: 'auth-passkey',
   /** Shows the "Continue with a token" option on the hub login card (LoginPage →
    *  LoginCard `showToken`), and gates POST /oauth/signin/login/token on the AS.
    *  Off (or no row) ⇒ the button is hidden and the route answers 403. */
-  enableTokenSignin: 'enable_token_signin',
+  enableTokenSignin: 'auth-token',
   /** Shows the interactive concept-graph explorer on the logged-out landings
    *  (MarketingLanding → LandingHeroGate). Off ⇒ every site renders the static
    *  hero; the diagram is parked pending further design. */
-  landingSiteExplorerDiagram: 'landing_site_explorer_diagram',
+  landingSiteExplorerDiagram: 'ui-landing-site-explorer-diagram',
   /** Picks which hierarchical view every topic/detail stack on the platform renders: on ⇒ the
    *  cascading Hierarchical Menu Details View (HMDV), off ⇒ the classic Hierarchical Topic Detail
    *  (HTDV). One switch for every stack — the hub's workspace home and shell, the debug console,
    *  the builds/status boards, and the toolkit's own explorers (see HierarchicalDetailView).
    *  Off is the shipped view; the menu cascade is the experiment. */
-  useHierarchicalMenuDetailsView: 'use_hierarchical_menu_details_view',
+  useHierarchicalMenuDetailsView: 'ui-hierarchical-menu-details-view',
 } as const
 
 export type FlagKey = (typeof FLAG)[keyof typeof FLAG]

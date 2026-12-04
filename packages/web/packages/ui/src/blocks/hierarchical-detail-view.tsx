@@ -21,7 +21,7 @@ import { HierarchicalMenuDetail } from "./hierarchical-menu-detail"
  * Default FALSE (the classic HTDV): an app that mounts no provider — the builds/status boards, the
  * showcase, a test — keeps rendering exactly what it renders today, and the menu view is reached
  * only by deliberately asking for it. The toolkit stays flag-agnostic; the adh apps wire this to
- * their `use_hierarchical_menu_details_view` feature flag.
+ * their `ui-hierarchical-menu-details-view` feature flag.
  */
 const MenuDetailViewContext = createContext(false)
 

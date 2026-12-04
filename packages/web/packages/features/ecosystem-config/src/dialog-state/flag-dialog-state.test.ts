@@ -24,11 +24,11 @@ describe('the flag-dialog Save gate (create mode) — disabled at mount, enabled
   })
 
   it('becomes true once a non-blank key is typed', () => {
-    expect(canSave({ ...P, key: 'dark_mode' }, P, CREATE_CTX)).toBe(true)
+    expect(canSave({ ...P, key: 'ui-dark-mode' }, P, CREATE_CTX)).toBe(true)
   })
 
   it('is false again if the key is cleared back to blank', () => {
-    expect(canSave({ ...P, key: 'dark_mode', description: 'x' }, P, CREATE_CTX)).toBe(true)
+    expect(canSave({ ...P, key: 'ui-dark-mode', description: 'x' }, P, CREATE_CTX)).toBe(true)
     expect(canSave({ ...P, key: '', description: 'x' }, P, CREATE_CTX)).toBe(false)
   })
 
@@ -60,7 +60,7 @@ describe('the flag-dialog Save gate (create mode) — disabled at mount, enabled
   })
 
   it('nothing is blocking once a free key exists', () => {
-    expect(flagFormBlockedReason({ ...P, key: 'dark_mode' }, CREATE_CTX)).toBeNull()
+    expect(flagFormBlockedReason({ ...P, key: 'ui-dark-mode' }, CREATE_CTX)).toBeNull()
   })
 
   // The check admin's copy of this gate was missing: a colliding key looks perfectly valid, so a
@@ -109,14 +109,14 @@ describe('the flag-dialog Save gate (edit mode) — key checks don’t apply', (
  * prevent.
  */
 describe('the flag-dialog dirty check is trim-consistent with what submit sends', () => {
-  const initial: FlagFormState = { key: 'dark_mode', description: 'Dark theme', enabled: true }
+  const initial: FlagFormState = { key: 'ui-dark-mode', description: 'Dark theme', enabled: true }
 
   it('a trailing space in the description is not a change', () => {
     expect(isFlagFormDirty({ ...initial, description: 'Dark theme ' }, initial)).toBe(false)
   })
 
   it('a trailing space in the key is not a change', () => {
-    expect(isFlagFormDirty({ ...initial, key: 'dark_mode  ' }, initial)).toBe(false)
+    expect(isFlagFormDirty({ ...initial, key: 'ui-dark-mode  ' }, initial)).toBe(false)
   })
 
   it('but real description text still is', () => {

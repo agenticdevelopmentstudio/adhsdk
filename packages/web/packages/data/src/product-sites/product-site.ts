@@ -46,7 +46,7 @@ export interface ProductSite {
   handle: string;
   /**
    * The product's primary address: `https://<host>` for its verified primary custom domain while
-   * the backend's `product_custom_domains` switch is on, else `https://<handle>.<base domain>`;
+   * the backend's `product-custom-domains` switch is on, else `https://<handle>.<base domain>`;
    * null while the backend has no base domain. Not always `<handle>.`-prefixed.
    */
   primaryOrigin: string | null;

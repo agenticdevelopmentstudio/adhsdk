@@ -31,7 +31,7 @@
 //
 // Refusals are the house `{ error: { code, message, details? } }`, surfaced as the auth client's
 // status-carrying error; {@link jobsErrorCode} and {@link jobsDraftProblems} read them. Every route
-// answers 404 while the `jobs_feature` switch is off. Secrets (an inbound trigger's, an
+// answers 404 while the `jobs-feature` switch is off. Secrets (an inbound trigger's, an
 // environment's token) are returned once in the call's result and never kept here.
 
 import { authedJson, authedRequest, httpStatus, withV1Query } from "../http";

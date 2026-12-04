@@ -30,7 +30,7 @@ function saveButton() {
 }
 
 function keyField() {
-  return screen.getByPlaceholderText("e.g. dark_mode");
+  return screen.getByPlaceholderText("e.g. ui-dark-mode");
 }
 
 function descriptionField() {
@@ -112,21 +112,21 @@ describe("creating — Save is disabled at mount, enabled after a valid, dirty e
   // that already exists. A colliding key LOOKS perfectly valid, so admin lit Save up for a click
   // whose only possible outcome was a 409 from the server.
   it("stays disabled for a key that already exists, and names it", () => {
-    create(["dark_mode"]);
-    fireEvent.change(keyField(), { target: { value: "dark_mode" } });
+    create(["ui-dark-mode"]);
+    fireEvent.change(keyField(), { target: { value: "ui-dark-mode" } });
     expect(saveButton().disabled).toBe(true);
     expect(screen.getByText(/already exists/)).toBeTruthy();
   });
 
   it("catches a colliding key that is only padded with whitespace", () => {
-    create(["dark_mode"]);
-    fireEvent.change(keyField(), { target: { value: "  dark_mode  " } });
+    create(["ui-dark-mode"]);
+    fireEvent.change(keyField(), { target: { value: "  ui-dark-mode  " } });
     expect(saveButton().disabled).toBe(true);
   });
 
   it("enables again once the key is changed to a free one", () => {
-    create(["dark_mode"]);
-    fireEvent.change(keyField(), { target: { value: "dark_mode" } });
+    create(["ui-dark-mode"]);
+    fireEvent.change(keyField(), { target: { value: "ui-dark-mode" } });
     expect(saveButton().disabled).toBe(true);
     fireEvent.change(keyField(), { target: { value: "light_mode" } });
     expect(saveButton().disabled).toBe(false);

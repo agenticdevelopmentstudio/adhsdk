@@ -129,7 +129,7 @@ export function MissingChallengeCard(): ReactElement {
  * both forms entirely and shows the `login_disabled` copy up front instead — there is
  * no point rendering a form the backend will only refuse.
  *
- * SIGN-UP EMAIL CODE (phase 5): while the ecosystem's `customer_email_verification` switch is
+ * SIGN-UP EMAIL CODE (phase 5): while the ecosystem's `auth-customer-email-verification` switch is
  * on, a new password account must prove its address before sign-in completes. The backend 303s
  * back here with `verify=1`, a signed `verify_token` and `code_sent` when the code went out;
  * this page renders a code form that POSTs to /auth/oidc/signup/verify, and a resend form that

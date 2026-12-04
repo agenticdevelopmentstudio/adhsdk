@@ -1,5 +1,5 @@
 /**
- * The landing diagram is gated by `landing_site_explorer_diagram`. Drives the REAL chain —
+ * The landing diagram is gated by `ui-landing-site-explorer-diagram`. Drives the REAL chain —
  * FeatureFlagsProvider's fetch of the backend's public flag table → the context →
  * LandingHeroGate — with only `fetch` stubbed (same rationale as the footer's bitbag gate).
  */
@@ -33,7 +33,7 @@ const renderGate = () =>
     </FeatureFlagsProvider>,
   )
 
-describe('LandingHeroGate — landing_site_explorer_diagram gate', () => {
+describe('LandingHeroGate — ui-landing-site-explorer-diagram gate', () => {
   beforeEach(() => {
     document.cookie = 'dev_flags=;max-age=0;path=/'
   })
@@ -55,7 +55,7 @@ describe('LandingHeroGate — landing_site_explorer_diagram gate', () => {
   })
 
   it('mounts the diagram when the flag is enabled', async () => {
-    mockFlagTable([{ id: 1, key: 'landing_site_explorer_diagram', enabled: true }])
+    mockFlagTable([{ id: 1, key: 'ui-landing-site-explorer-diagram', enabled: true }])
     renderGate()
     await waitFor(() => expect(screen.getByTestId('diagram')).toBeInTheDocument())
     expect(screen.queryByTestId('hero')).not.toBeInTheDocument()
@@ -66,7 +66,7 @@ describe('LandingHeroGate — landing_site_explorer_diagram gate', () => {
     // provider's first render without risking a hydration mismatch. That is what spares a SWITCH
     // (the hierarchical-view flag) from painting the wrong view and then REMOUNTING onto the right
     // one. Re-import after stubbing: the seed is read once, at module load.
-    vi.stubEnv('NEXT_PUBLIC_DEV_FEATURE_FLAGS', 'landing_site_explorer_diagram')
+    vi.stubEnv('NEXT_PUBLIC_DEV_FEATURE_FLAGS', 'ui-landing-site-explorer-diagram')
     vi.resetModules()
     const { FeatureFlagsProvider: Provider } = await import('@adh-sdk/adh/flags')
     const { LandingHeroGate: Gate } = await import('../marketing/LandingHeroGate')
@@ -87,7 +87,7 @@ describe('LandingHeroGate — landing_site_explorer_diagram gate', () => {
   it('skips the backend fetch entirely when backendFlags is false', async () => {
     // The builds/status boards proxy /api/* to their own backends, which serve no flag table, so
     // the request would 404 on every page load. Opting out must not cost them the overrides.
-    vi.stubEnv('NEXT_PUBLIC_DEV_FEATURE_FLAGS', 'landing_site_explorer_diagram')
+    vi.stubEnv('NEXT_PUBLIC_DEV_FEATURE_FLAGS', 'ui-landing-site-explorer-diagram')
     vi.resetModules()
     const { FeatureFlagsProvider: Provider } = await import('@adh-sdk/adh/flags')
     const { LandingHeroGate: Gate } = await import('../marketing/LandingHeroGate')

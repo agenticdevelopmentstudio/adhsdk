@@ -29,7 +29,7 @@ export interface JobsOwnerProps {
 }
 
 /**
- * True for the 404 every `/jobs` route answers while the `jobs_feature` switch is off. That one
+ * True for the 404 every `/jobs` route answers while the `jobs-feature` switch is off. That one
  * carries the generic `not_found` code; a missing record names itself (`job_not_found`,
  * `template_not_found`), so it is not read as the feature being off.
  */

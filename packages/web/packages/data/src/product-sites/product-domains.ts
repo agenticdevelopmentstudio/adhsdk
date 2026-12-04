@@ -12,7 +12,7 @@
 //   DELETE /:id          remove       204
 //
 // The hub's `/api/:path*` rewrite forwards to the backend's own route, not through /v1, so the
-// answer is the route's camelCase body. While the backend's `product_custom_domains` switch is off
+// answer is the route's camelCase body. While the backend's `product-custom-domains` switch is off
 // every call answers 404 `{ error: { code: "not_found" } }`, which `productDomainsAvailable` reads
 // as "hide the section". Other refusals are `{ error: { code, message } }`; ProductDomainError
 // keeps the status, the code and that sentence, so the section shows what the backend wrote.
@@ -202,7 +202,7 @@ export const productDomainsApi = {
 
 /**
  * Whether the product-domains feature answers at all. False for a 404 whose code is `not_found`
- * or absent, which is what the backend sends while its `product_custom_domains` switch is off, so
+ * or absent, which is what the backend sends while its `product-custom-domains` switch is off, so
  * the section can hide itself. Any other error (or none) leaves it showing.
  */
 export function productDomainsAvailable(err: unknown): boolean {

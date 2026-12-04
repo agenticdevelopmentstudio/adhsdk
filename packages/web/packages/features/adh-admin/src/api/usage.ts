@@ -18,7 +18,7 @@ import { useCreateFlag, useUpdateFlag } from "./admin";
 // isn't importable from the frontend (same reason HUB_ECOSYSTEM_ID is duplicated in
 // ./admin.ts). The backend's migration 0158 seeds the row; this constant is only
 // needed for the one case where it is absent and the console has to create it.
-export const ENFORCEMENT_FLAG_KEY = "usage_enforcement";
+export const ENFORCEMENT_FLAG_KEY = "usage-enforcement";
 
 /** What the console shows next to the switch, when it has to create the row itself. */
 const ENFORCEMENT_FLAG_DESCRIPTION =

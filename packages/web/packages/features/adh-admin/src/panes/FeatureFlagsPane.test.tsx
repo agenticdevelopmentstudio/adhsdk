@@ -41,7 +41,7 @@ const wire = (id: number, key: string, description: string, enabled: boolean) =>
 // The order `GET /system/feature-flags` returns: system rows by id, then hub rows (id 0) by key.
 const FLAGS = [
   wire(1, "auth_beta", "Beta login", false),
-  wire(2, "dark_mode", "Theme switch", true),
+  wire(2, "ui-dark-mode", "Theme switch", true),
   wire(0, "magic_link", "Email auth links", false),
   wire(0, "signup_open", "Allow new accounts", true),
   wire(0, "sso_login", "Single sign-on", false),
@@ -93,7 +93,7 @@ function isChecked(key: string): boolean {
 describe("FeatureFlagsPane — each flag is its own row", () => {
   it("lists every hub flag once, though all of them carry id 0", async () => {
     await mount();
-    expect(keysInOrder()).toEqual(["auth_beta", "dark_mode", "magic_link", "signup_open", "sso_login"]);
+    expect(keysInOrder()).toEqual(["auth_beta", "ui-dark-mode", "magic_link", "signup_open", "sso_login"]);
   });
 
   it("selecting one hub flag selects that flag only", async () => {
@@ -116,7 +116,7 @@ describe("FeatureFlagsPane — each flag is its own row", () => {
 
   it("disabling one system flag writes that flag once, by its serial id", async () => {
     await mount();
-    select("dark_mode");
+    select("ui-dark-mode");
     fireEvent.click(screen.getByRole("button", { name: "Disable" }));
     await waitFor(() => expect(authedJson).toHaveBeenCalledTimes(1));
     expect(authedJson).toHaveBeenCalledWith("/api/v1/feature_flags/2", {
@@ -171,17 +171,17 @@ describe("FeatureFlagsPane — sorting", () => {
 
   it("opens sorted by key, and the Key header flips it", async () => {
     await mount();
-    expect(keysInOrder()).toEqual(["auth_beta", "dark_mode", "magic_link", "signup_open", "sso_login"]);
+    expect(keysInOrder()).toEqual(["auth_beta", "ui-dark-mode", "magic_link", "signup_open", "sso_login"]);
     sortBy("Key");
-    expect(keysInOrder()).toEqual(["sso_login", "signup_open", "magic_link", "dark_mode", "auth_beta"]);
+    expect(keysInOrder()).toEqual(["sso_login", "signup_open", "magic_link", "ui-dark-mode", "auth_beta"]);
   });
 
   it("sorts by description", async () => {
     await mount();
     sortBy("Description");
-    expect(keysInOrder()).toEqual(["signup_open", "auth_beta", "magic_link", "sso_login", "dark_mode"]);
+    expect(keysInOrder()).toEqual(["signup_open", "auth_beta", "magic_link", "sso_login", "ui-dark-mode"]);
     sortBy("Description");
-    expect(keysInOrder()).toEqual(["dark_mode", "sso_login", "magic_link", "auth_beta", "signup_open"]);
+    expect(keysInOrder()).toEqual(["ui-dark-mode", "sso_login", "magic_link", "auth_beta", "signup_open"]);
   });
 
   it("sorts by state into two blocks", async () => {
@@ -189,10 +189,10 @@ describe("FeatureFlagsPane — sorting", () => {
     sortBy("State");
     const asc = keysInOrder();
     expect(new Set(asc.slice(0, 3))).toEqual(new Set(["auth_beta", "magic_link", "sso_login"]));
-    expect(new Set(asc.slice(3))).toEqual(new Set(["dark_mode", "signup_open"]));
+    expect(new Set(asc.slice(3))).toEqual(new Set(["ui-dark-mode", "signup_open"]));
     sortBy("State");
     const desc = keysInOrder();
-    expect(new Set(desc.slice(0, 2))).toEqual(new Set(["dark_mode", "signup_open"]));
+    expect(new Set(desc.slice(0, 2))).toEqual(new Set(["ui-dark-mode", "signup_open"]));
     expect(new Set(desc.slice(2))).toEqual(new Set(["auth_beta", "magic_link", "sso_login"]));
   });
 });
@@ -203,7 +203,7 @@ describe("FeatureFlagsPane — the edit dialog's draft", () => {
 
   it("survives Cancel and is there when the same row is reopened", async () => {
     await mount();
-    select("dark_mode");
+    select("ui-dark-mode");
     fireEvent.click(screen.getByRole("button", { name: "Edit" }));
     fireEvent.change(description(), { target: { value: "Half-typed" } });
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
@@ -220,9 +220,9 @@ describe("FeatureFlagsPane — the edit dialog's draft", () => {
       return rows.find((r) => r.id === 2);
     });
     await mount();
-    select("dark_mode");
+    select("ui-dark-mode");
     fireEvent.click(screen.getByRole("button", { name: "Edit" }));
-    fireEvent.change(screen.getByPlaceholderText("e.g. dark_mode"), { target: { value: "dark_theme" } });
+    fireEvent.change(screen.getByPlaceholderText("e.g. ui-dark-mode"), { target: { value: "dark_theme" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await screen.findByText("dark_theme");
     await waitFor(() => expect(isChecked("dark_theme")).toBe(true));

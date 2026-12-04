@@ -34,7 +34,7 @@ This is the feature layer of a product's admin console (phase 6) and the manager
 The pieces:
 
 - `@adh-sdk/product-admin` (`packages/web/packages/features/product-admin/src/`): `ProductUsersPane` and `PRODUCT_ADMIN_TOPICS`. The barrel is a client module; the topic list is also published at `@adh-sdk/product-admin/topics` so a server module can read it.
-- `@adh-sdk/ecosystem-config`: `ProductSitePane` (the manager's page: the product's address and its two links, the handle and its rename, the `/admin` console switch, its custom domains while the `product_custom_domains` switch is on, the product's admins and its totals), `ProductDomainsSection` (the Custom domain section of that page, product sites phase 8) and `ProductTotalsPane` (the eight figures, shown on the console's Totals page and at the foot of the Product site page).
+- `@adh-sdk/ecosystem-config`: `ProductSitePane` (the manager's page: the product's address and its two links, the handle and its rename, the `/admin` console switch, its custom domains while the `product-custom-domains` switch is on, the product's admins and its totals), `ProductDomainsSection` (the Custom domain section of that page, product sites phase 8) and `ProductTotalsPane` (the eight figures, shown on the console's Totals page and at the foot of the Product site page).
 - `@adh-sdk/adh-products` (`topics.ts`, `ProductsFeature.tsx`): the Product site topic row, `visibleProductTopics` and `runAtProductSite`, which hide the hub's people pages once the product's console is live.
 - `@adh-sdk/ecosystems`: the requests, pending and invites panes take `hideAdminRecords`.
 - `@adh-sdk/jobs` ([adhsdk.ingredient.adh.hub.jobs](cookbook:0bcb370d-a44f-48a8-a313-0266c2f86e51), phase 9): `JobStatusPane` and `JobTemplatesPane`, shown on the site's Jobs pages.
@@ -69,7 +69,7 @@ The pieces:
 ### Custom domain section (manager)
 
 - **domains-section-placement**: `ProductSitePane` MUST render `ProductDomainsSection` for every product it shows, after the admin console section. The section MUST read `useProductDomains` of the product site client ([adhsdk.ingredient.adh.hub.product-sites.product-site-client](cookbook:1f689c5f-818d-4c64-918f-73bb9ec0be32)).
-- **domains-section-hidden**: while the list loads, and when it answers a 404 that `productDomainsAvailable` reads as the `product_custom_domains` switch being off, the section MUST render nothing at all, no heading, so a product without the switch never flashes one. Any other failure of a list never loaded MUST show the "Custom domain" heading and `ErrorText` "Couldn't load the custom domains: <message>" with the human message ([domains-messages](#requirements/domains-messages)). A failed refetch of a list already loaded MUST keep rendering that list and MUST show `ErrorText` "Couldn't refresh the custom domains: <message>" under the intro; a refetch answering the switch-off 404 still hides the whole section.
+- **domains-section-hidden**: while the list loads, and when it answers a 404 that `productDomainsAvailable` reads as the `product-custom-domains` switch being off, the section MUST render nothing at all, no heading, so a product without the switch never flashes one. Any other failure of a list never loaded MUST show the "Custom domain" heading and `ErrorText` "Couldn't load the custom domains: <message>" with the human message ([domains-messages](#requirements/domains-messages)). A failed refetch of a list already loaded MUST keep rendering that list and MUST show `ErrorText` "Couldn't refresh the custom domains: <message>" under the intro; a refetch answering the switch-off 404 still hides the whole section.
 - **domains-section-loaded**: once loaded the section MUST be a `FieldGroup` "Custom domain" holding, in order: the intro "<Name> can also answer at a domain you own. Its sign-in, admin console and support pages then work there too, and once the domain is verified you can make it <name>'s primary address." (the name from `wordsFor`), one box per domain, the add field when it is shown, and the guidance list.
 - **domains-add**: the add field MUST be a mono `Input` with placeholder `app.example.com` and `aria-label` "Domain", and an "Add domain" button disabled while the trimmed value is empty or an add is in flight; Enter submits. It MUST be shown while the product has fewer than five domains and none is verified. A success MUST clear the field; a refusal MUST show its human message under the field as `ErrorText`.
 - **domains-guidance**: under the boxes the section MUST always show a `List` of three items: use a subdomain such as app.example.com rather than the bare domain (one CNAME record, which every DNS provider supports; a bare domain needs an A record); on Cloudflare set the record to DNS only (the grey cloud), since the orange cloud stands in front of the domain and it can't be verified; and passkeys and security keys don't work on a custom domain, because a passkey belongs to one domain, so a customer who signs in with one there is asked for another way to sign in.
@@ -128,7 +128,7 @@ The users pane is a searchable table with a Previous and Next pager; each row ha
 
 The Support page has four states: loading, loaded (grants listed), failed (the backend's message), and not available (the grants read answered 404 because consented access is off). A step-up refusal is not a state of the page: it leaves the page through the sign-in redirect and returns to `/support`.
 
-The Jobs pages (phase 9) take their states from `JobStatusPane` and `JobTemplatesPane`: loading, loaded, empty (no runs, or no templates), failed (the backend's message), and not available (a 404 while the `jobs_feature` switch is off).
+The Jobs pages (phase 9) take their states from `JobStatusPane` and `JobTemplatesPane`: loading, loaded, empty (no runs, or no templates), failed (the backend's message), and not available (a 404 while the `jobs-feature` switch is off).
 ## Accessibility
 
 Not applicable beyond the shared UI kit: the panes use its table, form, dialog and stat card components and add no focus handling of their own. The Custom domain section adds one live region per domain box, the state sentence alone ([domains-live-region](#requirements/domains-live-region)).
@@ -195,7 +195,7 @@ Vectors marked with a test name are asserted in `features/product-admin/src/__te
 - **Quota above the default (MUST NOT send)**: refused before any request.
 - **A step-up refusal (MUST)**: a request or a revoke refused as `step_up_required` is handled as [support-step-up](#requirements/support-step-up) says.
 - **A product with no runs (MUST)**: `/admin/jobs` says there are no runs yet, and is not an error.
-- **Jobs off (MUST)**: a 404 from an `/admin/jobs` read while the `jobs_feature` switch is off says Jobs is not available, as the Jobs ingredient's switch-off-404 says.
+- **Jobs off (MUST)**: a 404 from an `/admin/jobs` read while the `jobs-feature` switch is off says Jobs is not available, as the Jobs ingredient's switch-off-404 says.
 - **Custom domains off (MUST)**: a 404 `not_found` on the domain list hides the Custom domain section entirely, as [domains-section-hidden](#requirements/domains-section-hidden) says.
 - **A demoted domain (MUST)**: a verified domain the re-check moved back to pending shows the problem it found, and the Address group moves back to the subdomain because `primaryOrigin` does.
 - **A remove left half done (MUST)**: a domain left `removing` says so and keeps its Remove button.
@@ -225,9 +225,9 @@ Not applicable beyond the shared UI kit's behavior.
 
 ## Feature Flags
 
-- **`product_admin_site`**: the backend switch, folded by the backend into the site's `consoleLive` (the switch is on and the product's console is on with a login registration). The pane and the rail never read the switch itself: `consoleLive` false keeps every hub page, and true hides the moved pages. The Product site row is drawn either way, but only for an ecosystem of type `product` (the `types` gate).
+- **`product-admin-site`**: the backend switch, folded by the backend into the site's `consoleLive` (the switch is on and the product's console is on with a login registration). The pane and the rail never read the switch itself: `consoleLive` false keeps every hub page, and true hides the moved pages. The Product site row is drawn either way, but only for an ecosystem of type `product` (the `types` gate).
 
-The Support page depends on the backend's `consented_access` switch, which the page reads only as a 404 on the grants read (see **support-switch-off**); it never reads the switch itself.
+The Support page depends on the backend's `support-consented-access` switch, which the page reads only as a 404 on the grants read (see **support-switch-off**); it never reads the switch itself.
 ## Analytics
 
 Not applicable: the panes emit no event.

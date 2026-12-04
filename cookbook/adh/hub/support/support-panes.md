@@ -141,7 +141,7 @@ The panes follow the shared reduced-motion and contrast settings; nothing here a
 
 ## Feature Flags
 
-Not applicable: the panes read no flag. The backend's `consented_access` switch is seen as a 404, which hides the person's pane and tab.
+Not applicable: the panes read no flag. The backend's `support-consented-access` switch is seen as a 404, which hides the person's pane and tab.
 
 ## Analytics
 

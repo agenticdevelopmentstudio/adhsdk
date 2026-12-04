@@ -324,7 +324,7 @@ final class SigninAppsTopicTests: XCTestCase {
 final class FeatureFlagsTopicTests: XCTestCase {
     private var data = FakeFeatureFlagsDataSource(flags: [
         FeatureFlag(key: "new_checkout", enabled: true, description: "New checkout flow"),
-        FeatureFlag(key: "dark_mode", enabled: false)
+        FeatureFlag(key: "ui-dark-mode", enabled: false)
     ])
     private lazy var topic = FeatureFlagsTopic(dataSource: data)
     private lazy var rail = SingleTopicRail(topic: topic)
@@ -332,7 +332,7 @@ final class FeatureFlagsTopicTests: XCTestCase {
     func testListSortedByKey() async throws {
         let level = try await rail.level([])
         XCTAssertEqual(level.id, "feature-flags:org.acme.shop")
-        XCTAssertEqual(level.items.map(\.id), ["dark_mode", "new_checkout"])
+        XCTAssertEqual(level.items.map(\.id), ["ui-dark-mode", "new_checkout"])
         XCTAssertEqual(level.items[0].sublabel, "Off")
         XCTAssertEqual(level.items[0].systemImage, "flag")
         XCTAssertEqual(level.items[1].sublabel, "On · New checkout flow")
@@ -347,10 +347,10 @@ final class FeatureFlagsTopicTests: XCTestCase {
         let firstSave = await state.save()
         XCTAssertFalse(firstSave)
         XCTAssertEqual(state.errors["key"], "Key is required")
-        state.set(.string("dark_mode"), for: "key")
+        state.set(.string("ui-dark-mode"), for: "key")
         let secondSave = await state.save()
         XCTAssertFalse(secondSave)
-        XCTAssertEqual(state.saveError, "A flag named \"dark_mode\" already exists.")
+        XCTAssertEqual(state.saveError, "A flag named \"ui-dark-mode\" already exists.")
         state.set(.string("beta_search"), for: "key")
         state.set(.bool(true), for: "enabled")
         let thirdSave = await state.save()

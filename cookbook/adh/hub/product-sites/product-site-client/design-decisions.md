@@ -20,7 +20,7 @@
 **Approved**: pending
 
 **Decision**: `productDomainsAvailable` reads a 404 `not_found` as the switch being off.
-**Rationale**: The backend hides the routes while `product_custom_domains` is off, so the section hides itself rather than showing an error a manager cannot act on.
+**Rationale**: The backend hides the routes while `product-custom-domains` is off, so the section hides itself rather than showing an error a manager cannot act on.
 **Approved**: pending
 
 **Decision**: The wire types are written by hand in this package rather than taken from the generated API types.

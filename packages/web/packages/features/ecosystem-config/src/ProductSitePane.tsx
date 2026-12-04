@@ -326,7 +326,7 @@ function AdminConsole({
 
   // The rail moves the four rows only once the console is LIVE (`consoleLive`), so "on" says which
   // of the two it is. The backend registers the console's login in the same request that turns the
-  // switch on, so on-but-not-live means the server's own `product_admin_site` switch is off.
+  // switch on, so on-but-not-live means the server's own `product-admin-site` switch is off.
   const help = !site.adminEnabled ? (
     <>
       {"Off. "}

@@ -136,7 +136,7 @@ final class EcosystemConfigAdaptersTests: XCTestCase {
     // MARK: Feature flags
 
     private let flagJSON = #"""
-    {"object":"feature_flag","key":"dark_mode","enabled":true,"description":"Dark theme",
+    {"object":"feature_flag","key":"ui-dark-mode","enabled":true,"description":"Dark theme",
     "created":1788220800,"updated":1788220800}
     """#
 
@@ -144,13 +144,13 @@ final class EcosystemConfigAdaptersTests: XCTestCase {
         let adapter = FeatureFlagsAdapter(environment: environment, workspace: workspace)
         stub.on(.get, "/v1/feature_flags", json: StubClientTransport.list([flagJSON]))
         stub.on(.post, "/v1/feature_flags", status: 201, json: flagJSON)
-        stub.on(.post, "/v1/feature_flags/dark_mode", json: flagJSON)
-        stub.on(.delete, "/v1/feature_flags/dark_mode", status: 204, json: "")
+        stub.on(.post, "/v1/feature_flags/ui-dark-mode", json: flagJSON)
+        stub.on(.delete, "/v1/feature_flags/ui-dark-mode", status: 204, json: "")
 
         let flags = try await adapter.list(ecosystemID: eco)
         XCTAssertEqual(flags, [
             FeatureFlag(
-                key: "dark_mode", enabled: true, description: "Dark theme",
+                key: "ui-dark-mode", enabled: true, description: "Dark theme",
                 createdAt: "2026-09-01T00:00:00.000Z", updatedAt: "2026-09-01T00:00:00.000Z"
             )
         ])
@@ -160,30 +160,30 @@ final class EcosystemConfigAdaptersTests: XCTestCase {
         )
 
         _ = try await adapter.create(
-            ecosystemID: eco, FeatureFlagCreate(key: "dark_mode", enabled: true, description: "Dark theme")
+            ecosystemID: eco, FeatureFlagCreate(key: "ui-dark-mode", enabled: true, description: "Dark theme")
         )
-        XCTAssertEqual(stub.lastBody(.post, "/v1/feature_flags")?["key"] as? String, "dark_mode")
+        XCTAssertEqual(stub.lastBody(.post, "/v1/feature_flags")?["key"] as? String, "ui-dark-mode")
         XCTAssertEqual(
             stub.lastRequest(.post, "/v1/feature_flags")?.path,
             "/v1/feature_flags?workspace=acme"
         )
 
         _ = try await adapter.update(
-            ecosystemID: eco, key: "dark_mode", FeatureFlagUpdate(enabled: false, description: nil)
+            ecosystemID: eco, key: "ui-dark-mode", FeatureFlagUpdate(enabled: false, description: nil)
         )
-        let body = stub.lastBody(.post, "/v1/feature_flags/dark_mode")
+        let body = stub.lastBody(.post, "/v1/feature_flags/ui-dark-mode")
         XCTAssertEqual(body?["enabled"] as? Bool, false)
         XCTAssertNil(body?["description"] ?? nil)
         XCTAssertEqual(
-            stub.lastRequest(.post, "/v1/feature_flags/dark_mode")?.path,
-            "/v1/feature_flags/dark_mode?workspace=acme"
+            stub.lastRequest(.post, "/v1/feature_flags/ui-dark-mode")?.path,
+            "/v1/feature_flags/ui-dark-mode?workspace=acme"
         )
 
-        try await adapter.delete(ecosystemID: eco, key: "dark_mode")
-        XCTAssertEqual(stub.requestCount(.delete, "/v1/feature_flags/dark_mode"), 1)
+        try await adapter.delete(ecosystemID: eco, key: "ui-dark-mode")
+        XCTAssertEqual(stub.requestCount(.delete, "/v1/feature_flags/ui-dark-mode"), 1)
         XCTAssertEqual(
-            stub.lastRequest(.delete, "/v1/feature_flags/dark_mode")?.path,
-            "/v1/feature_flags/dark_mode?ecosystem=\(eco)&workspace=acme"
+            stub.lastRequest(.delete, "/v1/feature_flags/ui-dark-mode")?.path,
+            "/v1/feature_flags/ui-dark-mode?ecosystem=\(eco)&workspace=acme"
         )
     }
 
