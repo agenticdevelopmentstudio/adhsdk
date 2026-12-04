@@ -17,6 +17,7 @@ import {
   navigateSitesLeaf,
 } from "../ProductsFeature";
 import type { TopicLeaf } from "@adh-sdk/resource";
+import { labelFeatureRows } from "@adh-sdk/data/ecosystems";
 
 // Two invariants that hold the rail together and that nothing else can see: a topic renders a
 // BLANK cell when its icon is missing, and a BLANK PANE when no one claims it. Both are legal
@@ -37,6 +38,61 @@ describe("the product topic rail", () => {
     expect(PRODUCT_TOPIC_CONFIGS.map((t) => t.dividerAfter)).toEqual(
       PRODUCT_TOPICS.map((t) => t.dividerAfter),
     );
+  });
+});
+
+// The names the rail is DRAWN with, not the names declared: the Ecosystems feature relabels a row
+// standing on one feature with the catalog's label for it (`labelFeatureRows`). Product roles,
+// Sign-up list and Sets each stand on `users` beside the Users row, and once drew as "Users" four
+// times (Mike, 2026-12-02). Run through the same helper the feature calls, over the real rail.
+describe("the product rail's drawn labels", () => {
+  const singleKeys = [
+    ...new Set(
+      PRODUCT_TOPIC_CONFIGS.flatMap((t) => (t.features?.length === 1 ? [t.features[0]!] : [])),
+    ),
+  ];
+  // A catalog naming each feature differently from any row, so a borrowed name shows.
+  const distinctCatalog = singleKeys.map((key) => ({ key, label: `Catalog ${key}` }));
+  // A catalog that agrees with the rail, `users` called "Users" as the backend calls it.
+  const agreeingCatalog = singleKeys.map((key) => ({
+    key,
+    label: PRODUCT_TOPIC_CONFIGS.find((t) => t.features?.length === 1 && t.features[0] === key)!.label,
+  }));
+
+  for (const [name, catalog] of [
+    ["no catalog", undefined],
+    ["a catalog that agrees with the rail", agreeingCatalog],
+    ["a catalog with its own names", distinctCatalog],
+  ] as const) {
+    it(`gives no two rows the same label, with ${name}`, () => {
+      const labels = labelFeatureRows(PRODUCT_TOPIC_CONFIGS, catalog, PRODUCT_TOPIC_CONFIGS).map(
+        (t) => t.label,
+      );
+      const repeated = labels.filter((l, i) => labels.indexOf(l) !== i);
+      expect(repeated).toEqual([]);
+    });
+  }
+
+  it("shows Users, Product roles, Sign-up list and Sets under their own labels", () => {
+    const byId = new Map(
+      labelFeatureRows(PRODUCT_TOPIC_CONFIGS, agreeingCatalog, PRODUCT_TOPIC_CONFIGS).map((t) => [
+        t.id,
+        t.label,
+      ]),
+    );
+    expect(["invitations", "roles", "signup-list", "sets"].map((id) => byId.get(id))).toEqual([
+      "Users",
+      "Product roles",
+      "Sign-up list",
+      "Sets",
+    ]);
+  });
+
+  it("keeps the labels unique when the Users row is hidden", () => {
+    const shown = PRODUCT_TOPIC_CONFIGS.filter((t) => t.id !== "invitations");
+    const labels = labelFeatureRows(PRODUCT_TOPIC_CONFIGS, agreeingCatalog, shown).map((t) => t.label);
+    expect(new Set(labels).size).toBe(labels.length);
+    expect(labels).not.toContain("Users");
   });
 });
 

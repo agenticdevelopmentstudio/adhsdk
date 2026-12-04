@@ -33,9 +33,8 @@ import {
 import {
   ecosystemDisplayName,
   ecosystemsApi,
-  featureRowLabel,
   isHubDataEcosystem,
-  keyOwnerRowIds,
+  labelFeatureRows,
   useFeatureCatalog,
   useProvisionedFeatures,
   useWorkspaceDefaultEcosystemId,
@@ -697,11 +696,7 @@ export function EcosystemsFeature({
 
   // Taken over the FULL config, not the shown rows: which row is its key's own is a fact about the
   // list, and must not pass to the next row when the ecosystem hides the first.
-  const keyOwners = keyOwnerRowIds(topicsConfig);
-  const labelledTopics = shownTopics.map((t) => ({
-    ...t,
-    label: featureRowLabel(t.features, t.label, catalog, keyOwners.has(t.id)),
-  }));
+  const labelledTopics = labelFeatureRows(topicsConfig, catalog, shownTopics);
   const topics: ResourceTopic[] = labelledTopics.map((t) => ({
     id: t.id,
     label: t.label,
