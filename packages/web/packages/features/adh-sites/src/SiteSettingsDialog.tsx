@@ -87,7 +87,10 @@ const HELP: HelpEntry = {
 };
 
 /** A site's settings dialog. Draws nothing for a member, or before any copy of the site is known. */
-export function SiteSettingsDialog({ slug, initialSection = "general" }: SiteSettingsDialogProps) {
+export function SiteSettingsDialog({
+  slug,
+  initialSection = "general",
+}: SiteSettingsDialogProps): ReactElement | null {
   const { ecosystemId, canManage } = useSitesContext();
   // The list's row first, so the dialog opens at once; the Page topic behind it shows a missing
   // site or a failed read.
