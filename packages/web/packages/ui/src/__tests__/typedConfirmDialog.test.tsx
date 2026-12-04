@@ -9,7 +9,13 @@ import { TypedConfirmDialog } from "../blocks/typed-confirm-dialog"
 
 afterEach(cleanup)
 
-function Host({ onConfirm }: { onConfirm: () => Promise<void> }): React.ReactElement {
+function Host({
+  onConfirm,
+  onClose,
+}: {
+  onConfirm: () => Promise<void>
+  onClose?: () => void
+}): React.ReactElement {
   const [open, setOpen] = React.useState(true)
   return (
     <>
@@ -26,7 +32,10 @@ function Host({ onConfirm }: { onConfirm: () => Promise<void> }): React.ReactEle
         busyLabel="Deleting…"
         failureMessage="Failed to delete."
         onConfirm={onConfirm}
-        onClose={() => setOpen(false)}
+        onClose={() => {
+          onClose?.()
+          setOpen(false)
+        }}
       />
     </>
   )
@@ -49,10 +58,14 @@ describe("TypedConfirmDialog", () => {
     const onConfirm = vi.fn(async () => {
       throw new Error("Server said no")
     })
-    render(<Host onConfirm={onConfirm} />)
+    const onClose = vi.fn()
+    render(<Host onConfirm={onConfirm} onClose={onClose} />)
     fireEvent.change(input(), { target: { value: "narratives-run" } })
     fireEvent.click(confirmButton())
     expect(await screen.findByText("Server said no")).toBeInTheDocument()
+    // tcd-010 in full: the rejection keeps it open, shows the message and never closes it.
+    expect(screen.getByRole("dialog")).toBeInTheDocument()
+    expect(onClose).not.toHaveBeenCalled()
 
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }))
     fireEvent.click(screen.getByRole("button", { name: "Reopen", hidden: true }))
