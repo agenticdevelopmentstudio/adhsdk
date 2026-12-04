@@ -8,7 +8,14 @@
 // template's `sampleData`: that is the gallery preview's demo content, the new site has no data
 // yet, and a sample's text in the command reads as someone else's page.
 
-import { SITE_FILE_PATH_PREFIX, catalogElement, isBinding, type SiteDocument } from '@adh-sdk/site-renderer';
+import {
+  SITE_FILE_PATH_PREFIX,
+  catalogElement,
+  isBinding,
+  siteDataKeyOf,
+  siteLogStreamOf,
+  type SiteDocument,
+} from '@adh-sdk/site-renderer';
 import { siteElementRows } from './site-document-edit';
 
 /** A word a POSIX shell takes as is: no quoting needed. */
@@ -55,8 +62,9 @@ interface KeyBinding {
 /**
  * Every binding that names a key, grouped by key in page order: each key holds every binding
  * under it, in page order. A part's command writes the whole value at its key, so it has to carry
- * a placeholder for each of them. A pointer with an empty first segment (`""` binds the whole
- * data) names no key and is passed over.
+ * a placeholder for each of them. A pointer that names no key (`""` binds the whole data; an
+ * empty first segment) is passed over: the renderer's `siteDataKeyOf` decides, as it does for
+ * whether the page reads data at all.
  */
 function bindingsByKey(document: SiteDocument): Map<string, KeyBinding[]> {
   const keys = new Map<string, KeyBinding[]>();
@@ -64,10 +72,10 @@ function bindingsByKey(document: SiteDocument): Map<string, KeyBinding[]> {
     const element = document.elements[row.id];
     if (!element) continue;
     for (const [prop, value] of Object.entries(element.props ?? {})) {
-      if (!isBinding(value) || !value.$data.startsWith('/')) continue;
+      if (!isBinding(value)) continue;
+      const key = siteDataKeyOf(value.$data);
+      if (key === null) continue;
       const tokens = pointerTokens(value.$data);
-      const key = tokens[0] ?? '';
-      if (key.length === 0) continue;
       const found = keys.get(key) ?? [];
       found.push({ elementId: row.id, elementType: element.type, prop, tokens });
       keys.set(key, found);
@@ -327,8 +335,9 @@ export function sitePartCommands({
     const element = document.elements[row.id];
     if (!element) continue;
     if (element.type === 'log-stream') {
-      const stream = element.props.stream;
-      if (typeof stream !== 'string' || stream.length === 0) continue;
+      // Its written stream, or the catalog's default (`main`) when it writes none.
+      const stream = siteLogStreamOf(element);
+      if (stream === null) continue;
       const known = streams.get(stream);
       if (known) {
         known.elementIds.push(row.id);

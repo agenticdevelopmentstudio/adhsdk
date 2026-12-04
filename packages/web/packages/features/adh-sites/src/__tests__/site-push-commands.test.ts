@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { siteTemplates, type SiteDocument } from '@adh-sdk/site-renderer';
+import { siteReadsData, siteTemplates, type SiteDocument } from '@adh-sdk/site-renderer';
 import { sitePartCommands, sitePartOf, sitePushCommands } from '../site-push-commands';
 
 const ECO = 'eco-123';
@@ -277,5 +277,26 @@ describe('sitePartCommands', () => {
       elements: { t: { type: 'title', props: { text: 'Hello' } } },
     };
     expect(sitePartCommands({ ecosystemId: ECO, slug: 's', document: doc })).toEqual([]);
+  });
+
+  it('gives a log stream with no stream written its default, main, as the element shows', () => {
+    const doc: SiteDocument = { schemaVersion: 1, root: ['l'], elements: { l: { type: 'log-stream', props: {} } } };
+    const parts = sitePartCommands({ ecosystemId: ECO, slug: 's', document: doc });
+    expect(parts.map((p) => p.ref)).toEqual(['log:main']);
+    expect(parts[0]!.commands).toContain(' main "Started"');
+  });
+
+  it('has parts exactly when the renderer says the page reads data', () => {
+    const docs: SiteDocument[] = [
+      // The whole data: no key a push writes, so neither reads nor parts.
+      { schemaVersion: 1, root: ['m'], elements: { m: { type: 'markdown', props: { content: { $data: '' } } } } },
+      { schemaVersion: 1, root: ['l'], elements: { l: { type: 'log-stream', props: {} } } },
+      { schemaVersion: 1, root: ['l'], elements: { l: { type: 'log-stream', props: { stream: '' } } } },
+      { schemaVersion: 1, root: ['m'], elements: { m: { type: 'markdown', props: { content: { $data: '/body' } } } } },
+    ];
+    for (const document of docs) {
+      const parts = sitePartCommands({ ecosystemId: ECO, slug: 's', document });
+      expect(parts.length > 0).toBe(siteReadsData(document));
+    }
   });
 });

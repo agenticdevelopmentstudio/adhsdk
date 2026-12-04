@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { themes } from '@adh-sdk/themes';
-import { SiteRenderer, siteReadsData, type SiteEmptyPart } from '../renderer';
+import { SiteRenderer, siteDataReads, siteReadsData, type SiteEmptyPart } from '../renderer';
 import type { SiteDocument, SiteElement } from '../site-document';
 
 // The real renderer runs shiki asynchronously; these tests only need to know what was drawn.
@@ -118,6 +118,26 @@ describe('SiteRenderer', () => {
         }),
       ),
     ).toBe(true);
+  });
+
+  it('reads only what a push can feed: a named key, and a log stream by its name or the default', () => {
+    // A binding of the whole data, or of an empty first token, names no key a push writes.
+    expect(siteReadsData(doc(['j'], { j: { type: 'markdown', props: { content: { $data: '' } } } }))).toBe(false);
+    expect(siteReadsData(doc(['j'], { j: { type: 'markdown', props: { content: { $data: '//x' } } } }))).toBe(false);
+    // A log stream that writes no stream shows the catalog's default, `main`.
+    expect(siteDataReads(doc(['l'], { l: { type: 'log-stream', props: {} } }))).toEqual({ keys: [], streams: ['main'] });
+    // An empty stream name shows nothing a push can name.
+    expect(siteReadsData(doc(['l'], { l: { type: 'log-stream', props: { stream: '' } } }))).toBe(false);
+    expect(
+      siteDataReads(
+        doc(['a', 'b', 'l', 'm'], {
+          a: { type: 'chart', props: { labels: { $data: '/sales/labels' }, series: { $data: '/sales/series' } } },
+          b: { type: 'markdown', props: { content: { $data: '/a~1b' } } },
+          l: { type: 'log-stream', props: { stream: 'build' } },
+          m: { type: 'log-stream', props: { stream: 'build' } },
+        }),
+      ),
+    ).toEqual({ keys: ['sales', 'a/b'], streams: ['build'] });
   });
 
   it('shows the reason of a value of the wrong shape', () => {

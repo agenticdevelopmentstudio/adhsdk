@@ -199,13 +199,50 @@ function SiteEmptyPartNode({
 }
 
 /**
- * Whether a page reads data: at least one element it draws (from `root`, through containers) has
- * a top-level prop that is a binding, or is a log stream. A page that reads nothing (headings,
- * literal text, images by URL) draws the same whatever has been pushed.
+ * The top-level data key a binding's pointer names: its first token, unescaped. Null for a pointer
+ * that names no key: `""` (the whole data), one not starting with `/`, or one whose first token is
+ * empty. A push writes a key, so only a pointer that names one can be fed by a push of its own.
  */
-export function siteReadsData(document: SiteDocument): boolean {
+export function siteDataKeyOf(pointer: string): string | null {
+  if (!pointer.startsWith('/')) return null;
+  const first = pointer.slice(1).split('/')[0]!.replace(/~1/g, '/').replace(/~0/g, '~');
+  return first.length > 0 ? first : null;
+}
+
+/**
+ * The log stream a `log-stream` element shows: its `stream` when written as text, else the
+ * catalog's default (`main`), as the element itself resolves it. Null for any other element, and
+ * for a stream it cannot show: an empty or non-text name, or a binding (the prop never binds).
+ */
+export function siteLogStreamOf(element: { type: string; props?: unknown }): string | null {
+  if (element.type !== 'log-stream') return null;
+  const written =
+    typeof element.props === 'object' && element.props !== null && !Array.isArray(element.props)
+      ? (element.props as Record<string, unknown>)
+      : {};
+  const stream = Object.hasOwn(written, 'stream') ? written.stream : propDefaults('log-stream').stream;
+  return typeof stream === 'string' && stream.length > 0 ? stream : null;
+}
+
+/** What a page reads that a push can feed: its top-level data keys and its log streams. */
+export interface SiteDataReads {
+  /** The data keys bound by the elements it draws, in page order, each once. */
+  keys: string[];
+  /** The log streams its log-stream elements show, in page order, each once. */
+  streams: string[];
+}
+
+/**
+ * The data keys and log streams a page reads, from the elements it draws (from `root`, through
+ * containers): each top-level prop bound to a pointer that names a key ({@link siteDataKeyOf}),
+ * and each log stream ({@link siteLogStreamOf}). The same rules as the parts a host lists the
+ * commands for, so "reads data" and "has parts" never disagree.
+ */
+export function siteDataReads(document: SiteDocument): SiteDataReads {
   const elements: Readonly<Record<string, unknown>> =
     typeof document.elements === 'object' && document.elements !== null ? document.elements : {};
+  const keys = new Set<string>();
+  const streams = new Set<string>();
   const seen = new Set<string>();
   const queue: unknown[] = Array.isArray(document.root) ? [...document.root] : [];
   while (queue.length > 0) {
@@ -215,13 +252,28 @@ export function siteReadsData(document: SiteDocument): boolean {
     const element = elements[id];
     if (typeof element !== 'object' || element === null || Array.isArray(element)) continue;
     const { type, props, children } = element as Partial<SiteElement>;
-    if (type === 'log-stream') return true;
-    if (typeof props === 'object' && props !== null && Object.values(props).some((value) => isBinding(value))) {
-      return true;
+    if (typeof type !== 'string') continue;
+    const stream = siteLogStreamOf({ type, props });
+    if (stream !== null) streams.add(stream);
+    if (typeof props === 'object' && props !== null && !Array.isArray(props)) {
+      for (const value of Object.values(props)) {
+        const key = isBinding(value) ? siteDataKeyOf(value.$data) : null;
+        if (key !== null) keys.add(key);
+      }
     }
     if (Array.isArray(children)) queue.push(...children);
   }
-  return false;
+  return { keys: [...keys], streams: [...streams] };
+}
+
+/**
+ * Whether a page reads data a push can feed: it reads at least one data key or log stream
+ * ({@link siteDataReads}). A page that reads nothing (headings, literal text, images by URL), or
+ * binds only the whole data, draws the same whatever key has been pushed.
+ */
+export function siteReadsData(document: SiteDocument): boolean {
+  const reads = siteDataReads(document);
+  return reads.keys.length > 0 || reads.streams.length > 0;
 }
 
 interface SiteElementBoundaryProps {
