@@ -66,14 +66,17 @@ export function TypedConfirmDialog({
   const [busy, setBusy] = React.useState(false)
   const [error, setError] = React.useState<string | null>(null)
 
-  // Each opening starts empty.
-  React.useEffect(() => {
+  // Each opening starts empty: closing resets what was typed, the busy state and the failure.
+  // Adjusted while rendering the change of `open`, never synced in an effect after it.
+  const [wasOpen, setWasOpen] = React.useState(open)
+  if (open !== wasOpen) {
+    setWasOpen(open)
     if (!open) {
       setTyped("")
       setBusy(false)
       setError(null)
     }
-  }, [open])
+  }
 
   // Exact match, and never armed by an empty value matching the empty input.
   const armed = confirmValue.length > 0 && typed === confirmValue && !busy

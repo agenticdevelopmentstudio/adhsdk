@@ -7,7 +7,7 @@
 // at once from the site's list row; the Layout section waits for the site's own read, since a row
 // carries no document. Managers only: a member gets no dialog.
 
-import { useEffect, useId, useState, type ReactElement, type ReactNode } from "react";
+import { useId, useState, type ReactElement, type ReactNode } from "react";
 import { Eye, Moon, Sun, type LucideIcon } from "lucide-react";
 import {
   siteRefusalCode,
@@ -152,13 +152,13 @@ function SiteSettingsEditor({
   const [checkError, setCheckError] = useState<string | undefined>(undefined);
   const [confirm, setConfirm] = useState<"archive" | "delete" | null>(null);
 
-  // Seeded from the list row, the draft has no layout yet: take the document, once, when the
-  // site's own read lands. Every other field keeps the row's seed.
-  useEffect(() => {
-    if (!loaded || form.document !== null) return;
+  // Seeded from the list row, the draft has no layout yet: take the document, once, while
+  // rendering the read that lands (never in an effect after it). Every other field keeps the
+  // row's seed. `draftFromSite` always answers a document, so this runs once.
+  if (loaded && form.document === null) {
     setSeed((prev) => ({ ...prev, document: site.document }));
     setForm((prev) => ({ ...prev, document: draftFromSite(site) }));
-  }, [loaded, form.document, site]);
+  }
 
   const patch = patchFromForm(seed, form);
   const dirty = patch !== undefined;

@@ -94,11 +94,14 @@ function renderDialog(canManage = true, initialSection?: "general" | "layout") {
     navigate,
     now: NOW,
   };
-  return render(
-    <SitesScopeContext.Provider value={value}>
+  // A fresh element each time, so a rerender reads the mocked hooks again.
+  const ui = () => (
+    <SitesScopeContext.Provider value={{ ...value }}>
       <SiteSettingsDialog slug="narratives-run" initialSection={initialSection} />
-    </SitesScopeContext.Provider>,
+    </SitesScopeContext.Provider>
   );
+  const view = render(ui());
+  return { ...view, refresh: () => view.rerender(ui()) };
 }
 
 const save = () => screen.getByRole("button", { name: "Save" });
@@ -143,6 +146,22 @@ describe("SiteSettingsDialog", () => {
     renderDialog(true, "layout");
     expect(screen.getByRole("dialog", { name: "Site settings" })).toBeInTheDocument();
     expect(screen.queryByTestId("arranger")).toBeNull();
+  });
+
+  it("takes the layout from the site's own read once it lands, keeping the row's other edits", () => {
+    hooks.site = managed({ document: undefined });
+    hooks.placeholder = true;
+    const view = renderDialog(true, "general");
+    fireEvent.change(screen.getByLabelText("Title"), { target: { value: "Renamed" } });
+
+    hooks.site = managed();
+    hooks.placeholder = false;
+    view.refresh();
+    fireEvent.click(section("Layout"));
+    expect(screen.getByTestId("arranger")).toBeInTheDocument();
+    // Taking the document is not an edit of the layout.
+    expect(section("Layout").querySelector('[aria-label="unsaved changes"]')).toBeNull();
+    expect(section("General").querySelector('[aria-label="unsaved changes"]')).not.toBeNull();
   });
 
   it("sends one update with only the changed fields and goes to the saved slug", () => {
