@@ -242,7 +242,9 @@ export function NewSiteWizard({ initialTemplateKey, takenSlugs, onClose, onCreat
       onBack={step === "start" || step === "done" ? undefined : back}
       action={action}
       done={step === "done"}
-      busy={create.isPending}
+      // The layout check counts as busy too: Back during it would let its result jump the wizard
+      // forward from whatever step is showing.
+      busy={create.isPending || checking}
       dirty={entered}
       discardDescription="The new site has not been created."
       onClose={() => {

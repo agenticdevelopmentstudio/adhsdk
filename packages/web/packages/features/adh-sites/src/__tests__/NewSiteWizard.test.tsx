@@ -375,6 +375,33 @@ describe("NewSiteWizard", () => {
     expect(Object.keys((body.document as { elements: object }).elements)).toEqual(["title-1"]);
   });
 
+  // Review finding f5: the check is busy for the whole dialog, so Back and Cancel cannot move the
+  // wizard while it runs, and its result cannot jump forward from another step.
+  it("holds Back and Cancel while the layout is checked", async () => {
+    let finishCheck: (result: { valid: boolean }) => void = () => {};
+    hooks.validate.mockReturnValue(
+      new Promise<{ valid: boolean }>((resolve) => {
+        finishCheck = resolve;
+      }),
+    );
+    renderWizard({ initialTemplateKey: "custom" });
+    enterTitle("My page");
+    fireEvent.click(button("Next"));
+    fireEvent.click(within(screen.getByRole("region", { name: "Elements" })).getByRole("button", { name: "Title" }));
+    fireEvent.click(button("Next"));
+
+    expect(button("Back")).toBeDisabled();
+    expect(button("Cancel")).toBeDisabled();
+    fireEvent.click(button("Back"));
+    expect(currentStep()).toBe("Arrange");
+
+    await act(async () => {
+      finishCheck({ valid: true });
+    });
+    await vi.waitFor(() => expect(currentStep()).toBe("Access and lifespan"));
+    expect(button("Back")).toBeEnabled();
+  });
+
   it("stays on Arrange and names the element when the layout is invalid", async () => {
     hooks.validate.mockResolvedValue({
       valid: false,
