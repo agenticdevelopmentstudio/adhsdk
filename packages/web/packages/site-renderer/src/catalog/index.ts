@@ -61,6 +61,11 @@ export interface SiteTemplate {
   document: SiteDocument;
   /** A value at every pointer `document` binds. */
   sampleData: Record<string, unknown>;
+  /**
+   * The site a preview stands in for: the document's title and subtitle carry no text and draw
+   * the site's, so a gallery passes this to `SiteRenderer` as `site`.
+   */
+  sampleSite: { title: string; description: string | null };
 }
 
 export interface SiteCatalog {

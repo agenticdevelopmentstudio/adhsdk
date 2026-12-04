@@ -49,8 +49,11 @@ function templateSample(type: string): { props: Record<string, unknown>; childre
   return undefined;
 }
 
-// Minimal valid props for the types no template uses.
+// Minimal valid props for the types no template uses, and the text a title and subtitle need: the
+// templates leave theirs empty, for the renderer to fill from the site.
 const MINIMAL: Record<string, { props: Record<string, unknown>; children: string[] }> = {
+  title: { props: { text: 'Narratives run' }, children: [] },
+  subtitle: { props: { text: 'Extracting facts from the planning repo' }, children: [] },
   badge: { props: { text: 'passing', tone: 'success' }, children: [] },
   card: { props: { title: 'Extraction' }, children: ['a', 'b'] },
   code: { props: { code: 'adh sites data put run /progress', language: 'bash' }, children: [] },
@@ -64,7 +67,11 @@ const MINIMAL: Record<string, { props: Record<string, unknown>; children: string
 function sampleFor(type: string): { props: Record<string, unknown>; children: string[] } {
   const sample = templateSample(type) ?? MINIMAL[type];
   if (!sample) throw new Error(`no sample props for ${type}`);
-  return { props: { ...propDefaults(type), ...sample.props }, children: sample.children };
+  // A template's props win; the minimal ones fill what it leaves out (a title's text).
+  return {
+    props: { ...propDefaults(type), ...MINIMAL[type]?.props, ...sample.props },
+    children: sample.children,
+  };
 }
 
 describe('ELEMENT_ADAPTERS', () => {

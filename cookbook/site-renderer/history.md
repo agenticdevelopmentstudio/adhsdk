@@ -1,6 +1,7 @@
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.3.1 | 2026-12-03 | Mike Fullerton | Phase 3: vectors 074-076 and 078's site half point at their tests |
 | 1.3.0 | 2026-12-03 | Mike Fullerton | adh-sites-ui redesign: an empty part draws the host's renderEmptyPart or nothing, never 'waiting for data'; title and subtitle with no text draw the site's title and description; LiveSite unfed slot |
 | 1.2.0 | 2026-12-01 | Mike Fullerton | Phase 10: LiveSite's gone slot, a host's node drawn in place of the default not-available note (live-gone-slot, vector 072) |
 | 1.1.0 | 2026-12-01 | Mike Fullerton | Follows the review fixes: 'use client' kept in dist, error boundary resets on propsResetKey, count-led keys for ids and accordion panels, SiteElementBoundary as the class exception, safety.ts stamped with its last-changing commit. |

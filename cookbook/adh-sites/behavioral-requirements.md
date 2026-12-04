@@ -201,7 +201,7 @@
 ### The template gallery
 
 - **gallery-choices**: `SiteTemplateGallery` MUST be a radio group (accessible name "Starting point") with one tile per catalog template, then a Custom tile (key `custom`), laid out in one, two or three columns by width.
-- **gallery-thumbnail**: Each template tile MUST show its name and a thumbnail that is a real `SiteRenderer` render of the template's document and sample data, laid out 640px wide and scaled to 0.4, inert and hidden from assistive technology. The Custom tile MUST show a dashed "+" in its place.
+- **gallery-thumbnail**: Each template tile MUST show its name and a thumbnail that is a real `SiteRenderer` render of the template's document and sample data, with the template's `sampleSite` as `site` so its title and subtitle draw the demo heading, laid out 640px wide and scaled to 0.4, inert and hidden from assistive technology. The Custom tile MUST show a dashed "+" in its place.
 - **gallery-selected**: The chosen tile MUST be marked with a gold border and the raised surface.
 
 ### The arranger

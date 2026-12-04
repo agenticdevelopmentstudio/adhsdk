@@ -335,3 +335,99 @@ describe('SiteRenderer — accordion panels', () => {
     expect(expanded()).toEqual(['false', 'true', 'false']);
   });
 });
+
+describe('SiteRenderer — the heading is the site\'s', () => {
+  const titleOnly = doc(['t'], { t: { type: 'title', props: {} } });
+  const subtitleOnly = doc(['s'], { s: { type: 'subtitle', props: {} } });
+
+  it('draws the site title for a title with no text, never a placeholder (site-renderer-074)', () => {
+    const { container } = render(<SiteRenderer document={titleOnly} data={{}} site={{ title: 'Release board' }} />);
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Release board');
+    expect(placeholders(container)).toEqual([]);
+  });
+
+  it('draws the slug when the site title is blank (site-renderer-074)', () => {
+    const { container } = render(
+      <SiteRenderer document={titleOnly} data={{}} site={{ title: '', slug: 'release-board' }} />,
+    );
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('release-board');
+    expect(placeholders(container)).toEqual([]);
+  });
+
+  it('draws nothing for a title of only spaces and no site (site-renderer-075)', () => {
+    const { container } = render(
+      <SiteRenderer document={doc(['t'], { t: { type: 'title', props: { text: '  ' } } })} data={{}} />,
+    );
+    expect(container.querySelector('h1')).toBeNull();
+    expect(placeholders(container)).toEqual([]);
+  });
+
+  it('draws nothing for a title when the site title and slug are both blank', () => {
+    const { container } = render(
+      <SiteRenderer document={titleOnly} data={{}} site={{ title: ' ', slug: '' }} />,
+    );
+    expect(container.querySelector('h1')).toBeNull();
+    expect(placeholders(container)).toEqual([]);
+  });
+
+  it('draws the description for a subtitle with no text, and nothing when it is null (site-renderer-076)', () => {
+    const { container, rerender } = render(
+      <SiteRenderer
+        document={subtitleOnly}
+        data={{}}
+        site={{ title: 'Release board', description: 'What ships this week' }}
+      />,
+    );
+    expect(screen.getByText('What ships this week').tagName).toBe('P');
+    rerender(<SiteRenderer document={subtitleOnly} data={{}} site={{ title: 'Release board', description: null }} />);
+    expect(screen.queryByText('What ships this week')).toBeNull();
+    expect(container.querySelector('p')).toBeNull();
+    expect(placeholders(container)).toEqual([]);
+  });
+
+  it('keeps literal title and subtitle text over the site', () => {
+    render(
+      <SiteRenderer
+        document={doc(['t', 's'], {
+          t: { type: 'title', props: { text: 'Literal title' } },
+          s: { type: 'subtitle', props: { text: 'Literal subtitle' } },
+        })}
+        data={{}}
+        site={{ title: 'Site title', description: 'Site description' }}
+      />,
+    );
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Literal title');
+    expect(screen.getByText('Literal subtitle')).toBeInTheDocument();
+    expect(screen.queryByText('Site title')).toBeNull();
+    expect(screen.queryByText('Site description')).toBeNull();
+  });
+
+  it('falls back to the site when a bound title resolves to nothing', () => {
+    render(
+      <SiteRenderer
+        document={doc(['t'], { t: { type: 'title', props: { text: { $data: '/run/title' } } } })}
+        data={{}}
+        site={{ title: 'Release board' }}
+      />,
+    );
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Release board');
+  });
+
+  it('redraws the heading when the site is renamed', () => {
+    const { rerender } = render(<SiteRenderer document={titleOnly} data={{}} site={{ title: 'Before' }} />);
+    rerender(<SiteRenderer document={titleOnly} data={{}} site={{ title: 'After' }} />);
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('After');
+  });
+
+  it('leaves the text of other elements alone', () => {
+    const { container } = render(
+      <SiteRenderer
+        document={doc(['h'], { h: { type: 'heading', props: {} } })}
+        data={{}}
+        site={{ title: 'Release board' }}
+      />,
+    );
+    expect(screen.queryByText('Release board')).toBeNull();
+    expect(placeholders(container)).toHaveLength(1);
+  });
+});

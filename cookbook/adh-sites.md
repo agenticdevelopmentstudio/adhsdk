@@ -2,7 +2,7 @@
 id: c476a083-02a4-44ae-ba3e-2544f7dfb3ee
 title: "ADH Sites Feature"
 type: ingredient
-version: 2.1.0
+version: 2.1.1
 status: review
 language: en
 created: 2026-12-01
@@ -255,7 +255,7 @@ All reads and writes go through `@adh-sdk/data/adh-sites` (`useManagedSites`, `u
 ### The template gallery
 
 - **gallery-choices**: `SiteTemplateGallery` MUST be a radio group (accessible name "Starting point") with one tile per catalog template, then a Custom tile (key `custom`), laid out in one, two or three columns by width.
-- **gallery-thumbnail**: Each template tile MUST show its name and a thumbnail that is a real `SiteRenderer` render of the template's document and sample data, laid out 640px wide and scaled to 0.4, inert and hidden from assistive technology. The Custom tile MUST show a dashed "+" in its place.
+- **gallery-thumbnail**: Each template tile MUST show its name and a thumbnail that is a real `SiteRenderer` render of the template's document and sample data, with the template's `sampleSite` as `site` so its title and subtitle draw the demo heading, laid out 640px wide and scaled to 0.4, inert and hidden from assistive technology. The Custom tile MUST show a dashed "+" in its place.
 - **gallery-selected**: The chosen tile MUST be marked with a gold border and the raised surface.
 
 ### The arranger
@@ -820,6 +820,7 @@ The feature separates its concerns: the path grammar, the time wording, the sett
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 2.1.1 | 2026-12-03 | Mike Fullerton | Phase 3: the gallery thumbnail passes the template's sampleSite as site |
 | 2.1.0 | 2026-12-03 | Mike Fullerton | adh-sites-ui redesign: list is the rail, Page/Data/Files topics, button bar and summary line, settings dialog with Layout, Archived detail, waiting states, multi-step wizard |
 | 2.0.0 | 2026-12-02 | Mike Fullerton | Wizard keeps one size on every step and scrolls its body; step track reads Arrange; Done snippets wrap; push commands built from the new site alone (placeholders, Markdown heredoc), never template sample data |
 | 1.4.0 | 2026-12-02 | Mike Fullerton | Add named-ecosystem-scope: a host may open Sites on one named ecosystem (a product's Sites row), as its manager; vector adh-sites-079 |

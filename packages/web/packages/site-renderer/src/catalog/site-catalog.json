@@ -10,15 +10,15 @@
       "props": [
         {
           "name": "text",
-          "description": "The title text.",
-          "required": true,
+          "description": "The title text. Left out, the page draws the site's own title (its slug when the title is blank), so renaming the site renames its page.",
+          "required": false,
           "bindable": true,
           "default": null,
           "schema": {
             "type": "string",
             "minLength": 1,
             "maxLength": 500,
-            "description": "The title text."
+            "description": "The title text. Left out, the page draws the site's own title (its slug when the title is blank), so renaming the site renames its page."
           }
         }
       ]
@@ -32,15 +32,15 @@
       "props": [
         {
           "name": "text",
-          "description": "The subtitle text.",
-          "required": true,
+          "description": "The subtitle text. Left out, the page draws the site's description, and nothing when it has none.",
+          "required": false,
           "bindable": true,
           "default": null,
           "schema": {
             "type": "string",
             "minLength": 1,
             "maxLength": 500,
-            "description": "The subtitle text."
+            "description": "The subtitle text. Left out, the page draws the site's description, and nothing when it has none."
           }
         }
       ]
@@ -1557,12 +1557,9 @@
                           "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and nothing else."
                         }
                       ],
-                      "description": "The title text. May be a literal or a binding { \"$data\": \"<JSON Pointer>\" }."
+                      "description": "The title text. Left out, the page draws the site's own title (its slug when the title is blank), so renaming the site renames its page. May be a literal or a binding { \"$data\": \"<JSON Pointer>\" }."
                     }
                   },
-                  "required": [
-                    "text"
-                  ],
                   "additionalProperties": false
                 }
               },
@@ -1607,12 +1604,9 @@
                           "description": "A binding: the value is read from the site data at this RFC 6901 JSON Pointer (\"\" for the whole data root, else starting with \"/\"; \"~\" only as \"~0\" or \"~1\"; up to 512 characters). The object holds $data and nothing else."
                         }
                       ],
-                      "description": "The subtitle text. May be a literal or a binding { \"$data\": \"<JSON Pointer>\" }."
+                      "description": "The subtitle text. Left out, the page draws the site's description, and nothing when it has none. May be a literal or a binding { \"$data\": \"<JSON Pointer>\" }."
                     }
                   },
-                  "required": [
-                    "text"
-                  ],
                   "additionalProperties": false
                 }
               },
@@ -3824,15 +3818,11 @@
         "elements": {
           "title": {
             "type": "title",
-            "props": {
-              "text": "Narratives run"
-            }
+            "props": {}
           },
           "subtitle": {
             "type": "subtitle",
-            "props": {
-              "text": "Extracting facts from the planning repo for the December narratives"
-            }
+            "props": {}
           },
           "progress": {
             "type": "progress-bar",
@@ -3883,6 +3873,10 @@
             "status": "pending"
           }
         ]
+      },
+      "sampleSite": {
+        "title": "Narratives run",
+        "description": "Extracting facts from the planning repo for the December narratives"
       }
     },
     {
@@ -3893,22 +3887,18 @@
         "schemaVersion": 1,
         "root": [
           "title",
-          "description",
+          "subtitle",
           "progress",
           "items"
         ],
         "elements": {
           "title": {
             "type": "title",
-            "props": {
-              "text": "Hub foundation: phase 4"
-            }
+            "props": {}
           },
-          "description": {
-            "type": "description",
-            "props": {
-              "text": "The live data panel, from the schema migration to the owner signing it off."
-            }
+          "subtitle": {
+            "type": "subtitle",
+            "props": {}
           },
           "progress": {
             "type": "progress-bar",
@@ -3957,6 +3947,10 @@
             "status": "pending"
           }
         ]
+      },
+      "sampleSite": {
+        "title": "Hub foundation: phase 4",
+        "description": "The live data panel, from the schema migration to the owner signing it off."
       }
     },
     {
@@ -3978,15 +3972,11 @@
         "elements": {
           "title": {
             "type": "title",
-            "props": {
-              "text": "Narratives run"
-            }
+            "props": {}
           },
           "subtitle": {
             "type": "subtitle",
-            "props": {
-              "text": "Extracting facts from the planning repo for the December narratives"
-            }
+            "props": {}
           },
           "status": {
             "type": "status-pill",
@@ -4134,6 +4124,10 @@
             "status": "pending"
           }
         ]
+      },
+      "sampleSite": {
+        "title": "Narratives run",
+        "description": "Extracting facts from the planning repo for the December narratives"
       }
     },
     {
@@ -4144,7 +4138,7 @@
         "schemaVersion": 1,
         "root": [
           "title",
-          "description",
+          "subtitle",
           "alert",
           "components",
           "incidents"
@@ -4152,15 +4146,11 @@
         "elements": {
           "title": {
             "type": "title",
-            "props": {
-              "text": "Stenographer release status"
-            }
+            "props": {}
           },
-          "description": {
-            "type": "description",
-            "props": {
-              "text": "The state of each part of the Stenographer release, and what has gone wrong lately."
-            }
+          "subtitle": {
+            "type": "subtitle",
+            "props": {}
           },
           "alert": {
             "type": "alert",
@@ -4249,6 +4239,10 @@
             "detail": "Resolved in 18 min."
           }
         ]
+      },
+      "sampleSite": {
+        "title": "Stenographer release status",
+        "description": "The state of each part of the Stenographer release, and what has gone wrong lately."
       }
     },
     {
@@ -4267,9 +4261,7 @@
         "elements": {
           "title": {
             "type": "title",
-            "props": {
-              "text": "Narratives run"
-            }
+            "props": {}
           },
           "stats": {
             "type": "columns",
@@ -4480,6 +4472,10 @@
             "state": "waiting"
           }
         ]
+      },
+      "sampleSite": {
+        "title": "Narratives run",
+        "description": "Extracting facts from the planning repo for the December narratives"
       }
     },
     {
@@ -4498,15 +4494,11 @@
         "elements": {
           "title": {
             "type": "title",
-            "props": {
-              "text": "Narratives run notes"
-            }
+            "props": {}
           },
           "subtitle": {
             "type": "subtitle",
-            "props": {
-              "text": "Where the run stands and how to work with it"
-            }
+            "props": {}
           },
           "content": {
             "type": "markdown",
@@ -4565,6 +4557,10 @@
           "label": "narratives-brief.pdf",
           "detail": "PDF · 412 KB"
         }
+      },
+      "sampleSite": {
+        "title": "Narratives run notes",
+        "description": "Where the run stands and how to work with it"
       }
     },
     {
@@ -4575,22 +4571,18 @@
         "schemaVersion": 1,
         "root": [
           "title",
-          "description",
+          "subtitle",
           "entries",
           "releases"
         ],
         "elements": {
           "title": {
             "type": "title",
-            "props": {
-              "text": "My Adventures changelog"
-            }
+            "props": {}
           },
-          "description": {
-            "type": "description",
-            "props": {
-              "text": "What changed in each release of My Adventures."
-            }
+          "subtitle": {
+            "type": "subtitle",
+            "props": {}
           },
           "entries": {
             "type": "timeline",
@@ -4701,6 +4693,10 @@
             "notes": "- Trips work offline and sync when you are back online"
           }
         ]
+      },
+      "sampleSite": {
+        "title": "My Adventures changelog",
+        "description": "What changed in each release of My Adventures."
       }
     },
     {
@@ -4720,15 +4716,11 @@
         "elements": {
           "title": {
             "type": "title",
-            "props": {
-              "text": "Narratives"
-            }
+            "props": {}
           },
           "subtitle": {
             "type": "subtitle",
-            "props": {
-              "text": "Narratives drafted from the facts your documents state"
-            }
+            "props": {}
           },
           "description": {
             "type": "description",
@@ -4779,6 +4771,10 @@
             "note": "site"
           }
         ]
+      },
+      "sampleSite": {
+        "title": "Narratives",
+        "description": "Narratives drafted from the facts your documents state"
       }
     },
     {
@@ -4790,7 +4786,11 @@
         "root": [],
         "elements": {}
       },
-      "sampleData": {}
+      "sampleData": {},
+      "sampleSite": {
+        "title": "My site",
+        "description": null
+      }
     }
   ],
   "rules": {

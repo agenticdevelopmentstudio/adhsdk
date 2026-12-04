@@ -75,6 +75,8 @@ export function LiveSite({ target, className, gone }: LiveSiteProps) {
       files={feed.files}
       themeKey={feed.site.themeKey}
       colorMode={feed.site.colorMode}
+      // The heading is the site's: a rename reloads the site, and the title redraws from it.
+      site={{ title: feed.site.title, slug: feed.site.slug, description: feed.site.description }}
       className={className}
     />
   );

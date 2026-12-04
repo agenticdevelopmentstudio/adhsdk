@@ -9,6 +9,11 @@
  * the same walk, one depth deeper. When an element cannot be drawn, its placeholder names it and
  * why, and the rest of the page still draws.
  *
+ * The page's heading belongs to the site, not the document: a `title` or `subtitle` with no text
+ * draws the `site` prop's title (its slug when the title is blank) or description, and nothing
+ * when there is none. That happens before the missing-required check, so a heading with no text is
+ * never a placeholder, and renaming a site renames its page.
+ *
  * Adapters are plain functions with no hooks, so the whole walk runs synchronously inside this
  * component's render, in document order. That is what makes "drawn twice" well defined: the first
  * placement of an id in document order draws it, and any later one draws the placeholder. Each
@@ -27,6 +32,15 @@ import { isBinding, resolvePointer, type SiteDocument, type SiteElement } from '
 /** How a site's colours follow the page: forced light or dark, or the page's own (`system`). */
 export type SiteRendererColorMode = 'system' | 'light' | 'dark';
 
+/** The site a document belongs to: what a `title` or `subtitle` with no text draws. */
+export interface SiteRendererSite {
+  title: string;
+  /** Drawn by a `title` with no text when `title` is blank. */
+  slug?: string;
+  /** Drawn by a `subtitle` with no text; null or blank draws nothing. */
+  description?: string | null;
+}
+
 export interface SiteRendererProps {
   /** The site document, as stored. Never changed. */
   document: SiteDocument;
@@ -40,6 +54,9 @@ export interface SiteRendererProps {
   themeKey?: string | null;
   /** Forces the theme's light or dark variant inside the page; `system` follows the host. */
   colorMode?: SiteRendererColorMode | null;
+  /** The site the document belongs to. A `title` with no text draws its title (its slug when the
+   *  title is blank), a `subtitle` with no text its description. Absent: they draw nothing. */
+  site?: SiteRendererSite | null;
   className?: string;
 }
 
@@ -98,6 +115,37 @@ function propsResetKey(props: Readonly<Record<string, unknown>>): string {
   }
 }
 
+/** A string with something other than whitespace in it, or undefined. */
+function nonBlank(value: unknown): string | undefined {
+  return typeof value === 'string' && value.trim() !== '' ? value : undefined;
+}
+
+/** What the site gives a heading element of `type` with no text, or undefined when it gives nothing. */
+function siteHeadingText(type: string, site: SiteRendererSite | null): string | undefined {
+  if (!site) return undefined;
+  if (type === 'title') return nonBlank(site.title) ?? nonBlank(site.slug);
+  if (type === 'subtitle') return nonBlank(site.description);
+  return undefined;
+}
+
+/**
+ * A `title` or `subtitle` whose text is absent, null or blank after defaults and bindings takes the
+ * site's (`title-falls-back-to-site-title`, `subtitle-falls-back-to-description`). Null when the
+ * element is one of the two and the site gives it nothing: it draws nothing. Every other element's
+ * props come back as they are.
+ */
+function withSiteHeading(
+  type: string,
+  props: Record<string, unknown>,
+  site: SiteRendererSite | null,
+): Record<string, unknown> | null {
+  if (type !== 'title' && type !== 'subtitle') return props;
+  const text = props.text;
+  if (text !== undefined && text !== null && !(typeof text === 'string' && text.trim() === '')) return props;
+  const fallback = siteHeadingText(type, site);
+  return fallback === undefined ? null : { ...props, text: fallback };
+}
+
 /** The first required prop still absent after defaults and bindings, or undefined. */
 function missingRequired(type: string, props: Readonly<Record<string, unknown>>): string | undefined {
   return catalogElement(type)?.props.find((prop) => prop.required && props[prop.name] === undefined)?.name;
@@ -151,6 +199,7 @@ interface SiteWalk {
   data: Readonly<Record<string, unknown>>;
   logs: Readonly<Record<string, readonly LogTailLine[]>>;
   files: Readonly<Record<string, string>>;
+  site: SiteRendererSite | null;
   /** Ids already drawn in this render, in document order. */
   drawn: Set<string>;
 }
@@ -201,7 +250,9 @@ function drawElement(walk: SiteWalk, id: string, depth: number, panel: boolean):
     return <SiteElementPlaceholder name={name} reason="nested too deep" />;
   }
 
-  const props = resolveProps(element, walk.data);
+  // The heading fallback comes first, so a title or subtitle with no text never reads as missing.
+  const props = withSiteHeading(type, resolveProps(element, walk.data), walk.site);
+  if (props === null) return null;
   if (missingRequired(type, props) !== undefined) {
     return <SiteElementPlaceholder name={name} reason="waiting for data" />;
   }
@@ -215,7 +266,9 @@ function drawElement(walk: SiteWalk, id: string, depth: number, panel: boolean):
       keyed(ids, (child) => drawElement(walk, child, depth + 1, options?.panel === true)),
     childProps: (child: string) => {
       const childElement = elementAt(walk, child);
-      return childElement ? resolveProps(childElement, walk.data) : undefined;
+      if (!childElement) return undefined;
+      const childType = typeof childElement.type === 'string' ? childElement.type : String(childElement.type);
+      return withSiteHeading(childType, resolveProps(childElement, walk.data), walk.site) ?? undefined;
     },
     panel,
   };
@@ -242,6 +295,7 @@ export function SiteRenderer({
   files = NO_FILES,
   themeKey,
   colorMode,
+  site = null,
   className,
 }: SiteRendererProps) {
   // The id names the scope in a CSS selector, so keep it to characters that need no escaping.
@@ -250,7 +304,7 @@ export function SiteRenderer({
   const elements =
     typeof document.elements === 'object' && document.elements !== null ? document.elements : {};
   const root = Array.isArray(document.root) ? document.root : NO_IDS;
-  const walk: SiteWalk = { elements, data, logs, files, drawn: new Set() };
+  const walk: SiteWalk = { elements, data, logs, files, site, drawn: new Set() };
   return (
     <>
       {isThemeKey(themeKey) ? <ThemeStyle theme={themeKey} scope={scope} colorMode={colorMode ?? 'system'} /> : null}

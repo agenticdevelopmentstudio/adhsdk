@@ -45,11 +45,9 @@ function typeCounts(template: SiteTemplate): Map<string, number> {
   return counts;
 }
 
-/** The text of the template's `title` element, or undefined when it has none (`custom`). */
-function titleText(template: SiteTemplate): string | undefined {
-  const title = Object.values(template.document.elements).find((element) => element.type === 'title');
-  const text = title?.props.text;
-  return typeof text === 'string' ? text : undefined;
+/** Whether the template's document holds an element of `type`. */
+function holds(template: SiteTemplate, type: string): boolean {
+  return Object.values(template.document.elements).some((element) => element.type === type);
 }
 
 describe('every template renders with its sample data', () => {
@@ -62,7 +60,12 @@ describe('every template renders with its sample data', () => {
 
   it.each(siteTemplates.map((template) => [template.key, template] as const))('%s', (_key, template) => {
     const { container } = render(
-      <SiteRenderer document={template.document} data={template.sampleData} logs={logsFor(template)} />,
+      <SiteRenderer
+        document={template.document}
+        data={template.sampleData}
+        logs={logsFor(template)}
+        site={template.sampleSite}
+      />,
     );
 
     const placeholders = Array.from(container.querySelectorAll('[data-site-placeholder]')).map(
@@ -74,10 +77,27 @@ describe('every template renders with its sample data', () => {
     // and none drew a placeholder (an id placed twice, or never reached, would change the count).
     expect(Object.fromEntries(drawnByType)).toEqual(Object.fromEntries(typeCounts(template)));
 
-    const title = titleText(template);
-    if (template.key !== 'custom') expect(title).toBeDefined();
-    if (title !== undefined) expect(screen.getAllByText(title).length).toBeGreaterThan(0);
+    // The title and subtitle carry no text: they draw the sample site's, as the gallery shows them.
+    if (template.key !== 'custom') expect(holds(template, 'title')).toBe(true);
+    if (holds(template, 'title')) {
+      expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(template.sampleSite.title);
+    }
+    const description = template.sampleSite.description;
+    if (holds(template, 'subtitle') && description !== null) {
+      expect(screen.getAllByText(description).length).toBeGreaterThan(0);
+    }
   });
+
+  it.each(siteTemplates.map((template) => [template.key, template] as const))(
+    '%s draws no heading and no placeholder without a site',
+    (_key, template) => {
+      const { container } = render(
+        <SiteRenderer document={template.document} data={template.sampleData} logs={logsFor(template)} />,
+      );
+      expect(container.querySelector('[data-site-placeholder]')).toBeNull();
+      expect(container.querySelector('h1')).toBeNull();
+    },
+  );
 });
 
 // The 30 card titles in the planning repo's

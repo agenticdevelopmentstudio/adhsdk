@@ -2,7 +2,7 @@
 id: 0f0539e6-bc57-4eab-a3ff-ce3e8b35bdaf
 title: "Site Renderer"
 type: ingredient
-version: 1.3.0
+version: 1.3.1
 status: review
 language: en
 created: 2026-12-01
@@ -268,11 +268,11 @@ Vectors name the Vitest test (`file` > test title) or the Python `unittest` meth
 | site-renderer-071 | sync-stamp-last-change, safety-verbatim-copy | Source (`resolve_commit`, `safety_header`): ref `origin/main` | The commit comes from `git log -1 --format=%H origin/main -- src/adh/src/lib/sites/document/safety.ts`; the header reads `... at \`origin/main\`, last changed in <commit>.` |
 | site-renderer-072 | live-gone-slot | `live.test.tsx` > "draws the host's gone slot instead of the default note": status `gone`, `gone={<p>Ask the owner for access.</p>}` | `Ask the owner for access.` shows; `This site is not available.` does not |
 | site-renderer-073 | empty-part-for-missing-required | Planned (`renderer.test.tsx`): a chart whose `labels` is bound to `/sales/labels` and `series` to `/sales/series`, data `{}`, `renderEmptyPart` returning `<p>{part.name} empty</p>` | `Chart empty` is drawn in the chart's place; the part passed has `type` `chart`, `missing` `['labels', 'series']`, `pointers` `['/sales/labels', '/sales/series']` |
-| site-renderer-074 | title-falls-back-to-site-title, fallback-before-required-check | Planned (`renderer.test.tsx`): a `title` element with no `text`, `site` `{ title: 'Release board' }` | An `h1` reading `Release board`; no placeholder and no empty part; with `site` `{ title: '', slug: 'release-board' }`, an `h1` reading `release-board` |
-| site-renderer-075 | title-falls-back-to-site-title | Planned (`renderer.test.tsx`): a `title` element with `text` `'  '`, no `site` | Nothing is drawn |
-| site-renderer-076 | subtitle-falls-back-to-description | Planned (`renderer.test.tsx`): a `subtitle` element with no `text`, `site` `{ title: 'Release board', description: 'What ships this week' }`, then the same with `description` null | `What ships this week` as a muted paragraph; then nothing |
+| site-renderer-074 | title-falls-back-to-site-title, fallback-before-required-check | `renderer.test.tsx` > "draws the site title for a title with no text, never a placeholder" and "draws the slug when the site title is blank": a `title` element with no `text`, `site` `{ title: 'Release board' }` | An `h1` reading `Release board`; no placeholder and no empty part; with `site` `{ title: '', slug: 'release-board' }`, an `h1` reading `release-board` |
+| site-renderer-075 | title-falls-back-to-site-title | `renderer.test.tsx` > "draws nothing for a title of only spaces and no site": a `title` element with `text` `'  '`, no `site` | Nothing is drawn |
+| site-renderer-076 | subtitle-falls-back-to-description | `renderer.test.tsx` > "draws the description for a subtitle with no text, and nothing when it is null": a `subtitle` element with no `text`, `site` `{ title: 'Release board', description: 'What ships this week' }`, then the same with `description` null | `What ships this week` as a muted paragraph; then nothing |
 | site-renderer-077 | live-unfed-slot | Planned (`live.test.tsx`): LiveSite, feed ready with a page holding a chart bound to `/sales`, `data` `{}`, `logs` `{}`, `files` `{}`, `unfed={<p>Nothing yet</p>}` | `Nothing yet` shows and no SiteRenderer scope; with one data key the page draws instead; a page whose only element is a `heading` with literal text draws that heading, never `Nothing yet` |
-| site-renderer-078 | live-render-ready | Planned (`live.test.tsx`): LiveSite, feed ready, site `{ title: 'Board', slug: 'board', description: null }`, a `renderEmptyPart` | SiteRenderer receives `site` `{ title: 'Board', slug: 'board', description: null }` and the same `renderEmptyPart` |
+| site-renderer-078 | live-render-ready | `live.test.tsx` > "gives the renderer the feed site, so the heading is the site title" covers `site`; the `renderEmptyPart` half is Planned: LiveSite, feed ready, site `{ title: 'Board', slug: 'board', description: null }`, a `renderEmptyPart` | SiteRenderer receives `site` `{ title: 'Board', slug: 'board', description: null }` (a `title` with no text draws `Board`) and the same `renderEmptyPart` |
 ## Edge Cases
 
 - **Null and empty input, document**: A `root` that is not an array, or an `elements` that is not an object, MUST draw an empty page. An `elements` entry that is an array or not an object MUST be treated as missing and draw the `Element "<id>"` placeholder. See **tolerate-malformed-document** and **placeholder-for-missing-id**.
@@ -489,6 +489,7 @@ The renderer separates concerns cleanly: the catalog, the sinks, the walk, the a
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.3.1 | 2026-12-03 | Mike Fullerton | Phase 3: vectors 074-076 and 078's site half point at their tests |
 | 1.3.0 | 2026-12-03 | Mike Fullerton | adh-sites-ui redesign: an empty part draws the host's renderEmptyPart or nothing, never 'waiting for data'; title and subtitle with no text draw the site's title and description; LiveSite unfed slot |
 | 1.2.0 | 2026-12-01 | Mike Fullerton | Phase 10: LiveSite's gone slot, a host's node drawn in place of the default not-available note (live-gone-slot, vector 072) |
 | 1.1.0 | 2026-12-01 | Mike Fullerton | Follows the review fixes: 'use client' kept in dist, error boundary resets on propsResetKey, count-led keys for ids and accordion panels, SiteElementBoundary as the class exception, safety.ts stamped with its last-changing commit. |

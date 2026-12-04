@@ -1,5 +1,5 @@
 /**
- * Synced from adhbackend `src/adh/src/lib/sites/document/safety.ts` at `origin/main`, last changed in 76e94847ff019e0c5a7c8793ba961e2c9e27126e.
+ * Synced from adhbackend `src/adh/src/lib/sites/document/safety.ts` at `HEAD`, last changed in 79e07f988ee556f0040fc543bc622502aa2e6033.
  * Written by `tools/sync_site_catalog.py`; never edit it by hand. Re-run the tool to update.
  */
 /**
@@ -84,6 +84,8 @@ export function markdownFaults(text: string): SiteMarkdownFault[] {
   const faults: SiteMarkdownFault[] = [];
   /** Spans (start inclusive, end exclusive) already read as a link, so their `<` is not a tag. */
   const consumed: Array<[number, number]> = [];
+  /** Where an angle destination (`[..](<url>)`, `[ref]: <url>`) starts: judged once, there. */
+  const judged = new Set<number>();
 
   // Inline links and images: `](` then the destination.
   for (let i = masked.indexOf(']('); i !== -1; i = masked.indexOf('](', i + 2)) {
@@ -91,6 +93,7 @@ export function markdownFaults(text: string): SiteMarkdownFault[] {
     const dest = readDestination(masked, start);
     if (dest === null) continue;
     if (dest.consumable) consumed.push([start, dest.end]);
+    if (masked[start] === '<') judged.add(start);
     if (dest.url !== '' && !isSafeLink(dest.url))
       faults.push({ code: 'unsafe_url', offset: start });
   }
@@ -103,6 +106,7 @@ export function markdownFaults(text: string): SiteMarkdownFault[] {
     const dest = readDestination(masked, start);
     if (dest === null) continue;
     if (dest.consumable) consumed.push([start, dest.end]);
+    if (masked[start] === '<') judged.add(start);
     if (dest.url !== '' && !isSafeLink(dest.url))
       faults.push({ code: 'unsafe_url', offset: start });
   }
@@ -110,7 +114,7 @@ export function markdownFaults(text: string): SiteMarkdownFault[] {
   // Autolinks: `<scheme:...>` must pass the link rule; `<name@host>` renders as a mailto link.
   const autolinkRe = /<([a-z][a-z0-9+.-]{1,31}:[^\s<>]*)>/gi;
   for (let m = autolinkRe.exec(masked); m; m = autolinkRe.exec(masked)) {
-    if (escaped(masked, m.index)) continue;
+    if (escaped(masked, m.index) || judged.has(m.index)) continue;
     consumed.push([m.index, m.index + m[0].length]);
     if (!isSafeLink(m[1]!)) faults.push({ code: 'unsafe_url', offset: m.index });
   }

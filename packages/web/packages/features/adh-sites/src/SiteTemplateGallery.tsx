@@ -72,7 +72,7 @@ function TemplateThumb({ template }: { template: SiteTemplate }) {
         className="absolute top-0 left-0 origin-top-left p-4"
         style={{ width: THUMB_PAGE_WIDTH, transform: `scale(${THUMB_SCALE})` }}
       >
-        <SiteRenderer document={template.document} data={template.sampleData} />
+        <SiteRenderer document={template.document} data={template.sampleData} site={template.sampleSite} />
       </div>
     </div>
   );
