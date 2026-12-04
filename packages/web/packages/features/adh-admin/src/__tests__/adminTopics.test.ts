@@ -96,8 +96,9 @@ describe("Customer Data Access", () => {
 });
 
 describe("Hub Config", () => {
-  // The backend registry's HUB_SETTING_GROUPS ids (adhbackend lib/hubSettings/registry.ts). Each
-  // is the `group` the API sends; a page's `group` names one.
+  // A hand copy of the backend registry's HUB_SETTING_GROUPS ids (adhbackend
+  // lib/hubSettings/registry.ts); nothing shared exports them, so a backend rename must be copied
+  // here and into HUB_CONFIG_SUBTOPICS by hand. Each is the `group` the API sends.
   const REGISTRY_GROUPS = [
     "jobs",
     "integrations",
