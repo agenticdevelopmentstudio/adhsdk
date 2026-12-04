@@ -1014,7 +1014,7 @@
       "implementations": [
         {
           "conformance": {
-            "hash": "sha256:d46ebbc0928653a6ada71f0b077a12b02c409db3d8b37801ac433569b1b40463",
+            "hash": "sha256:25147baf762db17e612ac7381871df70d8d97831b3b949eca50bb1a9ea1c6803",
             "state": "confirmed",
             "version": "2.1.0"
           },
@@ -13772,7 +13772,7 @@
         },
         {
           "conformance": {
-            "hash": "sha256:42dcc2e20def61420c46c258d1ae314da123988a3256797ac8091d28c1078d9e",
+            "hash": "sha256:f0a8b5abc2176b2df8b2d153bdb11d6fe75e2b7ec769f10779e6b01d2dd0622e",
             "state": "confirmed",
             "version": "2.1.0"
           },
@@ -18868,7 +18868,7 @@
       "implementations": [
         {
           "conformance": {
-            "hash": "sha256:2eca979c88023db0be56bab2b01381b363aeecf58f59b852cf1a904fe5407b3c",
+            "hash": "sha256:c10a9bb1057f18aa3c6b35794cab2d37ccbec8c365ee3df38e8d4356882e5ff6",
             "state": "confirmed",
             "version": "2.2.0"
           },
@@ -19967,9 +19967,9 @@
       "implementations": [
         {
           "conformance": {
-            "hash": "sha256:95c32a1d9171733911686c24192558ec6a17f68fcf44e1adac0e2547f954a7d3",
+            "hash": "sha256:317456e3264bee34e8a9b7f9dc7bd806cacf89c071d6c37293d567cdf17f193f",
             "state": "confirmed",
-            "version": "1.6.0"
+            "version": "2.1.0"
           },
           "location": "packages/web/packages/ui/src/components/data-table.tsx",
           "platform": "web"

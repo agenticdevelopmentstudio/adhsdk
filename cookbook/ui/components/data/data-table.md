@@ -321,7 +321,7 @@ Not applicable: DataTable is a presentational primitive; it emits no structured 
 
 | Platform | Location | Conformance |
 |----------|----------|-------------|
-| web | `packages/web/packages/ui/src/components/data-table.tsx` | confirmed (1.6.0) |
+| web | `packages/web/packages/ui/src/components/data-table.tsx` | confirmed (2.1.0) |
 
 ## Design Decisions
 
