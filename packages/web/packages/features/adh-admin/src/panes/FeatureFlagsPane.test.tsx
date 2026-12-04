@@ -196,3 +196,19 @@ describe("FeatureFlagsPane — sorting", () => {
     expect(new Set(desc.slice(2))).toEqual(new Set(["auth_beta", "magic_link", "sso_login"]));
   });
 });
+
+describe("FeatureFlagsPane — the edit dialog's draft", () => {
+  const description = () =>
+    screen.getByPlaceholderText("What does this flag gate? (optional)") as HTMLInputElement;
+
+  it("survives Cancel and is there when the same row is reopened", async () => {
+    await mount();
+    select("dark_mode");
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+    fireEvent.change(description(), { target: { value: "Half-typed" } });
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+    expect(description().value).toBe("Half-typed");
+  });
+});

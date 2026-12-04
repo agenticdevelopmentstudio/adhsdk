@@ -87,8 +87,16 @@ export function FeatureFlagsPane({ help }: { help?: ReactNode } = {}) {
   const updateFlag = useUpdateFlag();
   const deleteFlag = useDeleteFlag();
 
-  /** What the dialog is pointed at: a row to edit, `null` for a create, absent when closed. */
-  const [editing, setEditing] = useState<{ flag: FeatureFlag | null } | null>(null);
+  /**
+   * The dialog's target and whether it is showing. The target OUTLIVES a close: the dialog stays
+   * mounted under the same key, so a draft typed and then cancelled is still there when the same row
+   * (or New) is reopened. `generation` moves only on a successful save, which is what clears a draft.
+   */
+  const [dialog, setDialog] = useState<{ flag: FeatureFlag | null; open: boolean; generation: number }>(
+    { flag: null, open: false, generation: 0 },
+  );
+  const openDialog = (flag: FeatureFlag | null) =>
+    setDialog((d) => ({ flag, open: true, generation: d.generation }));
   const [dialogDirty, setDialogDirty] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
@@ -201,7 +209,7 @@ export function FeatureFlagsPane({ help }: { help?: ReactNode } = {}) {
           emptyFilteredLabel="No flags match these filters."
           actions={
             <>
-              <Button size="sm" variant="ghost" onClick={() => setEditing({ flag: null })}>
+              <Button size="sm" variant="ghost" onClick={() => openDialog(null)}>
                 <Plus data-icon="inline-start" />
                 New Feature Flag
               </Button>
@@ -213,7 +221,7 @@ export function FeatureFlagsPane({ help }: { help?: ReactNode } = {}) {
                 size="sm"
                 variant="ghost"
                 disabled={selected.length !== 1}
-                onClick={() => setEditing({ flag: selected[0]! })}
+                onClick={() => openDialog(selected[0]!)}
               >
                 <Pencil data-icon="inline-start" />
                 Edit
@@ -315,13 +323,15 @@ export function FeatureFlagsPane({ help }: { help?: ReactNode } = {}) {
         <UnsavedChangesGuard when={dialogDirty} onNavigate={(href) => router.push(href)} />
 
         <FlagDialog
-          // Keyed by the row it is pointed at, so aiming the dialog at a different flag rebuilds its
-          // state instead of carrying the previous row's typing across.
-          key={editing?.flag ? `edit:${flagRowId(editing.flag)}` : "new"}
-          open={editing !== null}
-          flag={editing?.flag ?? null}
+          // Keyed by the row it is pointed at (kept while closed) and the save generation, so aiming
+          // the dialog at a different flag, or saving, rebuilds its state; closing and reopening the
+          // same target keeps the draft.
+          key={`${dialog.flag ? `edit:${flagRowId(dialog.flag)}` : "new"}#${dialog.generation}`}
+          open={dialog.open}
+          flag={dialog.flag}
           existingKeys={allKeys}
-          onClose={() => setEditing(null)}
+          onClose={() => setDialog((d) => ({ ...d, open: false }))}
+          onSaved={() => setDialog((d) => ({ flag: null, open: false, generation: d.generation + 1 }))}
           onDirtyChange={setDialogDirty}
         />
       </div>
@@ -336,6 +346,7 @@ export function FlagDialog({
   flag,
   existingKeys,
   onClose,
+  onSaved,
   onDirtyChange,
 }: {
   open: boolean;
@@ -344,6 +355,8 @@ export function FlagDialog({
   /** Every key in the list — the edited row's own is dropped below. */
   existingKeys: string[];
   onClose: () => void;
+  /** Called after a successful save, before `onClose`: the page discards the saved draft. */
+  onSaved?: () => void;
   /** Reports whether the form holds unsaved input, so the page's guard covers it. */
   onDirtyChange: (dirty: boolean) => void;
 }) {
@@ -398,8 +411,9 @@ export function FlagDialog({
   });
   const canSave = dirty && blockedReason === null;
 
-  // Closing keeps the typed draft (this dialog stays mounted as long as the page does), so
-  // reopening the same row restores it; only a successful save clears it. Blocked mid-save.
+  // Closing keeps the typed draft (the page keeps this dialog mounted under the same key while it is
+  // shut), so reopening the same row restores it; only a successful save clears it (`onSaved`, which
+  // moves the page's key). Blocked mid-save.
   function close() {
     if (save.busy) return;
     onClose();
@@ -431,6 +445,7 @@ export function FlagDialog({
           description: description.trim() || undefined,
         });
       }
+      onSaved?.();
       onClose();
     });
   }
