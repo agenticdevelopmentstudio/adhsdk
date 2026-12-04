@@ -17,7 +17,7 @@
 // poll → a poll tick refreshes the token and re-opens live SSE). Each caller supplies
 // only its url, event name, payload handler and poll action (SRP).
 
-import { apiUrl, readAccessToken } from '@adh-sdk/auth/client'
+import { apiUrl, isTokenExpired, readAccessToken, refreshAccessToken } from '@adh-sdk/auth/client'
 
 /** Default poll cadence (ms) for the SSE fallback — one place, every caller. */
 export const DEFAULT_SSE_POLL_INTERVAL_MS = 20_000
@@ -52,8 +52,30 @@ export interface ConnectSseOptions {
    * first, because the payload is delivered before the teardown.
    */
   closeOn?: string | readonly string[]
-  /** Fallback action, run on an interval + on window focus while polling. */
+  /**
+   * Fallback action, run on window focus while polling, and on the interval tick too unless
+   * {@link pollOnInterval} is `false`.
+   */
   onPoll: () => void
+  /**
+   * Whether the interval tick calls `onPoll`. Defaults to `true`, so every existing caller is
+   * unchanged. When `false`, the tick only retries opening the stream (the self-healing path)
+   * and `onPoll` runs on window focus alone: for a caller whose poll is costly and whose stream
+   * carries the changes, a catch-up on focus is enough and a timer-driven refetch is waste.
+   *
+   * With no `onPoll` on the tick, nothing on the timer refreshes the access token any more (the
+   * poll's `authedJson` used to, on its 401). So when `false`, a tick whose stored token has
+   * EXPIRED refreshes it first (`refreshAccessToken`, the refresh `authedJson` runs) and only then
+   * retries the stream; an unexpired token, or one with no readable expiry, is retried as is.
+   */
+  pollOnInterval?: boolean
+  /**
+   * Called each time the live stream errors: a transient drop the browser will reconnect from
+   * (the server's periodic close, a network blip) as well as a permanent close that drops to the
+   * fallback. Between this call and the stream's next frame nothing is being delivered, so a
+   * caller that treats its data as kept current by the stream stops doing so here.
+   */
+  onDisconnect?: () => void
   /** Fallback poll cadence (ms); defaults to {@link DEFAULT_SSE_POLL_INTERVAL_MS}. */
   pollIntervalMs?: number
   /**
@@ -68,12 +90,13 @@ export interface ConnectSseOptions {
 
 /**
  * Open a token-in-query SSE stream listening for `event` (or every name in it), with a self-healing poll
- * fallback. Returns a handle whose `close()` removes the listener, clears the poll
+ * fallback (on the interval tick unless `pollOnInterval` is `false`; window focus always polls). Returns a handle whose `close()` removes the listener, clears the poll
  * timer/focus handler and closes the stream. A no-op on the server (no `window`).
  */
 export function connectSse(opts: ConnectSseOptions): SseHandle {
   if (typeof window === 'undefined') return { close() {} }
   const pollIntervalMs = opts.pollIntervalMs ?? DEFAULT_SSE_POLL_INTERVAL_MS
+  const pollOnInterval = opts.pollOnInterval ?? true
 
   let closed = false
   let source: EventSource | null = null
@@ -153,6 +176,7 @@ export function connectSse(opts: ConnectSseOptions): SseHandle {
     // once the token expired. A transient blip (CONNECTING) is left to the browser's
     // own auto-reconnect. On a hard close, drop to polling; a poll tick will re-open.
     s.onerror = () => {
+      opts.onDisconnect?.()
       if (s.readyState !== EventSource.CLOSED) return
       unlisten(s)
       s.onerror = null
@@ -164,14 +188,30 @@ export function connectSse(opts: ConnectSseOptions): SseHandle {
     return true
   }
 
+  // A refresh started by a tick, so the next ticks wait for it rather than start another.
+  let refreshing = false
+
   const startPolling = () => {
     if (closed || pollTimer != null) return
     focusHandler = opts.onPoll
     window.addEventListener('focus', focusHandler)
     pollTimer = window.setInterval(() => {
-      opts.onPoll()
+      if (pollOnInterval) opts.onPoll()
+      if (source || refreshing) return
+      // With no poll on the tick, nothing else refreshes an expired token: refresh it here, then
+      // retry. Reopening with the expired one would 401 and close again on every tick.
+      if (!pollOnInterval && !opts.anonymous && isTokenExpired(readAccessToken())) {
+        refreshing = true
+        void refreshAccessToken()
+          .catch(() => null)
+          .finally(() => {
+            refreshing = false
+            if (!closed && !source && openSse()) stopPolling()
+          })
+        return
+      }
       // The poll (authedJson) refreshes the token; try to upgrade back to live SSE.
-      if (!source && openSse()) stopPolling()
+      if (openSse()) stopPolling()
     }, pollIntervalMs)
   }
 

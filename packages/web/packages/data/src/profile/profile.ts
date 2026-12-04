@@ -3,6 +3,7 @@
 // privacy, avatar privacy) and the owner's live UserCard preview.
 
 import { authedJson, authedRequest, listAllV1, unixToIso, withV1Query } from "../http";
+import { v1Id } from "../v1-case";
 import type {
   Address,
   AddressWire,
@@ -77,7 +78,7 @@ function ownerScoped(w: SocialLinkWire | AddressWire) {
     authorKind: w.author_kind,
     authorId: w.author_id,
     deletedAt: w.deleted_at,
-    ecosystemId: w.ecosystem_id,
+    ecosystemId: v1Id(w.ecosystem_id),
     ownerKind: w.owner_kind,
     ownerId: w.owner_id,
     createdAt: unixToIso(w.created),

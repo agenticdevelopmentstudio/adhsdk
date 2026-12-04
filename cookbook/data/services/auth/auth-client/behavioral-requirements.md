@@ -88,6 +88,17 @@
   of the stored access token, and MUST return nothing when no token is
   stored, the token has no second segment, decoding fails, or `sub` is not a
   string.
+- **token-expired-from-exp**: the token-expiry check (`isTokenExpired`) MUST
+  return true only when the given token's second dot-separated segment
+  decodes to a numeric `exp` claim whose time (seconds, times 1000) is at or
+  before the given time, and MUST return false — never throw — when the
+  token is absent, has no second segment, fails to decode, or carries no
+  numeric `exp`. It is a refresh hint, never an authorization check.
+- **client-exports-refresh**: the client entry point MUST export the refresh
+  operation (`refreshAccessToken`, the one the 401 retry uses) and the
+  token-expiry check, so a caller holding a token outside a fetch (the SSE
+  transport, whose stream never sees the 401) refreshes through the same
+  single-flight path rather than a second one.
 - **read-user-validates-shape**: reading the cached user record MUST return
   nothing — never the malformed value — when the cached user blob is absent,
   lacks a string `id`, or lacks a list `capabilities`.

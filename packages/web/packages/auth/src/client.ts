@@ -10,10 +10,15 @@ export {
   tokensFromResponse,
   readAccessToken,
   readTokenSubject,
+  isTokenExpired,
   decodeBase64UrlJson,
   onSessionChange,
   type BackendTokenFields,
 } from './tokens'
+// The one refresh `authedFetch` runs after a 401 (single-flight, safe against a racing login or
+// logout), for a caller that holds a token outside a fetch: the SSE transport, whose EventSource
+// never sees the 401.
+export { refreshAccessToken } from './refresh'
 // The same subject as a hook — provider-agnostic sign-in for shared components.
 export { useTokenSubject } from './use-token-subject'
 

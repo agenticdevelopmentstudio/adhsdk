@@ -41,7 +41,9 @@ public enum BrowserSignIn {
     ///
     /// - Throws: `CancellationError` when the person closed the browser or the
     ///   calling task was cancelled before the code was redeemed; otherwise
-    ///   what `browser` or `ADHClient.exchangeOAuthCode` throws.
+    ///   what `browser` or `ADHClient.exchangeOAuthCode` throws. The
+    ///   backend's own verdict on the code (a `SessionError`) is thrown as
+    ///   itself even when the task was cancelled while it was on its way.
     public static func signIn(
         to destination: Destination,
         configuration: SignInConfiguration,
@@ -80,12 +82,23 @@ public enum BrowserSignIn {
 
     /// Whether `error` is the exchange giving way to a cancellation: the
     /// task's own, or the request's.
+    ///
+    /// The error's own type decides first. A `CancellationError` or a
+    /// cancelled request always counts. The backend's answer never counts:
+    /// a `SessionError` such as a refused code, or a `DecodingError` from a
+    /// body that did not decode, so a cancellation that lands while the
+    /// backend is refusing the code does not hide the refusal. Any other
+    /// failure counts when the calling task was cancelled, since that is what
+    /// cut it short. That includes transport errors that are not `URLError`s
+    /// (a `POSIXError`, a custom transport's or middleware's own error),
+    /// because a client may run over a transport other than URLSession.
+    /// A `ClientError` is looked through to the error it wraps.
     static func isCancellation(_ error: any Error) -> Bool {
-        if Task.isCancelled { return true }
         switch unwrapped(error) {
         case is CancellationError: return true
-        case let error as URLError: return error.code == .cancelled
-        default: return false
+        case let error as URLError where error.code == .cancelled: return true
+        case is SessionError, is DecodingError: return false
+        default: return Task.isCancelled
         }
     }
 

@@ -65,6 +65,25 @@ export type FromV1<T> = T extends readonly (infer U)[]
     ? { [K in keyof T as V1Key<K, T[K]>]: V1Value<K, T[K]> }
     : T;
 
+/**
+ * An id as /v1 declares it: the id itself, or — when a caller names it in `expand[]` — the object
+ * it points at. The spec types every expandable id `anyOf [id, <Object>]`, and every such object
+ * carries its `id`, so this is the shape a client reads one as.
+ */
+export type V1Id = string | { id: string };
+
+/**
+ * The id behind a {@link V1Id}: the string as sent, or an expanded object's `id`. The toolkit
+ * never asks `expand[]`, so the server sends the string; this keeps a read correct either way
+ * instead of passing an object on as if it were an id. `null` and `undefined` come back `null`.
+ */
+export function v1Id(value: V1Id): string;
+export function v1Id(value: V1Id | null | undefined): string | null;
+export function v1Id(value: V1Id | null | undefined): string | null {
+  if (value === null || value === undefined) return null;
+  return typeof value === "string" ? value : value.id;
+}
+
 /** A /v1 object (or array of them) as the camelCase row the client's types describe. */
 export function fromV1<T>(wire: unknown): T {
   return mapKeys(wire, camel, false) as T;

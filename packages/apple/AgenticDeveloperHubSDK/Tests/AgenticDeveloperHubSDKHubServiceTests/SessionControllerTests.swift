@@ -485,6 +485,87 @@ final class SessionControllerTests: XCTestCase {
         XCTAssertEqual(harness.stub.requestCount(.post, "/oauth/signin/exchange"), 1)
     }
 
+    /// Runs the round trip in its own task, against a stub whose exchange
+    /// handler cancels that task while the request is in flight.
+    private func signInCancelledMidExchange(_ harness: Harness) async -> Result<Void, any Error> {
+        let client = harness.environment.client
+        let configuration = SignInConfiguration(clientID: "adh", backendURL: URL(string: "https://api.example.com")!)
+        let signIn = Task {
+            _ = try await BrowserSignIn.signIn(
+                to: .hostedLogin,
+                configuration: configuration,
+                using: CannedSocial(),
+                client: client
+            )
+        }
+        return await signIn.result
+    }
+
+    /// The backend refuses the code while the caller is cancelling: the
+    /// refusal is the answer, so it reaches the caller as itself rather than
+    /// as a `CancellationError` that hides why the sign-in failed.
+    func testARefusalDuringACancelledExchangeIsThrownAsItself() async {
+        let harness = makeHarness()
+        harness.stub.on(.post, "/oauth/signin/exchange") { _, _ in
+            withUnsafeCurrentTask { $0?.cancel() }
+            return StubClientTransport.Response(status: 401, json: #"{"error":{"message":"bad code"}}"#)
+        }
+        switch await signInCancelledMidExchange(harness) {
+        case .success: XCTFail("expected invalidCredentials")
+        case .failure(let error): XCTAssertEqual(error as? SessionError, .invalidCredentials, "\(error)")
+        }
+        XCTAssertNil(harness.store.currentSession())
+        XCTAssertEqual(harness.stub.requestCount(.post, "/oauth/signin/exchange"), 1)
+    }
+
+    /// A transport failure while the caller is cancelling is the cancellation
+    /// cutting the request short, so the caller is told it was cancelled.
+    func testATransportFailureDuringACancelledExchangeIsACancellation() async {
+        let harness = makeHarness()
+        harness.stub.on(.post, "/oauth/signin/exchange") { _, _ in
+            withUnsafeCurrentTask { $0?.cancel() }
+            throw URLError(.networkConnectionLost)
+        }
+        switch await signInCancelledMidExchange(harness) {
+        case .success: XCTFail("expected CancellationError")
+        case .failure(let error): XCTAssertTrue(error is CancellationError, "\(error)")
+        }
+        XCTAssertEqual(harness.stub.requestCount(.post, "/oauth/signin/exchange"), 1)
+    }
+
+    /// Only a cancellation, or a transport failure under a cancelled task,
+    /// counts as one; the backend's answer never does. A transport failure
+    /// need not be a `URLError`: a custom transport may throw its own.
+    func testOnlyATransportFailureUnderACancelledTaskIsACancellation() async {
+        XCTAssertTrue(BrowserSignIn.isCancellation(CancellationError()))
+        XCTAssertTrue(BrowserSignIn.isCancellation(URLError(.cancelled)))
+        XCTAssertFalse(BrowserSignIn.isCancellation(URLError(.timedOut)))
+        XCTAssertFalse(BrowserSignIn.isCancellation(POSIXError(.ECONNRESET)))
+        XCTAssertFalse(BrowserSignIn.isCancellation(SessionError.invalidCredentials))
+        let underCancel = Task { () -> [Bool] in
+            withUnsafeCurrentTask { $0?.cancel() }
+            let wrappedRefusal = ClientError(
+                operationID: "exchange", operationInput: "", causeDescription: "",
+                underlyingError: SessionError.invalidCredentials
+            )
+            let undecodable = DecodingError.dataCorrupted(.init(codingPath: [], debugDescription: "bad"))
+            let wrappedReset = ClientError(
+                operationID: "exchange", operationInput: "", causeDescription: "",
+                underlyingError: POSIXError(.ECONNRESET)
+            )
+            return [
+                BrowserSignIn.isCancellation(URLError(.timedOut)),
+                BrowserSignIn.isCancellation(POSIXError(.ECONNRESET)),
+                BrowserSignIn.isCancellation(wrappedReset),
+                BrowserSignIn.isCancellation(SessionError.invalidCredentials),
+                BrowserSignIn.isCancellation(wrappedRefusal),
+                BrowserSignIn.isCancellation(undecodable)
+            ]
+        }
+        let verdicts = await underCancel.value
+        XCTAssertEqual(verdicts, [true, true, true, false, false, false])
+    }
+
     func testOnlyAFailureBeforeAnAnswerIsRetried() {
         XCTAssertTrue(BrowserSignIn.shouldRetryExchange(after: URLError(.notConnectedToInternet)))
         XCTAssertTrue(BrowserSignIn.shouldRetryExchange(after: URLError(.cannotConnectToHost)))

@@ -40,7 +40,18 @@ export { compact, enc, narrow, scopeByOwner, sortByText } from "./client-helpers
 // The /v1 wire boundary for a client that keeps camelCase row types: map a snake_case /v1
 // object to its camelCase row (and `FromV1<T>`, that row's type), and a camelCase body back.
 // Published so a host's own /v1 clients use the same mapping as the toolkit's.
-export { fromV1, toV1Body, v1Json, v1List, v1Page, v1Write, type FromV1 } from "./v1-case";
+// `v1Id` reads an expandable id (`V1Id`: the id, or its object under `expand[]`) as the id.
+export {
+  fromV1,
+  toV1Body,
+  v1Id,
+  v1Json,
+  v1List,
+  v1Page,
+  v1Write,
+  type FromV1,
+  type V1Id,
+} from "./v1-case";
 
 // Host-injectable runtime config (the FTD storage-key prefix, default "adh").
 export { configureData, dataConfig } from "./config";
@@ -130,6 +141,7 @@ export {
   toWorkspaceBootstrap,
   type WorkspaceBootstrap,
   type WorkspaceBootstrapRow,
+  type WorkspaceBootstrapRowRead,
   type WorkspaceBootstrapRowWire,
   type WorkspaceBootstrapWire,
 } from "./workspace-bootstrap";
@@ -141,6 +153,30 @@ export {
   startWorkspaceBootstrap,
   workspaceBootstrapKey,
 } from "./workspace-bootstrap-seed";
+
+// The workspace change stream (`GET /v1/workspaces/{slug}/changes`): each `changed` event invalidates
+// the cache keys its kinds name, and while a watch is open the entries it pushes to get a 30-minute `staleTime`.
+// A host calls `useWorkspaceChanges(slug, { extra })` once, where the open workspace is mounted, and
+// passes its own keys per kind in `extra`.
+export {
+  WORKSPACE_CHANGE_KINDS,
+  WORKSPACE_PUSHED_STALE_MS,
+  WORKSPACE_CHANGE_FEATURE_KEYS,
+  WORKSPACE_ECOSYSTEM_LIST_SEGMENTS,
+  workspaceEcosystemListCacheKeys,
+  workspaceChangeFilters,
+  parseWorkspaceChange,
+  invalidateWorkspaceChanges,
+  workspacePushedPrefixes,
+  workspaceChangesUrl,
+  watchWorkspaceChanges,
+  useWorkspaceChanges,
+  type WorkspaceChangeKind,
+  type WorkspaceChangesEvent,
+  type WorkspaceChangeContext,
+  type WorkspaceChangeExtra,
+  type WatchWorkspaceChangesOptions,
+} from "./workspace-changes";
 
 // Which of those workspaces the user last chose — the server row that makes the choice follow
 // them across the family's many domains, plus its per-browser localStorage cache, and the row's

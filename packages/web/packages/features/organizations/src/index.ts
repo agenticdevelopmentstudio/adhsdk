@@ -12,6 +12,11 @@ export { OrganizationsFeature, type OrganizationsFeatureProps } from "./Organiza
 export { NewOrganizationModal } from "./NewOrganizationModal";
 export { MembersPanel } from "./MembersPanel";
 export {
+  workspaceMembersQueryKey,
+  workspaceRolesQueryKey,
+  workspaceAssignmentsQueryKey,
+} from "./members-keys";
+export {
   OrgSettingsGroup,
   OrgSettingsPane,
   OrgSettingsForm,

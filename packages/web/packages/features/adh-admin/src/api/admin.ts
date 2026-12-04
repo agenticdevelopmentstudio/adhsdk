@@ -17,6 +17,7 @@ import {
   unixToIso,
   withV1Query,
 } from "./http";
+import { v1Id } from "@adh-sdk/data";
 import { fetchMemberships, type UserEcosystem } from "./memberships";
 import { fetchV1WindowPage, useWindowedList, type WindowedList } from "./windowed";
 
@@ -620,7 +621,7 @@ function toAuditEvent(w: AuditWire): AccessAuditEvent {
     subjectKind: w.subject_kind ?? "",
     subjectId: w.subject_id ?? "",
     targetFeature: w.target_feature ?? "",
-    targetItemId: w.target_item_id ?? "",
+    targetItemId: v1Id(w.target_item_id) ?? "",
     roleId: w.role_id ?? "",
     before: auditText(w.before),
     after: auditText(w.after),
@@ -700,12 +701,12 @@ function toOperatorAccessEvent(w: OperatorAccessWire): OperatorAccessEvent {
   return {
     id: w.id,
     at: w.at,
-    operatorAccountId: w.operator_account_id,
+    operatorAccountId: v1Id(w.operator_account_id),
     tokenId: w.token_id ?? null,
     method: w.method,
     path: w.path,
     route: w.route ?? null,
-    targetEcosystemId: w.target_ecosystem_id ?? null,
+    targetEcosystemId: v1Id(w.target_ecosystem_id),
     requestId: w.request_id ?? null,
     ip: w.ip ?? null,
     userAgent: w.user_agent ?? null,
@@ -819,9 +820,9 @@ function toMessage(w: MessageWire): MessageLogEntry {
     recipient: w.recipient,
     subject: w.subject ?? null,
     body: w.body,
-    templateId: w.template_id ?? null,
+    templateId: v1Id(w.template_id),
     status: w.status,
-    providerId: w.provider_id ?? null,
+    providerId: v1Id(w.provider_id),
     errorMessage: w.error_message ?? null,
     sentBy: w.sent_by ?? null,
     origin: w.origin,
@@ -910,7 +911,7 @@ export interface FeedbackSubmission {
 function toFeedback(w: FeedbackWire): FeedbackSubmission {
   return {
     id: w.id,
-    ecosystemId: w.ecosystem_id,
+    ecosystemId: v1Id(w.ecosystem_id),
     userEmail: w.user_email,
     category: w.category,
     subject: w.subject,

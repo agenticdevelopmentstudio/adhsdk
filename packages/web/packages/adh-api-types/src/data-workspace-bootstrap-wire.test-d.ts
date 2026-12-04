@@ -16,7 +16,9 @@
 import type { SuccessBody } from "./index";
 import type {
   FromV1,
+  V1Id,
   WorkspaceBootstrapRow,
+  WorkspaceBootstrapRowRead,
   WorkspaceBootstrapWire,
   WorkspaceType,
 } from "@adh-sdk/data";
@@ -28,6 +30,10 @@ type Equal<A, B> =
 type Extends<A, B> = A extends B ? true : false;
 type IsNever<T> = [T] extends [never] ? true : false;
 type IsAny<T> = 0 extends 1 & T ? true : false;
+/** A type with intersections flattened, so two structurally identical shapes compare `Equal`. */
+type Flat<T> = { [K in keyof T]: T[K] };
+/** The row's two expandable ids, which the mapping collapses with `v1Id`. */
+type EcosystemIds = "defaultEcosystemId" | "hubEcosystemId";
 
 // ── what the backend actually declares ───────────────────────────────────────────────────
 type WireBootstrap = SuccessBody<"/v1/workspaces/{id}/bootstrap", "get">;
@@ -66,15 +72,29 @@ export type Checks = [
   Expect<Extends<null, WorkspaceBootstrapWire["unavailable_features"]>>,
   Expect<Extends<null, WireBootstrap["hub_ecosystem_id"]>>,
   Expect<Extends<null, WorkspaceBootstrapWire["hub_ecosystem_id"]>>,
-  // The row's two ecosystem ids (`type: string, nullable: true` on the `Workspace` schema).
+  // The row's two ecosystem ids (`anyOf [string, EcosystemObject, null]` on the `Workspace` schema).
   Expect<Extends<null, WireBootstrap["workspace"]["default_ecosystem_id"]>>,
   Expect<Extends<null, WorkspaceBootstrapWire["workspace"]["default_ecosystem_id"]>>,
   Expect<Extends<null, WireBootstrap["workspace"]["hub_ecosystem_id"]>>,
   Expect<Extends<null, WorkspaceBootstrapWire["workspace"]["hub_ecosystem_id"]>>,
 
-  // The rows as read: the `/v1/workspaces` row plus the two ecosystem ids, camelCased.
-  Expect<Extends<ReadWorkspace, WorkspaceBootstrapRow>>,
-  Expect<Extends<ReadListWorkspace, WorkspaceBootstrapRow>>,
+  // The rows as read: the `/v1/workspaces` row plus the two ecosystem ids, camelCased. The spec
+  // types each id expandable (`anyOf [id, EcosystemObject, null]`), so `fromV1` hands the mapping
+  // `WorkspaceBootstrapRowRead`, the ids still a `V1Id`; `v1Id` collapses them to the id in
+  // `WorkspaceBootstrapRow`. Measure against what the mapping receives, then pin that the two
+  // differ in nothing but those ids, so the camelCase row cannot drift behind the widening.
+  Expect<Extends<ReadWorkspace, WorkspaceBootstrapRowRead>>,
+  Expect<Extends<ReadListWorkspace, WorkspaceBootstrapRowRead>>,
+  Expect<
+    Equal<
+      Flat<Omit<WorkspaceBootstrapRowRead, EcosystemIds>>,
+      Flat<Omit<WorkspaceBootstrapRow, EcosystemIds>>
+    >
+  >,
+  Expect<Equal<Exclude<keyof WorkspaceBootstrapRowRead, keyof WorkspaceBootstrapRow>, never>>,
+  Expect<Equal<Exclude<keyof WorkspaceBootstrapRow, keyof WorkspaceBootstrapRowRead>, never>>,
+  Expect<Equal<WorkspaceBootstrapRowRead["defaultEcosystemId"], V1Id | null>>,
+  Expect<Equal<WorkspaceBootstrapRowRead["hubEcosystemId"], V1Id | null>>,
 
   // `type` is pinned EXACTLY, both ways, for the reason ./data-workspace-wire.test-d.ts gives.
   Expect<Equal<ReadWorkspace["type"], WorkspaceType>>,

@@ -1,6 +1,6 @@
 {
   "name": "@adh-sdk/organizations",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "The Organizations feature: the caller's organizations as a rail, each with its Server bags / Tokens / Teams / Settings topics.",
   "license": "Apache-2.0",
   "type": "module",

@@ -9,6 +9,11 @@ import { ErrorText } from "@adh-sdk/ui/components/error-text";
 import { accessApi, type AccessRoleRow } from "@adh-sdk/data/access";
 import { workspaceMembersApi, type WorkspaceMember } from "@adh-sdk/data/organizations";
 import { useReportBusy } from "@adh-sdk/resource";
+import {
+  workspaceAssignmentsQueryKey,
+  workspaceMembersQueryKey,
+  workspaceRolesQueryKey,
+} from "./members-keys";
 
 // Takes its workspace as PROPS rather than reading the hub's workspace context: three apps
 // mount this roster now, and only one of them has that context. A hook that silently returns
@@ -41,14 +46,14 @@ export function MembersPanel({
   const queryClient = useQueryClient();
 
   const membersQuery = useQuery({
-    queryKey: ["workspace-members", slug],
+    queryKey: workspaceMembersQueryKey(slug),
     queryFn: () => workspaceMembersApi.list(slug!),
     enabled: isOrg,
   });
 
   // The workspace's role vocabulary — readable by any member; harmless 404 elsewhere.
   const rolesQuery = useQuery({
-    queryKey: ["workspace-roles", slug],
+    queryKey: workspaceRolesQueryKey(slug),
     queryFn: () => accessApi.listRoles(slug!),
     enabled: isOrg,
     retry: false,
@@ -56,7 +61,7 @@ export function MembersPanel({
   // Workspace-wide assignments are ADMIN-gated: a 403/404 here just means the viewer
   // doesn't manage access — the roster stays read-only for them.
   const assignmentsQuery = useQuery({
-    queryKey: ["workspace-assignments", slug],
+    queryKey: workspaceAssignmentsQueryKey(slug),
     queryFn: () => accessApi.listAssignments(slug!),
     enabled: isOrg,
     retry: false,
@@ -88,7 +93,7 @@ export function MembersPanel({
         roleId,
       });
     },
-    onSettled: () => queryClient.invalidateQueries({ queryKey: ["workspace-assignments", slug] }),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: workspaceAssignmentsQueryKey(slug) }),
   });
 
   if (!isOrg) {

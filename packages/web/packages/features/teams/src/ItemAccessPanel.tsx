@@ -17,6 +17,7 @@ import { List, ListItem } from "@adh-sdk/ui/components/list";
 import { Select } from "@adh-sdk/ui/components/select";
 import { Button } from "@adh-sdk/ui/components/button";
 import { FeatureTitle } from "@adh-sdk/resource";
+import { effectiveAccessCacheKey, itemAccessCacheKey } from "./item-access-keys";
 
 /** A share target the host resolves from its member registry — a customer, a
  *  persona, or a whole team. Same host-owned seam as AccessPane's usersDirectory:
@@ -142,7 +143,7 @@ export function ItemAccessPanel({
     error: loadError,
     reload: reloadSnapshot,
   } = useResourceItemQuery<ItemAccessSnapshot>(
-    `workspace:${workspaceSlug}:item-access:${feature}`,
+    itemAccessCacheKey(workspaceSlug, feature),
     itemId,
     loadSnapshot,
   );
@@ -208,7 +209,7 @@ export function ItemAccessPanel({
     [workspaceSlug, feature, itemId],
   );
   const { item: effective, error: effectiveError } = useResourceItemQuery<EffectiveAccessRow>(
-    `workspace:${workspaceSlug}:effective-access:${feature}:${itemId}`,
+    effectiveAccessCacheKey(workspaceSlug, feature, itemId),
     explainKey,
     loadEffective,
   );

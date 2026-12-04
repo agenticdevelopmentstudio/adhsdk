@@ -2,11 +2,11 @@
 id: 3ea9329e-5acc-4c43-b5ce-bb8c50570104
 title: "Authentication Client"
 type: ingredient
-version: 3.0.1
+version: 3.1.0
 status: review
 language: en
 created: 2026-09-23
-modified: 2026-11-27
+modified: 2026-12-03
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -156,6 +156,17 @@ The client entry point (`client.ts`, published as `@adh-sdk/auth/client`) also r
   of the stored access token, and MUST return nothing when no token is
   stored, the token has no second segment, decoding fails, or `sub` is not a
   string.
+- **token-expired-from-exp**: the token-expiry check (`isTokenExpired`) MUST
+  return true only when the given token's second dot-separated segment
+  decodes to a numeric `exp` claim whose time (seconds, times 1000) is at or
+  before the given time, and MUST return false — never throw — when the
+  token is absent, has no second segment, fails to decode, or carries no
+  numeric `exp`. It is a refresh hint, never an authorization check.
+- **client-exports-refresh**: the client entry point MUST export the refresh
+  operation (`refreshAccessToken`, the one the 401 retry uses) and the
+  token-expiry check, so a caller holding a token outside a fetch (the SSE
+  transport, whose stream never sees the 401) refreshes through the same
+  single-flight path rather than a second one.
 - **read-user-validates-shape**: reading the cached user record MUST return
   nothing — never the malformed value — when the cached user blob is absent,
   lacks a string `id`, or lacks a list `capabilities`.
@@ -1185,6 +1196,7 @@ honestly-reported gap in the source, not a hidden one.
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 3.1.0 | 2026-12-03 | Mike Fullerton | The client entry exports refreshAccessToken and isTokenExpired, so the SSE transport refreshes an expired token through the one single-flight refresh |
 | 3.0.1 | 2026-11-27 | Mike Fullerton | link-provider: the AS fallback never follows the configured API base; current login_methods path |
 | 3.0.0 | 2026-11-26 | Mike Fullerton | Breaking: ProductAdminAuthProvider takes a required authBase prop that builds every auth URL (<authBase>/session, /signin, /signout), with trailing slashes dropped; stepUpSigninUrl(authBase, returnPath) gained a leading argument; the in-flight session request is keyed by its URL |
 | 2.1.1 | 2026-11-23 | Mike Fullerton | The public reads use the shared token-free publicJson from the Auth v1 Wire Conventions; behaviour unchanged. |
