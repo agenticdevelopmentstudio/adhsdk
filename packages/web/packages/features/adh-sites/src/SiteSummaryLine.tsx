@@ -23,10 +23,12 @@ const VISIBILITY_LABEL: Record<AdhSiteVisibility, string> = {
   public: "Public",
 };
 
-/** The site's address as the summary line names it: the hub's domain and the site's path. */
-function addressText(site: AdhManagedSite, siteHandle: string | undefined): string {
-  const path = site.address?.path ?? `/${siteHandle ?? "…"}/sites/${site.slug}`;
-  return `agenticdeveloperhub.com${path}`;
+/**
+ * The address as the summary line names it: the one "Copy address" copies, without its scheme, so
+ * staging names staging's host; `…/sites/<slug>` while no address can be built yet.
+ */
+function addressText(url: string | null, slug: string): string {
+  return url === null ? `…/sites/${slug}` : url.replace(/^[a-z][a-z\d+.-]*:\/\//i, "");
 }
 
 /** The summary line. */
@@ -51,8 +53,8 @@ export function SiteSummaryLine({ site }: SiteSummaryLineProps) {
       <span>{siteTemplateName(site.templateKey)}</span>
       <span>{site.lastActivityAt === null ? "No data yet" : `Last data ${agoText(site.lastActivityAt, now)}`}</span>
       <span className="ml-auto inline-flex min-w-0 items-center gap-1.5 text-apt-text-dim">
-        <span className="min-w-0 truncate">{addressText(site, siteHandle)}</span>
-        <CopyButton label="Copy address" getText={() => url ?? ""} />
+        <span className="min-w-0 truncate">{addressText(url, site.slug)}</span>
+        {url !== null && <CopyButton label="Copy address" getText={() => url} />}
       </span>
     </div>
   );
