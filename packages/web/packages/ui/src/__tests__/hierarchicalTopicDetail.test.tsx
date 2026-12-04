@@ -1218,6 +1218,32 @@ describe('HierarchicalTopicDetail — the automatic frontier detail', () => {
     expect(within(pane(container)).queryByText(/^Select /)).toBeNull()
   })
 
+  it('an overviewTitle shows over rows, and an EMPTY list drops it with the generated line', () => {
+    const levels = levelsFor({ region: 'us' })
+    levels[1] = {
+      ...levels[1]!,
+      itemNoun: 'ecosystem',
+      overviewTitle: 'Select an ecosystem to work in it here.',
+      overviewHelp: 'Ecosystems appear here once one is created.',
+    }
+    const { container, rerender } = render(
+      <HierarchicalTopicDetail levels={levels}>
+        <p>landing</p>
+      </HierarchicalTopicDetail>,
+    )
+    expect(within(pane(container)).getByText('Select an ecosystem to work in it here.')).toBeInTheDocument()
+    levels[1] = { ...levels[1]!, items: [] }
+    rerender(
+      <HierarchicalTopicDetail levels={[...levels]}>
+        <p>landing</p>
+      </HierarchicalTopicDetail>,
+    )
+    expect(
+      within(pane(container)).getByText('Ecosystems appear here once one is created.'),
+    ).toBeInTheDocument()
+    expect(within(pane(container)).queryByText(/^Select /)).toBeNull()
+  })
+
   it('overview: false is the only opt-out, and it yields the pane to the host — not to a landing', () => {
     const levels = levelsFor({ region: 'us' })
     levels[1] = { ...levels[1]!, overview: false, overviewHelp: 'Pick an ecosystem.' }

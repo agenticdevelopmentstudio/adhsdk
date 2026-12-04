@@ -1069,7 +1069,9 @@ export function HierarchicalTopicDetail({
     frontierLevel.overview !== false &&
     (frontierLevel.items.length > 0 || frontierLevel.overviewHelp != null) ? (
       <TopicSelectHint
-        title={frontierLevel.overviewTitle}
+        // overviewTitle is a select prompt like the generated line, so it goes with it on an empty
+        // list: TopicSelectHint lets a given title win over `selectable`, and nothing is selectable.
+        title={frontierLevel.items.length > 0 ? frontierLevel.overviewTitle : undefined}
         noun={frontierLevel.itemNoun}
         listTitle={frontierLevel.title}
         selectable={frontierLevel.items.length > 0}
