@@ -9,7 +9,7 @@ SiteRenderer props:
 | `files` | `Readonly<Record<string, string>>` | `{}` | Site file paths to presigned URLs. |
 | `themeKey` | `string \| null` | undefined | A key of `themes` from `@adh-sdk/themes`. Null, omitted or unknown: the host page's theme. |
 | `colorMode` | `'system' \| 'light' \| 'dark' \| null` | `'system'` | Forces the theme's light or dark variant inside the page; `system` follows the host. |
-| `site` | `{ title: string; description?: string \| null }` | undefined | The site's own text: a `title` element with no text draws `title`, a `subtitle` with no text draws `description` (nothing when there is none). |
+| `site` | `{ title: string; slug?: string; description?: string \| null }` | undefined | The site's own text: a `title` element with no text draws `title`, or `slug` when the title is blank, a `subtitle` with no text draws `description` (nothing when there is none). |
 | `renderEmptyPart` | `(part: SiteEmptyPart) => ReactNode` | undefined | Drawn in place of an element whose required props have no value yet. `SiteEmptyPart` is `{ id, type, name, missing, pointers }`. Not given, an empty part draws nothing. |
 | `className` | `string` | undefined | Appended to the scope container's classes. |
 
