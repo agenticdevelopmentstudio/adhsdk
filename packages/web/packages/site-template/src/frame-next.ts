@@ -359,6 +359,26 @@ function subpathExports(exportsField: ExportValue | undefined): Record<string, E
   return Object.keys(map).some((key) => key.startsWith('.')) ? { ...map } : { '.': exportsField }
 }
 
+/**
+ * The export key Node matches `subpath` (`./x/y`) against: the key itself when it is one, else the
+ * most specific wildcard key that matches it — the longest part before the `*`, then the longest
+ * key (Node's PATTERN_KEY_COMPARE). Undefined when none matches.
+ */
+function matchingExportKey(subpath: string, keys: readonly string[]): string | undefined {
+  if (!subpath.includes('*') && keys.includes(subpath)) return subpath
+  let best: string | undefined
+  for (const key of keys) {
+    const star = key.indexOf('*')
+    if (star === -1) continue
+    const head = key.slice(0, star)
+    const tail = key.slice(star + 1)
+    if (subpath.length < key.length || !subpath.startsWith(head) || !subpath.endsWith(tail)) continue
+    const bestStar = best === undefined ? -1 : best.indexOf('*')
+    if (best === undefined || star > bestStar || (star === bestStar && key.length > best.length)) best = key
+  }
+  return best
+}
+
 /** One linked package's exports, each as a concrete specifier and the file(s) it resolves to. */
 function linkedEntries(appDir: string, name: string, production: boolean): LinkedEntry[] {
   let dir: string
@@ -369,7 +389,9 @@ function linkedEntries(appDir: string, name: string, production: boolean): Linke
   }
   const manifest = JSON.parse(readFileSync(path.join(dir, 'package.json'), 'utf8')) as { exports?: ExportValue }
   const entries: LinkedEntry[] = []
-  for (const [key, value] of Object.entries(subpathExports(manifest.exports))) {
+  const exportsMap = subpathExports(manifest.exports)
+  const keys = Object.keys(exportsMap)
+  for (const [key, value] of Object.entries(exportsMap)) {
     const target = exportTarget(value, production)
     if (target.file === undefined) continue
     if (target.reactServer !== undefined) {
@@ -391,7 +413,9 @@ function linkedEntries(appDir: string, name: string, production: boolean): Linke
       continue
     }
     // A wildcard key: one concrete specifier per file on disk that its target's pattern matches.
-    // Node's `*` matches across `/`, so the files are listed recursively.
+    // Node's `*` matches across `/`, so the files are listed recursively. A specifier Node would
+    // match against another key (an exact one, or a more specific pattern such as a
+    // `"./internal/*": null` exclusion) is that key's to resolve, or to hide, and is skipped here.
     const pattern = path.posix.normalize(target.file)
     const star = pattern.indexOf('*')
     if (star === -1) continue
@@ -403,6 +427,7 @@ function linkedEntries(appDir: string, name: string, production: boolean): Linke
       if (!candidate.startsWith(head) || !candidate.endsWith(tail)) continue
       const stem = candidate.slice(head.length, candidate.length - tail.length)
       if (stem === '') continue
+      if (matchingExportKey(key.replace('*', stem), keys) !== key) continue
       const browserFile = target.browser === undefined ? undefined : path.resolve(dir, target.browser.replace('*', stem))
       entries.push({
         specifier: base.replace('*', stem),
@@ -426,7 +451,8 @@ function linkedEntries(appDir: string, name: string, production: boolean): Linke
  * `import`, `module`, `default`, with `node` on the server); the client's `browser` target is kept
  * beside it when it differs. An export whose `react-server` target differs from its server target
  * throws, by name: neither alias map can give the RSC layer its own file. Wildcard keys are
- * expanded into one specifier per matching file, so neither bundler's wildcard alias syntax is
+ * expanded into one specifier per matching file, leaving out any that Node would match against
+ * another key (an exact one, or a more specific pattern such as a `null` exclusion), so neither bundler's wildcard alias syntax is
  * relied on. Webpack keys end in `$` (exact: a plain key is a prefix match and would rewrite
  * `@adh-sdk/data/query` into `<file>/query`). A name with no `node_modules` entry throws, by name.
  */

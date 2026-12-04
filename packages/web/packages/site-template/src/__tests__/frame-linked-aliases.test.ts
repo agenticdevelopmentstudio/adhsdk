@@ -154,6 +154,27 @@ describe('frameLinkedAliases', () => {
     )
   })
 
+  it('leaves out wildcard specifiers a more specific key hides or claims', () => {
+    write(
+      path.join(pkg, 'package.json'),
+      JSON.stringify({
+        name: '@adh-sdk/data',
+        exports: {
+          './*': './dist/*.js',
+          './internal/*': null,
+          './query': './src/query.ts',
+        },
+      }),
+    )
+    write(path.join(pkg, 'dist/internal/secret.js'), 'export {}\n')
+    const aliases = frameLinkedAliases(app, ['@adh-sdk/data'], { production: true })
+    expect(aliases.turbopack['@adh-sdk/data/index']).toBe('./../checkout/data/dist/index.js')
+    expect(aliases.turbopack['@adh-sdk/data/internal/secret']).toBeUndefined()
+    expect(aliases.webpack(true)['@adh-sdk/data/internal/secret$']).toBeUndefined()
+    // The exact key wins over the pattern, whatever the order of the keys.
+    expect(aliases.webpack(true)['@adh-sdk/data/query$']).toBe(path.join(pkg, 'src/query.ts'))
+  })
+
   it('throws, by name, for a package not installed in the app', () => {
     expect(() => frameLinkedAliases(app, ['@adh-sdk/missing'], { production: true })).toThrow(
       `frameLinkedAliases: @adh-sdk/missing is not installed in ${app}/node_modules`,
