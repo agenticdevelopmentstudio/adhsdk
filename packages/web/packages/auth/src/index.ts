@@ -63,6 +63,10 @@ export type { ProviderLinkHandlerProps } from './ProviderLinkHandler'
 export { providerLabel, oauthErrorMessage, accountExistsLinkBody, accountExistsTitle } from './labels'
 export { AuthHttpError, setAuthRetryMarker } from './client'
 export { reportUnexpectedAuthError, reportAuthError, setAuthErrorReporter } from './report'
+// Opt-in: keeps the host's HttpOnly session cookie (`@adh-sdk/auth/server`'s hub session cookie)
+// in step with the access token. Only the hub calls it.
+export { configureSessionCookieSync } from './session-cookie-sync'
+export type { SessionCookieSyncOptions } from './session-cookie-sync'
 export {
   getMfaStatus,
   enrollTotp,
