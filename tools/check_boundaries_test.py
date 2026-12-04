@@ -321,6 +321,100 @@ check("a server.test.ts is not an entry", _server_hits({
     "lib/src/a.ts": "'use client'\nexport const a = 1\n",
 }), [])
 
+# (22) RENDERING a client component is the supported pattern: a .tsx that uses
+#      a PascalCase import from a "use client" module only as a JSX element is
+#      not reported, and the walk does not go on into the client module.
+CLIENT_WIDGET = "'use client'\nexport function Widget() { return null }\nexport const helper = () => 1\n"
+check("a client component rendered as JSX is allowed", _server_hits({
+    "lib/src/server.ts": "export { Shell } from './Shell'\n",
+    "lib/src/Shell.tsx": (
+        "import { Widget } from './Widget'\n"
+        "import Other from './Other'\n"
+        "export function Shell() {\n"
+        "  return <div><Widget a={1} /><Other></Other></div>\n"
+        "}\n"
+    ),
+    "lib/src/Widget.tsx": CLIENT_WIDGET,
+    "lib/src/Other.tsx": "'use client'\nexport default function Other() { return null }\n",
+}), [])
+
+# (23) CALLING a client export is still reported, PascalCase or not.
+check("a call of a client export is still reported", sorted(_server_hits({
+    "lib/src/server.ts": "export { Shell } from './Shell'\n",
+    "lib/src/Shell.tsx": (
+        "import { Widget } from './Widget'\n"
+        "export function Shell() { return <div>{Widget()}</div> }\n"
+    ),
+    "lib/src/server/helper.tsx": (
+        "import { helper } from '../Widget'\n"
+        "export const n = helper()\n"
+    ),
+    "lib/src/Widget.tsx": CLIENT_WIDGET,
+})), [("lib/src/server.ts", ["Shell.tsx", "Widget.tsx"]),
+      ("lib/src/server/helper.tsx", ["Widget.tsx"])])
+
+# (24) A PascalCase import PASSED AS A VALUE (outside a JSX tag) is reported:
+#      a prop value, a member read, a re-export, a namespace import.
+for label, shell in {
+    "passed as a prop value": "import { Widget } from './Widget'\n"
+                              "export const Shell = () => <Slot as={Widget} />\n",
+    "member read": "import { Widget } from './Widget'\n"
+                   "export const Shell = () => <Widget.Item />\n",
+    "re-export": "export { Widget } from './Widget'\n",
+    "namespace import": "import * as W from './Widget'\n"
+                        "export const Shell = () => <W.Widget />\n",
+}.items():
+    check(f"a client component {label} is reported", _server_hits({
+        "lib/src/server.ts": "export * from './Shell'\n",
+        "lib/src/Shell.tsx": shell,
+        "lib/src/Widget.tsx": CLIENT_WIDGET,
+    }), [("lib/src/server.ts", ["Shell.tsx", "Widget.tsx"])])
+
+# (25) The JSX allowance needs a .tsx: a .ts module cannot render, so a
+#      PascalCase import there is a value.
+check("a .ts importer gets no JSX allowance", _server_hits({
+    "lib/src/server.ts": "import { Widget } from './Widget'\nexport const w = 1\n",
+    "lib/src/Widget.tsx": CLIENT_WIDGET,
+}), [("lib/src/server.ts", ["Widget.tsx"])])
+
+# (26) A render-only edge does not mark the client module visited: a second
+#      module that reaches the same client module as a value is still reported.
+check("a render-only edge does not hide a later value reach", _server_hits({
+    "lib/src/server.ts": "export { Shell } from './Shell'\nexport { h } from './h'\n",
+    "lib/src/Shell.tsx": "import { Widget } from './Widget'\nexport const Shell = () => <Widget />\n",
+    "lib/src/h.ts": "import { helper } from './Widget'\nexport const h = helper()\n",
+    "lib/src/Widget.tsx": CLIENT_WIDGET,
+}), [("lib/src/server.ts", ["h.ts", "Widget.tsx"])])
+
+# (27) The walk is transitive through a barrel with no directive: reaching a
+#      client hook through a re-exporting index is reported (the `cn` shape).
+check("a barrel with no directive does not stop the walk", _server_hits({
+    "lib/src/server.ts": "export { Shell } from './Shell'\n",
+    "lib/src/Shell.tsx": "import { cn } from './index'\nexport const Shell = () => <i className={cn('a')} />\n",
+    "lib/src/index.ts": "export { cn } from './cn'\nexport { useHook } from './useHook'\n",
+    "lib/src/cn.ts": "export const cn = (s: string) => s\n",
+    "lib/src/useHook.ts": "'use client'\nexport const useHook = () => 1\n",
+}), [("lib/src/server.ts", ["Shell.tsx", "index.ts", "useHook.ts"])])
+
+# (28) next/dynamic's loader only ever renders what it resolves, so
+#      `dynamic(() => import('x'))` (optionally `.then((m) => m.X)`) is allowed;
+#      any other dynamic import of a client module is still reported.
+check("a next/dynamic loader of a client component is allowed", _server_hits({
+    "lib/src/server.ts": "export { Shell } from './Shell'\n",
+    "lib/src/Shell.tsx": (
+        "import dynamic from 'next/dynamic'\n"
+        "const Lazy = dynamic(() =>\n  import('./Widget').then((m) => m.Widget),\n)\n"
+        "const Lazy2 = dynamic(() => import('./Other'))\n"
+        "export const Shell = () => <><Lazy /><Lazy2 /></>\n"
+    ),
+    "lib/src/Widget.tsx": CLIENT_WIDGET,
+    "lib/src/Other.tsx": "'use client'\nexport default function Other() { return null }\n",
+}), [])
+check("a dynamic import outside next/dynamic is reported", _server_hits({
+    "lib/src/server.ts": "export const load = () => import('./Widget').then((m) => m.helper())\n",
+    "lib/src/Widget.tsx": CLIENT_WIDGET,
+}), [("lib/src/server.ts", ["Widget.tsx"])])
+
 
 def test_a_stale_exemption_fails_the_guard():
     """An exemption matching no real violation is a lie the guard must not keep telling."""
