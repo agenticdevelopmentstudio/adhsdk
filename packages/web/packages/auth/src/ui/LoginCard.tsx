@@ -329,11 +329,20 @@ export function LoginCard({
     (view === 'token' && tokenVisible)
       ? view
       : 'list'
+  // A secret typed or pasted into a form does not outlive it, however the form goes: the reader
+  // leaving it (openView) or the method being taken away under it (here). Adjusted during
+  // render, React's pattern for state derived from a change, so the stale form never paints and
+  // a method that comes back opens on the list with empty fields.
+  if (view !== shownView) {
+    setView('list')
+    setToken('')
+    setPassword('')
+  }
 
   function openView(next: CardView) {
     setError(null)
-    // A pasted token is a credential; it does not outlive its form.
     if (next !== 'token') setToken('')
+    if (next !== 'email') setPassword('')
     setView(next)
   }
   // undefined until the browser has read the query (see readRelayUnknown); null when the

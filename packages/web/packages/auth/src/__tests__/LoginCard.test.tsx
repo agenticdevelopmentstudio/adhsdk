@@ -788,6 +788,29 @@ describe('LoginCard token sign-in', () => {
     expect(tokenField().value).toBe('')
   })
 
+  it('forgets the typed password when the reader goes back to the list', () => {
+    render(<LoginCard clientId="adh" postLoginRedirect="/home" />)
+    pick('email')
+    fireEvent.change(screen.getByLabelText(/password/i), { target: { value: 'hunter2' } })
+    fireEvent.click(screen.getByRole('button', { name: '← All sign-in options' }))
+    pick('email')
+    expect((screen.getByLabelText(/password/i) as HTMLInputElement).value).toBe('')
+  })
+
+  it('forgets the pasted token when the method is taken away under its form', () => {
+    const { rerender } = render(<LoginCard clientId="adh" postLoginRedirect="/home" showToken />)
+    pick('a token')
+    fireEvent.change(tokenField(), { target: { value: 'tmp_secret' } })
+    // The host's flag flickers off and back on: the card falls back to the list.
+    rerender(<LoginCard clientId="adh" postLoginRedirect="/home" showToken={false} />)
+    expect(screen.queryByLabelText('Token')).toBeNull()
+    rerender(<LoginCard clientId="adh" postLoginRedirect="/home" showToken />)
+    // Back on the list, not straight into the old form, and the token is gone.
+    expect(screen.queryByLabelText('Token')).toBeNull()
+    pick('a token')
+    expect(tokenField().value).toBe('')
+  })
+
   it('takes its copy from the host', () => {
     render(
       <LoginCard
