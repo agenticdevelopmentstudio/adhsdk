@@ -2,7 +2,7 @@
 id: 0fcd16c1-a8da-4184-b63f-97b68ed6378d
 title: "Query Cache"
 type: ingredient
-version: 1.6.0
+version: 1.7.0
 status: review
 language: en
 created: 2026-09-24
@@ -208,6 +208,11 @@ off until a host turns it on.
   only the queries the current build would persist (the persistence-allowlist
   rules, applied again on the way in) and no mutations, so a key a later
   release denies is never painted from a blob an older one wrote.
+- **persistence-save-on-watch**: when persistence starts watching a subject's
+  cache after its restore, it MUST save the entry once at that moment if the
+  cache already holds a query it would persist. The watch hears only later
+  cache events, so a query that settled while the restore was in flight would
+  otherwise stay unsaved until some other query changed.
 - **persistence-buster**: the buster an entry is checked against MUST be the
   toolkit's cache-schema number joined to the host's buster, so a change to
   either starts every device from an empty cache.
@@ -299,7 +304,7 @@ component.
 | query-cache-024 | persistence-allowlist | Ask whether queries under a listed prefix, an unlisted one, a non-string head and each never-persisted prefix may be persisted | Listed: yes; unlisted, non-string and never-persisted: no |
 | query-cache-025 | persistence-allowlist | Ask the same for resource-list and resource-item keys under kept and denied resource cache keys, and with no cache key | Kept keys: yes; every denied key, and a missing one: no |
 | query-cache-026 | persistence-allowlist | Ask for an unsettled or failed query, undefined data, and data holding a map, a set or a date | No in each case; plain JSON data: yes |
-| query-cache-027 | persistence-opt-in | Write an allowlisted query and wait past the throttle, then configure and write again | Nothing is stored before configuration; afterwards the subject's entry is stored with the full buster |
+| query-cache-027 | persistence-opt-in, persistence-save-on-watch | Write an allowlisted query and wait past the throttle, then configure and write again | Nothing is stored before configuration; afterwards the subject's entry is stored with the full buster |
 | query-cache-028 | persistence-opt-in | Configure twice with the same buster before the browser singleton exists, then build it | The stored entry is restored into the new client |
 | query-cache-029 | persistence-opt-in | Configure with no interactive host environment | Persistence stays off |
 | query-cache-030 | persistence-restore-checks | Restore an entry under the subject's key written for another subject | It is deleted and nothing is hydrated |
@@ -553,11 +558,11 @@ comment above the denylist.
 
 | Platform | Location | Conformance |
 |----------|----------|-------------|
-| web | `packages/web/packages/data/src/query/index.tsx` | confirmed (1.3.0) |
-| web | `packages/web/packages/data/src/query/use-batch-run.ts` | confirmed (1.3.0) |
-| web | `packages/web/packages/data/src/query/__tests__/toolkit-query-provider.test.tsx` | confirmed (1.3.0) |
-| web | `packages/web/packages/data/src/__tests__/query-client.test.tsx` | confirmed (1.3.0) |
-| web | `packages/web/packages/data/src/query/persist.ts` | unverified |
+| web | `packages/web/packages/data/src/query/index.tsx` | confirmed (1.7.0) |
+| web | `packages/web/packages/data/src/query/use-batch-run.ts` | confirmed (1.7.0) |
+| web | `packages/web/packages/data/src/query/__tests__/toolkit-query-provider.test.tsx` | confirmed (1.7.0) |
+| web | `packages/web/packages/data/src/__tests__/query-client.test.tsx` | confirmed (1.7.0) |
+| web | `packages/web/packages/data/src/query/persist.ts` | confirmed (1.7.0) |
 
 ## Design Decisions
 
@@ -712,6 +717,7 @@ transmitted, or exposed beyond that comparison.
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.7.0 | 2026-12-03 | Mike Fullerton | persistence-save-on-watch: when persistence starts watching a subject's cache after its restore, it saves the entry once if the cache already holds a persistable query, so a query that settled during the restore is not left unsaved (vector 027) |
 | 1.6.0 | 2026-12-03 | Mike Fullerton | One query client per server render: the provider pins one client for the render (an enclosing provider's, else a new one), the consumer accessor reads it on the server only, and every render-time bind goes through the consumer accessor; the browser is unchanged; vectors 049-054. |
 | 1.5.0 | 2026-12-03 | Mike Fullerton | The default staleness window is exported; prefix pins merge rather than replace; the pushed-staleness pin for the workspace change stream |
 | 1.4.0 | 2026-12-03 | Mike Fullerton | Host-facing react-query re-exports, and opt-in IndexedDB persistence of an allowlisted slice of the cache |
