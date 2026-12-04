@@ -4,7 +4,7 @@
     "id": "ec6e6ca5-8780-4ce2-8b3a-087adc50ed35",
     "title": "Resource Data",
     "type": "ingredient",
-    "version": "1.4.0",
+    "version": "1.5.0",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
@@ -56,7 +56,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "561def85e239c2d7",
+  "synced": "065c98c09b0b8aae",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

@@ -2,7 +2,7 @@
 id: 79098ad4-9f25-402b-86a5-0b4ffb9a5258
 title: "Workspace Bootstrap"
 type: ingredient
-version: 1.2.0
+version: 1.3.0
 status: review
 language: en
 created: 2026-12-03
@@ -71,10 +71,11 @@ Each mapped field corresponds to the query a hook already reads, so a caller can
 - **catalog-optional-keys**: A mapped catalog entry MUST carry `featureSite`, `comingSoon`, `requiresFeatures`, `allowedIn`, `automaticIn`, `includedWith` and `setEntries` only when the wire row supplies a value for them (`setEntries` only when the wire `set_entries` carries a permission or a non-empty limits list), and MUST always carry `key`, `label`, `description` and `subscriptionTier`.
 - **no-input-mutation**: `toWorkspaceBootstrap` MUST NOT modify the wire body it is given.
 - **wire-types-handwritten**: The wire types MUST be declared in this module rather than imported from the API types package, which the package-boundary check (`tools/check_boundaries.py`) refuses; their agreement with the backend spec is held by the API types package's `data-workspace-bootstrap-wire.test-d.ts`.
-- **exports**: The package index MUST export `fetchWorkspaceBootstrap`, `toWorkspaceBootstrap`, `HOME_WORKSPACE`, `seedWorkspaceBootstrap`, `startWorkspaceBootstrap`, `workspaceBootstrapKey` and the types `WorkspaceBootstrap`, `WorkspaceBootstrapRow`, `WorkspaceBootstrapRowWire` and `WorkspaceBootstrapWire`.
+- **exports**: The package index MUST export `fetchWorkspaceBootstrap`, `toWorkspaceBootstrap`, `HOME_WORKSPACE`, `seedWorkspaceBootstrap`, `startWorkspaceBootstrap`, `workspaceBootstrapKey`, `writeWorkspaceBootstrap`, `WorkspaceServerSeed`, `useServerSeedWorkspaces` and the types `WorkspaceBootstrap`, `WorkspaceBootstrapRow`, `WorkspaceBootstrapRowWire`, `WorkspaceBootstrapWire`, `WorkspaceServerSeedData` and `WorkspaceServerSeedProps`. The server entry `@adh-sdk/data/server` MUST export `fetchWorkspaceBootstrapWire` and the types `FetchWorkspaceBootstrapWireOptions`, `WorkspaceBootstrapWire` and `WorkspaceBootstrapRowWire`.
 - **no-shared-state**: The fetch module MUST keep no module-level state, so concurrent `fetchWorkspaceBootstrap` calls for the same or different slugs are independent; sharing a request is the start's job, through the query client.
 - **seeding-key-contract**: The caches a caller seeds from a bootstrap MUST use the same keys the hooks read (`ecosystemFeatureKeys.catalog`, `ecosystemFeatureKeys.provisioned(id)`, `ecosystemFeatureKeys.availability(id)`, `workspaceDefaultEcosystemKey` and `workspaceHubEcosystemKey`), or the seed lands in an entry nobody reads; the key builders' test pins those keys. `features` and `unavailableFeatures` are the workspace's DEFAULT ecosystem's, as the backend reads them for the workspace's `defaultEcosystemId`, so a caller MUST seed them under `ecosystemFeatureKeys.provisioned(defaultEcosystem.id)` and `ecosystemFeatureKeys.availability(defaultEcosystem.id)`, never under `hubEcosystemId`, which can name a different ecosystem.
 - **home-selector**: `HOME_WORKSPACE` MUST be the string `"~home"`, the backend's reserved selector for the workspace `/home` would open; the answer's `workspace.slug` names the workspace it resolved to.
+- **write-no-session-check**: `writeWorkspaceBootstrap(client, tenantId, b, startedAt)` MUST write every key **seed-keys** names, under the same rules, with NO session check, and MUST also file `b` itself under `workspaceBootstrapKey(tenantId, b.workspace.slug)`, so a later start for that slug joins it inside the stale window. `seedWorkspaceBootstrap` MUST be its session check (**seed-session-match**) followed by `writeWorkspaceBootstrap`.
 - **seed-keys**: `seedWorkspaceBootstrap(client, tenantId, b, startedAt, subject?)` MUST write `b.workspaces` under `WORKSPACE_ROWS_QUERY_KEY`, `b.prefs` under `resourceItemQueryKey(tenantId, WORKSPACE_PREFS_CACHE_KEY, WORKSPACE_PREFS_ID)`, `b.defaultEcosystem` under `workspaceDefaultEcosystemKey(tenantId, b.workspace.slug)` and `b.hubEcosystemId` under `workspaceHubEcosystemKey(tenantId, b.workspace.slug)`, each built by the builder its hook reads through.
 - **seed-row-shape**: The workspace rows MUST be seeded as `{ slug, name, type }` only, the shape `workspacesApi.listAll()` returns for `useWorkspaces`, without the bootstrap row's ecosystem ids.
 - **seed-features-default-ecosystem**: When `b.defaultEcosystem` is not `null`, the seed MUST write `b.features` under `ecosystemFeatureKeys.provisioned(b.defaultEcosystem.id)`, `b.unavailableFeatures` under `ecosystemFeatureKeys.availability(b.defaultEcosystem.id)` and `b.catalog` under `ecosystemFeatureKeys.catalog`; when it is `null`, it MUST write none of the three.
@@ -86,6 +87,23 @@ Each mapped field corresponds to the query a hook already reads, so a caller can
 - **start-seeds**: On success the start MUST seed the toolkit client once per request, with `startedAt` taken when the request began, and resolve to the bootstrap.
 - **start-home-resolved**: Asked for `HOME_WORKSPACE`, the start MUST also store the answer under `workspaceBootstrapKey(tenantId, b.workspace.slug)`, under the same fresher-wins rule.
 - **start-never-throws**: The start MUST resolve `null`, never reject, when the request fails, and MUST resolve `null` without a request when there is no access token.
+
+### Server read (`@adh-sdk/data/server`)
+
+- **server-fetch-request**: `fetchWorkspaceBootstrapWire({ baseUrl, token, slug, timeoutMs })` MUST send one GET to `<baseUrl with any trailing slash dropped>/v1/workspaces/<slug percent-encoded>/bootstrap`, with `Authorization: Bearer <token>` and `Accept: application/json`, `cache: "no-store"`, `redirect: "manual"`, and a signal that aborts after `timeoutMs`.
+- **server-fetch-null**: It MUST resolve `null`, never reject, when `baseUrl`, `token` or `slug` is empty (sending nothing), when the answer is anything but a 200 (a redirect included), when the body is not a JSON object (an array, `null`, or not JSON), and on a network error or a timeout. The caller draws the page the old way on `null`.
+- **server-fetch-wire**: It MUST resolve the raw wire body, unmapped: the mapping lives in a module marked "use client", which a server entry may not import.
+- **server-entry-no-client-modules**: Neither `@adh-sdk/data/server` nor `@adh-sdk/auth/server` MUST import a module marked "use client", directly or through another module, at value level; `tools/check_boundaries.py`'s server-entry rule refuses one.
+
+### Server seed (`WorkspaceServerSeed`)
+
+- **server-seed-data**: What a server component hands `WorkspaceServerSeed` MUST be `{ slug, wire, tenantId, subject, fetchedAt }`: the raw bootstrap body, the session cookie's tenant and subject, and when the read began. It MUST NOT carry the token.
+- **server-seed-server-write**: During a server render it MUST map the wire body and write it with `writeWorkspaceBootstrap` into the client the query cache's consumer accessor returns (the render's client, so it MUST be mounted under the cache provider), once, stamped `fetchedAt`, under `tenantId`.
+- **server-seed-browser-same-subject**: In the browser it MUST apply only when `subject` is not `null` and equals the stored token's subject (`readTokenSubject()`), decided once, on its first render. Any other subject means a stale cookie, and hydrating it would put one account's rows into another's cache.
+- **server-seed-browser-hydrate**: When it applies in the browser, it MUST write the same keys into a scratch client, dehydrate that once, and render a `HydrationBoundary` on the toolkit client: a key the browser does not hold lands during render, and a key it holds is replaced only when the seed's `fetchedAt` is newer.
+- **server-seed-mismatch-nothing**: When it does not apply, it MUST write nothing, provide neither the session hint nor the rows, and render its children bare.
+- **server-seed-hint**: When it applies, it MUST provide the session hint `{ tenantId, subject }` (`SessionHintContext`), which the tenant-id read state falls back to while storage holds no token, so the server render keys its reads under the same tenant the browser will.
+- **server-seed-rows**: `useServerSeedWorkspaces()` MUST return the applied seed's workspace rows as `{ slug, name, type }`, in order, and `null` with no applied seed above it, so a gate can draw the same rows on the server and in the browser's first render.
 ## Appearance
 
 Not applicable — this is a data client with no visual surface, not a visual component.
@@ -132,7 +150,19 @@ Not applicable — this is a data client with no visual surface, not a visual co
 Vectors 016 to 026 are written in `workspace-bootstrap-seed.test.ts` and have not been run yet.
 
 The SHOULD-level statements in this recipe: there are none, so no SHOULD vector is omitted. Vectors 009 to 012 are derived from the source and are not asserted by `workspace-bootstrap.test.ts`; the requirements `mapping-pure`, `no-input-mutation`, `wire-types-handwritten`, `exports`, `no-shared-state` and `request-authenticated` are structural and are verified by reading the module and its package index rather than by a numbered vector.
-
+| workspace-bootstrap-027 | write-no-session-check | `writeWorkspaceBootstrap` of the full bootstrap for tenant `t-1` at 1000, nobody signed in (test "writes every key with NO session check, plus the answer under its slug's bootstrap key") | Every key from vector 016 is stamped 1000, and `workspaceBootstrapKey("t-1", "acme")` holds the bootstrap |
+| workspace-bootstrap-028 | write-no-session-check, seed-fresher-wins | The hub key written at 2000, then `writeWorkspaceBootstrap` at 1000 (test "leaves an entry at least as new as startedAt alone") | The hub key keeps the value written at 2000 |
+| workspace-bootstrap-029 | server-fetch-request | `fetchWorkspaceBootstrapWire({ baseUrl: "https://api.example/", token: "tok", slug: "a b", timeoutMs })` answered 200 with a body (tests "GETs the bootstrap with the Bearer, no-store, a manual redirect and a timeout signal", "encodes the slug and tolerates a trailing slash on the base URL") | One GET to `https://api.example/v1/workspaces/a%20b/bootstrap` with the Bearer, `Accept: application/json`, `cache: "no-store"`, `redirect: "manual"` and a signal; resolves the body unmapped |
+| workspace-bootstrap-030 | server-fetch-null | Answers 401, 403, 404, 500 and 503, and a redirect (tests "answers null on a %i", "answers null on a redirect rather than following it") | Each resolves `null` |
+| workspace-bootstrap-031 | server-fetch-null | A timeout, a network error, and a body that is not a JSON object (tests "answers null on a timeout", "answers null on a network error", "answers null on a body that is not a JSON object") | Each resolves `null`; none rejects |
+| workspace-bootstrap-032 | server-fetch-null | An empty base URL, token or slug (test "sends nothing without a base URL, a token or a slug") | Resolves `null`; no request |
+| workspace-bootstrap-033 | server-seed-server-write | A server render of `WorkspaceServerSeed` (fetched at 1,700,000,000,000) under the cache provider, with a probe reading the consumer accessor (test "writes every key into the render's client, stamped fetchedAt") | Every key from vector 016, and the bootstrap key, is stamped 1,700,000,000,000 |
+| workspace-bootstrap-034 | server-seed-server-write, server-seed-hint, server-seed-rows | The same, with readers of the tenant id, the every-row read state, `useServerSeedWorkspaces` and the default-ecosystem query (test "the hooks read the seeded answers under the seed's tenant, and the rows are lent") | Renders `tenant=t-1;rows=me,acme;lent=me,acme;eco=eco-1:false` |
+| workspace-bootstrap-035 | server-seed-data | A server render of `WorkspaceServerSeed` around `<p>page</p>` (test "never puts the token in the markup: it was never given one") | The markup is exactly `<p>page</p>` |
+| workspace-bootstrap-036 | server-seed-browser-same-subject, server-seed-browser-hydrate, server-seed-hint, server-seed-rows | In the browser, signed in as `t-1`/`user-a`, render the seed for `user-a` (test "hydrates every key onto the toolkit client when the stored user is the seed's") | Every key on the toolkit client is stamped `fetchedAt`; the rows, default ecosystem and hub are the seed's; the probe reads the rows and tenant `t-1` |
+| workspace-bootstrap-037 | server-seed-browser-hydrate | The toolkit client holds the rows newer than the seed and the hub key older; render the seed (test "leaves an existing newer entry alone, and replaces an older one") | The newer rows stay; the hub key becomes `hub-1` |
+| workspace-bootstrap-038 | server-seed-browser-same-subject, server-seed-mismatch-nothing | Signed in as `t-2`/`user-b`, render the seed for `user-a`; and with nobody signed in (tests "writes nothing, and lends no hint, when the stored user is not the seed's", "writes nothing when no one is signed in in this tab") | No key has an entry; the probe reads no rows and tenant `t-2` |
+| workspace-bootstrap-039 | server-seed-mismatch-nothing | Signed in as another user, render the seed around `<p>inside</p>` (test "renders its children either way") | `inside` is in the document |
 ## Edge Cases
 
 - **Null and empty collections**: A wire `features` or `unavailable_features` of `null` or absent MUST map to `null`; an empty array MUST map to an empty array. A caller treats `null` as "not read" and an empty array as "read, and none".
@@ -206,6 +236,8 @@ Not applicable: the source makes no log call.
 |----------|----------|-------------|
 | web | `packages/web/packages/data/src/workspace-bootstrap.ts` | confirmed (1.0.0) |
 | web | `packages/web/packages/data/src/workspace-bootstrap-seed.ts` | planned |
+| web | `packages/web/packages/data/src/server/workspace-bootstrap.ts` | unverified |
+| web | `packages/web/packages/data/src/workspace-server-seed.tsx` | unverified |
 
 ## Design Decisions
 
@@ -240,6 +272,18 @@ Not applicable: the source makes no log call.
 **Decision**: The seed never overwrites a key holding data newer than the request's start.
 **Rationale**: A prefs PUT or an invalidation's refetch that lands while the bootstrap is in flight carries newer data than the bootstrap's snapshot; overwriting it would roll the cache back.
 **Approved**: pending
+
+**Decision**: `writeWorkspaceBootstrap` is the seed without its session check, and the seed calls it.
+**Rationale**: On the server there is no token in storage to check against; the session is the cookie's, which the server component already read. Splitting the write out lets the server seed reuse every key rule without a second copy, and filing the answer under its resolved slug's bootstrap key inside the write replaces the start's own `~home` filing. (workspace-load-perf phase 7.)
+**Approved**: pending
+
+**Decision**: The server reads the bootstrap with `fetch` straight to the backend, on its own entry `@adh-sdk/data/server`, and hands the browser the wire body unmapped.
+**Rationale**: The browser client goes through `authedJson`, which reads storage and refreshes tokens: neither exists on the server. The mapping helpers sit in modules marked "use client", which a server module receives as client references, so the mapping runs in `WorkspaceServerSeed` instead. The read never throws, so a slow or failed backend costs the page its head start and nothing more.
+**Approved**: pending
+
+**Decision**: In the browser the seed hydrates through a `HydrationBoundary` from a scratch client, and only for the same subject.
+**Rationale**: Writing straight into the browser singleton during render would notify its subscribers mid-render and could roll back an entry the browser already holds newer (an IndexedDB restore). The boundary adds new keys during render and replaces an existing one only when the seed is newer, in an effect. Checking the subject guards against a cookie that outlived a sign-out whose DELETE failed.
+**Approved**: pending
 ## Compliance
 
 | Check | Status | Category |
@@ -258,6 +302,7 @@ Not applicable: the source makes no log call.
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.3.0 | 2026-12-03 | Mike Fullerton | writeWorkspaceBootstrap (the seed without its session check, also filing the answer under its slug's bootstrap key); the server read fetchWorkspaceBootstrapWire on @adh-sdk/data/server (never throws, raw wire); WorkspaceServerSeed (server write into the render's client, same-subject HydrationBoundary in the browser, session hint, useServerSeedWorkspaces); vectors 027-039. |
 | 1.2.0 | 2026-12-03 | Mike Fullerton | The ecosystem ids are expandable in the spec; the wire types say V1Id and the mapping reads them through v1Id |
 | 1.1.0 | 2026-12-03 | Mike Fullerton | Seed and start: HOME_WORKSPACE (~home), seedWorkspaceBootstrap writes each field into the key its hook reads (fresher entries kept, nulls seed nothing), startWorkspaceBootstrap shares one request on the toolkit client, files a ~home answer under its resolved slug and never throws; an answer for a session that has since changed (tenant or token subject) seeds and caches nothing; vectors 016-026. |
 | 1.0.4 | 2026-12-03 | Mike Fullerton | Vector workspace-bootstrap-001 also asserts request-no-extras: no query string and no body. |

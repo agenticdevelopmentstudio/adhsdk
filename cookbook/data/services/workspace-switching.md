@@ -2,7 +2,7 @@
 id: 14a8624d-5527-47e5-9513-1727910a5f47
 title: "Workspace Switching"
 type: ingredient
-version: 1.0.1
+version: 1.1.0
 status: review
 language: en
 created: 2026-11-25
@@ -69,7 +69,10 @@ surface.
   teams included, in the backend's order.
 - **every-row-cache-entry**: The every-row read state MUST cache its rows on
   the toolkit's own query client under the workspace-rows cache key, so
-  every reader on that client shares one entry.
+  every reader on that client shares one entry. It MUST take that client
+  from the query cache's consumer accessor (`useToolkitQueryClient`): the
+  browser singleton in the browser, and the render's client during a server
+  render, where a workspace server seed writes the rows.
 - **every-row-enabled-default**: The every-row read state's `enabled` option
   MUST default to `true`.
 - **every-row-disabled-no-request**: While `enabled` is `false` (the
@@ -189,7 +192,7 @@ visual component.
 | workspace-switching-013 | preference-seed-read-each-render | mounted disabled with cache `'previous-user'`; cache becomes `'this-user'`; re-rendered enabled with the read pending | `slug: 'this-user'` |
 | workspace-switching-014 | preference-choose-survives-first-read | the first read is pending; `choose('acme')`; the read resolves `{ slug: 'me' }` | `slug` stays `'acme'` |
 | workspace-switching-015 | preference-choose-order, preference-choose-shows-at-once | the row read resolves `{ slug: 'me' }`; then `choose('acme')` | `slug: 'acme'` at once; the browser cache holds `'acme'`; the server write is called with `{ slug: 'acme' }` |
-
+| workspace-switching-016 | every-row-cache-entry | a server render, under one cache provider, of the every-row read state with `enabled: false`, after the workspace-rows key was written through the consumer accessor (query-cache test "every toolkit hook under the provider reads what was written to its client") | returns the written rows and issues no request |
 ## Edge Cases
 
 - **Signed out**: Both read states take `enabled: false`; the every-row read
@@ -303,7 +306,7 @@ Decisions).
   preference seed. The row helpers are top-level Kotlin functions
   (`distinctBy { it.slug }` is the first-per-slug helper).
 - **React/Web**: The source. `use-workspaces.ts` (`useWorkspaces`, a
-  `useQuery` on `getToolkitQueryClient()` under `WORKSPACE_ROWS_QUERY_KEY`
+  `useQuery` on `useToolkitQueryClient()` under `WORKSPACE_ROWS_QUERY_KEY`
   with `retry: false`, and a module-scope `WeakMap<QueryClient, { readers,
   unsubscribe }>` that counts readers and subscribes through
   `onWorkspacesChangedElsewhere`); `workspace-rows.ts`
@@ -455,5 +458,6 @@ fallbacks are English literals with no catalog (see Localization).
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.1.0 | 2026-12-03 | Mike Fullerton | The every-row read state binds useToolkitQueryClient, so a server render reads the rows a workspace server seed wrote; vector 016. |
 | 1.0.1 | 2026-12-03 | Mike Fullerton | The preference row's identity and loader are Resource Data's (workspace-prefs.ts); useWorkspacePreference and /home's route import them. |
 | 1.0.0 | 2026-11-25 | Mike Fullerton | Initial recipe: the every-row read state, the workspace preference read state and the row helpers moved from the hub. |

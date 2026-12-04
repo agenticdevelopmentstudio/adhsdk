@@ -2,7 +2,7 @@
 id: 3ea9329e-5acc-4c43-b5ce-bb8c50570104
 title: "Authentication Client"
 type: ingredient
-version: 3.1.0
+version: 3.2.0
 status: review
 language: en
 created: 2026-09-23
@@ -575,6 +575,77 @@ MUST NOT mount the other.
 
 - **product-admin-session-step-up**: the product admin session hook MUST also return `stepUp(returnPath?)`, which MUST navigate (through the provider's `navigate`, else `window.location.assign`) to `<authBase>/signin?return=<returnPath, or the current path and query, URL-encoded>&prompt=login&max_age=600`, the URL the package also exports as `stepUpSigninUrl(authBase, returnPath)` so a page outside the provider can build the same link. It MUST NOT clear the token or the account, since the person is still signed in when it is called, and MUST NOT call `<authBase>/signout`. The site's own sign-in route turns `prompt` and `max_age` into the authorize request, so the second factor runs again.
 
+### Hub session cookie (web)
+
+A server render can know who is signed in only from a cookie. These parts let
+a site keep an HttpOnly copy of the access token in one, opt-in, and read it on
+the server. Nothing here changes a site that does not turn it on.
+
+- **jwt-claims-server-safe**: the JWT claim readers (`decodeBase64UrlJson`,
+  `jwtClaims`, `tokenSubject`, `tokenTenantId`, `tokenExpiresAtMs`, in
+  `jwt-claims.ts`) MUST live in a module with no client-only marker, and the
+  browser entry and the server entry (`@adh-sdk/auth/server`) MUST both
+  re-export that one copy, so the browser and the server decode a token the
+  same way.
+- **jwt-claims-shape**: `jwtClaims(token)` MUST return the decoded payload
+  object of a three-part token, and nothing for an absent token, one with
+  other than three parts, an undecodable payload or a payload that is not a
+  JSON object.
+- **jwt-claims-readers**: `tokenSubject` MUST return the `sub` claim when it
+  is a non-empty string, else nothing; `tokenTenantId` MUST return the first
+  non-empty string of `ecosystem_id`, `tenant_id` and `project_id`, else
+  nothing; `tokenExpiresAtMs` MUST return `exp` times 1000 when `exp` is a
+  finite number, else nothing.
+- **session-cookie-names**: the cookie MUST be named `__Host-adh_hub_at`
+  (`HUB_SESSION_COOKIE_SECURE`) on HTTPS and `adh_hub_at`
+  (`HUB_SESSION_COOKIE_LOCAL`) on plain-HTTP local development;
+  `hubSessionCookieName(secure)` picks between them.
+- **session-cookie-attrs**: the cookie MUST be set `HttpOnly`,
+  `SameSite=Lax` and `Path=/` (`HUB_SESSION_COOKIE_ATTRS`); the route that
+  sets it MUST add `Secure` whenever it uses the secure name, which the
+  `__Host-` prefix requires.
+- **session-cookie-max-age**: `hubSessionCookie(token, { secure, now })` MUST
+  answer `{ name, value: token, maxAge }` with `maxAge` the whole seconds of
+  token life left less `HUB_SESSION_COOKIE_SKEW_S` (30), and MUST answer
+  nothing when the token has no `exp` or that `maxAge` is not positive, so a
+  route handler never sets a cookie that outlives its token.
+- **session-cookie-read**: `readHubSessionCookie(jar, now, {
+  allowInsecureName })` MUST read the secure name, and the plain name only
+  when `allowInsecureName` is set, and MUST answer `{ token, subject,
+  tenantId, exp }` (exp in ms) for a token whose `exp` is after `now`, and
+  nothing for a missing, malformed, `exp`-less or expired value. It does not
+  verify the signature: the backend does, on every request the server makes
+  with the token.
+- **session-cookie-sync-opt-in**: `configureSessionCookieSync({ path })`
+  MUST be the only way the cookie is kept, and MUST do nothing on the server
+  or until a site calls it.
+- **session-cookie-sync-post**: on each session change, and once at start,
+  the sync MUST POST to `path` with the access token as a Bearer, same-origin
+  credentials and no cache, when the stored token's `exp` differs from the
+  marker it keeps at `<storageKey>:cookie-exp`, and MUST write the new `exp`
+  to the marker only after a successful POST that no later change has
+  overtaken. A refresh that keeps the same `exp` MUST send nothing.
+- **session-cookie-sync-delete**: when the session ends (no token, or a
+  token with no `exp`), the sync MUST drop the marker and send a DELETE with
+  `keepalive`, so it survives a page that is unloading. At start it MUST send
+  the DELETE only when a marker outlived the session.
+- **session-cookie-sync-single-flight**: one sync MUST be in flight at a
+  time; a change that arrives meanwhile MUST run one more sync after it.
+- **session-cookie-sync-token-source**: under an installed access-token
+  source the sync MUST send nothing, since that host keeps no token in
+  storage.
+- **session-cookie-sync-never-throws**: a failed POST or DELETE, a network
+  error included, MUST be reported through the unexpected-error reporter
+  (an answered failure carries its status on the error's `syncStatus`), and
+  MUST NOT throw or retry on its own. A failed POST MUST leave the marker as
+  it was, so the next change tries again.
+- **session-cookie-sync-idempotent**: configuring the same path again MUST
+  NOT register a second listener; configuring another path MUST replace the
+  first. The returned function MUST stop the sync.
+- **session-cookie-never-in-html**: no part of this group MUST put the token
+  anywhere but the HttpOnly cookie and the Bearer header: not into markup,
+  not into a server component's props.
+
 ### Security
 
 This recipe is a security-relevant recipe: it handles bearer session tokens,
@@ -771,6 +842,19 @@ component.
 | auth-client-133 | product-admin-session-auth-base | The provider mounted with `authBase` `/elsewhere/auth` for an admin; then `stepUp('/admin/support')`; then sign-out (traced to "takes every URL from authBase, with no request to any other auth path") | Step-up navigates to `/elsewhere/auth/signin?return=%2Fadmin%2Fsupport&prompt=login&max_age=600`; sign-out navigates to `/elsewhere/auth/signin`; the only requests are `/elsewhere/auth/session`, `/api/v1/account` and `/elsewhere/auth/signout`, in that order |
 | auth-client-134 | product-admin-session-auth-base | The provider mounted with `authBase` `/admin/auth/` for an admin; then `stepUp('/admin/support')`; then sign-out; and `stepUpSigninUrl('/admin/auth//', '/x')` (traced to "drops a trailing slash on authBase from every URL it builds") | Step-up navigates to `/admin/auth/signin?return=%2Fadmin%2Fsupport&prompt=login&max_age=600`; sign-out navigates to `/admin/auth/signin`; the only requests are `/admin/auth/session`, `/api/v1/account` and `/admin/auth/signout`, in that order; the helper answers `'/admin/auth/signin?return=%2Fx&prompt=login&max_age=600'` |
 | auth-client-135 | product-admin-session-auth-base | A provider mounted with `authBase` `/a/auth` whose `POST /a/auth/session` is still out, unmounted, then a provider mounted with `authBase` `/b/auth` (traced to "never joins an in-flight request for another auth base; it sends its own after that one answers") | No `/b/auth/session` request before `/a/auth/session` answers; then exactly one, and the second provider holds its own token (`tok-b`) |
+| auth-client-136 | jwt-claims-server-safe | Import the claim readers from the client entry, the server entry and `jwt-claims.ts` (test "is the one copy of the decode: tokens.ts and the server entry re-export it") | All three are the same functions |
+| auth-client-137 | jwt-claims-shape | `jwtClaims` of a three-part token with a multi-byte claim, of an absent token, of two- and four-part tokens and of an undecodable payload (tests "decodes the claims of a three-part token, multi-byte claims included" and "is null for an absent, two-part, four-part or undecodable token") | The claims object for the first, with the multi-byte claim intact; nothing for the rest |
+| auth-client-138 | jwt-claims-readers | Tokens with `sub` `"u1"`, `7` and `""`; with `tenant_id` `t1` and `project_id` `p1` but no `ecosystem_id`; with `exp` `1700000000` and `"1700000000"` (tests "reads the subject, and only a non-empty string one", "reads the tenant as ecosystem_id, then tenant_id, then project_id", "reads exp as milliseconds, and null when it is missing or not a number") | `"u1"`, nothing, nothing; `"t1"`; 1,700,000,000,000 and nothing |
+| auth-client-139 | session-cookie-names, session-cookie-attrs | `hubSessionCookieName(true)`, `hubSessionCookieName(false)` and `HUB_SESSION_COOKIE_ATTRS` (tests "names the cookie by scheme", "carries HttpOnly, SameSite=Lax and Path=/") | `__Host-adh_hub_at`, `adh_hub_at`, `{ httpOnly: true, sameSite: 'lax', path: '/' }` |
+| auth-client-140 | session-cookie-max-age | A token expiring 3600 s after `now`; the same 500 ms later; one already expired; one expiring exactly 30 s after `now`; one expiring 31 s after; one with no `exp` (tests "sets Max-Age to the token life left, less 30 s", "is null when the token has expired, is inside the skew, or has no exp") | `maxAge` 3570, then 3569; nothing; nothing; 1; nothing |
+| auth-client-141 | session-cookie-read | A jar holding the secure name; one holding only the plain name, read with and without `allowInsecureName`; one holding both; one holding a missing, expired or malformed value (tests "reads the secure cookie into token, subject, tenant and exp", "refuses the plain name unless allowed", "prefers the secure name when both are present", "refuses a missing, expired or malformed value") | The session from the secure name; the plain name only when allowed; the secure value when both; nothing for the rest |
+| auth-client-142 | session-cookie-sync-post | Configure the sync, then sign in; refresh to a token with the same `exp`; refresh to a new `exp` (tests "POSTs the token with its Bearer on sign-in, and stores its exp", "sends nothing on a refresh that keeps the same exp", "POSTs again on a new exp") | One POST with the Bearer and the marker set to the `exp`; no request; a second POST |
+| auth-client-143 | session-cookie-sync-delete | Signed in and synced, call `clearTokens` (test "DELETEs with keepalive on clearTokens, and drops the marker") | One DELETE with `keepalive: true`; the marker is gone |
+| auth-client-144 | session-cookie-sync-token-source | Configure the sync with an access-token source installed, then change the session (test "is skipped under an AccessTokenSource") | No request |
+| auth-client-145 | session-cookie-sync-single-flight | Sign in with `exp` 2000, then with `exp` 5600 while the first POST is in flight (test "lets only the newest outcome write the marker") | One request while the first is out; then a second POST carrying the 5600 token; the marker ends at `5600` |
+| auth-client-146 | session-cookie-sync-post, session-cookie-sync-delete | At start: no marker and a token; a marker naming this token; a marker and no token (tests "syncs once at start when the marker is missing", "sends nothing at start when the marker already names this token", "clears at start when a marker outlived the session") | One POST; no request; one DELETE |
+| auth-client-147 | session-cookie-sync-idempotent | Configure the same path twice, then change the session (test "is idempotent for the same path") | One request |
+| auth-client-148 | session-cookie-sync-never-throws | The POST answers 500; then, on the next sign-in, the request fails with a network error (test "reports a failure, does not throw, and leaves the marker for the next change") | Signing in does not throw; the reporter is called once, then twice; the marker stays empty; two changes made two requests, no retry |
 ## Edge Cases
 
 - **Null/empty input**: token extraction from `{}` (neither field present) —
@@ -1028,6 +1112,9 @@ keeps an expected 4xx (wrong password, stale code) off this log.
 | web | `packages/web/packages/auth/src/types.ts` | confirmed (2.1.1) |
 | web | `packages/web/packages/auth/src/ProductAdminAuthProvider.tsx` | confirmed (2.1.1) |
 | web | `packages/web/packages/auth/src/index.ts` | confirmed (2.1.1) |
+| web | `packages/web/packages/auth/src/jwt-claims.ts` | unverified |
+| web | `packages/web/packages/auth/src/session-cookie-sync.ts` | unverified |
+| web | `packages/web/packages/auth/src/server/session-cookie.ts` | unverified |
 
 ## Design Decisions
 
@@ -1151,6 +1238,34 @@ recipe yet against which to check terminology or tag-vocabulary
 consistency.
 **Approved**: pending
 
+**Decision**: The JWT claim readers moved into `jwt-claims.ts`, a module with
+no client-only marker, re-exported by both `@adh-sdk/auth/client` and
+`@adh-sdk/auth/server`.
+**Rationale**: The server reads the session cookie's tenant and subject, and
+the browser reads the stored token's; one copy of the decode keeps the two
+from disagreeing, and a server entry may not import a client-only module
+(Next.js would hand it a client reference, not the function). The data
+package's own claim type went with it, since the shared-export check refuses
+a second export of the same name. (workspace-load-perf phase 7.)
+**Approved**: pending
+
+**Decision**: The session cookie sync is opt-in, keyed on the token's `exp`
+through a storage marker, and DELETEs with `keepalive`.
+**Rationale**: Only a site with a server workspace gate (the hub) needs the
+cookie, so no other site sends a request it does not use. Every refresh
+fires a session change, and `exp` is what changes when a cookie needs
+re-setting, so a marker on it turns the routine refresh into no request.
+Sign-out usually navigates away at once, and a plain DELETE would be
+cancelled with the page. (workspace-load-perf phase 7.)
+**Approved**: pending
+
+**Decision**: The cookie's `Max-Age` is the token's remaining life less 30
+seconds, and the server reader refuses an expired value rather than trusting
+`Max-Age`.
+**Rationale**: A cookie that outlives its token would make the server render
+for a session the backend will refuse; the skew covers clock drift, and the
+reader's own `exp` check covers a browser that keeps the cookie anyway.
+**Approved**: pending
 ## Compliance
 
 | Check | Status | Category |
@@ -1196,6 +1311,7 @@ honestly-reported gap in the source, not a hidden one.
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 3.2.0 | 2026-12-03 | Mike Fullerton | Hub session cookie: server-safe JWT claim readers (jwt-claims.ts) shared by the client and server entries; @adh-sdk/auth/server's cookie names, attributes, hubSessionCookie (Max-Age = life left less 30 s) and readHubSessionCookie; the opt-in configureSessionCookieSync (POST on a new exp, keepalive DELETE on sign-out, single flight, never throws); the token never goes into HTML; vectors 136-148. |
 | 3.1.0 | 2026-12-03 | Mike Fullerton | The client entry exports refreshAccessToken and isTokenExpired, so the SSE transport refreshes an expired token through the one single-flight refresh |
 | 3.0.1 | 2026-11-27 | Mike Fullerton | link-provider: the AS fallback never follows the configured API base; current login_methods path |
 | 3.0.0 | 2026-11-26 | Mike Fullerton | Breaking: ProductAdminAuthProvider takes a required authBase prop that builds every auth URL (<authBase>/session, /signin, /signout), with trailing slashes dropped; stepUpSigninUrl(authBase, returnPath) gained a leading argument; the in-flight session request is keyed by its URL |

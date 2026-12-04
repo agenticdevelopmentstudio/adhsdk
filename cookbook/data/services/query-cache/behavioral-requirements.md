@@ -25,23 +25,39 @@
   constructed on the first such call to the singleton cache accessor — via
   the cache-client factory immediately followed by the session-watch guard —
   and MUST NOT be reconstructed by any later call.
-- **provider-uses-singleton**: The cache provider component MUST render its
-  underlying cache-provider wrapper with the singleton cache accessor's
-  return value as the client it publishes.
+- **provider-uses-singleton**: In the browser, the cache provider component
+  MUST render its underlying cache-provider wrapper with the singleton cache
+  accessor's return value as the client it publishes. During a server render
+  it publishes the render's client instead (**server-render-client**).
 - **provider-nesting-is-idempotent**: Rendering one instance of the cache
   provider component inside another MUST publish the identical cache-client
   instance to both levels, never two distinct clients.
-- **provider-siblings-share-client**: Two independently mounted, non-nested
-  trees each rendering the cache provider component MUST also resolve to the
-  identical cache-client instance.
-- **hook-ignores-ancestor-context**: The consumer accessor MUST return the
-  toolkit singleton from the singleton cache accessor regardless of any
+- **provider-siblings-share-client**: In the browser, two independently
+  mounted, non-nested trees each rendering the cache provider component MUST
+  also resolve to the identical cache-client instance.
+- **hook-ignores-ancestor-context**: In the browser, the consumer accessor
+  MUST return the toolkit singleton from the singleton cache accessor regardless of any
   cache-provider component mounted above the calling component — including
   one supplying a different cache-client instance built on the same
   underlying cache library.
 - **hook-usable-without-provider**: The consumer accessor MUST return a
   usable cache client when called with no cache provider component of any
   kind mounted above the caller at all.
+- **server-render-client**: With no interactive host environment present (a
+  server render), the cache provider component MUST publish ONE client for
+  the whole render: the client an enclosing cache provider already
+  publishes, when there is one, else a new client from the singleton cache
+  accessor, made on the provider's first render and kept for the rest of
+  that render. A client passed to the provider MUST still win. The consumer
+  accessor MUST return the client the nearest enclosing provider publishes,
+  else a new client from the singleton cache accessor. So a value a server
+  component writes through the consumer accessor reaches every hook in the
+  same render, and no client, and so no cached data, is shared between two
+  renders.
+- **render-time-binds-use-consumer-accessor**: Every toolkit hook that binds
+  a cache client during render MUST take it from the consumer accessor, never
+  straight from the singleton cache accessor, so the same hook reads the
+  render's client on the server and the browser singleton in the browser.
 - **session-watch-registered-once**: The session-watch guard MUST run
   exactly once per browser-side client construction, bound at the point the
   browser singleton is created, and MUST NOT be re-bound by any later call

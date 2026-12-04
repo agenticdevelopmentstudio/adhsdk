@@ -4,7 +4,10 @@
   teams included, in the backend's order.
 - **every-row-cache-entry**: The every-row read state MUST cache its rows on
   the toolkit's own query client under the workspace-rows cache key, so
-  every reader on that client shares one entry.
+  every reader on that client shares one entry. It MUST take that client
+  from the query cache's consumer accessor (`useToolkitQueryClient`): the
+  browser singleton in the browser, and the render's client during a server
+  render, where a workspace server seed writes the rows.
 - **every-row-enabled-default**: The every-row read state's `enabled` option
   MUST default to `true`.
 - **every-row-disabled-no-request**: While `enabled` is `false` (the

@@ -6218,6 +6218,27 @@
           },
           "location": "packages/web/packages/auth/src/index.ts",
           "platform": "web"
+        },
+        {
+          "conformance": {
+            "state": "unverified"
+          },
+          "location": "packages/web/packages/auth/src/jwt-claims.ts",
+          "platform": "web"
+        },
+        {
+          "conformance": {
+            "state": "unverified"
+          },
+          "location": "packages/web/packages/auth/src/session-cookie-sync.ts",
+          "platform": "web"
+        },
+        {
+          "conformance": {
+            "state": "unverified"
+          },
+          "location": "packages/web/packages/auth/src/server/session-cookie.ts",
+          "platform": "web"
         }
       ],
       "kind": "ingredient",
@@ -11114,6 +11135,20 @@
             "state": "planned"
           },
           "location": "packages/web/packages/data/src/workspace-bootstrap-seed.ts",
+          "platform": "web"
+        },
+        {
+          "conformance": {
+            "state": "unverified"
+          },
+          "location": "packages/web/packages/data/src/server/workspace-bootstrap.ts",
+          "platform": "web"
+        },
+        {
+          "conformance": {
+            "state": "unverified"
+          },
+          "location": "packages/web/packages/data/src/workspace-server-seed.tsx",
           "platform": "web"
         }
       ],

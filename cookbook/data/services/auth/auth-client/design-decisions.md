@@ -119,3 +119,31 @@ recipe yet against which to check terminology or tag-vocabulary
 consistency.
 **Approved**: pending
 
+**Decision**: The JWT claim readers moved into `jwt-claims.ts`, a module with
+no client-only marker, re-exported by both `@adh-sdk/auth/client` and
+`@adh-sdk/auth/server`.
+**Rationale**: The server reads the session cookie's tenant and subject, and
+the browser reads the stored token's; one copy of the decode keeps the two
+from disagreeing, and a server entry may not import a client-only module
+(Next.js would hand it a client reference, not the function). The data
+package's own claim type went with it, since the shared-export check refuses
+a second export of the same name. (workspace-load-perf phase 7.)
+**Approved**: pending
+
+**Decision**: The session cookie sync is opt-in, keyed on the token's `exp`
+through a storage marker, and DELETEs with `keepalive`.
+**Rationale**: Only a site with a server workspace gate (the hub) needs the
+cookie, so no other site sends a request it does not use. Every refresh
+fires a session change, and `exp` is what changes when a cookie needs
+re-setting, so a marker on it turns the routine refresh into no request.
+Sign-out usually navigates away at once, and a plain DELETE would be
+cancelled with the page. (workspace-load-perf phase 7.)
+**Approved**: pending
+
+**Decision**: The cookie's `Max-Age` is the token's remaining life less 30
+seconds, and the server reader refuses an expired value rather than trusting
+`Max-Age`.
+**Rationale**: A cookie that outlives its token would make the server render
+for a session the backend will refuse; the skew covers clock drift, and the
+reader's own `exp` check covers a browser that keeps the cookie anyway.
+**Approved**: pending

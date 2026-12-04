@@ -2,7 +2,7 @@
 id: ec6e6ca5-8780-4ce2-8b3a-087adc50ed35
 title: "Resource Data"
 type: ingredient
-version: 1.4.0
+version: 1.5.0
 status: review
 language: en
 created: 2026-09-24
@@ -160,6 +160,23 @@ app is a consumer of this contract, not part of it.
 - **use-tenant-id-memoized**: The tenant-id read state MUST read the current
   access token once per render and MUST memoize the derived tenant id on the
   token's own identity.
+- **use-tenant-id-session-hint**: When storage holds no access token (always
+  so during a server render), the tenant-id read state MUST return the
+  `tenantId` of the session hint (`SessionHintContext`, exported from
+  `tenant.ts`) that a workspace server seed provides above it, and no value
+  when there is no hint. When a token is stored, the token's tenant MUST win
+  over the hint. The hint names the session cookie's tenant and subject,
+  never the token.
+- **tenant-claims-shared-decode**: The token-claims decoder and the tenant-id
+  derivation MUST delegate to the Auth Client's server-safe claim readers
+  (`jwtClaims`, `tokenTenantId`), so a server reading the session cookie and
+  the browser reading storage derive the same tenant from the same token.
+- **hooks-bind-render-client**: The resource-item read state, the
+  resource-item writer, the resource-item prefetch and the resource-list read
+  state MUST take their cache client from the query cache's consumer accessor
+  (`useToolkitQueryClient`), so during a server render they read the
+  render's client, the one a server seed writes, and in the browser the
+  toolkit singleton.
 - **resource-item-key-shape**: The resource-item cache-key builder, given a
   tenant id, a cache key, and an item id, MUST return the ordered tuple
   `('resource-item', tenantId, cacheKey, id)`. It is public, and the read
@@ -524,7 +541,10 @@ component.
 | resource-data-106 | cached-workspace-owner | caching `'acme'` as subject `'user-a'`, then reading as `'user-b'`, then as `'user-a'` | null, then `'acme'` |
 | resource-data-107 | cached-workspace-owner | caching `'acme'` as `'user-a'`, then reading signed out; caching `'globex'` signed out, then reading as `'user-a'` | null; then `'acme'` (the signed-out write wrote nothing) |
 | resource-data-108 | cached-workspace-owner | the storage key holds the bare slug `'acme'` (the earlier format) and `'user-a'` is signed in | null; after caching `'acme'` as `'user-a'`, `'acme'` |
-
+| resource-data-109 | use-tenant-id-session-hint | the tenant-id read state under a session hint naming tenant `hinted`, with no stored token (test "falls back to the hint when storage holds no token") | returns `hinted` |
+| resource-data-110 | use-tenant-id-session-hint | the same, with a stored token whose tenant is `from-token` (test "prefers the token's tenant over the hint") | returns `from-token` |
+| resource-data-111 | use-tenant-id-session-hint | the tenant-id read state with no stored token and no hint (test "is null with neither") | returns no value |
+| resource-data-112 | hooks-bind-render-client | a server render, under one cache provider, of the resource-item and resource-list read states after their keys were written through the consumer accessor (query-cache test "every toolkit hook under the provider reads what was written to its client") | both read the written values |
 ## Edge Cases
 
 - **Null/empty input**: The tenant-id derivation and the token-claims
@@ -935,6 +955,7 @@ one.
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.5.0 | 2026-12-03 | Mike Fullerton | useTenantId falls back to the server seed's session hint (SessionHintContext) when storage holds no token, the token winning; the claim decode delegates to auth's server-safe jwtClaims/tokenTenantId; the item and list hooks bind the consumer accessor's client; vectors 109-112. |
 | 1.4.0 | 2026-12-03 | Mike Fullerton | Key builders are public (resourceListQueryKey(tenantId, cacheKey), resourceItemQueryKey(tenantId, cacheKey, id)); prefetchResourceList and prefetchResourceItem warm an entry outside React with the read states' options, skipping fresh data, sharing one quiet-prefetch path with the hover prefetch, whose cleanup leaves an observed failed entry alone; the warm context's optional route root and workspaceFeaturePath; the FirstReadQuery type; the cached workspace records its owner's token subject and answers only that user; vectors 093-101 and 104-108, 072 amended. |
 | 1.3.0 | 2026-11-25 | Mike Fullerton | Workspace client follows the branch: workspacesApi.listAll reads through v1List (fromV1, slug cursor) under its own workspace-rows key, notifyWorkspacesChanged sweeps both keys and marks its own event for onWorkspacesChangedElsewhere, the slug check reads /api/v1/handles, and the hand-written WorkspaceRow is held to the spec by the adh-api-types wire-fit gate. |
 | 1.2.2 | 2026-11-14 | Mike Fullerton | Conformance tests added (client-helpers, config, workspaces, ftd-storage, http, tenant, use-resource-item, use-resource-list, workspace-prefs, workspaces-changed; 85 of 85 vectors); vectors 075-077 and their two requirements corrected to the source's real /api/v1/account endpoints; unit-test-coverage now passed. |

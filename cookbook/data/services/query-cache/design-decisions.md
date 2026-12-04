@@ -67,13 +67,31 @@ cannot reach; together the pair cover every tab.
 cache into the browser singleton — there is no `dehydrate`/`HydrationBoundary`
 call anywhere in this file — so any data fetched while rendering on the
 server is discarded, and the browser singleton's first read of the same
-key always starts from an empty cache.
+key starts from whatever the browser itself holds. The one path that carries
+a server read to the browser is the workspace bootstrap's server seed
+(`WorkspaceServerSeed`, see the Workspace Bootstrap recipe), which hands the
+browser the wire body and hydrates only for the same user.
 **Rationale**: This is the direct, and non-obvious, consequence of the
 fresh-per-request server client decision above: since a server-rendered
 client is never reused, nothing exists at the point a request finishes to
 hand its data to a later browser singleton that did not exist yet. A
 developer reading only the browser-side singleton behavior could otherwise
 expect server-fetched data to "already be there" on first paint.
+**Approved**: pending
+
+**Decision**: During a server render the provider pins one client in
+component state (made once, on its first render) and publishes it through
+the library's context, and the consumer accessor reads that context on the
+server only.
+**Rationale**: `getToolkitQueryClient()` answers every server call with a new
+client, so before this each hook in a server render bound a client of its
+own, and a server component's seed could reach none of them. Pinning one
+client per provider instance keeps one render's data in one client and
+shares nothing between renders; reading context on the server only leaves
+the browser exactly as it was (the singleton, whatever a host mounts). A
+nested provider reuses the enclosing one's client, whoever made it, so a
+seed written under the outer provider is visible under the inner one.
+(workspace-load-perf phase 7.)
 **Approved**: pending
 
 **Decision**: The long-retention cache-key prefixes are fixed in the cache-client factory and not exposed through a caller-facing setter.

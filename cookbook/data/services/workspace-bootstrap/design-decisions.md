@@ -30,3 +30,15 @@
 **Decision**: The seed never overwrites a key holding data newer than the request's start.
 **Rationale**: A prefs PUT or an invalidation's refetch that lands while the bootstrap is in flight carries newer data than the bootstrap's snapshot; overwriting it would roll the cache back.
 **Approved**: pending
+
+**Decision**: `writeWorkspaceBootstrap` is the seed without its session check, and the seed calls it.
+**Rationale**: On the server there is no token in storage to check against; the session is the cookie's, which the server component already read. Splitting the write out lets the server seed reuse every key rule without a second copy, and filing the answer under its resolved slug's bootstrap key inside the write replaces the start's own `~home` filing. (workspace-load-perf phase 7.)
+**Approved**: pending
+
+**Decision**: The server reads the bootstrap with `fetch` straight to the backend, on its own entry `@adh-sdk/data/server`, and hands the browser the wire body unmapped.
+**Rationale**: The browser client goes through `authedJson`, which reads storage and refreshes tokens: neither exists on the server. The mapping helpers sit in modules marked "use client", which a server module receives as client references, so the mapping runs in `WorkspaceServerSeed` instead. The read never throws, so a slow or failed backend costs the page its head start and nothing more.
+**Approved**: pending
+
+**Decision**: In the browser the seed hydrates through a `HydrationBoundary` from a scratch client, and only for the same subject.
+**Rationale**: Writing straight into the browser singleton during render would notify its subscribers mid-render and could roll back an entry the browser already holds newer (an IndexedDB restore). The boundary adds new keys during render and replaces an existing one only when the seed is newer, in an effect. Checking the subject guards against a cookie that outlived a sign-out whose DELETE failed.
+**Approved**: pending

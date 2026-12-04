@@ -2,7 +2,7 @@
 id: 201572ee-2e0f-4839-94f5-252f8044c4bf
 title: "Ecosystems"
 type: ingredient
-version: 2.5.0
+version: 2.6.0
 status: review
 language: en
 created: 2026-09-24
@@ -378,10 +378,13 @@ any of it in these sources.
 - **workspace-default-hook-query-key**: The query's cache key MUST include
   the tenant id and the workspace slug (or an explicit absent marker when
   none is given), so the cache entry is scoped per tenant and per slug.
-- **workspace-default-hook-shared-client**: The query MUST use one
-  module-scoped shared query client explicitly rather than a client from
-  ambient context, so the cache entry is shared platform-wide across every
-  mounting host.
+- **workspace-default-hook-shared-client**: In the browser the query MUST
+  use one module-scoped shared query client explicitly rather than a client
+  from ambient context, so the cache entry is shared platform-wide across
+  every mounting host. It takes it from the query cache's consumer accessor
+  (`useToolkitQueryClient`), which during a server render answers the
+  render's client instead, so a workspace server seed reaches the query
+  there too.
 - **workspace-default-hook-result-shape**: The query's result MUST expose
   the resolved ecosystem id (or nothing), `canManage` (defaulting to
   `true`), whether the last read failed (including a background re-read
@@ -534,11 +537,14 @@ any of it in these sources.
 - **features-provisioned-query-gated**: The provisioned-features query MUST
   be disabled while the ecosystem id is nothing, undefined, or empty.
 - **features-hooks-shared-client**: The feature queries and mutations MUST
-  pass the toolkit's module-singleton query client explicitly, as the
-  workspace-default-ecosystem query does, and MUST NOT read a client from
-  ambient context, so every feature cache key lives on that one client and a
-  caller that seeds or invalidates it (the workspace bootstrap) reaches the
-  entries the hooks read whether or not the host mounts its own client.
+  pass the toolkit's module-singleton query client explicitly in the
+  browser, as the workspace-default-ecosystem query does, and MUST NOT read a
+  host's client from ambient context there, so every feature cache key lives
+  on that one client and a caller that seeds or invalidates it (the
+  workspace bootstrap) reaches the entries the hooks read whether or not the
+  host mounts its own client. Both take the client from the query cache's
+  consumer accessor, which during a server render answers the render's
+  client.
 - **features-provision-writes-cache-then-invalidates**: Provisioning, on
   success, MUST first write the returned full list into the
   provisioned-features cache entry and then invalidate that same entry, so
@@ -812,7 +818,7 @@ owns accessibility presentation.
 | ecosystems-075 | feature-row-label | Rows Users, Product roles, Sign-up list and Sets each standing on `["users"]`, Gaming on `["gaming","gamification"]`, and Settings on none; the catalog labels `users` as `Customers` | The rows read `Customers`, `Product roles`, `Sign-up list`, `Sets`, `Gaming`, `Settings`; only the Users row owns `users`, and no row owns `gaming` |
 | ecosystems-076 | features-query-keys-exported, workspace-default-hook-key-builder, hub-ecosystem-key-builder | The exported key builders for ecosystem `eco-1`, tenant `t-1` and workspace `acme`, and for no workspace slug (test: `workspace-bootstrap.test.ts`, "the exported key builders") | Catalog `["eco-features","catalog"]`; provisioned `["eco-features","eco-1"]`; availability `["eco-features","eco-1","availability"]`; default `["workspace-default-ecosystem","t-1","acme"]`, and `null` in the slug's place when none is given; hub `["workspace-hub-ecosystem","t-1","acme"]`, likewise `null` with no slug |
 | ecosystems-077 | features-provisioned-shape | Mapping a provisioned wire row that has no `provisioned_by` field at all (test: `workspace-bootstrap.test.ts`, "maps a feature row with no provisioned_by to provisionedBy null, never undefined") | Who provisioned it is nothing (`null`), never absent |
-
+| ecosystems-078 | workspace-default-hook-shared-client | a server render, under one cache provider, of the workspace-default-ecosystem query after its key was written through the consumer accessor (data test "the hooks read the seeded answers under the seed's tenant, and the rows are lent") | the query returns the written ecosystem id and `canManage` |
 ## Edge Cases
 
 - **Null/empty input**: A slug of `""` after lowercasing - the slug pattern
@@ -1117,7 +1123,9 @@ component.
   is a `@tanstack/react-query` wrapper implementing the **Workspace default
   resolution** group; it passes the module-scoped `useToolkitQueryClient()`
   singleton explicitly to `useQuery` rather than reading a client from
-  React context (**workspace-default-hook-shared-client**). Its cache key
+  React context (**workspace-default-hook-shared-client**). During a server
+  render `useToolkitQueryClient()` answers the render's client instead (see
+  the Query Cache recipe's **server-render-client**). Its cache key
   comes from the exported `workspaceDefaultEcosystemKey(tenantId,
   workspaceSlug)` (**workspace-default-hook-key-builder**).
 
@@ -1515,6 +1523,7 @@ nullable `ecosystemId` and send it unguarded (a known gap) (see #requirements/fe
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 2.6.0 | 2026-12-03 | Mike Fullerton | The workspace-default and feature hooks take the consumer accessor's client, the render's client during a server render; vector 078. |
 | 2.5.0 | 2026-12-03 | Mike Fullerton | Export the cache key builders the workspace bootstrap seeds (features-query-keys-exported, workspace-default-hook-key-builder, hub-ecosystem-key-builder) and the catalog/provisioned wire rows; a provisioned row's provisioned_by may be absent on the wire; vectors ecosystems-076, -077 |
 | 2.4.0 | 2026-12-02 | Mike Fullerton | feature-row-label: a feature's own row (the first standing on it alone) keeps the catalog label; later rows keep their names (ecosystems-075 now uses a differing catalog label) |
 | 2.3.0 | 2026-12-02 | Mike Fullerton | Hub-data ecosystems offer the Manage features button; no list row has a sublabel; a personal ecosystem reads by its individual owner's name; vector ecosystems-074 updated |
