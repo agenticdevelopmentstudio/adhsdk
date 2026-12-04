@@ -1,6 +1,6 @@
 {
   "name": "@adh-sdk/resource",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Generic resource-browsing UI: ResourceExplorer, landing/dialog/master-detail, and the rail-host & record-affordance host seams.",
   "license": "Apache-2.0",
   "type": "module",
