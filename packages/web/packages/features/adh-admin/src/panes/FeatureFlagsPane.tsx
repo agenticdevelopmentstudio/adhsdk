@@ -16,6 +16,7 @@ import {
   useCreateFlag,
   useUpdateFlag,
   useDeleteFlag,
+  flagRef,
   type FeatureFlag,
   type UpdateFlagBody,
 } from "../api/admin";
@@ -68,7 +69,14 @@ const FLAGS_KEY = ["admin", "flags"];
 /** The word an operator has to type to delete flags. Deliberately not a key and not the count. */
 const DELETE_WORD = "delete";
 
-/** The two words the State column sorts, searches and filters by. */
+/**
+ * A flag's row identity: its KEY. Not its id — a hub flag is listed with `id: 0` (it has no system
+ * serial), so every hub row shared one id and the list selected, toggled and keyed them as one.
+ * Keys are unique across the merged list (see the Feature Flags section of `api/admin.ts`).
+ */
+const flagRowId = (flag: FeatureFlag): string => flag.key;
+
+/** The two words the State column sorts and filters by. */
 function stateLabel(flag: FeatureFlag): string {
   return flag.enabled ? "Enabled" : "Disabled";
 }
@@ -116,9 +124,12 @@ export function FeatureFlagsPane({ help }: { help?: ReactNode } = {}) {
         key: "enabled",
         header: "State",
         width: "7rem",
-        // Sorted and searched by the WORDS, so the free-text box finds "enabled" and the column
-        // sorts into two blocks rather than by a boolean nobody can read.
+        // Sorted by the WORDS, so the column sorts into two blocks rather than by a boolean nobody
+        // can read. NOT searched: the box says "Key or description", and a state word matched
+        // inside it ("enabled", "disabled") turned a search for one key fragment into every row
+        // in that state. The State facet is the filter for state.
         value: stateLabel,
+        searchable: false,
         render: (flag) => (
           <Badge variant={flag.enabled ? "success" : "neutral"}>{stateLabel(flag)}</Badge>
         ),
@@ -134,7 +145,7 @@ export function FeatureFlagsPane({ help }: { help?: ReactNode } = {}) {
 
   const list = useEditableList<FeatureFlag>({
     rows: data,
-    getRowId: (flag) => String(flag.id),
+    getRowId: flagRowId,
     columns,
     facets,
     initialSort: { key: "key", dir: "asc" },
@@ -152,9 +163,12 @@ export function FeatureFlagsPane({ help }: { help?: ReactNode } = {}) {
    */
   const setEnabled = (enabled: boolean) => {
     const changing = selected.filter((flag) => flag.enabled !== enabled);
+    // Each item carries its own write address: a system flag goes to its serial id, a hub flag to
+    // the hub ecosystem's route by key. One item per selected row, so one write per flag.
+    const refs = new Map(changing.map((flag) => [flagRowId(flag), flagRef(flag)] as const));
     void toggleRun.run(
-      changing.map((flag) => ({ id: String(flag.id), label: flag.key })),
-      (item) => updateFlag.mutateAsync({ id: Number(item.id), changes: { enabled } }),
+      changing.map((flag) => ({ id: flagRowId(flag), label: flag.key })),
+      (item) => updateFlag.mutateAsync({ ref: refs.get(item.id)!, changes: { enabled } }),
     );
   };
 
@@ -255,9 +269,10 @@ export function FeatureFlagsPane({ help }: { help?: ReactNode } = {}) {
           onCancel={() => setConfirmDelete(false)}
           onConfirm={() => {
             setConfirmDelete(false);
+            const refs = new Map(selected.map((flag) => [flagRowId(flag), flagRef(flag)] as const));
             void deleteRun.run(
-              selected.map((flag) => ({ id: String(flag.id), label: flag.key })),
-              (item) => deleteFlag.mutateAsync(Number(item.id)),
+              selected.map((flag) => ({ id: flagRowId(flag), label: flag.key })),
+              (item) => deleteFlag.mutateAsync(refs.get(item.id)!),
             );
           }}
         />
@@ -302,7 +317,7 @@ export function FeatureFlagsPane({ help }: { help?: ReactNode } = {}) {
         <FlagDialog
           // Keyed by the row it is pointed at, so aiming the dialog at a different flag rebuilds its
           // state instead of carrying the previous row's typing across.
-          key={editing?.flag?.id ?? "new"}
+          key={editing?.flag ? `edit:${flagRowId(editing.flag)}` : "new"}
           open={editing !== null}
           flag={editing?.flag ?? null}
           existingKeys={allKeys}
@@ -354,6 +369,9 @@ export function FlagDialog({
   const focusOnAttach = useCallback((el: HTMLInputElement | null) => {
     el?.focus();
   }, []);
+  // A hub flag lives in the hub ecosystem's table, whose route keeps the key immutable — so its
+  // key input is locked, exactly as the per-ecosystem pane's edit dialog locks it.
+  const keyLocked = flag?.scope === "hub";
 
   // Every key EXCEPT this row's own: a flag is not a collision with itself, and counting it would
   // grey Save out on an untouched form and blame a name the operator never typed.
@@ -373,8 +391,9 @@ export function FlagDialog({
   // input is disabled. THIS dialog keeps the key editable in both modes — renaming a system flag
   // is something the admin page has always been able to do — so the blank and collision checks
   // apply throughout, against the OTHER rows' keys.
+  // A locked key is the hub dialog's case: nothing to check, so `editingMode` follows the lock.
   const blockedReason = flagFormBlockedReason(form, {
-    editingMode: false,
+    editingMode: keyLocked,
     existingKeys: otherKeys,
   });
   const canSave = dirty && blockedReason === null;
@@ -404,7 +423,7 @@ export function FlagDialog({
           changes.description = description.trim();
         }
         if (enabled !== initial.enabled) changes.enabled = enabled;
-        await updateFlag.mutateAsync({ id: flag.id, changes });
+        await updateFlag.mutateAsync({ ref: flagRef(flag), changes });
       } else {
         await createFlag.mutateAsync({
           key: trimmedKey,
@@ -432,6 +451,7 @@ export function FlagDialog({
               value={key}
               onChange={(e) => setKey(e.target.value)}
               className="font-mono"
+              disabled={keyLocked}
               ref={focusOnAttach}
             />
           </Field>

@@ -18,6 +18,7 @@ import {
   withV1Query,
 } from "./http";
 import { v1Id } from "@adh-sdk/data";
+import { ecosystemFeatureFlagsApi } from "@adh-sdk/data/ecosystem-config";
 import { fetchMemberships, type UserEcosystem } from "./memberships";
 import { fetchV1WindowPage, useWindowedList, type WindowedList } from "./windowed";
 
@@ -400,35 +401,59 @@ export function useDeleteUser() {
 
 // ── Feature Flags ────────────────────────────────────────────────────────
 //
-// `/api/v1/feature_flags` with no `ecosystem` param is the site-wide table
-// (system.feature_flags — global, no owner scope; public GET, admin mutations), so this
-// management view reads ONLY the system rows without any extra scope switch. The table is
-// keyed by a serial `id`, which the row still carries (an undeclared key passes through the
-// /v1 shape unchanged), and the item routes take that id in their `{key}` segment, so mutations
-// address rows by id — a flag's `key` can't be the row identity because the UI edits it in place.
+// `/api/v1/feature_flags` with no `ecosystem` param reads the backend's `GET /system/feature-flags`,
+// which is the site-wide `system.feature_flags` rows UNION the hub ecosystem's own product flags
+// (`ecosystem.feature_flags` under HUB_ECOSYSTEM_ID, relocated there by backend migration 0123).
+// The two halves live in different tables and are written through different routes:
+//
+//   - a SYSTEM row carries its serial `id`, and its item routes take that id in the `{key}`
+//     segment (`POST|DELETE /v1/feature_flags/{id}`) — the key is editable, so it can't address it;
+//   - a HUB row is projected with `id: 0` (it has no serial) and is addressed by its KEY on the
+//     hub ecosystem's flag route (`/v1/feature_flags/{key}` with `ecosystem=<hub>`), through the
+//     same `ecosystemFeatureFlagsApi` the per-ecosystem Feature Flags pane writes with. The
+//     ecosystem route keeps the key immutable.
+//
+// `id: 0` is therefore NOT an identity: fourteen hub rows all carried it, and a list keyed by id
+// selected, toggled and rendered them as one row. The row identity is the KEY — unique across both
+// halves (the backend's GET merges by key, and migration 0344's guard keeps the two tables from
+// sharing one) — and `scope` says which write route a row belongs to, so nothing below has to read
+// meaning into a magic id.
 //
 // The exported shape stays the camelCase one the panes consume; `toFlag` is the explicit mapper
 // (`created`/`updated` unix seconds → ISO strings).
 
 type FlagWire = SuccessBody<"/v1/feature_flags", "get">["data"][number] & { id: number };
 
-/** A system.feature_flags row (id, key, description, enabled, createdAt, updatedAt). */
+/** Which table — and therefore which write route — a flag row belongs to. */
+export type FlagScope = "system" | "hub";
+
+/** A row of the admin flag list: a system.feature_flags row, or a hub-ecosystem flag (id 0). */
 export interface FeatureFlag {
+  /** The system serial; `0` for a hub flag, which has none. Never a row identity — use `key`. */
   id: number;
   key: string;
   description: string;
   enabled: boolean;
+  scope: FlagScope;
   createdAt: string;
   updatedAt: string;
 }
-/** The create body: `key` required, `description`/`enabled` optional. */
+/** The create body: `key` required, `description`/`enabled` optional. Creates a SYSTEM flag. */
 export type CreateFlagBody = RequestBody<"/v1/feature_flags", "post">;
-/** The update body: every field optional (partial patch). */
+/** The update body: every field optional (partial patch). A hub flag's `key` cannot change. */
 export type UpdateFlagBody = {
   key?: string;
   description?: string;
   enabled?: boolean;
 };
+
+/** How a write addresses one flag: a system row by serial id, a hub flag by key. */
+export type FlagRef = { scope: "system"; id: number } | { scope: "hub"; key: string };
+
+/** The write address of a listed flag. */
+export function flagRef(flag: Pick<FeatureFlag, "id" | "key" | "scope">): FlagRef {
+  return flag.scope === "hub" ? { scope: "hub", key: flag.key } : { scope: "system", id: flag.id };
+}
 
 function toFlag(w: FlagWire): FeatureFlag {
   return {
@@ -436,6 +461,9 @@ function toFlag(w: FlagWire): FeatureFlag {
     key: w.key,
     description: w.description,
     enabled: w.enabled,
+    // The backend's one marker for "not a system row" (systemConfig.ts projects hub rows with
+    // id 0; a system serial starts at 1). Read here, once, into an explicit field.
+    scope: w.id === 0 ? "hub" : "system",
     createdAt: unixToIso(w.created),
     updatedAt: unixToIso(w.updated),
   };
@@ -463,22 +491,41 @@ export function useCreateFlag() {
   });
 }
 
+/**
+ * Write one flag's changes to the route its scope owns. A hub flag's `key` is immutable on the
+ * ecosystem route, so a key change aimed at one is refused here rather than silently dropped.
+ */
+export async function updateAdminFlag(ref: FlagRef, changes: UpdateFlagBody): Promise<void> {
+  if (ref.scope === "hub") {
+    if (changes.key !== undefined && changes.key !== ref.key) {
+      throw new Error(`"${ref.key}" is a hub flag; its key can't be renamed here.`);
+    }
+    await ecosystemFeatureFlagsApi.update(HUB_ECOSYSTEM_ID, ref.key, {
+      enabled: changes.enabled,
+      description: changes.description,
+    });
+    return;
+  }
+  await authedJson<FlagWire>(`/api/v1/feature_flags/${ref.id}`, {
+    method: "POST",
+    body: JSON.stringify(changes),
+  });
+}
+
+/** Delete one flag through the route its scope owns. */
+export async function deleteAdminFlag(ref: FlagRef): Promise<void> {
+  if (ref.scope === "hub") {
+    await ecosystemFeatureFlagsApi.delete(HUB_ECOSYSTEM_ID, ref.key);
+    return;
+  }
+  await authedRequest(`/api/v1/feature_flags/${ref.id}`, { method: "DELETE" });
+}
+
 export function useUpdateFlag() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async ({
-      id,
-      changes,
-    }: {
-      id: number;
-      changes: UpdateFlagBody;
-    }): Promise<FeatureFlag> =>
-      toFlag(
-        await authedJson<FlagWire>(`/api/v1/feature_flags/${id}`, {
-          method: "POST",
-          body: JSON.stringify(changes),
-        }),
-      ),
+    mutationFn: ({ ref, changes }: { ref: FlagRef; changes: UpdateFlagBody }) =>
+      updateAdminFlag(ref, changes),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["admin", "flags"] }),
   });
 }
@@ -486,8 +533,7 @@ export function useUpdateFlag() {
 export function useDeleteFlag() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (id: number) =>
-      authedRequest(`/api/v1/feature_flags/${id}`, { method: "DELETE" }),
+    mutationFn: (ref: FlagRef) => deleteAdminFlag(ref),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["admin", "flags"] }),
   });
 }

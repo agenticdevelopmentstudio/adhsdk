@@ -26,6 +26,7 @@ import {
 import { errorMessage } from "@adh-sdk/ui/lib/errors";
 import { useAction } from "@adh-sdk/ui/hooks/useAction";
 import { DataTable, type DataTableColumn } from "@adh-sdk/ui/components/data-table";
+import { isSortable, useEditableList, type EditableListColumn } from "@adh-sdk/ui/blocks";
 import { Input } from "@adh-sdk/ui/components/input";
 import { Button } from "@adh-sdk/ui/components/button";
 import { Checkbox } from "@adh-sdk/ui/components/checkbox";
@@ -50,6 +51,12 @@ import { DetailsPane, useReportBusy, useReportSettingsDirty } from "@adh-sdk/res
  * fresh array on every render while the query is pending, re-running the memo keyed on it.
  */
 const NO_FLAGS: EcosystemFeatureFlag[] = [];
+
+/** A flag's row identity — the key, which the ecosystem's table keeps unique and immutable. */
+const flagRowId = (flag: EcosystemFeatureFlag): string => flag.key;
+
+/** The State column's sort value: two readable blocks rather than a boolean. */
+const stateLabel = (flag: EcosystemFeatureFlag): string => (flag.enabled ? "Enabled" : "Disabled");
 
 /**
  * Per-product FEATURE FLAGS pane, scoped to one ecosystem — the per-ecosystem analogue of the admin
@@ -95,7 +102,6 @@ export function FeatureFlagsPane({
     onSuccess: () => queryClient.invalidateQueries({ queryKey }),
   });
 
-  const [filter, setFilter] = useState("");
   const [creating, setCreating] = useState(false);
   const [editing, setEditing] = useState<EcosystemFeatureFlag | null>(null);
   const [dialogDirty, setDialogDirty] = useState(false);
@@ -109,21 +115,10 @@ export function FeatureFlagsPane({
   // (a no-op outside a SettingsDirtyProvider) — same wiring as the other settings panes.
   useReportSettingsDirty("ecosystem-feature-flags", dialogDirty);
 
-  // The list is already alphabetized by the api layer; `allFlags` feeds lookups + the collision
-  // guard, `visibleFlags` is the filtered projection the table shows.
+  // `allFlags` feeds lookups + the collision guard. The filter and the sort are the shared list
+  // hook's (`useEditableList`), driven by each column's `value`/`searchable` below — so this pane
+  // and the admin Feature Flags page filter and sort by one rule rather than two hand-written ones.
   const allFlags = flagsQuery.data ?? NO_FLAGS;
-  const query = filter.trim().toLowerCase();
-  const visibleFlags = useMemo(
-    () =>
-      query
-        ? allFlags.filter(
-            (f) =>
-              f.key.toLowerCase().includes(query) ||
-              f.description.toLowerCase().includes(query),
-          )
-        : allFlags,
-    [allFlags, query],
-  );
 
   function openDelete(flag: EcosystemFeatureFlag) {
     setDeleteError(null);
@@ -143,11 +138,17 @@ export function FeatureFlagsPane({
     }
   }
 
-  const columns: DataTableColumn<EcosystemFeatureFlag>[] = [
+  // Rebuilt each render (as before): the cells close over this render's mutation and setters, and a
+  // flag list is a few dozen rows, so the shared hook re-deriving its view is not worth a memo.
+  const columns: EditableListColumn<EcosystemFeatureFlag>[] = [
     {
       key: "enabled",
       header: "Enabled",
       width: "6rem",
+      // Sorts by state; NOT searched — the box filters by key or description only, and a state
+      // word ("enabled") matching here would return every row in that state.
+      value: stateLabel,
+      searchable: false,
       render: (flag) => (
         <Checkbox
           aria-label={`Enabled — ${flag.key}`}
@@ -162,6 +163,7 @@ export function FeatureFlagsPane({
       key: "key",
       header: "Key",
       width: "20rem",
+      value: (flag) => flag.key,
       render: (flag) => (
         <span className="block truncate font-mono text-sm text-apt-text" title={flag.key}>
           {flag.key}
@@ -172,6 +174,7 @@ export function FeatureFlagsPane({
       key: "description",
       header: "Description",
       width: "minmax(0,1fr)",
+      value: (flag) => flag.description,
       render: (flag) => (
         <span className="block truncate text-sm text-apt-text-muted" title={flag.description}>
           {flag.description || "—"}
@@ -207,6 +210,23 @@ export function FeatureFlagsPane({
     },
   ];
 
+  const list = useEditableList<EcosystemFeatureFlag>({
+    rows: allFlags,
+    getRowId: flagRowId,
+    columns,
+    initialSort: { key: "key", dir: "asc" },
+  });
+
+  const tableColumns: DataTableColumn<EcosystemFeatureFlag>[] = columns.map((col) => ({
+    key: col.key,
+    header: col.header,
+    render: col.render ? (row: EcosystemFeatureFlag) => col.render!(row) : undefined,
+    sortable: isSortable(col),
+    width: col.width,
+    align: col.align,
+    resizable: col.resizable,
+  }));
+
   if (!ecosystemId) {
     return (
       <div className="min-h-0 flex-1 overflow-y-auto px-6 py-6">
@@ -227,8 +247,8 @@ export function FeatureFlagsPane({
         <div className="flex items-center gap-2">
           <Input
             type="search"
-            value={filter}
-            onChange={(e) => setFilter(e.target.value)}
+            value={list.search}
+            onChange={(e) => list.setSearch(e.target.value)}
             placeholder="Filter flags…"
             aria-label="Filter feature flags by key or description"
             className="max-w-xs"
@@ -256,12 +276,14 @@ export function FeatureFlagsPane({
         )}
 
         <DataTable<EcosystemFeatureFlag>
-          columns={columns}
-          rows={visibleFlags}
-          getRowId={(flag) => flag.key}
+          columns={tableColumns}
+          rows={list.rows}
+          getRowId={flagRowId}
+          sort={list.sort ?? undefined}
+          onSortChange={list.setSort}
           loading={flagsQuery.isPending}
           emptyLabel={
-            query && allFlags.length > 0
+            list.filtered && allFlags.length > 0
               ? "No flags match your filter."
               : "No feature flags yet."
           }

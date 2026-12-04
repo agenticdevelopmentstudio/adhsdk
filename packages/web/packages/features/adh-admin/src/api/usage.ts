@@ -58,7 +58,7 @@ export function useSetEnforcement() {
         });
         return;
       }
-      await updateFlag.mutateAsync({ id: flagId, changes: { enabled } });
+      await updateFlag.mutateAsync({ ref: { scope: "system", id: flagId }, changes: { enabled } });
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ["admin", "usage", "enforcement"] }),
   });
