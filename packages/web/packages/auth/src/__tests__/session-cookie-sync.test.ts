@@ -232,9 +232,11 @@ describe('configureSessionCookieSync', () => {
     await flush()
     expect(reporter).toHaveBeenCalledTimes(1)
     expect(localStorage.getItem(MARKER)).toBeNull()
-    // A network error is reported the same way.
+    // A network error is reported the same way. Its message is this test's own: the reporter
+    // drops a repeat of the same message and context for a minute, across tests, and the
+    // network-error test above already reported a bare 'Failed to fetch' from a change sync.
     fetchMock.mockImplementationOnce(async () => {
-      throw new TypeError('Failed to fetch')
+      throw new TypeError('Failed to fetch (sign-in POST)')
     })
     signIn(5600)
     await flush()
