@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { FLAG, type FlagKey } from '../flags'
 
 describe('@adh-sdk/adh/flags', () => {
-  it('keeps every shipped flag key byte-identical to the pre-split vocabulary', () => {
+  it('pins every flag key to the name the backend gives it (migration 0346)', () => {
     expect(FLAG).toEqual({
       newUserSignups: 'users-signups',
       newUserInvitations: 'users-invitations',
