@@ -214,7 +214,7 @@ export function saveBlockedReason(draft: PersonaDraft): SaveBlock | null {
  *  - `renderKnowledgeBases` — the Knowledge Bases browser (a separate feature package this one
  *    doesn't depend on);
  *  - `renderIntegrations` — the provider-config pane scoped to the ecosystem this persona OWNS
- *    (same @adh-sdk/integrations pane the Products FTD mounts for a product's ecosystem —
+ *    (same @adh-integrations/integrations pane the Products FTD mounts for a product's ecosystem —
  *    a persona is an ecosystem too, and its integrations are reached by going into it rather than
  *    from a destination picker; see the Integrations facet below).
  * Each is optional, and omitting one degrades rather than breaks: the affordance is hidden (profile
@@ -286,7 +286,7 @@ export function PersonaEditor({
    *  transfer mutation live in the host; this package stays host-agnostic. Omitted ⇒ no section. */
   renderTransferOwnership?: (persona: Persona) => ReactNode;
   /** Renders the integrations pane scoped to the persona's OWNED ecosystem (the Integrations
-   *  facet) — @adh-sdk/integrations' IntegrationsPane is a separate feature package this
+   *  facet) — @adh-integrations/integrations' IntegrationsPane is a separate feature package this
    *  one doesn't depend on, so the host injects it, the same seam shape as renderKnowledgeBases.
    *  Omit to show a "not available in this view" notice instead. */
   renderIntegrations?: (ecosystemId: string) => ReactNode;
@@ -614,7 +614,7 @@ export function PersonaEditor({
       // are reached by going INTO it (this facet) rather than from the workspace-level
       // Integrations destination picker, which deliberately dropped personas (see
       // agenticdeveloperhub's IntegrationsRoute doc comment). Host-injected because
-      // @adh-sdk/integrations is a sibling package this one doesn't depend on — same seam
+      // @adh-integrations/integrations is a sibling package this one doesn't depend on — same seam
       // shape as Knowledge/Memory above. Gated behind the first save and the owned ecosystem
       // existing, same as Memory.
       render: () => {
