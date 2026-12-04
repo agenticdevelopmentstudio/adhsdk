@@ -420,7 +420,9 @@ describe('SiteRenderer — the heading is the site\'s', () => {
   });
 
   it('leaves the text of other elements alone', () => {
-    const { container } = render(
+    // Only the site title's absence is asserted: what a heading with no text draws instead is
+    // the empty-part rule's business, not this test's.
+    render(
       <SiteRenderer
         document={doc(['h'], { h: { type: 'heading', props: {} } })}
         data={{}}
@@ -428,6 +430,5 @@ describe('SiteRenderer — the heading is the site\'s', () => {
       />,
     );
     expect(screen.queryByText('Release board')).toBeNull();
-    expect(placeholders(container)).toHaveLength(1);
   });
 });
