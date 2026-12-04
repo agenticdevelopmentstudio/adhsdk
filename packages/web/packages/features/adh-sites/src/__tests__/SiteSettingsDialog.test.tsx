@@ -27,6 +27,7 @@ const hooks = vi.hoisted(() => {
     },
     site: null as AdhManagedSite | null,
     placeholder: false,
+    readError: null as Error | null,
   };
 });
 
@@ -40,8 +41,8 @@ vi.mock("@adh-sdk/data/adh-sites", async (importOriginal) => {
       data: hooks.site ?? undefined,
       isPlaceholderData: hooks.placeholder,
       isPending: hooks.site === null,
-      isError: false,
-      error: null,
+      isError: hooks.readError !== null,
+      error: hooks.readError,
     }),
     validateManagedSiteDocument: vi.fn(async () => ({ valid: true, errors: [], truncated: false })),
   };
@@ -115,6 +116,7 @@ beforeEach(() => {
   navigate.mockReset();
   hooks.site = managed();
   hooks.placeholder = false;
+  hooks.readError = null;
   for (const m of Object.values(hooks.mutations)) {
     m.mutate.mockReset();
     m.reset.mockReset();
@@ -162,6 +164,24 @@ describe("SiteSettingsDialog", () => {
     // Taking the document is not an edit of the layout.
     expect(section("Layout").querySelector('[aria-label="unsaved changes"]')).toBeNull();
     expect(section("General").querySelector('[aria-label="unsaved changes"]')).not.toBeNull();
+  });
+
+  it("stays open on the row with the draft when the site's first read fails, and says so", () => {
+    hooks.site = managed({ document: undefined });
+    hooks.placeholder = true;
+    const view = renderDialog(true, "general");
+    fireEvent.change(screen.getByLabelText("Title"), { target: { value: "Renamed" } });
+
+    // TanStack drops the placeholder when the first read fails: no data, an error.
+    hooks.site = null;
+    hooks.placeholder = false;
+    hooks.readError = new Error("Server error");
+    view.refresh();
+    expect(screen.getByRole("dialog", { name: "Site settings" })).toBeInTheDocument();
+    expect(screen.getByLabelText("Title")).toHaveValue("Renamed");
+    expect(screen.getByText("Couldn't read the site: Server error")).toBeInTheDocument();
+    fireEvent.click(section("Layout"));
+    expect(screen.getByText("The layout shows once the site can be read.")).toBeInTheDocument();
   });
 
   it("sends one update with only the changed fields and goes to the saved slug", () => {

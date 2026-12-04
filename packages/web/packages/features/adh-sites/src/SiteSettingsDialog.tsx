@@ -95,9 +95,21 @@ export function SiteSettingsDialog({
   // The list's row first, so the dialog opens at once; the Page topic behind it shows a missing
   // site or a failed read.
   const query = useManagedSite(canManage ? ecosystemId : undefined, slug, { frameFromList: true });
-  if (!canManage || !query.data) return null;
+  // The last copy of this site drawn. A first read that fails drops the list row's placeholder,
+  // and unmounting the editor then would take the draft with it: the editor stays, on this copy,
+  // and says the read failed.
+  const [known, setKnown] = useState<AdhManagedSite | undefined>(query.data);
+  if (query.data !== undefined && query.data !== known) setKnown(query.data);
+  const site = query.data ?? (known?.slug === slug ? known : undefined);
+  if (!canManage || !site) return null;
+  const loaded = query.data !== undefined && !query.isPlaceholderData;
   return (
-    <SiteSettingsEditor site={query.data} loaded={!query.isPlaceholderData} initialSection={initialSection} />
+    <SiteSettingsEditor
+      site={site}
+      loaded={loaded}
+      loadError={!loaded && query.isError ? (query.error?.message ?? "Couldn't read the site.") : undefined}
+      initialSection={initialSection}
+    />
   );
 }
 
@@ -126,14 +138,19 @@ function lifespanSentence(site: AdhManagedSite, now: number): string {
 
 type Faults = { errors: AdhSiteValidationError[]; truncated: boolean };
 
-/** The dialog for a site known at least from its list row. `loaded` once the site's own read lands. */
+/**
+ * The dialog for a site known at least from its list row. `loaded` once the site's own read
+ * lands; `loadError` while that read has failed and the dialog draws from the row.
+ */
 function SiteSettingsEditor({
   site,
   loaded,
+  loadError,
   initialSection,
 }: {
   site: AdhManagedSite;
   loaded: boolean;
+  loadError: string | undefined;
   initialSection: SiteSettingsSectionKey;
 }): ReactElement {
   const { ecosystemId, siteHandle, navigate, now } = useSitesContext();
@@ -175,7 +192,9 @@ function SiteSettingsEditor({
   const reservedSlug = patch?.slug !== undefined && RESERVED_SITE_SLUG_SET.has(patch.slug);
   const savedSlugError = SLUG_ERRORS[siteRefusalCode(update.error) ?? ""];
   const slugError = reservedSlug ? SLUG_ERRORS.slug_reserved : savedSlugError;
-  const footerError = checkError ?? (update.error && !savedSlugError ? update.error.message : undefined);
+  const readError = loadError === undefined ? undefined : `Couldn't read the site: ${loadError}`;
+  const footerError =
+    checkError ?? (update.error && !savedSlugError ? update.error.message : undefined) ?? readError;
 
   const sections: RecordSettingsSection[] = [
     { key: "general", label: "General", dirty: changed.has("general"), error: Boolean(slugError) },
@@ -338,6 +357,8 @@ function SiteSettingsEditor({
           )}
           {form.document ? (
             <SiteArranger document={form.document} onChange={changeDocument} sampleData={sampleData} disabled={busy} />
+          ) : readError ? (
+            <p className="text-xs text-apt-text-muted">The layout shows once the site can be read.</p>
           ) : (
             <TableSkeleton label="Loading the layout" />
           )}
