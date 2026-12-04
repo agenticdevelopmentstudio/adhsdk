@@ -4,7 +4,7 @@
     "id": "14a8624d-5527-47e5-9513-1727910a5f47",
     "title": "Workspace Switching",
     "type": "ingredient",
-    "version": "1.0.1",
+    "version": "1.1.0",
     "status": "review",
     "language": "en",
     "created": "2026-11-25",
@@ -40,7 +40,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "f36a61cd5b0607f6",
+  "synced": "26dcbe54acffe2e2",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

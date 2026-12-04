@@ -89,6 +89,23 @@
 - **use-tenant-id-memoized**: The tenant-id read state MUST read the current
   access token once per render and MUST memoize the derived tenant id on the
   token's own identity.
+- **use-tenant-id-session-hint**: When storage holds no access token (always
+  so during a server render), the tenant-id read state MUST return the
+  `tenantId` of the session hint (`SessionHintContext`, exported from
+  `tenant.ts`) that a workspace server seed provides above it, and no value
+  when there is no hint. When a token is stored, the token's tenant MUST win
+  over the hint. The hint names the session cookie's tenant and subject,
+  never the token.
+- **tenant-claims-shared-decode**: The token-claims decoder and the tenant-id
+  derivation MUST delegate to the Auth Client's server-safe claim readers
+  (`jwtClaims`, `tokenTenantId`), so a server reading the session cookie and
+  the browser reading storage derive the same tenant from the same token.
+- **hooks-bind-render-client**: The resource-item read state, the
+  resource-item writer, the resource-item prefetch and the resource-list read
+  state MUST take their cache client from the query cache's consumer accessor
+  (`useToolkitQueryClient`), so during a server render they read the
+  render's client, the one a server seed writes, and in the browser the
+  toolkit singleton.
 - **resource-item-key-shape**: The resource-item cache-key builder, given a
   tenant id, a cache key, and an item id, MUST return the ordered tuple
   `('resource-item', tenantId, cacheKey, id)`. It is public, and the read

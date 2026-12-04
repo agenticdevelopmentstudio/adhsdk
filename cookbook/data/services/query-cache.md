@@ -2,7 +2,7 @@
 id: 0fcd16c1-a8da-4184-b63f-97b68ed6378d
 title: "Query Cache"
 type: ingredient
-version: 1.5.0
+version: 1.6.0
 status: review
 language: en
 created: 2026-09-24
@@ -75,23 +75,39 @@ has no visual surface of its own. It also carries a sequential batch runner that
   constructed on the first such call to the singleton cache accessor — via
   the cache-client factory immediately followed by the session-watch guard —
   and MUST NOT be reconstructed by any later call.
-- **provider-uses-singleton**: The cache provider component MUST render its
-  underlying cache-provider wrapper with the singleton cache accessor's
-  return value as the client it publishes.
+- **provider-uses-singleton**: In the browser, the cache provider component
+  MUST render its underlying cache-provider wrapper with the singleton cache
+  accessor's return value as the client it publishes. During a server render
+  it publishes the render's client instead (**server-render-client**).
 - **provider-nesting-is-idempotent**: Rendering one instance of the cache
   provider component inside another MUST publish the identical cache-client
   instance to both levels, never two distinct clients.
-- **provider-siblings-share-client**: Two independently mounted, non-nested
-  trees each rendering the cache provider component MUST also resolve to the
-  identical cache-client instance.
-- **hook-ignores-ancestor-context**: The consumer accessor MUST return the
-  toolkit singleton from the singleton cache accessor regardless of any
+- **provider-siblings-share-client**: In the browser, two independently
+  mounted, non-nested trees each rendering the cache provider component MUST
+  also resolve to the identical cache-client instance.
+- **hook-ignores-ancestor-context**: In the browser, the consumer accessor
+  MUST return the toolkit singleton from the singleton cache accessor regardless of any
   cache-provider component mounted above the calling component — including
   one supplying a different cache-client instance built on the same
   underlying cache library.
 - **hook-usable-without-provider**: The consumer accessor MUST return a
   usable cache client when called with no cache provider component of any
   kind mounted above the caller at all.
+- **server-render-client**: With no interactive host environment present (a
+  server render), the cache provider component MUST publish ONE client for
+  the whole render: the client an enclosing cache provider already
+  publishes, when there is one, else a new client from the singleton cache
+  accessor, made on the provider's first render and kept for the rest of
+  that render. A client passed to the provider MUST still win. The consumer
+  accessor MUST return the client the nearest enclosing provider publishes,
+  else a new client from the singleton cache accessor. So a value a server
+  component writes through the consumer accessor reaches every hook in the
+  same render, and no client, and so no cached data, is shared between two
+  renders.
+- **render-time-binds-use-consumer-accessor**: Every toolkit hook that binds
+  a cache client during render MUST take it from the consumer accessor, never
+  straight from the singleton cache accessor, so the same hook reads the
+  render's client on the server and the browser singleton in the browser.
 - **session-watch-registered-once**: The session-watch guard MUST run
   exactly once per browser-side client construction, bound at the point the
   browser singleton is created, and MUST NOT be re-bound by any later call
@@ -305,6 +321,12 @@ component.
 | query-cache-046 | persistence-server-importable | Read the server-safe persistence entry, then configure persistence through it | It carries no client-only marker, its constants are real values, and the query module reports persistence configured |
 | query-cache-047 | prefix-defaults-merge | Turn persistence on, then pin a pushed staleness function on resource-list; read the prefix's defaults | Both the retention and the staleness function are present |
 | query-cache-048 | pushed-stale-time | Pin a staleness function returning 1,800,000 ms on a prefix, then switch it to return the default staleness constant | A query under the prefix resolves to 1,800,000 ms, then to 300,000 ms |
+| query-cache-049 | server-render-client, render-time-binds-use-consumer-accessor | With no interactive host environment, render the toolkit's item, list, workspace-rows and workspace-ecosystem hooks to a string under one cache provider, after writing each one's key through the consumer accessor (test "every toolkit hook under the provider reads what was written to its client") | Every hook renders the written value |
+| query-cache-050 | server-render-client | With no interactive host environment, read the consumer accessor in two components of one render and inside a nested cache provider (test "hands every hook in one render the same client, and a nested provider reuses it") | All three are the identical client |
+| query-cache-051 | server-render-client | Render the same tree to a string twice, the first time writing a value through the consumer accessor (tests "never shares a client between two renders" and "does not leak one render seed into the next") | The two renders see different clients; the second does not see the first's value |
+| query-cache-052 | server-render-client | With no interactive host environment, render a cache provider given a client (test "honours a client passed to the provider") | The consumer accessor under it returns that client |
+| query-cache-053 | hook-usable-without-provider, server-render-client | With no interactive host environment and no provider of any kind, render a component that reads the consumer accessor (test "renders a hook with no provider above it without throwing, on a fresh client") | It renders without throwing, on a client that holds no entries |
+| query-cache-054 | hook-ignores-ancestor-context, provider-uses-singleton | In the browser, read the consumer accessor under the cache provider, with no provider, and under a host's own provider holding another client (test "is the singleton under a ToolkitQueryProvider, with none, and under a foreign provider") | All three are the browser singleton |
 ## Edge Cases
 
 - **Null/empty input**: the session-watch guard's initial last-seen subject
@@ -607,13 +629,31 @@ cannot reach; together the pair cover every tab.
 cache into the browser singleton — there is no `dehydrate`/`HydrationBoundary`
 call anywhere in this file — so any data fetched while rendering on the
 server is discarded, and the browser singleton's first read of the same
-key always starts from an empty cache.
+key starts from whatever the browser itself holds. The one path that carries
+a server read to the browser is the workspace bootstrap's server seed
+(`WorkspaceServerSeed`, see the Workspace Bootstrap recipe), which hands the
+browser the wire body and hydrates only for the same user.
 **Rationale**: This is the direct, and non-obvious, consequence of the
 fresh-per-request server client decision above: since a server-rendered
 client is never reused, nothing exists at the point a request finishes to
 hand its data to a later browser singleton that did not exist yet. A
 developer reading only the browser-side singleton behavior could otherwise
 expect server-fetched data to "already be there" on first paint.
+**Approved**: pending
+
+**Decision**: During a server render the provider pins one client in
+component state (made once, on its first render) and publishes it through
+the library's context, and the consumer accessor reads that context on the
+server only.
+**Rationale**: `getToolkitQueryClient()` answers every server call with a new
+client, so before this each hook in a server render bound a client of its
+own, and a server component's seed could reach none of them. Pinning one
+client per provider instance keeps one render's data in one client and
+shares nothing between renders; reading context on the server only leaves
+the browser exactly as it was (the singleton, whatever a host mounts). A
+nested provider reuses the enclosing one's client, whoever made it, so a
+seed written under the outer provider is visible under the inner one.
+(workspace-load-perf phase 7.)
 **Approved**: pending
 
 **Decision**: The long-retention cache-key prefixes are fixed in the cache-client factory and not exposed through a caller-facing setter.
@@ -672,6 +712,7 @@ transmitted, or exposed beyond that comparison.
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.6.0 | 2026-12-03 | Mike Fullerton | One query client per server render: the provider pins one client for the render (an enclosing provider's, else a new one), the consumer accessor reads it on the server only, and every render-time bind goes through the consumer accessor; the browser is unchanged; vectors 049-054. |
 | 1.5.0 | 2026-12-03 | Mike Fullerton | The default staleness window is exported; prefix pins merge rather than replace; the pushed-staleness pin for the workspace change stream |
 | 1.4.0 | 2026-12-03 | Mike Fullerton | Host-facing react-query re-exports, and opt-in IndexedDB persistence of an allowlisted slice of the cache |
 | 1.3.0 | 2026-11-13 | Mike Fullerton | useBatchRun moves to @adh-sdk/data/query, shared by the admin console and the hub |

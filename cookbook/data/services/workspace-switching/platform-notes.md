@@ -13,7 +13,7 @@
   preference seed. The row helpers are top-level Kotlin functions
   (`distinctBy { it.slug }` is the first-per-slug helper).
 - **React/Web**: The source. `use-workspaces.ts` (`useWorkspaces`, a
-  `useQuery` on `getToolkitQueryClient()` under `WORKSPACE_ROWS_QUERY_KEY`
+  `useQuery` on `useToolkitQueryClient()` under `WORKSPACE_ROWS_QUERY_KEY`
   with `retry: false`, and a module-scope `WeakMap<QueryClient, { readers,
   unsubscribe }>` that counts readers and subscribes through
   `onWorkspacesChangedElsewhere`); `workspace-rows.ts`

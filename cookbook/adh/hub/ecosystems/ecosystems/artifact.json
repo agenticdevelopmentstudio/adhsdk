@@ -4,7 +4,7 @@
     "id": "201572ee-2e0f-4839-94f5-252f8044c4bf",
     "title": "Ecosystems",
     "type": "ingredient",
-    "version": "2.5.0",
+    "version": "2.6.0",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
@@ -35,7 +35,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "9ed47f1d397e3f4b",
+  "synced": "89c11e940ba79f14",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

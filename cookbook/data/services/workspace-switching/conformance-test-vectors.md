@@ -16,4 +16,4 @@
 | workspace-switching-013 | preference-seed-read-each-render | mounted disabled with cache `'previous-user'`; cache becomes `'this-user'`; re-rendered enabled with the read pending | `slug: 'this-user'` |
 | workspace-switching-014 | preference-choose-survives-first-read | the first read is pending; `choose('acme')`; the read resolves `{ slug: 'me' }` | `slug` stays `'acme'` |
 | workspace-switching-015 | preference-choose-order, preference-choose-shows-at-once | the row read resolves `{ slug: 'me' }`; then `choose('acme')` | `slug: 'acme'` at once; the browser cache holds `'acme'`; the server write is called with `{ slug: 'acme' }` |
-
+| workspace-switching-016 | every-row-cache-entry | a server render, under one cache provider, of the every-row read state with `enabled: false`, after the workspace-rows key was written through the consumer accessor (query-cache test "every toolkit hook under the provider reads what was written to its client") | returns the written rows and issues no request |

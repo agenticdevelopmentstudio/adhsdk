@@ -109,4 +109,7 @@
 | resource-data-106 | cached-workspace-owner | caching `'acme'` as subject `'user-a'`, then reading as `'user-b'`, then as `'user-a'` | null, then `'acme'` |
 | resource-data-107 | cached-workspace-owner | caching `'acme'` as `'user-a'`, then reading signed out; caching `'globex'` signed out, then reading as `'user-a'` | null; then `'acme'` (the signed-out write wrote nothing) |
 | resource-data-108 | cached-workspace-owner | the storage key holds the bare slug `'acme'` (the earlier format) and `'user-a'` is signed in | null; after caching `'acme'` as `'user-a'`, `'acme'` |
-
+| resource-data-109 | use-tenant-id-session-hint | the tenant-id read state under a session hint naming tenant `hinted`, with no stored token (test "falls back to the hint when storage holds no token") | returns `hinted` |
+| resource-data-110 | use-tenant-id-session-hint | the same, with a stored token whose tenant is `from-token` (test "prefers the token's tenant over the hint") | returns `from-token` |
+| resource-data-111 | use-tenant-id-session-hint | the tenant-id read state with no stored token and no hint (test "is null with neither") | returns no value |
+| resource-data-112 | hooks-bind-render-client | a server render, under one cache provider, of the resource-item and resource-list read states after their keys were written through the consumer accessor (query-cache test "every toolkit hook under the provider reads what was written to its client") | both read the written values |

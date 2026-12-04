@@ -81,7 +81,9 @@
   is a `@tanstack/react-query` wrapper implementing the **Workspace default
   resolution** group; it passes the module-scoped `useToolkitQueryClient()`
   singleton explicitly to `useQuery` rather than reading a client from
-  React context (**workspace-default-hook-shared-client**). Its cache key
+  React context (**workspace-default-hook-shared-client**). During a server
+  render `useToolkitQueryClient()` answers the render's client instead (see
+  the Query Cache recipe's **server-render-client**). Its cache key
   comes from the exported `workspaceDefaultEcosystemKey(tenantId,
   workspaceSlug)` (**workspace-default-hook-key-builder**).
 

@@ -311,10 +311,13 @@
 - **workspace-default-hook-query-key**: The query's cache key MUST include
   the tenant id and the workspace slug (or an explicit absent marker when
   none is given), so the cache entry is scoped per tenant and per slug.
-- **workspace-default-hook-shared-client**: The query MUST use one
-  module-scoped shared query client explicitly rather than a client from
-  ambient context, so the cache entry is shared platform-wide across every
-  mounting host.
+- **workspace-default-hook-shared-client**: In the browser the query MUST
+  use one module-scoped shared query client explicitly rather than a client
+  from ambient context, so the cache entry is shared platform-wide across
+  every mounting host. It takes it from the query cache's consumer accessor
+  (`useToolkitQueryClient`), which during a server render answers the
+  render's client instead, so a workspace server seed reaches the query
+  there too.
 - **workspace-default-hook-result-shape**: The query's result MUST expose
   the resolved ecosystem id (or nothing), `canManage` (defaulting to
   `true`), whether the last read failed (including a background re-read
@@ -467,11 +470,14 @@
 - **features-provisioned-query-gated**: The provisioned-features query MUST
   be disabled while the ecosystem id is nothing, undefined, or empty.
 - **features-hooks-shared-client**: The feature queries and mutations MUST
-  pass the toolkit's module-singleton query client explicitly, as the
-  workspace-default-ecosystem query does, and MUST NOT read a client from
-  ambient context, so every feature cache key lives on that one client and a
-  caller that seeds or invalidates it (the workspace bootstrap) reaches the
-  entries the hooks read whether or not the host mounts its own client.
+  pass the toolkit's module-singleton query client explicitly in the
+  browser, as the workspace-default-ecosystem query does, and MUST NOT read a
+  host's client from ambient context there, so every feature cache key lives
+  on that one client and a caller that seeds or invalidates it (the
+  workspace bootstrap) reaches the entries the hooks read whether or not the
+  host mounts its own client. Both take the client from the query cache's
+  consumer accessor, which during a server render answers the render's
+  client.
 - **features-provision-writes-cache-then-invalidates**: Provisioning, on
   success, MUST first write the returned full list into the
   provisioned-features cache entry and then invalidate that same entry, so

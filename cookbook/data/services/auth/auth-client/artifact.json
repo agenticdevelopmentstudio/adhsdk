@@ -4,7 +4,7 @@
     "id": "3ea9329e-5acc-4c43-b5ce-bb8c50570104",
     "title": "Authentication Client",
     "type": "ingredient",
-    "version": "3.1.0",
+    "version": "3.2.0",
     "status": "review",
     "language": "en",
     "created": "2026-09-23",
@@ -52,7 +52,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "533cb9b3327cb4e4",
+  "synced": "e83ebf48e2d15c70",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

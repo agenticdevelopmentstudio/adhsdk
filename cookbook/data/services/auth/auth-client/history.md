@@ -1,6 +1,7 @@
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 3.2.0 | 2026-12-03 | Mike Fullerton | Hub session cookie: server-safe JWT claim readers (jwt-claims.ts) shared by the client and server entries; @adh-sdk/auth/server's cookie names, attributes, hubSessionCookie (Max-Age = life left less 30 s) and readHubSessionCookie; the opt-in configureSessionCookieSync (POST on a new exp, keepalive DELETE on sign-out, single flight, never throws); the token never goes into HTML; vectors 136-148. |
 | 3.1.0 | 2026-12-03 | Mike Fullerton | The client entry exports refreshAccessToken and isTokenExpired, so the SSE transport refreshes an expired token through the one single-flight refresh |
 | 3.0.1 | 2026-11-27 | Mike Fullerton | link-provider: the AS fallback never follows the configured API base; current login_methods path |
 | 3.0.0 | 2026-11-26 | Mike Fullerton | Breaking: ProductAdminAuthProvider takes a required authBase prop that builds every auth URL (<authBase>/session, /signin, /signout), with trailing slashes dropped; stepUpSigninUrl(authBase, returnPath) gained a leading argument; the in-flight session request is keyed by its URL |

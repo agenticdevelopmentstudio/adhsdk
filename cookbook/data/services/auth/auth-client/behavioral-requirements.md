@@ -507,6 +507,77 @@ MUST NOT mount the other.
 
 - **product-admin-session-step-up**: the product admin session hook MUST also return `stepUp(returnPath?)`, which MUST navigate (through the provider's `navigate`, else `window.location.assign`) to `<authBase>/signin?return=<returnPath, or the current path and query, URL-encoded>&prompt=login&max_age=600`, the URL the package also exports as `stepUpSigninUrl(authBase, returnPath)` so a page outside the provider can build the same link. It MUST NOT clear the token or the account, since the person is still signed in when it is called, and MUST NOT call `<authBase>/signout`. The site's own sign-in route turns `prompt` and `max_age` into the authorize request, so the second factor runs again.
 
+### Hub session cookie (web)
+
+A server render can know who is signed in only from a cookie. These parts let
+a site keep an HttpOnly copy of the access token in one, opt-in, and read it on
+the server. Nothing here changes a site that does not turn it on.
+
+- **jwt-claims-server-safe**: the JWT claim readers (`decodeBase64UrlJson`,
+  `jwtClaims`, `tokenSubject`, `tokenTenantId`, `tokenExpiresAtMs`, in
+  `jwt-claims.ts`) MUST live in a module with no client-only marker, and the
+  browser entry and the server entry (`@adh-sdk/auth/server`) MUST both
+  re-export that one copy, so the browser and the server decode a token the
+  same way.
+- **jwt-claims-shape**: `jwtClaims(token)` MUST return the decoded payload
+  object of a three-part token, and nothing for an absent token, one with
+  other than three parts, an undecodable payload or a payload that is not a
+  JSON object.
+- **jwt-claims-readers**: `tokenSubject` MUST return the `sub` claim when it
+  is a non-empty string, else nothing; `tokenTenantId` MUST return the first
+  non-empty string of `ecosystem_id`, `tenant_id` and `project_id`, else
+  nothing; `tokenExpiresAtMs` MUST return `exp` times 1000 when `exp` is a
+  finite number, else nothing.
+- **session-cookie-names**: the cookie MUST be named `__Host-adh_hub_at`
+  (`HUB_SESSION_COOKIE_SECURE`) on HTTPS and `adh_hub_at`
+  (`HUB_SESSION_COOKIE_LOCAL`) on plain-HTTP local development;
+  `hubSessionCookieName(secure)` picks between them.
+- **session-cookie-attrs**: the cookie MUST be set `HttpOnly`,
+  `SameSite=Lax` and `Path=/` (`HUB_SESSION_COOKIE_ATTRS`); the route that
+  sets it MUST add `Secure` whenever it uses the secure name, which the
+  `__Host-` prefix requires.
+- **session-cookie-max-age**: `hubSessionCookie(token, { secure, now })` MUST
+  answer `{ name, value: token, maxAge }` with `maxAge` the whole seconds of
+  token life left less `HUB_SESSION_COOKIE_SKEW_S` (30), and MUST answer
+  nothing when the token has no `exp` or that `maxAge` is not positive, so a
+  route handler never sets a cookie that outlives its token.
+- **session-cookie-read**: `readHubSessionCookie(jar, now, {
+  allowInsecureName })` MUST read the secure name, and the plain name only
+  when `allowInsecureName` is set, and MUST answer `{ token, subject,
+  tenantId, exp }` (exp in ms) for a token whose `exp` is after `now`, and
+  nothing for a missing, malformed, `exp`-less or expired value. It does not
+  verify the signature: the backend does, on every request the server makes
+  with the token.
+- **session-cookie-sync-opt-in**: `configureSessionCookieSync({ path })`
+  MUST be the only way the cookie is kept, and MUST do nothing on the server
+  or until a site calls it.
+- **session-cookie-sync-post**: on each session change, and once at start,
+  the sync MUST POST to `path` with the access token as a Bearer, same-origin
+  credentials and no cache, when the stored token's `exp` differs from the
+  marker it keeps at `<storageKey>:cookie-exp`, and MUST write the new `exp`
+  to the marker only after a successful POST that no later change has
+  overtaken. A refresh that keeps the same `exp` MUST send nothing.
+- **session-cookie-sync-delete**: when the session ends (no token, or a
+  token with no `exp`), the sync MUST drop the marker and send a DELETE with
+  `keepalive`, so it survives a page that is unloading. At start it MUST send
+  the DELETE only when a marker outlived the session.
+- **session-cookie-sync-single-flight**: one sync MUST be in flight at a
+  time; a change that arrives meanwhile MUST run one more sync after it.
+- **session-cookie-sync-token-source**: under an installed access-token
+  source the sync MUST send nothing, since that host keeps no token in
+  storage.
+- **session-cookie-sync-never-throws**: a failed POST or DELETE, a network
+  error included, MUST be reported through the unexpected-error reporter
+  (an answered failure carries its status on the error's `syncStatus`), and
+  MUST NOT throw or retry on its own. A failed POST MUST leave the marker as
+  it was, so the next change tries again.
+- **session-cookie-sync-idempotent**: configuring the same path again MUST
+  NOT register a second listener; configuring another path MUST replace the
+  first. The returned function MUST stop the sync.
+- **session-cookie-never-in-html**: no part of this group MUST put the token
+  anywhere but the HttpOnly cookie and the Bearer header: not into markup,
+  not into a server component's props.
+
 ### Security
 
 This recipe is a security-relevant recipe: it handles bearer session tokens,
