@@ -1,7 +1,7 @@
 
 ```
 +------------------------------------------------------------------+
-| <Record> settings                                       [?]      |
+| <Record> settings                                   [?]  [×]     |
 +-----------------+------------------------------------------------+
 | General       • |                                                |
 | Access          |  <the chosen section>                          |
@@ -17,7 +17,8 @@
 
 - **Size**: 960 x 736, capped to the window; the same for every section.
 - **Header**: the title (`<Record> settings`, e.g. "Site settings") and the
-  help control. No close control in the header.
+  help control, then the dialog's × (accessible name "Close") at the right,
+  which acts as Cancel.
 - **Section list**: fixed width on the left, rows of the section's name; the
   Danger zone row under a divider. The chosen row uses the theme's selection
   style.
