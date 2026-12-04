@@ -1,6 +1,7 @@
 
 | Version | Date | Author | Summary |
 |---|---|---|---|
+| 3.0.0 | 2026-12-04 | Mike Fullerton | Suggestions fill the room below the field with no fixed ceiling and show each row's sublabel, underlined where it matched: new show-suggestion-sublabel and fill-room-below-field, underline-match extended; T87 to T89 added |
 | 2.1.0 | 2026-12-03 | Mike Fullerton | A disabled + for a viewer who may not create: newDisabled and newDisabledReason on TopicRail |
 | 2.0.0 | 2026-11-14 | Mike Fullerton | Verified against source: corrected behavior, states and platform notes |
 | 1.6.1 | 2026-09-25 | Mike Fullerton | Rail-slot/respond-mobile/skip-disabled/divider-spacer corrected vs source; T52/T53 added. |

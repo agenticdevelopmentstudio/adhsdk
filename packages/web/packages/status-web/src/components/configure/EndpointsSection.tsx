@@ -235,17 +235,12 @@ export function EndpointsSection({
   // republish is event-driven, so it can't loop.
   const level = useMemo<TopicLevel>(() => {
     const needle = filter.trim().toLowerCase();
-    const visible = endpoints.filter((e) => {
-      const matchesText = !needle || `${e.url} ${groupOfSite(sites, groups, e.siteId)}`.toLowerCase().includes(needle);
-      return matchesText && platformFilter.has(e.platform ?? PLATFORM_NONE) && statusFilter.has(endpointConfigStatus(e));
-    });
-    return {
-      id: "roster-sites",
-      title: "Sites",
-      // Site rows are long (URL + group · env on ONE line) — widen the rail well past
-      // the 240px default so the host and its filters both fit. Still drag-resizable.
-      width: 440,
-      items: visible.map((e) => ({
+    // The text filter matches on what a row SHOWS — its label and sublabel (host, path, group,
+    // environment) — and nothing else. It used to match the raw URL, so "http" or "s" matched
+    // every site on a scheme no row displays, and nothing in a suggestion said why it was there.
+    const rows = endpoints
+      .filter((e) => platformFilter.has(e.platform ?? PLATFORM_NONE) && statusFilter.has(endpointConfigStatus(e)))
+      .map((e) => ({
         id: e.id,
         label: siteUrlLabel(e.url),
         sublabel: `${groupOfSite(sites, groups, e.siteId)} · ${e.environment ?? envOf(e.url)}`,
@@ -255,7 +250,14 @@ export function EndpointsSection({
             ⚠
           </span>
         ) : undefined,
-      })),
+      }));
+    return {
+      id: "roster-sites",
+      title: "Sites",
+      // Site rows are long (URL + group · env on ONE line) — widen the rail well past
+      // the 240px default so the host and its filters both fit. Still drag-resizable.
+      width: 440,
+      items: needle ? rows.filter((r) => `${r.label} ${r.sublabel}`.toLowerCase().includes(needle)) : rows,
       selectedId: creating ? null : selectedId,
       onSelect: (id) => {
         setError(null);

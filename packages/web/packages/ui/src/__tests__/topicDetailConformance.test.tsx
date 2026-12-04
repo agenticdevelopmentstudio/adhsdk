@@ -72,7 +72,9 @@ const field = (): HTMLElement => screen.getByRole('combobox')
 const typeInto = (el: HTMLElement, value: string): boolean => fireEvent.change(el, { target: { value } })
 const key = (k: string, init: Record<string, unknown> = {}): boolean =>
   fireEvent.keyDown(field(), { key: k, ...init })
-const options = (): (string | null)[] => screen.queryAllByRole('option').map((o) => o.textContent)
+// An option's label, without the sublabel it shows beside it.
+const optionLabel = (o: Element): string | null => o.querySelector('[data-htd-suggestion-label]')?.textContent ?? null
+const options = (): (string | null)[] => screen.queryAllByRole('option').map(optionLabel)
 const gridEl = (container: HTMLElement): HTMLElement => container.firstElementChild as HTMLElement
 const railWidthVar = (container: HTMLElement): string => gridEl(container).style.getPropertyValue('--rail-w')
 const follows = (a: Node, b: Node): boolean => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0
@@ -802,7 +804,7 @@ describe('TopicDetail conformance vectors: filter', () => {
     fireEvent.click(filterButton())
     typeInto(field(), 'a')
     const selectedOption = (): string | undefined =>
-      screen.getAllByRole('option').find((o) => o.getAttribute('aria-selected') === 'true')?.textContent ?? undefined
+      optionLabel(screen.getAllByRole('option').find((o) => o.getAttribute('aria-selected') === 'true')!) ?? undefined
     expect(options()).toEqual(['Alpha', 'Beta', 'Gamma'])
     key('ArrowDown')
     key('ArrowDown')
