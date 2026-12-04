@@ -102,6 +102,11 @@
   derivation MUST delegate to the Auth Client's server-safe claim readers
   (`jwtClaims`, `tokenTenantId`), so a server reading the session cookie and
   the browser reading storage derive the same tenant from the same token.
+  The tenant-id derivation reads only a non-empty string claim, so an empty
+  or non-string `ecosystem_id` falls through to `tenant_id`. The token-claims
+  decoder MUST keep its string-typed return (`ecosystem_id`, `tenant_id`,
+  `project_id`, each an optional string), so a consumer reading
+  `.ecosystem_id` as a string still compiles.
 - **hooks-bind-render-client**: The resource-item read state, the
   resource-item writer, the resource-item prefetch and the resource-list read
   state MUST take their cache client from the query cache's consumer accessor

@@ -64,6 +64,13 @@ describe('tenant conformance', () => {
     })
   })
 
+  it('resource-data-033 decodeJwtClaims keeps its string-typed tenant claims', () => {
+    // A compile-time check as much as a runtime one: this line stops compiling if the return
+    // type's fields widen to `unknown` again.
+    const id: string | undefined = decodeJwtClaims(claims({ ecosystem_id: 'e1' }))?.ecosystem_id
+    expect(id).toBe('e1')
+  })
+
   it('resource-data-034 decodeJwtClaims is null when the middle part is not base64url JSON', () => {
     expect(decodeJwtClaims('x.!!!not-base64!!!.y')).toBeNull()
   })

@@ -173,6 +173,11 @@ app is a consumer of this contract, not part of it.
   derivation MUST delegate to the Auth Client's server-safe claim readers
   (`jwtClaims`, `tokenTenantId`), so a server reading the session cookie and
   the browser reading storage derive the same tenant from the same token.
+  The tenant-id derivation reads only a non-empty string claim, so an empty
+  or non-string `ecosystem_id` falls through to `tenant_id`. The token-claims
+  decoder MUST keep its string-typed return (`ecosystem_id`, `tenant_id`,
+  `project_id`, each an optional string), so a consumer reading
+  `.ecosystem_id` as a string still compiles.
 - **hooks-bind-render-client**: The resource-item read state, the
   resource-item writer, the resource-item prefetch and the resource-list read
   state MUST take their cache client from the query cache's consumer accessor
@@ -957,7 +962,7 @@ one.
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
-| 1.5.0 | 2026-12-03 | Mike Fullerton | useTenantId falls back to the server seed's session hint (SessionHintContext) when storage holds no token, the token winning; the claim decode delegates to auth's server-safe jwtClaims/tokenTenantId; the item and list hooks bind the consumer accessor's client; vectors 109-112. Review fixes: the hint is used only during a server render; in the browser a missing token means no tenant, so a hint outliving a sign-out keys nothing (vector 109). |
+| 1.5.0 | 2026-12-03 | Mike Fullerton | useTenantId falls back to the server seed's session hint (SessionHintContext) when storage holds no token, the token winning; the claim decode delegates to auth's server-safe jwtClaims/tokenTenantId; the item and list hooks bind the consumer accessor's client; vectors 109-112. Review fixes: the hint is used only during a server render; in the browser a missing token means no tenant, so a hint outliving a sign-out keys nothing (vector 109); decodeJwtClaims keeps its string-typed return (ecosystem_id, tenant_id, project_id as optional strings) instead of auth's unknown-typed JwtClaims. Behaviour change, deliberate: tenantIdFromToken now skips an empty or non-string claim (an empty ecosystem_id falls through to tenant_id; a numeric one is no tenant). The adh backend mints string ecosystem_id and sub and refuses a token whose sub or ecosystem_id is falsy (adhbackend src/adh/src/lib/jwt.ts), and a grep of every checkout under ~/Development/projects finds no caller outside adhsdk and its vendored copies. |
 | 1.4.0 | 2026-12-03 | Mike Fullerton | Key builders are public (resourceListQueryKey(tenantId, cacheKey), resourceItemQueryKey(tenantId, cacheKey, id)); prefetchResourceList and prefetchResourceItem warm an entry outside React with the read states' options, skipping fresh data, sharing one quiet-prefetch path with the hover prefetch, whose cleanup leaves an observed failed entry alone; the warm context's optional route root and workspaceFeaturePath; the FirstReadQuery type; the cached workspace records its owner's token subject and answers only that user; vectors 093-101 and 104-108, 072 amended. |
 | 1.3.0 | 2026-11-25 | Mike Fullerton | Workspace client follows the branch: workspacesApi.listAll reads through v1List (fromV1, slug cursor) under its own workspace-rows key, notifyWorkspacesChanged sweeps both keys and marks its own event for onWorkspacesChangedElsewhere, the slug check reads /api/v1/handles, and the hand-written WorkspaceRow is held to the spec by the adh-api-types wire-fit gate. |
 | 1.2.2 | 2026-11-14 | Mike Fullerton | Conformance tests added (client-helpers, config, workspaces, ftd-storage, http, tenant, use-resource-item, use-resource-list, workspace-prefs, workspaces-changed; 85 of 85 vectors); vectors 075-077 and their two requirements corrected to the source's real /api/v1/account endpoints; unit-test-coverage now passed. |
