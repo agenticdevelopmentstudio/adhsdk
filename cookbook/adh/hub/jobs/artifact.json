@@ -4,11 +4,11 @@
     "id": "0bcb370d-a44f-48a8-a313-0266c2f86e51",
     "title": "Jobs",
     "type": "ingredient",
-    "version": "1.5.0",
+    "version": "1.5.1",
     "status": "draft",
     "language": "en",
     "created": "2026-11-23",
-    "modified": "2026-12-03",
+    "modified": "2026-12-04",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -39,7 +39,7 @@
     "approved-date": ""
   },
   "names_hosts": "An AI step's model value `claude-code` (a machine environment's own model) is product data, not host wording.",
-  "synced": "72755f0ded1f5224",
+  "synced": "3a32f60c75bebf71",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

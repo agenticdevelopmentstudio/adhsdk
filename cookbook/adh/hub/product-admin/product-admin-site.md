@@ -16,9 +16,9 @@ depends-on:
   - 2eff6ca4-5479-44b3-8636-04e455009a10
   - 150bf00e-6c6b-4f91-a323-d307ebd5700d
   - 3ea9329e-5acc-4c43-b5ce-bb8c50570104
-version: 3.1.0
+version: 4.0.0
 created: 2026-11-23
-modified: 2026-11-27
+modified: 2026-12-04
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -288,6 +288,7 @@ The panes keep the data calls in the client and the page list in a plain module,
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 4.0.0 | 2026-12-04 | Mike Fullerton | Feature flag keys renamed to <general>-<specific> (backend migration 0346) |
 | 3.1.0 | 2026-11-27 | Mike Fullerton | Phase 8: the Custom domain section (ProductDomainsSection) and its human messages; the handle suffix and rename warning read subdomainOrigin; Also at the subdomain |
 | 3.0.0 | 2026-11-26 | Mike Fullerton | The manager's Admin site page becomes the Product site page: address, handle rename, console switch, admins; the rail follows consoleLive |
 | 2.2.0 | 2026-11-26 | Mike Fullerton | The console under /admin on each product's own site (the product-sites site): every topic href under /admin, the Jobs and Support pages' paths |

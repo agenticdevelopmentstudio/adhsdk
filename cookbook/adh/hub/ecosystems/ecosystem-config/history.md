@@ -1,6 +1,7 @@
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 2.4.1 | 2026-12-04 | Mike Fullerton | Feature flag keys renamed to <general>-<specific> (backend migration 0346) |
 | 2.4.0 | 2026-12-03 | Mike Fullerton | Idle warmers: each topic's first read defined once in first-read.ts, shared by the pane and its warmer (warm-one-definition, warm-default-ecosystem, warm-never-throws) |
 | 2.3.1 | 2026-11-26 | Mike Fullerton | ProductSitePane replaces AdminSitePane; SettingRow is exported |
 | 2.3.0 | 2026-11-23 | Mike Fullerton | Phase 7: consented support access |

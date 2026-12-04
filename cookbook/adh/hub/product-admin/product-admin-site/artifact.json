@@ -21,16 +21,16 @@
       "150bf00e-6c6b-4f91-a323-d307ebd5700d",
       "3ea9329e-5acc-4c43-b5ce-bb8c50570104"
     ],
-    "version": "3.1.0",
+    "version": "4.0.0",
     "created": "2026-11-23",
-    "modified": "2026-11-27",
+    "modified": "2026-12-04",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
     "related": [],
     "references": []
   },
-  "synced": "9b3b0c8e2d7f3521",
+  "synced": "7c1920beabe36f6b",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},
