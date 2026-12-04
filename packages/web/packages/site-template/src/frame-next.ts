@@ -262,38 +262,77 @@ interface LinkedEntry {
 }
 
 interface ExportTarget {
+  /** The target for server code outside the RSC layer (the `node` set); else the client's. */
   file?: string
+  /** The client's target (the `browser` set), when it differs from `file`. */
   browser?: string
+  /** The RSC layer's target (`react-server` active), when it differs from `file`. */
+  reactServer?: string
 }
 
 type ExportValue = string | null | readonly ExportValue[] | { readonly [condition: string]: ExportValue }
 
+interface ActiveConditions {
+  server: ReadonlySet<string>
+  rsc: ReadonlySet<string>
+  client: ReadonlySet<string>
+}
+
 /**
- * One export target under the condition order: `development` (unless `production`), then `import`,
- * then `default`; `types` is never a target. A `browser` condition is recorded beside it, chosen
- * by the same order inside it. Nested condition objects are walked the same way.
+ * The conditions each kind of code resolves with, as the bundlers do for an `import`: the build
+ * mode (`development`, or `production` for a production build), `import`, `module` and `default`,
+ * plus `node` for server code, `react-server` beside it for the RSC layer, and `browser` for the
+ * client. `types` and `require` are never active.
  */
-function exportTarget(value: ExportValue, production: boolean): ExportTarget {
-  if (typeof value === 'string') return { file: value }
-  if (value === null) return {}
+function activeConditions(production: boolean): ActiveConditions {
+  const base = [production ? 'production' : 'development', 'import', 'module', 'default']
+  return {
+    server: new Set([...base, 'node']),
+    rsc: new Set([...base, 'node', 'react-server']),
+    client: new Set([...base, 'browser']),
+  }
+}
+
+/**
+ * Node's target resolution for one export value under `active`: a condition object's keys are
+ * walked in the order the package wrote them, and the first active key whose value resolves wins;
+ * an array is its first item that resolves. `null` is the package excluding the subpath, which
+ * ends the walk; `undefined` is no match.
+ */
+function resolveTarget(value: ExportValue, active: ReadonlySet<string>): string | null | undefined {
+  if (typeof value === 'string' || value === null) return value
   if (Array.isArray(value)) {
     for (const item of value as readonly ExportValue[]) {
-      const found = exportTarget(item, production)
-      if (found.file !== undefined) return found
+      const found = resolveTarget(item, active)
+      if (found !== undefined) return found
     }
-    return {}
+    return undefined
   }
   const conditions = value as { readonly [condition: string]: ExportValue }
-  const order = production ? ['import', 'default'] : ['development', 'import', 'default']
-  let file: string | undefined
-  for (const condition of order) {
-    const next = conditions[condition]
-    if (next === undefined) continue
-    file = exportTarget(next, production).file
-    if (file !== undefined) break
+  for (const [condition, next] of Object.entries(conditions)) {
+    if (!active.has(condition)) continue
+    const found = resolveTarget(next, active)
+    if (found !== undefined) return found
   }
-  const browser = 'browser' in conditions ? exportTarget(conditions.browser, production).file : undefined
-  return { file: file ?? browser, ...(browser === undefined ? {} : { browser }) }
+  return undefined
+}
+
+/**
+ * One export value's targets for server, client and RSC code (`activeConditions`), each found the
+ * way Node finds it (`resolveTarget`). A subpath only the client can resolve keeps the client's
+ * file for the server too, so the alias still exists.
+ */
+function exportTarget(value: ExportValue, production: boolean): ExportTarget {
+  const active = activeConditions(production)
+  const server = resolveTarget(value, active.server) ?? undefined
+  const client = resolveTarget(value, active.client) ?? undefined
+  const rsc = resolveTarget(value, active.rsc) ?? undefined
+  const file = server ?? client
+  return {
+    ...(file === undefined ? {} : { file }),
+    ...(client === undefined || client === file ? {} : { browser: client }),
+    ...(rsc === undefined || rsc === file ? {} : { reactServer: rsc }),
+  }
 }
 
 /** Every file under `dir`, recursively, relative to it with `/` separators; `node_modules` skipped. */
@@ -333,6 +372,15 @@ function linkedEntries(appDir: string, name: string, production: boolean): Linke
   for (const [key, value] of Object.entries(subpathExports(manifest.exports))) {
     const target = exportTarget(value, production)
     if (target.file === undefined) continue
+    if (target.reactServer !== undefined) {
+      // Neither alias map has a slot for the RSC layer: webpack's server map serves SSR and RSC
+      // alike, and Turbopack's conditional alias only splits browser from the rest. Aliasing the
+      // subpath would send Server Components to the wrong file, so refuse it by name.
+      throw new Error(
+        `frameLinkedAliases: ${name} exports ${key} with a react-server target (${target.reactServer}) ` +
+          `that differs from its server target (${target.file}); an alias cannot represent that`,
+      )
+    }
     const base = name + key.slice(1)
     if (!key.includes('*')) {
       entries.push({
@@ -373,8 +421,11 @@ function linkedEntries(appDir: string, name: string, production: boolean): Linke
  * second copy of `@adh-sdk/data` (and its React Query context) loads beside the app's.
  *
  * For each name it reads `realpath(<appDir>/node_modules/<name>)/package.json` `exports` and maps
- * every export to a concrete file in the app's copy: `development` when not `production`, else
- * `import`, else `default`; a `browser` condition is kept for the client. Wildcard keys are
+ * every export to a concrete file in the app's copy, walking each condition object in its own key
+ * order against the conditions the bundler would have active (`development` or `production`,
+ * `import`, `module`, `default`, with `node` on the server); the client's `browser` target is kept
+ * beside it when it differs. An export whose `react-server` target differs from its server target
+ * throws, by name: neither alias map can give the RSC layer its own file. Wildcard keys are
  * expanded into one specifier per matching file, so neither bundler's wildcard alias syntax is
  * relied on. Webpack keys end in `$` (exact: a plain key is a prefix match and would rewrite
  * `@adh-sdk/data/query` into `<file>/query`). A name with no `node_modules` entry throws, by name.

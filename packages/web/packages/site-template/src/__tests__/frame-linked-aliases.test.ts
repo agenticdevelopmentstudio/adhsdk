@@ -104,6 +104,56 @@ describe('frameLinkedAliases', () => {
     expect(aliases.webpack(true)['@adh-sdk/data/live$']).toBe(path.join(pkg, 'dist/live.js'))
   })
 
+  it('walks conditions in the order the package wrote them, as Node does', () => {
+    write(
+      path.join(pkg, 'package.json'),
+      JSON.stringify({
+        name: '@adh-sdk/data',
+        exports: {
+          '.': { import: './dist/index.js', development: './src/index.ts' },
+          './query': { node: './dist/query.node.js', browser: './dist/query.js', default: './dist/query.js' },
+        },
+      }),
+    )
+    write(path.join(pkg, 'dist/query.node.js'), 'export {}\n')
+    const aliases = frameLinkedAliases(app, ['@adh-sdk/data'], { production: false })
+    // `import` comes first and is active, so development builds take dist too.
+    expect(aliases.webpack(true)['@adh-sdk/data$']).toBe(path.join(pkg, 'dist/index.js'))
+    expect(aliases.webpack(true)['@adh-sdk/data/query$']).toBe(path.join(pkg, 'dist/query.node.js'))
+    expect(aliases.webpack(false)['@adh-sdk/data/query$']).toBe(path.join(pkg, 'dist/query.js'))
+  })
+
+  it('honours a production condition in a production build', () => {
+    write(
+      path.join(pkg, 'package.json'),
+      JSON.stringify({
+        name: '@adh-sdk/data',
+        exports: { '.': { production: './dist/index.prod.js', default: './dist/index.js' } },
+      }),
+    )
+    write(path.join(pkg, 'dist/index.prod.js'), 'export {}\n')
+    expect(frameLinkedAliases(app, ['@adh-sdk/data'], { production: true }).webpack(true)['@adh-sdk/data$']).toBe(
+      path.join(pkg, 'dist/index.prod.js'),
+    )
+    expect(frameLinkedAliases(app, ['@adh-sdk/data'], { production: false }).webpack(true)['@adh-sdk/data$']).toBe(
+      path.join(pkg, 'dist/index.js'),
+    )
+  })
+
+  it('throws, by name, for a react-server target it cannot alias', () => {
+    write(
+      path.join(pkg, 'package.json'),
+      JSON.stringify({
+        name: '@adh-sdk/data',
+        exports: { '.': { 'react-server': './dist/server.js', default: './dist/client.js' } },
+      }),
+    )
+    expect(() => frameLinkedAliases(app, ['@adh-sdk/data'], { production: true })).toThrow(
+      'frameLinkedAliases: @adh-sdk/data exports . with a react-server target (./dist/server.js) ' +
+        'that differs from its server target (./dist/client.js); an alias cannot represent that',
+    )
+  })
+
   it('throws, by name, for a package not installed in the app', () => {
     expect(() => frameLinkedAliases(app, ['@adh-sdk/missing'], { production: true })).toThrow(
       `frameLinkedAliases: @adh-sdk/missing is not installed in ${app}/node_modules`,
