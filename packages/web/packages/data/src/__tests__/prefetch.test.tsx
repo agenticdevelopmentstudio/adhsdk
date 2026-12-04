@@ -46,10 +46,13 @@ describe('resource key builders', () => {
 
   it('are the keys the hooks read', async () => {
     signInAs('t1')
-    renderHook(() => useResourceList<string>('projects', () => Promise.resolve(['a'])))
-    renderHook(() =>
-      useResourceItemQuery<string>('projects', 'p-1', () => Promise.resolve('item')),
-    )
+    // The loaders are hoisted out of the render callbacks: `useResourceList` refetches whenever
+    // `load` changes identity (its documented contract), so an inline closure re-reads on every
+    // render and never settles.
+    const loadList = () => Promise.resolve(['a'])
+    const loadItem = () => Promise.resolve('item')
+    renderHook(() => useResourceList<string>('projects', loadList))
+    renderHook(() => useResourceItemQuery<string>('projects', 'p-1', loadItem))
     await flush()
     const client = getToolkitQueryClient()
     expect(client.getQueryData(resourceListQueryKey('t1', 'projects'))).toEqual(['a'])
