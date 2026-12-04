@@ -167,7 +167,8 @@ describe("a delete or slug rename drops the old slug's files (f1)", () => {
     await run(() => result.current.m.update.mutateAsync({ slug: 'status', patch: { title: 'T' } }))
 
     expect(cached(filesKey)).toBeDefined()
-    expect(cached(filesKey)?.state.isInvalidated).toBe(true)
+    // A change to the record invalidates the site's key exactly, so its files are not re-read.
+    expect(cached(filesKey)?.state.isInvalidated).toBe(false)
   })
 })
 

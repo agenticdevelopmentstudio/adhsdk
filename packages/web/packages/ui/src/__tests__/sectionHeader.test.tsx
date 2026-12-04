@@ -30,7 +30,10 @@ function htdv(children: ReactNode) {
 }
 
 const strip = (c: HTMLElement) => c.querySelector<HTMLElement>("[data-htd-detail-title]")!
-const pane = (c: HTMLElement) => strip(c).parentElement!.nextElementSibling as HTMLElement
+// The pane's own body: the box after the sticky header band that holds the strip's row and the
+// button bar.
+const pane = (c: HTMLElement) =>
+  strip(c).closest("[data-slot='detail-header-band']")!.nextElementSibling as HTMLElement
 
 afterEach(cleanup)
 

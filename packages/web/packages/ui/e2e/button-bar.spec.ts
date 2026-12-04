@@ -48,10 +48,14 @@ for (const { stack, style, selected } of cases) {
     await expectSaved(page, 1)
 
     if (!selected) return
-    // Scroll the detail's own scroller to the end; the header band keeps the bar in reach.
+    // Scroll the detail's own scroller to the end; the header band keeps the bar in reach. The
+    // scroller is the nearest ancestor that scrolls (overflow auto or scroll) and overflows: the
+    // flex boxes between it and the body overflow too, but visibly, so they cannot be scrolled.
     const scrolled = await page.getByTestId("long-body").evaluate((body) => {
+      const scrolls = (el: HTMLElement) =>
+        /^(auto|scroll)$/.test(getComputedStyle(el).overflowY) && el.scrollHeight > el.clientHeight
       let el: HTMLElement | null = body.parentElement
-      while (el && el.scrollHeight <= el.clientHeight) el = el.parentElement
+      while (el && !scrolls(el)) el = el.parentElement
       if (!el) return false
       el.scrollTop = el.scrollHeight
       return el.scrollTop > 0

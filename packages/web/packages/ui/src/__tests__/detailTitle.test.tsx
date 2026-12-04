@@ -64,8 +64,10 @@ function htdv(children: ReactNode, detailTitle?: string) {
 }
 
 const strip = (c: HTMLElement) => c.querySelector<HTMLElement>("[data-htd-detail-title]")!
-// The pane's own body: the box after the strip, in every layout of both stacks.
-const pane = (c: HTMLElement) => strip(c).parentElement!.nextElementSibling as HTMLElement
+// The pane's own body: the box after the sticky header band that holds the strip's row and the
+// button bar, in every layout of both stacks.
+const pane = (c: HTMLElement) =>
+  strip(c).closest("[data-slot='detail-header-band']")!.nextElementSibling as HTMLElement
 
 afterEach(cleanup)
 
