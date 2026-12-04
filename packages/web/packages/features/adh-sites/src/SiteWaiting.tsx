@@ -19,7 +19,7 @@ import { EmptyState } from "@adh-sdk/ui/components/empty-state";
 import { useSiteFeed } from "@adh-sdk/data/adh-sites";
 import { siteDocumentOf, type SiteEmptyPart } from "@adh-sdk/site-renderer";
 import { siteDisplayName } from "./site-badges";
-import { sitePartCommands, sitePartOf, type SitePart } from "./site-push-commands";
+import { siteEmptyPartsOf, sitePartCommands, type SitePart } from "./site-push-commands";
 import { useSitesContext } from "./sites-scope";
 
 /** The numbers a count line spells out; larger ones are written as digits. */
@@ -109,19 +109,23 @@ export function ManagerUnfed({ ecosystemId, slug }: { ecosystemId: string; slug:
 }
 
 /**
- * A manager's `renderEmptyPart`: "<Name> has no data yet." with that part's commands, in the
+ * A manager's `renderEmptyPart`: "<Name> has no data yet." with the commands of the parts it is
+ * still waiting on (the keys its missing props are bound to, `siteEmptyPartsOf`), in the
  * element's place. An element that reads no part (a heading with no text) draws nothing.
  */
 export function managerEmptyPart(parts: readonly SitePart[]): (empty: SiteEmptyPart) => ReactNode {
   return function ManagerEmptyPart(empty) {
-    const part = sitePartOf(parts, empty.id);
-    if (!part) return null;
+    const waiting = siteEmptyPartsOf(parts, empty);
+    const first = waiting[0];
+    if (!first) return null;
     return (
       <div className="flex min-w-0 flex-col gap-2 rounded-lg border border-dashed border-apt-border p-4 text-sm">
         <p className="m-0 text-apt-text-muted">
-          <span className="font-semibold text-apt-text">{part.name}</span> has no data yet.
+          <span className="font-semibold text-apt-text">{first.name}</span> has no data yet.
         </p>
-        <PartCommands part={part} />
+        {waiting.map((part) => (
+          <PartCommands key={part.ref} part={part} />
+        ))}
       </div>
     );
   };

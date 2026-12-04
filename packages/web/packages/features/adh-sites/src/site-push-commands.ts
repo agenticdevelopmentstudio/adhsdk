@@ -380,6 +380,29 @@ export function sitePartOf(parts: readonly SitePart[], elementId: string): SiteP
 }
 
 /**
+ * The parts an empty element is still waiting on: one per data key its missing props are bound to
+ * (`pointers`, from the renderer's empty part), in that order. An element that binds two keys, one
+ * pushed and one not, waits only on the one not pushed, so its block shows that key's commands.
+ * When no pointer names one of its parts (a prop not bound, or a log stream), it falls back to
+ * {@link sitePartOf}.
+ */
+export function siteEmptyPartsOf(
+  parts: readonly SitePart[],
+  empty: { id: string; pointers: readonly string[] },
+): SitePart[] {
+  const waiting: SitePart[] = [];
+  for (const pointer of empty.pointers) {
+    const key = siteDataKeyOf(pointer);
+    if (key === null) continue;
+    const part = parts.find((p) => p.key === key && p.elementIds.includes(empty.id));
+    if (part && !waiting.includes(part)) waiting.push(part);
+  }
+  if (waiting.length > 0) return waiting;
+  const part = sitePartOf(parts, empty.id);
+  return part ? [part] : [];
+}
+
+/**
  * The commands that push a site its first data and log line: the first data part's commands and
  * the first log part's. A page that reads no data shows a `<key>` placeholder and `{}`;
  * `logAppend` is null when the page shows no log.

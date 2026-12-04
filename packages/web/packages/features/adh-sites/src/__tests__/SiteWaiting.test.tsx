@@ -110,6 +110,22 @@ describe("managerEmptyPart", () => {
     expect(screen.queryByText("Link list")).toBeNull();
   });
 
+  it("shows the commands of the key the element is still missing, not its first key (adh-sites-141)", () => {
+    // A chart bound to two keys: `labels` pushed, `values` not. Its empty block names `values`.
+    const chartPage = {
+      schemaVersion: 1,
+      root: ["c"],
+      elements: { c: { type: "chart", props: { labels: { $data: "/labels" }, series: { $data: "/values" } } } },
+    };
+    const chartParts = sitePartCommands({ ecosystemId: "temporal", slug: "testing-123", document: chartPage });
+    expect(chartParts.map((p) => p.ref)).toEqual(["data:labels", "data:values"]);
+    const { container } = render(
+      <>{managerEmptyPart(chartParts)({ id: "c", type: "chart", name: "Chart", missing: ["series"], pointers: ["/values"] })}</>,
+    );
+    expect(container.textContent).toMatch(/adh sites data put -E temporal testing-123 values/);
+    expect(container.textContent).not.toMatch(/testing-123 labels/);
+  });
+
   it("draws nothing for an element that reads no part", () => {
     const { container } = render(
       <>{managerEmptyPart(parts)({ id: "heading", type: "heading", name: "Heading", missing: ["text"], pointers: [] })}</>,
