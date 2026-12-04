@@ -113,12 +113,18 @@ const EMPTY_ROWS: never[] = [];
  * list. Nothing here paginates — the whole list is on screen and scrolls — so a filter narrows
  * the list and a sort orders it, which is what both words already meant to the operator.
  */
+/**
+ * The defaults for the optional lists, hoisted so a caller that omits them gets the SAME array each
+ * render: a fresh `[]` per call would invalidate every memo keyed on it.
+ */
+const NONE: never[] = [];
+
 export function useEditableList<T>({
   rows,
   getRowId,
   columns,
-  facets = [],
-  textFilters = [],
+  facets = NONE,
+  textFilters = NONE,
   initialSort,
 }: UseEditableListOptions<T>): EditableListController<T> {
   const [search, setSearch] = useState("");

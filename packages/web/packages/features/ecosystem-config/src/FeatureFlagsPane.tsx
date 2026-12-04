@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  useCallback,
   useEffect,
   useMemo,
   useRef,
@@ -120,10 +121,11 @@ export function FeatureFlagsPane({
   // and the admin Feature Flags page filter and sort by one rule rather than two hand-written ones.
   const allFlags = flagsQuery.data ?? NO_FLAGS;
 
-  function openDelete(flag: EcosystemFeatureFlag) {
+  // Stable (it touches only state setters), so the memoized columns below can close over it.
+  const openDelete = useCallback((flag: EcosystemFeatureFlag) => {
     setDeleteError(null);
     setConfirmDelete(flag);
-  }
+  }, []);
 
   async function runDelete(flag: EcosystemFeatureFlag) {
     setDeleteBusy(true);
@@ -138,9 +140,11 @@ export function FeatureFlagsPane({
     }
   }
 
-  // Rebuilt each render (as before): the cells close over this render's mutation and setters, and a
-  // flag list is a few dozen rows, so the shared hook re-deriving its view is not worth a memo.
-  const columns: EditableListColumn<EcosystemFeatureFlag>[] = [
+  // Memoized: the shared list hook keys its search, facet and sort memos on `columns`, so a fresh
+  // array each render would re-filter and re-sort the whole list on every keystroke in a dialog.
+  // The cells close over only stable things: `mutate` (stable across renders) and state setters.
+  const updateFlag = updateMutation.mutate;
+  const columns = useMemo<EditableListColumn<EcosystemFeatureFlag>[]>(() => [
     {
       key: "enabled",
       header: "Enabled",
@@ -154,7 +158,7 @@ export function FeatureFlagsPane({
           aria-label={`Enabled — ${flag.key}`}
           checked={flag.enabled}
           onCheckedChange={(checked) =>
-            updateMutation.mutate({ key: flag.key, body: { enabled: checked === true } })
+            updateFlag({ key: flag.key, body: { enabled: checked === true } })
           }
         />
       ),
@@ -208,7 +212,7 @@ export function FeatureFlagsPane({
         </div>
       ),
     },
-  ];
+  ], [updateFlag, openDelete]);
 
   const list = useEditableList<EcosystemFeatureFlag>({
     rows: allFlags,
@@ -217,15 +221,19 @@ export function FeatureFlagsPane({
     initialSort: { key: "key", dir: "asc" },
   });
 
-  const tableColumns: DataTableColumn<EcosystemFeatureFlag>[] = columns.map((col) => ({
-    key: col.key,
-    header: col.header,
-    render: col.render ? (row: EcosystemFeatureFlag) => col.render!(row) : undefined,
-    sortable: isSortable(col),
-    width: col.width,
-    align: col.align,
-    resizable: col.resizable,
-  }));
+  const tableColumns = useMemo<DataTableColumn<EcosystemFeatureFlag>[]>(
+    () =>
+      columns.map((col) => ({
+        key: col.key,
+        header: col.header,
+        render: col.render ? (row: EcosystemFeatureFlag) => col.render!(row) : undefined,
+        sortable: isSortable(col),
+        width: col.width,
+        align: col.align,
+        resizable: col.resizable,
+      })),
+    [columns],
+  );
 
   if (!ecosystemId) {
     return (
