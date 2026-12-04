@@ -211,4 +211,20 @@ describe("FeatureFlagsPane — the edit dialog's draft", () => {
     fireEvent.click(screen.getByRole("button", { name: "Edit" }));
     expect(description().value).toBe("Half-typed");
   });
+
+  it("a renamed row stays selected under its new key", async () => {
+    let rows = FLAGS;
+    listAllV1.mockImplementation(async (url: string) => (url === "/api/v1/feature_flags" ? rows : []));
+    authedJson.mockImplementation(async () => {
+      rows = rows.map((r) => (r.id === 2 ? { ...r, key: "dark_theme" } : r));
+      return rows.find((r) => r.id === 2);
+    });
+    await mount();
+    select("dark_mode");
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+    fireEvent.change(screen.getByPlaceholderText("e.g. dark_mode"), { target: { value: "dark_theme" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await screen.findByText("dark_theme");
+    await waitFor(() => expect(isChecked("dark_theme")).toBe(true));
+  });
 });

@@ -331,7 +331,20 @@ export function FeatureFlagsPane({ help }: { help?: ReactNode } = {}) {
           flag={dialog.flag}
           existingKeys={allKeys}
           onClose={() => setDialog((d) => ({ ...d, open: false }))}
-          onSaved={() => setDialog((d) => ({ flag: null, open: false, generation: d.generation + 1 }))}
+          onSaved={({ previousKey, key }) => {
+            setDialog((d) => ({ flag: null, open: false, generation: d.generation + 1 }));
+            // A row's identity is its key, so a rename is a new row id. Edit opens only on a
+            // one-row selection — this row — so carry that selection to the new key rather than let
+            // the list prune it as a row that vanished.
+            if (previousKey !== null && previousKey !== key) {
+              list.setSelectedIds((prev) => {
+                const next = new Set(prev);
+                next.delete(previousKey);
+                next.add(key);
+                return next;
+              });
+            }
+          }}
           onDirtyChange={setDialogDirty}
         />
       </div>
@@ -355,8 +368,11 @@ export function FlagDialog({
   /** Every key in the list — the edited row's own is dropped below. */
   existingKeys: string[];
   onClose: () => void;
-  /** Called after a successful save, before `onClose`: the page discards the saved draft. */
-  onSaved?: () => void;
+  /**
+   * Called after a successful save, before `onClose`: the page discards the saved draft and, for a
+   * rename, re-points the selection. `previousKey` is `null` for a create.
+   */
+  onSaved?: (saved: { previousKey: string | null; key: string }) => void;
   /** Reports whether the form holds unsaved input, so the page's guard covers it. */
   onDirtyChange: (dirty: boolean) => void;
 }) {
@@ -445,7 +461,7 @@ export function FlagDialog({
           description: description.trim() || undefined,
         });
       }
-      onSaved?.();
+      onSaved?.({ previousKey: flag?.key ?? null, key: trimmedKey });
       onClose();
     });
   }
