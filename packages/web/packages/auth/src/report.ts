@@ -28,6 +28,12 @@ export function setAuthErrorReporter(fn: Reporter | null): void {
 const REPORT_DEDUPE_WINDOW_MS = 60_000
 const lastReportAt = new Map<string, number>()
 
+/** Test-only: forget every report the dedupe window remembers, so one test's report cannot
+ *  silence the same signature in the next. */
+export function resetAuthErrorReportsForTests(): void {
+  lastReportAt.clear()
+}
+
 // The WebAuthn ceremony ended by the user or the browser, not by a bug: the user
 // dismissed the passkey sheet or let it time out (`NotAllowedError`), or a newer
 // ceremony aborted this one (`AbortError`). @simplewebauthn's WebAuthnError keeps
