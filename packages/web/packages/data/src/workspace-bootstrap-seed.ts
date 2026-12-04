@@ -62,13 +62,47 @@ function toWorkspaceRow(r: WorkspaceRow): WorkspaceRow {
 }
 
 /**
- * Write the bootstrap `b` into the keys the hooks read, on `client` (the toolkit client — every one
- * of these keys lives there). `startedAt` is when the bootstrap request began: a key is written only
- * when it holds no data or data older than that, and is stamped `updatedAt: startedAt`.
+ * Write the bootstrap `b` into the keys the hooks read, on `client`, with NO session check: the
+ * caller has already established that `b` is `tenantId`'s. {@link seedWorkspaceBootstrap} is this
+ * plus the check against the access token in storage; the server seed (`WorkspaceServerSeed`)
+ * calls this directly, because on the server there is no storage to check and the session is the
+ * cookie's.
  *
- * Features, their availability and the catalog are seeded only when the workspace has a default
+ * `startedAt` is when the bootstrap request began: a key is written only when it holds no data or
+ * data older than that, and is stamped `updatedAt: startedAt`.
+ *
+ * Features, their availability and the catalog are written only when the workspace has a default
  * ecosystem, under that ecosystem's id (the one the server read them for). A `null` `features` or
- * `unavailableFeatures` means the server did not read it, so it seeds nothing and the hook asks.
+ * `unavailableFeatures` means the server did not read it, so it writes nothing and the hook asks.
+ *
+ * The answer itself is filed under {@link workspaceBootstrapKey} for the slug it resolved to, so a
+ * later {@link startWorkspaceBootstrap} for that slug joins it inside the 30 s stale window rather
+ * than asking again.
+ */
+export function writeWorkspaceBootstrap(
+  client: QueryClient,
+  tenantId: string | null,
+  b: WorkspaceBootstrap,
+  startedAt: number,
+): void {
+  const slug = b.workspace.slug;
+  seedKey(client, workspaceBootstrapKey(tenantId, slug), b, startedAt);
+  seedKey(client, WORKSPACE_ROWS_QUERY_KEY, b.workspaces.map(toWorkspaceRow), startedAt);
+  seedKey(client, resourceItemQueryKey(tenantId, WORKSPACE_PREFS_CACHE_KEY, WORKSPACE_PREFS_ID), b.prefs, startedAt);
+  seedKey(client, workspaceDefaultEcosystemKey(tenantId, slug), b.defaultEcosystem, startedAt);
+  seedKey(client, workspaceHubEcosystemKey(tenantId, slug), b.hubEcosystemId, startedAt);
+  const eco = b.defaultEcosystem;
+  if (!eco) return;
+  if (b.features !== null) seedKey(client, ecosystemFeatureKeys.provisioned(eco.id), b.features, startedAt);
+  if (b.unavailableFeatures !== null) {
+    seedKey(client, ecosystemFeatureKeys.availability(eco.id), b.unavailableFeatures, startedAt);
+  }
+  seedKey(client, ecosystemFeatureKeys.catalog, b.catalog, startedAt);
+}
+
+/**
+ * Write the bootstrap `b` into the keys the hooks read, on `client` (the toolkit client — every one
+ * of these keys lives there), through {@link writeWorkspaceBootstrap}.
  *
  * `tenantId` (and `subject`, the token's `sub`, when given) name the session the bootstrap was
  * started for. When the current access token no longer matches them — the user signed out, or
@@ -82,18 +116,7 @@ export function seedWorkspaceBootstrap(
   subject?: string | null,
 ): void {
   if (!sessionMatches(tenantId, subject)) return;
-  const slug = b.workspace.slug;
-  seedKey(client, WORKSPACE_ROWS_QUERY_KEY, b.workspaces.map(toWorkspaceRow), startedAt);
-  seedKey(client, resourceItemQueryKey(tenantId, WORKSPACE_PREFS_CACHE_KEY, WORKSPACE_PREFS_ID), b.prefs, startedAt);
-  seedKey(client, workspaceDefaultEcosystemKey(tenantId, slug), b.defaultEcosystem, startedAt);
-  seedKey(client, workspaceHubEcosystemKey(tenantId, slug), b.hubEcosystemId, startedAt);
-  const eco = b.defaultEcosystem;
-  if (!eco) return;
-  if (b.features !== null) seedKey(client, ecosystemFeatureKeys.provisioned(eco.id), b.features, startedAt);
-  if (b.unavailableFeatures !== null) {
-    seedKey(client, ecosystemFeatureKeys.availability(eco.id), b.unavailableFeatures, startedAt);
-  }
-  seedKey(client, ecosystemFeatureKeys.catalog, b.catalog, startedAt);
+  writeWorkspaceBootstrap(client, tenantId, b, startedAt);
 }
 
 /**
@@ -123,10 +146,8 @@ export async function startWorkspaceBootstrap(slugOrHome: string): Promise<Works
         // Thrown, not returned: fetchQuery would otherwise cache the old session's answer under
         // the bootstrap key, which names the tenant but not the user.
         if (!sessionMatches(tenantId, subject)) throw new Error("The session changed during the workspace bootstrap.");
+        // Also files a `~home` answer under the slug it resolved to (`writeWorkspaceBootstrap`).
         seedWorkspaceBootstrap(client, tenantId, b, startedAt, subject);
-        if (slugOrHome === HOME_WORKSPACE) {
-          seedKey(client, workspaceBootstrapKey(tenantId, b.workspace.slug), b, startedAt);
-        }
         return b;
       },
       staleTime: BOOTSTRAP_STALE_MS,

@@ -9,6 +9,7 @@ import {
   seedWorkspaceBootstrap,
   startWorkspaceBootstrap,
   workspaceBootstrapKey,
+  writeWorkspaceBootstrap,
 } from "../workspace-bootstrap-seed";
 import { toWorkspaceBootstrap, type WorkspaceBootstrapWire } from "../workspace-bootstrap";
 import { ecosystemFeatureKeys } from "../ecosystems/ecosystem-features";
@@ -198,5 +199,28 @@ describe("startWorkspaceBootstrap", () => {
       expect(client.getQueryState(key)).toBeUndefined();
     }
     expect(client.getQueryData(workspaceBootstrapKey(T, "acme"))).toBeUndefined();
+  });
+});
+
+describe("writeWorkspaceBootstrap", () => {
+  afterEach(() => {
+    localStorage.clear();
+  });
+
+  it("writes every key with NO session check, plus the answer under its slug's bootstrap key", () => {
+    // Nobody signed in: seedWorkspaceBootstrap would write nothing, this writes everything.
+    const client = new QueryClient();
+    writeWorkspaceBootstrap(client, T, b, 1_000);
+    for (const key of Object.values(keys)) {
+      expect(client.getQueryState(key)?.dataUpdatedAt).toBe(1_000);
+    }
+    expect(client.getQueryData(workspaceBootstrapKey(T, "acme"))).toEqual(b);
+  });
+
+  it("leaves an entry at least as new as startedAt alone", () => {
+    const client = new QueryClient();
+    client.setQueryData(keys.hubEco, "newer", { updatedAt: 2_000 });
+    writeWorkspaceBootstrap(client, T, b, 1_000);
+    expect(client.getQueryData(keys.hubEco)).toBe("newer");
   });
 });

@@ -152,7 +152,17 @@ export {
   seedWorkspaceBootstrap,
   startWorkspaceBootstrap,
   workspaceBootstrapKey,
+  writeWorkspaceBootstrap,
 } from "./workspace-bootstrap-seed";
+// …and the same bootstrap read by a SERVER component (`@adh-sdk/data/server`'s
+// `fetchWorkspaceBootstrapWire`), handed to the client tree: seeds the server render's client and,
+// for the same user only, the browser's, and lends `useTenantId` the session's tenant meanwhile.
+export {
+  WorkspaceServerSeed,
+  useServerSeedWorkspaces,
+  type WorkspaceServerSeedData,
+  type WorkspaceServerSeedProps,
+} from "./workspace-server-seed";
 
 // The workspace change stream (`GET /v1/workspaces/{slug}/changes`): each `changed` event invalidates
 // the cache keys its kinds name, and while a watch is open the entries it pushes to get a 30-minute `staleTime`.
