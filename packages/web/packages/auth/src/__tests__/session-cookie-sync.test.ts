@@ -252,14 +252,14 @@ describe('configureSessionCookieSync', () => {
     signIn(2000)
     await flush()
     expect(reporter).toHaveBeenCalledTimes(1)
-    expect(reporter.mock.calls[0][1]).toEqual({ where: 'session-cookie-sync', trigger: 'change' })
+    expect(reporter).toHaveBeenNthCalledWith(1, expect.anything(), { where: 'session-cookie-sync', trigger: 'change' })
     // A page load with a token: the start trigger.
     stop()
     fetchMock.mockImplementationOnce(async () => new Response(null, { status: 500 }))
     stop = configureSessionCookieSync({ path: PATH })
     await flush()
     expect(reporter).toHaveBeenCalledTimes(2)
-    expect(reporter.mock.calls[1][1]).toEqual({ where: 'session-cookie-sync', trigger: 'start' })
+    expect(reporter).toHaveBeenNthCalledWith(2, expect.anything(), { where: 'session-cookie-sync', trigger: 'start' })
   })
 
   it('labels a re-run with every kind of trigger that waited for it', async () => {
@@ -285,7 +285,7 @@ describe('configureSessionCookieSync', () => {
     await flush()
     expect(fetchMock).toHaveBeenCalledTimes(2)
     expect(reporter).toHaveBeenCalledTimes(1)
-    expect(reporter.mock.calls[0][1]).toEqual({ where: 'session-cookie-sync', trigger: 'start+change' })
+    expect(reporter).toHaveBeenNthCalledWith(1, expect.anything(), { where: 'session-cookie-sync', trigger: 'start+change' })
   })
 
   it('reports a failure, does not throw, and leaves the marker for the next change', async () => {
