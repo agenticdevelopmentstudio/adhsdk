@@ -96,7 +96,9 @@ export interface LoginCardProps {
   /** Show the "Continue with a passkey" method. Defaults to `Boolean(onPasskeyLogin)`,
    *  which is the whole story in in-site mode; central mode has no handler to infer it
    *  from, so a site gating passkeys behind a feature flag passes the flag's answer
-   *  here. */
+   *  here. Independent of {@link LoginCardProps.showEmail}: the passkey is its own method in
+   *  the list, no longer a button inside the email form, so `showEmail={false}` does not hide
+   *  it. A host that wants neither passes `showPasskey={false}` too. */
   showPasskey?: boolean
   /** Show the "Continue with a token" method (default false): sign-in with one of the
    *  person's own personal API tokens, for a model driving a browser. Central mode only —
@@ -110,7 +112,9 @@ export interface LoginCardProps {
   githubProviderId?: string
   /** Path the OAuth callback returns to (default "/auth/callback"). */
   callbackPath?: string
-  /** Show the "Continue with email" method and its email/password form (default true). */
+  /** Show the "Continue with email" method and its email/password form (default true). It
+   *  gates email alone: the passkey and token methods have their own gates
+   *  ({@link LoginCardProps.showPasskey}, {@link LoginCardProps.showToken}). */
   showEmail?: boolean
   /**
    * The set of sign-in methods is not KNOWN yet (default false).
