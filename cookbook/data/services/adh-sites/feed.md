@@ -103,14 +103,14 @@ The reads it makes (`fetchSite`, `fetchSiteData`, `fetchSiteLogStreams`, `fetchS
 - **log-merge**: `mergeSiteLogLines` MUST drop any seq already held (and any repeated within the batch), return lines in seq order, keep only the newest `SITE_FEED_MAX_LINES` (1000), and return the `logs` object it was given when nothing is new and the stream is already held; when nothing is new and the stream is not held it MUST add the stream with an empty list.
 - **file-event-refetches**: A `file` event MUST refetch the file list, because a file's URL is presigned and the event cannot carry it.
 - **site-event**: A `site` event whose revision equals the held revision but whose `state` differs MUST update the held site's `state` in place; one whose revision differs, or that arrives while no site is held, MUST refetch the site; an event that does not parse MUST be ignored.
-- **resync-reads**: A `resync` event MUST refetch the data and every log tail (the newest 500 lines of each listed stream).
+- **resync-reads**: A `resync` event MUST refetch the data and every log tail (the newest 500 lines of each listed stream), and the file list while no read of it has answered (the first load's failed).
 - **gone-on-closing-event**: A `deleted` or `unavailable` event MUST set `status` to `gone`, stop the file refresh timer and cancel any pending retry; the feed MUST ignore every later stream event and read.
 - **older-site-never-wins**: A site read whose revision is lower than the held site's MUST NOT replace it.
 - **data-read-ordering**: NEEDS REVIEW: Not implemented in source. Two data reads in flight at once (a poll and a catch-up, or a resync and a poll) each replace `data` as they land, with no rule that the one that began last wins, unlike the site read's revision check; the decision needed is whether an older answer landing late may overwrite a newer one, settled by the backend's data read carrying a revision or by serialising the reads.
 
 ### Polling and file refresh
 
-- **poll-reads**: With no live stream, each poll MUST refetch the site and the data, read each held stream after its last held seq (and a listed stream with no held lines from its newest 500), and MUST NOT read the file list (the file timer does).
+- **poll-reads**: With no live stream, each poll MUST refetch the site and the data, read each held stream after its last held seq (and a listed stream with no held lines from its newest 500), and MUST NOT read the file list (the file timer does) once a read of it has answered; while none has (the first load's failed), each poll MUST read it, since on a feed with no stream nothing else would.
 - **file-refresh-interval**: While `files` is non-empty the feed MUST refetch the file list every `SITE_FEED_FILE_REFRESH_MS` (10 minutes), inside the 15 minutes a presigned URL lives; it MUST stop the timer when a read finds no files, when the feed is gone and when it closes, and MUST NOT start a second timer while one runs.
 - **file-read-after-close-dropped**: A file list that lands after the feed has closed MUST NOT change the state or start the timer.
 
@@ -175,11 +175,12 @@ Vectors name the test in `packages/web/packages/data/src/adh-sites/__tests__/fee
 | feed-041 | resync-reads | `resync` on a ready feed (test: "drops a log stream that 404s and keeps the site") | `/data` and `/logs` are read, and each stream's newest 500 lines |
 | feed-042 | gone-on-closing-event | `unavailable` event (test: "marks the feed gone on unavailable") | `status` `gone`; the stream is closed; a later `data` event changes nothing |
 | feed-043 | older-site-never-wins | A site answer at revision 3 is held; an answer at revision 2 lands (source: `loadSite`) | `site` stays at revision 3 |
-| feed-044 | poll-reads | Hard-close the stream, then focus the window (test: "polls each tail after the last seq it holds") | `/logs/build?after=3&limit=1000` is requested; the site and data are read; `/files` is not read by the poll |
+| feed-044 | poll-reads | Hard-close the stream, then focus the window (test: "polls each tail after the last seq it holds") | `/logs/build?after=3&limit=1000` is requested; the site and data are read; `/files` is not read by the poll, since the first load's read of it answered |
 | feed-045 | file-refresh-interval, file-read-after-close-dropped | Files held, advance 10 minutes; then a read of `/files` landing after the last unsubscribe (source: `startFileRefresh`, `loadFiles`) | `/files` is read again at 10 minutes; the late answer changes no state and starts no timer |
 | feed-046 | data-event-applies, log-event-merges, site-event | `data` event with no string `key`, `log` event with no string `stream`, and unparseable `site` text (source: `parse`, `onStreamEvent`) | Each is ignored; the state is unchanged |
 | feed-047 | listeners-walked-from-copy, coalesce-window | A listener unsubscribes itself during a publish (source: `publish`) | The other listeners are still called once |
-
+| feed-048 | poll-reads, tails-and-files-failure-not-the-site's | The first load's `/files` answers 500; hard-close the stream; `/files` now answers; focus the window twice (test: "reads the file list on a poll until a read of it answers, then leaves it to the file timer") | The first poll reads `/files`; the second does not |
+| feed-049 | resync-reads, tails-and-files-failure-not-the-site's | The first load's `/files` answers 500; `/files` now answers with `a.txt`; `resync` (test: "reads the file list on a resync when the first read of it failed") | `files` `{}` after the first load, then `{ 'a.txt': 'https://files/a' }` |
 ## Edge Cases
 
 - **A stream list that is empty**: the feed MUST be `ready` with `logs` `{}` and `logsLoaded` true; an `empty` stream the stream's `ready` lists with `lastSeq` 0 is not read (feed-030).

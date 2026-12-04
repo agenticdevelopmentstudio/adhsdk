@@ -237,6 +237,39 @@ describe('useSiteFeed — the stream', () => {
     )
     unsubscribe()
   })
+
+  it('reads the file list on a poll until a read of it answers, then leaves it to the file timer', async () => {
+    // The first load's file read fails: only a poll can repair it on a feed with no stream.
+    route((path) => (path === '/files' ? json({ error: { message: 'boom' } }, 500) : undefined))
+    const unsubscribe = await openFeed()
+    const source = newest()
+    source.readyState = FakeEventSource.CLOSED
+    source.onerror?.()
+    route((path) => (path === '/files' ? json({ files: [] }) : undefined))
+    fetchMock.mockClear()
+    window.dispatchEvent(new Event('focus'))
+    await vi.waitFor(() => expect(requested()).toContain('/api/public/sites/acme/status/files'))
+    await vi.waitFor(() => expect(requested()).toContain('/api/public/sites/acme/status/logs/build?after=3&limit=1000'))
+
+    // The list has answered, so the next poll reads it no more.
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    fetchMock.mockClear()
+    window.dispatchEvent(new Event('focus'))
+    await vi.waitFor(() => expect(requested()).toContain('/api/public/sites/acme/status/logs/build?after=3&limit=1000'))
+    expect(requested()).not.toContain('/api/public/sites/acme/status/files')
+    unsubscribe()
+  })
+
+  it('reads the file list on a resync when the first read of it failed', async () => {
+    route((path) => (path === '/files' ? json({ error: { message: 'boom' } }, 500) : undefined))
+    const unsubscribe = await openFeed()
+    expect(state().files).toEqual({})
+    route((path) => (path === '/files' ? json({ files: [file('a.txt', 'https://files/a')] }) : undefined))
+    fetchMock.mockClear()
+    newest().emit('resync', {})
+    await vi.waitFor(() => expect(state().files).toEqual({ 'a.txt': 'https://files/a' }))
+    unsubscribe()
+  })
 })
 
 // ── Recovery: the first load, 404s and the stream's `ready` ───────────────────

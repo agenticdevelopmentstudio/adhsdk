@@ -553,6 +553,7 @@ function onStreamEvent(entry: SiteFeedEntry, raw: string, event: string): void {
     case 'resync':
       refresh(entry, loadData(entry))
       refresh(entry, loadLogs(entry, false))
+      repairFiles(entry)
       return
     case 'deleted':
     case 'unavailable':
@@ -560,6 +561,15 @@ function onStreamEvent(entry: SiteFeedEntry, raw: string, event: string): void {
       markGone(entry)
       return
   }
+}
+
+/**
+ * Read the file list again when no read of it has answered yet (the first load's failed). Once one
+ * has, the file timer and `file` events keep it current; until then nothing else would, on a feed
+ * with no stream to bring a `ready`.
+ */
+function repairFiles(entry: SiteFeedEntry): void {
+  if (entry.filesSince === null) refresh(entry, loadFiles(entry))
 }
 
 function onPoll(entry: SiteFeedEntry): void {
@@ -572,6 +582,7 @@ function onPoll(entry: SiteFeedEntry): void {
   refreshSite(entry)
   refresh(entry, loadData(entry))
   refresh(entry, loadLogs(entry, true))
+  repairFiles(entry)
 }
 
 // ── Subscribing ──────────────────────────────────────────────────────────────
