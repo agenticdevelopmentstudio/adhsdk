@@ -49,6 +49,11 @@ import { UnsavedChangesGuard } from "@adh-sdk/ui/components/unsaved-changes-guar
 import { Field } from "@adh-sdk/ui/blocks/field";
 import { FeatureTitle } from "@adh-sdk/resource";
 import {
+  HUB_CONFIG_OVERVIEW,
+  HUB_CONFIG_SUBTOPICS,
+  type HubConfigSubtopicId,
+} from "../adminTopics";
+import {
   EditableList,
   useEditableList,
   type EditableListColumn,
@@ -56,35 +61,34 @@ import {
 
 /**
  * Hub Config: every tunable backend setting the hub reads from the database instead of an env
- * var, grouped as the registry groups them.
+ * var. Its settings groups are the admin rail's topic list under the section
+ * (HUB_CONFIG_SUBTOPICS), so each group is its own page at `/hub-config/<page>` listing only that
+ * group's settings, and the bare `/hub-config` is the rail's overview.
  *
  * A click on a setting (or Enter on it) opens it in a dialog whose control follows the setting's
  * type, and the dialog is where it is changed or reset to its default. There is no selection:
  * every action is on one setting, so tick boxes would only be a second way to reach the dialog
- * that a reader has to work out (they asked what the boxes did). The rows
- * are not sortable — they are grouped, and a column sort would scatter each group under repeated
- * headers — so the list shows the registry's own order inside each group.
+ * that a reader has to work out (they asked what the boxes did). The rows are not sortable: the
+ * list shows the registry's own order, which keeps related settings together.
  */
 
-/** Mirrors the registry's `HUB_SETTING_GROUPS`: its order and its labels. The API sends ids only. */
-const GROUPS: readonly (readonly [id: string, label: string])[] = [
-  ["jobs", "Background jobs"],
-  ["integrations", "Integrations"],
-  ["usage", "Usage"],
-  ["chat", "Chat"],
-  ["games", "Games"],
-  ["visitor", "Visitors"],
-  ["catalog", "Model catalog"],
-  ["limits", "Request limits"],
-  ["general", "General"],
-  ["webSearch", "Web search"],
-];
-const GROUP_LABELS = new Map<string, string>(GROUPS);
-const GROUP_RANK = new Map<string, number>(GROUPS.map(([id], index) => [id, index]));
+/** The backend group ids the console has a page for. */
+const KNOWN_GROUPS = new Set<string>(HUB_CONFIG_SUBTOPICS.map((p) => p.group));
 
-/** A group's display label. An id the map does not know reads as itself. */
-function groupLabel(id: string): string {
-  return GROUP_LABELS.get(id) ?? id;
+/** Each page's backend group id: the page's URL segment is kebab-case, the backend's id is not
+ *  always (`web-search` shows the group `webSearch`). */
+const GROUP_OF_PAGE = new Map<HubConfigSubtopicId, string>(
+  HUB_CONFIG_SUBTOPICS.map((p) => [p.id, p.group]),
+);
+
+/**
+ * Whether a setting belongs on a group's page. General also takes every setting whose group the
+ * console has no page for, so a group the backend adds before HUB_CONFIG_SUBTOPICS learns it still
+ * has somewhere to be changed. Its key (`<group>.<name>`) shows which group it came from.
+ */
+export function hubSettingOnPage(setting: HubSetting, page: HubConfigSubtopicId): boolean {
+  if (setting.group === GROUP_OF_PAGE.get(page)) return true;
+  return page === "general" && !KNOWN_GROUPS.has(setting.group);
 }
 
 /**
@@ -161,25 +165,6 @@ function formatValue(setting: HubSetting, value: HubSettingValue | undefined): s
   }
 }
 
-/**
- * Rows ordered by group (the map's order, unknown ids last in the order they first appear), and
- * by registry order inside each group. The table draws a header at every change of group, so the
- * ordering is what keeps each group under one header.
- */
-function orderByGroup(rows: HubSetting[]): HubSetting[] {
-  const unknownRank = new Map<string, number>();
-  for (const row of rows) {
-    if (!GROUP_RANK.has(row.group) && !unknownRank.has(row.group)) {
-      unknownRank.set(row.group, GROUPS.length + unknownRank.size);
-    }
-  }
-  const rank = (group: string) => GROUP_RANK.get(group) ?? unknownRank.get(group) ?? GROUPS.length;
-  return rows
-    .map((row, index) => ({ row, index }))
-    .sort((a, b) => rank(a.row.group) - rank(b.row.group) || a.index - b.index)
-    .map(({ row }) => row);
-}
-
 /** "The backend answered 503." when the failure carries an HTTP status, else its message. */
 function loadFailureDetail(error: unknown): string {
   if (error instanceof AuthHttpError) return `The backend answered ${error.status}.`;
@@ -189,13 +174,36 @@ function loadFailureDetail(error: unknown): string {
   return String(error);
 }
 
-export function HubConfigPane({ help }: { help?: ReactNode } = {}): ReactElement {
+/**
+ * Hub Config itself, the page at /hub-config. Its groups are the admin rail's topic list under it,
+ * so with none chosen the rail shows the section's overview in the detail and this renders nothing.
+ */
+export function HubConfigPane(): null {
+  return null;
+}
+
+/**
+ * One group of Hub Config, the page at `/hub-config/<page>`: that group's settings in registry
+ * order, searchable and filterable by State, each opening the edit dialog. The whole list is one
+ * query shared by every group's page, so moving between groups refetches nothing.
+ */
+export function HubConfigGroupPane({
+  page,
+  help,
+}: {
+  page: HubConfigSubtopicId;
+  help?: ReactNode;
+}): ReactElement {
   const router = useRouter();
   const { data, isLoading, error, refetch } = useHubSettings();
+  const title = HUB_CONFIG_SUBTOPICS.find((p) => p.id === page)!.label;
 
   const [editingKey, setEditingKey] = useState<string | null>(null);
 
-  const rows = useMemo(() => (data ? orderByGroup(data) : undefined), [data]);
+  const rows = useMemo(
+    () => (data ? data.filter((s) => hubSettingOnPage(s, page)) : undefined),
+    [data, page],
+  );
 
   const columns = useMemo<EditableListColumn<HubSetting>[]>(
     () => [
@@ -203,9 +211,9 @@ export function HubConfigPane({ help }: { help?: ReactNode } = {}): ReactElement
         key: "setting",
         header: "Setting",
         width: "minmax(0,1fr)",
-        // The search key: label, key, description and group label. Never a sort — a sorted
-        // grouped list repeats its group headers.
-        value: (s) => [s.label, s.key, s.description, groupLabel(s.group)].join(" "),
+        // The search key: label, key and description. Never a sort — the registry's order keeps
+        // related settings together.
+        value: (s) => [s.label, s.key, s.description].join(" "),
         sortable: false,
         render: (s) => (
           <div className="flex min-w-0 flex-col gap-0.5 py-1">
@@ -257,7 +265,6 @@ export function HubConfigPane({ help }: { help?: ReactNode } = {}): ReactElement
 
   const facets = useMemo(
     () => [
-      { id: "group", label: "Group", valuesOf: (s: HubSetting) => [groupLabel(s.group)] },
       { id: "state", label: "State", valuesOf: (s: HubSetting) => [stateWord(s)] },
     ],
     [],
@@ -278,6 +285,8 @@ export function HubConfigPane({ help }: { help?: ReactNode } = {}): ReactElement
   // Clear the key then, so the dialog closes for good rather than reopening if the row returns.
   if (editingKey && !editing && data) setEditingKey(null);
 
+  // Whether the hub's settings loaded at all, not whether this group has any: an empty group
+  // is a list that says so, while no settings at all with an error is a failed load.
   const hasRows = (data?.length ?? 0) > 0;
 
   let body: ReactNode;
@@ -308,17 +317,16 @@ export function HubConfigPane({ help }: { help?: ReactNode } = {}): ReactElement
     body = (
       <EditableList<HubSetting>
         list={list}
-        ariaLabel="Hub settings"
+        ariaLabel={`${title} settings`}
         error={hasRows ? error : undefined}
         errorTitle="Couldn't load the settings"
         columnWidthsKey="admin-hub-config"
         describeRow={(s) => s.label}
-        groupBy={(s) => groupLabel(s.group)}
         selectable={false}
         fill
         onRowActivate={(id) => setEditingKey(id)}
         searchPlaceholder="Search settings…"
-        emptyLabel="No settings."
+        emptyLabel="No settings in this group."
         emptyFilteredLabel="No settings match these filters."
       />
     );
@@ -326,17 +334,14 @@ export function HubConfigPane({ help }: { help?: ReactNode } = {}): ReactElement
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-      <FeatureTitle title="Hub Config" help={help} />
+      <FeatureTitle title={title} help={help} />
       {/* The list fills what is left under the description and scrolls inside itself, so its
           last row sits at the bottom of the pane rather than above a gap. It never shrinks below
           16rem (its search and filters, then about 12rem of rows): on a window too short for that, the pane scrolls instead, so rows stay reachable. */}
       <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto px-6 pb-6 pt-2">
-        <p className="mb-6 max-w-2xl shrink-0 text-sm text-apt-text-muted">
-          How the hub&apos;s backend behaves: how often its background jobs run, its limits, and
-          its providers. Click a setting to change it or put it back to its default. A change
-          takes effect within 30 seconds, with no deploy. A setting nobody has changed uses its
-          default.
-        </p>
+        {/* The section's overview, here as well as in the rail's, because a link or an old
+            address lands straight on a group. */}
+        <p className="mb-6 max-w-2xl shrink-0 text-sm text-apt-text-muted">{HUB_CONFIG_OVERVIEW}</p>
 
         <div className="flex min-h-64 min-w-0 flex-1 flex-col">{body}</div>
 

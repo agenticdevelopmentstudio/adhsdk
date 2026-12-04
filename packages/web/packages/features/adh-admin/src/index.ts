@@ -4,9 +4,9 @@
 
 // The topic list. Also published on its own as `./topics`, which is what a caller that needs only
 // the names should import — this barrel carries every pane.
-export { ADMIN_TOPICS } from "./adminTopics";
-export type { AdminTopic, AdminTopicId } from "./adminTopics";
-export { ADMIN_PANES, CUSTOMER_DATA_PANES } from "./adminPanes";
+export { ADMIN_TOPICS, HUB_CONFIG_SUBTOPICS } from "./adminTopics";
+export type { AdminTopic, AdminTopicId, HubConfigSubtopicId } from "./adminTopics";
+export { ADMIN_PANES, CUSTOMER_DATA_PANES, HUB_CONFIG_PANES } from "./adminPanes";
 
 // The query scope every pane reads through — the toolkit's client with the admin freshness pinned.
 // Also published on its own as `./query`, for a host layout that wraps panes it does not import.
@@ -28,7 +28,7 @@ export {
 } from "./panes/CustomerDataAccessPane";
 export { FeatureFlagsPane, FlagDialog } from "./panes/FeatureFlagsPane";
 export { FeedbackPane, FeedbackDialog } from "./panes/FeedbackPane";
-export { HubConfigPane, HubSettingDialog } from "./panes/HubConfigPane";
+export { HubConfigGroupPane, HubConfigPane, HubSettingDialog } from "./panes/HubConfigPane";
 export { InvitationsPane } from "./panes/InvitationsPane";
 export { LlmProvidersPane } from "./panes/LlmProvidersPane";
 export { MessagingPane } from "./panes/MessagingPane";

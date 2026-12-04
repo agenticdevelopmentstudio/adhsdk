@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { ADMIN_PANES } from "../adminPanes";
+import { ADMIN_PANES, HUB_CONFIG_PANES } from "../adminPanes";
 import {
   ADMIN_CATEGORIES,
   ADMIN_TOPICS,
   adminCategoryOf,
   adminTopicsIn,
+  HUB_CONFIG_OVERVIEW,
+  HUB_CONFIG_SUBTOPICS,
 } from "../adminTopics";
 import { INVITATION_TOPICS } from "../panes/InvitationsPane";
 
@@ -90,5 +92,55 @@ describe("Customer Data Access", () => {
     const topic = ADMIN_TOPICS.find((t) => t.id === "customer-data");
     expect(topic?.subtopics?.map((p) => p.id)).toEqual(["emergency", "requests", "history"]);
     expect(topic?.overviewHelp).toBeTruthy();
+  });
+});
+
+describe("Hub Config", () => {
+  // The backend registry's HUB_SETTING_GROUPS ids (adhbackend lib/hubSettings/registry.ts). Each
+  // is the `group` the API sends; a page's `group` names one.
+  const REGISTRY_GROUPS = [
+    "jobs",
+    "integrations",
+    "usage",
+    "chat",
+    "games",
+    "visitor",
+    "catalog",
+    "limits",
+    "general",
+    "webSearch",
+  ];
+
+  it("opens every settings group as a topic list, with an overview while none is chosen", () => {
+    const topic = ADMIN_TOPICS.find((t) => t.id === "hub-config");
+    expect(topic?.subtopics).toBe(HUB_CONFIG_SUBTOPICS);
+    expect(HUB_CONFIG_SUBTOPICS.map((p) => p.group).sort()).toEqual([...REGISTRY_GROUPS].sort());
+    expect(topic?.overviewHelp).toBe(HUB_CONFIG_OVERVIEW);
+  });
+
+  it("names each page with a kebab-case URL segment", () => {
+    for (const p of HUB_CONFIG_SUBTOPICS) expect(p.id).toMatch(/^[a-z]+(-[a-z]+)*$/);
+    expect(HUB_CONFIG_SUBTOPICS.find((p) => p.group === "webSearch")?.id).toBe("web-search");
+  });
+
+  it("lists the groups by label, in alphabetical order", () => {
+    expect(HUB_CONFIG_SUBTOPICS.map((p) => p.label)).toEqual([
+      "Background jobs",
+      "Chat",
+      "Games",
+      "General",
+      "Integrations",
+      "Model catalog",
+      "Request limits",
+      "Usage",
+      "Visitors",
+      "Web search",
+    ]);
+  });
+
+  it("gives every group a pane, and no pane to a group it does not list", () => {
+    const ids = HUB_CONFIG_SUBTOPICS.map((p) => p.id);
+    for (const id of ids) expect(HUB_CONFIG_PANES[id]).toBeDefined();
+    expect(Object.keys(HUB_CONFIG_PANES).sort()).toEqual([...ids].sort());
   });
 });

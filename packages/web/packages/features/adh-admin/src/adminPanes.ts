@@ -1,4 +1,4 @@
-import type { ComponentType, ReactNode } from "react";
+import { createElement, type ComponentType, type ReactNode } from "react";
 
 import { AiNodesPane } from "./panes/AiNodesPane";
 import { AuditPane } from "./panes/AuditPane";
@@ -13,7 +13,7 @@ import {
 } from "./panes/CustomerDataAccessPane";
 import { FeatureFlagsPane } from "./panes/FeatureFlagsPane";
 import { FeedbackPane } from "./panes/FeedbackPane";
-import { HubConfigPane } from "./panes/HubConfigPane";
+import { HubConfigGroupPane, HubConfigPane } from "./panes/HubConfigPane";
 import { InvitationsPane } from "./panes/InvitationsPane";
 import { LlmProvidersPane } from "./panes/LlmProvidersPane";
 import { MessagingPane } from "./panes/MessagingPane";
@@ -28,7 +28,7 @@ import { UsageOverviewPane } from "./panes/UsageOverviewPane";
 import { UsagePane } from "./panes/UsagePane";
 import { UsersPane } from "./panes/UsersPane";
 
-import type { AdminTopicId, CustomerDataSubtopicId } from "./adminTopics";
+import type { AdminTopicId, CustomerDataSubtopicId, HubConfigSubtopicId } from "./adminTopics";
 
 // Apart from adminTopics.ts so the topic list stays cheap to import: the admin site's shell (and
 // any rail or route that only needs the names, icons and the id guard) reads `./topics`, and a
@@ -72,4 +72,28 @@ export const CUSTOMER_DATA_PANES: Record<CustomerDataSubtopicId, ComponentType<{
   emergency: CustomerDataEmergencyPane,
   history: CustomerDataHistoryPane,
   requests: CustomerDataRequestsPane,
+};
+
+/** One Hub Config group's page as a standalone pane: the group pane pinned to that group. */
+function hubConfigGroup(page: HubConfigSubtopicId): ComponentType<{ help?: ReactNode }> {
+  const Pane = ({ help }: { help?: ReactNode }) => createElement(HubConfigGroupPane, { page, help });
+  Pane.displayName = `HubConfigGroupPane(${page})`;
+  return Pane;
+}
+
+/** Hub Config's groups, each a page at `/hub-config/<group>`. Written out rather than mapped over
+ *  HUB_CONFIG_SUBTOPICS so it is the same check as CUSTOMER_DATA_PANES: a group added to the list
+ *  without an entry here is a compile error, and the admin site's admin-pages test checks the list
+ *  against its app/(admin)/hub-config/<group>/page.tsx files. */
+export const HUB_CONFIG_PANES: Record<HubConfigSubtopicId, ComponentType<{ help?: ReactNode }>> = {
+  jobs: hubConfigGroup("jobs"),
+  chat: hubConfigGroup("chat"),
+  games: hubConfigGroup("games"),
+  general: hubConfigGroup("general"),
+  integrations: hubConfigGroup("integrations"),
+  catalog: hubConfigGroup("catalog"),
+  limits: hubConfigGroup("limits"),
+  usage: hubConfigGroup("usage"),
+  visitor: hubConfigGroup("visitor"),
+  "web-search": hubConfigGroup("web-search"),
 };
