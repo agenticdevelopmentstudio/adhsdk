@@ -36,7 +36,7 @@
     "copyright": "2026 Mike Fullerton",
     "license": "MIT"
   },
-  "synced": "570860b3d834a013",
+  "synced": "566e65f3e52f3c67",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},
