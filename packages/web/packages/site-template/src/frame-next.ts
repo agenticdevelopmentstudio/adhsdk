@@ -5,7 +5,7 @@
 // bundle. The assembler has already checked every `${…}` is well formed; what it cannot know is
 // the environment, so an unset variable with no default fails the build here, by name.
 
-import { existsSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync, realpathSync } from 'node:fs'
 import path from 'node:path'
 import { TYPEGEN_ONLY_ORIGIN, commitSha, isTypegenOnly, readSiteVersion } from '@adh-sdk/next-env'
 import { materializeThemeFonts } from '@adh-sdk/themes/materialize-fonts'
@@ -242,4 +242,166 @@ export function frameWorkspaceRoot(appDir: string): string {
     if (path.dirname(dir) === dir) break
   }
   throw new Error(`no pnpm-workspace.yaml above ${app}: the site's websites/ workspace root is missing`)
+}
+
+/** A Turbopack alias value: one file, or a `browser` file for the client and a `default` for the rest. */
+export type FrameTurbopackAlias = string | { browser: string; default: string }
+
+/** `frameLinkedAliases`' two maps, one per bundler, built once. */
+export interface FrameLinkedAliases {
+  /** `turbopack.resolveAlias`: each exact specifier to a `./`-relative file from the app. */
+  turbopack: Record<string, FrameTurbopackAlias>
+  /** `resolve.alias` for one webpack compilation: each `specifier$` (exact) to an absolute file. */
+  webpack(isServer: boolean): Record<string, string>
+}
+
+interface LinkedEntry {
+  specifier: string
+  file: string
+  browser?: string
+}
+
+interface ExportTarget {
+  file?: string
+  browser?: string
+}
+
+type ExportValue = string | null | readonly ExportValue[] | { readonly [condition: string]: ExportValue }
+
+/**
+ * One export target under the condition order: `development` (unless `production`), then `import`,
+ * then `default`; `types` is never a target. A `browser` condition is recorded beside it, chosen
+ * by the same order inside it. Nested condition objects are walked the same way.
+ */
+function exportTarget(value: ExportValue, production: boolean): ExportTarget {
+  if (typeof value === 'string') return { file: value }
+  if (value === null) return {}
+  if (Array.isArray(value)) {
+    for (const item of value as readonly ExportValue[]) {
+      const found = exportTarget(item, production)
+      if (found.file !== undefined) return found
+    }
+    return {}
+  }
+  const conditions = value as { readonly [condition: string]: ExportValue }
+  const order = production ? ['import', 'default'] : ['development', 'import', 'default']
+  let file: string | undefined
+  for (const condition of order) {
+    const next = conditions[condition]
+    if (next === undefined) continue
+    file = exportTarget(next, production).file
+    if (file !== undefined) break
+  }
+  const browser = 'browser' in conditions ? exportTarget(conditions.browser, production).file : undefined
+  return { file: file ?? browser, ...(browser === undefined ? {} : { browser }) }
+}
+
+/** Every file under `dir`, recursively, relative to it with `/` separators; `node_modules` skipped. */
+function filesUnder(dir: string): string[] {
+  if (!existsSync(dir)) return []
+  const found: string[] = []
+  const walk = (at: string, rel: string): void => {
+    for (const entry of readdirSync(at, { withFileTypes: true })) {
+      if (entry.name === 'node_modules') continue
+      const next = rel === '' ? entry.name : `${rel}/${entry.name}`
+      if (entry.isDirectory()) walk(path.join(at, entry.name), next)
+      else if (entry.isFile()) found.push(next)
+    }
+  }
+  walk(dir, '')
+  return found.sort()
+}
+
+/** The package's `exports` as a subpath map: a bare string or a condition object is `"."`'s. */
+function subpathExports(exportsField: ExportValue | undefined): Record<string, ExportValue> {
+  if (exportsField === undefined || exportsField === null) return {}
+  if (typeof exportsField === 'string' || Array.isArray(exportsField)) return { '.': exportsField as ExportValue }
+  const map = exportsField as { readonly [key: string]: ExportValue }
+  return Object.keys(map).some((key) => key.startsWith('.')) ? { ...map } : { '.': exportsField }
+}
+
+/** One linked package's exports, each as a concrete specifier and the file(s) it resolves to. */
+function linkedEntries(appDir: string, name: string, production: boolean): LinkedEntry[] {
+  let dir: string
+  try {
+    dir = realpathSync(path.join(appDir, 'node_modules', name))
+  } catch {
+    throw new Error(`frameLinkedAliases: ${name} is not installed in ${appDir}/node_modules`)
+  }
+  const manifest = JSON.parse(readFileSync(path.join(dir, 'package.json'), 'utf8')) as { exports?: ExportValue }
+  const entries: LinkedEntry[] = []
+  for (const [key, value] of Object.entries(subpathExports(manifest.exports))) {
+    const target = exportTarget(value, production)
+    if (target.file === undefined) continue
+    const base = name + key.slice(1)
+    if (!key.includes('*')) {
+      entries.push({
+        specifier: base,
+        file: path.resolve(dir, target.file),
+        ...(target.browser === undefined ? {} : { browser: path.resolve(dir, target.browser) }),
+      })
+      continue
+    }
+    // A wildcard key: one concrete specifier per file on disk that its target's pattern matches.
+    // Node's `*` matches across `/`, so the files are listed recursively.
+    const pattern = path.posix.normalize(target.file)
+    const star = pattern.indexOf('*')
+    if (star === -1) continue
+    const head = pattern.slice(0, star)
+    const tail = pattern.slice(star + 1)
+    const root = head === '' || head.endsWith('/') ? head : path.posix.dirname(head) + '/'
+    for (const rel of filesUnder(path.resolve(dir, root || '.'))) {
+      const candidate = root + rel
+      if (!candidate.startsWith(head) || !candidate.endsWith(tail)) continue
+      const stem = candidate.slice(head.length, candidate.length - tail.length)
+      if (stem === '') continue
+      const browserFile = target.browser === undefined ? undefined : path.resolve(dir, target.browser.replace('*', stem))
+      entries.push({
+        specifier: base.replace('*', stem),
+        file: path.resolve(dir, candidate),
+        ...(browserFile === undefined || !existsSync(browserFile) ? {} : { browser: browserFile }),
+      })
+    }
+  }
+  return entries
+}
+
+/**
+ * The alias maps that keep one copy of each family package the app links itself
+ * (`src/site/linked.ts`'s `linkedPackages`). A package linked from a sibling checkout resolves its
+ * own family imports from its real path, through that checkout's dev links, so without these a
+ * second copy of `@adh-sdk/data` (and its React Query context) loads beside the app's.
+ *
+ * For each name it reads `realpath(<appDir>/node_modules/<name>)/package.json` `exports` and maps
+ * every export to a concrete file in the app's copy: `development` when not `production`, else
+ * `import`, else `default`; a `browser` condition is kept for the client. Wildcard keys are
+ * expanded into one specifier per matching file, so neither bundler's wildcard alias syntax is
+ * relied on. Webpack keys end in `$` (exact: a plain key is a prefix match and would rewrite
+ * `@adh-sdk/data/query` into `<file>/query`). A name with no `node_modules` entry throws, by name.
+ */
+export function frameLinkedAliases(
+  appDir: string,
+  linkedPackages: readonly string[],
+  opts: { production: boolean },
+): FrameLinkedAliases {
+  const app = path.resolve(appDir)
+  const entries = linkedPackages.flatMap((name) => linkedEntries(app, name, opts.production))
+  const relative = (file: string): string => './' + path.relative(app, file).split(path.sep).join('/')
+  const turbopack: Record<string, FrameTurbopackAlias> = {}
+  for (const entry of entries) {
+    turbopack[entry.specifier] =
+      entry.browser === undefined
+        ? relative(entry.file)
+        : { browser: relative(entry.browser), default: relative(entry.file) }
+  }
+  return {
+    turbopack,
+    webpack(isServer: boolean): Record<string, string> {
+      const map: Record<string, string> = {}
+      for (const entry of entries) {
+        map[`${entry.specifier}$`] = !isServer && entry.browser !== undefined ? entry.browser : entry.file
+      }
+      return map
+    },
+  }
 }

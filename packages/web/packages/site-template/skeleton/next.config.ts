@@ -2,7 +2,14 @@
 // skeleton in the toolkit and re-assemble.
 import { fileURLToPath } from 'node:url'
 import type { NextConfig } from 'next'
-import { frameBuildIdentity, frameNext, frameThemeFonts, frameWorkspaceRoot } from '@adh-sdk/site-template/next'
+import {
+  frameBuildIdentity,
+  frameLinkedAliases,
+  frameNext,
+  frameThemeFonts,
+  frameWorkspaceRoot,
+} from '@adh-sdk/site-template/next'
+import { linkedPackages } from './src/site/linked'
 import { nextSite, transpilePackages } from './src/site/next'
 
 /** The app's own directory, which holds its `public/` and its `VERSION` file. */
@@ -13,6 +20,16 @@ const APP_DIR = fileURLToPath(new URL('.', import.meta.url))
  * `pnpm-workspace.yaml` above the app, which is its parent unless `output` placed it deeper.
  */
 const WORKSPACE_ROOT = frameWorkspaceRoot(APP_DIR)
+
+/**
+ * One copy of each family package the app links itself (`src/site/linked.ts`). A package linked
+ * from a sibling checkout resolves its own family imports from its real path, through that
+ * checkout's dev links, so without these aliases a second copy of `@adh-sdk/data` (and its React
+ * Query context) loads beside the app's. Every export maps to the app's copy, for both bundlers.
+ */
+const LINKED_ALIASES = frameLinkedAliases(APP_DIR, linkedPackages, {
+  production: process.env.NODE_ENV === 'production',
+})
 
 /**
  * `site.json`'s `rewrites`, `headers`, `redirects` and `publicEnv`, resolved now, as the config
@@ -73,4 +90,11 @@ export default frameConfig({
   // serve source under a `development` condition, which Next must compile; a dist compiled
   // again costs the build little.
   transpilePackages: [...transpilePackages],
+  // The linked packages' single copy (see `LINKED_ALIASES`). `frameConfig` keeps `resolveAlias`
+  // when it adds Turbopack's `root`.
+  turbopack: { resolveAlias: LINKED_ALIASES.turbopack },
+  webpack: (config, { isServer }) => {
+    config.resolve.alias = { ...config.resolve.alias, ...LINKED_ALIASES.webpack(isServer) }
+    return config
+  },
 })

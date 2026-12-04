@@ -1475,12 +1475,14 @@ class AssembleTest(unittest.TestCase):
         self.assertIn("publicEnv: [],", text)
         self.assertIn("envDefaults: {},", text)
         config = (self.app / "next.config.ts").read_text()
-        self.assertIn(
-            "import { frameBuildIdentity, frameNext, frameThemeFonts, frameWorkspaceRoot } from '@adh-sdk/site-template/next'",
-            config,
-        )
+        self.assertIn("  frameLinkedAliases,\n", config)
+        self.assertIn("} from '@adh-sdk/site-template/next'", config)
         self.assertIn("const WORKSPACE_ROOT = frameWorkspaceRoot(APP_DIR)", config)
+        self.assertIn("import { linkedPackages } from './src/site/linked'", config)
         self.assertIn("import { nextSite, transpilePackages } from './src/site/next'", config)
+        self.assertIn("frameLinkedAliases(APP_DIR, linkedPackages, {", config)
+        self.assertIn("turbopack: { resolveAlias: LINKED_ALIASES.turbopack },", config)
+        self.assertIn("LINKED_ALIASES.webpack(isServer)", config)
 
     def test_rewrites_public_env_and_defaults_reach_the_next_site(self) -> None:
         self.config.update(

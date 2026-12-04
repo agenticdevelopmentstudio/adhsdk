@@ -1,0 +1,112 @@
+// @vitest-environment node
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { frameLinkedAliases } from '../frame-next'
+
+let root: string
+let app: string
+let pkg: string
+
+function write(file: string, text: string): void {
+  mkdirSync(path.dirname(file), { recursive: true })
+  writeFileSync(file, text)
+}
+
+beforeEach(() => {
+  root = realpathSync(mkdtempSync(path.join(tmpdir(), 'frame-linked-aliases-')))
+  app = path.join(root, 'app')
+  pkg = path.join(root, 'checkout', 'data')
+  write(
+    path.join(pkg, 'package.json'),
+    JSON.stringify({
+      name: '@adh-sdk/data',
+      type: 'module',
+      exports: {
+        '.': { types: './dist/index.d.ts', development: './src/index.ts', import: './dist/index.js' },
+        './query': { types: './dist/query.d.ts', development: './src/query.ts', import: './dist/query.js' },
+        './components/*': './src/components/*.tsx',
+        './live': { browser: { import: './dist/live.browser.js' }, default: './dist/live.js' },
+      },
+    }),
+  )
+  for (const file of [
+    'src/index.ts',
+    'src/query.ts',
+    'dist/index.js',
+    'dist/query.js',
+    'src/components/Button.tsx',
+    'src/components/Card.tsx',
+    'dist/live.js',
+    'dist/live.browser.js',
+  ]) {
+    write(path.join(pkg, file), 'export {}\n')
+  }
+  mkdirSync(path.join(app, 'node_modules', '@adh-sdk'), { recursive: true })
+  symlinkSync(pkg, path.join(app, 'node_modules', '@adh-sdk', 'data'), 'dir')
+})
+
+afterEach(() => {
+  rmSync(root, { recursive: true, force: true })
+})
+
+describe('frameLinkedAliases', () => {
+  it('maps each export to its development target outside production', () => {
+    const aliases = frameLinkedAliases(app, ['@adh-sdk/data'], { production: false })
+    expect(aliases.webpack(true)['@adh-sdk/data$']).toBe(path.join(pkg, 'src/index.ts'))
+    expect(aliases.webpack(true)['@adh-sdk/data/query$']).toBe(path.join(pkg, 'src/query.ts'))
+    expect(aliases.turbopack['@adh-sdk/data']).toBe('./../checkout/data/src/index.ts')
+  })
+
+  it('maps each export to its import target in production', () => {
+    const aliases = frameLinkedAliases(app, ['@adh-sdk/data'], { production: true })
+    expect(aliases.webpack(true)['@adh-sdk/data$']).toBe(path.join(pkg, 'dist/index.js'))
+    expect(aliases.webpack(true)['@adh-sdk/data/query$']).toBe(path.join(pkg, 'dist/query.js'))
+  })
+
+  it('expands a wildcard key into one specifier per file', () => {
+    const aliases = frameLinkedAliases(app, ['@adh-sdk/data'], { production: true })
+    const wildcard = Object.keys(aliases.turbopack)
+      .filter((key) => key.startsWith('@adh-sdk/data/components/'))
+      .sort()
+    expect(wildcard).toEqual(['@adh-sdk/data/components/Button', '@adh-sdk/data/components/Card'])
+    expect(aliases.webpack(false)['@adh-sdk/data/components/Card$']).toBe(path.join(pkg, 'src/components/Card.tsx'))
+  })
+
+  it('ends every webpack key in $', () => {
+    const aliases = frameLinkedAliases(app, ['@adh-sdk/data'], { production: true })
+    for (const isServer of [true, false]) {
+      const keys = Object.keys(aliases.webpack(isServer))
+      expect(keys.length).toBeGreaterThan(0)
+      for (const key of keys) expect(key.endsWith('$')).toBe(true)
+    }
+  })
+
+  it('gives Turbopack ./-relative values inside the package real path', () => {
+    const aliases = frameLinkedAliases(app, ['@adh-sdk/data'], { production: false })
+    const values = Object.values(aliases.turbopack).flatMap((value) =>
+      typeof value === 'string' ? [value] : [value.browser, value.default],
+    )
+    for (const value of values) {
+      expect(value.startsWith('./')).toBe(true)
+      expect(path.resolve(app, value).startsWith(pkg + path.sep)).toBe(true)
+    }
+  })
+
+  it('keeps a browser target for the client', () => {
+    const aliases = frameLinkedAliases(app, ['@adh-sdk/data'], { production: true })
+    expect(aliases.turbopack['@adh-sdk/data/live']).toEqual({
+      browser: './../checkout/data/dist/live.browser.js',
+      default: './../checkout/data/dist/live.js',
+    })
+    expect(aliases.webpack(false)['@adh-sdk/data/live$']).toBe(path.join(pkg, 'dist/live.browser.js'))
+    expect(aliases.webpack(true)['@adh-sdk/data/live$']).toBe(path.join(pkg, 'dist/live.js'))
+  })
+
+  it('throws, by name, for a package not installed in the app', () => {
+    expect(() => frameLinkedAliases(app, ['@adh-sdk/missing'], { production: true })).toThrow(
+      `frameLinkedAliases: @adh-sdk/missing is not installed in ${app}/node_modules`,
+    )
+  })
+})
