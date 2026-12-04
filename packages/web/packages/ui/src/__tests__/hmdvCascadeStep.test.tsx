@@ -19,6 +19,8 @@ import type { TopicLevel } from '../blocks/hierarchical-topic-detail'
 
 const HEADER_BOTTOM = 34
 const TOOLBAR_BOTTOM = 66
+// The detail's header band (title row plus button bar), when a test gives it a height.
+let bandBottom = 0
 
 const rect = (top: number, bottom: number) =>
   ({ top, bottom, y: top, height: bottom - top, left: 0, right: 0, x: 0, width: 0, toJSON: () => ({}) }) as DOMRect
@@ -27,10 +29,12 @@ beforeEach(() => {
   vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
     if (this.matches('[data-htd-toolbar]')) return rect(HEADER_BOTTOM, TOOLBAR_BOTTOM)
     if (this.matches('[data-htd-header]')) return rect(0, HEADER_BOTTOM)
+    if (this.matches('[data-slot="detail-header-band"]')) return rect(0, bandBottom)
     return rect(0, 0)
   })
 })
 afterEach(() => {
+  bandBottom = 0
   vi.restoreAllMocks()
 })
 
@@ -60,8 +64,8 @@ const levels = (surface: string, root: Partial<TopicLevel> = {}): TopicLevel[] =
   },
 ]
 
-const cascade = (stack: TopicLevel[]): ReactElement => (
-  <HierarchicalMenuDetail levels={stack} disclosureStyle="cascading" autoHideTopics={false}>
+const cascade = (stack: TopicLevel[], toolbar?: ReactElement): ReactElement => (
+  <HierarchicalMenuDetail levels={stack} disclosureStyle="cascading" autoHideTopics={false} toolbar={toolbar}>
     <div>detail</div>
   </HierarchicalMenuDetail>
 )
@@ -85,6 +89,25 @@ describe('HierarchicalMenuDetail — the cascade step', () => {
     // Every titled list has a toolbar now (its filter), so there is no header-only step left.
     render(cascade(levels(nextSurface())))
     expect(document.querySelector('[data-htd-toolbar]')).not.toBeNull()
+    expect(childTop()).toBe(`${TOOLBAR_BOTTOM}px`)
+  })
+
+  it("opens the first child under the detail's button bar, never over it", () => {
+    // The title row plus the bar reach 110px down the detail, past the root's 66px step. The child
+    // list sits above the detail (higher z) and overlaps its top-left, so its box must start at or
+    // below the band's bottom or it covers the bar's buttons.
+    bandBottom = 110
+    render(cascade(levels(nextSurface(), manageFeatures), <button type="button">Save</button>))
+    const band = document.querySelector('[data-slot="detail-header-band"]')
+    expect(band?.querySelector('[data-slot="detail-button-bar"]')).not.toBeNull()
+    expect(childTop()).toBe('110px')
+    // The overlap check: the child's box and the band share no vertical range.
+    expect(parseFloat(childTop())).toBeGreaterThanOrEqual(band!.getBoundingClientRect().bottom)
+  })
+
+  it("keeps the root's step when the detail's band is shorter than it", () => {
+    bandBottom = 40
+    render(cascade(levels(nextSurface(), manageFeatures), <button type="button">Save</button>))
     expect(childTop()).toBe(`${TOOLBAR_BOTTOM}px`)
   })
 })
