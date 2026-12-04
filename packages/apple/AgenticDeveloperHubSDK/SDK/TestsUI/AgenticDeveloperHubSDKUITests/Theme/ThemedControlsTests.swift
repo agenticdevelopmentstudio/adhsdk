@@ -77,6 +77,23 @@ struct ThemedControlsTests {
         #expect(table.usesAlternatingRowBackgroundColors == false)
     }
 
+    /// AppKit copies header cells (`NSCell` is `NSCopying`) with a bitwise
+    /// `NSCopyObject`, which hands the copy the original's Swift references
+    /// without retaining them. A copy that does not take its own share frees
+    /// the palette under whichever cell lets go second — a SIGSEGV in
+    /// `ThemedTableHeaderView.draw(_:)` the moment it re-sets a cell's palette.
+    @Test("ThemedTableHeaderCell's copy owns its palette, outliving the original's")
+    func headerCellCopyOwnsItsPalette() throws {
+        let original = ThemedTableHeaderCell(textCell: "Name")
+        original.palette = palette
+        let copy = try #require(original.copy() as? ThemedTableHeaderCell)
+        original.palette = nil
+        #expect(copy.palette == palette)
+        copy.palette = lightPalette
+        #expect(copy.palette == lightPalette)
+        #expect(original.palette == nil)
+    }
+
     @Test("ThemedSeparatorView is an auto layout view, hairline height and all")
     func separator() {
         let separator = ThemedSeparatorView(role: .divider)
