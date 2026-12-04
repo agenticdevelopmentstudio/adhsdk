@@ -69,8 +69,8 @@ section controls) and the theme's section-list row style.
 ## Integration Requirements
 
 - **open-over-the-record**: The dialog MUST open as a modal over the record's detail. The record MUST stay visible behind it, and the stack MUST NOT move: no level is selected or cleared, and the breadcrumb is unchanged while it is open and after it closes.
-- **one-fixed-size**: The dialog MUST be one fixed size, 960 by 736 CSS pixels, capped to the window (each dimension at most the viewport's less a margin). It MUST NOT change size when the reader moves between sections; a section taller than the body scrolls inside the body.
-- **section-list**: The dialog MUST show a section list on the left, one row per section, with the first section chosen when it opens. Choosing a row MUST show that section on the right without saving or discarding anything.
+- **one-fixed-size**: The dialog MUST be one fixed size, 960 by 736 CSS pixels, capped to the window (each dimension at most the viewport's less a margin). It MUST NOT change size when the reader moves between sections; a section taller than the body scrolls up and down inside the body, and nothing in the dialog MUST scroll sideways at any window width. On a window too narrow for the section list beside the body (a phone), the dialog MUST be a sheet with the section list above the body.
+- **section-list**: The dialog MUST show a section list on the left, one row per section. It MUST open on the section the host names (Sites' layout route opens it on Layout), and on the first section when the host names none. Choosing a row MUST show that section on the right without saving or discarding anything.
 - **danger-zone-last**: A section whose actions destroy or retire the record (Archive, Delete) MUST be named "Danger zone", MUST come last, under a divider, and its actions MUST each confirm on their own and act at once. They MUST NOT be part of the draft and MUST NOT wait for Save.
 - **one-draft**: Every section except the Danger zone MUST edit one shared draft of the record's settings. Moving between sections MUST keep every change made so far.
 - **footer-cancel-then-save**: The footer MUST hold Cancel then Save, at the bottom right, in that order. The only other close control MUST be the dialog's own × at the right of the header (accessible name "Close"), which acts exactly as Cancel: no "Close settings", no per-section Close, no per-section Save or Discard.
@@ -134,6 +134,8 @@ section controls) and the theme's section-list row style.
 | sd-007 | guard-every-exit | with no changes, press Cancel | the dialog closes at once, no alert |
 | sd-008 | danger-zone-last | open the Danger zone and choose Archive… | a confirmation opens; on confirm the record is archived at once, without Save |
 | sd-009 | open-over-the-record | open and close the dialog | the record stays visible behind it; the breadcrumb and selection do not change |
+| sd-010 | section-list | open the dialog naming Layout; then open it naming nothing | it opens on Layout; then on the first section |
+| sd-011 | one-fixed-size | narrow the window to a phone's width | nothing scrolls sideways; the dialog is a sheet with the section list above the body |
 
 ## Edge Cases
 
@@ -147,8 +149,8 @@ section controls) and the theme's section-list row style.
   the dialog and drops any draft without the exit guard, because the record
   the draft belongs to is gone from view.
 - **A small window**: the dialog is capped to the window; the section list
-  keeps its width and the body narrows, scrolling horizontally only below its
-  minimum.
+  keeps its width and the body narrows, its content wrapping rather than
+  scrolling sideways; below that, the dialog is a sheet (one-fixed-size).
 
 ## Platform Notes
 

@@ -10,4 +10,6 @@
 | sd-007 | guard-every-exit | with no changes, press Cancel | the dialog closes at once, no alert |
 | sd-008 | danger-zone-last | open the Danger zone and choose Archive… | a confirmation opens; on confirm the record is archived at once, without Save |
 | sd-009 | open-over-the-record | open and close the dialog | the record stays visible behind it; the breadcrumb and selection do not change |
+| sd-010 | section-list | open the dialog naming Layout; then open it naming nothing | it opens on Layout; then on the first section |
+| sd-011 | one-fixed-size | narrow the window to a phone's width | nothing scrolls sideways; the dialog is a sheet with the section list above the body |
 

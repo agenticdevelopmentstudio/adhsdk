@@ -9,6 +9,6 @@
   the dialog and drops any draft without the exit guard, because the record
   the draft belongs to is gone from view.
 - **A small window**: the dialog is capped to the window; the section list
-  keeps its width and the body narrows, scrolling horizontally only below its
-  minimum.
+  keeps its width and the body narrows, its content wrapping rather than
+  scrolling sideways; below that, the dialog is a sheet (one-fixed-size).
 
