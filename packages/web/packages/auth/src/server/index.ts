@@ -17,10 +17,12 @@ export {
   HUB_SESSION_COOKIE_LOCAL,
   HUB_SESSION_COOKIE_SKEW_S,
   HUB_SESSION_COOKIE_ATTRS,
+  HUB_SESSION_OUTCOME_HEADER,
   hubSessionCookieName,
   hubSessionCookie,
   readHubSessionCookie,
   type HubSessionCookie,
+  type HubSessionOutcome,
   type HubSession,
   type CookieJarLike,
 } from './session-cookie'

@@ -19,11 +19,19 @@
 import { authConfig } from './config'
 import { tokenExpiresAtMs } from './jwt-claims'
 import { reportUnexpectedAuthError } from './report'
+import { HUB_SESSION_OUTCOME_HEADER } from './server/session-cookie'
 import { accessTokenSource, onSessionChange, readTokens } from './tokens'
 
 export interface SessionCookieSyncOptions {
-  /** The host's same-origin route that sets the cookie on POST (Bearer) and clears it on
-   *  DELETE, e.g. `/api/hub-session`. */
+  /**
+   * The host's same-origin route, e.g. `/api/hub-session`. Its contract:
+   *
+   * - `POST` with `Authorization: Bearer <access token>` and no body sets the cookie to that token
+   *   and answers 2xx with `X-Hub-Session: set` ({@link HUB_SESSION_OUTCOME_HEADER}); when the
+   *   token has too little life left for a cookie it clears instead and answers 2xx with
+   *   `X-Hub-Session: cleared`. A 2xx without either value is treated as a failure.
+   * - `DELETE` clears the cookie and answers 2xx.
+   */
   path: string
 }
 
@@ -75,9 +83,11 @@ async function syncOnce(path: string, trigger: Trigger, gen: number): Promise<vo
 
   if (token && expMs !== null) {
     const exp = String(expMs / 1000)
-    // A refresh that kept the same `exp`, or a page load whose cookie is already this token's:
-    // nothing to send.
-    if (exp === marker) return
+    // A refresh that kept the same `exp`: nothing to send. At START the token is sent even when
+    // the marker names it: script cannot see an HttpOnly cookie, so the marker says only that the
+    // route once set it, not that the browser still holds it (the user cleared cookies but kept
+    // storage, or the browser dropped it). Only a POST can put it back; one per page load.
+    if (trigger === 'change' && exp === marker) return
     const res = await fetch(path, {
       method: 'POST',
       headers: { Authorization: `Bearer ${token}` },
@@ -85,6 +95,19 @@ async function syncOnce(path: string, trigger: Trigger, gen: number): Promise<vo
       cache: 'no-store',
     })
     if (!res.ok) throw Object.assign(new Error(`Session cookie sync: POST answered ${res.status}`), { syncStatus: res.status })
+    const outcome = res.headers.get(HUB_SESSION_OUTCOME_HEADER)
+    if (outcome === 'cleared') {
+      // The route set no cookie for this token (too close to its expiry) and cleared any it had:
+      // a pending clear is done, and this `exp` is NOT recorded, so it is never taken as synced.
+      if (readMarker() === CLEAR_PENDING) writeMarker(null)
+      return
+    }
+    if (outcome !== 'set') {
+      throw Object.assign(
+        new Error(`Session cookie sync: POST answered ${res.status} without ${HUB_SESSION_OUTCOME_HEADER}: set`),
+        { syncStatus: res.status },
+      )
+    }
     // Only the newest outcome writes the marker: a newer configuration, or a newer token that
     // arrived while this one was in flight (it re-runs below), owns it instead.
     if (gen === generation && !pending) writeMarker(exp)
@@ -139,9 +162,13 @@ function runSync(trigger: Trigger): void {
 /**
  * Keep the host's HttpOnly session cookie in step with the access token: POST the token to
  * `path` whenever its `exp` changes, DELETE (with `keepalive`) when the session is cleared. A DELETE
- * not answered with success stays pending in the marker and is sent again at the next start. Also
- * syncs once at start, which covers a session that signed in before the cookie existed and a
- * cookie the user cleared.
+ * not answered with success stays pending in the marker and is sent again at the next start. A
+ * POST counts as synced only when the route confirms it with `X-Hub-Session: set` (see
+ * {@link SessionCookieSyncOptions.path}).
+ *
+ * Also syncs once at start, and at start a signed-in session ALWAYS POSTs, whatever the marker
+ * says: that covers a session that signed in before the cookie existed and a cookie the user
+ * cleared while keeping site storage, which script cannot see (the cookie is HttpOnly).
  *
  * Opt-in, and a no-op off the browser. Calling it again with the same path does nothing; with a
  * new path it moves the subscription. Returns a function that stops it.

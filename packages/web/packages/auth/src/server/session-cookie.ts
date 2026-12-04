@@ -32,6 +32,23 @@ export const HUB_SESSION_COOKIE_SKEW_S = 30
  *  `Path=/` is forced by the `__Host-` prefix, and by workspace slugs having no fixed prefix. */
 export const HUB_SESSION_COOKIE_ATTRS = { httpOnly: true, sameSite: 'lax', path: '/' } as const
 
+/**
+ * The response header the session route MUST put on every success (2xx) answer to a POST, naming
+ * what it did with the cookie:
+ *
+ * - `set`: it set the cookie to the Bearer token it was sent.
+ * - `cleared`: it set no cookie for that token (fewer than {@link HUB_SESSION_COOKIE_SKEW_S}
+ *   seconds of life were left, so `hubSessionCookie` answered null) and cleared any it had.
+ *
+ * The browser sync records a token as synced only on `set`. A 2xx POST without this header, or
+ * with any other value, is a route that does not meet the contract: the sync reports it and
+ * records nothing, so the next change sends the token again. A DELETE needs only a 2xx.
+ */
+export const HUB_SESSION_OUTCOME_HEADER = 'X-Hub-Session'
+
+/** The values {@link HUB_SESSION_OUTCOME_HEADER} may carry. */
+export type HubSessionOutcome = 'set' | 'cleared'
+
 /** The cookie's name for a response served over HTTPS (`secure`) or plain HTTP. */
 export function hubSessionCookieName(secure: boolean): string {
   return secure ? HUB_SESSION_COOKIE_SECURE : HUB_SESSION_COOKIE_LOCAL

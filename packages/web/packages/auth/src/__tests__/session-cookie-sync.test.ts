@@ -13,6 +13,9 @@ const b64url = (json: string) =>
 const jwt = (claims: object) => `h.${b64url(JSON.stringify(claims))}.s`
 const signIn = (exp: number, sub = 'u1') => writeTokens({ accessToken: jwt({ sub, exp }), refreshToken: '' })
 
+/** What the hub's route answers when it set the cookie: 204 with the outcome header. */
+const setAnswer = () => new Response(null, { status: 204, headers: { 'X-Hub-Session': 'set' } })
+
 /** Let the deferred start sync, the fetch promise and its `.finally` all settle. */
 const flush = async () => {
   for (let i = 0; i < 10; i += 1) await Promise.resolve()
@@ -24,7 +27,7 @@ let stop: () => void = () => {}
 beforeEach(() => {
   localStorage.clear()
   configureAuth({ storageKey: 'test_tokens' })
-  fetchMock = vi.fn(async () => new Response(null, { status: 204 }))
+  fetchMock = vi.fn(async () => setAnswer())
   vi.stubGlobal('fetch', fetchMock)
   vi.spyOn(console, 'error').mockImplementation(() => {})
 })
@@ -155,7 +158,7 @@ describe('configureSessionCookieSync', () => {
     signIn(5600) // lands while the first POST is in flight
     await flush()
     expect(fetchMock).toHaveBeenCalledTimes(1) // single flight
-    releaseFirst(new Response(null, { status: 204 }))
+    releaseFirst(setAnswer())
     await flush()
     expect(methods()).toEqual(['POST', 'POST'])
     const [, second] = fetchMock.mock.calls[1] as [string, RequestInit]
@@ -171,12 +174,36 @@ describe('configureSessionCookieSync', () => {
     expect(localStorage.getItem(MARKER)).toBe('2000')
   })
 
-  it('sends nothing at start when the marker already names this token', async () => {
+  it('POSTs at start even when the marker already names this token (a cookie the user cleared)', async () => {
     signIn(2000)
     localStorage.setItem(MARKER, '2000')
     stop = configureSessionCookieSync({ path: PATH })
     await flush()
-    expect(fetchMock).not.toHaveBeenCalled()
+    expect(methods()).toEqual(['POST'])
+    expect(localStorage.getItem(MARKER)).toBe('2000')
+  })
+
+  it('records the exp only when the route confirms it set the cookie', async () => {
+    const reporter = vi.fn()
+    setAuthErrorReporter(reporter)
+    // The route declined (the token was inside the skew) and said so: nothing recorded, nothing reported.
+    fetchMock.mockImplementationOnce(async () => new Response(null, { status: 204, headers: { 'X-Hub-Session': 'cleared' } }))
+    stop = configureSessionCookieSync({ path: PATH })
+    signIn(2000)
+    await flush()
+    expect(localStorage.getItem(MARKER)).toBeNull()
+    expect(reporter).not.toHaveBeenCalled()
+    // A 2xx with no outcome header does not meet the contract: reported, nothing recorded.
+    fetchMock.mockImplementationOnce(async () => new Response(null, { status: 204 }))
+    signIn(5600)
+    await flush()
+    expect(localStorage.getItem(MARKER)).toBeNull()
+    expect(reporter).toHaveBeenCalledTimes(1)
+    // So a refresh with the same exp still sends it, and the confirmed answer records it.
+    signIn(5600)
+    await flush()
+    expect(methods()).toEqual(['POST', 'POST', 'POST'])
+    expect(localStorage.getItem(MARKER)).toBe('5600')
   })
 
   it('clears at start when a marker outlived the session', async () => {
