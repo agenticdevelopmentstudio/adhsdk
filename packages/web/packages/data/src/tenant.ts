@@ -29,10 +29,13 @@ export const SessionHintContext = createContext<SessionHint | null>(null);
 /** The tenant of the CURRENT access token. Features render behind a host auth
  *  gate, so an absent token (null) is a transient non-state, not an error.
  *
- *  With no token in storage — always the case on the server — it falls back to the
+ *  ON THE SERVER, where storage never holds a token, it falls back to the
  *  {@link SessionHintContext} a server seed provides, so a server render keys its reads under the
- *  same tenant the browser will. In the browser the seed applies only when the stored token's
- *  subject is the cookie's, so the token's tenant and the hint agree and both renders match. */
+ *  same tenant the browser will. IN THE BROWSER the hint is never used: a seed applies there only
+ *  when the stored token's subject is the cookie's, so the token's own tenant is the hint's and
+ *  both renders match; and once that token is gone (a sign-out) or replaced by another user's,
+ *  the hint the seed provided on its first render no longer describes the session, so it must not
+ *  key a read. */
 export function useTenantId(): string | null {
   // Token writes re-render the tree via the host AuthProvider; reading at
   // render keeps this hook provider-independent (no toolkit context needed).
@@ -41,5 +44,6 @@ export function useTenantId(): string | null {
   const token = readAccessToken();
   const hint = useContext(SessionHintContext);
   const fromToken = useMemo(() => tenantIdFromToken(token), [token]);
-  return token ? fromToken : (hint?.tenantId ?? null);
+  if (token) return fromToken;
+  return typeof window === "undefined" ? (hint?.tenantId ?? null) : null;
 }

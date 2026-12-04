@@ -136,6 +136,26 @@ describe("WorkspaceServerSeed in the browser", () => {
     );
     expect(getByText("inside")).toBeInTheDocument();
   });
+
+  it("stops lending the rows and the tenant once the seed's user signs out, or another signs in", () => {
+    signInAs(T, "user-a");
+    let read: { rows: unknown; tenant: string | null } | undefined;
+    const tree = (
+      <WorkspaceServerSeed seed={seed}>
+        <Probe onRead={(v) => (read = v)} />
+      </WorkspaceServerSeed>
+    );
+    const { rerender } = render(tree);
+    expect(read).toEqual({ rows: ROWS, tenant: T });
+    // Sign-out: no token. The seed applied on its first render, but its hint and rows are stale now.
+    localStorage.removeItem("auth_tokens");
+    rerender(tree);
+    expect(read).toEqual({ rows: null, tenant: null });
+    // Another user signs in in this tab: their tenant, and none of the seed's rows.
+    signInAs("t-2", "user-b");
+    rerender(tree);
+    expect(read).toEqual({ rows: null, tenant: "t-2" });
+  });
 });
 
 describe("useTenantId and the session hint", () => {
@@ -144,9 +164,9 @@ describe("useTenantId and the session hint", () => {
       return <SessionHintContext.Provider value={{ tenantId, subject: "user-a" }}>{children}</SessionHintContext.Provider>;
     };
 
-  it("falls back to the hint when storage holds no token", () => {
+  it("never uses the hint in the browser when storage holds no token (the server test covers the server)", () => {
     const { result } = renderHook(() => useTenantId(), { wrapper: withHint("hinted") });
-    expect(result.current).toBe("hinted");
+    expect(result.current).toBeNull();
   });
 
   it("prefers the token's tenant over the hint", () => {

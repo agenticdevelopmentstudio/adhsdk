@@ -89,13 +89,15 @@
 - **use-tenant-id-memoized**: The tenant-id read state MUST read the current
   access token once per render and MUST memoize the derived tenant id on the
   token's own identity.
-- **use-tenant-id-session-hint**: When storage holds no access token (always
-  so during a server render), the tenant-id read state MUST return the
-  `tenantId` of the session hint (`SessionHintContext`, exported from
-  `tenant.ts`) that a workspace server seed provides above it, and no value
-  when there is no hint. When a token is stored, the token's tenant MUST win
-  over the hint. The hint names the session cookie's tenant and subject,
-  never the token.
+- **use-tenant-id-session-hint**: During a server render, where storage never
+  holds an access token, the tenant-id read state MUST return the `tenantId`
+  of the session hint (`SessionHintContext`, exported from `tenant.ts`) that
+  a workspace server seed provides above it, and no value when there is no
+  hint. In the browser it MUST NOT use the hint: with no stored token it
+  returns no value, so a hint left from a session that has since signed out
+  never keys a read. When a token is stored, the token's tenant MUST win over
+  the hint. The hint names the session cookie's tenant and subject, never the
+  token.
 - **tenant-claims-shared-decode**: The token-claims decoder and the tenant-id
   derivation MUST delegate to the Auth Client's server-safe claim readers
   (`jwtClaims`, `tokenTenantId`), so a server reading the session cookie and
