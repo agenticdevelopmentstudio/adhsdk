@@ -788,6 +788,16 @@ describe('LoginCard token sign-in', () => {
     expect(tokenField().value).toBe('')
   })
 
+  it('moves focus into the form on open and back to the chosen method on Back', () => {
+    render(<LoginCard clientId="adh" postLoginRedirect="/home" showToken />)
+    // The card never takes focus on load.
+    expect(document.activeElement).toBe(document.body)
+    pick('a token')
+    expect(document.activeElement).toBe(tokenField())
+    fireEvent.click(screen.getByRole('button', { name: '← All sign-in options' }))
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Continue with a token' }))
+  })
+
   it('forgets the typed password when the reader goes back to the list', () => {
     render(<LoginCard clientId="adh" postLoginRedirect="/home" />)
     pick('email')

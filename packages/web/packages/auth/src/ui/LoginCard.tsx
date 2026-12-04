@@ -1,6 +1,14 @@
 'use client'
 
-import { useState, useSyncExternalStore, type FormEvent, type ReactElement, type ReactNode } from 'react'
+import {
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type FormEvent,
+  type ReactElement,
+  type ReactNode,
+} from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { noAutofillProps } from '@adh-sdk/ui/lib/autofill'
@@ -339,10 +347,29 @@ export function LoginCard({
     setPassword('')
   }
 
+  // Where focus goes after the reader switches views: a form's first field, or, back on the
+  // list, the button of the method they came from. The button just pressed leaves the page
+  // with its view, which would drop keyboard focus to <body>. Only after a switch the reader
+  // made (openView), never on the first render, so the card never takes focus on load.
+  const pendingFocus = useRef<{ form: true } | { list: CardView } | null>(null)
+  const cardRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const target = pendingFocus.current
+    pendingFocus.current = null
+    const card = cardRef.current
+    if (!target || !card) return
+    const el =
+      'form' in target
+        ? card.querySelector<HTMLElement>('.auth-card__form input')
+        : card.querySelector<HTMLElement>(`[data-method="${target.list}"]`)
+    el?.focus()
+  }, [shownView])
+
   function openView(next: CardView) {
     setError(null)
     if (next !== 'token') setToken('')
     if (next !== 'email') setPassword('')
+    pendingFocus.current = next === 'list' ? { list: view } : { form: true }
     setView(next)
   }
   // undefined until the browser has read the query (see readRelayUnknown); null when the
@@ -527,7 +554,7 @@ export function LoginCard({
    *  full-width button, so the list reads as one set of equal choices. */
   function methodButton(key: string, icon: ReactNode, label: string, onClick: () => void): ReactElement {
     return (
-      <button key={key} type="button" onClick={onClick} className="auth-card__provider-btn">
+      <button key={key} type="button" onClick={onClick} data-method={key} className="auth-card__provider-btn">
         {icon}
         {label}
       </button>
@@ -600,7 +627,7 @@ export function LoginCard({
   }
 
   return (
-    <div className="auth-card">
+    <div className="auth-card" ref={cardRef}>
       <h1 className="auth-card__heading">{heading}</h1>
       <p className="auth-card__subhead">{subheading}</p>
 
