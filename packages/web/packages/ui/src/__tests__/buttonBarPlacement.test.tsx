@@ -47,7 +47,7 @@ const bar = (
 
 afterEach(cleanup)
 
-/** The bar strip is the title row's next sibling, inside the same detail pane, and the breadcrumb
+/** The bar strip is the title row's next sibling, inside the detail pane's sticky header band, and the breadcrumb
  *  (when drawn) comes before both in document order — never a bar above it. */
 function expectUnderTitleRow(container: HTMLElement) {
   const button = screen.getByRole("button", { name: "Settings…" })
@@ -60,9 +60,16 @@ function expectUnderTitleRow(container: HTMLElement) {
   const header = strip!.previousElementSibling
   expect(header).not.toBeNull()
   expect(header!.getAttribute("data-slot")).toBe("detail-header")
-  // Both in the detail pane: the same parent, which is the pane's section.
-  expect(strip!.parentElement).toBe(header!.parentElement)
-  expect(strip!.parentElement!.tagName).toBe("SECTION")
+  // Both in one header band, stuck to the top of the detail pane's scroller (the pane's section),
+  // below a table's sticky header (z-10).
+  const band = strip!.parentElement!
+  expect(band).toBe(header!.parentElement)
+  expect(band.getAttribute("data-slot")).toBe("detail-header-band")
+  expect(band.className).toContain("sticky")
+  expect(band.className).toContain("top-0")
+  expect(band.className).toContain("z-[5]")
+  expect(band.parentElement!.tagName).toBe("SECTION")
+  expect(band.parentElement!.className).toContain("overflow-auto")
 
   const crumbs = container.querySelector('nav[aria-label="Breadcrumb"]')
   if (crumbs) {

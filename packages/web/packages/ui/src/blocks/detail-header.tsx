@@ -292,8 +292,9 @@ function DetailHeaderSlots() {
  * would gain a blank bordered bar. Matched on `data-adh-toolbar-slot` rather than on `:empty`
  * alone, so a caller passing real content that happens to render nothing this frame is untouched.
  *
- * It scrolls with the title row (both sit at the top of the detail pane's scroller); it is not
- * sticky, so it never covers a table's own sticky header.
+ * It is sticky with the title row: {@link DetailHeaderRow} wraps both in one band stuck to the top
+ * of the detail pane's scroller, so a long form's Save/Cancel never scrolls away. The band's
+ * z-index sits below a table's own sticky header.
  *
  * Exported for the NARROW layouts only: there the detail pane is off-screen and inert while a list
  * pane is current, so the stack draws this strip above its panes until the detail is on top, and
@@ -335,7 +336,8 @@ export function DetailButtonBar() {
  * claimed is drawn disabled.
  *
  * When the stack has a button bar, it follows directly under this row in the same pane (see
- * {@link DetailButtonBar}): the row returns both as siblings in the detail's flex column.
+ * {@link DetailButtonBar}): the row returns both in one sticky band at the top of the detail's
+ * scroller (`data-slot="detail-header-band"`).
  */
 export function DetailHeaderRow({
   lead,
@@ -359,7 +361,12 @@ export function DetailHeaderRow({
 }) {
   const hasLead = lead !== undefined && lead !== null && lead !== false
   return (
-    <>
+    // THE HEADER BAND: the title row and the bar under it, stuck to the top of the detail pane's
+    // scroller, so an editor's Save/Cancel stays in reach at the bottom of a long form. Its z-index
+    // (5) is below a table's sticky header (DataTable's z-10), and both rows are opaque, so content
+    // scrolls under the band, never through it. `data-slot="detail-header-band"` is also what the
+    // HMDV cascade measures to keep its child lists below the bar.
+    <div data-slot="detail-header-band" className="sticky top-0 z-[5] flex shrink-0 flex-col">
     <div
       data-slot="detail-header"
       className={cn(
@@ -377,6 +384,6 @@ export function DetailHeaderRow({
       </div>
     </div>
     {showBar && <DetailButtonBar />}
-    </>
+    </div>
   )
 }
