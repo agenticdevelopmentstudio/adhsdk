@@ -30,6 +30,14 @@ import {
   Siren,
   Send,
   History as HistoryIcon,
+  Timer,
+  Gamepad2,
+  Plug,
+  Library,
+  Globe,
+  Settings,
+  UserRound,
+  Coins,
   type LucideIcon,
 } from "lucide-react";
 
@@ -84,7 +92,7 @@ export type AdminCategory = {
   icon: LucideIcon;
 };
 
-/** One part of a section that has parts of its own, shown as a further topic list beside the
+/** One part of a section that has parts of its own (Customer Data Access, Hub Config), shown as a further topic list beside the
  *  section's row. `id` is the route segment under the section (`/<section>/<id>`, one
  *  app/(admin)/<section>/<id>/page.tsx each). */
 export type AdminSubtopic = {
@@ -139,6 +147,103 @@ export const CUSTOMER_DATA_SUBTOPICS = [
 ] as const satisfies readonly AdminSubtopic[];
 
 export type CustomerDataSubtopicId = (typeof CUSTOMER_DATA_SUBTOPICS)[number]["id"];
+
+/** What Hub Config is for: the section's overview while no group is chosen, and the intro at the
+ *  top of each group's page, since a link lands straight on a group. */
+export const HUB_CONFIG_OVERVIEW =
+  "How the hub's backend behaves: how often its background jobs run, its limits, and its providers. Click a setting to change it or put it back to its default. A change takes effect within 30 seconds, with no deploy. A setting nobody has changed uses its default.";
+
+/** One Hub Config part: a subtopic plus `group`, the backend's id for the settings group it
+ *  shows (the `group` the API sends on each setting). */
+export type HubConfigSubtopic = AdminSubtopic & { group: string };
+
+/**
+ * Hub Config's parts: one per settings group, each its own page at `/hub-config/<id>`, in rail
+ * (alphabetical) order. `group` is the backend's group id verbatim (the registry's
+ * `HUB_SETTING_GROUPS` in adhbackend's `lib/hubSettings/registry.ts`), which the pane filters on.
+ * `id` is the page's URL segment, always kebab-case, so it matches `group` only where the backend
+ * id is already a single lower-case word (`webSearch` is the page `/hub-config/web-search`).
+ *
+ * Static, not derived from the settings the API returns: each part is an
+ * app/(admin)/hub-config/<id>/page.tsx file (the admin site's admin-pages test holds the two in
+ * step), and the rail lists the parts before the settings have loaded. The API sends group ids
+ * only, so the labels have to live here anyway. A group the backend adds before this list learns
+ * it is not lost: its settings show on the General page (see HubConfigGroupPane).
+ */
+export const HUB_CONFIG_SUBTOPICS = [
+  {
+    id: "jobs",
+    group: "jobs",
+    label: "Background jobs",
+    description: "How often the hub's background jobs run",
+    icon: Timer,
+  },
+  {
+    id: "chat",
+    group: "chat",
+    label: "Chat",
+    description: "How large a chat can be",
+    icon: MessagesSquare,
+  },
+  {
+    id: "games",
+    group: "games",
+    label: "Games",
+    description: "How long game screening may take",
+    icon: Gamepad2,
+  },
+  {
+    id: "general",
+    group: "general",
+    label: "General",
+    description: "The hub's name, and settings no other group holds",
+    icon: Settings,
+  },
+  {
+    id: "integrations",
+    group: "integrations",
+    label: "Integrations",
+    description: "How connected integrations sync",
+    icon: Plug,
+  },
+  {
+    id: "catalog",
+    group: "catalog",
+    label: "Model catalog",
+    description: "How fresh the model catalog is kept",
+    icon: Library,
+  },
+  {
+    id: "limits",
+    group: "limits",
+    label: "Request limits",
+    description: "Request, export and site size and rate limits",
+    icon: Gauge,
+  },
+  {
+    id: "usage",
+    group: "usage",
+    label: "Usage",
+    description: "How usage is priced, reserved and kept",
+    icon: Coins,
+  },
+  {
+    id: "visitor",
+    group: "visitor",
+    label: "Visitors",
+    description: "Visitor chat: screening, rate limits and budgets",
+    icon: UserRound,
+  },
+  {
+    id: "web-search",
+    group: "webSearch",
+    label: "Web search",
+    description: "The web search provider",
+    icon: Globe,
+  },
+] as const satisfies readonly HubConfigSubtopic[];
+
+export type HubConfigSubtopicId = (typeof HUB_CONFIG_SUBTOPICS)[number]["id"];
 
 // Seventeen sections in one flat rail was too many to scan, so the rail is two levels: these
 // categories, then the sections filed under the chosen one. Alphabetical by label — and
@@ -253,6 +358,8 @@ export const ADMIN_TOPICS: AdminTopic[] = [
     label: "Hub Config",
     description: "How the hub's backend behaves: job intervals, limits and providers",
     icon: ServerCog,
+    subtopics: HUB_CONFIG_SUBTOPICS,
+    overviewHelp: HUB_CONFIG_OVERVIEW,
   },
   {
     id: "invitations",

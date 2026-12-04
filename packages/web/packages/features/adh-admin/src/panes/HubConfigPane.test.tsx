@@ -11,7 +11,8 @@ const { authedJson } = vi.hoisted(() => ({ authedJson: vi.fn() }));
 vi.mock("../api/http", () => ({ authedJson }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 
-import { HubConfigPane } from "./HubConfigPane";
+import { HubConfigGroupPane, HubConfigPane } from "./HubConfigPane";
+import { HUB_CONFIG_OVERVIEW, HUB_CONFIG_SUBTOPICS, type HubConfigSubtopicId } from "../adminTopics";
 
 const LIST = "/api/admin/hub-settings";
 
@@ -23,7 +24,7 @@ const row = (over: Partial<HubSetting> & Pick<HubSetting, "key" | "group" | "lab
   ...over,
 });
 
-// Deliberately NOT in group order: the pane orders by the group map, then by registry order.
+// Deliberately NOT in group order: each group's page takes its own rows, in registry order.
 function registry(): HubSetting[] {
   return [
     row({
@@ -64,6 +65,15 @@ function registry(): HubSetting[] {
       type: "duration",
       value: 3_600_000,
       default: 3_600_000,
+    }),
+    row({
+      key: "webSearch.apiUrl",
+      group: "webSearch",
+      label: "Search API URL",
+      description: "Where the MCP web search provider is.",
+      type: "text",
+      value: "https://search.example",
+      default: "https://search.example",
     }),
     row({
       key: "webSearch.apiKey",
@@ -129,50 +139,113 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-function mount() {
+function mount(page: HubConfigSubtopicId) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  render(
+  return render(
     <QueryClientProvider client={client}>
-      <HubConfigPane />
+      <HubConfigGroupPane page={page} />
     </QueryClientProvider>,
   );
 }
 
-const loaded = () => screen.findByText("Search index interval");
+/** Mount one group's page and wait for one of its settings to show. */
+async function open(page: HubConfigSubtopicId, label: string) {
+  mount(page);
+  await screen.findByText(label);
+}
+
+const labelOf = (page: string) => HUB_CONFIG_SUBTOPICS.find((p) => p.id === page)!.label;
 
 /** The rendered row holding `text`. */
 function rowOf(text: string): HTMLElement {
   return screen.getByText(text).closest('[role="row"]') as HTMLElement;
 }
 
-
-function groupHeaders(): string[] {
-  return Array.from(document.querySelectorAll("[data-group-header]")).map(
-    (el) => el.textContent ?? "",
-  );
+/** The keys of the settings the list shows, in order. */
+function shownKeys(): string[] {
+  return settings
+    .map((s) => s.key)
+    .filter((key) => screen.queryByText(key) !== null)
+    .sort(
+      (a, b) =>
+        screen.getAllByRole("row").findIndex((r) => r.textContent?.includes(a)) -
+        screen.getAllByRole("row").findIndex((r) => r.textContent?.includes(b)),
+    );
 }
 
-describe("the page", () => {
-  it("has the title and the intro", async () => {
-    mount();
-    await loaded();
-    expect(screen.getAllByText("Hub Config").length).toBeGreaterThan(0);
+describe("Hub Config itself", () => {
+  it("renders nothing at /hub-config: the rail's overview fills the detail there", () => {
+    const { container } = render(<HubConfigPane />);
+    expect(container.innerHTML).toBe("");
+  });
+});
+
+describe("a group's page", () => {
+  it("is titled with the group's label and carries the section's intro", async () => {
+    await open("jobs", "Search index interval");
+    expect(screen.getAllByText("Background jobs").length).toBeGreaterThan(0);
+    expect(screen.getByText(HUB_CONFIG_OVERVIEW)).toBeTruthy();
     expect(screen.getByText(/A change takes effect within 30 seconds, with no deploy\./)).toBeTruthy();
   });
 
   it("draws three skeleton bars while the first load is in flight", () => {
     authedJson.mockImplementation(() => new Promise(() => {}));
-    mount();
-    expect(screen.getAllByText("Hub Config").length).toBeGreaterThan(0);
+    mount("jobs");
+    expect(screen.getAllByText("Background jobs").length).toBeGreaterThan(0);
     expect(document.querySelectorAll('[data-slot="skeleton"]')).toHaveLength(3);
     expect(screen.queryByRole("grid")).toBeNull();
+  });
+
+  // The criterion: every group's page lists that group's settings and no other group's.
+  it.each(HUB_CONFIG_SUBTOPICS.filter((p) => p.id !== "general").map((p) => [p.id, p.group] as const))(
+    "%s shows only the %s group's settings",
+    async (page, group) => {
+      mount(page);
+      const own = settings.filter((s) => s.group === group);
+      if (own.length > 0) await screen.findByText(own[0]!.label);
+      else await screen.findByText("No settings in this group.");
+      expect(shownKeys().sort()).toEqual(own.map((s) => s.key).sort());
+    },
+  );
+
+  it("General shows its own settings and those of a group the console has no page for", async () => {
+    await open("general", "Mystery thing");
+    expect(shownKeys()).toEqual(["mystery.thing"]);
+  });
+
+  // The page's URL segment is kebab-case; the backend's group id it shows is not.
+  it("web-search shows the backend's webSearch group", async () => {
+    await open("web-search", "Web search API key");
+    expect(shownKeys().sort()).toEqual(["webSearch.apiKey", "webSearch.apiUrl"]);
+  });
+
+  it("keeps registry order", async () => {
+    await open("jobs", "Search index interval");
+    expect(shownKeys()).toEqual(["jobs.semanticIndexIntervalMs", "jobs.visitorChatReapIntervalMs"]);
+  });
+
+  it("draws no group headers and offers no Group filter inside one group", async () => {
+    await open("jobs", "Search index interval");
+    expect(document.querySelectorAll("[data-group-header]")).toHaveLength(0);
+    expect(screen.queryByRole("button", { name: /^Group/ })).toBeNull();
+  });
+
+  it("says so when the group has no settings", async () => {
+    mount("games");
+    expect(await screen.findByText("No settings in this group.")).toBeTruthy();
+  });
+
+  it("offers no column sort", async () => {
+    await open("jobs", "Search index interval");
+    const headers = screen.getAllByRole("columnheader");
+    for (const header of headers) expect(within(header).queryByRole("button")).toBeNull();
   });
 });
 
 describe("a failed load with no rows", () => {
   it("says the backend's status and offers Try again in place of the list", async () => {
     authedJson.mockRejectedValue(new AuthHttpError(503, "Service Unavailable"));
-    mount();
+    mount("jobs");
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toContain("Couldn't load the settings. The backend answered 503.");
     expect(within(alert).getByRole("button", { name: "Try again" })).toBeTruthy();
@@ -181,14 +254,14 @@ describe("a failed load with no rows", () => {
 
   it("falls back to the error's message when it carries no status", async () => {
     authedJson.mockRejectedValue(new Error("Network unreachable"));
-    mount();
+    mount("jobs");
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toContain("Couldn't load the settings. Network unreachable");
   });
 
   it("Try again refetches, and the rows replace the error", async () => {
     authedJson.mockRejectedValueOnce(new AuthHttpError(503, "Service Unavailable"));
-    mount();
+    mount("jobs");
     const alert = await screen.findByRole("alert");
     fireEvent.click(within(alert).getByRole("button", { name: "Try again" }));
     expect(await screen.findByText("Search index interval")).toBeTruthy();
@@ -197,52 +270,16 @@ describe("a failed load with no rows", () => {
   });
 });
 
-describe("grouping", () => {
-  it("puts a header before each group, in the map's order, unknown ids last", async () => {
-    mount();
-    await loaded();
-    expect(groupHeaders()).toEqual([
-      "Background jobs",
-      "Integrations",
-      "Usage",
-      "Chat",
-      "Model catalog",
-      "Request limits",
-      "Web search",
-      "mystery",
-    ]);
-  });
-
-  it("keeps registry order inside a group", async () => {
-    mount();
-    await loaded();
-    const rows = screen.getAllByRole("row").map((r) => r.textContent ?? "");
-    const first = rows.findIndex((t) => t.includes("Search index interval"));
-    const second = rows.findIndex((t) => t.includes("Visitor chat cleanup interval"));
-    expect(first).toBeGreaterThan(-1);
-    expect(second).toBe(first + 1);
-  });
-
-  it("offers no column sort", async () => {
-    mount();
-    await loaded();
-    const headers = screen.getAllByRole("columnheader");
-    for (const header of headers) expect(within(header).queryByRole("button")).toBeNull();
-  });
-});
-
 describe("the columns", () => {
   it("stacks the label, the key and the description in the Setting cell", async () => {
-    mount();
-    await loaded();
+    await open("jobs", "Search index interval");
     const r = rowOf("Search index interval");
     expect(within(r).getByText("jobs.semanticIndexIntervalMs")).toBeTruthy();
     expect(within(r).getByText("How often changed rows are embedded for search.")).toBeTruthy();
   });
 
   it("formats a duration as words, bold when changed", async () => {
-    mount();
-    await loaded();
+    await open("jobs", "Search index interval");
     const r = rowOf("Search index interval");
     const value = within(r).getByText("1 minute");
     expect(value.className).toContain("font-semibold");
@@ -251,8 +288,7 @@ describe("the columns", () => {
   });
 
   it("leaves an unchanged value plain and badges it Default", async () => {
-    mount();
-    await loaded();
+    await open("jobs", "Visitor chat cleanup interval");
     const r = rowOf("Visitor chat cleanup interval");
     const values = within(r).getAllByText("1 hour");
     expect(values).toHaveLength(2);
@@ -261,42 +297,36 @@ describe("the columns", () => {
   });
 
   it("groups an integer's digits", async () => {
-    mount();
-    await loaded();
+    await open("catalog", "Extra models");
     expect(within(rowOf("Extra models")).getAllByText("1,000")).toHaveLength(2);
   });
 
   it("reads null on a nullable integer as No cap", async () => {
-    mount();
-    await loaded();
+    await open("limits", "Daily request cap");
     const r = rowOf("Daily request cap");
     expect(within(r).getByText("No cap")).toBeTruthy();
     expect(within(r).getByText("25,000")).toBeTruthy();
   });
 
   it("reads a boolean as On or Off", async () => {
-    mount();
-    await loaded();
+    await open("integrations", "Sync integrations");
     const r = rowOf("Sync integrations");
     expect(within(r).getByText("Off")).toBeTruthy();
     expect(within(r).getByText("On")).toBeTruthy();
   });
 
   it("reads a choice by its label", async () => {
-    mount();
-    await loaded();
+    await open("usage", "Model with no known price");
     expect(within(rowOf("Model with no known price")).getAllByText("Charge the ceiling price")).toHaveLength(2);
   });
 
   it("reads empty text as a dash", async () => {
-    mount();
-    await loaded();
+    await open("general", "Mystery thing");
     expect(within(rowOf("Mystery thing")).getAllByText("—")).toHaveLength(2);
   });
 
   it("masks a set secret, shows its default as Not set and badges it Set", async () => {
-    mount();
-    await loaded();
+    await open("web-search", "Web search API key");
     const r = rowOf("Web search API key");
     expect(within(r).getByText("••••••••")).toBeTruthy();
     expect(within(r).getByText("Not set")).toBeTruthy();
@@ -307,104 +337,74 @@ describe("the columns", () => {
     settings = registry().map((s) =>
       s.type === "secret" ? { ...s, isSet: false, isDefault: true } : s,
     );
-    mount();
-    await loaded();
+    await open("web-search", "Web search API key");
     const r = rowOf("Web search API key");
     expect(within(r).getAllByText("Not set")).toHaveLength(2);
     expect(within(r).getByText("Default")).toBeTruthy();
   });
 });
 
-describe("search", () => {
-  const search = (term: string) =>
-    fireEvent.change(screen.getByLabelText("Filter hub settings"), { target: { value: term } });
+describe("search, within the group", () => {
+  const search = (group: string, term: string) =>
+    fireEvent.change(screen.getByLabelText(`Filter ${labelOf(group).toLowerCase()} settings`), {
+      target: { value: term },
+    });
 
   it("matches the description", async () => {
-    mount();
-    await loaded();
-    search("embedded");
+    await open("jobs", "Search index interval");
+    search("jobs", "embedded");
     expect(screen.getByText("Search index interval")).toBeTruthy();
-    expect(screen.queryByText("Chat size limit")).toBeNull();
+    expect(screen.queryByText("Visitor chat cleanup interval")).toBeNull();
   });
 
   it("matches the key", async () => {
-    mount();
-    await loaded();
-    search("maxParticipants");
-    expect(screen.getByText("Chat size limit")).toBeTruthy();
+    await open("jobs", "Search index interval");
+    search("jobs", "visitorChatReap");
+    expect(screen.getByText("Visitor chat cleanup interval")).toBeTruthy();
     expect(screen.queryByText("Search index interval")).toBeNull();
   });
 
-  it("matches the group label", async () => {
-    mount();
-    await loaded();
-    search("Background jobs");
-    expect(screen.getByText("Search index interval")).toBeTruthy();
-    expect(screen.getByText("Visitor chat cleanup interval")).toBeTruthy();
+  it("never reaches another group's settings", async () => {
+    await open("jobs", "Search index interval");
+    search("jobs", "maxParticipants");
     expect(screen.queryByText("Chat size limit")).toBeNull();
-  });
-
-  it("says so when nothing matches", async () => {
-    mount();
-    await loaded();
-    search("zzz-no-such-setting");
     expect(screen.getByText("No settings match these filters.")).toBeTruthy();
   });
 });
 
-describe("facets", () => {
-  it("State narrows to the changed settings", async () => {
-    mount();
-    await loaded();
+describe("the State filter", () => {
+  it("narrows to the changed settings", async () => {
+    await open("jobs", "Search index interval");
     fireEvent.click(screen.getByRole("button", { name: /^State/ }));
     fireEvent.click(screen.getByRole("checkbox", { name: "Changed" }));
     expect(screen.getByText("Search index interval")).toBeTruthy();
-    expect(screen.queryByText("Web search API key")).toBeNull();
     expect(screen.queryByText("Visitor chat cleanup interval")).toBeNull();
-    expect(screen.queryByText("Model with no known price")).toBeNull();
   });
 
-  it("State offers Set for a stored secret, the same word as its badge", async () => {
-    mount();
-    await loaded();
+  it("offers Set for a stored secret, the same word as its badge", async () => {
+    await open("web-search", "Web search API key");
     fireEvent.click(screen.getByRole("button", { name: /^State/ }));
     fireEvent.click(screen.getByRole("checkbox", { name: "Set" }));
     expect(screen.getByText("Web search API key")).toBeTruthy();
-    expect(screen.queryByText("Search index interval")).toBeNull();
-    expect(screen.queryByText("Visitor chat cleanup interval")).toBeNull();
-  });
-
-  it("Group offers the group labels present and narrows to one", async () => {
-    mount();
-    await loaded();
-    fireEvent.click(screen.getByRole("button", { name: /^Group/ }));
-    expect(screen.getByRole("checkbox", { name: "Background jobs" })).toBeTruthy();
-    expect(screen.getByRole("checkbox", { name: "mystery" })).toBeTruthy();
-    expect(screen.queryByRole("checkbox", { name: "Games" })).toBeNull();
-    fireEvent.click(screen.getByRole("checkbox", { name: "Usage" }));
-    expect(screen.getByText("Model with no known price")).toBeTruthy();
-    expect(screen.queryByText("Search index interval")).toBeNull();
+    expect(screen.queryByText("Search API URL")).toBeNull();
   });
 });
 
 describe("opening a setting", () => {
   it("has no selection checkboxes and no bulk buttons", async () => {
-    mount();
-    await loaded();
+    await open("jobs", "Search index interval");
     expect(screen.queryByRole("checkbox", { name: /^Select / })).toBeNull();
     expect(screen.queryByRole("button", { name: "Edit" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Reset to default" })).toBeNull();
   });
 
   it("says how to change a setting", async () => {
-    mount();
-    await loaded();
+    await open("jobs", "Search index interval");
     expect(screen.getByText(/Click a setting to change it or put it back to its default\./)).toBeTruthy();
   });
 
   it("opens the dialog on a single click of the row", async () => {
-    mount();
-    await loaded();
+    await open("chat", "Chat size limit");
     fireEvent.click(rowOf("Chat size limit"));
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).getByRole("heading", { name: "Chat size limit" })).toBeTruthy();
@@ -412,8 +412,7 @@ describe("opening a setting", () => {
   });
 
   it("opens the dialog on Enter from the focused row", async () => {
-    mount();
-    await loaded();
+    await open("jobs", "Search index interval");
     const r = rowOf("Search index interval");
     expect(r.tabIndex).toBe(0);
     fireEvent.keyDown(r, { key: "Enter" });
@@ -422,8 +421,7 @@ describe("opening a setting", () => {
   });
 
   it("saves through the item path and closes", async () => {
-    mount();
-    await loaded();
+    await open("chat", "Chat size limit");
     fireEvent.click(rowOf("Chat size limit"));
     const dialog = await screen.findByRole("dialog");
     fireEvent.change(within(dialog).getByLabelText("Value"), { target: { value: "100" } });
