@@ -20,7 +20,7 @@
   **Approved**: pending
 
 - **Decision**: A `ready` is caught up to by reading what is past the cursors it carries, and the data and file list are read again unless the feed's read began after the `ready` arrived.
-  **Rationale**: The stream carries cursors only for the site and the tails; the data and files have none. A read that began after the `ready` was taken with the stream already listening, so no change can have fallen between the two; a read of unknown start (a cached one) or an earlier start cannot make that claim. A reconnect the browser makes on its own brings a new `ready`, which is how events lost during it are recovered.
+  **Rationale**: The stream carries cursors only for the site and the tails; the data and files have none. A read that began after the `ready` was taken with the stream already listening, so no change can have fallen between the two; a read of unknown start (a cached one) or an earlier start cannot make that claim. A reconnect the browser makes on its own brings a new `ready`, which is how events lost during it are recovered. The order is kept by counting `ready`s rather than by timestamps: a millisecond clock cannot tell a read that began just before a `ready` from one that began just after it in the same millisecond, and calling it held would skip the read that recovers a change.
   **Approved**: pending
 
 - **Decision**: A `ready` that arrives before the first load finishes is kept and caught up to afterwards.

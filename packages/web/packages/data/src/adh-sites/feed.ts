@@ -163,12 +163,13 @@ interface SiteFeedEntry {
   /** Set once a first load has succeeded and its tails and file list have been read: there is
    *  something to compare a `ready` against. */
   loaded: boolean
-  /** When the latest `ready` arrived (ms), or null before the first. */
-  readyAt: number | null
-  /** When the latest data read that answered from the network began, or null when the data held
-   *  came from a cached read whose start is unknown. */
+  /** How many `ready`s have arrived: 0 before the first. A count, not a clock, so a read is
+   *  ordered against a `ready` exactly, even when both fall in the same millisecond. */
+  readies: number
+  /** `readies` when the latest data read that answered from the network began, or null when the
+   *  data held came from a cached read whose start is unknown. */
   dataSince: number | null
-  /** When the latest file-list read that answered began, or null before one has. */
+  /** `readies` when the latest file-list read that answered began, or null before one has. */
   filesSince: number | null
   /** A `ready` that arrived before that: caught up to when the first load finishes. */
   pendingReady: AdhSiteStreamReady | null
@@ -269,7 +270,7 @@ async function loadSite(entry: SiteFeedEntry, cached = false): Promise<void> {
 /** The data. `cached` as {@link loadSite}; a cached answer leaves when it was read unknown. */
 async function loadData(entry: SiteFeedEntry, cached = false): Promise<void> {
   entry.dataReads += 1
-  const startedAt = Date.now()
+  const startedAt = entry.readies
   try {
     const { cache } = entry
     const { data } = cache
@@ -332,7 +333,7 @@ async function loadLogs(entry: SiteFeedEntry, fromLastSeq: boolean): Promise<voi
 
 /** The file list. A 404 means no files, not no site: the list is emptied. */
 async function loadFiles(entry: SiteFeedEntry): Promise<void> {
-  const startedAt = Date.now()
+  const startedAt = entry.readies
   let files: Awaited<ReturnType<typeof fetchSiteFiles>>
   try {
     files = await fetchSiteFiles(entry.target, entry.signedIn)
@@ -476,8 +477,10 @@ function catchUp(entry: SiteFeedEntry, ready: AdhSiteStreamReady): void {
       refresh(entry, loadTail(entry, s.stream, last))
     }
   }
-  const readyAt = entry.readyAt
-  const heldSince = (since: number | null): boolean => since !== null && readyAt !== null && since >= readyAt
+  // Held only when the read began after the latest `ready` arrived: no later `ready` has come
+  // since it started. A read that began before it, even in the same millisecond, is not held.
+  const heldSince = (since: number | null): boolean =>
+    since !== null && entry.readies > 0 && since === entry.readies
   if (!heldSince(entry.dataSince)) refresh(entry, loadData(entry))
   if (!heldSince(entry.filesSince)) refresh(entry, loadFiles(entry))
 }
@@ -498,7 +501,7 @@ function onStreamEvent(entry: SiteFeedEntry, raw: string, event: string): void {
       // when there is nothing yet to compare them against: it is kept and caught up to then.
       const ready = parse<AdhSiteStreamReady>(raw)
       if (!ready) return
-      entry.readyAt = Date.now()
+      entry.readies += 1
       // A first load that failed is retried now rather than at its next backoff.
       if (entry.working.status === 'error') void firstLoad(entry)
       if (entry.loaded) catchUp(entry, ready)
@@ -602,7 +605,7 @@ export function subscribeToSiteFeed(
       retryTimer: null,
       retries: 0,
       loaded: false,
-      readyAt: null,
+      readies: 0,
       dataSince: null,
       filesSince: null,
       pendingReady: null,

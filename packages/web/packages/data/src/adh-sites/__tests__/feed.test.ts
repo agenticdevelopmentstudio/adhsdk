@@ -620,6 +620,10 @@ describe('useSiteFeed — the first paint', () => {
 
 describe('useSiteFeed — a manager reads through the cache', () => {
   beforeEach(fakeTimers)
+  // A manager's stream is authed: with no token it would poll and open no EventSource.
+  beforeEach(() => {
+    token.read.mockReturnValue('token')
+  })
 
   const manager: AdhSiteTarget = { kind: 'manager', ecosystemId: 'eco_1', slug: 'status' }
   const managerState = () => readSiteFeed(siteFeedKey(manager, false))
