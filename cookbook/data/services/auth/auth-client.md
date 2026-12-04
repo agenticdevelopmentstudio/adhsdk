@@ -626,9 +626,14 @@ the server. Nothing here changes a site that does not turn it on.
   to the marker only after a successful POST that no later change has
   overtaken. A refresh that keeps the same `exp` MUST send nothing.
 - **session-cookie-sync-delete**: when the session ends (no token, or a
-  token with no `exp`), the sync MUST drop the marker and send a DELETE with
-  `keepalive`, so it survives a page that is unloading. At start it MUST send
-  the DELETE only when a marker outlived the session.
+  token with no `exp`), the sync MUST set the marker to `clear-pending` and
+  send a DELETE with `keepalive`, so it survives a page that is unloading,
+  and MUST drop the marker only when the DELETE answers success. A DELETE
+  that fails, or whose answer the page never hears, stays pending, and the
+  next start MUST send it again: a stale cookie would let the hub's server
+  render the previous user's workspace for the next visitor. At start it MUST
+  send the DELETE only when a marker (an `exp` or `clear-pending`) outlived
+  the session.
 - **session-cookie-sync-single-flight**: one sync MUST be in flight at a
   time; a change that arrives meanwhile MUST run one more sync after it.
 - **session-cookie-sync-token-source**: under an installed access-token
@@ -638,7 +643,8 @@ the server. Nothing here changes a site that does not turn it on.
   error included, MUST be reported through the unexpected-error reporter
   (an answered failure carries its status on the error's `syncStatus`), and
   MUST NOT throw or retry on its own. A failed POST MUST leave the marker as
-  it was, so the next change tries again.
+  it was, so the next change tries again; a failed DELETE MUST leave it
+  `clear-pending`, so the next start tries again.
 - **session-cookie-sync-idempotent**: configuring the same path again MUST
   NOT register a second listener; configuring another path MUST replace the
   first. The returned function MUST stop the sync.
@@ -855,6 +861,7 @@ component.
 | auth-client-146 | session-cookie-sync-post, session-cookie-sync-delete | At start: no marker and a token; a marker naming this token; a marker and no token (tests "syncs once at start when the marker is missing", "sends nothing at start when the marker already names this token", "clears at start when a marker outlived the session") | One POST; no request; one DELETE |
 | auth-client-147 | session-cookie-sync-idempotent | Configure the same path twice, then change the session (test "is idempotent for the same path") | One request |
 | auth-client-148 | session-cookie-sync-never-throws | The POST answers 500; then, on the next sign-in, the request fails with a network error (test "reports a failure, does not throw, and leaves the marker for the next change") | Signing in does not throw; the reporter is called once, then twice; the marker stays empty; two changes made two requests, no retry |
+| auth-client-149 | session-cookie-sync-delete, session-cookie-sync-never-throws | Signed in and synced, `clearTokens` while the DELETE answers 503, then a fresh start with no token; separately, a DELETE that fails with a network error; and a start with the marker `clear-pending` and a token (tests "keeps a failed DELETE pending and sends it again at the next start", "keeps the DELETE pending when the request never answers (a network error)", "POSTs over a pending DELETE when a token is present at start") | The failure is reported and the marker is `clear-pending`; the start sends a second DELETE and the marker is gone; the network error leaves `clear-pending`; the start with a token sends one POST and the marker becomes the `exp` |
 ## Edge Cases
 
 - **Null/empty input**: token extraction from `{}` (neither field present) —
@@ -1311,7 +1318,7 @@ honestly-reported gap in the source, not a hidden one.
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
-| 3.2.0 | 2026-12-03 | Mike Fullerton | Hub session cookie: server-safe JWT claim readers (jwt-claims.ts) shared by the client and server entries; @adh-sdk/auth/server's cookie names, attributes, hubSessionCookie (Max-Age = life left less 30 s) and readHubSessionCookie; the opt-in configureSessionCookieSync (POST on a new exp, keepalive DELETE on sign-out, single flight, never throws); the token never goes into HTML; vectors 136-148. |
+| 3.2.0 | 2026-12-03 | Mike Fullerton | Hub session cookie: server-safe JWT claim readers (jwt-claims.ts) shared by the client and server entries; @adh-sdk/auth/server's cookie names, attributes, hubSessionCookie (Max-Age = life left less 30 s) and readHubSessionCookie; the opt-in configureSessionCookieSync (POST on a new exp, keepalive DELETE on sign-out, single flight, never throws); the token never goes into HTML; vectors 136-148. Review fixes: a sign-out DELETE stays `clear-pending` in the marker until it answers success, and the next start sends it again (vector 149). |
 | 3.1.0 | 2026-12-03 | Mike Fullerton | The client entry exports refreshAccessToken and isTokenExpired, so the SSE transport refreshes an expired token through the one single-flight refresh |
 | 3.0.1 | 2026-11-27 | Mike Fullerton | link-provider: the AS fallback never follows the configured API base; current login_methods path |
 | 3.0.0 | 2026-11-26 | Mike Fullerton | Breaking: ProductAdminAuthProvider takes a required authBase prop that builds every auth URL (<authBase>/session, /signin, /signout), with trailing slashes dropped; stepUpSigninUrl(authBase, returnPath) gained a leading argument; the in-flight session request is keyed by its URL |

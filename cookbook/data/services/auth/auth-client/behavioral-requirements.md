@@ -558,9 +558,14 @@ the server. Nothing here changes a site that does not turn it on.
   to the marker only after a successful POST that no later change has
   overtaken. A refresh that keeps the same `exp` MUST send nothing.
 - **session-cookie-sync-delete**: when the session ends (no token, or a
-  token with no `exp`), the sync MUST drop the marker and send a DELETE with
-  `keepalive`, so it survives a page that is unloading. At start it MUST send
-  the DELETE only when a marker outlived the session.
+  token with no `exp`), the sync MUST set the marker to `clear-pending` and
+  send a DELETE with `keepalive`, so it survives a page that is unloading,
+  and MUST drop the marker only when the DELETE answers success. A DELETE
+  that fails, or whose answer the page never hears, stays pending, and the
+  next start MUST send it again: a stale cookie would let the hub's server
+  render the previous user's workspace for the next visitor. At start it MUST
+  send the DELETE only when a marker (an `exp` or `clear-pending`) outlived
+  the session.
 - **session-cookie-sync-single-flight**: one sync MUST be in flight at a
   time; a change that arrives meanwhile MUST run one more sync after it.
 - **session-cookie-sync-token-source**: under an installed access-token
@@ -570,7 +575,8 @@ the server. Nothing here changes a site that does not turn it on.
   error included, MUST be reported through the unexpected-error reporter
   (an answered failure carries its status on the error's `syncStatus`), and
   MUST NOT throw or retry on its own. A failed POST MUST leave the marker as
-  it was, so the next change tries again.
+  it was, so the next change tries again; a failed DELETE MUST leave it
+  `clear-pending`, so the next start tries again.
 - **session-cookie-sync-idempotent**: configuring the same path again MUST
   NOT register a second listener; configuring another path MUST replace the
   first. The returned function MUST stop the sync.

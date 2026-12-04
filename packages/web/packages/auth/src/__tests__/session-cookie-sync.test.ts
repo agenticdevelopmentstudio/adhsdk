@@ -88,6 +88,49 @@ describe('configureSessionCookieSync', () => {
     expect(localStorage.getItem(MARKER)).toBeNull()
   })
 
+  it('keeps a failed DELETE pending and sends it again at the next start', async () => {
+    const reporter = vi.fn()
+    setAuthErrorReporter(reporter)
+    stop = configureSessionCookieSync({ path: PATH })
+    signIn(2000)
+    await flush()
+    fetchMock.mockImplementationOnce(async () => new Response(null, { status: 503 }))
+    clearTokens()
+    await flush()
+    expect(methods()).toEqual(['POST', 'DELETE'])
+    expect(reporter).toHaveBeenCalledTimes(1)
+    expect(localStorage.getItem(MARKER)).toBe('clear-pending')
+    // The next page load: a fresh start with no token retries the DELETE, and only its success
+    // drops the mark.
+    stop()
+    stop = configureSessionCookieSync({ path: PATH })
+    await flush()
+    expect(methods()).toEqual(['POST', 'DELETE', 'DELETE'])
+    expect(localStorage.getItem(MARKER)).toBeNull()
+  })
+
+  it('keeps the DELETE pending when the request never answers (a network error)', async () => {
+    setAuthErrorReporter(vi.fn())
+    stop = configureSessionCookieSync({ path: PATH })
+    signIn(2000)
+    await flush()
+    fetchMock.mockImplementationOnce(async () => {
+      throw new TypeError('Failed to fetch')
+    })
+    clearTokens()
+    await flush()
+    expect(localStorage.getItem(MARKER)).toBe('clear-pending')
+  })
+
+  it('POSTs over a pending DELETE when a token is present at start', async () => {
+    localStorage.setItem(MARKER, 'clear-pending')
+    signIn(2000)
+    stop = configureSessionCookieSync({ path: PATH })
+    await flush()
+    expect(methods()).toEqual(['POST'])
+    expect(localStorage.getItem(MARKER)).toBe('2000')
+  })
+
   it('is skipped under an AccessTokenSource', async () => {
     setAccessTokenSource({ read: () => jwt({ sub: 'admin', exp: 9000 }), refresh: async () => null })
     stop = configureSessionCookieSync({ path: PATH })
