@@ -2,11 +2,11 @@
 id: 7add8e4b-922e-4518-aa45-79bf56cdf8bc
 title: "API Toolkit"
 type: ingredient
-version: 1.2.0
+version: 1.3.0
 status: review
 language: en
 created: 2026-09-23
-modified: 2026-11-22
+modified: 2026-12-03
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -135,6 +135,7 @@ The CRUD half derives per-column editability from a fixed precedence, tracks sta
 ### Entry Points
 
 - **server-entry-no-client-marker**: `server.ts` MUST NOT carry a `'use client'` directive.
+- **server-entry-no-client-modules**: Nothing `server.ts` loads MUST reach a module marked `'use client'` at value level, directly or through another module, except to render one of its components; so `ApiReferenceShell` and `ApiEndpointReference` take `cn` from `@adh-sdk/ui/lib/utils`, the module that defines it, and never from the `@adh-sdk/ui` barrel, which also re-exports client hooks. `tools/check_boundaries.py`'s server-entry rule refuses any other reach.
 - **server-entry-exports**: `server.ts` MUST re-export `ApiReferenceShell`, `endpointHref`, `ApiEndpointReference`, `StaticCodeBlock`, `endpointSlug`, `endpointForSlug`, `allEndpoints`, `allTags`, `endpointsForTag`, `getEndpoint`, `endpointKey`, `methodTextClass`, the types `EndpointMeta` and `EndpointRef`, and the props types `ApiReferenceShellProps`, `ApiEndpointReferenceProps`, and `StaticCodeBlockProps`.
 - **shared-cache-via-package-path**: `server.ts` MUST import the tag, endpoint, and key functions from the package path `@adh-sdk/api-explorer/lib/getEndpoint`, not a relative path, so the server and client entry points share one module-level cache.
 - **client-barrel-excludes-metadata**: The client-facing barrel `index.ts` MUST NOT re-export endpoint lookup or `API_ENDPOINTS`, so importing a client component does not bundle the generated metadata. The barrel `index.ts` carries `'use client'`, exports only the components (`ApiButton`, `ApiBrowser`, `ApiEndpointDetail`, `RecordApiButton`) and the `EndpointMeta` and `EndpointRef` types, and its own comment says keeping `getEndpoint` and `API_ENDPOINTS` off it stops the metadata entering the host page's initial bundle.
@@ -485,6 +486,7 @@ The files are pure logic and headless hooks with no JSX or DOM access, and `serv
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.3.0 | 2026-12-03 | Mike Fullerton | server-entry-no-client-modules: the server entry's modules take cn from @adh-sdk/ui/lib/utils, never the ui barrel, and reach no client module except to render a component. |
 | 1.2.0 | 2026-11-22 | mfullerton | Covers the hub API reference shell, endpoint pages, curl snippets and the admin method helpers as phase 5 ships them; client barrel and server entry exports restated. |
 | 1.1.3 | 2026-11-14 | Mike Fullerton | Conformance tests added (conformanceVectors.test.ts, conformanceVectors.test.tsx, 10 of 10 vectors); vectors 7 and 9 text corrected to match source; unit-test-coverage now passed. |
 | 1.1.2 | 2026-10-04 | Mike Fullerton | Matches its type's shape: required fields, title heading, and only the type's own sections. |
