@@ -73,6 +73,9 @@ function query(queryKey: unknown[], data: unknown, status: 'success' | 'pending'
 
 const flush = () => new Promise((r) => setTimeout(r, 0))
 
+/** The change marker of `sub`'s query `queryKey` (persist.ts changedMarkerKey). */
+const marker = (sub: string, queryKey: unknown[]) => `rq-changed:${encodeURIComponent(sub)}:${JSON.stringify(queryKey)}`
+
 beforeEach(() => {
   idb.data.clear()
   idb.sets.length = 0
@@ -296,7 +299,8 @@ describe('a reload right after a change', () => {
     await waitFor(() => expect(firstClient.getQueryData(['workspaces'])).toEqual([{ id: 'ws-1' }]))
     await flush() // the run subscribes once restore settles
     firstClient.setQueryData(['workspaces'], [{ id: 'ws-changed' }])
-    expect(localStorage.getItem('rq-changed:user-1')).not.toBeNull()
+    expect(Number(localStorage.getItem(marker('user-1', ['workspaces']))))
+      .toBe(firstClient.getQueryState(['workspaces'])!.dataUpdatedAt)
     // The page unloads inside the throttle window: its queued write never lands.
     idb.frozen = true
 
@@ -323,8 +327,8 @@ describe('a reload right after a change', () => {
     firstClient.setQueryData(['workspaces'], [{ id: 'ws-changed' }])
     await waitFor(() => expect(JSON.parse(idb.data.get('rq:user-1')!).client.clientState.queries[0].state.data)
       .toEqual([{ id: 'ws-changed' }]), { timeout: 3000 })
-    const written = JSON.parse(idb.data.get('rq:user-1')!).client.timestamp
-    expect(Number(localStorage.getItem('rq-changed:user-1'))).toBeLessThanOrEqual(written)
+    const written = JSON.parse(idb.data.get('rq:user-1')!).client.clientState.queries[0].state.dataUpdatedAt
+    expect(Number(localStorage.getItem(marker('user-1', ['workspaces'])))).toBeLessThanOrEqual(written)
     idb.frozen = true
 
     const mod = await freshQueryModule()
@@ -341,15 +345,80 @@ describe('a reload right after a change', () => {
   })
 
   it('query-cache-058 a sweep removes the change marker of a user whose entry it deletes', async () => {
-    localStorage.setItem('rq-changed:left-behind', String(Date.now()))
+    localStorage.setItem(marker('left-behind', ['workspaces']), String(Date.now()))
+    localStorage.setItem(marker('user-1', ['workspaces']), String(Date.now()))
+    // A marker in the format of an earlier build (one per user, no query) is swept too.
     localStorage.setItem('rq-changed:user-1', String(Date.now()))
     idb.data.set('rq:left-behind', entry({ sub: 'left-behind', buster: '1:b1' }))
     const mod = await freshQueryModule()
     mod.getToolkitQueryClient()
     mod.configureQueryPersistence({ buster: 'b1' })
     await waitFor(() => expect(idb.data.has('rq:left-behind')).toBe(false))
-    expect(localStorage.getItem('rq-changed:left-behind')).toBeNull()
-    expect(localStorage.getItem('rq-changed:user-1')).not.toBeNull()
+    expect(localStorage.getItem(marker('left-behind', ['workspaces']))).toBeNull()
+    expect(localStorage.getItem('rq-changed:user-1')).toBeNull()
+    expect(localStorage.getItem(marker('user-1', ['workspaces']))).not.toBeNull()
+  })
+
+  /** An entry holding `workspaces` and `organizations`, each answered at its own time. */
+  function twoQueryEntry(at: { workspaces: number; organizations: number; timestamp: number }): string {
+    const scratch = new rq.QueryClient()
+    scratch.setQueryData(['workspaces'], [{ id: 'ws-old' }], { updatedAt: at.workspaces })
+    scratch.setQueryData(['organizations'], [{ id: 'org-1' }], { updatedAt: at.organizations })
+    return JSON.stringify({
+      sub: 'user-1',
+      client: { timestamp: at.timestamp, buster: '1:b1', clientState: rq.dehydrate(scratch) },
+    })
+  }
+
+  it('query-cache-059 a change to one query re-reads that query, not everything restored', async () => {
+    const answered = Date.now() - 60_000
+    idb.data.set('rq:user-1', twoQueryEntry({ workspaces: answered, organizations: answered, timestamp: answered }))
+    // The last page changed `workspaces` and unloaded before its write landed.
+    localStorage.setItem(marker('user-1', ['workspaces']), String(answered + 30_000))
+    idb.frozen = true
+    const mod = await freshQueryModule()
+    const client = mod.getToolkitQueryClient()
+    mod.configureQueryPersistence({ buster: 'b1' })
+    await waitFor(() => expect(client.getQueryState(['workspaces'])?.isInvalidated).toBe(true))
+    expect(client.getQueryData(['organizations'])).toEqual([{ id: 'org-1' }])
+    expect(client.getQueryState(['organizations'])?.isInvalidated).toBe(false)
+    await drainWhileUnloaded()
+  })
+
+  it('query-cache-060 a later write from a tab that never saw the change is still doubted', async () => {
+    const answered = Date.now() - 60_000
+    const changed = answered + 10_000
+    // Another tab, still holding the pre-change `workspaces`, wrote the entry AFTER the change was
+    // stamped: the entry is newer than the stamp, its `workspaces` answer is not.
+    idb.data.set('rq:user-1', twoQueryEntry({ workspaces: answered, organizations: answered, timestamp: changed + 20_000 }))
+    localStorage.setItem(marker('user-1', ['workspaces']), String(changed))
+    idb.frozen = true
+    const mod = await freshQueryModule()
+    const client = mod.getToolkitQueryClient()
+    mod.configureQueryPersistence({ buster: 'b1' })
+    await waitFor(() => expect(client.getQueryState(['workspaces'])?.isInvalidated).toBe(true))
+    expect(client.getQueryState(['organizations'])?.isInvalidated).toBe(false)
+    await drainWhileUnloaded()
+  })
+
+  it('query-cache-061 a stamp the stored answer already covers is trusted, and a day-old stamp is dropped', async () => {
+    const answered = Date.now() - 60_000
+    // The entry was never rewritten since (its writes keep failing), but its `workspaces` answer is
+    // as new as the stamp and `organizations` was stamped more than a day ago.
+    idb.data.set('rq:user-1', twoQueryEntry({ workspaces: answered, organizations: answered, timestamp: answered }))
+    localStorage.setItem(marker('user-1', ['workspaces']), String(answered))
+    localStorage.setItem(marker('user-1', ['organizations']), String(Date.now() - 25 * 3600_000))
+    idb.frozen = true
+    const mod = await freshQueryModule()
+    const client = mod.getToolkitQueryClient()
+    mod.configureQueryPersistence({ buster: 'b1' })
+    await waitFor(() => expect(client.getQueryData(['workspaces'])).toEqual([{ id: 'ws-old' }]))
+    await flush()
+    expect(client.getQueryState(['workspaces'])?.isInvalidated).toBe(false)
+    expect(client.getQueryState(['organizations'])?.isInvalidated).toBe(false)
+    expect(localStorage.getItem(marker('user-1', ['organizations']))).toBeNull()
+    expect(localStorage.getItem(marker('user-1', ['workspaces']))).not.toBeNull()
+    await drainWhileUnloaded()
   })
 })
 

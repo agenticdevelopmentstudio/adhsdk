@@ -59,49 +59,86 @@ export function persistedEntryKey(sub: string): string {
   return `rq:${sub}`;
 }
 
+const CHANGED_MARKER_ROOT = "rq-changed:";
+
+/** The localStorage prefix of one user's change markers. The subject is encoded, so no `:` in it
+ *  can make one user's prefix a prefix of another's. */
+export function changedMarkerPrefix(sub: string): string {
+  return `${CHANGED_MARKER_ROOT}${encodeURIComponent(sub)}:`;
+}
+
 /**
- * The localStorage key under which one user's last unsaved change is stamped (see
- * {@link markChanged}).
+ * The localStorage key under which one user's latest known change to one persisted query is
+ * stamped (see {@link markChanged}).
  *
  * WHY: the IndexedDB write is throttled to one a second and nothing flushes it when the page
  * unloads, so a reload right after a change restores the entry from BEFORE it. Hydrated queries
  * keep their stored `dataUpdatedAt`, which is inside the client's five-minute `staleTime`, so
  * without this the page would paint the pre-change rows and keep them for minutes. localStorage is
  * written synchronously, so this stamp cannot lag the way the entry can.
+ *
+ * WHAT: per query, the `dataUpdatedAt` an answer must be at least as new as to be current. Restore
+ * doubts a hydrated query only when the answer the entry holds for it is older than its stamp, so
+ * - one change re-reads that one query, not everything the entry hydrated;
+ * - the comparison is with the query's own answer, never the entry's write time, so a later write
+ *   from another tab that never saw the change (old rows, newer timestamp) is still doubted, and an
+ *   entry whose writes keep failing re-reads only the queries that really changed since.
+ * One key per query (rather than one map per user) so two tabs stamping at once cannot lose each
+ * other's stamp in a read-modify-write.
  */
-export function changedMarkerKey(sub: string): string {
-  return `rq-changed:${sub}`;
+export function changedMarkerKey(sub: string, queryHash: string): string {
+  return `${changedMarkerPrefix(sub)}${queryHash}`;
 }
 
 // localStorage can be absent or throw (a disabled or full store, a sandboxed frame): the marker is
 // best-effort, and without it restore behaves exactly as it did before the marker existed.
-function markChanged(sub: string): void {
+function markChanged(sub: string, queryHash: string, currentFrom: number): void {
   try {
-    globalThis.localStorage?.setItem(changedMarkerKey(sub), String(Date.now()));
+    globalThis.localStorage?.setItem(changedMarkerKey(sub, queryHash), String(currentFrom));
   } catch {
     // Best-effort.
   }
 }
 
-function readChanged(sub: string): number | null {
+/**
+ * One user's stamps, by query hash. A stamp is kept for PERSIST_MAX_AGE, the longest an entry is
+ * restored, and deleted on the way once older, so the stamps of writes that did land do not pile
+ * up in localStorage.
+ */
+function readChanged(sub: string): ReadonlyMap<string, number> {
+  const changed = new Map<string, number>();
   try {
-    const raw = globalThis.localStorage?.getItem(changedMarkerKey(sub));
-    const at = raw == null ? NaN : Number(raw);
-    return Number.isFinite(at) ? at : null;
+    const ls = globalThis.localStorage;
+    if (!ls) return changed;
+    const prefix = changedMarkerPrefix(sub);
+    const oldest = Date.now() - PERSIST_MAX_AGE;
+    const expired: string[] = [];
+    for (let i = 0; i < ls.length; i++) {
+      const k = ls.key(i);
+      if (k === null || !k.startsWith(prefix)) continue;
+      const at = Number(ls.getItem(k));
+      if (!Number.isFinite(at) || at < oldest) expired.push(k);
+      else changed.set(k.slice(prefix.length), at);
+    }
+    for (const k of expired) ls.removeItem(k);
   } catch {
-    return null;
+    // Best-effort.
   }
+  return changed;
 }
 
-/** Remove the marker of every user but `keep` (every marker when `keep` is empty). */
+/** Remove the markers of every user but those in `keep` (every marker when `keep` is empty). */
 function sweepChangedMarkers(keep: ReadonlySet<string>): void {
   try {
     const ls = globalThis.localStorage;
     if (!ls) return;
+    const keepPrefixes = [...keep].map(changedMarkerPrefix);
     const stale: string[] = [];
     for (let i = 0; i < ls.length; i++) {
       const k = ls.key(i);
-      if (k !== null && k.startsWith("rq-changed:") && !keep.has(k)) stale.push(k);
+      if (k !== null && k.startsWith(CHANGED_MARKER_ROOT) && !keepPrefixes.some((p) => k.startsWith(p))) {
+        stale.push(k);
+      }
     }
     for (const k of stale) ls.removeItem(k);
   } catch {
@@ -400,30 +437,35 @@ async function restore(r: PersistRun, client: QueryClient, buster: string): Prom
   // Synchronous with the `live` check above. `hydrate` never overwrites an entry holding newer
   // data, so a query already answered (or the workspace bootstrap's seed) keeps its own answer.
   hydrate(client, { queries, mutations: [] });
-  // The last page stamped a change after this blob was written: its throttled write never landed
-  // (the page unloaded first), so these rows are older than what that page showed. They still
-  // paint now, but are marked stale so a mounted reader re-reads them at once and an unmounted one
-  // on its first read — rather than the old rows standing for the whole `staleTime`. Only entries
-  // still holding the stored answer: one `hydrate` left alone because memory had newer data is not
-  // the blob's to doubt.
+  // A page stamped a change to a query after the answer this blob holds for it: the write that
+  // carried the change never landed (the page unloaded first), or a tab that never saw it wrote
+  // over it. That query's rows still paint now, but are marked stale so a mounted reader re-reads
+  // them at once and an unmounted one on its first read — rather than the old rows standing for the
+  // whole `staleTime`. Every other hydrated query is trusted. Only entries still holding the stored
+  // answer: one `hydrate` left alone because memory had newer data is not the blob's to doubt.
   const stored = new Map(queries.map((q) => [q.queryHash, q.state.dataUpdatedAt]));
-  const changedAt = readChanged(r.sub);
-  if (changedAt !== null && changedAt > blob.timestamp && stored.size > 0) {
+  const changed = readChanged(r.sub);
+  const doubted = new Set(
+    [...stored].filter(([hash, at]) => (changed.get(hash) ?? -Infinity) > at).map(([hash]) => hash),
+  );
+  if (doubted.size > 0) {
     void client
-      .invalidateQueries({ predicate: (q) => stored.get(q.queryHash) === q.state.dataUpdatedAt })
+      .invalidateQueries({
+        predicate: (q) => doubted.has(q.queryHash) && stored.get(q.queryHash) === q.state.dataUpdatedAt,
+      })
       .catch(() => {});
   }
   return stored;
 }
 
 /**
- * Whether memory holds a persistable query the stored entry does not: one it lacks, or one that
+ * The persistable queries memory holds that the stored entry does not: ones it lacks, or ones that
  * settled after the answer it holds. A query `restore` just hydrated carries the stored
- * `dataUpdatedAt`, so a plain restore with nothing new is not counted and does not rewrite (and
+ * `dataUpdatedAt`, so a plain restore with nothing new yields none and does not rewrite (and
  * re-timestamp) the entry, which would stop PERSIST_MAX_AGE bounding how old its rows are.
  */
-function holdsUnsavedAnswer(client: QueryClient, stored: StoredAnswers): boolean {
-  return client.getQueryCache().getAll().some((q) => {
+function unsavedAnswers(client: QueryClient, stored: StoredAnswers): Query[] {
+  return client.getQueryCache().getAll().filter((q) => {
     if (!shouldPersistQuery(q)) return false;
     const storedAt = stored.get(q.queryHash);
     return storedAt === undefined || q.state.dataUpdatedAt > storedAt;
@@ -450,7 +492,7 @@ async function sweepStore(keep: string | null): Promise<void> {
     if (boundSubject !== null) keepKeys.add(persistedEntryKey(boundSubject));
     // A deleted user's change marker goes with their entry; it would only ever doubt a blob that
     // no longer exists.
-    sweepChangedMarkers(new Set([...keepKeys].map((k) => changedMarkerKey(k.slice("rq:".length)))));
+    sweepChangedMarkers(new Set([...keepKeys].map((k) => k.slice("rq:".length))));
     const stale = all.filter(
       (k): k is string => typeof k === "string" && k.startsWith("rq:") && !keepKeys.has(k),
     );
@@ -483,14 +525,14 @@ function startRun(): void {
         },
       };
       // Stamp every new answer a persisted query gets (a fetch that settles, or `setQueryData` —
-      // both a `success` action) synchronously, before the throttled write that carries it. If
-      // the page unloads before that write lands, the next restore sees a stamp newer than the
-      // blob and re-reads what it hydrated (see restore). Subscribed BEFORE the persister's own
-      // listener, so for the same event the stamp is never later than the blob's timestamp and a
-      // write that did land is not doubted.
+      // both a `success` action) synchronously, before the throttled write that carries it, with
+      // the answer's own `dataUpdatedAt`. If the page unloads before that write lands, the next
+      // restore finds the blob's answer for that query older than the stamp and re-reads it (see
+      // restore); a write that did land carries that same `dataUpdatedAt`, so it is not doubted.
       r.unsubscribeMarker = client.getQueryCache().subscribe((event) => {
         if (!r.live || event.type !== "updated" || event.action.type !== "success") return;
-        if (shouldPersistQuery(event.query)) markChanged(r.sub);
+        const q = event.query;
+        if (shouldPersistQuery(q)) markChanged(r.sub, q.queryHash, q.state.dataUpdatedAt);
       });
       r.unsubscribe = persistQueryClientSubscribe(props);
       // The subscription hears only changes from here on, and a query that settled while the
@@ -499,8 +541,9 @@ function startRun(): void {
       // holds nothing the stored entry lacks: a run with no data writes no empty entry, and a
       // plain restore does not rewrite the entry it just read. That save is throttled too, so it
       // is stamped like any other change.
-      if (holdsUnsavedAnswer(client, stored)) {
-        markChanged(r.sub);
+      const unsaved = unsavedAnswers(client, stored);
+      if (unsaved.length > 0) {
+        for (const q of unsaved) markChanged(r.sub, q.queryHash, q.state.dataUpdatedAt);
         void persistQueryClientSave(props).catch(() => {});
       }
     });
