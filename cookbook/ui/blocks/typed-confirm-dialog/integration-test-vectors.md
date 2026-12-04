@@ -1,5 +1,5 @@
 
-The unit test is `packages/web/packages/ui/src/__tests__/typedConfirmDialog.test.tsx`, which asserts tcd-002, tcd-004, tcd-010 and tcd-014. `deleteEntitySection.test.tsx` drives the dialog through DeleteEntitySection and asserts tcd-003 and tcd-005 (T5), tcd-006 (T7), tcd-007 (T6), tcd-008 (T17), tcd-009 (T8), tcd-011 (T16) and tcd-021 (T20). The browser spec `e2e/dialog-blocks.spec.ts` asserts tcd-005, tcd-007 (its log reads "deleted closed"), tcd-008, the Escape half of tcd-009, and tcd-022. The other vectors (tcd-001, tcd-012, tcd-013 and tcd-015 to tcd-020) are derived from the code paths, not from a named test.
+The unit test is `packages/web/packages/ui/src/__tests__/typedConfirmDialog.test.tsx`, which asserts tcd-002, tcd-004, tcd-010 and tcd-014. `packages/web/packages/adh-ui/src/__tests__/deleteEntitySection.test.tsx` drives the dialog through DeleteEntitySection and asserts tcd-003 and tcd-005 (T5), tcd-006 (T7), tcd-007 (T6), tcd-008 (T17), tcd-009 (T8), tcd-011 (T16) and tcd-021 (T20). The browser spec `packages/web/packages/ui/e2e/dialog-blocks.spec.ts` asserts tcd-005, tcd-007 (its log reads "deleted closed"), tcd-008, the Escape half of tcd-009, and tcd-022. The other vectors (tcd-001, tcd-012, tcd-013 and tcd-015 to tcd-020) are derived from the code paths, not from a named test.
 
 | ID | Requirements | Input | Expected |
 |----|-------------|-------|----------|
@@ -23,8 +23,8 @@ The unit test is `packages/web/packages/ui/src/__tests__/typedConfirmDialog.test
 | tcd-018 | label-visibility, input-labelled | `showLabel={false}`, then `true` | the input has `inputLabel` as its accessible name in both; the label is visible only in the second |
 | tcd-019 | input-hint, input-starts-focused, input-suppresses-assist | open the dialog | the placeholder equals `confirmValue`; the input has focus; autocomplete and spellcheck are off |
 | tcd-020 | confirm-style, cancel-label | open the dialog | the confirm button has the destructive style; the other button reads "Cancel" |
-| tcd-021 | final-focus | open it from a button that hands it a `finalFocus` ref to another control; press Cancel | focus lands on the `finalFocus` control (deleteEntitySection.test.tsx) |
-| tcd-022 | final-focus, input-starts-focused | in a browser, open it from a button with no `finalFocus`; press Escape; open it again, type the value and confirm | the input has focus while it is open; after each close, focus is back on the button (ui e2e/dialog-blocks.spec.ts, at 375, 768 and 1440 px) |
+| tcd-021 | final-focus | open it from a button that hands it a `finalFocus` ref to another control; press Cancel | focus lands on the `finalFocus` control (`packages/web/packages/adh-ui/src/__tests__/deleteEntitySection.test.tsx`) |
+| tcd-022 | final-focus, input-starts-focused | in a browser, open it from a button with no `finalFocus`; press Escape; open it again, type the value and confirm | the input has focus while it is open; after each close, focus is back on the button (`packages/web/packages/ui/e2e/dialog-blocks.spec.ts`, at 375, 768 and 1440 px) |
 
 SHOULD requirements: the recipe has none, so none is left without a vector. The four open questions (`cancel-label`, `busy-announcement`, `contrast`, `target-size`) have no vector beyond tcd-020 for the Cancel text, because the source defines no behavior to assert.
 
