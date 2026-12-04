@@ -2767,6 +2767,13 @@ function CascadingStack({
   // is that within-box toolbar (else header) bottom for list `i` (first row top, then items-list
   // top, as fallbacks for a headerless rail).
   const [rowOffset, setRowOffset] = useState<number[]>([])
+  // THE DETAIL'S HEADER BAND — its title row plus the stack's button bar (detail-header.tsx). The
+  // detail sits UNDER the deeper lists (z 0 vs their i+1), and the first child list discloses over
+  // its top-left, so a child whose top were only the root's header-plus-toolbar step would cover the
+  // bar (the bar row reaches past that step). `bandBottom` is the band's bottom within the detail
+  // pane, measured with the rest, and the first child's top is floored at it.
+  const detailRef = useRef<HTMLElement | null>(null)
+  const [bandBottom, setBandBottom] = useState(0)
   const rowMeasureRef = useRef<() => void>(() => {})
   // Re-measure when the set of lists changes, a list's row count changes, or the container width
   // changes. Every titled level has its toolbar (its filter is always there), so the toolbar no
@@ -2801,19 +2808,34 @@ function CascadingStack({
         clog(logTag, "measure-tops", { from: prev.map(Math.round), to: next.map(Math.round) })
         return next
       })
+      // Measured against the detail pane's own top (the lists' top 0), so the container's scroll
+      // never enters it; the band is sticky at the pane's top, so the pane's scroll doesn't either.
+      const detail = detailRef.current
+      const band = detail?.querySelector('[data-slot="detail-header-band"]')
+      setBandBottom(
+        detail && band ? band.getBoundingClientRect().bottom - detail.getBoundingClientRect().top : 0,
+      )
     }
     rowMeasureRef.current = measure
     measure()
     const ro = new ResizeObserver(measure)
     ro.observe(cont)
+    // The band grows and shrinks on its own (a bar that portals in, a slot that empties and
+    // collapses its strip), which the container's size never shows.
+    const band = detailRef.current?.querySelector('[data-slot="detail-header-band"]')
+    if (band) ro.observe(band)
     return () => ro.disconnect()
   }, [measureSig])
 
   // Prefix-sum the within-box offsets into each list's absolute TOP: the root is full height (top 0);
-  // a child's top is its parent's top plus the parent's first-row offset.
+  // a child's top is its parent's top plus the parent's first-row offset. The FIRST child also
+  // clears the detail's header band (see `bandBottom`), so it never covers the button bar; every
+  // deeper list steps down from it, so it clears the band too.
   const topOf: number[] = []
   rendered.forEach((_l, i) => {
-    topOf.push(i === 0 ? 0 : (topOf[i - 1] ?? 0) + (rowOffset[i - 1] ?? 0))
+    if (i === 0) topOf.push(0)
+    else if (i === 1) topOf.push(Math.max(rowOffset[0] ?? 0, bandBottom))
+    else topOf.push((topOf[i - 1] ?? 0) + (rowOffset[i - 1] ?? 0))
   })
 
   // THE REVEAL, as visuals only — the GEOMETRY of revealed columns is already in `columnLeft`
@@ -3628,9 +3650,11 @@ function CascadingStack({
       {/* The detail (leaf) pane — pinned BESIDE THE ROOT LIST at full height, UNDER the deeper
           lists (z 0 vs their i+1): the cascade discloses over it like menus over content, and it
           never moves with the cascade. Its top-left carries the immersion toggle (`«` slides every
-          list off-screen and the detail to the left edge; `»` restores). The strip sits above the
-          first child's top (one header-plus-toolbar step), so it stays reachable. */}
+          list off-screen and the detail to the left edge; `»` restores). Its header band (title row
+          plus button bar) sits above the first child's top, which is floored at the band's bottom
+          (`bandBottom`), so the strip and the bar stay reachable. */}
       <section
+        ref={detailRef}
         key={DETAIL_PIN}
         style={{ left: detailLeft, width: detailWidth, zIndex: 0 }}
         className={cn(
