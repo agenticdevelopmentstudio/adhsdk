@@ -210,9 +210,9 @@ export interface LoginCardProps {
   passkeyEmailRequiredLabel?: string
   /** Error shown when passkey sign-in fails. Default: "Passkey sign-in failed." */
   passkeyFailedLabel?: string
-  /** Shown in place of the password form once the authorization server has said this
-   *  login's client does not sign in with a password or a passkey, when the card still has
-   *  provider buttons to offer. */
+  /** Shown in place of the credential methods once the authorization server has said this
+   *  login's client does not sign in with a password, a passkey or a token, when the card
+   *  still has provider buttons to offer. */
   credentialsRefusedLabel?: string
   /** The same, when the card has no provider buttons either, so nothing is left to sign in
    *  with here: the card says so rather than going blank. */
@@ -262,7 +262,7 @@ export function LoginCard({
   methodsPendingLabel = 'Loading sign-in options…',
   passkeyEmailRequiredLabel,
   passkeyFailedLabel = 'Passkey sign-in failed.',
-  credentialsRefusedLabel = "This site doesn't sign in with a password or a passkey. Use one of the options above.",
+  credentialsRefusedLabel = "This site doesn't sign in with a password, a passkey or a token. Use one of the options above.",
   noMethodsLabel = "There's no way to sign in to this site from here. Go back to the site you came from and try again.",
 }: LoginCardProps): ReactElement {
   // In identifier mode the field also accepts a user id (slug) or phone, so it must
