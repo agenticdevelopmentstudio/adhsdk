@@ -478,7 +478,7 @@ export function FlagDialog({
         <form ref={formRef} onSubmit={handleSubmit} className="flex flex-col gap-4">
           <Field label="Feature flag" error={save.error}>
             <Input
-              placeholder="e.g. dark_mode"
+              placeholder="e.g. ui-dark-mode"
               value={key}
               onChange={(e) => setKey(e.target.value)}
               className="font-mono"

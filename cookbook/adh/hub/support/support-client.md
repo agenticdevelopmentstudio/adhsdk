@@ -52,7 +52,7 @@ Four clients, one for each kind of caller. Every path is a `/api/v1` path, the b
 - **decide-and-revoke**: `approve`, `deny` and `revoke` MUST `POST` `.../grants/{id}/approve`, `.../deny` and `.../revoke`, with the id URL-encoded and no body, and return nothing.
 - **access-read**: `access({ grantId, cursor })` (the argument is optional) MUST `GET` `.../access` with `grant_id` and `cursor` only when each is set and `limit=50`, and MUST map each row to `{ id, grantId, granteeName, route, path, method, at }` (`method` is `null` on a person's row) and return `{ items, nextCursor }`, where `nextCursor` is the last row's id when the list's `has_more` is true and `null` otherwise. The client MUST NOT page by itself.
 - **access-grouping**: the module MUST export `groupAccess(rows)`, grouping rows by grant, table and calendar day in the viewer's time zone, and returning for each group `{ grantId, granteeName, schema, table, day, count, latestAt }`. The table comes from the row's `path` (its `/data/{schema}/{table}` segments, read by the exported `accessTable(row)`), not from the route. Groups are newest first by `latestAt`.
-- **switch-off**: when the `grants` read is answered `404` (the `consented_access` switch is off) the client MUST rethrow the error unchanged. `isSupportOff(error)` MUST return true only for an error with HTTP status 404, and callers MUST apply it to the grants read alone, never to the viewer's paths, where a 404 means a refused table.
+- **switch-off**: when the `grants` read is answered `404` (the `support-consented-access` switch is off) the client MUST rethrow the error unchanged. `isSupportOff(error)` MUST return true only for an error with HTTP status 404, and callers MUST apply it to the grants read alone, never to the viewer's paths, where a 404 means a refused table.
 
 ### A product admin
 
@@ -120,7 +120,7 @@ Vectors are asserted in `packages/web/packages/data/src/support/__tests__/suppor
 | support-client-019 | grant-state | Grants with each `status` (`pending`, `live`, `denied`, `lapsed`, `expired`, `revoked`), and a `live` one whose `expiresAt` the client clock has passed | `pending`, `live`, `ended`, `ended`, `ended`, `ended`, then `live` |
 ## Edge Cases
 
-- **Switch off (MUST)**: the grants read is 404 while the backend's `consented_access` switch is off; the client rethrows, `useSupportGrants` stops retrying, and `isSupportOff` lets a caller hide its surface.
+- **Switch off (MUST)**: the grants read is 404 while the backend's `support-consented-access` switch is off; the client rethrows, `useSupportGrants` stops retrying, and `isSupportOff` lets a caller hide its surface.
 - **A clock that disagrees (MUST)**: a grant's `status` is worked out on the backend's clock, and `grantState` prefers it, so a client clock that runs fast never shows a live grant as ended and hides its Revoke.
 - **A lapsed request (MUST)**: a request with no `status` that has been undecided for seven days or more is read as `ended` by `grantState`. The seven days are the exported constant `SUPPORT_LAPSE_DAYS`, which mirrors the backend's `support:lapsed` rule that a request not decided in seven days is treated as denied.
 - **Empty and absent ids (MUST)**: the read hooks (all but `useOperatorSupportGrants`) are disabled and make no request.
@@ -154,7 +154,7 @@ Not applicable: this is a data client with no visual output.
 
 ## Feature Flags
 
-Not applicable: the module reads no flag. Whether consented access is on is the backend's `consented_access` switch, seen here as a 404 on the grants read.
+Not applicable: the module reads no flag. Whether consented access is on is the backend's `support-consented-access` switch, seen here as a 404 on the grants read.
 
 ## Analytics
 

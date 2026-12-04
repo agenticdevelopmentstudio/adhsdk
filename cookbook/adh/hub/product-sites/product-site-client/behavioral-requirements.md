@@ -37,5 +37,5 @@
 - **domains-check-cache**: `useCheckProductDomain` MUST, on success, replace that domain's row in the cache with the answer.
 - **domains-primary-cache**: `useSetPrimaryProductDomain` MUST, on success, set the product's domain list in the cache to the answer and then invalidate `PRODUCT_SITE_KEY` for the product, so the site's `primaryOrigin` follows.
 - **domains-remove-cache**: `useRemoveProductDomain` MUST drop the row from the cache on success, MUST invalidate the domain list on a 502 (the backend leaves the row `removing`), and MUST invalidate `PRODUCT_SITE_KEY` for the product either way, since a removed primary moves the address back to the subdomain.
-- **domains-available**: `productDomainsAvailable(err)` MUST answer false for a 404 whose `code` is `not_found` or absent (the `product_custom_domains` switch is off) and true for any other failure, so the section can hide itself.
+- **domains-available**: `productDomainsAvailable(err)` MUST answer false for a 404 whose `code` is `not_found` or absent (the `product-custom-domains` switch is off) and true for any other failure, so the section can hide itself.
 

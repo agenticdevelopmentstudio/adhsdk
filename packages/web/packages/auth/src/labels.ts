@@ -73,7 +73,7 @@ export function linkStartFailedBody(providerSlug: string): string {
   return `We couldn't start connecting your ${providerLabel(providerSlug)} account. Please try again.`
 }
 
-/** Title + body of the themed modal shown when user_login_disabled is on. */
+/** Title + body of the themed modal shown when auth-login-disabled is on. */
 export const loginDisabledTitle = "We're not open just yet"
 export const loginDisabledBody = "The Hub isn't quite ready for visitors yet — please check back soon."
 

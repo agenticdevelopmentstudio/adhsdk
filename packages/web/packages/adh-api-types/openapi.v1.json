@@ -18691,7 +18691,7 @@
           "primary_origin": {
             "type": "string",
             "nullable": true,
-            "description": "The product's primary address: `https://<host>` for its verified primary custom domain while the `product_custom_domains` switch is on, else `<scheme>://<handle>.<base>` (`http` only for a machine-local base, local development, `https` otherwise); null while PRODUCT_SITES_BASE_DOMAIN is unset."
+            "description": "The product's primary address: `https://<host>` for its verified primary custom domain while the `product-custom-domains` switch is on, else `<scheme>://<handle>.<base>` (`http` only for a machine-local base, local development, `https` otherwise); null while PRODUCT_SITES_BASE_DOMAIN is unset."
           },
           "subdomain_origin": {
             "type": "string",
@@ -18718,7 +18718,7 @@
           },
           "console_live": {
             "type": "boolean",
-            "description": "Read-only. Whether the console is live: the `product_admin_site` switch is on and `adminEnabled` is on with a client. The same rule the database uses to stop narrowing managers while the console answers."
+            "description": "Read-only. Whether the console is live: the `product-admin-site` switch is on and `adminEnabled` is on with a client. The same rule the database uses to stop narrowing managers while the console answers."
           },
           "content_gated": {
             "type": "boolean",
@@ -18778,7 +18778,7 @@
           },
           "primary_origin": {
             "type": "string",
-            "description": "The product's primary address, whichever host was asked: `https://<host>` for its verified primary custom domain while the `product_custom_domains` switch is on, else `<scheme>://<handle>.<base>` (`http` only for a machine-local base, local development, `https` otherwise)."
+            "description": "The product's primary address, whichever host was asked: `https://<host>` for its verified primary custom domain while the `product-custom-domains` switch is on, else `<scheme>://<handle>.<base>` (`http` only for a machine-local base, local development, `https` otherwise)."
           },
           "passkeys_offered": {
             "type": "boolean",
@@ -18803,7 +18803,7 @@
           },
           "admin_console_available": {
             "type": "boolean",
-            "description": "The `product_admin_site` switch, whatever `adminEnabled` is. False: the site answers 404 for every `/admin` path."
+            "description": "The `product-admin-site` switch, whatever `adminEnabled` is. False: the site answers 404 for every `/admin` path."
           },
           "issuer": {
             "type": "string",
@@ -25390,7 +25390,7 @@
               "id",
               "enabled"
             ],
-            "description": "The system.feature_flags 'usage_enforcement' row; null ⇒ never created",
+            "description": "The system.feature_flags 'usage-enforcement' row; null ⇒ never created",
             "properties": {
               "id": {
                 "type": "integer",
@@ -30935,7 +30935,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "An owner-made ecosystem's id: manage its product roles. Exactly one of `workspace` and `ecosystem`; the caller must manage the ecosystem, or hold its `admin` role and sign in through the product's admin site (403 otherwise). While the product's admin site is live and `consented_access` is on, a manager keeps only reading the roles and the assignments and removing an `admin` assignment; anything else is 403 `managed_at_admin_site`."
+            "description": "An owner-made ecosystem's id: manage its product roles. Exactly one of `workspace` and `ecosystem`; the caller must manage the ecosystem, or hold its `admin` role and sign in through the product's admin site (403 otherwise). While the product's admin site is live and `support-consented-access` is on, a manager keeps only reading the roles and the assignments and removing an `admin` assignment; anything else is 403 `managed_at_admin_site`."
           },
           {
             "name": "feature",
@@ -31085,7 +31085,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "An owner-made ecosystem's id: manage its product roles. Exactly one of `workspace` and `ecosystem`; the caller must manage the ecosystem, or hold its `admin` role and sign in through the product's admin site (403 otherwise). While the product's admin site is live and `consented_access` is on, a manager keeps only reading the roles and the assignments and removing an `admin` assignment; anything else is 403 `managed_at_admin_site`."
+            "description": "An owner-made ecosystem's id: manage its product roles. Exactly one of `workspace` and `ecosystem`; the caller must manage the ecosystem, or hold its `admin` role and sign in through the product's admin site (403 otherwise). While the product's admin site is live and `support-consented-access` is on, a manager keeps only reading the roles and the assignments and removing an `admin` assignment; anything else is 403 `managed_at_admin_site`."
           },
           {
             "name": "limit",
@@ -31257,7 +31257,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "An owner-made ecosystem's id: manage its product roles. Exactly one of `workspace` and `ecosystem`; the caller must manage the ecosystem, or hold its `admin` role and sign in through the product's admin site (403 otherwise). While the product's admin site is live and `consented_access` is on, a manager keeps only reading the roles and the assignments and removing an `admin` assignment; anything else is 403 `managed_at_admin_site`."
+            "description": "An owner-made ecosystem's id: manage its product roles. Exactly one of `workspace` and `ecosystem`; the caller must manage the ecosystem, or hold its `admin` role and sign in through the product's admin site (403 otherwise). While the product's admin site is live and `support-consented-access` is on, a manager keeps only reading the roles and the assignments and removing an `admin` assignment; anything else is 403 `managed_at_admin_site`."
           }
         ],
         "requestBody": {
@@ -31385,7 +31385,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "An owner-made ecosystem's id: manage its product roles. Exactly one of `workspace` and `ecosystem`; the caller must manage the ecosystem, or hold its `admin` role and sign in through the product's admin site (403 otherwise). While the product's admin site is live and `consented_access` is on, a manager keeps only reading the roles and the assignments and removing an `admin` assignment; anything else is 403 `managed_at_admin_site`."
+            "description": "An owner-made ecosystem's id: manage its product roles. Exactly one of `workspace` and `ecosystem`; the caller must manage the ecosystem, or hold its `admin` role and sign in through the product's admin site (403 otherwise). While the product's admin site is live and `support-consented-access` is on, a manager keeps only reading the roles and the assignments and removing an `admin` assignment; anything else is 403 `managed_at_admin_site`."
           }
         ],
         "requestBody": {
@@ -31513,7 +31513,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "An owner-made ecosystem's id: manage its product roles. Exactly one of `workspace` and `ecosystem`; the caller must manage the ecosystem, or hold its `admin` role and sign in through the product's admin site (403 otherwise). While the product's admin site is live and `consented_access` is on, a manager keeps only reading the roles and the assignments and removing an `admin` assignment; anything else is 403 `managed_at_admin_site`."
+            "description": "An owner-made ecosystem's id: manage its product roles. Exactly one of `workspace` and `ecosystem`; the caller must manage the ecosystem, or hold its `admin` role and sign in through the product's admin site (403 otherwise). While the product's admin site is live and `support-consented-access` is on, a manager keeps only reading the roles and the assignments and removing an `admin` assignment; anything else is 403 `managed_at_admin_site`."
           },
           {
             "name": "feature",
@@ -31645,7 +31645,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "An owner-made ecosystem's id: manage its product roles. Exactly one of `workspace` and `ecosystem`; the caller must manage the ecosystem, or hold its `admin` role and sign in through the product's admin site (403 otherwise). While the product's admin site is live and `consented_access` is on, a manager keeps only reading the roles and the assignments and removing an `admin` assignment; anything else is 403 `managed_at_admin_site`."
+            "description": "An owner-made ecosystem's id: manage its product roles. Exactly one of `workspace` and `ecosystem`; the caller must manage the ecosystem, or hold its `admin` role and sign in through the product's admin site (403 otherwise). While the product's admin site is live and `support-consented-access` is on, a manager keeps only reading the roles and the assignments and removing an `admin` assignment; anything else is 403 `managed_at_admin_site`."
           }
         ],
         "requestBody": {
@@ -31810,7 +31810,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "An owner-made ecosystem's id: manage its product roles. Exactly one of `workspace` and `ecosystem`; the caller must manage the ecosystem, or hold its `admin` role and sign in through the product's admin site (403 otherwise). While the product's admin site is live and `consented_access` is on, a manager keeps only reading the roles and the assignments and removing an `admin` assignment; anything else is 403 `managed_at_admin_site`."
+            "description": "An owner-made ecosystem's id: manage its product roles. Exactly one of `workspace` and `ecosystem`; the caller must manage the ecosystem, or hold its `admin` role and sign in through the product's admin site (403 otherwise). While the product's admin site is live and `support-consented-access` is on, a manager keeps only reading the roles and the assignments and removing an `admin` assignment; anything else is 403 `managed_at_admin_site`."
           }
         ],
         "responses": {
@@ -31901,7 +31901,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "An owner-made ecosystem's id: manage its product roles. Exactly one of `workspace` and `ecosystem`; the caller must manage the ecosystem, or hold its `admin` role and sign in through the product's admin site (403 otherwise). While the product's admin site is live and `consented_access` is on, a manager keeps only reading the roles and the assignments and removing an `admin` assignment; anything else is 403 `managed_at_admin_site`."
+            "description": "An owner-made ecosystem's id: manage its product roles. Exactly one of `workspace` and `ecosystem`; the caller must manage the ecosystem, or hold its `admin` role and sign in through the product's admin site (403 otherwise). While the product's admin site is live and `support-consented-access` is on, a manager keeps only reading the roles and the assignments and removing an `admin` assignment; anything else is 403 `managed_at_admin_site`."
           },
           {
             "name": "limit",
@@ -32071,7 +32071,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "An owner-made ecosystem's id: manage its product roles. Exactly one of `workspace` and `ecosystem`; the caller must manage the ecosystem, or hold its `admin` role and sign in through the product's admin site (403 otherwise). While the product's admin site is live and `consented_access` is on, a manager keeps only reading the roles and the assignments and removing an `admin` assignment; anything else is 403 `managed_at_admin_site`."
+            "description": "An owner-made ecosystem's id: manage its product roles. Exactly one of `workspace` and `ecosystem`; the caller must manage the ecosystem, or hold its `admin` role and sign in through the product's admin site (403 otherwise). While the product's admin site is live and `support-consented-access` is on, a manager keeps only reading the roles and the assignments and removing an `admin` assignment; anything else is 403 `managed_at_admin_site`."
           }
         ],
         "requestBody": {
@@ -32239,7 +32239,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "An owner-made ecosystem's id: manage its product roles. Exactly one of `workspace` and `ecosystem`; the caller must manage the ecosystem, or hold its `admin` role and sign in through the product's admin site (403 otherwise). While the product's admin site is live and `consented_access` is on, a manager keeps only reading the roles and the assignments and removing an `admin` assignment; anything else is 403 `managed_at_admin_site`."
+            "description": "An owner-made ecosystem's id: manage its product roles. Exactly one of `workspace` and `ecosystem`; the caller must manage the ecosystem, or hold its `admin` role and sign in through the product's admin site (403 otherwise). While the product's admin site is live and `support-consented-access` is on, a manager keeps only reading the roles and the assignments and removing an `admin` assignment; anything else is 403 `managed_at_admin_site`."
           }
         ],
         "responses": {
@@ -32336,7 +32336,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "An owner-made ecosystem's id: manage its product roles. Exactly one of `workspace` and `ecosystem`; the caller must manage the ecosystem, or hold its `admin` role and sign in through the product's admin site (403 otherwise). While the product's admin site is live and `consented_access` is on, a manager keeps only reading the roles and the assignments and removing an `admin` assignment; anything else is 403 `managed_at_admin_site`."
+            "description": "An owner-made ecosystem's id: manage its product roles. Exactly one of `workspace` and `ecosystem`; the caller must manage the ecosystem, or hold its `admin` role and sign in through the product's admin site (403 otherwise). While the product's admin site is live and `support-consented-access` is on, a manager keeps only reading the roles and the assignments and removing an `admin` assignment; anything else is 403 `managed_at_admin_site`."
           }
         ],
         "requestBody": {
@@ -32485,7 +32485,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "An owner-made ecosystem's id: manage its product roles. Exactly one of `workspace` and `ecosystem`; the caller must manage the ecosystem, or hold its `admin` role and sign in through the product's admin site (403 otherwise). While the product's admin site is live and `consented_access` is on, a manager keeps only reading the roles and the assignments and removing an `admin` assignment; anything else is 403 `managed_at_admin_site`."
+            "description": "An owner-made ecosystem's id: manage its product roles. Exactly one of `workspace` and `ecosystem`; the caller must manage the ecosystem, or hold its `admin` role and sign in through the product's admin site (403 otherwise). While the product's admin site is live and `support-consented-access` is on, a manager keeps only reading the roles and the assignments and removing an `admin` assignment; anything else is 403 `managed_at_admin_site`."
           },
           {
             "name": "q",
@@ -92008,7 +92008,7 @@
           "registry"
         ],
         "summary": "List an ecosystem's sign-up list",
-        "description": "While the product's admin site is live and `consented_access` is on, a manager sees only the entries that grant the `admin` role.\n\nReplaces GET /ecosystem/signup-list/{id}.",
+        "description": "While the product's admin site is live and `support-consented-access` is on, a manager sees only the entries that grant the `admin` role.\n\nReplaces GET /ecosystem/signup-list/{id}.",
         "operationId": "getV1EcosystemsByIdSignupListEntries",
         "security": [
           {
@@ -92159,7 +92159,7 @@
           "registry"
         ],
         "summary": "Add or change a sign-up list entry",
-        "description": "Upserts by email. While the ecosystem limits sign-in to a list of emails, the email is added to that list in the same transaction. While the product's admin site is live and `consented_access` is on, a manager may write only an entry granting the `admin` role, keeping its set; anything else is 403 `managed_at_admin_site`.\n\nReplaces PUT /ecosystem/signup-list/{id}.",
+        "description": "Upserts by email. While the ecosystem limits sign-in to a list of emails, the email is added to that list in the same transaction. While the product's admin site is live and `support-consented-access` is on, a manager may write only an entry granting the `admin` role, keeping its set; anything else is 403 `managed_at_admin_site`.\n\nReplaces PUT /ecosystem/signup-list/{id}.",
         "operationId": "postV1EcosystemsByIdSignupListEntries",
         "security": [
           {
@@ -92274,7 +92274,7 @@
           "registry"
         ],
         "summary": "Remove a sign-up list entry",
-        "description": "While the ecosystem limits sign-in to a list of emails, the email is removed from that list too. A role already granted stays granted. While the product's admin site is live and `consented_access` is on, a manager may remove only an entry granting the `admin` role; anything else is 403 `managed_at_admin_site`.\n\nReplaces DELETE /ecosystem/signup-list/{id}/entries/{entryId}.",
+        "description": "While the ecosystem limits sign-in to a list of emails, the email is removed from that list too. A role already granted stays granted. While the product's admin site is live and `support-consented-access` is on, a manager may remove only an entry granting the `admin` role; anything else is 403 `managed_at_admin_site`.\n\nReplaces DELETE /ecosystem/signup-list/{id}/entries/{entryId}.",
         "operationId": "deleteV1EcosystemsByIdSignupListEntriesByEntryId",
         "security": [
           {
@@ -153569,7 +153569,7 @@
           "product-domains"
         ],
         "summary": "A product's custom domains",
-        "description": "Answers 404 `not_found` while the `product_custom_domains` switch is off.\n\nReplaces GET /ecosystem/product-domains.",
+        "description": "Answers 404 `not_found` while the `product-custom-domains` switch is off.\n\nReplaces GET /ecosystem/product-domains.",
         "operationId": "getV1ProductDomains",
         "security": [
           {
@@ -153730,7 +153730,7 @@
           "product-domains"
         ],
         "summary": "Attach a custom domain to a product",
-        "description": "Answers 404 `not_found` while the `product_custom_domains` switch is off. Adds the domain to the product sites' Vercel project, asks Vercel where it stands, and answers it `pending` with the DNS records to create, its new ownership record among them, even for a domain whose DNS already points at Vercel; a check verifies it once the records are in place. Another product may hold the same domain while neither has verified it; the first to verify it holds it. 400 `product_domain_invalid` or `product_domain_local`; 409 `product_domain_ours`, `product_domain_taken` (this product already holds the domain, or another product holds it verified), `product_domain_taken_elsewhere` or `product_domain_limit` (5 a product); 429 `product_domains_rate_limited` (10 adds an hour); 502 `product_domain_vercel_unavailable`; 503 `product_domains_unconfigured` while the server has no Vercel configuration.\n\nReplaces POST /ecosystem/product-domains.",
+        "description": "Answers 404 `not_found` while the `product-custom-domains` switch is off. Adds the domain to the product sites' Vercel project, asks Vercel where it stands, and answers it `pending` with the DNS records to create, its new ownership record among them, even for a domain whose DNS already points at Vercel; a check verifies it once the records are in place. Another product may hold the same domain while neither has verified it; the first to verify it holds it. 400 `product_domain_invalid` or `product_domain_local`; 409 `product_domain_ours`, `product_domain_taken` (this product already holds the domain, or another product holds it verified), `product_domain_taken_elsewhere` or `product_domain_limit` (5 a product); 429 `product_domains_rate_limited` (10 adds an hour); 502 `product_domain_vercel_unavailable`; 503 `product_domains_unconfigured` while the server has no Vercel configuration.\n\nReplaces POST /ecosystem/product-domains.",
         "operationId": "postV1ProductDomains",
         "security": [
           {
@@ -153875,7 +153875,7 @@
           "product-domains"
         ],
         "summary": "Remove a custom domain from a product",
-        "description": "Answers 404 `not_found` while the `product_custom_domains` switch is off. The domain stops being served at once. 502 `product_domain_vercel_unavailable` when Vercel did not answer: it stays `removing`, and a retry or the background sweep finishes it. While another product holds the same domain, Vercel keeps it for them. A domain Vercel refuses to let go is removed here all the same, and our operators let it go on Vercel. 503 `product_domains_unconfigured` while the server has no Vercel configuration.\n\nReplaces DELETE /ecosystem/product-domains/{id}.",
+        "description": "Answers 404 `not_found` while the `product-custom-domains` switch is off. The domain stops being served at once. 502 `product_domain_vercel_unavailable` when Vercel did not answer: it stays `removing`, and a retry or the background sweep finishes it. While another product holds the same domain, Vercel keeps it for them. A domain Vercel refuses to let go is removed here all the same, and our operators let it go on Vercel. 503 `product_domains_unconfigured` while the server has no Vercel configuration.\n\nReplaces DELETE /ecosystem/product-domains/{id}.",
         "operationId": "deleteV1ProductDomainsById",
         "security": [
           {
@@ -153985,7 +153985,7 @@
           "product-domains"
         ],
         "summary": "Make a custom domain the product's primary address, or put the subdomain back",
-        "description": "Answers 404 `not_found` while the `product_custom_domains` switch is off. Answers every domain of the product, so each one's badge redraws. 409 `product_domain_not_verified` for a domain that is not verified; 409 `product_domain_primary_race` when another change happened at the same time (safe to retry).\n\nReplaces PATCH /ecosystem/product-domains/{id}.",
+        "description": "Answers 404 `not_found` while the `product-custom-domains` switch is off. Answers every domain of the product, so each one's badge redraws. 409 `product_domain_not_verified` for a domain that is not verified; 409 `product_domain_primary_race` when another change happened at the same time (safe to retry).\n\nReplaces PATCH /ecosystem/product-domains/{id}.",
         "operationId": "postV1ProductDomainsById",
         "security": [
           {
@@ -154097,7 +154097,7 @@
           "product-domains"
         ],
         "summary": "Check a custom domain now",
-        "description": "Answers 404 `not_found` while the `product_custom_domains` switch is off. Asks Vercel where the domain stands, looks up its ownership record once Vercel accepts it and its DNS points at Vercel, and stores the answer; a domain with all three becomes `verified`, unless another product verified the domain first: it stays unverified, with an `error` saying so. A `failed` domain that is still not verified goes back to `pending` with a fresh 7 days (added to Vercel again if Vercel no longer holds it). A verified or removing domain is answered unchanged. 429 `product_domains_rate_limited` (30 checks an hour); 502 `product_domain_vercel_unavailable` when Vercel or DNS did not answer. 503 `product_domains_unconfigured` while the server has no Vercel configuration.\n\nReplaces POST /ecosystem/product-domains/{id}/check.",
+        "description": "Answers 404 `not_found` while the `product-custom-domains` switch is off. Asks Vercel where the domain stands, looks up its ownership record once Vercel accepts it and its DNS points at Vercel, and stores the answer; a domain with all three becomes `verified`, unless another product verified the domain first: it stays unverified, with an `error` saying so. A `failed` domain that is still not verified goes back to `pending` with a fresh 7 days (added to Vercel again if Vercel no longer holds it). A verified or removing domain is answered unchanged. 429 `product_domains_rate_limited` (30 checks an hour); 502 `product_domain_vercel_unavailable` when Vercel or DNS did not answer. 503 `product_domains_unconfigured` while the server has no Vercel configuration.\n\nReplaces POST /ecosystem/product-domains/{id}/check.",
         "operationId": "postV1ProductDomainsByIdCheck",
         "security": [
           {
@@ -185627,7 +185627,7 @@
           "usage"
         ],
         "summary": "Effective usage-enforcement switch + pricing knobs (admin)",
-        "description": "The global kill switch above every tier’s `quota_enforced`, with the input that decided it: `USAGE_ENFORCEMENT_ENABLED` wins when set, otherwise the `usage_enforcement` row in `system.feature_flags` (absent ⇒ off). Also reports the environment-only pricing and retention knobs, which govern what enforcement charges once it bites, plus the visitor floor’s two daily budgets — the only caps that refuse whatever `enabled` says. Writes go to `/system/feature-flags` — POST when `flag` is null, PUT `/{flag.id}` otherwise.\n\nReplaces GET /usage/enforcement.",
+        "description": "The global kill switch above every tier’s `quota_enforced`, with the input that decided it: `USAGE_ENFORCEMENT_ENABLED` wins when set, otherwise the `usage-enforcement` row in `system.feature_flags` (absent ⇒ off). Also reports the environment-only pricing and retention knobs, which govern what enforcement charges once it bites, plus the visitor floor’s two daily budgets — the only caps that refuse whatever `enabled` says. Writes go to `/system/feature-flags` — POST when `flag` is null, PUT `/{flag.id}` otherwise.\n\nReplaces GET /usage/enforcement.",
         "operationId": "getV1UsageEnforcement",
         "security": [
           {

@@ -29,7 +29,7 @@ const flag = (key: string, description: string, enabled: boolean): EcosystemFeat
 // Alphabetized by key, as the api layer returns them.
 const FLAGS = [
   flag("auth_beta", "Beta login", false),
-  flag("dark_mode", "Theme switch", true),
+  flag("ui-dark-mode", "Theme switch", true),
   flag("magic_link", "Email auth links", false),
   flag("signup_open", "Allow new accounts", true),
   flag("sso_login", "Single sign-on", false),
@@ -91,17 +91,17 @@ describe("FeatureFlagsPane (ecosystem) — filter is key or description only", (
 describe("FeatureFlagsPane (ecosystem) — sorting", () => {
   it("opens sorted by key, and the Key header flips it", async () => {
     await mount();
-    expect(keysInOrder()).toEqual(["auth_beta", "dark_mode", "magic_link", "signup_open", "sso_login"]);
+    expect(keysInOrder()).toEqual(["auth_beta", "ui-dark-mode", "magic_link", "signup_open", "sso_login"]);
     sortBy("Key");
-    expect(keysInOrder()).toEqual(["sso_login", "signup_open", "magic_link", "dark_mode", "auth_beta"]);
+    expect(keysInOrder()).toEqual(["sso_login", "signup_open", "magic_link", "ui-dark-mode", "auth_beta"]);
   });
 
   it("sorts by description", async () => {
     await mount();
     sortBy("Description");
-    expect(keysInOrder()).toEqual(["signup_open", "auth_beta", "magic_link", "sso_login", "dark_mode"]);
+    expect(keysInOrder()).toEqual(["signup_open", "auth_beta", "magic_link", "sso_login", "ui-dark-mode"]);
     sortBy("Description");
-    expect(keysInOrder()).toEqual(["dark_mode", "sso_login", "magic_link", "auth_beta", "signup_open"]);
+    expect(keysInOrder()).toEqual(["ui-dark-mode", "sso_login", "magic_link", "auth_beta", "signup_open"]);
   });
 
   it("sorts by state into two blocks", async () => {
@@ -109,10 +109,10 @@ describe("FeatureFlagsPane (ecosystem) — sorting", () => {
     sortBy("Enabled");
     const asc = keysInOrder();
     expect(new Set(asc.slice(0, 3))).toEqual(new Set(["auth_beta", "magic_link", "sso_login"]));
-    expect(new Set(asc.slice(3))).toEqual(new Set(["dark_mode", "signup_open"]));
+    expect(new Set(asc.slice(3))).toEqual(new Set(["ui-dark-mode", "signup_open"]));
     sortBy("Enabled");
     const desc = keysInOrder();
-    expect(new Set(desc.slice(0, 2))).toEqual(new Set(["dark_mode", "signup_open"]));
+    expect(new Set(desc.slice(0, 2))).toEqual(new Set(["ui-dark-mode", "signup_open"]));
     expect(new Set(desc.slice(2))).toEqual(new Set(["auth_beta", "magic_link", "sso_login"]));
   });
 

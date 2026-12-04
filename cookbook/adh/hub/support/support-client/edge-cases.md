@@ -1,5 +1,5 @@
 
-- **Switch off (MUST)**: the grants read is 404 while the backend's `consented_access` switch is off; the client rethrows, `useSupportGrants` stops retrying, and `isSupportOff` lets a caller hide its surface.
+- **Switch off (MUST)**: the grants read is 404 while the backend's `support-consented-access` switch is off; the client rethrows, `useSupportGrants` stops retrying, and `isSupportOff` lets a caller hide its surface.
 - **A clock that disagrees (MUST)**: a grant's `status` is worked out on the backend's clock, and `grantState` prefers it, so a client clock that runs fast never shows a live grant as ended and hides its Revoke.
 - **A lapsed request (MUST)**: a request with no `status` that has been undecided for seven days or more is read as `ended` by `grantState`. The seven days are the exported constant `SUPPORT_LAPSE_DAYS`, which mirrors the backend's `support:lapsed` rule that a request not decided in seven days is treated as denied.
 - **Empty and absent ids (MUST)**: the read hooks (all but `useOperatorSupportGrants`) are disabled and make no request.

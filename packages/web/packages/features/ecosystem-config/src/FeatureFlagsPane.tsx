@@ -443,7 +443,7 @@ export function FlagDialog({
             <Input
               value={key}
               onChange={(e) => setKey(e.target.value)}
-              placeholder="e.g. dark_mode"
+              placeholder="e.g. ui-dark-mode"
               className="font-mono"
               disabled={editingMode}
             />

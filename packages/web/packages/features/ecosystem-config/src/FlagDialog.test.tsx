@@ -33,14 +33,14 @@ describe("FlagDialog (create mode) — Save is disabled at mount, enabled after 
       <FlagDialog
         open
         flag={null}
-        existingKeys={["dark_mode"]}
+        existingKeys={["ui-dark-mode"]}
         onCreate={vi.fn()}
         onUpdate={vi.fn()}
         onClose={vi.fn()}
         onDirtyChange={vi.fn()}
       />,
     );
-    fireEvent.change(screen.getByPlaceholderText("e.g. dark_mode"), {
+    fireEvent.change(screen.getByPlaceholderText("e.g. ui-dark-mode"), {
       target: { value: "new_flag" },
     });
     expect(saveButton().disabled).toBe(false);
@@ -51,15 +51,15 @@ describe("FlagDialog (create mode) — Save is disabled at mount, enabled after 
       <FlagDialog
         open
         flag={null}
-        existingKeys={["dark_mode"]}
+        existingKeys={["ui-dark-mode"]}
         onCreate={vi.fn()}
         onUpdate={vi.fn()}
         onClose={vi.fn()}
         onDirtyChange={vi.fn()}
       />,
     );
-    fireEvent.change(screen.getByPlaceholderText("e.g. dark_mode"), {
-      target: { value: "dark_mode" },
+    fireEvent.change(screen.getByPlaceholderText("e.g. ui-dark-mode"), {
+      target: { value: "ui-dark-mode" },
     });
     expect(saveButton().disabled).toBe(true);
   });
@@ -76,7 +76,7 @@ describe("FlagDialog (create mode) — Save is disabled at mount, enabled after 
         onDirtyChange={vi.fn()}
       />,
     );
-    fireEvent.change(screen.getByPlaceholderText("e.g. dark_mode"), {
+    fireEvent.change(screen.getByPlaceholderText("e.g. ui-dark-mode"), {
       target: { value: "   " },
     });
     expect(saveButton().disabled).toBe(true);
@@ -90,18 +90,18 @@ describe("FlagDialog (create mode) — Save is disabled at mount, enabled after 
       <FlagDialog
         open
         flag={null}
-        existingKeys={["dark_mode"]}
+        existingKeys={["ui-dark-mode"]}
         onCreate={vi.fn()}
         onUpdate={vi.fn()}
         onClose={vi.fn()}
         onDirtyChange={vi.fn()}
       />,
     );
-    fireEvent.change(screen.getByPlaceholderText("e.g. dark_mode"), {
-      target: { value: "dark_mode" },
+    fireEvent.change(screen.getByPlaceholderText("e.g. ui-dark-mode"), {
+      target: { value: "ui-dark-mode" },
     });
     expect(saveButton().disabled).toBe(true);
-    expect(screen.getByText("A flag named “dark_mode” already exists.")).toBeTruthy();
+    expect(screen.getByText("A flag named “ui-dark-mode” already exists.")).toBeTruthy();
   });
 
   // A whitespace-only key is what `key.trim()` would send — i.e. nothing — so the form is still
@@ -120,7 +120,7 @@ describe("FlagDialog (create mode) — Save is disabled at mount, enabled after 
         onDirtyChange={vi.fn()}
       />,
     );
-    fireEvent.change(screen.getByPlaceholderText("e.g. dark_mode"), {
+    fireEvent.change(screen.getByPlaceholderText("e.g. ui-dark-mode"), {
       target: { value: "   " },
     });
     expect(saveButton().disabled).toBe(true);
@@ -173,13 +173,13 @@ describe("FlagDialog (create mode) — Save is disabled at mount, enabled after 
       <FlagDialog
         open
         flag={{
-          key: "dark_mode",
+          key: "ui-dark-mode",
           description: "gates dark theme",
           enabled: true,
           createdAt: "2026-07-01T00:00:00Z",
           updatedAt: "2026-07-01T00:00:00Z",
         }}
-        existingKeys={["dark_mode"]}
+        existingKeys={["ui-dark-mode"]}
         onCreate={vi.fn()}
         onUpdate={vi.fn()}
         onClose={vi.fn()}
@@ -203,7 +203,7 @@ describe("FlagDialog (create mode) — Save is disabled at mount, enabled after 
         onDirtyChange={vi.fn()}
       />,
     );
-    fireEvent.change(screen.getByPlaceholderText("e.g. dark_mode"), {
+    fireEvent.change(screen.getByPlaceholderText("e.g. ui-dark-mode"), {
       target: { value: "new_flag" },
     });
     fireEvent.click(saveButton());
@@ -215,7 +215,7 @@ describe("FlagDialog (create mode) — Save is disabled at mount, enabled after 
 
 describe("FlagDialog (edit mode) — key field is fixed, so validity never blocks; only dirty gates", () => {
   const FLAG: EcosystemFeatureFlag = {
-    key: "dark_mode",
+    key: "ui-dark-mode",
     enabled: false,
     description: "gates dark theme",
     createdAt: "2026-07-01T00:00:00Z",
@@ -227,7 +227,7 @@ describe("FlagDialog (edit mode) — key field is fixed, so validity never block
       <FlagDialog
         open
         flag={FLAG}
-        existingKeys={["dark_mode"]}
+        existingKeys={["ui-dark-mode"]}
         onCreate={vi.fn()}
         onUpdate={vi.fn()}
         onClose={vi.fn()}
@@ -242,7 +242,7 @@ describe("FlagDialog (edit mode) — key field is fixed, so validity never block
       <FlagDialog
         open
         flag={FLAG}
-        existingKeys={["dark_mode"]}
+        existingKeys={["ui-dark-mode"]}
         onCreate={vi.fn()}
         onUpdate={vi.fn()}
         onClose={vi.fn()}
@@ -263,7 +263,7 @@ describe("FlagDialog (edit mode) — key field is fixed, so validity never block
       <FlagDialog
         open
         flag={FLAG}
-        existingKeys={["dark_mode"]}
+        existingKeys={["ui-dark-mode"]}
         onCreate={vi.fn()}
         onUpdate={vi.fn()}
         onClose={vi.fn()}
@@ -288,7 +288,7 @@ describe("FlagDialog (edit mode) — key field is fixed, so validity never block
       <FlagDialog
         open
         flag={FLAG}
-        existingKeys={["dark_mode"]}
+        existingKeys={["ui-dark-mode"]}
         onCreate={vi.fn()}
         onUpdate={onUpdate}
         onClose={vi.fn()}
@@ -311,7 +311,7 @@ describe("FlagDialog (edit mode) — key field is fixed, so validity never block
       <FlagDialog
         open
         flag={FLAG}
-        existingKeys={["dark_mode"]}
+        existingKeys={["ui-dark-mode"]}
         onCreate={vi.fn()}
         onUpdate={onUpdate}
         onClose={vi.fn()}
@@ -338,7 +338,7 @@ describe("FlagDialog (edit mode) — key field is fixed, so validity never block
       <FlagDialog
         open
         flag={FLAG}
-        existingKeys={["dark_mode"]}
+        existingKeys={["ui-dark-mode"]}
         onCreate={vi.fn()}
         onUpdate={onUpdate}
         onClose={vi.fn()}
@@ -362,7 +362,7 @@ describe("FlagDialog (edit mode) — key field is fixed, so validity never block
 
 describe("FlagDialog — Escape on a dirty draft asks before discarding", () => {
   const FLAG: EcosystemFeatureFlag = {
-    key: "dark_mode",
+    key: "ui-dark-mode",
     enabled: false,
     description: "gates dark theme",
     createdAt: "2026-07-01T00:00:00Z",
@@ -377,7 +377,7 @@ describe("FlagDialog — Escape on a dirty draft asks before discarding", () => 
       <FlagDialog
         open
         flag={FLAG}
-        existingKeys={["dark_mode"]}
+        existingKeys={["ui-dark-mode"]}
         onCreate={vi.fn()}
         onUpdate={vi.fn()}
         onClose={onClose}
@@ -402,7 +402,7 @@ describe("FlagDialog — Escape on a dirty draft asks before discarding", () => 
       <FlagDialog
         open
         flag={FLAG}
-        existingKeys={["dark_mode"]}
+        existingKeys={["ui-dark-mode"]}
         onCreate={vi.fn()}
         onUpdate={vi.fn()}
         onClose={onClose}

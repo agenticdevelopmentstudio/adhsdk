@@ -32,7 +32,7 @@ function ordered(grants: readonly SupportGrant[], now: Date) {
  * Who has asked to see the person's content, for a customer (`side="customer"`) or a hub user
  * (`side="account"`): every grant over them, pending first with approve and deny, live ones with
  * revoke, ended ones greyed, and under each grant that was opened the reads it made. Renders
- * nothing while the backend's `consented_access` switch is off (the grants read answers 404). A
+ * nothing while the backend's `support-consented-access` switch is off (the grants read answers 404). A
  * refused action shows the backend's own message.
  */
 export function SupportAccessPane({ side }: { side: SupportSide }): ReactElement | null {

@@ -19,5 +19,5 @@ The routes are the backend's own, not `/v1` ones: the hub's `/api/:path*` rewrit
 
 The row type `ProductSite` carries `ecosystemId`, `handle`, `primaryOrigin`, `subdomainOrigin`, `adminEnabled`, `adminClientId`, `consoleLive` and `contentGated`. `consoleLive` is the one rule the rail and the Product site pane share for "the console answers at the product's address now". `primaryOrigin` is the custom domain once one is primary; `subdomainOrigin` is always the product's own `<scheme>://<handle>.<base>`, which the hub cannot derive because it does not know the base domain.
 
-The row type `ProductDomain` carries `id`, `host`, `status` (`pending`, `verified`, `failed` or `removing`), `isPrimary`, `records` (each a `type` of `A`, `CNAME` or `TXT`, a `name` and a `value`), `misconfigured`, `vercelVerified`, `error`, `createdAt`, `verifiedAt`, `checkedAt` and `expiresAt`. The domain routes answer 404 `not_found` while the backend's `product_custom_domains` switch is off.
+The row type `ProductDomain` carries `id`, `host`, `status` (`pending`, `verified`, `failed` or `removing`), `isPrimary`, `records` (each a `type` of `A`, `CNAME` or `TXT`, a `name` and a `value`), `misconfigured`, `vercelVerified`, `error`, `createdAt`, `verifiedAt`, `checkedAt` and `expiresAt`. The domain routes answer 404 `not_found` while the backend's `product-custom-domains` switch is off.
 

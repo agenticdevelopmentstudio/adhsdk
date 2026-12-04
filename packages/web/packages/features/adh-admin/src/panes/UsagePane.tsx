@@ -541,7 +541,7 @@ export function TierDialog({
 }
 
 /**
- * The global switch. It writes the `usage_enforcement` row in `system.feature_flags` (the same
+ * The global switch. It writes the `usage-enforcement` row in `system.feature_flags` (the same
  * store the Feature Flags page edits), so there is no bespoke write endpoint behind it.
  *
  * The toggle always shows the STORED row, and the badge shows what is actually in force — those
@@ -601,7 +601,7 @@ function GlobalSwitchCard({ state }: { state: UsageEnforcement }) {
           <Info />
           <AlertTitle>No switch row yet</AlertTitle>
           <AlertDescription>
-            The <span className="font-mono">usage_enforcement</span> feature flag doesn&apos;t
+            The <span className="font-mono">usage-enforcement</span> feature flag doesn&apos;t
             exist, which reads as off. Flipping the switch creates it.
           </AlertDescription>
         </Alert>

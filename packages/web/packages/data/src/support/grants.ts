@@ -4,7 +4,7 @@
 // rule (who may ask, how long a grant runs, what the viewer reads, what the log records); this
 // file builds requests, maps rows and wraps each call in a React Query hook.
 //
-// Routes (every one a /v1 path, all 404 while the backend's `consented_access` switch is off):
+// Routes (every one a /v1 path, all 404 while the backend's `support-consented-access` switch is off):
 //   the person      /api/v1/{customer|account}/support/grants                    list
 //                   /api/v1/{customer|account}/support/grants/{id}/approve|deny|revoke   POST
 //                   /api/v1/{customer|account}/support/access?grant_id=&cursor=  the read log
@@ -297,7 +297,7 @@ export function groupAccess(rows: readonly SupportAccess[]): SupportAccessGroup[
   return [...groups.values()].sort((a, b) => Date.parse(b.latestAt) - Date.parse(a.latestAt));
 }
 
-/** True when the support routes answered 404: the `consented_access` switch is off. Apply it to
+/** True when the support routes answered 404: the `support-consented-access` switch is off. Apply it to
  *  the grants read alone; on the viewer's paths a 404 means a refused table. */
 export function isSupportOff(err: unknown): boolean {
   return httpStatus(err) === 404;

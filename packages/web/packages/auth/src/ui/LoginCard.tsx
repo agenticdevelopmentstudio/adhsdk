@@ -111,7 +111,7 @@ export interface LoginCardProps {
   /** Show the "Continue with a token" method (default false): sign-in with one of the
    *  person's own personal API tokens, for a model driving a browser. Central mode only —
    *  the authorization server is what checks the token — so in-site mode never shows it.
-   *  The hub passes its `enable_token_signin` flag's answer; the AS refuses the route
+   *  The hub passes its `auth-token` flag's answer; the AS refuses the route
    *  while that flag is off, so the two agree. */
   showToken?: boolean
   /** Where to navigate after a successful email login. */

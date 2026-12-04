@@ -19,7 +19,7 @@ export type LandingHeroGateProps = {
 
 /**
  * Gates the landing's concept-graph explorer behind the
- * `landing_site_explorer_diagram` feature flag. A gate, so only an explicit Yes
+ * `ui-landing-site-explorer-diagram` feature flag. A gate, so only an explicit Yes
  * shows the diagram: backend down, flag absent, and first paint (still Fetching)
  * all fall to the static hero, and it never flashes in unbidden.
  * Both subtrees arrive server-rendered as props; this client chokepoint only

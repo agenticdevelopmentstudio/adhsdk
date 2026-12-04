@@ -10,7 +10,7 @@ import { HierarchicalDetailViewProvider } from '@adh-sdk/ui/blocks'
  *
  * PARKED (2026-07-23): the platform renders the classic Hierarchical Topic Detail (HTDV) ONLY, so
  * this hard-codes `menuDetail={false}`. The cascading menu view (HMDV) and its
- * `use_hierarchical_menu_details_view` feature flag are SHELVED, not deleted — the toolkit switch
+ * `ui-hierarchical-menu-details-view` feature flag are SHELVED, not deleted — the toolkit switch
  * (HierarchicalDetailView + provider), the HMDV component, and the flag key all stay in place. To
  * bring the switch back, restore the flag read here:
  *

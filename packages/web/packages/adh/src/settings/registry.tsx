@@ -218,7 +218,7 @@ const SUPPORT_OFF: ReadonlySet<SettingsTopicId> = new Set<SettingsTopicId>(["sup
 /**
  * The settings topics, less any section the backend says is not there. Today that is Support
  * access alone: hidden when `/v1/account/support/grants` answers 404, which is the backend's
- * `consented_access` switch being off. Shown while the read is in flight or failed any other
+ * `support-consented-access` switch being off. Shown while the read is in flight or failed any other
  * way, so the tab is never hidden by a slow or broken network, and the pane then says what failed.
  */
 export function useSettingsTopics(): Topic[] {

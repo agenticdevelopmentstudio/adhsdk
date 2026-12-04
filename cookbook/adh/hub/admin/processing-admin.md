@@ -160,7 +160,7 @@ section is part of the AI Nodes page and has no route of its own.
 ## Feature Flags
 
 Not gated by a flag in this package. The operator routes are admin-gated by the backend. Dead rows of
-jobs steps exist only once the `jobs_feature` switch lets runs start.
+jobs steps exist only once the `jobs-feature` switch lets runs start.
 
 ## Analytics
 

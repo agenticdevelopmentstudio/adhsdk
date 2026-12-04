@@ -24,7 +24,7 @@ import { StorySections } from './StorySections'
 // never constructs it (keeping prod pages static). Server-only DEPLOYMENT_ENV
 // read, same as AdhThemeStyle — fail-safe: unset/unknown env means the prod
 // hero. Within these envs the diagram is additionally gated behind the
-// `landing_site_explorer_diagram` feature flag (LandingHeroGate) — off by
+// `ui-landing-site-explorer-diagram` feature flag (LandingHeroGate) — off by
 // default, so every site shows the static hero until the flag is flipped.
 const GRAPH_ENVS = new Set(['local', 'testing', 'staging'])
 
@@ -47,7 +47,7 @@ export type MarketingLandingProps = {
  *
  * The diagram is doubly gated: production never constructs it (the family's
  * pre-launch gate — prod pages stay static), and in the pre-launch envs it
- * only mounts when the `landing_site_explorer_diagram` feature flag is on
+ * only mounts when the `ui-landing-site-explorer-diagram` feature flag is on
  * (default off — the static `SiteLanding` hero shows instead). The story
  * sections render in every environment. A server component: the whole story
  * is crawlable server markup.

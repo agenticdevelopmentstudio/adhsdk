@@ -118,7 +118,7 @@ describe('beginLogin', () => {
 describe('providerSigninUrl', () => {
   // The `/start` contract has two consumers that must not drift: LoginCard's provider
   // buttons and the hub's own signup page. Sign-in and sign-up are the SAME request —
-  // the backend JIT-creates the account and enforces `new_user_signups` there — so
+  // the backend JIT-creates the account and enforces `users-signups` there — so
   // there is one builder, and these are its terms.
   it('names the AS /oauth/signin/start with clientId, providerId and return', () => {
     const url = new URL(

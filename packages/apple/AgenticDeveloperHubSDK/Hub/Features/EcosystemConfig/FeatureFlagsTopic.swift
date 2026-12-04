@@ -49,7 +49,7 @@ public final class FeatureFlagsTopic: EcosystemTopicProvider {
         let takenKeys = Set(existing.map(\.key))
         return FormSpec(
             sections: [FormSection(fields: [
-                .text(FormTextField(key: "key", label: "Key", placeholder: "e.g. dark_mode", isRequired: true)),
+                .text(FormTextField(key: "key", label: "Key", placeholder: "e.g. ui-dark-mode", isRequired: true)),
                 .textArea(FormTextAreaField(key: "description", label: "Description",
                                             placeholder: "What does this flag gate? (optional)", minLines: 2)),
                 .toggle(FormToggleField(key: "enabled", label: "Enabled"))

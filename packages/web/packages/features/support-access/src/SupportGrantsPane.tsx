@@ -55,7 +55,7 @@ export interface SupportGrantsPaneProps {
  * A product admin's support grants (phase 7): ask a customer for consent to view their content,
  * see each grant's state, open a live grant in the read-only viewer, and revoke it. Asking needs a
  * second factor from a recent sign-in, so an answer of 403 `step_up_required` sends the admin
- * through sign-in again and back to `returnPath`. While the backend's `consented_access` switch is
+ * through sign-in again and back to `returnPath`. While the backend's `support-consented-access` switch is
  * off the grants read answers 404 and the pane says support access is not on.
  */
 export function SupportGrantsPane({

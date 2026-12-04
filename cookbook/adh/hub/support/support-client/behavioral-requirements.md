@@ -7,7 +7,7 @@
 - **decide-and-revoke**: `approve`, `deny` and `revoke` MUST `POST` `.../grants/{id}/approve`, `.../deny` and `.../revoke`, with the id URL-encoded and no body, and return nothing.
 - **access-read**: `access({ grantId, cursor })` (the argument is optional) MUST `GET` `.../access` with `grant_id` and `cursor` only when each is set and `limit=50`, and MUST map each row to `{ id, grantId, granteeName, route, path, method, at }` (`method` is `null` on a person's row) and return `{ items, nextCursor }`, where `nextCursor` is the last row's id when the list's `has_more` is true and `null` otherwise. The client MUST NOT page by itself.
 - **access-grouping**: the module MUST export `groupAccess(rows)`, grouping rows by grant, table and calendar day in the viewer's time zone, and returning for each group `{ grantId, granteeName, schema, table, day, count, latestAt }`. The table comes from the row's `path` (its `/data/{schema}/{table}` segments, read by the exported `accessTable(row)`), not from the route. Groups are newest first by `latestAt`.
-- **switch-off**: when the `grants` read is answered `404` (the `consented_access` switch is off) the client MUST rethrow the error unchanged. `isSupportOff(error)` MUST return true only for an error with HTTP status 404, and callers MUST apply it to the grants read alone, never to the viewer's paths, where a 404 means a refused table.
+- **switch-off**: when the `grants` read is answered `404` (the `support-consented-access` switch is off) the client MUST rethrow the error unchanged. `isSupportOff(error)` MUST return true only for an error with HTTP status 404, and callers MUST apply it to the grants read alone, never to the viewer's paths, where a 404 means a refused table.
 
 ### A product admin
 
