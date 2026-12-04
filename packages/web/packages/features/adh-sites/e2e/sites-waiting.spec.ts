@@ -159,6 +159,12 @@ for (const size of WIDTHS) {
       await expect(panel.getByText(/^Listening\./)).toBeVisible();
       await expectFitsTheWidth(panel);
       await expectFitsTheWidth(page.getByRole("heading", { level: 1, name: "Narratives run" }));
+      // The site's button bar keeps every labelled action on screen: it wraps rather than run off.
+      const bar = page.getByRole("toolbar", { name: "Site actions" });
+      for (const name of ["Deactivate", "Extend", "Open in new tab", "Settings…"]) {
+        await expect(bar.getByRole("button", { name })).toBeVisible();
+      }
+      await expectFitsTheWidth(bar);
     });
 
     test("a visitor's unfed page says nothing has been published, with no command or key", async ({ page }) => {

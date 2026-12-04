@@ -46,7 +46,9 @@ export function SiteButtonBar({ site, mutations }: SiteButtonBarProps) {
   const url = siteAddressUrl(origin, site, siteHandle);
 
   return (
-    <ButtonBar ariaLabel="Site actions">
+    // Four labelled actions are wider than a phone: the bar wraps onto a second line rather than
+    // run off the window or hide an action behind a menu.
+    <ButtonBar ariaLabel="Site actions" className="flex-wrap gap-y-2">
       {active ? (
         <Button
           variant="outline"

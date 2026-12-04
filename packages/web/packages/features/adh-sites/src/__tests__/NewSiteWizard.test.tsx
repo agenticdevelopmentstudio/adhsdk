@@ -131,6 +131,15 @@ function currentStep(): string {
 /** The error line above the footer, or null. */
 const footerError = () => document.querySelector('[data-slot="dialog-footer-error"]');
 const button = (name: string | RegExp) => screen.getByRole("button", { name });
+/**
+ * Done's footer Close. The dialog's × is also named "Close" (its aria-label), so the footer's is
+ * the one whose visible text says it.
+ */
+const footerClose = () => {
+  const closes = screen.getAllByRole("button", { name: "Close" }).filter((b) => b.textContent?.trim() === "Close");
+  expect(closes).toHaveLength(1);
+  return closes[0]!;
+};
 
 function enterTitle(title: string) {
   fireEvent.change(screen.getByLabelText("Title"), { target: { value: title } });
@@ -227,7 +236,7 @@ describe("NewSiteWizard", () => {
       "It goes inactive 24 hours after the last push, and is archived 24 hours after that.",
     );
     // Close and Open site only: no Back, no Cancel, no Settings.
-    expect(button("Close")).toBeInTheDocument();
+    expect(footerClose()).toBeInTheDocument();
     for (const name of ["Back", "Cancel", "Settings"]) expect(screen.queryByRole("button", { name })).toBeNull();
 
     fireEvent.click(button("Open site"));
@@ -240,7 +249,7 @@ describe("NewSiteWizard", () => {
     enterTitle("Narratives run");
     fireEvent.click(button("Next"));
     fireEvent.click(button("Create site"));
-    fireEvent.click(button("Close"));
+    fireEvent.click(footerClose());
     expect(onCreated).toHaveBeenCalledTimes(1);
     expect(navigate).toHaveBeenCalledWith({ kind: "site", slug: "narratives-run" });
     expect(onClose).not.toHaveBeenCalled();
@@ -259,8 +268,8 @@ describe("NewSiteWizard", () => {
     for (const c of ["flex", "flex-col", "sm:h-[min(46rem,90dvh)]", "sm:w-[min(60rem,calc(100vw-2rem))]", "sm:max-w-none"]) {
       expect(start.split(/\s+/)).toContain(c);
     }
-    // Nothing chosen yet: the track lists Arrange.
-    expect(trackLabels()).toEqual(["Starting point", "Name", "Arrange", "Access and lifespan", "Done"]);
+    // Nothing chosen yet: Arrange is listed only while Custom is chosen, so it is not listed.
+    expect(trackLabels()).toEqual(["Starting point", "Name", "Access and lifespan", "Done"]);
 
     fireEvent.click(screen.getByRole("radio", { name: /^Custom/ }));
     expect(trackLabels()).toEqual(["Starting point", "Name", "Arrange", "Access and lifespan", "Done"]);
