@@ -8,6 +8,7 @@
 import { useSyncExternalStore } from 'react'
 import { useMutation, useQuery, type UseMutationResult, type UseQueryResult } from '@tanstack/react-query'
 import { useToolkitQueryClient } from '../query'
+import { prefetchQueryQuietly } from '../query/prefetch-quietly'
 import { useTenantId } from '../tenant'
 import {
   clearManagedSiteData,
@@ -149,14 +150,15 @@ export function useManagedSite(
 /**
  * Warms {@link useManagedSite}'s entry for a slug before it is opened (a rail row hovered or
  * focused): the same key and read, so the site view finds it cached. A no-op until `ecosystemId`
- * is given; a fresh entry is not read again.
+ * is given; a fresh entry is not read again. A guess, through the shared `prefetchQueryQuietly`:
+ * a failed read is not retried and leaves no errored entry for the view to open on.
  */
 export function usePrefetchManagedSite(ecosystemId: string | undefined): (slug: string) => void {
   const tenant = useTenantId()
   const client = useToolkitQueryClient()
   return (slug: string) => {
     if (!ecosystemId || !slug) return
-    void client.prefetchQuery({
+    void prefetchQueryQuietly(client, {
       queryKey: adhSitesKeys.site(tenant, ecosystemId, slug),
       queryFn: () => fetchManagedSite(ecosystemId, slug),
     })

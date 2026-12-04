@@ -21,6 +21,7 @@ import {
   useManagedSite,
   useManagedSites,
   useOwnerSites,
+  usePrefetchManagedSite,
   useSiteEcosystemAddress,
   useSitesSettings,
 } from '../index'
@@ -185,6 +186,37 @@ describe('the reads re-read on every focus (adh-sites-manage-client-015)', () =>
       expect([gets(LIST), gets(SITE), gets(OWNER)]).toEqual([2, 2, 2])
     })
     expect(gets(SETTINGS)).toBe(1)
+  })
+})
+
+// Review f8: the hover warmer is a guess through the shared prefetchQueryQuietly.
+describe('usePrefetchManagedSite', () => {
+  const BROKEN = '/api/ecosystem/sites/eco_1/broken'
+
+  it('warms the site entry useManagedSite reads', async () => {
+    qc.removeQueries({ queryKey: adhSitesKeys.site(TENANT, 'eco_1', 'status'), exact: true })
+    const { result } = renderHook(() => usePrefetchManagedSite('eco_1'), { wrapper })
+    act(() => result.current('status'))
+    await waitFor(() => expect(qc.getQueryData(adhSitesKeys.site(TENANT, 'eco_1', 'status'))).toBeTruthy())
+    expect(gets(SITE)).toBe(1)
+  })
+
+  it('a failed guess is read once, not retried, and leaves no errored entry behind', async () => {
+    answer = (url, init) => (url.pathname === BROKEN ? json({ error: 'boom' }, 500) : routes(url, init))
+    const key = adhSitesKeys.site(TENANT, 'eco_1', 'broken')
+    const { result } = renderHook(() => usePrefetchManagedSite('eco_1'), { wrapper })
+    act(() => result.current('broken'))
+    await waitFor(() => expect(gets(BROKEN)).toBe(1))
+    await waitFor(() => expect(qc.getQueryCache().find({ queryKey: key, exact: true })).toBeUndefined())
+    // The client's default would retry once, after a second.
+    await new Promise((resolve) => setTimeout(resolve, 1_200))
+    expect(gets(BROKEN)).toBe(1)
+  })
+
+  it('asks nothing until it has an ecosystem', () => {
+    const { result } = renderHook(() => usePrefetchManagedSite(undefined), { wrapper })
+    act(() => result.current('status'))
+    expect(fetchMock).not.toHaveBeenCalled()
   })
 })
 
