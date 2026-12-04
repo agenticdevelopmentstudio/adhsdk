@@ -2,8 +2,8 @@
 // SiteSettingsDialog: it opens at once from the list row with Layout waiting for the read; Save
 // sends one update with only the changed fields and goes to the saved slug; a reserved slug and a
 // slug_taken refusal show under the slug field and mark General; a dirty Cancel asks Discard or
-// Stay; Archive… confirms and goes to the list, or stays open on unsaved edits; and a member gets
-// no dialog. Mocks the data hooks; the arranger is a stand-in.
+// Stay; Archive… confirms and goes to the list, or stays open on unsaved edits; Escape in the delete
+// confirm closes that confirm alone; and a member gets no dialog. Mocks the data hooks; the arranger is a stand-in.
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AdhManagedSite } from "@adh-sdk/data/adh-sites";
@@ -256,6 +256,19 @@ describe("SiteSettingsDialog", () => {
     expect(screen.getByLabelText("Title")).toHaveValue("Renamed");
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect(await screen.findByText("Discard unsaved changes?")).toBeInTheDocument();
+  });
+
+  it("closes only the delete confirm on Escape: the settings dialog stays, unguarded", async () => {
+    renderDialog();
+    fireEvent.change(screen.getByLabelText("Title"), { target: { value: "Renamed" } });
+    fireEvent.click(section("Danger zone"));
+    fireEvent.click(screen.getByRole("button", { name: "Delete…" }));
+    const typed = await screen.findByLabelText("Type narratives-run to confirm");
+    fireEvent.keyDown(typed, { key: "Escape" });
+    await waitFor(() => expect(screen.queryByLabelText("Type narratives-run to confirm")).toBeNull());
+    expect(navigate).not.toHaveBeenCalled();
+    expect(screen.queryByText("Discard unsaved changes?")).toBeNull();
+    expect(screen.getByRole("dialog", { name: "Site settings" })).toBeInTheDocument();
   });
 
   it("draws nothing for a member", () => {

@@ -4,7 +4,7 @@
 - **input-labelled**: The input MUST carry the caller's `inputLabel` as its accessible name, associated to the input.
 - **label-visibility**: The label MUST be drawn above the input in small muted text when `showLabel` is true, and MUST be read only by assistive technology when `showLabel` is false (the default).
 - **input-hint**: The input MUST show `confirmValue` as its placeholder.
-- **input-starts-focused**: The input MUST take focus when the dialog opens.
+- **input-starts-focused**: The input MUST take focus when the dialog opens, through the dialog's own initial focus and never the input's `autoFocus`: an input that focuses itself does so before the dialog notes what had focus, and closing then returns focus to nothing.
 - **input-suppresses-assist**: The input MUST turn off autocomplete and spellcheck.
 - **starts-empty**: The input MUST be empty each time the dialog opens, and the failure line MUST be absent.
 - **arm-on-exact-match**: The confirm button MUST be enabled only when the typed text equals `confirmValue` exactly, character for character.

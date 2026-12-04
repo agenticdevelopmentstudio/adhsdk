@@ -69,6 +69,7 @@ export function TypedConfirmDialog({
   finalFocus,
 }: TypedConfirmDialogProps): React.ReactElement {
   const inputId = React.useId()
+  const inputRef = React.useRef<HTMLInputElement>(null)
   const [typed, setTyped] = React.useState("")
   const [busy, setBusy] = React.useState(false)
   const [error, setError] = React.useState<string | null>(null)
@@ -114,7 +115,10 @@ export function TypedConfirmDialog({
         if (!next) close()
       }}
     >
-      <DialogContent showClose={!busy} finalFocus={finalFocus}>
+      {/* The dialog focuses the input itself (initialFocus), never `autoFocus`: React would focus
+          it before the dialog notes what had focus, and closing would then return focus to the
+          gone input, which leaves it on the page body. */}
+      <DialogContent showClose={!busy} initialFocus={inputRef} finalFocus={finalFocus}>
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>{description}</DialogDescription>
@@ -124,8 +128,8 @@ export function TypedConfirmDialog({
             {inputLabel}
           </Label>
           <Input
+            ref={inputRef}
             id={inputId}
-            autoFocus
             autoComplete="off"
             spellCheck={false}
             value={typed}

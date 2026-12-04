@@ -10,3 +10,4 @@
 | msd-007 | guard-part-way | type a name, press Cancel | "Discard unsaved changes?" opens with Stay focused |
 | msd-008 | guard-part-way | open the dialog and press Cancel at once | it closes with no alert |
 | msd-009 | create-error-above-footer | press Create site and try to type in the step while it runs | the action reads "Creating…", Back, Cancel and the action are disabled, and the fields take no input |
+| msd-010 | one-footer, back-keeps-choices, done-step, guard-part-way | in a browser at 375, 768 and 1440 px: name, Next, Back, Next, Create site, then Open site; and separately type a name and press Escape | the dialog sits whole in the viewport with its action on top and in reach; Back keeps the name; while the create runs Back, Cancel and the action are disabled and Escape does nothing; Done has no Back or Cancel; Escape part-way raises the guard (ui e2e/dialog-blocks.spec.ts) |

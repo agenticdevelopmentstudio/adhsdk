@@ -9,6 +9,8 @@
  *   Files:    upload a file (start, PUT, complete), see it listed, delete it after the confirm;
  *             a refused file is never sent.
  *   Archived: activate a site, permanently delete one after the confirm, change the retention.
+ *   Settings: edit and save, the guard on a dirty Cancel, a Danger zone confirm that Escape closes
+ *             alone (the settings dialog stays, unguarded), and a delete after the typed slug.
  */
 import { expect, test, type Page, type Route } from "@playwright/test";
 
@@ -136,6 +138,10 @@ class FakeBackend {
     if (!found) return this.json(route, { error: "not_found", message: "Not found" }, 404);
 
     if (rest === "" && method === "GET") return this.json(route, { site: found });
+    if (rest === "" && method === "PATCH") {
+      Object.assign(found, body());
+      return this.json(route, { site: found });
+    }
     if (rest === "" && method === "DELETE") {
       this.sites = this.sites.filter((s) => s !== found);
       return route.fulfill({ status: 204 });
@@ -190,7 +196,11 @@ class FakeBackend {
   }
 }
 
-async function open(page: Page, pane: "data" | "files" | "archived", backend = new FakeBackend()) {
+async function open(
+  page: Page,
+  pane: "data" | "files" | "archived" | "settings",
+  backend = new FakeBackend(),
+) {
   await backend.install(page);
   await page.goto(`/?pane=${pane}`);
   return backend;
@@ -338,5 +348,96 @@ test.describe("Archived", () => {
     expect(backend.writes).toEqual([`PUT ${SITES}/settings`]);
     expect(backend.settings).toEqual({ archivedDeleteAfterDays: 14 });
     await expect(page.getByRole("button", { name: "Delete after: 14 days…" })).toBeVisible();
+  });
+});
+
+test.describe("Settings", () => {
+  function navigated(page: Page) {
+    return page.locator('output[name="navigated"]');
+  }
+
+  async function openSettings(page: Page, backend = new FakeBackend()) {
+    await open(page, "settings", backend);
+    const dialog = page.getByRole("dialog", { name: "Site settings" });
+    await expect(dialog.getByLabel("Title")).toHaveValue("Narratives run");
+    return { backend, dialog };
+  }
+
+  test("edits the title and saves it, then goes to the site", async ({ page }) => {
+    const { backend, dialog } = await openSettings(page);
+    const save = dialog.getByRole("button", { name: "Save", exact: true });
+    await expect(save).toBeDisabled();
+    await dialog.getByLabel("Title").fill("Narratives run 2");
+    await expect(dialog.getByRole("img", { name: "unsaved changes" })).toBeVisible();
+    await save.click();
+
+    await expect(navigated(page)).toHaveText(JSON.stringify({ kind: "site", slug: "narratives-run" }));
+    expect(backend.writes).toEqual([`PATCH ${SITE}`]);
+    expect(backend.sites[0]!.title).toBe("Narratives run 2");
+  });
+
+  test("guards a dirty Cancel, and Discard leaves without saving", async ({ page }) => {
+    const { backend, dialog } = await openSettings(page);
+    await dialog.getByLabel("Title").fill("Changed");
+    await dialog.getByRole("button", { name: "Cancel" }).click();
+    const guard = page.getByRole("dialog", { name: "Discard unsaved changes?" });
+    await guard.getByRole("button", { name: "Stay" }).click();
+    await expect(dialog.getByLabel("Title")).toHaveValue("Changed");
+    await expect(navigated(page)).toHaveText("");
+
+    await dialog.getByRole("button", { name: "Cancel" }).click();
+    await guard.getByRole("button", { name: "Discard" }).click();
+    await expect(navigated(page)).toHaveText(JSON.stringify({ kind: "site", slug: "narratives-run" }));
+    expect(backend.writes).toEqual([]);
+  });
+
+  // The confirms are drawn beside the settings dialog, not inside it. Escape on one must close that
+  // confirm alone: the settings dialog stays, raises no guard and asks for no navigation.
+  for (const dirty of [false, true]) {
+    test(`Escape in a Danger zone confirm closes only the confirm${dirty ? ", with unsaved edits" : ""}`, async ({
+      page,
+    }) => {
+      const { backend, dialog } = await openSettings(page);
+      if (dirty) await dialog.getByLabel("Title").fill("Changed");
+      await dialog.getByRole("button", { name: "Danger zone" }).click();
+
+      await dialog.getByRole("button", { name: "Delete…" }).click();
+      const remove = page.getByRole("dialog", { name: "Permanently delete “Narratives run”?" });
+      await expect(remove.getByLabel("Type narratives-run to confirm")).toBeFocused();
+      await page.keyboard.press("Escape");
+      await expect(remove).toBeHidden();
+      await expect(dialog.getByRole("button", { name: "Delete…" })).toBeFocused();
+
+      await dialog.getByRole("button", { name: "Archive…" }).click();
+      const archive = page.getByRole("dialog", { name: "Archive “Narratives run”?" });
+      await expect(archive).toBeVisible();
+      // A destructive AlertModal ignores Escape by its own contract: it stays open, and so does
+      // the settings dialog under it. Its Cancel closes it alone.
+      await page.keyboard.press("Escape");
+      await expect(archive).toBeVisible();
+      await expect(page.getByRole("dialog", { name: "Discard unsaved changes?" })).toHaveCount(0);
+      await archive.getByRole("button", { name: "Cancel" }).click();
+      await expect(archive).toBeHidden();
+
+      await expect(dialog).toBeVisible();
+      await expect(page.getByRole("dialog", { name: "Discard unsaved changes?" })).toHaveCount(0);
+      await expect(navigated(page)).toHaveText("");
+      expect(backend.writes).toEqual([]);
+    });
+  }
+
+  test("deletes the site only once its slug is typed, then goes to the list", async ({ page }) => {
+    const { backend, dialog } = await openSettings(page);
+    await dialog.getByRole("button", { name: "Danger zone" }).click();
+    await dialog.getByRole("button", { name: "Delete…" }).click();
+    const remove = page.getByRole("dialog", { name: "Permanently delete “Narratives run”?" });
+    const confirm = remove.getByRole("button", { name: "Permanently delete" });
+    await remove.getByLabel("Type narratives-run to confirm").fill("narratives");
+    await expect(confirm).toBeDisabled();
+    await remove.getByLabel("Type narratives-run to confirm").fill("narratives-run");
+    await confirm.click();
+
+    await expect(navigated(page)).toHaveText(JSON.stringify({ kind: "list" }));
+    expect(backend.writes).toEqual([`DELETE ${SITE}`]);
   });
 });

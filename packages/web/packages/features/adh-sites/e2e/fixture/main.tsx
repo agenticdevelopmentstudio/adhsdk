@@ -1,9 +1,9 @@
 /**
- * The host the Sites flow specs open: ONE real pane (Data, Files or Archived) inside the Sites
- * scope, over the real data tier and the toolkit query client. Nothing is mocked here; the spec
+ * The host the Sites flow specs open: ONE real pane (Data, Files or Archived), or a site's settings
+ * dialog, inside the Sites scope, over the real data tier and the toolkit query client. Nothing is mocked here; the spec
  * answers every `/api/ecosystem/sites/eco-1/...` call the pane makes with `page.route`.
  *
- *   ?pane=data|files|archived
+ *   ?pane=data|files|archived|settings
  *
  * The site is `narratives-run` in ecosystem `eco-1`. Every navigation the pane asks for is written
  * into `output[name="navigated"]`, so a spec can read it.
@@ -14,6 +14,7 @@ import { ToolkitQueryProvider } from "@adh-sdk/data/query";
 import { ArchivedSitesPane } from "../../src/ArchivedSitesPane";
 import { SiteDataPane } from "../../src/SiteDataPane";
 import { SiteFilesPane } from "../../src/SiteFilesPane";
+import { SiteSettingsDialog } from "../../src/SiteSettingsDialog";
 import { SitesScopeContext, type SitesScopeValue } from "../../src/sites-scope";
 import type { SitesView } from "../../src/sites-path";
 import "./fixture.css";
@@ -42,6 +43,8 @@ function Host() {
             <SiteFilesPane slug="narratives-run" />
           ) : pane === "archived" ? (
             <ArchivedSitesPane />
+          ) : pane === "settings" ? (
+            <SiteSettingsDialog slug="narratives-run" />
           ) : (
             <SiteDataPane slug="narratives-run" />
           )}
