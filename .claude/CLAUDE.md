@@ -216,7 +216,15 @@ Always pass `-derivedDataPath` so artifacts stay out of the working tree. Do
 not set `SYMROOT`/`OBJROOT` in `project.yml` — that triggers Xcode's "legacy
 build locations" mode and breaks the external SPM packages. Unattended builds
 need `-skipPackagePluginValidation -skipMacroValidation`, or Xcode stops to ask
-for trust in the SwiftLint plugin and the packages' macros.
+for trust in the SwiftLint plugin and the packages' macros. They also need
+`DISABLE_SWIFTLINT=1` in the environment: SwiftLintPlugin 0.65.0 (pulled in by
+CodeEditTextView and CodeEditSourceEditor) declares an `Output` directory it
+never creates, so without it every build ends "The following build commands
+failed: Running SwiftLint for CodeEditTextView" while exiting 0. It is the
+plugin's own opt-out; our targets lint in their own run-script phases, which
+never read it. `packages/apple/AgenticDeveloperHubSDK/Makefile` exports it; a
+raw `xcodebuild` must set it itself, as below. Xcode builds from the IDE do not
+set it and still show that harmless failure.
 
 ```bash
 # Regenerate every xcodeproj from its project.yml:
@@ -224,6 +232,7 @@ for trust in the SwiftLint plugin and the packages' macros.
 
 DD=~/Library/Developer/Xcode/DerivedData/adhsdk-managed
 FLAGS="-skipPackagePluginValidation -skipMacroValidation"
+export DISABLE_SWIFTLINT=1
 
 # The macOS frameworks:
 xcodebuild -workspace packages/apple/AgenticDeveloperHubSDK.xcworkspace \
