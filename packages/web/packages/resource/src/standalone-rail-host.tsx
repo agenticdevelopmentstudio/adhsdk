@@ -140,8 +140,9 @@ export function StandaloneRailHost({
   // The editor toolbar slot: a real DOM node this host mounts as the stack's button bar, which the
   // stack draws inside the detail pane directly under its title row (the cookbook's
   // place-button-bar-under-title-row), so every pane's bar lands in the same place instead of
-  // wherever in its body the pane declared it. A layout flip (wide <-> narrow) draws a new detail
-  // pane, so the node is replaced and portalled bars remount into the new one. It is STATE, not a
+  // wherever in its body the pane declared it. The stack renders it once, into a persistent host it
+  // moves between layouts (`DetailHeaderProvider`'s bar host), so a layout flip (wide <-> narrow)
+  // keeps this node, and the bars portalled into it keep their state and focus. It is STATE, not a
   // ref — a ref's `.current` lands during commit without re-rendering, so the
   // context would publish `null` on the mount that matters and the pane's `ToolbarPortal` would
   // fall back to rendering inline forever. Panes that portal nothing are unaffected: the strip
