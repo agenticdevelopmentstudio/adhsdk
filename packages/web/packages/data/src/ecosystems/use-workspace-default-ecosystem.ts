@@ -74,14 +74,16 @@ export function useWorkspaceDefaultEcosystemId(workspaceSlug: string | undefined
   // client that holds it is at module scope now, so that entry survives every navigation in the
   // tab rather than dying with the page subtree that created it.
   const tenantId = useTenantId();
-  // The client PASSED, not read from context — the same shape `useResourceList` and
+  // The client PASSED, not read from context alone — the same shape `useResourceList` and
   // `useResourceItemQuery` use, and for the same reason: this hook is called from panes
   // (`EcosystemConfigGate`, `IntegrationsFeature`, an integration's destinations) that a host can
   // mount anywhere, and reading it from context alone makes an absent `ToolkitQueryProvider` a
-  // "No QueryClient set" THROW at the top of the pane rather than a pane that simply works. The
-  // provider hands out this very singleton, so a host that does mount one is unaffected — and the
-  // "ONE cache entry per slug platform-wide" the doc above promises is now true by construction
-  // instead of by contract.
+  // "No QueryClient set" THROW at the top of the pane rather than a pane that simply works. In the
+  // browser it is the module singleton the provider also hands out, so a host that does mount one
+  // is unaffected — and the "ONE cache entry per slug platform-wide" the doc above promises is
+  // true by construction instead of by contract. Context is read only on the server, for the
+  // per-render client a provider pinned; with none there it falls back to a fresh client, and
+  // still never throws.
   const client = useToolkitQueryClient();
   const query = useQuery(
     {
