@@ -175,6 +175,39 @@ describe('frameLinkedAliases', () => {
     expect(aliases.webpack(true)['@adh-sdk/data/query$']).toBe(path.join(pkg, 'src/query.ts'))
   })
 
+  it('expands a top-level wildcard file pattern, with no directory of its own', () => {
+    write(
+      path.join(pkg, 'package.json'),
+      JSON.stringify({ name: '@adh-sdk/data', exports: { './icon-*': './icon-*.js' } }),
+    )
+    write(path.join(pkg, 'icon-a.js'), 'export {}\n')
+    write(path.join(pkg, 'icon-b.js'), 'export {}\n')
+    const aliases = frameLinkedAliases(app, ['@adh-sdk/data'], { production: true })
+    expect(Object.keys(aliases.turbopack).sort()).toEqual(['@adh-sdk/data/icon-a', '@adh-sdk/data/icon-b'])
+    expect(aliases.webpack(true)['@adh-sdk/data/icon-a$']).toBe(path.join(pkg, 'icon-a.js'))
+  })
+
+  it('throws, naming build:shared, for a wildcard whose target directory is missing', () => {
+    write(
+      path.join(pkg, 'package.json'),
+      JSON.stringify({ name: '@adh-sdk/data', exports: { './components/*': './dist/components/*.js' } }),
+    )
+    expect(() => frameLinkedAliases(app, ['@adh-sdk/data'], { production: true })).toThrow(
+      `frameLinkedAliases: @adh-sdk/data exports ./components/* as ./dist/components/*.js, but ` +
+        `${path.join(pkg, 'dist/components')} does not exist; build the linked packages first (run build:shared)`,
+    )
+  })
+
+  it('throws, naming build:shared, for a wildcard that matches no file', () => {
+    write(
+      path.join(pkg, 'package.json'),
+      JSON.stringify({ name: '@adh-sdk/data', exports: { './*': './dist/*.mjs' } }),
+    )
+    expect(() => frameLinkedAliases(app, ['@adh-sdk/data'], { production: true })).toThrow(
+      `no file under ${path.join(pkg, 'dist')} matches it; build the linked packages first (run build:shared)`,
+    )
+  })
+
   it('relates Turbopack values from the app real path when the app is reached through a symlink', () => {
     // The app dir as a logical path through a symlink (macOS's /var -> /private/var, a symlinked
     // checkout), while every target is a real path: the values must stay inside the project.
