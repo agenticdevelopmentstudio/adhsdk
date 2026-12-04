@@ -217,6 +217,21 @@ export { ViewTabBar, type ViewTabItem, type ViewTabLink } from "./view-tab-bar";
 export { ButtonBar, type ButtonBarActions } from "./button-bar";
 // A full-pane table's loading state: pulsing rows in the table's shape, announced by its label.
 export { TableSkeleton, type TableSkeletonProps } from "./table-skeleton";
+// The fixed-size dialogs: a record's settings in sections, and a create split into steps. Both
+// are 960 by 736, capped to the window, and guard a dirty close with UnsavedChangesAlert.
+export {
+  RecordSettingsDialog,
+  type RecordSettingsDialogProps,
+  type RecordSettingsSection,
+} from "./record-settings-dialog";
+export {
+  MultiStepDialog,
+  type MultiStepDialogAction,
+  type MultiStepDialogProps,
+} from "./multi-step-dialog";
+export { DialogFooterError, DialogHelpButton, FIXED_DIALOG_SIZE } from "./dialog-chrome";
+// The type-to-confirm step of a destructive action (adh-ui's DeleteEntitySection renders it).
+export { TypedConfirmDialog, type TypedConfirmDialogProps } from "./typed-confirm-dialog";
 export {
   DocumentSaveBar,
   type DocumentSaveBarMessages,

@@ -3,10 +3,8 @@
 import * as React from "react";
 import { Archive, Trash2, TriangleAlert } from "lucide-react";
 import { Button } from "@adh-sdk/ui/components/button";
-import { Input } from "@adh-sdk/ui/components/input";
-import { Label } from "@adh-sdk/ui/components/label";
 import { Disclosure } from "@adh-sdk/ui/components/disclosure";
-import { ErrorText } from "@adh-sdk/ui/components/error-text";
+import { TypedConfirmDialog } from "@adh-sdk/ui/blocks/typed-confirm-dialog";
 import { cn } from "@adh-sdk/ui/lib/utils";
 import {
   Dialog,
@@ -85,25 +83,17 @@ export function DeleteEntitySection({
   description,
   actionVerb = { imperative: "Delete", gerund: "Deleting", reversible: false },
 }: DeleteEntitySectionProps): React.ReactElement {
-  const inputId = React.useId();
   // The section is a disclosure, collapsed by default (so the destructive
   // affordance is opt-in, not always-present). Controlled here so the red accent
   // can track the open state.
   const [disclosed, setDisclosed] = React.useState(false);
   const [open, setOpen] = React.useState(false);
   const [phase, setPhase] = React.useState<Phase>("warn");
-  const [typed, setTyped] = React.useState("");
-  const [busy, setBusy] = React.useState(false);
-  const [error, setError] = React.useState<string | null>(null);
 
   const noun = entityNoun.toLowerCase();
   const verb = actionVerb.imperative;
   const verbLower = verb.toLowerCase();
   const reversible = actionVerb.reversible;
-  // Exact match: case-sensitive, no normalization/trim — typed must equal the rdid.
-  // Guard the empty case: an empty `confirmValue` would match the initial empty
-  // input and arm the destructive button with no typing at all.
-  const confirmEnabled = confirmValue.length > 0 && typed === confirmValue && !busy;
 
   // The whole copy contract in one block: every phrase that varies with reversibility, plus the
   // trigger glyph. Two goals — the contract reads in one place instead of six scattered
@@ -160,34 +150,10 @@ export function DeleteEntitySection({
         Icon: Trash2,
       };
 
+  // The typed-confirm block resets itself on closing; this only returns to the first step.
   function reset(): void {
     setOpen(false);
     setPhase("warn");
-    setTyped("");
-    setBusy(false);
-    setError(null);
-  }
-
-  function onOpenChange(next: boolean): void {
-    if (next) {
-      setOpen(true);
-      return;
-    }
-    if (busy) return; // never dismiss mid-delete
-    reset();
-  }
-
-  async function handleConfirm(): Promise<void> {
-    if (!confirmEnabled) return;
-    setBusy(true);
-    setError(null);
-    try {
-      await onConfirm();
-      reset(); // parent navigates away on success; close defensively
-    } catch (e) {
-      setError(e instanceof Error ? e.message : `Failed to ${verbLower} ${noun}.`);
-      setBusy(false);
-    }
   }
 
   return (
@@ -233,77 +199,49 @@ export function DeleteEntitySection({
         </div>
       </Disclosure>
 
-      <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent showClose={!busy}>
-          {phase === "warn" ? (
-            <>
-              <DialogHeader>
-                <DialogTitle>{verb} {entityNoun}?</DialogTitle>
-                <DialogDescription>{copy.warnBody}</DialogDescription>
-              </DialogHeader>
-              <DialogFooter>
-                <Button variant="ghost" size="sm" onClick={reset}>
-                  Cancel
-                </Button>
-                <Button
-                  variant="destructive-ghost"
-                  size="sm"
-                  onClick={() => setPhase("confirm")}
-                >
-                  Yes
-                </Button>
-              </DialogFooter>
-            </>
-          ) : (
-            <>
-              <DialogHeader>
-                <DialogTitle>{copy.confirmTitle}</DialogTitle>
-                <DialogDescription>
-                  {copy.confirmLead}
-                  <span className="font-mono text-apt-text">
-                    &ldquo;{confirmValue}&rdquo;
-                  </span>{" "}
-                  below to confirm.
-                </DialogDescription>
-              </DialogHeader>
-              <div className="flex flex-col gap-2">
-                <Label htmlFor={inputId} className="sr-only">
-                  {copy.inputLabel}
-                </Label>
-                <Input
-                  id={inputId}
-                  autoFocus
-                  autoComplete="off"
-                  spellCheck={false}
-                  value={typed}
-                  placeholder={confirmValue}
-                  onChange={(e) => setTyped(e.target.value)}
-                  aria-invalid={error ? true : undefined}
-                />
-                <ErrorText error={error} />
-              </div>
-              <DialogFooter>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={reset}
-                  disabled={busy}
-                >
-                  Cancel
-                </Button>
-                <Button
-                  variant="destructive"
-                  size="sm"
-                  onClick={handleConfirm}
-                  disabled={!confirmEnabled}
-                >
-                  {busy ? `${actionVerb.gerund}…` : copy.cta}
-                </Button>
-              </DialogFooter>
-            </>
-          )}
+      <Dialog open={open && phase === "warn"} onOpenChange={(next) => !next && reset()}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{verb} {entityNoun}?</DialogTitle>
+            <DialogDescription>{copy.warnBody}</DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="ghost" size="sm" onClick={reset}>
+              Cancel
+            </Button>
+            <Button
+              variant="destructive-ghost"
+              size="sm"
+              onClick={() => setPhase("confirm")}
+            >
+              Yes
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* The type-to-confirm step is the shared block: it owns what was typed, the busy state
+          and the error, and never dismisses while the action runs. */}
+      <TypedConfirmDialog
+        open={open && phase === "confirm"}
+        title={copy.confirmTitle}
+        description={
+          <>
+            {copy.confirmLead}
+            <span className="font-mono text-apt-text">
+              &ldquo;{confirmValue}&rdquo;
+            </span>{" "}
+            below to confirm.
+          </>
+        }
+        confirmValue={confirmValue}
+        inputLabel={copy.inputLabel}
+        confirmLabel={copy.cta}
+        busyLabel={`${actionVerb.gerund}…`}
+        failureMessage={`Failed to ${verbLower} ${noun}.`}
+        onConfirm={onConfirm}
+        onClose={reset}
+      />
     </section>
   );
 }
