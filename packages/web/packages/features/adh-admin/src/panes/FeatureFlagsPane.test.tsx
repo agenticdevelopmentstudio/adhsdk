@@ -26,6 +26,7 @@ vi.mock("@adh-sdk/data/ecosystem-config", async (importOriginal) => ({
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 
 import { FeatureFlagsPane } from "./FeatureFlagsPane";
+import { ADMIN_FLAGS_URL } from "../api/admin";
 
 const HUB = "00000000-0000-4000-8000-00000000a001";
 
@@ -54,7 +55,7 @@ beforeEach(() => {
   ecoUpdate.mockReset();
   ecoDelete.mockReset();
   listAllV1.mockImplementation(async (url: string) =>
-    url === "/api/v1/feature_flags?current=true" ? FLAGS : [],
+    url === ADMIN_FLAGS_URL ? FLAGS : [],
   );
   authedJson.mockResolvedValue(FLAGS[0]);
   ecoUpdate.mockResolvedValue({});
@@ -96,9 +97,10 @@ describe("FeatureFlagsPane — each flag is its own row", () => {
     expect(keysInOrder()).toEqual(["auth_beta", "magic_link", "signup_open", "sso_login", "ui-dark-mode"]);
   });
 
-  it("reads the current keys only, so a pending rename's old-key twin is not listed", async () => {
+  it("asks the backend for the current keys only (it leaves out a pending rename's old-key twin)", async () => {
     await mount();
-    expect(listAllV1).toHaveBeenCalledWith("/api/v1/feature_flags?current=true");
+    expect(ADMIN_FLAGS_URL).toBe("/api/v1/feature_flags?current=true");
+    expect(listAllV1).toHaveBeenCalledWith(ADMIN_FLAGS_URL);
   });
 
   it("selecting one hub flag selects that flag only", async () => {
@@ -134,7 +136,7 @@ describe("FeatureFlagsPane — each flag is its own row", () => {
   it("a row whose id is not a positive serial is written as a hub flag, never by id", async () => {
     const { id: _dropped, ...noId } = wire(0, "id_less", "No id on the wire", false);
     listAllV1.mockImplementation(async (url: string) =>
-      url === "/api/v1/feature_flags?current=true" ? [...FLAGS, noId] : [],
+      url === ADMIN_FLAGS_URL ? [...FLAGS, noId] : [],
     );
     await mount();
     select("id_less");
@@ -219,7 +221,7 @@ describe("FeatureFlagsPane — the edit dialog's draft", () => {
 
   it("a renamed row stays selected under its new key", async () => {
     let rows = FLAGS;
-    listAllV1.mockImplementation(async (url: string) => (url === "/api/v1/feature_flags?current=true" ? rows : []));
+    listAllV1.mockImplementation(async (url: string) => (url === ADMIN_FLAGS_URL ? rows : []));
     authedJson.mockImplementation(async () => {
       rows = rows.map((r) => (r.id === 2 ? { ...r, key: "dark_theme" } : r));
       return rows.find((r) => r.id === 2);
