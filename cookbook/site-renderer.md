@@ -2,7 +2,7 @@
 id: 0f0539e6-bc57-4eab-a3ff-ce3e8b35bdaf
 title: "Site Renderer"
 type: ingredient
-version: 1.3.1
+version: 1.3.2
 status: review
 language: en
 created: 2026-12-01
@@ -403,7 +403,7 @@ The renderer writes to `console.error` only; it uses no logging library. The syn
 
 | Platform | Location | Conformance |
 |----------|----------|-------------|
-| web | `packages/web/packages/site-renderer/src/` | confirmed (1.1.0) |
+| web | `packages/web/packages/site-renderer/src/` | confirmed (1.3.2) |
 | python | `packages/web/packages/site-renderer/tools/` | confirmed (1.1.0) |
 
 ## Design Decisions
@@ -489,6 +489,7 @@ The renderer separates concerns cleanly: the catalog, the sinks, the walk, the a
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.3.2 | 2026-12-03 | Mike Fullerton | No requirement changed: safety.ts's header comment now names origin/main as the adhbackend ref the link and markdown rules were synced from. Recorded and re-confirmed. |
 | 1.3.1 | 2026-12-03 | Mike Fullerton | Phase 3: vectors 074-076 and 078's site half point at their tests |
 | 1.3.0 | 2026-12-03 | Mike Fullerton | adh-sites-ui redesign: an empty part draws the host's renderEmptyPart or nothing, never 'waiting for data'; title and subtitle with no text draw the site's title and description; LiveSite unfed slot |
 | 1.2.0 | 2026-12-01 | Mike Fullerton | Phase 10: LiveSite's gone slot, a host's node drawn in place of the default not-available note (live-gone-slot, vector 072) |
