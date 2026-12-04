@@ -13,8 +13,8 @@ import { cn } from "@adh-sdk/ui/lib/utils";
 import { useStatusApi } from "../../api/client";
 import * as api from "../../api/monitored-sites";
 import { type SiteGroupView, type SiteView, type EndpointView } from "../../api/monitored-sites";
-import { endpointHasUrl, type EndpointConfigStatus } from "@adh-sdk/deploy-platform/engine";
-import { hostEnv } from "@adh-sdk/deploy-platform/canon";
+import { type EndpointConfigStatus } from "@adh-sdk/deploy-platform/engine";
+import { envOf, matchesShownText, siteRowText, siteUrlLabel } from "../../lib/site-rows";
 // The classifiers are this app's wrappers (they fold in the paused-monitor opt-out).
 import { endpointConfigStatus, endpointUnconfigured } from "../../lib/config-status";
 import { PLATFORM_NONE, allPlatformKeys, platformFilterOptions } from "../../lib/platform-filter";
@@ -55,38 +55,6 @@ const allStatuses = (): Set<EndpointConfigStatus> => new Set(STATUS_OPTS.map((o)
 // label, and `kind` is always a plain HTTP check.
 const KIND = "http";
 
-/** Environment implied by a URL — `staging.x.com` → staging, plain apex → production.
- *  Empty string when the URL has no parseable host (e.g. the `https://` placeholder),
- *  so the UI can show a dash rather than a misleading "production". */
-function envOf(url: string): string {
-  let host = "";
-  try {
-    host = new URL(url).hostname;
-  } catch {
-    host = "";
-  }
-  return host ? hostEnv(host) : "";
-}
-
-/** The list/label form of a site's URL. The host alone collides when two
- *  endpoints share a host (different path), so include the path to tell them
- *  apart. */
-function siteUrlLabel(url: string): string {
-  if (!endpointHasUrl(url)) return "(no url · deploys only)";
-  const host = hostOf(url);
-  try {
-    const path = new URL(url).pathname;
-    return path && path !== "/" ? host + path : host;
-  } catch {
-    return host;
-  }
-}
-
-/** The name of the group a site belongs to ("—" when unresolvable). */
-function groupOfSite(sites: SiteView[], groups: SiteGroupView[], siteId: string): string {
-  const site = sites.find((s) => s.id === siteId);
-  return groups.find((g) => g.id === site?.groupId)?.name ?? "—";
-}
 
 /** A working copy of a site's editable fields (URL + group + wiring + checks). */
 interface Draft {
@@ -234,16 +202,12 @@ export function EndpointsSection({
   // is OR-within (any selected option matches), AND-across. Per-keystroke level
   // republish is event-driven, so it can't loop.
   const level = useMemo<TopicLevel>(() => {
-    const needle = filter.trim().toLowerCase();
-    // The text filter matches on what a row SHOWS — its label and sublabel (host, path, group,
-    // environment) — and nothing else. It used to match the raw URL, so "http" or "s" matched
-    // every site on a scheme no row displays, and nothing in a suggestion said why it was there.
+    // The text filter matches on what a row SHOWS and nothing else — see `matchesShownText`.
     const rows = endpoints
       .filter((e) => platformFilter.has(e.platform ?? PLATFORM_NONE) && statusFilter.has(endpointConfigStatus(e)))
       .map((e) => ({
         id: e.id,
-        label: siteUrlLabel(e.url),
-        sublabel: `${groupOfSite(sites, groups, e.siteId)} · ${e.environment ?? envOf(e.url)}`,
+        ...siteRowText(e, sites, groups),
         icon: platformIcon(e.platform) ?? <Globe size={16} aria-hidden />,
         trailing: endpointUnconfigured(e) ? (
           <span title="no deploy project configured" aria-label="no deploy project configured" className="text-xs text-apt-gold">
@@ -257,11 +221,7 @@ export function EndpointsSection({
       // Site rows are long (URL + group · env on ONE line) — widen the rail well past
       // the 240px default so the host and its filters both fit. Still drag-resizable.
       width: 440,
-      // Label OR sublabel, each on its own, as the rail underlines them: a needle spanning the two
-      // would list a site with nothing underlined.
-      items: needle
-        ? rows.filter((r) => r.label.toLowerCase().includes(needle) || r.sublabel.toLowerCase().includes(needle))
-        : rows,
+      items: rows.filter((r) => matchesShownText(r, filter)),
       selectedId: creating ? null : selectedId,
       onSelect: (id) => {
         setError(null);
