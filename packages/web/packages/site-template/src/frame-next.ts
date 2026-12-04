@@ -421,12 +421,28 @@ function linkedEntries(appDir: string, name: string, production: boolean): Linke
     if (star === -1) continue
     const head = pattern.slice(0, star)
     const tail = pattern.slice(star + 1)
-    const root = head === '' || head.endsWith('/') ? head : path.posix.dirname(head) + '/'
-    for (const rel of filesUnder(path.resolve(dir, root || '.'))) {
+    // The directory the `*` sits in, as a `/`-ended prefix of every candidate. A top-level file
+    // pattern (`./icon-*.js`, whose dirname is `.`) lists the package root, with no prefix: a `./`
+    // prefix would fail every `startsWith(head)` below and expand to nothing.
+    const parent = head === '' || head.endsWith('/') ? head : path.posix.dirname(head)
+    const root = parent === '' || parent === '.' ? '' : parent.endsWith('/') ? parent : parent + '/'
+    const rootDir = path.resolve(dir, root || '.')
+    // A wildcard that finds no files is a missing alias, and a missing alias is the duplicate copy
+    // these maps exist to prevent, so it fails here, by name. The usual cause is an unbuilt dist in
+    // a production build (`dist/components` before `build:shared`).
+    const unbuilt = (why: string): Error =>
+      new Error(
+        `frameLinkedAliases: ${name} exports ${key} as ${target.file}, but ${why}; ` +
+          `build the linked packages first (run build:shared)`,
+      )
+    if (!existsSync(rootDir)) throw unbuilt(`${rootDir} does not exist`)
+    let matched = 0
+    for (const rel of filesUnder(rootDir)) {
       const candidate = root + rel
       if (!candidate.startsWith(head) || !candidate.endsWith(tail)) continue
       const stem = candidate.slice(head.length, candidate.length - tail.length)
       if (stem === '') continue
+      matched++
       if (matchingExportKey(key.replace('*', stem), keys) !== key) continue
       const browserFile = target.browser === undefined ? undefined : path.resolve(dir, target.browser.replace('*', stem))
       entries.push({
@@ -435,6 +451,7 @@ function linkedEntries(appDir: string, name: string, production: boolean): Linke
         ...(browserFile === undefined || !existsSync(browserFile) ? {} : { browser: browserFile }),
       })
     }
+    if (matched === 0) throw unbuilt(`no file under ${rootDir} matches it`)
   }
   return entries
 }
@@ -454,7 +471,10 @@ function linkedEntries(appDir: string, name: string, production: boolean): Linke
  * expanded into one specifier per matching file, leaving out any that Node would match against
  * another key (an exact one, or a more specific pattern such as a `null` exclusion), so neither bundler's wildcard alias syntax is
  * relied on. Webpack keys end in `$` (exact: a plain key is a prefix match and would rewrite
- * `@adh-sdk/data/query` into `<file>/query`). A name with no `node_modules` entry throws, by name.
+ * `@adh-sdk/data/query` into `<file>/query`). A name with no `node_modules` entry throws, by name,
+ * and so does a wildcard key whose target directory is missing or holds no matching file (an
+ * unbuilt dist): the message says to run `build:shared` first. The wildcards are expanded from the
+ * files on disk when the config loads, so a file added during a `next dev` session needs a restart.
  */
 export function frameLinkedAliases(
   appDir: string,
