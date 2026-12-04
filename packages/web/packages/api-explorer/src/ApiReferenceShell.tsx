@@ -5,7 +5,7 @@
 
 import Link from 'next/link'
 import type { ReactNode } from 'react'
-import { cn } from '@adh-sdk/ui'
+import { cn } from '@adh-sdk/ui/lib/utils'
 // Package path (not relative): see the matching comment in ApiBrowser.tsx / tsup.config.ts.
 import { allTags, endpointsForTag } from '@adh-sdk/api-explorer/lib/getEndpoint'
 import { endpointSlug } from './lib/slug'
