@@ -1,3 +1,0 @@
-
-# GmailSettingsView
-

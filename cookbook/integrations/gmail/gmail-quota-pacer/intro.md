@@ -1,3 +1,0 @@
-
-# Gmail Quota Pacer
-

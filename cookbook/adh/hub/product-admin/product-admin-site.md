@@ -16,9 +16,9 @@ depends-on:
   - 2eff6ca4-5479-44b3-8636-04e455009a10
   - 150bf00e-6c6b-4f91-a323-d307ebd5700d
   - 3ea9329e-5acc-4c43-b5ce-bb8c50570104
-version: 3.1.0
+version: 3.1.1
 created: 2026-11-23
-modified: 2026-11-27
+modified: 2026-12-04
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -35,7 +35,7 @@ The pieces:
 
 - `@adh-sdk/product-admin` (`packages/web/packages/features/product-admin/src/`): `ProductUsersPane` and `PRODUCT_ADMIN_TOPICS`. The barrel is a client module; the topic list is also published at `@adh-sdk/product-admin/topics` so a server module can read it.
 - `@adh-sdk/ecosystem-config`: `ProductSitePane` (the manager's page: the product's address and its two links, the handle and its rename, the `/admin` console switch, its custom domains while the `product_custom_domains` switch is on, the product's admins and its totals), `ProductDomainsSection` (the Custom domain section of that page, product sites phase 8) and `ProductTotalsPane` (the eight figures, shown on the console's Totals page and at the foot of the Product site page).
-- `@adh-sdk/adh-products` (`topics.ts`, `ProductsFeature.tsx`): the Product site topic row, `visibleProductTopics` and `runAtProductSite`, which hide the hub's people pages once the product's console is live.
+- `@adh-features/products` (`topics.ts`, `ProductsFeature.tsx`): the Product site topic row, `visibleProductTopics` and `runAtProductSite`, which hide the hub's people pages once the product's console is live.
 - `@adh-sdk/ecosystems`: the requests, pending and invites panes take `hideAdminRecords`.
 - `@adh-sdk/jobs` ([adhsdk.ingredient.adh.hub.jobs](cookbook:0bcb370d-a44f-48a8-a313-0266c2f86e51), phase 9): `JobStatusPane` and `JobTemplatesPane`, shown on the site's Jobs pages.
 - `@adh-sdk/site-registry`: the `product-sites` site (a wildcard site; the console's pages are its `/admin/*` share) and the `product-site` hub segment (see the site registry recipe).
@@ -256,7 +256,6 @@ Not applicable: no file contains a log call.
 |----------|----------|-------------|
 | web | `packages/web/packages/features/product-admin/src/` | confirmed (3.0.0) |
 | web | `packages/web/packages/features/ecosystem-config/src/ProductTotalsPane.tsx` | confirmed (3.0.0) |
-| web | `packages/web/packages/features/adh-products/src/topics.ts` | confirmed (3.0.0) |
 | web | `packages/web/packages/features/ecosystems/src/EcosystemInvitationPanes.tsx` | confirmed (3.0.0) |
 | web | `packages/web/packages/features/ecosystem-config/src/ProductSitePane.tsx` | confirmed (3.0.0) |
 | web | `packages/web/packages/features/ecosystem-config/src/ProductDomainsSection.tsx` | planned |
@@ -288,6 +287,7 @@ The panes keep the data calls in the client and the page list in a plain module,
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 3.1.1 | 2026-12-04 | Mike Fullerton | Replaced `@adh-sdk/adh-products` with `@adh-features/products` |
 | 3.1.0 | 2026-11-27 | Mike Fullerton | Phase 8: the Custom domain section (ProductDomainsSection) and its human messages; the handle suffix and rename warning read subdomainOrigin; Also at the subdomain |
 | 3.0.0 | 2026-11-26 | Mike Fullerton | The manager's Admin site page becomes the Product site page: address, handle rename, console switch, admins; the rail follows consoleLive |
 | 2.2.0 | 2026-11-26 | Mike Fullerton | The console under /admin on each product's own site (the product-sites site): every topic href under /admin, the Jobs and Support pages' paths |
