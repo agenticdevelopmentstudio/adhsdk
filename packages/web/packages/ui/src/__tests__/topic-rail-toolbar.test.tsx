@@ -698,12 +698,13 @@ describe('the suggestions inside a clipping box', () => {
     }
   })
 
-  it('have no ceiling of their own where nothing can be measured', () => {
+  it('reach the window’s bottom when nothing clips them, with no ceiling of their own', () => {
+    // jsdom lays nothing out: the list's top measures 0, so the room is the whole window.
     render(<TopicRail {...props} search={{}} />)
     fireEvent.click(filterButton())
     type('a')
     const list = screen.getByRole('listbox')
-    expect(list.style.maxHeight).toBe('')
+    expect(list.style.maxHeight).toBe(`${window.innerHeight}px`)
     expect(list.className).not.toMatch(/\bmax-h-/)
   })
 
