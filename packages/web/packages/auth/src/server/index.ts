@@ -10,3 +10,17 @@ export {
   tokenExpiresAtMs,
   type JwtClaims,
 } from '../jwt-claims'
+// The hub's session cookie: a copy of the access token for the hub's own server, never a
+// credential to the backend.
+export {
+  HUB_SESSION_COOKIE_SECURE,
+  HUB_SESSION_COOKIE_LOCAL,
+  HUB_SESSION_COOKIE_SKEW_S,
+  HUB_SESSION_COOKIE_ATTRS,
+  hubSessionCookieName,
+  hubSessionCookie,
+  readHubSessionCookie,
+  type HubSessionCookie,
+  type HubSession,
+  type CookieJarLike,
+} from './session-cookie'
