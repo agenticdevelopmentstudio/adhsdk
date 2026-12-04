@@ -18,6 +18,11 @@
       "development": "./src/live-site.tsx",
       "import": "./dist/live-site.js"
     },
+    "./skeleton": {
+      "types": "./dist/live-skeleton.d.ts",
+      "development": "./src/live-skeleton.tsx",
+      "import": "./dist/live-skeleton.js"
+    },
     "./sources.css": "./sources.css"
   },
   "scripts": {

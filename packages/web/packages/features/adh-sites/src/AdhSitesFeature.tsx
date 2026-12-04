@@ -9,7 +9,7 @@ import { Archive, Boxes, Database, File, Folder, PanelsTopLeft, Pause, Plus, typ
 import { Button, buttonVariants } from "@adh-sdk/ui/components/button";
 import { EmptyState } from "@adh-sdk/ui/components/empty-state";
 import { ErrorText } from "@adh-sdk/ui/components/error-text";
-import { TableSkeleton, type TopicDetailItem, type TopicLevel } from "@adh-sdk/ui/blocks";
+import type { TopicDetailItem, TopicLevel } from "@adh-sdk/ui/blocks";
 import { RailHostBoundary, StackLevels } from "@adh-sdk/resource";
 import {
   isSitesFeatureOff,
@@ -24,6 +24,7 @@ import {
   type AdhOwnerSite,
   type AdhSiteState,
 } from "@adh-sdk/data/adh-sites";
+import { SitesLoading } from "./loading";
 import { parseSitesPath, sitesPathOf, type SitesView } from "./sites-path";
 import { SitesScopeProvider, useSitesScope } from "./sites-scope";
 import { ArchivedSitesPane } from "./ArchivedSitesPane";
@@ -90,16 +91,6 @@ const MANAGERS_ONLY = "Only people who manage this workspace's sites can create 
 
 function errorText(err: unknown): string {
   return err instanceof Error ? err.message : String(err);
-}
-
-/** The detail while the workspace's sites are read: what is happening, over a skeleton. */
-function SitesLoading() {
-  return (
-    <div className="flex flex-col gap-4 p-6">
-      <EmptyState title="Loading sites…" description="Reading this workspace's sites." />
-      <TableSkeleton label="Loading sites" rows={3} />
-    </div>
-  );
 }
 
 /** "Sites isn't turned on": who turns it on, and the way to the ecosystem's Features. `named` is a

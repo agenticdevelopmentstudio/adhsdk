@@ -3,7 +3,8 @@ import { preserveDirectivesPlugin } from 'esbuild-plugin-preserve-directives';
 
 // The JSON catalog snapshot is bundled: only React and the other @adh-sdk packages stay external.
 export default defineConfig({
-  entry: ['src/index.ts', 'src/live-site.tsx'],
+  // `live-skeleton.tsx` is its own entry (`./skeleton`): a host's loading fallback, ui only.
+  entry: ['src/index.ts', 'src/live-site.tsx', 'src/live-skeleton.tsx'],
   format: ['esm'],
   dts: false,
   sourcemap: true,

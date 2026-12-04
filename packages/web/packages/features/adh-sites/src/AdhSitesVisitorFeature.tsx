@@ -24,6 +24,7 @@ import {
   type AdhOwnerSite,
 } from "@adh-sdk/data/adh-sites";
 import { LiveSite } from "@adh-sdk/site-renderer/live";
+import { VisitorListFrame, VisitorListLoadingBody, VisitorSiteBar, VisitorSiteFrame } from "./loading";
 import { SiteVisibilityChip, siteDisplayName } from "./site-badges";
 import { agoText } from "./site-time";
 import { parseSitesPath } from "./sites-path";
@@ -153,7 +154,7 @@ function VisitorList({
   };
 
   let body: ReactNode;
-  if (list.isPending) body = <EmptyState title="Loading…" />;
+  if (list.isPending) body = <VisitorListLoadingBody />;
   else if (list.isError)
     body = <EmptyState title="Couldn't load the sites." description={errorText(list.error)} />;
   else if (sites.length === 0)
@@ -175,16 +176,19 @@ function VisitorList({
     );
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 p-6">
-      <header className="flex items-center gap-4">
-        <OwnerAvatar name={name} principal={principal} className="size-14" />
-        <div className="min-w-0">
-          <h2 className="m-0 truncate text-xl font-semibold text-apt-text">{name}</h2>
-          <p className="m-0 text-sm text-apt-text-muted">@{owner} · Sites</p>
-        </div>
-      </header>
+    <VisitorListFrame
+      header={
+        <header className="flex items-center gap-4">
+          <OwnerAvatar name={name} principal={principal} className="size-14" />
+          <div className="min-w-0">
+            <h2 className="m-0 truncate text-xl font-semibold text-apt-text">{name}</h2>
+            <p className="m-0 text-sm text-apt-text-muted">@{owner} · Sites</p>
+          </div>
+        </header>
+      }
+    >
       {body}
-    </div>
+    </VisitorListFrame>
   );
 }
 
@@ -229,33 +233,31 @@ function VisitorSite({
   const name = ownerName(owner, principal);
 
   return (
-    <div className="flex min-w-0 flex-col">
-      <nav
-        aria-label="Site"
-        className="flex min-w-0 items-center gap-2 border-b border-apt-border px-4 py-2 text-sm text-apt-text-muted"
-      >
-        <OwnerAvatar name={name} principal={principal} className="size-5 text-[0.55rem]" />
-        <button
-          type="button"
-          onClick={() => navigate([])}
-          className="truncate text-apt-text-muted hover:text-apt-text hover:underline"
-        >
-          {name}
-        </button>
-        <span className="text-apt-text-dim" aria-hidden>
-          /
-        </span>
-        <span className="truncate font-semibold text-apt-text">{site ? siteDisplayName(site) : slug}</span>
-      </nav>
-      <div className="p-6">
-        <LiveSite
-          target={target}
-          gone={<NotAvailable signInHref={signInHref} />}
-          unfed={<VisitorUnfed />}
-          noPage={<VisitorUnfed />}
-        />
-      </div>
-    </div>
+    <VisitorSiteFrame
+      bar={
+        <VisitorSiteBar>
+          <OwnerAvatar name={name} principal={principal} className="size-5 text-[0.55rem]" />
+          <button
+            type="button"
+            onClick={() => navigate([])}
+            className="truncate text-apt-text-muted hover:text-apt-text hover:underline"
+          >
+            {name}
+          </button>
+          <span className="text-apt-text-dim" aria-hidden>
+            /
+          </span>
+          <span className="truncate font-semibold text-apt-text">{site ? siteDisplayName(site) : slug}</span>
+        </VisitorSiteBar>
+      }
+    >
+      <LiveSite
+        target={target}
+        gone={<NotAvailable signInHref={signInHref} />}
+        unfed={<VisitorUnfed />}
+        noPage={<VisitorUnfed />}
+      />
+    </VisitorSiteFrame>
   );
 }
 

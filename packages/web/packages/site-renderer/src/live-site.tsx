@@ -19,7 +19,7 @@
  */
 import type { ReactNode } from 'react';
 import { useSiteFeed, type AdhSiteFeed, type AdhSiteTarget } from '@adh-sdk/data/adh-sites';
-import { Skeleton } from '@adh-sdk/ui/components/skeleton';
+import { LiveSiteSkeleton as LiveSkeleton } from './live-skeleton';
 import { cn } from '@adh-sdk/ui/lib/utils';
 import { SiteRenderer, siteDataReads, type SiteDataReads, type SiteEmptyPart } from './renderer';
 import { siteDocumentOf, type SiteDocument } from './site-document';
@@ -50,17 +50,6 @@ function SiteNote({ text, className, alert }: { text: string; className?: string
     >
       {text}
     </p>
-  );
-}
-
-function LiveSkeleton({ className }: { className?: string }) {
-  return (
-    <div aria-busy="true" className={cn('flex flex-col gap-3', className)}>
-      <Skeleton className="h-7 w-1/3" />
-      <Skeleton className="h-4 w-2/3" />
-      <Skeleton className="h-24 w-full" />
-      <Skeleton className="h-24 w-full" />
-    </div>
   );
 }
 

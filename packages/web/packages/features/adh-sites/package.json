@@ -13,12 +13,17 @@
   "sideEffects": [
     "**/*.css"
   ],
-  "comment:exports": "`development` → src for `next dev` (HMR); prod skips it → dist. `./sources.css` is the Tailwind @source self-registration a host @imports once.",
+  "comment:exports": "`development` → src for `next dev` (HMR); prod skips it → dist. `./loading` is the Sites loading states (SitesLoading, VisitorListLoading, VisitorSiteLoading and their frames), its own directive-free entry that imports only @adh-sdk/ui and @adh-sdk/site-renderer/skeleton: a host draws them while it code-splits the feature, without pulling in the barrel. `./sources.css` is the Tailwind @source self-registration a host @imports once.",
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
       "development": "./src/index.ts",
       "import": "./dist/index.js"
+    },
+    "./loading": {
+      "types": "./dist/loading.d.ts",
+      "development": "./src/loading.tsx",
+      "import": "./dist/loading.js"
     },
     "./sources.css": "./sources.css"
   },

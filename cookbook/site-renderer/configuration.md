@@ -24,7 +24,7 @@ LiveSite props:
 | `noPage` | `ReactNode` | undefined | Drawn as it is instead of the default `This site has no page yet.` note when the site has nothing to draw: its document is not a page, or its `root` names no element. Not given, the default note draws. |
 | `gone` | `ReactNode` | undefined | Drawn as it is instead of the default `This site is not available.` note when the feed is gone (a site the reader may not see, or one that does not exist). Not given, the default note draws. |
 
-Package facts: entries `.` (`./src/index.ts` in the `development` condition, `./dist/index.js` otherwise) and `./live` (`./src/live-site.tsx`, `./dist/live-site.js`). React 19 and the `@adh-sdk/data`, `markdown`, `themes` and `ui` packages are peer dependencies; `lucide-react` is the one dependency.
+Package facts: entries `.` (`./src/index.ts` in the `development` condition, `./dist/index.js` otherwise) `./live` (`./src/live-site.tsx`, `./dist/live-site.js`) and `./skeleton` (`./src/live-skeleton.tsx`, `./dist/live-skeleton.js`). React 19 and the `@adh-sdk/data`, `markdown`, `themes` and `ui` packages are peer dependencies; `lucide-react` is the one dependency.
 
 Adapter contract (`ElementAdapter`): a plain function `(props, ctx)` returning a node, no hooks. `props` are already resolved. `ctx` holds `files`, `logs`, `children` (this element's ids), `renderChildren(ids, options)`, `childProps(id)` and `panel`. An adapter checks the shape of each value it reads and throws `ElementShapeError` with a short reason.
 
