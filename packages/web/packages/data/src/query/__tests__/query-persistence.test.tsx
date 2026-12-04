@@ -350,7 +350,12 @@ describe('sweeping the store', () => {
 describe('the server-safe persistence entry', () => {
   it('query-cache-046 @adh-sdk/data/query-persist has no "use client" and shares the query module’s state', async () => {
     const { readFileSync } = await import('node:fs')
-    const source = readFileSync(new URL('../../query-persist/index.ts', import.meta.url), 'utf8')
+    const { dirname, resolve } = await import('node:path')
+    const { fileURLToPath } = await import('node:url')
+    // Resolved as a path, not as `new URL(rel, import.meta.url)`: Vite rewrites that pattern into a
+    // dev-server asset URL (http://localhost:3000/...) under jsdom, which fs cannot read.
+    const here = dirname(fileURLToPath(import.meta.url))
+    const source = readFileSync(resolve(here, '../../query-persist/index.ts'), 'utf8')
     expect(source).not.toMatch(/^\s*["']use client["']/m)
     const mod = await freshQueryModule()
     const persist = await import('../../query-persist')
