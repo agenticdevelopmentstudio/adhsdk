@@ -255,6 +255,10 @@ function partWords(type: string): PartWords {
 
 /** One part of a site's page that reads data: a top-level data key, or a log stream. */
 export interface SitePart {
+  /** The part's own name, unique on the page: `data:<key>` or `log:<stream>`, as the Data topic
+   *  names its rows. Two parts can start at one element (a chart that binds two keys), so the
+   *  element's id cannot tell them apart. */
+  ref: string;
   /** The first element that reads the part, in page order. */
   id: string;
   /** That element's type. */
@@ -331,6 +335,7 @@ export function sitePartCommands({
         continue;
       }
       const part: SitePart = {
+        ref: `log:${stream}`,
         id: row.id,
         type: element.type,
         elementIds: [row.id],
@@ -346,6 +351,7 @@ export function sitePartCommands({
     for (const [key, bindings] of keys) {
       if (bindings[0]?.elementId !== row.id) continue;
       parts.push({
+        ref: `data:${key}`,
         id: row.id,
         type: element.type,
         elementIds: [...new Set(bindings.map((b) => b.elementId))],

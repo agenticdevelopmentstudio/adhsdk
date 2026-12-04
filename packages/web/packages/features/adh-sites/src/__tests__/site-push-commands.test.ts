@@ -253,6 +253,23 @@ describe('sitePartCommands', () => {
     expect(sitePartOf(parts, 'nope')).toBeNull();
   });
 
+  it('gives each part its own ref, even when one element starts two parts', () => {
+    const doc: SiteDocument = {
+      schemaVersion: 1,
+      root: ['c', 'l'],
+      elements: {
+        c: { type: 'chart', props: { labels: { $data: '/labels' }, series: { $data: '/series' } } },
+        l: { type: 'log-stream', props: { stream: 'main' } },
+      },
+    };
+    const parts = sitePartCommands({ ecosystemId: ECO, slug: 's', document: doc });
+    expect(parts.map((p) => [p.id, p.ref])).toEqual([
+      ['c', 'data:labels'],
+      ['c', 'data:series'],
+      ['l', 'log:main'],
+    ]);
+  });
+
   it('has no part for a page that reads nothing', () => {
     const doc: SiteDocument = {
       schemaVersion: 1,

@@ -202,9 +202,7 @@ function SiteDataTopic({ site }: { site: AdhManagedSite }) {
 
   const document = siteDocumentOf(site.document);
   const parts: SitePart[] = document ? sitePartCommands({ ecosystemId, slug: site.slug, document }) : [];
-  const partOf = (row: DataRow): SitePart | null =>
-    parts.find((part) => (row.kind === "data" ? part.key === row.doc.key : part.stream === row.stream.stream)) ??
-    null;
+  const partOf = (row: DataRow): SitePart | null => parts.find((part) => part.ref === row.id) ?? null;
   const currentPart = current ? partOf(current) : null;
   const copyTitle =
     current && !currentPart ? (current.kind === "data" ? NOT_ON_PAGE_KEY : NOT_ON_PAGE_LOG) : undefined;

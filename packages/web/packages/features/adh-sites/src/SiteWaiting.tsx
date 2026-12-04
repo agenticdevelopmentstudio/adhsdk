@@ -92,7 +92,7 @@ export function ManagerUnfed({ ecosystemId, slug }: { ecosystemId: string; slug:
         </div>
         <ul className="m-0 flex list-none flex-col gap-4 p-0">
           {parts.map((part) => (
-            <UnfedPartBlock key={part.id} part={part} />
+            <UnfedPartBlock key={part.ref} part={part} />
           ))}
         </ul>
         <p className="m-0 text-apt-text-muted">
