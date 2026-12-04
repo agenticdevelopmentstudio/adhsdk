@@ -105,6 +105,45 @@ describe("the button bar sits under the detail's title row", () => {
   }
 })
 
+describe("in the narrow layout, while a list pane is current", () => {
+  // Nothing selected: the root list is the current pane and the detail is off-screen and inert.
+  const unselected = (ls: TopicLevel[]) => ls.map((l) => ({ ...l, selectedId: null }))
+
+  /** The bar is drawn once, above the panes, outside every pane and outside anything inert, so it
+   *  can be used before the detail is opened. */
+  function expectAbovePanes(container: HTMLElement) {
+    const strips = container.querySelectorAll('[data-slot="detail-button-bar"]')
+    expect(strips).toHaveLength(1)
+    const strip = strips[0]!
+    expect(strip.closest("section")).toBeNull()
+    expect(strip.closest("[inert]")).toBeNull()
+    expect(strip.closest("[aria-hidden]")).toBeNull()
+    expect(strip.closest("[data-htd-col]")).toBeNull()
+    expect(screen.getAllByRole("button", { name: "Settings…" })).toHaveLength(1)
+    // The detail's own header row draws no strip of its own meanwhile.
+    const detail = container.querySelector("section")!
+    expect(detail.querySelector('[data-slot="detail-button-bar"]')).toBeNull()
+  }
+
+  it("HTDV draws the bar above the panes", () => {
+    const { container } = render(
+      <HierarchicalTopicDetail levels={unselected(levels)} rootLabel="Sites" toolbar={bar} layoutMode="narrow">
+        <p>body</p>
+      </HierarchicalTopicDetail>,
+    )
+    expectAbovePanes(container)
+  })
+
+  it("HMDV draws the bar above the panes", () => {
+    const { container } = render(
+      <HierarchicalMenuDetail levels={unselected(menuLevels)} rootLabel="Sites" toolbar={bar} layoutMode="narrow">
+        <p>body</p>
+      </HierarchicalMenuDetail>,
+    )
+    expectAbovePanes(container)
+  })
+})
+
 describe("the button bar strip", () => {
   it("is not drawn when the stack has no bar", () => {
     const { container } = render(
