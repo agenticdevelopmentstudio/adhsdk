@@ -1,6 +1,6 @@
 import { featureTsup } from '../tsup.preset'
 
-// Three entries, split by WHO IMPORTS WHAT (the same reasoning as adh-billing's config).
+// Three entries, split by WHO IMPORTS WHAT (the same reasoning as `@adh-features/billing`'s tsup config, in the adhfeatures repo).
 //
 // The barrel is every pane. A static import of ANY barrel export
 // pulls that whole bundled module, so the admin site's AdminShell — which needs only the section

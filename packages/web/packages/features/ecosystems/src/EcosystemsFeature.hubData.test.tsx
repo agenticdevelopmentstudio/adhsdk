@@ -117,7 +117,7 @@ const held = (...keys: string[]) => ({
   isLoadingError: false,
 });
 
-// The rail as adh-products builds it (PRODUCT_TOPICS order), without importing that package, which
+// The rail as `@adh-features/products` builds it (PRODUCT_TOPICS order), without importing that package, which
 // depends on this one.
 const HUB = ["personal", "organization"];
 const topic = (id: string, label: string, feature: string, types?: string[]) => ({

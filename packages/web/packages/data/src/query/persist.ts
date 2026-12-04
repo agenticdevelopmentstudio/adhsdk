@@ -125,7 +125,7 @@ export const NEVER_PERSISTED_QUERY_PREFIXES: readonly string[] = [
  * (the hub passes none of its own):
  *
  * DENIED
- *  - `billing:context:<ws>`, `billing:<eco>:events|offers|prices|accounts` (adh-billing) — billing
+ *  - `billing:context:<ws>`, `billing:<eco>:events|offers|prices|accounts` (`@adh-features/billing`) — billing
  *    and payers' accounts
  *  - `application:<app>:access-tokens` (adh-ecosystem-panes AccessTokensSection) — tokens
  *  - `ecosystem:<eco>:applications` (adh-ecosystem-panes ApplicationsPane) — rows carry a tokens field
