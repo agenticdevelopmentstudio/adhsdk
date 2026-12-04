@@ -824,6 +824,31 @@ targets:
         MACOSX_DEPLOYMENT_TARGET: "26.0"
         IPHONEOS_DEPLOYMENT_TARGET: "26.0"
 
+  AgenticDeveloperHubSDKHubSyncTests:
+    type: bundle.unit-test
+    platform: macOS
+    templates:
+      - SwiftLint
+    sources:
+      - Tests/AgenticDeveloperHubSDKHubSyncTests
+    dependencies:
+      - target: AgenticDeveloperHubSDKHubSync
+        embed: true
+        codeSign: true
+      - target: AgenticDeveloperHubSDKSync
+        embed: true
+        codeSign: true
+      - target: AgenticDeveloperHubClient/AgenticDeveloperHubClient
+        embed: true
+        codeSign: true
+      - target: AgenticDeveloperHubClient/AgenticDeveloperHubAuth
+        embed: true
+        codeSign: true
+      - package: swift-openapi-runtime
+        product: OpenAPIRuntime
+      - package: swift-http-types
+        product: HTTPTypes
+
   # Two targets, not one `supportedDestinations: [macOS, iOS]` target: this
   # framework depends on AgenticDeveloperHubSDK, which exposes only
   # platform-specific targets, and a multi-destination target cannot depend on
@@ -2021,6 +2046,7 @@ aggregateTargets:
       - AgenticDeveloperHubSDKSyncGRDB
       - AgenticDeveloperHubSDKSyncGRDBTests
       - AgenticDeveloperHubSDKHubSync
+      - AgenticDeveloperHubSDKHubSyncTests
       - AgenticDeveloperHubSDKSemanticSearch
       - AgenticDeveloperHubSDKSemanticSearchTests
       - AgenticDeveloperHubSDKSemanticSearchStore
@@ -2161,6 +2187,10 @@ schemes:
         AgenticDeveloperHubSDKHubSync: all
     run:
       config: Debug
+    test:
+      config: Debug
+      targets:
+        - AgenticDeveloperHubSDKHubSyncTests
     profile:
       config: Release
     analyze:
