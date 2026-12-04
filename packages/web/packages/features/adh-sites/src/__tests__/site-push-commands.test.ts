@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { siteTemplates, type SiteDocument } from '@adh-sdk/site-renderer';
-import { sitePushCommands } from '../site-push-commands';
+import { sitePartCommands, sitePartOf, sitePushCommands } from '../site-push-commands';
 
 const ECO = 'eco-123';
 
@@ -190,5 +190,75 @@ describe('sitePushCommands', () => {
     };
     const commands = sitePushCommands({ ecosystemId: ECO, slug: 's', document: doc });
     expect(commands.logAppend).toBe('adh sites log append -E eco-123 s build "Started"');
+  });
+});
+
+describe('sitePartCommands', () => {
+  // adh-sites-111: parts in page order, named for what a visitor sees, never by element type.
+  it('names a Markdown body and a log in page order, each with its commands', () => {
+    const doc: SiteDocument = {
+      schemaVersion: 1,
+      root: ['body', 'log'],
+      elements: {
+        body: { type: 'markdown', props: { text: { $data: '/body' } } },
+        log: { type: 'log-stream', props: { stream: 'main' } },
+      },
+    };
+    const parts = sitePartCommands({ ecosystemId: ECO, slug: 'notes', document: doc });
+    expect(parts.map((p) => [p.name, p.line, p.key, p.stream])).toEqual([
+      ['Page text', 'the body of the page, written in Markdown', 'body', null],
+      ['Log', 'live lines, newest last', null, 'main'],
+    ]);
+    expect(parts[0]!.commands).toBe(
+      ["adh sites data put -E eco-123 notes body --markdown <<'EOF'", '# <heading>', '', '<your Markdown>', 'EOF'].join(
+        '\n',
+      ),
+    );
+    expect(parts[1]!.commands).toBe('adh sites log append -E eco-123 notes main "Started"');
+    for (const part of parts) expect(part.name).not.toMatch(/markdown|log-stream/i);
+  });
+
+  it('uploads a file first, then points the part at it', () => {
+    const doc: SiteDocument = {
+      schemaVersion: 1,
+      root: ['report'],
+      elements: { report: { type: 'file-link', props: { file: { $data: '/report/file' }, label: { $data: '/report/label' } } } },
+    };
+    const [part] = sitePartCommands({ ecosystemId: ECO, slug: 's', document: doc });
+    expect(part!.name).toBe('Attached file');
+    const [upload, put] = part!.commands.split('\n');
+    expect(upload).toBe('adh sites files upload -E eco-123 s ./report.pdf');
+    expect(put).toMatch(/^adh sites data put -E eco-123 s report '/);
+    expect(put).toContain('report.pdf');
+  });
+
+  it('gives one part per key and per stream, listing every element that reads it', () => {
+    const doc: SiteDocument = {
+      schemaVersion: 1,
+      root: ['a', 'b', 'l1', 'l2'],
+      elements: {
+        a: { type: 'badge', props: { text: { $data: '/stats/a' } } },
+        b: { type: 'badge', props: { text: { $data: '/stats/b' } } },
+        l1: { type: 'log-stream', props: { stream: 'main' } },
+        l2: { type: 'log-stream', props: { stream: 'main' } },
+      },
+    };
+    const parts = sitePartCommands({ ecosystemId: ECO, slug: 's', document: doc });
+    expect(parts.map((p) => p.elementIds)).toEqual([
+      ['a', 'b'],
+      ['l1', 'l2'],
+    ]);
+    expect(sitePartOf(parts, 'b')?.key).toBe('stats');
+    expect(sitePartOf(parts, 'l2')?.stream).toBe('main');
+    expect(sitePartOf(parts, 'nope')).toBeNull();
+  });
+
+  it('has no part for a page that reads nothing', () => {
+    const doc: SiteDocument = {
+      schemaVersion: 1,
+      root: ['t'],
+      elements: { t: { type: 'title', props: { text: 'Hello' } } },
+    };
+    expect(sitePartCommands({ ecosystemId: ECO, slug: 's', document: doc })).toEqual([]);
   });
 });

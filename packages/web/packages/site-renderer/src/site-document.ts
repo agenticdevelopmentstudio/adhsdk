@@ -30,6 +30,17 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
+/**
+ * A stored document (typed `unknown` on the wire) read as a site document when it has the shape of
+ * one: an array `root` and an object `elements`. Null otherwise: the site has no page to draw.
+ */
+export function siteDocumentOf(value: unknown): SiteDocument | null {
+  if (!isPlainObject(value)) return null;
+  if (!Array.isArray(value.root)) return null;
+  if (typeof value.elements !== 'object' || value.elements === null) return null;
+  return value as unknown as SiteDocument;
+}
+
 /** Whether a value is a binding: an object whose only key is `$data`, holding a string. */
 export function isBinding(value: unknown): value is SiteBinding {
   if (!isPlainObject(value)) return false;

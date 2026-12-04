@@ -28,6 +28,7 @@ import { SiteVisibilityChip, siteDisplayName } from "./site-badges";
 import { agoText } from "./site-time";
 import { parseSitesPath } from "./sites-path";
 import { useSitesNow } from "./sites-scope";
+import { VisitorUnfed } from "./SiteWaiting";
 
 export interface AdhSitesVisitorFeatureProps {
   /**
@@ -247,7 +248,12 @@ function VisitorSite({
         <span className="truncate font-semibold text-apt-text">{site ? siteDisplayName(site) : slug}</span>
       </nav>
       <div className="p-6">
-        <LiveSite target={target} gone={<NotAvailable signInHref={signInHref} />} />
+        <LiveSite
+          target={target}
+          gone={<NotAvailable signInHref={signInHref} />}
+          unfed={<VisitorUnfed />}
+          noPage={<VisitorUnfed />}
+        />
       </div>
     </div>
   );

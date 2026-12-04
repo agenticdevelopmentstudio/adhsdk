@@ -1,6 +1,7 @@
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 2.2.0 | 2026-12-03 | Mike Fullerton | Writes invalidate only the reads they changed; managedAll, ownerAll, data and logs keys; managedSiteFeedCache for the site feed; the prefetch warms the data too |
 | 2.1.0 | 2026-12-03 | Mike Fullerton | useManagedSite takes frameFromList, answering from a cached list row as placeholder data (site-frame-from-list), and usePrefetchManagedSite warms a site's entry (site-prefetch). Vectors 047 and 048; forget-old-slug names SiteDataPane, which replaced SiteDataSection. |
 | 2.0.0 | 2026-12-02 | Mike Fullerton | Site address types, ecosystem address handle read/save, hook, mutation and key; public meta carries address |
 | 1.3.0 | 2026-12-01 | Mike Fullerton | Phase 10: the signed-out owner list through publicJson at /api/public/sites, the signed-in state in the owner key, and fetchPublicSiteMeta as the server-only ./adh-sites/server entry (vectors 029-034) |

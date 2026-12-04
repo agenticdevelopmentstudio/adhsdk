@@ -138,3 +138,12 @@
 - **Decision**: A site's Page, Data and Files frames draw from the site's row in the live list (`frameFromList`) while its own read runs; Settings and Layout wait for the read.
   **Rationale**: The frame is the row's facts, so drawing it at once removes a flash of loading on every rail click; the settings and layout forms need the fields the row does not carry, so they wait rather than seed a form that would change under the reader.
   **Approved**: pending
+
+- **Decision**: A part's name and line come from a table of element types in the Sites feature, not from the site catalog.
+  **Rationale**: The catalog names element types for the person arranging a page ("Markdown", "File link"), and it is a snapshot of the backend's, so words added to it would be lost on the next sync. A waiting state speaks about what a visitor sees there, which is the feature's to say.
+  **Approved**: pending
+
+- **Decision**: "Copy push command" copies the page's own commands for a row, and is off for a key or stream the page does not read.
+  **Rationale**: A command built from the value a key holds pushed back what was already there; the part's commands show the shape the page reads. A key the page does not read has no part, so there is nothing true to copy, and the tooltip says why.
+  **Approved**: pending
+

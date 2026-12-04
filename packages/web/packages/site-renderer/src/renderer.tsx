@@ -9,6 +9,10 @@
  * the same walk, one depth deeper. When an element cannot be drawn, its placeholder names it and
  * why, and the rest of the page still draws.
  *
+ * An element whose required props have no value yet is an empty part, not a fault: it draws the
+ * host's `renderEmptyPart(part)` inside its error boundary, or nothing at all, so a visitor never
+ * sees a hole and the package has no words of its own for missing data.
+ *
  * The page's heading belongs to the site, not the document: a `title` or `subtitle` with no text
  * draws the `site` prop's title (its slug when the title is blank) or description, and nothing
  * when there is none. That happens before the missing-required check, so a heading with no text is
@@ -57,7 +61,24 @@ export interface SiteRendererProps {
   /** The site the document belongs to. A `title` with no text draws its title (its slug when the
    *  title is blank), a `subtitle` with no text its description. Absent: they draw nothing. */
   site?: SiteRendererSite | null;
+  /** Drawn in place of an element whose required props have no value yet. Not given, an empty
+   *  part draws nothing. */
+  renderEmptyPart?: ((part: SiteEmptyPart) => ReactNode) | null;
   className?: string;
+}
+
+/** An element whose required props have no value yet: what `renderEmptyPart` is given. */
+export interface SiteEmptyPart {
+  /** The element's id in the document. */
+  id: string;
+  /** Its catalog type. */
+  type: string;
+  /** Its catalog name ("Chart"): the host decides what, if anything, a reader is told. */
+  name: string;
+  /** The required props still without a value, in catalog order. */
+  missing: string[];
+  /** The JSON Pointers those props are bound to; a missing prop that is not bound adds none. */
+  pointers: string[];
 }
 
 const NO_DATA: Readonly<Record<string, unknown>> = Object.freeze({});
@@ -146,9 +167,61 @@ function withSiteHeading(
   return fallback === undefined ? null : { ...props, text: fallback };
 }
 
-/** The first required prop still absent after defaults and bindings, or undefined. */
-function missingRequired(type: string, props: Readonly<Record<string, unknown>>): string | undefined {
-  return catalogElement(type)?.props.find((prop) => prop.required && props[prop.name] === undefined)?.name;
+/** The required props still absent after defaults and bindings, in catalog order. */
+function missingRequired(type: string, props: Readonly<Record<string, unknown>>): string[] {
+  return (catalogElement(type)?.props ?? [])
+    .filter((prop) => prop.required && props[prop.name] === undefined)
+    .map((prop) => prop.name);
+}
+
+/** The pointers the named props are bound to, in the order given; an unbound prop adds none. */
+function boundPointers(element: SiteElement, names: readonly string[]): string[] {
+  const written: unknown = element.props;
+  if (typeof written !== 'object' || written === null || Array.isArray(written)) return [];
+  const props = written as Record<string, unknown>;
+  const pointers: string[] = [];
+  for (const name of names) {
+    const value = props[name];
+    if (isBinding(value)) pointers.push(value.$data);
+  }
+  return pointers;
+}
+
+/** Calls the host's `renderEmptyPart` while React renders, so its error boundary catches a throw. */
+function SiteEmptyPartNode({
+  part,
+  render,
+}: {
+  part: SiteEmptyPart;
+  render: (part: SiteEmptyPart) => ReactNode;
+}): ReactNode {
+  return render(part);
+}
+
+/**
+ * Whether a page reads data: at least one element it draws (from `root`, through containers) has
+ * a top-level prop that is a binding, or is a log stream. A page that reads nothing (headings,
+ * literal text, images by URL) draws the same whatever has been pushed.
+ */
+export function siteReadsData(document: SiteDocument): boolean {
+  const elements: Readonly<Record<string, unknown>> =
+    typeof document.elements === 'object' && document.elements !== null ? document.elements : {};
+  const seen = new Set<string>();
+  const queue: unknown[] = Array.isArray(document.root) ? [...document.root] : [];
+  while (queue.length > 0) {
+    const id = queue.shift();
+    if (typeof id !== 'string' || seen.has(id) || !Object.hasOwn(elements, id)) continue;
+    seen.add(id);
+    const element = elements[id];
+    if (typeof element !== 'object' || element === null || Array.isArray(element)) continue;
+    const { type, props, children } = element as Partial<SiteElement>;
+    if (type === 'log-stream') return true;
+    if (typeof props === 'object' && props !== null && Object.values(props).some((value) => isBinding(value))) {
+      return true;
+    }
+    if (Array.isArray(children)) queue.push(...children);
+  }
+  return false;
 }
 
 interface SiteElementBoundaryProps {
@@ -200,6 +273,7 @@ interface SiteWalk {
   logs: Readonly<Record<string, readonly LogTailLine[]>>;
   files: Readonly<Record<string, string>>;
   site: SiteRendererSite | null;
+  renderEmptyPart: ((part: SiteEmptyPart) => ReactNode) | null;
   /** Ids already drawn in this render, in document order. */
   drawn: Set<string>;
 }
@@ -253,8 +327,16 @@ function drawElement(walk: SiteWalk, id: string, depth: number, panel: boolean):
   // The heading fallback comes first, so a title or subtitle with no text never reads as missing.
   const props = withSiteHeading(type, resolveProps(element, walk.data), walk.site);
   if (props === null) return null;
-  if (missingRequired(type, props) !== undefined) {
-    return <SiteElementPlaceholder name={name} reason="waiting for data" />;
+  const missing = missingRequired(type, props);
+  if (missing.length > 0) {
+    // An empty part: the host's node, inside the element's boundary, or nothing at all.
+    if (!walk.renderEmptyPart) return null;
+    const part: SiteEmptyPart = { id, type, name, missing, pointers: boundPointers(element, missing) };
+    return (
+      <SiteElementBoundary name={name} resetKey={`empty:${missing.join(',')}`}>
+        <SiteEmptyPartNode part={part} render={walk.renderEmptyPart} />
+      </SiteElementBoundary>
+    );
   }
 
   const children = Array.isArray(element.children) ? element.children : NO_IDS;
@@ -299,6 +381,7 @@ export function SiteRenderer({
   themeKey,
   colorMode,
   site = null,
+  renderEmptyPart = null,
   className,
 }: SiteRendererProps) {
   // The id names the scope in a CSS selector, so keep it to characters that need no escaping.
@@ -307,7 +390,7 @@ export function SiteRenderer({
   const elements =
     typeof document.elements === 'object' && document.elements !== null ? document.elements : {};
   const root = Array.isArray(document.root) ? document.root : NO_IDS;
-  const walk: SiteWalk = { elements, data, logs, files, site, drawn: new Set() };
+  const walk: SiteWalk = { elements, data, logs, files, site, renderEmptyPart, drawn: new Set() };
   return (
     <>
       {isThemeKey(themeKey) ? <ThemeStyle theme={themeKey} scope={scope} colorMode={colorMode ?? 'system'} /> : null}

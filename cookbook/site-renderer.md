@@ -2,7 +2,7 @@
 id: 0f0539e6-bc57-4eab-a3ff-ce3e8b35bdaf
 title: "Site Renderer"
 type: ingredient
-version: 1.3.2
+version: 1.4.0
 status: review
 language: en
 created: 2026-12-01
@@ -37,7 +37,7 @@ approved-date: ""
 
 The backend validates a document's literals when the document is saved, but it never sees data pushed later. The renderer therefore applies the same link, file and markdown rules to every value it draws, literal or bound, using the backend's own functions from the synced copy.
 
-The package also exports the helpers a host needs around the renderer: `isBinding`, `resolvePointer`, the catalog lookups, the safety functions, `SITE_TONE_TO_FAMILY`, `siteStatusTone`, `ELEMENT_ADAPTERS`, `ElementShapeError`, `SiteMarkdownText` and `SiteElementPlaceholder`.
+The package also exports the helpers a host needs around the renderer: `isBinding`, `resolvePointer`, `siteDocumentOf` (a stored document read as a site document, or null), `siteReadsData` (whether a page reads data), the catalog lookups, the safety functions, `SITE_TONE_TO_FAMILY`, `siteStatusTone`, `ELEMENT_ADAPTERS`, `ElementShapeError`, `SiteMarkdownText` and `SiteElementPlaceholder`.
 
 ## Behavioral Requirements
 
@@ -111,9 +111,10 @@ The package also exports the helpers a host needs around the renderer: `isBindin
 - **live-gone**: When the feed status is `gone`, LiveSite MUST render the muted note `This site is not available.`, unless its `gone` prop is given.
 - **live-gone-slot**: When the feed status is `gone` and the `gone` prop is not `undefined`, LiveSite MUST render that node in place of the default note, with no wrapper and without its `className`, so a host can say more (a sign-in offer, say). Every other state MUST be unchanged by `gone`.
 - **live-error**: When the feed status is `error`, LiveSite MUST render a note with `role="alert"` whose text is the feed's `error`, or `This site could not be loaded.` when `error` is null.
-- **live-no-page**: When the feed's site `document` is not an object with an array `root` and an object `elements`, LiveSite MUST render the muted note `This site has no page yet.`
-- **live-render-ready**: When the feed holds a site whose document has that shape, LiveSite MUST render SiteRenderer with the document, and the feed's `data`, `logs`, `files`, the site's `themeKey` and `colorMode`, `site` set to the feed site's `title`, `slug` and `description`, its own `renderEmptyPart`, and its own `className`.
-- **live-unfed-slot**: When the feed holds a site whose document has that shape, the page reads data (at least one element drawn from `document.root` has a top-level prop that is a binding, per **binding-shape**, or is a `log-stream`), nothing has been pushed to it (`data` has no key, no log stream has a line and `files` is empty) and the `unfed` prop is not `undefined`, LiveSite MUST render that node in place of SiteRenderer, with no wrapper and without its `className`. A page with no part that reads data (static text, images, headings only) MUST render SiteRenderer as in **live-render-ready** whatever has been pushed, so its content always draws. Without `unfed`, it MUST render SiteRenderer as in **live-render-ready**.
+- **live-no-page**: When the feed's site `document` is not an object with an array `root` and an object `elements` (`siteDocumentOf` answers null), or its `root` names no id that is a key of `elements`, LiveSite MUST render the muted note `This site has no page yet.`, unless its `noPage` prop is given.
+- **live-no-page-slot**: In the states of **live-no-page**, when the `noPage` prop is not `undefined`, LiveSite MUST render that node in place of the default note, with no wrapper and without its `className`.
+- **live-render-ready**: When the feed holds a site whose document has that shape and a `root` naming at least one element, LiveSite MUST render SiteRenderer with the document, and the feed's `data`, `logs`, `files`, the site's `themeKey` and `colorMode`, `site` set to the feed site's `title`, `slug` and `description`, its own `renderEmptyPart`, and its own `className`.
+- **live-unfed-slot**: When the feed holds a site whose document has that shape, the page reads data (`siteReadsData`: at least one element drawn from `document.root`, through containers, has a top-level prop that is a binding, per **binding-shape**, or is a `log-stream`), nothing has been pushed to it (`data` has no key, no log stream has a line and `files` is empty) and the `unfed` prop is not `undefined`, LiveSite MUST render the skeleton of **live-skeleton** while the feed's `logsLoaded` or `filesLoaded` is false, and once both are true MUST render that node in place of SiteRenderer, with no wrapper and without its `className`, so it never flashes the unfed state, nor the page's empty parts, before the logs and files are in. A page with no part that reads data (static text, images, headings only) MUST render SiteRenderer as in **live-render-ready** whatever has been pushed, so its content always draws. Without `unfed`, it MUST render SiteRenderer as in **live-render-ready**.
 - **live-class-name**: LiveSite MUST apply its `className` to the skeleton container and to each note.
 - **live-separate-entry**: LiveSite MUST be published as the `@adh-sdk/site-renderer/live` entry and MUST NOT be exported from the root entry, so the root stays free of the data layer.
 
@@ -170,8 +171,8 @@ The renderer owns the page frame, the placeholder and the LiveSite states; each 
 | LiveSite loading | Four skeleton blocks, `aria-busy="true"` |
 | LiveSite gone | Muted note `This site is not available.`, or the host's `gone` node when given |
 | LiveSite error | Red alert note with the feed's error text |
-| LiveSite no page | Muted note `This site has no page yet.` |
-| LiveSite unfed | The host's `unfed` node when given; otherwise the page, its empty parts drawn by `renderEmptyPart` or not at all |
+| LiveSite no page | Muted note `This site has no page yet.`, or the host's `noPage` node when given |
+| LiveSite unfed | The host's `unfed` node when given, after the skeleton while the logs and files load; otherwise the page, its empty parts drawn by `renderEmptyPart` or not at all |
 | LiveSite ready | SiteRenderer output; redrawn as the feed's data, logs and files change |
 
 Not applicable: pressed, focused and disabled states. The renderer and the placeholder have no control of their own; interactive parts (links, the Download button, accordion triggers) belong to the shared UI components the adapters wrap.
@@ -191,14 +192,14 @@ Not applicable: pressed, focused and disabled states. The renderer and the place
 
 ## Conformance Test Vectors
 
-Vectors name the Vitest test (`file` > test title) or the Python `unittest` method they derive from. A vector marked "source" derives from the named function, not a test. A vector marked "Planned" describes the adh-sites-ui redesign (1.3.0) ahead of its build: the shipped code and the test it names still assert the 1.2.0 behaviour, and the build changes that test, or adds one in the named file, to assert the vector.
+Vectors name the Vitest test (`file` > test title) or the Python `unittest` method they derive from. A vector marked "source" derives from the named function, not a test. Every vector the adh-sites-ui redesign planned in 1.3.0 is built and tested as of 1.4.0.
 
 | ID | Requirements | Input | Expected |
 |----|-------------|-------|----------|
 | site-renderer-001 | resolve-top-level-bindings, resolve-json-pointer | `renderer.test.tsx` > "resolves a binding, unescaping ~1 in a key": heading text bound to `/run/a~1b`, data `{ run: { 'a/b': 'Bound heading' } }` | The text `Bound heading` is on the page |
 | site-renderer-002 | keep-default-when-unresolved, apply-catalog-defaults | `renderer.test.tsx` > "leaves the default in place when a binding resolves to nothing": progress-bar `{ done: 3, total: 4 }`, `showPercent` bound to `/nowhere`, data `{}` | `75%` is shown (the catalog default `showPercent` true applies) |
-| site-renderer-003 | placeholder-for-unknown-type, display-name | `renderer.test.tsx` > "names an unknown type and a missing required prop...": root `a` of type `gauge` | A placeholder whose text includes `Unknown element "gauge"` |
-| site-renderer-004 | empty-part-for-missing-required, no-waiting-placeholder | Planned (`renderer.test.tsx` > "names an unknown type and a missing required prop...", whose `Chart: waiting for data` assertion the build replaces): the same test's a chart whose `labels` and `series` are bound to missing data, no `renderEmptyPart` | Nothing is drawn in the chart's place; no `data-site-placeholder` and no text `waiting for data` |
+| site-renderer-003 | placeholder-for-unknown-type, display-name | `renderer.test.tsx` > "names an unknown type, draws nothing for a missing required prop...": root `a` of type `gauge` | A placeholder whose text includes `Unknown element "gauge"` |
+| site-renderer-004 | empty-part-for-missing-required, no-waiting-placeholder | `renderer.test.tsx` > "names an unknown type, draws nothing for a missing required prop...": the same test's chart whose `labels` and `series` are bound to missing data, no `renderEmptyPart` | Nothing is drawn in the chart's place; no `data-site-placeholder` and no text `waiting for data` |
 | site-renderer-005 | contain-adapter-throw, draw-root-in-order | Same test: a heading `Still here` beside the `gauge` and chart | `Still here` still draws |
 | site-renderer-006 | shape-error-reason | `renderer.test.tsx` > "shows the reason of a value of the wrong shape": progress-bar `progress` bound to the string `most of it` | The placeholder `Progress bar: progress must be an object` |
 | site-renderer-007 | contain-adapter-throw | `renderer.test.tsx` > "contains an adapter that throws...": the `divider` adapter throws `Error('adapter exploded')` | The placeholder `Divider: could not be drawn`; `Between them` still draws |
@@ -216,7 +217,7 @@ Vectors name the Vitest test (`file` > test title) or the Python `unittest` meth
 | site-renderer-019 | adapter-coverage | `elements.test.tsx` > "covers exactly the catalog types" | The sorted `ELEMENT_ADAPTERS` keys equal the sorted catalog types, thirty of them |
 | site-renderer-020 | adapter-coverage | `elements.test.tsx` > "draws <type> from its sample props", once per catalog type | Each adapter returns output with a first child |
 | site-renderer-021 | shape-error-reason | `elements.test.tsx` > "throws ElementShapeError for table rows given a string": rows `'not rows'` | The table adapter throws `ElementShapeError` |
-| site-renderer-022 | placeholder-appearance | Planned (`elements.test.tsx` > "SiteElementPlaceholder names the element and the reason", which the build moves off the `waiting for data` reason): name `Chart`, reason `drawn twice` | The text `Chart: drawn twice` and an element with `data-site-placeholder` |
+| site-renderer-022 | placeholder-appearance | `elements.test.tsx` > "SiteElementPlaceholder names the element and the reason": name `Chart`, reason `could not be drawn` | The text `Chart: could not be drawn` and an element with `data-site-placeholder` |
 | site-renderer-023 | refuse-unsafe-links | `sinks.test.ts` > "siteSafeHref refuses javascript: links": `javascript:alert(1)` and ` java\tscript:alert(1)` | Both return `undefined` |
 | site-renderer-024 | refuse-unsafe-links | `sinks.test.ts` > "passes allowed links as written": `https://example.com/a`, `#top`, `42` | The first two return as written; `42` returns `undefined` |
 | site-renderer-025 | resolve-file-refs | `sinks.test.ts` > "maps a /files/ path through files": `/files/a.png` with that key in `files` | `{ url: 'https://bucket.example/a.png?sig=1', refused: false, missing: false }` |
@@ -236,7 +237,7 @@ Vectors name the Vitest test (`file` > test title) or the Python `unittest` meth
 | site-renderer-039 | live-gone | `live.test.tsx` > "says the site is not available when gone" | `This site is not available.` |
 | site-renderer-040 | live-error | `live.test.tsx` > "shows the error message on error": error `The hub could not be reached.` | The `alert` role element has that text |
 | site-renderer-041 | live-render-ready, scope-container | `live.test.tsx` > "draws the site with the feed's data when ready": heading bound to `/headline`, data `{ headline: 'Live headline' }` | `Live headline` shows and a `data-site-scope` container exists |
-| site-renderer-042 | live-no-page | Source (`siteDocumentOf`): feed status `ready`, site `document` is `null` or lacks an array `root` | The note `This site has no page yet.` |
+| site-renderer-042 | live-no-page, live-no-page-slot | `live.test.tsx` > "draws the noPage slot for a page with nothing to draw": feed ready, site `document` `{ schemaVersion: 1, root: [], elements: {} }`; then the same with `noPage={<p>Add a layout</p>}`; source (`siteDocumentOf`) for a `document` that is `null` or lacks an array `root` | The note `This site has no page yet.`; then `Add a layout` and no default note |
 | site-renderer-043 | live-error | Source: status `error` with `error: null` | The alert text `This site could not be loaded.` |
 | site-renderer-044 | tolerate-malformed-document, default-empty-inputs | Source: `document` `{ schemaVersion: 1, root: 'x', elements: null }`, no `data`, `logs` or `files` | An empty scope container; no throw |
 | site-renderer-045 | limit-container-depth | Source: nine nested `card` elements, each the child of the last | The ninth (enclosed by eight) draws `Card: nested too deep`; the first eight draw |
@@ -267,12 +268,15 @@ Vectors name the Vitest test (`file` > test title) or the Python `unittest` meth
 | site-renderer-070 | key-accordion-panels | Source (`accordion` adapter): children `['a', 'a']`, `openFirst` true | Panel keys and values `0:a`, `1:a`; `defaultValue` is `['0:a']` |
 | site-renderer-071 | sync-stamp-last-change, safety-verbatim-copy | Source (`resolve_commit`, `safety_header`): ref `origin/main` | The commit comes from `git log -1 --format=%H origin/main -- src/adh/src/lib/sites/document/safety.ts`; the header reads `... at \`origin/main\`, last changed in <commit>.` |
 | site-renderer-072 | live-gone-slot | `live.test.tsx` > "draws the host's gone slot instead of the default note": status `gone`, `gone={<p>Ask the owner for access.</p>}` | `Ask the owner for access.` shows; `This site is not available.` does not |
-| site-renderer-073 | empty-part-for-missing-required | Planned (`renderer.test.tsx`): a chart whose `labels` is bound to `/sales/labels` and `series` to `/sales/series`, data `{}`, `renderEmptyPart` returning `<p>{part.name} empty</p>` | `Chart empty` is drawn in the chart's place; the part passed has `type` `chart`, `missing` `['labels', 'series']`, `pointers` `['/sales/labels', '/sales/series']` |
+| site-renderer-073 | empty-part-for-missing-required | `renderer.test.tsx` > "draws the host's empty part in place of an element whose required props have no value": a chart whose `labels` is bound to `/sales/labels` and `series` to `/sales/series`, data `{}`, `renderEmptyPart` returning `<p>{part.name} empty</p>` | `Chart empty` is drawn in the chart's place; the part passed has `type` `chart`, `missing` `['labels', 'series']`, `pointers` `['/sales/labels', '/sales/series']` |
 | site-renderer-074 | title-falls-back-to-site-title, fallback-before-required-check | `renderer.test.tsx` > "draws the site title for a title with no text, never a placeholder" and "draws the slug when the site title is blank": a `title` element with no `text`, `site` `{ title: 'Release board' }` | An `h1` reading `Release board`; no placeholder and no empty part; with `site` `{ title: '', slug: 'release-board' }`, an `h1` reading `release-board` |
 | site-renderer-075 | title-falls-back-to-site-title | `renderer.test.tsx` > "draws nothing for a title of only spaces and no site": a `title` element with `text` `'  '`, no `site` | Nothing is drawn |
 | site-renderer-076 | subtitle-falls-back-to-description | `renderer.test.tsx` > "draws the description for a subtitle with no text, and nothing when it is null": a `subtitle` element with no `text`, `site` `{ title: 'Release board', description: 'What ships this week' }`, then the same with `description` null | `What ships this week` as a muted paragraph; then nothing |
-| site-renderer-077 | live-unfed-slot | Planned (`live.test.tsx`): LiveSite, feed ready with a page holding a chart bound to `/sales`, `data` `{}`, `logs` `{}`, `files` `{}`, `unfed={<p>Nothing yet</p>}` | `Nothing yet` shows and no SiteRenderer scope; with one data key the page draws instead; a page whose only element is a `heading` with literal text draws that heading, never `Nothing yet` |
-| site-renderer-078 | live-render-ready | `live.test.tsx` > "gives the renderer the feed site, so the heading is the site title" covers `site`; the `renderEmptyPart` half is Planned: LiveSite, feed ready, site `{ title: 'Board', slug: 'board', description: null }`, a `renderEmptyPart` | SiteRenderer receives `site` `{ title: 'Board', slug: 'board', description: null }` (a `title` with no text draws `Board`) and the same `renderEmptyPart` |
+| site-renderer-077 | live-unfed-slot | `live.test.tsx` > "draws the unfed slot for a page that reads data when nothing is pushed": LiveSite, feed ready with a page holding a chart bound to `/sales`, `data` `{}`, `logs` `{}`, `files` `{}`, `unfed={<p>Nothing yet</p>}` | `Nothing yet` shows and no SiteRenderer scope; with one data key the page draws instead; a page whose only element is a `heading` with literal text draws that heading, never `Nothing yet` |
+| site-renderer-078 | live-render-ready | `live.test.tsx` > "gives the renderer the feed site, so the heading is the site title" covers `site`, and "passes its renderEmptyPart to the renderer" the `renderEmptyPart` half: LiveSite, feed ready, site `{ title: 'Board', slug: 'board', description: null }`, a `renderEmptyPart` | SiteRenderer receives `site` `{ title: 'Board', slug: 'board', description: null }` (a `title` with no text draws `Board`) and the same `renderEmptyPart` |
+| site-renderer-079 | live-unfed-slot | `live.test.tsx` > "keeps the skeleton, not the unfed slot, until the logs and files are in": the page of site-renderer-077, nothing pushed, `filesLoaded` false, `unfed` given | The skeleton (`aria-busy="true"`), not the `unfed` node |
+| site-renderer-080 | live-unfed-slot | `live.test.tsx` > "counts a log line or a file as pushed": the page of site-renderer-077, `unfed` given, one log line, then one file | The `unfed` node does not draw |
+| site-renderer-081 | live-unfed-slot | `renderer.test.tsx` > "reads data when an element drawn from root binds a prop or is a log stream": `siteReadsData` over three documents | False for a `heading` with literal text; true for a `log-stream`; true for a `section` whose child `markdown` binds `content` |
 ## Edge Cases
 
 - **Null and empty input, document**: A `root` that is not an array, or an `elements` that is not an object, MUST draw an empty page. An `elements` entry that is an array or not an object MUST be treated as missing and draw the `Element "<id>"` placeholder. See **tolerate-malformed-document** and **placeholder-for-missing-id**.
@@ -288,7 +292,7 @@ Vectors name the Vitest test (`file` > test title) or the Python `unittest` meth
 - **Error states, order of checks**: The source checks, in this order, missing id, unknown type, drawn twice, too deep, the title and subtitle fallbacks, missing required prop (an empty part, drawn by the host or not at all), then the adapter; the first that applies decides what draws.
 - **Title and subtitle text**: A `title` whose text is an empty string or only spaces draws the site's title, the same as one with no text; a site whose description is only spaces draws no subtitle. A bound `text` that resolves to a non-empty string draws that string.
 - **Empty part in a container**: An empty part inside a container takes the part's own slot; with no `renderEmptyPart` the container draws its frame around the parts that remain, and a container whose children are all empty draws its frame alone.
-- **renderEmptyPart throws**: The empty part MUST sit in the element's error boundary (**empty-part-for-missing-required**; today's source returns its placeholder before the boundary, and the build moves it inside), so a throw from the host's node draws `<Name>: could not be drawn`, like any other component.
+- **renderEmptyPart throws**: The empty part MUST sit in the element's error boundary (**empty-part-for-missing-required**), so a throw from the host's node draws `<Name>: could not be drawn`, like any other component.
 - **Error states, error boundary retry**: The boundary's reset key is `propsResetKey(props)`, a serialization of the resolved props, so a failed element is tried again only when its resolved props change, not on every render. Props holding a bigint or a repeated reference still serialize; props whose serialization throws get the fixed key `[unserializable]` and stay failed.
 - **Repeated ids in an accordion**: A child id listed twice in an accordion gives two panels keyed `0:<id>` and `1:<id>`, each with its own open state; the second draws `drawn twice` inside its panel.
 - **Hostile values**: A bound or literal link, file path or markdown with `javascript:`, `data:`, a protocol-relative `//` path, encoded `..` segments or raw HTML MUST be refused by the sinks (**apply-sinks-to-bound-values**).
@@ -322,7 +326,8 @@ LiveSite props:
 | `target` | `AdhSiteTarget \| null` | required | The site to show, passed to `useSiteFeed`. Null shows the skeleton until the caller knows which site it is. |
 | `className` | `string` | undefined | Applied to the skeleton container, each note and the SiteRenderer scope container. |
 | `renderEmptyPart` | `(part: SiteEmptyPart) => ReactNode` | undefined | Passed to SiteRenderer as it is. |
-| `unfed` | `ReactNode` | undefined | Drawn in place of the page when the page reads data and nothing has been pushed to the site (no data key, no log line, no file). Not given, or on a page with no part that reads data, the page draws. |
+| `unfed` | `ReactNode` | undefined | Drawn in place of the page when the page reads data and nothing has been pushed to the site (no data key, no log line, no file), once the feed's logs and files have loaded; the skeleton draws until they have. Not given, or on a page with no part that reads data, the page draws. |
+| `noPage` | `ReactNode` | undefined | Drawn as it is instead of the default `This site has no page yet.` note when the site has nothing to draw: its document is not a page, or its `root` names no element. Not given, the default note draws. |
 | `gone` | `ReactNode` | undefined | Drawn as it is instead of the default `This site is not available.` note when the feed is gone (a site the reader may not see, or one that does not exist). Not given, the default note draws. |
 
 Package facts: entries `.` (`./src/index.ts` in the `development` condition, `./dist/index.js` otherwise) and `./live` (`./src/live-site.tsx`, `./dist/live-site.js`). React 19 and the `@adh-sdk/data`, `markdown`, `themes` and `ui` packages are peer dependencies; `lucide-react` is the one dependency.
@@ -403,8 +408,8 @@ The renderer writes to `console.error` only; it uses no logging library. The syn
 
 | Platform | Location | Conformance |
 |----------|----------|-------------|
-| web | `packages/web/packages/site-renderer/src/` | confirmed (1.3.2) |
-| python | `packages/web/packages/site-renderer/tools/` | confirmed (1.1.0) |
+| web | `packages/web/packages/site-renderer/src/` | confirmed (1.4.0) |
+| python | `packages/web/packages/site-renderer/tools/` | confirmed (1.4.0) |
 
 ## Design Decisions
 
@@ -471,6 +476,14 @@ The renderer writes to `console.error` only; it uses no logging library. The syn
 - **Decision**: A `title` or `subtitle` with no text draws the site's own title or description.
   **Rationale**: Every template carried demo text in these elements and a new site kept it, so a site named "testing 123" opened under "Narratives run notes". Drawing the site's own text makes a rename in Settings rename the page heading, with nothing to keep in step.
   **Approved**: yes
+
+- **Decision**: LiveSite decides a page is unfed only once the feed's logs and files have loaded, drawing the skeleton until then, and only when the host passes `unfed`.
+  **Rationale**: The feed paints as soon as the site and its data are in (adh-sites-ui phase 6), so the logs and files can still be on their way; deciding earlier would flash the unfed state, or the page's empty parts, on a site that has only logs or files. A host that passes no `unfed` has nothing to flash, so its page draws at once.
+  **Approved**: pending
+
+- **Decision**: A site with nothing to draw takes the host's `noPage` node, the same way `gone` does, and a `root` that names no element counts as nothing to draw.
+  **Rationale**: Only the host knows who is reading: a manager is told where to add a layout, a visitor is told the page fills in by itself. An empty `root` drew a blank page with the default note nowhere.
+  **Approved**: pending
 ## Compliance
 
 | Check | Status | Category |
@@ -489,6 +502,7 @@ The renderer separates concerns cleanly: the catalog, the sinks, the walk, the a
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.4.0 | 2026-12-03 | Mike Fullerton | LiveSite noPage slot (also for a root naming no element); the unfed slot waits for logs and files; siteDocumentOf and siteReadsData exported; the planned empty-part vectors built |
 | 1.3.2 | 2026-12-03 | Mike Fullerton | No requirement changed: safety.ts's header comment now names origin/main as the adhbackend ref the link and markdown rules were synced from. Recorded and re-confirmed. |
 | 1.3.1 | 2026-12-03 | Mike Fullerton | Phase 3: vectors 074-076 and 078's site half point at their tests |
 | 1.3.0 | 2026-12-03 | Mike Fullerton | adh-sites-ui redesign: an empty part draws the host's renderEmptyPart or nothing, never 'waiting for data'; title and subtitle with no text draw the site's title and description; LiveSite unfed slot |

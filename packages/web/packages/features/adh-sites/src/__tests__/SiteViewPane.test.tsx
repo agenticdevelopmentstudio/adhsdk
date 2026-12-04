@@ -46,6 +46,8 @@ vi.mock("@adh-sdk/data/adh-sites", async (importOriginal) => {
       refetch: hooks.refetch,
     }),
     useOwnerSites: () => ({ data: hooks.owned.current, isSuccess: true, isError: false, error: null }),
+    // The waiting states read the site's parts from the shared feed; LiveSite is mocked here.
+    useSiteFeed: () => ({ status: "loading", site: null, data: {}, logs: {}, files: {} }),
   };
 });
 

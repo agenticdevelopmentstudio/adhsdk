@@ -18,7 +18,9 @@
 - `address` is a reserved site slug, because `/api/ecosystem/sites/<ecosystemId>/address` is the address route.
 - A hook given an undefined argument stays disabled.
 - A mutation made before the ecosystem is known throws before any request, and react-query reports that as the mutation's error.
-- Every successful write invalidates every Sites read for every tenant, not only the site it changed.
+- A successful write invalidates only the current tenant's reads it changed: a state change re-reads the site's record and the lists, not its data, logs or files; a cleared key re-reads only that site's data.
+- A new address changes every site's `address` at once, so it invalidates every site record of the ecosystem, found by the key's shape (five segments), rather than one.
+- A stream event that changes a key marks the cached data stale without re-reading it, so a burst of events never sends a burst of reads; an open Data topic re-reads on its next mount or focus.
 - The two list hooks and the single-site hook refetch every 30 seconds while mounted, so a state change made by the backend's sweep shows without a reload; the files read refetches every 10 minutes, inside its URLs' 15-minute life, so an open card's thumbnails never answer 403; the settings read does not poll.
 - The toolkit query client sets a 5-minute `staleTime`, so a plain `refetchOnWindowFocus: true` would skip the focus re-read for five minutes after a fetch; the list, site and files hooks use `'always'`.
 - A delete answered `204 No Content` is a success; `authedJson` would throw on it, so the three deletes use `authedRequest`.

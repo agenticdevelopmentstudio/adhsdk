@@ -53,6 +53,7 @@
 | data.title | "Data (<site name>)" | Data topic title |
 | data.error | "Couldn't load this site's data" / "Try again" | Data or log read failed |
 | data.bar | "View", "Copy push command", "Clear…" | Data topic bar |
+| data.copy-off | "The page does not read this key" / "The page does not show this log" | Copy push command on a row the page does not read |
 | data.foot | "<n> keys and logs · <size>" / "1 key and log · <size>" | Data table foot |
 | data.empty | "No data yet" / "Nothing has been pushed to this site." | Data topic |
 | data.clear | "Clear <key>?" / "Removes this data key from the site. The page shows it as empty until data is pushed again." | Data clear confirm |
@@ -92,4 +93,4 @@
 | prop.remove | "Remove element" | Prop editor |
 | time.units | "s", "min", "h", "day"/"days", "ago", "no timer" | `site-time.ts` wording |
 
-The `waiting.*` keys are the strings of the waiting states adh-sites-ui phase 6 builds. These keys describe intent, not an implemented lookup: every string is an English literal in the source, with no resource file or i18n call. Plurals are English-only (`n === 1` checks). Byte sizes use `formatBytes` from `@adh-sdk/ui`.
+The `waiting.*` keys are the strings of the waiting states (`SiteWaiting.tsx`); the part names and lines are the feature's table in `site-push-commands.ts`. These keys describe intent, not an implemented lookup: every string is an English literal in the source, with no resource file or i18n call. Plurals are English-only (`n === 1` checks). Byte sizes use `formatBytes` from `@adh-sdk/ui`.

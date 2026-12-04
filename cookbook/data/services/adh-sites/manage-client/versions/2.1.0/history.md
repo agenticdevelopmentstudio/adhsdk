@@ -1,0 +1,10 @@
+
+| Version | Date | Author | Summary |
+|---------|------|--------|---------|
+| 2.1.0 | 2026-12-03 | Mike Fullerton | useManagedSite takes frameFromList, answering from a cached list row as placeholder data (site-frame-from-list), and usePrefetchManagedSite warms a site's entry (site-prefetch). Vectors 047 and 048; forget-old-slug names SiteDataPane, which replaced SiteDataSection. |
+| 2.0.0 | 2026-12-02 | Mike Fullerton | Site address types, ecosystem address handle read/save, hook, mutation and key; public meta carries address |
+| 1.3.0 | 2026-12-01 | Mike Fullerton | Phase 10: the signed-out owner list through publicJson at /api/public/sites, the signed-in state in the owner key, and fetchPublicSiteMeta as the server-only ./adh-sites/server entry (vectors 029-034) |
+| 1.2.0 | 2026-12-01 | Mike Fullerton | Phase 9: create, validate, the file calls (deleteManagedSiteFile through authedRequest), putPresigned, the files hook and the create, uploadFile and deleteFile mutations; claims wire.ts and presigned-put.ts |
+| 1.1.1 | 2026-12-01 | Mike Fullerton | Point vectors 014-015 at the new hook tests; the hooks now have partial test coverage |
+| 1.1.0 | 2026-12-01 | Mike Fullerton | Review fixes: 204 deletes through authedRequest, open site polls, focus refetch 'always', voided invalidation, old-slug entries removed |
+| 1.0.0 | 2026-12-01 | Mike Fullerton | Initial ingredient for the ADH Sites phase 8 manager client |

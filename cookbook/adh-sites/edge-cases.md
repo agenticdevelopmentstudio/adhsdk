@@ -40,7 +40,7 @@
 - Two writes from the bar that fail in turn: the page shows only the most recently submitted failure.
 - A data value that `JSON.stringify` cannot serialise (a cycle) or that stringifies to `undefined` shows as its string form.
 - A site that is not active cannot have its data cleared, because the backend refuses data writes there.
-- From phase 6, a manager's site whose parts are partly fed shows each empty part's commands in its own place; the same page drawn for a visitor leaves those parts out, so a visitor never sees a hole.
+- A manager's site whose parts are partly fed shows each empty part's commands in its own place; the same page drawn for a visitor leaves those parts out, so a visitor never sees a hole.
 - A visitor's list shows only active sites: an inactive or archived site the owner list returns (to a signed-in manager of another ecosystem, say) would open on "not available", so the list does not hint that it exists.
 - A visitor at a manager path (`archived`, `new`, a site's `settings`, `layout`, `data` or `files`) sees "This site is not available", the same as for a private or missing site, so the page never says whether the site exists.
 - A visitor's site bar names the site by its slug until the owner list loads, or when the list does not hold it (a site shared with the visitor but not public, read signed out).

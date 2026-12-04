@@ -1,0 +1,153 @@
+"use client";
+
+// What a site shows before its data arrives (phase 6 of the Sites redesign). LiveSite decides when
+// (unfed, no page, an empty part); these are the what.
+//
+// - A manager whose page has had nothing pushed sees one panel: "This site has no data yet", a
+//   block per part named for what a visitor will see, each with its exact, copyable commands, the
+//   MCP line and "Listening.".
+// - Once some data has arrived, each part still empty draws its own block in its place.
+// - A visitor or member sees "Nothing has been published here yet", never a command or a key, and
+//   an empty part draws nothing.
+// - A site with nothing to draw says its layout is empty; a manager gets Settings… on Layout.
+
+import { useMemo, type ReactNode } from "react";
+import { PanelsTopLeft } from "lucide-react";
+import { Button } from "@adh-sdk/ui/components/button";
+import { CodeSnippet } from "@adh-sdk/ui/components/code-snippet";
+import { EmptyState } from "@adh-sdk/ui/components/empty-state";
+import { useSiteFeed } from "@adh-sdk/data/adh-sites";
+import { siteDocumentOf, type SiteEmptyPart } from "@adh-sdk/site-renderer";
+import { siteDisplayName } from "./site-badges";
+import { sitePartCommands, sitePartOf, type SitePart } from "./site-push-commands";
+import { useSitesContext } from "./sites-scope";
+
+/** The numbers a count line spells out; larger ones are written as digits. */
+const NUMBER_WORDS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"];
+
+/** "It has three parts." / "It has one part.": small numbers spelled out, as prose does. */
+export function partCountLine(count: number): string {
+  const number = NUMBER_WORDS[count] ?? String(count);
+  return `It has ${number} ${count === 1 ? "part" : "parts"}.`;
+}
+
+/**
+ * The parts of a managed site's page, each with its commands, from the same shared feed LiveSite
+ * reads (one subscription per site): empty until the site's document has arrived.
+ */
+export function useManagedSiteParts(ecosystemId: string, slug: string): SitePart[] {
+  const feed = useSiteFeed({ kind: "manager", ecosystemId, slug });
+  const document = feed.site ? siteDocumentOf(feed.site.document) : null;
+  return useMemo(
+    () => (document ? sitePartCommands({ ecosystemId, slug, document }) : []),
+    [document, ecosystemId, slug],
+  );
+}
+
+/** A part's commands, in a code block with Copy. Long lines wrap rather than widen the page. */
+function PartCommands({ part }: { part: SitePart }) {
+  return <CodeSnippet code={part.commands} wrap />;
+}
+
+/** One block of the unfed panel: the part's name, its line, "no data yet", then its commands. */
+function UnfedPartBlock({ part }: { part: SitePart }) {
+  return (
+    <li className="flex min-w-0 flex-col gap-2">
+      <div className="flex min-w-0 flex-wrap items-baseline gap-x-2">
+        <span className="font-semibold text-apt-text">{part.name}</span>
+        <span className="text-apt-text-muted">{part.line}</span>
+        <span className="ml-auto text-xs text-apt-text-dim">no data yet</span>
+      </div>
+      <PartCommands part={part} />
+    </li>
+  );
+}
+
+/**
+ * A manager's page when it reads data and nothing has been pushed: the site's title (and its
+ * description, when it has one), then the panel with a block per part.
+ */
+export function ManagerUnfed({ ecosystemId, slug }: { ecosystemId: string; slug: string }) {
+  const feed = useSiteFeed({ kind: "manager", ecosystemId, slug });
+  const parts = useManagedSiteParts(ecosystemId, slug);
+  const site = feed.site;
+  return (
+    <div className="flex min-w-0 flex-col gap-4">
+      {site && (
+        <header className="flex flex-col gap-1">
+          <h1 className="m-0 text-2xl font-semibold text-apt-text">{siteDisplayName(site)}</h1>
+          {site.description ? <p className="m-0 text-sm text-apt-text-muted">{site.description}</p> : null}
+        </header>
+      )}
+      <section
+        aria-label="This site has no data yet"
+        className="flex min-w-0 flex-col gap-4 rounded-lg border border-dashed border-apt-border p-5 text-sm"
+      >
+        <div className="flex flex-col gap-1">
+          <h2 className="m-0 text-base font-semibold text-apt-text">This site has no data yet</h2>
+          <p className="m-0 text-apt-text-muted">
+            The page is live, and it is empty because nothing has been sent to it. {partCountLine(parts.length)} Run
+            a command below, or have a model send the same thing, and that part appears here at once.
+          </p>
+        </div>
+        <ul className="m-0 flex list-none flex-col gap-4 p-0">
+          {parts.map((part) => (
+            <UnfedPartBlock key={part.id} part={part} />
+          ))}
+        </ul>
+        <p className="m-0 text-apt-text-muted">
+          A model connected through MCP sends the same data with its sites tools. The API button above shows the HTTP
+          calls.
+        </p>
+        <p className="m-0 text-apt-text-dim">Listening. This page redraws by itself the moment the first value arrives.</p>
+      </section>
+    </div>
+  );
+}
+
+/**
+ * A manager's `renderEmptyPart`: "<Name> has no data yet." with that part's commands, in the
+ * element's place. An element that reads no part (a heading with no text) draws nothing.
+ */
+export function managerEmptyPart(parts: readonly SitePart[]): (empty: SiteEmptyPart) => ReactNode {
+  return function ManagerEmptyPart(empty) {
+    const part = sitePartOf(parts, empty.id);
+    if (!part) return null;
+    return (
+      <div className="flex min-w-0 flex-col gap-2 rounded-lg border border-dashed border-apt-border p-4 text-sm">
+        <p className="m-0 text-apt-text-muted">
+          <span className="font-semibold text-apt-text">{part.name}</span> has no data yet.
+        </p>
+        <PartCommands part={part} />
+      </div>
+    );
+  };
+}
+
+/** A visitor's or member's page when it reads data and nothing has been published to it. */
+export function VisitorUnfed() {
+  return (
+    <EmptyState
+      icon={<PanelsTopLeft aria-hidden />}
+      title={<span className="text-base font-semibold text-apt-text">Nothing has been published here yet</span>}
+      description="This page is set up but has not been sent anything to show. It fills in by itself when something arrives, so you can leave it open."
+    />
+  );
+}
+
+/** A manager's site with nothing to draw: its layout is empty. Settings… opens it on Layout. */
+export function ManagerNoPage({ slug }: { slug: string }) {
+  const { navigate } = useSitesContext();
+  return (
+    <EmptyState
+      icon={<PanelsTopLeft aria-hidden />}
+      title={<span className="text-base font-semibold text-apt-text">This site has no page yet</span>}
+      description="Its layout is empty, so there is nothing to draw. Add elements in Settings, under Layout."
+      action={
+        <Button variant="outline" size="sm" onClick={() => navigate({ kind: "layout", slug })}>
+          Settings…
+        </Button>
+      }
+    />
+  );
+}

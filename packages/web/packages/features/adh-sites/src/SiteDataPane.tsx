@@ -2,9 +2,11 @@
 
 // A site's Data topic, at `[<slug>, "data"]`: "Data (<name>)" over the topic's button bar (View,
 // Copy push command and Clear…, acting on the selected row), then one full-pane table of the
-// site's data keys and log streams and the footer under it. Read through the manager's routes,
-// cached under the site's own query key so every Sites write refreshes it. Log streams have no
-// Clear: the backend has no route for it. Managers only; a member at this path sees the page.
+// site's data keys and log streams and the footer under it. The push command is the page's own
+// for the part that reads the row, so a key or stream the page does not read has none. Read
+// through the manager's routes, cached under the site's data and logs keys, which a clear
+// refreshes. Log streams have no Clear: the backend has no route for it. Managers only; a member
+// at this path sees the page.
 
 import { useState } from "react";
 import { Copy, Eye, X } from "lucide-react";
@@ -33,7 +35,8 @@ import { DialogErrorText, ErrorText } from "@adh-sdk/ui/components/error-text";
 import { useClipboard } from "@adh-sdk/ui/hooks/useClipboard";
 import { formatBytes } from "@adh-sdk/ui/lib/quantities";
 import { siteDisplayName } from "./site-badges";
-import { siteKeyPushCommand, siteLogAppendCommand } from "./site-push-commands";
+import { siteDocumentOf } from "@adh-sdk/site-renderer";
+import { sitePartCommands, type SitePart } from "./site-push-commands";
 import {
   FULL_PANE_BODY,
   FULL_PANE_TABLE,
@@ -55,6 +58,10 @@ const CLEAR_NEEDS_ACTIVE = "Activate the site to clear its data";
 
 /** Why Clear is off on a log stream: the backend has no route that clears one. */
 const CLEAR_NOT_FOR_LOGS = "A log stream can't be cleared";
+
+/** Why Copy push command is off on a row the page does not read: it has no part to push. */
+const NOT_ON_PAGE_KEY = "The page does not read this key";
+const NOT_ON_PAGE_LOG = "The page does not show this log";
 
 /** One row of the Data table: a data key or a log stream. */
 type DataRow =
@@ -119,10 +126,14 @@ function SiteDataTopic({ site }: { site: AdhManagedSite }) {
   const tenant = useTenantId();
   const client = useToolkitQueryClient();
   const target: AdhSiteTarget = { kind: "manager", ecosystemId, slug: site.slug };
-  const siteKey = adhSitesKeys.site(tenant, ecosystemId, site.slug);
+  const logsKey = adhSitesKeys.logs(tenant, ecosystemId, site.slug);
 
-  const data = useQuery({ queryKey: [...siteKey, "data"], queryFn: () => fetchSiteData(target) }, client);
-  const logs = useQuery({ queryKey: [...siteKey, "logs"], queryFn: () => fetchSiteLogStreams(target) }, client);
+  // The same data entry the live page's feed reads and writes, and the hover warms.
+  const data = useQuery(
+    { queryKey: adhSitesKeys.data(tenant, ecosystemId, site.slug), queryFn: () => fetchSiteData(target) },
+    client,
+  );
+  const logs = useQuery({ queryKey: logsKey, queryFn: () => fetchSiteLogStreams(target) }, client);
 
   const { clearData } = useAdhSiteMutations(ecosystemId);
   const { copy } = useClipboard();
@@ -133,7 +144,7 @@ function SiteDataTopic({ site }: { site: AdhManagedSite }) {
   const viewingStream = viewing?.kind === "log" ? viewing.stream.stream : null;
   const lines = useQuery(
     {
-      queryKey: [...siteKey, "logs", viewingStream],
+      queryKey: [...logsKey, viewingStream],
       queryFn: () => fetchSiteLogLines(target, viewingStream ?? ""),
       enabled: viewingStream !== null,
     },
@@ -189,16 +200,14 @@ function SiteDataTopic({ site }: { site: AdhManagedSite }) {
     },
   ];
 
-  const pushCommand = (row: DataRow): string =>
-    row.kind === "data"
-      ? siteKeyPushCommand({
-          ecosystemId,
-          slug: site.slug,
-          key: row.doc.key,
-          format: row.doc.format,
-          value: data.data?.data[row.doc.key],
-        })
-      : siteLogAppendCommand({ ecosystemId, slug: site.slug, stream: row.stream.stream });
+  const document = siteDocumentOf(site.document);
+  const parts: SitePart[] = document ? sitePartCommands({ ecosystemId, slug: site.slug, document }) : [];
+  const partOf = (row: DataRow): SitePart | null =>
+    parts.find((part) => (row.kind === "data" ? part.key === row.doc.key : part.stream === row.stream.stream)) ??
+    null;
+  const currentPart = current ? partOf(current) : null;
+  const copyTitle =
+    current && !currentPart ? (current.kind === "data" ? NOT_ON_PAGE_KEY : NOT_ON_PAGE_LOG) : undefined;
 
   const clearTitle = !current
     ? undefined
@@ -214,17 +223,19 @@ function SiteDataTopic({ site }: { site: AdhManagedSite }) {
         <Eye data-icon="inline-start" aria-hidden />
         View
       </Button>
-      <Button
-        variant="outline"
-        size="sm"
-        disabled={!current}
-        onClick={() => {
-          if (current) void copy(pushCommand(current));
-        }}
-      >
-        <Copy data-icon="inline-start" aria-hidden />
-        Copy push command
-      </Button>
+      <WithTitle title={copyTitle}>
+        <Button
+          variant="outline"
+          size="sm"
+          disabled={!currentPart}
+          onClick={() => {
+            if (currentPart) void copy(currentPart.commands);
+          }}
+        >
+          <Copy data-icon="inline-start" aria-hidden />
+          Copy push command
+        </Button>
+      </WithTitle>
       <div className="flex-1" />
       <WithTitle title={clearTitle}>
         <Button

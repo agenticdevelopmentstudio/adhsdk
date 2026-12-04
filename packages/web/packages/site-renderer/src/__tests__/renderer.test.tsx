@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { themes } from '@adh-sdk/themes';
-import { SiteRenderer } from '../renderer';
+import { SiteRenderer, siteReadsData, type SiteEmptyPart } from '../renderer';
 import type { SiteDocument, SiteElement } from '../site-document';
 
 // The real renderer runs shiki asynchronously; these tests only need to know what was drawn.
@@ -62,7 +62,7 @@ describe('SiteRenderer', () => {
     expect(screen.getByText('75%')).toBeInTheDocument();
   });
 
-  it('names an unknown type and a missing required prop, and still draws the elements beside them', () => {
+  it('names an unknown type, draws nothing for a missing required prop, and still draws the elements beside them', () => {
     const { container } = render(
       <SiteRenderer
         document={doc(['a', 'b', 'c'], {
@@ -75,8 +75,49 @@ describe('SiteRenderer', () => {
     );
     const shown = placeholders(container);
     expect(shown.some((text) => text.includes('Unknown element "gauge"'))).toBe(true);
-    expect(shown).toContain('Chart: waiting for data');
+    expect(shown.some((text) => text.startsWith('Chart'))).toBe(false);
+    expect(container.textContent).not.toContain('waiting for data');
     expect(screen.getByText('Still here')).toBeInTheDocument();
+  });
+
+  it("draws the host's empty part in place of an element whose required props have no value", () => {
+    const parts: SiteEmptyPart[] = [];
+    render(
+      <SiteRenderer
+        document={doc(['c'], {
+          c: {
+            type: 'chart',
+            props: { kind: 'bar', labels: { $data: '/sales/labels' }, series: { $data: '/sales/series' } },
+          },
+        })}
+        data={{}}
+        renderEmptyPart={(part) => {
+          parts.push(part);
+          return <p>{part.name} empty</p>;
+        }}
+      />,
+    );
+    expect(screen.getByText('Chart empty')).toBeInTheDocument();
+    expect(parts[0]).toEqual({
+      id: 'c',
+      type: 'chart',
+      name: 'Chart',
+      missing: ['labels', 'series'],
+      pointers: ['/sales/labels', '/sales/series'],
+    });
+  });
+
+  it('reads data when an element drawn from root binds a prop or is a log stream', () => {
+    expect(siteReadsData(doc(['h'], { h: { type: 'heading', props: { text: 'Static' } } }))).toBe(false);
+    expect(siteReadsData(doc(['l'], { l: { type: 'log-stream', props: { stream: 'main' } } }))).toBe(true);
+    expect(
+      siteReadsData(
+        doc(['s'], {
+          s: { type: 'section', props: { title: 'Inside' }, children: ['m'] },
+          m: { type: 'markdown', props: { content: { $data: '/content' } } },
+        }),
+      ),
+    ).toBe(true);
   });
 
   it('shows the reason of a value of the wrong shape', () => {

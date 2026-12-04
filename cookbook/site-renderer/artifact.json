@@ -4,7 +4,7 @@
     "id": "0f0539e6-bc57-4eab-a3ff-ce3e8b35bdaf",
     "title": "Site Renderer",
     "type": "ingredient",
-    "version": "1.3.2",
+    "version": "1.4.0",
     "status": "review",
     "language": "en",
     "created": "2026-12-01",
@@ -28,7 +28,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "75b3626e094024d7",
+  "synced": "0cf7e670f04ec15f",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

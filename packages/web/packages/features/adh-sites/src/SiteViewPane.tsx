@@ -3,8 +3,10 @@
 // One site in the detail panel. For a manager it is the Page topic: "Page (<name>)" in the title
 // row, the site's button bar under it, the summary line, the inactive notice, and the live page
 // through the manager routes. For a member: the site's name and the live page through the visitor
-// routes, with no bar.
+// routes, with no bar. Before its data arrives the page shows the waiting states in
+// ./SiteWaiting.tsx: a manager's has the commands for each part, a member's has none.
 
+import { useMemo } from "react";
 import { ArrowLeft, PanelsTopLeft } from "lucide-react";
 import { Button } from "@adh-sdk/ui/components/button";
 import { EmptyState } from "@adh-sdk/ui/components/empty-state";
@@ -25,6 +27,7 @@ import { SiteSummaryLine } from "./SiteSummaryLine";
 import { PaneReadError } from "./site-pane-parts";
 import { SiteTopicFrame, siteTopicTitle } from "./SiteTopicFrame";
 import { useSitesContext } from "./sites-scope";
+import { ManagerNoPage, ManagerUnfed, VisitorUnfed, managerEmptyPart, useManagedSiteParts } from "./SiteWaiting";
 
 export interface SiteViewPaneProps {
   slug: string;
@@ -68,6 +71,8 @@ function ManagedSiteView({ slug }: { slug: string }) {
   const mutations = useAdhSiteMutations(ecosystemId);
   const site = query.data;
   const missing = query.isError && isNotFound(query.error);
+  const parts = useManagedSiteParts(ecosystemId, slug);
+  const renderEmptyPart = useMemo(() => managerEmptyPart(parts), [parts]);
 
   return (
     <SiteTopicFrame
@@ -92,7 +97,12 @@ function ManagedSiteView({ slug }: { slug: string }) {
             <>
               {query.isError && <ErrorText error={query.error.message} className="text-xs" />}
               {site && <SiteStateBanner site={site} />}
-              <LiveSite target={{ kind: "manager", ecosystemId, slug }} />
+              <LiveSite
+                target={{ kind: "manager", ecosystemId, slug }}
+                unfed={<ManagerUnfed ecosystemId={ecosystemId} slug={slug} />}
+                noPage={<ManagerNoPage slug={slug} />}
+                renderEmptyPart={renderEmptyPart}
+              />
             </>
           )}
         </>
@@ -117,7 +127,11 @@ function MemberSiteView({ slug }: { slug: string }) {
       ) : (
         // Read by the site's own address once the list names it: the workspace's handle answers
         // the workspace's own ecosystem first, which may hold another site of the same slug.
-        <LiveSite target={{ kind: "visitor", owner: site?.address?.ecosystem ?? owner, slug }} />
+        <LiveSite
+          target={{ kind: "visitor", owner: site?.address?.ecosystem ?? owner, slug }}
+          unfed={<VisitorUnfed />}
+          noPage={<VisitorUnfed />}
+        />
       )}
     </SiteTopicFrame>
   );

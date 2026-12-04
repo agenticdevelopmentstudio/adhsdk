@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 // SiteDataPane: the Data topic. Its table of data keys and log streams with the footer, the empty
 // state and a failed read, View on a key (its value as text) and on a log stream (its lines),
-// Copy push command for each kind, and Clear… held on a log stream and on a site that is not
+// Copy push command for each kind (the page's own commands; off for a key the page does not
+// read), and Clear… held on a log stream and on a site that is not
 // active, then clearing only after the confirm. The site hook and the mutations are mocked; the
 // reads go through a real query client over mocked fetchers.
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
@@ -80,13 +81,27 @@ function managed(over: Partial<AdhManagedSite> = {}): AdhManagedSite {
     createdBy: "u1",
     createdAt: null,
     updatedAt: null,
+    document: PAGE,
     ...over,
   };
 }
 
+/** A page that reads `status` and shows the `build` log; it reads no `extra`. */
+const PAGE = {
+  schemaVersion: 1,
+  root: ["phase", "log"],
+  elements: {
+    phase: { type: "badge", props: { text: { $data: "/status/phase" } } },
+    log: { type: "log-stream", props: { stream: "build" } },
+  },
+};
+
 const DATA: AdhSiteDataResponse = {
-  data: { status: { phase: "running", step: 3 } },
-  documents: [{ key: "status", format: "json", revision: 2, bytes: 2048, updatedAt: null }],
+  data: { status: { phase: "running", step: 3 }, extra: 1 },
+  documents: [
+    { key: "status", format: "json", revision: 2, bytes: 2048, updatedAt: null },
+    { key: "extra", format: "json", revision: 1, bytes: 1, updatedAt: null },
+  ],
 };
 
 const STREAMS: AdhSiteLogStream[] = [{ stream: "build", lastSeq: 2, updatedAt: null }];
@@ -149,7 +164,7 @@ describe("SiteDataPane", () => {
     expect(screen.getByText("json")).toBeTruthy();
     expect(screen.getByText("log: build")).toBeTruthy();
     expect(screen.getByText("2 lines")).toBeTruthy();
-    expect(screen.getByText(/2 keys and logs/)).toBeTruthy();
+    expect(screen.getByText(/3 keys and logs/)).toBeTruthy();
     // The reads are the manager's, for this site.
     expect(hooks.fetchSiteData).toHaveBeenCalledWith({ kind: "manager", ecosystemId: "eco-1", slug: "narratives-run" });
   });
@@ -209,10 +224,7 @@ describe("SiteDataPane", () => {
     select("log: build");
     fireEvent.click(button("Copy push command"));
     await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
-    const command = writeText.mock.calls[0]![0] as string;
-    expect(command).toMatch(/^adh sites log append /);
-    expect(command).toContain("narratives-run");
-    expect(command).toContain(" build ");
+    expect(writeText.mock.calls[0]![0]).toBe('adh sites log append -E eco-1 narratives-run build "Started"');
   });
 
   it("copies a key's push command", async () => {
@@ -220,10 +232,17 @@ describe("SiteDataPane", () => {
     select("status");
     fireEvent.click(button("Copy push command"));
     await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
-    const command = writeText.mock.calls[0]![0] as string;
-    expect(command).toContain("adh sites");
-    expect(command).toContain("narratives-run");
-    expect(command).toContain("status");
+    // The page's own part for the key: a placeholder shaped by what it binds, never the value held.
+    expect(writeText.mock.calls[0]![0]).toBe(
+      `adh sites data put -E eco-1 narratives-run status '{"phase":"<text>"}'`,
+    );
+  });
+
+  it("holds Copy push command on a key the page does not read, and says why", async () => {
+    await renderLoaded();
+    select("extra");
+    expect(button("Copy push command").disabled).toBe(true);
+    expect(screen.getByTitle("The page does not read this key")).toBeTruthy();
   });
 
   it("holds Clear… on a log stream, which can't be cleared", async () => {

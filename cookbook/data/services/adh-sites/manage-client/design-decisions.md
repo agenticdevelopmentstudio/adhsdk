@@ -3,8 +3,8 @@
   **Rationale**: The Sites pages count and filter the whole list (live against archived, active against inactive) and an ecosystem's sites are few, so one complete list is simpler than paging in the interface.
   **Approved**: pending
 
-- **Decision**: Every query key starts with `["adh-sites", tenant]`, and every write invalidates `["adh-sites"]`.
-  **Rationale**: A state change moves a site between the live and archived lists and changes its row, its page and its data at once; invalidating everything is one rule that cannot miss a read, and keying by tenant keeps one account's sites from reading as fresh for another.
+- **Decision**: Every query key starts with `["adh-sites", tenant]`, and each write invalidates only the reads it changed, through the prefixes `managedAll`, `ownerAll` and a site's own key (exactly).
+  **Rationale**: Invalidating `["adh-sites"]` on every write re-read every open site's data, logs and files for a change to one record (phase 6 of the Sites redesign). Each write's reach is small and known: a record sits in the ecosystem's lists and, through its title, state and visibility, in the owner lists; settings, data and files stand alone. Keying by tenant keeps one account's sites from reading as fresh for another.
   **Approved**: pending
 
 - **Decision**: The two lists and the open site refetch every 30 seconds and on every window focus (`'always'`); the settings read does not poll.
@@ -20,7 +20,11 @@
   **Approved**: pending
 
 - **Decision**: A write's invalidation is fired, not awaited, and a delete or slug rename removes the old slug's entries before it.
-  **Rationale**: react-query holds a write pending until a promise returned from `onSuccess` settles, so a returned invalidation would keep every write busy until every Sites read had re-read. Entries under a slug that no longer exists would refetch into a 404, so they are dropped instead.
+  **Rationale**: react-query holds a write pending until a promise returned from `onSuccess` settles, so a returned invalidation would keep every write busy until every read it invalidated had re-read. Entries under a slug that no longer exists would refetch into a 404, so they are dropped instead.
+  **Approved**: pending
+
+- **Decision**: A manager's live site feed reads its site and data through this cache (`managedSiteFeedCache`), on the keys `useManagedSite` and the Data topic read.
+  **Rationale**: Opening a site otherwise read it twice (the frame's read and the feed's) and could not use a hover's prefetch; through the cache, a fresh entry serves the first paint and the feed's own fresh reads land where the panes read. It is a function of the client and tenant so the feed stays free of React and a test can hand it any client.
   **Approved**: pending
 
 - **Decision**: A write made before the ecosystem is known throws instead of sending.

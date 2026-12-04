@@ -3,7 +3,7 @@
  * auth; it takes a site document, its data and logs, and draws the page.
  */
 export type { SiteBinding, SiteDocument, SiteElement } from './site-document';
-export { isBinding, resolvePointer } from './site-document';
+export { isBinding, resolvePointer, siteDocumentOf } from './site-document';
 
 export type {
   SiteCatalog,
@@ -37,5 +37,5 @@ export { ELEMENT_ADAPTERS, ElementShapeError, SiteMarkdownText } from './element
 export type { SiteElementPlaceholderProps } from './placeholder';
 export { SiteElementPlaceholder } from './placeholder';
 
-export type { SiteRendererColorMode, SiteRendererProps, SiteRendererSite } from './renderer';
-export { SiteRenderer } from './renderer';
+export type { SiteEmptyPart, SiteRendererColorMode, SiteRendererProps, SiteRendererSite } from './renderer';
+export { SiteRenderer, siteReadsData } from './renderer';

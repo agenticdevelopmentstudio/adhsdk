@@ -170,8 +170,8 @@ describe('table column alignment', () => {
 
 describe('SiteElementPlaceholder', () => {
   it('names the element and the reason', () => {
-    const { container } = render(<SiteElementPlaceholder name="Chart" reason="waiting for data" />);
-    expect(screen.getByText('Chart: waiting for data')).toBeInTheDocument();
+    const { container } = render(<SiteElementPlaceholder name="Chart" reason="could not be drawn" />);
+    expect(screen.getByText('Chart: could not be drawn')).toBeInTheDocument();
     expect(container.querySelector('[data-site-placeholder]')).not.toBeNull();
   });
 });

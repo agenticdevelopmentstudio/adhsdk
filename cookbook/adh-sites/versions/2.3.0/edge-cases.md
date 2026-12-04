@@ -1,0 +1,48 @@
+
+- A site titled with an empty string is shown by its slug everywhere a name is drawn, the topic titles included.
+- A site whose `templateKey` is null or unknown to the catalog reads "Custom".
+- A path whose first segment is `archived` always opens the archived detail (the select hint for a member), and one whose first segment is `new` always opens the wizard; sites with those slugs cannot be addressed, so the settings dialog refuses both as a slug before saving, the wizard refuses them, and the backend refuses them with `slug_reserved` too.
+- The path grammar accepts `settings`, `layout`, `data` and `files` as slugs, since each is only ever read as a second segment. The backend still reserves `settings` (with `catalog` and `validate`): the wizard and the settings dialog both refuse it before it is sent.
+- A member who follows a link to `["new"]` sees the select hint with no wizard; a link to `["new", <key>]` with a key the catalog does not know opens the wizard on Starting point.
+- A member who follows a link to a site's `data`, `files`, `settings` or `layout` sees the site's page alone.
+- The wizard's taken slugs are the ones the feature has read; a slug taken by a site created elsewhere since is caught by the backend's `slug_taken`, which keeps the wizard on Access and lifespan with the sentence that sends the reader back to Name.
+- The same slug can name two sites of one workspace when they live in different ecosystems, since a slug is unique only within its ecosystem; the member's list is read by the workspace's handle, which answers the workspace's own ecosystem first, so a member's site view reads the site by its own `address.ecosystem`. With an `onMoved`, the member's rail and the visitor list show both, and the one served elsewhere opens at its own address; without one, each shows one row for the slug, the workspace's own site, since a row can open only by its slug. The visitor page at `/<owner>/sites/<slug>` shows the site the backend answers there and redirects only when that site's address is elsewhere; when the owner's own site is hidden from the reader it is not available, never the other ecosystem's twin.
+- `address` cannot be a site's slug: the wizard and the settings dialog both refuse it before it is sent.
+- An old address (the workspace's handle, or a handle the ecosystem gave up) still answers a site, with the address it has now; the visitor feature reports it through `onMoved`, and so does the member feature for a site of another ecosystem the workspace owns (**member-moved**), and a host that passes none just draws the site.
+- A list row from a backend older than the ecosystem address carries no `address` (or a null one): the site is taken as served where it was asked for, nothing has moved, and the member view reads it by the workspace's handle.
+- A named ecosystem's handle is not known until its address read lands, so the wizard and the empty state show `…` (and the wizard no address line) rather than the workspace's slug; the workspace's own ecosystem shows the workspace slug in the meantime. When that read fails the feature says so above the pane, and a site created meanwhile whose answer carries no address shows no "Site address" snippet on Done.
+- A title made only of symbols or non-Latin letters gives the slug `site`; an accented letter is dropped, so "Café" gives `caf`.
+- The site address in the wizard is read from the page's origin on the client, so a server render shows no host.
+- A template whose page has no data binding gives `<key>` in "Set a value"; a page with no log stream has no "Append a log line".
+- The arranger reports no refused edit: a refused chip is disabled with its reason, and a drag the rules refuse leaves the page as it was.
+- A site whose document cannot be read opens the settings dialog's Layout section with an empty page.
+- A layout change saved from the settings dialog sends only `document`, never `templateKey`, so a template site keeps its template name after its page is changed.
+- A site chosen from the rail draws its title row, bar and summary line from the list row before its own read returns; if the read then fails with 404 (deleted elsewhere in the meantime) the frame gives way to "This site doesn't exist".
+- A settings dialog opened while the site's own read is pending draws from the row; the Layout section shows its loading state until the document arrives, and Save waits for no read.
+- A file the browser offers that the Files topic refuses (too big or the wrong type) never reaches the backend; a file the backend refuses keeps its row with the reason until dismissed with "Dismiss".
+- A `.md`, `.csv` or `.json` file the browser gives no type (Safari gives none for `.md`) or another one (`application/vnd.ms-excel` for a `.csv`) is accepted by its name and stored under the type its extension stands for, not `application/octet-stream`.
+- Leaving the Files topic while uploads run aborts them, and each aborted upload's pending file is deleted by the data client ([adhsdk.ingredient.data.services.adh-sites.manage-client](cookbook:8d7e497a-7d39-4cff-a094-11d3950ed43a), upload-cleanup).
+- Files can be deleted on an inactive site, though none can be added there.
+- An archived row in the unfiltered manager list, or in a member's visitor list, is filtered out of the live list.
+- A manager with no archived sites still sees the rail's "Archived (0)" row, which opens "No archived sites"; with no live sites either, that row is the rail's only row, and the detail shows "No sites yet".
+- The feature-off check reads only the live list's error; a failure of the archived list or the scope is not treated as feature-off.
+- A timer that is due or overdue reads `1 min`, never `0 min` or a negative time, until the sweep acts and a list read picks up the change (`useManagedSites`, `useOwnerSites` and `useManagedSite` in [adhsdk.ingredient.data.services.adh-sites.manage-client](cookbook:8d7e497a-7d39-4cff-a094-11d3950ed43a) refetch every 30 seconds and on every window focus).
+- A time slightly in the future (clock skew) reads `0 s ago`.
+- `stateChangedAt` or `deletesAt` null on an archived row shows `—`.
+- The ecosystem's `archivedDeleteAfterDays` not yet loaded shows `…` in the Archived bar, foot and settings, `…` for the days in the Danger zone's Archive line, and disables "Delete after".
+- A retention draft that is empty, fractional, below 1 or above 90 keeps the retention dialog's Save disabled. A value above 90 that the backend already holds (set from the command line, which allows up to 365) is shown as it is; the dialog only refuses to save one.
+- A span set outside the standard list (from the command line or the API) is offered in its sorted place, named in minutes, hours or days by `spanLabel`.
+- Renaming the slug in the settings dialog closes it and moves to the new slug's page.
+- Archiving from the dialog's Danger zone closes the dialog without the unsaved-changes guard, even with other edits in the draft, because the site has left the live list; the failure of an archive shows in its confirm and leaves the dialog open.
+- A background refetch of an open site that fails keeps the frame and the page on screen with the error inline; only a failed read with nothing cached replaces them with the error.
+- A refetch that brings another manager's change while the settings dialog is open does not mark the draft dirty or revert that change on Save, because the dialog diffs against its seed.
+- A save the backend normalises (a trimmed title, say) shows the saved value in the frame once the dialog closes.
+- Two writes from the bar that fail in turn: the page shows only the most recently submitted failure.
+- A data value that `JSON.stringify` cannot serialise (a cycle) or that stringifies to `undefined` shows as its string form.
+- A site that is not active cannot have its data cleared, because the backend refuses data writes there.
+- From phase 6, a manager's site whose parts are partly fed shows each empty part's commands in its own place; the same page drawn for a visitor leaves those parts out, so a visitor never sees a hole.
+- A visitor's list shows only active sites: an inactive or archived site the owner list returns (to a signed-in manager of another ecosystem, say) would open on "not available", so the list does not hint that it exists.
+- A visitor at a manager path (`archived`, `new`, a site's `settings`, `layout`, `data` or `files`) sees "This site is not available", the same as for a private or missing site, so the page never says whether the site exists.
+- A visitor's site bar names the site by its slug until the owner list loads, or when the list does not hold it (a site shared with the visitor but not public, read signed out).
+- The owner's name falls back to `@<owner>` while the principal is loading, when no user or organization has that handle, and when the lookup fails; the avatar then shows the handle's first letter.
+- Whether to offer Sign in is read on each render from the stored token, so a sign-in in another tab shows on the next render.

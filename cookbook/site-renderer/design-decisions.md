@@ -62,3 +62,11 @@
 - **Decision**: A `title` or `subtitle` with no text draws the site's own title or description.
   **Rationale**: Every template carried demo text in these elements and a new site kept it, so a site named "testing 123" opened under "Narratives run notes". Drawing the site's own text makes a rename in Settings rename the page heading, with nothing to keep in step.
   **Approved**: yes
+
+- **Decision**: LiveSite decides a page is unfed only once the feed's logs and files have loaded, drawing the skeleton until then, and only when the host passes `unfed`.
+  **Rationale**: The feed paints as soon as the site and its data are in (adh-sites-ui phase 6), so the logs and files can still be on their way; deciding earlier would flash the unfed state, or the page's empty parts, on a site that has only logs or files. A host that passes no `unfed` has nothing to flash, so its page draws at once.
+  **Approved**: pending
+
+- **Decision**: A site with nothing to draw takes the host's `noPage` node, the same way `gone` does, and a `root` that names no element counts as nothing to draw.
+  **Rationale**: Only the host knows who is reading: a manager is told where to add a layout, a visitor is told the page fills in by itself. An empty `root` drew a blank page with the default note nowhere.
+  **Approved**: pending

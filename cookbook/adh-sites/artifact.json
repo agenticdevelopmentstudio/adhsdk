@@ -4,7 +4,7 @@
     "id": "c476a083-02a4-44ae-ba3e-2544f7dfb3ee",
     "title": "ADH Sites Feature",
     "type": "ingredient",
-    "version": "2.3.0",
+    "version": "2.4.0",
     "status": "review",
     "language": "en",
     "created": "2026-12-01",
@@ -31,7 +31,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "0ceb61ec9b9e3237",
+  "synced": "3edcb95904f4a3fe",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

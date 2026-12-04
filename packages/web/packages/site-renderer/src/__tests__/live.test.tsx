@@ -35,7 +35,17 @@ const SITE: AdhSiteRecord = {
 };
 
 function feed(partial: Partial<AdhSiteFeed>): AdhSiteFeed {
-  return { status: 'loading', site: null, data: {}, logs: {}, files: {}, error: null, ...partial };
+  return {
+    status: 'loading',
+    site: null,
+    data: {},
+    logs: {},
+    files: {},
+    error: null,
+    logsLoaded: true,
+    filesLoaded: true,
+    ...partial,
+  };
 }
 
 describe('LiveSite', () => {
@@ -113,5 +123,69 @@ describe('LiveSite', () => {
     );
     rerender(<LiveSite target={TARGET} />);
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Release board');
+  });
+
+  // site-renderer-077: the unfed slot, decided only once the logs and files are in.
+  const SALES: AdhSiteRecord = {
+    ...SITE,
+    document: {
+      schemaVersion: 1,
+      root: ['c'],
+      elements: { c: { type: 'chart', props: { labels: { $data: '/sales/labels' }, series: { $data: '/sales/series' } } } },
+    },
+  };
+
+  it('draws the unfed slot for a page that reads data when nothing is pushed (site-renderer-077)', () => {
+    useSiteFeed.mockReturnValue(feed({ status: 'ready', site: SALES }));
+    const { container, rerender } = render(<LiveSite target={TARGET} unfed={<p>Nothing yet</p>} />);
+    expect(screen.getByText('Nothing yet')).toBeInTheDocument();
+    expect(container.querySelector('[data-site-scope]')).toBeNull();
+
+    useSiteFeed.mockReturnValue(feed({ status: 'ready', site: SALES, data: { other: 1 } }));
+    rerender(<LiveSite target={TARGET} unfed={<p>Nothing yet</p>} />);
+    expect(screen.queryByText('Nothing yet')).toBeNull();
+    expect(container.querySelector('[data-site-scope]')).not.toBeNull();
+
+    const literal: AdhSiteRecord = {
+      ...SITE,
+      document: { schemaVersion: 1, root: ['h'], elements: { h: { type: 'heading', props: { text: 'Hello' } } } },
+    };
+    useSiteFeed.mockReturnValue(feed({ status: 'ready', site: literal }));
+    rerender(<LiveSite target={TARGET} unfed={<p>Nothing yet</p>} />);
+    expect(screen.getByText('Hello')).toBeInTheDocument();
+    expect(screen.queryByText('Nothing yet')).toBeNull();
+  });
+
+  it('keeps the skeleton, not the unfed slot, until the logs and files are in', () => {
+    useSiteFeed.mockReturnValue(feed({ status: 'ready', site: SALES, filesLoaded: false }));
+    const { container } = render(<LiveSite target={TARGET} unfed={<p>Nothing yet</p>} />);
+    expect(screen.queryByText('Nothing yet')).toBeNull();
+    expect(container.querySelector('[aria-busy="true"]')).not.toBeNull();
+  });
+
+  it('counts a log line or a file as pushed', () => {
+    const line = { seq: 1, kind: 'info', text: 'go', at: null } as AdhSiteFeed['logs'][string][number];
+    useSiteFeed.mockReturnValue(feed({ status: 'ready', site: SALES, logs: { main: [line] } }));
+    const { rerender } = render(<LiveSite target={TARGET} unfed={<p>Nothing yet</p>} />);
+    expect(screen.queryByText('Nothing yet')).toBeNull();
+    useSiteFeed.mockReturnValue(feed({ status: 'ready', site: SALES, files: { 'a.png': 'https://x/a.png' } }));
+    rerender(<LiveSite target={TARGET} unfed={<p>Nothing yet</p>} />);
+    expect(screen.queryByText('Nothing yet')).toBeNull();
+  });
+
+  it('passes its renderEmptyPart to the renderer (site-renderer-078)', () => {
+    useSiteFeed.mockReturnValue(feed({ status: 'ready', site: SALES, data: { other: 1 } }));
+    render(<LiveSite target={TARGET} renderEmptyPart={(part) => <p>{part.name} empty</p>} />);
+    expect(screen.getByText('Chart empty')).toBeInTheDocument();
+  });
+
+  it('draws the noPage slot for a page with nothing to draw', () => {
+    const empty: AdhSiteRecord = { ...SITE, document: { schemaVersion: 1, root: [], elements: {} } };
+    useSiteFeed.mockReturnValue(feed({ status: 'ready', site: empty }));
+    const { rerender } = render(<LiveSite target={TARGET} />);
+    expect(screen.getByText('This site has no page yet.')).toBeInTheDocument();
+    rerender(<LiveSite target={TARGET} noPage={<p>Add a layout</p>} />);
+    expect(screen.getByText('Add a layout')).toBeInTheDocument();
+    expect(screen.queryByText('This site has no page yet.')).toBeNull();
   });
 });
