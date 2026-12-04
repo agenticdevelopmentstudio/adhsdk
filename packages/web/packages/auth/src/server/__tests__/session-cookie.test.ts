@@ -31,6 +31,8 @@ describe('hub session cookie', () => {
     expect(serverEntry.readHubSessionCookie).toBe(readHubSessionCookie)
     expect(serverEntry.HUB_SESSION_COOKIE_SECURE).toBe('__Host-adh_hub_at')
     expect(serverEntry.HUB_SESSION_COOKIE_LOCAL).toBe('adh_hub_at')
+    // The route confirms a POST through this header; the browser sync reads the same constant.
+    expect(serverEntry.HUB_SESSION_OUTCOME_HEADER).toBe('X-Hub-Session')
   })
 
   it('names the cookie by scheme', () => {

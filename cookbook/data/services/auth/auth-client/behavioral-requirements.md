@@ -551,12 +551,21 @@ the server. Nothing here changes a site that does not turn it on.
 - **session-cookie-sync-opt-in**: `configureSessionCookieSync({ path })`
   MUST be the only way the cookie is kept, and MUST do nothing on the server
   or until a site calls it.
-- **session-cookie-sync-post**: on each session change, and once at start,
-  the sync MUST POST to `path` with the access token as a Bearer, same-origin
-  credentials and no cache, when the stored token's `exp` differs from the
-  marker it keeps at `<storageKey>:cookie-exp`, and MUST write the new `exp`
-  to the marker only after a successful POST that no later change has
-  overtaken. A refresh that keeps the same `exp` MUST send nothing.
+- **session-cookie-route-outcome**: the route at `path` MUST answer every
+  successful POST with the `X-Hub-Session` header
+  (`HUB_SESSION_OUTCOME_HEADER`): `set` when it set the cookie to the Bearer
+  token, `cleared` when it set none because the token had too little life
+  left and cleared any it had. A successful DELETE needs only a 2xx.
+- **session-cookie-sync-post**: on each session change the sync MUST POST to
+  `path` with the access token as a Bearer, same-origin credentials and no
+  cache, when the stored token's `exp` differs from the marker it keeps at
+  `<storageKey>:cookie-exp`; at start it MUST POST whenever a token with an
+  `exp` is stored, whatever the marker says, because script cannot see an
+  HttpOnly cookie the user or the browser removed. It MUST write the new
+  `exp` to the marker only after a 2xx POST answered `X-Hub-Session: set`
+  that no later change has overtaken; `cleared` records nothing, and a 2xx
+  with no such header is reported as a failure and records nothing. A
+  refresh that keeps a recorded `exp` MUST send nothing.
 - **session-cookie-sync-delete**: when the session ends (no token, or a
   token with no `exp`), the sync MUST set the marker to `clear-pending` and
   send a DELETE with `keepalive`, so it survives a page that is unloading,
