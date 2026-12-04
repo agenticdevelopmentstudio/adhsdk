@@ -431,11 +431,11 @@ function SitesFeatureBody({ workspaceSlug, path, navigate, ecosystemId, onMoved 
         (!scope.canManage && "slug" in view) ? (
           // A member's every view of a site is its page: data, files, settings and layout are a
           // manager's. A manager's settings and layout are the page with the settings dialog over it.
-          <SiteViewPane key={view.slug} slug={view.slug} />
+          <SiteViewPane key={`view-${view.slug}`} slug={view.slug} />
         ) : view.kind === "data" ? (
-          <SiteDataPane key={view.slug} slug={view.slug} />
+          <SiteDataPane key={`data-${view.slug}`} slug={view.slug} />
         ) : view.kind === "files" ? (
-          <SiteFilesPane key={view.slug} slug={view.slug} />
+          <SiteFilesPane key={`files-${view.slug}`} slug={view.slug} />
         ) : view.kind === "list" && view.archived && scope.canManage ? (
           <ArchivedSitesPane />
         ) : list.isPending ? (
@@ -451,7 +451,7 @@ function SitesFeatureBody({ workspaceSlug, path, navigate, ecosystemId, onMoved 
         ) : null}
         {(view.kind === "settings" || view.kind === "layout") && scope.canManage && (
           <SiteSettingsDialog
-            key={view.slug}
+            key={`settings-${view.slug}`}
             slug={view.slug}
             initialSection={view.kind === "layout" ? "layout" : "general"}
           />
