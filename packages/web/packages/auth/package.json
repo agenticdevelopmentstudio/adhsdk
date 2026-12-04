@@ -1,6 +1,6 @@
 {
   "name": "@adh-sdk/auth",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "Shared authentication for Agentic Developer Hub sites — capabilities-based AuthProvider with SSO/MFA, Bearer HTTP client with CAS refresh, auth gates, login/signup cards, and the BFF proxy.",
   "license": "Apache-2.0",
   "type": "module",
