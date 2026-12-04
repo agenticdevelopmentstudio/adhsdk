@@ -592,7 +592,11 @@ the server. Nothing here changes a site that does not turn it on.
 - **session-cookie-sync-never-throws**: a failed POST or DELETE, a network
   error included, MUST be reported through the unexpected-error reporter
   (an answered failure carries its status on the error's `syncStatus`), and
-  MUST NOT throw or retry on its own. A failed POST MUST leave the marker as
+  MUST NOT throw or retry on its own. The report's context MUST carry
+  `where: 'session-cookie-sync'` and a `trigger` naming what asked for the
+  sync, not the rules it ran under: `change` for a session change (a
+  sign-in that runs the first sync included), `start` for the start sync,
+  and `start+change` for a merged re-run both kinds waited on. A failed POST MUST leave the marker as
   it was, so the next change tries again; a failed DELETE MUST leave it
   `clear-pending`, so the next start tries again.
 - **session-cookie-sync-idempotent**: configuring the same path again MUST
