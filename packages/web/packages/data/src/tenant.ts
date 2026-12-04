@@ -1,13 +1,26 @@
 "use client";
 
 import { createContext, useContext, useMemo } from "react";
-import { jwtClaims, readAccessToken, tokenTenantId, type JwtClaims } from "@adh-sdk/auth/client";
+import { jwtClaims, readAccessToken, tokenTenantId } from "@adh-sdk/auth/client";
+
+/** The tenant claims `decodeJwtClaims` has always been typed as returning. Kept as it was
+ *  before auth's `jwtClaims` (whose fields are `unknown`) took over the decode, so a consumer
+ *  that reads `.ecosystem_id` as a string still compiles. The type is a promise about what the
+ *  adh backend mints (string ids), not a runtime check: `tenantIdFromToken` is the reader that
+ *  checks. */
+interface JwtClaims {
+  /** The adh backend mints `ecosystem_id` — the real tenant claim; `tenant_id`
+   *  / `project_id` are accepted as fallbacks for a host that mints those. */
+  ecosystem_id?: string;
+  tenant_id?: string;
+  project_id?: string;
+}
 
 /** The decoded payload of a three-part JWT, or null. Delegates to auth's server-safe
  *  `jwtClaims`, so the browser and the server decode a token the same way (base64url UTF-8, see
  *  `decodeBase64UrlJson`). */
 export function decodeJwtClaims(token: string): JwtClaims | null {
-  return jwtClaims(token);
+  return jwtClaims(token) as JwtClaims | null;
 }
 
 /** The token's tenant: `ecosystem_id` is what the adh backend actually mints; `tenant_id` /
