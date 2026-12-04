@@ -18,7 +18,7 @@
 | topic.names | "Page", "Data", "Files" | A site's topics |
 | topic.title | "<Topic> (<site name>)" | Topic pane title |
 | bar.buttons | "Deactivate", "Activate", "Extend", "Open in new tab", "Settings…" | A site's button bar |
-| summary.lifespan | "Goes inactive in <until>", "Archived in <until>", "Deleted in <until>", "Never goes inactive" | Summary line |
+| summary.lifespan | "Goes inactive in <until>", "Archived in <until>", "Deleted in <until>", "Never goes inactive", "Never archived", "Never deleted" | Summary line |
 | summary.last-data | "Last data <ago>" / "No data yet" | Summary line |
 | summary.copy | "Copy address" | Summary line |
 | notice.inactive | "This site is inactive. Visitors see "not available" and data pushes are refused until it is activated." | Notice over an inactive site |

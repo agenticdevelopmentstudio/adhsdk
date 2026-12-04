@@ -85,13 +85,24 @@ export function lifespanText(site: Pick<AdhManagedSite, 'schedule'>, now: number
   }
 }
 
+/** What the summary line says when no timer runs, by the step the site's state would take next. */
+const NO_TIMER_TEXT: Readonly<Record<AdhManagedSite['state'], string>> = {
+  active: 'Never goes inactive',
+  inactive: 'Never archived',
+  archived: 'Never deleted',
+};
+
 /**
  * {@link nextSweepStep} as the summary line words it: `Deleted in 5 days`, `Archived in 9 h`,
- * `Goes inactive in 24 h`, or `Never goes inactive`.
+ * `Goes inactive in 24 h`; with no timer, the step the site's state would take next never comes:
+ * `Never goes inactive` (active), `Never archived` (inactive), `Never deleted` (archived).
  */
-export function summaryLifespanText(site: Pick<AdhManagedSite, 'schedule'>, now: number): SiteLifespanText {
+export function summaryLifespanText(
+  site: Pick<AdhManagedSite, 'schedule' | 'state'>,
+  now: number,
+): SiteLifespanText {
   const step = nextSweepStep(site);
-  if (!step) return { text: 'Never goes inactive', tone: 'dim' };
+  if (!step) return { text: NO_TIMER_TEXT[site.state], tone: 'dim' };
   const until = untilText(step.at, now);
   switch (step.act) {
     case 'delete':

@@ -5,6 +5,7 @@ import {
   lifespanText,
   nextSweepStep,
   spanLabel,
+  summaryLifespanText,
   untilText,
 } from '../site-time';
 
@@ -143,6 +144,38 @@ describe('nextSweepStep', () => {
     expect(
       lifespanText({ schedule: { ...noSchedule, deletesAt: at(5 * DAY), archivesAt: at(HOUR) } }, NOW),
     ).toEqual({ text: 'deletes in 5 days', tone: 'danger' });
+  });
+});
+
+describe('summaryLifespanText', () => {
+  it('words each timer for the summary line', () => {
+    expect(summaryLifespanText({ state: 'active', schedule: { ...noSchedule, inactivatesAt: at(21 * HOUR) } }, NOW)).toEqual({
+      text: 'Goes inactive in 21 h',
+      tone: 'muted',
+    });
+    expect(summaryLifespanText({ state: 'inactive', schedule: { ...noSchedule, archivesAt: at(9 * HOUR) } }, NOW)).toEqual({
+      text: 'Archived in 9 h',
+      tone: 'warn',
+    });
+    expect(summaryLifespanText({ state: 'archived', schedule: { ...noSchedule, deletesAt: at(5 * DAY) } }, NOW)).toEqual({
+      text: 'Deleted in 5 days',
+      tone: 'danger',
+    });
+  });
+
+  it('with no timer, names the step the site state would take next', () => {
+    expect(summaryLifespanText({ state: 'active', schedule: noSchedule }, NOW)).toEqual({
+      text: 'Never goes inactive',
+      tone: 'dim',
+    });
+    expect(summaryLifespanText({ state: 'inactive', schedule: noSchedule }, NOW)).toEqual({
+      text: 'Never archived',
+      tone: 'dim',
+    });
+    expect(summaryLifespanText({ state: 'archived', schedule: noSchedule }, NOW)).toEqual({
+      text: 'Never deleted',
+      tone: 'dim',
+    });
   });
 });
 

@@ -78,7 +78,7 @@
 - **lifespan-text**: `lifespanText(site, now)` MUST word `nextSweepStep(site)`, giving `deletes in <until>` (tone `danger`), `archived in <until>` (tone `warn`) or `inactive in <until>` (tone `muted`), and `no timer` (tone `dim`) when it is `null`.
 - **span-label**: `spanLabel(minutes)` MUST name a span in days when it is more than one day and a whole number of days, in hours when it is a whole number of hours (so one day is `24 hours`), and in minutes otherwise, pluralising the unit unless the count is one; with `singular: true` it MUST never pluralise.
 - **tone-colours**: Wherever a lifespan is drawn, the colour MUST come from the shared `LIFESPAN_TONE_CLASS` in `site-time.ts`: tone `muted` MUST use `text-apt-text-muted`, `warn` `text-apt-orange`, `danger` `text-apt-red` and `dim` `text-apt-text-dim`.
-- **summary-lifespan**: `summaryLifespanText(site, now)` MUST word `nextSweepStep(site)` for the summary line, giving `Deleted in <until>` (tone `danger`), `Archived in <until>` (tone `warn`) or `Goes inactive in <until>` (tone `muted`), and `Never goes inactive` (tone `dim`) when it is `null`.
+- **summary-lifespan**: `summaryLifespanText(site, now)` MUST word `nextSweepStep(site)` for the summary line, giving `Deleted in <until>` (tone `danger`), `Archived in <until>` (tone `warn`) or `Goes inactive in <until>` (tone `muted`), and, when it is `null`, the step the site's state would take next as never coming (tone `dim`): `Never goes inactive` for an active site, `Never archived` for an inactive one, `Never deleted` for an archived one.
 
 ### The select hint and the empty list
 

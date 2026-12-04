@@ -133,7 +133,7 @@ All reads and writes go through `@adh-sdk/data/adh-sites` (`useManagedSites`, `u
 - **lifespan-text**: `lifespanText(site, now)` MUST word `nextSweepStep(site)`, giving `deletes in <until>` (tone `danger`), `archived in <until>` (tone `warn`) or `inactive in <until>` (tone `muted`), and `no timer` (tone `dim`) when it is `null`.
 - **span-label**: `spanLabel(minutes)` MUST name a span in days when it is more than one day and a whole number of days, in hours when it is a whole number of hours (so one day is `24 hours`), and in minutes otherwise, pluralising the unit unless the count is one; with `singular: true` it MUST never pluralise.
 - **tone-colours**: Wherever a lifespan is drawn, the colour MUST come from the shared `LIFESPAN_TONE_CLASS` in `site-time.ts`: tone `muted` MUST use `text-apt-text-muted`, `warn` `text-apt-orange`, `danger` `text-apt-red` and `dim` `text-apt-text-dim`.
-- **summary-lifespan**: `summaryLifespanText(site, now)` MUST word `nextSweepStep(site)` for the summary line, giving `Deleted in <until>` (tone `danger`), `Archived in <until>` (tone `warn`) or `Goes inactive in <until>` (tone `muted`), and `Never goes inactive` (tone `dim`) when it is `null`.
+- **summary-lifespan**: `summaryLifespanText(site, now)` MUST word `nextSweepStep(site)` for the summary line, giving `Deleted in <until>` (tone `danger`), `Archived in <until>` (tone `warn`) or `Goes inactive in <until>` (tone `muted`), and, when it is `null`, the step the site's state would take next as never coming (tone `dim`): `Never goes inactive` for an active site, `Never archived` for an inactive one, `Never deleted` for an archived one.
 
 ### The select hint and the empty list
 
@@ -473,7 +473,7 @@ All colours are the family's `apt-*` tokens; the feature sets no raw colour. Bad
 | adh-sites-112 | manager-unfed, part-block | a manager opens a site with a page and nothing pushed | "This site has no data yet", one block per part with "no data yet" and a Copy button; never "waiting for data" |
 | adh-sites-113 | manager-partly-fed, visitor-unfed | one of two parts has data: as a manager; as a visitor; nothing pushed, as a visitor | "<Part name> has no data yet." with its commands in place; that part not drawn; "Nothing has been published here yet" |
 | adh-sites-114 | no-page | a site whose document has no element: manager; visitor | "This site has no page yet" with "Settings…" opening the dialog on Layout; the visitor-unfed state |
-| adh-sites-115 | summary-lifespan | `summaryLifespanText` for a schedule with only `deletesAt`; only `archivesAt`; only `inactivatesAt`; none | "Deleted in …" (danger); "Archived in …" (warn); "Goes inactive in …" (muted); "Never goes inactive" (dim) |
+| adh-sites-115 | summary-lifespan | `summaryLifespanText` for a schedule with only `deletesAt`; only `archivesAt`; only `inactivatesAt`; none, for an active, an inactive and an archived site | "Deleted in …" (danger); "Archived in …" (warn); "Goes inactive in …" (muted); "Never goes inactive", "Never archived", "Never deleted" (dim) |
 | adh-sites-116 | wizard-dialog, wizard-steps, wizard-footer | walk the wizard from Starting point to Done with a template | one size throughout; Arrange not listed; Back hidden on Starting point with its place kept; Next, then "Create site" |
 | adh-sites-117 | detail-feature-off | the list read fails 404 `feature_not_enabled` | "Sites isn't turned on for this workspace" with its line and "Open Ecosystems"; the rail lists no rows |
 | adh-sites-118 | data-bar, topic-frame, push-key-interim | Data topic with a key the page reads, a key it does not and a log stream; select each and press View, then look at Copy push command and Clear… | the bar "Data actions" holds only View, Copy push command and Clear…, with no Settings… and no summary line; the log stream's View shows its lines in a `pre`; Copy push command is enabled for every row; Clear… is disabled for the log stream with "A log stream can't be cleared" |
@@ -588,7 +588,7 @@ The package owns the grammar below the prefix (`parseSitesPath`, `sitesPathOf`);
 | topic.names | "Page", "Data", "Files" | A site's topics |
 | topic.title | "<Topic> (<site name>)" | Topic pane title |
 | bar.buttons | "Deactivate", "Activate", "Extend", "Open in new tab", "Settings…" | A site's button bar |
-| summary.lifespan | "Goes inactive in <until>", "Archived in <until>", "Deleted in <until>", "Never goes inactive" | Summary line |
+| summary.lifespan | "Goes inactive in <until>", "Archived in <until>", "Deleted in <until>", "Never goes inactive", "Never archived", "Never deleted" | Summary line |
 | summary.last-data | "Last data <ago>" / "No data yet" | Summary line |
 | summary.copy | "Copy address" | Summary line |
 | notice.inactive | "This site is inactive. Visitors see "not available" and data pushes are refused until it is activated." | Notice over an inactive site |
