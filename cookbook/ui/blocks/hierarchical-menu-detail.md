@@ -2,11 +2,11 @@
 id: aaebd90e-991f-4133-a12d-0783586eae5a
 title: "Hierarchical Menu Detail"
 type: ingredient
-version: 1.1.2
+version: 2.0.0
 status: review
 language: en
 created: 2026-09-22
-modified: 2026-11-14
+modified: 2026-12-03
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -48,7 +48,8 @@ HierarchicalMenuDetail is a container for rendering cascading hierarchies of top
 - **pin-reset-on-autohide**: Flipping `autoHide` MUST clear every pin.
 - **covered-peek**: In `covered` style, a list hidden by autoHide, a pin, or width pressure MUST remain rendered but visually covered by its child: clipped to a fixed peek width (40px) showing only its leading icon column, with the covering child casting a left drop-shadow so the stack reads as physically layered. No Back button is rendered in `covered` style.
 - **render-detail**: Component MUST render the `children` into a detail pane that sits beside the list columns as the rightmost pane in wide mode, or as the only visible pane in narrow mode.
-- **render-toolbar**: When `toolbar` is provided, component MUST render it in a full-width strip above the breadcrumb, collapsing the strip if the toolbar slot is empty.
+- **render-toolbar**: When `toolbar` is provided, component MUST render it as the detail's button bar, inside the detail pane directly under its title row and only as wide as the pane, never as a full-width strip above the breadcrumb ([adhsdk.recipe.ui.blocks.hierarchical-topic-detail](cookbook:0bba1f5b-bc8d-4f76-b1c9-329b627f7ee8), place-button-bar-under-title-row), collapsing the strip if the toolbar slot is empty. In narrow mode, while a list pane is current, the strip MUST be drawn above the panes instead, outside every inert pane, and move under the detail's title row once the detail is on top.
+- **keep-cascade-below-the-bar**: In the `cascading` style the first child list's top MUST be at or below the bottom of the detail's header band (title row plus button bar), as well as below the root's header and toolbar, so no list covers the bar.
 - **min-detail-width**: When total width of list columns plus `minDetailWidth` exceeds the container, component MUST drill down (hide ancestor columns) to keep the detail pane at least `minDetailWidth` wide.
 - **default-select**: When a level appears with `defaultSelectedId` and no selection (`selectedId == null`), component MUST call the level's `onSelect(defaultSelectedId, { replace: true })` once per appearance. An **appearance** is the combination of this level being rendered (at or above the frontier) together with its ancestors' current selections; it changes whenever an ancestor's selection changes, or when the level stops rendering and later starts rendering again. The default does not re-fire for the same appearance after a manual clear, and a level that appears already selected (a deep link) spends that appearance without firing.
 - **guard-exit**: When `exitGuard` is provided (non-null), any of the following MUST show an unsaved-changes alert before proceeding, while the guard's `isDirty` is true: switching to a sibling at the deepest level, clicking a shallower row, navigating breadcrumb-up, or re-clicking the deepest selected row (deselect) — every change that would clear or replace the open leaf editor's content.
@@ -118,7 +119,7 @@ HierarchicalMenuDetail is a container for rendering cascading hierarchies of top
 | hmd-008 | pin-precedence | `autoHideTopics=true`, level 0 pinned disclosed (`pins["level-0"]=false`) | Level 0 remains visible despite autoHide. |
 | hmd-009 | minimized-manual-pin | `disclosureStyle="minimized"`, `manualCollapse=true`, list header toggle clicked | List pin state flips; layout re-renders immediately. |
 | hmd-010 | render-detail | `children` provided with text "Detail" | Text "Detail" appears in the rightmost pane, beside the list columns. |
-| hmd-011 | render-toolbar | `toolbar` with a button | Button renders in strip above breadcrumb. |
+| hmd-011 | render-toolbar | `toolbar` with a button, each style, every level selected | Button renders in a strip inside the detail pane, directly under its title row; nothing renders above the breadcrumb. |
 | hmd-012 | min-detail-width | `minDetailWidth="28rem"`, `layoutMode="wide"`, `disclosureStyle="covered"`, container width 44rem, 2 levels at 10rem each; level 0 selected, level 1 `selectedId=null` (frontier) | Detail pane is at least 28rem wide; level 1 (frontier) is disclosed at 10rem; level 0 is covered to its 40px peek. |
 | hmd-013 | default-select | Level 0 appears with `defaultSelectedId="x"` and `selectedId=null` | `onSelect("x", { replace: true })` called once. Subsequent renders do not re-fire. |
 | hmd-014 | guard-exit | `exitGuard` with `isDirty=true`, breadcrumb crumb clicked | Unsaved-changes alert shown; navigation blocked until user confirms. |
@@ -131,6 +132,8 @@ HierarchicalMenuDetail is a container for rendering cascading hierarchies of top
 | hmd-021 | pin-parent-toggle | `disclosureStyle="covered"`, 2 levels, level 0 selected | Level 1 header carries a `«`/`»` toggle that covers or uncovers level 0; level 0 header has no such toggle. |
 | hmd-022 | frontier-cover-toggle | `disclosureStyle="cascading"`, 2 levels both selected | Frontier list has no cover toggle; the detail strip shows the immersion toggle. |
 | hmd-023 | pin-reset-on-autohide | Level 0 pinned (`pins["level-0"]=false`), root auto-hide toggle clicked | Every pin is cleared. |
+| hmd-024 | render-toolbar | `toolbar` with a button, `layoutMode="narrow"`, nothing selected | One strip, drawn above the panes, inside no inert or aria-hidden element; the detail's header row draws none. |
+| hmd-025 | keep-cascade-below-the-bar | `disclosureStyle="cascading"`, `toolbar` given, the detail's header band 110px tall, root header plus toolbar 66px | The first child list's top is 110px; with a 40px band it is 66px. |
 ## Edge Cases
 
 - **Empty levels array**: Component MUST render without error (no columns, only toolbar and breadcrumb if provided).
@@ -151,7 +154,7 @@ HierarchicalMenuDetail is a container for rendering cascading hierarchies of top
 | `levels` | `TopicLevel[]` | — (required) | The rail levels, outermost first. Each level's selection scopes the next. |
 | `rootLabel` | `string` | — | Leading breadcrumb label; its crumb deselects every level. Omitted starts the trail at the first selection. |
 | `trailingCrumbs` | `{ label: string }[]` | — | Non-interactive crumbs appended after the level crumbs. |
-| `toolbar` | `ReactNode` | — | Content for the full-width strip above the breadcrumb; an empty toolbar slot collapses the strip. |
+| `toolbar` | `ReactNode` | — | The detail's button bar, drawn under its title row (above the panes in narrow mode while a list is current); an empty toolbar slot collapses the strip. |
 | `help` | `ReactNode` | — | Right-justified affordance on the breadcrumb bar. |
 | `showBreadcrumb` | `boolean` | `true` | Show the breadcrumb trail. |
 | `minDetailWidth` | `string` (CSS length) | `"28rem"` | Minimum width of the detail pane; the component drills down (hides ancestor lists) to protect it. |
@@ -295,3 +298,4 @@ Statuses rest on the source's native `<button>`/`aria-*`/`nav`+`ol`/`li` markup 
 | 1.1.0 | 2026-09-22 | Mike Fullerton | Lint pass: renamed all requirements to subject-only names and fixed the dangling hmd-019 citation; merged the pin and manual-collapse requirements into pin-toggle and gave the pin and detail-immersion toggles distinct icon-role descriptions; added the re-click case to guard-exit; fixed the frontier, detail-position, and cascading-direction contradictions; added a covered-peek requirement and test vector; defined narrow-mode Back scope and phone detection, and "once per appearance" for default-select; replaced Configuration and Localization "Not applicable" prose with real tables; reformatted Design Decisions into Decision/Rationale/Approved form and added the reduced-motion decision; built a real Compliance table and corrected the touch-target and reduced-motion claims; corrected the WinUI 3 and SwiftUI platform notes; moved React-specific names out of the platform-neutral sections into the React/Web platform note. |
 | 1.1.1 | 2026-09-25 | Mike Fullerton | Corrected pin-toggle: root has no pin toggle (auto-hide only), each non-root list pins its PARENT, frontier toggle location per style (bucket-02_0); corrected narrow-mode wide-floor formula to minDetailWidth+strip clamped to 480px, not one-list+minDetailWidth (bucket-02_3). Added best-practices compliance rows (separation-of-concerns: partial, unit-test-coverage: passed). |
 | 1.1.2 | 2026-11-14 | Mike Fullerton | Split pin-toggle into five named requirements, made offscreen hiding and UA detection explicit, repaired test vectors hmd-001/007/012 and added hmd-021 to hmd-023, defined PaneExitGuard, emptyLabel and newLabel, and gave the padding values, the Localization-key labels and a shared-root-id edge case. |
+| 2.0.0 | 2026-12-03 | Mike Fullerton | render-toolbar now draws the bar under the detail's title row, above the panes in narrow mode while a list is current; new keep-cascade-below-the-bar floors the first child list at the bar; hmd-011 restated, hmd-024 and hmd-025 added |

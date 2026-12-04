@@ -41,4 +41,5 @@
 ### What the title row may hold
 
 - **title-row-contents**: The title row MUST hold only the title, the stack's `actions` slot, the API slot and the help slot. A pane MUST NOT hoist Close, Save, Discard or a state control (an Active/Inactive switch, a visibility picker, a lifespan control) into it, through the title cell, the `actions` slot or a portal. Actions on the record the pane shows belong in the button bar directly under the title row ([adhsdk.ingredient.ui.blocks.button-bar](cookbook:81db83fc-b30c-4ba3-b4d5-572dc8b4e335), the view-panes rule); saving and discarding belong to the editor's own bar or dialog footer; a state is shown read-only in the detail's body and changed from the bar.
+- **header-band-is-sticky**: The title row and the button bar under it MUST be one band, sticky at the top of the detail pane's scroller, with a z-index below a table's own sticky header.
 - **title-row-sits-above-the-bar**: Where a detail has a button bar, the title row MUST sit directly above it, with nothing drawn between them ([adhsdk.recipe.ui.blocks.hierarchical-topic-detail](cookbook:0bba1f5b-bc8d-4f76-b1c9-329b627f7ee8), place-button-bar-under-title-row).
