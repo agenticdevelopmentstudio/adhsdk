@@ -113,7 +113,7 @@ The package also exports the helpers a host needs around the renderer: `isBindin
 - **live-error**: When the feed status is `error`, LiveSite MUST render a note with `role="alert"` whose text is the feed's `error`, or `This site could not be loaded.` when `error` is null.
 - **live-no-page**: When the feed's site `document` is not an object with an array `root` and an object `elements`, LiveSite MUST render the muted note `This site has no page yet.`
 - **live-render-ready**: When the feed holds a site whose document has that shape, LiveSite MUST render SiteRenderer with the document, and the feed's `data`, `logs`, `files`, the site's `themeKey` and `colorMode`, `site` set to the feed site's `title` and `description`, its own `renderEmptyPart`, and its own `className`.
-- **live-unfed-slot**: When the feed holds a site whose document has that shape and nothing has been pushed to it (`data` has no key, no log stream has a line and `files` is empty) and the `unfed` prop is not `undefined`, LiveSite MUST render that node in place of SiteRenderer, with no wrapper and without its `className`. Without `unfed`, it MUST render SiteRenderer as in **live-render-ready**.
+- **live-unfed-slot**: When the feed holds a site whose document has that shape, the page reads data (at least one element drawn from `document.root` has a top-level prop that is a binding, per **binding-shape**, or is a `log-stream`), nothing has been pushed to it (`data` has no key, no log stream has a line and `files` is empty) and the `unfed` prop is not `undefined`, LiveSite MUST render that node in place of SiteRenderer, with no wrapper and without its `className`. A page with no part that reads data (static text, images, headings only) MUST render SiteRenderer as in **live-render-ready** whatever has been pushed, so its content always draws. Without `unfed`, it MUST render SiteRenderer as in **live-render-ready**.
 - **live-class-name**: LiveSite MUST apply its `className` to the skeleton container and to each note.
 - **live-separate-entry**: LiveSite MUST be published as the `@adh-sdk/site-renderer/live` entry and MUST NOT be exported from the root entry, so the root stays free of the data layer.
 
@@ -271,7 +271,7 @@ Vectors name the Vitest test (`file` > test title) or the Python `unittest` meth
 | site-renderer-074 | title-falls-back-to-site-title, fallback-before-required-check | A `title` element with no `text`, `site` `{ title: 'Release board' }` | An `h1` reading `Release board`; no placeholder and no empty part |
 | site-renderer-075 | title-falls-back-to-site-title | A `title` element with `text` `'  '`, no `site` | Nothing is drawn |
 | site-renderer-076 | subtitle-falls-back-to-description | A `subtitle` element with no `text`, `site` `{ title: 'Release board', description: 'What ships this week' }`, then the same with `description` null | `What ships this week` as a muted paragraph; then nothing |
-| site-renderer-077 | live-unfed-slot | LiveSite, feed ready with a page, `data` `{}`, `logs` `{}`, `files` `{}`, `unfed={<p>Nothing yet</p>}` | `Nothing yet` shows and no SiteRenderer scope; with one data key the page draws instead |
+| site-renderer-077 | live-unfed-slot | LiveSite, feed ready with a page holding a chart bound to `/sales`, `data` `{}`, `logs` `{}`, `files` `{}`, `unfed={<p>Nothing yet</p>}` | `Nothing yet` shows and no SiteRenderer scope; with one data key the page draws instead; a page whose only element is a `heading` with literal text draws that heading, never `Nothing yet` |
 | site-renderer-078 | live-render-ready | LiveSite, feed ready, site `{ title: 'Board', description: null }`, a `renderEmptyPart` | SiteRenderer receives `site` `{ title: 'Board', description: null }` and the same `renderEmptyPart` |
 ## Edge Cases
 
@@ -322,7 +322,7 @@ LiveSite props:
 | `target` | `AdhSiteTarget \| null` | required | The site to show, passed to `useSiteFeed`. Null shows the skeleton until the caller knows which site it is. |
 | `className` | `string` | undefined | Applied to the skeleton container, each note and the SiteRenderer scope container. |
 | `renderEmptyPart` | `(part: SiteEmptyPart) => ReactNode` | undefined | Passed to SiteRenderer as it is. |
-| `unfed` | `ReactNode` | undefined | Drawn in place of the page when nothing has been pushed to the site (no data key, no log line, no file). Not given, the page draws. |
+| `unfed` | `ReactNode` | undefined | Drawn in place of the page when the page reads data and nothing has been pushed to the site (no data key, no log line, no file). Not given, or on a page with no part that reads data, the page draws. |
 | `gone` | `ReactNode` | undefined | Drawn as it is instead of the default `This site is not available.` note when the feed is gone (a site the reader may not see, or one that does not exist). Not given, the default note draws. |
 
 Package facts: entries `.` (`./src/index.ts` in the `development` condition, `./dist/index.js` otherwise) and `./live` (`./src/live-site.tsx`, `./dist/live-site.js`). React 19 and the `@adh-sdk/data`, `markdown`, `themes` and `ui` packages are peer dependencies; `lucide-react` is the one dependency.
