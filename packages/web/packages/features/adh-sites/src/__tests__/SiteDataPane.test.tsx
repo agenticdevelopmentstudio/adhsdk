@@ -1,0 +1,266 @@
+// @vitest-environment jsdom
+// SiteDataPane: the Data topic. Its table of data keys and log streams with the footer, the empty
+// state and a failed read, View on a key (its value as text) and on a log stream (its lines),
+// Copy push command for each kind, and Clear… held on a log stream and on a site that is not
+// active, then clearing only after the confirm. The site hook and the mutations are mocked; the
+// reads go through a real query client over mocked fetchers.
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { QueryClient } from "@tanstack/react-query";
+import type {
+  AdhManagedSite,
+  AdhSiteDataResponse,
+  AdhSiteLogLine,
+  AdhSiteLogStream,
+} from "@adh-sdk/data/adh-sites";
+
+const hooks = vi.hoisted(() => {
+  const mutation = () => ({
+    mutate: vi.fn(),
+    mutateAsync: vi.fn(),
+    reset: vi.fn(),
+    isPending: false,
+    error: null as Error | null,
+  });
+  return {
+    mutations: { clearData: mutation() },
+    site: { current: null as AdhManagedSite | null },
+    fetchSiteData: vi.fn(),
+    fetchSiteLogStreams: vi.fn(),
+    fetchSiteLogLines: vi.fn(),
+    client: { current: null as unknown },
+  };
+});
+
+vi.mock("@adh-sdk/data/adh-sites", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@adh-sdk/data/adh-sites")>();
+  return {
+    ...actual,
+    useAdhSiteMutations: () => hooks.mutations,
+    useManagedSite: () => ({
+      data: hooks.site.current ?? undefined,
+      isError: false,
+      error: null,
+      isPending: hooks.site.current === null,
+      refetch: vi.fn(),
+    }),
+    fetchSiteData: hooks.fetchSiteData,
+    fetchSiteLogStreams: hooks.fetchSiteLogStreams,
+    fetchSiteLogLines: hooks.fetchSiteLogLines,
+  };
+});
+
+vi.mock("@adh-sdk/data/query", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@adh-sdk/data/query")>();
+  return { ...actual, useToolkitQueryClient: () => hooks.client.current };
+});
+
+import { SiteDataPane } from "../SiteDataPane";
+import { SitesScopeContext, type SitesScopeValue } from "../sites-scope";
+
+function managed(over: Partial<AdhManagedSite> = {}): AdhManagedSite {
+  return {
+    id: "s1",
+    ecosystemId: "eco-1",
+    owner: { kind: "customer", id: "c1" },
+    address: { ecosystem: "mikefullerton", site: "narratives-run", path: "/mikefullerton/sites/narratives-run" },
+    slug: "narratives-run",
+    title: "Narratives run",
+    description: "",
+    templateKey: "run-monitor",
+    themeKey: null,
+    colorMode: "system",
+    visibility: "ecosystem",
+    state: "active",
+    revision: 1,
+    lifespan: { inactiveAfterMinutes: 1440, restartOnPush: true, archiveAfterMinutes: 1440 },
+    lastActivityAt: null,
+    stateChangedAt: null,
+    schedule: { inactivatesAt: null, archivesAt: null, deletesAt: null },
+    createdBy: "u1",
+    createdAt: null,
+    updatedAt: null,
+    ...over,
+  };
+}
+
+const DATA: AdhSiteDataResponse = {
+  data: { status: { phase: "running", step: 3 } },
+  documents: [{ key: "status", format: "json", revision: 2, bytes: 2048, updatedAt: null }],
+};
+
+const STREAMS: AdhSiteLogStream[] = [{ stream: "build", lastSeq: 2, updatedAt: null }];
+
+const LINES: AdhSiteLogLine[] = [
+  { seq: 1, kind: "start", text: "Build started", at: null },
+  { seq: 2, kind: "ok", text: "Build finished", at: null },
+];
+
+function renderPane() {
+  const value: SitesScopeValue = {
+    ecosystemId: "eco-1",
+    canManage: true,
+    owner: "mikefullerton",
+    siteHandle: "mikefullerton",
+    workspaceSlug: "mikefullerton",
+    navigate: vi.fn(),
+    now: Date.parse("2026-12-01T12:00:00Z"),
+  };
+  return render(
+    <SitesScopeContext.Provider value={value}>
+      <SiteDataPane slug="narratives-run" />
+    </SitesScopeContext.Provider>,
+  );
+}
+
+const button = (name: string) => screen.getByRole("button", { name }) as HTMLButtonElement;
+const select = (name: string) => fireEvent.click(screen.getByRole("checkbox", { name: `Select ${name}` }));
+
+/** The pane once its reads have landed. */
+async function renderLoaded() {
+  renderPane();
+  await screen.findByRole("checkbox", { name: "Select status" });
+}
+
+const writeText = vi.fn(async () => undefined);
+
+beforeEach(() => {
+  hooks.client.current = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  hooks.site.current = managed();
+  hooks.fetchSiteData.mockReset().mockResolvedValue(DATA);
+  hooks.fetchSiteLogStreams.mockReset().mockResolvedValue(STREAMS);
+  hooks.fetchSiteLogLines.mockReset().mockResolvedValue(LINES);
+  for (const m of Object.values(hooks.mutations)) {
+    m.mutate.mockReset();
+    m.reset.mockReset();
+    m.isPending = false;
+    m.error = null;
+  }
+  writeText.mockClear();
+  Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+});
+afterEach(cleanup);
+
+describe("SiteDataPane", () => {
+  it("titles the topic and lists each data key and log stream, with the footer", async () => {
+    await renderLoaded();
+    expect(screen.getByRole("heading", { name: "Data (Narratives run)" })).toBeTruthy();
+    expect(screen.getByText("status")).toBeTruthy();
+    expect(screen.getByText("json")).toBeTruthy();
+    expect(screen.getByText("log: build")).toBeTruthy();
+    expect(screen.getByText("2 lines")).toBeTruthy();
+    expect(screen.getByText(/2 keys and logs/)).toBeTruthy();
+    // The reads are the manager's, for this site.
+    expect(hooks.fetchSiteData).toHaveBeenCalledWith({ kind: "manager", ecosystemId: "eco-1", slug: "narratives-run" });
+  });
+
+  it("says so when nothing has been pushed", async () => {
+    hooks.fetchSiteData.mockResolvedValue({ data: {}, documents: [] });
+    hooks.fetchSiteLogStreams.mockResolvedValue([]);
+    renderPane();
+    expect(await screen.findByText("No data yet")).toBeTruthy();
+    expect(screen.getByText("Nothing has been pushed to this site.")).toBeTruthy();
+  });
+
+  it("shows a failed read with Try again", async () => {
+    hooks.fetchSiteData.mockRejectedValue(new Error("Internal server error"));
+    renderPane();
+    expect(await screen.findByText("Couldn't load this site's data")).toBeTruthy();
+    expect(screen.getByText("Internal server error")).toBeTruthy();
+    hooks.fetchSiteData.mockResolvedValue(DATA);
+    fireEvent.click(button("Try again"));
+    expect(await screen.findByText("status")).toBeTruthy();
+  });
+
+  it("holds View, Copy push command and Clear… until a row is selected", async () => {
+    await renderLoaded();
+    expect(button("View").disabled).toBe(true);
+    expect(button("Copy push command").disabled).toBe(true);
+    expect(button("Clear…").disabled).toBe(true);
+    select("status");
+    expect(button("View").disabled).toBe(false);
+    expect(button("Copy push command").disabled).toBe(false);
+    expect(button("Clear…").disabled).toBe(false);
+  });
+
+  it("View shows a key's value as text", async () => {
+    await renderLoaded();
+    select("status");
+    fireEvent.click(button("View"));
+    const dialog = screen.getByRole("dialog");
+    expect(within(dialog).getByText("status")).toBeTruthy();
+    expect(dialog.querySelector("pre")!.textContent).toBe(JSON.stringify(DATA.data.status, null, 2));
+  });
+
+  it("View on a log stream reads and shows its lines", async () => {
+    await renderLoaded();
+    select("log: build");
+    fireEvent.click(button("View"));
+    const dialog = screen.getByRole("dialog");
+    await waitFor(() => expect(dialog.querySelector("pre")!.textContent).toBe("Build started\nBuild finished"));
+    expect(hooks.fetchSiteLogLines).toHaveBeenCalledWith(
+      { kind: "manager", ecosystemId: "eco-1", slug: "narratives-run" },
+      "build",
+    );
+  });
+
+  it("copies a log stream's append command", async () => {
+    await renderLoaded();
+    select("log: build");
+    fireEvent.click(button("Copy push command"));
+    await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
+    const command = writeText.mock.calls[0]![0] as string;
+    expect(command).toMatch(/^adh sites log append /);
+    expect(command).toContain("narratives-run");
+    expect(command).toContain(" build ");
+  });
+
+  it("copies a key's push command", async () => {
+    await renderLoaded();
+    select("status");
+    fireEvent.click(button("Copy push command"));
+    await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
+    const command = writeText.mock.calls[0]![0] as string;
+    expect(command).toContain("adh sites");
+    expect(command).toContain("narratives-run");
+    expect(command).toContain("status");
+  });
+
+  it("holds Clear… on a log stream, which can't be cleared", async () => {
+    await renderLoaded();
+    select("log: build");
+    expect(button("Clear…").disabled).toBe(true);
+    expect(screen.getByTitle("A log stream can't be cleared")).toBeTruthy();
+  });
+
+  it("holds Clear… on a site that is not active", async () => {
+    hooks.site.current = managed({ state: "inactive" });
+    await renderLoaded();
+    select("status");
+    expect(button("Clear…").disabled).toBe(true);
+    expect(screen.getByTitle("Activate the site to clear its data")).toBeTruthy();
+  });
+
+  it("clears a key only after the confirm", async () => {
+    await renderLoaded();
+    select("status");
+    fireEvent.click(button("Clear…"));
+    expect(hooks.mutations.clearData.mutate).not.toHaveBeenCalled();
+    const dialog = screen.getByRole("dialog");
+    expect(within(dialog).getByText("Clear status?")).toBeTruthy();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Clear" }));
+    expect(hooks.mutations.clearData.mutate).toHaveBeenCalledWith(
+      { slug: "narratives-run", key: "status" },
+      expect.anything(),
+    );
+  });
+
+  it("cancelling the confirm clears nothing", async () => {
+    await renderLoaded();
+    select("status");
+    fireEvent.click(button("Clear…"));
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Cancel" }));
+    expect(hooks.mutations.clearData.mutate).not.toHaveBeenCalled();
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+});

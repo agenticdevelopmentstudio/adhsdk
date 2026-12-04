@@ -1,0 +1,329 @@
+// @vitest-environment jsdom
+// SiteFilesPane: the Files topic. The table's rows (name over path, size, a thumbnail for an
+// image), the empty state, Copy reference and Open on the selected file, Upload… held on a site
+// that is not active, a refused file never uploaded, an accepted one uploaded with a progress row
+// (by the chooser or a drop), a `.md` sent as text/markdown, a server refusal as a sentence on its
+// row, Cancel upload, and Delete only after the confirm. Ported from the SiteFilesSection cases the
+// pane replaced. The data hooks are mocked.
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { AdhManagedSite, AdhSiteFile } from "@adh-sdk/data/adh-sites";
+
+const hooks = vi.hoisted(() => {
+  const mutation = () => ({
+    mutate: vi.fn(),
+    mutateAsync: vi.fn(),
+    reset: vi.fn(),
+    isPending: false,
+    error: null as Error | null,
+  });
+  return {
+    mutations: { uploadFile: mutation(), deleteFile: mutation() },
+    site: { current: null as AdhManagedSite | null },
+    files: { current: [] as AdhSiteFile[] },
+  };
+});
+
+vi.mock("@adh-sdk/data/adh-sites", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@adh-sdk/data/adh-sites")>();
+  return {
+    ...actual,
+    useAdhSiteMutations: () => hooks.mutations,
+    useManagedSite: () => ({
+      data: hooks.site.current ?? undefined,
+      isError: false,
+      error: null,
+      isPending: hooks.site.current === null,
+      refetch: vi.fn(),
+    }),
+    useManagedSiteFiles: () => ({
+      data: hooks.files.current,
+      isPending: false,
+      isError: false,
+      error: null,
+      refetch: vi.fn(),
+    }),
+  };
+});
+
+import { SiteFilesPane } from "../SiteFilesPane";
+import { SitesScopeContext, type SitesScopeValue } from "../sites-scope";
+
+function managed(over: Partial<AdhManagedSite> = {}): AdhManagedSite {
+  return {
+    id: "s1",
+    ecosystemId: "eco-1",
+    owner: { kind: "customer", id: "c1" },
+    address: { ecosystem: "mikefullerton", site: "narratives-run", path: "/mikefullerton/sites/narratives-run" },
+    slug: "narratives-run",
+    title: "Narratives run",
+    description: "",
+    templateKey: "run-monitor",
+    themeKey: "fishlamp",
+    colorMode: "dark",
+    visibility: "ecosystem",
+    state: "active",
+    revision: 1,
+    lifespan: { inactiveAfterMinutes: 1440, restartOnPush: true, archiveAfterMinutes: 1440 },
+    lastActivityAt: null,
+    stateChangedAt: null,
+    schedule: { inactivatesAt: null, archivesAt: null, deletesAt: null },
+    createdBy: "u1",
+    createdAt: null,
+    updatedAt: null,
+    ...over,
+  };
+}
+
+const FILES: AdhSiteFile[] = [
+  {
+    id: "f1",
+    path: "/files/run-diagram.png",
+    contentType: "image/png",
+    sizeBytes: 184 * 1024,
+    status: "ready",
+    updatedAt: null,
+    url: "https://storage.example/run-diagram.png",
+  },
+  {
+    id: "f2",
+    path: "/files/narratives-brief.pdf",
+    contentType: "application/pdf",
+    sizeBytes: 412 * 1024,
+    status: "ready",
+    updatedAt: null,
+    url: "https://storage.example/narratives-brief.pdf",
+  },
+];
+
+function renderPane() {
+  const value: SitesScopeValue = {
+    ecosystemId: "eco-1",
+    canManage: true,
+    owner: "mikefullerton",
+    siteHandle: "mikefullerton",
+    workspaceSlug: "mikefullerton",
+    navigate: vi.fn(),
+    now: Date.parse("2026-12-01T12:00:00Z"),
+  };
+  return render(
+    <SitesScopeContext.Provider value={value}>
+      <SiteFilesPane slug="narratives-run" />
+    </SitesScopeContext.Provider>,
+  );
+}
+
+function choose(...files: File[]) {
+  fireEvent.change(screen.getByLabelText("Choose files"), { target: { files } });
+}
+
+const button = (name: string) => screen.getByRole("button", { name }) as HTMLButtonElement;
+const select = (name: string) => fireEvent.click(screen.getByRole("checkbox", { name: `Select ${name}` }));
+
+/** The variables of the n-th upload call. */
+function uploadVars(n = 0) {
+  return hooks.mutations.uploadFile.mutateAsync.mock.calls[n]![0] as {
+    slug: string;
+    file: File;
+    contentType: string | undefined;
+    signal: AbortSignal;
+    onProgress: (loaded: number, total: number) => void;
+  };
+}
+
+const writeText = vi.fn(async () => undefined);
+
+beforeEach(() => {
+  hooks.site.current = managed();
+  hooks.files.current = FILES;
+  for (const m of Object.values(hooks.mutations)) {
+    m.mutate.mockReset();
+    m.mutateAsync.mockReset();
+    m.reset.mockReset();
+    m.isPending = false;
+    m.error = null;
+  }
+  writeText.mockClear();
+  Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+});
+afterEach(cleanup);
+
+describe("SiteFilesPane", () => {
+  it("titles the topic and lists each file with its name over its path, its size, and a thumbnail for an image", () => {
+    const { container } = renderPane();
+    expect(screen.getByRole("heading", { name: "Files (Narratives run)" })).toBeTruthy();
+    expect(screen.getByText("run-diagram.png")).toBeTruthy();
+    expect(screen.getByText("/files/run-diagram.png")).toBeTruthy();
+    expect(screen.getByText("narratives-brief.pdf")).toBeTruthy();
+    expect(screen.getByText("/files/narratives-brief.pdf")).toBeTruthy();
+    expect(screen.getByText(/2 files/)).toBeTruthy();
+    expect(screen.getByText(/Drop files anywhere on this pane to upload them/)).toBeTruthy();
+    const images = container.querySelectorAll("img");
+    expect(images).toHaveLength(1);
+    expect(images[0]!.getAttribute("src")).toBe("https://storage.example/run-diagram.png");
+  });
+
+  it("says so when there are no files", () => {
+    hooks.files.current = [];
+    renderPane();
+    expect(screen.getByText("No files yet")).toBeTruthy();
+    expect(button("Upload…").disabled).toBe(false);
+  });
+
+  it("holds Copy reference, Open and Delete… until a file is selected", () => {
+    renderPane();
+    expect(button("Copy reference").disabled).toBe(true);
+    expect(button("Open").disabled).toBe(true);
+    expect(button("Delete…").disabled).toBe(true);
+    select("run-diagram.png");
+    expect(button("Copy reference").disabled).toBe(false);
+    expect(button("Open").disabled).toBe(false);
+    expect(button("Delete…").disabled).toBe(false);
+  });
+
+  it("copies the selected file's path as its reference", async () => {
+    renderPane();
+    select("run-diagram.png");
+    fireEvent.click(button("Copy reference"));
+    await waitFor(() => expect(writeText).toHaveBeenCalledWith("/files/run-diagram.png"));
+  });
+
+  it("opens the selected file in a new tab", () => {
+    const open = vi.spyOn(window, "open").mockReturnValue(null);
+    renderPane();
+    select("narratives-brief.pdf");
+    fireEvent.click(button("Open"));
+    expect(open).toHaveBeenCalledWith("https://storage.example/narratives-brief.pdf", "_blank", "noopener");
+    open.mockRestore();
+  });
+
+  it("holds Upload… and the chooser on a site that is not active, and says why", () => {
+    hooks.site.current = managed({ state: "inactive" });
+    renderPane();
+    expect(button("Upload…").disabled).toBe(true);
+    expect((screen.getByLabelText("Choose files") as HTMLInputElement).disabled).toBe(true);
+    expect(screen.getByText(/Activate the site to add files/)).toBeTruthy();
+    expect(screen.queryByText(/Drop files anywhere/)).toBeNull();
+  });
+
+  it("ignores a drop on a site that is not active", () => {
+    hooks.site.current = managed({ state: "inactive" });
+    const { container } = renderPane();
+    const png = new File(["png"], "mark.png", { type: "image/png" });
+    fireEvent.drop(container.firstElementChild!, { dataTransfer: { files: [png] } });
+    expect(hooks.mutations.uploadFile.mutateAsync).not.toHaveBeenCalled();
+    expect(screen.queryByText("mark.png")).toBeNull();
+  });
+
+  it("never uploads a refused file, says why on its row, and Dismiss drops the row", () => {
+    renderPane();
+    choose(new File(["zip"], "app.zip", { type: "application/zip" }));
+    expect(screen.getByText("app.zip isn't an image, PDF or text file.")).toBeTruthy();
+    expect(hooks.mutations.uploadFile.mutateAsync).not.toHaveBeenCalled();
+    select("app.zip");
+    fireEvent.click(button("Dismiss"));
+    expect(screen.queryByText("app.zip isn't an image, PDF or text file.")).toBeNull();
+  });
+
+  it("uploads an accepted file with a progress row that tracks the upload", () => {
+    hooks.mutations.uploadFile.mutateAsync.mockReturnValue(new Promise(() => {}));
+    renderPane();
+    const png = new File(["png"], "mark.png", { type: "image/png" });
+    choose(png, new File(["zip"], "app.zip", { type: "application/zip" }));
+    expect(hooks.mutations.uploadFile.mutateAsync).toHaveBeenCalledTimes(1);
+    const vars = uploadVars();
+    expect(vars.slug).toBe("narratives-run");
+    expect(vars.file).toBe(png);
+    expect(vars.contentType).toBe("image/png");
+    const bar = screen.getByRole("progressbar", { name: "Uploading mark.png" });
+    expect(screen.getByText("Uploading…")).toBeTruthy();
+    act(() => vars.onProgress(50, 100));
+    expect(bar.getAttribute("aria-valuenow")).toBe("50");
+  });
+
+  it("uploads a file dropped on the pane", () => {
+    hooks.mutations.uploadFile.mutateAsync.mockReturnValue(new Promise(() => {}));
+    const { container } = renderPane();
+    const png = new File(["png"], "mark.png", { type: "image/png" });
+    fireEvent.drop(container.firstElementChild!, { dataTransfer: { files: [png] } });
+    expect(hooks.mutations.uploadFile.mutateAsync).toHaveBeenCalledTimes(1);
+    expect(uploadVars().file).toBe(png);
+  });
+
+  // A file accepted by its extension is sent under that extension's type.
+  it("sends a .md the browser gave no type as text/markdown", () => {
+    hooks.mutations.uploadFile.mutateAsync.mockReturnValue(new Promise(() => {}));
+    renderPane();
+    const md = new File(["# Notes"], "notes.md", { type: "" });
+    choose(md);
+    expect(hooks.mutations.uploadFile.mutateAsync).toHaveBeenCalledTimes(1);
+    expect(uploadVars().file).toBe(md);
+    expect(uploadVars().contentType).toBe("text/markdown");
+  });
+
+  it("drops the progress row when the upload lands", async () => {
+    hooks.mutations.uploadFile.mutateAsync.mockResolvedValue({});
+    renderPane();
+    choose(new File(["png"], "mark.png", { type: "image/png" }));
+    await waitFor(() => expect(screen.queryByRole("progressbar", { name: "Uploading mark.png" })).toBeNull());
+  });
+
+  it("shows a server refusal as a sentence on its row", async () => {
+    hooks.mutations.uploadFile.mutateAsync.mockRejectedValue(
+      Object.assign(new Error("quota"), { code: "quota_exceeded" }),
+    );
+    renderPane();
+    choose(new File(["png"], "mark.png", { type: "image/png" }));
+    expect(await screen.findByText("mark.png would put this site over its storage limit.")).toBeTruthy();
+    expect(screen.getByText("Failed")).toBeTruthy();
+    select("mark.png");
+    fireEvent.click(button("Dismiss"));
+    expect(screen.queryByText("mark.png would put this site over its storage limit.")).toBeNull();
+  });
+
+  it("Cancel upload aborts an upload in flight, and the row goes", async () => {
+    hooks.mutations.uploadFile.mutateAsync.mockImplementation(
+      ({ signal }: { signal: AbortSignal }) =>
+        new Promise((_, reject) => {
+          signal.addEventListener("abort", () => reject(Object.assign(new Error("aborted"), { name: "AbortError" })));
+        }),
+    );
+    renderPane();
+    choose(new File(["png"], "mark.png", { type: "image/png" }));
+    select("mark.png");
+    fireEvent.click(button("Cancel upload"));
+    expect(uploadVars().signal.aborted).toBe(true);
+    await waitFor(() => expect(screen.queryByText("mark.png")).toBeNull());
+  });
+
+  it("deletes a file only after the confirm", () => {
+    renderPane();
+    select("run-diagram.png");
+    fireEvent.click(button("Delete…"));
+    expect(hooks.mutations.deleteFile.mutate).not.toHaveBeenCalled();
+    const dialog = screen.getByRole("dialog");
+    expect(within(dialog).getByText("Delete run-diagram.png?")).toBeTruthy();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
+    expect(hooks.mutations.deleteFile.mutate).toHaveBeenCalledWith(
+      { slug: "narratives-run", fileId: "f1" },
+      expect.anything(),
+    );
+  });
+
+  it("cancelling the confirm deletes nothing", () => {
+    renderPane();
+    select("run-diagram.png");
+    fireEvent.click(button("Delete…"));
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Cancel" }));
+    expect(hooks.mutations.deleteFile.mutate).not.toHaveBeenCalled();
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("keeps a failed delete's message in the confirm", () => {
+    hooks.mutations.deleteFile.error = new Error("File is in use");
+    renderPane();
+    select("run-diagram.png");
+    fireEvent.click(button("Delete…"));
+    expect(within(screen.getByRole("dialog")).getByText("File is in use")).toBeTruthy();
+  });
+});

@@ -1,0 +1,5 @@
+/* The ui package's stylesheet, with Tailwind told to scan the panes' sources and the ui package's
+   (the fixture's Vite root is e2e/fixture, outside both). */
+@import "@adh-sdk/ui/styles/globals.css";
+@source "../../src";
+@source "../../node_modules/@adh-sdk/ui/src";
