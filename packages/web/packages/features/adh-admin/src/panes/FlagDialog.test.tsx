@@ -8,7 +8,9 @@ import { FlagDialog } from "./FeatureFlagsPane";
 // without a real network call or a react-query provider.
 const createAsync = vi.fn();
 const updateAsync = vi.fn();
-vi.mock("../api/admin", () => ({
+// `flagRef` is pure (a flag's write address), so the real one is kept.
+vi.mock("../api/admin", async (importOriginal) => ({
+  flagRef: (await importOriginal<typeof import("../api/admin")>()).flagRef,
   useCreateFlag: () => ({ mutateAsync: createAsync }),
   useUpdateFlag: () => ({ mutateAsync: updateAsync }),
 }));
@@ -21,7 +23,7 @@ afterEach(() => {
   updateAsync.mockReset();
 });
 
-const BETA = { id: 1, key: "beta", description: "Beta features", enabled: true };
+const BETA = { id: 1, key: "beta", description: "Beta features", enabled: true, scope: "system" };
 
 function saveButton() {
   return screen.getByRole("button", { name: "Save" }) as HTMLButtonElement;
@@ -190,7 +192,7 @@ describe("editing — the row's own values, and only what changed", () => {
     fireEvent.change(descriptionField(), { target: { value: "Beta, revised" } });
     fireEvent.click(saveButton());
     expect(updateAsync).toHaveBeenCalledWith({
-      id: 1,
+      ref: { scope: "system", id: 1 },
       changes: { description: "Beta, revised" },
     });
   });
@@ -200,7 +202,10 @@ describe("editing — the row's own values, and only what changed", () => {
     edit();
     fireEvent.change(keyField(), { target: { value: "beta_renamed" } });
     fireEvent.click(saveButton());
-    expect(updateAsync).toHaveBeenCalledWith({ id: 1, changes: { key: "beta_renamed" } });
+    expect(updateAsync).toHaveBeenCalledWith({
+      ref: { scope: "system", id: 1 },
+      changes: { key: "beta_renamed" },
+    });
   });
 
   it("never creates while editing", () => {
@@ -261,5 +266,40 @@ describe("the hidden default submit button", () => {
     expect(hiddenSubmit.disabled).toBe(true);
     fireEvent.click(hiddenSubmit);
     expect(createAsync).toHaveBeenCalledTimes(1);
+  });
+});
+
+// A hub flag (listed with id 0) lives in the hub ecosystem's table, whose route keeps the key
+// immutable: the dialog locks the key and addresses the write by key, never by the id 0 all hub
+// flags share.
+describe("editing a hub flag", () => {
+  const HUB_FLAG = { id: 0, key: "signup_open", description: "Allow new accounts", enabled: true, scope: "hub" };
+
+  function editHub() {
+    render(
+      <FlagDialog
+        open
+        flag={HUB_FLAG as never}
+        existingKeys={["signup_open", "beta"]}
+        onClose={vi.fn()}
+        onDirtyChange={vi.fn()}
+      />,
+    );
+  }
+
+  it("locks the key", () => {
+    editHub();
+    expect((keyField() as HTMLInputElement).disabled).toBe(true);
+  });
+
+  it("writes by key on the hub route", () => {
+    updateAsync.mockResolvedValue(undefined);
+    editHub();
+    fireEvent.change(descriptionField(), { target: { value: "Allow sign-ups" } });
+    fireEvent.click(saveButton());
+    expect(updateAsync).toHaveBeenCalledWith({
+      ref: { scope: "hub", key: "signup_open" },
+      changes: { description: "Allow sign-ups" },
+    });
   });
 });
