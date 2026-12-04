@@ -223,4 +223,26 @@ describe("writeWorkspaceBootstrap", () => {
     writeWorkspaceBootstrap(client, T, b, 1_000);
     expect(client.getQueryData(keys.hubEco)).toBe("newer");
   });
+
+  it("also files the answer and the per-slug ecosystem keys under a requested slug that differs", () => {
+    const client = new QueryClient();
+    writeWorkspaceBootstrap(client, T, b, 1_000, "Acme");
+    expect(client.getQueryData(workspaceBootstrapKey(T, "Acme"))).toEqual(b);
+    expect(client.getQueryData(workspaceDefaultEcosystemKey(T, "Acme"))).toEqual({ id: "eco-1", canManage: false });
+    expect(client.getQueryData(workspaceHubEcosystemKey(T, "Acme"))).toBe("hub-1");
+    // The resolved slug's keys are written as before.
+    expect(client.getQueryData(workspaceBootstrapKey(T, "acme"))).toEqual(b);
+    expect(client.getQueryData(keys.hubEco)).toBe("hub-1");
+  });
+
+  it("files only the answer under the home selector, and nothing extra for the same slug", () => {
+    const client = new QueryClient();
+    writeWorkspaceBootstrap(client, T, b, 1_000, HOME_WORKSPACE);
+    expect(client.getQueryData(workspaceBootstrapKey(T, HOME_WORKSPACE))).toEqual(b);
+    expect(client.getQueryState(workspaceDefaultEcosystemKey(T, HOME_WORKSPACE))).toBeUndefined();
+    expect(client.getQueryState(workspaceHubEcosystemKey(T, HOME_WORKSPACE))).toBeUndefined();
+    const same = new QueryClient();
+    writeWorkspaceBootstrap(same, T, b, 1_000, "acme");
+    expect(same.getQueryCache().getAll()).toHaveLength(Object.keys(keys).length + 1);
+  });
 });
