@@ -88,12 +88,24 @@ function chipTarget(doc: SiteDocument, type: string, selectedId: string | null):
   return { refused: "This element cannot be added here." };
 }
 
-/** A row's one-line preview: its `text`, `title` or `label` prop, when that is a literal. */
+/** What a title or subtitle with no text draws instead: the site's own title or description. */
+const SITE_HEADING_HINTS: Readonly<Record<string, string>> = {
+  title: "(site title)",
+  subtitle: "(site description)",
+};
+
+/**
+ * A row's one-line preview: its `text`, `title` or `label` prop, when that is a literal. A title
+ * or subtitle with no text at all (not even a binding) previews as the site heading it draws.
+ */
 function previewOf(element: SiteElement): string | null {
   for (const name of ["text", "title", "label"]) {
     const value = element.props[name];
-    if (typeof value === "string" && value !== "") return value;
+    if (typeof value === "string" && value.trim() !== "") return value;
   }
+  const text = element.props.text;
+  const textless = text === undefined || text === null || (typeof text === "string" && text.trim() === "");
+  if (textless && Object.hasOwn(SITE_HEADING_HINTS, element.type)) return SITE_HEADING_HINTS[element.type] ?? null;
   return null;
 }
 

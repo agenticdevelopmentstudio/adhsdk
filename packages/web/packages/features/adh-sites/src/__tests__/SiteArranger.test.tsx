@@ -69,7 +69,8 @@ describe("SiteArranger", () => {
     const doc = lastDocument(onChange);
     expect(doc.root).toEqual(["title-1"]);
     expect(doc.elements["title-1"]?.type).toBe("title");
-    expect(page().getByRole("button", { name: "Title", pressed: true })).toBeInTheDocument();
+    // A new title has no text, so its row previews the site heading it draws.
+    expect(page().getByRole("button", { name: /^Title\s*\(site title\)$/, pressed: true })).toBeInTheDocument();
     expect(page().getByText(/1 element ·/)).toBeInTheDocument();
   });
 
@@ -82,6 +83,26 @@ describe("SiteArranger", () => {
     const doc = lastDocument(onChange);
     expect(doc.root).toEqual(["card-1"]);
     expect(doc.elements["card-1"]?.children).toEqual(["badge-1"]);
+  });
+
+  it("previews a title and subtitle with no text as the site heading they draw", () => {
+    const textless: SiteDocument = {
+      schemaVersion: 1,
+      root: ["title-1", "subtitle-1"],
+      elements: {
+        "title-1": { type: "title", props: {} },
+        "subtitle-1": { type: "subtitle", props: {} },
+      },
+    };
+    render(<Harness initial={textless} onChange={vi.fn()} />);
+    expect(page().getByText("(site title)")).toBeInTheDocument();
+    expect(page().getByText("(site description)")).toBeInTheDocument();
+  });
+
+  it("previews literal title text, not the site hint", () => {
+    render(<Harness initial={TWO} onChange={vi.fn()} />);
+    expect(page().getByText("Narratives run")).toBeInTheDocument();
+    expect(page().queryByText("(site title)")).toBeNull();
   });
 
   it("reorders with Move down", () => {
@@ -114,7 +135,8 @@ describe("SiteArranger", () => {
     render(<Harness initial={TWO} onChange={onChange} sampleData={{ heading: "Hello from data" }} />);
     fireEvent.click(page().getByRole("button", { name: /^Title/ }));
 
-    const literal = settings().getByRole("textbox", { name: /^Text\s*\(required\)$/ });
+    // A title's text is optional (left out, the page draws the site's title), so it has no marker.
+    const literal = settings().getByRole("textbox", { name: "Text" });
     fireEvent.change(literal, { target: { value: "December run" } });
     expect(lastDocument(onChange).elements["title-1"]?.props.text).toBe("December run");
 
