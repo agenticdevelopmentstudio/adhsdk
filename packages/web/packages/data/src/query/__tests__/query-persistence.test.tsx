@@ -248,11 +248,14 @@ describe('restore', () => {
 describe('a change of user', () => {
   it('query-cache-034 a change to another subject deletes the previous entry and restores the next', async () => {
     idb.data.set('rq:user-1', entry({ sub: 'user-1', buster: '1:b1' }))
-    idb.data.set('rq:user-2', entry({ sub: 'user-2', buster: '1:b1', rows: [{ id: 'ws-2' }] }))
     const mod = await freshQueryModule()
     const client = mod.getToolkitQueryClient()
     mod.configureQueryPersistence({ buster: 'b1' })
     await waitFor(() => expect(client.getQueryData(['workspaces'])).toEqual([{ id: 'ws-1' }]))
+    // 'user-2's entry is stored only now, after configuring swept every entry but 'user-1's
+    // (persistence-sweep): user-2 signed in and wrote it from another tab.
+    await flush()
+    idb.data.set('rq:user-2', entry({ sub: 'user-2', buster: '1:b1', rows: [{ id: 'ws-2' }] }))
 
     h.subject = 'user-2'
     h.listeners[0]!()
