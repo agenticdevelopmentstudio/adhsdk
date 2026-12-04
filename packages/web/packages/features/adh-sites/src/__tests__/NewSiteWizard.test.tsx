@@ -450,10 +450,22 @@ describe("NewSiteWizard", () => {
     expect(footerError()).toHaveTextContent(
       "The site was not created: the slug narratives-run was taken a moment ago. Go back to Name and choose another.",
     );
+    // The refused slug is not sent again.
+    expect(button("Create site")).toBeDisabled();
+    fireEvent.click(button("Create site"));
+    expect(hooks.create.mutate).toHaveBeenCalledTimes(1);
+
     fireEvent.click(button("Back"));
     expect(currentStep()).toBe("Name");
     expect(screen.getByText("A site already uses that address.")).toBeInTheDocument();
     expect(button("Next")).toBeDisabled();
+
+    // A new slug returns to Access with no word of the old one, and Create site armed.
+    fireEvent.change(screen.getByLabelText("Slug"), { target: { value: "narratives-run-2" } });
+    fireEvent.click(button("Next"));
+    expect(currentStep()).toBe("Access and lifespan");
+    expect(footerError()).toBeNull();
+    expect(button("Create site")).toBeEnabled();
   });
 
   it("shows any other failed create's message above the footer, with every choice kept", () => {

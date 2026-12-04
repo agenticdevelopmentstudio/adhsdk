@@ -144,6 +144,9 @@ export function NewSiteWizard({ initialTemplateKey, takenSlugs, onClose, onCreat
   function back() {
     const i = steps.indexOf(step);
     if (i > 0) setStep(steps[i - 1]!);
+    // A failed create belongs to the attempt on Access: leaving it drops the message, so a slug
+    // changed on Name never returns to an error about the old one.
+    setCreateError(null);
   }
 
   async function checkLayout() {
@@ -204,7 +207,12 @@ export function NewSiteWizard({ initialTemplateKey, takenSlugs, onClose, onCreat
               onClick: () => void checkLayout(),
             }
           : step === "access"
-            ? { label: create.isPending ? "Creating…" : "Create site", onClick: submit }
+            ? {
+                label: create.isPending ? "Creating…" : "Create site",
+                // A slug the server already refused is not sent again.
+                disabled: slugProblem !== null,
+                onClick: submit,
+              }
             : {
                 label: (
                   <>

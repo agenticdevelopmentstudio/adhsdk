@@ -133,5 +133,6 @@
 | adh-sites-130 | settings-draws-at-once | the dialog drew from the list row and the title was edited; then the site's first read fails | the dialog stays with the edited title, "Couldn't read the site: <the error>" above the footer, and Layout reads "The layout shows once the site can be read." (SiteSettingsDialog.test.tsx) |
 | adh-sites-131 | danger-zone | the title edited and not saved; Danger zone, Archive…, then Archive in its confirm; the call succeeds | `setState(archived)`; the confirm closes, the settings dialog stays open with the edited title and no navigation; Cancel then raises "Discard unsaved changes?" (SiteSettingsDialog.test.tsx) |
 | adh-sites-132 | wizard-arrange | Custom: an element placed, Next, and the check not yet answered | "Checking…"; Back and Cancel disabled and Back does nothing; once the check passes, Access and lifespan with Back enabled (NewSiteWizard.test.tsx) |
+| adh-sites-133 | wizard-create-refused | `create` refused 409 `slug_taken`; press Create site again; Back, change the slug, Next | Create site disabled and `create` sent once; back on Access and lifespan, no error above the footer and Create site enabled (NewSiteWizard.test.tsx) |
 
 Vectors 111 to 114 test the push commands per part and the waiting states that adh-sites-ui phase 6 builds. Until then they are targets with no test.
