@@ -5991,7 +5991,26 @@
       "rdid": "adhsdk.ingredient.integrations.service.mail-command-support"
     },
     "3dadb531-590c-421d-910b-7b1363b54a6d": {
-      "implementations": [],
+      "implementations": [
+        {
+          "conformance": {
+            "hash": "sha256:65f22a0aa2f502385a5be6dad543d043a684926ddbda50f96b480df5358e9b88",
+            "state": "confirmed",
+            "version": "1.1.0"
+          },
+          "location": "packages/web/packages/ui/src/blocks/record-settings-dialog.tsx",
+          "platform": "web"
+        },
+        {
+          "conformance": {
+            "hash": "sha256:c94774904381549e1220d394bc0f12973ea9e0b72e0cb96d6949229476a27283",
+            "state": "confirmed",
+            "version": "1.1.0"
+          },
+          "location": "packages/web/packages/ui/src/blocks/dialog-chrome.tsx",
+          "platform": "web"
+        }
+      ],
       "kind": "recipe",
       "path": "ui/blocks/settings-dialog",
       "rdid": "adhsdk.recipe.ui.blocks.settings-dialog"
@@ -14764,9 +14783,9 @@
       "implementations": [
         {
           "conformance": {
-            "hash": "sha256:9522a4e4b2536e23f5edebb38408c34626e76494f75cb8918febfd043b3d3f29",
+            "hash": "sha256:13a3429ca615ed4ec521b5e6facba90999f307b8b100593c2095af3b99b44324",
             "state": "confirmed",
-            "version": "1.4.3"
+            "version": "1.4.4"
           },
           "location": "packages/web/packages/adh-ui/src/blocks/delete-entity-section.tsx",
           "platform": "web"
@@ -16650,6 +16669,22 @@
       "kind": "ingredient",
       "path": "status/dashboard/logic/snapshot-staleness",
       "rdid": "adhsdk.ingredient.status.dashboard.logic.snapshot-staleness"
+    },
+    "ac2df2de-29a8-4dc3-84db-68ac1e3da1e1": {
+      "implementations": [
+        {
+          "conformance": {
+            "hash": "sha256:7434fc425d1b88ce28a9effffefb5ccc2cf827bf0e4da2444a3675798c6f8df5",
+            "state": "confirmed",
+            "version": "1.0.0"
+          },
+          "location": "packages/web/packages/ui/src/blocks/typed-confirm-dialog.tsx",
+          "platform": "web"
+        }
+      ],
+      "kind": "recipe",
+      "path": "ui/blocks/typed-confirm-dialog",
+      "rdid": "adhsdk.recipe.ui.blocks.typed-confirm-dialog"
     },
     "ac5b0100-ea5d-4abf-a9aa-11a477878514": {
       "implementations": [
@@ -18876,9 +18911,9 @@
       "implementations": [
         {
           "conformance": {
-            "hash": "sha256:c10a9bb1057f18aa3c6b35794cab2d37ccbec8c365ee3df38e8d4356882e5ff6",
+            "hash": "sha256:6a477413f45695a1c2e54e7ea65ae10d650eda3de1b590bcdad69a8986acd0c2",
             "state": "confirmed",
-            "version": "2.2.0"
+            "version": "2.3.0"
           },
           "location": "packages/web/packages/features/adh-sites/src/",
           "platform": "web"
@@ -24483,7 +24518,17 @@
       "rdid": "adhsdk.ingredient.registry-profile.service-list"
     },
     "fe16d4e0-8d92-4c13-a273-2abadb1707c2": {
-      "implementations": [],
+      "implementations": [
+        {
+          "conformance": {
+            "hash": "sha256:e66e62c29c5c58fd2b8a206cad780a597a93fcf2158d46ced1a5749cc4fefbb2",
+            "state": "confirmed",
+            "version": "1.1.0"
+          },
+          "location": "packages/web/packages/ui/src/blocks/multi-step-dialog.tsx",
+          "platform": "web"
+        }
+      ],
       "kind": "recipe",
       "path": "ui/blocks/multi-step-dialog",
       "rdid": "adhsdk.recipe.ui.blocks.multi-step-dialog"

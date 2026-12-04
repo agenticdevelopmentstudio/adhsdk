@@ -27,8 +27,10 @@
   `actionVerb.reversible` is `true`.
 - **React/Web**: `packages/web/packages/adh-ui/src/blocks/delete-entity-section.tsx`
   (`"use client"`), exported via `@adh-sdk/adh-ui/blocks/delete-entity-section`.
-  Composes `Disclosure`, `Button`, `Dialog` (+ `DialogHeader`/`Title`/`Description`/
-  `Footer`), `Input`, and `Label`, with the `Trash2`/`TriangleAlert`/`Archive`
+  Composes `Disclosure`, `Button` and `Dialog` (+ `DialogHeader`/`Title`/`Description`/
+  `Footer`) for the warn phase, and renders the type-to-confirm phase as the shared
+  `TypedConfirmDialog` (`@adh-sdk/ui/blocks/typed-confirm-dialog`, [adhsdk.recipe.ui.blocks.typed-confirm-dialog](cookbook:ac2df2de-29a8-4dc3-84db-68ac1e3da1e1)),
+  which owns the typed value, the busy lock and the inline error; with the `Trash2`/`TriangleAlert`/`Archive`
   glyphs from `lucide-react`. Props: `entityNoun`, `confirmValue`, `childEntities`,
   `onConfirm: () => Promise<void>`, optional `description`, and optional
   `actionVerb: { imperative, gerund, reversible? }` (default `{ imperative:

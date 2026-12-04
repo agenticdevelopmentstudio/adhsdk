@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
 // AdhSitesFeature's new views: `["new"]` draws the wizard over the list for a manager and the list
-// only for a member; `["new", "progress"]` opens the wizard on Name; `[slug, "layout"]` draws the
-// layout pane. The rail stack is a pass-through that draws each row and the level's `+` as the
-// rail does (named `<newLabel>`, or `<newLabel> (<reason>)` while disabled); the data hooks are
-// mocked, the gallery's thumbnails are not drawn, and the layout pane is a stand-in (its own test
-// covers it).
+// only for a member; `["new", "progress"]` opens the wizard on Name; `[slug, "settings"]` and
+// `[slug, "layout"]` draw the site's page with the settings dialog over it, on General or Layout,
+// for a manager only. The rail stack is a pass-through that draws each row and the level's `+` as
+// the rail does (named `<newLabel>`, or `<newLabel> (<reason>)` while disabled); the data hooks are
+// mocked, the gallery's thumbnails are not drawn, and the settings dialog is a stand-in (its own
+// test covers it).
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -127,8 +128,10 @@ vi.mock("@adh-sdk/site-renderer", async (importOriginal) => {
   return { ...actual, SiteRenderer: () => null };
 });
 
-vi.mock("../SiteLayoutPane", () => ({
-  SiteLayoutPane: ({ slug }: { slug: string }) => <div data-testid="layout-pane">{slug}</div>,
+vi.mock("../SiteSettingsDialog", () => ({
+  SiteSettingsDialog: ({ slug, initialSection }: { slug: string; initialSection?: string }) => (
+    <div data-testid="settings-dialog">{`${slug} ${initialSection ?? ""}`}</div>
+  ),
 }));
 
 import { AdhSitesFeature } from "../AdhSitesFeature";
@@ -165,7 +168,16 @@ function renderFeature(path: string[]) {
   return render(<AdhSitesFeature workspaceSlug="acme" path={path} navigate={navigate} />);
 }
 
-const heading = (name: string) => screen.queryByRole("heading", { name });
+/** The wizard's current step, read from its track, or null when no wizard is drawn. */
+function wizardStep(): string | null {
+  const li = document.querySelector('[role="dialog"] [aria-current="step"]');
+  if (!li) return null;
+  return [...li.childNodes]
+    .filter((node) => !(node instanceof HTMLElement))
+    .map((node) => node.textContent ?? "")
+    .join("")
+    .trim();
+}
 
 beforeEach(() => {
   hooks.canManage = true;
@@ -184,11 +196,11 @@ beforeEach(() => {
 
 afterEach(cleanup);
 
-describe("AdhSitesFeature new and layout views", () => {
+describe("AdhSitesFeature new, settings and layout views", () => {
   it("draws the wizard over the list for a manager at [\"new\"], on Starting point", () => {
     renderFeature(["new"]);
-    expect(heading("Choose a starting point")).toBeInTheDocument();
-    // The wizard is modal, so the rail under it is out of the accessibility tree but still drawn.
+    expect(wizardStep()).toBe("Starting point");
+    // The wizard may be modal, so the rail under it can be out of the accessibility tree but is still drawn.
     expect(screen.getByRole("button", { name: "Rail: Narratives run", hidden: true })).toBeInTheDocument();
     expect(screen.getByTestId("rail-selected").textContent).toBe("");
   });
@@ -196,21 +208,30 @@ describe("AdhSitesFeature new and layout views", () => {
   it("draws the list only for a member at [\"new\"]", () => {
     hooks.canManage = false;
     renderFeature(["new"]);
-    expect(heading("Choose a starting point")).not.toBeInTheDocument();
-    expect(heading("Name")).not.toBeInTheDocument();
+    expect(wizardStep()).toBeNull();
     expect(screen.getByRole("button", { name: "Rail: Narratives run" })).toBeInTheDocument();
   });
 
   it("opens the wizard on Name for [\"new\", \"progress\"]", () => {
     renderFeature(["new", "progress"]);
-    expect(heading("Name")).toBeInTheDocument();
-    expect(heading("Choose a starting point")).not.toBeInTheDocument();
+    expect(wizardStep()).toBe("Name");
   });
 
-  it("draws the layout pane for [slug, \"layout\"] and selects the slug in the rail", () => {
+  it("opens the settings dialog on Layout for [slug, \"layout\"] and selects the slug in the rail", () => {
     renderFeature(["narratives-run", "layout"]);
-    expect(screen.getByTestId("layout-pane").textContent).toBe("narratives-run");
+    expect(screen.getByTestId("settings-dialog").textContent).toBe("narratives-run layout");
     expect(screen.getByTestId("rail-selected").textContent).toBe("narratives-run");
+  });
+
+  it("opens the settings dialog on General for [slug, \"settings\"]", () => {
+    renderFeature(["narratives-run", "settings"]);
+    expect(screen.getByTestId("settings-dialog").textContent).toBe("narratives-run general");
+  });
+
+  it("opens no settings dialog for a member", () => {
+    hooks.canManage = false;
+    renderFeature(["narratives-run", "settings"]);
+    expect(screen.queryByTestId("settings-dialog")).toBeNull();
   });
 
   it("opens [\"new\"] from the level's + for a manager, and keeps a member's disabled with its reason", () => {
@@ -306,7 +327,7 @@ describe("AdhSitesFeature scoped to a named ecosystem", () => {
   it("opens the new site wizard there, as its manager, even where the workspace says member", () => {
     hooks.canManage = false;
     renderScoped(["new"]);
-    expect(heading("Choose a starting point")).toBeInTheDocument();
+    expect(wizardStep()).toBe("Starting point");
   });
 
   it("says Sites is off for that ecosystem, not for the workspace, when the ecosystem's is off", () => {

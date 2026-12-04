@@ -116,7 +116,7 @@
   **Approved**: yes
 
 - **Decision**: Settings is a dialog over the page, built to the settings-dialog block, with Layout as one of its sections; there is no settings page and no layout page.
-  **Rationale**: A site's settings are a short bounded set, edited beside the site, which stays in view behind the dialog. Teams, Organizations and Ecosystems keep their settings panes, because theirs are places with sub-topics. Phase 5 builds the dialog; until then the settings and the layout are two interim full panes, so phase 4 could land the topics without waiting for it.
+  **Rationale**: A site's settings are a short bounded set, edited beside the site, which stays in view behind the dialog. Teams, Organizations and Ecosystems keep their settings panes, because theirs are places with sub-topics. Phase 4 shipped two interim full panes so the topics could land first; phase 5 replaced them with the dialog.
   **Approved**: yes
 
 - **Decision**: The retention for archived sites is 1 to 90 days in the dialog, set for every site at once from the Archived bar.

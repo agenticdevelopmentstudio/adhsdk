@@ -1,6 +1,6 @@
 "use client"
 
-// The pieces the two fixed-size dialogs share (SettingsDialog and MultiStepDialog): their one
+// The pieces the two fixed-size dialogs share (RecordSettingsDialog and MultiStepDialog): their one
 // size, the "?" help control in the header, and the error line above the footer. Each is written
 // once here so the two dialogs read as one family.
 

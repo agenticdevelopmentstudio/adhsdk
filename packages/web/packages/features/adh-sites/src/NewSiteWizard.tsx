@@ -1,16 +1,17 @@
 "use client";
 
-// The new site wizard: one dialog over the sites list, in five steps. Starting point (the template
-// gallery), Name, Arrange (Custom only; a template skips it), Access and lifespan, and Done.
+// The new site wizard: one MultiStepDialog over the sites list. Starting point (the template
+// gallery), Name, Arrange (listed only while Custom is chosen), Access and lifespan, and Done.
 // Create sends `templateKey` for a template and `document` for Custom, never both; the backend
 // fills a template's document itself. The slug is checked here first (`siteSlugProblem`, against
-// the ecosystem's sites), then by the server: a 409 `slug_taken` (a site in another of the
-// workspace's ecosystems) returns to Name with the error on the slug.
+// the ecosystem's sites), then by the server: a 409 `slug_taken` (a site the lists did not hold
+// yet) stays on Access and lifespan with its error above the footer and marks the slug taken, so
+// Name shows it.
 //
 // The site's address is built from the page's own origin, so staging shows staging's address.
 
 import { useId, useState, type ReactElement, type ReactNode } from "react";
-import { Bot, Clock, ExternalLink, Settings } from "lucide-react";
+import { Bot, Clock, ExternalLink } from "lucide-react";
 import {
   siteRefusalCode,
   useAdhSiteMutations,
@@ -23,23 +24,13 @@ import {
 } from "@adh-sdk/data/adh-sites";
 import { useRailExitGuard } from "@adh-sdk/resource";
 import { elementName, siteTemplates, type SiteDocument, type SiteTemplate } from "@adh-sdk/site-renderer";
-import { StepTrack } from "@adh-sdk/ui/blocks/step-track";
-import { Button } from "@adh-sdk/ui/components/button";
+import { MultiStepDialog } from "@adh-sdk/ui/blocks/multi-step-dialog";
 import { CodeSnippet } from "@adh-sdk/ui/components/code-snippet";
-import {
-  Dialog,
-  DialogBody,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@adh-sdk/ui/components/dialog";
-import { DialogErrorText, ErrorText } from "@adh-sdk/ui/components/error-text";
+import { ErrorText } from "@adh-sdk/ui/components/error-text";
+import type { HelpEntry } from "@adh-sdk/ui/components/help-content";
 import { fieldShellClass, Input } from "@adh-sdk/ui/components/input";
 import { Label } from "@adh-sdk/ui/components/label";
 import { Textarea } from "@adh-sdk/ui/components/textarea";
-import { UnsavedChangesAlert } from "@adh-sdk/ui/components/unsaved-changes-alert";
 import { cn } from "@adh-sdk/ui/lib/utils";
 
 import { siteAddressUrl, usePageOrigin } from "./site-address";
@@ -58,39 +49,34 @@ export interface NewSiteWizardProps {
   initialTemplateKey?: string;
   /** The slugs of the ecosystem's sites, active, inactive and archived: the slug field refuses them. */
   takenSlugs: ReadonlySet<string>;
-  /** Close before Create (Cancel, ×, Escape): back to the list. Asked first when anything was entered. */
+  /** Close before Create (Cancel, ×, Escape, or Discard): back to the list. Asked first when anything was entered. */
   onClose: () => void;
-  /** The site was created and the wizard is leaving for it (Settings, Open site, or closing Done). */
+  /** The site was created and the wizard is leaving for it (Open site, Close, or any close on Done). */
   onCreated: (site: AdhManagedSite) => void;
 }
 
 type Step = "start" | "name" | "arrange" | "access" | "done";
 
-// Short labels, so the track fits on one line at the dialog's width. That Arrange is for Custom
-// only is said where it matters: under the Starting point heading and the Arrange one.
-const STEP_LABELS = ["Starting point", "Name", "Arrange", "Access and lifespan", "Done"] as const;
-const STEP_INDEX: Record<Step, number> = { start: 0, name: 1, arrange: 2, access: 3, done: 4 };
-
-/** Each step's heading and the line under it. */
-const STEP_TEXT: Record<Exclude<Step, "done">, { title: string; description: string }> = {
-  start: {
-    title: "Choose a starting point",
-    description:
-      "Pick a template, or choose Custom to arrange the page yourself (a template skips Arrange). You can change the layout later.",
-  },
-  name: { title: "Name", description: "The title is shown on the page. The slug is its address." },
-  arrange: {
-    title: "Arrange",
-    description:
-      "For a Custom page: add elements from the left, order them in the middle, and set the selected one on the right.",
-  },
-  access: { title: "Access and lifespan", description: "Who can open the site, and how long it stays live." },
+const STEP_LABEL: Record<Step, string> = {
+  start: "Starting point",
+  name: "Name",
+  arrange: "Arrange",
+  access: "Access and lifespan",
+  done: "Done",
 };
 
-// One size from the first step to Done, so the dialog never resizes while it is used: wide
-// enough for Arrange's three columns, and as tall as the screen allows up to 46rem. A step with
-// more than fits scrolls up and down inside DialogBody; the header, track and buttons stay put.
-const WIZARD_SIZE = "flex flex-col sm:h-[min(46rem,90dvh)] sm:w-[min(60rem,calc(100vw-2rem))] sm:max-w-none";
+/** The line under the track on each step. Access and lifespan's sections speak for themselves. */
+const STEP_LINE: Partial<Record<Step, string>> = {
+  start: "Pick what the page starts as. You can change the layout later in Settings.",
+  name: "What the site is called and where it lives.",
+  arrange: "Drag elements into the page and set what each one reads.",
+};
+
+const HELP: HelpEntry = {
+  title: "New site",
+  body:
+    "Pick a template or Custom, name the site, arrange its page (Custom only), and choose who can open it and how long it stays live. Nothing is created until Create site; the layout, access and lifespan can all be changed later in the site's settings.",
+};
 
 const DEFAULT_LIFESPAN: AdhSiteLifespan = {
   inactiveAfterMinutes: SITE_DEFAULT_SPAN_MINUTES,
@@ -99,19 +85,10 @@ const DEFAULT_LIFESPAN: AdhSiteLifespan = {
 };
 
 const SLUG_TAKEN = "A site already uses that address.";
+const SLUG_HINT = "Lower-case letters, numbers and dashes. This is the address, and the name you push data to.";
 
 function templateOf(key: string | null | undefined): SiteTemplate | undefined {
   return key ? siteTemplates.find((template) => template.key === key) : undefined;
-}
-
-/** The line on the Done step that says when the new site goes inactive. */
-function lifespanNote(lifespan: AdhSiteLifespan): string {
-  const { inactiveAfterMinutes, restartOnPush } = lifespan;
-  if (inactiveAfterMinutes === null) return "This site stays active until you make it inactive.";
-  const span = spanLabel(inactiveAfterMinutes);
-  return restartOnPush
-    ? `This site goes inactive ${span} after its last data push.`
-    : `This site goes inactive ${span} after it was created.`;
 }
 
 export function NewSiteWizard({ initialTemplateKey, takenSlugs, onClose, onCreated }: NewSiteWizardProps): ReactElement {
@@ -136,47 +113,37 @@ export function NewSiteWizard({ initialTemplateKey, takenSlugs, onClose, onCreat
   const [serverTaken, setServerTaken] = useState<ReadonlySet<string>>(() => new Set());
   const [createError, setCreateError] = useState<string | null>(null);
   const [created, setCreated] = useState<AdhManagedSite | null>(null);
-  const [leaving, setLeaving] = useState(false);
 
   const template = templateOf(templateKey);
   const isCustom = templateKey === CUSTOM_SITE_TEMPLATE_KEY;
   const slug = slugInput ?? siteSlugFromTitle(title);
   const slugProblem =
     siteSlugProblem(slug, takenSlugs) ?? (serverTaken.has(slug) ? SLUG_TAKEN : null);
-  // The address names the site's ECOSYSTEM. None is shown until the ecosystem's handle is known.
-  const siteUrl = siteHandle ? `${origin}/${siteHandle}/sites/${slug}` : null;
   const host = origin.replace(/^[a-z]+:\/\//, "");
 
+  // Arrange is listed only while Custom is chosen: a template removes it from the track and its
+  // numbering, and choosing Custom again restores it.
+  const steps: Step[] = ["start", "name", ...(isCustom ? (["arrange"] as const) : []), "access", "done"];
+
+  // A template the user picked counts; one handed in by `initialTemplateKey` does not.
   const entered =
+    templateKey !== (initialTemplate?.key ?? null) ||
     title.trim() !== "" ||
     description.trim() !== "" ||
     slugInput !== null ||
     document.root.length > 0;
-  // Leaving by the host's Back or breadcrumb (which unmounts the wizard) asks first, as the
-  // settings and layout panes do; Cancel, × and Escape ask through `requestClose`.
+  // Leaving by the host's Back, a rail selection or a breadcrumb (which unmount the wizard) asks
+  // first; Cancel, × and Escape ask through MultiStepDialog's own guard.
   useRailExitGuard(entered && !created ? { isDirty: () => true } : null);
 
-  function leaveFor(site: AdhManagedSite, where: "site" | "settings") {
+  function openCreated(site: AdhManagedSite) {
     onCreated(site);
-    navigate({ kind: where, slug: site.slug });
-  }
-
-  function requestClose() {
-    if (created) leaveFor(created, "site");
-    else if (entered) setLeaving(true);
-    else onClose();
-  }
-
-  function next() {
-    if (step === "start") setStep("name");
-    else if (step === "name") setStep(isCustom ? "arrange" : "access");
-    else if (step === "arrange") void checkLayout();
+    navigate({ kind: "site", slug: site.slug });
   }
 
   function back() {
-    if (step === "name") setStep("start");
-    else if (step === "arrange") setStep("name");
-    else if (step === "access") setStep(isCustom ? "arrange" : "name");
+    const i = steps.indexOf(step);
+    if (i > 0) setStep(steps[i - 1]!);
   }
 
   async function checkLayout() {
@@ -191,7 +158,7 @@ export function NewSiteWizard({ initialTemplateKey, takenSlugs, onClose, onCreat
         setFaults({ errors: result.errors ?? [], truncated: result.truncated === true });
       }
     } catch (err) {
-      setCheckError(err instanceof Error ? err.message : "Couldn't check the layout.");
+      setCheckError(err instanceof Error && err.message ? err.message : "Couldn't check the layout.");
     } finally {
       setChecking(false);
     }
@@ -211,7 +178,9 @@ export function NewSiteWizard({ initialTemplateKey, takenSlugs, onClose, onCreat
       onError: (err) => {
         if (siteRefusalCode(err) === "slug_taken") {
           setServerTaken((prev) => new Set(prev).add(slug));
-          setStep("name");
+          setCreateError(
+            `The site was not created: the slug ${slug} was taken a moment ago. Go back to Name and choose another.`,
+          );
         } else {
           setCreateError(err.message);
         }
@@ -219,197 +188,159 @@ export function NewSiteWizard({ initialTemplateKey, takenSlugs, onClose, onCreat
     });
   }
 
-  const nextDisabled =
+  const action =
     step === "start"
-      ? template === undefined
+      ? { label: "Next", disabled: template === undefined, onClick: () => setStep("name") }
       : step === "name"
-        ? title.trim() === "" || slugProblem !== null
+        ? {
+            label: "Next",
+            disabled: title.trim() === "" || slugProblem !== null,
+            onClick: () => setStep(isCustom ? "arrange" : "access"),
+          }
         : step === "arrange"
-          ? document.root.length === 0 || checking
-          : false;
+          ? {
+              label: checking ? "Checking…" : "Next",
+              disabled: document.root.length === 0 || checking,
+              onClick: () => void checkLayout(),
+            }
+          : step === "access"
+            ? { label: create.isPending ? "Creating…" : "Create site", onClick: submit }
+            : {
+                label: (
+                  <>
+                    <ExternalLink aria-hidden />
+                    Open site
+                  </>
+                ),
+                onClick: () => {
+                  if (created) openCreated(created);
+                },
+              };
 
-  const heading = step === "done" ? { title: "Done", description: "" } : STEP_TEXT[step];
+  // Each step's failure, above the footer.
+  const error =
+    step === "arrange" ? (
+      faults ? (
+        <LayoutFaults document={document} {...faults} />
+      ) : (
+        checkError
+      )
+    ) : step === "access" ? (
+      createError
+    ) : null;
 
   return (
-    <>
-      <Dialog
-        open
-        onOpenChange={(open) => {
-          if (!open) requestClose();
-        }}
-      >
-        <DialogContent sheetOnPhone className={WIZARD_SIZE}>
-          <StepTrack steps={STEP_LABELS} current={STEP_INDEX[step]} className="shrink-0 pr-8" />
-          <DialogHeader className="shrink-0">
-            <DialogTitle>{heading.title}</DialogTitle>
-            <DialogDescription>
-              {step === "done" && created
-                ? `${created.title} is live. Push data to it and the page updates.`
-                : heading.description}
-              {step === "access" && <DialogErrorText error={createError} />}
-            </DialogDescription>
-          </DialogHeader>
+    <MultiStepDialog
+      title={step === "done" ? "Site created" : "New site"}
+      help={HELP}
+      steps={steps.map((s) => STEP_LABEL[s])}
+      current={steps.indexOf(step)}
+      description={
+        step === "done" && created ? `${created.title} is live and waiting for data.` : STEP_LINE[step]
+      }
+      error={error}
+      onBack={step === "start" || step === "done" ? undefined : back}
+      action={action}
+      done={step === "done"}
+      busy={create.isPending}
+      dirty={entered}
+      discardDescription="The new site has not been created."
+      onClose={() => {
+        if (created) openCreated(created);
+        else onClose();
+      }}
+    >
+      {step === "start" && <SiteTemplateGallery selected={templateKey} onSelect={setTemplateKey} />}
 
-          <DialogBody>
-            {step === "start" && <SiteTemplateGallery selected={templateKey} onSelect={setTemplateKey} />}
-
-            {step === "name" && (
-              <div className="flex flex-col gap-4">
-                <Field label="Title" htmlFor={`${ids}-title`}>
-                  <Input
-                    id={`${ids}-title`}
-                    value={title}
-                    autoFocus
-                    onChange={(e) => setTitle(e.target.value)}
-                  />
-                </Field>
-                <Field label="Slug" htmlFor={`${ids}-slug`}>
-                  <div
-                    className={cn(
-                      fieldShellClass,
-                      "flex h-9 items-center overflow-hidden focus-within:border-apt-gold",
-                      slugProblem && "border-apt-red",
-                    )}
-                  >
-                    <span className="shrink-0 pl-3 font-mono text-xs whitespace-nowrap text-apt-text-dim">
-                      {host}/{siteHandle ?? "…"}/sites/
-                    </span>
-                    <Input
-                      id={`${ids}-slug`}
-                      value={slug}
-                      aria-invalid={slugProblem ? true : undefined}
-                      aria-describedby={`${ids}-slug-hint`}
-                      onChange={(e) => setSlugInput(e.target.value)}
-                      className="h-full min-w-0 rounded-none border-0 bg-transparent pl-0.5 font-mono focus-visible:ring-0 aria-invalid:ring-0"
-                    />
-                  </div>
-                  <div id={`${ids}-slug-hint`}>
-                    {slugProblem ? (
-                      <ErrorText error={slugProblem} className="text-xs" />
-                    ) : (
-                      <p className="text-xs text-apt-text-dim">
-                        {siteUrl && (
-                          <>
-                            Your site will be at{" "}
-                            <code className="font-mono text-apt-text-muted">{siteUrl}</code> ·{" "}
-                          </>
-                        )}
-                        <span className="text-apt-green">✓ available</span>
-                      </p>
-                    )}
-                  </div>
-                </Field>
-                <Field
-                  label={
-                    <>
-                      Description <span className="text-apt-text-dim">(optional)</span>
-                    </>
-                  }
-                  htmlFor={`${ids}-description`}
-                >
-                  <Textarea
-                    id={`${ids}-description`}
-                    rows={2}
-                    value={description}
-                    onChange={(e) => setDescription(e.target.value)}
-                  />
-                </Field>
-              </div>
-            )}
-
-            {step === "arrange" && (
-              <div className="flex flex-col gap-3">
-                <SiteArranger
-                  document={document}
-                  disabled={checking}
-                  onChange={(next) => {
-                    // Read-only while the check runs, so the checked document is the one created.
-                    if (checking) return;
-                    setDocument(next);
-                    setFaults(null);
-                  }}
-                />
-                <ErrorText error={checkError} />
-                {faults && <LayoutFaults document={document} {...faults} />}
-              </div>
-            )}
-
-            {step === "access" && (
-              <div className="flex flex-col gap-4">
-                <div className="flex flex-col gap-1.5">
-                  <span className="text-xs font-medium text-apt-text-muted">Visibility</span>
-                  <SiteVisibilityField value={visibility} onChange={setVisibility} />
-                </div>
-                <div className="flex flex-col gap-2.5">
-                  <span className="text-xs font-medium text-apt-text-muted">Lifespan</span>
-                  <SiteLifespanFields value={lifespan} onChange={setLifespan} />
-                </div>
-              </div>
-            )}
-
-            {step === "done" && created && (
-              <DoneStep
-                site={created}
-                // The created site's own address, as the backend answers it; null when neither it
-                // nor the ecosystem's handle is known, so no half-built address is offered to copy.
-                siteUrl={createdSiteUrl(origin, created, siteHandle)}
-                ecosystemId={ecosystemId}
-                document={isCustom ? document : (template?.document ?? emptySiteDocument())}
+      {step === "name" && (
+        <div className="flex flex-col gap-4">
+          <Field label="Title" htmlFor={`${ids}-title`}>
+            <Input id={`${ids}-title`} value={title} autoFocus onChange={(e) => setTitle(e.target.value)} />
+          </Field>
+          <Field label="Slug" htmlFor={`${ids}-slug`}>
+            <div
+              className={cn(
+                fieldShellClass,
+                "flex h-9 items-center overflow-hidden focus-within:border-apt-gold",
+                slugProblem && "border-apt-red",
+              )}
+            >
+              <span className="shrink-0 pl-3 font-mono text-xs whitespace-nowrap text-apt-text-dim">
+                {host}/{siteHandle ?? "…"}/sites/
+              </span>
+              <Input
+                id={`${ids}-slug`}
+                value={slug}
+                aria-invalid={slugProblem ? true : undefined}
+                aria-describedby={`${ids}-slug-hint`}
+                onChange={(e) => setSlugInput(e.target.value)}
+                className="h-full min-w-0 rounded-none border-0 bg-transparent pl-0.5 font-mono focus-visible:ring-0 aria-invalid:ring-0"
               />
-            )}
-          </DialogBody>
+            </div>
+            <div id={`${ids}-slug-hint`}>
+              {slugProblem ? (
+                <ErrorText error={slugProblem} className="text-xs" />
+              ) : (
+                <p className="text-xs text-apt-text-dim">{SLUG_HINT}</p>
+              )}
+            </div>
+          </Field>
+          <Field
+            label={
+              <>
+                Description <span className="text-apt-text-dim">(optional)</span>
+              </>
+            }
+            htmlFor={`${ids}-description`}
+          >
+            <Textarea
+              id={`${ids}-description`}
+              rows={2}
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+            />
+          </Field>
+        </div>
+      )}
 
-          <DialogFooter className="shrink-0">
-            {step === "start" && (
-              <>
-                <Button variant="ghost" size="sm" onClick={requestClose}>
-                  Cancel
-                </Button>
-                <Button size="sm" disabled={nextDisabled} onClick={next}>
-                  Next
-                </Button>
-              </>
-            )}
-            {(step === "name" || step === "arrange") && (
-              <>
-                <Button variant="ghost" size="sm" onClick={back}>
-                  Back
-                </Button>
-                <span className="grow" />
-                <Button size="sm" disabled={nextDisabled} onClick={next}>
-                  {checking ? "Checking…" : "Next"}
-                </Button>
-              </>
-            )}
-            {step === "access" && (
-              <>
-                <Button variant="ghost" size="sm" disabled={create.isPending} onClick={back}>
-                  Back
-                </Button>
-                <span className="grow" />
-                <Button size="sm" disabled={create.isPending} onClick={submit}>
-                  {create.isPending ? "Creating…" : "Create site"}
-                </Button>
-              </>
-            )}
-            {step === "done" && created && (
-              <>
-                <Button variant="outline" size="sm" onClick={() => leaveFor(created, "settings")}>
-                  <Settings aria-hidden />
-                  Settings
-                </Button>
-                <span className="grow" />
-                <Button size="sm" onClick={() => leaveFor(created, "site")}>
-                  <ExternalLink aria-hidden />
-                  Open site
-                </Button>
-              </>
-            )}
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-      <UnsavedChangesAlert open={leaving} onDiscard={onClose} onStay={() => setLeaving(false)} />
-    </>
+      {step === "arrange" && (
+        <SiteArranger
+          document={document}
+          disabled={checking}
+          onChange={(next) => {
+            // Read-only while the check runs, so the checked document is the one created.
+            if (checking) return;
+            setDocument(next);
+            setFaults(null);
+            setCheckError(null);
+          }}
+        />
+      )}
+
+      {step === "access" && (
+        <div className="flex flex-col gap-4">
+          <div className="flex flex-col gap-1.5">
+            <span className="text-xs font-medium text-apt-text-muted">Access</span>
+            <SiteVisibilityField value={visibility} onChange={setVisibility} />
+          </div>
+          <div className="flex flex-col gap-2.5">
+            <span className="text-xs font-medium text-apt-text-muted">Lifespan</span>
+            <SiteLifespanFields value={lifespan} onChange={setLifespan} />
+          </div>
+        </div>
+      )}
+
+      {step === "done" && created && (
+        <DoneStep
+          site={created}
+          // The created site's own address, as the backend answers it; null when neither it nor
+          // the ecosystem's handle is known, so no half-built address is offered to copy.
+          siteUrl={createdSiteUrl(origin, created, siteHandle)}
+          ecosystemId={ecosystemId}
+          document={isCustom ? document : (template?.document ?? emptySiteDocument())}
+        />
+      )}
+    </MultiStepDialog>
   );
 }
 
@@ -424,9 +355,10 @@ function LayoutFaults({
   truncated: boolean;
 }) {
   return (
-    <div role="alert" className="rounded-lg border border-apt-red/40 bg-apt-surface-2 p-3 text-sm">
+    // Inside the footer's error line, which is already the alert.
+    <div className="max-h-32 overflow-y-auto">
       <p className="font-medium text-apt-red">The page can't be saved yet:</p>
-      <ul className="mt-1.5 flex list-disc flex-col gap-1 pl-5 text-apt-text">
+      <ul className="mt-1 flex list-disc flex-col gap-0.5 pl-5 text-apt-text">
         {errors.map((fault, i) => {
           const id = siteElementAtPointer(document, fault.pointer);
           const type = id === null ? undefined : document.elements[id]?.type;
@@ -438,13 +370,26 @@ function LayoutFaults({
           );
         })}
       </ul>
-      {truncated && <p className="mt-1.5 text-xs text-apt-text-muted">More problems were found than are listed.</p>}
+      {truncated && <p className="mt-1 text-xs text-apt-text-muted">More problems were found than are listed.</p>}
     </div>
   );
 }
 
 /** The address of the site just created (`siteAddressUrl`). */
 export const createdSiteUrl = siteAddressUrl;
+
+/** The Done step's line on when the new site goes inactive, and when it is archived after that. */
+function LifespanLine({ lifespan }: { lifespan: AdhSiteLifespan }) {
+  const { inactiveAfterMinutes, restartOnPush, archiveAfterMinutes } = lifespan;
+  if (inactiveAfterMinutes === null) return <>It stays active until you make it inactive.</>;
+  const span = (minutes: number) => <span className="text-apt-text">{spanLabel(minutes)}</span>;
+  return (
+    <>
+      It goes inactive {span(inactiveAfterMinutes)} {restartOnPush ? "after the last push" : "after it was created"}
+      {archiveAfterMinutes !== null ? <>, and is archived {span(archiveAfterMinutes)} after that.</> : "."}
+    </>
+  );
+}
 
 /** The Done step: the site's address (when it is known), the commands that push it data, and two notes. */
 function DoneStep({
@@ -468,11 +413,13 @@ function DoneStep({
       <div className="flex flex-col gap-1.5 text-xs text-apt-text-muted">
         <p className="flex items-start gap-1.5">
           <Bot className="mt-px size-3.5 shrink-0" aria-hidden />
-          Models can do the same through MCP: the hub's MCP server has the same set-data and append-log tools.
+          A model connected through MCP can do the same with its sites tools.
         </p>
         <p className="flex items-start gap-1.5">
           <Clock className="mt-px size-3.5 shrink-0" aria-hidden />
-          {lifespanNote(site.lifespan)}
+          <span>
+            <LifespanLine lifespan={site.lifespan} />
+          </span>
         </p>
       </div>
     </div>

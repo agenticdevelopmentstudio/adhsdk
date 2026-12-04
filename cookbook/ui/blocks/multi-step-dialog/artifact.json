@@ -28,7 +28,7 @@
     "approved-by": "",
     "approved-date": "",
     "id": "fe16d4e0-8d92-4c13-a273-2abadb1707c2",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "language": "en",
     "created": "2026-12-03",
     "modified": "2026-12-03",
@@ -36,7 +36,7 @@
     "copyright": "2026 Mike Fullerton",
     "license": "MIT"
   },
-  "synced": "566e65f3e52f3c67",
+  "synced": "0d1320c58526d115",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

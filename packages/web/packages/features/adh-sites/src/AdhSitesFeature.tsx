@@ -32,8 +32,7 @@ import { PaneReadError } from "./site-pane-parts";
 import { SiteViewPane } from "./SiteViewPane";
 import { SiteDataPane } from "./SiteDataPane";
 import { SiteFilesPane } from "./SiteFilesPane";
-import { SiteSettingsPane } from "./SiteSettingsPane";
-import { SiteLayoutPane } from "./SiteLayoutPane";
+import { SiteSettingsDialog } from "./SiteSettingsDialog";
 import { NewSiteWizard } from "./NewSiteWizard";
 
 export interface AdhSitesFeatureProps {
@@ -435,18 +434,17 @@ function SitesFeatureBody({ workspaceSlug, path, navigate, ecosystemId, onMoved 
         {handleError && (
           <ErrorText error={`Couldn't read this ecosystem's site address: ${handleError}`} className="px-6 pt-4 text-xs" />
         )}
-        {view.kind === "site" || (!scope.canManage && "slug" in view) ? (
+        {view.kind === "site" ||
+        view.kind === "settings" ||
+        view.kind === "layout" ||
+        (!scope.canManage && "slug" in view) ? (
           // A member's every view of a site is its page: data, files, settings and layout are a
-          // manager's.
+          // manager's. A manager's settings and layout are the page with the settings dialog over it.
           <SiteViewPane key={view.slug} slug={view.slug} />
         ) : view.kind === "data" ? (
           <SiteDataPane key={view.slug} slug={view.slug} />
         ) : view.kind === "files" ? (
           <SiteFilesPane key={view.slug} slug={view.slug} />
-        ) : view.kind === "layout" ? (
-          <SiteLayoutPane key={view.slug} slug={view.slug} />
-        ) : view.kind === "settings" ? (
-          <SiteSettingsPane key={view.slug} slug={view.slug} />
         ) : view.kind === "list" && view.archived && scope.canManage ? (
           <ArchivedSitesPane />
         ) : list.isPending ? (
@@ -460,6 +458,13 @@ function SitesFeatureBody({ workspaceSlug, path, navigate, ecosystemId, onMoved 
         ) : sites.length === 0 ? (
           <NoSitesYet siteHandle={siteHandle} canManage={scope.canManage} onNew={() => go({ kind: "new" })} />
         ) : null}
+        {(view.kind === "settings" || view.kind === "layout") && scope.canManage && (
+          <SiteSettingsDialog
+            key={view.slug}
+            slug={view.slug}
+            initialSection={view.kind === "layout" ? "layout" : "general"}
+          />
+        )}
         {view.kind === "new" && scope.canManage && (
           <NewSiteWizard
             key={view.templateKey ?? ""}

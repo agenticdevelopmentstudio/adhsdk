@@ -1,0 +1,33 @@
+
+- **modal-when-open**: The dialog MUST render as a modal when `open` is true and MUST render no dialog when `open` is false.
+- **title-and-description**: The dialog MUST show the caller's `title` as the dialog title and the caller's `description` as its description.
+- **input-labelled**: The input MUST carry the caller's `inputLabel` as its accessible name, associated to the input.
+- **label-visibility**: The label MUST be drawn above the input in small muted text when `showLabel` is true, and MUST be read only by assistive technology when `showLabel` is false (the default).
+- **input-hint**: The input MUST show `confirmValue` as its placeholder.
+- **input-starts-focused**: The input MUST take focus when the dialog opens.
+- **input-suppresses-assist**: The input MUST turn off autocomplete and spellcheck.
+- **starts-empty**: The input MUST be empty each time the dialog opens, and the failure line MUST be absent.
+- **arm-on-exact-match**: The confirm button MUST be enabled only when the typed text equals `confirmValue` exactly, character for character.
+- **match-is-case-sensitive**: The match MUST be case-sensitive; `Abc` does not arm `abc`.
+- **match-is-untrimmed**: The match MUST NOT trim; a leading or trailing space in the typed text disarms the button.
+- **empty-value-never-arms**: When `confirmValue` is the empty string, the confirm button MUST stay disabled, even though the empty input equals it.
+- **confirm-label**: The confirm button MUST read `confirmLabel` while idle and `busyLabel` while the action runs.
+- **confirm-style**: The confirm button MUST use the destructive style.
+- **cancel-label**: NEEDS REVIEW: Not implemented in source. The Cancel text is fixed English "Cancel" with no prop to override it, unlike every other label; whether callers need a localized or reworded Cancel would settle it.
+- **confirm-runs-action**: Activating an armed confirm button MUST call `onConfirm` once, and an unarmed one MUST NOT call it.
+- **enter-does-not-confirm**: Pressing Enter in the input MUST NOT run `onConfirm`; only the confirm button runs it.
+- **busy-lock-buttons**: While `onConfirm` runs, the confirm button and the Cancel button MUST both be disabled.
+- **busy-lock-dismiss**: While `onConfirm` runs, the close (×) affordance MUST be hidden and `onClose` MUST NOT be called by Cancel, ×, or Escape.
+- **busy-announcement**: NEEDS REVIEW: Not implemented in source. The confirm button's text changes to `busyLabel` but no live region announces that the action has started; a screen-reader pass over the running state would settle it.
+- **close-on-success**: When `onConfirm` resolves, the dialog MUST call `onClose` exactly once.
+- **failure-stays-open**: When `onConfirm` throws, the dialog MUST stay open, MUST NOT call `onClose`, and MUST show the failure message under the input.
+- **failure-message-source**: The failure message MUST be the thrown error's `message` when the thrown value is an `Error`, and MUST be `failureMessage` for any other thrown value.
+- **failure-marks-input**: While a failure message is shown, the input MUST be marked invalid.
+- **failure-is-retryable**: After a failure the busy lock MUST release, so the reader can retry or cancel; the typed text MUST be kept.
+- **failure-clears-on-retry**: Starting the next confirm MUST clear the previous failure message before the action runs.
+- **close-paths**: When not busy, Cancel, the × affordance and Escape MUST each call `onClose`.
+- **backdrop-does-not-dismiss**: A click outside the dialog MUST NOT call `onClose`.
+- **reset-on-close**: When `open` becomes false, the typed text, the busy state and the failure message MUST all reset.
+- **contrast**: NEEDS REVIEW: Not implemented in source. The failure line uses the theme's red text token and the shown label its muted text token, and the source cannot say whether either meets 4.5:1 against the dialog surface; the contrast of those tokens in both themes would settle it.
+- **target-size**: NEEDS REVIEW: Not implemented in source. Both buttons use the small size and the source sets no minimum hit area; the rendered size of the small button against the platform minimum (44 by 44 points on Apple, 48 by 48 dp on Android) would settle it.
+

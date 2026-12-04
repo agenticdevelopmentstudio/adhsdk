@@ -1,0 +1,57 @@
+{
+  "format": 2,
+  "meta": {
+    "id": "ac2df2de-29a8-4dc3-84db-68ac1e3da1e1",
+    "title": "TypedConfirmDialog",
+    "type": "recipe",
+    "version": "1.0.0",
+    "status": "review",
+    "language": "en",
+    "created": "2026-12-03",
+    "modified": "2026-12-03",
+    "author": "mfullerton",
+    "copyright": "2026 mfullerton",
+    "license": "MIT",
+    "summary": "A destructive confirm dialog whose button arms only when the reader types the record's exact identifier; it locks while the action runs and shows a failure inside itself.",
+    "platforms": [
+      "typescript",
+      "web"
+    ],
+    "tags": [
+      "dialog",
+      "deletion",
+      "confirmation"
+    ],
+    "ingredients": [
+      "972be0d0-a9f5-45cd-a23b-c8329410b3d1",
+      "f3c25236-d72f-4a7b-839a-b7f335b3acd0",
+      "0f5b7167-b375-4f44-977b-566f720a453d",
+      "c5703986-6d14-4341-8719-b89e44f2ab80",
+      "c9e70ad4-89c9-4c44-a2d6-a64da32a64af"
+    ],
+    "depends-on": [],
+    "related": [
+      "96bc198e-c726-476a-bc4a-ddc1d5c0c2f8",
+      "3dadb531-590c-421d-910b-7b1363b54a6d",
+      "0d85c3a1-c754-4d8b-8aab-6565dfee6100"
+    ],
+    "references": [],
+    "approved-by": "",
+    "approved-date": ""
+  },
+  "synced": "7d0e8ffb87bea42b",
+  "parts": [
+    {"part": "intro"},
+    {"part": "overview", "heading": "Overview"},
+    {"part": "ingredients", "heading": "Ingredients"},
+    {"part": "integration-requirements", "heading": "Integration Requirements"},
+    {"part": "layout", "heading": "Layout"},
+    {"part": "shared-state", "heading": "Shared State"},
+    {"part": "integration-test-vectors", "heading": "Integration Test Vectors"},
+    {"part": "edge-cases", "heading": "Edge Cases"},
+    {"part": "platform-notes", "heading": "Platform Notes"},
+    {"part": "design-decisions", "heading": "Design Decisions"},
+    {"part": "compliance", "heading": "Compliance"},
+    {"part": "history", "heading": "Change History"}
+  ]
+}

@@ -30,12 +30,10 @@
 | archived.retention | "Delete archived sites after" / "Applies to every archived site in this ecosystem." / "Between 1 and 90. Sites already archived keep the date they were given." | Retention dialog |
 | archived.delete | "Permanently delete <site name>?" / "Permanently delete <n> sites?" / "Deleting a site deletes its page, data, logs and files. This cannot be undone." / "Permanently delete" | Archived delete confirm |
 | delete.body | "Removes the page, its data, its logs and its files now. This cannot be undone." | Danger zone delete |
-| view.missing | "This site doesn't exist" / "It may have been deleted or renamed." / "Back to Sites" | Missing site, on the Page topic and the interim settings and layout panes |
+| view.missing | "This site doesn't exist" / "It may have been deleted or renamed." / "Back to Sites" | Missing site, on the Page topic |
 | view.error | "Couldn't load this site" / "Try again" | Site read failed |
-| pane.settings-interim | "<name> · Settings" / "Close settings" / "Discard" / "Save changes" / "Edit layout" / "Only people who manage this workspace can change a site's settings." | Interim settings pane, until phase 5 |
-| pane.layout-interim | "<name> · Layout" / "Close layout" / "Discard" / "Save" / "Checking…" / "Couldn't check the layout." / "Only people who manage this workspace can change a site's layout." | Interim layout pane, until phase 5 |
-| pane.loading | "Loading data", "Loading files", "Loading archived sites", "Loading the settings", "Loading the layout" | `TableSkeleton` accessible names |
-| settings.title | "Site settings" | Settings dialog header (phase 5) |
+| pane.loading | "Loading data", "Loading files", "Loading archived sites", "Loading the layout" | `TableSkeleton` accessible names |
+| settings.title | "Site settings" | Settings dialog header |
 | settings.sections | "General", "Access", "Lifespan", "Layout", "Danger zone" | Settings section list |
 | settings.section-lines | "How the site is named and how it looks.", "Who can open the site.", "When the site goes inactive and when it is archived.", "What the page shows and in what order. Saved with the rest of the settings.", "These act at once, after a confirmation. They are not part of Save." | Each section's opening line |
 | settings.markers | "unsaved changes", "has an error" | Section dots' accessible names |
@@ -45,6 +43,10 @@
 | settings.slug-hint | "Changing the slug changes the address. The old one stops working." | General section |
 | settings.layout-faults | "The layout can't be saved yet:" / "There are more problems than these." | Layout check |
 | settings.archive | "Archive this site" / "It stops serving and refuses data. You can activate it again for <n> day(s)." / "Archive…" | Danger zone |
+| settings.archive-confirm | "Archive “<name>”?" / "It stops serving and refuses data. You can activate it again for <n> day(s), after which it is deleted." / "Archive" | Archive confirm |
+| settings.delete | "Delete this site" / "Removes the page, its data, its logs and its files now. This cannot be undone." / "Delete…" | Danger zone |
+| settings.delete-confirm | "Permanently delete “<name>”?" / "Deleting a site deletes its page, data, logs and files. This cannot be undone." / "Type <slug> to confirm" / "Permanently delete" / "Deleting…" | Delete confirm |
+| settings.guard | "Your changes to this site's settings have not been saved." | Settings exit guard |
 | unsaved.title | "Discard unsaved changes?" / "Discard" / "Stay" | Settings and wizard exit guard |
 | data.clear-needs-active | "Activate the site to clear its data" | Clear… tooltip on a site that is not active |
 | data.clear-log | "A log stream can't be cleared" | Clear… tooltip on a log stream |
@@ -61,10 +63,13 @@
 | files.needs-active | "Activate the site to add files" | Files foot and Upload… tooltip on a site that is not active |
 | files.empty | "No files yet" / "Upload images and documents the page can show or link to." | Files topic |
 | files.delete-body | "Removes the file from the site. A page that shows or links to it shows nothing there." | File delete confirm |
+| wizard.title | "New site" | Wizard header, before Done |
 | wizard.steps | "Starting point", "Name", "Arrange", "Access and lifespan", "Done" | Wizard step track |
+| wizard.lines | "Pick what the page starts as. You can change the layout later in Settings.", "What the site is called and where it lives.", "Drag elements into the page and set what each one reads." | Each step's opening line |
+| wizard.slug-hint | "Lower-case letters, numbers and dashes. This is the address, and the name you push data to." | Name step |
 | wizard.create | "Create site" / "Creating…" | Wizard action |
 | wizard.checking | "Checking…" | Wizard Next while validating |
-| wizard.faults | "The page can't be saved yet:" | Wizard Arrange faults |
+| wizard.faults | "The page can't be saved yet:" / "More problems were found than are listed." / "Couldn't check the layout." | Wizard Arrange faults |
 | wizard.guard | "The new site has not been created." | Wizard exit guard |
 | wizard.slug-taken | "The site was not created: the slug <slug> was taken a moment ago. Go back to Name and choose another." | Wizard create refused |
 | wizard.done | "Site created" / "<title> is live and waiting for data." / "Close" / "Open site" | Wizard Done |
@@ -87,4 +92,4 @@
 | prop.remove | "Remove element" | Prop editor |
 | time.units | "s", "min", "h", "day"/"days", "ago", "no timer" | `site-time.ts` wording |
 
-The `settings.*` and `wizard.*` keys are the strings of the settings dialog and the wizard phase 5 builds, and the `waiting.*` keys those of the waiting states phase 6 builds; until then the interim panes' strings are the `pane.*` keys and the wizard's are those version 2.0.0 of this recipe records. These keys describe intent, not an implemented lookup: every string is an English literal in the source, with no resource file or i18n call. Plurals are English-only (`n === 1` checks). Byte sizes use `formatBytes` from `@adh-sdk/ui`.
+The `waiting.*` keys are the strings of the waiting states adh-sites-ui phase 6 builds. These keys describe intent, not an implemented lookup: every string is an English literal in the source, with no resource file or i18n call. Plurals are English-only (`n === 1` checks). Byte sizes use `formatBytes` from `@adh-sdk/ui`.

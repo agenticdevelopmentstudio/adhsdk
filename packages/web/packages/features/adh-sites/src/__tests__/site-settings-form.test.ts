@@ -3,7 +3,15 @@
 // span the standard list lacks is still offered.
 import { describe, expect, it } from 'vitest';
 import type { AdhManagedSite } from '@adh-sdk/data/adh-sites';
-import { formFromSite, patchFromForm, spanOptionsFor, SPAN_OPTIONS } from '../site-settings-form';
+import {
+  changedSections,
+  formFromSite,
+  formWithLifespan,
+  lifespanFromForm,
+  patchFromForm,
+  spanOptionsFor,
+  SPAN_OPTIONS,
+} from '../site-settings-form';
 
 function site(over: Partial<AdhManagedSite> = {}): AdhManagedSite {
   return {
@@ -97,5 +105,56 @@ describe('spanOptionsFor', () => {
 
   it('offers an off-list span in order', () => {
     expect(spanOptionsFor(90)).toEqual([60, 90, 360, 1440, 4320, 10080, 43200]);
+  });
+});
+
+describe('the layout in the form', () => {
+  const doc = { version: 1, root: ['h1'], elements: { h1: { type: 'heading', props: {} } } };
+
+  it('opens a list row (no document) with no layout draft, and sends no document', () => {
+    const s = site();
+    const form = formFromSite(s);
+    expect(form.document).toBeNull();
+    expect(patchFromForm(s, form)).toBeUndefined();
+  });
+
+  it('opens a read site with a copy of its document, unchanged until edited', () => {
+    const s = site({ document: doc });
+    const form = formFromSite(s);
+    expect(form.document).toEqual(doc);
+    expect(form.document).not.toBe(doc);
+    expect(patchFromForm(s, form)).toBeUndefined();
+  });
+
+  it('opens a site with an unreadable document as an empty one', () => {
+    const form = formFromSite(site({ document: null }));
+    expect(form.document?.root).toEqual([]);
+  });
+
+  it('sends a changed document alone, leaving the template key', () => {
+    const s = site({ document: doc });
+    const form = formFromSite(s);
+    const next = { ...form, document: { ...form.document!, root: [] } };
+    expect(patchFromForm(s, next)).toEqual({ document: next.document });
+  });
+});
+
+describe('changedSections', () => {
+  it('names the section each changed field sits in', () => {
+    expect([...changedSections(undefined)]).toEqual([]);
+    expect([...changedSections({ title: 'x', colorMode: 'light' })]).toEqual(['general']);
+    expect([...changedSections({ visibility: 'public' })]).toEqual(['access']);
+    expect([...changedSections({ lifespan: { restartOnPush: false } })]).toEqual(['lifespan']);
+    expect([...changedSections({ document: {} })]).toEqual(['layout']);
+  });
+});
+
+describe('the lifespan adapter', () => {
+  it('speaks null for a timer that is off, and keeps its span in the form', () => {
+    const form = formFromSite(site({ lifespan: { inactiveAfterMinutes: 360, restartOnPush: true, archiveAfterMinutes: null } }));
+    expect(lifespanFromForm(form)).toEqual({ inactiveAfterMinutes: 360, restartOnPush: true, archiveAfterMinutes: null });
+    const off = formWithLifespan(form, { inactiveAfterMinutes: null, restartOnPush: true, archiveAfterMinutes: null });
+    expect(off.inactiveOn).toBe(false);
+    expect(off.inactiveAfterMinutes).toBe(360);
   });
 });

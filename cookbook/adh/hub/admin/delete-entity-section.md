@@ -2,11 +2,11 @@
 id: 96bc198e-c726-476a-bc4a-ddc1d5c0c2f8
 title: "Delete Entity Section"
 type: recipe
-version: 1.4.3
+version: 1.4.4
 status: review
 language: en
 created: 2026-07-03
-modified: 2026-11-14
+modified: 2026-12-03
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -63,11 +63,11 @@ dialog, plus the shared text-input and label primitives.
 |---|---|---|---|---|
 | Disclosure | [adhsdk.ingredient.ui.components.layout.disclosure](cookbook:c99e2822-f5a9-4e84-8740-9341880bb82a) | The collapsed-by-default Danger-zone container; its open/closed state is controlled by the section so the red accent tracks whether it is disclosed | yes | Open state bound to the section's disclosed state; red styling and title color applied only while disclosed; carries the warning glyph in its title |
 | Button | [adhsdk.ingredient.ui.components.actions.button](cookbook:f3c25236-d72f-4a7b-839a-b7f335b3acd0) | The disclosed Delete trigger, and the dialog's Cancel/Yes/Permanently-Delete actions | yes | Uses the shared button ingredient's destructive-ghost style for Delete and Yes, a neutral style for Cancel, and its strongest destructive style for the final Permanently Delete action |
-| Dialog | [adhsdk.ingredient.ui.components.overlays.dialog](cookbook:972be0d0-a9f5-45cd-a23b-c8329410b3d1) | The modal that carries the two-phase confirm (warn → type-to-confirm) | yes | Open state controlled by the section; its close control is hidden while busy; uses the shared header/title/description/footer structure |
+| Dialog | [adhsdk.ingredient.ui.components.overlays.dialog](cookbook:972be0d0-a9f5-45cd-a23b-c8329410b3d1) | The modal that carries the warn phase | yes | Open state controlled by the section; uses the shared header/title/description/footer structure |
+| TypedConfirmDialog | [adhsdk.recipe.ui.blocks.typed-confirm-dialog](cookbook:ac2df2de-29a8-4dc3-84db-68ac1e3da1e1) | The type-to-confirm phase, after Yes | yes | Given the confirm title, a description built from the lead and the quoted identifier, the identifier as `confirmValue`, the input label (left visually hidden), the action and busy labels and the failure fallback from the section's copy contract; it owns the typed value, the exact-match gate, the busy lock (close control hidden, nothing dismisses) and the inline error, and resets on closing |
 
-Composed shared primitives without their own recipe domains: a text input (the
-type-to-confirm field, which autofocuses and disables autocomplete and spell-check),
-a label (visually hidden, for that input), and the trash/warning/archive glyphs.
+Composed shared primitives without their own recipe domains: the trash/warning/archive
+glyphs. The type-to-confirm field and its visually hidden label live in TypedConfirmDialog.
 
 The `ingredients` field links Disclosure, Button, and Dialog as recipes
 rather than as bare ingredients because each is documented as their own recipe in that toolkit, not as bare
@@ -291,8 +291,10 @@ Dialog · phase "warn"                    Dialog · phase "confirm"
   `actionVerb.reversible` is `true`.
 - **React/Web**: `packages/web/packages/adh-ui/src/blocks/delete-entity-section.tsx`
   (`"use client"`), exported via `@adh-sdk/adh-ui/blocks/delete-entity-section`.
-  Composes `Disclosure`, `Button`, `Dialog` (+ `DialogHeader`/`Title`/`Description`/
-  `Footer`), `Input`, and `Label`, with the `Trash2`/`TriangleAlert`/`Archive`
+  Composes `Disclosure`, `Button` and `Dialog` (+ `DialogHeader`/`Title`/`Description`/
+  `Footer`) for the warn phase, and renders the type-to-confirm phase as the shared
+  `TypedConfirmDialog` (`@adh-sdk/ui/blocks/typed-confirm-dialog`, [adhsdk.recipe.ui.blocks.typed-confirm-dialog](cookbook:ac2df2de-29a8-4dc3-84db-68ac1e3da1e1)),
+  which owns the typed value, the busy lock and the inline error; with the `Trash2`/`TriangleAlert`/`Archive`
   glyphs from `lucide-react`. Props: `entityNoun`, `confirmValue`, `childEntities`,
   `onConfirm: () => Promise<void>`, optional `description`, and optional
   `actionVerb: { imperative, gerund, reversible? }` (default `{ imperative:
@@ -360,7 +362,7 @@ Dialog · phase "warn"                    Dialog · phase "confirm"
 
 | Platform | Location | Conformance |
 |----------|----------|-------------|
-| web | `packages/web/packages/adh-ui/src/blocks/delete-entity-section.tsx` | confirmed (1.4.3) |
+| web | `packages/web/packages/adh-ui/src/blocks/delete-entity-section.tsx` | confirmed (1.4.4) |
 
 ## Design Decisions
 
@@ -415,12 +417,13 @@ consistent no matter which verb a caller passes.
 | [adc.check.accessibility.focus-management](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/eec52703-a32a-5dee-b763-59a3bac826ea) | passed | Accessibility |
 | [adc.check.internationalization.no-hardcoded-strings](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/c8f9f270-e8cb-57b9-a48f-296d6f260b3a) | failed | Internationalization |
 
-`separation-of-concerns` passes: `delete-entity-section.tsx` renders the disclosure and two-phase dialog only; the destructive action is the caller-supplied `onConfirm`, and any navigation after deletion is the caller's. `unit-test-coverage` passes: `deleteEntitySection.test.tsx` carries one test per integration vector (T1 to T19), including the exact-identifier gate (T5), the empty-`confirmValue` guard (T7), the busy lock (T8, T17), inline errors (T9, T16), reset (T10), the reversible copy and glyph (T11 to T15) and the article choice (T18, T19). `platform-theming` passes: every color in source is an `apt-*` token class with no raw hex value or `!important`. `focus-management` passes: the confirm flow rides the shared `Dialog` primitive with no override of its focus handling, and the type-to-confirm `Input` is labeled by a screen-reader-only `Label htmlFor`. `no-hardcoded-strings` fails: the copy ("Do you wish to proceed?", "Permanently", "This cannot be undone") is English JSX literal text with no translation call.
+`separation-of-concerns` passes: `delete-entity-section.tsx` renders the disclosure and two-phase dialog only; the destructive action is the caller-supplied `onConfirm`, and any navigation after deletion is the caller's. `unit-test-coverage` passes: `deleteEntitySection.test.tsx` carries one test per integration vector (T1 to T19), including the exact-identifier gate (T5), the empty-`confirmValue` guard (T7), the busy lock (T8, T17), inline errors (T9, T16), reset (T10), the reversible copy and glyph (T11 to T15) and the article choice (T18, T19). `platform-theming` passes: every color in source is an `apt-*` token class with no raw hex value or `!important`. `focus-management` passes: the confirm flow rides the shared `Dialog` primitive with no override of its focus handling, and the type-to-confirm field, drawn by the shared `TypedConfirmDialog`, is labeled by a screen-reader-only `Label htmlFor`. `no-hardcoded-strings` fails: the copy ("Do you wish to proceed?", "Permanently", "This cannot be undone") is English JSX literal text with no translation call.
 
 ## Change History
 
 | Version | Date | Author | Summary |
 |---|---|---|---|
+| 1.4.4 | 2026-12-03 | Mike Fullerton | The type-to-confirm phase renders the shared TypedConfirmDialog (ui tier); behaviour and copy unchanged |
 | 1.4.3 | 2026-11-14 | Mike Fullerton | Conformance tests added (deleteEntitySection.test.tsx, 19 of 19 vectors; this recipe's vectors live in integration-test-vectors.md as T1-T19); unit-test-coverage now passed. |
 | 1.4.2 | 2026-10-04 | Mike Fullerton | Legacy recipe citations restored to the legacy recipes' own adhsdk://recipes/ domains; the adhsdk://recipes/ form named nothing. |
 | 1.4.1 | 2026-10-04 | Mike Fullerton | Add separation-of-concerns and unit-test-coverage compliance. |

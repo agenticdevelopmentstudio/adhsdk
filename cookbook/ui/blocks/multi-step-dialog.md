@@ -22,7 +22,7 @@ references: []
 approved-by: ""
 approved-date: ""
 id: fe16d4e0-8d92-4c13-a273-2abadb1707c2
-version: 1.0.0
+version: 1.1.0
 language: en
 created: 2026-12-03
 modified: 2026-12-03
@@ -126,8 +126,14 @@ the theme's step-list style.
 
 ## Platform Notes
 
-- **React/Web**: Built on the shared `Dialog` with a fixed-size content box;
-  the footer is one component shared by every step.
+- **React/Web**: `MultiStepDialog` in
+  `packages/web/packages/ui/src/blocks/multi-step-dialog.tsx`, exported as
+  `@adh-sdk/ui/blocks/multi-step-dialog`. Built on the shared `Dialog` with the
+  fixed size, header help control and footer error line from `dialog-chrome.tsx`
+  and the shared `StepTrack`; the footer is one component shared by every step,
+  and the Done step swaps Back and Cancel for Close. Escape, the close control
+  and the backdrop route through the guard; nothing dismisses while `busy`.
+  First host: `NewSiteWizard` in adh-sites.
 - **SwiftUI**: A `.sheet` with a fixed frame and a single toolbar whose
   buttons change their titles, not their places.
 - **Compose**: A `Dialog` holding one `Scaffold`-like column with a fixed
@@ -137,6 +143,12 @@ the theme's step-list style.
 - **WinUI 3**: A `ContentDialog` with custom content; its built-in buttons
   serve as Cancel and the action, and Back is a button in the content's
   footer area at the left.
+
+## Reference Implementations
+
+| Platform | Location | Conformance |
+|----------|----------|-------------|
+| web | `packages/web/packages/ui/src/blocks/multi-step-dialog.tsx` | confirmed (1.1.0) |
 
 ## Design Decisions
 
@@ -157,11 +169,18 @@ the theme's step-list style.
   **Approved**: yes
 
 ## Compliance
+| Check | Status | Category |
+|---|---|---|
+| [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
+| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | partial | Best Practices |
+| [adc.check.platform-compliance.platform-theming](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/d2b685fd-b481-5d38-bd70-403bd202b5c6) | passed | Platform Compliance |
+| [adc.check.accessibility.focus-management](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/eec52703-a32a-5dee-b763-59a3bac826ea) | passed | Accessibility |
+| [adc.check.internationalization.no-hardcoded-strings](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/c8f9f270-e8cb-57b9-a48f-296d6f260b3a) | failed | Internationalization |
 
-No check is measured yet: no implementation follows this rule, and the adh-sites-ui redesign's New site wizard is the first. Keyboard navigation and focus management are measured against it when it lands.
-
+Measured against `MultiStepDialog` in `packages/web/packages/ui/src/blocks/multi-step-dialog.tsx`, with the shared header help, size and footer error from `dialog-chrome.tsx` and the step track from `step-track.tsx`. `separation-of-concerns` passes: the block owns the frame, the track, the one footer and the guard on closing part-way, while the steps, the choices and the create belong to the host. `unit-test-coverage` is partial: the block has no test file of its own and is exercised through its first host's tests (`NewSiteWizard.test.tsx` and `AdhSitesFeature.new.test.tsx` in adh-sites, covering the track, Back, Next, the footer error, the busy create, Done's footer and the discard guard). `platform-theming` passes: every colour is an `apt-*` token class. `focus-management` passes: the dialog rides the shared `Dialog` primitive, the current step carries `aria-current="step"`, and the footer error is announced with `role="alert"`. `no-hardcoded-strings` fails: "Back", "Cancel" and "Close" are English literals with no translation call.
 ## Change History
 
 | Version | Date | Author | Summary |
 |---|---|---|---|
+| 1.1.0 | 2026-12-03 | Mike Fullerton | First implementation: MultiStepDialog in @adh-sdk/ui/blocks; compliance measured against it |
 | 1.0.0 | 2026-12-03 | Mike Fullerton | Initial recipe: the multi-step dialog rule beside CreateResourceDialog (one size, one footer, only the steps that apply). |
