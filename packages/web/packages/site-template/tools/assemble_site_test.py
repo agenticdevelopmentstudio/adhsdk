@@ -1628,6 +1628,48 @@ class AssembleTest(unittest.TestCase):
         self.assertEqual(workspace_globs(web), ["packages/*", "tools/**", "features/*", "!packages/skip"])
         self.assertEqual(workspace_globs(self.site / "missing"), [])
 
+    def test_sibling_workspace_globs_read_flow_lists_and_indented_keys(self) -> None:
+        web = self.site / "web"
+        web.mkdir()
+        cases = {
+            'packages: ["packages/*", \'./packages/features/*\']  # flow\n': ["packages/*", "packages/features/*"],
+            "packages: [\n  'packages/*', # one\n  \"!packages/skip\",\n  tools/**\n]\ncatalog:\n  react: ^19\n": [
+                "packages/*",
+                "!packages/skip",
+                "tools/**",
+            ],
+            "  packages:\n    - 'packages/*'\n  catalog:\n    - 'not-a-glob'\n": ["packages/*"],
+            "packages:\n- packages/*\n- 'a#b/*'\n": ["packages/*", "a#b/*"],
+            "catalog:\n  react: ^19\n": [],
+        }
+        for text, expected in cases.items():
+            with self.subTest(text=text):
+                (web / "pnpm-workspace.yaml").write_text(text)
+                self.assertEqual(workspace_globs(web), expected)
+
+    def test_a_mounted_workspace_with_no_readable_globs_is_a_problem(self) -> None:
+        web = write_family_repo(self.site, "adhfeatures", {"x": {"name": "@adh-features/x"}})
+        (web / "pnpm-workspace.yaml").write_text("packages: {}\n")
+        self.assert_refused(
+            self.assemble(),
+            "websites/external/adhfeatures/packages/web/pnpm-workspace.yaml: no package globs could be read "
+            "from its `packages:` list; adhfeatures's packages cannot be found",
+        )
+
+    def test_a_flow_list_workspace_reaches_its_packages(self) -> None:
+        web = write_family_repo(
+            self.site,
+            "adhintegrations",
+            {
+                "pane": {"name": "@adh-integrations/pane", "dependencies": {"@adh-integrations/core": "link:../core"}},
+                "core": {"name": "@adh-integrations/core"},
+            },
+        )
+        (web / "pnpm-workspace.yaml").write_text('packages: ["packages/*"]\n')
+        self.config["repoPackages"] = {"adhintegrations": ["pane"]}
+        self.assert_ok(self.assemble())
+        self.assertIn('"@adh-integrations/core"', self.transpile_block())
+
     def test_workspace_package_dirs_walk_like_pnpm(self) -> None:
         # `**` reaches nested packages but never enters node_modules or a dot-directory, and a `!`
         # glob drops what it matches, fixtures included.

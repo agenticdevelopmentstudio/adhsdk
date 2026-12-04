@@ -1089,32 +1089,97 @@ class Manifest:
     repo: str | None
 
 
+def strip_yaml_comment(line: str) -> str:
+    """A YAML line without its comment: from a `#` that starts the line or follows whitespace,
+    outside quotes. Stripped of surrounding whitespace."""
+    quote = ""
+    for at, char in enumerate(line):
+        if quote:
+            if char == quote:
+                quote = ""
+        elif char in ("'", '"'):
+            quote = char
+        elif char == "#" and (at == 0 or line[at - 1].isspace()):
+            return line[:at].strip()
+    return line.strip()
+
+
+def yaml_scalar(text: str) -> str:
+    """One plain or quoted YAML scalar as written in a list (its comment already removed):
+    quotes removed."""
+    text = text.strip()
+    if text[:1] in ("'", '"'):
+        end = text.find(text[0], 1)
+        return text[1:end] if end > 0 else text[1:]
+    return text
+
+
+def flow_items(text: str) -> list[str]:
+    """The items of a YAML flow list's inside (`'a', "b", c`), split on commas outside quotes."""
+    items: list[str] = []
+    current = ""
+    quote = ""
+    for char in text:
+        if quote:
+            current += char
+            if char == quote:
+                quote = ""
+        elif char in ("'", '"'):
+            quote = char
+            current += char
+        elif char == ",":
+            items.append(current)
+            current = ""
+        else:
+            current += char
+    items.append(current)
+    return [yaml_scalar(item) for item in items if item.strip()]
+
+
 def workspace_globs(web: Path) -> list[str]:
-    """The package globs of `web/pnpm-workspace.yaml`'s top-level `packages:` block list, read
-    line by line (stdlib only): quotes and a leading `./` stripped, any glob that leaves the
-    workspace (`..`) dropped. A `!` negation is kept, `!` first (`!packages/skip`), for
-    `workspace_package_dirs` to exclude. No file is no globs."""
+    """The package globs of `web/pnpm-workspace.yaml`'s top-level `packages:` list, read line by
+    line (stdlib only). The list may be a block list (`- glob` lines) or a flow list
+    (`packages: ['a', "b"]`, on one line or several), and the document may be indented: its
+    top-level keys are the lines at the first key's indentation. Quotes and a leading `./`
+    stripped, any glob that leaves the workspace (`..`) dropped. A `!` negation is kept, `!` first
+    (`!packages/skip`), for `workspace_package_dirs` to exclude. No file is no globs."""
     path = web / "pnpm-workspace.yaml"
     if not path.is_file():
         return []
-    globs: list[str] = []
+    raw: list[str] = []
+    top: int | None = None
     inside_packages = False
+    flow: str | None = None
     for line in path.read_text().splitlines():
-        stripped = line.strip()
-        if not stripped or stripped.startswith("#"):
+        content = strip_yaml_comment(line)
+        if flow is not None:
+            # Inside a flow list that opened on an earlier line: gather until its `]`.
+            flow += " " + content
+            if "]" in flow:
+                raw += flow_items(flow[: flow.rindex("]")])
+                flow = None
             continue
-        if not line[0].isspace() and not stripped.startswith("-"):
+        if not content:
+            continue
+        indent = len(line) - len(line.lstrip())
+        if top is None and not content.startswith("-"):
+            top = indent
+        if indent == top and not content.startswith("-"):
             # A top-level key: `packages:` opens the list, anything else closes it.
-            inside_packages = stripped.split(" #", 1)[0].rstrip() == "packages:"
+            key, _, rest = content.partition(":")
+            inside_packages = key.strip().strip("'\"") == "packages"
+            rest = rest.strip()
+            if inside_packages and rest.startswith("["):
+                inside_packages = False
+                if "]" in rest:
+                    raw += flow_items(rest[1 : rest.rindex("]")])
+                else:
+                    flow = rest[1:]
             continue
-        if not inside_packages or not stripped.startswith("-"):
-            continue
-        glob = stripped[1:].strip()
-        if glob[:1] in ("'", '"'):
-            end = glob.find(glob[0], 1)
-            glob = glob[1:end] if end > 0 else glob[1:]
-        else:
-            glob = glob.split(" #", 1)[0].strip()
+        if inside_packages and content.startswith("-"):
+            raw.append(yaml_scalar(content[1:]))
+    globs: list[str] = []
+    for glob in raw:
         negated = glob.startswith("!")
         if negated:
             glob = glob[1:]
@@ -1193,7 +1258,8 @@ def family_manifests(site: Path, web: Path) -> tuple[dict[str, Manifest], list[s
     """Every family package's manifest, by package name, and the problems found reading them: the
     toolkit's workspace packages under `web/packages` and `web/packages/features`, then each
     `FAMILY_REPOS` repo the site mounts, through that repo's own `pnpm-workspace.yaml` globs
-    (`workspace_package_dirs`). A repo that is not mounted adds nothing. A manifest with no name
+    (`workspace_package_dirs`). A repo that is not mounted adds nothing; one whose
+    `pnpm-workspace.yaml` yields no package glob is a problem. A manifest with no name
     is no package. One name defined twice keeps its first manifest and is a problem naming both,
     reported with the site's other problems rather than in place of them."""
     manifests: dict[str, Manifest] = {}
@@ -1215,7 +1281,17 @@ def family_manifests(site: Path, web: Path) -> tuple[dict[str, Manifest], list[s
         add(path, None)
     for repo, rel in FAMILY_REPOS.items():
         root = site / rel
-        for directory in workspace_package_dirs(root, workspace_globs(root)):
+        globs = workspace_globs(root)
+        workspace = root / "pnpm-workspace.yaml"
+        if workspace.is_file() and not any(not glob.startswith("!") for glob in globs):
+            # A mounted repo whose packages cannot be found: its peers and its packages'
+            # dependencies would go unread, and nothing else would say so.
+            problems.append(
+                f"{shown(workspace, site)}: no package globs could be read from its `packages:` list; "
+                f"{repo}'s packages cannot be found"
+            )
+            continue
+        for directory in workspace_package_dirs(root, globs):
             add(directory / "package.json", repo)
     return manifests, problems
 
