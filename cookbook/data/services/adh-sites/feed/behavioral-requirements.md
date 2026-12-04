@@ -64,7 +64,7 @@
 - **resync-reads**: A `resync` event MUST refetch the data and every log tail (the newest 500 lines of each listed stream), and the file list while no read of it has answered (the first load's failed).
 - **gone-on-closing-event**: A `deleted` or `unavailable` event MUST set `status` to `gone`, stop the file refresh timer and cancel any pending retry; the feed MUST ignore every later stream event and read.
 - **older-site-never-wins**: A site read whose revision is lower than the held site's MUST NOT replace it.
-- **data-read-ordering**: NEEDS REVIEW: Not implemented in source. Two data reads in flight at once (a poll and a catch-up, or a resync and a poll) each replace `data` as they land, with no rule that the one that began last wins, unlike the site read's revision check; the decision needed is whether an older answer landing late may overwrite a newer one, settled by the backend's data read carrying a revision or by serialising the reads.
+- **data-read-ordering**: Each data read MUST take a per-site sequence number when it begins, and its answer MUST be written (to `data`, and to when the data was last read) only when no newer data read has begun since. Once a newer read has begun, an older answer landing after it MUST be dropped, so an older answer never overwrites a newer one, in either landing order. A newer read that then fails MUST leave the held data, for the next poll, `ready` or resync to read again.
 
 ### Polling and file refresh
 

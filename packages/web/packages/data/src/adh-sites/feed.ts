@@ -179,6 +179,8 @@ interface SiteFeedEntry {
   gone: boolean
   /** Data reads in flight, and the keys the stream changed meanwhile. */
   dataReads: number
+  /** The sequence number of the data read that began last: only its answer is written. */
+  dataSeq: number
   dataTouched: Map<string, DataTouch>
 }
 
@@ -271,11 +273,17 @@ async function loadSite(entry: SiteFeedEntry, cached = false): Promise<void> {
 async function loadData(entry: SiteFeedEntry, cached = false): Promise<void> {
   entry.dataReads += 1
   const startedAt = entry.readies
+  const seq = ++entry.dataSeq
   try {
     const { cache } = entry
     const { data } = cache
       ? await (cached ? cache.data.read() : cache.data.fetch())
       : await fetchSiteData(entry.target, entry.signedIn)
+    // The read that began last wins: once a newer one has started, this answer may be older than
+    // what it will bring, and the data carries no revision to tell. It is dropped, and the newer
+    // read writes. (A newer read that then fails leaves the held data; the next poll, ready or
+    // resync reads again.)
+    if (seq !== entry.dataSeq) return
     entry.dataSince = cache && cached ? null : startedAt
     const merged: Record<string, unknown> = { ...data }
     for (const [key, touch] of entry.dataTouched) {
@@ -623,6 +631,7 @@ export function subscribeToSiteFeed(
       closed: false,
       gone: false,
       dataReads: 0,
+      dataSeq: 0,
       dataTouched: new Map(),
     }
     feeds.set(key, created)

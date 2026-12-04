@@ -603,6 +603,36 @@ describe('useSiteFeed — the stream ready', () => {
     expect(reads('')).toBe(1)
     unsubscribe()
   })
+
+  it('drops an older data read that lands after a newer one began', async () => {
+    const older = heldOpen()
+    let dataReads = 0
+    route(async (path) => {
+      if (path !== '/data') return undefined
+      dataReads += 1
+      if (dataReads === 2) {
+        await older.held
+        return json({ data: { a: 'old' }, documents: [] })
+      }
+      if (dataReads === 3) return json({ data: { a: 'new' }, documents: [] })
+      return undefined
+    })
+    const unsubscribe = await openOnFakeTimers()
+
+    // The first ready's data read is held open; the second ready's begins after it and lands.
+    newest().emit('ready', ready())
+    await settle()
+    newest().emit('ready', ready())
+    await settle()
+    expect(dataReads).toBe(3)
+    expect(state().data).toEqual({ a: 'new' })
+
+    // The older read lands last: its answer is dropped, not written over the newer one.
+    older.release()
+    await settle()
+    expect(state().data).toEqual({ a: 'new' })
+    unsubscribe()
+  })
 })
 
 describe('useSiteFeed — the first paint', () => {

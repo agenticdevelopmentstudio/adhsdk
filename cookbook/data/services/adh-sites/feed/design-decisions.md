@@ -47,7 +47,7 @@
   **Rationale**: A background refresh that fails must not turn a showing page into an error; the next event, reconnect or poll repairs it. The cost is that such a failure is invisible to the renderer and the code does not log it.
   **Approved**: pending
 
-- **Decision**: Data reads are not ordered against each other, unlike the site read, which a lower revision never replaces.
-  **Rationale**: The wire shape of the data response carries no revision to compare; this is recorded as the open question on `data-read-ordering`.
+- **Decision**: Data reads are ordered by when they began: each takes a per-site sequence number, and only the read that began last writes its answer.
+  **Rationale**: The wire shape of the data response carries no revision to compare, as the site read's does, so the order the reads began is the only order the client knows. Dropping an older answer costs nothing when the newer one lands; when the newer one fails, the held data stays until the next poll, `ready` or resync, which is how any failed refetch is handled. Serialising the reads instead would delay a catch-up behind a slow poll.
   **Approved**: pending
 

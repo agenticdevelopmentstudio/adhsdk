@@ -10,7 +10,7 @@
 - **A backend with no notification hub, no `EventSource`, or a stream that reaches CLOSED**: the transport drops to polling, and each poll MUST refetch the site and data and read tails after the last seq held, or the newest 500 for a stream with none held (feed-044); this is the one path `onPoll` serves.
 - **A file list with no files**: the feed MUST NOT run the file refresh timer; the first non-empty list starts it (feed-045).
 - **A file URL presigned for 15 minutes**: the list MUST be refetched every 10 minutes while files exist (feed-045).
-- **Concurrent reads**: two data reads in flight can land in either order (the open question on `data-read-ordering`); the site read is protected by revision, and a stream `data` event beats a data read in flight (feed-038, feed-043).
+- **Concurrent reads**: two data reads in flight can land in either order; only the one that began last is written, and an older one landing late is dropped (`data-read-ordering`, feed-050); the site read is protected by revision, and a stream `data` event beats a data read in flight (feed-038, feed-043).
 - **Concurrent first loads**: a second first load MUST NOT start while one is in flight (feed-015).
 - **A reconnect the browser makes on its own**: it brings a `ready`, and a `ready` MUST read the data and files again (feed-031); no poll runs.
 - **An unreachable server on the first load**: the feed MUST be `error` with the failure's message, retried on the 2 s doubling schedule up to 60 s, and MUST recover without a reload when a read succeeds (feed-011, feed-012).

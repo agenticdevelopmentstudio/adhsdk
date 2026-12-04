@@ -106,7 +106,7 @@ The reads it makes (`fetchSite`, `fetchSiteData`, `fetchSiteLogStreams`, `fetchS
 - **resync-reads**: A `resync` event MUST refetch the data and every log tail (the newest 500 lines of each listed stream), and the file list while no read of it has answered (the first load's failed).
 - **gone-on-closing-event**: A `deleted` or `unavailable` event MUST set `status` to `gone`, stop the file refresh timer and cancel any pending retry; the feed MUST ignore every later stream event and read.
 - **older-site-never-wins**: A site read whose revision is lower than the held site's MUST NOT replace it.
-- **data-read-ordering**: NEEDS REVIEW: Not implemented in source. Two data reads in flight at once (a poll and a catch-up, or a resync and a poll) each replace `data` as they land, with no rule that the one that began last wins, unlike the site read's revision check; the decision needed is whether an older answer landing late may overwrite a newer one, settled by the backend's data read carrying a revision or by serialising the reads.
+- **data-read-ordering**: Each data read MUST take a per-site sequence number when it begins, and its answer MUST be written (to `data`, and to when the data was last read) only when no newer data read has begun since. Once a newer read has begun, an older answer landing after it MUST be dropped, so an older answer never overwrites a newer one, in either landing order. A newer read that then fails MUST leave the held data, for the next poll, `ready` or resync to read again.
 
 ### Polling and file refresh
 
@@ -181,6 +181,7 @@ Vectors name the test in `packages/web/packages/data/src/adh-sites/__tests__/fee
 | feed-047 | listeners-walked-from-copy, coalesce-window | A listener unsubscribes itself during a publish (source: `publish`) | The other listeners are still called once |
 | feed-048 | poll-reads, tails-and-files-failure-not-the-site's | The first load's `/files` answers 500; hard-close the stream; `/files` now answers; focus the window twice (test: "reads the file list on a poll until a read of it answers, then leaves it to the file timer") | The first poll reads `/files`; the second does not |
 | feed-049 | resync-reads, tails-and-files-failure-not-the-site's | The first load's `/files` answers 500; `/files` now answers with `a.txt`; `resync` (test: "reads the file list on a resync when the first read of it failed") | `files` `{}` after the first load, then `{ 'a.txt': 'https://files/a' }` |
+| feed-050 | data-read-ordering | A `ready`'s data read held open; a second `ready`'s data read answers `{ a: 'new' }`; then the first answers `{ a: 'old' }` (test: "drops an older data read that lands after a newer one began") | `data` `{ a: 'new' }` after the second, and still `{ a: 'new' }` after the first lands |
 ## Edge Cases
 
 - **A stream list that is empty**: the feed MUST be `ready` with `logs` `{}` and `logsLoaded` true; an `empty` stream the stream's `ready` lists with `lastSeq` 0 is not read (feed-030).
@@ -194,7 +195,7 @@ Vectors name the test in `packages/web/packages/data/src/adh-sites/__tests__/fee
 - **A backend with no notification hub, no `EventSource`, or a stream that reaches CLOSED**: the transport drops to polling, and each poll MUST refetch the site and data and read tails after the last seq held, or the newest 500 for a stream with none held (feed-044); this is the one path `onPoll` serves.
 - **A file list with no files**: the feed MUST NOT run the file refresh timer; the first non-empty list starts it (feed-045).
 - **A file URL presigned for 15 minutes**: the list MUST be refetched every 10 minutes while files exist (feed-045).
-- **Concurrent reads**: two data reads in flight can land in either order (the open question on `data-read-ordering`); the site read is protected by revision, and a stream `data` event beats a data read in flight (feed-038, feed-043).
+- **Concurrent reads**: two data reads in flight can land in either order; only the one that began last is written, and an older one landing late is dropped (`data-read-ordering`, feed-050); the site read is protected by revision, and a stream `data` event beats a data read in flight (feed-038, feed-043).
 - **Concurrent first loads**: a second first load MUST NOT start while one is in flight (feed-015).
 - **A reconnect the browser makes on its own**: it brings a `ready`, and a `ready` MUST read the data and files again (feed-031); no poll runs.
 - **An unreachable server on the first load**: the feed MUST be `error` with the failure's message, retried on the 2 s doubling schedule up to 60 s, and MUST recover without a reload when a read succeeds (feed-011, feed-012).
@@ -322,8 +323,8 @@ a compiled doc or skill shows those rows as a derived section here. -->
   **Rationale**: A background refresh that fails must not turn a showing page into an error; the next event, reconnect or poll repairs it. The cost is that such a failure is invisible to the renderer and the code does not log it.
   **Approved**: pending
 
-- **Decision**: Data reads are not ordered against each other, unlike the site read, which a lower revision never replaces.
-  **Rationale**: The wire shape of the data response carries no revision to compare; this is recorded as the open question on `data-read-ordering`.
+- **Decision**: Data reads are ordered by when they began: each takes a per-site sequence number, and only the read that began last writes its answer.
+  **Rationale**: The wire shape of the data response carries no revision to compare, as the site read's does, so the order the reads began is the only order the client knows. Dropping an older answer costs nothing when the newer one lands; when the newer one fails, the held data stays until the next poll, `ready` or resync, which is how any failed refetch is handled. Serialising the reads instead would delay a catch-up behind a slow poll.
   **Approved**: pending
 
 ## Compliance
@@ -338,7 +339,7 @@ a compiled doc or skill shows those rows as a derived section here. -->
 | [adc.check.performance.caching-strategy](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/3b773606-ab90-5e7d-8e96-093777dcf070) | passed | performance |
 | [adc.check.reliability.graceful-degradation](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/9a57e6ff-2e53-5163-8cce-6783d44f6b9f) | passed | reliability |
 
-The feed's job is the live state of one site; the reads are in `site-client.ts`, the stream transport in `../stream`, the cache wiring in `use-managed-sites.ts` and nothing in it renders, so separation of concerns passes. Vitest covers the first paint and the flags, the backoff, every 404 case, the keep-and-catch-up `ready`, the manager cache, and the poll's tail read, but the `site` event's state patch, the 1000-line cap, the file refresh interval, the last-unsubscribe teardown and `useSiteFeed` itself have no test beside the feed, so unit-test coverage is partial. Errors are not swallowed on the first load (they set `error` and retry) but a later refetch that fails other than by 404, and a failed tail or file list on the first load, are dropped by design, and the open question on `data-read-ordering` is unsettled, so explicit error handling is partial. The first load retries with a doubling backoff capped at 60 s, the stream reconnects through the browser and the poll path reopens it, a manager's reads go through the query cache, and a missing stream falls back to polling, so retry, reconnection, caching and graceful degradation pass.
+The feed's job is the live state of one site; the reads are in `site-client.ts`, the stream transport in `../stream`, the cache wiring in `use-managed-sites.ts` and nothing in it renders, so separation of concerns passes. Vitest covers the first paint and the flags, the backoff, every 404 case, the keep-and-catch-up `ready`, the manager cache, and the poll's tail read, but the `site` event's state patch, the 1000-line cap, the file refresh interval, the last-unsubscribe teardown and `useSiteFeed` itself have no test beside the feed, so unit-test coverage is partial. Errors are not swallowed on the first load (they set `error` and retry) but a later refetch that fails other than by 404, and a failed tail or file list on the first load, are dropped by design, so explicit error handling is partial; data reads are ordered by when they began (`data-read-ordering`). The first load retries with a doubling backoff capped at 60 s, the stream reconnects through the browser and the poll path reopens it, a manager's reads go through the query cache, and a missing stream falls back to polling, so retry, reconnection, caching and graceful degradation pass.
 
 ## Change History
 
