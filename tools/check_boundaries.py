@@ -47,9 +47,12 @@ vocabulary has any business in one.
 
 ## The server-entry rule
 
-A second, independent rule: a SERVER ENTRY — any module under a `server/`
-directory inside a package's `src/` (`@adh-sdk/auth/server`,
-`@adh-sdk/data/server`, ...) — may not reach a `"use client"` module through a
+A second, independent rule: a SERVER ENTRY — any module inside a package's
+`src/` that sits under a `server/` directory, or is named `server.ts` /
+`server.tsx`, or is the file a `package.json` export under a server subpath
+resolves to (a subpath segment that is `server` or ends in `-server`:
+`@adh-sdk/auth/server`, `@adh-sdk/data/adh-sites/server`,
+`@adh-sdk/adh/profile-server`, ...) — may not reach a `"use client"` module through a
 VALUE import, directly or through any chain of them. Next.js turns every export
 of a client module into a client reference on the server, so a server component
 that calls one gets a reference, not the function, and fails at request time
@@ -348,13 +351,52 @@ def resolve_specifier(spec: str, importer: Path, packages: dict[str, Path]) -> "
     return _resolve_package(spec, packages)
 
 
-def is_server_entry(path: Path, root: Path) -> bool:
-    """A src module under a `server/` directory, tests excluded."""
+SERVER_FILE_NAMES = ("server.ts", "server.tsx")
+
+
+def is_server_subpath(subpath: str) -> bool:
+    """A package export subpath published for servers: one of its segments is
+    `server` or ends in `-server` (`./server`, `./adh-sites/server`,
+    `./profile-server`)."""
+    return any(seg == "server" or seg.endswith("-server") for seg in subpath.split("/")[1:])
+
+
+def server_export_entries(packages: dict[str, Path]) -> frozenset[Path]:
+    """The src file every server subpath export resolves to, through its
+    `development` condition (or a bare string target)."""
+    found: set[Path] = set()
+    for pkg_dir in packages.values():
+        try:
+            exports = json.loads((pkg_dir / "package.json").read_text()).get("exports")
+        except (ValueError, OSError):
+            continue
+        if not isinstance(exports, dict):
+            continue
+        for subpath, entry in exports.items():
+            if not isinstance(subpath, str) or not is_server_subpath(subpath):
+                continue
+            target = entry.get("development") if isinstance(entry, dict) else entry
+            if not isinstance(target, str):
+                continue
+            resolved = _resolve_file(pkg_dir / target)
+            if resolved is not None:
+                found.add(resolved.resolve())
+    return frozenset(found)
+
+
+def is_server_entry(path: Path, root: Path, export_entries: "frozenset[Path]" = frozenset()) -> bool:
+    """A src module that a server may load as an entry, tests excluded: one under
+    a `server/` directory, one named `server.ts`/`server.tsx`, or one a package
+    export under a server subpath resolves to (`export_entries`)."""
     parts = path.relative_to(root).parts
     if "src" not in parts or "__tests__" in parts:
         return False
     if path.name.endswith((".test.ts", ".test.tsx", ".test-d.ts")):
         return False
+    if path.name in SERVER_FILE_NAMES:
+        return True
+    if path.resolve() in export_entries:
+        return True
     return "server" in parts[parts.index("src") + 1:-1]
 
 
@@ -363,6 +405,7 @@ def find_server_client_imports(root: Path) -> list[tuple[Path, list[Path]]]:
     module through value imports. The chain runs from the entry's first import
     to the client module itself."""
     packages = workspace_packages(root)
+    export_entries = server_export_entries(packages)
     texts: dict[Path, str] = {}
 
     def text(path: Path) -> str:
@@ -375,7 +418,7 @@ def find_server_client_imports(root: Path) -> list[tuple[Path, list[Path]]]:
 
     found: list[tuple[Path, list[Path]]] = []
     for entry in source_files(root):
-        if not is_server_entry(entry, root):
+        if not is_server_entry(entry, root, export_entries):
             continue
         #  Breadth-first, so the chain reported is the shortest one.
         parent: dict[Path, "Path | None"] = {entry.resolve(): None}
