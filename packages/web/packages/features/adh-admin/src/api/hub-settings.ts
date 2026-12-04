@@ -13,7 +13,7 @@ import { authedJson } from "./http";
 // `/api/admin/hub-settings` through the site's /api rewrite), not the `/v1` auto-wrapped one.
 // The /v1 list pages by an id cursor, and these rows are keyed by a registry key with no id, so
 // the generic list could not walk them. The legacy route answers the whole registry in order in
-// one `{ settings }` body, which is also what the page needs: every setting, grouped, at once.
+// one `{ settings }` body, which is also what the panes need: every setting at once, each group's page filtering its own.
 
 export type HubSettingType = "duration" | "integer" | "boolean" | "choice" | "text" | "secret";
 
