@@ -77,7 +77,8 @@ export interface TopicSelectOptions {
 // of the adh.com/home nesting (`[workspaces] | [features] | [content]`). Instead
 // of hand-nesting TopicDetail inside TopicDetail, a consumer passes a flat
 // `levels` array; this block:
-//   1. renders a button bar (toolbar) + a breadcrumb trail UNDER it, and
+//   1. renders a breadcrumb trail above the rails and the button bar (toolbar) inside the
+//      detail pane, under its title row, and
 //   2. nests the rails (each level's selection scopes the next) — every rail stays
 //      available (expanded) by default. Optional auto-minimise (`maxExpanded`, OFF
 //      by default) can collapse ancestors to their icon strip; the per-rail collapse
@@ -242,8 +243,9 @@ export interface TopicLevel {
 }
 
 /** The top bar: a breadcrumb trail (leading root, then each selected level, then any
- *  non-interactive trailing crumbs) on the left, an optional `help` affordance right-
- *  justified on the breadcrumb bar, and an optional toolbar (e.g. a "New…" button) above. */
+ *  non-interactive trailing crumbs) on the left and an optional `help` affordance right-
+ *  justified on it. The button bar is not here: it sits inside the detail pane under the title
+ *  row (`DetailButtonBar`, detail-header.tsx). */
 /** One crumb of the trail. `href` is where it leads when the level it clears declares a
  *  `clearHref`; without one the crumb is a button. */
 type Crumb = { levelIndex: number | null; label: string; interactive: boolean; href?: string }
@@ -259,7 +261,6 @@ function TopBar({
   rootHref,
   crumbs,
   onNavigate,
-  toolbar,
   help,
   showBreadcrumb,
   guardedCrumbs,
@@ -273,7 +274,6 @@ function TopBar({
   /** `null` = the root crumb (deselect everything); else navigate to that level
    *  (deselect everything deeper). Omit a handler to render a static trail. */
   onNavigate?: (levelIndex: number | null) => void
-  toolbar?: ReactNode
   /** Right-justified affordance on the breadcrumb bar (e.g. a help "?" describing the view). */
   help?: ReactNode
   /** The host passed an `exitGuard`, so a crumb click already asks it. */
@@ -290,32 +290,15 @@ function TopBar({
       ]
     : []
   const hasCrumbs = trail.length > 0
-  if (!hasCrumbs && !toolbar) return null
+  if (!hasCrumbs) return null
   return (
-    // Two stacked bars: the button bar (toolbar) on top, then the breadcrumb trail
-    // UNDER it — not in the same row.
+    // The breadcrumb trail alone, above the rails. The button bar is not here: it sits inside the
+    // detail pane under the title row (`DetailButtonBar`, detail-header.tsx).
     <>
-      {/* The strip is a plain flex row: alignment belongs to the toolbar content, which is the
-          only thing that knows whether it is one right-hand button or a full-width bar with a
-          flexible space in it. A `justify-end` here would make the second shape impossible.
-
-          Both strips are sized by `--adh-chrome-bar-height` rather than by what they hold, so
-          every bar under the workspace chooser is exactly as tall as every other one — see the
-          token's note in `adh-components.css`. `min-h` and `py-1` rather than a fixed height:
-          the breadcrumb `ol` wraps, and a wrapped trail must grow its bar instead of being cut
-          off by it. */}
-      {toolbar && (
-        // AN EMPTY PORTAL SLOT COLLAPSES THE WHOLE STRIP. A host that publishes a slot for feature
-        // toolbars (`RailHostRegistry.toolbarSlot`) has to mount the slot node unconditionally —
-        // there is no node to portal into until it is in the DOM, and nothing tells the host
-        // whether any feature will ever use it. So `toolbar` is always truthy there, and without
-        // this every feature that portals nothing would gain a blank bordered bar. Marked by
-        // `data-adh-toolbar-slot` rather than matched on `:empty` alone, so a caller passing real
-        // content that merely happens to render nothing this frame is untouched.
-        <div className="flex min-h-[var(--adh-chrome-bar-height,2.75rem)] shrink-0 items-center gap-2 border-b border-apt-border bg-apt-bg px-4 py-1 has-[[data-adh-toolbar-slot]:empty]:hidden">
-          {toolbar}
-        </div>
-      )}
+      {/* Sized by `--adh-chrome-bar-height` rather than by what it holds, so every bar under the
+          workspace chooser is exactly as tall as every other one — see the token's note in
+          `adh-components.css`. `min-h` and `py-1` rather than a fixed height: the breadcrumb `ol`
+          wraps, and a wrapped trail must grow its bar instead of being cut off by it. */}
       {hasCrumbs && (
         <div className="flex min-h-[var(--adh-chrome-bar-height,2.75rem)] min-w-0 shrink-0 items-center gap-3 border-b border-apt-border bg-apt-nav px-4 py-1">
           <nav aria-label="Breadcrumb" className="min-w-0 flex-1">
@@ -669,14 +652,15 @@ export function HierarchicalTopicDetail({
   /** Extra non-interactive crumbs appended after the level crumbs (e.g. an in-pane
    *  master/detail leaf label the package doesn't own). */
   trailingCrumbs?: { label: string }[]
-  /** Content for the full-width strip above the breadcrumb — a feature's own bar (search,
-   *  filters, a primary action) or a lone "New…" button. The strip is a flex row with no
-   *  justification of its own, so this node places itself (`w-full` + a flexible space to
-   *  reach the right edge).
+  /** The view's button bar — a feature's own bar (search, filters, a primary action) or a lone
+   *  "New…" button. Drawn inside the detail pane, directly under its title row, in every layout
+   *  (the cookbook's place-button-bar-under-title-row); the breadcrumb stays above the rails. The
+   *  strip is a flex row with no justification of its own, so this node places itself (`w-full`
+   *  + a flexible space to reach the right edge).
    *
    *  A PORTAL SLOT — a node a host mounts for features to portal their bars into — must carry
    *  `data-adh-toolbar-slot`, which is what lets the strip collapse on the (common) frame where
-   *  nothing has portalled anything. See the comment at the strip. */
+   *  nothing has portalled anything. See `DetailButtonBar` in detail-header.tsx. */
   toolbar?: ReactNode
   /** Right-justified affordance on the breadcrumb bar (e.g. a help "?" for the view). */
   help?: ReactNode
@@ -1165,14 +1149,13 @@ export function HierarchicalTopicDetail({
     // internally. A root that could outgrow that height (a flex item's default `min-height:
     // auto` is its content's height) would push the page past the viewport instead of
     // scrolling its own panes.
-    <DetailHeaderProvider fallbackHelp={detailHelp} actions={detailActions}>
+    <DetailHeaderProvider fallbackHelp={detailHelp} actions={detailActions} bar={toolbar}>
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
       <TopBar
         rootLabel={rootLabel}
         rootHref={levels[0]?.clearHref}
         crumbs={crumbs}
         onNavigate={onCrumbNavigate}
-        toolbar={toolbar}
         help={help}
         showBreadcrumb={showBreadcrumb}
         guardedCrumbs={exitGuard != null}

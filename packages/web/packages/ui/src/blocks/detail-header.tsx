@@ -94,6 +94,7 @@ interface DetailHeaderState {
   setHelpSlot: (el: HTMLDivElement | null) => void
   fallbackHelp: ReactNode
   actions: ReactNode
+  bar: ReactNode
 }
 
 const DetailHeaderContext = createContext<DetailHeaderState | null>(null)
@@ -108,6 +109,7 @@ const DetailHeaderContext = createContext<DetailHeaderState | null>(null)
 export function DetailHeaderProvider({
   fallbackHelp,
   actions,
+  bar,
   children,
 }: {
   /** The stack's own help, in the "?" slot while no pane claims it. */
@@ -116,6 +118,10 @@ export function DetailHeaderProvider({
    *  stack draws (the REST API help's Download OpenAPI JSON). Not a claimable slot: the stack that
    *  owns the view owns these, so no pane below can displace them. */
   actions?: ReactNode
+  /** The view's button bar (the stack's `toolbar`), drawn by {@link DetailHeaderRow} as a strip
+   *  directly under the title row, inside the detail pane. A portal slot passed here must carry
+   *  `data-adh-toolbar-slot`, so the strip collapses while nothing has portalled into it. */
+  bar?: ReactNode
   children: ReactNode
 }) {
   const [apiSlot, setApiSlot] = useState<HTMLDivElement | null>(null)
@@ -139,8 +145,8 @@ export function DetailHeaderProvider({
     [apiSlot, helpSlot, apiOwner, helpOwner, claim],
   )
   const state = useMemo(
-    () => ({ host, setApiSlot, setHelpSlot, fallbackHelp, actions }),
-    [host, fallbackHelp, actions],
+    () => ({ host, setApiSlot, setHelpSlot, fallbackHelp, actions, bar }),
+    [host, fallbackHelp, actions, bar],
   )
   return <DetailHeaderContext.Provider value={state}>{children}</DetailHeaderContext.Provider>
 }
@@ -210,11 +216,42 @@ function DetailHeaderSlots() {
 }
 
 /**
+ * The view's button bar, directly under the detail's title row (the cookbook's
+ * place-button-bar-under-title-row). Drawn only when the stack passed one. The strip is a flex
+ * row with no justification of its own, so its content places itself.
+ *
+ * AN EMPTY PORTAL SLOT COLLAPSES THE WHOLE STRIP. A host that publishes a slot for feature bars
+ * (`RailHostRegistry.toolbarSlot`) mounts the slot node unconditionally, because there is nothing
+ * to portal into until it is in the DOM and nothing tells the host whether any feature will use
+ * it. So the bar is always truthy there, and without this every feature that portals nothing
+ * would gain a blank bordered bar. Matched on `data-adh-toolbar-slot` rather than on `:empty`
+ * alone, so a caller passing real content that happens to render nothing this frame is untouched.
+ *
+ * It scrolls with the title row (both sit at the top of the detail pane's scroller); it is not
+ * sticky, so it never covers a table's own sticky header.
+ */
+function DetailButtonBar() {
+  const bar = useContext(DetailHeaderContext)?.bar
+  if (bar === undefined || bar === null || bar === false) return null
+  return (
+    <div
+      data-slot="detail-button-bar"
+      className="flex min-h-[var(--adh-chrome-bar-height,2.75rem)] shrink-0 items-center gap-2 border-b border-apt-border bg-apt-bg px-4 py-1 has-[[data-adh-toolbar-slot]:empty]:hidden"
+    >
+      {bar}
+    </div>
+  )
+}
+
+/**
  * The detail pane's top strip — the ONE header row of a details view, level with the rails'
  * titled headers. Left to right: the stack's own control for the detail (a cover toggle or Back)
  * and its other controls, the detail's title, then the view's API button and its "?" help on the far right. The pair is
  * always there: a pane portals its own in (see {@link DetailHeaderPortal}), and what nothing has
  * claimed is drawn disabled.
+ *
+ * When the stack has a button bar, it follows directly under this row in the same pane (see
+ * {@link DetailButtonBar}): the row returns both as siblings in the detail's flex column.
  */
 export function DetailHeaderRow({
   lead,
@@ -234,6 +271,7 @@ export function DetailHeaderRow({
 }) {
   const hasLead = lead !== undefined && lead !== null && lead !== false
   return (
+    <>
     <div
       data-slot="detail-header"
       className={cn(
@@ -250,5 +288,7 @@ export function DetailHeaderRow({
         <DetailHeaderSlots />
       </div>
     </div>
+    <DetailButtonBar />
+    </>
   )
 }

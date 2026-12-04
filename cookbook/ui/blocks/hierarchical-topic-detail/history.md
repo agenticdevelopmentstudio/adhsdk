@@ -1,6 +1,7 @@
 
 | Version | Date | Author | Summary |
 |---|---|---|---|
+| 1.23.1 | 2026-12-03 | Mike Fullerton | place-button-bar-under-title-row: drop the known gap; the host now draws toolbar under the detail's title row |
 | 1.23.0 | 2026-12-03 | Mike Fullerton | no-row-subtitles replaces no-unrequested-sublabels and applies to every hub list, with the known gaps; non-record rows (Archived, Settings) end a list under a divider; a detail draws its frame first; the button bar sits in the detail pane directly under its title row for every feature on the shared host |
 | 1.22.1 | 2026-11-14 | Mike Fullerton | Corrected stale hover-reveal and narrow-mode prose, named the 220ms and 350ms timing constants, scoped the cascading rules to HierarchicalMenuDetail, aligned the SwiftUI and WinUI 3 notes with the Discard/Stay guard and real-column reveal, retired the dead describe-topics and grid-ban requirements into a Design Decision, recorded the RTL debt, and marked unit-test coverage partial. |
 | 1.22.0 | 2026-09-30 | Mike Fullerton | New requirement **no-unrequested-sublabels**: a topic row carries no subtitle unless one was asked for; the Applications list's rdid subtitles were the case that prompted it. |

@@ -65,8 +65,9 @@ export interface RailHostRegistry {
    *  report can never light the wrong list. Required, for the same reason {@link reportMissing} is:
    *  a host that quietly dropped these would show no spinner anywhere, and nothing would say so. */
   reportBusy: (id: string, levelId: string, busy: boolean) => void;
-  /** The DOM node of the shell's full-width button-bar slot; feature editors portal their action
-   *  bar here so it spans the top instead of sitting inside the detail. Null with no host.
+  /** The DOM node of the shell's button-bar slot, which the stack draws inside the detail pane
+   *  directly under its title row; feature editors portal their action bar here so it sits there
+   *  rather than wherever in the pane's body it was declared. Null with no host.
    *  It belongs to whichever EDITOR is open (its save/cancel bar); a list's own controls ride
    *  that list's rail toolbar instead. */
   toolbarSlot: HTMLElement | null;
@@ -341,8 +342,8 @@ export function useToolbarPortal(): HTMLElement | null {
   return useContext(RailHostContext)?.toolbarSlot ?? null;
 }
 
-/** Renders its children into the host's full-width button-bar slot (a portal) when inside a
- *  rail host; otherwise renders them inline. */
+/** Renders its children into the host's button-bar slot (a portal, under the detail's title row)
+ *  when inside a rail host; otherwise renders them inline. */
 export function ToolbarPortal({ children }: { children: ReactNode }) {
   const slot = useToolbarPortal();
   return slot ? createPortal(children, slot) : <>{children}</>;

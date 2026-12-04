@@ -137,9 +137,12 @@ export function StandaloneRailHost({
   const popStack = useHostPopStack(mergedLevels);
   const { reportMissing, missingAlert } = useHostMissingAlert(popStack, guards.size > 0);
 
-  // The editor toolbar slot: a real DOM node this host mounts in the HTD's top strip, so a pane's
-  // action bar spans the full width above the rails instead of sitting inside its own detail. It
-  // is STATE, not a ref — a ref's `.current` lands during commit without re-rendering, so the
+  // The editor toolbar slot: a real DOM node this host mounts as the stack's button bar, which the
+  // stack draws inside the detail pane directly under its title row (the cookbook's
+  // place-button-bar-under-title-row), so every pane's bar lands in the same place instead of
+  // wherever in its body the pane declared it. A layout flip (wide <-> narrow) draws a new detail
+  // pane, so the node is replaced and portalled bars remount into the new one. It is STATE, not a
+  // ref — a ref's `.current` lands during commit without re-rendering, so the
   // context would publish `null` on the mount that matters and the pane's `ToolbarPortal` would
   // fall back to rendering inline forever. Panes that portal nothing are unaffected: the strip
   // collapses while the slot is empty (see `data-adh-toolbar-slot`).

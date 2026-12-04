@@ -182,7 +182,7 @@ export function useSiteThemeBranch(ed: ThemeEditorApi, themeAreas: ThemeAreasSur
 
 /** Contextual action footer for the open theme: Save / Cancel / Delete + a failed-save error line.
  *  Replaces the old window-top action bar — it rides the bottom of the theme detail pane, shown only
- *  while a theme is selected, so no button bar spans the console above the breadcrumbs. */
+ *  while a theme is selected, so the console carries no stack button bar for it. */
 function ThemeActionFooter({ ed }: { ed: ThemeEditorApi }) {
   return (
     <div className="shrink-0 border-t border-apt-border">
