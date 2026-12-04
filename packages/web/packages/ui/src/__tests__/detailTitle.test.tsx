@@ -160,6 +160,8 @@ describe("detail title in the strip", () => {
       </HierarchicalMenuDetail>,
     )
     expect(strip(container)).toHaveTextContent("Acme Corp")
+    // pane() is the pane body in HMDV too: it holds what the pane draws, just not the title.
+    expect(pane(container)).toHaveTextContent("body")
     expect(pane(container).textContent).not.toContain("Acme Corp")
   })
 
