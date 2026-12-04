@@ -272,7 +272,7 @@ export const SITES: SiteDef[] = [
   // and this site's own workspace auth-gated an iframe of the published static bundle.
   // That bridge is gone: the bundle is one artifact, identical for every user and every
   // organization, so a workspace-scoped route rendering it promised a scoping it did not
-  // have. Both surfaces now render the family's placeholder (adh-site-homes/sites/narratives)
+  // have. Both surfaces now render the family's placeholder (@adh-features/site-homes/sites/narratives)
   // until the feature is backed by the adh backend and actually scoped. Has
   // testing+staging+production Vercel tiers (hasTesting:true) so cross-site SSO allows
   // testing.<domain>.
@@ -947,7 +947,7 @@ export function buildSiteHref(target: SiteDef, currentHostname: string, pathname
 // Every fleet site's gated workspace ALSO exists inside the hub, under the active workspace slug
 // at `/<slug>/<segment>`, and this table says which segment. It is the whole roster now rather
 // than the eleven leftovers it held for a fortnight: the fleet's workspace implementations moved
-// into `@adh-sdk/adh-site-homes`, so the hub mounts the SAME model the site mounts on its
+// into `@adh-features/site-homes`, so the hub mounts the SAME model the site mounts on its
 // own domain (see the hub's FleetSiteRoute), and a signed-in user never has to leave
 // agenticdeveloperhub.com to work. The sites keep their domains, their deployments and their
 // landing decks; what changed is that the hub has a route onto each of them again.
@@ -993,7 +993,7 @@ export const HUB_FEATURE_SEGMENT = {
   ecosystems: 'products',
   products: 'products',
   // The two TOKEN families — `Tokens ▸ API tokens` and `Tokens ▸ Storage tokens` — which is
-  // what agenticdeveloperauthentication.com's workspace surface IS (see adh-site-homes'
+  // what agenticdeveloperauthentication.com's workspace surface IS (see @adh-features/site-homes'
   // authentication.tsx). The hub mounts that same `TokensFeature` at `/<slug>/tokens`.
   //
   // It read `'auth'` until 2026-08-31, because the hub had routed customer auth under that name
