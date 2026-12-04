@@ -1674,6 +1674,36 @@ class AssembleTest(unittest.TestCase):
             "@adh-integrations/pane needs peer @adh-integrations/hub-api; add it to repoPackages.adhintegrations",
         )
 
+    def test_an_optional_sibling_peer_is_neither_required_nor_followed(self) -> None:
+        # pane's optional peers are the app's to choose: an unlinked one is no problem and is not
+        # compiled, while the required peer still is.
+        write_family_repo(
+            self.site,
+            "adhintegrations",
+            {
+                "pane": {
+                    "name": "@adh-integrations/pane",
+                    "peerDependencies": {
+                        "@adh-integrations/hub-api": "*",
+                        "@adh-integrations/hub-mail": "*",
+                        "@adh-sdk/registry-types": "*",
+                    },
+                    "peerDependenciesMeta": {
+                        "@adh-integrations/hub-mail": {"optional": True},
+                        "@adh-sdk/registry-types": {"optional": True},
+                    },
+                },
+                "hub-api": {"name": "@adh-integrations/hub-api"},
+                "hub-mail": {"name": "@adh-integrations/hub-mail"},
+            },
+        )
+        self.config["repoPackages"] = {"adhintegrations": ["pane", "hub-api"]}
+        self.assert_ok(self.assemble())
+        block = self.transpile_block()
+        self.assertIn('"@adh-integrations/hub-api"', block)
+        self.assertNotIn('"@adh-integrations/hub-mail"', block)
+        self.assertNotIn('"@adh-sdk/registry-types"', block)
+
     def test_adhsdk_peers_are_still_not_followed(self) -> None:
         # The toolkit's own peers keep today's rule. persona's peers (avatar, chat, themes,
         # viewport) are all reached through the template already, so registry-profile, whose

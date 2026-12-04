@@ -1161,14 +1161,25 @@ def family_manifests(site: Path, web: Path) -> dict[str, Manifest]:
     return manifests
 
 
+def required_peers(manifest: Manifest) -> list[str]:
+    """A manifest's `peerDependencies` names, sorted, without those `peerDependenciesMeta` marks
+    `optional`: an optional peer is the app's to choose, so it is neither followed nor owed."""
+    meta = manifest.data.get("peerDependenciesMeta", {})
+    return sorted(
+        peer
+        for peer in manifest.data.get("peerDependencies", {})
+        if not (isinstance(meta.get(peer), dict) and meta[peer].get("optional") is True)
+    )
+
+
 def reached_packages(package_json: bytes, manifests: dict[str, Manifest]) -> list[str]:
     """The family packages an app reaches: its own `link:` dependencies — the template's, the
     site's `toolkitPackages` and `repoPackages` — and, transitively, every workspace package one
     of those depends on (`workspace:` or `link:`), which the app reaches only through that
     package's dist — the template's own, the landing kit's textlens, a feature package's own.
     A package from a `FAMILY_REPOS` repo reaches the toolkit (and its own repo's siblings)
-    through peers, so its family-scope `peerDependencies` that have a manifest are followed too.
-    The toolkit's own peers are not: inside one adhsdk checkout they already resolve to the same
+    through peers, so its family-scope `peerDependencies` that have a manifest and are not
+    optional (`required_peers`) are followed too. The toolkit's own peers are not: inside one adhsdk checkout they already resolve to the same
     files. Sorted, so the generated file is stable."""
     app_deps = json.loads(package_json)["dependencies"]
     names: set[str] = set()
@@ -1185,8 +1196,7 @@ def reached_packages(package_json: bytes, manifests: dict[str, Manifest]) -> lis
         deps = manifest.data.get("dependencies", {})
         pending.extend(dep for dep, spec in deps.items() if spec.startswith(("workspace:", "link:")))
         if manifest.repo is not None:
-            peers = manifest.data.get("peerDependencies", {})
-            pending.extend(peer for peer in peers if peer.startswith(FAMILY_SCOPES) and peer in manifests)
+            pending.extend(peer for peer in required_peers(manifest) if peer.startswith(FAMILY_SCOPES) and peer in manifests)
     return sorted(names)
 
 
@@ -1197,8 +1207,8 @@ def toolkit_packages(package_json: bytes, web: Path, site: Path) -> list[str]:
 
 
 def peer_problems(package_json: bytes, web: Path, site: Path) -> list[str]:
-    """Each family-scope peer of a reached `FAMILY_REPOS` package that the app does not link
-    itself. One copy means the app owns the copy every linked package resolves to; a peer with
+    """Each required (not `peerDependenciesMeta`-optional) family-scope peer of a reached
+    `FAMILY_REPOS` package that the app does not link itself. One copy means the app owns the copy every linked package resolves to; a peer with
     no copy of the app's falls back to the linked package's own dev link, the second copy."""
     manifests = family_manifests(site, web)
     app_deps = json.loads(package_json)["dependencies"]
@@ -1208,7 +1218,7 @@ def peer_problems(package_json: bytes, web: Path, site: Path) -> list[str]:
         manifest = manifests.get(name)
         if manifest is None or manifest.repo is None:
             continue
-        for peer in sorted(manifest.data.get("peerDependencies", {})):
+        for peer in required_peers(manifest):
             if not peer.startswith(FAMILY_SCOPES) or peer in linked:
                 continue
             if peer.startswith("@adh-sdk/"):
