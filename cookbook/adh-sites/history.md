@@ -1,6 +1,7 @@
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 2.1.0 | 2026-12-03 | Mike Fullerton | adh-sites-ui redesign: list is the rail, Page/Data/Files topics, button bar and summary line, settings dialog with Layout, Archived detail, waiting states, multi-step wizard |
 | 2.0.0 | 2026-12-02 | Mike Fullerton | Wizard keeps one size on every step and scrolls its body; step track reads Arrange; Done snippets wrap; push commands built from the new site alone (placeholders, Markdown heredoc), never template sample data |
 | 1.4.0 | 2026-12-02 | Mike Fullerton | Add named-ecosystem-scope: a host may open Sites on one named ecosystem (a product's Sites row), as its manager; vector adh-sites-079 |
 | 1.3.0 | 2026-12-01 | Mike Fullerton | Phase 10: the visitor view (AdhSitesVisitorFeature: owner header, active-site cards, slim site bar, one not-available state with Sign in when signed out), useSitesNow and the shared siteDisplayName (vectors 070-077) |

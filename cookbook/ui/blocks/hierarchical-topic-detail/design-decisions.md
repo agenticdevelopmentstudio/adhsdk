@@ -38,6 +38,22 @@
   `PaneExitGuard`.
   **Rationale**: This lets the package raise the shared 2-action Discard/Stay `UnsavedChangesAlert` before any Back / up-nav discards work; the guard exposes only `isDirty()`, so saving remains the leaf editor's own affordance.
   **Approved**: pending
+- **Decision**: The button bar sits inside the detail pane, directly under its title row, for every feature on
+  the shared host (the owner's request, 2026-12-03); it is no longer a full-width strip above the breadcrumb.
+  **Rationale**: A bar's buttons act on what the detail shows, so they belong beside it: a full-width strip above
+  the lists reads as acting on the whole surface and puts the actions far from their record. One place for every
+  feature keeps the hub consistent (principle-of-least-astonishment).
+  **Approved**: yes
+- **Decision**: A topic row is `[icon] [name]` and nothing else, in every hub list (no-row-subtitles).
+  **Rationale**: Subtitles crowded and truncated the lists, and each list grew its own; what a subtitle said
+  belongs in the detail, and where rows must be told apart the icon's shape carries it. The old rule allowed a
+  subtitle the owner asked for, and nearly every list had one; the rule now has one exception, a transient
+  system notice that clears itself.
+  **Approved**: yes
+- **Decision**: A detail draws its frame from data already in memory before any secondary read lands.
+  **Rationale**: A pane that waits on every read shows nothing, then everything at once; drawing the frame from
+  the clicked row makes the selection feel immediate and keeps a slow or failing read local to its section.
+  **Approved**: yes
 - **Decision**: A single keyed `site-config` store keeps help text out of components.
   **Rationale**: Consistent help copy across the platform (dry).
   **Approved**: pending

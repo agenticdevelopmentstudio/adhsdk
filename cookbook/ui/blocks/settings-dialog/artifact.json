@@ -1,0 +1,54 @@
+{
+  "format": 2,
+  "meta": {
+    "title": "SettingsDialog",
+    "type": "recipe",
+    "status": "draft",
+    "summary": "One fixed-size modal that holds a record's settings: a section list on the left, the section on the right, Cancel then Save at the bottom right, Save disabled while nothing changed, and the unsaved-changes guard on every way out.",
+    "platforms": [
+      "typescript",
+      "web"
+    ],
+    "tags": [
+      "modal",
+      "dialog",
+      "settings"
+    ],
+    "ingredients": [
+      "550f00f7-bfb2-415e-9b15-bd5dce015500",
+      "9e36a0ef-67ef-485d-8ace-68886add841c",
+      "96bc198e-c726-476a-bc4a-ddc1d5c0c2f8"
+    ],
+    "depends-on": [],
+    "related": [
+      "0bba1f5b-bc8d-4f76-b1c9-329b627f7ee8",
+      "81db83fc-b30c-4ba3-b4d5-572dc8b4e335"
+    ],
+    "references": [],
+    "approved-by": "",
+    "approved-date": "",
+    "id": "3dadb531-590c-421d-910b-7b1363b54a6d",
+    "version": "1.0.0",
+    "language": "en",
+    "created": "2026-12-03",
+    "modified": "2026-12-03",
+    "author": "Mike Fullerton",
+    "copyright": "2026 Mike Fullerton",
+    "license": "MIT"
+  },
+  "synced": "6a026bec5690f784",
+  "parts": [
+    {"part": "intro"},
+    {"part": "overview", "heading": "Overview"},
+    {"part": "ingredients", "heading": "Ingredients"},
+    {"part": "integration-requirements", "heading": "Integration Requirements"},
+    {"part": "layout", "heading": "Layout"},
+    {"part": "shared-state", "heading": "Shared State"},
+    {"part": "integration-test-vectors", "heading": "Integration Test Vectors"},
+    {"part": "edge-cases", "heading": "Edge Cases"},
+    {"part": "platform-notes", "heading": "Platform Notes"},
+    {"part": "design-decisions", "heading": "Design Decisions"},
+    {"part": "compliance", "heading": "Compliance"},
+    {"part": "history", "heading": "Change History"}
+  ]
+}

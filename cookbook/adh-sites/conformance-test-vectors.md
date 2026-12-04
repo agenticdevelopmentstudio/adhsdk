@@ -14,26 +14,26 @@
 | adh-sites-011 | patch-only-changes | form theme `light` on a `dark` site | `{ themeKey: "fishlamp", colorMode: "light" }` |
 | adh-sites-012 | form-from-site, patch-only-changes | site with every timer null, form `inactiveOn: true` | `{ lifespan: { inactiveAfterMinutes: 1440 } }` |
 | adh-sites-013 | span-options | `spanOptionsFor(90)`; `spanOptionsFor(null)` | `[60, 90, 360, 1440, 4320, 10080, 43200]`; `[60, 360, 1440, 4320, 10080, 43200]` |
-| adh-sites-014 | row-actions-manager | manager list with one active and one inactive site | active row has Deactivate, inactive row has Activate (SitesListPane.test.tsx) |
-| adh-sites-015 | row-actions-member, list-columns | member list | rows offer only Open; no Lifespan column |
-| adh-sites-016 | list-heading | three sites, two active, one inactive | `3 sites · 2 active · 1 inactive` |
-| adh-sites-017 | archived-fold | manager, `archivedOpen` false, then the `["archived"]` path | folded `Archived (N)`; unfolded on the archived path |
-| adh-sites-018 | archived-delete-confirm | Delete on an archived row | confirm opens; `remove` is called only after Confirm |
-| adh-sites-019 | state-choose | header state menu, choose Archive; call succeeds | `setState({ slug, state: "archived" })`, then navigate to `{ kind: "list" }` (SiteViewPane.test.tsx) |
+| adh-sites-014 | bar-state, button-bar | manager opens an active site; then an inactive one | the bar reads Deactivate, Extend, Open in new tab, Settings…; then Activate, Open in new tab, Settings… with no Extend; Deactivate calls `setState({ slug, state: "inactive" })` with no confirm |
+| adh-sites-015 | level-rows, member-topics | member opens the rail with two sites and chooses one | rows carry the title and a state icon, no subtitle; no child level opens; the page has no bar and no summary line |
+| adh-sites-016 | summary-line, summary-lifespan | an active Run monitor site, visibility Ecosystem, inactivity timer due in 3 days, last push 2 min ago | the summary line reads Active · Ecosystem · Goes inactive in 3 days · Run monitor · Last data 2 min ago · the address with "Copy address"; none of it is a control |
+| adh-sites-017 | archived-view, archived-columns, archived-foot | manager at `["archived"]` with two archived sites, retention 30 days | title "Archived", a bar, a selectable table with Site, Template, Archived and Deletes and no row buttons; foot "2 archived sites · They do not serve and refuse data · Each is deleted 30 days after it was archived" |
+| adh-sites-018 | archived-delete-confirm | select one archived row, Delete…; then select two, Delete… | `Permanently delete <site name>?`, then `Permanently delete 2 sites?`; `remove` called for each only after "Permanently delete" |
+| adh-sites-019 | danger-zone | settings dialog, Danger zone, Archive…, confirm; the call succeeds | `setState({ slug, state: "archived" })` at once, without Save; the dialog closes with no unsaved-changes alert and the list opens |
 | adh-sites-020 | extend-control | active site with an inactivity timer; inactive site | Extend with "Restart the … timer" and "Never go inactive"; no Extend |
-| adh-sites-021 | banner-inactive, banner-activate, banner-active | inactive site; Activate pressed; active site | banner shown, `setState({ state: "active" })`; no banner |
-| adh-sites-022 | managed-errors | a failed write | its message shown under the header |
+| adh-sites-021 | inactive-notice | an inactive site; an active site | the notice "This site is inactive. Visitors see "not available" …" under the summary line, with no button; nothing there |
+| adh-sites-022 | managed-errors | Deactivate fails | its message shows under the summary line |
 | adh-sites-023 | member-view | member opens a site | title and visitor `LiveSite`, no controls |
-| adh-sites-024 | save, patch-only-changes | settings: change only the title, Save | `update` called with `{ title }` only (SiteSettingsPane.test.tsx) |
-| adh-sites-025 | slug-errors | update refused with code `slug_taken` | "Another site already uses this slug. Choose another." under the slug field |
-| adh-sites-026 | data-clear | inactive site's data row; active site's Clear then Confirm | Clear disabled; `clearData({ slug, key })` |
-| adh-sites-027 | settings-manager-only | member opens settings | "Only people who manage this workspace can change a site's settings." |
+| adh-sites-024 | save, patch-only-changes, settings-footer | settings dialog: change only the title, Save | Save enabled once changed; `update` called once with `{ title }` only; the dialog closes and the title row shows the new title |
+| adh-sites-025 | save-errors | Save refused with code `slug_taken` | the dialog stays open with the draft; "Another site already uses this slug. Choose another." under the slug field; General carries a red dot |
+| adh-sites-026 | data-bar, data-clear | Data topic of an inactive site, a key selected; of an active site, Clear… then confirm | Clear… disabled with "Activate the site to clear its data"; `clearData({ slug, key })` |
+| adh-sites-027 | settings-manager-only | member at `[slug, "settings"]` | the member view of the site, no dialog |
 | adh-sites-028 | reserved-slugs | `RESERVED_SITE_SLUGS`; `isReservedSiteSlug` of `"archived"`, `"new"`, `"settings"`, `"release-train"` | `["archived", "new"]`; `true`, `true`, `false`, `false` (sites-path.test.ts "reserved slugs") |
-| adh-sites-029 | reserved-slug-refused, slug-errors | settings: change the slug to `archived` | "This slug is reserved. Choose another." under the slug field, "Save changes" disabled, `update` not called (SiteSettingsPane.test.tsx "refuses the reserved slug %s under the slug field and keeps Save off") |
+| adh-sites-029 | validate-before-save, section-markers | settings dialog: change the slug to `archived`, Save | "This slug is reserved. Choose another." under the slug field; General carries a red dot and shows; `update` not called |
 | adh-sites-030 | next-sweep-step | schedule with `deletesAt` and `archivesAt` set; with only `inactivatesAt`; with none | `{ act: "delete", at: deletesAt }`; `{ act: "inactivate", at: inactivatesAt }`; `null` (site-time.test.ts "nextSweepStep") |
-| adh-sites-031 | managed-errors | managed view with the site cached, then a refetch fails with a 500 | banner and `LiveSite` stay; the error's message shows inline (SiteViewPane.test.tsx "keeps the banner and the live site when a refetch fails with the site cached") |
-| adh-sites-032 | list-error | manager with no live sites; the Archived card's Activate fails | the message shows under the "No sites yet" empty state, above the Archived card (SitesListPane.test.tsx "shows a failed Archived Activate under the empty state when there are no live sites") |
-| adh-sites-033 | form-seed | settings form open and unchanged; a refetch brings another manager's title change | form stays clean, Save disabled; Discard re-seeds the form with the new title (SiteSettingsPane.test.tsx "stays clean when a refetch brings another manager's change, and Discard re-seeds from it") |
+| adh-sites-031 | managed-errors | managed view with the site cached, then a refetch fails with a 500 | the frame and `LiveSite` stay; the error shows inline above the page |
+| adh-sites-032 | archived-error | manager at `["archived"]`; Activate on a selected row fails | the message shows in the pane's write-error line above the table |
+| adh-sites-033 | form-seed | settings dialog open and unchanged; a refetch brings another manager's title change | the draft stays clean and Save disabled; Save after another edit sends only that edit |
 | adh-sites-034 | parse-new, parse-layout, path-of | `["new"]`, `["new", "run-monitor"]`, `["release-train", "layout"]`; `sitesPathOf({ kind: "new", templateKey: "" })` | `{ kind: "new" }`, `{ kind: "new", templateKey: "run-monitor" }`, `{ kind: "layout", slug: "release-train" }`, each round-tripping; `["new"]` (sites-path.test.ts) |
 | adh-sites-035 | parse-drop-empty | `["new", "run-monitor", "extra"]`; `["release-train", "layout", "extra"]` | `{ kind: "new", templateKey: "run-monitor" }`; `{ kind: "layout", slug: "release-train" }` ("ignores segments past the template key") |
 | adh-sites-036 | slug-from-title | "Narratives Run"; "  Release -- train! (v2) "; "Café menu"; 63 a's, a space and 16 b's; "" and "日本語" | `narratives-run`; `release-train-v2`; `caf-menu`; 63 a's; `site` (site-slug.test.ts) |
@@ -46,30 +46,30 @@
 | adh-sites-043 | edit-rules | adds past a container's `only`, its `max`, `maxRoot`, `maxElements`, and a container past `maxDepth` | refused each time; a leaf at that depth is still accepted |
 | adh-sites-044 | edit-move | reorder within a list; an index past the end; into a container and back out; into itself or a descendant; past `maxDepth` | moved; clamped; moved; refused; refused |
 | adh-sites-045 | edit-rows, edit-pointers | a nested template; a missing id and a repeated id; `/elements/<id>`, `/root/<n>` and an escaped id token | rows in page order with depth, parent, index and siblings; both skipped; the element each lands in |
-| adh-sites-046 | new-view, wizard-start | a manager at `["new"]`; a member at `["new"]` | the wizard over the list, on Starting point; the list only (AdhSitesFeature.new.test.tsx) |
+| adh-sites-046 | new-view, wizard-start | a manager at `["new"]`; a member at `["new"]` | the wizard over the select hint, on Starting point; the select hint only |
 | adh-sites-047 | wizard-initial-template | a manager at `["new", "progress"]` | the wizard opens on Name with Progress chosen |
-| adh-sites-048 | level-selection, detail-route-view | `[slug, "layout"]` | the layout pane, with the slug selected in the rail |
-| adh-sites-049 | new-site-tool | New site in the rail for a manager; for a member | navigates to `["new"]`; disabled |
+| adh-sites-048 | level-selection, settings-dialog | `[slug, "layout"]` | the Page topic with the settings dialog open on Layout; the slug selected in the rail |
+| adh-sites-049 | level-new | + in the list toolbar for a manager; for a member | navigates to `["new"]`; disabled with "Only people who manage this workspace's sites can create one" |
 | adh-sites-050 | wizard-name-next, wizard-access, wizard-create, wizard-done | a template walked through Name and Access, then Create | Arrange skipped; `create` sent `templateKey` and no `document`; Done shows the snippets (NewSiteWizard.test.tsx) |
 | adh-sites-051 | wizard-arrange, wizard-create | Custom: an element placed, the check passes, Create | `validateManagedSiteDocument` called; `create` sent `document` and no `templateKey` |
 | adh-sites-052 | wizard-arrange | Custom with a check that returns faults | stays on Arrange and names the element at fault |
 | adh-sites-053 | wizard-slug, wizard-name-next | a title whose slug is taken | Next disabled |
-| adh-sites-054 | wizard-create-refused | `create` refused 409 `slug_taken` | back on Name with "A site already uses that address." |
+| adh-sites-054 | wizard-create-refused | `create` refused 409 `slug_taken` | stays on Access and lifespan with "The site was not created: the slug <slug> was taken a moment ago. Go back to Name and choose another."; Back to Name shows "A site already uses that address." |
 | adh-sites-055 | wizard-close | a title typed, then close | the unsaved-changes alert opens |
 | adh-sites-056 | palette, arranger-selection | a palette click; with a container selected | a row added and the document reported; the element added inside the container (SiteArranger.test.tsx) |
 | adh-sites-057 | page-reorder, arranger-selection | Move down; Remove on the selected row | the order reported swapped; the row and its selection gone |
 | adh-sites-058 | prop-data-key | type a prop, type a data key, clear the key | the literal written; `{ "$data": "/<key>" }` written; the literal written back |
 | adh-sites-059 | prop-json | invalid then valid JSON in a JSON field | only the valid value is reported |
-| adh-sites-060 | layout-save | edit, Save, the check passes | `update` called with `{ document }` only, then the site (SiteLayoutPane.test.tsx) |
-| adh-sites-061 | layout-save | Save with a check that returns faults | the faults listed, no `update` |
-| adh-sites-062 | layout-discard | Discard after an edit | navigates to the site with no request |
-| adh-sites-063 | layout-manager-only | a member at `[slug, "layout"]` | "Only people who manage this workspace can change a site's layout." |
-| adh-sites-064 | edit-layout | Edit layout in the header controls | navigates to `{ kind: "layout", slug }` |
-| adh-sites-065 | files-table | a list with an image and a PDF; an empty list; Copy reference | name over path, size, and an image thumbnail; "No files yet."; the path copied (SiteFilesSection.test.tsx) |
-| adh-sites-066 | files-dropzone, files-accept | an inactive site; a refused file dropped | "Activate the site to add files"; an error row and no `uploadFile` |
+| adh-sites-060 | layout-section, patch-only-changes | settings dialog, Layout: move an element, Save, the check passes | `update` called with `{ document }` only, no `templateKey` |
+| adh-sites-061 | validate-before-save | Save with a layout check that returns faults | "The layout can't be saved yet:" with each fault; Layout carries a red dot; no `update` |
+| adh-sites-062 | dirty-guard | settings dialog with a layout edit; Cancel; Stay; Escape; Discard | the alert opens; the draft is kept; the alert opens again; the dialog closes with no request |
+| adh-sites-063 | settings-manager-only | a member at `[slug, "layout"]` | the member view of the site, no dialog |
+| adh-sites-064 | open-settings | Settings… in the bar | navigates to `[slug, "settings"]`; the dialog opens on General over the page |
+| adh-sites-065 | files-table, files-bar, files-states | Files topic with an image and a PDF; an empty list; a row selected, Copy reference | File, Size and Uploaded with an image thumbnail; "No files yet" with "Upload images and documents the page can show or link to."; the path copied |
+| adh-sites-066 | files-foot, files-drop, files-accept | an inactive site; an active site with a refused file dropped on the pane | the foot ends "Activate the site to add files" and Upload… is disabled; an error row and no `uploadFile` |
 | adh-sites-067 | files-upload, files-refusals | an accepted file; a refusal `quota_exceeded` | `uploadFile` with a progress row; "<name> would put this site over its storage limit." |
-| adh-sites-068 | files-delete | Delete, then Confirm | `deleteFile({ slug, fileId })` only after the confirm |
-| adh-sites-069 | list-empty, list-create-buttons | a manager with no sites; a member with none | starters that open the wizard with their template; starters disabled (SitesListPane.test.tsx) |
+| adh-sites-068 | files-delete | select a file, Delete…, then confirm | `deleteFile({ slug, fileId })` only after the confirm |
+| adh-sites-069 | list-empty, list-create-buttons | a manager with no sites; a member with none | "No sites yet" with one "New site" action and no starters; that action disabled for the member |
 | adh-sites-070 | visitor-list, visitor-owner-name, visitor-owner-avatar | `AdhSitesVisitorFeature` at `[]` for `mikefullerton`, the principal found as "Mike Fullerton", an owner list with two active sites and an inactive "Asleep" | heading "Mike Fullerton", `@mikefullerton · Sites`, a card per active site with its description; no "Asleep"; clicking "My Adventures changelog" navigates to `["changelog"]` (visitor-feature.test.tsx "draws the owner's header and a card per active site, and a card opens its site") |
 | adh-sites-071 | visitor-list-states | the same owner with no site the visitor may see | "Nothing to see here" and "Mike Fullerton has no public sites right now." ("says there is nothing to see when the owner has no sites the visitor may see") |
 | adh-sites-072 | visitor-owner-name | the principal not found, no sites | heading "@mikefullerton" and "@mikefullerton has no public sites right now." ("names the owner by handle when the principal is not found") |
@@ -85,7 +85,7 @@
 | adh-sites-082 | wizard-done | Create answered with `address.path` `/acme-docs/sites/narratives-run` | Done's "Site address" reads `<origin>/acme-docs/sites/narratives-run` |
 | adh-sites-083 | site-handle, list-empty | `ecosystemId` `eco-product` given; the ecosystem's address read answers handle `acme-product`; no sites | `useSiteEcosystemAddress` asked for `eco-product`; the empty state names `agenticdeveloperhub.com/acme-product/sites/<name>`, never `acme` (AdhSitesFeature.new.test.tsx "shows the named ecosystem's handle in the address, never the workspace's") |
 | adh-sites-084 | site-handle, list-empty | the same, the handle not read yet | the empty state names `agenticdeveloperhub.com/…/sites/<name>` ("shows no handle while the named ecosystem's is still being read") |
-| adh-sites-085 | general-card | settings for a site whose `address.ecosystem` is `narratives` | the slug prefix reads `agenticdeveloperhub.com/narratives/sites/` (SiteSettingsPane.test.tsx "shows the address prefix from the site's own address, which names its ecosystem") |
+| adh-sites-085 | general-section | settings dialog for a site whose `address.ecosystem` is `narratives` | the slug prefix reads `agenticdeveloperhub.com/narratives/sites/` |
 | adh-sites-086 | slug-reserved | `RESERVED_SITE_SLUG_SET` sorted | `["address", "archived", "catalog", "new", "settings", "validate"]` (site-slug.test.ts) |
 | adh-sites-087 | visitor-moved | owner `mikefullerton`, path `["narratives-run"]`, the site the feed answers for the address has `address.ecosystem` `narratives` | `onMoved("/narratives/sites/narratives-run")` (visitor-feature.test.tsx "tells the host the address the site has now") |
 | adh-sites-088 | visitor-moved | the row's address names `mikefullerton`; then the list view with a row at another ecosystem | `onMoved` not called either time ("says nothing when the site is asked for at its own address", "says nothing on the list, whatever addresses its sites have") |
@@ -101,3 +101,20 @@
 | adh-sites-098 | visitor-moved | the list view with `docs` at `narratives` and `docs` at `mikefullerton`, no `onMoved` | one card, "The workspace docs", which opens `navigate(["docs"])` ("without an onMoved lists one card per slug, the one its slug opens") |
 | adh-sites-099 | member-view | a member at `[]` with `onMoved`, the list holding `narratives-run` at `acme` ("Workspace run") and at `acme-docs` ("Docs run") | both rows shown; Open and the rail row of "Docs run" call `onMoved("/acme-docs/sites/narratives-run")`, those of "Workspace run" `navigate(["narratives-run"])` (AdhSitesFeature.new.test.tsx "lists both of a member's sites that share a slug, and opens the other ecosystem's at its address") |
 | adh-sites-100 | member-view | the same list, no `onMoved` | only "Workspace run" in the rail and the list, opening `navigate(["narratives-run"])` ("without an onMoved shows a member one row per slug, the workspace's own") |
+| adh-sites-101 | select-hint | a manager with two sites at `[]`; a member | "Select a site to view or edit it here." with its line, and no table or counts; "Select a site to view it here." with "These are the sites this workspace shares with you." |
+| adh-sites-102 | site-topics, topic-titles, topic-frame | a manager chooses "Narratives run" | a child level Page, Data, Files with Page selected; the title "Page (Narratives run)" over the bar and the summary line |
+| adh-sites-103 | parse-data, parse-files, path-of | `["narratives-run", "data"]`; `["narratives-run", "files"]` | `{ kind: "data", slug }`; `{ kind: "files", slug }`; each round-trips |
+| adh-sites-104 | view-title-row | a manager opens a site | the title row holds the title, the actions slot, API and help, and no state, visibility, lifespan, Settings or Close control |
+| adh-sites-105 | frame-from-row, settings-draws-at-once | choose a site whose own read is pending; open Settings… while it still is | title row, bar and summary line draw from the list row; the dialog draws seeded from the row with Layout loading |
+| adh-sites-106 | settings-sections, settings-header, settings-footer | open the settings dialog | "Site settings" with the site name; General, Access, Lifespan, Layout, then Danger zone under a divider; Cancel then Save, Save disabled |
+| adh-sites-107 | archived-row | a manager with no archived sites; a manager with live sites; a member | "Archived (0)" as the only extra row; it ends the level under a divider; no Archived row |
+| adh-sites-108 | archived-empty | a manager at `["archived"]` with none archived | "No archived sites" with its line; Activate and Delete… disabled |
+| adh-sites-109 | archived-delete-after-edit | Delete after: 30 days…, type 120; type 14, Save | Save disabled; `saveSettings({ archivedDeleteAfterDays: 14 })` and the dialog closes |
+| adh-sites-110 | data-table, data-foot | two data documents and one log stream with 12 lines | three selectable rows, the stream as `log: <stream>` with "12 lines"; the foot "3 keys and logs · <size> of <limit>" |
+| adh-sites-111 | push-parts | a page with a markdown element bound to `/body` and a log stream `main` | two parts in page order: "Page text" ("the body of the page, written in Markdown") with its `data put`, and the log with its `log append`; no element type name |
+| adh-sites-112 | manager-unfed, part-block | a manager opens a site with a page and nothing pushed | "This site has no data yet", one block per part with "no data yet" and a Copy button; never "waiting for data" |
+| adh-sites-113 | manager-partly-fed, visitor-unfed | one of two parts has data: as a manager; as a visitor; nothing pushed, as a visitor | "<Part name> has no data yet." with its commands in place; that part not drawn; "Nothing has been published here yet" |
+| adh-sites-114 | no-page | a site whose document has no element: manager; visitor | "This site has no page yet" with "Settings…" opening the dialog on Layout; the visitor-unfed state |
+| adh-sites-115 | summary-lifespan | `summaryLifespanText` for a schedule with only `deletesAt`; only `archivesAt`; only `inactivatesAt`; none | "Deleted in …" (danger); "Archived in …" (warn); "Goes inactive in …" (muted); "Never goes inactive" (dim) |
+| adh-sites-116 | wizard-dialog, wizard-steps, wizard-footer | walk the wizard from Starting point to Done with a template | one size throughout; Arrange not listed; Back hidden on Starting point with its place kept; Next, then "Create site" |
+| adh-sites-117 | detail-feature-off | the list read fails 404 `feature_not_enabled` | "Sites isn't turned on for this workspace" with its line and "Open Ecosystems"; the rail lists no rows |

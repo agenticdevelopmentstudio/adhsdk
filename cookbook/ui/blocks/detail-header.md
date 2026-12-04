@@ -2,11 +2,11 @@
 id: 7185bc91-0646-44c0-b4ea-e59e39946623
 title: "Detail Header"
 type: ingredient
-version: 1.0.1
+version: 1.1.0
 status: review
 language: en
 created: 2026-11-14
-modified: 2026-11-14
+modified: 2026-12-03
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -77,6 +77,10 @@ The block has four parts: `DetailHeaderProvider`, which a stack mounts around ev
 - **disabled-help-tooltip**: The disabled help button MUST show the reason as a tooltip on a wrapper element.
 - **disabled-help-class**: The disabled help button MUST accept an extra `triggerClassName` that is merged last into its classes.
 
+### What the title row may hold
+
+- **title-row-contents**: The title row MUST hold only the title, the stack's `actions` slot, the API slot and the help slot. A pane MUST NOT hoist Close, Save, Discard or a state control (an Active/Inactive switch, a visibility picker, a lifespan control) into it, through the title cell, the `actions` slot or a portal. Actions on the record the pane shows belong in the button bar directly under the title row ([adhsdk.ingredient.ui.blocks.button-bar](cookbook:81db83fc-b30c-4ba3-b4d5-572dc8b4e335), the view-panes rule); saving and discarding belong to the editor's own bar or dialog footer; a state is shown read-only in the detail's body and changed from the bar.
+- **title-row-sits-above-the-bar**: Where a detail has a button bar, the title row MUST sit directly above it, with nothing drawn between them ([adhsdk.recipe.ui.blocks.hierarchical-topic-detail](cookbook:0bba1f5b-bc8d-4f76-b1c9-329b627f7ee8), place-button-bar-under-title-row).
 ## Appearance
 
 - **Row**: Flex row, items centred, 8px gap (`gap-2`), minimum height 2.15rem, 1px bottom border in the theme border color, background `bg-apt-nav`.
@@ -142,7 +146,8 @@ Vectors dh-001 to dh-003 are derived from `detailHeaderActions.test.tsx`, which 
 | dh-020 | claim-idempotent | Claim the same id and kind twice, release an unheld id | The claim list is unchanged; no extra re-render |
 | dh-021 | claim-by-kind | One api claimant and one help claimant | Each slot holds its own claimant's control; the kinds do not interfere |
 | dh-022 | portal-claims | A portal's `kind` prop changes from api to help | The api claim is released and the help claim is made |
-
+| dh-023 | title-row-contents | A pane on the shared host renders its detail | The title row holds the title, the stack's actions, API and help, and no Close, Save, Discard or state control |
+| dh-024 | title-row-sits-above-the-bar | A detail with a button bar | The bar is the next element under the title row, inside the detail pane |
 ## Edge Cases
 
 - **Two claimants of a kind**: The later claimant holds the slot and the earlier renders nothing. See dh-007.
@@ -284,6 +289,9 @@ Not applicable: the source performs no logging.
 **Rationale**: The source says the stack that owns the view owns these, so no pane below can displace them, and a server-rendered node arrives as a child of a client component, which React flagged as a keyless list child when it sat bare beside the two slots.
 **Approved**: pending
 
+**Decision**: The title row holds only the title, the stack's actions, API and help; Close, Save, Discard and state controls stay out of it.
+**Rationale**: Each pane had begun hoisting its own controls into the title row, so the row meant something different in every feature and crowded the title. Record actions now live in the button bar directly under the row, and save or discard belongs to the editor or the dialog that owns the draft.
+**Approved**: yes
 ## Compliance
 
 | Check | Status | Category |
@@ -305,4 +313,5 @@ Screen-reader support is partial because disabled controls carry their reason in
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.1.0 | 2026-12-03 | Mike Fullerton | The title row holds only the title, the stack's actions, API and help; never Close, Save, Discard or a state control; the button bar sits directly under it |
 | 1.0.1 | 2026-11-14 | Mike Fullerton | Conformance tests added (detailHeader.test.tsx, 22 of 22 vectors); unit-test-coverage now passed. |

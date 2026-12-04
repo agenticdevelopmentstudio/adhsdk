@@ -25,4 +25,5 @@ Vectors dh-001 to dh-003 are derived from `detailHeaderActions.test.tsx`, which 
 | dh-020 | claim-idempotent | Claim the same id and kind twice, release an unheld id | The claim list is unchanged; no extra re-render |
 | dh-021 | claim-by-kind | One api claimant and one help claimant | Each slot holds its own claimant's control; the kinds do not interfere |
 | dh-022 | portal-claims | A portal's `kind` prop changes from api to help | The api claim is released and the help claim is made |
-
+| dh-023 | title-row-contents | A pane on the shared host renders its detail | The title row holds the title, the stack's actions, API and help, and no Close, Save, Discard or state control |
+| dh-024 | title-row-sits-above-the-bar | A detail with a button bar | The bar is the next element under the title row, inside the detail pane |

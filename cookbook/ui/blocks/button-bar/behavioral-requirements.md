@@ -18,3 +18,10 @@
 - **class-override**: Component MUST accept a `className` prop that is merged with the base styling.
 - **invoke-callbacks**: The component MUST invoke `actions.onCreate()`, `actions.onCancel()`, `actions.onSave()`, or `actions.onDelete()` when the respective button is clicked, and MUST NOT invoke a callback while its button is disabled.
 
+### Where a button bar is used
+
+- **view-panes-have-a-bar**: A detail that offers actions on its record MUST put them in a button bar, as labelled buttons, whether the detail is an editor or a view. They MUST NOT go in the title row ([adhsdk.ingredient.ui.blocks.detail-header](cookbook:7185bc91-0646-44c0-b4ea-e59e39946623), title-row-contents) and MUST NOT go in table rows. This extends the editor bar (Save / Cancel / Delete) to view panes.
+- **bar-under-title-row**: The bar MUST sit inside the detail pane, directly under its title row, as wide as the pane ([adhsdk.recipe.ui.blocks.hierarchical-topic-detail](cookbook:0bba1f5b-bc8d-4f76-b1c9-329b627f7ee8), place-button-bar-under-title-row).
+- **settings-at-the-right**: A view pane whose record has settings that open as a dialog MUST put its "Settings…" button at the right end of the bar, after the spacer; the record's other actions sit at the left.
+- **ellipsis-opens-more**: A bar button whose action asks for more before it acts (a dialog, a confirmation, a file picker) MUST end its label with an ellipsis ("Settings…", "Clear…", "Delete…", "Upload…"); one that acts at once MUST NOT.
+- **row-actions-in-the-bar**: A table row MUST NOT carry icon-only buttons. Actions on rows MUST be labelled buttons in the pane's button bar that act on the selection: each is disabled while nothing it applies to is selected, and one that applies to a single row is disabled while more than one is selected. A destructive bar action on rows MUST confirm, naming how many rows it will change.

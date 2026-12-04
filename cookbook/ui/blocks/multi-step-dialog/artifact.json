@@ -1,0 +1,54 @@
+{
+  "format": 2,
+  "meta": {
+    "title": "MultiStepDialog",
+    "type": "recipe",
+    "status": "draft",
+    "summary": "A create or setup dialog split into steps: one size across every step, one footer with Back at the left and Cancel then the step's action at the right, and only the steps that apply listed.",
+    "platforms": [
+      "typescript",
+      "web"
+    ],
+    "tags": [
+      "modal",
+      "dialog",
+      "wizard",
+      "create"
+    ],
+    "ingredients": [
+      "550f00f7-bfb2-415e-9b15-bd5dce015500",
+      "9e36a0ef-67ef-485d-8ace-68886add841c"
+    ],
+    "depends-on": [],
+    "related": [
+      "9f87b4cd-f3a0-482b-830d-c1482ed51bbe",
+      "0bba1f5b-bc8d-4f76-b1c9-329b627f7ee8"
+    ],
+    "references": [],
+    "approved-by": "",
+    "approved-date": "",
+    "id": "fe16d4e0-8d92-4c13-a273-2abadb1707c2",
+    "version": "1.0.0",
+    "language": "en",
+    "created": "2026-12-03",
+    "modified": "2026-12-03",
+    "author": "Mike Fullerton",
+    "copyright": "2026 Mike Fullerton",
+    "license": "MIT"
+  },
+  "synced": "570860b3d834a013",
+  "parts": [
+    {"part": "intro"},
+    {"part": "overview", "heading": "Overview"},
+    {"part": "ingredients", "heading": "Ingredients"},
+    {"part": "integration-requirements", "heading": "Integration Requirements"},
+    {"part": "layout", "heading": "Layout"},
+    {"part": "shared-state", "heading": "Shared State"},
+    {"part": "integration-test-vectors", "heading": "Integration Test Vectors"},
+    {"part": "edge-cases", "heading": "Edge Cases"},
+    {"part": "platform-notes", "heading": "Platform Notes"},
+    {"part": "design-decisions", "heading": "Design Decisions"},
+    {"part": "compliance", "heading": "Compliance"},
+    {"part": "history", "heading": "Change History"}
+  ]
+}
