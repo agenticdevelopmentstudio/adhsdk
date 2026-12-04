@@ -71,10 +71,27 @@ let unsubscribe: (() => void) | null = null
 let inFlight = false
 let pending = false
 let generation = 0
+// The start sync's guarantee (a signed-in session POSTs whatever the marker says) belongs to the
+// FIRST sync of a configuration, whichever trigger runs it. A session change that lands before the
+// deferred start microtask runs that first sync with the start rule, and the start microtask then
+// has nothing left to do. Without this the start would queue behind the change's POST (single
+// flight) and re-run as a change, which, before the marker is written, POSTs the same token twice.
+let startDone = false
+// A start that had to wait behind an in-flight request: its re-run keeps the start rule.
+let pendingStart = false
+let pendingChange = false
 
 type Trigger = 'change' | 'start'
 
-async function syncOnce(path: string, trigger: Trigger, gen: number): Promise<void> {
+/** Which rules a sync runs under. `start`: POST a token even when the marker names it. `change`:
+ *  with no token, DELETE even when there is no marker (a real sign-out). The first sync of a
+ *  configuration triggered by a session change carries both. */
+interface SyncRules {
+  start: boolean
+  change: boolean
+}
+
+async function syncOnce(path: string, rules: SyncRules, gen: number): Promise<void> {
   // A host that holds its token in memory (ProductAdminAuthProvider) never gets the cookie.
   if (accessTokenSource()) return
   const token = readTokens()?.accessToken ?? null
@@ -87,7 +104,7 @@ async function syncOnce(path: string, trigger: Trigger, gen: number): Promise<vo
     // the marker names it: script cannot see an HttpOnly cookie, so the marker says only that the
     // route once set it, not that the browser still holds it (the user cleared cookies but kept
     // storage, or the browser dropped it). Only a POST can put it back; one per page load.
-    if (trigger === 'change' && exp === marker) return
+    if (!rules.start && exp === marker) return
     const res = await fetch(path, {
       method: 'POST',
       headers: { Authorization: `Bearer ${token}` },
@@ -118,7 +135,7 @@ async function syncOnce(path: string, trigger: Trigger, gen: number): Promise<vo
   // real session change always clear: that is a sign-out. At start, clear only when a previous
   // sync left a marker (an `exp`, or a DELETE still pending), so a signed-out visitor's page load
   // sends nothing.
-  if (trigger === 'start' && marker === null) return
+  if (!rules.change && marker === null) return
   // Marked pending BEFORE the request, and dropped only once the route answers success:
   // `keepalive` lets the DELETE outlive `logout`'s navigation to the SSO sign-out, but this page
   // may not be here to hear its answer, and a DELETE that failed (a network blip, a 5xx, the
@@ -136,13 +153,27 @@ async function syncOnce(path: string, trigger: Trigger, gen: number): Promise<vo
 function runSync(trigger: Trigger): void {
   const path = configuredPath
   if (path === null) return
+  const rules: SyncRules = { start: false, change: trigger === 'change' }
+  if (!startDone) {
+    startDone = true
+    rules.start = true
+  } else if (trigger === 'start') {
+    return // an earlier change already ran this configuration's first sync under the start rule
+  }
   if (inFlight) {
     pending = true
+    pendingStart ||= rules.start
+    pendingChange ||= rules.change
     return
   }
+  run(path, rules)
+}
+
+function run(path: string, rules: SyncRules): void {
   inFlight = true
   const gen = generation
-  void syncOnce(path, trigger, gen)
+  const trigger: Trigger = rules.start ? 'start' : 'change'
+  void syncOnce(path, rules, gen)
     .catch((err: unknown) => {
       // Reported, never thrown and never retried in a loop: the next session change (or the
       // next page load, through the marker: an `exp` never recorded, or a DELETE left pending)
@@ -153,8 +184,11 @@ function runSync(trigger: Trigger): void {
       inFlight = false
       // Re-run against whatever is current now: the newest token (or configuration) wins.
       if (pending) {
+        const next: SyncRules = { start: pendingStart, change: pendingChange }
         pending = false
-        runSync('change')
+        pendingStart = false
+        pendingChange = false
+        if (configuredPath !== null) run(configuredPath, next)
       }
     })
 }
@@ -178,6 +212,7 @@ export function configureSessionCookieSync(options: SessionCookieSyncOptions): (
   if (configuredPath === options.path && unsubscribe) return stopSessionCookieSync
   unsubscribe?.()
   generation += 1
+  startDone = false
   configuredPath = options.path
   unsubscribe = onSessionChange(() => runSync('change'))
   // Deferred one microtask, so a host's module-scope `configureAuth` (which sets the storage key
@@ -192,4 +227,6 @@ function stopSessionCookieSync(): void {
   configuredPath = null
   generation += 1
   pending = false
+  pendingStart = false
+  pendingChange = false
 }
