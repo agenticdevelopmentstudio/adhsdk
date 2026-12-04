@@ -337,6 +337,7 @@ final class ComposableTabsActivePaneConformanceTests: XCTestCase {
         let second = makeRig()
         XCTAssertFalse(first.window.acceptsMouseMovedEvents)
         setFollows(true)
+        drain(until: { first.window.acceptsMouseMovedEvents && second.window.acceptsMouseMovedEvents })
         XCTAssertTrue(first.window.acceptsMouseMovedEvents)
         XCTAssertTrue(second.window.acceptsMouseMovedEvents)
     }
@@ -344,6 +345,7 @@ final class ComposableTabsActivePaneConformanceTests: XCTestCase {
     func testCTA16_acceptsMouseMovedIsNeverResetToFalse() {
         let rig = makeRig()
         setFollows(true)
+        drain(until: { rig.window.acceptsMouseMovedEvents })
         XCTAssertTrue(rig.window.acceptsMouseMovedEvents)
         setFollows(false)
         XCTAssertTrue(rig.window.acceptsMouseMovedEvents)
