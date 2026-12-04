@@ -35,9 +35,9 @@ export interface FetchWorkspaceBootstrapWireOptions {
  *
  * Answers the parsed wire body on a 200 and null on anything else — any other status (a 401 for a
  * revoked token, a 404 for a workspace the caller is not a member of, a 5xx), a redirect, a
- * timeout, a network error or a body that is not JSON. It NEVER throws: every null means "render
- * the page the way it renders with no seed", and the server gate has nothing better to do with an
- * error than that.
+ * timeout, a network error, a body that is not JSON, or JSON that is not the bootstrap's shape
+ * ({@link isWorkspaceBootstrapWire}). It NEVER throws: every null means "render the page the way it
+ * renders with no seed", and the server gate has nothing better to do with an error than that.
  */
 export async function fetchWorkspaceBootstrapWire(
   options: FetchWorkspaceBootstrapWireOptions,
@@ -56,9 +56,49 @@ export async function fetchWorkspaceBootstrapWire(
     });
     if (res.status !== 200) return null;
     const body: unknown = await res.json();
-    if (!body || typeof body !== "object" || Array.isArray(body)) return null;
-    return body as WorkspaceBootstrapWire;
+    return isWorkspaceBootstrapWire(body) ? body : null;
   } catch {
     return null;
   }
+}
+
+const isRecord = (v: unknown): v is Record<string, unknown> =>
+  typeof v === "object" && v !== null && !Array.isArray(v);
+
+/** A `V1Id` or null: the id string, or the expanded object carrying a string `id`. */
+const isIdOrNull = (v: unknown): boolean =>
+  v === null || v === undefined || typeof v === "string" || (isRecord(v) && typeof v.id === "string");
+
+const isRow = (v: unknown): boolean =>
+  isRecord(v) &&
+  typeof v.slug === "string" &&
+  typeof v.name === "string" &&
+  typeof v.type === "string" &&
+  isIdOrNull(v.default_ecosystem_id) &&
+  isIdOrNull(v.hub_ecosystem_id);
+
+const isRecordArray = (v: unknown): boolean => Array.isArray(v) && v.every(isRecord);
+
+/**
+ * Whether `body` has every part of the bootstrap that `toWorkspaceBootstrap` reads, in the type it
+ * reads it as: the workspace row, the rows list, the prefs object, the default ecosystem (an object
+ * with a string `id`, or null), the hub ecosystem id, the two feature lists (arrays of objects, or
+ * null) and the catalog (an array of objects). A body that passes maps without throwing; one that
+ * does not is answered as null, the same as a failed read, rather than handed to a render that
+ * would crash on it.
+ */
+export function isWorkspaceBootstrapWire(body: unknown): body is WorkspaceBootstrapWire {
+  if (!isRecord(body)) return false;
+  const eco = body.default_ecosystem;
+  return (
+    isRow(body.workspace) &&
+    Array.isArray(body.workspaces) &&
+    body.workspaces.every(isRow) &&
+    (body.prefs === undefined || body.prefs === null || isRecord(body.prefs)) &&
+    (eco === null || eco === undefined || (isRecord(eco) && typeof eco.id === "string")) &&
+    isIdOrNull(body.hub_ecosystem_id) &&
+    (body.features === null || body.features === undefined || isRecordArray(body.features)) &&
+    (body.unavailable_features === null || body.unavailable_features === undefined || isRecordArray(body.unavailable_features)) &&
+    isRecordArray(body.catalog)
+  );
 }

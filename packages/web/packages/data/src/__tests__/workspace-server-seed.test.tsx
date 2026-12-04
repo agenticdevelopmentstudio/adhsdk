@@ -137,6 +137,23 @@ describe("WorkspaceServerSeed in the browser", () => {
     expect(getByText("inside")).toBeInTheDocument();
   });
 
+  it("renders its children bare, writing nothing, when the seed's wire does not map", () => {
+    signInAs(T, "user-a");
+    const bad = { ...seed, wire: { ...wire, workspaces: null } as unknown as WorkspaceBootstrapWire };
+    let read: { rows: unknown; tenant: string | null } | undefined;
+    const { getByText } = render(
+      <WorkspaceServerSeed seed={bad}>
+        <p>inside</p>
+        <Probe onRead={(v) => (read = v)} />
+      </WorkspaceServerSeed>,
+    );
+    expect(getByText("inside")).toBeInTheDocument();
+    for (const key of Object.values(keys)) {
+      expect(getToolkitQueryClient().getQueryState(key)).toBeUndefined();
+    }
+    expect(read).toEqual({ rows: null, tenant: T });
+  });
+
   it("stops lending the rows and the tenant once the seed's user signs out, or another signs in", () => {
     signInAs(T, "user-a");
     let read: { rows: unknown; tenant: string | null } | undefined;

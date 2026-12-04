@@ -106,4 +106,23 @@ describe("WorkspaceServerSeed on the server", () => {
     );
     expect(html).toBe("<p>page</p>");
   });
+
+  it("renders its children bare, writing nothing, when the seed's wire does not map", () => {
+    const bad = { ...seed, wire: { ...wire, catalog: undefined } as unknown as WorkspaceBootstrapWire };
+    let found: (number | undefined)[] = [];
+    function Probe() {
+      const client = useToolkitQueryClient();
+      found = Object.values(keys).map((key) => client.getQueryState(key)?.dataUpdatedAt);
+      return <p>page</p>;
+    }
+    const html = renderToString(
+      <ToolkitQueryProvider>
+        <WorkspaceServerSeed seed={bad}>
+          <Probe />
+        </WorkspaceServerSeed>
+      </ToolkitQueryProvider>,
+    );
+    expect(html).toBe("<p>page</p>");
+    expect(found.every((v) => v === undefined)).toBe(true);
+  });
 });

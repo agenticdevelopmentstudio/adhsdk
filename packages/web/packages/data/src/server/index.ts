@@ -5,6 +5,7 @@
 
 export {
   fetchWorkspaceBootstrapWire,
+  isWorkspaceBootstrapWire,
   type FetchWorkspaceBootstrapWireOptions,
 } from "./workspace-bootstrap";
 export type { WorkspaceBootstrapWire, WorkspaceBootstrapRowWire } from "../workspace-bootstrap";

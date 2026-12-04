@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { fetchWorkspaceBootstrapWire } from '../workspace-bootstrap'
+import { fetchWorkspaceBootstrapWire, isWorkspaceBootstrapWire } from '../workspace-bootstrap'
 import * as serverEntry from '..'
 
 const WIRE = {
@@ -85,6 +85,34 @@ describe('fetchWorkspaceBootstrapWire', () => {
     await expect(fetchWorkspaceBootstrapWire(OPTS)).resolves.toBeNull()
     fetchMock.mockImplementationOnce(async () => new Response('[]', { status: 200 }))
     await expect(fetchWorkspaceBootstrapWire(OPTS)).resolves.toBeNull()
+  })
+
+  it.each<[string, Record<string, unknown>]>([
+    ['no workspace row', { workspace: undefined }],
+    ['a workspace row without a slug', { workspace: { name: 'Acme', type: 'organization' } }],
+    ['workspaces that is not an array', { workspaces: {} }],
+    ['a workspaces entry that is not a row', { workspaces: [null] }],
+    ['a catalog that is not an array', { catalog: null }],
+    ['features that is neither an array nor null', { features: 'storage' }],
+    ['unavailable_features holding a non-object', { unavailable_features: [1] }],
+    ['a default ecosystem without a string id', { default_ecosystem: { id: 7 } }],
+    ['prefs that is an array', { prefs: [] }],
+  ])('answers null on a JSON object with %s', async (_name, change) => {
+    fetchMock.mockImplementationOnce(async () => new Response(JSON.stringify({ ...WIRE, ...change }), { status: 200 }))
+    await expect(fetchWorkspaceBootstrapWire(OPTS)).resolves.toBeNull()
+  })
+
+  it('accepts null feature lists, a null default ecosystem and an expanded ecosystem id', () => {
+    expect(
+      isWorkspaceBootstrapWire({
+        ...WIRE,
+        features: null,
+        unavailable_features: null,
+        default_ecosystem: null,
+        hub_ecosystem_id: { id: 'h1', object: 'ecosystem' },
+      }),
+    ).toBe(true)
+    expect(serverEntry.isWorkspaceBootstrapWire).toBe(isWorkspaceBootstrapWire)
   })
 
   it('sends nothing without a base URL, a token or a slug', async () => {

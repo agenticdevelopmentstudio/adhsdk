@@ -17,7 +17,7 @@ import { readTokenSubject } from "@adh-sdk/auth/client";
 import { createContext, useContext, useMemo, useState, type ReactNode } from "react";
 import { useToolkitQueryClient } from "./query";
 import { SessionHintContext, type SessionHint } from "./tenant";
-import { toWorkspaceBootstrap, type WorkspaceBootstrapWire } from "./workspace-bootstrap";
+import { toWorkspaceBootstrap, type WorkspaceBootstrap, type WorkspaceBootstrapWire } from "./workspace-bootstrap";
 import { writeWorkspaceBootstrap } from "./workspace-bootstrap-seed";
 import type { WorkspaceRow } from "./workspaces";
 
@@ -82,9 +82,18 @@ export interface WorkspaceServerSeedProps {
 export function WorkspaceServerSeed({ seed, children }: WorkspaceServerSeedProps) {
   const client = useToolkitQueryClient();
   const onServer = typeof window === "undefined";
-  const [applies] = useState(() => onServer || (seed.subject !== null && readTokenSubject() === seed.subject));
-
-  const bootstrap = useMemo(() => (applies ? toWorkspaceBootstrap(seed.wire) : null), [applies, seed.wire]);
+  // The decision, made once. A seed whose wire does not map (a body `fetchWorkspaceBootstrapWire`
+  // did not vet, or a mapping bug) does not apply either: the children render bare, exactly as
+  // with no seed, rather than the render throwing.
+  const [bootstrap] = useState<WorkspaceBootstrap | null>(() => {
+    if (!onServer && (seed.subject === null || readTokenSubject() !== seed.subject)) return null;
+    try {
+      return toWorkspaceBootstrap(seed.wire);
+    } catch {
+      return null;
+    }
+  });
+  const applies = bootstrap !== null;
 
   // Server: write into the render's client, once.
   useState(() => {
