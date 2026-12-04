@@ -192,7 +192,7 @@ describe('LoginCard for a relayed client', () => {
     fillAndSubmit()
     expect(await screen.findByRole('alert')).toHaveProperty(
       'textContent',
-      "This site doesn't sign in with a password or a passkey. Use one of the options above.",
+      "This site doesn't sign in with a password, a passkey or a token. Use one of the options above.",
     )
     expect(screen.queryByLabelText(/password/i)).toBeNull()
     expect(screen.queryByRole('button', { name: /continue with email/i })).toBeNull()
@@ -207,7 +207,7 @@ describe('LoginCard for a relayed client', () => {
     centralPasswordlessPasskey.mockRejectedValue(new AuthHttpError(400, 'client not found'))
     render(<LoginCard clientId="adh" postLoginRedirect="/home" showPasskey oauthProviders={google} />)
     passkeyFor('a@b.com')
-    await screen.findByText("This site doesn't sign in with a password or a passkey. Use one of the options above.")
+    await screen.findByText("This site doesn't sign in with a password, a passkey or a token. Use one of the options above.")
     expect(screen.queryByLabelText(/email/i)).toBeNull()
     expect(screen.queryByRole('button', { name: /continue with email/i })).toBeNull()
   })
@@ -773,7 +773,7 @@ describe('LoginCard token sign-in', () => {
       />,
     )
     pasteAndSubmit('tmp_abc123')
-    await screen.findByText("This site doesn't sign in with a password or a passkey. Use one of the options above.")
+    await screen.findByText("This site doesn't sign in with a password, a passkey or a token. Use one of the options above.")
     expect(screen.queryByRole('button', { name: /continue with a token/i })).toBeNull()
     expect(screen.queryByRole('button', { name: /continue with email/i })).toBeNull()
     expect(screen.getByRole('button', { name: /continue with google/i })).toBeTruthy()
