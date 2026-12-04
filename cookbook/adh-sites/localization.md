@@ -27,7 +27,7 @@
 | archived.foot | "<n> archived site(s) · They do not serve and refuse data · Each is deleted <n> day(s) after it was archived" | Archived table foot |
 | archived.error | "Couldn't load the archived sites" / "Try again" | Archived read failed |
 | archived.empty | "No archived sites" / "A site moves here when it is archived, by you or by its lifespan. It can be activated again until it is deleted." | Archived empty state |
-| archived.retention | "Delete archived sites after" / "Applies to every site in this workspace." / "Between 1 and 90. Sites already archived keep the date they were given." | Retention dialog |
+| archived.retention | "Delete archived sites after" / "Applies to every archived site in this ecosystem." / "Between 1 and 90. Sites already archived keep the date they were given." | Retention dialog |
 | archived.delete | "Permanently delete <site name>?" / "Permanently delete <n> sites?" / "Deleting a site deletes its page, data, logs and files. This cannot be undone." / "Permanently delete" | Archived delete confirm |
 | delete.body | "Removes the page, its data, its logs and its files now. This cannot be undone." | Danger zone delete |
 | view.missing | "This site doesn't exist" / "It may have been deleted or renamed." / "Back to Sites" | Missing site, on the Page topic and the interim settings and layout panes |

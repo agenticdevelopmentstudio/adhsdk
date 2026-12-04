@@ -109,7 +109,7 @@
 | adh-sites-106 | settings-sections, settings-header, settings-footer | open the settings dialog | "Site settings" with the site name; General, Access, Lifespan, Layout, then Danger zone under a divider; Cancel then Save, Save disabled |
 | adh-sites-107 | archived-row | a manager with no archived sites; a manager with live sites; a member | "Archived (0)" as the only extra row; it ends the level under a divider; no Archived row |
 | adh-sites-108 | archived-empty | a manager at `["archived"]` with none archived | "No archived sites" with its line; Activate and Delete… disabled |
-| adh-sites-109 | archived-delete-after-edit | Delete after: 30 days…, type 120; type 14, Save | Save disabled; `saveSettings({ archivedDeleteAfterDays: 14 })` and the dialog closes |
+| adh-sites-109 | archived-delete-after-edit | Delete after: 30 days…, type 120; type 14, Save | "Applies to every archived site in this ecosystem."; Save disabled; `saveSettings({ archivedDeleteAfterDays: 14 })` and the dialog closes |
 | adh-sites-110 | data-table, data-foot | two data documents and one log stream with 12 lines | three selectable rows, the stream as `log: <stream>` with "12 lines"; the stream's Size "—"; the foot "3 keys and logs · <size>", with no limit |
 | adh-sites-111 | push-parts | a page with a markdown element bound to `/body` and a log stream `main` | two parts in page order: "Page text" ("the body of the page, written in Markdown") with its `data put`, and the log with its `log append`; no element type name |
 | adh-sites-112 | manager-unfed, part-block | a manager opens a site with a page and nothing pushed | "This site has no data yet", one block per part with "no data yet" and a Copy button; never "waiting for data" |

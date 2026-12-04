@@ -223,6 +223,8 @@ describe("ArchivedSitesPane", () => {
     renderPane();
     fireEvent.click(button("Delete after: 7 days…"));
     const dialog = screen.getByRole("dialog");
+    // review f6: the setting is the ecosystem's, and the dialog says so.
+    expect(within(dialog).getByText("Applies to every archived site in this ecosystem.")).toBeTruthy();
     const days = within(dialog).getByLabelText("Days");
     const save = within(dialog).getByRole("button", { name: "Save" }) as HTMLButtonElement;
     expect(save.disabled).toBe(true);

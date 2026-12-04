@@ -268,7 +268,8 @@ function DeleteAfterDialog({
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Delete archived sites after</DialogTitle>
-          <DialogDescription>Applies to every site in this workspace.</DialogDescription>
+          {/* The setting is the ecosystem's (`useSitesSettings(ecosystemId)`), not the workspace's. */}
+          <DialogDescription>Applies to every archived site in this ecosystem.</DialogDescription>
         </DialogHeader>
         <form
           id="archived-delete-after"
