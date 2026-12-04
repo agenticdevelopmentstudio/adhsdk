@@ -1,6 +1,7 @@
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.7.0 | 2026-12-03 | Mike Fullerton | persistence-save-on-watch: when persistence starts watching a subject's cache after its restore, it saves the entry once if the cache already holds a persistable query, so a query that settled during the restore is not left unsaved (vector 027) |
 | 1.6.0 | 2026-12-03 | Mike Fullerton | One query client per server render: the provider pins one client for the render (an enclosing provider's, else a new one), the consumer accessor reads it on the server only, and every render-time bind goes through the consumer accessor; the browser is unchanged; vectors 049-054. |
 | 1.5.0 | 2026-12-03 | Mike Fullerton | The default staleness window is exported; prefix pins merge rather than replace; the pushed-staleness pin for the workspace change stream |
 | 1.4.0 | 2026-12-03 | Mike Fullerton | Host-facing react-query re-exports, and opt-in IndexedDB persistence of an allowlisted slice of the cache |

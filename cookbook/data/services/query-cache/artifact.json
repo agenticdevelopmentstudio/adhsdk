@@ -4,7 +4,7 @@
     "id": "0fcd16c1-a8da-4184-b63f-97b68ed6378d",
     "title": "Query Cache",
     "type": "ingredient",
-    "version": "1.6.0",
+    "version": "1.7.0",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
@@ -32,7 +32,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "a7bd73ebfc179515",
+  "synced": "0b74aa5d6c1669ff",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

@@ -158,6 +158,11 @@ off until a host turns it on.
   only the queries the current build would persist (the persistence-allowlist
   rules, applied again on the way in) and no mutations, so a key a later
   release denies is never painted from a blob an older one wrote.
+- **persistence-save-on-watch**: when persistence starts watching a subject's
+  cache after its restore, it MUST save the entry once at that moment if the
+  cache already holds a query it would persist. The watch hears only later
+  cache events, so a query that settled while the restore was in flight would
+  otherwise stay unsaved until some other query changed.
 - **persistence-buster**: the buster an entry is checked against MUST be the
   toolkit's cache-schema number joined to the host's buster, so a change to
   either starts every device from an empty cache.

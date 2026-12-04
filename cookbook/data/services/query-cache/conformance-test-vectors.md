@@ -27,7 +27,7 @@
 | query-cache-024 | persistence-allowlist | Ask whether queries under a listed prefix, an unlisted one, a non-string head and each never-persisted prefix may be persisted | Listed: yes; unlisted, non-string and never-persisted: no |
 | query-cache-025 | persistence-allowlist | Ask the same for resource-list and resource-item keys under kept and denied resource cache keys, and with no cache key | Kept keys: yes; every denied key, and a missing one: no |
 | query-cache-026 | persistence-allowlist | Ask for an unsettled or failed query, undefined data, and data holding a map, a set or a date | No in each case; plain JSON data: yes |
-| query-cache-027 | persistence-opt-in | Write an allowlisted query and wait past the throttle, then configure and write again | Nothing is stored before configuration; afterwards the subject's entry is stored with the full buster |
+| query-cache-027 | persistence-opt-in, persistence-save-on-watch | Write an allowlisted query and wait past the throttle, then configure and write again | Nothing is stored before configuration; afterwards the subject's entry is stored with the full buster |
 | query-cache-028 | persistence-opt-in | Configure twice with the same buster before the browser singleton exists, then build it | The stored entry is restored into the new client |
 | query-cache-029 | persistence-opt-in | Configure with no interactive host environment | Persistence stays off |
 | query-cache-030 | persistence-restore-checks | Restore an entry under the subject's key written for another subject | It is deleted and nothing is hydrated |
