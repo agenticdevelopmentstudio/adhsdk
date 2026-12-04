@@ -87,11 +87,6 @@
       "development": "./src/security/index.ts",
       "import": "./dist/security/index.js"
     },
-    "./integrations": {
-      "types": "./dist/integrations/index.d.ts",
-      "development": "./src/integrations/index.ts",
-      "import": "./dist/integrations/index.js"
-    },
     "./gamification": {
       "types": "./dist/gamification/index.d.ts",
       "development": "./src/gamification/index.ts",

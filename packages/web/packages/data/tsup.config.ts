@@ -21,7 +21,6 @@ export default defineConfig({
     'src/docs/index.ts',
     'src/personas/index.ts',
     'src/security/index.ts',
-    'src/integrations/index.ts',
     'src/gamification/index.ts',
     'src/games/index.ts',
     'src/invitations/index.ts',

@@ -896,12 +896,6 @@
       "group": "adh/hub"
     },
     {
-      "path": "packages/web/packages/data/src/integrations",
-      "platform": "web",
-      "kind": "logic",
-      "group": "adh/hub"
-    },
-    {
       "path": "packages/web/packages/data/src/invitations",
       "platform": "web",
       "kind": "logic",
