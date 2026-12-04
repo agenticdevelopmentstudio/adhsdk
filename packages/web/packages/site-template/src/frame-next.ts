@@ -461,7 +461,16 @@ export function frameLinkedAliases(
   linkedPackages: readonly string[],
   opts: { production: boolean },
 ): FrameLinkedAliases {
-  const app = path.resolve(appDir)
+  // The app's REAL path, because every target below is one (`realpathSync` in `linkedEntries`).
+  // Relating a logical app path to a physical target — macOS's `/var` against `/private/var`, or a
+  // checkout reached through a symlink — climbs out of the project (`./../../private/var/...`),
+  // above `turbopack.root`, where Turbopack refuses the alias or loads a second copy.
+  let app: string
+  try {
+    app = realpathSync(path.resolve(appDir))
+  } catch {
+    throw new Error(`frameLinkedAliases: the app directory ${path.resolve(appDir)} does not exist`)
+  }
   const entries = linkedPackages.flatMap((name) => linkedEntries(app, name, opts.production))
   const relative = (file: string): string => './' + path.relative(app, file).split(path.sep).join('/')
   const turbopack: Record<string, FrameTurbopackAlias> = {}
