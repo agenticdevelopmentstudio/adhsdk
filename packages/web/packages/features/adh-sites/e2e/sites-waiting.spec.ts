@@ -180,6 +180,27 @@ for (const size of WIDTHS) {
   });
 }
 
+// Settings… stays at the right however the bar wraps: at 320 it shares the second line with
+// "Open in new tab"; at 420 the first three actions fill the first line and Settings… wraps alone,
+// which is where a spacer left it at the left.
+for (const width of [320, 420]) {
+  test(`at ${width}, the site's button bar wraps and keeps Settings… at the right`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 640 });
+    await open(page, "page");
+    const bar = page.getByRole("toolbar", { name: "Site actions" });
+    await expect(bar.getByRole("button", { name: "Settings…" })).toBeVisible();
+    await expectFitsTheWidth(bar);
+    // Settings… ends at the bar's content edge (inside its right padding) on whichever line it
+    // lands, rather than starting at the left of a line of its own.
+    const gap = await bar.evaluate((el) => {
+      const contentRight = el.getBoundingClientRect().right - parseFloat(getComputedStyle(el).paddingRight);
+      const button = [...el.querySelectorAll("button")].find((b) => b.textContent?.includes("Settings…"))!;
+      return contentRight - button.getBoundingClientRect().right;
+    });
+    expect(Math.abs(gap), "Settings… is not at the right end of the bar").toBeLessThanOrEqual(2);
+  });
+}
+
 test.describe("Copy", () => {
   test("copies a part's commands exactly as they are shown", async ({ page, context }) => {
     await context.grantPermissions(["clipboard-read", "clipboard-write"]);

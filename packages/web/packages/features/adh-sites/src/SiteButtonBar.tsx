@@ -104,8 +104,15 @@ export function SiteButtonBar({ site, mutations }: SiteButtonBarProps) {
         <ExternalLink data-icon="inline-start" />
         Open in new tab
       </Button>
-      <div className="flex-1" />
-      <Button variant="outline" size="sm" onClick={() => navigate({ kind: "settings", slug })}>
+      {/* ml-auto, not a flex-1 spacer: a spacer stays on the first line when the bar wraps, and
+          Settings… wrapped alone would start at the left; the margin puts it at the right of
+          whichever line it lands on. */}
+      <Button
+        variant="outline"
+        size="sm"
+        className="ml-auto"
+        onClick={() => navigate({ kind: "settings", slug })}
+      >
         <Settings data-icon="inline-start" />
         Settings…
       </Button>

@@ -2,11 +2,11 @@
 id: c476a083-02a4-44ae-ba3e-2544f7dfb3ee
 title: "ADH Sites Feature"
 type: ingredient
-version: 2.4.0
+version: 2.5.0
 status: review
 language: en
 created: 2026-12-01
-modified: 2026-12-03
+modified: 2026-12-04
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -170,7 +170,7 @@ All reads and writes go through `@adh-sdk/data/adh-sites` (`useManagedSites`, `u
 
 ### The button bar
 
-- **button-bar**: For a manager, a site's Page topic MUST carry the site's button bar in the detail pane, directly under the title row (hierarchical-topic-detail `place-button-bar-under-title-row`), a `ButtonBar` named "Site actions", every button labelled (button-bar `view-panes-have-a-bar`). In order it MUST hold: Deactivate (a pause icon) on an active site, or Activate (a play icon) on any other; Extend, only while the site is active; "Open in new tab"; and, after a spacer, at the right, "Settings…" (button-bar `settings-at-the-right`). A member's page MUST have no bar.
+- **button-bar**: For a manager, a site's Page topic MUST carry the site's button bar in the detail pane, directly under the title row (hierarchical-topic-detail `place-button-bar-under-title-row`), a `ButtonBar` named "Site actions", every button labelled (button-bar `view-panes-have-a-bar`). In order it MUST hold: Deactivate (a pause icon) on an active site, or Activate (a play icon) on any other; Extend, only while the site is active; "Open in new tab"; and, at the right, "Settings…" (button-bar `settings-at-the-right`). On a window too narrow for one line the bar MUST wrap rather than run off it or hide an action, and Settings… MUST stay at the right end of whichever line it lands on: it is pushed there by its own left margin (`ml-auto`), not by a spacer, which would stay on the first line and leave Settings… at the left. A member's page MUST have no bar.
 - **bar-state**: Deactivate MUST call `setState(inactive)` and Activate `setState(active)`, at once, without a confirm: both are undone by the other.
 - **extend-control**: Extend MUST be a menu offering "Restart the <span, singular> timer" (or "Restart the timer" when the inactivity timer is off), which calls `extend`, and, only when the inactivity timer is on, "Never go inactive", which calls `update` with `{ lifespan: { inactiveAfterMinutes: null } }`. It MUST be the bar's only menu.
 - **open-in-new-tab**: "Open in new tab" MUST open the site's address (`siteAddressUrl`, **site-address-url**) in a new browser tab with `noopener`, and MUST be disabled while that address is `null`.
@@ -881,6 +881,7 @@ The feature separates its concerns: the path grammar, the time wording, the sett
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 2.5.0 | 2026-12-04 | Mike Fullerton | button-bar: the bar wraps on a narrow window and Settings… stays at the right of whichever line it lands on (ml-auto, not a spacer) |
 | 2.4.0 | 2026-12-03 | Mike Fullerton | Phase 6: sitePartCommands built and read by Copy push command (off for rows the page does not read); the waiting states built; push-key-interim retired |
 | 2.3.0 | 2026-12-03 | Mike Fullerton | Phase 5: the settings dialog (SiteSettingsDialog on RecordSettingsDialog) and the new site wizard (on MultiStepDialog) as built; the interim settings and layout panes are gone; archive and typed delete confirms; wizard slug hint and strings |
 | 2.2.0 | 2026-12-03 | Mike Fullerton | Phase 4: the topics' Data and Files panes, ArchivedSitesPane, MissingSite and the loading, error and missing states as built; site-address-url; interim settings and layout panes and the interim Copy push command (push-key-interim); feet name no limit; the settings dialog and wizard marked phase 5, push-parts and waiting states phase 6 |

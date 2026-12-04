@@ -1,0 +1,57 @@
+{
+  "format": 2,
+  "meta": {
+    "id": "c476a083-02a4-44ae-ba3e-2544f7dfb3ee",
+    "title": "ADH Sites Feature",
+    "type": "ingredient",
+    "version": "2.4.0",
+    "status": "review",
+    "language": "en",
+    "created": "2026-12-01",
+    "modified": "2026-12-03",
+    "author": "Mike Fullerton",
+    "copyright": "2026 Mike Fullerton",
+    "license": "MIT",
+    "summary": "The hub's Sites feature: rail level, path grammar, sites list, new site wizard, site view with its controls, layout view, and site settings with its Files card.",
+    "platforms": [
+      "typescript",
+      "web"
+    ],
+    "tags": [
+      "site",
+      "hub",
+      "feature"
+    ],
+    "depends-on": [
+      "8d7e497a-7d39-4cff-a094-11d3950ed43a",
+      "0f0539e6-bc57-4eab-a3ff-ce3e8b35bdaf"
+    ],
+    "related": [],
+    "references": [],
+    "approved-by": "",
+    "approved-date": ""
+  },
+  "synced": "73c514b2e5f3c6a5",
+  "parts": [
+    {"part": "intro"},
+    {"part": "overview", "heading": "Overview"},
+    {"part": "behavioral-requirements", "heading": "Behavioral Requirements"},
+    {"part": "appearance", "heading": "Appearance"},
+    {"part": "states", "heading": "States"},
+    {"part": "accessibility", "heading": "Accessibility"},
+    {"part": "conformance-test-vectors", "heading": "Conformance Test Vectors"},
+    {"part": "edge-cases", "heading": "Edge Cases"},
+    {"part": "configuration", "heading": "Configuration"},
+    {"part": "deep-linking", "heading": "Deep Linking"},
+    {"part": "localization", "heading": "Localization"},
+    {"part": "accessibility-options", "heading": "Accessibility Options"},
+    {"part": "feature-flags", "heading": "Feature Flags"},
+    {"part": "analytics", "heading": "Analytics"},
+    {"part": "privacy", "heading": "Privacy"},
+    {"part": "logging", "heading": "Logging"},
+    {"part": "platform-notes", "heading": "Platform Notes"},
+    {"part": "design-decisions", "heading": "Design Decisions"},
+    {"part": "compliance", "heading": "Compliance"},
+    {"part": "history", "heading": "Change History"}
+  ]
+}

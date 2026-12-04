@@ -1,6 +1,7 @@
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 2.5.0 | 2026-12-04 | Mike Fullerton | button-bar: the bar wraps on a narrow window and Settings… stays at the right of whichever line it lands on (ml-auto, not a spacer) |
 | 2.4.0 | 2026-12-03 | Mike Fullerton | Phase 6: sitePartCommands built and read by Copy push command (off for rows the page does not read); the waiting states built; push-key-interim retired |
 | 2.3.0 | 2026-12-03 | Mike Fullerton | Phase 5: the settings dialog (SiteSettingsDialog on RecordSettingsDialog) and the new site wizard (on MultiStepDialog) as built; the interim settings and layout panes are gone; archive and typed delete confirms; wizard slug hint and strings |
 | 2.2.0 | 2026-12-03 | Mike Fullerton | Phase 4: the topics' Data and Files panes, ArchivedSitesPane, MissingSite and the loading, error and missing states as built; site-address-url; interim settings and layout panes and the interim Copy push command (push-key-interim); feet name no limit; the settings dialog and wizard marked phase 5, push-parts and waiting states phase 6 |

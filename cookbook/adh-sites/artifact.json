@@ -4,11 +4,11 @@
     "id": "c476a083-02a4-44ae-ba3e-2544f7dfb3ee",
     "title": "ADH Sites Feature",
     "type": "ingredient",
-    "version": "2.4.0",
+    "version": "2.5.0",
     "status": "review",
     "language": "en",
     "created": "2026-12-01",
-    "modified": "2026-12-03",
+    "modified": "2026-12-04",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -31,7 +31,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "73c514b2e5f3c6a5",
+  "synced": "61b03f9216cd7ad1",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},
