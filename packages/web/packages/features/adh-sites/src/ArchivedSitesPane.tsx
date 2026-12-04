@@ -125,16 +125,18 @@ export function ArchivedSitesPane() {
   ];
 
   const none = chosen.length === 0;
+  // An Activate or a delete in flight holds both: the other would race it on the same sites.
+  const busy = activating > 0 || deleting;
   const bar = (
     <ButtonBar ariaLabel="Archived actions">
-      <Button variant="outline" size="sm" disabled={none || activating > 0} onClick={() => void activate(chosen)}>
+      <Button variant="outline" size="sm" disabled={none || busy} onClick={() => void activate(chosen)}>
         <Play data-icon="inline-start" aria-hidden />
         Activate
       </Button>
       <Button
         variant="destructive"
         size="sm"
-        disabled={none}
+        disabled={none || busy}
         onClick={() => {
           setDeleteError(null);
           setConfirming(chosen);
