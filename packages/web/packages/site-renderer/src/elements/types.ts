@@ -35,8 +35,10 @@ export interface ElementContext {
   renderChildren(ids: readonly string[], options?: RenderChildrenOptions): ReactNode[];
   /**
    * A child's props, resolved the way the child's adapter will see them (defaults and bindings
-   * applied), or undefined for an id the document does not hold. A container reads it to label
-   * its children, as an accordion titles each panel by its section's `title`.
+   * applied, and a title or subtitle with no text filled from the site), or undefined only for an
+   * id the document does not hold. A child that draws nothing, such as a title with no text and no
+   * site, still returns its props, unfilled. A container reads it to label its children, as an
+   * accordion titles each panel by its section's `title`.
    */
   childProps(id: string): Readonly<Record<string, unknown>> | undefined;
   /** This element is drawn as a container's panel (see `RenderChildrenOptions.panel`). */

@@ -268,7 +268,10 @@ function drawElement(walk: SiteWalk, id: string, depth: number, panel: boolean):
       const childElement = elementAt(walk, child);
       if (!childElement) return undefined;
       const childType = typeof childElement.type === 'string' ? childElement.type : String(childElement.type);
-      return withSiteHeading(childType, resolveProps(childElement, walk.data), walk.site) ?? undefined;
+      const resolved = resolveProps(childElement, walk.data);
+      // A title or subtitle with no text and no site to fall back on draws nothing, but the
+      // document still holds it: its props come back unfilled, never as undefined.
+      return withSiteHeading(childType, resolved, walk.site) ?? resolved;
     },
     panel,
   };
