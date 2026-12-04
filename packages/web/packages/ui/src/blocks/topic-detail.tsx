@@ -1315,8 +1315,7 @@ export function TopicRail({
   // available"). The box that clips the rows (a cascade's child menu hugs its rows,
   // `overflow-hidden`) is still the floor: past it the last options were out of reach, where no
   // scrollbar could bring them back; the window's bottom is the floor when that comes first.
-  // Measured again when the window resizes, since the room is
-  // now the only cap. A box with no layout (jsdom) measures nothing and leaves the list uncapped.
+  // Measured again when the window resizes, since the room is now the only cap.
   const suggestionsOpen = searchOpen && suggestions.length > 0
   useLayoutEffect(() => {
     const list = suggestionsRef.current
