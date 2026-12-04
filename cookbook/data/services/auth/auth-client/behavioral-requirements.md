@@ -577,6 +577,12 @@ the server. Nothing here changes a site that does not turn it on.
   the session.
 - **session-cookie-sync-single-flight**: one sync MUST be in flight at a
   time; a change that arrives meanwhile MUST run one more sync after it.
+  The first sync of a configuration MUST apply the start rules whichever
+  trigger runs it, so a session change that lands before the deferred start
+  sync POSTs the token once, not twice, and the start then sends nothing.
+  Triggers that wait behind an in-flight request MUST be merged: the one
+  re-run after it applies the start rules if any waiting trigger carried
+  them, and the change rules if any did.
 - **session-cookie-sync-token-source**: under an installed access-token
   source the sync MUST send nothing, since that host keeps no token in
   storage.
