@@ -1,6 +1,6 @@
 {
   "name": "@adh-sdk/adh-products",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "The Products feature: @adh-sdk/ecosystems presented as Products, with its topic rail and the panes each topic opens.",
   "license": "Apache-2.0",
   "type": "module",
