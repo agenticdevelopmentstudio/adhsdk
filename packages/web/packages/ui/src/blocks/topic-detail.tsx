@@ -233,8 +233,9 @@ function topicMatches(it: TopicDetailItem, q: string): boolean {
 }
 
 /** `label` with the first case-folded occurrence of `query` underlined — the letters an
- *  autocomplete suggestion matched on. A label that matched elsewhere (its sublabel, or a host's
- *  own idea of a match) comes back as it is. */
+ *  autocomplete suggestion matched on. A suggestion runs its label and its sublabel through this
+ *  each; text the query is not in (the match was in the other, or in a host's own idea of a
+ *  match) comes back as it is. */
 export function underlineMatch(label: string, query: string): ReactNode {
   const q = query.trim().toLowerCase()
   if (!q) return label
@@ -1308,20 +1309,27 @@ export function TopicRail({
     if (top < list.scrollTop) list.scrollTop = top
     else if (bottom > list.scrollTop + list.clientHeight) list.scrollTop = bottom - list.clientHeight
   }, [highlighted, suggestions.length])
-  // No taller than the room below the field. The list hangs over the rail's rows, and the box
-  // that clips them (a cascade's child menu hugs its rows, `overflow-hidden`) clipped the list's
-  // last options out of reach, where no scrollbar could bring them back. Capped at that box's
-  // bottom, the list scrolls instead. A box with no layout (jsdom) measures nothing and leaves
-  // the class's own cap standing.
+  // As tall as the room below the field, and no taller. The list hangs over the rail's rows, which
+  // are hidden while it stands in for them, so a fixed ceiling (it had one, of 288px) left a short box
+  // over an empty rail (Mike, 2026-12-04: "it should use as much vertical space as it has
+  // available"). The box that clips the rows (a cascade's child menu hugs its rows,
+  // `overflow-hidden`) is still the floor: past it the last options were out of reach, where no
+  // scrollbar could bring them back. Measured again when the window resizes, since the room is
+  // now the only cap. A box with no layout (jsdom) measures nothing and leaves the list uncapped.
   const suggestionsOpen = searchOpen && suggestions.length > 0
   useLayoutEffect(() => {
     const list = suggestionsRef.current
     if (!suggestionsOpen || !list) return
-    let clip = list.parentElement
-    while (clip && getComputedStyle(clip).overflowY === "visible") clip = clip.parentElement
-    const floor = clip ? clip.getBoundingClientRect().bottom : window.innerHeight
-    const room = floor - list.getBoundingClientRect().top
-    list.style.maxHeight = room > 0 ? `min(18rem, ${Math.floor(room)}px)` : ""
+    const fit = () => {
+      let clip = list.parentElement
+      while (clip && getComputedStyle(clip).overflowY === "visible") clip = clip.parentElement
+      const floor = clip ? clip.getBoundingClientRect().bottom : window.innerHeight
+      const room = floor - list.getBoundingClientRect().top
+      list.style.maxHeight = room > 0 ? `${Math.floor(room)}px` : ""
+    }
+    fit()
+    window.addEventListener("resize", fit)
+    return () => window.removeEventListener("resize", fit)
   }, [suggestionsOpen])
   // The topic a suggestion chose, until the list shows it selected: it may be far down a long
   // list, scrolled out of sight behind the suggestions. Keyed on `selectedId` as well, because a
@@ -1511,7 +1519,7 @@ export function TopicRail({
           // Hangs from the toolbar over the rail's rows, as wide as the rail like the field above
           // it, so no column clips it sideways. Same `pl-2.5` + `w-4` + `gap-2` row geometry as
           // the rail, so each suggestion's icon and label sit where its row's do.
-          className="absolute top-full right-0 left-0 z-20 max-h-72 overflow-y-auto border-y border-apt-border bg-apt-surface py-1 shadow-lg"
+          className="absolute top-full right-0 left-0 z-20 overflow-y-auto border-y border-apt-border bg-apt-surface py-1 shadow-lg"
           // Focus stays in the field through ANY press on the list — an option, and its padding and
           // border too. A press there used to blur the field, dismissing the panel and its query.
           onMouseDown={(e) => e.preventDefault()}
@@ -1539,7 +1547,21 @@ export function TopicRail({
               <span className="flex w-4 shrink-0 items-center justify-center" aria-hidden>
                 {item.icon || (item.onLink ? LINK_ICON : FALLBACK_ICON)}
               </span>
-              <span className="min-w-0 truncate">{underlineMatch(item.label, query)}</span>
+              <span data-htd-suggestion-label className="min-w-0 truncate">
+                {underlineMatch(item.label, query)}
+              </span>
+              {/* The sublabel too, because the match may be IN it: a suggestion that showed only
+                  its label looked like it matched nothing (Sites typed "product" and got every
+                  site of the "Other Products" group, none naming it). Dim and second to truncate,
+                  as an inline sublabel is in a row. */}
+              {item.sublabel && (
+                <span
+                  data-htd-suggestion-sublabel
+                  className="min-w-0 shrink-[2] truncate text-[0.7rem] text-apt-text-dim"
+                >
+                  {underlineMatch(item.sublabel, query)}
+                </span>
+              )}
             </li>
           ))}
         </ul>

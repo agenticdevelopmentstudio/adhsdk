@@ -87,4 +87,6 @@
 | T84 | support-disabled-create | titled rail, `newDisabled`, no `onNew`; click the `+` | `+` in the toolbar with `aria-disabled="true"` and 50% opacity; nothing called |
 | T85 | name-disabled-create | `newDisabled`, `newLabel:"New site"`, `newDisabledReason:"Only managers can add sites"` | named "New site (Only managers can add sites)"; tooltip "Only managers can add sites" |
 | T86 | name-disabled-create | `newDisabled`, no `newLabel`, no reason | named "New"; tooltip "New" |
-
+| T87 | show-suggestion-sublabel | topic-rail-toolbar.test: query "a" over Alpha (sublabel "first") and Beta | Alpha's option shows "first" dim beside the label; Beta's shows no sublabel |
+| T88 | underline-match | topic-rail-toolbar.test: query "IRS" | "irs" underlined in Alpha's sublabel; nothing underlined in its label |
+| T89 | fill-room-below-field | topic-rail-toolbar.test: clip box bottom 200 then 920, list top 120, window resize | max-height "80px", then "800px"; no fixed ceiling |

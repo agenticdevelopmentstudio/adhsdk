@@ -33,8 +33,13 @@ const popover = () => document.querySelector('[data-htd-search]') as HTMLElement
 const type = (value: string) => fireEvent.change(field(), { target: { value } })
 const field = () => screen.getByRole('combobox')
 const key = (k: string, init: Record<string, unknown> = {}) => fireEvent.keyDown(field(), { key: k, ...init })
-const suggestions = () => screen.queryAllByRole('option').map((o) => o.textContent)
-const highlighted = () => screen.getAllByRole('option').find((o) => o.getAttribute('aria-selected') === 'true')?.textContent
+// An option's label, without the sublabel it shows beside it.
+const optionLabel = (o: Element) => o.querySelector('[data-htd-suggestion-label]')?.textContent
+const suggestions = () => screen.queryAllByRole('option').map(optionLabel)
+const highlighted = () => {
+  const on = screen.getAllByRole('option').find((o) => o.getAttribute('aria-selected') === 'true')
+  return on && optionLabel(on)
+}
 // Type a query and press Return: the first match is selected (Mike, 2026-11-06).
 const typeAndChoose = (value: string) => {
   type(value)
@@ -182,9 +187,22 @@ describe('topic list filter', () => {
     const match = screen.getByRole('option', { name: 'Gamma' }).querySelector('[data-htd-match]')
     expect(match).toHaveTextContent(/^mm$/)
     expect(match).toHaveClass('underline')
-    // Matched on its sublabel: nothing in the label to underline.
-    type('first')
-    expect(screen.getByRole('option', { name: 'Alpha' }).querySelector('[data-htd-match]')).toBeNull()
+    // Matched on its sublabel: nothing in the label to underline, so the sublabel carries it.
+    type('IRS')
+    const alpha = screen.getByRole('option', { name: /^Alpha/ })
+    expect(alpha.querySelector('[data-htd-suggestion-label] [data-htd-match]')).toBeNull()
+    expect(alpha.querySelector('[data-htd-suggestion-sublabel] [data-htd-match]')).toHaveTextContent(/^irs$/)
+  })
+
+  it('shows a suggestion’s sublabel beside its label, and none for a topic without one', () => {
+    // A match on the sublabel alone looked like no match at all while only the label showed.
+    render(<TopicRail {...props} />)
+    fireEvent.click(filterButton())
+    type('a')
+    const [alpha, beta] = screen.getAllByRole('option')
+    expect(alpha!.querySelector('[data-htd-suggestion-sublabel]')).toHaveTextContent(/^first$/)
+    expect(alpha!.querySelector('[data-htd-suggestion-sublabel]')).toHaveClass('truncate', 'text-apt-text-dim')
+    expect(beta!.querySelector('[data-htd-suggestion-sublabel]')).toBeNull()
   })
 
   it('underlines the right letters when case-folding changes the label’s length', () => {
@@ -680,10 +698,20 @@ describe('the suggestions inside a clipping box', () => {
     }
   })
 
-  it('are no taller than the room left in the box that clips them', () => {
+  it('have no ceiling of their own where nothing can be measured', () => {
+    render(<TopicRail {...props} search={{}} />)
+    fireEvent.click(filterButton())
+    type('a')
+    const list = screen.getByRole('listbox')
+    expect(list.style.maxHeight).toBe('')
+    expect(list.className).not.toMatch(/\bmax-h-/)
+  })
+
+  it('are as tall as the room left in the box that clips them, and follow it when the window resizes', () => {
+    let floor = 200
     const real = Element.prototype.getBoundingClientRect
     Element.prototype.getBoundingClientRect = function (this: Element) {
-      if (this.hasAttribute('data-clip')) return { top: 0, bottom: 200 } as DOMRect
+      if (this.hasAttribute('data-clip')) return { top: 0, bottom: floor } as DOMRect
       if (this.matches('[role="listbox"]')) return { top: 120, bottom: 400 } as DOMRect
       return real.call(this)
     }
@@ -695,7 +723,11 @@ describe('the suggestions inside a clipping box', () => {
       )
       fireEvent.click(filterButton())
       type('a')
-      expect(screen.getByRole('listbox').style.maxHeight).toBe('min(18rem, 80px)')
+      expect(screen.getByRole('listbox').style.maxHeight).toBe('80px')
+      // Far more than the old fixed ceiling: the room is the only cap.
+      floor = 920
+      fireEvent(window, new Event('resize'))
+      expect(screen.getByRole('listbox').style.maxHeight).toBe('800px')
     } finally {
       Element.prototype.getBoundingClientRect = real
     }

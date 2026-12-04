@@ -14086,9 +14086,9 @@
       "implementations": [
         {
           "conformance": {
-            "hash": "sha256:40bf4f1858c865ae258b1da9b4dfa427088a694fe951fc4930c5d92efe77b1b9",
+            "hash": "sha256:7fc9641bcd9323598fd79f5e35a35eacf9355864e0bf05228b3c8b46d906e335",
             "state": "confirmed",
-            "version": "2.1.0"
+            "version": "3.0.0"
           },
           "location": "packages/web/packages/ui/src/blocks/topic-detail.tsx",
           "platform": "web"
