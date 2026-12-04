@@ -229,6 +229,20 @@ describe('restore', () => {
     expect(client.getQueryDefaults(['workspaces']).gcTime).toBe(mod.PERSIST_MAX_AGE)
   })
 
+  it('query-cache-055 a plain restore with nothing new does not rewrite or re-timestamp the entry', async () => {
+    const written = Date.now() - 3600_000
+    const stored = entry({ sub: 'user-1', buster: '1:b1', timestamp: written })
+    idb.data.set('rq:user-1', stored)
+    const mod = await freshQueryModule()
+    const client = mod.getToolkitQueryClient()
+    mod.configureQueryPersistence({ buster: 'b1' })
+    await waitFor(() => expect(client.getQueryData(['workspaces'])).toEqual([{ id: 'ws-1' }]))
+    await new Promise((r) => setTimeout(r, 1200)) // past the write throttle
+    expect(idb.sets).toHaveLength(0)
+    expect(idb.data.get('rq:user-1')).toBe(stored)
+    expect(JSON.parse(idb.data.get('rq:user-1')!).client.timestamp).toBe(written)
+  })
+
   it('query-cache-043 persistence leaves resource-list and resource-item at the resource lifetime', async () => {
     const mod = await freshQueryModule()
     const client = mod.getToolkitQueryClient()
