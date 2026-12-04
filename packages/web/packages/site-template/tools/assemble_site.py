@@ -44,6 +44,7 @@ whichever toolkit copy runs the script. Stdlib only. The file is `assemble_site.
 from __future__ import annotations
 
 import argparse
+import fnmatch
 import json
 import os
 import re
