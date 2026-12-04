@@ -157,20 +157,22 @@ describe("WorkspaceServerSeed in the browser", () => {
   it("stops lending the rows and the tenant once the seed's user signs out, or another signs in", () => {
     signInAs(T, "user-a");
     let read: { rows: unknown; tenant: string | null } | undefined;
-    const tree = (
+    // A fresh element each time, as a host's re-render on a token change produces: React skips a
+    // root re-render handed the very same element, so reusing one would never re-run the Probe.
+    const tree = () => (
       <WorkspaceServerSeed seed={seed}>
         <Probe onRead={(v) => (read = v)} />
       </WorkspaceServerSeed>
     );
-    const { rerender } = render(tree);
+    const { rerender } = render(tree());
     expect(read).toEqual({ rows: ROWS, tenant: T });
     // Sign-out: no token. The seed applied on its first render, but its hint and rows are stale now.
     localStorage.removeItem("auth_tokens");
-    rerender(tree);
+    rerender(tree());
     expect(read).toEqual({ rows: null, tenant: null });
     // Another user signs in in this tab: their tenant, and none of the seed's rows.
     signInAs("t-2", "user-b");
-    rerender(tree);
+    rerender(tree());
     expect(read).toEqual({ rows: null, tenant: "t-2" });
   });
 });
