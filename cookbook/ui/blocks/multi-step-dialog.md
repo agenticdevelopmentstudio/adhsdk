@@ -67,7 +67,7 @@ the theme's step-list style.
 - **list-only-steps-that-apply**: The dialog MUST show its steps in order (a step list or step indicator), and a step that does not apply to the choices made so far MUST NOT be listed or visited. Example: choosing a template that fixes the layout removes the Arrange step.
 - **back-keeps-choices**: Back MUST return to the previous listed step with every choice made so far intact. A choice that removes or restores a later step MUST update the list at once.
 - **action-disabled-until-valid**: A step's action MUST be disabled until the step holds what it needs, and its fields MUST say what is missing.
-- **create-error-above-footer**: A failed create MUST keep the dialog open on its last step with every choice intact, and MUST show the error in one place, above the footer. The action MUST read its in-progress form ("Creating…") while the create runs, and the dialog MUST NOT be dismissible then.
+- **create-error-above-footer**: A failed create MUST keep the dialog open on its last step with every choice intact, and MUST show the error in one place, above the footer. The action MUST read its in-progress form ("Creating…") while the create runs, the step's fields MUST be locked then, so what is created is what is on screen, and the dialog MUST NOT be dismissible then.
 - **done-step**: A wizard MAY end with a Done step after the create succeeds. Its footer offers Close and an action that opens the new record ("Open site"), which selects it in the stack. Back and Cancel MUST NOT show on it, and closing it MUST NOT raise the guard.
 - **guard-part-way**: Closing the dialog part-way (Cancel, Escape, the backdrop, Back in the browser) after the reader has typed or chosen anything MUST raise the shared alert with Discard and Stay, and Stay focused. Before any input it closes at once.
 - **create-in-modal**: The stack MUST NOT move while the dialog is open; on success the owning list MUST select the new record, as create-in-modal requires.
@@ -115,7 +115,7 @@ the theme's step-list style.
 | msd-006 | done-step, create-in-modal | the create succeeds; press Open site | the dialog closes and the new record is selected in the list |
 | msd-007 | guard-part-way | type a name, press Cancel | "Discard unsaved changes?" opens with Stay focused |
 | msd-008 | guard-part-way | open the dialog and press Cancel at once | it closes with no alert |
-
+| msd-009 | create-error-above-footer | press Create site and try to type in the step while it runs | the action reads "Creating…", Back, Cancel and the action are disabled, and the fields take no input |
 ## Edge Cases
 
 - **A choice removes the current step's successor and the reader is past

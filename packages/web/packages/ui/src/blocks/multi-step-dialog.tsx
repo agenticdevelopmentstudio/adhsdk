@@ -19,7 +19,7 @@ import {
 } from "../components/dialog"
 import type { HelpEntry } from "../components/help-content"
 import { UnsavedChangesAlert } from "../components/unsaved-changes-alert"
-import { DialogFooterError, DialogHelpButton, FIXED_DIALOG_SIZE } from "./dialog-chrome"
+import { BusyLock, DialogFooterError, DialogHelpButton, FIXED_DIALOG_SIZE } from "./dialog-chrome"
 import { StepTrack } from "./step-track"
 
 export interface MultiStepDialogAction {
@@ -50,7 +50,10 @@ export interface MultiStepDialogProps {
    * no Cancel, and every way out calls `onClose` with no guard.
    */
   done?: boolean
-  /** The create runs: both buttons disabled and nothing dismisses the dialog. */
+  /**
+   * The create (or a step's check) runs: the buttons are disabled, nothing dismisses the dialog,
+   * and the step's fields are locked, so what is sent is what is on screen.
+   */
   busy?: boolean
   /** Anything was typed or chosen: closing before Done asks Discard or Stay. */
   dirty: boolean
@@ -106,7 +109,7 @@ export function MultiStepDialog({
             {description !== undefined && description !== null && (
               <DialogDescription>{description}</DialogDescription>
             )}
-            {children}
+            <BusyLock busy={busy}>{children}</BusyLock>
           </DialogBody>
 
           <div className="flex shrink-0 flex-col gap-2 border-t border-apt-border px-5 py-3">

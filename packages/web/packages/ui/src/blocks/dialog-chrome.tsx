@@ -33,6 +33,25 @@ export function DialogHelpButton({ entry }: { entry: HelpEntry }): ReactElement 
   )
 }
 
+/**
+ * Locks a fixed-size dialog's body while it saves or submits: a `display: contents` fieldset that
+ * is disabled (native fields) and inert (custom controls such as radios drawn as spans, and
+ * pointer and keyboard input), so the draft being sent is the draft on screen. Adds no box.
+ */
+export function BusyLock({ busy, children }: { busy: boolean; children: ReactNode }): ReactElement {
+  return (
+    <fieldset
+      data-slot="dialog-busy-lock"
+      disabled={busy}
+      inert={busy}
+      aria-busy={busy || undefined}
+      className="contents m-0 min-w-0 border-0 p-0"
+    >
+      {children}
+    </fieldset>
+  )
+}
+
 /** The one error line above a fixed-size dialog's footer buttons. Draws nothing without an error. */
 export function DialogFooterError({ error }: { error: ReactNode }): ReactElement | null {
   if (error === null || error === undefined || error === false || error === "") return null

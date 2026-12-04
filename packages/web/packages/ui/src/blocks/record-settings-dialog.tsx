@@ -22,7 +22,7 @@ import {
 } from "../components/dialog"
 import type { HelpEntry } from "../components/help-content"
 import { UnsavedChangesAlert } from "../components/unsaved-changes-alert"
-import { DialogFooterError, DialogHelpButton, FIXED_DIALOG_SIZE } from "./dialog-chrome"
+import { BusyLock, DialogFooterError, DialogHelpButton, FIXED_DIALOG_SIZE } from "./dialog-chrome"
 
 export interface RecordSettingsSection {
   key: string
@@ -51,7 +51,10 @@ export interface RecordSettingsDialogProps {
   children: React.ReactNode
   /** The draft differs from the saved settings: Save is enabled and every way out is guarded. */
   dirty: boolean
-  /** A save (or the check before it) is running: both buttons disabled, nothing dismisses. */
+  /**
+   * A save (or the check before it) is running: both buttons disabled, nothing dismisses, and the
+   * section's fields are locked, so the draft being saved is the draft on screen.
+   */
   busy?: boolean
   /** Save's label while `busy`. Default "Saving…"; a host checking first passes "Checking…". */
   busyLabel?: string
@@ -153,7 +156,9 @@ export function RecordSettingsDialog({
                 })}
               </ul>
             </nav>
-            <DialogBody className="m-0 p-5">{children}</DialogBody>
+            <DialogBody className="m-0 p-5">
+              <BusyLock busy={busy}>{children}</BusyLock>
+            </DialogBody>
           </div>
 
           <div className="flex shrink-0 flex-col gap-2 border-t border-apt-border px-5 py-3">
