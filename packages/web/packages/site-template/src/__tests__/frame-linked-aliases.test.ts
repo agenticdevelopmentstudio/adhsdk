@@ -175,6 +175,22 @@ describe('frameLinkedAliases', () => {
     expect(aliases.webpack(true)['@adh-sdk/data/query$']).toBe(path.join(pkg, 'src/query.ts'))
   })
 
+  it('relates Turbopack values from the app real path when the app is reached through a symlink', () => {
+    // The app dir as a logical path through a symlink (macOS's /var -> /private/var, a symlinked
+    // checkout), while every target is a real path: the values must stay inside the project.
+    const via = path.join(root, 'via')
+    symlinkSync(root, via, 'dir')
+    const aliases = frameLinkedAliases(path.join(via, 'app'), ['@adh-sdk/data'], { production: false })
+    expect(aliases.turbopack['@adh-sdk/data']).toBe('./../checkout/data/src/index.ts')
+  })
+
+  it('throws, by name, for an app directory that does not exist', () => {
+    const missing = path.join(root, 'no-app')
+    expect(() => frameLinkedAliases(missing, ['@adh-sdk/data'], { production: true })).toThrow(
+      `frameLinkedAliases: the app directory ${missing} does not exist`,
+    )
+  })
+
   it('throws, by name, for a package not installed in the app', () => {
     expect(() => frameLinkedAliases(app, ['@adh-sdk/missing'], { production: true })).toThrow(
       `frameLinkedAliases: @adh-sdk/missing is not installed in ${app}/node_modules`,
