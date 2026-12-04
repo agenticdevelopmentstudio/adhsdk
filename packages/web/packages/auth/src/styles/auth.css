@@ -256,11 +256,6 @@
   margin-top: 0.75rem;
 }
 
-.auth-card__passkey-link {
-  align-self: center;
-  margin-top: 0.75rem;
-}
-
 /* RequireAuth's default loading fallback (RequireAuthSkeleton). A content-area
  * skeleton — the host's app shell has already painted the header + footer around it,
  * so this fills only the main region. Theme-adaptive via the host's shared --color-*
