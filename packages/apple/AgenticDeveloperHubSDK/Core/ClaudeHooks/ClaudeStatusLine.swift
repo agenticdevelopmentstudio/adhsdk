@@ -2,7 +2,7 @@ import Foundation
 
 /// Claude Code's one `statusLine` slot, shared through claudehelpers'
 /// dispatcher, which adtoolkit installs (its
-/// `tools/claudehelpers/lib/statuslinedispatcher/docs/statusline.md` is the
+/// `tools/claude/claudehelpers/lib/statuslinedispatcher/docs/statusline.md` is the
 /// contract). The slot runs `python3 ~/.claude/claudehelpers/statusline/dispatch.py`;
 /// each tool owns one file beside it, `renderers/<name>` (its output is shown)
 /// or `taps/<name>` (it only reads the payload), whose whole content is one

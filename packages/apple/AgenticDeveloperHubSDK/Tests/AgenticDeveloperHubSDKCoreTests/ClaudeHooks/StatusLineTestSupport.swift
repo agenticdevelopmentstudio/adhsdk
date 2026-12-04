@@ -49,7 +49,7 @@ enum StatusLineTestSupport {
     /// adtoolkit's path to claudehelpers, under its checkout.
     private static func inAdtoolkit(_ relative: String) -> URL {
         (adtoolkitRoot ?? URL(fileURLWithPath: "/nonexistent-adtoolkit", isDirectory: true))
-            .appendingPathComponent("tools/claudehelpers").appendingPathComponent(relative)
+            .appendingPathComponent("tools/claude/claudehelpers").appendingPathComponent(relative)
     }
 
     /// claudehelpers' status-line directory in adtoolkit, which holds the

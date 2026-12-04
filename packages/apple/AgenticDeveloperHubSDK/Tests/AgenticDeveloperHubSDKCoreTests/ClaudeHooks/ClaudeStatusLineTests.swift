@@ -5,7 +5,7 @@ import XCTest
 // stenographerd/Sources, so no @testable import.
 
 /// The file side of claudehelpers' status-line contract, which adtoolkit
-/// owns (`tools/claudehelpers/lib/statuslinedispatcher/docs/statusline.md`).
+/// owns (`tools/claude/claudehelpers/lib/statuslinedispatcher/docs/statusline.md`).
 final class ClaudeStatusLineTests: XCTestCase {
 
     private var claudeDir: URL!
