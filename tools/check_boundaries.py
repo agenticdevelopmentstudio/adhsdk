@@ -59,8 +59,18 @@ that calls one gets a reference, not the function, and fails at request time
 with an error that names neither file. Type-only imports (`import type`,
 `export type`, and a braced list whose every name is `type`-marked) are erased
 and are not followed. Workspace packages are followed through their
-`package.json` `exports` `development` condition (the `src` file). This rule has
-no exemptions.
+`package.json` `exports` `development` condition (the `src` file), and the walk
+goes on through every module with no directive, barrels included.
+
+Calling is what breaks; RENDERING is the supported pattern. A server component
+may render a client component, because React serialises the reference and the
+browser runs it. So one edge into a `"use client"` module is allowed, and only
+one shape of it (`renders_only`): a `.tsx` whose every value binding from that
+module is a PascalCase name used only as a JSX element tag (`<Name …>`, never
+`<Name.member>`, a call, a prop value or a re-export), or an `import()` that is
+the whole loader of a `next/dynamic` call. Everything else — a call, a property
+read, passing it on as a value, a namespace import, a re-export, any other
+dynamic import — is reported. There are no file exemptions.
 
 Catches the ban in EVERY import form — `from '…'` (default/named import +
 re-export), a side-effect `import '…'`, a dynamic `import('…')`, and a
@@ -286,18 +296,143 @@ def _type_only(clause: str) -> bool:
     return bool(names) and all(n.startswith("type ") for n in names)
 
 
+def value_statements(text: str) -> list[tuple[str, str, str]]:
+    """(specifier, kind, clause) for every statement that LOADS a module at
+    runtime. kind is `import` / `export` for a `from` statement that is not
+    type-only (clause is its binding list), `bare` for a side-effect import and
+    `dynamic` for an import() (clause empty for both)."""
+    code = _strip_comments(text)
+    found: list[tuple[str, str, str]] = []
+    for kind, type_kw, clause, spec in _FROM_RE.findall(code):
+        if type_kw or _type_only(clause):
+            continue
+        found.append((spec, kind, clause))
+    for bare, dynamic in _BARE_RE.findall(code):
+        found.append((bare, "bare", "") if bare else (dynamic, "dynamic", ""))
+    return found
+
+
 def value_specifiers(text: str) -> list[str]:
     """The specifiers a module LOADS at runtime: every import/re-export that is
     not type-only, every side-effect import and every dynamic import()."""
-    code = _strip_comments(text)
-    specs: list[str] = []
-    for _kind, type_kw, clause, spec in _FROM_RE.findall(code):
-        if type_kw or _type_only(clause):
+    return [spec for spec, _kind, _clause in value_statements(text)]
+
+
+_COMPONENT_NAME_RE = re.compile(r"^[A-Z][A-Za-z0-9_$]*$")
+_IDENT_RE = re.compile(r"^[A-Za-z_$][\w$]*$")
+
+
+def import_bindings(clause: str) -> "list[str] | None":
+    """The local VALUE names an import clause binds (`type`-marked names are
+    erased and left out), or None for a namespace import (`* as ns`) or a
+    clause this cannot read: neither can be proven render-only."""
+    clause = clause.strip()
+    names: list[str] = []
+    brace = clause.find("{")
+    head = clause if brace < 0 else clause[:brace]
+    if brace >= 0:
+        if not clause.endswith("}"):
+            return None
+        for item in clause[brace + 1:-1].split(","):
+            item = item.strip()
+            if not item or item.startswith("type "):
+                continue
+            local = item.split(" as ")[-1].strip()
+            if not _IDENT_RE.match(local):
+                return None
+            names.append(local)
+    for part in head.split(","):
+        part = part.strip()
+        if not part:
             continue
-        specs.append(spec)
-    for bare, dynamic in _BARE_RE.findall(code):
-        specs.append(bare or dynamic)
-    return specs
+        if part.startswith("*") or not _IDENT_RE.match(part):
+            return None
+        names.append(part)
+    return names
+
+
+def used_only_as_jsx(code: str, name: str) -> bool:
+    """True when every reference to `name` in `code` is a JSX element tag —
+    `<Name` or `</Name`, never `<Name.member`. A call, a property read, an
+    argument, an assignment, a `typeof`, even a mention in a string: any other
+    occurrence is a use of the VALUE, and is enough to say no."""
+    for m in re.finditer(r"(?<![\w$.])" + re.escape(name) + r"(?![\w$])", code):
+        before = code[:m.start()].rstrip()
+        if not (before.endswith("<") or before.endswith("</")):
+            return False
+        if code[m.end():].lstrip().startswith("."):
+            return False
+    return True
+
+
+def next_dynamic_loaders(code: str, spec: str) -> int:
+    """How many `import('spec')` calls in `code` are the whole loader of a
+    `next/dynamic` call: `dynamic(() => import('spec'))`, optionally followed
+    by `.then((m) => m.Export)` and nothing else. next/dynamic only ever renders
+    what its loader resolves to, so such an import is a render, not a call."""
+    names = [
+        n for s, kind, clause in value_statements(code)
+        if s == "next/dynamic" and kind == "import"
+        for n in (import_bindings(clause) or [])
+    ]
+    count = 0
+    for name in names:
+        pattern = (
+            r"(?<![\w$.])" + re.escape(name)
+            + r"\s*\(\s*(?:async\s*)?\(\s*\)\s*=>\s*import\s*\(\s*['\"]" + re.escape(spec)
+            + r"['\"]\s*\)\s*(?:\.then\s*\(\s*\(?\s*([A-Za-z_$][\w$]*)\s*\)?\s*=>\s*\1\s*\.\s*"
+            r"[A-Za-z_$][\w$]*\s*,?\s*\)\s*)?[,)]"
+        )
+        count += len(re.findall(pattern, code))
+    return count
+
+
+def renders_only(importer: Path, text: str, spec: str) -> bool:
+    """Whether `importer` only RENDERS what it loads from `spec`.
+
+    A server component may render a client component: React serialises the
+    client reference into the payload and the browser runs it. What it may not
+    do is call one, read a property off it, or hand it on as a value, because on
+    the server every export of a `"use client"` module is a reference, not the
+    function. So the edge is allowed exactly when every statement that loads
+    `spec` is one of:
+
+      * an `import` in a `.tsx` whose value bindings are all PascalCase
+        component names, each appearing in the file only as a JSX element tag;
+      * an `import('spec')` that is the whole loader of a `next/dynamic` call
+        (see `next_dynamic_loaders`).
+
+    A re-export, a side-effect import, a namespace import and any other
+    dynamic import are values, and are never allowed."""
+    statements = [s for s in value_statements(text) if s[0] == spec]
+    if not statements:
+        return False
+    code = _strip_comments(text)
+    bindings: list[str] = []
+    dynamic_count = 0
+    for _spec, kind, clause in statements:
+        if kind == "dynamic":
+            dynamic_count += 1
+            continue
+        if kind != "import":
+            return False
+        names = import_bindings(clause)
+        if names is None:
+            return False
+        bindings.extend(names)
+    if dynamic_count and next_dynamic_loaders(code, spec) != dynamic_count:
+        return False
+    if not bindings:
+        #  `import {} from 'spec'` binds nothing and renders nothing: a load.
+        return dynamic_count > 0
+    if importer.suffix != ".tsx":
+        return False
+    if not all(_COMPONENT_NAME_RE.match(n) for n in bindings):
+        return False
+    #  The import statements themselves are the one place a binding may appear
+    #  outside JSX, so judge the rest of the module with them cut out.
+    rest = _FROM_RE.sub("\n", code)
+    return all(used_only_as_jsx(rest, n) for n in bindings)
 
 
 def workspace_packages(root: Path) -> dict[str, Path]:
@@ -426,17 +561,24 @@ def find_server_client_imports(root: Path) -> list[tuple[Path, list[Path]]]:
         hit: "Path | None" = None
         while queue and hit is None:
             current = queue.pop(0)
-            for spec in value_specifiers(text(current)):
+            for spec in dict.fromkeys(value_specifiers(text(current))):
                 target = resolve_specifier(spec, current, packages)
                 if target is None:
                     continue
                 target = target.resolve()
                 if target in parent:
                     continue
-                parent[target] = current
                 if has_client_directive(text(target)):
+                    #  Rendering a client component is the supported pattern,
+                    #  and the walk stops at the client boundary either way.
+                    #  The target is NOT marked visited, so another module that
+                    #  reaches it as a value is still reported.
+                    if renders_only(current, text(current), spec):
+                        continue
+                    parent[target] = current
                     hit = target
                     break
+                parent[target] = current
                 queue.append(target)
         if hit is not None:
             chain: list[Path] = []
