@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
-// SiteViewPane: the state menu calls setState, Extend shows only on an active site, the inactive
-// banner's Activate calls setState('active'), and a member sees no controls. Mocks the data hooks
-// and LiveSite.
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+// SiteViewPane: the Page topic. A manager gets "Page (<name>)", SiteButtonBar (Deactivate or
+// Activate, Extend only while active, Open in new tab, Settings…), SiteSummaryLine, the inactive
+// notice and the live page; a member gets the name and the visitor page with no controls. Mocks the
+// data hooks and LiveSite.
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AdhManagedSite, AdhOwnerSite } from "@adh-sdk/data/adh-sites";
 
@@ -27,6 +28,7 @@ const hooks = vi.hoisted(() => {
     site: { current: null as AdhManagedSite | null },
     siteError: { current: null as Error | null },
     owned: { current: [] as AdhOwnerSite[] },
+    refetch: vi.fn(),
   };
 });
 
@@ -41,6 +43,7 @@ vi.mock("@adh-sdk/data/adh-sites", async (importOriginal) => {
       isError: hooks.siteError.current !== null,
       error: hooks.siteError.current,
       isPending: hooks.site.current === null && hooks.siteError.current === null,
+      refetch: hooks.refetch,
     }),
     useOwnerSites: () => ({ data: hooks.owned.current, isSuccess: true, isError: false, error: null }),
   };
@@ -110,6 +113,7 @@ function renderPane(canManage: boolean) {
 
 beforeEach(() => {
   navigate.mockReset();
+  hooks.refetch.mockReset();
   hooks.site.current = managed();
   hooks.siteError.current = null;
   hooks.owned.current = [];
@@ -117,39 +121,43 @@ beforeEach(() => {
     m.mutate.mockReset();
     m.reset.mockReset();
     m.error = null;
+    m.isPending = false;
+    m.submittedAt = 0;
   }
 });
 afterEach(cleanup);
 
 describe("SiteViewPane", () => {
-  it("calls setState from the state menu", async () => {
+  const bar = () => screen.getByRole("toolbar", { name: "Site actions" });
+
+  it("titles the Page topic with the site's name, over the bar, the summary and the live page", () => {
     renderPane(true);
-    fireEvent.click(screen.getByRole("button", { name: "State: Active" }));
-    fireEvent.click(await screen.findByRole("menuitem", { name: /^Inactive/ }));
-    await waitFor(() =>
-      expect(hooks.mutations.setState.mutate).toHaveBeenCalledWith(
-        { slug: "narratives-run", state: "inactive" },
-        undefined,
-      ),
-    );
+    expect(screen.getByRole("heading", { name: "Page (Narratives run)" })).toBeTruthy();
+    expect(within(bar()).getAllByRole("button").map((b) => b.textContent?.trim())).toEqual([
+      "Deactivate",
+      "Extend",
+      "Open in new tab",
+      "Settings…",
+    ]);
+    expect(screen.getByRole("group", { name: "Summary" })).toBeTruthy();
+    expect(screen.getByText("Goes inactive in 21 h")).toBeTruthy();
+    expect(screen.getByTestId("live-site").textContent).toBe("manager");
   });
 
-  it("navigates to the list once Archive succeeds", async () => {
+  it("Deactivate calls setState('inactive')", () => {
     renderPane(true);
-    fireEvent.click(screen.getByRole("button", { name: "State: Active" }));
-    const archive = await screen.findByRole("menuitem", { name: /^Archive/ });
-    expect(archive.textContent).toContain("deleted after 7 days");
-    fireEvent.click(archive);
-    await waitFor(() => expect(hooks.mutations.setState.mutate).toHaveBeenCalled());
-    const [vars, opts] = hooks.mutations.setState.mutate.mock.calls[0]!;
-    expect(vars).toEqual({ slug: "narratives-run", state: "archived" });
-    (opts as { onSuccess: () => void }).onSuccess();
-    expect(navigate).toHaveBeenCalledWith({ kind: "list" });
+    fireEvent.click(screen.getByRole("button", { name: "Deactivate" }));
+    expect(hooks.mutations.setState.mutate).toHaveBeenCalledWith({ slug: "narratives-run", state: "inactive" });
+  });
+
+  it("holds the bar's writes while one is pending", () => {
+    hooks.mutations.setState.isPending = true;
+    renderPane(true);
+    expect((screen.getByRole("button", { name: "Deactivate" }) as HTMLButtonElement).disabled).toBe(true);
   });
 
   it("shows Extend on an active site, with its two choices", async () => {
     renderPane(true);
-    expect(screen.getByText("inactive in 21 h")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Extend" }));
     fireEvent.click(await screen.findByRole("menuitem", { name: "Restart the 24 hour timer" }));
     await waitFor(() => expect(hooks.mutations.extend.mutate).toHaveBeenCalledWith({ slug: "narratives-run" }));
@@ -162,73 +170,116 @@ describe("SiteViewPane", () => {
         patch: { lifespan: { inactiveAfterMinutes: null } },
       }),
     );
-    expect(screen.queryByRole("menuitem", { name: /Add 7 days/ })).toBeNull();
   });
 
-  it("leaves Extend off an inactive site", () => {
+  it("offers only Restart the timer to a site that never goes inactive", async () => {
+    hooks.site.current = managed({
+      lifespan: { inactiveAfterMinutes: null, restartOnPush: true, archiveAfterMinutes: 1440 },
+      schedule: { inactivatesAt: null, archivesAt: null, deletesAt: null },
+    });
+    renderPane(true);
+    expect(screen.getByText("Never goes inactive")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Extend" }));
+    expect(await screen.findByRole("menuitem", { name: "Restart the timer" })).toBeTruthy();
+    expect(screen.queryByRole("menuitem", { name: "Never go inactive" })).toBeNull();
+  });
+
+  it("gives an inactive site Activate and no Extend, and Activate calls setState('active')", () => {
     hooks.site.current = inactiveSite;
     renderPane(true);
-    expect(screen.getByRole("button", { name: "State: Inactive" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Deactivate" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Extend" })).toBeNull();
-  });
-
-  it("shows the banner on an inactive site, and its Activate calls setState('active')", () => {
-    hooks.site.current = inactiveSite;
-    renderPane(true);
-    expect(
-      screen.getByText("This site is inactive. Data pushes are refused. It will be archived in 23 h."),
-    ).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Activate" }));
     expect(hooks.mutations.setState.mutate).toHaveBeenCalledWith({ slug: "narratives-run", state: "active" });
   });
 
-  it("draws no banner on an active site", () => {
+  it("shows the inactive notice on an inactive site, with no button of its own", () => {
+    hooks.site.current = inactiveSite;
+    renderPane(true);
+    expect(
+      screen.getByText(
+        'This site is inactive. Visitors see "not available" and data pushes are refused until it is activated.',
+      ),
+    ).toBeTruthy();
+    // The one Activate is the bar's.
+    expect(screen.getAllByRole("button", { name: "Activate" })).toHaveLength(1);
+    expect(within(bar()).getByRole("button", { name: "Activate" })).toBeTruthy();
+    expect(screen.getByText("Archived in 23 h")).toBeTruthy();
+  });
+
+  it("draws no notice on an active site", () => {
     renderPane(true);
     expect(screen.queryByText(/This site is inactive/)).toBeNull();
     expect(screen.queryByRole("button", { name: "Activate" })).toBeNull();
-    expect(screen.getByTestId("live-site").textContent).toBe("manager");
   });
 
-  it("shows a failed call's message under the header", () => {
+  it("opens the site's address in a new tab", () => {
+    const open = vi.spyOn(window, "open").mockReturnValue(null);
+    renderPane(true);
+    fireEvent.click(screen.getByRole("button", { name: "Open in new tab" }));
+    expect(open).toHaveBeenCalledWith(
+      `${window.location.origin}/mikefullerton/sites/narratives-run`,
+      "_blank",
+      "noopener",
+    );
+    open.mockRestore();
+  });
+
+  it("Settings… opens the site's settings", () => {
+    renderPane(true);
+    fireEvent.click(screen.getByRole("button", { name: "Settings…" }));
+    expect(navigate).toHaveBeenCalledWith({ kind: "settings", slug: "narratives-run" });
+  });
+
+  it("shows a failed call's message under the bar", () => {
     hooks.mutations.update.error = new Error("Visibility not allowed");
     renderPane(true);
     expect(screen.getByRole("alert").textContent).toBe("Visibility not allowed");
   });
 
-  // adh-sites-031 (review fix f4): a failed background refetch used to unmount the live page.
-  it("keeps the banner and the live site when a refetch fails with the site cached", () => {
+  it("shows the newest of several failed calls", () => {
+    hooks.mutations.update.error = new Error("Older");
+    hooks.mutations.update.submittedAt = 1;
+    hooks.mutations.setState.error = new Error("Newer");
+    hooks.mutations.setState.submittedAt = 2;
+    renderPane(true);
+    expect(screen.getByRole("alert").textContent).toBe("Newer");
+  });
+
+  // adh-sites-031: a failed background refetch keeps the cached site on screen.
+  it("keeps the notice, the bar and the live site when a refetch fails with the site cached", () => {
     hooks.site.current = inactiveSite;
     hooks.siteError.current = Object.assign(new Error("Internal server error"), { status: 500 });
     renderPane(true);
     expect(screen.getByTestId("live-site").textContent).toBe("manager");
     expect(screen.getByText(/This site is inactive\./)).toBeTruthy();
     expect(screen.getByRole("button", { name: "Activate" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "State: Inactive" })).toBeTruthy();
     const alerts = screen.getAllByRole("alert").map((a) => a.textContent);
     expect(alerts).toEqual(["Internal server error"]);
   });
 
-  it("shows only the error when a read fails with nothing cached", () => {
+  it("shows only the read error, with Try again, when a read fails with nothing cached", () => {
     hooks.site.current = null;
     hooks.siteError.current = Object.assign(new Error("Internal server error"), { status: 500 });
     renderPane(true);
-    expect(screen.getByRole("alert").textContent).toBe("Internal server error");
+    expect(screen.getByText("Couldn't load this site")).toBeTruthy();
+    expect(screen.getByText("Internal server error")).toBeTruthy();
     expect(screen.queryByTestId("live-site")).toBeNull();
-    expect(screen.queryByText(/This site is inactive/)).toBeNull();
+    expect(screen.queryByRole("toolbar", { name: "Site actions" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(hooks.refetch).toHaveBeenCalled();
   });
 
-  it("shows the missing-site page when the read is a 404", () => {
+  // adh-sites-123
+  it("shows the missing-site page when the read is a 404, with the way back", () => {
     hooks.site.current = null;
     hooks.siteError.current = Object.assign(new Error("Not found"), { status: 404 });
     renderPane(true);
     expect(screen.getByText("This site doesn't exist")).toBeTruthy();
+    expect(screen.getByText("It may have been deleted or renamed.")).toBeTruthy();
     expect(screen.queryByTestId("live-site")).toBeNull();
-  });
-
-  // Review fix f9: the header's lifespan line takes its colour from LIFESPAN_TONE_CLASS.
-  it("draws the header's lifespan line in its tone's colour", () => {
-    renderPane(true);
-    expect(screen.getByText("inactive in 21 h").className).toContain("text-apt-text-muted");
+    fireEvent.click(screen.getByRole("button", { name: "Back to Sites" }));
+    expect(navigate).toHaveBeenCalledWith({ kind: "list" });
   });
 
   it("shows a member the title and the visitor site, and no controls", () => {
@@ -253,10 +304,10 @@ describe("SiteViewPane", () => {
     renderPane(false);
     expect(screen.getByRole("heading", { name: "Narratives run" })).toBeTruthy();
     expect(screen.getByTestId("live-site").textContent).toBe("visitor");
-    expect(screen.queryByRole("button", { name: /^State:/ })).toBeNull();
-    expect(screen.queryByRole("button", { name: /^Visibility:/ })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Extend" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Site settings" })).toBeNull();
+    for (const name of ["Deactivate", "Activate", "Extend", "Open in new tab", "Settings…"]) {
+      expect(screen.queryByRole("button", { name })).toBeNull();
+    }
+    expect(screen.queryByRole("group", { name: "Summary" })).toBeNull();
   });
 
   // A member's list is the workspace's, across its ecosystems, and can hold one slug twice.

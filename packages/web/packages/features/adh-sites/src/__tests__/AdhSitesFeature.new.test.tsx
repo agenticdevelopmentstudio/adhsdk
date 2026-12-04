@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
 // AdhSitesFeature's new views: `["new"]` draws the wizard over the list for a manager and the list
 // only for a member; `["new", "progress"]` opens the wizard on Name; `[slug, "layout"]` draws the
-// layout pane. The rail stack is a pass-through, the data hooks are mocked, the gallery's
-// thumbnails are not drawn, and the layout pane is a stand-in (its own test covers it).
+// layout pane. The rail stack is a pass-through that draws each row and the level's `+` as the
+// rail does (named `<newLabel>`, or `<newLabel> (<reason>)` while disabled); the data hooks are
+// mocked, the gallery's thumbnails are not drawn, and the layout pane is a stand-in (its own test
+// covers it).
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -22,6 +24,8 @@ const hooks = vi.hoisted(() => ({
   handle: "acme-product" as string | null,
   handleError: null as Error | null,
   error: null as unknown,
+  /** The site list is still being read. */
+  pending: false,
 }));
 
 vi.mock("@adh-sdk/data/ecosystems", async (importOriginal) => {
@@ -41,9 +45,9 @@ vi.mock("@adh-sdk/data/adh-sites", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@adh-sdk/data/adh-sites")>();
   const mutation = () => ({ mutate: vi.fn(), reset: vi.fn(), isPending: false, error: null, variables: undefined });
   const query = (enabled: boolean) => ({
-    data: enabled ? hooks.sites : undefined,
+    data: enabled && !hooks.pending ? hooks.sites : undefined,
     error: enabled ? hooks.error : null,
-    isPending: !enabled,
+    isPending: !enabled || hooks.pending,
     isError: false,
     isFetching: false,
   });
@@ -101,7 +105,18 @@ vi.mock("@adh-sdk/resource", async (importOriginal) => ({
           onClick={() => levels[0]?.onSelect?.(item.id)}
         />
       ))}
-      {levels[0]?.titleActions}
+      {levels[0] && (levels[0].onNew || levels[0].newDisabled) ? (
+        <button
+          type="button"
+          aria-label={
+            levels[0].newDisabled && levels[0].newDisabledReason
+              ? `${levels[0].newLabel} (${levels[0].newDisabledReason})`
+              : levels[0].newLabel
+          }
+          disabled={Boolean(levels[0].newDisabled)}
+          onClick={() => levels[0]?.onNew?.()}
+        />
+      ) : null}
       {children}
     </>
   ),
@@ -163,6 +178,7 @@ beforeEach(() => {
   hooks.handle = "acme-product";
   hooks.handleError = null;
   hooks.error = null;
+  hooks.pending = false;
   navigate.mockReset();
 });
 
@@ -172,7 +188,8 @@ describe("AdhSitesFeature new and layout views", () => {
   it("draws the wizard over the list for a manager at [\"new\"], on Starting point", () => {
     renderFeature(["new"]);
     expect(heading("Choose a starting point")).toBeInTheDocument();
-    expect(screen.getByText("Narratives run")).toBeInTheDocument();
+    // The wizard is modal, so the rail under it is out of the accessibility tree but still drawn.
+    expect(screen.getByRole("button", { name: "Rail: Narratives run", hidden: true })).toBeInTheDocument();
     expect(screen.getByTestId("rail-selected").textContent).toBe("");
   });
 
@@ -181,7 +198,7 @@ describe("AdhSitesFeature new and layout views", () => {
     renderFeature(["new"]);
     expect(heading("Choose a starting point")).not.toBeInTheDocument();
     expect(heading("Name")).not.toBeInTheDocument();
-    expect(screen.getByText("Narratives run")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Rail: Narratives run" })).toBeInTheDocument();
   });
 
   it("opens the wizard on Name for [\"new\", \"progress\"]", () => {
@@ -196,14 +213,30 @@ describe("AdhSitesFeature new and layout views", () => {
     expect(screen.getByTestId("rail-selected").textContent).toBe("narratives-run");
   });
 
-  it("opens [\"new\"] from New site for a manager, and keeps a member's disabled", () => {
+  it("opens [\"new\"] from the level's + for a manager, and keeps a member's disabled with its reason", () => {
     renderFeature([]);
-    // The rail's tool, then the list's heading button: both open the wizard.
+    // With sites listed the level's + is the one New site: the detail is the select hint.
+    const buttons = screen.getAllByRole("button", { name: "New site" });
+    expect(buttons).toHaveLength(1);
+    buttons[0]!.click();
+    expect(navigate).toHaveBeenCalledWith(["new"]);
+    cleanup();
+
+    hooks.canManage = false;
+    renderFeature([]);
+    const disabled = screen.getAllByRole("button", { name: /^New site \(Only people who manage/ });
+    expect(disabled).toHaveLength(1);
+    expect(disabled[0]).toBeDisabled();
+  });
+
+  it("offers New site in an empty list's detail as well as on the +", () => {
+    hooks.sites = [];
+    renderFeature([]);
+    expect(screen.getByText("No sites yet")).toBeInTheDocument();
     const buttons = screen.getAllByRole("button", { name: "New site" });
     expect(buttons).toHaveLength(2);
     for (const button of buttons) button.click();
     expect(navigate).toHaveBeenCalledTimes(2);
-    expect(navigate).toHaveBeenNthCalledWith(1, ["new"]);
     expect(navigate).toHaveBeenNthCalledWith(2, ["new"]);
     cleanup();
 
@@ -212,6 +245,15 @@ describe("AdhSitesFeature new and layout views", () => {
     const disabled = screen.getAllByRole("button", { name: /^New site \(Only people who manage/ });
     expect(disabled).toHaveLength(2);
     for (const button of disabled) expect(button).toBeDisabled();
+  });
+
+  // adh-sites-122
+  it("says what it is reading while the list loads", () => {
+    hooks.pending = true;
+    renderFeature([]);
+    expect(screen.getByText("Loading sites…")).toBeInTheDocument();
+    expect(screen.getByText("Reading this workspace's sites.")).toBeInTheDocument();
+    expect(screen.queryByText("No sites yet")).not.toBeInTheDocument();
   });
 });
 
@@ -258,7 +300,7 @@ describe("AdhSitesFeature scoped to a named ecosystem", () => {
     renderScoped([]);
     expect(hooks.managedEcosystemIds).toContain("eco-product");
     expect(hooks.managedEcosystemIds).not.toContain("eco-1");
-    expect(screen.getByText("Narratives run")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Rail: Narratives run" })).toBeInTheDocument();
   });
 
   it("opens the new site wizard there, as its manager, even where the workspace says member", () => {
@@ -270,12 +312,15 @@ describe("AdhSitesFeature scoped to a named ecosystem", () => {
   it("says Sites is off for that ecosystem, not for the workspace, when the ecosystem's is off", () => {
     hooks.error = Object.assign(new Error("feature removed"), { status: 403, code: "feature_removed" });
     renderScoped([]);
-    expect(screen.getByText("Sites isn't turned on for this ecosystem yet.")).toBeInTheDocument();
+    expect(screen.getByText("Sites isn't turned on for this ecosystem")).toBeInTheDocument();
     expect(screen.queryByText(/for this workspace/)).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Open Ecosystems" }).getAttribute("href")).toBe("/acme/ecosystems/eco-product");
     cleanup();
 
     renderFeature([]);
-    expect(screen.getByText("Sites isn't turned on for this workspace yet.")).toBeInTheDocument();
+    expect(screen.getByText("Sites isn't turned on for this workspace")).toBeInTheDocument();
+    // The rail lists nothing while the feature is off.
+    expect(screen.queryByRole("button", { name: "Rail: Narratives run" })).toBeNull();
   });
 });
 
@@ -296,7 +341,7 @@ describe("AdhSitesFeature onMoved", () => {
     expect(onMoved).toHaveBeenCalledTimes(1);
     expect(onMoved).toHaveBeenCalledWith("/acme-docs/sites/narratives-run");
     expect(hooks.ownerReads).toContain("acme");
-    expect(screen.getByText("Loading…")).toBeInTheDocument();
+    expect(screen.getByText("Loading sites…")).toBeInTheDocument();
     // A host passes a new callback on every render; the address is still told once.
     rerender(
       <AdhSitesFeature workspaceSlug="acme" path={["narratives-run"]} navigate={navigate} onMoved={onMoved} />,
@@ -329,14 +374,6 @@ describe("AdhSitesFeature onMoved", () => {
     const onMoved = vi.fn();
     render(<AdhSitesFeature workspaceSlug="acme" path={[]} navigate={navigate} onMoved={onMoved} />);
 
-    fireEvent.click(screen.getByRole("button", { name: "Open Docs run" }));
-    expect(onMoved).toHaveBeenCalledWith("/acme-docs/sites/narratives-run");
-    expect(navigate).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: "Open Workspace run" }));
-    expect(navigate).toHaveBeenCalledWith(["narratives-run"]);
-
-    onMoved.mockReset();
-    navigate.mockReset();
     fireEvent.click(screen.getByRole("button", { name: "Rail: Docs run" }));
     expect(onMoved).toHaveBeenCalledWith("/acme-docs/sites/narratives-run");
     expect(navigate).not.toHaveBeenCalled();
@@ -348,9 +385,8 @@ describe("AdhSitesFeature onMoved", () => {
     hooks.canManage = false;
     hooks.sites = twins();
     render(<AdhSitesFeature workspaceSlug="acme" path={[]} navigate={navigate} />);
-    expect(screen.queryByRole("button", { name: "Open Docs run" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Rail: Docs run" })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Open Workspace run" }));
+    fireEvent.click(screen.getByRole("button", { name: "Rail: Workspace run" }));
     expect(navigate).toHaveBeenCalledWith(["narratives-run"]);
   });
 
@@ -358,7 +394,7 @@ describe("AdhSitesFeature onMoved", () => {
     const onMoved = vi.fn();
     render(<AdhSitesFeature workspaceSlug="acme" path={["narratives-run"]} navigate={navigate} onMoved={onMoved} />);
     expect(onMoved).not.toHaveBeenCalled();
-    expect(screen.queryByText("Loading…")).not.toBeInTheDocument();
+    expect(screen.queryByText("Loading sites…")).not.toBeInTheDocument();
   });
 
   it("says nothing on the list, whatever addresses its sites have", () => {
