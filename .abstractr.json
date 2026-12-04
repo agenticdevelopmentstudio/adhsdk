@@ -597,23 +597,6 @@
       "holds": "@adh-sdk/adh-site-config."
     },
     {
-      "name": "web-adh-site-homes",
-      "paths": [
-        "packages/web/packages/adh-site-homes/"
-      ],
-      "depends_on": [
-        "web-adh",
-        "web-adh-registry",
-        "web-auth",
-        "web-data",
-        "web-features",
-        "web-resource",
-        "web-toolchain"
-      ],
-      "shared": true,
-      "holds": "The `@adh-sdk/adh-site-homes` package \u2014 a published sibling library other packages and every site build on. New code here is a change to the shared surface, so it stops for a decision."
-    },
-    {
       "name": "web-adh-ui",
       "paths": [
         "packages/web/packages/adh-ui/"
@@ -721,9 +704,7 @@
       "paths": [
         "packages/web/packages/features/account/",
         "packages/web/packages/features/adh-admin/",
-        "packages/web/packages/features/adh-billing/",
         "packages/web/packages/features/adh-ecosystem-panes/",
-        "packages/web/packages/features/adh-products/",
         "packages/web/packages/features/adh-registries/",
         "packages/web/packages/features/adh-sites/",
         "packages/web/packages/features/ai-settings/",
@@ -736,7 +717,6 @@
         "packages/web/packages/features/games/",
         "packages/web/packages/features/gamification/",
         "packages/web/packages/features/hosted-login/",
-        "packages/web/packages/features/integrations/",
         "packages/web/packages/features/jobs/",
         "packages/web/packages/features/knowledgebases/",
         "packages/web/packages/features/notebook/",
@@ -747,7 +727,6 @@
         "packages/web/packages/features/projects/",
         "packages/web/packages/features/registry/",
         "packages/web/packages/features/research/",
-        "packages/web/packages/features/shipr/",
         "packages/web/packages/features/teams/",
         "packages/web/packages/features/tools/"
       ],

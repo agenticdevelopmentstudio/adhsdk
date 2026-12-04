@@ -317,103 +317,6 @@ importers:
 
   packages/adh-site-config: {}
 
-  packages/adh-site-homes:
-    dependencies:
-      '@adh-sdk/adh':
-        specifier: workspace:*
-        version: link:../adh
-      '@adh-sdk/adh-billing':
-        specifier: workspace:*
-        version: link:../features/adh-billing
-      '@adh-sdk/adh-ecosystem-panes':
-        specifier: workspace:*
-        version: link:../features/adh-ecosystem-panes
-      '@adh-sdk/adh-products':
-        specifier: workspace:*
-        version: link:../features/adh-products
-      '@adh-sdk/adh-registries':
-        specifier: workspace:*
-        version: link:../features/adh-registries
-      '@adh-sdk/adh-registry':
-        specifier: workspace:*
-        version: link:../adh-registry
-      '@adh-sdk/auth':
-        specifier: workspace:*
-        version: link:../auth
-      '@adh-sdk/authentication':
-        specifier: workspace:*
-        version: link:../features/authentication
-      '@adh-sdk/dashboards':
-        specifier: workspace:*
-        version: link:../features/dashboards
-      '@adh-sdk/data':
-        specifier: workspace:*
-        version: link:../data
-      '@adh-sdk/ecosystems':
-        specifier: workspace:*
-        version: link:../features/ecosystems
-      '@adh-sdk/games':
-        specifier: workspace:*
-        version: link:../features/games
-      '@adh-sdk/gamification':
-        specifier: workspace:*
-        version: link:../features/gamification
-      '@adh-sdk/integrations':
-        specifier: workspace:*
-        version: link:../features/integrations
-      '@adh-sdk/knowledgebases':
-        specifier: workspace:*
-        version: link:../features/knowledgebases
-      '@adh-sdk/notebook':
-        specifier: workspace:*
-        version: link:../features/notebook
-      '@adh-sdk/organizations':
-        specifier: workspace:*
-        version: link:../features/organizations
-      '@adh-sdk/personas':
-        specifier: workspace:*
-        version: link:../features/personas
-      '@adh-sdk/projects':
-        specifier: workspace:*
-        version: link:../features/projects
-      '@adh-sdk/research':
-        specifier: workspace:*
-        version: link:../features/research
-      '@adh-sdk/resource':
-        specifier: workspace:*
-        version: link:../resource
-      '@adh-sdk/shipr':
-        specifier: workspace:*
-        version: link:../features/shipr
-      '@adh-sdk/teams':
-        specifier: workspace:*
-        version: link:../features/teams
-    devDependencies:
-      '@types/react':
-        specifier: 19.2.18
-        version: 19.2.18
-      '@types/react-dom':
-        specifier: 19.2.3
-        version: 19.2.3(@types/react@19.2.18)
-      esbuild-plugin-preserve-directives:
-        specifier: ^0.0.11
-        version: 0.0.11(esbuild@0.28.2)
-      next:
-        specifier: ^15.5.29
-        version: 15.5.29(@playwright/test@1.65.2)(@types/node@24.13.3)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
-      react:
-        specifier: ^19.2.7
-        version: 19.2.8
-      react-dom:
-        specifier: ^19.2.7
-        version: 19.2.8(react@19.2.8)
-      tsup:
-        specifier: ^8.3.5
-        version: 8.5.1(jiti@2.7.0)(postcss@8.5.26)(tsx@4.23.15)(typescript@5.9.3)(yaml@2.9.0)
-      typescript:
-        specifier: ^5.7.2
-        version: 5.9.3
-
   packages/adh-ui:
     dependencies:
       '@adh-sdk/ui':
@@ -1298,91 +1201,6 @@ importers:
         specifier: ^4.1.4
         version: 4.1.11(@types/node@24.13.3)(jsdom@29.1.1)(vite@8.3.5(@types/node@24.13.3)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.0))
 
-  packages/features/adh-billing:
-    dependencies:
-      '@adh-sdk/auth':
-        specifier: workspace:*
-        version: link:../../auth
-      '@adh-sdk/data':
-        specifier: workspace:*
-        version: link:../../data
-      '@adh-sdk/integrations':
-        specifier: workspace:*
-        version: link:../integrations
-      '@adh-sdk/resource':
-        specifier: workspace:*
-        version: link:../../resource
-      '@adh-sdk/ui':
-        specifier: workspace:*
-        version: link:../../ui
-      lucide-react:
-        specifier: ^1.16.0
-        version: 1.34.0(react@19.2.8)
-    devDependencies:
-      '@base-ui/react':
-        specifier: 1.5.0
-        version: 1.5.0(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
-      '@dnd-kit/core':
-        specifier: ^6.3.1
-        version: 6.3.1(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
-      '@dnd-kit/sortable':
-        specifier: ^10.0.0
-        version: 10.0.0(@dnd-kit/core@6.3.1(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react@19.2.8)
-      '@dnd-kit/utilities':
-        specifier: ^3.2.2
-        version: 3.2.2(react@19.2.8)
-      '@testing-library/jest-dom':
-        specifier: ^6.9.1
-        version: 6.10.0(@testing-library/dom@10.4.1)
-      '@testing-library/react':
-        specifier: ^16.3.2
-        version: 16.3.2(@testing-library/dom@10.4.1)(@types/react-dom@19.2.3(@types/react@19.2.18))(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
-      '@testing-library/user-event':
-        specifier: ^14.6.1
-        version: 14.6.6(@testing-library/dom@10.4.1)
-      '@types/react':
-        specifier: 19.2.18
-        version: 19.2.18
-      '@types/react-dom':
-        specifier: 19.2.3
-        version: 19.2.3(@types/react@19.2.18)
-      class-variance-authority:
-        specifier: ^0.7.1
-        version: 0.7.1
-      clsx:
-        specifier: ^2.1.1
-        version: 2.1.1
-      esbuild-plugin-preserve-directives:
-        specifier: ^0.0.11
-        version: 0.0.11(esbuild@0.28.2)
-      harper.js:
-        specifier: ^2.4.0
-        version: 2.7.0
-      jsdom:
-        specifier: ^29.0.2
-        version: 29.1.1
-      next:
-        specifier: ^15.5.29
-        version: 15.5.29(@playwright/test@1.65.2)(@types/node@24.13.3)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
-      react:
-        specifier: ^19.2.7
-        version: 19.2.8
-      react-dom:
-        specifier: ^19.2.7
-        version: 19.2.8(react@19.2.8)
-      tailwind-merge:
-        specifier: ^2.6.0
-        version: 2.6.1
-      tsup:
-        specifier: ^8.3.5
-        version: 8.5.1(jiti@2.7.0)(postcss@8.5.26)(tsx@4.23.15)(typescript@5.9.3)(yaml@2.9.0)
-      typescript:
-        specifier: ^5.7.2
-        version: 5.9.3
-      vitest:
-        specifier: ^4.1.4
-        version: 4.1.11(@types/node@24.13.3)(jsdom@29.1.1)(vite@8.3.5(@types/node@24.13.3)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.0))
-
   packages/features/adh-ecosystem-panes:
     dependencies:
       '@adh-sdk/adh':
@@ -1421,112 +1239,6 @@ importers:
       '@tanstack/react-query':
         specifier: ^5.62.0
         version: 5.104.0(react@19.2.8)
-      lucide-react:
-        specifier: ^1.16.0
-        version: 1.34.0(react@19.2.8)
-    devDependencies:
-      '@base-ui/react':
-        specifier: 1.5.0
-        version: 1.5.0(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
-      '@dnd-kit/core':
-        specifier: ^6.3.1
-        version: 6.3.1(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
-      '@dnd-kit/sortable':
-        specifier: ^10.0.0
-        version: 10.0.0(@dnd-kit/core@6.3.1(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react@19.2.8)
-      '@dnd-kit/utilities':
-        specifier: ^3.2.2
-        version: 3.2.2(react@19.2.8)
-      '@testing-library/jest-dom':
-        specifier: ^6.9.1
-        version: 6.10.0(@testing-library/dom@10.4.1)
-      '@testing-library/react':
-        specifier: ^16.3.2
-        version: 16.3.2(@testing-library/dom@10.4.1)(@types/react-dom@19.2.3(@types/react@19.2.18))(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
-      '@types/react':
-        specifier: 19.2.18
-        version: 19.2.18
-      '@types/react-dom':
-        specifier: 19.2.3
-        version: 19.2.3(@types/react@19.2.18)
-      class-variance-authority:
-        specifier: ^0.7.1
-        version: 0.7.1
-      clsx:
-        specifier: ^2.1.1
-        version: 2.1.1
-      esbuild-plugin-preserve-directives:
-        specifier: ^0.0.11
-        version: 0.0.11(esbuild@0.28.2)
-      harper.js:
-        specifier: ^2.4.0
-        version: 2.7.0
-      jsdom:
-        specifier: ^29.0.2
-        version: 29.1.1
-      next:
-        specifier: ^15.5.29
-        version: 15.5.29(@playwright/test@1.65.2)(@types/node@24.13.3)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
-      react:
-        specifier: ^19.2.7
-        version: 19.2.8
-      react-dom:
-        specifier: ^19.2.7
-        version: 19.2.8(react@19.2.8)
-      tailwind-merge:
-        specifier: ^2.6.0
-        version: 2.6.1
-      tsup:
-        specifier: ^8.3.5
-        version: 8.5.1(jiti@2.7.0)(postcss@8.5.26)(tsx@4.23.15)(typescript@5.9.3)(yaml@2.9.0)
-      typescript:
-        specifier: ^5.7.2
-        version: 5.9.3
-      vitest:
-        specifier: ^4.1.4
-        version: 4.1.11(@types/node@24.13.3)(jsdom@29.1.1)(vite@8.3.5(@types/node@24.13.3)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.0))
-
-  packages/features/adh-products:
-    dependencies:
-      '@adh-sdk/adh':
-        specifier: workspace:*
-        version: link:../../adh
-      '@adh-sdk/adh-ecosystem-panes':
-        specifier: workspace:*
-        version: link:../adh-ecosystem-panes
-      '@adh-sdk/adh-sites':
-        specifier: workspace:*
-        version: link:../adh-sites
-      '@adh-sdk/auth':
-        specifier: workspace:*
-        version: link:../../auth
-      '@adh-sdk/authentication':
-        specifier: workspace:*
-        version: link:../authentication
-      '@adh-sdk/data':
-        specifier: workspace:*
-        version: link:../../data
-      '@adh-sdk/ecosystem-config':
-        specifier: workspace:*
-        version: link:../ecosystem-config
-      '@adh-sdk/ecosystems':
-        specifier: workspace:*
-        version: link:../ecosystems
-      '@adh-sdk/games':
-        specifier: workspace:*
-        version: link:../games
-      '@adh-sdk/gamification':
-        specifier: workspace:*
-        version: link:../gamification
-      '@adh-sdk/integrations':
-        specifier: workspace:*
-        version: link:../integrations
-      '@adh-sdk/resource':
-        specifier: workspace:*
-        version: link:../../resource
-      '@adh-sdk/ui':
-        specifier: workspace:*
-        version: link:../../ui
       lucide-react:
         specifier: ^1.16.0
         version: 1.34.0(react@19.2.8)
@@ -2512,94 +2224,6 @@ importers:
         specifier: ^4.1.4
         version: 4.1.11(@types/node@24.13.3)(jsdom@29.1.1)(vite@8.3.5(@types/node@24.13.3)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.0))
 
-  packages/features/integrations:
-    dependencies:
-      '@adh-sdk/auth':
-        specifier: workspace:*
-        version: link:../../auth
-      '@adh-sdk/crud':
-        specifier: workspace:*
-        version: link:../../crud
-      '@adh-sdk/data':
-        specifier: workspace:*
-        version: link:../../data
-      '@adh-sdk/resource':
-        specifier: workspace:*
-        version: link:../../resource
-      '@adh-sdk/ui':
-        specifier: workspace:*
-        version: link:../../ui
-      class-variance-authority:
-        specifier: ^0.7.1
-        version: 0.7.1
-      lucide-react:
-        specifier: ^1.16.0
-        version: 1.34.0(react@19.2.8)
-      react-plaid-link:
-        specifier: 4.1.1
-        version: 4.1.1(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
-    devDependencies:
-      '@base-ui/react':
-        specifier: 1.5.0
-        version: 1.5.0(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
-      '@dnd-kit/core':
-        specifier: ^6.3.1
-        version: 6.3.1(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
-      '@dnd-kit/sortable':
-        specifier: ^10.0.0
-        version: 10.0.0(@dnd-kit/core@6.3.1(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react@19.2.8)
-      '@dnd-kit/utilities':
-        specifier: ^3.2.2
-        version: 3.2.2(react@19.2.8)
-      '@testing-library/jest-dom':
-        specifier: ^6.9.1
-        version: 6.10.0(@testing-library/dom@10.4.1)
-      '@testing-library/react':
-        specifier: ^16.3.2
-        version: 16.3.2(@testing-library/dom@10.4.1)(@types/react-dom@19.2.3(@types/react@19.2.18))(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
-      '@testing-library/user-event':
-        specifier: ^14.6.1
-        version: 14.6.6(@testing-library/dom@10.4.1)
-      '@types/react':
-        specifier: 19.2.18
-        version: 19.2.18
-      '@types/react-dom':
-        specifier: 19.2.3
-        version: 19.2.3(@types/react@19.2.18)
-      clsx:
-        specifier: ^2.1.1
-        version: 2.1.1
-      esbuild-plugin-preserve-directives:
-        specifier: ^0.0.11
-        version: 0.0.11(esbuild@0.28.2)
-      harper.js:
-        specifier: ^2.4.0
-        version: 2.7.0
-      jsdom:
-        specifier: ^29.0.2
-        version: 29.1.1
-      next:
-        specifier: ^15.5.29
-        version: 15.5.29(@playwright/test@1.65.2)(@types/node@24.13.3)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
-      react:
-        specifier: ^19.2.7
-        version: 19.2.8
-      react-dom:
-        specifier: ^19.2.7
-        version: 19.2.8(react@19.2.8)
-      tailwind-merge:
-        specifier: ^2.6.0
-        version: 2.6.1
-      tsup:
-        specifier: ^8.3.5
-        version: 8.5.1(jiti@2.7.0)(postcss@8.5.26)(tsx@4.23.15)(typescript@5.9.3)(yaml@2.9.0)
-      typescript:
-        specifier: ^5.7.2
-        version: 5.9.3
-      vitest:
-        specifier: ^4.1.4
-        version: 4.1.11(@types/node@24.13.3)(jsdom@29.1.1)(vite@8.3.5(@types/node@24.13.3)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.0))
-
   packages/features/jobs:
     dependencies:
       '@adh-sdk/ai-settings':
@@ -3467,91 +3091,6 @@ importers:
         specifier: ^2.9.0
         version: 2.9.0
 
-  packages/features/shipr:
-    dependencies:
-      '@adh-sdk/auth':
-        specifier: workspace:*
-        version: link:../../auth
-      '@adh-sdk/data':
-        specifier: workspace:*
-        version: link:../../data
-      '@adh-sdk/integrations':
-        specifier: workspace:*
-        version: link:../integrations
-      '@adh-sdk/resource':
-        specifier: workspace:*
-        version: link:../../resource
-      '@adh-sdk/ui':
-        specifier: workspace:*
-        version: link:../../ui
-      lucide-react:
-        specifier: ^1.16.0
-        version: 1.34.0(react@19.2.8)
-    devDependencies:
-      '@base-ui/react':
-        specifier: 1.5.0
-        version: 1.5.0(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
-      '@dnd-kit/core':
-        specifier: ^6.3.1
-        version: 6.3.1(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
-      '@dnd-kit/sortable':
-        specifier: ^10.0.0
-        version: 10.0.0(@dnd-kit/core@6.3.1(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react@19.2.8)
-      '@dnd-kit/utilities':
-        specifier: ^3.2.2
-        version: 3.2.2(react@19.2.8)
-      '@testing-library/jest-dom':
-        specifier: ^6.9.1
-        version: 6.10.0(@testing-library/dom@10.4.1)
-      '@testing-library/react':
-        specifier: ^16.3.2
-        version: 16.3.2(@testing-library/dom@10.4.1)(@types/react-dom@19.2.3(@types/react@19.2.18))(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
-      '@testing-library/user-event':
-        specifier: ^14.6.1
-        version: 14.6.6(@testing-library/dom@10.4.1)
-      '@types/react':
-        specifier: 19.2.18
-        version: 19.2.18
-      '@types/react-dom':
-        specifier: 19.2.3
-        version: 19.2.3(@types/react@19.2.18)
-      class-variance-authority:
-        specifier: ^0.7.1
-        version: 0.7.1
-      clsx:
-        specifier: ^2.1.1
-        version: 2.1.1
-      esbuild-plugin-preserve-directives:
-        specifier: ^0.0.11
-        version: 0.0.11(esbuild@0.28.2)
-      harper.js:
-        specifier: ^2.4.0
-        version: 2.7.0
-      jsdom:
-        specifier: ^29.0.2
-        version: 29.1.1
-      next:
-        specifier: ^15.5.29
-        version: 15.5.29(@playwright/test@1.65.2)(@types/node@24.13.3)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
-      react:
-        specifier: ^19.2.7
-        version: 19.2.8
-      react-dom:
-        specifier: ^19.2.7
-        version: 19.2.8(react@19.2.8)
-      tailwind-merge:
-        specifier: ^2.6.0
-        version: 2.6.1
-      tsup:
-        specifier: ^8.3.5
-        version: 8.5.1(jiti@2.7.0)(postcss@8.5.26)(tsx@4.23.15)(typescript@5.9.3)(yaml@2.9.0)
-      typescript:
-        specifier: ^5.7.2
-        version: 5.9.3
-      vitest:
-        specifier: ^4.1.4
-        version: 4.1.11(@types/node@24.13.3)(jsdom@29.1.1)(vite@8.3.5(@types/node@24.13.3)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.0))
-
   packages/features/support-access:
     dependencies:
       '@adh-sdk/auth':
@@ -3699,18 +3238,6 @@ importers:
         version: 5.9.3
       vitest:
         specifier: ^4.1.4
-        version: 4.1.11(@types/node@24.13.3)(jsdom@29.1.1)(vite@8.3.5(@types/node@24.13.3)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.0))
-
-  packages/hub-mail:
-    devDependencies:
-      tsup:
-        specifier: ^8.3.5
-        version: 8.5.1(jiti@2.7.0)(postcss@8.5.26)(tsx@4.23.15)(typescript@5.9.3)(yaml@2.9.0)
-      typescript:
-        specifier: ^5.7.2
-        version: 5.9.3
-      vitest:
-        specifier: ^4.1.11
         version: 4.1.11(@types/node@24.13.3)(jsdom@29.1.1)(vite@8.3.5(@types/node@24.13.3)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.0))
 
   packages/landing:
@@ -7215,10 +6742,6 @@ packages:
   longest-streak@3.1.0:
     resolution: {integrity: sha512-9Ri+o0JYgehTaVBBDoMqIl8GXtbWg711O3srftcHhZ0dqnETqLaoIK0x17fUw9rFSlK/0NlsKe0Ahhyl5pXE2g==}
 
-  loose-envify@1.4.0:
-    resolution: {integrity: sha512-lyuxPGr/Wfhrlem2CL/UcnUc1zcqKAImBDzukY7Y5F/yQiNdko6+fRLevlw1HgMySw7f611UIY408EtxRSoK3Q==}
-    hasBin: true
-
   lru-cache@11.5.2:
     resolution: {integrity: sha512-4pfM1Ff0x50o0tQwb5ucw/RzNyD0/YJME6IVcStalZuMWxdt3sR3huStTtxz4PUmvZfRguvDejasvQ2kifR11g==}
     engines: {node: 20 || >=22}
@@ -7679,9 +7202,6 @@ packages:
   promise-limit@2.7.0:
     resolution: {integrity: sha512-7nJ6v5lnJsXwGprnGXga4wx6d1POjvi5Qmf1ivTRxTjH4Z/9Czja/UCMLVmB9N93GeWOU93XaFaEt6jbuoagNw==}
 
-  prop-types@15.8.1:
-    resolution: {integrity: sha512-oj87CgZICdulUohogVAR7AjlC0327U4el4L6eAvOqCeudMDVU0NThNaV+b9Df4dXgSP1gXMTnPdhfe/2qDH5cg==}
-
   property-information@7.2.0:
     resolution: {integrity: sha512-IAtzIB6sUiWaJYrX9smp3V46pBGbBeLFRGdh25kg1334VcBlD8HzhPeNIWQH9zhGmo2itIe25EHt9dQP7G5hmg==}
 
@@ -7716,17 +7236,8 @@ packages:
     peerDependencies:
       react: ^19.2.8
 
-  react-is@16.13.1:
-    resolution: {integrity: sha512-24e6ynE2H+OKt4kqsOvNd8kBpV65zoxbA4BVsEOB3ARVWQki/DHzaUoC5KuON/BiccDaCCTZBuOcfZs70kR8bQ==}
-
   react-is@17.0.2:
     resolution: {integrity: sha512-w2GsyukL62IJnlaff/nRegPQR94C/XXamvMWmSHRJ4y7Ts/4ocGRmTHvOs8PSE6pB3dWOrD/nueuU5sduBsQ4w==}
-
-  react-plaid-link@4.1.1:
-    resolution: {integrity: sha512-xzAYWQIT/gk+u6lwFAMEZ20f9+AUsCwVyfm64/iudMsyuWANta4wm3Jb7N+APSwuKIR9VUlTkYDhPjLamIGcPA==}
-    peerDependencies:
-      react: ^16.8.0 || ^17 || ^18 || ^19
-      react-dom: ^16.8.0 || ^17 || ^18 || ^19
 
   react-redux@9.3.0:
     resolution: {integrity: sha512-KQopgqFo/p/fgmAs5qz6p5RWaNAzq40WAu7fJIXnQpYxFPbJYtsJPWvGeF2rOBaY/kEuV77AVsX8TsQzKm+A/g==}
@@ -10525,10 +10036,6 @@ snapshots:
 
   longest-streak@3.1.0: {}
 
-  loose-envify@1.4.0:
-    dependencies:
-      js-tokens: 4.0.0
-
   lru-cache@11.5.2: {}
 
   lucide-react@1.34.0(react@19.2.8):
@@ -11153,12 +10660,6 @@ snapshots:
 
   promise-limit@2.7.0: {}
 
-  prop-types@15.8.1:
-    dependencies:
-      loose-envify: 1.4.0
-      object-assign: 4.1.1
-      react-is: 16.13.1
-
   property-information@7.2.0: {}
 
   proxy-addr@2.0.8:
@@ -11191,15 +10692,7 @@ snapshots:
       react: 19.2.8
       scheduler: 0.27.0
 
-  react-is@16.13.1: {}
-
   react-is@17.0.2: {}
-
-  react-plaid-link@4.1.1(react-dom@19.2.8(react@19.2.8))(react@19.2.8):
-    dependencies:
-      prop-types: 15.8.1
-      react: 19.2.8
-      react-dom: 19.2.8(react@19.2.8)
 
   react-redux@9.3.0(@types/react@19.2.18)(react@19.2.8)(redux@5.0.1):
     dependencies:

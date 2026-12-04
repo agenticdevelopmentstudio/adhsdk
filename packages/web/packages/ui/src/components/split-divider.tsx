@@ -10,7 +10,7 @@ import { cn } from "../lib/utils"
  * the pane BEFORE it — above for a horizontal separator, to the left for a vertical
  * one). It owns NO panes and NO collapse state — the caller renders the regions and
  * applies the ratio (e.g. @adh-sdk/search's result-list / preview-dock stack,
- * or @adh-sdk/shipr's repository-tree / activity-log pair).
+ * or @adh-features/shipr's repository-tree / activity-log pair).
  *
  * **`orientation` is the SEPARATOR's own**, which is how `aria-orientation` defines it
  * and the opposite of how people usually say it out loud: a `"vertical"` separator is a

@@ -126,10 +126,10 @@ describe("assertHoistableDeps", () => {
     mockSpawnSync.mockReturnValue({
       status: 1,
       signal: null,
-      stdout: "undeclared: @adh-sdk/integrations",
+      stdout: "undeclared: @adh-sdk/example-missing",
       stderr: "",
       pid: 0,
-      output: [null, "undeclared: @adh-sdk/integrations", ""],
+      output: [null, "undeclared: @adh-sdk/example-missing", ""],
     } as ReturnType<typeof spawnSync>);
 
     // Throwing at all is the assertion: a gate that had not found the script would have

@@ -113,14 +113,6 @@
       }
     },
     {
-      "name": "adh-site-homes",
-      "path": "packages/web/packages/adh-site-homes",
-      "version": {
-        "format": "package_json",
-        "file": "packages/web/packages/adh-site-homes/package.json"
-      }
-    },
-    {
       "name": "adh-ui",
       "path": "packages/web/packages/adh-ui",
       "version": {
@@ -241,27 +233,11 @@
       }
     },
     {
-      "name": "adh-billing",
-      "path": "packages/web/packages/features/adh-billing",
-      "version": {
-        "format": "package_json",
-        "file": "packages/web/packages/features/adh-billing/package.json"
-      }
-    },
-    {
       "name": "adh-ecosystem-panes",
       "path": "packages/web/packages/features/adh-ecosystem-panes",
       "version": {
         "format": "package_json",
         "file": "packages/web/packages/features/adh-ecosystem-panes/package.json"
-      }
-    },
-    {
-      "name": "adh-products",
-      "path": "packages/web/packages/features/adh-products",
-      "version": {
-        "format": "package_json",
-        "file": "packages/web/packages/features/adh-products/package.json"
       }
     },
     {
@@ -361,14 +337,6 @@
       }
     },
     {
-      "name": "integrations",
-      "path": "packages/web/packages/features/integrations",
-      "version": {
-        "format": "package_json",
-        "file": "packages/web/packages/features/integrations/package.json"
-      }
-    },
-    {
       "name": "jobs",
       "path": "packages/web/packages/features/jobs",
       "version": {
@@ -449,14 +417,6 @@
       }
     },
     {
-      "name": "shipr",
-      "path": "packages/web/packages/features/shipr",
-      "version": {
-        "format": "package_json",
-        "file": "packages/web/packages/features/shipr/package.json"
-      }
-    },
-    {
       "name": "support-access",
       "path": "packages/web/packages/features/support-access",
       "version": {
@@ -470,14 +430,6 @@
       "version": {
         "format": "package_json",
         "file": "packages/web/packages/features/teams/package.json"
-      }
-    },
-    {
-      "name": "hub-mail",
-      "path": "packages/web/packages/hub-mail",
-      "version": {
-        "format": "package_json",
-        "file": "packages/web/packages/hub-mail/package.json"
       }
     },
     {

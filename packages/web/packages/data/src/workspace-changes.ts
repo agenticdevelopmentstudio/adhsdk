@@ -107,7 +107,7 @@ export const WORKSPACE_CHANGE_FEATURE_KEYS = {
  * The route segments whose resource lists hold a workspace's ecosystems: each feature that lists
  * them caches the list under its own route (`/<slug>/<segment>`, `workspaceFeaturePath`), through
  * `ecosystemsListKey` in `@adh-sdk/ecosystems` — the Ecosystems feature itself, Products
- * (`features/adh-products/src/warm.ts`) and Games (`features/games/src/warm.ts`).
+ * (`adhfeatures' products/src/warm.ts`) and Games (`features/games/src/warm.ts`).
  */
 export const WORKSPACE_ECOSYSTEM_LIST_SEGMENTS = ["ecosystems", "products", "games"] as const;
 

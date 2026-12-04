@@ -71,7 +71,7 @@ export interface OrganizationsFeatureProps extends OrganizationsPathSelection {
  *
  * They are the org's OWN knobs and nothing else. Auth, Feature flags and Sign-in apps are
  * configured per PRODUCT — they say how one product's customers sign in and what it has switched
- * on — so they live on the product rail (`@adh-sdk/adh-products`), not here; an org that
+ * on — so they live on the product rail (`@adh-features/products`), not here; an org that
  * showed them would be claiming to own settings that belong to each product under it.
  *
  * Billing left for a different reason, and NOT because some other rail configures it: it is

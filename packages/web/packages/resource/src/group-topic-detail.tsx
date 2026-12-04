@@ -15,7 +15,7 @@ import { settingsLast } from "./settings-last";
  *  onSelect: leaf.onSelect } : undefined`), so a pane handed THIS goes URL-driven with a constant
  *  `null` id and a no-op setter — its rows render and clicking one does nothing, forever. A member
  *  whose pane works that way must pass `undefined` down when its group has no `renderSubLeaf`;
- *  `features/adh-billing/src/BillingGroup.tsx` does exactly that and says why. Widening this to
+ *  `adhfeatures' billing/src/BillingGroup.tsx` does exactly that and says why. Widening this to
  *  `undefined` here would be the smaller fix and is a fleet-wide, compile-breaking change to
  *  `render`'s first parameter, so it is not made unilaterally. */
 const LOCAL_SUBLEAF: TopicLeaf = { leafId: null, onSelect: () => {} };
