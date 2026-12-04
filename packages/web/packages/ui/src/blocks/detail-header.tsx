@@ -294,8 +294,13 @@ function DetailHeaderSlots() {
  *
  * It scrolls with the title row (both sit at the top of the detail pane's scroller); it is not
  * sticky, so it never covers a table's own sticky header.
+ *
+ * Exported for the NARROW layouts only: there the detail pane is off-screen and inert while a list
+ * pane is current, so the stack draws this strip above its panes until the detail is on top, and
+ * tells the detail's {@link DetailHeaderRow} not to (`showBar={false}`). Exactly one strip is drawn
+ * at a time; the bar's persistent host moves to it.
  */
-function DetailButtonBar() {
+export function DetailButtonBar() {
   const barState = useContext(DetailBarContext)
   const setSlot = barState?.setSlot
   // Registers this strip as the bar host's home, and withdraws only its own registration, so a
@@ -337,6 +342,7 @@ export function DetailHeaderRow({
   leadCell = false,
   tools,
   title,
+  showBar = true,
 }: {
   /** The stack's control for the detail: a cover toggle or a Back button. */
   lead?: ReactNode
@@ -347,6 +353,9 @@ export function DetailHeaderRow({
   /** Names what the detail is showing: the stack's strip title (detail-title.tsx `detailStripTitle`), whose
    *  cell is a pane's hoisted title or the stack's own. */
   title?: DetailStripTitle
+  /** Draw the stack's button bar under this row. False only where the stack draws the bar
+   *  elsewhere for now (a narrow stack while a list pane is current; see {@link DetailButtonBar}). */
+  showBar?: boolean
 }) {
   const hasLead = lead !== undefined && lead !== null && lead !== false
   return (
@@ -367,7 +376,7 @@ export function DetailHeaderRow({
         <DetailHeaderSlots />
       </div>
     </div>
-    <DetailButtonBar />
+    {showBar && <DetailButtonBar />}
     </>
   )
 }

@@ -58,7 +58,7 @@ import {
   type DetailStripTitle,
 } from "./detail-title"
 import { deepestSelectedLevel, levelCrumbLabel, pinAll, pinKeyFor } from "./stack-frontier"
-import { DetailHeaderProvider, DetailHeaderRow } from "./detail-header"
+import { DetailButtonBar, DetailHeaderProvider, DetailHeaderRow } from "./detail-header"
 import { DETAIL_PANE_ATTR } from "../lib/detail-pane"
 import { useShowDebugFrames, useSlowAnimations, SLOW_ANIM_FACTOR } from "./debug-options"
 // The cascade's DECISIONS — the selection chain's weight, the entrance bounce, the exit curve, the
@@ -3768,7 +3768,16 @@ function NarrowStack({
       i !== anim && "pointer-events-none",
     )
 
+  // THE BUTTON BAR while a LIST pane is current. The bar's place is under the detail's title row,
+  // but here the detail pane is off-screen and inert until every level is selected, and a bar that
+  // acts on the view with nothing selected would be out of reach. So until the detail is on top
+  // the stack draws the strip above its panes, and the detail's header row draws none; once the
+  // detail is on top the strip moves under its title row.
+  const detailOnTop = top === levels.length
+
   return (
+    <>
+    {!detailOnTop && <DetailButtonBar />}
     <div ref={rootRef} className="relative min-h-0 min-w-0 flex-1 overflow-hidden">
       {levels.map((level, i) => (
         <div
@@ -3828,9 +3837,10 @@ function NarrowStack({
         aria-hidden={levels.length !== anim || undefined}
         inert={levels.length !== anim || undefined}
       >
-        <DetailHeaderRow lead={backButton || undefined} title={detailTitle} />
+        <DetailHeaderRow lead={backButton || undefined} title={detailTitle} showBar={detailOnTop} />
         <div className="flex min-h-0 w-full flex-1 flex-col">{children}</div>
       </section>
     </div>
+    </>
   )
 }
