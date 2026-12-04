@@ -107,7 +107,7 @@ The file also exports small shared pieces: `ListToolButton` (one icon tool on a 
 - **suggest-matches**: While the query is non-blank and `search.live` is false, the panel MUST list the matching, enabled rows (label or sublabel, case-folded, in list order) as a listbox of options under the field, with the first highlighted, and MUST keep every rail row in the list (hidden visually, not unmounted, while suggestions show).
 - **underline-match**: Each suggestion MUST underline the first case-folded occurrence of the query in its label, and in its sublabel, mapping positions back to the original text even when case-folding changes its length.
 - **show-suggestion-sublabel**: A suggestion for a row with a sublabel MUST show that sublabel beside the label, so a match made on the sublabel is visible in the option.
-- **fill-room-below-field**: The suggestion list MUST be as tall as its options need up to the room between the field and the bottom of the box that clips it (the viewport when nothing clips), MUST scroll beyond that, MUST NOT have a fixed maximum height, and MUST measure the room again when the window resizes.
+- **fill-room-below-field**: The suggestion list MUST be as tall as its options need up to the room between the field and the bottom of the box that clips it or the bottom of the viewport, whichever comes first, MUST scroll beyond that, MUST NOT have a fixed maximum height, and MUST measure the room again when the window resizes.
 - **navigate-suggestions**: Arrow Down and Arrow Up MUST move the highlight through the suggestions, wrapping at both ends, without moving the caret; typing MUST reset the highlight; the pointer MUST take the highlight only when it moves.
 - **choose-suggestion**: Enter or a click on a suggestion MUST select that row as a click on it would, dismiss the filter and clear the query; it MUST NOT call `onSelect` for the row already selected (a link row always calls it), and MUST scroll the chosen row into view once the list shows it selected (never for a link row).
 - **ignore-ime-enter**: Enter while an IME composition is active MUST NOT choose a suggestion.
@@ -266,7 +266,7 @@ The file also exports small shared pieces: `ListToolButton` (one icon tool on a 
 | T86 | name-disabled-create | `newDisabled`, no `newLabel`, no reason | named "New"; tooltip "New" |
 | T87 | show-suggestion-sublabel | topic-rail-toolbar.test: query "a" over Alpha (sublabel "first") and Beta | Alpha's option shows "first" dim beside the label; Beta's shows no sublabel |
 | T88 | underline-match | topic-rail-toolbar.test: query "IRS" | "irs" underlined in Alpha's sublabel; nothing underlined in its label |
-| T89 | fill-room-below-field | topic-rail-toolbar.test: clip box bottom 200 then 920, list top 120, window resize | max-height "80px", then "800px"; no fixed ceiling |
+| T89 | fill-room-below-field | topic-rail-toolbar.test: clip box bottom 200, then 700, then 500 below the window, list top 120, window resize | max-height "80px", then "580px", then the window's height less 120; no fixed ceiling |
 ## Edge Cases
 
 - **Empty list**: MUST show `emptyLabel` in a paragraph. With a self-filtering rail and an empty result the paragraph MUST read "Nothing matches" with the query; a controlled host keeps its own label, because its empty list may still be loading.
@@ -367,6 +367,15 @@ Not applicable: the component writes no log output.
 - **React/Web**: Source files: `packages/web/packages/ui/src/blocks/topic-detail.tsx`, a `"use client"` module using Tailwind utilities with `apt-*` tokens, `lucide-react` icons, pointer events with pointer capture for the drag handle, `useLayoutEffect` for pre-paint measurement with `ResizeObserver` and `document.fonts.ready`, and shared `AlertModal`, `Checkbox`, `CollapseToggle` and `Tooltip` components. Next.js App Router makes the document the React root, hence the explicit `stopImmediatePropagation` on Escape.
 - **AppKit / UIKit**: Start from `NSSplitViewController` (macOS, with `NSSplitViewItem.isCollapsed` for the collapse) or `UISplitViewController` (iOS), with an `NSOutlineView` or `UICollectionView` list using a sidebar configuration for the rail; `NSSearchField` or `UISearchController` with a results table gives the autocomplete. Hover affordances use `NSTrackingArea` on macOS and swipe actions on iOS.
 - **WinUI 3**: Start from `SplitView` (`DisplayMode="CompactInline"`, `CompactPaneLength="48"`, `OpenPaneLength="240"`, `IsPaneOpen` bound to the collapse state) holding a `ListView` with `SelectionMode="Single"` and a custom `ItemTemplate` for the rail, and a content `Grid` for the pane; or `NavigationView` with `PaneDisplayMode="Left"` for the same split. Each row is a `ListViewItem` style with an icon `FontIcon` at 16px, a `TextBlock` with `TextTrimming="CharacterEllipsis"` for the label, a second `TextBlock` with `MaxLines` for the preview, and a left `Border` of 2px whose brush is switched by `VisualStateManager` states (`Normal`, `PointerOver`, `Selected`, `Disabled`) in the item's `ControlTemplate`. The trash button lives in the same template and is shown by a `PointerOver` or `Focused` visual state setting its `Opacity`. Delete confirms in a `ContentDialog` with `DefaultButton="Close"` so initial focus is Cancel, and a `ProgressRing` shows busy during an async delete; the busy header spinner is a `ProgressRing`. The filter is an `AutoSuggestBox` (`TextChanged`, `SuggestionChosen`, `QuerySubmitted`) in a `CommandBar`-style toolbar, with the highlighted-letter underline made by `Run` elements with `TextDecorations="Underline"`. Batch mode is a `ListView` `SelectionMode="Multiple"` check column or a `CheckBox` in the template, kept separate from the single selected item. Drag resize needs a `Thumb` or a pointer-captured `Border` on the trailing edge. A narrow layout uses `AdaptiveTrigger` to stack the rail above the pane. Use `ThemeResource` brushes that mirror the `apt-*` tokens, set `AutomationProperties.Name` on tool buttons, `LiveSetting="Polite"` on the busy `TextBlock`, and honour `UISettings.AnimationsEnabled` for the width animation.
+
+## Reference Implementations
+
+| Platform | Location | Conformance |
+|----------|----------|-------------|
+| web | `packages/web/packages/ui/src/blocks/topic-detail.tsx` | confirmed (3.0.0) |
+| apple | (planned) | planned |
+| android | (planned) | planned |
+| windows | (planned) | planned |
 
 ## Design Decisions
 

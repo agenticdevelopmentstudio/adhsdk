@@ -725,9 +725,13 @@ describe('the suggestions inside a clipping box', () => {
       type('a')
       expect(screen.getByRole('listbox').style.maxHeight).toBe('80px')
       // Far more than the old fixed ceiling: the room is the only cap.
-      floor = 920
+      floor = 700
       fireEvent(window, new Event('resize'))
-      expect(screen.getByRole('listbox').style.maxHeight).toBe('800px')
+      expect(screen.getByRole('listbox').style.maxHeight).toBe('580px')
+      // A clip box that runs below the window: the window's bottom is the floor.
+      floor = window.innerHeight + 500
+      fireEvent(window, new Event('resize'))
+      expect(screen.getByRole('listbox').style.maxHeight).toBe(`${window.innerHeight - 120}px`)
     } finally {
       Element.prototype.getBoundingClientRect = real
     }

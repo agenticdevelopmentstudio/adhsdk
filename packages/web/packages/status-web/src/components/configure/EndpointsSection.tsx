@@ -257,7 +257,11 @@ export function EndpointsSection({
       // Site rows are long (URL + group · env on ONE line) — widen the rail well past
       // the 240px default so the host and its filters both fit. Still drag-resizable.
       width: 440,
-      items: needle ? rows.filter((r) => `${r.label} ${r.sublabel}`.toLowerCase().includes(needle)) : rows,
+      // Label OR sublabel, each on its own, as the rail underlines them: a needle spanning the two
+      // would list a site with nothing underlined.
+      items: needle
+        ? rows.filter((r) => r.label.toLowerCase().includes(needle) || r.sublabel.toLowerCase().includes(needle))
+        : rows,
       selectedId: creating ? null : selectedId,
       onSelect: (id) => {
         setError(null);
