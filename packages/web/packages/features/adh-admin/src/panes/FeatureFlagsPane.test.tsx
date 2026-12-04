@@ -54,7 +54,7 @@ beforeEach(() => {
   ecoUpdate.mockReset();
   ecoDelete.mockReset();
   listAllV1.mockImplementation(async (url: string) =>
-    url === "/api/v1/feature_flags" ? FLAGS : [],
+    url === "/api/v1/feature_flags?current=true" ? FLAGS : [],
   );
   authedJson.mockResolvedValue(FLAGS[0]);
   ecoUpdate.mockResolvedValue({});
@@ -96,6 +96,11 @@ describe("FeatureFlagsPane — each flag is its own row", () => {
     expect(keysInOrder()).toEqual(["auth_beta", "magic_link", "signup_open", "sso_login", "ui-dark-mode"]);
   });
 
+  it("reads the current keys only, so a pending rename's old-key twin is not listed", async () => {
+    await mount();
+    expect(listAllV1).toHaveBeenCalledWith("/api/v1/feature_flags?current=true");
+  });
+
   it("selecting one hub flag selects that flag only", async () => {
     await mount();
     select("magic_link");
@@ -129,7 +134,7 @@ describe("FeatureFlagsPane — each flag is its own row", () => {
   it("a row whose id is not a positive serial is written as a hub flag, never by id", async () => {
     const { id: _dropped, ...noId } = wire(0, "id_less", "No id on the wire", false);
     listAllV1.mockImplementation(async (url: string) =>
-      url === "/api/v1/feature_flags" ? [...FLAGS, noId] : [],
+      url === "/api/v1/feature_flags?current=true" ? [...FLAGS, noId] : [],
     );
     await mount();
     select("id_less");
@@ -214,7 +219,7 @@ describe("FeatureFlagsPane — the edit dialog's draft", () => {
 
   it("a renamed row stays selected under its new key", async () => {
     let rows = FLAGS;
-    listAllV1.mockImplementation(async (url: string) => (url === "/api/v1/feature_flags" ? rows : []));
+    listAllV1.mockImplementation(async (url: string) => (url === "/api/v1/feature_flags?current=true" ? rows : []));
     authedJson.mockImplementation(async () => {
       rows = rows.map((r) => (r.id === 2 ? { ...r, key: "dark_theme" } : r));
       return rows.find((r) => r.id === 2);

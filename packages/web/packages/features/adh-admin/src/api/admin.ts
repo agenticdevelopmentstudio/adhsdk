@@ -476,11 +476,19 @@ function toFlag(w: FlagWire): FeatureFlag {
   };
 }
 
+/**
+ * The admin list reads the current keys only. Between the backend's flag-key rename migrations
+ * (0346 copies each renamed flag under its new key, 0347 deletes the old rows) every renamed flag
+ * exists twice; `current=true` asks the backend to leave out the old-key twin, so the list shows
+ * each flag once. The public read, which builds not yet shipped still use, keeps both.
+ */
+export const ADMIN_FLAGS_URL = "/api/v1/feature_flags?current=true";
+
 export function useAdminFlags() {
   return useQuery({
     queryKey: ["admin", "flags"],
     queryFn: async (): Promise<FeatureFlag[]> =>
-      (await listAllV1<FlagWire>("/api/v1/feature_flags")).map(toFlag),
+      (await listAllV1<FlagWire>(ADMIN_FLAGS_URL)).map(toFlag),
   });
 }
 
