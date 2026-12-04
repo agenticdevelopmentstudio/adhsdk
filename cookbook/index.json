@@ -6106,7 +6106,7 @@
           "conformance": {
             "hash": "sha256:61959754e3769e49a31febb747ec66beacb63af25513b4cabdbf4e2f0176318b",
             "state": "confirmed",
-            "version": "2.1.1"
+            "version": "3.2.1"
           },
           "location": "packages/web/packages/auth/src/account-security.ts",
           "platform": "web"
@@ -6115,25 +6115,25 @@
           "conformance": {
             "hash": "sha256:34893ef2dedf85417e8e4c19be3dee16736f4baa4b748520d5f00bc6f579dc8e",
             "state": "confirmed",
-            "version": "2.1.1"
+            "version": "3.2.1"
           },
           "location": "packages/web/packages/auth/src/asBase.ts",
           "platform": "web"
         },
         {
           "conformance": {
-            "hash": "sha256:5ad51aa126b6083c20a5e306a75bbf95808a9a37684cdef6b286d440e7d1f3e0",
+            "hash": "sha256:9f086c552a66de8857899130ad371ddd0f791bcb0a3f20cc8f2625cf8aa91a22",
             "state": "confirmed",
-            "version": "2.1.1"
+            "version": "3.2.1"
           },
           "location": "packages/web/packages/auth/src/client.ts",
           "platform": "web"
         },
         {
           "conformance": {
-            "hash": "sha256:9e72203cdfe93441381da0316aa6da174aacfd16ba2dd6fc8f54160a2d18fa3b",
+            "hash": "sha256:3ae1a5ca8cbfdd166db0c63ba447a57c73ce84763ab567ac96225d214a3dafff",
             "state": "confirmed",
-            "version": "2.1.1"
+            "version": "3.2.1"
           },
           "location": "packages/web/packages/auth/src/config.ts",
           "platform": "web"
@@ -6142,7 +6142,7 @@
           "conformance": {
             "hash": "sha256:86b77a70b5fc147b0700d3e467a75b41517f2acbe569625547e2323d0ce15f4e",
             "state": "confirmed",
-            "version": "2.1.1"
+            "version": "3.2.1"
           },
           "location": "packages/web/packages/auth/src/labels.ts",
           "platform": "web"
@@ -6151,16 +6151,16 @@
           "conformance": {
             "hash": "sha256:4345703a8ebe3d2624e3c40a3d41377e2be638e2b317db1bd348cfb2df10db9c",
             "state": "confirmed",
-            "version": "2.1.1"
+            "version": "3.2.1"
           },
           "location": "packages/web/packages/auth/src/mfa.ts",
           "platform": "web"
         },
         {
           "conformance": {
-            "hash": "sha256:49fefd5ace250376a8e64794b7828e5309efc89bb2da551bb54c927b56413c99",
+            "hash": "sha256:72919b6b26585a72914c1bdf892c98bfd4fad904fe81994480145eeef79117fd",
             "state": "confirmed",
-            "version": "2.1.1"
+            "version": "3.2.1"
           },
           "location": "packages/web/packages/auth/src/refresh.ts",
           "platform": "web"
@@ -6169,25 +6169,25 @@
           "conformance": {
             "hash": "sha256:6bc7adef752333bbbed3e9b94fc054cbc291aa1e35e16d40ce614a6c5bfe2f9f",
             "state": "confirmed",
-            "version": "2.1.1"
+            "version": "3.2.1"
           },
           "location": "packages/web/packages/auth/src/report.ts",
           "platform": "web"
         },
         {
           "conformance": {
-            "hash": "sha256:ea72714826b892824b7e70ca94b4e047c24cb20b240e61f4f65a48e91275eedb",
+            "hash": "sha256:6d7d651b3059ab65436082dcd3ba56da4bed36dc58f4bf39789c0d648cd53c17",
             "state": "confirmed",
-            "version": "2.1.1"
+            "version": "3.2.1"
           },
           "location": "packages/web/packages/auth/src/sso.ts",
           "platform": "web"
         },
         {
           "conformance": {
-            "hash": "sha256:16b82e57fa81e4e7c21502c499c28a28eac8344472584d9218491e279b31ea0f",
+            "hash": "sha256:8c0dadb7bb8f458a63c9191b27d2b18dbed514b4a048e44be2add9302aaed273",
             "state": "confirmed",
-            "version": "2.1.1"
+            "version": "3.2.1"
           },
           "location": "packages/web/packages/auth/src/tokens.ts",
           "platform": "web"
@@ -6196,46 +6196,52 @@
           "conformance": {
             "hash": "sha256:43da8b3ce07d5a7f6fb7fa30d0a1b69fddfeb403dd174fac9d752805e78ca797",
             "state": "confirmed",
-            "version": "2.1.1"
+            "version": "3.2.1"
           },
           "location": "packages/web/packages/auth/src/types.ts",
           "platform": "web"
         },
         {
           "conformance": {
-            "hash": "sha256:6b54d5e86feef0215797e9abb0b0fc459a39859cd1b256457798b57cccc308f0",
+            "hash": "sha256:bf17546301fa56e843be312ed8c15cfaa44d3c38cbafcaf1e0725aedbc5a67fe",
             "state": "confirmed",
-            "version": "2.1.1"
+            "version": "3.2.1"
           },
           "location": "packages/web/packages/auth/src/ProductAdminAuthProvider.tsx",
           "platform": "web"
         },
         {
           "conformance": {
-            "hash": "sha256:2533835f3544aef1a4c5fab2b62305ba1cb07b60ba3bb8cc15e3083cd07caea6",
+            "hash": "sha256:33b58f2cf28d317932bb64af4cd1e2ff4cd86e8738ac6d58b7dfe8bda9b159c9",
             "state": "confirmed",
-            "version": "2.1.1"
+            "version": "3.2.1"
           },
           "location": "packages/web/packages/auth/src/index.ts",
           "platform": "web"
         },
         {
           "conformance": {
-            "state": "unverified"
+            "hash": "sha256:e7197178299440dc6ead365e080b286c9e2c92761e4339285f5d57bef7e57d92",
+            "state": "confirmed",
+            "version": "3.2.1"
           },
           "location": "packages/web/packages/auth/src/jwt-claims.ts",
           "platform": "web"
         },
         {
           "conformance": {
-            "state": "unverified"
+            "hash": "sha256:2dcfbf78a1e9a29a226d18aa9e09ab4d8e4ad9ba4f8fd8db633fd8fe476305db",
+            "state": "confirmed",
+            "version": "3.2.1"
           },
           "location": "packages/web/packages/auth/src/session-cookie-sync.ts",
           "platform": "web"
         },
         {
           "conformance": {
-            "state": "unverified"
+            "hash": "sha256:9826f6939107fa922243762fe7b4bfae2b49a7ccd1decb7dac7ed5b21a803f6c",
+            "state": "confirmed",
+            "version": "3.2.1"
           },
           "location": "packages/web/packages/auth/src/server/session-cookie.ts",
           "platform": "web"

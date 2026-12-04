@@ -2,7 +2,7 @@
 id: 3ea9329e-5acc-4c43-b5ce-bb8c50570104
 title: "Authentication Client"
 type: ingredient
-version: 3.2.0
+version: 3.2.1
 status: review
 language: en
 created: 2026-09-23
@@ -645,6 +645,12 @@ the server. Nothing here changes a site that does not turn it on.
   the session.
 - **session-cookie-sync-single-flight**: one sync MUST be in flight at a
   time; a change that arrives meanwhile MUST run one more sync after it.
+  The first sync of a configuration MUST apply the start rules whichever
+  trigger runs it, so a session change that lands before the deferred start
+  sync POSTs the token once, not twice, and the start then sends nothing.
+  Triggers that wait behind an in-flight request MUST be merged: the one
+  re-run after it applies the start rules if any waiting trigger carried
+  them, and the change rules if any did.
 - **session-cookie-sync-token-source**: under an installed access-token
   source the sync MUST send nothing, since that host keeps no token in
   storage.
@@ -1116,22 +1122,22 @@ keeps an expected 4xx (wrong password, stale code) off this log.
 
 | Platform | Location | Conformance |
 |----------|----------|-------------|
-| web | `packages/web/packages/auth/src/account-security.ts` | confirmed (2.1.1) |
-| web | `packages/web/packages/auth/src/asBase.ts` | confirmed (2.1.1) |
-| web | `packages/web/packages/auth/src/client.ts` | confirmed (2.1.1) |
-| web | `packages/web/packages/auth/src/config.ts` | confirmed (2.1.1) |
-| web | `packages/web/packages/auth/src/labels.ts` | confirmed (2.1.1) |
-| web | `packages/web/packages/auth/src/mfa.ts` | confirmed (2.1.1) |
-| web | `packages/web/packages/auth/src/refresh.ts` | confirmed (2.1.1) |
-| web | `packages/web/packages/auth/src/report.ts` | confirmed (2.1.1) |
-| web | `packages/web/packages/auth/src/sso.ts` | confirmed (2.1.1) |
-| web | `packages/web/packages/auth/src/tokens.ts` | confirmed (2.1.1) |
-| web | `packages/web/packages/auth/src/types.ts` | confirmed (2.1.1) |
-| web | `packages/web/packages/auth/src/ProductAdminAuthProvider.tsx` | confirmed (2.1.1) |
-| web | `packages/web/packages/auth/src/index.ts` | confirmed (2.1.1) |
-| web | `packages/web/packages/auth/src/jwt-claims.ts` | unverified |
-| web | `packages/web/packages/auth/src/session-cookie-sync.ts` | unverified |
-| web | `packages/web/packages/auth/src/server/session-cookie.ts` | unverified |
+| web | `packages/web/packages/auth/src/account-security.ts` | confirmed (3.2.1) |
+| web | `packages/web/packages/auth/src/asBase.ts` | confirmed (3.2.1) |
+| web | `packages/web/packages/auth/src/client.ts` | confirmed (3.2.1) |
+| web | `packages/web/packages/auth/src/config.ts` | confirmed (3.2.1) |
+| web | `packages/web/packages/auth/src/labels.ts` | confirmed (3.2.1) |
+| web | `packages/web/packages/auth/src/mfa.ts` | confirmed (3.2.1) |
+| web | `packages/web/packages/auth/src/refresh.ts` | confirmed (3.2.1) |
+| web | `packages/web/packages/auth/src/report.ts` | confirmed (3.2.1) |
+| web | `packages/web/packages/auth/src/sso.ts` | confirmed (3.2.1) |
+| web | `packages/web/packages/auth/src/tokens.ts` | confirmed (3.2.1) |
+| web | `packages/web/packages/auth/src/types.ts` | confirmed (3.2.1) |
+| web | `packages/web/packages/auth/src/ProductAdminAuthProvider.tsx` | confirmed (3.2.1) |
+| web | `packages/web/packages/auth/src/index.ts` | confirmed (3.2.1) |
+| web | `packages/web/packages/auth/src/jwt-claims.ts` | confirmed (3.2.1) |
+| web | `packages/web/packages/auth/src/session-cookie-sync.ts` | confirmed (3.2.1) |
+| web | `packages/web/packages/auth/src/server/session-cookie.ts` | confirmed (3.2.1) |
 
 ## Design Decisions
 
@@ -1328,6 +1334,7 @@ honestly-reported gap in the source, not a hidden one.
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 3.2.1 | 2026-12-03 | Mike Fullerton | session-cookie-sync-single-flight: the first sync of a configuration applies the start rules whichever trigger runs it, so a sign-in before the deferred start POSTs once, not twice; triggers waiting behind an in-flight request merge their start and change rules into the one re-run |
 | 3.2.0 | 2026-12-03 | Mike Fullerton | Hub session cookie: server-safe JWT claim readers (jwt-claims.ts) shared by the client and server entries; @adh-sdk/auth/server's cookie names, attributes, hubSessionCookie (Max-Age = life left less 30 s) and readHubSessionCookie; the opt-in configureSessionCookieSync (POST on a new exp, keepalive DELETE on sign-out, single flight, never throws); the token never goes into HTML; vectors 136-148. Review fixes: a sign-out DELETE stays `clear-pending` in the marker until it answers success, and the next start sends it again (vector 149); a POST counts as synced only when the route answers `X-Hub-Session: set` (session-cookie-route-outcome), and a start with a token always POSTs, so a cookie the user cleared comes back (vectors 146, 150). Behaviour change, deliberate: readTokenSubject now reads through tokenSubject, so an empty `sub` is no subject (it used to be returned as the empty string); a non-string `sub` was already null. The adh backend refuses a token whose sub is falsy, and no caller outside adhsdk and its vendored copies reads it; in-repo callers only compare it or key by it. |
 | 3.1.0 | 2026-12-03 | Mike Fullerton | The client entry exports refreshAccessToken and isTokenExpired, so the SSE transport refreshes an expired token through the one single-flight refresh |
 | 3.0.1 | 2026-11-27 | Mike Fullerton | link-provider: the AS fallback never follows the configured API base; current login_methods path |
