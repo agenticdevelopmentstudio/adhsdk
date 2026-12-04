@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { useQuery, type QueryClient, type UseQueryResult } from "@tanstack/react-query";
-import { getToolkitQueryClient } from "./query";
+import { useToolkitQueryClient } from "./query";
 import {
   WORKSPACE_ROWS_QUERY_KEY,
   onWorkspacesChangedElsewhere,
@@ -57,7 +57,7 @@ function subscribeRows(client: QueryClient): () => void {
  * signed-out page. No retry: the menu shows the failure, and a second try only delays it.
  */
 export function useWorkspaces(opts?: { enabled?: boolean }): UseQueryResult<WorkspaceRow[]> {
-  const client = getToolkitQueryClient();
+  const client = useToolkitQueryClient();
   useEffect(() => subscribeRows(client), [client]);
   return useQuery<WorkspaceRow[]>(
     {

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef } from "react";
 import { useQuery, type QueryKey } from "@tanstack/react-query";
 import { reportUnexpectedAuthError } from "@adh-sdk/auth";
 import { httpStatus } from "./http";
-import { RESOURCE_GC_TIME, getToolkitQueryClient } from "./query";
+import { RESOURCE_GC_TIME, getToolkitQueryClient, useToolkitQueryClient } from "./query";
 import { useTenantId } from "./tenant";
 import { readLastId, clearLastId } from "./ftd-storage";
 
@@ -128,11 +128,13 @@ export function useResourceList<T>(
 ): ResourceList<T> {
   const tenantId = useTenantId();
   const reportErrors = opts?.reportErrors ?? true;
-  // The client comes from MODULE SCOPE and is passed to `useQuery` explicitly, not read from
-  // React context. Thirty-nine call sites mount this hook and nothing guarantees a
-  // ToolkitQueryProvider above any of them — reading context would turn a missing provider into a
-  // runtime throw at each one.
-  const client = getToolkitQueryClient();
+  // The client is passed to `useQuery` explicitly. In the browser it is the MODULE-SCOPE
+  // singleton, never read from React context: thirty-nine call sites mount this hook and nothing
+  // guarantees a ToolkitQueryProvider above any of them, so reading context alone would turn a
+  // missing provider into a runtime throw at each one. Context is read only ON THE SERVER, for the
+  // per-render client a provider pinned (see `useToolkitQueryClient`), and a missing provider
+  // there still never throws: it falls back to a fresh client.
+  const client = useToolkitQueryClient();
 
   const query = useQuery<T[] | null, Error>(
     {

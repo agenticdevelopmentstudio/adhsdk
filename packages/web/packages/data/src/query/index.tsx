@@ -73,12 +73,13 @@
 // mount the provider it needs without knowing what is above it.
 import {
   QueryClient,
+  QueryClientContext,
   QueryClientProvider,
   useQueryClient,
   type QueryClient as QueryClientType,
 } from "@tanstack/react-query";
 import { onSessionChange, readTokenSubject } from "@adh-sdk/auth/client";
-import { type ReactNode } from "react";
+import { useContext, useState, type ReactNode } from "react";
 import { attachQueryPersistence, changeQueryPersistenceSubject } from "./persist";
 
 // ONE client per browser tab, at MODULE scope — not in component state.
@@ -199,16 +200,39 @@ export interface ToolkitQueryProviderProps {
 }
 
 export function ToolkitQueryProvider({ children, client }: ToolkitQueryProviderProps) {
+  // On the SERVER the provider pins one client for its render (`getToolkitQueryClient` mints a new
+  // one per call there), so every toolkit hook under it reads the same per-request cache through
+  // `useToolkitQueryClient` — which is how data a server component handed down (the workspace
+  // bootstrap seed) reaches the hooks. A provider nested under another reuses the outer one's
+  // client, so nesting stays a no-op on the server too (see the header). In the browser this is
+  // null and nothing changes: the provider hands down the module-scope singleton, as it always has.
+  const outer = useContext(QueryClientContext);
+  const [serverClient] = useState<QueryClientType | null>(() =>
+    typeof window === "undefined" ? (outer ?? getToolkitQueryClient()) : null,
+  );
   return (
-    <QueryClientProvider client={client ?? getToolkitQueryClient()}>{children}</QueryClientProvider>
+    <QueryClientProvider client={client ?? serverClient ?? getToolkitQueryClient()}>{children}</QueryClientProvider>
   );
 }
 
-/** The client toolkit panels fetch through. Passing the singleton explicitly means this resolves
- *  to the same client whether or not a {@link ToolkitQueryProvider} is mounted above the caller —
- *  no "No QueryClient set" throw for a panel rendered outside one. */
+/**
+ * The client toolkit panels fetch through.
+ *
+ * IN THE BROWSER it is the module-scope singleton, passed explicitly, so it resolves to the same
+ * client whether or not a {@link ToolkitQueryProvider} is mounted above the caller — no "No
+ * QueryClient set" throw for a panel rendered outside one. Context is not consulted there.
+ *
+ * ON THE SERVER there is no singleton (one would leak one request's data into another), so it
+ * reads the per-render client a {@link ToolkitQueryProvider} above it put in context; with none,
+ * it falls back to a fresh client, exactly as before, and still never throws. Without this every
+ * hook call in a server render had its own empty client, and no server-side data could reach any
+ * of them.
+ */
 export function useToolkitQueryClient(): QueryClientType {
-  return useQueryClient(getToolkitQueryClient());
+  const fromContext = useContext(QueryClientContext);
+  return useQueryClient(
+    typeof window === "undefined" ? (fromContext ?? getToolkitQueryClient()) : getToolkitQueryClient(),
+  );
 }
 
 export {

@@ -3,7 +3,7 @@
 import { useCallback, useState } from "react";
 import { useQuery, type QueryKey, type PlaceholderDataFunction } from "@tanstack/react-query";
 import { reportUnexpectedAuthError } from "@adh-sdk/auth";
-import { RESOURCE_GC_TIME, getToolkitQueryClient } from "./query";
+import { RESOURCE_GC_TIME, getToolkitQueryClient, useToolkitQueryClient } from "./query";
 import { prefetchQuietly } from "./query/prefetch-quietly";
 import { isNotFound } from "./http";
 import { useTenantId } from "./tenant";
@@ -111,7 +111,7 @@ export function useResourceItemQuery<T>(
   opts?: { seedFrom?: () => T | undefined; reportErrors?: boolean },
 ): ResourceItemQuery<T> {
   const tenantId = useTenantId();
-  const client = getToolkitQueryClient();
+  const client = useToolkitQueryClient();
   const seedFrom = opts?.seedFrom;
   const reportErrors = opts?.reportErrors ?? true;
 
@@ -226,7 +226,7 @@ export function useResourceItemQuery<T>(
  */
 export function useResourceItemWriter<T>(cacheKey: string): (id: string, next: T | null) => void {
   const tenantId = useTenantId();
-  const client = getToolkitQueryClient();
+  const client = useToolkitQueryClient();
   return useCallback(
     (id: string, next: T | null) => {
       const key = resourceItemQueryKey(tenantId, cacheKey, id);
@@ -257,7 +257,7 @@ export function useResourceItemPrefetch<T>(
   load: (id: string) => Promise<T>,
 ): (id: string) => void {
   const tenantId = useTenantId();
-  const client = getToolkitQueryClient();
+  const client = useToolkitQueryClient();
   return useCallback(
     (id: string) => {
       // The same guess an idle warmer makes (`prefetchResourceItem`): fresh data is left alone,
