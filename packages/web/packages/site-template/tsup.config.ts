@@ -63,4 +63,12 @@ export default defineConfig([
     platform: 'node' as const,
     clean: false,
   },
+  {
+    ...shared,
+    // `./vitest`: the fragment a site's vitest.config.ts merges (src/frame-vitest.ts). Node runs it
+    // when Vitest loads the config, so it is built for node like `./next`.
+    entry: { 'frame-vitest': 'src/frame-vitest.ts' },
+    platform: 'node' as const,
+    clean: false,
+  },
 ])

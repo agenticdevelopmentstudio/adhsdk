@@ -28,6 +28,11 @@
       "import": "./dist/next.js",
       "default": "./dist/next.js"
     },
+    "./vitest": {
+      "types": "./dist/frame-vitest.d.ts",
+      "import": "./dist/frame-vitest.js",
+      "default": "./dist/frame-vitest.js"
+    },
     "./frame-inline-scripts": {
       "types": "./dist/frame-inline-scripts.d.ts",
       "import": "./dist/frame-inline-scripts.js"
@@ -77,6 +82,7 @@
     "react-dom": "^19.2.7",
     "tsup": "^8.3.5",
     "typescript": "^5.7.2",
+    "vite": "^8.2.4",
     "vitest": "^4.1.11"
   }
 }
