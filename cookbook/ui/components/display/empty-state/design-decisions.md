@@ -19,3 +19,6 @@
 **Rationale**: Keeps the component consistent with the design system and lets it follow theme switching automatically.
 **Approved**: pending
 
+**Decision**: Waiting states say what is missing in the reader's words and how to supply it, and never print an internal type name.
+**Rationale**: Empty Sites pages printed schema keys and element types that meant nothing to their readers and gave no way forward; an empty state is often the first thing someone sees in a new feature, so it has to name the next step (the adh-sites-ui redesign, 2026-12-03).
+**Approved**: yes

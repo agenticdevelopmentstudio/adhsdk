@@ -2,50 +2,80 @@
 | String Key | Default (en) | Context |
 |-----------|-------------|---------|
 | level.title | "Sites" | Rail level title |
-| level.empty | "No sites yet" | Rail empty label and list empty state title |
-| common.loading | "Loading…" | Loading states |
-| common.managers-only | "Only people who manage this workspace's sites can create one" | Tooltip on a member's disabled create buttons |
-| detail.scope-error | "Couldn't load this workspace's sites." | Scope failed |
+| level.new | "New site" | The list toolbar's + label |
+| level.empty | "No sites yet" | Rail empty label and the list's empty state title |
+| level.loading | "Loading…" | Rail empty label while the list loads |
+| common.managers-only | "Only people who manage this workspace's sites can create one" | Tooltip on a member's disabled + and New site |
+| detail.loading | "Loading sites…" / "Reading this workspace's sites." | Detail panel while the scope or list loads |
+| detail.scope-error | "Couldn't load this workspace's sites" / "<what happened>" / "Try again" | Scope or list failed |
 | detail.no-ecosystem | "This workspace has no ecosystem yet." | Scope none |
-| detail.feature-off | "Sites isn't turned on for this workspace yet." | Feature guard |
-| detail.feature-off-ecosystem | "Sites isn't turned on for this ecosystem yet." | Feature guard, scoped to a named ecosystem |
-| list.error | "Couldn't load the sites." | List read failed |
+| detail.feature-off | "Sites isn't turned on for this workspace" | Feature guard |
+| detail.feature-off-ecosystem | "Sites isn't turned on for this ecosystem" | Feature guard, scoped to a named ecosystem |
+| detail.feature-off-body | "Sites is a feature of the workspace's ecosystem. Someone who manages the ecosystem can turn it on under Ecosystems, in the ecosystem's Features." / "Open Ecosystems" | Feature guard |
+| hint.manager | "Select a site to view or edit it here." / "A site is a small live page that you or your models publish and feed with data. Pick one from the list, or add one with + in the list's toolbar." | Select hint, manager |
+| hint.member | "Select a site to view it here." / "These are the sites this workspace shares with you." | Select hint, member |
+| list.empty-body | "A site is a small live page at <address>. You pick a starting layout, then push data to it from the `adh` command line or from a model through MCP. The page updates as the data arrives." | "No sites yet" |
+| topic.names | "Page", "Data", "Files" | A site's topics |
+| topic.title | "<Topic> (<site name>)" | Topic pane title |
+| bar.buttons | "Deactivate", "Activate", "Extend", "Open in new tab", "Settings…" | A site's button bar |
+| summary.lifespan | "Goes inactive in <until>", "Archived in <until>", "Deleted in <until>", "Never goes inactive" | Summary line |
+| summary.last-data | "Last data <ago>" / "No data yet" | Summary line |
+| summary.copy | "Copy address" | Summary line |
+| notice.inactive | "This site is inactive. Visitors see "not available" and data pushes are refused until it is activated." | Notice over an inactive site |
+| archived.title | "Archived (<n>)" / "Archived" | Rail row; archived detail title |
+| archived.delete-after | "Delete after: <n> day(s)…" | Archived bar |
+| archived.foot | "<n> archived site(s) · They do not serve and refuse data · Each is deleted <n> day(s) after it was archived" | Archived table foot |
+| archived.empty | "No archived sites" / "A site moves here when it is archived, by you or by its lifespan. It can be activated again until it is deleted." | Archived empty state |
+| archived.retention | "Delete archived sites after" / "Applies to every site in this workspace." / "Between 1 and 90. Sites already archived keep the date they were given." | Retention dialog |
+| archived.delete | "Permanently delete <site name>?" / "Permanently delete <n> sites?" / "Deleting a site deletes its page, data, logs and files. This cannot be undone." / "Permanently delete" | Archived delete confirm |
+| delete.body | "Removes the page, its data, its logs and its files now. This cannot be undone." | Danger zone delete |
+| view.missing | "This site doesn't exist" / "There is no site at /<slug> in this workspace. It may have been deleted, or the address may be mistyped." / "Back to Sites" | Missing site |
+| view.error | "Couldn't load this site" / "Try again" | Site read failed |
+| settings.title | "Site settings" | Settings dialog header |
+| settings.sections | "General", "Access", "Lifespan", "Layout", "Danger zone" | Settings section list |
+| settings.section-lines | "How the site is named and how it looks.", "Who can open the site.", "When the site goes inactive and when it is archived.", "What the page shows and in what order. Saved with the rest of the settings.", "These act at once, after a confirmation. They are not part of Save." | Each section's opening line |
+| settings.markers | "unsaved changes", "has an error" | Section dots' accessible names |
+| settings.footer | "Cancel", "Save", "Saving…", "Checking…" | Settings footer |
+| settings.slug-taken | "Another site already uses this slug. Choose another." | Slug refusal |
+| settings.slug-reserved | "This slug is reserved. Choose another." | Slug refusal |
+| settings.slug-hint | "Changing the slug changes the address. The old one stops working." | General section |
+| settings.layout-faults | "The layout can't be saved yet:" / "There are more problems than these." | Layout check |
+| settings.archive | "Archive this site" / "It stops serving and refuses data. You can activate it again for <n> day(s)." / "Archive…" | Danger zone |
+| unsaved.title | "Discard unsaved changes?" / "Discard" / "Stay" | Settings and wizard exit guard |
+| data.clear-needs-active | "Activate the site to clear its data" | Clear… tooltip on a site that is not active |
+| data.bar | "View", "Copy push command", "Clear…" | Data topic bar |
+| data.foot | "<n> keys and logs · <size> of <limit>" | Data table foot |
+| data.empty | "No data yet" / "Nothing has been pushed to this site." | Data topic |
+| data.clear | "Clear <key>?" / "Removes this data key from the site. The page shows it as empty until data is pushed again." | Data clear confirm |
+| files.bar | "Upload…", "Copy reference", "Open", "Delete…", "Cancel upload" | Files topic bar |
+| files.foot | "<n> file(s) · <size> of <limit> · Drop files anywhere on this pane to upload them" | Files table foot, active site |
+| files.needs-active | "Activate the site to add files" | Files foot on a site that is not active |
+| files.empty | "No files yet" / "Upload images and documents the page can show or link to." | Files topic |
+| files.delete-body | "Removes the file from the site. A page that shows or links to it shows nothing there." | File delete confirm |
+| wizard.steps | "Starting point", "Name", "Arrange", "Access and lifespan", "Done" | Wizard step track |
+| wizard.create | "Create site" / "Creating…" | Wizard action |
+| wizard.checking | "Checking…" | Wizard Next while validating |
+| wizard.faults | "The page can't be saved yet:" | Wizard Arrange faults |
+| wizard.guard | "The new site has not been created." | Wizard exit guard |
+| wizard.slug-taken | "The site was not created: the slug <slug> was taken a moment ago. Go back to Name and choose another." | Wizard create refused |
+| wizard.done | "Site created" / "<title> is live and waiting for data." / "Close" / "Open site" | Wizard Done |
+| wizard.mcp | "A model connected through MCP can do the same with its sites tools." | Wizard Done |
+| waiting.manager | "This site has no data yet" / "The page is live, and it is empty because nothing has been sent to it. It has <n> parts. Run a command below, or have a model send the same thing, and that part appears here at once." / "Listening. This page redraws by itself the moment the first value arrives." | Manager waiting state |
+| waiting.part | "<Part name> has no data yet." / "no data yet" | A part with no data |
+| waiting.visitor | "Nothing has been published here yet" / "This page is set up but has not been sent anything to show. It fills in by itself when something arrives, so you can leave it open." | Visitor waiting state |
+| waiting.no-page | "This site has no page yet" / "Its layout is empty, so there is nothing to draw. Add elements in Settings, under Layout." | A site with no element |
 | visitor.empty | "Nothing to see here" / "<owner> has no public sites right now." | Visitor list with no active site |
 | visitor.subtitle | "@<owner> · Sites" | Visitor list header |
 | visitor.updated | "Updated <ago>" | Visitor site card |
 | visitor.not-available | "This site is not available" | Visitor site gone, or a manager path |
 | visitor.not-available-body | "It may be private, inactive, or it may not exist. If it was shared with you, sign in with the account it was shared with." | Visitor not available |
 | visitor.sign-in | "Sign in" | Visitor not available, signed out |
-| list.subtitle | "Small live pages that you or your models publish and feed with data." | List heading |
-| archived.title | "Archived (<n>)" | Rail row and disclosure title |
-| archived.delete-after | "Archived sites are deleted after <n> days" | Archived card foot, settings |
-| delete.body | "Removes the page, its data, its logs and its files now. This cannot be undone." | Delete confirms |
-| view.missing | "This site doesn't exist" | Missing site |
-| banner.inactive | "This site is inactive. Data pushes are refused." | Inactive banner |
-| banner.archived | "This site is archived." | Archived banner |
-| settings.member | "Only people who manage this workspace can change a site's settings." | Member on settings |
-| settings.slug-taken | "Another site already uses this slug. Choose another." | Slug refusal |
-| settings.slug-reserved | "This slug is reserved. Choose another." | Slug refusal |
-| data.clear-needs-active | "Activate the site to clear its data" | Clear tooltip on a site that is not active |
-| wizard.steps | "Starting point", "Name", "Arrange", "Access and lifespan", "Done" | Wizard step track |
-| wizard.create | "Create site" / "Creating…" | Wizard Create button |
-| wizard.checking | "Checking…" | Wizard Next and layout Save while validating |
-| wizard.faults | "The page can't be saved yet:" | Wizard Arrange faults |
-| wizard.mcp | "Models can do the same through MCP: the hub's MCP server has the same set-data and append-log tools." | Wizard Done |
 | slug.pattern | "Use lower-case letters, digits and hyphens." | Slug problem |
 | slug.reserved | "That address is reserved." | Slug problem |
 | slug.taken | "A site already uses that address." | Slug problem |
 | arranger.empty-settings | "Select an element to edit its settings." | Arranger Settings column |
 | arranger.drop | "Drag an element here, or click one in the palette to add it at the end" | Arranger drop zone |
 | prop.remove | "Remove element" | Prop editor |
-| layout.member | "Only people who manage this workspace can change a site's layout." | Member on layout |
-| layout.faults | "The layout can't be saved yet:" | Layout faults |
-| files.subtitle | "Images and documents the page can show or link to." | Files card |
-| files.drop | "Drop files here, or choose files" | Files drop zone |
-| files.needs-active | "Activate the site to add files" | Files drop zone on a site that is not active |
-| files.empty | "No files yet." | Files card |
-| files.delete-body | "Removes the file from the site. A page that shows or links to it shows nothing there." | File delete confirm |
 | time.units | "s", "min", "h", "day"/"days", "ago", "no timer" | `site-time.ts` wording |
 
 These keys describe intent, not an implemented lookup: every string is an English literal in the source, with no resource file or i18n call. Plurals are English-only (`n === 1` checks). Byte sizes use `formatBytes` from `@adh-sdk/ui`.
-

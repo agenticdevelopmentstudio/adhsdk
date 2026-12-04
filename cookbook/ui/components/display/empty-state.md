@@ -2,11 +2,11 @@
 id: e86eb195-1ec2-4b12-8a24-79f8c03f65ce
 title: "Empty State"
 type: ingredient
-version: 1.1.2
+version: 1.2.0
 status: review
 language: en
 created: 2026-09-22
-modified: 2026-11-14
+modified: 2026-12-03
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -43,6 +43,16 @@ The Empty State component renders a standardized "nothing here yet" placeholder 
 - **centered-content**: Component MUST center all content both horizontally and vertically within the container.
 - **minimum-height**: Component MUST enforce a minimum height of 160 pixels.
 
+### Waiting states: what the copy says
+
+These rules govern the words a caller passes, not the component's drawing. A waiting state is an empty state shown because data has not arrived yet (a site with nothing pushed to it, a feature that is not turned on, a list nobody has added to).
+
+- **say-what-is-missing**: An empty state for missing data MUST say what is missing in the reader's words, named for what the reader sees or will see ("Page text", "Links", "Attached file"), not for how it is stored.
+- **say-how-to-supply-it**: When the reader can supply what is missing, the empty state MUST say how, in its `description` or `action`: the command to run (copyable), the place to go, or the button to press. When someone else supplies it, it MUST say who ("An admin turns Sites on in Ecosystems") and, where the reader can reach that place, link to it.
+- **audience-aware-copy**: A waiting state MUST be written for its audience. A reader who cannot supply the data MUST NOT be shown instructions for supplying it: a visitor to a page with nothing published sees one line ("Nothing has been published here yet"), and a part with no data is not drawn.
+- **no-internal-names**: An empty state MUST NOT print an internal type name, schema key, element type, enum value, id or code path (e.g. `heroText`, `site_data`, `LinkListElement`). Where a technical value is what the reader needs (a slug in a command), it appears inside the copyable command, not as the label.
+- **empty-in-place**: Once some of a view's data has arrived, each part still empty MUST show its own waiting state in its place, not one banner for the whole view.
+- **error-retry**: An empty state shown for a failed read MUST say what could not be loaded and offer "Try again"; one shown because the thing is gone MUST offer the way back (e.g. "Back to Sites").
 ## Appearance
 
 - **Container**: Flex column layout, items centered on both axes, dashed border, rounded corners
@@ -83,6 +93,11 @@ Not applicable: Component is a static presentation container with no interactive
 | empty-state-009 | optional-icon, optional-description, optional-action | `title`, no other props | Only title is rendered; description, action, and icon wrappers are absent |
 | empty-state-010 | title | Omit the `title` prop entirely | TypeScript compiler rejects the call with a type error (`title` is a required, non-optional prop) |
 | empty-state-011 | optional-icon, optional-description | `icon={0}`, `description={0}` | A stray "0" is rendered for each, because the slots are truthiness-checked; `""` renders no wrapper |
+| empty-state-012 | say-what-is-missing, no-internal-names | A site with no data, viewed by its manager | The state names "Page text", "Links" and "Attached file"; no schema key or element type name appears |
+| empty-state-013 | say-how-to-supply-it | The same, for a reader who can push data | The description holds a copyable command naming the ecosystem, slug and key |
+| empty-state-014 | audience-aware-copy | The same site, viewed by a visitor | One line, "Nothing has been published here yet"; no command; parts with no data are not drawn |
+| empty-state-015 | empty-in-place | Some parts have data, one does not | The empty part shows its own waiting state in its place; the others render normally |
+| empty-state-016 | error-retry | A read fails; separately, the record is gone | "Try again" is offered; separately, the way back is offered |
 ## Edge Cases
 
 - **Null or empty title**: `title` is a required, non-optional prop (see **title**); omitting it is a compile-time TypeScript error, so the component never receives a null or undefined title at runtime. A caller passing an empty string or empty fragment renders an empty but valid title area; layout is unaffected.
@@ -171,6 +186,9 @@ Not applicable: Component performs no operations requiring debug or error loggin
 **Rationale**: Keeps the component consistent with the design system and lets it follow theme switching automatically.
 **Approved**: pending
 
+**Decision**: Waiting states say what is missing in the reader's words and how to supply it, and never print an internal type name.
+**Rationale**: Empty Sites pages printed schema keys and element types that meant nothing to their readers and gave no way forward; an empty state is often the first thing someone sees in a new feature, so it has to name the next step (the adh-sites-ui redesign, 2026-12-03).
+**Approved**: yes
 ## Compliance
 
 | Check | Status | Category |
@@ -192,6 +210,7 @@ These statuses rest on the source's rem-based Tailwind font utilities (`text-sm`
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.2.0 | 2026-12-03 | Mike Fullerton | Waiting states: say what is missing in the reader's words and how to supply it, written for the audience, empty parts in place, Try again or the way back on errors; never an internal type name |
 | 1.1.2 | 2026-11-14 | Mike Fullerton | Merged the title requirements, narrowed icon-size to SVG icons, documented falsy-slot, block-content and long-title behavior, made the icon-hiding responsibility explicit, and fixed Appearance, platform notes and compliance path. |
 | 1.1.1 | 2026-09-25 | Mike Fullerton | Added best-practices compliance rows (separation-of-concerns: passed, unit-test-coverage: passed). |
 | 1.1.0 | 2026-09-22 | Mike Fullerton | Lint pass: renamed requirements to subject-only names and reworded the optional-icon/description/action requirements as explicit MUST render-when-provided/MUST NOT render-when-absent; added non-optional-title and icon-size requirements with matching test vectors and gave vector 008 a concrete container width; rewrote Appearance in exact pixel/token values, leaving Tailwind class names in the React/Web platform note; marked Analytics not applicable and moved the event names to consumer guidance; reformatted Design Decisions into Decision/Rationale/Approved entries; relinked and re-scored the Compliance table against the compliance catalog; clarified the container's accessibility role as having no landmark; fixed the SwiftUI Divider and WinUI Border dashed-border APIs and named the native color mappings for `apt-border`/`apt-text-muted`/`apt-text-dim` across SwiftUI, Compose, AppKit/UIKit, and WinUI 3; renamed the Swift/iOS and Kotlin/Android platform-note labels to SwiftUI and Compose and removed the React-hooks-optional noise; unquoted the `modified` frontmatter field |

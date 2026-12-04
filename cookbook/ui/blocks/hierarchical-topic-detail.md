@@ -2,11 +2,11 @@
 id: 0bba1f5b-bc8d-4f76-b1c9-329b627f7ee8
 title: "Hierarchical Topic / Detail View"
 type: recipe
-version: 1.22.1
+version: 1.23.0
 status: review
 language: en
 created: 2026-06-30
-modified: 2026-11-14
+modified: 2026-12-03
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -490,18 +490,21 @@ and the stack oscillates between the two states (React's max-update-depth crash)
 
 ### Per-view layout — detail panes
 
+- **draw-frame-first** (v1.23.0): A detail MUST draw its frame (title row, button bar, section shapes) from data already in memory, such as the list row that was clicked, and MUST NOT hold first paint for secondary reads. What is still loading shows as a skeleton in its place; a secondary read that fails shows its error in its own place, never in place of the frame.
 - **left-justify-content**: Content in topic lists and detail panes MUST be left-justified. Centered content is a special-case exception (e.g. an empty-state prompt), not the default.
 - **expand-detail-horizontally**: A detail pane MUST expand to fill the available horizontal space, honouring a minimum width.
 - **scroll-horizontally-below-min**: When the available space is narrower than the detail pane's minimum width, the pane MUST scroll horizontally rather than crush its content.
 - **fill-detail-vertically**: A detail pane MUST fill the available vertical space of its container.
 - **avoid-fixed-vertical-scroll**: A detail pane MUST NOT contain fixed-size content that forces a vertical scrollbar where the content could instead grow to fit; vertical scrolling is a last resort.
-- **render-detail-action-bar**: A leaf editor detail MUST render its action bar (Save / Cancel / Delete, and the package-injected Back when drilled) as the top of the leaf pane (not hoisted to the top chrome). The full-width breadcrumb names the pane, so a separate centered title is redundant.
+- **render-detail-action-bar**: A leaf editor detail MUST render its action bar (Save / Cancel / Delete, and the package-injected Back when drilled) as the top of the leaf pane's body, directly under the pane's title row (not hoisted to the top chrome, and not into the title row; see **place-button-bar-under-title-row**).
+- **place-button-bar-under-title-row** (v1.23.0, the owner's request of 2026-12-03): The button bar MUST sit INSIDE the detail pane, directly under the pane's title row ([adhsdk.ingredient.ui.blocks.detail-header](cookbook:7185bc91-0646-44c0-b4ea-e59e39946623)), and MUST span only the detail pane's width. This holds for every feature on the shared host: the stack's `toolbar` (the bar a feature passes once for the whole stack, including the `RailHostRegistry.toolbarSlot` node) is drawn there, never as a full-width strip above the breadcrumb and the lists. A detail with no bar draws nothing in that place (no empty strip). The title row itself holds only what **detail-header**'s title-row-contents rule allows; the actions on the record live in this bar, labelled ([adhsdk.ingredient.ui.blocks.button-bar](cookbook:81db83fc-b30c-4ba3-b4d5-572dc8b4e335)). Known gap: as of v1.23.0 the host still draws `toolbar` full width above the breadcrumb (`hierarchical-topic-detail.tsx`, the two-bar strip); the adh-sites-ui redesign's phase 2 moves it.
 - **render-detail-help-icon**: Help for the current view is the right-justified icon on the breadcrumb bar (sourced from the help config); a leaf editor MAY additionally carry a topic-specific help icon on its action bar.
 
 ### Per-view layout — topic lists
 
 - **render-icon-name-rows**: Each topic row MUST render as `[icon] [name]`.
-- **no-unrequested-sublabels**: A topic row MUST NOT carry a subtitle (`sublabel`, `inlineSublabel`, `preview`) unless the product owner asked for that list to have one. The default row is `[icon] [name]` and nothing under it: an id, slug or path echoed beneath the name is noise that crowds the list and truncates. Whatever it would say belongs in the detail.
+- **no-row-subtitles** (v1.23.0; replaces no-unrequested-sublabels, and applies to EVERY hub list): A topic row MUST be `[icon] [name]` and nothing else. A row MUST NOT carry a subtitle of any kind (`sublabel`, `inlineSublabel`, `preview`): not an id, slug, path, type, status, count or date. What a subtitle would say belongs in the detail. Where rows must be told apart at a glance, the icon carries it, by shape and not by colour alone, with an accessible name. A transient system notice such as "Provisioning…" is the one exception, and it MUST clear by itself. Known gaps, lists that still pass a subtitle as of v1.23.0 (each is to be brought to this rule; the adh-sites-ui redesign fixes only Sites): Sites (`adh-sites/src/AdhSitesFeature.tsx`, fixed by that redesign); Organizations (`organizations/src/OrganizationsFeature.tsx`, `getSublabel` = slug); Projects (`projects/src/ProjectsFeature.tsx`, `getSublabel` = status); Triage (`projects/src/TriagePane.tsx`); Research (`research/src/ResearchPane.tsx`); Shipr configure (`shipr/src/configure/ConfigureDialog.tsx`, two lists); Payers (`adh-billing/src/PayersPane.tsx`); AI services (`ai-settings/src/ServicesSection.tsx`); Personas (`personas/src/PersonasSection.tsx`); Integrations (`integrations/src/IntegrationsFeature.tsx`, from `destinations.ts`); Dashboard endpoints (`dashboards/src/EndpointsEditor.tsx`); Team members (`teams/src/TeamMembersPane.tsx`); Notebook (`notebook/src/NotebookPane.tsx`, `sublabel` and `preview`); Games (`games/src/GameChildPane.tsx`); API tokens and storage tokens (`authentication/src/ApiTokensSection.tsx`, `StorageTokensSection.tsx`); Schemas (`adh-ecosystem-panes/src/schemas/SchemasPane.tsx`). Ecosystems' "Provisioning…" (`ecosystems/src/EcosystemsFeature.tsx`) is the allowed exception. Paths are under `packages/web/packages/features/`.
+- **end-with-non-record-rows** (v1.23.0; beside `settingsLast`): A list MAY end with rows that are not records (Archived, Settings). They MUST come last, under a divider (`dividerAfter` on the last record row), each with its own icon; such a row MAY carry a count beside its name (the one place a row shows a number) and opens its own detail like any row. Records MUST NOT sort among them, and a filter MUST NOT hide them. `settingsLast` (`@adh-sdk/resource`) is the helper for the Settings row; an Archived row follows the same shape.
 - **fix-list-width**: A topic list MUST be a fixed width — slightly wider than its widest topic — with consistent leading and trailing padding.
 - **offer-new-topic-button**: A topic list MAY carry a "new topic" (`onNew`) create affordance, rendered as a compact **`+` button right-justified in the list header** (NOT a leading row); activating it MUST open the create MODAL (see #requirements/create-in-modal). The `+` carries its `newLabel` as its accessible name + tooltip, and MAY tint gold (`newActive`) while the modal is open.
 - **offer-title-actions**: A topic list MAY carry extra compact controls right-justified in its TITLE row, just ahead of the `+` (`titleActions` — e.g. the status board's Sites list hosts its Auto Configure action there, freeing the `headerSlot` filter field to take the full row width via `ListHeader`'s `search.grow`). Title-row actions render only with a titled, un-collapsed header; keep them one line high.
@@ -818,9 +821,10 @@ arguments — the measuring stays in the component, the deciding is tested.
   by side and pushing the detail aside. In **narrow** mode a rail is instead the full-width pane (bar selection, a
   top-left Back, no cover/resize affordances).
 - **Detail pane**: `bg-apt-surface`, flexible width with a minimum (horizontal scroll
-  below it), fills height; its leaf's action bar (Save/Cancel/Delete, and Back when drilled) renders at the top of the
-  pane — never a separate centered title, since the full-width breadcrumb already names the pane — with a
-  right-justified help icon. Colour only via `apt-*` tokens; no raw hex; no `!important`.
+  below it), fills height; top to bottom it is the title row, then the button bar
+  (the stack's `toolbar`, or a leaf editor's Save/Cancel/Delete and Back when drilled), directly under the title row
+  and only as wide as the pane, then the body. The title row holds only the title, the stack's actions, API and help;
+  a pane with no bar draws nothing between the title row and the body. Colour only via `apt-*` tokens; no raw hex; no `!important`.
 - **Breadcrumb**: `bg-apt-nav`, mono `text-xs`, `›` separators, ancestor crumbs are
   buttons, current crumb `aria-current` in `apt-gold`; help button right-justified.
 
@@ -920,7 +924,10 @@ arguments — the measuring stays in the component, the deciding is tested.
 | T65 | crossfade-detail-swaps | a surface's very first paint (nothing was showing), and separately a mount-time settle (levels registering) | the content simply appears — no fade-in, no intro — in both cases |
 | T66 | log-layout-decisions-outside-production | on a non-production build, resize across a collapse, an off-screen step and the narrow flip | one `[htdv#…]` console line per decision (mode with width+floor, fit outcome, toggle, narrow push/pop); `__htdvLogDump()` returns the trace; a production build logs nothing |
 | T67 | keep-selection-across-modes | a MERGED stack whose deepest levels are published from `children` (feature-internal state, not the URL), all levels selected; shrink past the narrow floor, then widen back | the frame goes narrow with the detail as the top pane and STAYS narrow (no bounce back to wide); widening restores the wide layout with every selection — including the children-published ones — exactly as it was |
-
+| T68 | place-button-bar-under-title-row | a feature passes a stack `toolbar`; select a record | the bar renders inside the detail pane directly under its title row, only as wide as the pane; nothing renders above the breadcrumb; a detail with no bar shows no empty strip |
+| T69 | no-row-subtitles | render any hub list | every row is icon and name only; no second line, no inline sublabel, no preview; a "Provisioning…" notice shows only while provisioning and clears by itself |
+| T70 | end-with-non-record-rows | a list with records plus an Archived row; type a filter that matches no record | Archived stays last, under a divider, with its icon and count, and is not hidden by the filter; selecting it opens its own detail |
+| T71 | draw-frame-first | select a row whose secondary reads are slow | the detail's title row and button bar paint at once from the row's data; slow parts show skeletons in place; a failed secondary read shows its error in its own section |
 ## Edge Cases
 
 - **No selection (the "All" frontier):** when a level has no selection, its pane shows
@@ -1104,6 +1111,22 @@ arguments — the measuring stays in the component, the deciding is tested.
   `PaneExitGuard`.
   **Rationale**: This lets the package raise the shared 2-action Discard/Stay `UnsavedChangesAlert` before any Back / up-nav discards work; the guard exposes only `isDirty()`, so saving remains the leaf editor's own affordance.
   **Approved**: pending
+- **Decision**: The button bar sits inside the detail pane, directly under its title row, for every feature on
+  the shared host (the owner's request, 2026-12-03); it is no longer a full-width strip above the breadcrumb.
+  **Rationale**: A bar's buttons act on what the detail shows, so they belong beside it: a full-width strip above
+  the lists reads as acting on the whole surface and puts the actions far from their record. One place for every
+  feature keeps the hub consistent (principle-of-least-astonishment).
+  **Approved**: yes
+- **Decision**: A topic row is `[icon] [name]` and nothing else, in every hub list (no-row-subtitles).
+  **Rationale**: Subtitles crowded and truncated the lists, and each list grew its own; what a subtitle said
+  belongs in the detail, and where rows must be told apart the icon's shape carries it. The old rule allowed a
+  subtitle the owner asked for, and nearly every list had one; the rule now has one exception, a transient
+  system notice that clears itself.
+  **Approved**: yes
+- **Decision**: A detail draws its frame from data already in memory before any secondary read lands.
+  **Rationale**: A pane that waits on every read shows nothing, then everything at once; drawing the frame from
+  the clicked row makes the selection feel immediate and keeps a slow or failing read local to its section.
+  **Approved**: yes
 - **Decision**: A single keyed `site-config` store keeps help text out of components.
   **Rationale**: Consistent help copy across the platform (dry).
   **Approved**: pending
@@ -1204,6 +1227,7 @@ than extracted alongside the rest of the logic; `unit-test-coverage` is partial:
 
 | Version | Date | Author | Summary |
 |---|---|---|---|
+| 1.23.0 | 2026-12-03 | Mike Fullerton | no-row-subtitles replaces no-unrequested-sublabels and applies to every hub list, with the known gaps; non-record rows (Archived, Settings) end a list under a divider; a detail draws its frame first; the button bar sits in the detail pane directly under its title row for every feature on the shared host |
 | 1.22.1 | 2026-11-14 | Mike Fullerton | Corrected stale hover-reveal and narrow-mode prose, named the 220ms and 350ms timing constants, scoped the cascading rules to HierarchicalMenuDetail, aligned the SwiftUI and WinUI 3 notes with the Discard/Stay guard and real-column reveal, retired the dead describe-topics and grid-ban requirements into a Design Decision, recorded the RTL debt, and marked unit-test coverage partial. |
 | 1.22.0 | 2026-09-30 | Mike Fullerton | New requirement **no-unrequested-sublabels**: a topic row carries no subtitle unless one was asked for; the Applications list's rdid subtitles were the case that prompted it. |
 | 1.21.1 | 2026-09-25 | Mike Fullerton | Corrected disclosure/pin, unsaved-exit alert, wideFloor, own-unselection, hover-reveal, and minimized-style drag-snap sections; frontier passages now match the fixed-in-every-state detail minimum; shortened frontmatter summary. Added best-practices compliance rows (separation-of-concerns: partial, unit-test-coverage: passed). |

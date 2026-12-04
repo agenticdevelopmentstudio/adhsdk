@@ -36,3 +36,7 @@
 | button-bar-033 | invoke-callbacks, disable-cancel-by-flag | User clicks Cancel button while it is disabled (`actions.canCancel` is `false`) | `actions.onCancel()` is NOT invoked |
 | button-bar-034 | invoke-callbacks, disable-delete-by-flag | User clicks Delete button while it is disabled (`actions.canDelete` is `false`) | `actions.onDelete()` is NOT invoked |
 | button-bar-035 | delete-button | Render with `actions` that omits `onDelete` and `showDelete={true}` | Delete button does not render |
+| button-bar-036 | view-panes-have-a-bar | A view pane (not an editor) whose record offers actions | The actions render as labelled buttons in the bar under the title row; none render in the title row or in table rows |
+| button-bar-037 | bar-under-title-row | A detail on the shared host with a bar | The bar is inside the detail pane, directly under the title row, as wide as the pane |
+| button-bar-038 | settings-at-the-right, ellipsis-opens-more | A view pane with Deactivate and Settings… | Deactivate sits at the left; "Settings…" sits at the right after the spacer; only labels that open something end in an ellipsis |
+| button-bar-039 | row-actions-in-the-bar | A table with two rows selected and bar actions "Open" (one row) and "Delete…" (any) | No row draws an icon-only button; "Open" is disabled; "Delete…" is enabled and its confirmation names two rows |

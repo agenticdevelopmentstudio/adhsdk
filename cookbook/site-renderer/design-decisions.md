@@ -12,7 +12,7 @@
   **Approved**: pending
 
 - **Decision**: An element that cannot be drawn becomes a named placeholder, not an error or a blank, and the rest of the page draws.
-  **Rationale**: A site author sees what to fix (`Chart: waiting for data`) and a visitor still gets the rest of the page. A throw never leaves the page blank.
+  **Rationale**: A site author sees what to fix (`Chart: drawn twice`, `Chart: could not be drawn`) and a visitor still gets the rest of the page. A throw never leaves the page blank. Missing data is not such a fault and has its own decision below.
   **Approved**: pending
 
 - **Decision**: Adapters are plain functions with no hooks, called while the renderer renders, so the walk is synchronous and in document order.
@@ -40,7 +40,7 @@
   **Approved**: pending
 
 - **Decision**: A required prop is judged missing only when it is `undefined` after defaults and bindings, and the catalog's depth rule is applied at draw time.
-  **Rationale**: A bound prop with no data yet shows `waiting for data`, which is a state the site passes through, not a defect. Depth is enforced here because a document that predates a lower limit, or arrived without validation, must still not nest without bound.
+  **Rationale**: A bound prop with no data yet is an empty part, a state the site passes through, not a defect. Depth is enforced here because a document that predates a lower limit, or arrived without validation, must still not nest without bound.
   **Approved**: pending
 
 - **Decision**: The element adapters are enumerated in one frozen map and a test holds it to the catalog snapshot.
@@ -55,3 +55,10 @@
   **Rationale**: "Not available" is where a host has the most to say: the Sites visitor view draws an empty state with an icon, an explanation and a Sign in link for a signed-out reader. A node lets it do that without LiveSite learning about sign-in, and leaving the prop out keeps the plain note for every other host.
   **Approved**: pending
 
+- **Decision**: An empty part draws what the host passes in `renderEmptyPart`, and nothing without it; the package has no words of its own for missing data.
+  **Rationale**: The former placeholder, "<Element type>: waiting for data", named an internal type, told a manager nothing about how to fix it and showed visitors a hole (adh-sites-ui redesign, 2026-12-03). Only the host knows who is reading and how this site is fed: the Sites manager view draws the part's name in a visitor's words and its push commands, and a visitor's page passes nothing, so the part is left out.
+  **Approved**: yes
+
+- **Decision**: A `title` or `subtitle` with no text draws the site's own title or description.
+  **Rationale**: Every template carried demo text in these elements and a new site kept it, so a site named "testing 123" opened under "Narratives run notes". Drawing the site's own text makes a rename in Settings rename the page heading, with nothing to keep in step.
+  **Approved**: yes

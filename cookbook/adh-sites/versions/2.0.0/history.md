@@ -1,0 +1,10 @@
+
+| Version | Date | Author | Summary |
+|---------|------|--------|---------|
+| 2.0.0 | 2026-12-02 | Mike Fullerton | Wizard keeps one size on every step and scrolls its body; step track reads Arrange; Done snippets wrap; push commands built from the new site alone (placeholders, Markdown heredoc), never template sample data |
+| 1.4.0 | 2026-12-02 | Mike Fullerton | Add named-ecosystem-scope: a host may open Sites on one named ecosystem (a product's Sites row), as its manager; vector adh-sites-079 |
+| 1.3.0 | 2026-12-01 | Mike Fullerton | Phase 10: the visitor view (AdhSitesVisitorFeature: owner header, active-site cards, slim site bar, one not-available state with Sign in when signed out), useSitesNow and the shared siteDisplayName (vectors 070-077) |
+| 1.2.0 | 2026-12-01 | Mike Fullerton | Phase 9: the new site wizard and template gallery, the arranger and prop editor, document edits, slug rules (reserved set built on RESERVED_SITE_SLUGS), push commands, the layout view and Edit layout, the Files card, shared access fields, New site enabled for managers, and the new and layout path views |
+| 1.1.1 | 2026-12-01 | Mike Fullerton | Point the review-fix vectors 028-033 at their tests |
+| 1.1.0 | 2026-12-01 | Mike Fullerton | Review fixes: reserved slugs refused in settings, seed-diffed form, refetch errors inline, empty-state write error, shared template, tone and sweep-step helpers |
+| 1.0.0 | 2026-12-01 | Mike Fullerton | Initial ingredient for the ADH Sites phase 8 feature |

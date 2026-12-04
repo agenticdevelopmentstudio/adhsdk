@@ -5988,6 +5988,12 @@
       "path": "integrations/service/mail-command-support",
       "rdid": "adhsdk.ingredient.integrations.service.mail-command-support"
     },
+    "3dadb531-590c-421d-910b-7b1363b54a6d": {
+      "implementations": [],
+      "kind": "recipe",
+      "path": "ui/blocks/settings-dialog",
+      "rdid": "adhsdk.recipe.ui.blocks.settings-dialog"
+    },
     "3dc693ab-28e4-4624-9b2d-8dc81f81e037": {
       "implementations": [
         {
@@ -24416,6 +24422,12 @@
       "kind": "ingredient",
       "path": "registry-profile/service-list",
       "rdid": "adhsdk.ingredient.registry-profile.service-list"
+    },
+    "fe16d4e0-8d92-4c13-a273-2abadb1707c2": {
+      "implementations": [],
+      "kind": "recipe",
+      "path": "ui/blocks/multi-step-dialog",
+      "rdid": "adhsdk.recipe.ui.blocks.multi-step-dialog"
     },
     "fe798f91-076e-41fc-9713-907b744c5539": {
       "implementations": [

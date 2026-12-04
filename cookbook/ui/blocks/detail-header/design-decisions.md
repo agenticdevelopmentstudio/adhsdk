@@ -23,3 +23,6 @@
 **Rationale**: The source says the stack that owns the view owns these, so no pane below can displace them, and a server-rendered node arrives as a child of a client component, which React flagged as a keyless list child when it sat bare beside the two slots.
 **Approved**: pending
 
+**Decision**: The title row holds only the title, the stack's actions, API and help; Close, Save, Discard and state controls stay out of it.
+**Rationale**: Each pane had begun hoisting its own controls into the title row, so the row meant something different in every feature and crowded the title. Record actions now live in the button bar directly under the row, and save or discard belongs to the editor or the dialog that owns the draft.
+**Approved**: yes

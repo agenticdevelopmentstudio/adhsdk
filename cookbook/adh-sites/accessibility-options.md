@@ -1,7 +1,6 @@
 
 | Option | Behavior |
 |--------|----------|
-| Reduce Motion | Not applicable: the feature adds no animation of its own; the disclosure, menus and dialogs are the shared components'. |
+| Reduce Motion | Not applicable: the feature adds no animation of its own; menus and dialogs are the shared components'. |
 | Increase Contrast | Deferred to the theme and the `apt-*` tokens; see the open question on `token-contrast`. |
-| Differentiate Without Color | The state badge and state control carry the state's word beside its colour; lifespan text carries its words with the tone; the rail's state dot is decorative and the sublabel repeats the state in words. |
-
+| Differentiate Without Color | The rail's state icon is a filled dot for active and a pause mark for inactive, and is named; the summary line says the state in words; lifespan text carries its words with the tone; a settings section's error dot is named, beside the field's own error text. |

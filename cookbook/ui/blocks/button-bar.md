@@ -2,11 +2,11 @@
 id: 81db83fc-b30c-4ba3-b4d5-572dc8b4e335
 title: "Button Bar"
 type: ingredient
-version: 1.1.2
+version: 1.2.0
 status: review
 language: en
 created: 2026-09-22
-modified: 2026-11-14
+modified: 2026-12-03
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -52,6 +52,13 @@ The Button Bar is a recessed toolbar used for editing actions. It renders either
 - **class-override**: Component MUST accept a `className` prop that is merged with the base styling.
 - **invoke-callbacks**: The component MUST invoke `actions.onCreate()`, `actions.onCancel()`, `actions.onSave()`, or `actions.onDelete()` when the respective button is clicked, and MUST NOT invoke a callback while its button is disabled.
 
+### Where a button bar is used
+
+- **view-panes-have-a-bar**: A detail that offers actions on its record MUST put them in a button bar, as labelled buttons, whether the detail is an editor or a view. They MUST NOT go in the title row ([adhsdk.ingredient.ui.blocks.detail-header](cookbook:7185bc91-0646-44c0-b4ea-e59e39946623), title-row-contents) and MUST NOT go in table rows. This extends the editor bar (Save / Cancel / Delete) to view panes.
+- **bar-under-title-row**: The bar MUST sit inside the detail pane, directly under its title row, as wide as the pane ([adhsdk.recipe.ui.blocks.hierarchical-topic-detail](cookbook:0bba1f5b-bc8d-4f76-b1c9-329b627f7ee8), place-button-bar-under-title-row).
+- **settings-at-the-right**: A view pane whose record has settings that open as a dialog MUST put its "Settings…" button at the right end of the bar, after the spacer; the record's other actions sit at the left.
+- **ellipsis-opens-more**: A bar button whose action asks for more before it acts (a dialog, a confirmation, a file picker) MUST end its label with an ellipsis ("Settings…", "Clear…", "Delete…", "Upload…"); one that acts at once MUST NOT.
+- **row-actions-in-the-bar**: A table row MUST NOT carry icon-only buttons. Actions on rows MUST be labelled buttons in the pane's button bar that act on the selection: each is disabled while nothing it applies to is selected, and one that applies to a single row is disabled while more than one is selected. A destructive bar action on rows MUST confirm, naming how many rows it will change.
 ## Appearance
 
 - **Layout**: Horizontal flex layout, gap of 1 unit between children
@@ -127,6 +134,10 @@ The Button Bar is a recessed toolbar used for editing actions. It renders either
 | button-bar-033 | invoke-callbacks, disable-cancel-by-flag | User clicks Cancel button while it is disabled (`actions.canCancel` is `false`) | `actions.onCancel()` is NOT invoked |
 | button-bar-034 | invoke-callbacks, disable-delete-by-flag | User clicks Delete button while it is disabled (`actions.canDelete` is `false`) | `actions.onDelete()` is NOT invoked |
 | button-bar-035 | delete-button | Render with `actions` that omits `onDelete` and `showDelete={true}` | Delete button does not render |
+| button-bar-036 | view-panes-have-a-bar | A view pane (not an editor) whose record offers actions | The actions render as labelled buttons in the bar under the title row; none render in the title row or in table rows |
+| button-bar-037 | bar-under-title-row | A detail on the shared host with a bar | The bar is inside the detail pane, directly under the title row, as wide as the pane |
+| button-bar-038 | settings-at-the-right, ellipsis-opens-more | A view pane with Deactivate and Settings… | Deactivate sits at the left; "Settings…" sits at the right after the spacer; only labels that open something end in an ellipsis |
+| button-bar-039 | row-actions-in-the-bar | A table with two rows selected and bar actions "Open" (one row) and "Delete…" (any) | No row draws an icon-only button; "Open" is disabled; "Delete…" is enabled and its confirmation names two rows |
 ## Edge Cases
 
 - **Missing `actions` and no `children`**: If neither `actions` nor `children` is provided, the toolbar renders with only the border, background, and padding applied; no buttons or content. This is not an error state; it is a valid composition for a pane that implements its own button logic elsewhere. Behavior: MUST render an empty recessed bar.
@@ -240,6 +251,10 @@ Not applicable: The component does not emit logs. Logging (if needed) is the res
 **Decision**: Leave the Create button enabled while `actions.saving` is `true`.
 **Rationale**: The source applies the busy term only to Delete, Cancel and Save, and Create does not depend on the draft state that `canSave` describes. Because Create can still act while a save is in flight, the consumer is responsible for deciding what `onCreate` does then (for example, ignoring it until the save settles).
 **Approved**: pending
+
+**Decision**: View panes get a button bar too, and row actions move into it as labelled buttons acting on the selection.
+**Rationale**: Actions scattered across title rows, header switches and per-row icons were each discovered separately and read differently in every feature. One labelled bar under the title row is where a reader looks for what they can do with the record; icon-only row buttons had no visible name and hid what they did (principle-of-least-astonishment).
+**Approved**: yes
 ## Compliance
 
 | Check | Status | Category |
@@ -264,3 +279,4 @@ Statuses rest on the source as documented above: every preset button always pair
 | 1.1.0 | 2026-09-22 | Mike Fullerton | Lint pass: renamed every requirement to subject-only kebab-case with no `must-` prefix; moved Lucide/Tailwind/DOM implementation specifics out of Behavioral Requirements and Conformance Test Vectors into the Web/React Platform Note; added the `ButtonBarActions` field table (required/optional/defaults); added the `save-disabled-styling` variant swap and unified the Delete/Save variant wording between requirements and vectors; fixed the Rapid-clicks edge case's `saving={false}`/`saving={true}` typo; corrected wrong native Platform Note APIs (UIKit/SwiftUI toolbar-role claims, SwiftUI HStack/VStack mismatch, WinUI `ColumnSpacing`, `KeyboardAccelerator`) and removed invented spinner/keyboard-shortcut behavior the source does not implement; reformatted Design Decisions into Decision/Rationale/Approved entries; built the Compliance table against the real catalog; corrected Localization to show only `createLabel` as consumer-injectable; added Button's domain to `depends-on`; fixed test-vector-to-requirement mapping, removed duplicate vectors, and added vectors for the separator, spacer, empty bar, and disabled-click cases; softened the Reduce Motion claim to match the Button recipe's own posture. |
 | 1.1.1 | 2026-09-25 | Mike Fullerton | Create is never disabled while saving; requirement renamed create-not-disabled-while-saving, States/button-bar-019/saving row corrected. Added best-practices compliance rows (separation-of-concerns: passed, unit-test-coverage: passed). |
 | 1.1.2 | 2026-11-14 | Mike Fullerton | Lint fixes: corrected the rapid-click edge case, Create-while-saving requirement and Design Decision, touch-target and toolbar keyboard notes (keyboard-navigable now partial), WinUI note, vector props, and added vectors 032-035. |
+| 1.2.0 | 2026-12-03 | Mike Fullerton | Where a button bar is used: view panes put their record actions in a labelled bar under the title row; Settings… at the right; row actions are labelled bar buttons acting on the selection, never icon-only row buttons |

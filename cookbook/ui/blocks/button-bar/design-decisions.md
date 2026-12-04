@@ -14,3 +14,7 @@
 **Decision**: Leave the Create button enabled while `actions.saving` is `true`.
 **Rationale**: The source applies the busy term only to Delete, Cancel and Save, and Create does not depend on the draft state that `canSave` describes. Because Create can still act while a save is in flight, the consumer is responsible for deciding what `onCreate` does then (for example, ignoring it until the save settles).
 **Approved**: pending
+
+**Decision**: View panes get a button bar too, and row actions move into it as labelled buttons acting on the selection.
+**Rationale**: Actions scattered across title rows, header switches and per-row icons were each discovered separately and read differently in every feature. One labelled bar under the title row is where a reader looks for what they can do with the record; icon-only row buttons had no visible name and hid what they did (principle-of-least-astonishment).
+**Approved**: yes

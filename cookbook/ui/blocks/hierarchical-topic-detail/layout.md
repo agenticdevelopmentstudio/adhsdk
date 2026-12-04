@@ -37,9 +37,10 @@
   by side and pushing the detail aside. In **narrow** mode a rail is instead the full-width pane (bar selection, a
   top-left Back, no cover/resize affordances).
 - **Detail pane**: `bg-apt-surface`, flexible width with a minimum (horizontal scroll
-  below it), fills height; its leaf's action bar (Save/Cancel/Delete, and Back when drilled) renders at the top of the
-  pane — never a separate centered title, since the full-width breadcrumb already names the pane — with a
-  right-justified help icon. Colour only via `apt-*` tokens; no raw hex; no `!important`.
+  below it), fills height; top to bottom it is the title row, then the button bar
+  (the stack's `toolbar`, or a leaf editor's Save/Cancel/Delete and Back when drilled), directly under the title row
+  and only as wide as the pane, then the body. The title row holds only the title, the stack's actions, API and help;
+  a pane with no bar draws nothing between the title row and the body. Colour only via `apt-*` tokens; no raw hex; no `!important`.
 - **Breadcrumb**: `bg-apt-nav`, mono `text-xs`, `›` separators, ancestor crumbs are
   buttons, current crumb `aria-current` in `apt-gold`; help button right-justified.
 
