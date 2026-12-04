@@ -141,7 +141,9 @@ describe('LiveSite', () => {
     expect(screen.getByText('Nothing yet')).toBeInTheDocument();
     expect(container.querySelector('[data-site-scope]')).toBeNull();
 
-    useSiteFeed.mockReturnValue(feed({ status: 'ready', site: SALES, data: { other: 1 } }));
+    useSiteFeed.mockReturnValue(
+      feed({ status: 'ready', site: SALES, data: { sales: { labels: ['a'], series: [{ name: 'n', values: [1] }] } } }),
+    );
     rerender(<LiveSite target={TARGET} unfed={<p>Nothing yet</p>} />);
     expect(screen.queryByText('Nothing yet')).toBeNull();
     expect(container.querySelector('[data-site-scope]')).not.toBeNull();
@@ -156,20 +158,52 @@ describe('LiveSite', () => {
     expect(screen.queryByText('Nothing yet')).toBeNull();
   });
 
-  it('keeps the skeleton, not the unfed slot, until the logs and files are in', () => {
-    useSiteFeed.mockReturnValue(feed({ status: 'ready', site: SALES, filesLoaded: false }));
-    const { container } = render(<LiveSite target={TARGET} unfed={<p>Nothing yet</p>} />);
+  // A page that binds `sales` and shows the `build` log stream.
+  const SALES_AND_BUILD: AdhSiteRecord = {
+    ...SITE,
+    document: {
+      schemaVersion: 1,
+      root: ['c', 'l'],
+      elements: {
+        c: { type: 'chart', props: { labels: { $data: '/sales/labels' }, series: { $data: '/sales/series' } } },
+        l: { type: 'log-stream', props: { stream: 'build' } },
+      },
+    },
+  };
+
+  it('keeps the skeleton, not the unfed slot, until the logs are in for a page that shows a log stream', () => {
+    useSiteFeed.mockReturnValue(feed({ status: 'ready', site: SALES_AND_BUILD, logsLoaded: false }));
+    const { container, rerender } = render(<LiveSite target={TARGET} unfed={<p>Nothing yet</p>} />);
     expect(screen.queryByText('Nothing yet')).toBeNull();
     expect(container.querySelector('[aria-busy="true"]')).not.toBeNull();
+    // A page that shows no log stream does not wait on the logs, and no page waits on the files.
+    useSiteFeed.mockReturnValue(feed({ status: 'ready', site: SALES, logsLoaded: false, filesLoaded: false }));
+    rerender(<LiveSite target={TARGET} unfed={<p>Nothing yet</p>} />);
+    expect(screen.getByText('Nothing yet')).toBeInTheDocument();
   });
 
-  it('counts a log line or a file as pushed', () => {
+  it('counts only what the page reads as pushed: its keys and its log streams, never a file (site-renderer-083)', () => {
     const line = { seq: 1, kind: 'info', text: 'go', at: null } as AdhSiteFeed['logs'][string][number];
-    useSiteFeed.mockReturnValue(feed({ status: 'ready', site: SALES, logs: { main: [line] } }));
-    const { rerender } = render(<LiveSite target={TARGET} unfed={<p>Nothing yet</p>} />);
+    const view = () => <LiveSite target={TARGET} unfed={<p>Nothing yet</p>} />;
+    // A key the page never binds, a line on another stream, and a file feed none of its parts.
+    useSiteFeed.mockReturnValue(
+      feed({
+        status: 'ready',
+        site: SALES_AND_BUILD,
+        data: { other: 1 },
+        logs: { main: [line], build: [] },
+        files: { 'a.png': 'https://x/a.png' },
+      }),
+    );
+    const { rerender } = render(view());
+    expect(screen.getByText('Nothing yet')).toBeInTheDocument();
+    // A line on the stream it shows does.
+    useSiteFeed.mockReturnValue(feed({ status: 'ready', site: SALES_AND_BUILD, logs: { build: [line] } }));
+    rerender(view());
     expect(screen.queryByText('Nothing yet')).toBeNull();
-    useSiteFeed.mockReturnValue(feed({ status: 'ready', site: SALES, files: { 'a.png': 'https://x/a.png' } }));
-    rerender(<LiveSite target={TARGET} unfed={<p>Nothing yet</p>} />);
+    // So does a key it binds, even one whose value is null.
+    useSiteFeed.mockReturnValue(feed({ status: 'ready', site: SALES_AND_BUILD, data: { sales: null } }));
+    rerender(view());
     expect(screen.queryByText('Nothing yet')).toBeNull();
   });
 

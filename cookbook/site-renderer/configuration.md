@@ -20,7 +20,7 @@ LiveSite props:
 | `target` | `AdhSiteTarget \| null` | required | The site to show, passed to `useSiteFeed`. Null shows the skeleton until the caller knows which site it is. |
 | `className` | `string` | undefined | Applied to the skeleton container, each note and the SiteRenderer scope container. |
 | `renderEmptyPart` | `(part: SiteEmptyPart) => ReactNode` | undefined | Passed to SiteRenderer as it is. |
-| `unfed` | `ReactNode` | undefined | Drawn in place of the page when the page reads data and nothing has been pushed to the site (no data key, no log line, no file), once the feed's logs and files have loaded; the skeleton draws until they have. Not given, or on a page with no part that reads data, the page draws. |
+| `unfed` | `ReactNode` | undefined | Drawn in place of the page when the page reads data and nothing has been pushed to what it reads (none of the data keys it binds, no line on a log stream it shows; a file never counts), once the feed's logs have loaded for a page that shows a log stream; the skeleton draws until they have. Not given, or on a page with no part that reads data, the page draws. |
 | `noPage` | `ReactNode` | undefined | Drawn as it is instead of the default `This site has no page yet.` note when the site has nothing to draw: its document is not a page, or its `root` names no element. Not given, the default note draws. |
 | `gone` | `ReactNode` | undefined | Drawn as it is instead of the default `This site is not available.` note when the feed is gone (a site the reader may not see, or one that does not exist). Not given, the default note draws. |
 
