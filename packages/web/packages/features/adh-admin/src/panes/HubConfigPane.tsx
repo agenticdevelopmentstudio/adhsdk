@@ -185,7 +185,8 @@ export function HubConfigPane(): null {
 /**
  * One group of Hub Config, the page at `/hub-config/<page>`: that group's settings in registry
  * order, searchable and filterable by State, each opening the edit dialog. The whole list is one
- * query shared by every group's page, so moving between groups refetches nothing.
+ * query shared by every group's page: moving between groups reads it from the cache, and fetches
+ * it again only once it is older than the admin query's stale time.
  */
 export function HubConfigGroupPane({
   page,
