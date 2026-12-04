@@ -1314,7 +1314,8 @@ export function TopicRail({
   // over an empty rail (Mike, 2026-12-04: "it should use as much vertical space as it has
   // available"). The box that clips the rows (a cascade's child menu hugs its rows,
   // `overflow-hidden`) is still the floor: past it the last options were out of reach, where no
-  // scrollbar could bring them back. Measured again when the window resizes, since the room is
+  // scrollbar could bring them back; the window's bottom is the floor when that comes first.
+  // Measured again when the window resizes, since the room is
   // now the only cap. A box with no layout (jsdom) measures nothing and leaves the list uncapped.
   const suggestionsOpen = searchOpen && suggestions.length > 0
   useLayoutEffect(() => {
@@ -1323,7 +1324,9 @@ export function TopicRail({
     const fit = () => {
       let clip = list.parentElement
       while (clip && getComputedStyle(clip).overflowY === "visible") clip = clip.parentElement
-      const floor = clip ? clip.getBoundingClientRect().bottom : window.innerHeight
+      // The clip box may itself run below the window (a page that scrolls): the window's own
+      // bottom is then the floor, or the list's last options would sit off screen.
+      const floor = Math.min(clip ? clip.getBoundingClientRect().bottom : Infinity, window.innerHeight)
       const room = floor - list.getBoundingClientRect().top
       list.style.maxHeight = room > 0 ? `${Math.floor(room)}px` : ""
     }
