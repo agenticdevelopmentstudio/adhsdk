@@ -1,6 +1,6 @@
 {
   "name": "@adh-sdk/site-template",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "The content-site frame: a window-tall hero, the scrolling bands, the burger drawer and bitbag, built on the landing kit. A site supplies its copy and its custom slots.",
   "license": "Apache-2.0",
   "type": "module",
