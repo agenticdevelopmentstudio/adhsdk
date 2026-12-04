@@ -497,11 +497,12 @@ export function LoginCard({
       () => centralTokenLogin({ ...target, token: trimmedToken }),
       target,
       tokenRefusedLabel,
-      // Every refusal (unknown, expired, revoked, scoped, the flag off) is the one
-      // message, so the card says no more than the AS does about which it was. A 5xx or a
-      // network failure is not a refusal and keeps its own message.
+      // Every refusal (unknown, expired, revoked, scoped: a 401; the flag off: a 403) is the
+      // one message, so the card says no more than the AS does about which it was. Anything
+      // else is not about the token and keeps its own message: a 429, a 400 for a bad
+      // client or return, a 5xx, a network failure.
       (err) =>
-        err instanceof AuthHttpError && err.status < 500
+        err instanceof AuthHttpError && (err.status === 401 || err.status === 403)
           ? tokenRefusedLabel
           : err instanceof Error
             ? err.message
