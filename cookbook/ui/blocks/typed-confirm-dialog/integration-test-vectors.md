@@ -1,5 +1,5 @@
 
-The unit test is `packages/web/packages/ui/src/__tests__/typedConfirmDialog.test.tsx`, which asserts tcd-002, tcd-004, tcd-010 and tcd-014. tcd-021 is asserted by `deleteEntitySection.test.tsx`, and tcd-008 and tcd-022 by the browser spec `e2e/dialog-blocks.spec.ts`. The other vectors are derived from the code paths, not from a named test.
+The unit test is `packages/web/packages/ui/src/__tests__/typedConfirmDialog.test.tsx`, which asserts tcd-002, tcd-004, tcd-010 and tcd-014. `deleteEntitySection.test.tsx` drives the dialog through DeleteEntitySection and asserts tcd-003 and tcd-005 (T5), tcd-006 (T7), tcd-007 (T6), tcd-008 (T17), tcd-009 (T8), tcd-011 (T16) and tcd-021 (T20). The browser spec `e2e/dialog-blocks.spec.ts` asserts tcd-005, tcd-007 (its log reads "deleted closed"), tcd-008, the Escape half of tcd-009, and tcd-022. The other vectors (tcd-001, tcd-012, tcd-013 and tcd-015 to tcd-020) are derived from the code paths, not from a named test.
 
 | ID | Requirements | Input | Expected |
 |----|-------------|-------|----------|
