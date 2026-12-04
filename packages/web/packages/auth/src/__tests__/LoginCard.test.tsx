@@ -686,8 +686,10 @@ describe('LoginCard token sign-in', () => {
     const field = tokenField()
     expect(field.type).toBe('password')
     expect(field.className).toContain('auth-card__input--mono')
-    expect(field.getAttribute('autocomplete')).toBe('off')
-    // The fleet's opt-out (@adh-sdk/ui lib/autofill): autocomplete="off" alone moves no manager.
+    // Defensive: the browser's own manager ignores "off" on a password field, so the field
+    // names new-password, which it never fills with the saved site password.
+    expect(field.getAttribute('autocomplete')).toBe('new-password')
+    // The fleet's opt-out (@adh-sdk/ui lib/autofill): autocomplete alone moves no extension.
     for (const attr of ['data-1p-ignore', 'data-lpignore', 'data-bwignore', 'data-protonpass-ignore']) {
       expect(field.hasAttribute(attr)).toBe(true)
     }

@@ -691,13 +691,16 @@ export function LoginCard({
           <label htmlFor="auth-token" className="auth-card__label">{tokenLabel}</label>
           {/* Masked, and no password manager may fill or save it: a token is not this
               site's password, and a manager that offered to save one would keep a
-              credential that signs in as the person. The full opt-out is the fleet's
-              (@adh-sdk/ui lib/autofill), spread first so the field's own props win. */}
+              credential that signs in as the person. The extensions' opt-out is the
+              fleet's (@adh-sdk/ui lib/autofill), spread first so the field's own props win.
+              The browser's own manager ignores autocomplete="off" on a password field, so
+              this names `new-password` defensively, as IntegrationDetail does: the browser
+              then never offers the saved site password here or reads the field as it. */}
           <input
             {...noAutofillProps}
             id="auth-token"
             type="password"
-            autoComplete="off"
+            autoComplete="new-password"
             spellCheck={false}
             autoCapitalize="off"
             autoCorrect="off"
