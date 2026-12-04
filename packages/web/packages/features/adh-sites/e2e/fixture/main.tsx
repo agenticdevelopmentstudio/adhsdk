@@ -1,9 +1,11 @@
 /**
- * The host the Sites flow specs open: ONE real pane (Data, Files or Archived), or a site's settings
- * dialog, inside the Sites scope, over the real data tier and the toolkit query client. Nothing is mocked here; the spec
- * answers every `/api/ecosystem/sites/eco-1/...` call the pane makes with `page.route`.
+ * The host the Sites flow specs open: ONE real pane (Data, Files or Archived), a site's settings
+ * dialog, a site's Page topic (`page`: the live page as its manager sees it), or the visitor's site
+ * (`visitor`: `AdhSitesVisitorFeature` on `/acme/sites/narratives-run`, signed out), inside the
+ * Sites scope, over the real data tier and the toolkit query client. Nothing is mocked here; the
+ * spec answers every `/api/...` call the pane makes with `page.route`.
  *
- *   ?pane=data|files|archived|settings
+ *   ?pane=data|files|archived|settings|page|visitor
  *
  * The site is `narratives-run` in ecosystem `eco-1`. Every navigation the pane asks for is written
  * into `output[name="navigated"]`, so a spec can read it.
@@ -11,10 +13,12 @@
 import { StrictMode, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { ToolkitQueryProvider } from "@adh-sdk/data/query";
+import { AdhSitesVisitorFeature } from "../../src/AdhSitesVisitorFeature";
 import { ArchivedSitesPane } from "../../src/ArchivedSitesPane";
 import { SiteDataPane } from "../../src/SiteDataPane";
 import { SiteFilesPane } from "../../src/SiteFilesPane";
 import { SiteSettingsDialog } from "../../src/SiteSettingsDialog";
+import { SiteViewPane } from "../../src/SiteViewPane";
 import { SitesScopeContext, type SitesScopeValue } from "../../src/sites-scope";
 import type { SitesView } from "../../src/sites-path";
 import "./fixture.css";
@@ -45,6 +49,15 @@ function Host() {
             <ArchivedSitesPane />
           ) : pane === "settings" ? (
             <SiteSettingsDialog slug="narratives-run" />
+          ) : pane === "page" ? (
+            <SiteViewPane slug="narratives-run" />
+          ) : pane === "visitor" ? (
+            <AdhSitesVisitorFeature
+              owner="acme"
+              path={["narratives-run"]}
+              navigate={(segments) => setNavigated(JSON.stringify(segments))}
+              signInHref="/sign-in"
+            />
           ) : (
             <SiteDataPane slug="narratives-run" />
           )}
