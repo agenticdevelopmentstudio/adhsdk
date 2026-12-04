@@ -30,6 +30,7 @@
 
 import { hydrate, type Query, type QueryClient, type QueryKey, type StaleTime } from "@tanstack/react-query";
 import {
+  persistQueryClientSave,
   persistQueryClientSubscribe,
   type PersistedClient,
   type Persister,
@@ -383,7 +384,7 @@ function startRun(): void {
     .catch(() => {})
     .then(() => {
       if (!r.live) return;
-      r.unsubscribe = persistQueryClientSubscribe({
+      const props = {
         queryClient: client,
         persister: r.persister,
         buster,
@@ -391,7 +392,15 @@ function startRun(): void {
           shouldDehydrateQuery: shouldPersistQuery,
           shouldDehydrateMutation: () => false,
         },
-      });
+      };
+      r.unsubscribe = persistQueryClientSubscribe(props);
+      // The subscription hears only changes from here on, and a query that settled while the
+      // restore was in flight (or before persistence was configured) changed before it. Save once
+      // now, so that data is kept even if nothing else changes this session. Skipped when nothing
+      // in memory would be persisted, so a run with no data writes no empty entry.
+      if (client.getQueryCache().getAll().some((q) => shouldPersistQuery(q))) {
+        void persistQueryClientSave(props).catch(() => {});
+      }
     });
 }
 
