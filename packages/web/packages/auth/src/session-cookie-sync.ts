@@ -67,7 +67,8 @@ let unsubscribe: (() => void) | null = null
 // Single flight: one request at a time, so the route sees them in order. A change that lands
 // while one is in flight only marks `pending`, and the sync runs again (reading the CURRENT
 // token) when the request settles. `generation` moves on every reconfigure, so a request begun
-// under an earlier configuration never writes the marker.
+// under an earlier configuration never writes the marker; within one, a POST writes it only when
+// the stored token still carries the `exp` it sent.
 let inFlight = false
 let pending = false
 let generation = 0
@@ -89,6 +90,13 @@ type Trigger = 'change' | 'start'
 interface SyncRules {
   start: boolean
   change: boolean
+}
+
+/** The stored access token's `exp` (seconds) as the marker writes it, or null without one. */
+function currentExp(): string | null {
+  const token = readTokens()?.accessToken ?? null
+  const expMs = token ? tokenExpiresAtMs(token) : null
+  return expMs === null ? null : String(expMs / 1000)
 }
 
 async function syncOnce(path: string, rules: SyncRules, gen: number): Promise<void> {
@@ -125,9 +133,11 @@ async function syncOnce(path: string, rules: SyncRules, gen: number): Promise<vo
         { syncStatus: res.status },
       )
     }
-    // Only the newest outcome writes the marker: a newer configuration, or a newer token that
-    // arrived while this one was in flight (it re-runs below), owns it instead.
-    if (gen === generation && !pending) writeMarker(exp)
+    // Only the newest outcome writes the marker: a newer configuration, or a token with another
+    // `exp` that arrived while this one was in flight (it re-runs below), owns it instead. A change
+    // that kept this `exp` (a refresh) still lets it be written, so the re-run finds it recorded
+    // and sends nothing, rather than POSTing the same token again.
+    if (gen === generation && currentExp() === exp) writeMarker(exp)
     return
   }
 

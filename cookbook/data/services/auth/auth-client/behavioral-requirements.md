@@ -563,9 +563,12 @@ the server. Nothing here changes a site that does not turn it on.
   `exp` is stored, whatever the marker says, because script cannot see an
   HttpOnly cookie the user or the browser removed. It MUST write the new
   `exp` to the marker only after a 2xx POST answered `X-Hub-Session: set`
-  that no later change has overtaken; `cleared` records nothing, and a 2xx
-  with no such header is reported as a failure and records nothing. A
-  refresh that keeps a recorded `exp` MUST send nothing.
+  while the stored token still carries the `exp` it sent (a change to
+  another token or to no session overtakes it; a refresh that kept the
+  `exp` does not); `cleared` records nothing, and a 2xx with no such header
+  is reported as a failure and records nothing. A refresh that keeps a
+  recorded `exp` MUST send nothing, including one that landed while that
+  `exp`'s POST was in flight.
 - **session-cookie-sync-delete**: when the session ends (no token, or a
   token with no `exp`), the sync MUST set the marker to `clear-pending` and
   send a DELETE with `keepalive`, so it survives a page that is unloading,

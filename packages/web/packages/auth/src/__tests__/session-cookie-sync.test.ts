@@ -166,6 +166,25 @@ describe('configureSessionCookieSync', () => {
     expect(localStorage.getItem(MARKER)).toBe('5600')
   })
 
+  it('records the exp when a refresh that keeps it lands mid-flight, and POSTs once', async () => {
+    let releaseFirst: (r: Response) => void = () => {}
+    fetchMock.mockImplementationOnce(
+      () => new Promise<Response>((resolve) => {
+        releaseFirst = resolve
+      }),
+    )
+    stop = configureSessionCookieSync({ path: PATH })
+    signIn(2000)
+    await flush()
+    signIn(2000) // a refresh with the same exp, while the POST is in flight
+    await flush()
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    releaseFirst(setAnswer())
+    await flush()
+    expect(methods()).toEqual(['POST'])
+    expect(localStorage.getItem(MARKER)).toBe('2000')
+  })
+
   it('syncs once at start when the marker is missing', async () => {
     signIn(2000) // signed in before the sync existed
     stop = configureSessionCookieSync({ path: PATH })
