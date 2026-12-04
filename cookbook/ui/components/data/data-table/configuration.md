@@ -16,6 +16,7 @@
 | `autoSizeColumns` | `boolean` | `false` | Size columns to widest cell and allow user resizing. |
 | `columnWidthsKey` | `string?` | — | Persist dragged column widths under this localStorage key. |
 | `reorder` | `DataTableReorder?` | — | Enable row reordering via drag-and-drop. |
+| `selectionMode` | `"single" \| "multiple"` | `"multiple"` | How many rows a selectable table may hold selected; `"single"` keeps it to the row the user acted on and drops Select all (**single-selection-mode**). |
 | `showSelectionCheckboxes` | `boolean` | `false` | Show a leading checkbox column (only if selectable). |
 | `describeRow` | `(row: T) => string`? | — | Accessible label for a row (used in checkboxes and drag announcements). |
 | `groupBy` | `(row: T) => string`? | — | A row's group label. A header row goes in before each change of label; rows stay in the given order, so the caller orders them by group. Overrides `reorder`. |

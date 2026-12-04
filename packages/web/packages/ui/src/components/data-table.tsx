@@ -67,6 +67,16 @@ export interface DataTableProps<T> {
    *  aria-selected, so in-cell controls own the interaction. */
   selectedIds?: Set<string>
   onSelectionChange?: (ids: Set<string>) => void
+  /** How many rows a selectable table may hold selected. `"multiple"` (the default) wires
+   *  shift-click ranges, alt-click adds and the header's Select all. `"single"` keeps the
+   *  selection to the row the user acted on: a shift-click, an alt-click or a shift-arrow selects
+   *  that one row, Space or its checkbox selects it (or clears it when it is the selected row), and
+   *  the header has no Select all.
+   *
+   *  It lives HERE rather than in each caller because only the table knows which row a gesture
+   *  targeted: a caller narrowing the multi-row set it is handed cannot tell a shift-click's
+   *  clicked row from the anchor's neighbour, and a Select all names no row at all. */
+  selectionMode?: "single" | "multiple"
   /** OPEN this row — double-click, or Enter on the focused row.
    *
    *  Selecting and opening are different acts, and without this prop a table has to pick one:
@@ -185,7 +195,7 @@ function readWidths(key: string | undefined): ColumnWidths {
 }
 
 export function DataTable<T>({
-  columns, rows, getRowId, selectedIds = NO_SELECTION, onSelectionChange, onRowActivate,
+  columns, rows, getRowId, selectedIds = NO_SELECTION, onSelectionChange, selectionMode = "multiple", onRowActivate,
   sort, onSortChange, emptyLabel = "No items.", loading = false, ariaLabel, className,
   autoSizeColumns = false, columnWidthsKey, reorder: reorderProp, showSelectionCheckboxes = false,
   describeRow, groupBy,
@@ -194,6 +204,7 @@ export function DataTable<T>({
   // reordering one, so everything below reads this and never learns grouping exists.
   const reorder = groupBy ? undefined : reorderProp
   const selectable = onSelectionChange != null
+  const single = selectionMode === "single"
   const baseId = React.useId()
   const anchorRef = React.useRef<string | null>(null)
   const ids = React.useMemo(() => rows.map(getRowId), [rows, getRowId])
@@ -215,7 +226,8 @@ export function DataTable<T>({
     width: "2.75rem",
     // Nothing to widen, and a drag handle on a 44px column is mostly a way to break it.
     resizable: false,
-    header: (
+    // A single-select table has no "all" to select: the header cell stays empty.
+    header: single ? null : (
       <Checkbox
         aria-label="Select all"
         checked={allSelected}
@@ -293,13 +305,16 @@ export function DataTable<T>({
     onSelectionChange?.(new Set([id]))
   }
   function toggle(id: string): void {
-    const next = new Set(selectedIds)
+    // Single: a row not selected becomes the selection; the selected row clears it.
+    if (single && !selectedIds.has(id)) return selectOne(id)
+    const next = single ? new Set<string>([id]) : new Set(selectedIds)
     next.has(id) ? next.delete(id) : next.add(id)
     anchorRef.current = id
     setFocusedId(id)
     onSelectionChange?.(next)
   }
   function addToSelection(id: string): void {
+    if (single) return selectOne(id)
     if (selectedIds.has(id)) return
     const next = new Set(selectedIds)
     next.add(id)
@@ -308,6 +323,7 @@ export function DataTable<T>({
     onSelectionChange?.(next)
   }
   function range(toId: string): void {
+    if (single) return selectOne(toId)
     const anchor = anchorRef.current ?? toId
     const i = ids.indexOf(anchor)
     const j = ids.indexOf(toId)
@@ -518,6 +534,7 @@ export function DataTable<T>({
     ? {
         role: "grid" as const,
         tabIndex: 0,
+        "aria-multiselectable": !single,
         onKeyDown,
         onFocus: onGridFocus,
         "aria-activedescendant": focusedId ? rowDomId(focusedId) : undefined,

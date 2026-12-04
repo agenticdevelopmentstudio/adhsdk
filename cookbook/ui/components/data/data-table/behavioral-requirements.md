@@ -11,6 +11,7 @@
 - **selection-by-id**: The component MUST track selection by id (not row position) so it survives re-sorts and filters.
 - **onselectionchange-new-set**: Every selection edit MUST be reported via `onSelectionChange` with a new `Set` instance (the set is owned by the caller).
 - **pointer-no-focus-steal**: Pointer selection MUST NOT steal focus from an open editor elsewhere on the page.
+- **single-selection-mode**: With `selectionMode: "single"`, the selection MUST never hold more than one row, and it MUST be the row the gesture targeted: ⇧-click, ⌥/Alt-click and ⇧+↑/⇧+↓ MUST set the selection to exactly the clicked or newly focused row (as a plain click or arrow would); Space or a row's checkbox MUST select that row alone, or clear the selection when it is the selected row; the checkbox column header MUST hold no "Select all"; and the grid MUST carry `aria-multiselectable="false"` (`"true"` in the default `"multiple"` mode). A caller narrowing the multi-row set itself cannot do this, because the set does not say which row a ⇧-click targeted and a Select all names no row.
 
 ### Sorting
 
@@ -42,7 +43,7 @@ Whether reordering should be disabled while a sort or filter is in force is a ca
 ### Selection Checkboxes (`showSelectionCheckboxes`, opt-in)
 
 - **add-leading-checkbox-column**: When `showSelectionCheckboxes` is true and the table is selectable, the component MUST add a leading checkbox column that displays one checkbox per row.
-- **include-select-all**: The selection checkbox column header MUST include a "Select all" checkbox that toggles the selection state of every visible row (not other pages or filters). It is a plain boolean toggle, not tri-state: it is checked only when every row in the current `rows` array is selected, and clicking it in that state clears those rows and leaves selections outside the current `rows` untouched.
+- **include-select-all**: In the default `"multiple"` selection mode, the selection checkbox column header MUST include a "Select all" checkbox that toggles the selection state of every visible row (not other pages or filters). It is a plain boolean toggle, not tri-state: it is checked only when every row in the current `rows` array is selected, and clicking it in that state clears those rows and leaves selections outside the current `rows` untouched.
 - **label-checkboxes**: Each row's checkbox MUST have the accessible label `Select {name}`, where `{name}` comes from `describeRow(row)` if provided, otherwise from the row's first non-empty string field that is not the id, otherwise `row {id}`. Pass `describeRow` wherever a row has an obvious label; the field guess depends on object key order.
 - **checkbox-click-not-select-row**: Clicking a selection checkbox MUST NOT trigger the row's own selection handling; it MUST only toggle that row's checkbox.
 

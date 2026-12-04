@@ -571,6 +571,63 @@ describe('DataTable selection checkboxes', () => {
   })
 })
 
+describe('DataTable single selection', () => {
+  function Harness({ initial = [] as string[] }: { initial?: string[] }) {
+    const [selected, setSelected] = React.useState<Set<string>>(new Set(initial))
+    return (
+      <DataTable<Row>
+        ariaLabel="People"
+        columns={COLS}
+        rows={ROWS}
+        getRowId={(r) => r.id}
+        selectedIds={selected}
+        onSelectionChange={setSelected}
+        selectionMode="single"
+        showSelectionCheckboxes
+        describeRow={(r) => r.name}
+      />
+    )
+  }
+  const row = (name: string) => screen.getByText(name).closest('[role="row"]')!
+  const selectedNames = () =>
+    screen.getAllByRole('row').filter((r) => r.getAttribute('aria-selected') === 'true').map((r) => r.textContent)
+
+  it('a shift-click selects the clicked row, not a range or the anchor\'s neighbour', () => {
+    render(<Harness />)
+    fireEvent.click(row('Ada'))
+    fireEvent.click(row('Dirac'), { shiftKey: true })
+    expect(selectedNames()).toEqual(['Dirac'])
+  })
+
+  it('an alt-click replaces the selection with the clicked row', () => {
+    render(<Harness initial={['a']} />)
+    fireEvent.click(row('Curie'), { altKey: true })
+    expect(selectedNames()).toEqual(['Curie'])
+  })
+
+  it('shift-arrow moves the one selected row instead of extending it', () => {
+    render(<Harness />)
+    fireEvent.click(row('Ada'))
+    fireEvent.keyDown(screen.getByRole('grid'), { key: 'ArrowDown', shiftKey: true })
+    expect(selectedNames()).toEqual(['Babbage'])
+  })
+
+  it('a row checkbox selects that row alone, and unticks it again', () => {
+    render(<Harness initial={['a']} />)
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Select Curie' }))
+    expect(selectedNames()).toEqual(['Curie'])
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Select Curie' }))
+    expect(selectedNames()).toEqual([])
+  })
+
+  it('shows no Select all and says the grid is not multi-selectable', () => {
+    render(<Harness />)
+    expect(screen.queryByRole('checkbox', { name: 'Select all' })).toBeNull()
+    expect(screen.getAllByRole('checkbox')).toHaveLength(ROWS.length)
+    expect(screen.getByRole('grid').getAttribute('aria-multiselectable')).toBe('false')
+  })
+})
+
 describe('DataTable auto-sized tracks', () => {
   function template(columns: DataTableColumn<Row>[]): string {
     const { container } = render(

@@ -48,3 +48,8 @@
 | T43 | group-header-not-measured | same rows with `autoSizeColumns` | no group header row or cell carries `data-col` |
 | T44 | groupby-overrides-reorder | same rows with both `groupBy` and `reorder` | group headers render; the cells' `dragHandleProps` are empty |
 | T45 | group-header-per-label-change | render without `groupBy` | no group header rows |
+| T46 | single-selection-mode | `selectionMode: "single"`, rows Ada, Babbage, Curie, Dirac; click Ada, then ⇧-click Dirac | selection = `{Dirac}` |
+| T47 | single-selection-mode | `selectionMode: "single"`, `{Ada}` selected; ⌥-click Curie | selection = `{Curie}` |
+| T48 | single-selection-mode | `selectionMode: "single"`; click Ada, press ⇧+↓ | selection = `{Babbage}` |
+| T49 | single-selection-mode | `selectionMode: "single"` with checkboxes, `{Ada}` selected; tick Curie, then tick Curie again | `{Curie}`, then `{}` |
+| T50 | single-selection-mode | `selectionMode: "single"` with checkboxes | no "Select all" checkbox; one checkbox per row; the grid has `aria-multiselectable="false"` |

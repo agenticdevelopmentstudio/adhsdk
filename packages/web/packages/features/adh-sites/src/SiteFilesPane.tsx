@@ -37,7 +37,6 @@ import {
   FULL_PANE_TABLE,
   PaneFoot,
   PaneReadError,
-  singleSelection,
   WithTitle,
 } from "./site-pane-parts";
 import { agoText } from "./site-time";
@@ -372,7 +371,8 @@ function SiteFilesTopic({ site }: { site: AdhManagedSite }) {
               getRowId={(row) => row.id}
               describeRow={rowName}
               selectedIds={selected}
-              onSelectionChange={(next) => setSelected((prev) => singleSelection(prev, next))}
+              onSelectionChange={setSelected}
+              selectionMode="single"
               showSelectionCheckboxes
               autoSizeColumns
             />

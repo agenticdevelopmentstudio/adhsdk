@@ -2,7 +2,7 @@
 id: d04eef56-2dbf-4148-964b-c095f242227f
 title: "DataTable"
 type: ingredient
-version: 2.0.0
+version: 2.1.0
 status: review
 language: en
 created: 2026-06-26
@@ -56,6 +56,7 @@ foundation for details-pane lists and member-picking dialogs.
 - **selection-by-id**: The component MUST track selection by id (not row position) so it survives re-sorts and filters.
 - **onselectionchange-new-set**: Every selection edit MUST be reported via `onSelectionChange` with a new `Set` instance (the set is owned by the caller).
 - **pointer-no-focus-steal**: Pointer selection MUST NOT steal focus from an open editor elsewhere on the page.
+- **single-selection-mode**: With `selectionMode: "single"`, the selection MUST never hold more than one row, and it MUST be the row the gesture targeted: ⇧-click, ⌥/Alt-click and ⇧+↑/⇧+↓ MUST set the selection to exactly the clicked or newly focused row (as a plain click or arrow would); Space or a row's checkbox MUST select that row alone, or clear the selection when it is the selected row; the checkbox column header MUST hold no "Select all"; and the grid MUST carry `aria-multiselectable="false"` (`"true"` in the default `"multiple"` mode). A caller narrowing the multi-row set itself cannot do this, because the set does not say which row a ⇧-click targeted and a Select all names no row.
 
 ### Sorting
 
@@ -87,7 +88,7 @@ Whether reordering should be disabled while a sort or filter is in force is a ca
 ### Selection Checkboxes (`showSelectionCheckboxes`, opt-in)
 
 - **add-leading-checkbox-column**: When `showSelectionCheckboxes` is true and the table is selectable, the component MUST add a leading checkbox column that displays one checkbox per row.
-- **include-select-all**: The selection checkbox column header MUST include a "Select all" checkbox that toggles the selection state of every visible row (not other pages or filters). It is a plain boolean toggle, not tri-state: it is checked only when every row in the current `rows` array is selected, and clicking it in that state clears those rows and leaves selections outside the current `rows` untouched.
+- **include-select-all**: In the default `"multiple"` selection mode, the selection checkbox column header MUST include a "Select all" checkbox that toggles the selection state of every visible row (not other pages or filters). It is a plain boolean toggle, not tri-state: it is checked only when every row in the current `rows` array is selected, and clicking it in that state clears those rows and leaves selections outside the current `rows` untouched.
 - **label-checkboxes**: Each row's checkbox MUST have the accessible label `Select {name}`, where `{name}` comes from `describeRow(row)` if provided, otherwise from the row's first non-empty string field that is not the id, otherwise `row {id}`. Pass `describeRow` wherever a row has an obvious label; the field guess depends on object key order.
 - **checkbox-click-not-select-row**: Clicking a selection checkbox MUST NOT trigger the row's own selection handling; it MUST only toggle that row's checkbox.
 
@@ -206,6 +207,11 @@ Whether reordering should be disabled while a sort or filter is in force is a ca
 | T43 | group-header-not-measured | same rows with `autoSizeColumns` | no group header row or cell carries `data-col` |
 | T44 | groupby-overrides-reorder | same rows with both `groupBy` and `reorder` | group headers render; the cells' `dragHandleProps` are empty |
 | T45 | group-header-per-label-change | render without `groupBy` | no group header rows |
+| T46 | single-selection-mode | `selectionMode: "single"`, rows Ada, Babbage, Curie, Dirac; click Ada, then ⇧-click Dirac | selection = `{Dirac}` |
+| T47 | single-selection-mode | `selectionMode: "single"`, `{Ada}` selected; ⌥-click Curie | selection = `{Curie}` |
+| T48 | single-selection-mode | `selectionMode: "single"`; click Ada, press ⇧+↓ | selection = `{Babbage}` |
+| T49 | single-selection-mode | `selectionMode: "single"` with checkboxes, `{Ada}` selected; tick Curie, then tick Curie again | `{Curie}`, then `{}` |
+| T50 | single-selection-mode | `selectionMode: "single"` with checkboxes | no "Select all" checkbox; one checkbox per row; the grid has `aria-multiselectable="false"` |
 ## Edge Cases
 
 - The ⇧-click range is computed over the **current visible order** of `rows`.
@@ -242,6 +248,7 @@ Whether reordering should be disabled while a sort or filter is in force is a ca
 | `autoSizeColumns` | `boolean` | `false` | Size columns to widest cell and allow user resizing. |
 | `columnWidthsKey` | `string?` | — | Persist dragged column widths under this localStorage key. |
 | `reorder` | `DataTableReorder?` | — | Enable row reordering via drag-and-drop. |
+| `selectionMode` | `"single" \| "multiple"` | `"multiple"` | How many rows a selectable table may hold selected; `"single"` keeps it to the row the user acted on and drops Select all (**single-selection-mode**). |
 | `showSelectionCheckboxes` | `boolean` | `false` | Show a leading checkbox column (only if selectable). |
 | `describeRow` | `(row: T) => string`? | — | Accessible label for a row (used in checkboxes and drag announcements). |
 | `groupBy` | `(row: T) => string`? | — | A row's group label. A header row goes in before each change of label; rows stay in the given order, so the caller orders them by group. Overrides `reorder`. |
@@ -403,3 +410,4 @@ Not applicable: DataTable is a presentational primitive; it emits no structured 
 | 1.5.0 | 2026-12-01 | Mike Fullerton | Optional group header rows (groupBy): a presentation-only header before each change of group label, rows kept in the given order, kept out of selection, keyboard movement and column measurement, and overriding reorder. New requirements group-header-per-label-change, group-header-presentation-only, group-header-not-measured, groupby-overrides-reorder; vectors T40 to T45. |
 | 1.6.0 | 2026-12-01 | Mike Fullerton | Column align gains an additive center option that centres the header and cells. |
 | 2.0.0 | 2026-12-03 | Mike Fullerton | The last column's resize handle stays inside the grid, so a list that fits shows no horizontal scroll bar. The last column's handle never straddles, filler track or not. |
+| 2.1.0 | 2026-12-03 | Mike Fullerton | selectionMode: "single" keeps a selectable table to the row the gesture targeted (shift-click, alt-click, shift-arrow, Space, checkbox) with no Select all; grids carry aria-multiselectable; vectors T46 to T50 |

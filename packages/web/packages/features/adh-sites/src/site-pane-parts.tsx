@@ -2,7 +2,7 @@
 
 // The pieces the Sites feature's full-pane tables share (Data, Files, Archived): the class that
 // lets a topic's body hold a table edge to edge, the footer line pinned under the table, the
-// failed-read state with "Try again", and the rule that keeps a table to one selected row.
+// failed-read state with "Try again", and the tooltip a disabled button needs.
 
 import type { ReactNode } from "react";
 import { Button } from "@adh-sdk/ui/components/button";
@@ -50,16 +50,6 @@ export function PaneReadError({
       }
     />
   );
-}
-
-/**
- * A table's next selection, kept to one row: the row just added when a click or shift-click
- * would select several, else what the table asked for (one row, or none).
- */
-export function singleSelection(previous: Set<string>, next: Set<string>): Set<string> {
-  if (next.size <= 1) return next;
-  const added = [...next].find((id) => !previous.has(id)) ?? [...next][next.size - 1];
-  return added === undefined ? new Set() : new Set([added]);
 }
 
 /**
