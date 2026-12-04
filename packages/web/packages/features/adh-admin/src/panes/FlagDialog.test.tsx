@@ -292,6 +292,11 @@ describe("editing a hub flag", () => {
     expect((keyField() as HTMLInputElement).disabled).toBe(true);
   });
 
+  it("puts the focus on Description, since the locked key can't take it", () => {
+    editHub();
+    expect(document.activeElement).toBe(descriptionField());
+  });
+
   it("writes by key on the hub route", () => {
     updateAsync.mockResolvedValue(undefined);
     editHub();

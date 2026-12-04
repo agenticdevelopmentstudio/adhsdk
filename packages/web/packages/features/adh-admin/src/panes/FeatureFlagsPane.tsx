@@ -483,12 +483,14 @@ export function FlagDialog({
               onChange={(e) => setKey(e.target.value)}
               className="font-mono"
               disabled={keyLocked}
-              ref={focusOnAttach}
+              // A disabled input can't take focus, so a hub flag's dialog focuses Description.
+              ref={keyLocked ? undefined : focusOnAttach}
             />
           </Field>
           <Field label="Description">
             <Input
               placeholder="What does this flag gate? (optional)"
+              ref={keyLocked ? focusOnAttach : undefined}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
             />
