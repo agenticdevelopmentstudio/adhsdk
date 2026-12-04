@@ -27,10 +27,15 @@ export interface SessionCookieSyncOptions {
   path: string
 }
 
-/** Where the `exp` (seconds) of the token last synced is kept: a sibling of the tokens key. */
+/** Where the `exp` (seconds) of the token last synced is kept: a sibling of the tokens key. While a
+ *  sign-out's DELETE is unconfirmed it holds {@link CLEAR_PENDING} instead. */
 function markerKey(): string {
   return `${authConfig().storageKey}:cookie-exp`
 }
+
+/** The marker while a DELETE has been sent but not answered with success. Never equal to an `exp`
+ *  (a number), so a token present at the next sync always POSTs over it. */
+const CLEAR_PENDING = 'clear-pending'
 
 function readMarker(): string | null {
   try {
@@ -88,13 +93,21 @@ async function syncOnce(path: string, trigger: Trigger, gen: number): Promise<vo
 
   // No token, or one with no readable `exp` (the route could not set a cookie for it). On a
   // real session change always clear: that is a sign-out. At start, clear only when a previous
-  // sync left a marker, so a signed-out visitor's page load sends nothing.
+  // sync left a marker (an `exp`, or a DELETE still pending), so a signed-out visitor's page load
+  // sends nothing.
   if (trigger === 'start' && marker === null) return
-  // Removed BEFORE the request: `keepalive` lets the DELETE outlive `logout`'s navigation to the
-  // SSO sign-out, and this page may not be here to hear its answer.
-  writeMarker(null)
+  // Marked pending BEFORE the request, and dropped only once the route answers success:
+  // `keepalive` lets the DELETE outlive `logout`'s navigation to the SSO sign-out, but this page
+  // may not be here to hear its answer, and a DELETE that failed (a network blip, a 5xx, the
+  // navigation killing it) must be sent again. Left pending, the next page load's start sync
+  // retries it. A stale cookie is not harmless: the hub's server would render the previous user's
+  // workspace for whoever opens a workspace URL next.
+  writeMarker(CLEAR_PENDING)
   const res = await fetch(path, { method: 'DELETE', keepalive: true, credentials: 'same-origin', cache: 'no-store' })
   if (!res.ok) throw Object.assign(new Error(`Session cookie sync: DELETE answered ${res.status}`), { syncStatus: res.status })
+  // Only if nothing replaced the pending mark meanwhile (single flight makes this a guard, not a
+  // race).
+  if (readMarker() === CLEAR_PENDING) writeMarker(null)
 }
 
 function runSync(trigger: Trigger): void {
@@ -109,7 +122,8 @@ function runSync(trigger: Trigger): void {
   void syncOnce(path, trigger, gen)
     .catch((err: unknown) => {
       // Reported, never thrown and never retried in a loop: the next session change (or the
-      // next page load, through the marker) tries again.
+      // next page load, through the marker: an `exp` never recorded, or a DELETE left pending)
+      // tries again.
       reportUnexpectedAuthError(err, { where: 'session-cookie-sync', trigger })
     })
     .finally(() => {
@@ -124,7 +138,8 @@ function runSync(trigger: Trigger): void {
 
 /**
  * Keep the host's HttpOnly session cookie in step with the access token: POST the token to
- * `path` whenever its `exp` changes, DELETE (with `keepalive`) when the session is cleared. Also
+ * `path` whenever its `exp` changes, DELETE (with `keepalive`) when the session is cleared. A DELETE
+ * not answered with success stays pending in the marker and is sent again at the next start. Also
  * syncs once at start, which covers a session that signed in before the cookie existed and a
  * cookie the user cleared.
  *
