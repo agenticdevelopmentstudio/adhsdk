@@ -6,9 +6,13 @@ import {
   useContext,
   useEffect,
   useId,
+  useLayoutEffect,
   useMemo,
+  useRef,
   useState,
+  type Dispatch,
   type ReactNode,
+  type SetStateAction,
 } from "react"
 import { createPortal } from "react-dom"
 import { CircleHelp, Code2 } from "lucide-react"
@@ -94,10 +98,28 @@ interface DetailHeaderState {
   setHelpSlot: (el: HTMLDivElement | null) => void
   fallbackHelp: ReactNode
   actions: ReactNode
-  bar: ReactNode
 }
 
 const DetailHeaderContext = createContext<DetailHeaderState | null>(null)
+
+/**
+ * The stack's button bar, as {@link DetailButtonBar} needs it. A context of its own, apart from
+ * {@link DetailHeaderContext}: callers pass the bar as a fresh JSX element on every render, and in
+ * the header's context that made every API/help claimant re-render with its parent. Here the value
+ * changes only when the stack gains or loses a bar (or, before the persistent host exists, with
+ * the seed), and only the strip reads it.
+ */
+interface DetailBarState {
+  /** The stack passed a bar. */
+  hasBar: boolean
+  /** The bar as ordinary children of the strip, only until the persistent host exists (the server
+   *  render and the hydrating one); null after. */
+  seed: ReactNode
+  /** Registers the strip the bar's host belongs in (the one strip on screen). */
+  setSlot: Dispatch<SetStateAction<HTMLDivElement | null>>
+}
+
+const DetailBarContext = createContext<DetailBarState | null>(null)
 
 /**
  * The header a stack owns for its detail. Both stacks (HTDV and HMDV) mount one around everything
@@ -120,7 +142,12 @@ export function DetailHeaderProvider({
   actions?: ReactNode
   /** The view's button bar (the stack's `toolbar`), drawn by {@link DetailHeaderRow} as a strip
    *  directly under the title row, inside the detail pane. A portal slot passed here must carry
-   *  `data-adh-toolbar-slot`, so the strip collapses while nothing has portalled into it. */
+   *  `data-adh-toolbar-slot`, so the strip collapses while nothing has portalled into it.
+   *
+   *  It is rendered ONCE, here, into a persistent host element that the strip on screen holds, so
+   *  a layout flip (wide <-> narrow, covered <-> minimized) moves the bar's DOM instead of
+   *  remounting it — the same rule as the stacks' persistent detail host. A host's portal slot
+   *  stays the same node, so the features portalled into it keep their state and focus. */
   bar?: ReactNode
   children: ReactNode
 }) {
@@ -145,10 +172,48 @@ export function DetailHeaderProvider({
     [apiSlot, helpSlot, apiOwner, helpOwner, claim],
   )
   const state = useMemo(
-    () => ({ host, setApiSlot, setHelpSlot, fallbackHelp, actions, bar }),
-    [host, fallbackHelp, actions, bar],
+    () => ({ host, setApiSlot, setHelpSlot, fallbackHelp, actions }),
+    [host, fallbackHelp, actions],
   )
-  return <DetailHeaderContext.Provider value={state}>{children}</DetailHeaderContext.Provider>
+
+  // THE BAR'S PERSISTENT HOST. Created in a layout effect, not during render, for the reason the
+  // stacks' detail host is (hierarchical-topic-detail.tsx, `detailHost`): a portal rendered while
+  // hydrating must find matching markup in its container, and a container made during render has
+  // none. Until it exists the strip renders the bar as ordinary children (`seed`), so the server
+  // HTML carries it. The ref keeps one element through StrictMode's double-invoke.
+  const hasBar = bar !== undefined && bar !== null && bar !== false
+  const barHostRef = useRef<HTMLDivElement | null>(null)
+  const [barHost, setBarHost] = useState<HTMLDivElement | null>(null)
+  useLayoutEffect(() => {
+    if (!barHostRef.current) {
+      const el = document.createElement("div")
+      el.className = "contents"
+      el.setAttribute("data-adh-detail-bar-host", "")
+      barHostRef.current = el
+    }
+    setBarHost(barHostRef.current)
+  }, [])
+  // Keep the host inside whichever strip is on screen. Moving a node that holds focus drops the
+  // focus to <body>, so the focused control is focused again after the move.
+  const [barSlot, setBarSlot] = useState<HTMLDivElement | null>(null)
+  useLayoutEffect(() => {
+    if (!barHost || !barSlot || barHost.parentNode === barSlot) return
+    const focused = document.activeElement
+    const refocus = focused instanceof HTMLElement && barHost.contains(focused) ? focused : null
+    barSlot.appendChild(barHost)
+    if (refocus && document.activeElement !== refocus) refocus.focus({ preventScroll: true })
+  }, [barHost, barSlot])
+  const seed = hasBar && !barHost ? bar : null
+  const barState = useMemo<DetailBarState>(() => ({ hasBar, seed, setSlot: setBarSlot }), [hasBar, seed])
+
+  return (
+    <DetailHeaderContext.Provider value={state}>
+      <DetailBarContext.Provider value={barState}>
+        {children}
+        {barHost && hasBar ? createPortal(bar, barHost) : null}
+      </DetailBarContext.Provider>
+    </DetailHeaderContext.Provider>
+  )
 }
 
 /** The nearest stack's detail header, or null outside any stack. */
@@ -231,14 +296,28 @@ function DetailHeaderSlots() {
  * sticky, so it never covers a table's own sticky header.
  */
 function DetailButtonBar() {
-  const bar = useContext(DetailHeaderContext)?.bar
-  if (bar === undefined || bar === null || bar === false) return null
+  const barState = useContext(DetailBarContext)
+  const setSlot = barState?.setSlot
+  // Registers this strip as the bar host's home, and withdraws only its own registration, so a
+  // strip unmounting in the commit another mounts never clears the newcomer.
+  const slotRef = useCallback(
+    (el: HTMLDivElement | null) => {
+      if (!setSlot || !el) return
+      setSlot(el)
+      return () => setSlot((cur) => (cur === el ? null : cur))
+    },
+    [setSlot],
+  )
+  if (!barState?.hasBar) return null
   return (
     <div
+      ref={slotRef}
       data-slot="detail-button-bar"
       className="flex min-h-[var(--adh-chrome-bar-height,2.75rem)] shrink-0 items-center gap-2 border-b border-apt-border bg-apt-bg px-4 py-1 has-[[data-adh-toolbar-slot]:empty]:hidden"
     >
-      {bar}
+      {/* The bar itself lives in the provider's persistent host, which the provider moves in here;
+          `seed` is the bar as plain children only until that host exists. */}
+      {barState.seed}
     </div>
   )
 }
