@@ -53,6 +53,18 @@ from pathlib import Path
 # tools/ -> site-template/ -> packages/ -> web/: the toolkit's pnpm workspace root.
 TOOLKIT = Path(__file__).resolve().parents[3]
 
+# The family's other repos, in build order after the toolkit (adhsdk, then adhintegrations, then
+# adhfeatures): a package from a later repo can peer on one from an earlier repo, never the
+# reverse. Matched on a peer workspace root's checkout directory (`<repo>/packages/web`); any
+# other workspace builds after these, in path order.
+FAMILY_ORDER = ("adhintegrations", "adhfeatures")
+
+
+def family_rank(root: Path) -> tuple[int, str]:
+    """A peer workspace's place in the build: its `FAMILY_ORDER` index, then its path."""
+    name = root.parents[1].name if len(root.parents) > 1 else ""
+    return (FAMILY_ORDER.index(name) if name in FAMILY_ORDER else len(FAMILY_ORDER), str(root))
+
 
 def toolkit_packages(package_json: Path, toolkit: Path = TOOLKIT) -> list[str]:
     """The site's dependencies whose `link:` target lies inside the toolkit, sorted.
@@ -208,7 +220,8 @@ def main(argv: list[str] | None = None) -> int:
     # (tsup, typescript) — exactly the tools needed to BUILD its dist. Strip it.
     env = {k: v for k, v in os.environ.items() if k != "NODE_ENV"}
 
-    workspaces = {TOOLKIT: toolkit_packages(package_json), **peer_workspaces(package_json)}
+    peers = sorted(peer_workspaces(package_json).items(), key=lambda item: family_rank(item[0]))
+    workspaces = {TOOLKIT: toolkit_packages(package_json), **dict(peers)}
     for workspace, packages in workspaces.items():
         assert_filters_resolve(packages, workspace_projects(env, workspace), package_json, workspace)
         filters = toolkit_filters(packages)

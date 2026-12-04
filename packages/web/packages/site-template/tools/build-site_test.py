@@ -171,6 +171,41 @@ class Main(unittest.TestCase):
             ],
         )
 
+    def test_family_workspaces_build_adhintegrations_before_adhfeatures(self):
+        # `@adh-features/x` sorts ahead of `@adh-integrations/y`, but adhfeatures builds on
+        # adhintegrations: the order is the family's, not the names'.
+        external = Path(self.tmp.name).resolve() / "external"
+        roots = {}
+        for repo, name, package_dir in (
+            ("adhfeatures", "@adh-features/x", "x"),
+            ("adhintegrations", "@adh-integrations/y", "y"),
+        ):
+            root = external / repo / "packages" / "web"
+            (root / "packages" / package_dir).mkdir(parents=True)
+            (root / "pnpm-workspace.yaml").write_text("packages: ['packages/*']\n")
+            roots[repo] = root
+        deps = json.loads((self.site / "package.json").read_text())["dependencies"]
+        deps["@adh-features/x"] = "link:" + os.path.relpath(roots["adhfeatures"] / "packages" / "x", self.site)
+        deps["@adh-integrations/y"] = "link:" + os.path.relpath(roots["adhintegrations"] / "packages" / "y", self.site)
+        (self.site / "package.json").write_text(json.dumps({"dependencies": deps}))
+        with mock.patch.object(
+            build_site, "workspace_projects",
+            side_effect=lambda env, workspace: {"@adh-sdk/site-template", "@adh-features/x", "@adh-integrations/y"},
+        ):
+            self.assertEqual(build_site.main(["--site", str(self.site)]), 0)
+        self.assertEqual(
+            [cwd for _, cwd, _ in self.calls],
+            [
+                TOOLKIT,
+                TOOLKIT,
+                roots["adhintegrations"],
+                roots["adhintegrations"],
+                roots["adhfeatures"],
+                roots["adhfeatures"],
+                self.site.resolve(),
+            ],
+        )
+
     def test_node_env_is_stripped_so_the_toolkit_build_tools_install(self):
         build_site.main(["--site", str(self.site)])
         self.assertTrue(all("NODE_ENV" not in env for _, _, env in self.calls))
