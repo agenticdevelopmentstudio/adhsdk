@@ -27,6 +27,7 @@
 - **failure-clears-on-retry**: Starting the next confirm MUST clear the previous failure message before the action runs.
 - **close-paths**: When not busy, Cancel, the × affordance and Escape MUST each call `onClose`.
 - **backdrop-does-not-dismiss**: A click outside the dialog MUST NOT call `onClose`.
+- **final-focus**: When the dialog closes, focus MUST move to the caller's `finalFocus` when it passes one, and otherwise return to the element that had focus when the dialog opened. A caller that opens it from another dialog, whose controls are gone by then, MUST pass `finalFocus`.
 - **reset-on-close**: When `open` becomes false, the typed text, the busy state and the failure message MUST all reset.
 - **contrast**: NEEDS REVIEW: Not implemented in source. The failure line uses the theme's red text token and the shown label its muted text token, and the source cannot say whether either meets 4.5:1 against the dialog surface; the contrast of those tokens in both themes would settle it.
 - **target-size**: NEEDS REVIEW: Not implemented in source. Both buttons use the small size and the source sets no minimum hit area; the rendered size of the small button against the platform minimum (44 by 44 points on Apple, 48 by 48 dp on Android) would settle it.

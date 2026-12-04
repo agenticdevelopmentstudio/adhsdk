@@ -150,6 +150,10 @@ export function DeleteEntitySection({
         Icon: Trash2,
       };
 
+  // The flow's two dialogs open one after the other, so the confirm (opened from the warn step's
+  // Yes, which is gone when it closes) returns focus here explicitly.
+  const triggerRef = React.useRef<HTMLButtonElement>(null);
+
   // The typed-confirm block resets itself on closing; this only returns to the first step.
   function reset(): void {
     setOpen(false);
@@ -185,6 +189,7 @@ export function DeleteEntitySection({
           </p>
           <div>
             <Button
+              ref={triggerRef}
               variant="destructive-ghost"
               size="sm"
               onClick={() => {
@@ -200,7 +205,9 @@ export function DeleteEntitySection({
       </Disclosure>
 
       <Dialog open={open && phase === "warn"} onOpenChange={(next) => !next && reset()}>
-        <DialogContent>
+        {/* Yes hands focus straight to the typed confirm: the warn step must not return it to
+            the trigger behind the new modal as it closes. */}
+        <DialogContent finalFocus={phase === "confirm" ? false : undefined}>
           <DialogHeader>
             <DialogTitle>{verb} {entityNoun}?</DialogTitle>
             <DialogDescription>{copy.warnBody}</DialogDescription>
@@ -241,6 +248,7 @@ export function DeleteEntitySection({
         failureMessage={`Failed to ${verbLower} ${noun}.`}
         onConfirm={onConfirm}
         onClose={reset}
+        finalFocus={triggerRef}
       />
     </section>
   );

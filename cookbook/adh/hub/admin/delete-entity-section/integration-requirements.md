@@ -18,6 +18,10 @@
   for `entityNoun="Hour"`.
 - **advance-to-confirm-on-yes**: Choosing "Yes" on the acknowledge phase MUST
   advance the dialog to the type-to-confirm phase and MUST NOT delete yet.
+- **focus-follows-the-phases**: Moving from the warn phase to the confirm phase
+  MUST leave focus in the confirm's input: the closing warn phase MUST NOT return
+  focus to the Delete trigger. When the confirm closes, focus MUST return to the
+  Delete trigger.
 - **require-exact-identifier**: The final delete button MUST remain disabled
   until the typed text exactly equals `confirmValue` — case-sensitive and untrimmed.
 - **reject-empty-confirm-value**: When `confirmValue` is empty the final delete

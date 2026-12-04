@@ -20,4 +20,5 @@
 | T17 | disable-actions-while-busy, call-onconfirm-once-enabled | Reach confirm phase with the exact `confirmValue` typed; double-click the confirm CTA in quick succession | `onConfirm` is called exactly once; once `busy` is true both the CTA and Cancel are disabled, so the second click has no enabled target to hit |
 | T18 | select-article-from-first-letter | `entityNoun="Ecosystem"`, reach the warn phase | Warn body reads "an ecosystem" |
 | T19 | select-article-from-first-letter | `entityNoun="Bucket"`, reach the warn phase | Warn body reads "a bucket" |
+| T20 | focus-follows-the-phases | Focus and click "Delete {entityNoun}", click "Yes"; then Cancel | Focus is in the confirm input and stays there; after Cancel it is on the Delete trigger |
 

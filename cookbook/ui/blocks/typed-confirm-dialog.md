@@ -96,6 +96,7 @@ itself and owns both.
 - **failure-clears-on-retry**: Starting the next confirm MUST clear the previous failure message before the action runs.
 - **close-paths**: When not busy, Cancel, the × affordance and Escape MUST each call `onClose`.
 - **backdrop-does-not-dismiss**: A click outside the dialog MUST NOT call `onClose`.
+- **final-focus**: When the dialog closes, focus MUST move to the caller's `finalFocus` when it passes one, and otherwise return to the element that had focus when the dialog opened. A caller that opens it from another dialog, whose controls are gone by then, MUST pass `finalFocus`.
 - **reset-on-close**: When `open` becomes false, the typed text, the busy state and the failure message MUST all reset.
 - **contrast**: NEEDS REVIEW: Not implemented in source. The failure line uses the theme's red text token and the shown label its muted text token, and the source cannot say whether either meets 4.5:1 against the dialog surface; the contrast of those tokens in both themes would settle it.
 - **target-size**: NEEDS REVIEW: Not implemented in source. Both buttons use the small size and the source sets no minimum hit area; the rendered size of the small button against the platform minimum (44 by 44 points on Apple, 48 by 48 dp on Android) would settle it.
@@ -158,6 +159,7 @@ No test file sits beside the source (no `typed-confirm-dialog.test.tsx` exists i
 | tcd-018 | label-visibility, input-labelled | `showLabel={false}`, then `true` | the input has `inputLabel` as its accessible name in both; the label is visible only in the second |
 | tcd-019 | input-hint, input-starts-focused, input-suppresses-assist | open the dialog | the placeholder equals `confirmValue`; the input has focus; autocomplete and spellcheck are off |
 | tcd-020 | confirm-style, cancel-label | open the dialog | the confirm button has the destructive style; the other button reads "Cancel" |
+| tcd-021 | final-focus | open it from a button that hands it a `finalFocus` ref to another control; press Cancel | focus lands on the `finalFocus` control (deleteEntitySection.test.tsx) |
 
 SHOULD requirements: the recipe has none, so none is left without a vector. The four open questions (`cancel-label`, `busy-announcement`, `contrast`, `target-size`) have no vector beyond tcd-020 for the Cancel text, because the source defines no behavior to assert.
 

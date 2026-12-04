@@ -41,6 +41,12 @@ export interface TypedConfirmDialogProps {
   onConfirm: () => Promise<void>
   /** Cancel, ×, Escape, and after `onConfirm` succeeds. Never called while it runs. */
   onClose: () => void
+  /**
+   * Where focus goes when the dialog closes. By default it returns to what had focus when it
+   * opened; a host that opens it from another dialog (which is gone by then) names the control
+   * that started the flow.
+   */
+  finalFocus?: React.RefObject<HTMLElement | null>
 }
 
 /**
@@ -60,6 +66,7 @@ export function TypedConfirmDialog({
   failureMessage,
   onConfirm,
   onClose,
+  finalFocus,
 }: TypedConfirmDialogProps): React.ReactElement {
   const inputId = React.useId()
   const [typed, setTyped] = React.useState("")
@@ -107,7 +114,7 @@ export function TypedConfirmDialog({
         if (!next) close()
       }}
     >
-      <DialogContent showClose={!busy}>
+      <DialogContent showClose={!busy} finalFocus={finalFocus}>
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>{description}</DialogDescription>

@@ -95,6 +95,10 @@ ingredients of its own.
   for `entityNoun="Hour"`.
 - **advance-to-confirm-on-yes**: Choosing "Yes" on the acknowledge phase MUST
   advance the dialog to the type-to-confirm phase and MUST NOT delete yet.
+- **focus-follows-the-phases**: Moving from the warn phase to the confirm phase
+  MUST leave focus in the confirm's input: the closing warn phase MUST NOT return
+  focus to the Delete trigger. When the confirm closes, focus MUST return to the
+  Delete trigger.
 - **require-exact-identifier**: The final delete button MUST remain disabled
   until the typed text exactly equals `confirmValue` — case-sensitive and untrimmed.
 - **reject-empty-confirm-value**: When `confirmValue` is empty the final delete
@@ -233,6 +237,7 @@ Dialog · phase "warn"                    Dialog · phase "confirm"
 | T17 | disable-actions-while-busy, call-onconfirm-once-enabled | Reach confirm phase with the exact `confirmValue` typed; double-click the confirm CTA in quick succession | `onConfirm` is called exactly once; once `busy` is true both the CTA and Cancel are disabled, so the second click has no enabled target to hit |
 | T18 | select-article-from-first-letter | `entityNoun="Ecosystem"`, reach the warn phase | Warn body reads "an ecosystem" |
 | T19 | select-article-from-first-letter | `entityNoun="Bucket"`, reach the warn phase | Warn body reads "a bucket" |
+| T20 | focus-follows-the-phases | Focus and click "Delete {entityNoun}", click "Yes"; then Cancel | Focus is in the confirm input and stays there; after Cancel it is on the Delete trigger |
 
 ## Edge Cases
 
@@ -417,7 +422,7 @@ consistent no matter which verb a caller passes.
 | [adc.check.accessibility.focus-management](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/eec52703-a32a-5dee-b763-59a3bac826ea) | passed | Accessibility |
 | [adc.check.internationalization.no-hardcoded-strings](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/c8f9f270-e8cb-57b9-a48f-296d6f260b3a) | failed | Internationalization |
 
-`separation-of-concerns` passes: `delete-entity-section.tsx` renders the disclosure and two-phase dialog only; the destructive action is the caller-supplied `onConfirm`, and any navigation after deletion is the caller's. `unit-test-coverage` passes: `deleteEntitySection.test.tsx` carries one test per integration vector (T1 to T19), including the exact-identifier gate (T5), the empty-`confirmValue` guard (T7), the busy lock (T8, T17), inline errors (T9, T16), reset (T10), the reversible copy and glyph (T11 to T15) and the article choice (T18, T19). `platform-theming` passes: every color in source is an `apt-*` token class with no raw hex value or `!important`. `focus-management` passes: the confirm flow rides the shared `Dialog` primitive with no override of its focus handling, and the type-to-confirm field, drawn by the shared `TypedConfirmDialog`, is labeled by a screen-reader-only `Label htmlFor`. `no-hardcoded-strings` fails: the copy ("Do you wish to proceed?", "Permanently", "This cannot be undone") is English JSX literal text with no translation call.
+`separation-of-concerns` passes: `delete-entity-section.tsx` renders the disclosure and two-phase dialog only; the destructive action is the caller-supplied `onConfirm`, and any navigation after deletion is the caller's. `unit-test-coverage` passes: `deleteEntitySection.test.tsx` carries one test per integration vector (T1 to T20), including the exact-identifier gate (T5), the empty-`confirmValue` guard (T7), the busy lock (T8, T17), inline errors (T9, T16), reset (T10), the reversible copy and glyph (T11 to T15) the article choice (T18, T19) and focus across the two phases (T20). `platform-theming` passes: every color in source is an `apt-*` token class with no raw hex value or `!important`. `focus-management` passes: the confirm flow rides the shared `Dialog` primitive, overriding its focus return only where the two phases hand over (the warn step returns no focus when Yes opens the confirm, and the confirm returns it to the Delete trigger), and the type-to-confirm field, drawn by the shared `TypedConfirmDialog`, is labeled by a screen-reader-only `Label htmlFor`. `no-hardcoded-strings` fails: the copy ("Do you wish to proceed?", "Permanently", "This cannot be undone") is English JSX literal text with no translation call.
 
 ## Change History
 

@@ -474,4 +474,23 @@ describe('DeleteEntitySection integration vectors', () => {
     fireEvent.click(screen.getByRole('button', { name: /^Delete Bucket$/ }))
     expect(screen.getByText(/^Deleting a bucket deletes/)).toBeInTheDocument()
   })
+  it('T20 moves focus from Yes into the typed confirm, and back to the trigger when it closes', async () => {
+    renderSection({})
+    disclose()
+    const trigger = screen.getByRole('button', { name: /^Delete Team$/ })
+    trigger.focus()
+    fireEvent.click(trigger)
+    const yes = await screen.findByRole('button', { name: 'Yes' })
+    yes.focus()
+    fireEvent.click(yes)
+    const input = await screen.findByRole('textbox')
+    await waitFor(() => expect(document.activeElement).toBe(input))
+    // The warn step has gone by now; focus must not have been handed back to the trigger.
+    await new Promise((r) => setTimeout(r, 50))
+    expect(document.activeElement).toBe(input)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    await waitFor(() => expect(document.activeElement).toBe(trigger))
+  })
 })
