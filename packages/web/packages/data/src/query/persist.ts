@@ -529,10 +529,24 @@ function startRun(): void {
       // the answer's own `dataUpdatedAt`. If the page unloads before that write lands, the next
       // restore finds the blob's answer for that query older than the stamp and re-reads it (see
       // restore); a write that did land carries that same `dataUpdatedAt`, so it is not doubted.
+      //
+      // A change can also arrive with no new answer: `invalidateQueries` after a mutation (its
+      // refetch still in flight at unload, or the query inactive and never refetched), or
+      // `removeQueries` after a delete. Either supersedes the answer the query holds, so it is
+      // stamped one past that answer's `dataUpdatedAt`: a blob still holding it is doubted, and the
+      // next answer (newer by definition) restamps it.
       r.unsubscribeMarker = client.getQueryCache().subscribe((event) => {
-        if (!r.live || event.type !== "updated" || event.action.type !== "success") return;
+        if (!r.live) return;
         const q = event.query;
-        if (shouldPersistQuery(q)) markChanged(r.sub, q.queryHash, q.state.dataUpdatedAt);
+        if (event.type === "updated" && event.action.type === "success") {
+          if (shouldPersistQuery(q)) markChanged(r.sub, q.queryHash, q.state.dataUpdatedAt);
+          return;
+        }
+        const superseded =
+          event.type === "removed" || (event.type === "updated" && event.action.type === "invalidate");
+        if (superseded && q.state.data !== undefined && isPersistedQueryKey(q.queryKey)) {
+          markChanged(r.sub, q.queryHash, q.state.dataUpdatedAt + 1);
+        }
       });
       r.unsubscribe = persistQueryClientSubscribe(props);
       // The subscription hears only changes from here on, and a query that settled while the

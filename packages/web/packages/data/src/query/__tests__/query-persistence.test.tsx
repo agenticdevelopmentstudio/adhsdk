@@ -359,6 +359,30 @@ describe('a reload right after a change', () => {
     expect(localStorage.getItem(marker('user-1', ['workspaces']))).not.toBeNull()
   })
 
+  it.each([
+    ['invalidateQueries', (c: rq.QueryClient) => void c.invalidateQueries({ queryKey: ['workspaces'], refetchType: 'none' })],
+    ['removeQueries', (c: rq.QueryClient) => c.removeQueries({ queryKey: ['workspaces'] })],
+  ])('query-cache-062 a change by %s with no new answer before the reload is doubted too', async (_name, change) => {
+    idb.data.set('rq:user-1', entry({ sub: 'user-1', buster: '1:b1', timestamp: Date.now() - 60_000 }))
+    const first = await freshQueryModule()
+    const firstClient = first.getToolkitQueryClient()
+    first.configureQueryPersistence({ buster: 'b1' })
+    await waitFor(() => expect(firstClient.getQueryData(['workspaces'])).toEqual([{ id: 'ws-1' }]))
+    await flush()
+    const answeredAt = firstClient.getQueryState(['workspaces'])!.dataUpdatedAt
+    // A mutation's follow-up: no refetch lands before the page unloads.
+    change(firstClient)
+    expect(Number(localStorage.getItem(marker('user-1', ['workspaces'])))).toBeGreaterThan(answeredAt)
+    idb.frozen = true
+
+    const mod = await freshQueryModule()
+    const client = mod.getToolkitQueryClient()
+    mod.configureQueryPersistence({ buster: 'b1' })
+    await waitFor(() => expect(client.getQueryData(['workspaces'])).toEqual([{ id: 'ws-1' }]))
+    expect(client.getQueryState(['workspaces'])?.isInvalidated).toBe(true)
+    await drainWhileUnloaded()
+  })
+
   /** An entry holding `workspaces` and `organizations`, each answered at its own time. */
   function twoQueryEntry(at: { workspaces: number; organizations: number; timestamp: number }): string {
     const scratch = new rq.QueryClient()
