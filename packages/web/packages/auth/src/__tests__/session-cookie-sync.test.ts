@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { configureAuth } from '../config'
-import { setAuthErrorReporter } from '../report'
+import { resetAuthErrorReportsForTests, setAuthErrorReporter } from '../report'
 import { configureSessionCookieSync } from '../session-cookie-sync'
 import { clearTokens, setAccessTokenSource, writeTokens } from '../tokens'
 
@@ -36,6 +36,7 @@ afterEach(() => {
   stop()
   setAccessTokenSource(null)
   setAuthErrorReporter(null)
+  resetAuthErrorReportsForTests()
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
   localStorage.clear()
@@ -246,7 +247,7 @@ describe('configureSessionCookieSync', () => {
     const reporter = vi.fn()
     setAuthErrorReporter(reporter)
     // A sign-in runs the first sync (under the start rules), but it was a session change.
-    fetchMock.mockImplementationOnce(async () => new Response(null, { status: 502 }))
+    fetchMock.mockImplementationOnce(async () => new Response(null, { status: 500 }))
     stop = configureSessionCookieSync({ path: PATH })
     signIn(2000)
     await flush()
@@ -254,7 +255,7 @@ describe('configureSessionCookieSync', () => {
     expect(reporter.mock.calls[0][1]).toEqual({ where: 'session-cookie-sync', trigger: 'change' })
     // A page load with a token: the start trigger.
     stop()
-    fetchMock.mockImplementationOnce(async () => new Response(null, { status: 502 }))
+    fetchMock.mockImplementationOnce(async () => new Response(null, { status: 500 }))
     stop = configureSessionCookieSync({ path: PATH })
     await flush()
     expect(reporter).toHaveBeenCalledTimes(2)
@@ -279,7 +280,7 @@ describe('configureSessionCookieSync', () => {
     signIn(5600)
     await flush()
     expect(fetchMock).toHaveBeenCalledTimes(1)
-    fetchMock.mockImplementationOnce(async () => new Response(null, { status: 504 }))
+    fetchMock.mockImplementationOnce(async () => new Response(null, { status: 500 }))
     releaseFirst(setAnswer())
     await flush()
     expect(fetchMock).toHaveBeenCalledTimes(2)
@@ -296,11 +297,9 @@ describe('configureSessionCookieSync', () => {
     await flush()
     expect(reporter).toHaveBeenCalledTimes(1)
     expect(localStorage.getItem(MARKER)).toBeNull()
-    // A network error is reported the same way. Its message is this test's own: the reporter
-    // drops a repeat of the same message and context for a minute, across tests, and the
-    // network-error test above already reported a bare 'Failed to fetch' from a change sync.
+    // A network error is reported the same way.
     fetchMock.mockImplementationOnce(async () => {
-      throw new TypeError('Failed to fetch (sign-in POST)')
+      throw new TypeError('Failed to fetch')
     })
     signIn(5600)
     await flush()

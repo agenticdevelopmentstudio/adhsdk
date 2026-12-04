@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { reportUnexpectedAuthError, setAuthErrorReporter } from '../report'
+import { reportUnexpectedAuthError, resetAuthErrorReportsForTests, setAuthErrorReporter } from '../report'
 import { AuthHttpError } from '../client'
 
 // Stand-in for a HOST's own AuthHttpError class layered atop this package's: a
@@ -18,6 +18,7 @@ class HostAuthHttpError extends Error {
 
 afterEach(() => {
   setAuthErrorReporter(null)
+  resetAuthErrorReportsForTests()
   vi.restoreAllMocks()
 })
 
