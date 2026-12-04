@@ -81,8 +81,20 @@ let startDone = false
 // A start that had to wait behind an in-flight request: its re-run keeps the start rule.
 let pendingStart = false
 let pendingChange = false
+// What actually asked for the waiting re-run, for the error report: the kinds of trigger, not the
+// rules they carry (a sign-in that runs the first sync is a 'change' under the start rules).
+const pendingTriggers = new Set<Trigger>()
 
 type Trigger = 'change' | 'start'
+
+/** The error report's `trigger`: the kind that asked for the sync, or `start+change` for a re-run
+ *  both kinds waited on. */
+type TriggerLabel = Trigger | 'start+change'
+
+function triggerLabel(triggers: ReadonlySet<Trigger>): TriggerLabel {
+  if (triggers.has('start') && triggers.has('change')) return 'start+change'
+  return triggers.has('start') ? 'start' : 'change'
+}
 
 /** Which rules a sync runs under. `start`: POST a token even when the marker names it. `change`:
  *  with no token, DELETE even when there is no marker (a real sign-out). The first sync of a
@@ -174,15 +186,15 @@ function runSync(trigger: Trigger): void {
     pending = true
     pendingStart ||= rules.start
     pendingChange ||= rules.change
+    pendingTriggers.add(trigger)
     return
   }
-  run(path, rules)
+  run(path, rules, trigger)
 }
 
-function run(path: string, rules: SyncRules): void {
+function run(path: string, rules: SyncRules, trigger: TriggerLabel): void {
   inFlight = true
   const gen = generation
-  const trigger: Trigger = rules.start ? 'start' : 'change'
   void syncOnce(path, rules, gen)
     .catch((err: unknown) => {
       // Reported, never thrown and never retried in a loop: the next session change (or the
@@ -195,10 +207,9 @@ function run(path: string, rules: SyncRules): void {
       // Re-run against whatever is current now: the newest token (or configuration) wins.
       if (pending) {
         const next: SyncRules = { start: pendingStart, change: pendingChange }
-        pending = false
-        pendingStart = false
-        pendingChange = false
-        if (configuredPath !== null) run(configuredPath, next)
+        const nextTrigger = triggerLabel(pendingTriggers)
+        clearPending()
+        if (configuredPath !== null) run(configuredPath, next, nextTrigger)
       }
     })
 }
@@ -236,7 +247,12 @@ function stopSessionCookieSync(): void {
   unsubscribe = null
   configuredPath = null
   generation += 1
+  clearPending()
+}
+
+function clearPending(): void {
   pending = false
   pendingStart = false
   pendingChange = false
+  pendingTriggers.clear()
 }

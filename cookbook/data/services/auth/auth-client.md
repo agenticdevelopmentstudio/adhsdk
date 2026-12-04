@@ -660,7 +660,11 @@ the server. Nothing here changes a site that does not turn it on.
 - **session-cookie-sync-never-throws**: a failed POST or DELETE, a network
   error included, MUST be reported through the unexpected-error reporter
   (an answered failure carries its status on the error's `syncStatus`), and
-  MUST NOT throw or retry on its own. A failed POST MUST leave the marker as
+  MUST NOT throw or retry on its own. The report's context MUST carry
+  `where: 'session-cookie-sync'` and a `trigger` naming what asked for the
+  sync, not the rules it ran under: `change` for a session change (a
+  sign-in that runs the first sync included), `start` for the start sync,
+  and `start+change` for a merged re-run both kinds waited on. A failed POST MUST leave the marker as
   it was, so the next change tries again; a failed DELETE MUST leave it
   `clear-pending`, so the next start tries again.
 - **session-cookie-sync-idempotent**: configuring the same path again MUST
@@ -882,6 +886,7 @@ component.
 | auth-client-149 | session-cookie-sync-delete, session-cookie-sync-never-throws | Signed in and synced, `clearTokens` while the DELETE answers 503, then a fresh start with no token; separately, a DELETE that fails with a network error; and a start with the marker `clear-pending` and a token (tests "keeps a failed DELETE pending and sends it again at the next start", "keeps the DELETE pending when the request never answers (a network error)", "POSTs over a pending DELETE when a token is present at start") | The failure is reported and the marker is `clear-pending`; the start sends a second DELETE and the marker is gone; the network error leaves `clear-pending`; the start with a token sends one POST and the marker becomes the `exp` |
 | auth-client-150 | session-cookie-route-outcome, session-cookie-sync-post | Sign in while the route answers 204 `X-Hub-Session: cleared`; sign in again while it answers 204 with no outcome header; then a refresh with the same `exp` answered `set`; and the server entry's `HUB_SESSION_OUTCOME_HEADER` (tests "records the exp only when the route confirms it set the cookie", "is exported from @adh-sdk/auth/server") | No marker and no report; no marker and one report; a third POST and the marker `5600`; `'X-Hub-Session'` |
 | auth-client-151 | session-cookie-sync-post, session-cookie-sync-single-flight | Sign in with `exp` 2000, then refresh to a token with the same `exp` while the first POST is in flight (test "records the exp when a refresh that keeps it lands mid-flight, and POSTs once") | One POST in all; the marker ends at `2000` |
+| auth-client-152 | session-cookie-sync-never-throws | A sign-in that runs the first sync, answered 502; a start with a token, answered 502; a start sync in flight while a reconfigure's start and then a session change wait, the re-run answered 504 (tests "labels a failure with the trigger that asked for the sync, not the rules it ran under", "labels a re-run with every kind of trigger that waited for it") | Reports with `trigger` `change`, then `start`; the re-run's report carries `start+change` |
 ## Edge Cases
 
 - **Null/empty input**: token extraction from `{}` (neither field present) —

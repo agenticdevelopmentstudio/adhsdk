@@ -242,6 +242,51 @@ describe('configureSessionCookieSync', () => {
     expect(methods()).toEqual(['POST'])
   })
 
+  it('labels a failure with the trigger that asked for the sync, not the rules it ran under', async () => {
+    const reporter = vi.fn()
+    setAuthErrorReporter(reporter)
+    // A sign-in runs the first sync (under the start rules), but it was a session change.
+    fetchMock.mockImplementationOnce(async () => new Response(null, { status: 502 }))
+    stop = configureSessionCookieSync({ path: PATH })
+    signIn(2000)
+    await flush()
+    expect(reporter).toHaveBeenCalledTimes(1)
+    expect(reporter.mock.calls[0][1]).toEqual({ where: 'session-cookie-sync', trigger: 'change' })
+    // A page load with a token: the start trigger.
+    stop()
+    fetchMock.mockImplementationOnce(async () => new Response(null, { status: 502 }))
+    stop = configureSessionCookieSync({ path: PATH })
+    await flush()
+    expect(reporter).toHaveBeenCalledTimes(2)
+    expect(reporter.mock.calls[1][1]).toEqual({ where: 'session-cookie-sync', trigger: 'start' })
+  })
+
+  it('labels a re-run with every kind of trigger that waited for it', async () => {
+    const reporter = vi.fn()
+    setAuthErrorReporter(reporter)
+    let releaseFirst: (r: Response) => void = () => {}
+    fetchMock.mockImplementationOnce(
+      () => new Promise<Response>((resolve) => {
+        releaseFirst = resolve
+      }),
+    )
+    signIn(2000)
+    stop = configureSessionCookieSync({ path: PATH })
+    await flush() // the start sync's POST is in flight
+    // A reconfigure's start, then a session change, both wait behind it.
+    stop = configureSessionCookieSync({ path: '/api/other-session' })
+    await flush()
+    signIn(5600)
+    await flush()
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    fetchMock.mockImplementationOnce(async () => new Response(null, { status: 504 }))
+    releaseFirst(setAnswer())
+    await flush()
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+    expect(reporter).toHaveBeenCalledTimes(1)
+    expect(reporter.mock.calls[0][1]).toEqual({ where: 'session-cookie-sync', trigger: 'start+change' })
+  })
+
   it('reports a failure, does not throw, and leaves the marker for the next change', async () => {
     const reporter = vi.fn()
     setAuthErrorReporter(reporter)
