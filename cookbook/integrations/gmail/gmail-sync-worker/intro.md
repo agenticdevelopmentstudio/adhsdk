@@ -1,3 +1,0 @@
-
-# Gmail Sync Worker
-

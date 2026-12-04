@@ -1,6 +1,7 @@
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 4.0.1 | 2026-12-04 | Mike Fullerton | Replaced `@adh-sdk/adh-products` with `@adh-features/products` |
 | 4.0.0 | 2026-12-04 | Mike Fullerton | Feature flag keys renamed to <general>-<specific> (backend migration 0346) |
 | 3.1.0 | 2026-11-27 | Mike Fullerton | Phase 8: the Custom domain section (ProductDomainsSection) and its human messages; the handle suffix and rename warning read subdomainOrigin; Also at the subdomain |
 | 3.0.0 | 2026-11-26 | Mike Fullerton | The manager's Admin site page becomes the Product site page: address, handle rename, console switch, admins; the rail follows consoleLive |
