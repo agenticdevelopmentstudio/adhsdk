@@ -55,7 +55,7 @@
 | adh-sites-052 | wizard-arrange | Custom with a check that returns faults | stays on Arrange and names the element at fault |
 | adh-sites-053 | wizard-slug, wizard-name-next | a title whose slug is taken | Next disabled |
 | adh-sites-054 | wizard-create-refused | `create` refused 409 `slug_taken` | stays on Access and lifespan with "The site was not created: the slug <slug> was taken a moment ago. Go back to Name and choose another."; Back to Name shows "A site already uses that address." |
-| adh-sites-055 | wizard-close | a title typed, then close | the unsaved-changes alert opens |
+| adh-sites-055 | wizard-close | a title typed, then close; then the same with browser Back; then, after Create, press Escape | the unsaved-changes alert opens; it opens again for Back; after Create no alert opens and the new site is selected in the rail |
 | adh-sites-056 | palette, arranger-selection | a palette click; with a container selected | a row added and the document reported; the element added inside the container (SiteArranger.test.tsx) |
 | adh-sites-057 | page-reorder, arranger-selection | Move down; Remove on the selected row | the order reported swapped; the row and its selection gone |
 | adh-sites-058 | prop-data-key | type a prop, type a data key, clear the key | the literal written; `{ "$data": "/<key>" }` written; the literal written back |
