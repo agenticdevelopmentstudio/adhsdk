@@ -26,6 +26,7 @@ import {
   useSiteEcosystemAddress,
   useSitesSettings,
 } from '../index'
+import { managedSiteFeedCache } from '../use-managed-sites'
 import { getToolkitQueryClient } from '../../query'
 
 // Notify observers synchronously, so a state is read where it is reached rather than a frame later.
@@ -404,5 +405,58 @@ describe('the writes (adh-sites-manage-client-014)', () => {
     expect(cached(otherKey)?.state.isInvalidated).toBe(true)
     expect(cached(adhSitesKeys.data(TENANT, 'eco_1', 'status'))?.state.isInvalidated).toBe(false)
     expect(result.current.list.isFetching).toBe(true)
+  })
+})
+
+describe("the live feed's cache: a change made while a data read is in flight", () => {
+  const DATA = '/api/ecosystem/sites/eco_1/status/data'
+  const dataKey = adhSitesKeys.data(TENANT, 'eco_1', 'status')
+  const entry = () => qc.getQueryCache().find({ queryKey: dataKey, exact: true })
+
+  /** Hold the data read open; `release` answers it with `body`. */
+  function holdData(): (body: unknown) => void {
+    let release!: (answer: Answer) => void
+    const pending = new Promise<Answer>((resolve) => {
+      release = resolve
+    })
+    answer = (url, init) => (url.pathname === DATA ? pending : routes(url, init))
+    return (body) => release(json(body))
+  }
+
+  beforeEach(() => {
+    qc.removeQueries({ queryKey: dataKey, exact: true })
+  })
+
+  it('a fresh read that began before the change does not write its older answer over it', async () => {
+    const cache = managedSiteFeedCache(qc, TENANT, { ecosystemId: 'eco_1', slug: 'status' })
+    qc.setQueryData(dataKey, { data: { a: 1 }, documents: [] })
+    const release = holdData()
+    const read = cache.data.fetch()
+    cache.dataChanged()
+    release({ data: { a: 2 }, documents: [] })
+    await expect(read).resolves.toEqual({ data: { a: 2 }, documents: [] })
+    // The answer is the feed's; the entry keeps the change's mark, so an open Data topic re-reads.
+    expect(entry()?.state.isInvalidated).toBe(true)
+  })
+
+  it('a fresh read with no change meanwhile writes its answer back', async () => {
+    const cache = managedSiteFeedCache(qc, TENANT, { ecosystemId: 'eco_1', slug: 'status' })
+    const release = holdData()
+    const read = cache.data.fetch()
+    release({ data: { a: 3 }, documents: [] })
+    await read
+    expect(qc.getQueryData(dataKey)).toEqual({ data: { a: 3 }, documents: [] })
+    expect(entry()?.state.isInvalidated).toBe(false)
+  })
+
+  it("a cached read that began before the change leaves the entry marked stale", async () => {
+    const cache = managedSiteFeedCache(qc, TENANT, { ecosystemId: 'eco_1', slug: 'status' })
+    const release = holdData()
+    const read = cache.data.read()
+    await waitFor(() => expect(gets(DATA)).toBe(1))
+    cache.dataChanged()
+    release({ data: { a: 4 }, documents: [] })
+    await read
+    expect(entry()?.state.isInvalidated).toBe(true)
   })
 })

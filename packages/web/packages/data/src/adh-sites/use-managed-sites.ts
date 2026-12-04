@@ -111,6 +111,13 @@ export function managedSiteFeedCache(
   // fields they share, and `useManagedSite` the whole of it, from the one entry.
   const readSite = (): Promise<AdhManagedSite> => fetchManagedSite(ecosystemId, slug)
   const readData = () => fetchSiteData({ kind: 'manager', ecosystemId, slug })
+  // Bumped by each `dataChanged`. A data read that began before a change answers with what came
+  // before it: it must not write that answer over the change's invalidation, so the entry stays
+  // stale and an open Data topic still re-reads.
+  let changes = 0
+  const invalidateData = () => {
+    void client.invalidateQueries({ queryKey: dataKey, exact: true, refetchType: 'none' })
+  }
   return {
     site: {
       read: () => client.fetchQuery({ queryKey: siteKey, queryFn: readSite }),
@@ -121,17 +128,26 @@ export function managedSiteFeedCache(
       },
     },
     data: {
-      read: () => client.fetchQuery<AdhSiteDataResponse>({ queryKey: dataKey, queryFn: readData }),
+      // `fetchQuery` writes its answer itself, which clears a mark made meanwhile: it is marked
+      // again.
+      read: async () => {
+        const startedAt = changes
+        const data = await client.fetchQuery<AdhSiteDataResponse>({ queryKey: dataKey, queryFn: readData })
+        if (changes !== startedAt) invalidateData()
+        return data
+      },
       fetch: async () => {
+        const startedAt = changes
         const data = await readData()
-        client.setQueryData(dataKey, data)
+        if (changes === startedAt) client.setQueryData(dataKey, data)
         return data
       },
     },
     // Marked stale only: an open Data topic re-reads on its next mount or focus, never once per
     // event of a burst.
     dataChanged: () => {
-      void client.invalidateQueries({ queryKey: dataKey, exact: true, refetchType: 'none' })
+      changes += 1
+      invalidateData()
     },
   }
 }
