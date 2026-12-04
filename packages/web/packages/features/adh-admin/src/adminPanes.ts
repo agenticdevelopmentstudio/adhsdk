@@ -1,4 +1,4 @@
-import { createElement, type ComponentType, type ReactNode } from "react";
+import { createElement, type ComponentType, type ReactElement, type ReactNode } from "react";
 
 import { AiNodesPane } from "./panes/AiNodesPane";
 import { AuditPane } from "./panes/AuditPane";
@@ -76,7 +76,7 @@ export const CUSTOMER_DATA_PANES: Record<CustomerDataSubtopicId, ComponentType<{
 
 /** One Hub Config group's page as a standalone pane: the group pane pinned to that group. */
 function hubConfigGroup(page: HubConfigSubtopicId): ComponentType<{ help?: ReactNode }> {
-  const Pane = ({ help }: { help?: ReactNode }) => createElement(HubConfigGroupPane, { page, help });
+  const Pane = ({ help }: { help?: ReactNode }): ReactElement => createElement(HubConfigGroupPane, { page, help });
   Pane.displayName = `HubConfigGroupPane(${page})`;
   return Pane;
 }
