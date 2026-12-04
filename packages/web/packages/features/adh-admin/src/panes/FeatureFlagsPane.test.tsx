@@ -93,7 +93,7 @@ function isChecked(key: string): boolean {
 describe("FeatureFlagsPane — each flag is its own row", () => {
   it("lists every hub flag once, though all of them carry id 0", async () => {
     await mount();
-    expect(keysInOrder()).toEqual(["auth_beta", "ui-dark-mode", "magic_link", "signup_open", "sso_login"]);
+    expect(keysInOrder()).toEqual(["auth_beta", "magic_link", "signup_open", "sso_login", "ui-dark-mode"]);
   });
 
   it("selecting one hub flag selects that flag only", async () => {
@@ -171,9 +171,9 @@ describe("FeatureFlagsPane — sorting", () => {
 
   it("opens sorted by key, and the Key header flips it", async () => {
     await mount();
-    expect(keysInOrder()).toEqual(["auth_beta", "ui-dark-mode", "magic_link", "signup_open", "sso_login"]);
+    expect(keysInOrder()).toEqual(["auth_beta", "magic_link", "signup_open", "sso_login", "ui-dark-mode"]);
     sortBy("Key");
-    expect(keysInOrder()).toEqual(["sso_login", "signup_open", "magic_link", "ui-dark-mode", "auth_beta"]);
+    expect(keysInOrder()).toEqual(["ui-dark-mode", "sso_login", "signup_open", "magic_link", "auth_beta"]);
   });
 
   it("sorts by description", async () => {

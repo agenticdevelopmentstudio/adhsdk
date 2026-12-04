@@ -29,10 +29,10 @@ const flag = (key: string, description: string, enabled: boolean): EcosystemFeat
 // Alphabetized by key, as the api layer returns them.
 const FLAGS = [
   flag("auth_beta", "Beta login", false),
-  flag("ui-dark-mode", "Theme switch", true),
   flag("magic_link", "Email auth links", false),
   flag("signup_open", "Allow new accounts", true),
   flag("sso_login", "Single sign-on", false),
+  flag("ui-dark-mode", "Theme switch", true),
 ];
 
 beforeEach(() => {
@@ -91,9 +91,9 @@ describe("FeatureFlagsPane (ecosystem) — filter is key or description only", (
 describe("FeatureFlagsPane (ecosystem) — sorting", () => {
   it("opens sorted by key, and the Key header flips it", async () => {
     await mount();
-    expect(keysInOrder()).toEqual(["auth_beta", "ui-dark-mode", "magic_link", "signup_open", "sso_login"]);
+    expect(keysInOrder()).toEqual(["auth_beta", "magic_link", "signup_open", "sso_login", "ui-dark-mode"]);
     sortBy("Key");
-    expect(keysInOrder()).toEqual(["sso_login", "signup_open", "magic_link", "ui-dark-mode", "auth_beta"]);
+    expect(keysInOrder()).toEqual(["ui-dark-mode", "sso_login", "signup_open", "magic_link", "auth_beta"]);
   });
 
   it("sorts by description", async () => {
@@ -117,7 +117,7 @@ describe("FeatureFlagsPane (ecosystem) — sorting", () => {
   });
 
   it("toggling one row's checkbox writes that flag only", async () => {
-    api.update.mockResolvedValue(FLAGS[2]!);
+    api.update.mockResolvedValue(FLAGS[1]!);
     await mount();
     fireEvent.click(screen.getByRole("checkbox", { name: "Enabled — magic_link" }));
     await waitFor(() => expect(api.update).toHaveBeenCalledTimes(1));
