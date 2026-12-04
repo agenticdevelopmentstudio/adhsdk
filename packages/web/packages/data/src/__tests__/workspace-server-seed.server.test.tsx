@@ -96,6 +96,24 @@ describe("WorkspaceServerSeed on the server", () => {
     expect(html).toContain("tenant=t-1;rows=me,acme;lent=me,acme;eco=eco-1:false");
   });
 
+  it("files the answer under the slug the request named when the answer resolved to another", () => {
+    function Readers() {
+      const client = useToolkitQueryClient();
+      const eco = useWorkspaceDefaultEcosystemId("Acme");
+      const filed = client.getQueryState(workspaceBootstrapKey(T, "Acme"))?.dataUpdatedAt;
+      const hub = client.getQueryData(workspaceHubEcosystemKey(T, "Acme"));
+      return <p>{`eco=${eco.ecosystemId};hub=${String(hub)};filed=${filed}`}</p>;
+    }
+    const html = renderToString(
+      <ToolkitQueryProvider>
+        <WorkspaceServerSeed seed={{ ...seed, slug: "Acme" }}>
+          <Readers />
+        </WorkspaceServerSeed>
+      </ToolkitQueryProvider>,
+    );
+    expect(html).toContain(`eco=eco-1;hub=hub-1;filed=${FETCHED_AT}`);
+  });
+
   it("never puts the token in the markup: it was never given one", () => {
     const html = renderToString(
       <ToolkitQueryProvider>

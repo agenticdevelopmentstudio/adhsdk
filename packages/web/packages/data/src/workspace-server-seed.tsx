@@ -23,7 +23,9 @@ import type { WorkspaceRow } from "./workspaces";
 
 /** What a server component hands {@link WorkspaceServerSeed}. Serialisable, and token-free. */
 export interface WorkspaceServerSeedData {
-  /** The workspace slug the request named. */
+  /** The workspace slug the request named. The answer is filed under the slug it resolved to
+   *  (`workspace.slug`) and, when this differs, under this one too, so the page's hooks (which read
+   *  with the slug the URL named) find it. */
   slug: string;
   /** The raw `/v1/workspaces/{slug}/bootstrap` body. Mapped here, not on the server: the mapping
    *  calls helpers from a "use client" module. */
@@ -97,7 +99,7 @@ export function WorkspaceServerSeed({ seed, children }: WorkspaceServerSeedProps
 
   // Server: write into the render's client, once.
   useState(() => {
-    if (onServer && bootstrap) writeWorkspaceBootstrap(client, seed.tenantId, bootstrap, seed.fetchedAt);
+    if (onServer && bootstrap) writeWorkspaceBootstrap(client, seed.tenantId, bootstrap, seed.fetchedAt, seed.slug);
     return null;
   });
 
@@ -105,7 +107,7 @@ export function WorkspaceServerSeed({ seed, children }: WorkspaceServerSeedProps
   const [state] = useState(() => {
     if (onServer || !bootstrap) return null;
     const scratch = new QueryClient();
-    writeWorkspaceBootstrap(scratch, seed.tenantId, bootstrap, seed.fetchedAt);
+    writeWorkspaceBootstrap(scratch, seed.tenantId, bootstrap, seed.fetchedAt, seed.slug);
     return dehydrate(scratch);
   });
 

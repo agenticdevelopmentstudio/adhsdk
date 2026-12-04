@@ -78,12 +78,19 @@ function toWorkspaceRow(r: WorkspaceRow): WorkspaceRow {
  * The answer itself is filed under {@link workspaceBootstrapKey} for the slug it resolved to, so a
  * later {@link startWorkspaceBootstrap} for that slug joins it inside the 30 s stale window rather
  * than asking again.
+ *
+ * `requestedSlug`, when given and different from the slug the answer resolved to (the URL named
+ * the workspace in another form than its canonical slug), files the answer and the two per-slug
+ * ecosystem keys under it as well: the page's hooks read with the slug the URL named, and they must
+ * find the seed there. {@link HOME_WORKSPACE} is a selector, not a slug, so under it only the
+ * answer is filed.
  */
 export function writeWorkspaceBootstrap(
   client: QueryClient,
   tenantId: string | null,
   b: WorkspaceBootstrap,
   startedAt: number,
+  requestedSlug?: string,
 ): void {
   const slug = b.workspace.slug;
   seedKey(client, workspaceBootstrapKey(tenantId, slug), b, startedAt);
@@ -91,6 +98,13 @@ export function writeWorkspaceBootstrap(
   seedKey(client, resourceItemQueryKey(tenantId, WORKSPACE_PREFS_CACHE_KEY, WORKSPACE_PREFS_ID), b.prefs, startedAt);
   seedKey(client, workspaceDefaultEcosystemKey(tenantId, slug), b.defaultEcosystem, startedAt);
   seedKey(client, workspaceHubEcosystemKey(tenantId, slug), b.hubEcosystemId, startedAt);
+  if (requestedSlug !== undefined && requestedSlug !== "" && requestedSlug !== slug) {
+    seedKey(client, workspaceBootstrapKey(tenantId, requestedSlug), b, startedAt);
+    if (requestedSlug !== HOME_WORKSPACE) {
+      seedKey(client, workspaceDefaultEcosystemKey(tenantId, requestedSlug), b.defaultEcosystem, startedAt);
+      seedKey(client, workspaceHubEcosystemKey(tenantId, requestedSlug), b.hubEcosystemId, startedAt);
+    }
+  }
   const eco = b.defaultEcosystem;
   if (!eco) return;
   if (b.features !== null) seedKey(client, ecosystemFeatureKeys.provisioned(eco.id), b.features, startedAt);
