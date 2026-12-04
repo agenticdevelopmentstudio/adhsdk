@@ -2,7 +2,7 @@
 id: 0bba1f5b-bc8d-4f76-b1c9-329b627f7ee8
 title: "Hierarchical Topic / Detail View"
 type: recipe
-version: 1.23.0
+version: 1.23.1
 status: review
 language: en
 created: 2026-06-30
@@ -497,7 +497,7 @@ and the stack oscillates between the two states (React's max-update-depth crash)
 - **fill-detail-vertically**: A detail pane MUST fill the available vertical space of its container.
 - **avoid-fixed-vertical-scroll**: A detail pane MUST NOT contain fixed-size content that forces a vertical scrollbar where the content could instead grow to fit; vertical scrolling is a last resort.
 - **render-detail-action-bar**: A leaf editor detail MUST render its action bar (Save / Cancel / Delete, and the package-injected Back when drilled) as the top of the leaf pane's body, directly under the pane's title row (not hoisted to the top chrome, and not into the title row; see **place-button-bar-under-title-row**).
-- **place-button-bar-under-title-row** (v1.23.0, the owner's request of 2026-12-03): The button bar MUST sit INSIDE the detail pane, directly under the pane's title row ([adhsdk.ingredient.ui.blocks.detail-header](cookbook:7185bc91-0646-44c0-b4ea-e59e39946623)), and MUST span only the detail pane's width. This holds for every feature on the shared host: the stack's `toolbar` (the bar a feature passes once for the whole stack, including the `RailHostRegistry.toolbarSlot` node) is drawn there, never as a full-width strip above the breadcrumb and the lists. A detail with no bar draws nothing in that place (no empty strip). The title row itself holds only what **detail-header**'s title-row-contents rule allows; the actions on the record live in this bar, labelled ([adhsdk.ingredient.ui.blocks.button-bar](cookbook:81db83fc-b30c-4ba3-b4d5-572dc8b4e335)). Known gap: as of v1.23.0 the host still draws `toolbar` full width above the breadcrumb (`hierarchical-topic-detail.tsx`, the two-bar strip); the adh-sites-ui redesign's phase 2 moves it.
+- **place-button-bar-under-title-row** (v1.23.0, the owner's request of 2026-12-03): The button bar MUST sit INSIDE the detail pane, directly under the pane's title row ([adhsdk.ingredient.ui.blocks.detail-header](cookbook:7185bc91-0646-44c0-b4ea-e59e39946623)), and MUST span only the detail pane's width. This holds for every feature on the shared host: the stack's `toolbar` (the bar a feature passes once for the whole stack, including the `RailHostRegistry.toolbarSlot` node) is drawn there, never as a full-width strip above the breadcrumb and the lists. A detail with no bar draws nothing in that place (no empty strip). The title row itself holds only what **detail-header**'s title-row-contents rule allows; the actions on the record live in this bar, labelled ([adhsdk.ingredient.ui.blocks.button-bar](cookbook:81db83fc-b30c-4ba3-b4d5-572dc8b4e335)).
 - **render-detail-help-icon**: Help for the current view is the right-justified icon on the breadcrumb bar (sourced from the help config); a leaf editor MAY additionally carry a topic-specific help icon on its action bar.
 
 ### Per-view layout — topic lists
@@ -1227,6 +1227,7 @@ than extracted alongside the rest of the logic; `unit-test-coverage` is partial:
 
 | Version | Date | Author | Summary |
 |---|---|---|---|
+| 1.23.1 | 2026-12-03 | Mike Fullerton | place-button-bar-under-title-row: drop the known gap; the host now draws toolbar under the detail's title row |
 | 1.23.0 | 2026-12-03 | Mike Fullerton | no-row-subtitles replaces no-unrequested-sublabels and applies to every hub list, with the known gaps; non-record rows (Archived, Settings) end a list under a divider; a detail draws its frame first; the button bar sits in the detail pane directly under its title row for every feature on the shared host |
 | 1.22.1 | 2026-11-14 | Mike Fullerton | Corrected stale hover-reveal and narrow-mode prose, named the 220ms and 350ms timing constants, scoped the cascading rules to HierarchicalMenuDetail, aligned the SwiftUI and WinUI 3 notes with the Discard/Stay guard and real-column reveal, retired the dead describe-topics and grid-ban requirements into a Design Decision, recorded the RTL debt, and marked unit-test coverage partial. |
 | 1.22.0 | 2026-09-30 | Mike Fullerton | New requirement **no-unrequested-sublabels**: a topic row carries no subtitle unless one was asked for; the Applications list's rdid subtitles were the case that prompted it. |

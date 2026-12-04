@@ -201,13 +201,13 @@ interface TopicLevel {
 }
 
 /** The top bar: a breadcrumb trail (leading root, then each selected level, then any
- *  non-interactive trailing crumbs) on the left, an optional `help` affordance right-
- *  justified on the breadcrumb bar, and an optional toolbar (e.g. a "New…" button) above. */
+ *  non-interactive trailing crumbs) on the left and an optional `help` affordance right-
+ *  justified on it. The button bar is not here: it sits inside the detail pane under the title
+ *  row (`DetailButtonBar`, detail-header.tsx). */
 function TopBar({
   rootLabel,
   crumbs,
   onNavigate,
-  toolbar,
   help,
   showBreadcrumb,
 }: {
@@ -218,7 +218,6 @@ function TopBar({
   /** `null` = the root crumb (deselect everything); else navigate to that level
    *  (deselect everything deeper). Omit a handler to render a static trail. */
   onNavigate?: (levelIndex: number | null) => void
-  toolbar?: ReactNode
   /** Right-justified affordance on the breadcrumb bar (e.g. a help "?" describing the view). */
   help?: ReactNode
   showBreadcrumb: boolean
@@ -233,25 +232,11 @@ function TopBar({
       ]
     : []
   const hasCrumbs = trail.length > 0
-  if (!hasCrumbs && !toolbar) return null
+  if (!hasCrumbs) return null
   return (
-    // Two stacked bars: the button bar (toolbar) on top, then the breadcrumb trail
-    // UNDER it — not in the same row.
+    // The breadcrumb trail alone, above the rails. The button bar sits inside the detail pane,
+    // under the title row (`DetailButtonBar`, detail-header.tsx).
     <>
-      {/* Alignment is the toolbar content's own business — see the same strip in HTDV. */}
-      {toolbar && (
-        // AN EMPTY PORTAL SLOT COLLAPSES THE WHOLE STRIP — the same rule as HTDV's strip, and for
-        // the same reason. A host that publishes a slot for feature toolbars
-        // (`RailHostRegistry.toolbarSlot`) mounts the slot node unconditionally, because there is
-        // nothing to portal into until it is in the DOM and nothing tells the host whether any
-        // feature will ever use it. So `toolbar` is always truthy there, and without this every
-        // feature that portals nothing gains a blank bordered bar. Matched on
-        // `data-adh-toolbar-slot` rather than on `:empty` alone, so a caller passing real content
-        // that merely happens to render nothing this frame is untouched.
-        <div className="flex shrink-0 items-center gap-2 border-b border-apt-border bg-apt-bg px-4 py-2 has-[[data-adh-toolbar-slot]:empty]:hidden">
-          {toolbar}
-        </div>
-      )}
       {hasCrumbs && (
         <div className="flex min-w-0 shrink-0 items-center gap-3 border-b border-apt-border bg-apt-nav px-4 py-2">
           <nav aria-label="Breadcrumb" className="min-w-0 flex-1">
@@ -405,14 +390,15 @@ export function HierarchicalMenuDetail({
   /** Extra non-interactive crumbs appended after the level crumbs (e.g. an in-pane
    *  master/detail leaf label the package doesn't own). */
   trailingCrumbs?: { label: string }[]
-  /** Content for the full-width strip above the breadcrumb — a feature's own bar (search,
-   *  filters, a primary action) or a lone "New…" button. The strip is a flex row with no
-   *  justification of its own, so this node places itself (`w-full` + a flexible space to
-   *  reach the right edge).
+  /** The view's button bar — a feature's own bar (search, filters, a primary action) or a lone
+   *  "New…" button. Drawn inside the detail pane, directly under its title row, in every layout
+   *  (the cookbook's place-button-bar-under-title-row); the breadcrumb stays above the rails. The
+   *  strip is a flex row with no justification of its own, so this node places itself (`w-full`
+   *  + a flexible space to reach the right edge).
    *
    *  A PORTAL SLOT — a node a host mounts for features to portal their bars into — must carry
    *  `data-adh-toolbar-slot`, which is what lets the strip collapse on the (common) frame where
-   *  nothing has portalled anything. See the comment at the strip. */
+   *  nothing has portalled anything. See `DetailButtonBar` in detail-header.tsx. */
   toolbar?: ReactNode
   /** Right-justified affordance on the breadcrumb bar (e.g. a help "?" for the view). */
   help?: ReactNode
@@ -1015,13 +1001,12 @@ export function HierarchicalMenuDetail({
   }
 
   return (
-    <DetailHeaderProvider fallbackHelp={detailHelp} actions={detailActions}>
+    <DetailHeaderProvider fallbackHelp={detailHelp} actions={detailActions} bar={toolbar}>
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
       <TopBar
         rootLabel={rootLabel}
         crumbs={crumbs}
         onNavigate={onCrumbNavigate}
-        toolbar={toolbar}
         help={help}
         showBreadcrumb={showBreadcrumb}
       />

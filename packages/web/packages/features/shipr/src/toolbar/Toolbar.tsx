@@ -34,8 +34,8 @@ import type { ActionId, ToolbarState } from './actions';
  * `toolbarState`'s answer, computed elsewhere and passed in. That split is what lets the
  * rules be tested without rendering anything.
  *
- * WHAT IT ACTS ON IS NOT WRITTEN HERE. The bar sits directly above the breadcrumb, which
- * already ends in the selected row's own name — so an "on <target>" beside the buttons was
+ * WHAT IT ACTS ON IS NOT WRITTEN HERE. The bar sits directly under the detail's title row,
+ * which already names the selected row, as the breadcrumb above the rails does — so an "on <target>" beside the buttons was
  * that name printed twice, an inch apart, in two typefaces. It is still SAID before anything
  * irreversible happens: Deploy names its target in the dialog heading, and Move and Settings
  * name theirs. With nothing selected all three buttons are disabled — see `toolbarState`.

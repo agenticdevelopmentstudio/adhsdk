@@ -198,12 +198,12 @@ export function ButtonBar({
   /** Help text for the right-justified "?" — describes the pane's contents. */
   help?: ReactNode;
   /**
-   * Send the bar to the host's full-width toolbar slot. Default, and right for a bar that acts
-   * on THE PANE.
+   * Send the bar to the host's toolbar slot, the button bar the stack draws under the detail's
+   * title row. Default, and right for a bar that acts on THE PANE.
    *
    * Pass `false` for a master/detail nested inside another pane's detail. There is one slot, and
-   * a nested bar hoisted into it lands beside the outer pane's own bar — two toolbars stacked in
-   * the page header, the inner one naming buttons that act on a list scrolled somewhere below,
+   * a nested bar hoisted into it lands beside the outer pane's own bar — two toolbars stacked
+   * under the title row, the inner one naming buttons that act on a list scrolled somewhere below,
    * and no way to tell from looking which Delete deletes what. That was invisible while the
    * standalone host published no slot at all (`ToolbarPortal` fell back to rendering inline, so
    * BOTH bars stayed where they were declared); the moment the slot became real it was the first
@@ -347,7 +347,7 @@ export function ButtonBar({
       )}
     </div>
   );
-  // The bar hoists to the host's full-width strip above the rails whenever there is a host to
+  // The bar hoists to the host's button bar, under the detail's title row, whenever there is a host to
   // hoist into — the hub's workspace chrome and, since the toolbar slot became real there, the
   // standalone rail host too. With no host at all (a legacy route, a test that stubs the registry)
   // `ToolbarPortal` falls back to rendering inline, which is also what `hoist={false}` asks for
