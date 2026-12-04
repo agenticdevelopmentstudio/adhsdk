@@ -210,9 +210,13 @@ off until a host turns it on.
   release denies is never painted from a blob an older one wrote.
 - **persistence-save-on-watch**: when persistence starts watching a subject's
   cache after its restore, it MUST save the entry once at that moment if the
-  cache already holds a query it would persist. The watch hears only later
-  cache events, so a query that settled while the restore was in flight would
-  otherwise stay unsaved until some other query changed.
+  cache already holds a query it would persist that the stored entry lacks,
+  or holds with an older answer. The watch hears only later cache events, so a
+  query that settled while the restore was in flight would otherwise stay
+  unsaved until some other query changed. A query the restore itself
+  hydrated MUST NOT count: a restore with nothing new MUST NOT rewrite the
+  entry or move its timestamp, so the maximum age keeps bounding how old the
+  stored rows are.
 - **persistence-buster**: the buster an entry is checked against MUST be the
   toolkit's cache-schema number joined to the host's buster, so a change to
   either starts every device from an empty cache.
@@ -331,6 +335,7 @@ component.
 | query-cache-051 | server-render-client | Render the same tree to a string twice, the first time writing a value through the consumer accessor (tests "never shares a client between two renders" and "does not leak one render seed into the next") | The two renders see different clients; the second does not see the first's value |
 | query-cache-052 | server-render-client | With no interactive host environment, render a cache provider given a client (test "honours a client passed to the provider") | The consumer accessor under it returns that client |
 | query-cache-053 | hook-usable-without-provider, server-render-client | With no interactive host environment and no provider of any kind, render a component that reads the consumer accessor (test "renders a hook with no provider above it without throwing, on a fresh client") | It renders without throwing, on a client that holds no entries |
+| query-cache-055 | persistence-save-on-watch, persistence-restore-checks | Restore the subject's own current entry, written an hour ago, change nothing, and wait past the throttle | Its queries are hydrated, nothing is written, and the stored entry keeps its timestamp |
 | query-cache-054 | hook-ignores-ancestor-context, provider-uses-singleton | In the browser, read the consumer accessor under the cache provider, with no provider, and under a host's own provider holding another client (test "is the singleton under a ToolkitQueryProvider, with none, and under a foreign provider") | All three are the browser singleton |
 ## Edge Cases
 

@@ -321,20 +321,26 @@ function makePersister(r: Pick<PersistRun, "sub" | "live">): Persister {
   });
 }
 
-async function restore(r: PersistRun, client: QueryClient, buster: string): Promise<void> {
+/** What the stored entry already holds: each hydrated query's hash, with the `dataUpdatedAt` it
+ *  was stored at. Empty when nothing was hydrated. */
+type StoredAnswers = ReadonlyMap<string, number>;
+
+const NOTHING_STORED: StoredAnswers = new Map();
+
+async function restore(r: PersistRun, client: QueryClient, buster: string): Promise<StoredAnswers> {
   let blob: PersistedClient | undefined;
   try {
     blob = await r.persister.restoreClient();
   } catch {
     if (r.live) await r.persister.removeClient();
-    return;
+    return NOTHING_STORED;
   }
   // The user changed while the read was in flight: these rows are not the live user's.
-  if (!r.live || !blob) return;
+  if (!r.live || !blob) return NOTHING_STORED;
   const expired = !blob.timestamp || Date.now() - blob.timestamp > PERSIST_MAX_AGE;
   if (expired || blob.buster !== buster) {
     await r.persister.removeClient();
-    return;
+    return NOTHING_STORED;
   }
   // The write-side rules are applied again on the way in. A toolkit release can deny a key (or a
   // whole prefix) that an older build wrote, and a blob under an unchanged buster would otherwise
@@ -343,6 +349,21 @@ async function restore(r: PersistRun, client: QueryClient, buster: string): Prom
   // Synchronous with the `live` check above. `hydrate` never overwrites an entry holding newer
   // data, so a query already answered (or the workspace bootstrap's seed) keeps its own answer.
   hydrate(client, { queries, mutations: [] });
+  return new Map(queries.map((q) => [q.queryHash, q.state.dataUpdatedAt]));
+}
+
+/**
+ * Whether memory holds a persistable query the stored entry does not: one it lacks, or one that
+ * settled after the answer it holds. A query `restore` just hydrated carries the stored
+ * `dataUpdatedAt`, so a plain restore with nothing new is not counted and does not rewrite (and
+ * re-timestamp) the entry, which would stop PERSIST_MAX_AGE bounding how old its rows are.
+ */
+function holdsUnsavedAnswer(client: QueryClient, stored: StoredAnswers): boolean {
+  return client.getQueryCache().getAll().some((q) => {
+    if (!shouldPersistQuery(q)) return false;
+    const storedAt = stored.get(q.queryHash);
+    return storedAt === undefined || q.state.dataUpdatedAt > storedAt;
+  });
 }
 
 /**
@@ -381,8 +402,8 @@ function startRun(): void {
   // Not awaited: restore never blocks a render. Subscribing waits for it, so the first write
   // cannot replace the stored entry with an emptier cache before that entry has been read.
   void restore(r, client, buster)
-    .catch(() => {})
-    .then(() => {
+    .catch(() => NOTHING_STORED)
+    .then((stored) => {
       if (!r.live) return;
       const props = {
         queryClient: client,
@@ -396,9 +417,10 @@ function startRun(): void {
       r.unsubscribe = persistQueryClientSubscribe(props);
       // The subscription hears only changes from here on, and a query that settled while the
       // restore was in flight (or before persistence was configured) changed before it. Save once
-      // now, so that data is kept even if nothing else changes this session. Skipped when nothing
-      // in memory would be persisted, so a run with no data writes no empty entry.
-      if (client.getQueryCache().getAll().some((q) => shouldPersistQuery(q))) {
+      // now, so that data is kept even if nothing else changes this session. Skipped when memory
+      // holds nothing the stored entry lacks: a run with no data writes no empty entry, and a
+      // plain restore does not rewrite the entry it just read.
+      if (holdsUnsavedAnswer(client, stored)) {
         void persistQueryClientSave(props).catch(() => {});
       }
     });
