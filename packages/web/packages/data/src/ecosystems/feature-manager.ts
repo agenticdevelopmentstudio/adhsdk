@@ -126,6 +126,24 @@ export function keyOwnerRowIds(
 }
 
 /**
+ * The rail's rows with the names they are drawn with: {@link featureRowLabel} for each of `shown`,
+ * its key's owner worked out over the FULL list `rows` ({@link keyOwnerRowIds}). The one place the
+ * two are put together, so the Ecosystems feature and the test that holds a real rail to "no two
+ * rows share a label" run the same code. `shown` is the rows drawn, `rows` itself when none hide.
+ */
+export function labelFeatureRows<T extends { id: string; label: string; features?: readonly string[] }>(
+  rows: readonly { id: string; features?: readonly string[] }[],
+  catalog: readonly Pick<CatalogFeature, "key" | "label">[] | undefined,
+  shown: readonly T[],
+): T[] {
+  const owners = keyOwnerRowIds(rows);
+  return shown.map((r) => ({
+    ...r,
+    label: featureRowLabel(r.features, r.label, catalog, owners.has(r.id)),
+  }));
+}
+
+/**
  * Why `feature` cannot be ADDED to this ecosystem, or `undefined` when it can. One the ecosystem
  * already holds is never unavailable: the dialog is the only way to take a feature off, so its
  * tick must stay live for unticking. `unavailable` is the server's per-ecosystem list.
