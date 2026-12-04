@@ -7,6 +7,7 @@
 
 import { useSyncExternalStore } from 'react'
 import { useMutation, useQuery, type UseMutationResult, type UseQueryResult } from '@tanstack/react-query'
+import type { QueryClient } from '@tanstack/react-query'
 import { useToolkitQueryClient } from '../query'
 import { prefetchQueryQuietly } from '../query/prefetch-quietly'
 import { useTenantId } from '../tenant'
@@ -28,12 +29,14 @@ import {
   uploadManagedSiteFile,
   type UploadManagedSiteFileOptions,
 } from './manage-client'
-import { fetchSiteFiles, isSiteReaderSignedIn } from './site-client'
+import { fetchSiteData, fetchSiteFiles, isSiteReaderSignedIn } from './site-client'
+import type { SiteFeedCache } from './feed'
 import type {
   AdhManagedSite,
   AdhManagedSiteCreate,
   AdhManagedSiteUpdate,
   AdhSiteEcosystemAddress,
+  AdhSiteDataResponse,
   AdhSiteFile,
   AdhSitesSettings,
   AdhSiteState,
@@ -54,11 +57,17 @@ const SITE_FILES_REFETCH_MS = 10 * 60_000
 
 type Tenant = string | null
 
-/** The query keys, each under `all`, so one invalidation of `all` refreshes every Sites read. */
+/**
+ * The query keys, each under `all`. A write invalidates only the entries it changed, through the
+ * prefixes here (`managedAll`, `ownerAll`, a site's own key), never `all` itself.
+ */
 export const adhSitesKeys = {
   all: ['adh-sites'] as const,
   managed: (tenant: Tenant, ecosystemId: string, state: AdhSiteState | null = null) =>
     [...adhSitesKeys.all, tenant, 'managed', ecosystemId, state] as const,
+  /** The prefix of every list of the ecosystem, whatever its state filter. */
+  managedAll: (tenant: Tenant, ecosystemId: string) =>
+    [...adhSitesKeys.all, tenant, 'managed', ecosystemId] as const,
   site: (tenant: Tenant, ecosystemId: string, slug: string) =>
     [...adhSitesKeys.all, tenant, 'site', ecosystemId, slug] as const,
   settings: (tenant: Tenant, ecosystemId: string) =>
@@ -71,9 +80,60 @@ export const adhSitesKeys = {
     signedIn === undefined
       ? ([...adhSitesKeys.all, tenant, 'owner', owner] as const)
       : ([...adhSitesKeys.all, tenant, 'owner', owner, signedIn] as const),
+  /** The prefix of every owner's list, both twins. */
+  ownerAll: (tenant: Tenant) => [...adhSitesKeys.all, tenant, 'owner'] as const,
   /** Under the site's key, so dropping a gone slug's `site(...)` drops its files too. */
   files: (tenant: Tenant, ecosystemId: string, slug: string) =>
     [...adhSitesKeys.site(tenant, ecosystemId, slug), 'files'] as const,
+  /** The site's data as its manager reads it (`AdhSiteDataResponse`), under the site's key. */
+  data: (tenant: Tenant, ecosystemId: string, slug: string) =>
+    [...adhSitesKeys.site(tenant, ecosystemId, slug), 'data'] as const,
+  /** The site's log streams; `[...logs, stream]` holds one stream's lines. */
+  logs: (tenant: Tenant, ecosystemId: string, slug: string) =>
+    [...adhSitesKeys.site(tenant, ecosystemId, slug), 'logs'] as const,
+}
+
+/**
+ * The cache a manager's live feed reads a site and its data through, on the same keys as
+ * {@link useManagedSite} and the Data topic: a hover's prefetch or an open topic serves the
+ * feed's first paint, and the feed's own fresh reads land where those read. A function of its
+ * arguments only, so a test can give it a client of its own.
+ */
+export function managedSiteFeedCache(
+  client: QueryClient,
+  tenant: Tenant,
+  target: { ecosystemId: string; slug: string },
+): SiteFeedCache {
+  const { ecosystemId, slug } = target
+  const siteKey = adhSitesKeys.site(tenant, ecosystemId, slug)
+  const dataKey = adhSitesKeys.data(tenant, ecosystemId, slug)
+  // The manager's single read is a site record with its document, and more: the feed reads the
+  // fields they share, and `useManagedSite` the whole of it, from the one entry.
+  const readSite = (): Promise<AdhManagedSite> => fetchManagedSite(ecosystemId, slug)
+  const readData = () => fetchSiteData({ kind: 'manager', ecosystemId, slug })
+  return {
+    site: {
+      read: () => client.fetchQuery({ queryKey: siteKey, queryFn: readSite }),
+      fetch: async () => {
+        const site = await readSite()
+        client.setQueryData(siteKey, site)
+        return site
+      },
+    },
+    data: {
+      read: () => client.fetchQuery<AdhSiteDataResponse>({ queryKey: dataKey, queryFn: readData }),
+      fetch: async () => {
+        const data = await readData()
+        client.setQueryData(dataKey, data)
+        return data
+      },
+    },
+    // Marked stale only: an open Data topic re-reads on its next mount or focus, never once per
+    // event of a burst.
+    dataChanged: () => {
+      void client.invalidateQueries({ queryKey: dataKey, exact: true, refetchType: 'none' })
+    },
+  }
 }
 
 /** Every site of an ecosystem; one state only when `state` is given. Off until `ecosystemId` is. */
@@ -149,9 +209,10 @@ export function useManagedSite(
 
 /**
  * Warms {@link useManagedSite}'s entry for a slug before it is opened (a rail row hovered or
- * focused): the same key and read, so the site view finds it cached. A no-op until `ecosystemId`
- * is given; a fresh entry is not read again. A guess, through the shared `prefetchQueryQuietly`:
- * a failed read is not retried and leaves no errored entry for the view to open on.
+ * focused), and its data's: the same keys and reads, so the site view and its live page find
+ * them cached and paint at once. A no-op until `ecosystemId` is given; a fresh entry is not read
+ * again. A guess, through the shared `prefetchQueryQuietly`: a failed read is not retried and
+ * leaves no errored entry for the view to open on.
  */
 export function usePrefetchManagedSite(ecosystemId: string | undefined): (slug: string) => void {
   const tenant = useTenantId()
@@ -161,6 +222,10 @@ export function usePrefetchManagedSite(ecosystemId: string | undefined): (slug: 
     void prefetchQueryQuietly(client, {
       queryKey: adhSitesKeys.site(tenant, ecosystemId, slug),
       queryFn: () => fetchManagedSite(ecosystemId, slug),
+    })
+    void prefetchQueryQuietly(client, {
+      queryKey: adhSitesKeys.data(tenant, ecosystemId, slug),
+      queryFn: () => fetchSiteData({ kind: 'manager', ecosystemId, slug }),
     })
   }
 }
@@ -274,9 +339,12 @@ export interface AdhSiteMutations {
 }
 
 /**
- * The manager's writes on an ecosystem's sites. Each invalidates every Sites read on success,
- * without waiting for the refetch: react-query awaits a returned promise before settling the
- * write, so a returned invalidation would hold every write busy until every Sites read re-read.
+ * The manager's writes on an ecosystem's sites. Each invalidates only the reads it changed, on
+ * success and without waiting for the refetch: react-query awaits a returned promise before
+ * settling the write, so a returned invalidation would hold the write busy until they re-read.
+ * A site's record is in the ecosystem's lists, and its title, state and visibility in its owner's
+ * lists; settings, files and data stand alone. The site's own key is invalidated exactly, so its
+ * data, logs and files (under it) are not re-read for a change to the record.
  * A delete or a slug rename first drops the old slug's site, data, logs and files entries, which
  * would otherwise refetch into a 404. A call made before `ecosystemId` is known fails rather than
  * writing anywhere.
@@ -284,9 +352,12 @@ export interface AdhSiteMutations {
 export function useAdhSiteMutations(ecosystemId: string | undefined): AdhSiteMutations {
   const tenant = useTenantId()
   const client = useToolkitQueryClient()
-  const onSuccess = () => {
-    void client.invalidateQueries({ queryKey: adhSitesKeys.all })
+  const invalidate = (queryKey: readonly unknown[], exact = false) => {
+    void client.invalidateQueries({ queryKey, exact })
   }
+  const lists = () => invalidate(adhSitesKeys.managedAll(tenant, ecosystemId ?? ''))
+  const ownerLists = () => invalidate(adhSitesKeys.ownerAll(tenant))
+  const record = (slug: string) => invalidate(adhSitesKeys.site(tenant, ecosystemId ?? '', slug), true)
   /** Drops a slug's site entry and, by prefix, its data, logs and files entries. */
   const forgetSite = (slug: string) => {
     client.removeQueries({ queryKey: adhSitesKeys.site(tenant, ecosystemId ?? '', slug) })
@@ -299,7 +370,10 @@ export function useAdhSiteMutations(ecosystemId: string | undefined): AdhSiteMut
   const create = useMutation(
     {
       mutationFn: (body: AdhManagedSiteCreate) => createManagedSite(eco(), body),
-      onSuccess,
+      onSuccess: () => {
+        lists()
+        ownerLists()
+      },
     },
     client,
   )
@@ -309,7 +383,9 @@ export function useAdhSiteMutations(ecosystemId: string | undefined): AdhSiteMut
         updateManagedSite(eco(), slug, patch),
       onSuccess: (_site, { slug, patch }) => {
         if (patch.slug !== undefined && patch.slug !== slug) forgetSite(slug)
-        onSuccess()
+        else record(slug)
+        lists()
+        ownerLists()
       },
     },
     client,
@@ -318,14 +394,22 @@ export function useAdhSiteMutations(ecosystemId: string | undefined): AdhSiteMut
     {
       mutationFn: ({ slug, state }: { slug: string; state: AdhSiteState }) =>
         setManagedSiteState(eco(), slug, state),
-      onSuccess,
+      onSuccess: (_site, { slug }) => {
+        record(slug)
+        lists()
+        ownerLists()
+      },
     },
     client,
   )
   const extend = useMutation(
     {
       mutationFn: ({ slug }: { slug: string }) => extendManagedSite(eco(), slug),
-      onSuccess,
+      // The schedule only: no owner's list shows it.
+      onSuccess: (_site, { slug }) => {
+        record(slug)
+        lists()
+      },
     },
     client,
   )
@@ -334,7 +418,8 @@ export function useAdhSiteMutations(ecosystemId: string | undefined): AdhSiteMut
       mutationFn: ({ slug }: { slug: string }) => deleteManagedSite(eco(), slug),
       onSuccess: (_, { slug }) => {
         forgetSite(slug)
-        onSuccess()
+        lists()
+        ownerLists()
       },
     },
     client,
@@ -342,14 +427,28 @@ export function useAdhSiteMutations(ecosystemId: string | undefined): AdhSiteMut
   const saveSettings = useMutation(
     {
       mutationFn: (settings: AdhSitesSettings) => saveSitesSettings(eco(), settings),
-      onSuccess,
+      onSuccess: () => invalidate(adhSitesKeys.settings(tenant, ecosystemId ?? ''), true),
     },
     client,
   )
   const saveAddress = useMutation(
     {
       mutationFn: ({ handle }: { handle: string }) => saveSiteEcosystemAddress(eco(), handle),
-      onSuccess,
+      // Every site's `address` moves: the address, the lists, each site record of the ecosystem
+      // (its own key exactly, none of the reads under it) and the owner's lists.
+      onSuccess: () => {
+        invalidate(adhSitesKeys.address(tenant, ecosystemId ?? ''), true)
+        lists()
+        void client.invalidateQueries({
+          predicate: ({ queryKey }) =>
+            queryKey.length === 5 &&
+            queryKey[0] === adhSitesKeys.all[0] &&
+            queryKey[1] === tenant &&
+            queryKey[2] === 'site' &&
+            queryKey[3] === ecosystemId,
+        })
+        ownerLists()
+      },
     },
     client,
   )
@@ -357,7 +456,7 @@ export function useAdhSiteMutations(ecosystemId: string | undefined): AdhSiteMut
     {
       mutationFn: ({ slug, key }: { slug: string; key: string }) =>
         clearManagedSiteData(eco(), slug, key),
-      onSuccess,
+      onSuccess: (_, { slug }) => invalidate(adhSitesKeys.data(tenant, ecosystemId ?? '', slug), true),
     },
     client,
   )
@@ -365,7 +464,7 @@ export function useAdhSiteMutations(ecosystemId: string | undefined): AdhSiteMut
     {
       mutationFn: ({ slug, file, ...opts }: UploadFileVars) =>
         uploadManagedSiteFile(eco(), slug, file, opts),
-      onSuccess,
+      onSuccess: (_, { slug }) => invalidate(adhSitesKeys.files(tenant, ecosystemId ?? '', slug), true),
     },
     client,
   )
@@ -373,7 +472,7 @@ export function useAdhSiteMutations(ecosystemId: string | undefined): AdhSiteMut
     {
       mutationFn: ({ slug, fileId }: { slug: string; fileId: string }) =>
         deleteManagedSiteFile(eco(), slug, fileId),
-      onSuccess,
+      onSuccess: (_, { slug }) => invalidate(adhSitesKeys.files(tenant, ecosystemId ?? '', slug), true),
     },
     client,
   )

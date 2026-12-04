@@ -139,10 +139,14 @@ const requested = () => fetchMock.mock.calls.map((c) => String(c[0]))
 
 const visitor: AdhSiteTarget = { kind: 'visitor', owner: 'acme', slug: 'status' }
 
-/** Subscribe as an anonymous visitor and wait for the first load to land. */
+/** Subscribe as an anonymous visitor and wait for the first load, tails and files included. */
 async function openFeed(): Promise<() => void> {
   const unsubscribe = subscribeToSiteFeed(visitor, () => {}, false)
-  await vi.waitFor(() => expect(readSiteFeed(siteFeedKey(visitor, false)).status).toBe('ready'))
+  await vi.waitFor(() => {
+    const feed = readSiteFeed(siteFeedKey(visitor, false))
+    expect(feed.status).toBe('ready')
+    expect(feed.logsLoaded && feed.filesLoaded).toBe(true)
+  })
   return unsubscribe
 }
 
@@ -414,10 +418,12 @@ describe('useSiteFeed — what a 404 means', () => {
     unsubscribe()
   })
 
-  it('treats a 404 on the stream list in the first load as a failure to retry', async () => {
+  it('paints without the tails when the stream list 404s on the first load', async () => {
     route((path) => (path === '/logs' ? missing() : undefined))
     const unsubscribe = await openOnFakeTimers()
-    expect(state().status).toBe('error')
+    expect(state().status).toBe('ready')
+    expect(state().logsLoaded).toBe(true)
+    expect(state().logs).toEqual({})
     unsubscribe()
   })
 
@@ -554,6 +560,109 @@ describe('useSiteFeed — the stream ready', () => {
     expect(state().files).toEqual({ 'b.txt': 'https://files/b' })
     // The site's revision did not move, so it is not read again.
     expect(reads('')).toBe(1)
+    unsubscribe()
+  })
+})
+
+describe('useSiteFeed — the first paint', () => {
+  beforeEach(fakeTimers)
+
+  it('is ready once the site and data are in, before the tails and the file list', async () => {
+    const logs = heldOpen()
+    const files = heldOpen()
+    route((path) => (path === '/logs' ? logs.held : path === '/files' ? files.held : undefined))
+    const unsubscribe = subscribeToSiteFeed(visitor, () => {}, false)
+    await settle()
+    expect(state().status).toBe('ready')
+    expect(state().data).toEqual({ a: 1, b: 2 })
+    expect(state().logsLoaded).toBe(false)
+    expect(state().filesLoaded).toBe(false)
+
+    logs.release()
+    await settle()
+    expect(state().logsLoaded).toBe(true)
+    expect(state().logs.build!.map((l) => l.seq)).toEqual([1, 2, 3])
+    expect(state().filesLoaded).toBe(false)
+
+    files.release()
+    await settle()
+    expect(state().filesLoaded).toBe(true)
+    unsubscribe()
+  })
+
+  it('does not read the data or files again for a ready its reads began after', async () => {
+    let failing = true
+    route((path) => (path === '' && failing ? failure() : undefined))
+    const unsubscribe = await openOnFakeTimers()
+    expect(state().status).toBe('error')
+    expect(reads('/data')).toBe(1)
+    expect(reads('/files')).toBe(0)
+
+    // The ready retries the load at once; its reads begin after the ready arrived, with the stream
+    // already listening, so catching up to that ready reads neither again.
+    failing = false
+    newest().emit('ready', ready())
+    await settle()
+    expect(state().status).toBe('ready')
+    expect(reads('/data')).toBe(2)
+    expect(reads('/files')).toBe(1)
+    unsubscribe()
+  })
+})
+
+describe('useSiteFeed — a manager reads through the cache', () => {
+  beforeEach(fakeTimers)
+
+  const manager: AdhSiteTarget = { kind: 'manager', ecosystemId: 'eco_1', slug: 'status' }
+  const managerState = () => readSiteFeed(siteFeedKey(manager, false))
+
+  function fakeCache() {
+    const response = { data: { cached: true }, documents: [] }
+    return {
+      site: { read: vi.fn(async () => site as never), fetch: vi.fn(async () => site as never) },
+      data: { read: vi.fn(async () => response), fetch: vi.fn(async () => response) },
+      dataChanged: vi.fn(),
+    }
+  }
+
+  it('takes the first paint from a cached read, then reads anew on a ready', async () => {
+    const cache = fakeCache()
+    const unsubscribe = subscribeToSiteFeed(manager, () => {}, false, cache)
+    await settle()
+    expect(managerState().status).toBe('ready')
+    expect(managerState().data).toEqual({ cached: true })
+    expect(cache.site.read).toHaveBeenCalledTimes(1)
+    expect(cache.data.read).toHaveBeenCalledTimes(1)
+    // Neither went to the network itself.
+    expect(requested().some((u) => u === '/api/ecosystem/sites/eco_1/status')).toBe(false)
+    expect(requested().some((u) => u.endsWith('/status/data'))).toBe(false)
+
+    // A cached answer's age is unknown, so a ready reads the data anew, through the cache.
+    newest().emit('ready', ready(site.revision, []))
+    await settle()
+    expect(cache.data.fetch).toHaveBeenCalledTimes(1)
+    expect(cache.site.fetch).not.toHaveBeenCalled()
+    unsubscribe()
+  })
+
+  it('tells the cache when the stream changes a key', async () => {
+    const cache = fakeCache()
+    const unsubscribe = subscribeToSiteFeed(manager, () => {}, false, cache)
+    await settle()
+    newest().emit('data', { key: 'cached', deleted: true })
+    await settle()
+    expect(cache.dataChanged).toHaveBeenCalledTimes(1)
+    expect(managerState().data).toEqual({})
+    unsubscribe()
+  })
+
+  it("never uses a cache for a visitor's feed", async () => {
+    const cache = fakeCache()
+    const unsubscribe = subscribeToSiteFeed(visitor, () => {}, false, cache)
+    await settle()
+    expect(state().status).toBe('ready')
+    expect(cache.site.read).not.toHaveBeenCalled()
+    expect(cache.data.read).not.toHaveBeenCalled()
     unsubscribe()
   })
 })

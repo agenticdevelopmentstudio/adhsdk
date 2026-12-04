@@ -10,7 +10,8 @@
 //
 // The stream says what changed and, for data and logs, the new content:
 //   ready     on each connect (the browser reconnects on its own, with no poll): catches the site
-//             and the tails up to its cursors, and refetches the data and the file list
+//             and the tails up to its cursors, and refetches the data and the file list unless
+//             the feed read them after this ready arrived (they carry no cursor)
 //   data     sets or deletes a key
 //   log       appends lines, drops any seq already held, keeps the newest 1000 a stream
 //   file      refetches the file list (a file's URL is presigned, so the event cannot carry it)
@@ -22,6 +23,14 @@
 // the site, the data, and each tail after the last seq held. File URLs live 15 minutes, so the
 // file list is refetched every 10 while there are files.
 //
+// The first load reads the site and its data, and the feed is `ready` as soon as both are in, so
+// the page paints; the log tails and the file list load after it (`logsLoaded`, `filesLoaded`),
+// and a failure there is not the site's: the stream's ready, a resync or a poll repairs it.
+//
+// A manager's feed reads the site and data through the toolkit query cache ({@link SiteFeedCache}),
+// so a list's hover prefetch or the Data topic's read serves the first paint and the site is read
+// once; every later read the feed makes is a fresh one, written back to the cache.
+//
 // A first load that fails (other than the site's own 404) shows `error` and is retried with
 // backoff, and again on each poll or stream connect; the first one that succeeds moves the feed
 // to `ready`. Only the site's own 404 means the site is gone: a log stream that 404s is dropped,
@@ -29,7 +38,10 @@
 
 import { useCallback, useRef, useSyncExternalStore } from 'react'
 import { isNotFound } from '../http'
+import { useToolkitQueryClient } from '../query'
 import { connectSse, type SseHandle } from '../stream'
+import { useTenantId } from '../tenant'
+import { managedSiteFeedCache } from './use-managed-sites'
 import {
   fetchSite,
   fetchSiteData,
@@ -44,6 +56,7 @@ import {
   ADH_SITE_STREAM_CLOSING_EVENTS,
   ADH_SITE_STREAM_EVENTS,
   type AdhSiteLogLine,
+  type AdhSiteDataResponse,
   type AdhSiteRecord,
   type AdhSiteStreamData,
   type AdhSiteStreamLog,
@@ -79,6 +92,31 @@ export interface AdhSiteFeed {
   files: Record<string, string>
   /** The failure's message when `status` is `error`. */
   error: string | null
+  /** Whether the first read of the log tails has finished (or failed): until then `logs` may be
+   *  empty only because it has not been read. */
+  logsLoaded: boolean
+  /** Whether the first read of the file list has finished (or failed). */
+  filesLoaded: boolean
+}
+
+/**
+ * One cached read the feed goes through: `read` answers what the cache holds while it is fresh,
+ * joins a read in flight, or reads and keeps the answer; `fetch` always reads anew and keeps it.
+ */
+export interface SiteFeedCacheSlot<T> {
+  read(): Promise<T>
+  fetch(): Promise<T>
+}
+
+/**
+ * The cache a manager's feed reads its site and data through (the toolkit query client, under
+ * `adhSitesKeys.site` and `adhSitesKeys.data`), given by `useSiteFeed`. `dataChanged` is told when
+ * the stream changed a key, so a cached read of the data is no longer fresh.
+ */
+export interface SiteFeedCache {
+  site: SiteFeedCacheSlot<AdhSiteRecord>
+  data: SiteFeedCacheSlot<AdhSiteDataResponse>
+  dataChanged(): void
 }
 
 const IDLE: AdhSiteFeed = Object.freeze({
@@ -88,6 +126,8 @@ const IDLE: AdhSiteFeed = Object.freeze({
   logs: Object.freeze({}) as Record<string, AdhSiteLogLine[]>,
   files: Object.freeze({}) as Record<string, string>,
   error: null,
+  logsLoaded: false,
+  filesLoaded: false,
 }) as AdhSiteFeed
 
 /**
@@ -106,6 +146,8 @@ type DataTouch = { deleted: true } | { deleted: false; value: unknown }
 interface SiteFeedEntry {
   target: AdhSiteTarget
   signedIn: boolean
+  /** The cache the site and data are read through, for a manager; null reads the network. */
+  cache: SiteFeedCache | null
   /** Updated at once; published to `snapshot` after the coalescing window. */
   working: AdhSiteFeed
   snapshot: AdhSiteFeed
@@ -118,8 +160,16 @@ interface SiteFeedEntry {
   /** The next retry of a first load that failed, and how many have been made. */
   retryTimer: ReturnType<typeof setTimeout> | null
   retries: number
-  /** Set once a first load has succeeded: there is something to compare a `ready` against. */
+  /** Set once a first load has succeeded and its tails and file list have been read: there is
+   *  something to compare a `ready` against. */
   loaded: boolean
+  /** When the latest `ready` arrived (ms), or null before the first. */
+  readyAt: number | null
+  /** When the latest data read that answered from the network began, or null when the data held
+   *  came from a cached read whose start is unknown. */
+  dataSince: number | null
+  /** When the latest file-list read that answered began, or null before one has. */
+  filesSince: number | null
   /** A `ready` that arrived before that: caught up to when the first load finishes. */
   pendingReady: AdhSiteStreamReady | null
   /** Set when the last subscriber leaves: late answers are dropped. */
@@ -197,18 +247,31 @@ function markGone(entry: SiteFeedEntry): void {
 
 // ── Reads ────────────────────────────────────────────────────────────────────
 
-async function loadSite(entry: SiteFeedEntry): Promise<void> {
-  const site = await fetchSite(entry.target, entry.signedIn)
+/**
+ * The site. `cached` lets the first load take a fresh cached answer (a manager's feed); every
+ * other read is anew, and a manager's is written back to the cache.
+ */
+async function loadSite(entry: SiteFeedEntry, cached = false): Promise<void> {
+  const { cache } = entry
+  const site = cache
+    ? await (cached ? cache.site.read() : cache.site.fetch())
+    : await fetchSite(entry.target, entry.signedIn)
   update(entry, (s) =>
     // An older answer racing a newer one never wins.
     s.site && s.site.revision > site.revision ? s : { ...s, site },
   )
 }
 
-async function loadData(entry: SiteFeedEntry): Promise<void> {
+/** The data. `cached` as {@link loadSite}; a cached answer leaves when it was read unknown. */
+async function loadData(entry: SiteFeedEntry, cached = false): Promise<void> {
   entry.dataReads += 1
+  const startedAt = Date.now()
   try {
-    const { data } = await fetchSiteData(entry.target, entry.signedIn)
+    const { cache } = entry
+    const { data } = cache
+      ? await (cached ? cache.data.read() : cache.data.fetch())
+      : await fetchSiteData(entry.target, entry.signedIn)
+    entry.dataSince = cache && cached ? null : startedAt
     const merged: Record<string, unknown> = { ...data }
     for (const [key, touch] of entry.dataTouched) {
       if (touch.deleted) delete merged[key]
@@ -265,6 +328,7 @@ async function loadLogs(entry: SiteFeedEntry, fromLastSeq: boolean): Promise<voi
 
 /** The file list. A 404 means no files, not no site: the list is emptied. */
 async function loadFiles(entry: SiteFeedEntry): Promise<void> {
+  const startedAt = Date.now()
   let files: Awaited<ReturnType<typeof fetchSiteFiles>>
   try {
     files = await fetchSiteFiles(entry.target, entry.signedIn)
@@ -273,6 +337,7 @@ async function loadFiles(entry: SiteFeedEntry): Promise<void> {
     files = []
   }
   if (entry.closed) return
+  entry.filesSince = startedAt
   const map: Record<string, string> = {}
   for (const f of files) map[f.path] = f.url
   update(entry, (s) => ({ ...s, files: map }))
@@ -325,7 +390,27 @@ function cancelRetry(entry: SiteFeedEntry): void {
   entry.retryTimer = null
 }
 
-/** Load everything. Run once when the feed opens, and again after it failed until it succeeds. */
+/**
+ * The log tails and the file list, after the first paint. A failure is not the site's: each is
+ * marked loaded all the same, and the stream's ready, a resync or a poll fills it in.
+ */
+async function loadRest(entry: SiteFeedEntry): Promise<void> {
+  await Promise.all([
+    loadLogs(entry, false)
+      .catch(() => {})
+      .finally(() => update(entry, (s) => (s.logsLoaded ? s : { ...s, logsLoaded: true }))),
+    // A file list that fails to load is not a site that failed to load: no files.
+    loadFiles(entry)
+      .catch(() => {})
+      .finally(() => update(entry, (s) => (s.filesLoaded ? s : { ...s, filesLoaded: true }))),
+  ])
+}
+
+/**
+ * Load the site and its data, and paint: the feed is `ready` once both are in. The tails and the
+ * file list follow ({@link loadRest}), and a `ready` that came meanwhile is caught up to after
+ * them. Run once when the feed opens, and again after it failed until it succeeds.
+ */
 async function firstLoad(entry: SiteFeedEntry): Promise<void> {
   if (entry.loading || entry.closed || entry.gone) return
   entry.loading = true
@@ -333,23 +418,16 @@ async function firstLoad(entry: SiteFeedEntry): Promise<void> {
   try {
     await Promise.all([
       // Only the site's own 404 means the site is gone.
-      loadSite(entry).catch((err) => {
+      loadSite(entry, true).catch((err) => {
         if (isNotFound(err)) markGone(entry)
         throw err
       }),
-      loadData(entry),
-      loadLogs(entry, false),
-      // A file list that fails to load is not a site that failed to load: no files.
-      loadFiles(entry).catch(() => {}),
+      loadData(entry, true),
     ])
     entry.retries = 0
-    entry.loaded = true
     update(entry, (s) =>
       s.status === 'loading' || s.status === 'error' ? { ...s, status: 'ready', error: null } : s,
     )
-    const pending = entry.pendingReady
-    entry.pendingReady = null
-    if (pending) catchUp(entry, pending)
   } catch (err) {
     // A 404 from any other read (the data, the stream list) is a failure to retry.
     if (!entry.gone) {
@@ -358,9 +436,16 @@ async function firstLoad(entry: SiteFeedEntry): Promise<void> {
       )
       scheduleRetry(entry)
     }
+    return
   } finally {
     entry.loading = false
   }
+  await loadRest(entry)
+  if (entry.closed || entry.gone) return
+  entry.loaded = true
+  const pending = entry.pendingReady
+  entry.pendingReady = null
+  if (pending) catchUp(entry, pending)
 }
 
 // ── The stream ───────────────────────────────────────────────────────────────
@@ -369,9 +454,11 @@ async function firstLoad(entry: SiteFeedEntry): Promise<void> {
  * Catch up to the cursors a stream starts from. Anything past what the feed holds is fetched, so
  * a change that landed between the reads and the subscribe is not lost: the site when its
  * revision moved, each held stream after its last seq, and each stream the feed holds no lines
- * of (one created after the first load listed them) from its tail. The data and the file list
- * carry no cursor, so they are read again: a reconnect the browser makes on its own calls no
- * poll, and their events sent while it was disconnected are gone.
+ * of (one created after the first load listed them) from its tail; a site whose revision matches
+ * and a stream whose last seq matches are not read. The data and the file list carry no cursor:
+ * they are read again unless the read the feed holds began after this `ready` arrived, when the
+ * stream was already listening, so no change can have fallen between the two. A reconnect the
+ * browser makes on its own calls no poll and brings a new `ready`, so it always reads them again.
  */
 function catchUp(entry: SiteFeedEntry, ready: AdhSiteStreamReady): void {
   if (entry.closed || entry.gone) return
@@ -385,8 +472,10 @@ function catchUp(entry: SiteFeedEntry, ready: AdhSiteStreamReady): void {
       refresh(entry, loadTail(entry, s.stream, last))
     }
   }
-  refresh(entry, loadData(entry))
-  refresh(entry, loadFiles(entry))
+  const readyAt = entry.readyAt
+  const heldSince = (since: number | null): boolean => since !== null && readyAt !== null && since >= readyAt
+  if (!heldSince(entry.dataSince)) refresh(entry, loadData(entry))
+  if (!heldSince(entry.filesSince)) refresh(entry, loadFiles(entry))
 }
 
 function parse<T>(raw: string): T | null {
@@ -405,6 +494,7 @@ function onStreamEvent(entry: SiteFeedEntry, raw: string, event: string): void {
       // when there is nothing yet to compare them against: it is kept and caught up to then.
       const ready = parse<AdhSiteStreamReady>(raw)
       if (!ready) return
+      entry.readyAt = Date.now()
       // A first load that failed is retried now rather than at its next backoff.
       if (entry.working.status === 'error') void firstLoad(entry)
       if (entry.loaded) catchUp(entry, ready)
@@ -415,6 +505,7 @@ function onStreamEvent(entry: SiteFeedEntry, raw: string, event: string): void {
       const change = parse<AdhSiteStreamData>(raw)
       if (!change || typeof change.key !== 'string') return
       const { key } = change
+      entry.cache?.dataChanged()
       if (change.deleted) {
         if (entry.dataReads > 0) entry.dataTouched.set(key, { deleted: true })
         update(entry, (s) => {
@@ -486,6 +577,7 @@ export function subscribeToSiteFeed(
   target: AdhSiteTarget,
   onChange: () => void,
   signedIn: boolean = isSiteReaderSignedIn(),
+  cache: SiteFeedCache | null = null,
 ): () => void {
   const key = siteFeedKey(target, signedIn)
   let entry = feeds.get(key)
@@ -493,6 +585,8 @@ export function subscribeToSiteFeed(
     const created: SiteFeedEntry = {
       target,
       signedIn,
+      // Only a manager's reads are the cache's: a visitor's go through other routes.
+      cache: target.kind === 'manager' ? cache : null,
       working: IDLE,
       snapshot: IDLE,
       listeners: new Set(),
@@ -504,6 +598,9 @@ export function subscribeToSiteFeed(
       retryTimer: null,
       retries: 0,
       loaded: false,
+      readyAt: null,
+      dataSince: null,
+      filesSince: null,
       pendingReady: null,
       closed: false,
       gone: false,
@@ -546,11 +643,14 @@ export function readSiteFeed(key: string): AdhSiteFeed {
 
 /**
  * A site's live feed. A null target reads nothing and stays `loading`, so a component can call
- * this before it knows which site it shows.
+ * this before it knows which site it shows. A manager's feed reads the site and data through the
+ * toolkit query cache, under the keys `useManagedSite` and the Data topic read.
  */
 export function useSiteFeed(target: AdhSiteTarget | null): AdhSiteFeed {
   const signedIn = target ? isSiteReaderSignedIn() : false
   const key = target ? siteFeedKey(target, signedIn) : null
+  const client = useToolkitQueryClient()
+  const tenant = useTenantId()
   // The target is read through a ref, so a caller that builds a new object each render keeps
   // one subscription: the key is what names the feed.
   const targetRef = useRef(target)
@@ -560,9 +660,10 @@ export function useSiteFeed(target: AdhSiteTarget | null): AdhSiteFeed {
     (onChange: () => void) => {
       const current = targetRef.current
       if (!key || !current) return () => {}
-      return subscribeToSiteFeed(current, onChange, signedIn)
+      const cache = current.kind === 'manager' ? managedSiteFeedCache(client, tenant, current) : null
+      return subscribeToSiteFeed(current, onChange, signedIn, cache)
     },
-    [key, signedIn],
+    [key, signedIn, client, tenant],
   )
   const getSnapshot = useCallback(() => (key ? readSiteFeed(key) : IDLE), [key])
   return useSyncExternalStore(subscribe, getSnapshot, () => IDLE)

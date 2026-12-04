@@ -1,7 +1,8 @@
 // The manager's react-query hooks (phase 8 review fixes f2, f3, f8): the list and site reads poll
 // every 30 s and re-read on every focus despite the toolkit client's 5-minute staleTime, the
 // settings read does neither, and a write settles without waiting for the invalidation refetch,
-// dropping the old slug's entries first on a delete or slug rename. The network is faked, as
+// dropping the old slug's entries first on a delete or slug rename. Each write invalidates only
+// the reads it changed (phase 6), and the hover warmer warms the site's data beside its record. The network is faked, as
 // manage-client.test.ts beside it does; the client, the hooks and the toolkit's own query client
 // are the real ones.
 import type { ReactNode } from 'react'
@@ -193,12 +194,18 @@ describe('the reads re-read on every focus (adh-sites-manage-client-015)', () =>
 describe('usePrefetchManagedSite', () => {
   const BROKEN = '/api/ecosystem/sites/eco_1/broken'
 
-  it('warms the site entry useManagedSite reads', async () => {
-    qc.removeQueries({ queryKey: adhSitesKeys.site(TENANT, 'eco_1', 'status'), exact: true })
+  it('warms the site entry useManagedSite reads, and its data', async () => {
+    const DATA = '/api/ecosystem/sites/eco_1/status/data'
+    answer = (url, init) => (url.pathname === DATA ? json({ data: { a: 1 }, documents: [] }) : routes(url, init))
+    qc.removeQueries({ queryKey: adhSitesKeys.site(TENANT, 'eco_1', 'status') })
     const { result } = renderHook(() => usePrefetchManagedSite('eco_1'), { wrapper })
     act(() => result.current('status'))
     await waitFor(() => expect(qc.getQueryData(adhSitesKeys.site(TENANT, 'eco_1', 'status'))).toBeTruthy())
+    await waitFor(() =>
+      expect(qc.getQueryData(adhSitesKeys.data(TENANT, 'eco_1', 'status'))).toEqual({ data: { a: 1 }, documents: [] }),
+    )
     expect(gets(SITE)).toBe(1)
+    expect(gets(DATA)).toBe(1)
   })
 
   it('a failed guess is read once, not retried, and leaves no errored entry behind', async () => {
@@ -296,10 +303,15 @@ describe('the writes (adh-sites-manage-client-014)', () => {
     expect(cached(siteKey)).toBeUndefined()
     expect(cached([...siteKey, 'data'])).toBeUndefined()
     expect(cached([...siteKey, 'logs'])).toBeUndefined()
-    expect(cached(otherKey)?.state.isInvalidated).toBe(true)
+    // Only the lists changed: another site's record is not read again.
+    expect(cached(otherKey)?.state.isInvalidated).toBe(false)
 
     expect(removeSpy).toHaveBeenCalledWith({ queryKey: siteKey })
-    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['adh-sites'] })
+    expect(invalidateSpy).toHaveBeenCalledWith(
+      expect.objectContaining({ queryKey: adhSitesKeys.managedAll(TENANT, 'eco_1') }),
+    )
+    expect(invalidateSpy).toHaveBeenCalledWith(expect.objectContaining({ queryKey: adhSitesKeys.ownerAll(TENANT) }))
+    expect(invalidateSpy).not.toHaveBeenCalledWith(expect.objectContaining({ queryKey: ['adh-sites'] }))
     expect(removeSpy.mock.invocationCallOrder[0]!).toBeLessThan(invalidateSpy.mock.invocationCallOrder[0]!)
   })
 
@@ -329,9 +341,12 @@ describe('the writes (adh-sites-manage-client-014)', () => {
 
     expect(result.current.list.isFetching).toBe(true)
     expect(removeSpy).not.toHaveBeenCalled()
-    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['adh-sites'] })
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: siteKey, exact: true })
     expect(cached(siteKey)?.state.isInvalidated).toBe(true)
-    expect(cached([...siteKey, 'data'])).toBeDefined()
+    // The record only: its data and logs, under its key, are not read again.
+    expect(cached([...siteKey, 'data'])?.state.isInvalidated).toBe(false)
+    expect(cached([...siteKey, 'logs'])?.state.isInvalidated).toBe(false)
+    expect(cached(otherKey)?.state.isInvalidated).toBe(false)
   })
 
   it('an update that sends its own slug unchanged keeps the entries', async () => {
@@ -361,6 +376,33 @@ describe('the writes (adh-sites-manage-client-014)', () => {
       start(() => result.current.m.clearData.mutateAsync({ slug: 'status', key: 'k' })),
     ]
     await waitFor(() => expect(writes.map((w) => w.settled())).toEqual([true, true, true, true]))
+    expect(result.current.list.isFetching).toBe(true)
+  })
+
+  it('clearing a key invalidates only that site\'s data', async () => {
+    const { result } = await mountWithCache()
+    answer = (url, init) => ((init.method ?? 'GET') === 'GET' && url.pathname === LIST ? held() : routes(url, init))
+    const write = start(() => result.current.m.clearData.mutateAsync({ slug: 'status', key: 'k' }))
+    await waitFor(() => expect(write.settled()).toBe(true))
+    expect(cached(adhSitesKeys.data(TENANT, 'eco_1', 'status'))?.state.isInvalidated).toBe(true)
+    expect(cached(siteKey)?.state.isInvalidated).toBe(false)
+    expect(cached(adhSitesKeys.logs(TENANT, 'eco_1', 'status'))?.state.isInvalidated).toBe(false)
+    expect(cached(adhSitesKeys.managed(TENANT, 'eco_1'))?.state.isInvalidated).toBe(false)
+  })
+
+  it("a new address invalidates every site record of the ecosystem, none of their data", async () => {
+    const { result } = await mountWithCache()
+    const saved = { handle: 'acme-guides', fromWorkspace: false, path: '/acme-guides/sites' }
+    answer = (url, init) => {
+      if ((init.method ?? 'GET') === 'GET' && url.pathname === LIST) return held()
+      if (init.method === 'PUT' && url.pathname === ADDRESS) return json({ address: saved })
+      return routes(url, init)
+    }
+    const write = start(() => result.current.m.saveAddress.mutateAsync({ handle: 'acme-guides' }))
+    await waitFor(() => expect(write.settled()).toBe(true))
+    expect(cached(siteKey)?.state.isInvalidated).toBe(true)
+    expect(cached(otherKey)?.state.isInvalidated).toBe(true)
+    expect(cached(adhSitesKeys.data(TENANT, 'eco_1', 'status'))?.state.isInvalidated).toBe(false)
     expect(result.current.list.isFetching).toBe(true)
   })
 })
