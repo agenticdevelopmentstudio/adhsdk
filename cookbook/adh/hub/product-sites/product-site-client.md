@@ -15,9 +15,9 @@ depends-on:
   - 870c182f-1a80-4254-8fec-3eb35c8f13f7
   - 3ea9329e-5acc-4c43-b5ce-bb8c50570104
 id: 1f689c5f-818d-4c64-918f-73bb9ec0be32
-version: 1.1.0
+version: 2.0.0
 created: 2026-11-26
-modified: 2026-11-27
+modified: 2026-12-04
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -242,5 +242,6 @@ The module keeps wire types, mapping and the route apart from transport, which i
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 2.0.0 | 2026-12-04 | Mike Fullerton | Feature flag keys renamed to <general>-<specific> (backend migration 0346) |
 | 1.1.0 | 2026-11-27 | Mike Fullerton | Phase 8: subdomainOrigin on the site, and the product domains client (productDomainsApi, ProductDomainError, five hooks, productDomainsAvailable) |
 | 1.0.0 | | | Initial creation |

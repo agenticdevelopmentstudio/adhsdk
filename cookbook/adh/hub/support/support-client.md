@@ -16,9 +16,9 @@ depends-on:
   - 870c182f-1a80-4254-8fec-3eb35c8f13f7
   - 3ea9329e-5acc-4c43-b5ce-bb8c50570104
   - 150bf00e-6c6b-4f91-a323-d307ebd5700d
-version: 1.1.1
+version: 2.0.0
 created: 2026-11-23
-modified: 2026-11-23
+modified: 2026-12-04
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -215,6 +215,7 @@ The module is written, in `wire.ts`, `grants.ts` and `index.ts`. Both checks sta
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 2.0.0 | 2026-12-04 | Mike Fullerton | Feature flag keys renamed to <general>-<specific> (backend migration 0346) |
 | 1.1.1 | 2026-11-23 | Mike Fullerton | The public reads use the shared token-free publicJson from the Auth v1 Wire Conventions; behaviour unchanged. |
 | 1.1.0 | 2026-11-23 | Mike Fullerton | Matches the code: real file names, /api/v1 snake-cased paths, has_more paging, request limits, full hook keys, and the operator and emailed-link calls |
 | 1.0.0 | | | Initial creation |
