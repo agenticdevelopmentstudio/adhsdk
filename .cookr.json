@@ -1328,24 +1328,6 @@
       "group": "apt-terminal"
     },
     {
-      "path": "packages/apple/AgenticDeveloperHubSDK/Integrations",
-      "platform": "apple",
-      "kind": "logic",
-      "group": "integrations"
-    },
-    {
-      "path": "packages/apple/AgenticDeveloperHubSDK/Mail",
-      "platform": "apple",
-      "kind": "logic",
-      "group": "integrations"
-    },
-    {
-      "path": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/Integrations",
-      "platform": "macos",
-      "kind": "ui",
-      "group": "integrations"
-    },
-    {
       "path": "packages/apple/AgenticDeveloperHubSDK/SDK/Sources/Accounts",
       "platform": "apple",
       "kind": "logic",

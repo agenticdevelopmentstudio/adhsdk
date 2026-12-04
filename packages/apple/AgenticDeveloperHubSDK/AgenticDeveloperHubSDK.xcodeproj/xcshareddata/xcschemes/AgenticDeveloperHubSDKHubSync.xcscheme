@@ -40,20 +40,7 @@
          </BuildableReference>
       </MacroExpansion>
       <Testables>
-         <TestableReference
-            skipped = "NO"
-            parallelizable = "NO">
-            <BuildableReference
-               BuildableIdentifier = "primary"
-               BlueprintIdentifier = "844C8158DCBDFFFB4E9FB3D6"
-               BuildableName = "AgenticDeveloperHubSDKHubMailTests.xctest"
-               BlueprintName = "AgenticDeveloperHubSDKHubMailTests"
-               ReferencedContainer = "container:AgenticDeveloperHubSDK.xcodeproj">
-            </BuildableReference>
-         </TestableReference>
       </Testables>
-      <CommandLineArguments>
-      </CommandLineArguments>
    </TestAction>
    <LaunchAction
       buildConfiguration = "Debug"
