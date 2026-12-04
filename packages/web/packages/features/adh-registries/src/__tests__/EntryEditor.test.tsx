@@ -12,7 +12,10 @@ import type { RegistryClient } from '@adh-sdk/registry/client';
 const { authedJson } = vi.hoisted(() => ({ authedJson: vi.fn() }));
 // `readAccessToken` is the toolkit cache's tenant lookup, reached through the services
 // panel's cached list: null is a signed-out tenant, which is all these tests need it to be.
-vi.mock('@adh-sdk/auth/client', () => ({
+// Partial: the real module's pure exports stay live. A wholesale mock drops every export it does
+// not name, so a dependency that calls one (data's tenant read calls `tokenTenantId`) throws.
+vi.mock('@adh-sdk/auth/client', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@adh-sdk/auth/client')>()),
   authedJson,
   authedFetch: vi.fn(),
   readAccessToken: () => null,
