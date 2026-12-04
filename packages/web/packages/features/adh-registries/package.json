@@ -1,6 +1,6 @@
 {
   "name": "@adh-sdk/adh-registries",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "The Registries feature: the owner's explorer over the registries a workspace built, and the registrant's editor for their own listing in one.",
   "license": "Apache-2.0",
   "type": "module",
