@@ -280,6 +280,47 @@ with tempfile.TemporaryDirectory() as tmp:
     check("the CLI exits 1 on a server entry reaching a client module", run.returncode, 1)
     check("the CLI names the client module", "lib/src/a.ts" in run.stderr, True)
 
+# (19) A `server.ts` / `server.tsx` anywhere in src is a server entry, not only
+#      a module under a `server/` directory.
+check("src/**/server.ts and server.tsx are server entries", sorted(_server_hits({
+    "lib/src/server.ts": "export { a } from './a'\n",
+    "lib/src/profile/server.tsx": "export { a } from '../a'\n",
+    "lib/src/a.ts": "'use client'\nexport const a = 1\n",
+})), [("lib/src/profile/server.tsx", ["a.ts"]), ("lib/src/server.ts", ["a.ts"])])
+
+# (20) Every package export under a server subpath (a segment that is `server`
+#      or ends in `-server`) is a server entry, whatever its file is called;
+#      a non-server subpath to a file of the same shape is not.
+LIB_EXPORTS_JSON = json.dumps({
+    "name": "@adh-sdk/lib",
+    "exports": {
+        ".": {"development": "./src/index.ts"},
+        "./adh-sites/server": {"development": "./src/adh-sites/meta.ts"},
+        "./profile-server": "./src/profile/reader.ts",
+        "./observer": {"development": "./src/observer.ts"},
+    },
+})
+check("a server-subpath export's file is a server entry", sorted(_server_hits({
+    "lib/package.json": LIB_EXPORTS_JSON,
+    "lib/src/index.ts": "export { a } from './a'\n",
+    "lib/src/adh-sites/meta.ts": "export { a } from '../a'\n",
+    "lib/src/profile/reader.ts": "export { a } from '../a'\n",
+    "lib/src/observer.ts": "export { a } from './a'\n",
+    "lib/src/a.ts": "'use client'\nexport const a = 1\n",
+})), [("lib/src/adh-sites/meta.ts", ["a.ts"]), ("lib/src/profile/reader.ts", ["a.ts"])])
+
+check("is_server_subpath reads segments, not substrings", [
+    guard.is_server_subpath(s) for s in (
+        "./server", "./adh-sites/server", "./profile-server", "./observer", "./servers", ".",
+    )
+], [True, True, True, False, False, False])
+
+# (21) A test named server.test.ts is still not an entry.
+check("a server.test.ts is not an entry", _server_hits({
+    "lib/src/server.test.ts": "import { a } from './a'\n",
+    "lib/src/a.ts": "'use client'\nexport const a = 1\n",
+}), [])
+
 
 def test_a_stale_exemption_fails_the_guard():
     """An exemption matching no real violation is a lie the guard must not keep telling."""
