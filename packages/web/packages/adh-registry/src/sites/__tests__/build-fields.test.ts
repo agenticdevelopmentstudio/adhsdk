@@ -42,7 +42,8 @@ describe("site build fields", () => {
   // regression this pins.
   //
   // admin joined on 2026-12-02, deliberately: its three support pages became one, Customer
-  // Data Access, and the old addresses redirect to its tabs.
+  // Data Access, and the old addresses redirect to its tabs. Its other pages' old addresses
+  // joined them on 2026-12-05 (below).
   it("gives extraRedirects to exactly admin, help and personaregistry", () => {
     const withRedirects = Object.entries(SITE_BUILD)
       .filter(([, cfg]) => (cfg?.extraRedirects ?? []).length > 0)
@@ -54,8 +55,8 @@ describe("site build fields", () => {
   // Each old support page lands on its own part of Customer Data Access, at the address the
   // part has had under the Hub Configuration workspace since 2026-12-05, so no old link goes
   // through a second redirect. Permanent: the old pages are gone for good.
-  it("pins admin's exact redirect entries", () => {
-    expect(SITE_BUILD.admin?.extraRedirects).toEqual([
+  it("pins admin's exact redirect entries for the old support pages", () => {
+    expect(SITE_BUILD.admin?.extraRedirects?.slice(0, 6)).toEqual([
       { source: "/support-grants", destination: "/hub/customer-data/requests", permanent: true },
       { source: "/break-glass", destination: "/hub/customer-data/emergency", permanent: true },
       { source: "/support-access", destination: "/hub/customer-data/history", permanent: true },
@@ -66,6 +67,57 @@ describe("site build fields", () => {
         permanent: true,
       })),
     ]);
+  });
+
+  // After those six, every page's address from before the console's pages moved under its
+  // workspaces (2026-12-05). The registry is the ONLY table of them: the admin site's config
+  // emits them and the hub resolves its retired `/admin/<topic>` path through them, after review
+  // found the hub holding a copy of a table the admin site kept to itself. So the rows are not
+  // listed a second time here. What is held is the shape of each one; the admin site's own test
+  // (adhubwebsite's `legacy-redirects.test.ts`) holds them against its topic table and pages.
+  describe("admin's old page addresses", () => {
+    const moved = (SITE_BUILD.admin?.extraRedirects ?? []).slice(6);
+
+    it("has one permanent, exact-path row for each of the 34 old addresses", () => {
+      expect(moved).toHaveLength(34);
+      for (const row of moved) {
+        expect(row.permanent, row.source).toBe(true);
+        expect(row.has, row.source).toBeUndefined();
+        expect(row.source, row.source).toMatch(/^(\/[a-z0-9-]+)+$/);
+      }
+      expect(new Set(moved.map((row) => row.source)).size).toBe(moved.length);
+    });
+
+    it("sends each to the same path under one of the three workspaces", () => {
+      for (const row of moved) {
+        expect(row.destination, row.source).toMatch(/^\/(me|admin|hub)\//);
+        expect(row.destination.replace(/^\/(me|admin|hub)/, ""), row.source).toBe(row.source);
+      }
+      const destinationOf = (source: string) => moved.find((row) => row.source === source)?.destination;
+      expect(destinationOf("/security")).toBe("/me/security");
+      expect(destinationOf("/operators")).toBe("/admin/operators");
+      expect(destinationOf("/users")).toBe("/hub/users");
+      expect(destinationOf("/hub-config/chat")).toBe("/hub/hub-config/chat");
+      expect(destinationOf("/customer-data/history")).toBe("/hub/customer-data/history");
+    });
+
+    // `/sync` is still served at its old address, and `/` is the admin site's own temporary
+    // choice of landing; a permanent row for either would be cached by browsers for good.
+    it("leaves /sync and / alone", () => {
+      const sources = (SITE_BUILD.admin?.extraRedirects ?? []).map((row) => row.source);
+      expect(sources).not.toContain("/sync");
+      expect(sources).not.toContain("/");
+    });
+
+    // The first matching row wins, so the `?tab=` rows must stay above the bare one, or
+    // `/customer-data?tab=history` would stop at the topic.
+    it("keeps the ?tab= rows above the bare /customer-data row", () => {
+      const rows = SITE_BUILD.admin?.extraRedirects ?? [];
+      const bare = rows.findIndex((row) => row.source === "/customer-data" && row.has === undefined);
+      const tabbed = rows.flatMap((row, index) => (row.source === "/customer-data" && row.has ? [index] : []));
+      expect(tabbed).toHaveLength(3);
+      expect(bare).toBeGreaterThan(Math.max(...tabbed));
+    });
   });
 
   // Hand-copied out of `frontend/src/sites/help/next.config.ts:14-27` (10 entries, all
