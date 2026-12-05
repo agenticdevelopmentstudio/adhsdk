@@ -79,19 +79,23 @@ struct ThemedControlsTests {
 
     /// AppKit copies header cells (`NSCell` is `NSCopying`) with a bitwise
     /// `NSCopyObject`, which hands the copy the original's Swift references
-    /// without retaining them. A copy that does not take its own share frees
-    /// the palette under whichever cell lets go second — a SIGSEGV in
-    /// `ThemedTableHeaderView.draw(_:)` the moment it re-sets a cell's palette.
-    @Test("ThemedTableHeaderCell's copy owns its palette, outliving the original's")
-    func headerCellCopyOwnsItsPalette() throws {
+    /// without retaining them, so any reference the cell stored was freed
+    /// under whichever cell let go second — a SIGSEGV in
+    /// `ThemedTableHeaderView.draw(_:)`. Whether a use-after-free shows up
+    /// depends on the allocator, so this checks the cause instead: the cell
+    /// stores nothing, and a copy draws with the palette of the header view
+    /// it is drawn in.
+    @Test("ThemedTableHeaderCell stores nothing a bitwise copy could over-release")
+    func headerCellCopyHoldsNoReferences() throws {
         let original = ThemedTableHeaderCell(textCell: "Name")
-        original.palette = palette
+        #expect(Mirror(reflecting: original).children.isEmpty)
         let copy = try #require(original.copy() as? ThemedTableHeaderCell)
-        original.palette = nil
-        #expect(copy.palette == palette)
-        copy.palette = lightPalette
-        #expect(copy.palette == lightPalette)
-        #expect(original.palette == nil)
+        let header = ThemedTableHeaderView()
+        header.applyTheme(palette)
+        #expect(copy.palette(in: header) == palette)
+        header.applyTheme(lightPalette)
+        #expect(copy.palette(in: header) == lightPalette)
+        #expect(copy.palette(in: NSTableHeaderView()) == nil)
     }
 
     @Test("ThemedSeparatorView is an auto layout view, hairline height and all")

@@ -751,7 +751,8 @@ public final class ThemedTableView: NSTableView, Themeable {
 @MainActor
 public final class ThemedTableHeaderView: NSTableHeaderView, Themeable {
     public let role: ThemeRole
-    private var palette: SemanticPalette = ThemePaletteObserver.currentPalette
+    /// What this header and its `ThemedTableHeaderCell`s paint with.
+    private(set) var palette: SemanticPalette = ThemePaletteObserver.currentPalette
     private var observer: ThemePaletteObserver?
 
     public init(role: ThemeRole = .surface) {
@@ -783,7 +784,6 @@ public final class ThemedTableHeaderView: NSTableHeaderView, Themeable {
                 cell = ThemedTableHeaderCell(textCell: column.title)
                 column.headerCell = cell
             }
-            cell.palette = palette
             cell.draw(withFrame: rect, in: self)
             if let key = sort?.key, key == column.sortDescriptorPrototype?.key, let sort {
                 cell.drawSortIndicator(withFrame: rect, in: self, ascending: sort.ascending, priority: 0)
@@ -796,27 +796,22 @@ public final class ThemedTableHeaderView: NSTableHeaderView, Themeable {
 
 /// A column title in the palette's secondary text, with a short divider on
 /// its trailing edge, for `ThemedTableHeaderView`.
+///
+/// It holds no palette of its own: it reads the one of the header view it is
+/// drawn in. `NSCell` copies itself with `NSCopyObject`, a bitwise copy that
+/// hands the copy any Swift reference the cell stores without retaining it,
+/// so a stored palette was freed twice (a SIGSEGV in
+/// `ThemedTableHeaderView.draw(_:)`). Keep this subclass free of stored
+/// properties; `ThemedControlsTests` checks that it is.
 public final class ThemedTableHeaderCell: NSTableHeaderCell {
-    /// Set by the header view before each draw; without one the cell draws as the system does.
-    var palette: SemanticPalette?
-
-    /// `NSCell` copies itself with `NSCopyObject`, a bitwise copy that gives
-    /// the copy this cell's Swift references without retaining them, so
-    /// whichever cell let go of the palette second freed it a second time.
-    /// The copy's `palette` already holds the same bits as ours; this takes
-    /// the retain those bits are owed, by copying the value into scratch
-    /// memory and freeing the memory without destroying the value. Assigning
-    /// `copy.palette` instead would first release the unowned bits.
-    public override func copy(with zone: NSZone? = nil) -> Any {
-        let copy = super.copy(with: zone)
-        let owed = UnsafeMutablePointer<SemanticPalette?>.allocate(capacity: 1)
-        owed.initialize(to: palette)
-        owed.deallocate()
-        return copy
+    /// The palette to draw with in `controlView`: its header view's, or none
+    /// (drawn as the system does) anywhere else.
+    func palette(in controlView: NSView) -> SemanticPalette? {
+        (controlView as? ThemedTableHeaderView)?.palette
     }
 
     public override func draw(withFrame cellFrame: NSRect, in controlView: NSView) {
-        guard let palette else {
+        guard let palette = palette(in: controlView) else {
             super.draw(withFrame: cellFrame, in: controlView)
             return
         }
