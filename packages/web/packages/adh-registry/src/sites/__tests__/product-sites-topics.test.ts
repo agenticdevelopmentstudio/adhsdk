@@ -47,13 +47,26 @@ describe("the product-sites console rail", () => {
   // The three support pages became Customer Data Access, whose parts are each a page under it;
   // the old routes are redirects, not pages (since 2026-12-05 to `/hub/customer-data/<part>`, the
   // part's address under the Hub Configuration workspace: `build-fields.test.ts` pins them). The
-  // pages listed here are what the generated share holds; it follows the admin site's page tree
-  // when that repo's `gen-site-routes.py --region hub` is next run.
+  // admin site's pages moved under its workspaces that day too, so the share lists the topic and
+  // its parts at `/hub/customer-data`, and the addresses they left are redirects of that site.
   it("has the operator site's Customer Data Access pages in the admin share, and not the old three", () => {
-    for (const r of ["/customer-data", "/customer-data/emergency", "/customer-data/history", "/customer-data/requests"]) {
+    for (const r of [
+      "/hub/customer-data",
+      "/hub/customer-data/emergency",
+      "/hub/customer-data/history",
+      "/hub/customer-data/requests",
+    ]) {
       expect(SITE_ROUTES.admin).toContain(r);
     }
-    for (const r of ["/support-grants", "/break-glass", "/support-access"]) {
+    for (const r of [
+      "/support-grants",
+      "/break-glass",
+      "/support-access",
+      "/customer-data",
+      "/customer-data/emergency",
+      "/customer-data/history",
+      "/customer-data/requests",
+    ]) {
       expect(SITE_ROUTES.admin).not.toContain(r);
     }
   });
