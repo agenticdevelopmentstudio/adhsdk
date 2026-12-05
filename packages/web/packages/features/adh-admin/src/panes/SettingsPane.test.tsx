@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
@@ -46,6 +47,32 @@ describe("SettingsPane", () => {
     expect(source).not.toMatch(/useSettingsOverlay/);
     expect(source).not.toMatch(/openSettings/);
     expect(source).not.toMatch(/UserSettingsOverlay/);
+  });
+
+  // The topic's help is the "?" every other pane has. Outside a stack (as here) it is drawn in
+  // place; under the console's detail header it is drawn up there instead.
+  it("shows the help it is given behind the pane's ?", async () => {
+    render(<SettingsPane help="Your own settings." />);
+    await screen.findByTestId("sections");
+    const trigger = screen.getByRole("button", { name: "About this section" });
+    expect(screen.getByTestId("admin-settings-help").contains(trigger)).toBe(true);
+    await userEvent.setup().click(trigger);
+    expect(await screen.findByText("Your own settings.")).toBeTruthy();
+  });
+
+  it("draws no ? and no row for it when it is given no help", async () => {
+    render(<SettingsPane />);
+    await screen.findByTestId("sections");
+    expect(screen.queryByTestId("admin-settings-help")).toBeNull();
+    expect(screen.queryByRole("button", { name: /^About this section/ })).toBeNull();
+  });
+
+  // The sections bring the one "Settings" heading: showing help must not add a second above it.
+  it("adds no heading of its own, with help or without", async () => {
+    render(<SettingsPane help="Your own settings." />);
+    await screen.findByTestId("sections");
+    expect(screen.queryByRole("heading")).toBeNull();
+    expect(source).not.toMatch(/<FeatureTitle/);
   });
 
   // The sections are every settings panel: loaded when the pane shows, not with the barrel.
