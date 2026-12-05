@@ -99,6 +99,10 @@ const MOCKUP_ROWS = [
 
 const labelsIn = (workspace: AdminWorkspaceId): string[] => adminTopicsIn(workspace).map((t) => t.label);
 const idsIn = (workspace: AdminWorkspaceId): string[] => adminTopicsIn(workspace).map((t) => t.id);
+/** One workspace's labels in the order ADMIN_TOPICS is WRITTEN in. Not through adminTopicsIn,
+ *  which sorts what it returns: a check of its result would pass on any written order. */
+const writtenLabelsIn = (workspace: AdminWorkspaceId): string[] =>
+  ADMIN_TOPICS.filter((t) => t.workspace === workspace).map((t) => t.label);
 
 describe("ADMIN_WORKSPACES", () => {
   it("lists the user, admin and hub workspaces, in the menu's order", () => {
@@ -333,12 +337,36 @@ describe("the topic table's workspaces", () => {
     expect(ADMIN_TOPICS.map((t) => t.label)).not.toContain("Sync Tables");
   });
 
-  // 1.1.14, 1.1.15, 1.1.16
-  describe("each workspace's list is alphabetical", () => {
-    it.each(["user", "admin", "hub"] as const)("%s", (workspace) => {
-      expect(labelsIn(workspace).length).toBeGreaterThan(0);
-      expect(isAlphabetical(labelsIn(workspace))).toBe(true);
+  // 1.1.14, 1.1.15, 1.1.16. The written order of ADMIN_TOPICS, which a host may loop over
+  // directly: adminTopicsIn sorts its own result, so checking that alone could never fail.
+  describe("each workspace's list is written in alphabetical order", () => {
+    const cases: [AdminWorkspaceId, readonly string[]][] = [
+      ["user", USER_LABELS],
+      ["admin", ADMIN_LABELS],
+      ["hub", HUB_LABELS],
+    ];
+    it.each(cases)("%s", (workspace, labels) => {
+      const written = writtenLabelsIn(workspace);
+      expect(written.length).toBeGreaterThan(0);
+      expect(isAlphabetical(written)).toBe(true);
+      // The mockup's list, row for row, with no sort between the table and the check.
+      expect(written).toEqual(labels);
+      // And the sorted view is that same order.
+      expect(labelsIn(workspace)).toEqual(written);
     });
+  });
+
+  it("the table is written workspace by workspace, in the menu's order", () => {
+    const order = ADMIN_WORKSPACES.map((w) => w.id);
+    const ranks = ADMIN_TOPICS.map((t) => order.indexOf(t.workspace));
+    expect(ranks).toEqual([...ranks].sort((a, b) => a - b));
+  });
+
+  it("the written-order check sees a row written out of place, which the sorted view hides", () => {
+    // A hub row dropped between "AI Nodes" and "AI Providers".
+    const hub = ADMIN_TOPICS.filter((t) => t.workspace === "hub");
+    const drifted = [hub[0]!, { ...hub[0]!, label: "Zebra" }, ...hub.slice(1)];
+    expect(isAlphabetical(drifted.map((t) => t.label))).toBe(false);
   });
 
   // 1.1.17

@@ -256,8 +256,10 @@ export const HUB_CONFIG_SUBTOPICS = [
 export type HubConfigSubtopicId = (typeof HUB_CONFIG_SUBTOPICS)[number]["id"];
 
 // The admin console's topics: one row per topic per workspace, written workspace by workspace and
-// alphabetical by label within each (adminTopics.test.ts fails on a list that is not, and
-// adminTopicsIn sorts what it returns, so a new row cannot drift the rail's order). There is
+// alphabetical by label within each. Two things hold that, separately. adminTopics.test.ts reads
+// this list's written order, workspace by workspace, and fails on a row written out of place, so
+// a host that loops over ADMIN_TOPICS itself gets an ordered list. And adminTopicsIn sorts what it
+// returns, so the rail's order does not rest on the written one. There is
 // deliberately no "Dashboard" row: a workspace's bare address IS the rail's topic overview, so a
 // Dashboard topic would only point back at the overview it lives on.
 //
@@ -457,8 +459,8 @@ export const ADMIN_TOPICS: AdminTopic[] = [
 ];
 
 /** One workspace's topics, alphabetical by label: the rail's first level. Sorted here rather
- *  than trusted to {@link ADMIN_TOPICS}' written order. Case-insensitive, so "AI Nodes" sorts
- *  before "Audit" the way a reader expects. */
+ *  than trusted to {@link ADMIN_TOPICS}' written order (which is alphabetical too, and tested on
+ *  its own). Case-insensitive, so "AI Nodes" sorts before "Audit" the way a reader expects. */
 export function adminTopicsIn(workspace: AdminWorkspaceId): AdminTopic[] {
   return ADMIN_TOPICS.filter((t) => t.workspace === workspace).sort((a, b) =>
     a.label.localeCompare(b.label, "en", { sensitivity: "base" }),
