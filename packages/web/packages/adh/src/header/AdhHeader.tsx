@@ -59,7 +59,7 @@ export type AdhHeaderAuthProps = {
    *  Settings / Log out rows (`AvatarMenu`'s `accountHref`). For a host whose account pages hold
    *  those destinations themselves (the admin console's `/me`). The Debug Options door, which is
    *  the menu's last row otherwise, is then the bar's wrench button, as it is signed out. Absent,
-   *  the user is the split control with its menu. */
+   *  or empty, the user is the split control with its menu. */
   accountHref?: string
 }
 
@@ -367,7 +367,7 @@ export function AdhHeader({
               {/* With `accountHref` the user is a link and there is no menu, so the Debug
                   Options door has no row to be: it is the bar's button, as it is signed out.
                   Never both: without `accountHref` the row above is the only door. */}
-              {accountHref !== undefined && onDebugOptions && (
+              {accountHref && onDebugOptions && (
                 <DebugOptionsButton onOpen={onDebugOptions} hint={debugOptionsHint} />
               )}
             </>

@@ -472,4 +472,16 @@ describe('AdhHeader accountHref', () => {
     await waitFor(() => expect(screen.getByRole('menu')).toBeInTheDocument())
     expect(screen.getByRole('menuitem', { name: 'Log out' })).toBeInTheDocument()
   })
+
+  // An empty address is an unset one: the menu stays, and the Debug Options door stays a row of
+  // it rather than moving to the bar.
+  it('with an empty accountHref keeps the split, its dropdown and the Debug Options row', async () => {
+    render(<AdhHeader siteName="Hub" {...signedIn} accountHref="" onDebugOptions={() => {}} />)
+    expect(screen.queryByRole('link', { name: /^Your account/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Debug Options' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Open Mike Fullerton menu' }))
+    await waitFor(() => expect(screen.getByRole('menu')).toBeInTheDocument())
+    expect(screen.getByRole('menuitem', { name: 'Log out' })).toBeInTheDocument()
+    expect(screen.getByRole('menuitem', { name: 'Debug Options' })).toBeInTheDocument()
+  })
 })
