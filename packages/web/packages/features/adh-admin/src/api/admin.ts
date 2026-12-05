@@ -693,7 +693,11 @@ export function useUpdateBag(store: BagStore) {
   return useMutation({
     mutationFn: async ({ key, changes }: { key: string; changes: UpdateBagBody }): Promise<ServerBag> => {
       if (store === "hub") {
-        return hubBag(await ecosystemServerBagsApi.update(HUB_ECOSYSTEM_ID, key, changes));
+        // The two fields an update carries are picked out by name, as the create does: the client
+        // spreads the body after its own `ecosystem`, so anything else a caller put on `changes`
+        // (an `ecosystem` of its own, say) would re-aim the write at another ecosystem.
+        const { value, description } = changes;
+        return hubBag(await ecosystemServerBagsApi.update(HUB_ECOSYSTEM_ID, key, { value, description }));
       }
       return toBag(
         await authedJson<BagWire>(`/api/v1/server_bag/${encodeURIComponent(key)}`, {

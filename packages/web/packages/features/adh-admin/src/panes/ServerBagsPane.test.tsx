@@ -7,7 +7,8 @@
 // client (`@adh-sdk/data/ecosystem-config`).
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, renderHook, screen, waitFor, within } from "@testing-library/react";
+import type { ReactNode } from "react";
 
 const { authedJson, authedRequest, listAllV1 } = vi.hoisted(() => ({
   authedJson: vi.fn(),
@@ -33,7 +34,13 @@ vi.mock("@adh-sdk/data/ecosystem-config", async (importOriginal) => ({
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 
 import { ServerBagsPane } from "./ServerBagsPane";
-import { serverBagsKey, type BagStore, type ServerBag } from "../api/admin";
+import {
+  serverBagsKey,
+  useUpdateBag,
+  type BagStore,
+  type ServerBag,
+  type UpdateBagBody,
+} from "../api/admin";
 
 const HUB = "00000000-0000-4000-8000-00000000a001";
 const SYSTEM_URL = "/api/v1/server_bag";
@@ -94,6 +101,11 @@ afterEach(cleanup);
 
 function newClient(): QueryClient {
   return new QueryClient({ defaultOptions: { queries: { retry: false } } });
+}
+
+/** A provider over `client`, for a hook rendered on its own. */
+function withClient(client: QueryClient): (props: { children: ReactNode }) => ReactNode {
+  return ({ children }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>;
 }
 
 /**
@@ -219,6 +231,27 @@ describe("ServerBagsPane — a write goes to its workspace's store", () => {
     await waitFor(() => expect(ecoDelete).toHaveBeenCalledTimes(1));
     expect(ecoDelete).toHaveBeenCalledWith(HUB, "hub.one");
     expect(authedRequest).not.toHaveBeenCalled();
+  });
+
+  // The ecosystem client sends `{ ecosystem: <hub id>, ...body }`, so a body that carried an
+  // `ecosystem` of its own would re-aim the write. The hook sends the update's two fields only.
+  it("a hub update sends only value and description, never an ecosystem the changes carried", async () => {
+    ecoUpdate.mockResolvedValue(ecoBag("hub.one", { quota: 9 }, "Raised"));
+    const { result } = renderHook(() => useUpdateBag("hub"), { wrapper: withClient(newClient()) });
+    const changes = {
+      value: { quota: 9 },
+      description: "Raised",
+      ecosystem: "11111111-1111-4111-8111-111111111111",
+    } as UpdateBagBody;
+    await result.current.mutateAsync({ key: "hub.one", changes });
+
+    expect(ecoUpdate).toHaveBeenCalledTimes(1);
+    const [ecosystemId, key, body] = ecoUpdate.mock.calls[0] as [string, string, object];
+    expect(ecosystemId).toBe(HUB);
+    expect(key).toBe("hub.one");
+    expect(body).toEqual({ value: { quota: 9 }, description: "Raised" });
+    expect(body).not.toHaveProperty("ecosystem");
+    expect(authedJson).not.toHaveBeenCalled();
   });
 });
 
