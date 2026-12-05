@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // Authentication split by entry point (admin-workspaces phase 2, criterion 2.3): the console side
-// holds the console's own client and the sign-in methods linked to it; the hub side holds every
+// holds the console's own client and ONLY the sign-in methods linked to it; the hub side holds every
 // other entry point and the providers. The hooks of `../api/auth-config` are replaced, as in
 // AuthenticationPane.config.test.tsx, and the per-client detail read (`authedJson`) answers from
 // `state.links`, so each test states its own clients, providers and links.
@@ -100,6 +100,7 @@ const ADH = client("adh", "Hub", "https://agenticdeveloperhub.com");
 const PARTNER = client("partner", "Partner App", "https://partner.example");
 const GITHUB = provider("github", "GitHub");
 const GOOGLE = provider("google", "Google");
+const OKTA = provider("okta", "Okta");
 
 const FAILURE = "Couldn't load the authentication settings";
 const NOT_FOUND = "This console's entry point was not found";
@@ -128,19 +129,48 @@ function detailsRead(): string[] {
     .sort();
 }
 
-/** The console side's row for one sign-in method. */
+const METHOD_LIST = "Sign-in methods enabled for this console";
+const ADD_METHOD = "Add sign-in method";
+const NO_METHOD = "No sign-in method is enabled for this console.";
+
+/** The names in the console side's list of sign-in methods, in the order shown. No list (none
+ *  enabled) reads as no names. */
+function listedMethods(): string[] {
+  const list = screen.queryByRole("list", { name: METHOD_LIST });
+  if (!list) return [];
+  return within(list)
+    .getAllByRole("listitem")
+    .map((row) => within(row).getByRole("button").getAttribute("aria-label")?.replace(/^Remove /, "") ?? "");
+}
+
+/** The console side's row for one listed sign-in method. */
 function methodRow(name: string): HTMLElement {
-  const row = screen.getByText(name).closest("li");
+  const list = screen.getByRole("list", { name: METHOD_LIST });
+  const row = within(list).getByText(name).closest("li");
   if (!row) throw new Error(`no sign-in method row for "${name}"`);
   return row;
 }
 
-function methodBox(name: string): HTMLElement {
-  return within(methodRow(name)).getByRole("checkbox");
+/** The add control, which is apart from the list, or null when nothing is left to add. */
+function addControl(): HTMLSelectElement | null {
+  return screen.queryByRole("combobox", { name: ADD_METHOD }) as HTMLSelectElement | null;
 }
 
-function isTicked(box: HTMLElement): boolean {
-  return box.getAttribute("aria-checked") === "true";
+/** The providers the add control offers, its placeholder left out. */
+function addable(): string[] {
+  const control = addControl();
+  if (!control) return [];
+  return [...control.options].filter((o) => o.value !== "").map((o) => o.textContent ?? "");
+}
+
+function addMethod(slug: string): void {
+  const control = addControl();
+  if (!control) throw new Error("no add control");
+  fireEvent.change(control, { target: { value: slug } });
+}
+
+function removeMethod(name: string): void {
+  fireEvent.click(screen.getByRole("button", { name: `Remove ${name}` }));
 }
 
 /** Opens a hub-side card by its disclosure toggle, which wraps the (separately clickable) title. */
@@ -234,7 +264,8 @@ describe("the entry points of each side", () => {
     expect(screen.queryByText("Partner App")).toBeNull();
     expect(screen.queryByRole("heading", { name: "Entry point" })).toBeNull();
     expect(screen.queryByRole("heading", { name: "Sign-in methods" })).toBeNull();
-    expect(screen.queryByRole("checkbox")).toBeNull();
+    expect(screen.queryByRole("list", { name: METHOD_LIST })).toBeNull();
+    expect(addControl()).toBeNull();
     expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
     expect(detailsRead()).toEqual([]);
   });
@@ -246,7 +277,7 @@ describe("the entry points of each side", () => {
 
     expect(screen.getByText("Admin Console")).toBeTruthy();
     expect(screen.queryByText(NOT_FOUND)).toBeNull();
-    expect(isTicked(methodBox("GitHub"))).toBe(true);
+    expect(listedMethods()).toEqual(["GitHub"]);
   });
 
   // Beyond the cases: the console's card is read-only.
@@ -258,48 +289,70 @@ describe("the entry points of each side", () => {
     expect(screen.queryByText("Add Return Origin")).toBeNull();
     expect(screen.queryByLabelText("Remove return origin")).toBeNull();
     expect(screen.queryByRole("button", { name: /delete/i })).toBeNull();
+    // The one remove control is a sign-in method's, never the entry point's.
+    expect(screen.getAllByRole("button", { name: /^Remove / }).map((b) => b.getAttribute("aria-label"))).toEqual([
+      "Remove GitHub",
+    ]);
     // No editor for the slug, the name or an origin.
     expect(screen.queryAllByRole("textbox")).toHaveLength(0);
   });
 });
 
 describe("the console's sign-in methods", () => {
-  // Case 2.3.9, 2.3.13
-  it("the console side ticks the methods linked to the console", async () => {
+  // Case 2.3.9, 2.3.13 (`github` is the one provider linked to `admin`)
+  it("the console side lists the method linked to the console, and only it", async () => {
     await mountLoaded("console");
 
     expect(screen.getByRole("heading", { name: "Sign-in methods" })).toBeTruthy();
-    expect(isTicked(methodBox("GitHub"))).toBe(true);
-    expect(within(methodRow("GitHub")).getByText("Enabled for this console")).toBeTruthy();
+    expect(listedMethods()).toEqual(["GitHub"]);
+    expect(within(methodRow("GitHub")).getByRole("button", { name: "Remove GitHub" })).toBeTruthy();
+    expect(screen.queryByText(NO_METHOD)).toBeNull();
+    // The list is not a set of ticks over every provider: it has no checkbox at all.
+    expect(screen.queryByRole("checkbox")).toBeNull();
   });
 
-  // Case 2.3.10, 2.3.11 (`google`, linked only to `partner`)
-  it("a method not linked to the console is listed unticked on the console side", async () => {
+  // Case 2.3.10, 2.3.11 (`google` is linked only to `partner`): criterion 2.3 says the console
+  // side shows only the sign-in methods enabled for it, so this one is not in the list, ticked
+  // or unticked.
+  it("a method linked only to another entry point is absent from the console's list", async () => {
     await mountLoaded("console");
 
-    expect(isTicked(methodBox("Google"))).toBe(false);
-    expect(within(methodRow("Google")).getByText("Enabled for this console")).toBeTruthy();
+    const list = screen.getByRole("list", { name: METHOD_LIST });
+    expect(within(list).queryByText("Google")).toBeNull();
+    expect(listedMethods()).not.toContain("Google");
+    expect(within(list).getAllByRole("listitem")).toHaveLength(1);
+  });
+
+  // Case 2.3.24 (item 2.6): a provider linked to no entry point at all.
+  it("a method linked to no entry point is absent from the console's list", async () => {
+    state.providers = [GITHUB, GOOGLE, OKTA];
+    state.links = { admin: ["github"], adh: [], partner: ["google"] };
+    await mountLoaded("console");
+
+    expect(listedMethods()).toEqual(["GitHub"]);
+    expect(within(screen.getByRole("list", { name: METHOD_LIST })).queryByText("Okta")).toBeNull();
   });
 
   // Case 2.3.12
-  it("with no method linked, the console side shows its entry point and no method ticked", async () => {
+  it("with no method linked, the console side shows its entry point and an empty list", async () => {
     state.links = { admin: [], adh: [], partner: ["google"] };
     await mountLoaded("console");
 
     expect(screen.getByText("Admin Console")).toBeTruthy();
-    const boxes = screen.getAllByRole("checkbox");
-    expect(boxes).toHaveLength(2);
-    expect(boxes.some(isTicked)).toBe(false);
+    expect(screen.getByText(NO_METHOD)).toBeTruthy();
+    expect(listedMethods()).toEqual([]);
+    expect(screen.queryByRole("list", { name: METHOD_LIST })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Remove / })).toBeNull();
   });
 
   // Case 2.3.14
-  it("with several methods linked, the console side ticks every one", async () => {
-    state.links = { admin: ["github", "google"], adh: [], partner: [] };
+  it("with several methods linked, the console side lists every one, by name", async () => {
+    state.providers = [GOOGLE, OKTA, GITHUB];
+    state.links = { admin: ["google", "github"], adh: [], partner: ["okta"] };
     await mountLoaded("console");
 
-    await waitFor(() => expect(isTicked(methodBox("GitHub"))).toBe(true));
-    expect(isTicked(methodBox("Google"))).toBe(true);
-    expect(screen.getAllByRole("checkbox")).toHaveLength(2);
+    await waitFor(() => expect(listedMethods()).toEqual(["GitHub", "Google"]));
+    expect(listedMethods()).not.toContain("Okta");
   });
 
   // Case 2.3.15
@@ -316,7 +369,8 @@ describe("the console's sign-in methods", () => {
   });
 
   // Beyond the cases: the global switch stays with Providers on the hub side.
-  it("a method switched off globally is marked so on the console side, with no switch", async () => {
+  it("a listed method switched off globally is marked so on the console side, with no switch", async () => {
+    state.links = { admin: ["github", "google"], adh: [], partner: [] };
     state.methods = [
       { method: "oauth-github", enabled: true },
       { method: "oauth-google", enabled: false },
@@ -328,13 +382,54 @@ describe("the console's sign-in methods", () => {
     expect(screen.queryByRole("switch")).toBeNull();
     expect(screen.queryByText("Enabled globally")).toBeNull();
   });
+});
 
-  // Beyond the cases: the link and unlink calls are the console side's only writes.
-  it("ticking a method on the console side links it to the console and writes nothing else", async () => {
+describe("linking and unlinking on the console side", () => {
+  // Case 2.3.25 (item 2.6): the add control is apart from the list and offers the providers the
+  // console is not linked to, and no other.
+  it("the add control offers exactly the methods not linked to the console, outside the list", async () => {
+    state.providers = [GITHUB, GOOGLE, OKTA];
     await mountLoaded("console");
 
-    fireEvent.click(methodBox("Google"));
-    await waitFor(() => expect(isTicked(methodBox("Google"))).toBe(true));
+    const control = addControl();
+    expect(control).not.toBeNull();
+    expect(addable()).toEqual(["Google", "Okta"]);
+    expect(control!.value).toBe("");
+    expect(control!.closest("ul")).toBeNull();
+    expect(control!.closest("li")).toBeNull();
+    expect(within(screen.getByRole("list", { name: METHOD_LIST })).queryByRole("combobox")).toBeNull();
+  });
+
+  // Case 2.3.26 (item 2.6)
+  it("with every method linked, the console side has no add control", async () => {
+    state.links = { admin: ["github", "google"], adh: [], partner: [] };
+    await mountLoaded("console");
+
+    await waitFor(() => expect(listedMethods()).toEqual(["GitHub", "Google"]));
+    expect(addControl()).toBeNull();
+  });
+
+  // Case 2.3.27 (item 2.6): with no provider at all there is nothing listed and nothing to add.
+  it("with no provider, the console side lists none and has no add control", async () => {
+    state.providers = [];
+    state.methods = [];
+    state.links = { admin: [], adh: [], partner: [] };
+    await mountLoaded("console");
+
+    expect(screen.getByText(NO_METHOD)).toBeTruthy();
+    expect(listedMethods()).toEqual([]);
+    expect(addControl()).toBeNull();
+  });
+
+  // Case 2.3.28 (item 2.6). The link call is the only write.
+  it("adding a method moves it into the list, and Save links it to the console and writes nothing else", async () => {
+    await mountLoaded("console");
+
+    addMethod("google");
+    await waitFor(() => expect(listedMethods()).toEqual(["GitHub", "Google"]));
+    expect(addControl()).toBeNull();
+    expect(mutations.linkProvider).not.toHaveBeenCalled();
+
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
     await waitFor(() => expect(mutations.linkProvider).toHaveBeenCalledTimes(1));
@@ -342,6 +437,61 @@ describe("the console's sign-in methods", () => {
     for (const [name, write] of Object.entries(mutations)) {
       if (name !== "linkProvider") expect(write, name).not.toHaveBeenCalled();
     }
+  });
+
+  // Case 2.3.29 (item 2.6). The unlink call is the only write.
+  it("removing a method takes it out of the list, and Save unlinks it from the console and writes nothing else", async () => {
+    await mountLoaded("console");
+
+    removeMethod("GitHub");
+    await waitFor(() => expect(listedMethods()).toEqual([]));
+    expect(screen.getByText(NO_METHOD)).toBeTruthy();
+    expect(addable()).toEqual(["GitHub", "Google"]);
+    expect(mutations.unlinkProvider).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() => expect(mutations.unlinkProvider).toHaveBeenCalledTimes(1));
+    expect(mutations.unlinkProvider).toHaveBeenCalledWith({ clientSlug: "admin", providerSlug: "github" });
+    for (const [name, write] of Object.entries(mutations)) {
+      if (name !== "unlinkProvider") expect(write, name).not.toHaveBeenCalled();
+    }
+  });
+
+  // Case 2.3.30 (item 2.6): a removal undone before the save is no change to the link.
+  it("a method removed and added back before the save is neither linked nor unlinked", async () => {
+    await mountLoaded("console");
+
+    removeMethod("GitHub");
+    await waitFor(() => expect(listedMethods()).toEqual([]));
+    addMethod("github");
+    await waitFor(() => expect(listedMethods()).toEqual(["GitHub"]));
+    addMethod("google");
+    await waitFor(() => expect(listedMethods()).toEqual(["GitHub", "Google"]));
+
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() => expect(mutations.linkProvider).toHaveBeenCalledTimes(1));
+    expect(mutations.linkProvider).toHaveBeenCalledWith({ clientSlug: "admin", providerSlug: "google" });
+    expect(mutations.unlinkProvider).not.toHaveBeenCalled();
+  });
+
+  // Case 2.3.31 (item 2.6): the console's links are the console's alone. `google` stays linked
+  // to `partner`, and no write names another client.
+  it("a console-side save names no client but the console's", async () => {
+    await mountLoaded("console");
+
+    addMethod("google");
+    await waitFor(() => expect(listedMethods()).toEqual(["GitHub", "Google"]));
+    removeMethod("GitHub");
+    await waitFor(() => expect(listedMethods()).toEqual(["Google"]));
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() => expect(mutations.unlinkProvider).toHaveBeenCalledTimes(1));
+    expect(mutations.linkProvider).toHaveBeenCalledTimes(1);
+    expect(everyWrite()).not.toContain('"partner"');
+    expect(everyWrite()).not.toContain('"adh"');
+    expect(detailsRead()).toEqual(["admin"]);
   });
 });
 
@@ -437,6 +587,8 @@ describe("a failed load", () => {
         expect(screen.queryByText("GitHub"), where).toBeNull();
         expect(screen.queryByText(NOT_FOUND), where).toBeNull();
         expect(screen.queryByRole("checkbox"), where).toBeNull();
+        expect(screen.queryByRole("list", { name: METHOD_LIST }), where).toBeNull();
+        expect(addControl(), where).toBeNull();
         expect(screen.queryByRole("button", { name: "Save" }), where).toBeNull();
 
         cleanup();

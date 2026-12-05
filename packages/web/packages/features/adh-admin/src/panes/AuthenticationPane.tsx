@@ -653,7 +653,21 @@ export function AuthenticationPane({
   const consoleEntryPoint = side === "console" ? snapshot.entryPoints[0] : undefined;
   // Every list an operator sees is alphabetical by label; the hub side's cards keep the order
   // the draft holds, since a new provider is appended while it is being filled in.
-  const signInMethods = [...snapshot.providers].sort((a, b) => a.name.localeCompare(b.name));
+  const byName = [...snapshot.providers].sort((a, b) => a.name.localeCompare(b.name));
+  const linkedToConsole = (p: ProviderDraft): boolean =>
+    consoleEntryPoint !== undefined && (p.enabledForEntryPoint[consoleEntryPoint.localId] ?? false);
+  // The console's sign-in methods are the providers linked to its entry point, and ONLY those: a
+  // provider linked to another entry point, or to none, is not one of this console's methods and
+  // is not in the list. Those are offered apart, in the add control, which is how one is linked.
+  const signInMethods = byName.filter(linkedToConsole);
+  const addableMethods = byName.filter((p) => !linkedToConsole(p));
+  /** Link or unlink one provider and the console's entry point, in the draft; Save writes it. */
+  const setLinkedToConsole = (p: ProviderDraft, linked: boolean): void => {
+    if (!consoleEntryPoint) return;
+    updateProvider(p.localId, {
+      enabledForEntryPoint: { ...p.enabledForEntryPoint, [consoleEntryPoint.localId]: linked },
+    });
+  };
 
   const saveBar = (
     <div className="border-t border-border pt-4 mt-4 flex items-center justify-between gap-4">
@@ -739,14 +753,13 @@ export function AuthenticationPane({
 
                 {signInMethods.length === 0 && (
                   <p className="text-sm text-muted-foreground">
-                    No sign-in methods yet.
+                    No sign-in method is enabled for this console.
                   </p>
                 )}
 
-                <ul className="space-y-2">
-                  {signInMethods.map((p) => {
-                    const checkboxId = `m-console-${p.localId}`;
-                    return (
+                {signInMethods.length > 0 && (
+                  <ul aria-label="Sign-in methods enabled for this console" className="space-y-2">
+                    {signInMethods.map((p) => (
                       <li
                         key={p.localId}
                         className="flex items-center justify-between gap-4 rounded-lg border border-border px-3 py-2"
@@ -754,34 +767,50 @@ export function AuthenticationPane({
                         <span className="flex min-w-0 items-baseline gap-2">
                           <span className="truncate text-sm font-medium">{p.name}</span>
                           {/* The switch itself is Hub Configuration's; here it is only the
-                              reason a ticked method still signs nobody in. */}
+                              reason an enabled method still signs nobody in. */}
                           {!p.globallyEnabled && (
                             <span className="text-xs text-muted-foreground">
                               Off for every entry point
                             </span>
                           )}
                         </span>
-                        <span className="flex shrink-0 items-center gap-2">
-                          <Checkbox
-                            id={checkboxId}
-                            checked={p.enabledForEntryPoint[consoleEntryPoint.localId] ?? false}
-                            onCheckedChange={(v) =>
-                              updateProvider(p.localId, {
-                                enabledForEntryPoint: {
-                                  ...p.enabledForEntryPoint,
-                                  [consoleEntryPoint.localId]: v === true,
-                                },
-                              })
-                            }
-                          />
-                          <Label htmlFor={checkboxId} className="cursor-pointer text-sm">
-                            Enabled for this console
-                          </Label>
-                        </span>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon-sm"
+                          aria-label={`Remove ${p.name}`}
+                          onClick={() => setLinkedToConsole(p, false)}
+                          className="shrink-0 text-muted-foreground"
+                        >
+                          <Trash2 className="size-4" />
+                        </Button>
                       </li>
-                    );
-                  })}
-                </ul>
+                    ))}
+                  </ul>
+                )}
+
+                {/* Apart from the list above, which holds only what is enabled: this is the one
+                    way a provider not yet linked to the console is named on this page. It always
+                    shows its placeholder, since picking a provider moves it into the list. */}
+                {addableMethods.length > 0 && (
+                  <div className="mt-4 max-w-xs">
+                    <Select
+                      aria-label="Add sign-in method"
+                      value=""
+                      onChange={(e) => {
+                        const picked = addableMethods.find((p) => p.localId === e.target.value);
+                        if (picked) setLinkedToConsole(picked, true);
+                      }}
+                    >
+                      <option value="">Add sign-in method…</option>
+                      {addableMethods.map((p) => (
+                        <option key={p.localId} value={p.localId}>
+                          {p.name}
+                        </option>
+                      ))}
+                    </Select>
+                  </div>
+                )}
               </section>
 
               {saveBar}
