@@ -7,7 +7,7 @@ import { Spinner } from "@adh-sdk/ui/components/spinner";
 // Loaded on first render, not imported. Every admin page imports its pane from this package's one
 // barrel, and tsup keeps `@adh-sdk/*` external, so a static import here put the whole account
 // package (settings panels, @adh-sdk/crud) into every admin route's eager JavaScript although
-// only /security uses it. An external dynamic import survives the bundle as `import()`, which
+// only /me/security uses it. An external dynamic import survives the bundle as `import()`, which
 // the host's bundler splits into a chunk of its own.
 const SecurityWorkspace = lazy(() =>
   import("@adh-sdk/account").then((m) => ({ default: m.SecurityWorkspace })),
