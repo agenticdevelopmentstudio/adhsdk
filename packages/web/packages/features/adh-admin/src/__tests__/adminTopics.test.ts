@@ -13,6 +13,7 @@ import {
   ADMIN_TOPICS,
   ADMIN_WORKSPACES,
   adminTopicHref,
+  isAdminActionTopic,
   adminTopicOfPath,
   adminTopicsIn,
   adminWorkspaceOfPath,
@@ -151,8 +152,16 @@ describe("ADMIN_WORKSPACES", () => {
 });
 
 describe("adminTopicOfPath", () => {
-  it("finds every row by its own address", () => {
-    for (const t of ADMIN_TOPICS) expect(adminTopicOfPath(adminTopicHref(t)), adminTopicHref(t)).toBe(t);
+  it("finds every row that has a page by its own address", () => {
+    const pages = ADMIN_TOPICS.filter((t) => !isAdminActionTopic(t));
+    expect(pages.length).toBe(ADMIN_TOPICS.length - 1);
+    for (const t of pages) expect(adminTopicOfPath(adminTopicHref(t)), adminTopicHref(t)).toBe(t);
+  });
+
+  // Sign out is an action row (phase 3, criterion 3.1): it has no address, so no path is "on" it.
+  it("finds no row at an action row's segment", () => {
+    expect(adminTopicOfPath("/me/sign-out")).toBeNull();
+    expect(adminTopicOfPath("/me/sign-out/anything")).toBeNull();
   });
 
   it("tells apart the two rows that share an id, by the path's workspace", () => {
@@ -488,10 +497,33 @@ describe("every other admin list is alphabetical", () => {
   });
 });
 
-describe("ADMIN_TOPICS / ADMIN_PANES", () => {
-  const signOut = adminTopicOfPath("/me/sign-out")!;
+describe("action rows", () => {
+  it("Sign out is the one action row, in the user workspace", () => {
+    const actions = ADMIN_TOPICS.filter(isAdminActionTopic);
+    expect(actions.map((t) => `${t.workspace}/${t.id}`)).toEqual(["user/sign-out"]);
+    expect(actions[0]!.label).toBe("Sign out");
+  });
 
-  it("gives every topic a pane, but for Sign out, which the host mounts with its own logout", () => {
+  it("Security and Settings are pages, not actions", () => {
+    for (const path of ["/me/security", "/me/settings"]) {
+      const topic = adminTopicOfPath(path);
+      expect(topic, path).not.toBeNull();
+      expect(isAdminActionTopic(topic!), path).toBe(false);
+    }
+  });
+
+  it("an action row has no parts and no pane", () => {
+    for (const topic of ADMIN_TOPICS.filter(isAdminActionTopic)) {
+      expect(topic.subtopics).toBeUndefined();
+      expect(adminPaneOf(topic)).toBeNull();
+    }
+  });
+});
+
+describe("ADMIN_TOPICS / ADMIN_PANES", () => {
+  const signOut = adminTopicsIn("user").find((t) => t.id === "sign-out")!;
+
+  it("gives every topic a pane, but for Sign out, which is an action and has none", () => {
     expect(signOut.id).toBe("sign-out");
     for (const topic of ADMIN_TOPICS) {
       if (topic === signOut) continue;

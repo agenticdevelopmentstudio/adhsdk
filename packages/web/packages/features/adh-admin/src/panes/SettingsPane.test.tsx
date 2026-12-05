@@ -1,54 +1,57 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { cleanup, render, screen } from "@testing-library/react";
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 
-// The overlay context, replaced: the real provider mounts the settings dialog (a lazy chunk of
-// every settings panel), and this pane's whole contract with it is "is there one, and ask it to
-// open". `overlay.current` is what the hook answers: null is "no SettingsOverlayProvider above".
-const { overlay } = vi.hoisted(() => ({
-  overlay: { current: null as { openSettings: () => void } | null },
-}));
-vi.mock("@adh-sdk/adh/settings", () => ({
-  useSettingsOverlay: () => overlay.current,
+// The sections, replaced: the real ones are every settings panel and the calls each makes, and
+// SettingsSections.test.tsx covers how they are assembled. This pane's whole contract is "mount
+// the sections, lazily, in place".
+vi.mock("./SettingsSections", () => ({
+  SettingsSections: () => <div data-testid="sections">the settings sections</div>,
 }));
 
 import { SettingsPane } from "./SettingsPane";
 
-beforeEach(() => {
-  overlay.current = null;
-});
 afterEach(cleanup);
 
+const source = readFileSync(fileURLToPath(new URL("./SettingsPane.tsx", import.meta.url)), "utf8");
+
 describe("SettingsPane", () => {
-  it("shows the title and what the page is for", () => {
-    overlay.current = { openSettings: vi.fn() };
+  // Cases 3.1.9 and 3.1.10: the pane is the settings sections themselves.
+  it("shows the settings sections in place", async () => {
     render(<SettingsPane />);
-    expect(screen.getByRole("heading", { name: "Settings" })).toBeTruthy();
-    expect(screen.getByText(/Your appearance and other personal settings open in a dialog/)).toBeTruthy();
+    expect(await screen.findByTestId("sections")).toBeTruthy();
+    expect(screen.getByTestId("admin-settings-pane").contains(screen.getByTestId("sections"))).toBe(true);
   });
 
-  it("opens the shared settings dialog from its button", () => {
-    const openSettings = vi.fn();
-    overlay.current = { openSettings };
+  // Case 3.1.11: a pane, not an overlay.
+  it("opens no dialog", async () => {
     render(<SettingsPane />);
-    expect(openSettings).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: "Open settings" }));
-    expect(openSettings).toHaveBeenCalledTimes(1);
+    await screen.findByTestId("sections");
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(document.querySelector("[aria-modal]")).toBeNull();
   });
 
-  it("does not open the dialog on its own", () => {
-    const openSettings = vi.fn();
-    overlay.current = { openSettings };
+  // Case 3.1.13: nothing on the pane opens the old overlay.
+  it("offers no button that opens the settings dialog", async () => {
     render(<SettingsPane />);
-    expect(openSettings).not.toHaveBeenCalled();
+    await screen.findByTestId("sections");
+    expect(screen.queryByRole("button", { name: "Open settings" })).toBeNull();
+    expect(screen.queryByText(/open in a dialog/)).toBeNull();
     expect(screen.queryByText("Settings aren't available here.")).toBeNull();
   });
 
-  it("says settings aren't available, and draws no button, with no provider above it", () => {
-    render(<SettingsPane />);
-    expect(screen.getByText("Settings aren't available here.")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Open settings" })).toBeNull();
-    // The title and the description are still there.
-    expect(screen.getByRole("heading", { name: "Settings" })).toBeTruthy();
+  it("does not read the overlay context or mount the dialog", () => {
+    expect(source).not.toMatch(/useSettingsOverlay/);
+    expect(source).not.toMatch(/openSettings/);
+    expect(source).not.toMatch(/UserSettingsOverlay/);
+  });
+
+  // The sections are every settings panel: loaded when the pane shows, not with the barrel.
+  it("loads the sections lazily", () => {
+    expect(source).toMatch(/lazy\(\(\) =>\s*import\("\.\/SettingsSections"\)/);
+    expect(source).not.toMatch(/^import .* from "\.\/SettingsSections"/m);
+    expect(source).not.toMatch(/^import .* from "@adh-sdk\/adh\/settings/m);
   });
 });

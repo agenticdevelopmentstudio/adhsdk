@@ -1,35 +1,33 @@
 "use client";
 
-import type { ReactElement, ReactNode } from "react";
-import { useSettingsOverlay } from "@adh-sdk/adh/settings";
-import { FeatureTitle } from "@adh-sdk/resource";
-import { Button } from "@adh-sdk/ui/components/button";
+import { lazy, Suspense } from "react";
+import { Spinner } from "@adh-sdk/ui/components/spinner";
+
+// The settings sections: every settings panel hangs off them, so they are a chunk of their own,
+// loaded when this pane first shows (the way SecurityPane loads the account workspace) and kept
+// out of the barrel every admin page reads.
+const SettingsSections = lazy(() =>
+  import("./SettingsSections").then((m) => ({ default: m.SettingsSections })),
+);
 
 /**
- * Settings: the signed-in operator's own settings, the user workspace's page at /me/settings.
- *
- * The console's title bar and one button that opens the shared settings dialog, the same dialog
- * the header's gear opens (`useSettingsOverlay().openSettings`). The dialog itself is not
- * imported here: the host's shell mounts it, and this pane only asks for it to open.
- *
- * With no SettingsOverlayProvider above the pane there is no dialog to open, so the pane says so
- * instead of drawing a button that does nothing.
+ * The user workspace's Settings pane: the signed-in operator's own settings, in place. It is
+ * what the header's settings dialog showed (the same sections from the same registry, opening on
+ * the same one), drawn in the detail pane; nothing here opens the dialog. The sections bring
+ * their own "Settings" heading and list, so this pane adds no title of its own.
  */
-export function SettingsPane({ help }: { help?: ReactNode } = {}): ReactElement {
-  const overlay = useSettingsOverlay();
+export function SettingsPane() {
   return (
-    <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-      <FeatureTitle title="Settings" help={help} />
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col items-start gap-4 overflow-y-auto px-6 pb-6 pt-2">
-        <p className="max-w-2xl text-sm text-apt-text-muted">
-          Your appearance and other personal settings open in a dialog over this page.
-        </p>
-        {overlay ? (
-          <Button onClick={overlay.openSettings}>Open settings</Button>
-        ) : (
-          <p className="text-sm text-apt-text-muted">Settings aren&apos;t available here.</p>
-        )}
-      </div>
+    <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col" data-testid="admin-settings-pane">
+      <Suspense
+        fallback={
+          <div className="flex flex-1 items-center justify-center py-12">
+            <Spinner />
+          </div>
+        }
+      >
+        <SettingsSections />
+      </Suspense>
     </div>
   );
 }
