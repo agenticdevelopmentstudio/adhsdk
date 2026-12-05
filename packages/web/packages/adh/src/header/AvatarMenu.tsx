@@ -59,7 +59,8 @@ export type AvatarMenuProps = {
    *  and `onDebugOptions` are all ignored). For a host whose account destinations are a page of
    *  their own (the admin console's `/me`, whose rail holds Security, Settings and Sign out), where
    *  a menu repeating them would be a second copy. The name and avatar are drawn exactly as in
-   *  the split. Absent, the control is the split with its menu, as on every other site. */
+   *  the split. Absent, the control is the split with its menu, as on every other site. So is an
+   *  empty string: an unset address is no address, never a link to the page it is on. */
   accountHref?: string
   onLogout?: () => void
   settingsHref?: string
@@ -170,7 +171,7 @@ export function AvatarMenu({
 
   // The link mode (see `accountHref`): the same outline, name and avatar, as one link and nothing
   // else. No DropdownMenu is mounted at all, so there is no trigger to find and no popup to open.
-  if (accountHref !== undefined) {
+  if (accountHref) {
     return (
       <div className="adh-avatar-split">
         <Link

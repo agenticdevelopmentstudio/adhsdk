@@ -222,4 +222,14 @@ describe("AvatarMenu with accountHref", () => {
     fireEvent.click(screen.getByRole("button", { name: "Open Mike Fullerton menu" }));
     expect(await screen.findByText("Log out")).toBeInTheDocument();
   });
+
+  // An empty address is an unset one (a host's env var that resolved to ""), not a link to the
+  // page the visitor is already on with the menu, and Log out with it, gone.
+  it("with an empty accountHref is still the split with its menu", async () => {
+    const { container } = render(<AvatarMenu user={user} accountHref="" onLogout={vi.fn()} />);
+    expect(screen.queryByRole("link", { name: /^Your account/ })).toBeNull();
+    expect(container.querySelector('a[href=""]')).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Open Mike Fullerton menu" }));
+    expect(await screen.findByText("Log out")).toBeInTheDocument();
+  });
 });
