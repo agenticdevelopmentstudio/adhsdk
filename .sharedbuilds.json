@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "apple": {
+    "project": "packages/apple/AgenticDeveloperHubSDK/AgenticDeveloperHubSDK.xcodeproj",
+    "scheme": "AgenticDeveloperHubSDKMacOSAll",
+    "prepare": [["python3", "packages/apple/AgenticDeveloperHubClient/scripts/generate.py"]],
+    "flags": ["-skipPackagePluginValidation", "-skipMacroValidation"]
+  },
+  "web": {
+    "directory": "packages/web",
+    "install": ["pnpm", "install", "--frozen-lockfile"],
+    "build": ["pnpm", "run", "build"],
+    "packages": [
+      "packages/[!a]*",
+      "packages/a[!d]*",
+      "packages/adh",
+      "packages/adh-[!as]*",
+      "packages/features/*"
+    ],
+    "output": "dist"
+  }
+}
