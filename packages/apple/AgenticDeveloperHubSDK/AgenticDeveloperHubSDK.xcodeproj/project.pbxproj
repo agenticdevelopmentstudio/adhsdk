@@ -841,6 +841,7 @@
 		242E3DC39F84A3E8A7BAFA82 /* UsageSummary.swift in Sources */ = {isa = PBXBuildFile; fileRef = FDEAED46364210392C93797E /* UsageSummary.swift */; };
 		2442DF7689A9C36A7DA28E13 /* LogBuffer.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1FEC41E501A29089674E098 /* LogBuffer.swift */; };
 		244A38FA869DDF6F4251CDA0 /* GitClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1CB807331729549C4877F8B /* GitClient.swift */; };
+		246FC2207D9403B1AF8543AA /* UnreachableStenographerService.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1B060DB061B2209FC6F87E8 /* UnreachableStenographerService.swift */; };
 		247A11EA2611C14085EF07C4 /* WallClockBudget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5AE48464BEED44B1B4173A0D /* WallClockBudget.swift */; };
 		247B9937C172B422EFE3A573 /* Participant.swift in Sources */ = {isa = PBXBuildFile; fileRef = 40F498FD00F97FF8B48A811D /* Participant.swift */; };
 		2485A330FB3D991D7960F31A /* Sparkle in Frameworks */ = {isa = PBXBuildFile; productRef = 39568943063615588CA6C81E /* Sparkle */; };
@@ -4216,6 +4217,7 @@
 		F0BDE76455FA77E514730FD9 /* Notice.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59CD1C6262D458178B5335B0 /* Notice.swift */; };
 		F0F4E23513CA1C18C9B52063 /* AttentionPaneModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4B3F8DED6B585668420B82BF /* AttentionPaneModelTests.swift */; };
 		F10D20A52C5E45944FFB2C4E /* AgenticDeveloperHubSDKHubAuth-macOS.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 99F4099640B37560001A52FA /* AgenticDeveloperHubSDKHubAuth-macOS.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
+		F112AAFD2C3B2E7DEDFF2F25 /* UnreachableStenographerServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D2232F57BA16329E40BDE53 /* UnreachableStenographerServiceTests.swift */; };
 		F115DF51015E1078C549957B /* MarkdownBlockMetrics.swift in Sources */ = {isa = PBXBuildFile; fileRef = A935747015FDDC7FE7E8242B /* MarkdownBlockMetrics.swift */; };
 		F127A5A0C9F9131F6AE25651 /* EventIngestStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC2F404989F1619C8AF9478F /* EventIngestStore.swift */; };
 		F12B48A6008BEC208E460429 /* HTTPTypes in Frameworks */ = {isa = PBXBuildFile; productRef = ADA1F708C8ED6D23AF48DDA4 /* HTTPTypes */; };
@@ -8981,6 +8983,7 @@
 		6CED41C4104328B254D570F5 /* AgenticDeveloperHubSDKPermissionsTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = AgenticDeveloperHubSDKPermissionsTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		6CEFE7073CE2F7A9F3241691 /* PartnerToolbar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PartnerToolbar.swift; sourceTree = "<group>"; };
 		6D1E3EE3BC1EDECAC2C5B417 /* AgenticDeveloperHubSDKScripting.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = AgenticDeveloperHubSDKScripting.framework; sourceTree = BUILT_PRODUCTS_DIR; };
+		6D2232F57BA16329E40BDE53 /* UnreachableStenographerServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UnreachableStenographerServiceTests.swift; sourceTree = "<group>"; };
 		6D3C7DF501A6A7388B6C0428 /* UniversalControlPlacement.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UniversalControlPlacement.swift; sourceTree = "<group>"; };
 		6D3FFA03B0AD73C8A186D182 /* LineViewerDataSource.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LineViewerDataSource.swift; sourceTree = "<group>"; };
 		6D4042D6A4D451FC24B36798 /* SingleWindowControllerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SingleWindowControllerTests.swift; sourceTree = "<group>"; };
@@ -10508,6 +10511,7 @@
 		E17F1E363672F8449F732F47 /* SharedAppSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedAppSettings.swift; sourceTree = "<group>"; };
 		E1895395D75E5F0DD130453A /* UsageStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UsageStoreTests.swift; sourceTree = "<group>"; };
 		E1AA12951D780840158BE393 /* MemoryMonitor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MemoryMonitor.swift; sourceTree = "<group>"; };
+		E1B060DB061B2209FC6F87E8 /* UnreachableStenographerService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UnreachableStenographerService.swift; sourceTree = "<group>"; };
 		E1B104F85723E2D47D40A761 /* BrowserPaneContext.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrowserPaneContext.swift; sourceTree = "<group>"; };
 		E1BB51E90BD832AAADF49FDE /* InputActivityTriggerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InputActivityTriggerTests.swift; sourceTree = "<group>"; };
 		E1BCC9F6987BBDEDB43A94F6 /* RawRecord.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RawRecord.swift; sourceTree = "<group>"; };
@@ -11777,6 +11781,7 @@
 				D21063EB1ECDD0C5798D6831 /* SummarizeReplyDTOTests.swift */,
 				4BEB32EF21F130ACDDC1454E /* SummaryPreferenceDTOsConformanceTests.swift */,
 				443AA36AFD45B2AB3A8CAE17 /* TrackingPreferenceResponseConformanceTests.swift */,
+				6D2232F57BA16329E40BDE53 /* UnreachableStenographerServiceTests.swift */,
 			);
 			path = Stenographer;
 			sourceTree = "<group>";
@@ -18532,6 +18537,7 @@
 				CAE8CF9A0CC93FB17C7181CB /* SummarizeReplyDTO.swift */,
 				1F4D6CB3E4753D2606805C0F /* SummaryPreferenceDTOs.swift */,
 				7A7AC0BC5E3AAE02DF8A9802 /* TrackingPreferenceResponse.swift */,
+				E1B060DB061B2209FC6F87E8 /* UnreachableStenographerService.swift */,
 			);
 			path = Stenographer;
 			sourceTree = "<group>";
@@ -24780,6 +24786,7 @@
 				76621D72E0C7D6E1280AD512 /* UTCDayTests.swift in Sources */,
 				0738D760663E0F44E12B05DA /* UTCTimestampTests.swift in Sources */,
 				FBE0DFD8286A5EEF80B61E2F /* UniqueNameTests.swift in Sources */,
+				F112AAFD2C3B2E7DEDFF2F25 /* UnreachableStenographerServiceTests.swift in Sources */,
 				BAA2B118492FD5359507ECFF /* UpstreamDivergenceLedgerTests.swift in Sources */,
 				E50F28A95F9026A94C3B2254 /* UserDefaultsSettingsStoreTests.swift in Sources */,
 				14378A2D38CCF28B3B46437B /* UserSettingFollowsSharedTests.swift in Sources */,
@@ -26520,6 +26527,7 @@
 				89072A67C96500EA1639B1BD /* UTF8Search.swift in Sources */,
 				99E74D869E795CCD37A38215 /* UniqueName.swift in Sources */,
 				D4A4842A8B3F684274272FB4 /* UnixSocketLineServer.swift in Sources */,
+				246FC2207D9403B1AF8543AA /* UnreachableStenographerService.swift in Sources */,
 				F93DC4E89E6A05DBF85DEA28 /* UpstreamDivergence.swift in Sources */,
 				9A644EE9744BA5027A27177A /* UpstreamDivergenceLedger.swift in Sources */,
 				46842A6052B9C8D25F22AAF2 /* UserSetting.swift in Sources */,
