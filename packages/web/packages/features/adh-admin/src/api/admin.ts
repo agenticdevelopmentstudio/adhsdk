@@ -18,7 +18,11 @@ import {
   withV1Query,
 } from "./http";
 import { v1Id } from "@adh-sdk/data";
-import { ecosystemFeatureFlagsApi } from "@adh-sdk/data/ecosystem-config";
+import {
+  ecosystemFeatureFlagsApi,
+  ecosystemServerBagsApi,
+  type EcosystemServerBag,
+} from "@adh-sdk/data/ecosystem-config";
 import { fetchMemberships, type UserEcosystem } from "./memberships";
 import { fetchV1WindowPage, useWindowedList, type WindowedList } from "./windowed";
 
@@ -579,15 +583,22 @@ export function useDeleteFlag() {
 
 // ── Server Bag ─────────────────────────────────────────────────────────────
 //
-// `/api/v1/server_bag` (system.server_bag — global, no owner scope; public GET, admin
-// mutations). The sibling of feature flags, but the value is arbitrary JSON instead of a boolean
-// toggle. Rows are addressed by their `key` (the table's PK), which — unlike a flag's key — is
-// immutable: set once at create, and the update changes only value/description. A row has no
+// TWO stores behind one route. `/api/v1/server_bag` with no `ecosystem` is `system.server_bag`
+// (global, no owner scope; public GET, admin mutations): Admin Configuration's. With
+// `ecosystem=<hub id>` the gateway binds the same route to the hub ecosystem's rows of
+// `ecosystem.server_bag`: Hub Configuration's, read and written through the same
+// `ecosystemServerBagsApi` the per-ecosystem pane uses. They are two tables: no row is in both, so
+// (unlike feature flags) there is no merged list and no shared key space, and each store has its
+// own read under its own cache key.
+//
+// The sibling of feature flags, but the value is arbitrary JSON instead of a boolean toggle. Rows
+// are addressed by their `key` (the table's PK), which — unlike a system flag's key — is immutable
+// in both stores: set once at create, and the update changes only value/description. A row has no
 // `id`, so a list walk pages by `key`.
 
 type BagWire = SuccessBody<"/v1/server_bag", "get">["data"][number];
 
-/** A system.server_bag row (key, value, description, createdAt, updatedAt). */
+/** A server bag row of either store (key, value, description, createdAt, updatedAt). */
 export interface ServerBag {
   key: string;
   value: unknown;
@@ -595,6 +606,19 @@ export interface ServerBag {
   createdAt: string;
   updatedAt: string;
 }
+
+/** Which table a bag lives in: the global `system.server_bag`, or the hub ecosystem's own bags. */
+export type BagStore = "system" | "hub";
+
+/**
+ * The cache key of one store's bag list, and the ONE spelling of it. The pane's batch delete used
+ * to invalidate a key of its own spelling (`server-bags`) that no query was cached under, so the
+ * list went stale after a delete; every reader and writer takes the key from here instead.
+ */
+export function serverBagsKey(store: BagStore): readonly ["admin", "server-bag", BagStore] {
+  return ["admin", "server-bag", store];
+}
+
 /** The create body: `key` + `value` required, `description` optional. */
 export type CreateBagBody = RequestBody<"/v1/server_bag", "post">;
 /** The update body: `value`/`description`, both optional (partial patch). */
@@ -610,52 +634,86 @@ function toBag(w: BagWire): ServerBag {
   };
 }
 
-export function useServerBags() {
+/**
+ * A hub ecosystem bag as the pane's row. `EcosystemServerBag` has the same five fields; they are
+ * copied by name so a field that client grows later does not ride into the pane's rows unseen.
+ */
+function hubBag(bag: EcosystemServerBag): ServerBag {
+  return {
+    key: bag.key,
+    value: bag.value,
+    description: bag.description,
+    createdAt: bag.createdAt,
+    updatedAt: bag.updatedAt,
+  };
+}
+
+async function fetchServerBags(store: BagStore): Promise<ServerBag[]> {
+  if (store === "hub") {
+    return (await ecosystemServerBagsApi.get(HUB_ECOSYSTEM_ID)).map(hubBag);
+  }
+  return (
+    await listAllV1<BagWire>("/api/v1/server_bag", {}, {
+      cursorOf: (row) => (row as BagWire).key,
+    })
+  ).map(toBag);
+}
+
+/** One store's bags. Each store is its own query: a failed read of one never shows the other's. */
+export function useServerBags(store: BagStore) {
   return useQuery({
-    queryKey: ["admin", "server-bag"],
-    queryFn: async (): Promise<ServerBag[]> =>
-      (
-        await listAllV1<BagWire>("/api/v1/server_bag", {}, {
-          cursorOf: (row) => (row as BagWire).key,
-        })
-      ).map(toBag),
+    queryKey: serverBagsKey(store),
+    queryFn: (): Promise<ServerBag[]> => fetchServerBags(store),
   });
 }
 
-export function useCreateBag() {
+export function useCreateBag(store: BagStore) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (data: CreateBagBody): Promise<ServerBag> =>
-      toBag(
+    mutationFn: async (data: CreateBagBody): Promise<ServerBag> => {
+      if (store === "hub") {
+        // The three fields are picked out by name so nothing else a caller put on the body (an
+        // `ecosystem` of its own, say) can re-aim the write at another ecosystem.
+        const { key, value, description } = data;
+        return hubBag(await ecosystemServerBagsApi.create(HUB_ECOSYSTEM_ID, { key, value, description }));
+      }
+      return toBag(
         await authedJson<BagWire>("/api/v1/server_bag", {
           method: "POST",
           body: JSON.stringify(data),
         }),
-      ),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["admin", "server-bag"] }),
+      );
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: serverBagsKey(store) }),
   });
 }
 
-export function useUpdateBag() {
+export function useUpdateBag(store: BagStore) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async ({ key, changes }: { key: string; changes: UpdateBagBody }): Promise<ServerBag> =>
-      toBag(
+    mutationFn: async ({ key, changes }: { key: string; changes: UpdateBagBody }): Promise<ServerBag> => {
+      if (store === "hub") {
+        return hubBag(await ecosystemServerBagsApi.update(HUB_ECOSYSTEM_ID, key, changes));
+      }
+      return toBag(
         await authedJson<BagWire>(`/api/v1/server_bag/${encodeURIComponent(key)}`, {
           method: "POST",
           body: JSON.stringify(changes),
         }),
-      ),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["admin", "server-bag"] }),
+      );
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: serverBagsKey(store) }),
   });
 }
 
-export function useDeleteBag() {
+export function useDeleteBag(store: BagStore) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (key: string) =>
-      authedRequest(`/api/v1/server_bag/${encodeURIComponent(key)}`, { method: "DELETE" }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["admin", "server-bag"] }),
+    mutationFn: (key: string): Promise<void> =>
+      store === "hub"
+        ? ecosystemServerBagsApi.delete(HUB_ECOSYSTEM_ID, key)
+        : authedRequest(`/api/v1/server_bag/${encodeURIComponent(key)}`, { method: "DELETE" }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: serverBagsKey(store) }),
   });
 }
 

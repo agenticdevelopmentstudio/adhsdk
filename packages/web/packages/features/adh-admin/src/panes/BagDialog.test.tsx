@@ -1,25 +1,61 @@
 // @vitest-environment jsdom
 import { describe, it, expect, afterEach, vi } from "vitest";
-import { render, screen, fireEvent, cleanup } from "@testing-library/react";
-import { BagDialog } from "./ServerBagsPane";
-import type { ServerBag } from "../api/admin";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { render, screen, fireEvent, cleanup, waitFor } from "@testing-library/react";
+import type { ReactElement } from "react";
+
+// The network under the REAL hooks, for the per-store tests at the bottom: the system route
+// (`../api/http`) and the hub ecosystem's bag client (`@adh-sdk/data/ecosystem-config`). The
+// tests above them never reach either, because their hooks are the spies below.
+const { authedJson, authedRequest, listAllV1 } = vi.hoisted(() => ({
+  authedJson: vi.fn(),
+  authedRequest: vi.fn(),
+  listAllV1: vi.fn(),
+}));
+vi.mock("../api/http", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../api/http")>()),
+  authedJson,
+  authedRequest,
+  listAllV1,
+}));
+const { ecoCreate, ecoUpdate } = vi.hoisted(() => ({ ecoCreate: vi.fn(), ecoUpdate: vi.fn() }));
+vi.mock("@adh-sdk/data/ecosystem-config", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@adh-sdk/data/ecosystem-config")>()),
+  ecosystemServerBagsApi: { get: vi.fn(), create: ecoCreate, update: ecoUpdate, delete: vi.fn() },
+}));
 
 // BagDialog calls useCreateBag()/useUpdateBag() internally (not prop-injected,
 // unlike hub's BagDialog) — mock the API-hook module boundary so mutateAsync is
 // a spy we can assert on, without a real network call or a react-query provider.
+//
+// `hookMode.real` hands a test the REAL hooks instead. Which route a store's write reaches is
+// decided inside the hook, so a spy in its place cannot show it; the per-store tests switch this
+// on and assert on the network mocks above.
+const hookMode = vi.hoisted(() => ({ real: false }));
 const createMutateAsync = vi.fn();
 const updateMutateAsync = vi.fn();
-vi.mock("../api/admin", () => ({
-  useCreateBag: () => ({ mutateAsync: createMutateAsync }),
-  useUpdateBag: () => ({ mutateAsync: updateMutateAsync }),
-}));
+vi.mock("../api/admin", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../api/admin")>();
+  return {
+    ...actual,
+    useCreateBag: (store: BagStore) =>
+      hookMode.real ? actual.useCreateBag(store) : { mutateAsync: createMutateAsync },
+    useUpdateBag: (store: BagStore) =>
+      hookMode.real ? actual.useUpdateBag(store) : { mutateAsync: updateMutateAsync },
+  };
+});
+
+import { BagDialog } from "./ServerBagsPane";
+import type { BagStore, ServerBag } from "../api/admin";
 
 // The hub/admin vitest configs have no global afterEach; tear each render (+ its
 // portalled dialog) down explicitly so it doesn't leak into the next test.
 afterEach(() => {
   cleanup();
-  createMutateAsync.mockReset();
-  updateMutateAsync.mockReset();
+  hookMode.real = false;
+  for (const mock of [createMutateAsync, updateMutateAsync, authedJson, authedRequest, listAllV1, ecoCreate, ecoUpdate]) {
+    mock.mockReset();
+  }
 });
 
 function saveButton() {
@@ -29,14 +65,14 @@ function saveButton() {
 describe("BagDialog (create mode) — Save is disabled at mount, enabled after a valid, dirty edit", () => {
   it("is disabled at mount (pristine)", () => {
     render(
-      <BagDialog open bag={null} latest={null} existingKeys={[]} onClose={vi.fn()} onDirtyChange={vi.fn()} />,
+      <BagDialog open store="system" bag={null} latest={null} existingKeys={[]} onClose={vi.fn()} onDirtyChange={vi.fn()} />,
     );
     expect(saveButton().disabled).toBe(true);
   });
 
   it("stays disabled once dirty with unparseable JSON in the value field", () => {
     render(
-      <BagDialog open bag={null} latest={null} existingKeys={[]} onClose={vi.fn()} onDirtyChange={vi.fn()} />,
+      <BagDialog open store="system" bag={null} latest={null} existingKeys={[]} onClose={vi.fn()} onDirtyChange={vi.fn()} />,
     );
     fireEvent.change(screen.getByPlaceholderText("e.g. onboarding_config"), {
       target: { value: "new_bag" },
@@ -51,6 +87,7 @@ describe("BagDialog (create mode) — Save is disabled at mount, enabled after a
     render(
       <BagDialog
         open
+        store="system"
         bag={null}
         latest={null}
         existingKeys={["onboarding_config"]}
@@ -73,6 +110,7 @@ describe("BagDialog (create mode) — Save is disabled at mount, enabled after a
     render(
       <BagDialog
         open
+        store="system"
         bag={null}
         latest={null}
         existingKeys={["onboarding_config"]}
@@ -92,7 +130,7 @@ describe("BagDialog (create mode) — Save is disabled at mount, enabled after a
 
   it("says WHY Save is grey when the value isn't parseable JSON", () => {
     render(
-      <BagDialog open bag={null} latest={null} existingKeys={[]} onClose={vi.fn()} onDirtyChange={vi.fn()} />,
+      <BagDialog open store="system" bag={null} latest={null} existingKeys={[]} onClose={vi.fn()} onDirtyChange={vi.fn()} />,
     );
     fireEvent.change(screen.getByPlaceholderText('e.g. { "maxItems": 20 }'), {
       target: { value: "{not json" },
@@ -110,7 +148,7 @@ describe("BagDialog (create mode) — Save is disabled at mount, enabled after a
   // they came here to supply, so saying it up front is instruction, not scolding.
   it("says why Save is grey from the FIRST frame — an untouched create form is already blocked", () => {
     render(
-      <BagDialog open bag={null} latest={null} existingKeys={[]} onClose={vi.fn()} onDirtyChange={vi.fn()} />,
+      <BagDialog open store="system" bag={null} latest={null} existingKeys={[]} onClose={vi.fn()} onDirtyChange={vi.fn()} />,
     );
     expect(saveButton().disabled).toBe(true);
     expect(
@@ -121,7 +159,7 @@ describe("BagDialog (create mode) — Save is disabled at mount, enabled after a
   it("clicking Save while enabled calls createBag.mutateAsync with the trimmed key and parsed value", () => {
     createMutateAsync.mockResolvedValue(undefined);
     render(
-      <BagDialog open bag={null} latest={null} existingKeys={[]} onClose={vi.fn()} onDirtyChange={vi.fn()} />,
+      <BagDialog open store="system" bag={null} latest={null} existingKeys={[]} onClose={vi.fn()} onDirtyChange={vi.fn()} />,
     );
     fireEvent.change(screen.getByPlaceholderText("e.g. onboarding_config"), {
       target: { value: "new_bag" },
@@ -149,6 +187,7 @@ describe("BagDialog (edit mode) — key field is fixed; JSON validity still gate
     render(
       <BagDialog
         open
+        store="system"
         bag={BAG}
         latest={BAG}
         existingKeys={["onboarding_config"]}
@@ -165,6 +204,7 @@ describe("BagDialog (edit mode) — key field is fixed; JSON validity still gate
     render(
       <BagDialog
         open
+        store="system"
         bag={BAG}
         latest={BAG}
         existingKeys={["onboarding_config"]}
@@ -186,6 +226,7 @@ describe("BagDialog (edit mode) — key field is fixed; JSON validity still gate
     render(
       <BagDialog
         open
+        store="system"
         bag={{ ...BAG, value: undefined }}
         latest={{ ...BAG, value: undefined }}
         existingKeys={["onboarding_config"]}
@@ -206,6 +247,7 @@ describe("BagDialog (edit mode) — key field is fixed; JSON validity still gate
     render(
       <BagDialog
         open
+        store="system"
         bag={BAG}
         latest={BAG}
         existingKeys={["onboarding_config"]}
@@ -225,6 +267,7 @@ describe("BagDialog (edit mode) — key field is fixed; JSON validity still gate
     render(
       <BagDialog
         open
+        store="system"
         bag={BAG}
         latest={BAG}
         existingKeys={["onboarding_config"]}
@@ -242,6 +285,7 @@ describe("BagDialog (edit mode) — key field is fixed; JSON validity still gate
     render(
       <BagDialog
         open
+        store="system"
         bag={BAG}
         latest={BAG}
         existingKeys={["onboarding_config"]}
@@ -265,6 +309,7 @@ describe("BagDialog (edit mode) — key field is fixed; JSON validity still gate
     render(
       <BagDialog
         open
+        store="system"
         bag={BAG}
         latest={BAG}
         existingKeys={["onboarding_config"]}
@@ -287,6 +332,7 @@ describe("BagDialog (edit mode) — key field is fixed; JSON validity still gate
     render(
       <BagDialog
         open
+        store="system"
         bag={BAG}
         latest={BAG}
         existingKeys={["onboarding_config"]}
@@ -313,6 +359,7 @@ describe("BagDialog (edit mode) — key field is fixed; JSON validity still gate
     render(
       <BagDialog
         open
+        store="system"
         bag={BAG}
         latest={BAG}
         existingKeys={["onboarding_config"]}
@@ -351,6 +398,7 @@ describe("BagDialog — Escape on a dirty draft asks before discarding", () => {
     render(
       <BagDialog
         open
+        store="system"
         bag={BAG}
         latest={BAG}
         existingKeys={["onboarding_config"]}
@@ -375,6 +423,7 @@ describe("BagDialog — Escape on a dirty draft asks before discarding", () => {
     render(
       <BagDialog
         open
+        store="system"
         bag={BAG}
         latest={BAG}
         existingKeys={["onboarding_config"]}
@@ -410,6 +459,7 @@ describe("BagDialog — a bag that changed underneath is refused, not overwritte
     render(
       <BagDialog
         open
+        store="system"
         bag={BAG}
         latest={{ ...BAG, value: { maxItems: 99 } }}
         existingKeys={["onboarding_config"]}
@@ -433,6 +483,7 @@ describe("BagDialog — a bag that changed underneath is refused, not overwritte
     render(
       <BagDialog
         open
+        store="system"
         bag={BAG}
         latest={{ ...BAG, description: "Renamed by someone else" }}
         existingKeys={["onboarding_config"]}
@@ -455,6 +506,7 @@ describe("BagDialog — a bag that changed underneath is refused, not overwritte
     render(
       <BagDialog
         open
+        store="system"
         bag={BAG}
         latest={{ ...BAG, updatedAt: "2026-08-01T00:00:00Z" }}
         existingKeys={["onboarding_config"]}
@@ -476,6 +528,7 @@ describe("BagDialog — a bag that changed underneath is refused, not overwritte
     render(
       <BagDialog
         open
+        store="system"
         bag={BAG}
         latest={null}
         existingKeys={["onboarding_config"]}
@@ -488,5 +541,89 @@ describe("BagDialog — a bag that changed underneath is refused, not overwritte
     });
     fireEvent.click(saveButton());
     expect(updateMutateAsync).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("BagDialog — a write goes to the mounting pane's store", () => {
+  const HUB = "00000000-0000-4000-8000-00000000a001";
+
+  const BAG: ServerBag = {
+    key: "onboarding_config",
+    value: true,
+    description: "gates onboarding",
+    createdAt: "2026-07-01T00:00:00Z",
+    updatedAt: "2026-07-01T00:00:00Z",
+  };
+
+  /** Mount with the REAL hooks, which need a query client for their invalidation. */
+  function renderWithRealHooks(dialog: ReactElement) {
+    hookMode.real = true;
+    render(<QueryClientProvider client={new QueryClient()}>{dialog}</QueryClientProvider>);
+  }
+
+  /** Create mode in `store`: type a key and a JSON value, then Save. */
+  function createIn(store: BagStore) {
+    renderWithRealHooks(
+      <BagDialog open store={store} bag={null} latest={null} existingKeys={[]} onClose={vi.fn()} onDirtyChange={vi.fn()} />,
+    );
+    fireEvent.change(screen.getByPlaceholderText("e.g. onboarding_config"), {
+      target: { value: "new_bag" },
+    });
+    fireEvent.change(screen.getByPlaceholderText('e.g. { "maxItems": 20 }'), {
+      target: { value: "42" },
+    });
+    fireEvent.click(saveButton());
+  }
+
+  // Case 2.2.13
+  it("creating in the system store posts to the system route and never the ecosystem client", async () => {
+    authedJson.mockResolvedValue({ key: "new_bag", value: 42, description: "", created: 1790812800, updated: 1790812800 });
+    createIn("system");
+    await waitFor(() => expect(authedJson).toHaveBeenCalledTimes(1));
+    // The whole body: no `ecosystem`, so the route writes `system.server_bag`.
+    expect(authedJson).toHaveBeenCalledWith("/api/v1/server_bag", {
+      method: "POST",
+      body: JSON.stringify({ key: "new_bag", value: 42 }),
+    });
+    expect(ecoCreate).not.toHaveBeenCalled();
+    expect(ecoUpdate).not.toHaveBeenCalled();
+  });
+
+  // Case 2.2.14
+  it("creating in the hub store calls the ecosystem create with the hub's id", async () => {
+    ecoCreate.mockResolvedValue({ ...BAG, key: "new_bag", value: 42, description: "" });
+    createIn("hub");
+    await waitFor(() => expect(ecoCreate).toHaveBeenCalledTimes(1));
+    expect(ecoCreate).toHaveBeenCalledWith(HUB, { key: "new_bag", value: 42, description: undefined });
+    // Nothing went to the bare route, which would have written the global store.
+    expect(authedJson).not.toHaveBeenCalled();
+    expect(ecoUpdate).not.toHaveBeenCalled();
+  });
+
+  // Case 2.2.14
+  it("editing in the hub store calls the ecosystem update with the key", async () => {
+    ecoUpdate.mockResolvedValue({ ...BAG, value: false });
+    renderWithRealHooks(
+      <BagDialog
+        open
+        store="hub"
+        bag={BAG}
+        latest={BAG}
+        existingKeys={["onboarding_config"]}
+        onClose={vi.fn()}
+        onDirtyChange={vi.fn()}
+      />,
+    );
+    fireEvent.change(screen.getByPlaceholderText('e.g. { "maxItems": 20 }'), {
+      target: { value: "false" },
+    });
+    fireEvent.click(saveButton());
+    await waitFor(() => expect(ecoUpdate).toHaveBeenCalledTimes(1));
+    expect(ecoUpdate).toHaveBeenCalledWith(HUB, "onboarding_config", {
+      value: false,
+      description: "gates onboarding",
+    });
+    expect(authedJson).not.toHaveBeenCalled();
+    expect(ecoCreate).not.toHaveBeenCalled();
   });
 });

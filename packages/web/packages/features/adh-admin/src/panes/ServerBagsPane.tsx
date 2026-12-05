@@ -1,13 +1,25 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
+import {
+  createElement,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type FormEvent,
+  type ReactElement,
+  type ReactNode,
+} from "react";
 import { useRouter } from "next/navigation";
 import { Plus, Pencil, Trash2 } from "lucide-react";
 import {
+  HUB_ECOSYSTEM_ID,
+  serverBagsKey,
   useServerBags,
   useCreateBag,
   useUpdateBag,
   useDeleteBag,
+  type BagStore,
   type ServerBag,
 } from "../api/admin";
 import {
@@ -66,14 +78,46 @@ function preview(value: unknown): string {
   }
 }
 
-/** Module-level so the delete run isn't handed a new key on every render. */
-const BAGS_KEY = ["admin", "server-bags"];
-
 /** The word an operator has to type to delete bags. */
 const DELETE_WORD = "delete";
 
+/** What an operator reads on each side. The store is the pane's prop, never a control. */
+const STORE_COPY: Record<
+  BagStore,
+  { blurb: string; newDialogDescription: string; columnWidthsKey: string }
+> = {
+  system: {
+    blurb:
+      "Global key → JSON configuration values read by the backend at runtime. Every site reads the same store; a value is arbitrary JSON. Distinct from Settings, which are typed per-user and per-ecosystem policy. The hub's own bags are in Hub Configuration.",
+    newDialogDescription: "Server bags are global — every site reads the same value.",
+    // Unchanged from before the split, so an operator's saved column widths carry over.
+    columnWidthsKey: "admin-server-bags",
+  },
+  hub: {
+    blurb:
+      "Key → JSON configuration values of the hub's own ecosystem, read by the hub's backend at runtime. The global store, which every site reads, is in Admin Configuration.",
+    newDialogDescription: "A bag of the hub's own ecosystem.",
+    columnWidthsKey: "hub-server-bags",
+  },
+};
+
 /**
- * Server bags — the global key → JSON store, on the shared editable list.
+ * The query the API button seeds: the read that returns this store's bags and no others (the
+ * global store takes no parameter). A function, not a field of STORE_COPY, so the hub id is read
+ * when a pane renders rather than when this module loads, as the flags pane does it: a test that
+ * mocks `../api/admin` down to the hooks would otherwise break this module's load.
+ */
+function apiQueryOf(store: BagStore): Record<string, string> {
+  return store === "hub" ? { ecosystem: HUB_ECOSYSTEM_ID } : {};
+}
+
+/**
+ * Server bags — one store's key → JSON values, on the shared editable list.
+ *
+ * ONE pane, two pages. Admin Configuration mounts it with `store="system"` (the global store every
+ * site reads) and Hub Configuration with `store="hub"` (the hub ecosystem's own bags). The two are
+ * different tables with different reads, and the pane holds only its own store's hooks: a failed
+ * read shows the list's error and has no other store to fall back to.
  *
  * Edit and Delete were a pencil and a trash in every row; they are bar buttons over the selection
  * now, which is the whole rule this list exists to enforce. Delete gained the typed word on the
@@ -81,17 +125,21 @@ const DELETE_WORD = "delete";
  * page can see, and a confirm button one reflex away from the trash that opened it was never a
  * gate.
  */
-export function ServerBagsPane({ help }: { help?: ReactNode } = {}) {
+export function ServerBagsPane({ store, help }: { store: BagStore; help?: ReactNode }) {
   const router = useRouter();
-  const { data, isLoading, error } = useServerBags();
-  const deleteBag = useDeleteBag();
+  const { data, isLoading, error } = useServerBags(store);
+  const deleteBag = useDeleteBag(store);
+  const copy = STORE_COPY[store];
 
   const [creating, setCreating] = useState(false);
   const [editing, setEditing] = useState<ServerBag | null>(null);
   const [dialogDirty, setDialogDirty] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
-  const deleteRun = useBatchRun({ invalidateKey: BAGS_KEY, successMessage: "deleted" });
+  // The list's own cache key, from its one spelling. Memoised so the delete run isn't handed a
+  // new key on every render.
+  const bagsKey = useMemo(() => serverBagsKey(store), [store]);
+  const deleteRun = useBatchRun({ invalidateKey: bagsKey, successMessage: "deleted" });
 
   // Precompute each bag's JSON preview once per data change (not per render / per keystroke): the
   // search and the value column both read it, and JSON.stringify over large values isn't free.
@@ -158,8 +206,8 @@ export function ServerBagsPane({ help }: { help?: ReactNode } = {}) {
   /**
    * The row as it stands in the CURRENT list, for the key the dialog is editing.
    *
-   * `editing` is a snapshot taken when the dialog opened, and a server bag is a global document
-   * every site reads: a background refetch can bring a newer value while the operator is typing,
+   * `editing` is a snapshot taken when the dialog opened, and a server bag is one document
+   * all its readers share: a background refetch can bring a newer value while the operator is typing,
    * and the PATCH replaces the whole JSON blob with no version check of any kind. Without this the
    * second admin to press Save silently erases the first one's change. Compared at submit time
    * rather than remounted at refetch time — remounting would throw away the draft, which is the
@@ -174,15 +222,11 @@ export function ServerBagsPane({ help }: { help?: ReactNode } = {}) {
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
       <FeatureTitle
         title="Server Bags"
-        api={{ method: "GET", path: "/v1/server_bag", pathValues: {}, title: "Server bag API" }}
+        api={{ method: "GET", path: "/v1/server_bag", pathValues: {}, queryValues: apiQueryOf(store), title: "Server bag API" }}
         help={help}
       />
       <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto px-6 pb-8 pt-2">
-        <p className="mb-6 max-w-2xl text-sm text-apt-text-muted">
-          Global key → JSON configuration values read by the backend at runtime. Every site reads
-          the same store; a value is arbitrary JSON. Distinct from Settings, which are typed
-          per-user and per-ecosystem policy.
-        </p>
+        <p className="mb-6 max-w-2xl text-sm text-apt-text-muted">{copy.blurb}</p>
 
         <EditableList<ServerBag>
           list={list}
@@ -190,7 +234,7 @@ export function ServerBagsPane({ help }: { help?: ReactNode } = {}) {
           loading={isLoading}
           error={error}
           errorTitle="Couldn't load the server bag"
-          columnWidthsKey="admin-server-bags"
+          columnWidthsKey={copy.columnWidthsKey}
           // The key IS the row id, so the table's guess skips it and reads whatever string comes
           // next. Named here instead — the key is the only thing on the row that is unique.
           describeRow={(bag) => bag.key}
@@ -232,6 +276,7 @@ export function ServerBagsPane({ help }: { help?: ReactNode } = {}) {
           // A fresh key per target remounts the form, so its draft resets between opens.
           key={editing ? `edit:${editing.key}` : creating ? "create" : "closed"}
           open={creating || editing !== null}
+          store={store}
           bag={editing}
           latest={editingLatest}
           existingKeys={allKeys}
@@ -287,11 +332,26 @@ export function ServerBagsPane({ help }: { help?: ReactNode } = {}) {
   );
 }
 
+/** One side's page as a standalone pane: the pane pinned to that store. */
+function pinnedToStore(store: BagStore, name: string): (props: { help?: ReactNode }) => ReactElement {
+  const Pane = ({ help }: { help?: ReactNode }): ReactElement =>
+    createElement(ServerBagsPane, { store, help });
+  Pane.displayName = name;
+  return Pane;
+}
+
+/** Admin Configuration's Server Bags: the global store. */
+export const AdminServerBagsPane = pinnedToStore("system", "AdminServerBagsPane");
+
+/** Hub Configuration's Server Bags: the hub ecosystem's own bags. */
+export const HubServerBagsPane = pinnedToStore("hub", "HubServerBagsPane");
+
 // Exported (not just used locally) so a test can render it in isolation and
 // `vi.mock` the `useCreateBag`/`useUpdateBag` module boundary — see
 // `BagDialog.test.tsx`.
 export function BagDialog({
   open,
+  store,
   bag,
   latest,
   existingKeys,
@@ -299,6 +359,11 @@ export function BagDialog({
   onDirtyChange,
 }: {
   open: boolean;
+  /**
+   * The store this dialog writes to: the mounting pane's own. Not something the dialog shows or
+   * lets an operator set; both the create and the update go to it.
+   */
+  store: BagStore;
   /** The bag being edited, or null in create mode. */
   bag: ServerBag | null;
   /**
@@ -308,14 +373,17 @@ export function BagDialog({
    * overwrite an edit nobody in this browser has seen.
    */
   latest: ServerBag | null;
-  /** Keys already taken — a create must not collide (surfaced before the 409). */
+  /**
+   * Keys already taken IN THIS STORE — a create must not collide (surfaced before the 409). The
+   * other store is another table with its own keys, so the same key there is no collision.
+   */
   existingKeys: string[];
   onClose: () => void;
   /** Reports whether the form holds unsaved input, so the page's guard covers it. */
   onDirtyChange: (dirty: boolean) => void;
 }) {
-  const createBag = useCreateBag();
-  const updateBag = useUpdateBag();
+  const createBag = useCreateBag(store);
+  const updateBag = useUpdateBag(store);
   const save = useAction();
   const editingMode = bag !== null;
 
@@ -364,10 +432,10 @@ export function BagDialog({
         throw new Error(INVALID_JSON_MESSAGE);
       }
       if (bag) {
-        // OPTIMISTIC CONCURRENCY, such as this surface can have. `PATCH /system-config/:key` takes
-        // whatever it is sent and has no version column to check against, so the only place the
-        // conflict can be caught is here — and catching it matters more than usual because a
-        // server bag is one document read by every site, and the PATCH replaces its whole JSON.
+        // OPTIMISTIC CONCURRENCY, such as this surface can have. The update route of either store
+        // takes whatever it is sent and has no version column to check against, so the only place
+        // the conflict can be caught is here — and catching it matters more than usual because a
+        // server bag is one document all its readers share, and the write replaces its whole JSON.
         // A `latest` of null means the row has left the list entirely, which the save's own 404
         // will report more accurately than a guess here would.
         if (latest && !sameStoredBag(latest, bag)) {
@@ -401,7 +469,7 @@ export function BagDialog({
           <DialogDescription>
             {editingMode
               ? "Update the JSON value or description. A bag's key is fixed once created."
-              : "Server bags are global — every site reads the same value."}
+              : STORE_COPY[store].newDialogDescription}
           </DialogDescription>
         </DialogHeader>
         <form ref={formRef} onSubmit={handleSubmit} className="flex flex-col gap-4">
