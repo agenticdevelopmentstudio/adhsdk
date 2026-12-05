@@ -1,7 +1,13 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { ADMIN_PANES, adminPaneOf, HUB_CONFIG_PANES, type AdminPaneTopicId } from "../adminPanes";
+import {
+  ADMIN_PANES,
+  ADMIN_SPLIT_PANES,
+  adminPaneOf,
+  HUB_CONFIG_PANES,
+  type AdminPaneTopicId,
+} from "../adminPanes";
 import * as adminTopics from "../adminTopics";
 import {
   ADMIN_TOPICS,
@@ -500,10 +506,12 @@ describe("ADMIN_TOPICS / ADMIN_PANES", () => {
   it("reads a row's pane out of ADMIN_PANES by the row's id", () => {
     const paneIds: AdminPaneTopicId[] = [];
     for (const topic of ADMIN_TOPICS) {
-      // The narrowing a host writes: once Sign out is set aside, the id indexes the map.
-      if (topic.id === "sign-out") continue;
-      paneIds.push(topic.id);
-      expect(adminPaneOf(topic), adminTopicHref(topic)).toBe(ADMIN_PANES[topic.id]);
+      // The narrowing a host writes: once Sign out and the split topics are set aside, the id
+      // indexes the map.
+      if (topic.id === "sign-out" || topic.id in ADMIN_SPLIT_PANES) continue;
+      const id = topic.id as AdminPaneTopicId;
+      paneIds.push(id);
+      expect(adminPaneOf(topic), adminTopicHref(topic)).toBe(ADMIN_PANES[id]);
     }
     expect([...new Set(paneIds)].sort()).toEqual(Object.keys(ADMIN_PANES).sort());
   });
@@ -513,14 +521,41 @@ describe("ADMIN_TOPICS / ADMIN_PANES", () => {
     for (const id of Object.keys(ADMIN_PANES)) expect(topicIds.has(id), id).toBe(true);
     // Sync Tables' pane is still exported, but it is no topic's pane.
     expect(Object.keys(ADMIN_PANES)).not.toContain("sync");
+    // The split map, both levels: each id has a row in each workspace it holds a pane for.
+    for (const [id, panes] of Object.entries(ADMIN_SPLIT_PANES)) {
+      for (const workspace of Object.keys(panes)) {
+        const base = ADMIN_WORKSPACES.find((w) => w.id === workspace)!.base;
+        expect(adminTopicOfPath(`${base}/${id}`)?.id, `${base}/${id}`).toBe(id);
+      }
+    }
   });
 
-  it("gives a topic in two workspaces the one pane", () => {
-    expect(Object.keys(ADMIN_PANES)).toHaveLength(new Set(ADMIN_TOPICS.map((t) => t.id)).size - 1);
-    for (const id of ["authentication", "feature-flags", "server-bags"]) {
-      const admin = adminPaneOf(adminTopicOfPath(`/admin/${id}`)!);
-      expect(admin, id).not.toBeNull();
-      expect(adminPaneOf(adminTopicOfPath(`/hub/${id}`)!), id).toBe(admin);
+  // Cases 2.1.21, 2.2.17 and 2.3.21: each split topic is one pane behind both workspaces' rows,
+  // mounted as a different component in each, and a workspace's row never gets the other's.
+  it("gives a topic in two workspaces a pane for each, and they differ", () => {
+    expect(Object.keys(ADMIN_SPLIT_PANES).sort()).toEqual(["authentication", "feature-flags", "server-bags"]);
+    // One id cannot key two panes, so the one-pane map holds none of the three.
+    for (const id of Object.keys(ADMIN_SPLIT_PANES)) expect(Object.keys(ADMIN_PANES)).not.toContain(id);
+    expect(Object.keys(ADMIN_PANES)).toHaveLength(
+      new Set(ADMIN_TOPICS.map((t) => t.id)).size - 1 - Object.keys(ADMIN_SPLIT_PANES).length,
+    );
+    for (const [id, panes] of Object.entries(ADMIN_SPLIT_PANES)) {
+      expect(Object.keys(panes).sort(), id).toEqual(["admin", "hub"]);
+      expect(panes.admin, id).not.toBe(panes.hub);
+      expect(adminPaneOf(adminTopicOfPath(`/admin/${id}`)!), id).toBe(panes.admin);
+      expect(adminPaneOf(adminTopicOfPath(`/hub/${id}`)!), id).toBe(panes.hub);
+    }
+    // The six are six components: no pane is mounted for two topics either.
+    const all = Object.values(ADMIN_SPLIT_PANES).flatMap((p) => [p.admin, p.hub]);
+    expect(new Set(all).size).toBe(6);
+  });
+
+  it("a split topic's two rows describe different things", () => {
+    for (const id of Object.keys(ADMIN_SPLIT_PANES)) {
+      const admin = adminTopicOfPath(`/admin/${id}`)!;
+      const hub = adminTopicOfPath(`/hub/${id}`)!;
+      expect(admin.label, id).toBe(hub.label);
+      expect(admin.description, id).not.toBe(hub.description);
     }
   });
 });

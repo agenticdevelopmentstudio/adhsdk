@@ -91,6 +91,14 @@ export type AdminTopicId =
   | "sign-out"
   | "customer-data";
 
+/** The topics split between two workspaces: each has a row in Admin Configuration and a row in
+ *  Hub Configuration, and the two rows show different settings (the console's own or the system's
+ *  in one, the hub's in the other), so each has two panes. See ADMIN_SPLIT_PANES in adminPanes.ts. */
+export type AdminSplitTopicId = Extract<AdminTopicId, "authentication" | "feature-flags" | "server-bags">;
+
+/** The workspaces a split topic has a row in. */
+export type AdminSplitWorkspaceId = Exclude<AdminWorkspaceId, "user">;
+
 /** One part of a topic that has parts of its own (Backend Settings, Customer Data Access), shown
  *  as the rail's second level beside the topic's row. `id` is the route segment under the topic
  *  (`<topic address>/<id>`, one page file each on the admin site). */
@@ -295,14 +303,14 @@ export const ADMIN_TOPICS: AdminTopic[] = [
     id: "authentication",
     workspace: "admin",
     label: "Authentication",
-    description: "Providers and access management",
+    description: "How operators sign in to this console",
     icon: Shield,
   },
   {
     id: "feature-flags",
     workspace: "admin",
     label: "Feature Flags",
-    description: "Toggle platform features on and off",
+    description: "System flags, read by every site",
     icon: Flag,
   },
   {
@@ -362,7 +370,7 @@ export const ADMIN_TOPICS: AdminTopic[] = [
     id: "authentication",
     workspace: "hub",
     label: "Authentication",
-    description: "Providers and access management",
+    description: "Entry points and identity providers",
     icon: Shield,
   },
   {
@@ -403,7 +411,7 @@ export const ADMIN_TOPICS: AdminTopic[] = [
     id: "feature-flags",
     workspace: "hub",
     label: "Feature Flags",
-    description: "Toggle platform features on and off",
+    description: "The hub's own flags",
     icon: Flag,
   },
   {
@@ -438,7 +446,7 @@ export const ADMIN_TOPICS: AdminTopic[] = [
     id: "server-bags",
     workspace: "hub",
     label: "Server Bags",
-    description: "Global key → JSON config values",
+    description: "The hub's key → JSON config values",
     icon: Boxes,
   },
   {

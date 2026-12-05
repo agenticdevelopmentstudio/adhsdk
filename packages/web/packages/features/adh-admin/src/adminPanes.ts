@@ -2,7 +2,7 @@ import { createElement, type ComponentType, type ReactElement, type ReactNode } 
 
 import { AiNodesPane } from "./panes/AiNodesPane";
 import { AuditPane } from "./panes/AuditPane";
-import { AuthenticationPane } from "./panes/AuthenticationPane";
+import { AdminAuthenticationPane, HubAuthenticationPane } from "./panes/AuthenticationPane";
 import { BreakdownPane } from "./panes/BreakdownPane";
 import { CostsPane } from "./panes/CostsPane";
 import {
@@ -11,7 +11,7 @@ import {
   CustomerDataHistoryPane,
   CustomerDataRequestsPane,
 } from "./panes/CustomerDataAccessPane";
-import { FeatureFlagsPane } from "./panes/FeatureFlagsPane";
+import { AdminFeatureFlagsPane, HubFeatureFlagsPane } from "./panes/FeatureFlagsPane";
 import { FeedbackPane } from "./panes/FeedbackPane";
 import { HubConfigGroupPane, HubConfigPane } from "./panes/HubConfigPane";
 import { InvitationsPane } from "./panes/InvitationsPane";
@@ -22,13 +22,15 @@ import { OperatorsPane } from "./panes/OperatorsPane";
 import { ProcessingConfigsPane } from "./panes/ProcessingConfigsPane";
 import { ReservedIdentifiersPane } from "./panes/ReservedIdentifiersPane";
 import { SecurityPane } from "./panes/SecurityPane";
-import { ServerBagsPane } from "./panes/ServerBagsPane";
+import { AdminServerBagsPane, HubServerBagsPane } from "./panes/ServerBagsPane";
 import { SettingsPane } from "./panes/SettingsPane";
 import { UsageOverviewPane } from "./panes/UsageOverviewPane";
 import { UsagePane } from "./panes/UsagePane";
 import { UsersPane } from "./panes/UsersPane";
 
 import type {
+  AdminSplitTopicId,
+  AdminSplitWorkspaceId,
   AdminTopic,
   AdminTopicId,
   CustomerDataSubtopicId,
@@ -41,16 +43,17 @@ import type {
 // dialogs — into every chunk that wanted a label.
 
 /** The topic ids that have a pane in {@link ADMIN_PANES}: every {@link AdminTopicId} but
- *  `sign-out`. An `AdminTopic`'s `id` is the wider type, so it does not index the map as it
- *  stands: go through {@link adminPaneOf}, which answers for Sign out too. */
-export type AdminPaneTopicId = Exclude<AdminTopicId, "sign-out">;
+ *  `sign-out` and the three split topics, whose panes are in {@link ADMIN_SPLIT_PANES}. An
+ *  `AdminTopic`'s `id` is the wider type, so it does not index the map as it stands: go through
+ *  {@link adminPaneOf}, which answers for Sign out and the split topics too. */
+export type AdminPaneTopicId = Exclude<AdminTopicId, "sign-out" | AdminSplitTopicId>;
 
-/** Every topic's detail pane but Sign out's, keyed by {@link AdminPaneTopicId}. The Record type
+/** Every one-workspace topic's detail pane but Sign out's, keyed by {@link AdminPaneTopicId}. The Record type
  *  is the point: a topic added to the rail without a pane is a compile error here, and the admin
  *  site's admin-pages test checks the same list against its
  *  app/(admin)/<workspace>/<id>/page.tsx files, so a rail entry cannot lead to a 404. A topic
- *  listed in two workspaces (Authentication, Feature Flags, Server Bags) has the one pane here
- *  for both.
+ *  listed in two workspaces (Authentication, Feature Flags, Server Bags) is not here: one id
+ *  cannot key two panes, so those are in {@link ADMIN_SPLIT_PANES}.
  *
  *  `sign-out` is the one topic left out: SignOutPane needs the host's logout (`onSignOut`), which
  *  a pane in this map, taking nothing but `help`, cannot be handed. The host mounts it itself.
@@ -59,13 +62,10 @@ export type AdminPaneTopicId = Exclude<AdminTopicId, "sign-out">;
 export const ADMIN_PANES: Record<AdminPaneTopicId, ComponentType<{ help?: ReactNode }>> = {
   users: UsersPane,
   invitations: InvitationsPane,
-  "feature-flags": FeatureFlagsPane,
   "hub-config": HubConfigPane,
-  "server-bags": ServerBagsPane,
   audit: AuditPane,
   messaging: MessagingPane,
   feedback: FeedbackPane,
-  authentication: AuthenticationPane,
   "llm-providers": LlmProvidersPane,
   usage: UsagePane,
   costs: CostsPane,
@@ -81,14 +81,33 @@ export const ADMIN_PANES: Record<AdminPaneTopicId, ComponentType<{ help?: ReactN
   "customer-data": CustomerDataAccessPane,
 };
 
+/** The split topics' panes, one per workspace the topic has a row in. Each is the topic's one
+ *  pane pinned to a side: Admin Configuration's shows the console's own or the system's settings,
+ *  Hub Configuration's the hub's. The nested Record is the same check as ADMIN_PANES: a split
+ *  topic without a pane for both workspaces is a compile error. */
+export const ADMIN_SPLIT_PANES: Record<
+  AdminSplitTopicId,
+  Record<AdminSplitWorkspaceId, ComponentType<{ help?: ReactNode }>>
+> = {
+  authentication: { admin: AdminAuthenticationPane, hub: HubAuthenticationPane },
+  "feature-flags": { admin: AdminFeatureFlagsPane, hub: HubFeatureFlagsPane },
+  "server-bags": { admin: AdminServerBagsPane, hub: HubServerBagsPane },
+};
+
+const isSplitTopicId = (id: AdminTopicId): id is AdminSplitTopicId => id in ADMIN_SPLIT_PANES;
+
 /** A topic row's detail pane, or null for the one row that has none here: Sign out, whose
  *  SignOutPane the host mounts itself with its own logout. The typed way from a row to its pane:
  *  `ADMIN_PANES[topic.id]` does not compile, since `topic.id` may be `sign-out`, and a cast past
- *  that renders `undefined` for Sign out. A null here is a case the host has to write. The same
- *  pane comes back for both rows of a topic listed in two workspaces. */
+ *  that renders `undefined` for Sign out. A null here is a case the host has to write. A split
+ *  topic's row gets the pane of the row's own workspace, which is why this takes the row and not
+ *  its id. A split id on a row outside the two workspaces has no pane, and is null rather than a
+ *  guess at one. */
 export function adminPaneOf(topic: AdminTopic): ComponentType<{ help?: ReactNode }> | null {
-  const { id } = topic;
-  return id === "sign-out" ? null : ADMIN_PANES[id];
+  const { id, workspace } = topic;
+  if (id === "sign-out") return null;
+  if (isSplitTopicId(id)) return workspace === "user" ? null : ADMIN_SPLIT_PANES[id][workspace];
+  return ADMIN_PANES[id];
 }
 
 /** Customer Data Access's parts, each a page at `/hub/customer-data/<part>`. The same check as
