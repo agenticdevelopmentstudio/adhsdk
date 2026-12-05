@@ -16,6 +16,8 @@ export function ConfirmDialog({
   icon = <Trash2 className="size-4 mr-1" />,
   onConfirm,
   busy,
+  disabled = false,
+  "aria-describedby": describedBy,
 }: {
   title: string;
   description?: ReactNode;
@@ -24,6 +26,11 @@ export function ConfirmDialog({
   icon?: ReactNode;
   onConfirm: () => void;
   busy?: boolean;
+  /** The action is refused just now: the trigger is disabled and opens no confirmation. The
+   *  caller shows why, and names that text with `aria-describedby`. */
+  disabled?: boolean;
+  /** The id of the text that explains the trigger, put on the trigger itself. */
+  "aria-describedby"?: string;
 }): ReactElement {
   const [open, setOpen] = useState(false);
   return (
@@ -31,6 +38,8 @@ export function ConfirmDialog({
       <Button
         variant="destructive-ghost"
         size="sm"
+        disabled={disabled}
+        aria-describedby={describedBy}
         onClick={() => setOpen(true)}
       >
         {icon}

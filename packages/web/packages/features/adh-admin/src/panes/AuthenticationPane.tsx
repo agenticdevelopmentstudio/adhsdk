@@ -1411,23 +1411,13 @@ function ProviderCard({
             <Button variant="outline" size="sm" onClick={onToggleDelete}>
               Restore
             </Button>
-          ) : consoleLastWayIn ? (
-            // `ConfirmDialog` has no disabled state, so its trigger is drawn here as it draws it,
-            // disabled: a refused delete opens no confirmation.
-            <Button
-              variant="destructive-ghost"
-              size="sm"
-              disabled
-              aria-describedby={reasonId}
-            >
-              <Trash2 className="size-4 mr-1" />
-              Delete
-            </Button>
           ) : (
             <ConfirmDialog
               title="Delete provider"
               description={`Are you sure you want to delete "${provider.name || provider.slug || "this provider"}"? This will take effect when you save.`}
               onConfirm={onToggleDelete}
+              disabled={consoleLastWayIn}
+              aria-describedby={consoleLastWayIn ? reasonId : undefined}
             />
           )}
         </div>
