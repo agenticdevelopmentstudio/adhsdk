@@ -52,7 +52,8 @@ const NotificationBell = dynamic(() =>
  * Everything the auth SOURCE owns is Omitted from the public props, so a caller can
  * never clobber it: `user`, `onLogin`, `onLogout`, `resolveSwitchHref` and
  * `authLoading` come from `useAuthSource` and nowhere else. The remaining auth fields
- * (`loginHref`, `signupHref`, `onSignup`, `userIsAdmin`, `settingsHref`, `onSettings`)
+ * (`loginHref`, `signupHref`, `onSignup`, `userIsAdmin`, `settingsHref`, `onSettings`,
+ * `accountHref`)
  * stay settable per site and WIN over a same-named field the source returns — the
  * precedence the two-component version got from `{...auth} {...rest}`.
  */
@@ -203,6 +204,7 @@ export function SiteHeader({
     onLogout,
     settingsHref,
     onSettings,
+    accountHref,
   } = { ...source, ...authOverrides }
   // The shared overlay AppShell mounts around every site (Task 8). A host may still pass
   // its own onSettings (source or authOverrides, above) — that wins unconditionally, same
@@ -434,6 +436,7 @@ export function SiteHeader({
         onLogout={onLogout}
         settingsHref={settingsHref}
         onSettings={resolvedOnSettings}
+        accountHref={accountHref}
         onDebugOptions={debugOptions.onOpen}
         debugOptionsHint={debugOptions.hint}
       />

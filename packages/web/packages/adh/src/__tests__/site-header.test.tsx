@@ -570,3 +570,19 @@ describe('the Details link', () => {
     expect(screen.queryByRole('link', { name: 'Details' })).toBeNull()
   })
 })
+
+// `accountHref` is a per-site auth override like `settingsHref`: SiteHeader hands it to
+// AdhHeader unchanged, and a site that sets none hands none (the hub keeps its dropdown).
+describe('SiteHeader accountHref', () => {
+  const useSignedIn = (): HeaderAuthState => ({ user: { name: 'Ada' } })
+
+  it("forwards the site's accountHref to the header", () => {
+    render(<SiteHeader siteId="admin" useAuthSource={useSignedIn} accountHref="/me" />)
+    expect(headerProps.current?.accountHref).toBe('/me')
+  })
+
+  it('hands the header none when the site sets none', () => {
+    render(<SiteHeader siteId="hub" useAuthSource={useSignedIn} />)
+    expect(headerProps.current?.accountHref).toBeUndefined()
+  })
+})

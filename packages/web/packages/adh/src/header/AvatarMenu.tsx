@@ -54,6 +54,13 @@ export type AvatarMenuProps = {
    *  there is anywhere to send this row — and hands in the finished href only when
    *  both hold. */
   profileHref?: string
+  /** Makes the whole control ONE link to the account's own page, and draws no menu: no chevron,
+   *  no popup, none of the rows below (`profileHref`, `onLogout`, `settingsHref`, `onSettings`
+   *  and `onDebugOptions` are all ignored). For a host whose account destinations are a page of
+   *  their own (the admin console's `/me`, whose rail holds Security, Settings and Sign out), where
+   *  a menu repeating them would be a second copy. The name and avatar are drawn exactly as in
+   *  the split. Absent, the control is the split with its menu, as on every other site. */
+  accountHref?: string
   onLogout?: () => void
   settingsHref?: string
   onSettings?: () => void
@@ -85,7 +92,8 @@ function initialsOf(name: string | undefined | null): string {
 }
 
 /**
- * The signed-in account control: a split button in the bar — the account's first name (or
+ * The signed-in account control. With `accountHref` it is one link to the account's own page and
+ * has no menu (the admin console). Otherwise: a split button in the bar — the account's first name (or
  * slug) and avatar as a link Home, beside a chevron that opens the menu — and under it the user's name
  * plus the account destinations — Home, Profile, User Settings, Log out — and, for a
  * developer or an adh admin only, Debug Options, last and behind its own divider.
@@ -109,6 +117,7 @@ function initialsOf(name: string | undefined | null): string {
 export function AvatarMenu({
   user,
   homeHref = '/',
+  accountHref,
   profileHref,
   onLogout,
   settingsHref,
@@ -158,6 +167,24 @@ export function AvatarMenu({
   // else the slug"). `user.name` is the last resort only because a source may have neither —
   // it is never empty, so the label never collapses to nothing.
   const barLabel = user.fullName ? firstNameOf(user.fullName) : (user.slug || user.name)
+
+  // The link mode (see `accountHref`): the same outline, name and avatar, as one link and nothing
+  // else. No DropdownMenu is mounted at all, so there is no trigger to find and no popup to open.
+  if (accountHref !== undefined) {
+    return (
+      <div className="adh-avatar-split">
+        <Link
+          href={accountHref}
+          className="adh-avatar-split__home adh-avatar-split__home--whole"
+          // Named for where it goes, as the split's Home half is; the visible label is the person.
+          aria-label={`Your account (${barLabel})`}
+        >
+          <span className="adh-avatar-split__name">{barLabel}</span>
+          <span className="adh-avatar-menu-trigger__avatar-wrap">{avatarInner}</span>
+        </Link>
+      </div>
+    )
+  }
 
   return (
     // A SPLIT control, two buttons wearing one outline: the name + avatar half is a plain link

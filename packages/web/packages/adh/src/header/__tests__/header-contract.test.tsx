@@ -427,3 +427,49 @@ describe('AdhHeader — the Debug Options door', () => {
     expect(screen.queryByRole('button', { name: 'Debug Options' })).toBeNull()
   })
 })
+
+// `accountHref`: the signed-in user is a link to the account's own page and the header draws no
+// account menu (the admin console's /me). Without it nothing changes for any other site.
+describe('AdhHeader accountHref', () => {
+  const signedIn = { user: { name: 'Mike Fullerton', fullName: 'Mike Fullerton' }, onLogout: () => {} }
+
+  it('renders the signed-in user as a link to accountHref, with no account menu trigger', () => {
+    render(<AdhHeader siteName="Hub" {...signedIn} accountHref="/me" onSettings={() => {}} />)
+    expect(screen.getByRole('link', { name: 'Your account (Mike)' }).getAttribute('href')).toBe('/me')
+    expect(screen.queryByRole('button', { name: 'Open Mike Fullerton menu' })).toBeNull()
+  })
+
+  it('opens no menu when the user is clicked', () => {
+    render(<AdhHeader siteName="Hub" {...signedIn} accountHref="/me" onSettings={() => {}} />)
+    fireEvent.click(screen.getByRole('link', { name: 'Your account (Mike)' }))
+    expect(screen.queryByRole('menu')).toBeNull()
+    expect(screen.queryByText('Log out')).toBeNull()
+    expect(screen.queryByText('User Settings')).toBeNull()
+  })
+
+  it('keeps the Debug Options door as the bar button, since there is no menu row to hold it', () => {
+    const onDebugOptions = vi.fn()
+    render(<AdhHeader siteName="Hub" {...signedIn} accountHref="/me" onDebugOptions={onDebugOptions} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Debug Options' }))
+    expect(onDebugOptions).toHaveBeenCalledTimes(1)
+  })
+
+  it('draws no Debug Options button when the caller did not offer the door', () => {
+    render(<AdhHeader siteName="Hub" {...signedIn} accountHref="/me" />)
+    expect(screen.queryByRole('button', { name: 'Debug Options' })).toBeNull()
+  })
+
+  it('shows no account link to a signed-out visitor: Log in and Sign up, as ever', () => {
+    render(<AdhHeader siteName="Hub" accountHref="/me" onLogin={() => {}} onSignup={() => {}} />)
+    expect(screen.queryByRole('link', { name: /^Your account/ })).toBeNull()
+    expect(document.querySelector('a[href="/me"]')).toBeNull()
+  })
+
+  it('without accountHref keeps the split and its dropdown', async () => {
+    render(<AdhHeader siteName="Hub" {...signedIn} />)
+    expect(screen.queryByRole('link', { name: /^Your account/ })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Open Mike Fullerton menu' }))
+    await waitFor(() => expect(screen.getByRole('menu')).toBeInTheDocument())
+    expect(screen.getByRole('menuitem', { name: 'Log out' })).toBeInTheDocument()
+  })
+})
