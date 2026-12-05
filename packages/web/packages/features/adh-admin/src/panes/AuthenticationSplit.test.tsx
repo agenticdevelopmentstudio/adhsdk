@@ -133,6 +133,11 @@ const METHOD_LIST = "Sign-in methods enabled for this console";
 const ADD_METHOD = "Add sign-in method";
 const NO_METHOD = "No sign-in method is enabled for this console.";
 const LAST_METHOD = "The console needs at least one sign-in method. Add another before removing this one.";
+const LAST_WAY_IN =
+  "The console needs at least one sign-in method that is on. Add another before removing the only one that is.";
+const USED_BY_CONSOLE = "The admin console signs in with this";
+const CONSOLE_LAST_WAY_IN =
+  "This is the admin console's only working sign-in method, so it cannot be deleted or turned off. Give the console another in Admin Configuration first.";
 
 /** The names in the console side's list of sign-in methods, in the order shown. No list (none
  *  enabled) reads as no names. */
@@ -184,6 +189,24 @@ async function openCard(name: string): Promise<void> {
   const toggle = title.closest("[aria-expanded]");
   if (!toggle) throw new Error(`no disclosure around "${name}"`);
   fireEvent.click(toggle);
+}
+
+/** A hub-side provider's card, open or not: the box around its disclosure toggle. */
+function providerCard(name: string): HTMLElement {
+  const card = screen.getByText(name).closest("[aria-expanded]")?.parentElement?.parentElement;
+  if (!card) throw new Error(`no card around "${name}"`);
+  return card;
+}
+
+/** The Delete trigger of the one open provider card. */
+function deleteButton(): HTMLButtonElement {
+  return screen.getByRole("button", { name: "Delete" }) as HTMLButtonElement;
+}
+
+/** Deletes the one open provider card's provider, through its confirmation. */
+function deleteOpenProvider(): void {
+  fireEvent.click(deleteButton());
+  fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Delete" }));
 }
 
 /** The checkbox beside an entry point's name in an open provider card. */
@@ -243,7 +266,9 @@ describe("the entry points of each side", () => {
     expect(screen.getByText("Partner App")).toBeTruthy();
     expect(screen.queryByText("Admin Console")).toBeNull();
     expect(screen.queryByRole("heading", { name: "Entry point" })).toBeNull();
-    await waitFor(() => expect(detailsRead()).toEqual(["adh", "partner"]));
+    // The console's detail is read too, for its links alone (see "the console's sign-in, seen
+    // from the hub side"); its entry point is still not shown.
+    await waitFor(() => expect(detailsRead()).toEqual(["adh", "admin", "partner"]));
   });
 
   // Case 2.3.7
@@ -256,7 +281,7 @@ describe("the entry points of each side", () => {
     expect(screen.getByRole("heading", { name: "Providers" })).toBeTruthy();
     expect(screen.getByText("GitHub")).toBeTruthy();
     expect(screen.getByText("Google")).toBeTruthy();
-    expect(detailsRead()).toEqual([]);
+    expect(detailsRead()).toEqual(["admin"]);
   });
 
   // Case 2.3.8
@@ -627,6 +652,8 @@ describe("the hub's providers", () => {
   // Beyond the cases: `github` is linked to the console in the fixture, and a hub-side save
   // must neither unlink it nor touch the console's client in any other way.
   it("a hub-side save names the console's client in no call", async () => {
+    // Two ways in to the console, so switching GitHub off globally is not refused.
+    state.links = { admin: ["github", "google"], adh: [], partner: ["google"] };
     await mountLoaded("hub");
     await openCard("GitHub");
     await screen.findByText("Enabled for entry points:");
@@ -640,7 +667,130 @@ describe("the hub's providers", () => {
     expect(mutations.updateAuthMethod).toHaveBeenCalledWith({ method: "oauth-github", enabled: false });
     expect(mutations.unlinkProvider).not.toHaveBeenCalled();
     expect(everyWrite()).not.toContain('"admin"');
-    expect(detailsRead()).not.toContain("admin");
+  });
+});
+
+// Finding f1 of the adhubwebsite review: the hub side does not list the console's entry point,
+// but deleting a provider or switching it off globally still reaches the console's sign-in. The
+// console's ways in are the providers linked to it, on globally and not marked for deletion.
+describe("the console's sign-in, seen from the hub side", () => {
+  it("the hub side marks the provider the console signs in with, and no other", async () => {
+    await mountLoaded("hub");
+
+    await waitFor(() => expect(within(providerCard("GitHub")).getByText(USED_BY_CONSOLE)).toBeTruthy());
+    expect(within(providerCard("Google")).queryByText(USED_BY_CONSOLE)).toBeNull();
+    expect(screen.getAllByText(USED_BY_CONSOLE)).toHaveLength(1);
+    // The console's entry point itself stays off this side.
+    expect(screen.queryByText("Admin Console")).toBeNull();
+  });
+
+  it("deleting the console's only usable provider is disabled, with the reason shown", async () => {
+    await mountLoaded("hub");
+    await openCard("GitHub");
+    await screen.findByText("Enabled globally");
+
+    const reason = screen.getByText(CONSOLE_LAST_WAY_IN);
+    expect(deleteButton().disabled).toBe(true);
+    expect(deleteButton().getAttribute("aria-describedby")).toBe(reason.id);
+
+    fireEvent.click(deleteButton());
+
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Restore" })).toBeNull();
+    expect((screen.getByRole("button", { name: "Save" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(mutations.deleteProvider).not.toHaveBeenCalled();
+  });
+
+  it("switching the console's only usable provider off globally is disabled", async () => {
+    await mountLoaded("hub");
+    await openCard("GitHub");
+    await screen.findByText("Enabled globally");
+
+    const toggle = screen.getByRole("switch");
+    expect(toggle.getAttribute("aria-checked")).toBe("true");
+    expect(toggle.hasAttribute("disabled") || toggle.getAttribute("aria-disabled") === "true").toBe(true);
+    expect(screen.getByText(CONSOLE_LAST_WAY_IN)).toBeTruthy();
+
+    fireEvent.click(toggle);
+
+    expect(screen.getByRole("switch").getAttribute("aria-checked")).toBe("true");
+    expect(screen.getByText("All changes saved.")).toBeTruthy();
+    expect(mutations.updateAuthMethod).not.toHaveBeenCalled();
+  });
+
+  it("with two usable, one can be deleted and then the other cannot", async () => {
+    state.links = { admin: ["github", "google"], adh: [], partner: [] };
+    await mountLoaded("hub");
+    await waitFor(() => expect(screen.getAllByText(USED_BY_CONSOLE)).toHaveLength(2));
+
+    await openCard("GitHub");
+    await screen.findByText("Enabled globally");
+    expect(deleteButton().disabled).toBe(false);
+    expect(screen.queryByText(CONSOLE_LAST_WAY_IN)).toBeNull();
+
+    deleteOpenProvider();
+    await screen.findByRole("button", { name: "Restore" });
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+
+    await openCard("Google");
+    await waitFor(() => expect(screen.getByText(CONSOLE_LAST_WAY_IN)).toBeTruthy());
+    expect(deleteButton().disabled).toBe(true);
+
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() => expect(mutations.deleteProvider).toHaveBeenCalledTimes(1));
+    expect(mutations.deleteProvider).toHaveBeenCalledWith("github");
+  });
+
+  it("a linked provider that is off globally is no way in, so the one that is on is the last", async () => {
+    state.links = { admin: ["github", "google"], adh: [], partner: [] };
+    state.methods = [
+      { method: "oauth-github", enabled: true },
+      { method: "oauth-google", enabled: false },
+    ];
+    await mountLoaded("hub");
+    await waitFor(() => expect(screen.getAllByText(USED_BY_CONSOLE)).toHaveLength(2));
+
+    await openCard("GitHub");
+    await screen.findByText(CONSOLE_LAST_WAY_IN);
+    expect(deleteButton().disabled).toBe(true);
+  });
+
+  it("a provider the console does not use is unaffected", async () => {
+    await mountLoaded("hub");
+    await openCard("Google");
+    await screen.findByText("Enabled globally");
+
+    expect(screen.queryByText(CONSOLE_LAST_WAY_IN)).toBeNull();
+    expect(deleteButton().disabled).toBe(false);
+    const toggle = screen.getByRole("switch");
+    expect(toggle.hasAttribute("disabled")).toBe(false);
+
+    fireEvent.click(toggle);
+    deleteOpenProvider();
+    await screen.findByRole("button", { name: "Restore" });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() => expect(mutations.deleteProvider).toHaveBeenCalledTimes(1));
+    expect(mutations.deleteProvider).toHaveBeenCalledWith("google");
+  });
+});
+
+// The same count on the console side: of several linked, the only one that is on stays.
+describe("the console's last working sign-in method", () => {
+  it("with two linked and one off globally, the one that is on cannot be removed and the other can", async () => {
+    state.links = { admin: ["github", "google"], adh: [], partner: [] };
+    state.methods = [
+      { method: "oauth-github", enabled: true },
+      { method: "oauth-google", enabled: false },
+    ];
+    await mountLoaded("console");
+    await waitFor(() => expect(listedMethods()).toEqual(["GitHub", "Google"]));
+
+    expect(removeButton("GitHub").disabled).toBe(true);
+    expect(removeButton("Google").disabled).toBe(false);
+    expect(screen.getByText(LAST_WAY_IN)).toBeTruthy();
+    expect(screen.queryByText(LAST_METHOD)).toBeNull();
   });
 });
 

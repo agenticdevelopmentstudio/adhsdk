@@ -203,6 +203,29 @@ type TopicId = (typeof TOPICS)[number]["id"];
 const LAST_METHOD_REASON =
   "The console needs at least one sign-in method. Add another before removing this one.";
 const LAST_METHOD_REASON_ID = "console-last-sign-in-method-reason";
+/** The same, when several are linked but only one of them is on globally. */
+const LAST_WAY_IN_REASON =
+  "The console needs at least one sign-in method that is on. Add another before removing the only one that is.";
+/** Hub side: marks a provider the console is linked to, shown in its card's header. */
+const USED_BY_CONSOLE_NOTE = "The admin console signs in with this";
+/** Hub side: why such a provider cannot be deleted or switched off globally just now. */
+const CONSOLE_LAST_WAY_IN_REASON =
+  "This is the admin console's only working sign-in method, so it cannot be deleted or turned off. Give the console another in Admin Configuration first.";
+
+/**
+ * The providers an operator could sign in to the console with, as the draft stands: linked to the
+ * console, on globally, and not marked for deletion. Both sides guard this one count, each
+ * supplying its own reading of "linked" (the console side's is the draft, the hub side's the
+ * links as loaded).
+ */
+function consoleWaysIn(
+  providers: readonly ProviderDraft[],
+  linkedToConsole: (p: ProviderDraft) => boolean,
+): ProviderDraft[] {
+  return providers.filter(
+    (p) => linkedToConsole(p) && p.globallyEnabled && p.status !== "deleted",
+  );
+}
 
 /** A read that ended in an error with nothing to show for it. A refetch that fails over data
  *  already on screen is not a failed load: the pane keeps what it has. */
@@ -243,11 +266,25 @@ export function AuthenticationPane({
       : all.filter((c) => !c.is_internal && c.slug !== ADMIN_CONSOLE_CLIENT_SLUG);
   }, [clientsQ.data, side]);
 
+  // The hub side also READS the console's client, though it lists and writes none of it: deleting
+  // a provider or switching it off globally reaches the console's sign-in, and only this detail
+  // says which providers the console is linked to. It is appended, so the indexes of
+  // `listedClients` still line up with the queries below. Same query key as the console side's.
+  const consoleLinksIndex = useMemo(() => {
+    if (side !== "hub") return -1;
+    const known = (clientsQ.data ?? []).some((c) => c.slug === ADMIN_CONSOLE_CLIENT_SLUG);
+    return known ? listedClients.length : -1;
+  }, [clientsQ.data, listedClients, side]);
+  const detailSlugs = useMemo(() => {
+    const slugs = listedClients.map((c) => c.slug);
+    return consoleLinksIndex === -1 ? slugs : [...slugs, ADMIN_CONSOLE_CLIENT_SLUG];
+  }, [listedClients, consoleLinksIndex]);
+
   const clientDetailsQueries = useQueries({
-    queries: listedClients.map((c) => ({
-      queryKey: ["admin", "oauth", "clients", c.slug],
+    queries: detailSlugs.map((slug) => ({
+      queryKey: ["admin", "oauth", "clients", slug],
       queryFn: () =>
-        authedJson<ClientShowResponse>(`/api/v1/oauth/clients/${c.slug}`),
+        authedJson<ClientShowResponse>(`/api/v1/oauth/clients/${slug}`),
     })),
   });
 
@@ -419,10 +456,12 @@ export function AuthenticationPane({
     markDirty();
   }
 
-  function toggleProviderDelete(localId: string) {
+  function toggleProviderDelete(localId: string, refuseDelete = false) {
     if (!snapshot) return;
     const p = snapshot.providers.find((pp) => pp.localId === localId);
     if (!p) return;
+    // The one place a provider is marked for deletion, so the one place it is refused.
+    if (refuseDelete && p.status !== "deleted") return;
     if (p.status === "new") {
       setSnapshot({
         ...snapshot,
@@ -660,8 +699,21 @@ export function AuthenticationPane({
   // Every list an operator sees is alphabetical by label; the hub side's cards keep the order
   // the draft holds, since a new provider is appended while it is being filled in.
   const byName = [...snapshot.providers].sort((a, b) => a.name.localeCompare(b.name));
+  // Whether the console is linked to a provider. The console side edits that link, so it reads the
+  // draft; the hub side cannot change it, so it reads the links the console's client came with.
+  const consoleLinkedSlugs = new Set(
+    (clientDetailsQueries[consoleLinksIndex]?.data?.providers ?? []).map((lp) => lp.slug),
+  );
   const linkedToConsole = (p: ProviderDraft): boolean =>
-    consoleEntryPoint !== undefined && (p.enabledForEntryPoint[consoleEntryPoint.localId] ?? false);
+    side === "console"
+      ? consoleEntryPoint !== undefined &&
+        (p.enabledForEntryPoint[consoleEntryPoint.localId] ?? false)
+      : p.originalSlug !== null && consoleLinkedSlugs.has(p.originalSlug);
+  // The one count both sides guard: the methods an operator could sign in with if the draft were
+  // saved. Whichever is the only one left cannot be unlinked (console side), deleted or switched
+  // off globally (hub side).
+  const waysIn = consoleWaysIn(snapshot.providers, linkedToConsole);
+  const lastWayIn = (p: ProviderDraft): boolean => waysIn.length <= 1 && waysIn.includes(p);
   // The console's sign-in methods are the providers linked to its entry point, and ONLY those: a
   // provider linked to another entry point, or to none, is not one of this console's methods and
   // is not in the list. Those are offered apart, in the add control, which is how one is linked.
@@ -670,13 +722,15 @@ export function AuthenticationPane({
   // The console's last sign-in method cannot be removed: with none linked no operator can sign in,
   // which is the same harm the read-only entry point card prevents. The count is of the draft, so
   // it is what Save would leave linked: removing two of two stops at the second, and adding one
-  // frees the other.
+  // frees the other. Nor can the last one that works: a linked method that is off for every entry
+  // point signs nobody in, so with several linked the only one still on stays too.
   const lastSignInMethod = signInMethods.length <= 1;
+  const removeRefused = (p: ProviderDraft): boolean => lastSignInMethod || lastWayIn(p);
   /** Link or unlink one provider and the console's entry point, in the draft; Save writes it.
    *  The one place a link to the console changes, so the one place the last unlink is refused. */
   const setLinkedToConsole = (p: ProviderDraft, linked: boolean): void => {
     if (!consoleEntryPoint) return;
-    if (!linked && lastSignInMethod && linkedToConsole(p)) return;
+    if (!linked && linkedToConsole(p) && removeRefused(p)) return;
     updateProvider(p.localId, {
       enabledForEntryPoint: { ...p.enabledForEntryPoint, [consoleEntryPoint.localId]: linked },
     });
@@ -792,8 +846,8 @@ export function AuthenticationPane({
                           variant="ghost"
                           size="icon-sm"
                           aria-label={`Remove ${p.name}`}
-                          aria-describedby={lastSignInMethod ? LAST_METHOD_REASON_ID : undefined}
-                          disabled={lastSignInMethod}
+                          aria-describedby={removeRefused(p) ? LAST_METHOD_REASON_ID : undefined}
+                          disabled={removeRefused(p)}
                           onClick={() => setLinkedToConsole(p, false)}
                           className="shrink-0 text-muted-foreground"
                         >
@@ -804,9 +858,9 @@ export function AuthenticationPane({
                   </ul>
                 )}
 
-                {signInMethods.length === 1 && (
+                {signInMethods.some(removeRefused) && (
                   <p id={LAST_METHOD_REASON_ID} className="mt-2 text-xs text-muted-foreground">
-                    {LAST_METHOD_REASON}
+                    {lastSignInMethod ? LAST_METHOD_REASON : LAST_WAY_IN_REASON}
                   </p>
                 )}
 
@@ -902,8 +956,15 @@ export function AuthenticationPane({
                         (ep) => ep.status !== "deleted",
                       )}
                       templates={templatesList}
-                      onChange={(patch) => updateProvider(p.localId, patch)}
-                      onToggleDelete={() => toggleProviderDelete(p.localId)}
+                      usedByConsole={linkedToConsole(p)}
+                      consoleLastWayIn={lastWayIn(p)}
+                      onChange={(patch) => {
+                        // The one place a hub-side edit reaches a provider, so the one place
+                        // switching off the console's last way in is refused.
+                        if (patch.globallyEnabled === false && lastWayIn(p)) return;
+                        updateProvider(p.localId, patch);
+                      }}
+                      onToggleDelete={() => toggleProviderDelete(p.localId, lastWayIn(p))}
                     />
                   ))}
                 </div>
@@ -1157,22 +1218,31 @@ function ProviderCard({
   provider,
   entryPoints,
   templates,
+  usedByConsole,
+  consoleLastWayIn,
   onChange,
   onToggleDelete,
 }: {
   provider: ProviderDraft;
   entryPoints: EntryPointDraft[];
   templates: ProviderTemplate[];
+  /** The admin console is linked to this provider. Its entry point is not among `entryPoints`
+   *  (that is Admin Configuration's), so this note is the only place the hub side says so. */
+  usedByConsole: boolean;
+  /** Deleting this provider or switching it off globally would leave the console no way in. */
+  consoleLastWayIn: boolean;
   onChange: (patch: Partial<ProviderDraft>) => void;
   onToggleDelete: () => void;
 }) {
   const deleted = provider.status === "deleted";
   const isNew = provider.status === "new";
   const secretJwt = provider.secretJwt ?? { teamId: "", keyId: "" };
+  const reasonId = `p-console-${provider.localId}`;
   return (
     <Disclosure
       className={cn("transition-opacity", deleted && "opacity-50")}
       defaultOpen={isNew}
+      subtitle={usedByConsole ? USED_BY_CONSOLE_NOTE : undefined}
       title={
         <EditableTitle
           value={provider.name}
@@ -1279,9 +1349,16 @@ function ProviderCard({
             id={`p-global-${provider.localId}`}
             checked={provider.globallyEnabled}
             onCheckedChange={(v) => onChange({ globallyEnabled: v })}
-            disabled={deleted}
+            disabled={deleted || consoleLastWayIn}
+            aria-describedby={consoleLastWayIn ? reasonId : undefined}
           />
         </div>
+
+        {consoleLastWayIn && (
+          <p id={reasonId} className="text-xs text-muted-foreground">
+            {CONSOLE_LAST_WAY_IN_REASON}
+          </p>
+        )}
 
         {entryPoints.length > 0 && (
           <div className="space-y-2">
@@ -1333,6 +1410,18 @@ function ProviderCard({
           {deleted ? (
             <Button variant="outline" size="sm" onClick={onToggleDelete}>
               Restore
+            </Button>
+          ) : consoleLastWayIn ? (
+            // `ConfirmDialog` has no disabled state, so its trigger is drawn here as it draws it,
+            // disabled: a refused delete opens no confirmation.
+            <Button
+              variant="destructive-ghost"
+              size="sm"
+              disabled
+              aria-describedby={reasonId}
+            >
+              <Trash2 className="size-4 mr-1" />
+              Delete
             </Button>
           ) : (
             <ConfirmDialog
