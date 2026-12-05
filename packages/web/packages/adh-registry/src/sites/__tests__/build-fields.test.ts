@@ -101,6 +101,18 @@ describe("site build fields", () => {
       expect(destinationOf("/customer-data/history")).toBe("/hub/customer-data/history");
     });
 
+    // Three topics are in two workspaces, so the old address of each has to pick one. The old
+    // Feature Flags and Server Bags pages were the site-wide ones (the flags page said "every
+    // app reads the same value" and its New made a system flag), and those lists are now Admin
+    // Configuration's; Hub Configuration's Feature Flags shows none of them. Authentication
+    // stays with Hub Configuration, which kept most of the old page.
+    it("sends the old address of each split topic to the workspace that kept the old page", () => {
+      const destinationOf = (source: string) => moved.find((row) => row.source === source)?.destination;
+      expect(destinationOf("/feature-flags")).toBe("/admin/feature-flags");
+      expect(destinationOf("/server-bags")).toBe("/admin/server-bags");
+      expect(destinationOf("/authentication")).toBe("/hub/authentication");
+    });
+
     // `/sync` is still served at its old address, and `/` is the admin site's own temporary
     // choice of landing; a permanent row for either would be cached by browsers for good.
     it("leaves /sync and / alone", () => {

@@ -523,24 +523,27 @@ export const SITE_BUILD: Partial<Record<SiteId, SiteBuildConfig>> = {
         destination: `/hub/customer-data/${part}`,
         permanent: true,
       })),
-      // Admin Configuration. `/server-bags` is here though the topic is in two workspaces: the old
-      // page was the global store, and that is Admin Configuration's half of the split.
+      // Admin Configuration. `/feature-flags` and `/server-bags` are here though each topic is in
+      // two workspaces: the old pages were the site-wide ones (the flags page said "every app reads
+      // the same value" and its New made a system flag; the bags page was the global store), and
+      // that is Admin Configuration's half of each split. Hub Configuration's Feature Flags lists
+      // only the hub's own flags, so an old `/feature-flags` link sent there would find none of
+      // the flags it used to show.
+      { source: '/feature-flags', destination: '/admin/feature-flags', permanent: true },
       { source: '/operator-access', destination: '/admin/operator-access', permanent: true },
       { source: '/operators', destination: '/admin/operators', permanent: true },
       { source: '/reserved-identifiers', destination: '/admin/reserved-identifiers', permanent: true },
       { source: '/server-bags', destination: '/admin/server-bags', permanent: true },
       // The user workspace.
       { source: '/security', destination: '/me/security', permanent: true },
-      // Hub Configuration. Authentication and Feature Flags are in two workspaces; their old
-      // addresses go to this one, which kept most of each old page (every entry point but the
-      // console's and the providers; the hub's own flags).
+      // Hub Configuration. Authentication is in two workspaces; its old address goes to this one,
+      // which kept most of the old page (every entry point but the console's and the providers).
       { source: '/ai-nodes', destination: '/hub/ai-nodes', permanent: true },
       { source: '/audit', destination: '/hub/audit', permanent: true },
       { source: '/authentication', destination: '/hub/authentication', permanent: true },
       { source: '/breakdown', destination: '/hub/breakdown', permanent: true },
       { source: '/costs', destination: '/hub/costs', permanent: true },
       { source: '/customer-data', destination: '/hub/customer-data', permanent: true },
-      { source: '/feature-flags', destination: '/hub/feature-flags', permanent: true },
       { source: '/feedback', destination: '/hub/feedback', permanent: true },
       { source: '/hub-config', destination: '/hub/hub-config', permanent: true },
       { source: '/invitations', destination: '/hub/invitations', permanent: true },
