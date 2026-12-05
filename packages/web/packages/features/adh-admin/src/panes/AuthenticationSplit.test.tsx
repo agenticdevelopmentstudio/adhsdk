@@ -132,6 +132,7 @@ function detailsRead(): string[] {
 const METHOD_LIST = "Sign-in methods enabled for this console";
 const ADD_METHOD = "Add sign-in method";
 const NO_METHOD = "No sign-in method is enabled for this console.";
+const LAST_METHOD = "The console needs at least one sign-in method. Add another before removing this one.";
 
 /** The names in the console side's list of sign-in methods, in the order shown. No list (none
  *  enabled) reads as no names. */
@@ -169,8 +170,12 @@ function addMethod(slug: string): void {
   fireEvent.change(control, { target: { value: slug } });
 }
 
+function removeButton(name: string): HTMLButtonElement {
+  return screen.getByRole("button", { name: `Remove ${name}` }) as HTMLButtonElement;
+}
+
 function removeMethod(name: string): void {
-  fireEvent.click(screen.getByRole("button", { name: `Remove ${name}` }));
+  fireEvent.click(removeButton(name));
 }
 
 /** Opens a hub-side card by its disclosure toggle, which wraps the (separately clickable) title. */
@@ -441,12 +446,14 @@ describe("linking and unlinking on the console side", () => {
 
   // Case 2.3.29 (item 2.6). The unlink call is the only write.
   it("removing a method takes it out of the list, and Save unlinks it from the console and writes nothing else", async () => {
+    // Two linked: the console's last method cannot be removed (see the last-method cases below).
+    state.links = { admin: ["github", "google"], adh: [], partner: [] };
     await mountLoaded("console");
+    await waitFor(() => expect(listedMethods()).toEqual(["GitHub", "Google"]));
 
     removeMethod("GitHub");
-    await waitFor(() => expect(listedMethods()).toEqual([]));
-    expect(screen.getByText(NO_METHOD)).toBeTruthy();
-    expect(addable()).toEqual(["GitHub", "Google"]);
+    await waitFor(() => expect(listedMethods()).toEqual(["Google"]));
+    expect(addable()).toEqual(["GitHub"]);
     expect(mutations.unlinkProvider).not.toHaveBeenCalled();
 
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
@@ -460,19 +467,23 @@ describe("linking and unlinking on the console side", () => {
 
   // Case 2.3.30 (item 2.6): a removal undone before the save is no change to the link.
   it("a method removed and added back before the save is neither linked nor unlinked", async () => {
+    // Two linked, so the one removed is not the console's last.
+    state.providers = [GITHUB, GOOGLE, OKTA];
+    state.links = { admin: ["github", "google"], adh: [], partner: [] };
     await mountLoaded("console");
+    await waitFor(() => expect(listedMethods()).toEqual(["GitHub", "Google"]));
 
     removeMethod("GitHub");
-    await waitFor(() => expect(listedMethods()).toEqual([]));
+    await waitFor(() => expect(listedMethods()).toEqual(["Google"]));
     addMethod("github");
-    await waitFor(() => expect(listedMethods()).toEqual(["GitHub"]));
-    addMethod("google");
     await waitFor(() => expect(listedMethods()).toEqual(["GitHub", "Google"]));
+    addMethod("okta");
+    await waitFor(() => expect(listedMethods()).toEqual(["GitHub", "Google", "Okta"]));
 
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
     await waitFor(() => expect(mutations.linkProvider).toHaveBeenCalledTimes(1));
-    expect(mutations.linkProvider).toHaveBeenCalledWith({ clientSlug: "admin", providerSlug: "google" });
+    expect(mutations.linkProvider).toHaveBeenCalledWith({ clientSlug: "admin", providerSlug: "okta" });
     expect(mutations.unlinkProvider).not.toHaveBeenCalled();
   });
 
@@ -492,6 +503,73 @@ describe("linking and unlinking on the console side", () => {
     expect(everyWrite()).not.toContain('"partner"');
     expect(everyWrite()).not.toContain('"adh"');
     expect(detailsRead()).toEqual(["admin"]);
+  });
+});
+
+// Review finding claude-code-review/f2: a console with no sign-in method signs no operator in, so
+// the last one linked cannot be removed. The count is of the draft, which is what Save would write.
+describe("the console's last sign-in method", () => {
+  it("the only method's Remove is disabled, with the reason shown, and nothing is unlinked", async () => {
+    await mountLoaded("console");
+
+    const remove = removeButton("GitHub");
+    expect(remove.disabled).toBe(true);
+    const reason = screen.getByText(LAST_METHOD);
+    expect(remove.getAttribute("aria-describedby")).toBe(reason.id);
+
+    fireEvent.click(remove);
+
+    expect(listedMethods()).toEqual(["GitHub"]);
+    expect(screen.queryByText(NO_METHOD)).toBeNull();
+    expect(screen.getByText("All changes saved.")).toBeTruthy();
+    expect((screen.getByRole("button", { name: "Save" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(mutations.unlinkProvider).not.toHaveBeenCalled();
+  });
+
+  it("with two linked, removing one leaves the other's Remove disabled", async () => {
+    state.links = { admin: ["github", "google"], adh: [], partner: [] };
+    await mountLoaded("console");
+    await waitFor(() => expect(listedMethods()).toEqual(["GitHub", "Google"]));
+
+    expect(removeButton("GitHub").disabled).toBe(false);
+    expect(removeButton("Google").disabled).toBe(false);
+    expect(screen.queryByText(LAST_METHOD)).toBeNull();
+
+    removeMethod("GitHub");
+    await waitFor(() => expect(listedMethods()).toEqual(["Google"]));
+
+    expect(removeButton("Google").disabled).toBe(true);
+    expect(screen.getByText(LAST_METHOD)).toBeTruthy();
+
+    removeMethod("Google");
+    expect(listedMethods()).toEqual(["Google"]);
+
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() => expect(mutations.unlinkProvider).toHaveBeenCalledTimes(1));
+    expect(mutations.unlinkProvider).toHaveBeenCalledWith({ clientSlug: "admin", providerSlug: "github" });
+  });
+
+  it("adding a method re-enables removal of the other", async () => {
+    await mountLoaded("console");
+    expect(removeButton("GitHub").disabled).toBe(true);
+
+    addMethod("google");
+    await waitFor(() => expect(listedMethods()).toEqual(["GitHub", "Google"]));
+
+    expect(removeButton("GitHub").disabled).toBe(false);
+    expect(removeButton("Google").disabled).toBe(false);
+    expect(screen.queryByText(LAST_METHOD)).toBeNull();
+
+    removeMethod("GitHub");
+    await waitFor(() => expect(listedMethods()).toEqual(["Google"]));
+    expect(removeButton("Google").disabled).toBe(true);
+
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() => expect(mutations.unlinkProvider).toHaveBeenCalledTimes(1));
+    expect(mutations.unlinkProvider).toHaveBeenCalledWith({ clientSlug: "admin", providerSlug: "github" });
+    expect(mutations.linkProvider).toHaveBeenCalledWith({ clientSlug: "admin", providerSlug: "google" });
   });
 });
 

@@ -198,6 +198,12 @@ interface AuthSnapshot {
 const TOPICS = [{ id: "oauth", label: "OAuth" }] as const;
 type TopicId = (typeof TOPICS)[number]["id"];
 
+/** Why the console's one remaining sign-in method has no working Remove; shown under the list and
+ *  named by that button's `aria-describedby`. */
+const LAST_METHOD_REASON =
+  "The console needs at least one sign-in method. Add another before removing this one.";
+const LAST_METHOD_REASON_ID = "console-last-sign-in-method-reason";
+
 /** A read that ended in an error with nothing to show for it. A refetch that fails over data
  *  already on screen is not a failed load: the pane keeps what it has. */
 function loadFailure(q: { data?: unknown; error?: unknown }): string | null {
@@ -661,9 +667,16 @@ export function AuthenticationPane({
   // is not in the list. Those are offered apart, in the add control, which is how one is linked.
   const signInMethods = byName.filter(linkedToConsole);
   const addableMethods = byName.filter((p) => !linkedToConsole(p));
-  /** Link or unlink one provider and the console's entry point, in the draft; Save writes it. */
+  // The console's last sign-in method cannot be removed: with none linked no operator can sign in,
+  // which is the same harm the read-only entry point card prevents. The count is of the draft, so
+  // it is what Save would leave linked: removing two of two stops at the second, and adding one
+  // frees the other.
+  const lastSignInMethod = signInMethods.length <= 1;
+  /** Link or unlink one provider and the console's entry point, in the draft; Save writes it.
+   *  The one place a link to the console changes, so the one place the last unlink is refused. */
   const setLinkedToConsole = (p: ProviderDraft, linked: boolean): void => {
     if (!consoleEntryPoint) return;
+    if (!linked && lastSignInMethod && linkedToConsole(p)) return;
     updateProvider(p.localId, {
       enabledForEntryPoint: { ...p.enabledForEntryPoint, [consoleEntryPoint.localId]: linked },
     });
@@ -779,6 +792,8 @@ export function AuthenticationPane({
                           variant="ghost"
                           size="icon-sm"
                           aria-label={`Remove ${p.name}`}
+                          aria-describedby={lastSignInMethod ? LAST_METHOD_REASON_ID : undefined}
+                          disabled={lastSignInMethod}
                           onClick={() => setLinkedToConsole(p, false)}
                           className="shrink-0 text-muted-foreground"
                         >
@@ -787,6 +802,12 @@ export function AuthenticationPane({
                       </li>
                     ))}
                   </ul>
+                )}
+
+                {signInMethods.length === 1 && (
+                  <p id={LAST_METHOD_REASON_ID} className="mt-2 text-xs text-muted-foreground">
+                    {LAST_METHOD_REASON}
+                  </p>
                 )}
 
                 {/* Apart from the list above, which holds only what is enabled: this is the one
