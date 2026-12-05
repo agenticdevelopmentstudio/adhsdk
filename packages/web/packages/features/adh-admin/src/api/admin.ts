@@ -92,7 +92,9 @@ export interface CapabilityGrant {
 // Ecosystem zero — the hub's own ecosystem (`com.agenticdeveloperhub`). Its
 // well-known UUID is fixed infra (backend src/lib/ecosystem.ts HUB_ECOSYSTEM_ID);
 // hardcoded here because that backend constant isn't importable from the frontend.
-const HUB_ECOSYSTEM_ID = "00000000-0000-4000-8000-00000000a001";
+// Exported for the panes that name the hub ecosystem in an API reference (the hub Feature Flags
+// pane's API button reads `ecosystem=<this id>`).
+export const HUB_ECOSYSTEM_ID = "00000000-0000-4000-8000-00000000a001";
 
 /** One row of `GET /v1/identifiers`, in the camelCase shape the pages consume. */
 export interface RdidMapping {
@@ -438,7 +440,11 @@ export interface FeatureFlag {
   createdAt: string;
   updatedAt: string;
 }
-/** The create body: `key` required, `description`/`enabled` optional. Creates a SYSTEM flag. */
+/**
+ * The create body: `key` required, `description`/`enabled` optional. The body says nothing about
+ * scope; the hook does: {@link useCreateFlag} creates a SYSTEM flag, {@link useCreateHubFlag} a
+ * flag of the hub ecosystem's own.
+ */
 export type CreateFlagBody = RequestBody<"/v1/feature_flags", "post">;
 /** The update body: every field optional (partial patch). A hub flag's `key` cannot change. */
 export type UpdateFlagBody = {
@@ -502,6 +508,24 @@ export function useCreateFlag() {
           body: JSON.stringify(data),
         }),
       ),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["admin", "flags"] }),
+  });
+}
+
+/**
+ * Create a HUB flag: a row of the hub ecosystem's own flag table, through the same client
+ * {@link updateAdminFlag} and {@link deleteAdminFlag} use for it. The three fields are picked out
+ * by name so nothing else a caller put on the body (an `ecosystem` of its own, say) can re-aim the
+ * write. The key is unique across both scopes, and the ecosystem route answers 409 for one a
+ * system flag holds. Both scopes are one list under one cache key, so this invalidates the same
+ * key the system create does.
+ */
+export function useCreateHubFlag() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ key, enabled, description }: CreateFlagBody): Promise<void> => {
+      await ecosystemFeatureFlagsApi.create(HUB_ECOSYSTEM_ID, { key, enabled, description });
+    },
     onSuccess: () => qc.invalidateQueries({ queryKey: ["admin", "flags"] }),
   });
 }

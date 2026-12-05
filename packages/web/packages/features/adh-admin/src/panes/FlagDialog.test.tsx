@@ -1,17 +1,21 @@
 // @vitest-environment jsdom
 import { describe, it, expect, afterEach, vi } from "vitest";
-import { render, screen, fireEvent, cleanup } from "@testing-library/react";
+import { render, screen, fireEvent, cleanup, within } from "@testing-library/react";
 import { FlagDialog } from "./FeatureFlagsPane";
+import type { FlagScope } from "../api/admin";
 
-// FlagDialog calls useCreateFlag()/useUpdateFlag() internally (not prop-injected, unlike hub's
+// FlagDialog calls useCreateFlag()/useCreateHubFlag()/useUpdateFlag() internally (not prop-injected, unlike hub's
 // FlagDialog) — mock the API-hook module boundary so mutateAsync is a spy we can assert on,
 // without a real network call or a react-query provider.
 const createAsync = vi.fn();
+// The hub ecosystem's create: the one a `scope="hub"` dialog writes with.
+const createHubAsync = vi.fn();
 const updateAsync = vi.fn();
 // `flagRef` is pure (a flag's write address), so the real one is kept.
 vi.mock("../api/admin", async (importOriginal) => ({
   flagRef: (await importOriginal<typeof import("../api/admin")>()).flagRef,
   useCreateFlag: () => ({ mutateAsync: createAsync }),
+  useCreateHubFlag: () => ({ mutateAsync: createHubAsync }),
   useUpdateFlag: () => ({ mutateAsync: updateAsync }),
 }));
 
@@ -20,6 +24,7 @@ vi.mock("../api/admin", async (importOriginal) => ({
 afterEach(() => {
   cleanup();
   createAsync.mockReset();
+  createHubAsync.mockReset();
   updateAsync.mockReset();
 });
 
@@ -37,11 +42,12 @@ function descriptionField() {
   return screen.getByPlaceholderText("What does this flag gate? (optional)");
 }
 
-/** Render in CREATE mode (no flag). */
-function create(existingKeys: string[] = []) {
+/** Render in CREATE mode (no flag), as the pane of `scope` mounts it. */
+function create(existingKeys: string[] = [], scope: FlagScope = "system") {
   render(
     <FlagDialog
       open
+      scope={scope}
       flag={null}
       existingKeys={existingKeys}
       onClose={vi.fn()}
@@ -55,6 +61,7 @@ function edit(existingKeys: string[] = ["beta"], onClose = vi.fn()) {
   render(
     <FlagDialog
       open
+      scope="system"
       flag={BETA as never}
       existingKeys={existingKeys}
       onClose={onClose}
@@ -139,6 +146,44 @@ describe("creating — Save is disabled at mount, enabled after a valid, dirty e
     fireEvent.change(keyField(), { target: { value: "new_flag" } });
     fireEvent.click(saveButton());
     expect(createAsync).toHaveBeenCalledWith(expect.objectContaining({ key: "new_flag" }));
+  });
+});
+
+describe("creating — the scope is the pane's, never the operator's", () => {
+  // Case 2.1.14, 2.1.16
+  it("creating in the hub scope calls the hub create and never the system one", () => {
+    createHubAsync.mockResolvedValue(undefined);
+    create([], "hub");
+    fireEvent.change(keyField(), { target: { value: "new_hub_flag" } });
+    fireEvent.click(saveButton());
+    expect(createHubAsync).toHaveBeenCalledTimes(1);
+    expect(createHubAsync).toHaveBeenCalledWith({
+      key: "new_hub_flag",
+      enabled: false,
+      description: undefined,
+    });
+    expect(createAsync).not.toHaveBeenCalled();
+    expect(updateAsync).not.toHaveBeenCalled();
+  });
+
+  // Case 2.1.15, 2.1.16
+  it("the new-flag dialog has no scope control in either scope", () => {
+    for (const scope of ["system", "hub"] as const) {
+      create([], scope);
+      const dialog = within(screen.getByRole("dialog"));
+      // Everything an operator can set: the key, the description and Enabled. Nothing to pick a
+      // scope with: no menu, no radio, no switch, and no second checkbox.
+      expect(dialog.getAllByRole("textbox")).toEqual([keyField(), descriptionField()]);
+      expect(dialog.getAllByRole("checkbox")).toHaveLength(1);
+      expect(dialog.getByRole("checkbox", { name: "Enabled" })).toBeTruthy();
+      expect(dialog.queryByRole("combobox")).toBeNull();
+      expect(dialog.queryByRole("listbox")).toBeNull();
+      expect(dialog.queryByRole("radio")).toBeNull();
+      expect(dialog.queryByRole("switch")).toBeNull();
+      expect(dialog.queryByLabelText(/scope/i)).toBeNull();
+      expect(dialog.queryByText(/scope/i)).toBeNull();
+      cleanup();
+    }
   });
 });
 
@@ -279,6 +324,7 @@ describe("editing a hub flag", () => {
     render(
       <FlagDialog
         open
+        scope="hub"
         flag={HUB_FLAG as never}
         existingKeys={["signup_open", "beta"]}
         onClose={vi.fn()}

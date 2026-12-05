@@ -1,23 +1,28 @@
 "use client";
 
 import {
+  createElement,
   useCallback,
   useEffect,
   useMemo,
   useRef,
   useState,
   type FormEvent,
+  type ReactElement,
   type ReactNode,
 } from "react";
 import { useRouter } from "next/navigation";
 import { Pencil, Plus, ToggleLeft, ToggleRight, Trash2 } from "lucide-react";
 import {
+  HUB_ECOSYSTEM_ID,
   useAdminFlags,
   useCreateFlag,
+  useCreateHubFlag,
   useUpdateFlag,
   useDeleteFlag,
   flagRef,
   type FeatureFlag,
+  type FlagScope,
   type UpdateFlagBody,
 } from "../api/admin";
 import {
@@ -61,6 +66,11 @@ import {
  * mean different things in one column, and "turn these six off" was six separate commits instead
  * of one selection and one button. Nothing is per-row now: New and Edit open the same dialog, and
  * Enable, Disable and Delete each run over the selection.
+ *
+ * ONE pane, two pages. Admin Configuration mounts it with `scope="system"` and Hub Configuration
+ * with `scope="hub"`; each lists and creates the flags of its own scope only. The read is the same
+ * merged list on both sides, because a key is unique across the two scopes and the dialog has to
+ * refuse a key the other side holds.
  */
 
 /** Module-level so the runs below aren't handed a new key on every render. */
@@ -81,9 +91,43 @@ function stateLabel(flag: FeatureFlag): string {
   return flag.enabled ? "Enabled" : "Disabled";
 }
 
-export function FeatureFlagsPane({ help }: { help?: ReactNode } = {}) {
+/** What an operator reads on each side. The scope is the pane's prop, never a control. */
+const SCOPE_COPY: Record<
+  FlagScope,
+  { blurb: string; dialogDescription: string; columnWidthsKey: string; emptyLabel: string }
+> = {
+  system: {
+    blurb:
+      "System flags: every site reads the same value. The hub's own flags are in Hub Configuration.",
+    dialogDescription: "A system flag: every site reads the same value.",
+    // Unchanged from before the split, so an operator's saved column widths carry over.
+    columnWidthsKey: "admin-feature-flags",
+    emptyLabel: "No system flags yet.",
+  },
+  hub: {
+    blurb:
+      "The hub's own flags, read by the hub's apps. System flags, which every site reads, are in Admin Configuration.",
+    dialogDescription: "A flag of the hub's own. Its key cannot be changed once it is created.",
+    columnWidthsKey: "hub-feature-flags",
+    emptyLabel: "No hub flags yet.",
+  },
+};
+
+/**
+ * The query the API button seeds: the read that returns this scope's flags and no others. A
+ * function, not a table beside SCOPE_COPY, so the hub id is read when a pane renders rather than
+ * when this module loads (FlagDialog's test mocks `../api/admin` down to the hooks it calls).
+ */
+function apiQueryOf(scope: FlagScope): Record<string, string> {
+  return scope === "hub" ? { ecosystem: HUB_ECOSYSTEM_ID } : { current: "true", scope: "system" };
+}
+
+export function FeatureFlagsPane({ scope, help }: { scope: FlagScope; help?: ReactNode }) {
   const router = useRouter();
   const { data, isLoading, error } = useAdminFlags();
+  const copy = SCOPE_COPY[scope];
+  // This side's rows. An equality, so a row carrying neither scope is listed by neither pane.
+  const rows = useMemo(() => data?.filter((flag) => flag.scope === scope), [data, scope]);
   const updateFlag = useUpdateFlag();
   const deleteFlag = useDeleteFlag();
 
@@ -152,7 +196,7 @@ export function FeatureFlagsPane({ help }: { help?: ReactNode } = {}) {
   );
 
   const list = useEditableList<FeatureFlag>({
-    rows: data,
+    rows,
     getRowId: flagRowId,
     columns,
     facets,
@@ -160,7 +204,9 @@ export function FeatureFlagsPane({ help }: { help?: ReactNode } = {}) {
   });
 
   const selected = list.selectedRows;
-  const allKeys = useMemo(() => list.allRows.map((f) => f.key), [list.allRows]);
+  // From the UNFILTERED read, not the list's rows: a key is unique across both scopes, so the
+  // dialog has to refuse one the other side holds, which this side's rows never show.
+  const allKeys = useMemo(() => (data ?? []).map((f) => f.key), [data]);
 
   /**
    * Set `enabled` across the selection, skipping the rows that already hold that value.
@@ -187,13 +233,12 @@ export function FeatureFlagsPane({ help }: { help?: ReactNode } = {}) {
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
       <FeatureTitle
         title="Feature Flags"
-        api={{ method: "GET", path: "/v1/feature_flags", pathValues: {}, queryValues: { current: "true" }, title: "Feature flags API" }}
+        api={{ method: "GET", path: "/v1/feature_flags", pathValues: {}, queryValues: apiQueryOf(scope), title: "Feature flags API" }}
         help={help}
       />
       <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto px-6 pb-8 pt-2">
         <p className="mb-6 max-w-2xl text-sm text-apt-text-muted">
-          Site-wide toggles — every app reads the same value. A product&apos;s own per-ecosystem
-          flags live in that ecosystem&apos;s settings, not here.
+          {copy.blurb}
         </p>
 
         <EditableList<FeatureFlag>
@@ -202,10 +247,10 @@ export function FeatureFlagsPane({ help }: { help?: ReactNode } = {}) {
           loading={isLoading}
           error={error}
           errorTitle="Couldn't load feature flags"
-          columnWidthsKey="admin-feature-flags"
+          columnWidthsKey={copy.columnWidthsKey}
           describeRow={(flag) => flag.key}
           searchPlaceholder="Key or description"
-          emptyLabel="No feature flags yet."
+          emptyLabel={copy.emptyLabel}
           emptyFilteredLabel="No flags match these filters."
           actions={
             <>
@@ -328,6 +373,7 @@ export function FeatureFlagsPane({ help }: { help?: ReactNode } = {}) {
           // same target keeps the draft.
           key={`${dialog.flag ? `edit:${flagRowId(dialog.flag)}` : "new"}#${dialog.generation}`}
           open={dialog.open}
+          scope={scope}
           flag={dialog.flag}
           existingKeys={allKeys}
           onClose={() => setDialog((d) => ({ ...d, open: false }))}
@@ -352,10 +398,25 @@ export function FeatureFlagsPane({ help }: { help?: ReactNode } = {}) {
   );
 }
 
+/** One side's page as a standalone pane: the pane pinned to that scope. */
+function pinnedToScope(scope: FlagScope, name: string): (props: { help?: ReactNode }) => ReactElement {
+  const Pane = ({ help }: { help?: ReactNode }): ReactElement =>
+    createElement(FeatureFlagsPane, { scope, help });
+  Pane.displayName = name;
+  return Pane;
+}
+
+/** Admin Configuration's Feature Flags: the system flags. */
+export const AdminFeatureFlagsPane = pinnedToScope("system", "AdminFeatureFlagsPane");
+
+/** Hub Configuration's Feature Flags: the hub ecosystem's own flags. */
+export const HubFeatureFlagsPane = pinnedToScope("hub", "HubFeatureFlagsPane");
+
 // Exported (not just used locally) so a test can render it in isolation and `vi.mock` the
-// `useCreateFlag`/`useUpdateFlag` module boundary — see `FlagDialog.test.tsx`.
+// `useCreateFlag`/`useCreateHubFlag`/`useUpdateFlag` module boundary — see `FlagDialog.test.tsx`.
 export function FlagDialog({
   open,
+  scope,
   flag,
   existingKeys,
   onClose,
@@ -363,9 +424,14 @@ export function FlagDialog({
   onDirtyChange,
 }: {
   open: boolean;
+  /**
+   * The scope a NEW flag is created in: the mounting pane's own. Not something the dialog shows or
+   * lets an operator set. An edit ignores it and writes through the row's own scope (`flagRef`).
+   */
+  scope: FlagScope;
   /** The row being edited, or `null` to create one. */
   flag: FeatureFlag | null;
-  /** Every key in the list — the edited row's own is dropped below. */
+  /** Every key of BOTH scopes (a key is unique across them) — the edited row's own is dropped below. */
   existingKeys: string[];
   onClose: () => void;
   /**
@@ -376,7 +442,10 @@ export function FlagDialog({
   /** Reports whether the form holds unsaved input, so the page's guard covers it. */
   onDirtyChange: (dirty: boolean) => void;
 }) {
-  const createFlag = useCreateFlag();
+  const createSystemFlag = useCreateFlag();
+  const createHubFlag = useCreateHubFlag();
+  // Both hooks are called (hooks can't be conditional); the pane's scope picks the one that writes.
+  const createFlag = scope === "hub" ? createHubFlag : createSystemFlag;
   const updateFlag = useUpdateFlag();
   const save = useAction();
 
@@ -472,7 +541,7 @@ export function FlagDialog({
         <DialogHeader>
           <DialogTitle>{flag ? "Edit feature flag" : "New feature flag"}</DialogTitle>
           <DialogDescription>
-            Flags are global — every site reads the same value.
+            {SCOPE_COPY[scope].dialogDescription}
           </DialogDescription>
         </DialogHeader>
         <form ref={formRef} onSubmit={handleSubmit} className="flex flex-col gap-4">

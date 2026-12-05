@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 // The admin Feature Flags list: one row per flag — hub flags included, which the backend lists
 // with `id: 0` — toggled one write at a time, filtered by key or description, sorted per column.
+// The pane is mounted once per workspace: `scope="system"` (Admin Configuration) lists and creates
+// system flags, `scope="hub"` (Hub Configuration) the hub ecosystem's own.
 // Only the network is replaced: the system route (`../api/http`) and the hub ecosystem's flag
 // client (`@adh-sdk/data/ecosystem-config`).
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -18,15 +20,19 @@ vi.mock("../api/http", async (importOriginal) => ({
   authedRequest,
   listAllV1,
 }));
-const { ecoUpdate, ecoDelete } = vi.hoisted(() => ({ ecoUpdate: vi.fn(), ecoDelete: vi.fn() }));
+const { ecoCreate, ecoUpdate, ecoDelete } = vi.hoisted(() => ({
+  ecoCreate: vi.fn(),
+  ecoUpdate: vi.fn(),
+  ecoDelete: vi.fn(),
+}));
 vi.mock("@adh-sdk/data/ecosystem-config", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@adh-sdk/data/ecosystem-config")>()),
-  ecosystemFeatureFlagsApi: { get: vi.fn(), create: vi.fn(), update: ecoUpdate, delete: ecoDelete },
+  ecosystemFeatureFlagsApi: { get: vi.fn(), create: ecoCreate, update: ecoUpdate, delete: ecoDelete },
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 
 import { FeatureFlagsPane } from "./FeatureFlagsPane";
-import { ADMIN_FLAGS_URL } from "../api/admin";
+import { ADMIN_FLAGS_URL, type FlagScope } from "../api/admin";
 
 const HUB = "00000000-0000-4000-8000-00000000a001";
 
@@ -38,6 +44,7 @@ const wire = (id: number, key: string, description: string, enabled: boolean) =>
   created: 1790812800,
   updated: 1790812800,
 });
+type Wire = ReturnType<typeof wire>;
 
 // The order `GET /system/feature-flags` returns: system rows by id, then hub rows (id 0) by key.
 const FLAGS = [
@@ -47,29 +54,53 @@ const FLAGS = [
   wire(0, "signup_open", "Allow new accounts", true),
   wire(0, "sso_login", "Single sign-on", false),
 ];
+const SYSTEM_FLAGS = FLAGS.filter((f) => f.id > 0);
+const HUB_FLAGS = FLAGS.filter((f) => f.id === 0);
+const SYSTEM_KEYS = ["auth_beta", "ui-dark-mode"];
+const HUB_KEYS = ["magic_link", "signup_open", "sso_login"];
+
+/** The empty-list sentence of each scope: what a mount waits for when its side has no row. */
+const EMPTY: Record<FlagScope, string> = {
+  system: "No system flags yet.",
+  hub: "No hub flags yet.",
+};
+
+/** Make the list read return `rows` (read again on every refetch, so a test can grow them). */
+function serve(rows: () => unknown[]) {
+  listAllV1.mockImplementation(async (url: string) => (url === ADMIN_FLAGS_URL ? rows() : []));
+}
 
 beforeEach(() => {
   authedJson.mockReset();
   authedRequest.mockReset();
   listAllV1.mockReset();
+  ecoCreate.mockReset();
   ecoUpdate.mockReset();
   ecoDelete.mockReset();
-  listAllV1.mockImplementation(async (url: string) =>
-    url === ADMIN_FLAGS_URL ? FLAGS : [],
-  );
+  serve(() => FLAGS);
   authedJson.mockResolvedValue(FLAGS[0]);
+  ecoCreate.mockResolvedValue({});
   ecoUpdate.mockResolvedValue({});
 });
 afterEach(cleanup);
 
-async function mount() {
+/**
+ * Mount one workspace's pane and wait for `settled` to show: by default the last key of that
+ * scope in the five-flag fixture. A test whose list is cut down names what it waits for.
+ */
+async function mount(scope: FlagScope, settled: string = scope === "hub" ? "sso_login" : "ui-dark-mode") {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={client}>
-      <FeatureFlagsPane />
+      <FeatureFlagsPane scope={scope} />
     </QueryClientProvider>,
   );
-  await screen.findByText("sso_login");
+  await screen.findByText(settled);
+}
+
+/** Take the mounted pane down so the same test can mount the other workspace's. */
+function unmount() {
+  cleanup();
 }
 
 /** The keys of the visible rows, top to bottom. */
@@ -91,20 +122,227 @@ function isChecked(key: string): boolean {
   return box.getAttribute("aria-checked") === "true" || (box as HTMLInputElement).checked === true;
 }
 
+function openNewDialog() {
+  fireEvent.click(screen.getByRole("button", { name: "New Feature Flag" }));
+}
+
+function typeKey(key: string) {
+  fireEvent.change(screen.getByPlaceholderText("e.g. ui-dark-mode"), { target: { value: key } });
+}
+
+function saveButton() {
+  return screen.getByRole("button", { name: "Save" }) as HTMLButtonElement;
+}
+
+/** New → type the key → Save. */
+function createFlag(key: string) {
+  openNewDialog();
+  typeKey(key);
+  fireEvent.click(saveButton());
+}
+
+describe("FeatureFlagsPane — each workspace lists its own scope", () => {
+  // Case 2.1.1, 2.1.2, 2.1.9, 2.1.22
+  it("the system scope lists only system flags", async () => {
+    await mount("system");
+    expect(keysInOrder()).toEqual(SYSTEM_KEYS);
+    for (const key of HUB_KEYS) expect(screen.queryByText(key)).toBeNull();
+  });
+
+  // Case 2.1.3, 2.1.4, 2.1.11, 2.1.23
+  it("the hub scope lists only hub flags", async () => {
+    await mount("hub");
+    expect(keysInOrder()).toEqual(HUB_KEYS);
+    for (const key of SYSTEM_KEYS) expect(screen.queryByText(key)).toBeNull();
+  });
+
+  // Case 2.1.5
+  it("the system scope is empty when only hub flags exist", async () => {
+    serve(() => HUB_FLAGS);
+    await mount("system", EMPTY.system);
+    expect(keysInOrder()).toEqual([]);
+    for (const key of HUB_KEYS) expect(screen.queryByText(key)).toBeNull();
+  });
+
+  // Case 2.1.6
+  it("the hub scope is empty when only system flags exist", async () => {
+    serve(() => SYSTEM_FLAGS);
+    await mount("hub", EMPTY.hub);
+    expect(keysInOrder()).toEqual([]);
+    for (const key of SYSTEM_KEYS) expect(screen.queryByText(key)).toBeNull();
+  });
+
+  // Case 2.1.7
+  it("each scope renders an empty list when no flag exists", async () => {
+    serve(() => []);
+    await mount("system", EMPTY.system);
+    expect(keysInOrder()).toEqual([]);
+    expect(screen.queryByText(EMPTY.hub)).toBeNull();
+    unmount();
+    await mount("hub", EMPTY.hub);
+    expect(keysInOrder()).toEqual([]);
+    expect(screen.queryByText(EMPTY.system)).toBeNull();
+  });
+
+  // Case 2.1.8
+  it("the system scope lists a lone system flag", async () => {
+    serve(() => [SYSTEM_FLAGS[0], ...HUB_FLAGS]);
+    await mount("system", "auth_beta");
+    expect(keysInOrder()).toEqual(["auth_beta"]);
+  });
+
+  // Case 2.1.10
+  it("the hub scope lists a lone hub flag", async () => {
+    serve(() => [...SYSTEM_FLAGS, HUB_FLAGS[0]]);
+    await mount("hub", "magic_link");
+    expect(keysInOrder()).toEqual(["magic_link"]);
+  });
+
+  // Case 2.1.20
+  it("a failed load shows the failure and no flag, in each scope", async () => {
+    listAllV1.mockRejectedValue(new Error("the flag store is down"));
+    for (const scope of ["system", "hub"] as const) {
+      await mount(scope, "Couldn't load feature flags");
+      expect(screen.getByText(/the flag store is down/)).toBeTruthy();
+      // The failure replaces the list: no grid, so no flag of either scope.
+      expect(screen.queryByRole("grid", { name: "Feature flags" })).toBeNull();
+      for (const key of [...SYSTEM_KEYS, ...HUB_KEYS]) expect(screen.queryByText(key)).toBeNull();
+      unmount();
+    }
+  });
+});
+
+describe("FeatureFlagsPane — a flag is created in its workspace's scope", () => {
+  // Case 2.1.13, 2.1.15
+  it("a flag created in the system scope posts to the system route and never the ecosystem client", async () => {
+    await mount("system");
+    createFlag("new_system_flag");
+    await waitFor(() => expect(authedJson).toHaveBeenCalledTimes(1));
+    // The whole body: no `ecosystem`, so the route writes `system.feature_flags`.
+    expect(authedJson).toHaveBeenCalledWith("/api/v1/feature_flags", {
+      method: "POST",
+      body: JSON.stringify({ key: "new_system_flag", enabled: false }),
+    });
+    expect(ecoCreate).not.toHaveBeenCalled();
+  });
+
+  // Case 2.1.14, 2.1.16
+  it("a flag created in the hub scope goes to the hub ecosystem's route and never the system route", async () => {
+    await mount("hub");
+    createFlag("new_hub_flag");
+    await waitFor(() => expect(ecoCreate).toHaveBeenCalledTimes(1));
+    expect(ecoCreate).toHaveBeenCalledWith(HUB, {
+      key: "new_hub_flag",
+      enabled: false,
+      description: undefined,
+    });
+    expect(authedJson).not.toHaveBeenCalled();
+  });
+
+  // Case 2.1.17
+  it("a flag created in the system scope shows in the system list and not the hub list", async () => {
+    let rows: Wire[] = FLAGS;
+    serve(() => rows);
+    authedJson.mockImplementation(async () => {
+      const created = wire(3, "new_system_flag", "", false);
+      rows = [...rows, created];
+      return created;
+    });
+    await mount("system");
+    createFlag("new_system_flag");
+    await waitFor(() => expect(keysInOrder()).toEqual(["auth_beta", "new_system_flag", "ui-dark-mode"]));
+    unmount();
+    await mount("hub");
+    expect(keysInOrder()).toEqual(HUB_KEYS);
+    expect(screen.queryByText("new_system_flag")).toBeNull();
+  });
+
+  // Case 2.1.18
+  it("a flag created in the hub scope shows in the hub list and not the system list", async () => {
+    let rows: Wire[] = FLAGS;
+    serve(() => rows);
+    ecoCreate.mockImplementation(async () => {
+      // The merged read lists a hub flag with id 0.
+      rows = [...rows, wire(0, "new_hub_flag", "", false)];
+      return {};
+    });
+    await mount("hub");
+    createFlag("new_hub_flag");
+    await waitFor(() =>
+      expect(keysInOrder()).toEqual(["magic_link", "new_hub_flag", "signup_open", "sso_login"]),
+    );
+    unmount();
+    await mount("system");
+    expect(keysInOrder()).toEqual(SYSTEM_KEYS);
+    expect(screen.queryByText("new_hub_flag")).toBeNull();
+  });
+
+  // Case 2.1.19
+  it("a rejected create adds no flag to either scope and never tries the other scope's route", async () => {
+    authedJson.mockRejectedValue(new Error("the system route refused it"));
+    ecoCreate.mockRejectedValue(new Error("the hub route refused it"));
+
+    await mount("system");
+    createFlag("refused_flag");
+    // The dialog stays open on the error.
+    expect(await screen.findByText(/the system route refused it/)).toBeTruthy();
+    expect(screen.getByRole("dialog")).toBeTruthy();
+    expect(authedJson).toHaveBeenCalledTimes(1);
+    expect(ecoCreate).not.toHaveBeenCalled();
+    expect(keysInOrder()).toEqual(SYSTEM_KEYS);
+    unmount();
+
+    authedJson.mockClear();
+    await mount("hub");
+    expect(keysInOrder()).toEqual(HUB_KEYS);
+    createFlag("refused_flag");
+    expect(await screen.findByText(/the hub route refused it/)).toBeTruthy();
+    expect(screen.getByRole("dialog")).toBeTruthy();
+    expect(ecoCreate).toHaveBeenCalledTimes(1);
+    expect(authedJson).not.toHaveBeenCalled();
+    expect(keysInOrder()).toEqual(HUB_KEYS);
+    unmount();
+
+    await mount("system");
+    expect(keysInOrder()).toEqual(SYSTEM_KEYS);
+  });
+
+  // A key is unique across both tables, and the other scope's rows are not on this page: the
+  // dialog still has to know them, or Save lights up for a write that can only come back 409.
+  // No case of its own: the design's D2 rule that goes with the creates of Case 2.1.13 and 2.1.14.
+  it("a key held by the other scope is refused before the write", async () => {
+    await mount("system");
+    openNewDialog();
+    typeKey("magic_link"); // a hub flag's key
+    expect(saveButton().disabled).toBe(true);
+    expect(screen.getByText(/already exists/)).toBeTruthy();
+    expect(authedJson).not.toHaveBeenCalled();
+    unmount();
+
+    await mount("hub");
+    openNewDialog();
+    typeKey("auth_beta"); // a system flag's key
+    expect(saveButton().disabled).toBe(true);
+    expect(screen.getByText(/already exists/)).toBeTruthy();
+    expect(ecoCreate).not.toHaveBeenCalled();
+    expect(authedJson).not.toHaveBeenCalled();
+  });
+});
+
 describe("FeatureFlagsPane — each flag is its own row", () => {
   it("lists every hub flag once, though all of them carry id 0", async () => {
-    await mount();
-    expect(keysInOrder()).toEqual(["auth_beta", "magic_link", "signup_open", "sso_login", "ui-dark-mode"]);
+    await mount("hub");
+    expect(keysInOrder()).toEqual(["magic_link", "signup_open", "sso_login"]);
   });
 
   it("asks the backend for the current keys only (it leaves out a pending rename's old-key twin)", async () => {
-    await mount();
+    await mount("system");
     expect(ADMIN_FLAGS_URL).toBe("/api/v1/feature_flags?current=true");
     expect(listAllV1).toHaveBeenCalledWith(ADMIN_FLAGS_URL);
   });
 
   it("selecting one hub flag selects that flag only", async () => {
-    await mount();
+    await mount("hub");
     select("magic_link");
     expect(isChecked("magic_link")).toBe(true);
     expect(isChecked("sso_login")).toBe(false);
@@ -112,7 +350,7 @@ describe("FeatureFlagsPane — each flag is its own row", () => {
   });
 
   it("enabling one hub flag among several writes that flag once, on the hub ecosystem's route", async () => {
-    await mount();
+    await mount("hub");
     select("magic_link");
     fireEvent.click(screen.getByRole("button", { name: "Enable" }));
     await waitFor(() => expect(ecoUpdate).toHaveBeenCalledTimes(1));
@@ -122,7 +360,7 @@ describe("FeatureFlagsPane — each flag is its own row", () => {
   });
 
   it("disabling one system flag writes that flag once, by its serial id", async () => {
-    await mount();
+    await mount("system");
     select("ui-dark-mode");
     fireEvent.click(screen.getByRole("button", { name: "Disable" }));
     await waitFor(() => expect(authedJson).toHaveBeenCalledTimes(1));
@@ -135,10 +373,8 @@ describe("FeatureFlagsPane — each flag is its own row", () => {
 
   it("a row whose id is not a positive serial is written as a hub flag, never by id", async () => {
     const { id: _dropped, ...noId } = wire(0, "id_less", "No id on the wire", false);
-    listAllV1.mockImplementation(async (url: string) =>
-      url === ADMIN_FLAGS_URL ? [...FLAGS, noId] : [],
-    );
-    await mount();
+    serve(() => [...FLAGS, noId]);
+    await mount("hub");
     select("id_less");
     fireEvent.click(screen.getByRole("button", { name: "Enable" }));
     await waitFor(() => expect(ecoUpdate).toHaveBeenCalledTimes(1));
@@ -155,14 +391,19 @@ describe("FeatureFlagsPane — filter is key or description only", () => {
   }
 
   it('"auth" matches a key or a description, case-insensitively, and nothing else', async () => {
-    await mount();
+    // One match per scope in the fixture: auth_beta (system) by key, magic_link (hub) by its
+    // description ("Email auth links").
+    await mount("system");
     filter("AUTH");
-    // auth_beta by key, magic_link by its description ("Email auth links").
-    expect(keysInOrder()).toEqual(["auth_beta", "magic_link"]);
+    expect(keysInOrder()).toEqual(["auth_beta"]);
+    unmount();
+    await mount("hub");
+    filter("AUTH");
+    expect(keysInOrder()).toEqual(["magic_link"]);
   });
 
   it("does not match the State column's words", async () => {
-    await mount();
+    await mount("system");
     // "abled" is in every row's State ("Enabled"/"Disabled") and in no key or description.
     filter("abled");
     expect(keysInOrder()).toEqual([]);
@@ -177,30 +418,30 @@ describe("FeatureFlagsPane — sorting", () => {
   }
 
   it("opens sorted by key, and the Key header flips it", async () => {
-    await mount();
-    expect(keysInOrder()).toEqual(["auth_beta", "magic_link", "signup_open", "sso_login", "ui-dark-mode"]);
+    await mount("hub");
+    expect(keysInOrder()).toEqual(["magic_link", "signup_open", "sso_login"]);
     sortBy("Key");
-    expect(keysInOrder()).toEqual(["ui-dark-mode", "sso_login", "signup_open", "magic_link", "auth_beta"]);
+    expect(keysInOrder()).toEqual(["sso_login", "signup_open", "magic_link"]);
   });
 
   it("sorts by description", async () => {
-    await mount();
+    await mount("hub");
     sortBy("Description");
-    expect(keysInOrder()).toEqual(["signup_open", "auth_beta", "magic_link", "sso_login", "ui-dark-mode"]);
+    expect(keysInOrder()).toEqual(["signup_open", "magic_link", "sso_login"]);
     sortBy("Description");
-    expect(keysInOrder()).toEqual(["ui-dark-mode", "sso_login", "magic_link", "auth_beta", "signup_open"]);
+    expect(keysInOrder()).toEqual(["sso_login", "magic_link", "signup_open"]);
   });
 
   it("sorts by state into two blocks", async () => {
-    await mount();
+    await mount("hub");
     sortBy("State");
     const asc = keysInOrder();
-    expect(new Set(asc.slice(0, 3))).toEqual(new Set(["auth_beta", "magic_link", "sso_login"]));
-    expect(new Set(asc.slice(3))).toEqual(new Set(["ui-dark-mode", "signup_open"]));
+    expect(new Set(asc.slice(0, 2))).toEqual(new Set(["magic_link", "sso_login"]));
+    expect(asc.slice(2)).toEqual(["signup_open"]);
     sortBy("State");
     const desc = keysInOrder();
-    expect(new Set(desc.slice(0, 2))).toEqual(new Set(["ui-dark-mode", "signup_open"]));
-    expect(new Set(desc.slice(2))).toEqual(new Set(["auth_beta", "magic_link", "sso_login"]));
+    expect(desc.slice(0, 1)).toEqual(["signup_open"]);
+    expect(new Set(desc.slice(1))).toEqual(new Set(["magic_link", "sso_login"]));
   });
 });
 
@@ -209,7 +450,7 @@ describe("FeatureFlagsPane — the edit dialog's draft", () => {
     screen.getByPlaceholderText("What does this flag gate? (optional)") as HTMLInputElement;
 
   it("survives Cancel and is there when the same row is reopened", async () => {
-    await mount();
+    await mount("system");
     select("ui-dark-mode");
     fireEvent.click(screen.getByRole("button", { name: "Edit" }));
     fireEvent.change(description(), { target: { value: "Half-typed" } });
@@ -221,12 +462,12 @@ describe("FeatureFlagsPane — the edit dialog's draft", () => {
 
   it("a renamed row stays selected under its new key", async () => {
     let rows = FLAGS;
-    listAllV1.mockImplementation(async (url: string) => (url === ADMIN_FLAGS_URL ? rows : []));
+    serve(() => rows);
     authedJson.mockImplementation(async () => {
       rows = rows.map((r) => (r.id === 2 ? { ...r, key: "dark_theme" } : r));
       return rows.find((r) => r.id === 2);
     });
-    await mount();
+    await mount("system");
     select("ui-dark-mode");
     fireEvent.click(screen.getByRole("button", { name: "Edit" }));
     fireEvent.change(screen.getByPlaceholderText("e.g. ui-dark-mode"), { target: { value: "dark_theme" } });
