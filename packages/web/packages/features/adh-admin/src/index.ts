@@ -36,7 +36,7 @@ export {
   AuthenticationPane,
   HubAuthenticationPane,
 } from "./panes/AuthenticationPane";
-export { ADMIN_CONSOLE_CLIENT_SLUG } from "./api/auth-config";
+export { ADMIN_CONSOLE_CLIENT_SLUG } from "./adminTopics";
 export type { AuthSide } from "./api/auth-config";
 export type { BagStore, FlagScope } from "./api/admin";
 export { BreakdownPane } from "./panes/BreakdownPane";
