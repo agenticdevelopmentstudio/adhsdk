@@ -492,14 +492,20 @@ export const SITE_BUILD: Partial<Record<SiteId, SiteBuildConfig>> = {
     // A link from when the parts were tabs on the one page, `/customer-data?tab=<part>`, is sent
     // to that part here, before anything renders. Next passes the query on, so an `access=`
     // reaches Viewing history.
+    //
+    // The parts moved under the Hub Configuration workspace on 2026-12-05, to
+    // `/hub/customer-data/<part>`, and every destination here names that address itself, so no
+    // old link goes through two redirects. These are listed before the site's own rows (its
+    // `/customer-data` -> `/hub/customer-data`), so `/customer-data?tab=history` reaches the part
+    // and a bare `/customer-data` the topic.
     extraRedirects: [
-      { source: '/support-grants', destination: '/customer-data/requests', permanent: true },
-      { source: '/break-glass', destination: '/customer-data/emergency', permanent: true },
-      { source: '/support-access', destination: '/customer-data/history', permanent: true },
+      { source: '/support-grants', destination: '/hub/customer-data/requests', permanent: true },
+      { source: '/break-glass', destination: '/hub/customer-data/emergency', permanent: true },
+      { source: '/support-access', destination: '/hub/customer-data/history', permanent: true },
       ...(['emergency', 'history', 'requests'] as const).map((part) => ({
         source: '/customer-data',
         has: [{ type: 'query' as const, key: 'tab', value: part }],
-        destination: `/customer-data/${part}`,
+        destination: `/hub/customer-data/${part}`,
         permanent: true,
       })),
     ],

@@ -1,6 +1,7 @@
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 5.0.0 | 2026-12-05 | Mike Fullerton | The admin site's older redirects go to the parts' addresses under the Hub Configuration workspace, /hub/customer-data/<part>. |
 | 4.0.0 | 2026-12-03 | Mike Fullerton | The admin share lists Customer Data Access and its three part pages; the old support pages are redirects. extraRedirects may match on the query (has), for the admin site's ?tab= links. |
 | 3.0.0 | 2026-11-26 | Mike Fullerton | The product-site hub segment replaces admin-site |
 | 2.0.0 | 2026-11-26 | Mike Fullerton | Breaking: the 'product-admin' SiteId is renamed 'product-sites': the wildcard site (wildcardHost, env after the handle, hostForEnv patterns, single-URL helpers and siteIdentity refuse it, no SSO origin), not admin-gated and unlisted; its share under /admin |
