@@ -173,8 +173,8 @@ function shownKeys(): string[] {
     );
 }
 
-describe("Hub Config itself", () => {
-  it("renders nothing at /hub-config: the rail's overview fills the detail there", () => {
+describe("Backend Settings itself", () => {
+  it("renders nothing at /hub/hub-config: the rail's overview fills the detail there", () => {
     const { container } = render(<HubConfigPane />);
     expect(container.innerHTML).toBe("");
   });

@@ -1,4 +1,3 @@
-import { useState } from "react";
 import {
   Users,
   Mail,
@@ -11,7 +10,6 @@ import {
   UserCheck,
   LockKeyhole,
   Cable,
-  FolderSync,
   Gauge,
   Receipt,
   ChartLine,
@@ -20,13 +18,10 @@ import {
   Cpu,
   SlidersHorizontal,
   ServerCog,
-  UserCog,
-  BrainCircuit,
   MessagesSquare,
-  Settings2,
-  Wallet,
   Eye,
   LifeBuoy,
+  LogOut,
   Siren,
   Send,
   History as HistoryIcon,
@@ -47,26 +42,36 @@ import {
 // this repo's newer topic-list modules use (registryTopics.tsx, entryTopics.tsx, heldTopics.ts,
 // projectTopics.tsx) are the convention to follow going forward, not the older bare name.
 
-/** The categories the admin console's sections are filed under — the rail's FIRST level. Ids are
- *  never route segments: a URL names only the section, and the category is read off it
- *  ({@link adminCategoryOf}), so no section's URL changed when the categories arrived. */
-export type AdminCategoryId =
-  | "access"
-  | "ai-processing"
-  | "communication"
-  | "configuration"
-  | "usage-costs";
+/** The three workspaces the admin console's topics are filed under. The header's workspace menu
+ *  lists them, and a workspace's `base` is the first segment of every address under it. */
+export type AdminWorkspaceId = "user" | "admin" | "hub";
 
-/** The stable ids the admin console's sections have always used as route segments
- *  (`/users`, `/feature-flags`, …) — carried over unchanged from the site's own
- *  `admin-shell.tsx` (now this module) so no existing bookmark or link breaks. */
+/** One workspace. `label` is what the menu and the rail's title show. `user`'s is only a
+ *  stand-in: the menu shows the signed-in operator's name there, and "You" is used where no name
+ *  is known yet (the rail's title before the session resolves). */
+export type AdminWorkspace = {
+  id: AdminWorkspaceId;
+  label: string;
+  base: "/me" | "/admin" | "/hub";
+};
+
+/** The workspaces, in the menu's order. */
+export const ADMIN_WORKSPACES: readonly AdminWorkspace[] = [
+  { id: "user", label: "You", base: "/me" },
+  { id: "admin", label: "Admin Configuration", base: "/admin" },
+  { id: "hub", label: "Hub Configuration", base: "/hub" },
+];
+
+/** The stable ids the admin console's topics use as route segments under their workspace's base
+ *  (`/hub/users`, `/admin/operators`, `/me/security`, …). An id is not unique in
+ *  {@link ADMIN_TOPICS}: Authentication, Feature Flags and Server Bags each have a row in the
+ *  admin workspace and a row in the hub workspace. */
 export type AdminTopicId =
   | "users"
   | "invitations"
   | "feature-flags"
   | "hub-config"
   | "server-bags"
-  | "sync"
   | "audit"
   | "messaging"
   | "feedback"
@@ -82,19 +87,13 @@ export type AdminTopicId =
   | "operator-access"
   | "operators"
   | "security"
+  | "settings"
+  | "sign-out"
   | "customer-data";
 
-/** One category row of the rail's first level. */
-export type AdminCategory = {
-  id: AdminCategoryId;
-  label: string;
-  description: string;
-  icon: LucideIcon;
-};
-
-/** One part of a section that has parts of its own (Customer Data Access, Hub Config), shown as a further topic list beside the
- *  section's row. `id` is the route segment under the section (`/<section>/<id>`, one
- *  app/(admin)/<section>/<id>/page.tsx each). */
+/** One part of a topic that has parts of its own (Backend Settings, Customer Data Access), shown
+ *  as the rail's second level beside the topic's row. `id` is the route segment under the topic
+ *  (`<topic address>/<id>`, one page file each on the admin site). */
 export type AdminSubtopic = {
   id: string;
   label: string;
@@ -102,29 +101,31 @@ export type AdminSubtopic = {
   icon: LucideIcon;
 };
 
-/** One admin section. `id` doubles as the route segment on the admin site (`/<id>`, one
- *  app/(admin)/<id>/page.tsx each). `category` files it under one {@link AdminCategory} — the
- *  rail's second level. A section with `subtopics` opens them as the rail's third level instead
- *  of a page of its own: each is a page at `/<id>/<subtopic id>`. */
+/** One admin topic: one row of one workspace's list. `id` is the route segment under the
+ *  workspace's base ({@link adminTopicHref}). `workspace` is the one workspace this row is listed
+ *  in: a single id, never a list, so a topic shown in two workspaces is two rows. A topic with
+ *  `subtopics` opens them as the rail's second level instead of a page of its own: each is a page
+ *  at `<topic address>/<subtopic id>`. */
 export type AdminTopic = {
   id: AdminTopicId;
-  category: AdminCategoryId;
+  workspace: AdminWorkspaceId;
   label: string;
   description: string;
   icon: LucideIcon;
   subtopics?: readonly AdminSubtopic[];
-  /** For a section with `subtopics`: what the section is for, shown in the detail while none of
-   *  its parts is chosen. */
+  /** For a topic with `subtopics`: what the topic is for, shown in the detail while none of its
+   *  parts is chosen. */
   overviewHelp?: string;
 };
 
-/** What Customer Data Access is for: the section's overview while no part is chosen, and the
+/** What Customer Data Access is for: the topic's overview while no part is chosen, and the
  *  notice at the top of each part, since a link or an old address lands straight on a part. */
 export const CUSTOMER_DATA_OVERVIEW =
   "Support sometimes needs to see a customer's data to help them. Ask the person for permission first. In an emergency you can open access without asking; the person is told and can end it. Every page viewed is recorded.";
 
 /** Customer Data Access's three parts, in rail (alphabetical) order. Each is its own page under
- *  /customer-data, so the hub's topic list does what tabs did on one page before 2026-12-03. */
+ *  /hub/customer-data, so the rail's second level does what tabs did on one page before
+ *  2026-12-03. */
 export const CUSTOMER_DATA_SUBTOPICS = [
   {
     id: "emergency",
@@ -148,25 +149,27 @@ export const CUSTOMER_DATA_SUBTOPICS = [
 
 export type CustomerDataSubtopicId = (typeof CUSTOMER_DATA_SUBTOPICS)[number]["id"];
 
-/** What Hub Config is for: the section's overview while no group is chosen, and the intro at the
- *  top of each group's page, since a link lands straight on a group. */
+/** What Backend Settings (the `hub-config` topic) is for: the topic's overview while no group is
+ *  chosen, and the intro at the top of each group's page, since a link lands straight on a group. */
 export const HUB_CONFIG_OVERVIEW =
   "How the hub's backend behaves: how often its background jobs run, its limits, and its providers. Click a setting to change it or put it back to its default. A change takes effect within 30 seconds, with no deploy. A setting nobody has changed uses its default.";
 
-/** One Hub Config part: a subtopic plus `group`, the backend's id for the settings group it
+/** One Backend Settings part: a subtopic plus `group`, the backend's id for the settings group it
  *  shows (the `group` the API sends on each setting). */
 export type HubConfigSubtopic = AdminSubtopic & { group: string };
 
 /**
- * Hub Config's parts: one per settings group, each its own page at `/hub-config/<id>`, in rail
- * (alphabetical) order. `group` is the backend's group id verbatim (the registry's
- * `HUB_SETTING_GROUPS` in adhbackend's `lib/hubSettings/registry.ts`), which the pane filters on.
- * `id` is the page's URL segment, always kebab-case, so it matches `group` only where the backend
- * id is already a single lower-case word (`webSearch` is the page `/hub-config/web-search`).
+ * Backend Settings' parts: one per settings group, each its own page at `/hub/hub-config/<id>`,
+ * in rail (alphabetical) order. The topic was labelled Hub Config until 2026-12-05; its id, these
+ * parts' ids and the `HUB_CONFIG_*` export names kept the old name. `group` is the backend's
+ * group id verbatim (the registry's `HUB_SETTING_GROUPS` in adhbackend's
+ * `lib/hubSettings/registry.ts`), which the pane filters on. `id` is the page's URL segment,
+ * always kebab-case, so it matches `group` only where the backend id is already a single
+ * lower-case word (`webSearch` is the page `/hub/hub-config/web-search`).
  *
  * Static, not derived from the settings the API returns: each part is an
- * app/(admin)/hub-config/<id>/page.tsx file (the admin site's admin-pages test holds the two in
- * step), and the rail lists the parts before the settings have loaded. The API sends group ids
+ * app/(admin)/hub/hub-config/<id>/page.tsx file (the admin site's admin-pages test holds the two
+ * in step), and the rail lists the parts before the settings have loaded. The API sends group ids
  * only, so the labels have to live here anyway. A group the backend adds before this list learns
  * it is not lost: its settings show on the General page (see HubConfigGroupPane).
  */
@@ -245,49 +248,87 @@ export const HUB_CONFIG_SUBTOPICS = [
 
 export type HubConfigSubtopicId = (typeof HUB_CONFIG_SUBTOPICS)[number]["id"];
 
-// Seventeen sections in one flat rail was too many to scan, so the rail is two levels: these
-// categories, then the sections filed under the chosen one. Alphabetical by label — and
-// adminTopics.test.ts fails on any list here that is not, so a new entry cannot drift the order.
-export const ADMIN_CATEGORIES: AdminCategory[] = [
-  {
-    id: "access",
-    label: "Access",
-    description: "Accounts, operators, invitations, your sign-in security, and the audit trails",
-    icon: UserCog,
-  },
-  {
-    id: "ai-processing",
-    label: "AI Processing",
-    description: "Processing nodes, their configs, and LLM providers",
-    icon: BrainCircuit,
-  },
-  {
-    id: "communication",
-    label: "Communication",
-    description: "Messages sent and feedback received",
-    icon: MessagesSquare,
-  },
-  {
-    id: "configuration",
-    label: "Configuration",
-    description: "Sign-in, flags, hub settings, config values, sync and held names",
-    icon: Settings2,
-  },
-  {
-    id: "usage-costs",
-    label: "Usage & Costs",
-    description: "Traffic, limits, and what the platform costs to run",
-    icon: Wallet,
-  },
-];
-
-// The admin console's sections, alphabetical by label (the rail shows each category's members in
-// this order). There is deliberately no "Dashboard" row: the bare landing IS the stack's topic
-// overview, so a Dashboard topic would only point back at the overview it lives on.
+// The admin console's topics: one row per topic per workspace, written workspace by workspace and
+// alphabetical by label within each (adminTopics.test.ts fails on a list that is not, and
+// adminTopicsIn sorts what it returns, so a new row cannot drift the rail's order). There is
+// deliberately no "Dashboard" row: a workspace's bare address IS the rail's topic overview, so a
+// Dashboard topic would only point back at the overview it lives on.
+//
+// Authentication, Feature Flags and Server Bags are in both the admin and the hub workspace: the
+// same id, one row each. Sync Tables has no row: its pane and its page at /sync still exist, but
+// no workspace lists it.
 export const ADMIN_TOPICS: AdminTopic[] = [
+  // The user workspace: the signed-in operator's own pages.
+  {
+    id: "security",
+    workspace: "user",
+    label: "Security",
+    description: "Your passkeys, authenticator app and recovery codes",
+    icon: LockKeyhole,
+  },
+  {
+    id: "settings",
+    workspace: "user",
+    label: "Settings",
+    description: "Your appearance and other personal settings",
+    icon: Settings,
+  },
+  {
+    id: "sign-out",
+    workspace: "user",
+    label: "Sign out",
+    description: "End your session on this console",
+    icon: LogOut,
+  },
+
+  // The admin workspace: the console itself and who operates it.
+  {
+    id: "authentication",
+    workspace: "admin",
+    label: "Authentication",
+    description: "Providers and access management",
+    icon: Shield,
+  },
+  {
+    id: "feature-flags",
+    workspace: "admin",
+    label: "Feature Flags",
+    description: "Toggle platform features on and off",
+    icon: Flag,
+  },
+  {
+    id: "operator-access",
+    workspace: "admin",
+    label: "Operator Access",
+    description: "Every request made with operator access, and who made it",
+    icon: Eye,
+  },
+  {
+    id: "operators",
+    workspace: "admin",
+    label: "Operators",
+    description: "Who can sign in to this console, and who holds admin",
+    icon: UserCheck,
+  },
+  {
+    id: "reserved-identifiers",
+    workspace: "admin",
+    label: "Reserved Identifiers",
+    description: "Names held with nothing using them",
+    icon: KeyRound,
+  },
+  {
+    id: "server-bags",
+    workspace: "admin",
+    label: "Server Bags",
+    description: "Global key → JSON config values",
+    icon: Boxes,
+  },
+
+  // The hub workspace: the hub the console administers.
   {
     id: "ai-nodes",
-    category: "ai-processing",
+    workspace: "hub",
     label: "AI Nodes",
     description: "Deployed processing nodes, their config and logs",
     icon: Cpu,
@@ -296,42 +337,53 @@ export const ADMIN_TOPICS: AdminTopic[] = [
     // The id stays `llm-providers` (its pane, route and saved links key on it); only the label
     // changed in phase 8, so the operator's catalog reads apart from the workspace's AI Settings.
     id: "llm-providers",
-    category: "ai-processing",
+    workspace: "hub",
     label: "AI Providers",
     description: "Provider-template catalog personas connect to",
     icon: Cable,
   },
   {
     id: "audit",
-    category: "access",
+    workspace: "hub",
     label: "Audit",
     description: "Access & role change history",
     icon: ScrollText,
   },
   {
     id: "authentication",
-    category: "configuration",
+    workspace: "hub",
     label: "Authentication",
     description: "Providers and access management",
     icon: Shield,
   },
   {
+    // The id stays `hub-config` (its pages, its parts and the HUB_CONFIG_* exports key on it);
+    // only the label changed, from Hub Config, on 2026-12-05.
+    id: "hub-config",
+    workspace: "hub",
+    label: "Backend Settings",
+    description: "How the hub's backend behaves: job intervals, limits and providers",
+    icon: ServerCog,
+    subtopics: HUB_CONFIG_SUBTOPICS,
+    overviewHelp: HUB_CONFIG_OVERVIEW,
+  },
+  {
     id: "breakdown",
-    category: "usage-costs",
+    workspace: "hub",
     label: "Breakdown",
     description: "Usage and cost per organization, ecosystem, user or persona",
     icon: ChartPie,
   },
   {
     id: "costs",
-    category: "usage-costs",
+    workspace: "hub",
     label: "Costs",
     description: "Run rate, cost items, and the prices behind them",
     icon: Receipt,
   },
   {
     id: "customer-data",
-    category: "access",
+    workspace: "hub",
     label: "Customer Data Access",
     description: "Ask permission to see a customer's data, open it in an emergency, and see what was viewed",
     icon: LifeBuoy,
@@ -340,170 +392,85 @@ export const ADMIN_TOPICS: AdminTopic[] = [
   },
   {
     id: "feature-flags",
-    category: "configuration",
+    workspace: "hub",
     label: "Feature Flags",
     description: "Toggle platform features on and off",
     icon: Flag,
   },
   {
     id: "feedback",
-    category: "communication",
+    workspace: "hub",
     label: "Feedback",
     description: "Review user submissions",
     icon: MessageCircle,
   },
   {
-    id: "hub-config",
-    category: "configuration",
-    label: "Hub Config",
-    description: "How the hub's backend behaves: job intervals, limits and providers",
-    icon: ServerCog,
-    subtopics: HUB_CONFIG_SUBTOPICS,
-    overviewHelp: HUB_CONFIG_OVERVIEW,
-  },
-  {
     id: "invitations",
-    category: "access",
+    workspace: "hub",
     label: "Invitations",
     description: "Requests, pending, and sent invites",
     icon: Mail,
   },
   {
     id: "messaging",
-    category: "communication",
+    workspace: "hub",
     label: "Messaging",
     description: "Send and track messages",
     icon: MessageSquare,
   },
   {
-    id: "operator-access",
-    category: "access",
-    label: "Operator Access",
-    description: "Every request made with operator access, and who made it",
-    icon: Eye,
-  },
-  {
-    id: "operators",
-    category: "access",
-    label: "Operators",
-    description: "Who can sign in to this console, and who holds admin",
-    icon: UserCheck,
-  },
-  {
     id: "processing-configs",
-    category: "ai-processing",
+    workspace: "hub",
     label: "Processing Configs",
     description: "LLM config sets that processing jobs run on",
     icon: SlidersHorizontal,
   },
   {
-    id: "reserved-identifiers",
-    category: "configuration",
-    label: "Reserved Identifiers",
-    description: "Names held with nothing using them",
-    icon: KeyRound,
-  },
-  {
-    id: "security",
-    category: "access",
-    label: "Security",
-    description: "Your passkeys, authenticator app and recovery codes",
-    icon: LockKeyhole,
-  },
-  {
     id: "server-bags",
-    category: "configuration",
+    workspace: "hub",
     label: "Server Bags",
     description: "Global key → JSON config values",
     icon: Boxes,
   },
   {
-    id: "sync",
-    category: "configuration",
-    label: "Sync Tables",
-    description: "Per-ecosystem offline-sync table enrollment",
-    icon: FolderSync,
-  },
-  {
     id: "usage",
-    category: "usage-costs",
+    workspace: "hub",
     label: "Usage Limits",
     description: "Metering tiers and the enforcement switch",
     icon: Gauge,
   },
   {
     id: "usage-overview",
-    category: "usage-costs",
+    workspace: "hub",
     label: "Usage Overview",
     description: "Platform traffic, time, tokens and direct cost over time",
     icon: ChartLine,
   },
-  { id: "users", category: "access", label: "Users", description: "Manage accounts and roles", icon: Users },
+  { id: "users", workspace: "hub", label: "Users", description: "Manage accounts and roles", icon: Users },
 ];
 
-/** The sections filed under one category, in rail (alphabetical) order. */
-export function adminTopicsIn(category: AdminCategoryId): AdminTopic[] {
-  return ADMIN_TOPICS.filter((t) => t.category === category);
-}
-
-/** The category a section is filed under — how a URL that names only the section opens the
- *  right category above it. */
-export function adminCategoryOf(topicId: AdminTopicId): AdminCategoryId {
-  // Every id in the union has a row (adminTopics.test.ts asserts it via ADMIN_PANES' exhaustive
-  // record), so a miss is a broken table — throw, never guess a category.
-  const topic = ADMIN_TOPICS.find((t) => t.id === topicId);
-  if (!topic) throw new Error(`adminCategoryOf: no admin topic "${topicId}"`);
-  return topic.category;
-}
-
-/**
- * The rail's category selection, for a host whose URL names only the SECTION (the admin site's
- * AdminShell).
- *
- * With a section open, its category is the one selected: read off the section, so a deep link or
- * a back button lands with the right category open. With none open, it is whichever category the
- * operator last chose — and closing a section leaves its category open, so they go back to its
- * siblings rather than the top of the rail.
- *
- * `leaveTopic` closes the open section (the host's guarded navigation to its base path) and
- * resolves to whether it did — false when the unsaved-changes guard said stay. Choosing another
- * category while a section is open has to close the section, since a section can only sit under
- * its own category; if the guard refuses, nothing moves.
- *
- * Plain component state. The admin site keeps its shell in a layout, which survives every route
- * change, so nothing has to outlive the component. (A module-level copy once did, for the hub's
- * `/admin/[[...path]]` page, which Next remounted on each route; that host is gone.)
- */
-export function useAdminCategorySelection(
-  topicId: AdminTopicId | null,
-  leaveTopic: () => Promise<boolean>,
-): { selectedId: AdminCategoryId | null; onSelect: (id: string | null) => void } {
-  const [chosen, setChosen] = useState<AdminCategoryId | null>(() =>
-    topicId ? adminCategoryOf(topicId) : null,
+/** One workspace's topics, alphabetical by label: the rail's first level. Sorted here rather
+ *  than trusted to {@link ADMIN_TOPICS}' written order. Case-insensitive, so "AI Nodes" sorts
+ *  before "Audit" the way a reader expects. */
+export function adminTopicsIn(workspace: AdminWorkspaceId): AdminTopic[] {
+  return ADMIN_TOPICS.filter((t) => t.workspace === workspace).sort((a, b) =>
+    a.label.localeCompare(b.label, "en", { sensitivity: "base" }),
   );
-  // Following the open section's category is state adjusted DURING render, React's documented
-  // pattern for "reset state when a prop changes" — not an effect, which would paint one frame
-  // with the stale category first. It is what keeps a section's category open once it closes.
-  const [seenTopic, setSeenTopic] = useState(topicId);
-  if (topicId !== seenTopic) {
-    setSeenTopic(topicId);
-    if (topicId) setChosen(adminCategoryOf(topicId));
-  }
+}
 
-  const selectedId = topicId ? adminCategoryOf(topicId) : chosen;
+/** The workspace an address is under: the one whose `base` is the path itself or a whole-segment
+ *  prefix of it (`/hub`, `/hub/users`; not `/hubcap`). Null for a path under none (`/`, `/sync`). */
+export function adminWorkspaceOfPath(pathname: string): AdminWorkspace | null {
+  return (
+    ADMIN_WORKSPACES.find((w) => pathname === w.base || pathname.startsWith(`${w.base}/`)) ?? null
+  );
+}
 
-  const onSelect = (id: string | null): void => {
-    const next = id === null ? null : ADMIN_CATEGORIES.find((c) => c.id === id)?.id ?? null;
-    if (topicId === null) {
-      setChosen(next);
-      return;
-    }
-    // Re-choosing the open section's own category leaves the section open.
-    if (next === selectedId) return;
-    void leaveTopic().then((left) => {
-      if (left) setChosen(next);
-    });
-  };
-
-  return { selectedId, onSelect };
+/** A topic row's address: its workspace's base, then its id (`/hub/users`, `/me/security`). */
+export function adminTopicHref(topic: AdminTopic): string {
+  // `workspace` is typed to the three ids ADMIN_WORKSPACES lists, so a miss is a broken table:
+  // throw, never guess a base.
+  const workspace = ADMIN_WORKSPACES.find((w) => w.id === topic.workspace);
+  if (!workspace) throw new Error(`adminTopicHref: no admin workspace "${topic.workspace}"`);
+  return `${workspace.base}/${topic.id}`;
 }
