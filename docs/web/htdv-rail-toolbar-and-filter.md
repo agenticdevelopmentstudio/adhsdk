@@ -17,8 +17,9 @@ Say a subtopic is open under one parent topic. Clicking a *different* topic in t
 parent list now **selects it**. It used to only close the open section, so the user
 had to click twice. The stack treats a click on a topic that is off the selected
 path as a new selection. Only a click on the selected topic itself closes it.
-Covered by `hierarchicalTopicDetail.test.tsx` and, in the admin console,
-`adh-admin/src/__tests__/categorySwitch.test.tsx`.
+Covered by `hierarchicalTopicDetail.test.tsx`. The admin console had a test of its
+own, `adh-admin/src/__tests__/categorySwitch.test.tsx`, until 2026-12-05, when its
+rail lost its category level and the test went with it.
 
 ## The list toolbar
 
@@ -87,7 +88,8 @@ would shrink to the few matches and then fail to grow back.
 a second confirm replaced it, for example when Back was pressed while the first was
 up. The caller's rollback never ran, and the admin console opened a category the user
 never reached. A replaced confirm now **settles as Stay** (`unsavedChangesGuard.test.tsx`).
-`adh-admin`'s `adminTopics.ts` relies on that settle to undo the category choice.
+`adh-admin`'s `adminTopics.ts` relied on that settle to undo the category choice,
+until its category selection was removed on 2026-12-05.
 
 ## Consumers updated with this change
 

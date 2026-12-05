@@ -12,8 +12,8 @@ export { ADMIN_PANES, CUSTOMER_DATA_PANES, HUB_CONFIG_PANES } from "./adminPanes
 // Also published on its own as `./query`, for a host layout that wraps panes it does not import.
 export { AdminQueryProvider, ADMIN_STALE_TIME } from "./AdminQueryProvider";
 
-// Every pane, standalone — each of the admin site's app/(admin)/<topic>/page.tsx mounts imports
-// its own pane directly rather than going through ADMIN_PANES, since a page.tsx's default export
+// Every pane, standalone — each of the admin site's app/(admin)/<workspace>/<topic>/page.tsx
+// mounts imports its own pane directly rather than going through ADMIN_PANES, since a page.tsx's default export
 // must be that one component, named, not a map lookup.
 export { AiNodesPane } from "./panes/AiNodesPane";
 export { AuditPane } from "./panes/AuditPane";
@@ -38,6 +38,10 @@ export { ProcessingConfigsPane } from "./panes/ProcessingConfigsPane";
 export { ReservedIdentifiersPane } from "./panes/ReservedIdentifiersPane";
 export { SecurityPane } from "./panes/SecurityPane";
 export { ServerBagsPane, BagDialog } from "./panes/ServerBagsPane";
+export { SettingsPane } from "./panes/SettingsPane";
+export { SignOutPane } from "./panes/SignOutPane";
+// Sync Tables is no longer a topic (no workspace lists it), but the admin site still serves
+// its page at /sync, so the pane stays exported.
 export { SyncPane } from "./panes/SyncPane";
 export { UsageOverviewPane } from "./panes/UsageOverviewPane";
 export { UsagePane, TierDialog } from "./panes/UsagePane";

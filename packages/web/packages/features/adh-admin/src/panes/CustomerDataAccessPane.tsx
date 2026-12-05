@@ -15,14 +15,14 @@ import { CustomerDataHistoryTab } from "./CustomerDataHistoryTab";
 import { CustomerDataRequestsTab } from "./CustomerDataRequestsTab";
 
 /** Where Customer Data Access lives on the admin site; each part is a page under it. */
-const BASE = "/customer-data";
+const BASE = "/hub/customer-data";
 
 /** The page that shows one access's viewing history. */
 export const customerDataHistoryHref = (accessId: string): string =>
   `${BASE}/history?access=${encodeURIComponent(accessId)}`;
 
 /**
- * Customer Data Access itself, the page at /customer-data. Its three parts are the admin rail's
+ * Customer Data Access itself, the page at /hub/customer-data. Its three parts are the admin rail's
  * topic list under it, so with none chosen the rail shows the section's overview in the detail
  * and this renders nothing. A link from when the parts were tabs on this one page
  * (`?tab=requests|emergency|history`) never reaches it: the site's redirects send it to the part

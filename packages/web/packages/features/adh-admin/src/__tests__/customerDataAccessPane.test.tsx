@@ -66,7 +66,7 @@ const setUrl = (path: string) => {
 };
 
 beforeEach(() => {
-  setUrl("/customer-data");
+  setUrl("/hub/customer-data");
   router.push.mockReset();
   router.replace.mockReset();
   router.replace.mockImplementation((href: string) => setUrl(href));
@@ -77,7 +77,7 @@ afterEach(cleanup);
 
 const title = () => screen.getAllByRole("heading", { level: 2 })[0]?.textContent;
 
-describe("CustomerDataAccessPane (the bare /customer-data page)", () => {
+describe("CustomerDataAccessPane (the bare /hub/customer-data page)", () => {
   it("renders nothing of its own: the rail's overview fills the detail", () => {
     const { container } = render(<CustomerDataAccessPane />);
     expect(container.textContent).toBe("");
@@ -128,11 +128,11 @@ describe("the three parts", () => {
   it("View history on a request opens the Viewing history page for that access", () => {
     render(<CustomerDataRequestsPane />);
     fireEvent.click(screen.getByRole("button", { name: "View history for Sam" }));
-    expect(router.push).toHaveBeenCalledWith(`/customer-data/history?access=${GRANT_ID}`);
+    expect(router.push).toHaveBeenCalledWith(`/hub/customer-data/history?access=${GRANT_ID}`);
   });
 
   it("Viewing history shows the access the address names, so a reload or a shared link keeps it", () => {
-    setUrl(`/customer-data/history?access=${GRANT_ID}`);
+    setUrl(`/hub/customer-data/history?access=${GRANT_ID}`);
     render(<CustomerDataHistoryPane />);
     expect(title()).toBe("Viewing history");
     expect(hooks.useOperatorSupportAccess).toHaveBeenLastCalledWith({ grantId: GRANT_ID, cursor: undefined });
@@ -140,19 +140,19 @@ describe("the three parts", () => {
   });
 
   it("Viewing history writes a pasted access to ?access= and shows it", () => {
-    setUrl("/customer-data/history");
+    setUrl("/hub/customer-data/history");
     const { rerender } = render(<CustomerDataHistoryPane />);
     fireEvent.change(screen.getByLabelText("Access id"), { target: { value: GRANT_ID } });
     fireEvent.click(screen.getByRole("button", { name: "Show history" }));
-    expect(router.replace).toHaveBeenCalledWith(`/customer-data/history?access=${GRANT_ID}`);
+    expect(router.replace).toHaveBeenCalledWith(`/hub/customer-data/history?access=${GRANT_ID}`);
     rerender(<CustomerDataHistoryPane />);
     expect(hooks.useOperatorSupportAccess).toHaveBeenLastCalledWith({ grantId: GRANT_ID, cursor: undefined });
   });
 
   it("Viewing history follows the router to another access", () => {
-    setUrl("/customer-data/history");
+    setUrl("/hub/customer-data/history");
     const { rerender } = render(<CustomerDataHistoryPane />);
-    setUrl(`/customer-data/history?access=${GRANT_ID}`);
+    setUrl(`/hub/customer-data/history?access=${GRANT_ID}`);
     rerender(<CustomerDataHistoryPane />);
     expect((screen.getByLabelText("Access id") as HTMLInputElement).value).toBe(GRANT_ID);
   });
