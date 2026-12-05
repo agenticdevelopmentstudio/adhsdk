@@ -28,27 +28,35 @@ import { UsageOverviewPane } from "./panes/UsageOverviewPane";
 import { UsagePane } from "./panes/UsagePane";
 import { UsersPane } from "./panes/UsersPane";
 
-import type { AdminTopicId, CustomerDataSubtopicId, HubConfigSubtopicId } from "./adminTopics";
+import type {
+  AdminTopic,
+  AdminTopicId,
+  CustomerDataSubtopicId,
+  HubConfigSubtopicId,
+} from "./adminTopics";
 
 // Apart from adminTopics.ts so the topic list stays cheap to import: the admin site's shell (and
 // any rail or route that only needs the names, icons and the id guard) reads `./topics`, and a
 // module that ALSO held this map would pull all the panes — react-query, the editors, the
 // dialogs — into every chunk that wanted a label.
 
-/** Every topic's detail pane, keyed by {@link AdminTopicId}. The Record type is the point: a
- *  topic added to the rail without a pane is a compile error here, and the admin site's
- *  admin-pages test checks the same list against its app/(admin)/<workspace>/<id>/page.tsx files,
- *  so a rail entry cannot lead to a 404. A topic listed in two workspaces (Authentication,
- *  Feature Flags, Server Bags) has the one pane here for both.
+/** The topic ids that have a pane in {@link ADMIN_PANES}: every {@link AdminTopicId} but
+ *  `sign-out`. An `AdminTopic`'s `id` is the wider type, so it does not index the map as it
+ *  stands: go through {@link adminPaneOf}, which answers for Sign out too. */
+export type AdminPaneTopicId = Exclude<AdminTopicId, "sign-out">;
+
+/** Every topic's detail pane but Sign out's, keyed by {@link AdminPaneTopicId}. The Record type
+ *  is the point: a topic added to the rail without a pane is a compile error here, and the admin
+ *  site's admin-pages test checks the same list against its
+ *  app/(admin)/<workspace>/<id>/page.tsx files, so a rail entry cannot lead to a 404. A topic
+ *  listed in two workspaces (Authentication, Feature Flags, Server Bags) has the one pane here
+ *  for both.
  *
  *  `sign-out` is the one topic left out: SignOutPane needs the host's logout (`onSignOut`), which
  *  a pane in this map, taking nothing but `help`, cannot be handed. The host mounts it itself.
  *  SyncPane is not here either: Sync Tables is no longer a topic, though its pane is still
  *  exported for the page the admin site keeps at /sync. */
-export const ADMIN_PANES: Record<
-  Exclude<AdminTopicId, "sign-out">,
-  ComponentType<{ help?: ReactNode }>
-> = {
+export const ADMIN_PANES: Record<AdminPaneTopicId, ComponentType<{ help?: ReactNode }>> = {
   users: UsersPane,
   invitations: InvitationsPane,
   "feature-flags": FeatureFlagsPane,
@@ -72,6 +80,16 @@ export const ADMIN_PANES: Record<
   settings: SettingsPane,
   "customer-data": CustomerDataAccessPane,
 };
+
+/** A topic row's detail pane, or null for the one row that has none here: Sign out, whose
+ *  SignOutPane the host mounts itself with its own logout. The typed way from a row to its pane:
+ *  `ADMIN_PANES[topic.id]` does not compile, since `topic.id` may be `sign-out`, and a cast past
+ *  that renders `undefined` for Sign out. A null here is a case the host has to write. The same
+ *  pane comes back for both rows of a topic listed in two workspaces. */
+export function adminPaneOf(topic: AdminTopic): ComponentType<{ help?: ReactNode }> | null {
+  const { id } = topic;
+  return id === "sign-out" ? null : ADMIN_PANES[id];
+}
 
 /** Customer Data Access's parts, each a page at `/hub/customer-data/<part>`. The same check as
  *  ADMIN_PANES, one level down: a part added to CUSTOMER_DATA_SUBTOPICS without a pane is a

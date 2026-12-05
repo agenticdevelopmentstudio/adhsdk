@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { ADMIN_PANES, HUB_CONFIG_PANES } from "../adminPanes";
+import { ADMIN_PANES, adminPaneOf, HUB_CONFIG_PANES, type AdminPaneTopicId } from "../adminPanes";
 import * as adminTopics from "../adminTopics";
 import {
   ADMIN_TOPICS,
@@ -483,34 +483,54 @@ describe("every other admin list is alphabetical", () => {
 });
 
 describe("ADMIN_TOPICS / ADMIN_PANES", () => {
-  const panes: Record<string, unknown> = ADMIN_PANES;
+  const signOut = adminTopicOfPath("/me/sign-out")!;
 
   it("gives every topic a pane, but for Sign out, which the host mounts with its own logout", () => {
+    expect(signOut.id).toBe("sign-out");
     for (const topic of ADMIN_TOPICS) {
-      if (topic.id === "sign-out") continue;
-      expect(panes[topic.id], topic.id).toBeDefined();
+      if (topic === signOut) continue;
+      expect(adminPaneOf(topic), adminTopicHref(topic)).not.toBeNull();
+      expect(adminPaneOf(topic), adminTopicHref(topic)).toBeDefined();
     }
-    expect(panes["sign-out"]).toBeUndefined();
-    expect(panes["settings"]).toBeDefined();
+    expect(adminPaneOf(signOut)).toBeNull();
+    expect(Object.keys(ADMIN_PANES)).not.toContain("sign-out");
+    expect(adminPaneOf(adminTopicOfPath("/me/settings")!)).toBe(ADMIN_PANES.settings);
+  });
+
+  it("reads a row's pane out of ADMIN_PANES by the row's id", () => {
+    const paneIds: AdminPaneTopicId[] = [];
+    for (const topic of ADMIN_TOPICS) {
+      // The narrowing a host writes: once Sign out is set aside, the id indexes the map.
+      if (topic.id === "sign-out") continue;
+      paneIds.push(topic.id);
+      expect(adminPaneOf(topic), adminTopicHref(topic)).toBe(ADMIN_PANES[topic.id]);
+    }
+    expect([...new Set(paneIds)].sort()).toEqual(Object.keys(ADMIN_PANES).sort());
   });
 
   it("has no pane orphaned from a topic", () => {
     const topicIds = new Set<string>(ADMIN_TOPICS.map((t) => t.id));
     for (const id of Object.keys(ADMIN_PANES)) expect(topicIds.has(id), id).toBe(true);
     // Sync Tables' pane is still exported, but it is no topic's pane.
-    expect(panes["sync"]).toBeUndefined();
+    expect(Object.keys(ADMIN_PANES)).not.toContain("sync");
   });
 
   it("gives a topic in two workspaces the one pane", () => {
     expect(Object.keys(ADMIN_PANES)).toHaveLength(new Set(ADMIN_TOPICS.map((t) => t.id)).size - 1);
+    for (const id of ["authentication", "feature-flags", "server-bags"]) {
+      const admin = adminPaneOf(adminTopicOfPath(`/admin/${id}`)!);
+      expect(admin, id).not.toBeNull();
+      expect(adminPaneOf(adminTopicOfPath(`/hub/${id}`)!), id).toBe(admin);
+    }
   });
 });
 
 describe("AI processing topics", () => {
   it("registers ai-nodes and processing-configs, each with a pane", () => {
     for (const id of ["ai-nodes", "processing-configs"]) {
-      expect(adminTopicOfPath(`/hub/${id}`)?.label).toBeTruthy();
-      expect(ADMIN_PANES[id as keyof typeof ADMIN_PANES]).toBeDefined();
+      const topic = adminTopicOfPath(`/hub/${id}`);
+      expect(topic?.label).toBeTruthy();
+      expect(adminPaneOf(topic!)).not.toBeNull();
     }
   });
 });
