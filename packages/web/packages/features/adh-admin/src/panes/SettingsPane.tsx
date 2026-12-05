@@ -1,6 +1,6 @@
 "use client";
 
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, type ReactElement } from "react";
 import { Spinner } from "@adh-sdk/ui/components/spinner";
 
 // The settings sections: every settings panel hangs off them, so they are a chunk of their own,
@@ -16,7 +16,7 @@ const SettingsSections = lazy(() =>
  * the same one), drawn in the detail pane; nothing here opens the dialog. The sections bring
  * their own "Settings" heading and list, so this pane adds no title of its own.
  */
-export function SettingsPane() {
+export function SettingsPane(): ReactElement {
   return (
     <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col" data-testid="admin-settings-pane">
       <Suspense
