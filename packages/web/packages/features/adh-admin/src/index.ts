@@ -8,7 +8,10 @@
 // address with adminTopicOfPath, never by id alone.
 export { ADMIN_TOPICS, HUB_CONFIG_SUBTOPICS, adminTopicOfPath } from "./adminTopics";
 export type { AdminTopic, AdminTopicId, HubConfigSubtopicId } from "./adminTopics";
-export { ADMIN_PANES, CUSTOMER_DATA_PANES, HUB_CONFIG_PANES } from "./adminPanes";
+// ADMIN_PANES has no entry for Sign out (the host mounts SignOutPane with its own logout), so a
+// row's pane is read with adminPaneOf, which answers null for that one row.
+export { ADMIN_PANES, CUSTOMER_DATA_PANES, HUB_CONFIG_PANES, adminPaneOf } from "./adminPanes";
+export type { AdminPaneTopicId } from "./adminPanes";
 
 // The query scope every pane reads through — the toolkit's client with the admin freshness pinned.
 // Also published on its own as `./query`, for a host layout that wraps panes it does not import.
