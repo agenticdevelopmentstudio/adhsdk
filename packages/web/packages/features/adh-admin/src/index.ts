@@ -6,9 +6,9 @@
 // the names should import — this barrel carries every pane.
 // A topic's `id` names up to two rows of ADMIN_TOPICS (one per workspace), so a row is found by its
 // address with adminTopicOfPath, never by id alone.
-export { ADMIN_TOPICS, HUB_CONFIG_SUBTOPICS, adminTopicOfPath } from "./adminTopics";
+export { ADMIN_TOPICS, HUB_CONFIG_SUBTOPICS, adminTopicOfPath, isAdminActionTopic } from "./adminTopics";
 export type { AdminSplitTopicId, AdminTopic, AdminTopicId, HubConfigSubtopicId } from "./adminTopics";
-// ADMIN_PANES has no entry for Sign out (the host mounts SignOutPane with its own logout) nor for
+// ADMIN_PANES has no entry for Sign out (an action row: the host runs its own logout) nor for
 // the three topics split between two workspaces (ADMIN_SPLIT_PANES holds a pane per workspace for
 // each), so a row's pane is read with adminPaneOf, which answers for every row.
 export {
@@ -70,7 +70,6 @@ export {
   ServerBagsPane,
 } from "./panes/ServerBagsPane";
 export { SettingsPane } from "./panes/SettingsPane";
-export { SignOutPane } from "./panes/SignOutPane";
 // Sync Tables is no longer a topic (no workspace lists it), but the admin site still serves
 // its page at /sync, so the pane stays exported.
 export { SyncPane } from "./panes/SyncPane";

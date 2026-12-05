@@ -55,8 +55,8 @@ export type AdminPaneTopicId = Exclude<AdminTopicId, "sign-out" | AdminSplitTopi
  *  listed in two workspaces (Authentication, Feature Flags, Server Bags) is not here: one id
  *  cannot key two panes, so those are in {@link ADMIN_SPLIT_PANES}.
  *
- *  `sign-out` is the one topic left out: SignOutPane needs the host's logout (`onSignOut`), which
- *  a pane in this map, taking nothing but `help`, cannot be handed. The host mounts it itself.
+ *  `sign-out` is the one topic left out: it is an action row (adminTopics.ts), which signs the
+ *  operator out through the host's own handler and has no pane anywhere.
  *  SyncPane is not here either: Sync Tables is no longer a topic, though its pane is still
  *  exported for the page the admin site keeps at /sync. */
 export const ADMIN_PANES: Record<AdminPaneTopicId, ComponentType<{ help?: ReactNode }>> = {
@@ -96,8 +96,8 @@ export const ADMIN_SPLIT_PANES: Record<
 
 const isSplitTopicId = (id: AdminTopicId): id is AdminSplitTopicId => id in ADMIN_SPLIT_PANES;
 
-/** A topic row's detail pane, or null for the one row that has none here: Sign out, whose
- *  SignOutPane the host mounts itself with its own logout. The typed way from a row to its pane:
+/** A topic row's detail pane, or null for the one row that has none: Sign out, an action row
+ *  the host runs with its own logout. The typed way from a row to its pane:
  *  `ADMIN_PANES[topic.id]` does not compile, since `topic.id` may be `sign-out`, and a cast past
  *  that renders `undefined` for Sign out. A null here is a case the host has to write. A split
  *  topic's row gets the pane of the row's own workspace, which is why this takes the row and not
