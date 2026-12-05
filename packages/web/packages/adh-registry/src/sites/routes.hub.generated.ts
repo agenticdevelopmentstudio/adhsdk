@@ -64,7 +64,6 @@ export const SITE_ROUTES_HUB: Partial<Record<SiteId, readonly string[]>> = {
     '/me',
     '/me/security',
     '/me/settings',
-    '/me/sign-out',
     '/privacy',
     '/sync',
     '/terms',
