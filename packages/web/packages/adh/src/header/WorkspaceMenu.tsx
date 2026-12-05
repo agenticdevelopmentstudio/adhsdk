@@ -130,7 +130,8 @@ export type WorkspaceMenuProps = Pick<
  * The rows are sectioned by the kind the host gives each one ({@link MenuWorkspace.kind}): the
  * personal workspace under "Workspaces", then "Organizations", then "Teams" (only the hub lists
  * teams), each heading drawn only over rows of its own. Then, for an adh admin, an "Admin" section
- * with one row to the admin site; then Help.
+ * with one row to the admin site; then Help. A host that sets `menu.ownRowsOnly` (the admin
+ * console, whose rows are its three workspaces) gets neither of those two: its rows are the list.
  *
  * What it keeps of the site menu it replaced is what is not about SITES: Help, the settings gear
  * (both {@link helpEntry} / {@link settingsTrailing}, shared with SiteMenu), and the site's own
@@ -207,13 +208,14 @@ export function WorkspaceMenu({
 
   // For its `navigate`, which the phone's nav rows and the Admin row go through, and for the
   // Admin row itself, the one site row there is (see NO_SITE_GROUPS / ADMIN_GROUPS) — exactly
-  // true only, as the site menu asks it. `authenticated: true` because this menu is only ever
+  // true only, as the site menu asks it, and never for a host whose own rows are the whole menu
+  // (WorkspacesMenu.ownRowsOnly). `authenticated: true` because this menu is only ever
   // mounted signed in (SiteMenuSwitcher), so there is no auth state to pass along.
   const {
     entries: adminRows,
     navigate: navigateSiteRow,
     helpHref,
-  } = useSiteMenu(userIsAdmin === true ? ADMIN_GROUPS : NO_SITE_GROUPS, {
+  } = useSiteMenu(userIsAdmin === true && !menu.ownRowsOnly ? ADMIN_GROUPS : NO_SITE_GROUPS, {
     currentSiteId,
     resolveHref,
     personalSlug,
@@ -235,9 +237,12 @@ export function WorkspaceMenu({
       ...navSection,
       ...workspaceRows,
       ...adminRows,
-      helpEntry(helpHref, HELP_SECTION, currentSiteId === 'hub-help'),
+      // A host whose rows are the whole menu (WorkspacesMenu.ownRowsOnly) gets no Help row either.
+      ...(menu.ownRowsOnly
+        ? []
+        : [helpEntry(helpHref, HELP_SECTION, currentSiteId === 'hub-help')]),
     ],
-    [navSection, workspaceRows, adminRows, helpHref, currentSiteId],
+    [navSection, workspaceRows, adminRows, helpHref, currentSiteId, menu.ownRowsOnly],
   )
 
   const navigate = useCallback(

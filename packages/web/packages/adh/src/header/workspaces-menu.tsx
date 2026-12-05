@@ -68,6 +68,13 @@ export type WorkspacesMenu = {
    *  landing, never the hub's `/home`, which opens a workspace's whole content. Absent: the hub's
    *  rule, where Home is the family's "take me to my workspace" URL. */
   scopesOwnershipOnly?: boolean
+  /** True when the menu lists the host's rows and no others: `WorkspaceMenu` then adds neither its
+   *  Admin row nor its Help row. Set by the admin console, whose three rows are its three
+   *  workspaces (the user's own, Admin Configuration, Hub Configuration) — an Admin row there
+   *  would point at the site it is on, and its Help is not one of the three. A phone's site-nav
+   *  rows and the settings gear are not what this is about, and stay. Absent: the menu is as it
+   *  was, for the hub and the satellites. */
+  ownRowsOnly?: boolean
 }
 
 const WorkspacesMenuContext = createContext<WorkspacesMenu | null>(null)

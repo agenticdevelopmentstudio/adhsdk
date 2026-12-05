@@ -365,6 +365,46 @@ describe('WorkspaceMenu', () => {
       }
     })
 
+    describe('ownRowsOnly', () => {
+      // The admin console's menu: its three workspaces are the whole list (WorkspacesMenu.ownRowsOnly).
+      const HOST_ROWS: MenuWorkspace[] = [
+        { id: 'user', label: 'Ada Lovelace', href: '/me' },
+        { id: 'admin', label: 'Admin Configuration', href: '/admin' },
+        { id: 'hub', label: 'Hub Configuration', href: '/hub' },
+      ]
+
+      it("with ownRowsOnly lists the host's rows and no Admin or Help row", () => {
+        // An admin, who would otherwise get the Admin row, and Help, which everyone gets.
+        render(
+          <WorkspaceMenu
+            currentSiteId="admin"
+            userIsAdmin
+            menu={{ workspaces: HOST_ROWS, loading: false, everyRoute: true, ownRowsOnly: true }}
+          />,
+        )
+        expect(labels()).toEqual(['Ada Lovelace', 'Admin Configuration', 'Hub Configuration'])
+        // No kinds, so one section: no divider or second heading falls among the three.
+        expect(new Set(props().entries.map((e) => e.section)).size).toBe(1)
+      })
+
+      it('without ownRowsOnly keeps the Admin and Help rows after the same rows', () => {
+        render(
+          <WorkspaceMenu
+            currentSiteId="admin"
+            userIsAdmin
+            menu={{ workspaces: HOST_ROWS, loading: false, everyRoute: true }}
+          />,
+        )
+        expect(labels()).toEqual([
+          'Ada Lovelace',
+          'Admin Configuration',
+          'Hub Configuration',
+          'Admin',
+          'Help',
+        ])
+      })
+    })
+
     it("names a registry site that is still one of the admin consoles", () => {
       // A rename in the registry would leave the Admin row resolving to nothing (an unknown site
       // is dropped, silently); this fails instead.

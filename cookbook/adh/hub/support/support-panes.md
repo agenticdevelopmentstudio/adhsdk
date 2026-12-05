@@ -15,9 +15,9 @@ tags:
 depends-on:
   - 059c2877-d705-4ff4-b649-554fdafcfaaa
   - 3ea9329e-5acc-4c43-b5ce-bb8c50570104
-version: 3.0.1
+version: 4.0.0
 created: 2026-11-23
-modified: 2026-12-04
+modified: 2026-12-05
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -60,7 +60,7 @@ The pieces:
 - **operator-grants**: the Permission requests part (`CustomerDataRequestsTab`) MUST list all grants (`/v1/system/support_grants`) with a filter by status and by kind (the statuses in plain words: Waiting for an answer, Open, Declined, Never answered, Ran out, Ended early), emergency grants apart from those with permission, paged with Previous and Next; MUST offer a request on behalf of a target (a customer, with the product's ecosystem id, or a hub user; ids as uuids; reason and length as in [request-form](#requirements/request-form)) End access on a live grant, and View history on any grant that is not waiting for an answer; and MUST show a revoked emergency grant in red. A refused request is shown as the backend words it, and a `step_up_required` refusal as an instruction to sign in again with a second factor, since the operator console has no step-up redirect.
 - **break-glass-form**: the Emergency access part (`CustomerDataEmergencyTab`) MUST ask for the target (a customer or a hub user, by uuid), the product for a customer, a reason of 10 to 500 characters (counted trimmed), an explanation of why it can't wait (the attestation) of at least 40 characters (counted trimmed), an incident or ticket reference of at most 500 characters and a length of 1 to 4 hours (default 1), MUST say that a second factor (aal 2, from a sign-in in the last ten minutes) is required, and MUST refuse a reason outside its bounds, a short attestation, a missing reference or a length outside the bounds without a request.
 - **log-pane**: the Viewing history part (`CustomerDataHistoryTab`) MUST list the read log of one grant (`/v1/system/support_access`), newest first, with each read's time, method and path, paged with Previous and Next. The backend reads it one grant at a time, so the part MUST take an access id (a grant's uuid), from View history or pasted, and read nothing before one is applied.
-- **pane-ids**: the bare pane MUST be registered in `adminPanes.ts` and the topic in `adminTopics.ts` with the id `customer-data` (labeled "Customer Data Access", under Access), and `index.ts` MUST export it and the three part panes; each part MUST have its pane in `CUSTOMER_DATA_PANES` (a `Record` over the part ids, so a part without a pane does not compile), and the admin site's pages test MUST find a page for every part. The admin site's old addresses `/support-grants`, `/break-glass` and `/support-access` MUST redirect permanently to `/customer-data/requests`, `/customer-data/emergency` and `/customer-data/history`, and `/customer-data?tab=<part>` (`emergency`, `history`, `requests`) to `/customer-data/<part>`, keeping the rest of the query (the `admin` entry's `extraRedirects` in the site registry, the last three matched with `has`), so an old link lands on its part before anything renders.
+- **pane-ids**: the bare pane MUST be registered in `adminPanes.ts` and the topic in `adminTopics.ts` with the id `customer-data` (labeled "Customer Data Access", under Access), and `index.ts` MUST export it and the three part panes; each part MUST have its pane in `CUSTOMER_DATA_PANES` (a `Record` over the part ids, so a part without a pane does not compile), and the admin site's pages test MUST find a page for every part. The admin site's old addresses `/support-grants`, `/break-glass` and `/support-access` MUST redirect permanently to `/hub/customer-data/requests`, `/hub/customer-data/emergency` and `/hub/customer-data/history`, and `/customer-data?tab=<part>` (`emergency`, `history`, `requests`) to `/hub/customer-data/<part>`, keeping the rest of the query (the `admin` entry's `extraRedirects` in the site registry, the last three matched with `has`), so an old link lands on its part before anything renders.
 
 ### The topic and the route
 
@@ -106,7 +106,7 @@ Vectors are asserted in `src/__tests__/SupportAccessPane.test.tsx` and `SupportG
 | support-panes-014 | log-pane, pane-ids | The log pane with a grant id applied, and with none; the registries | Only that grant's reads, newest first, and nothing read before an id is applied; the `customer-data` id present in `adminPanes.ts` and `adminTopics.ts` with its three parts, alphabetical, and its overview, and every pane exported |
 | support-panes-015 | break-glass-form | The form open | It says a second factor is required, and refuses a missing reference |
 | support-panes-016 | operator-page | The bare pane; each part pane; a part's form with text typed in, then a navigation; View history on an ended request; Viewing history at `?access=<id>`, then a pasted id, then another address | The bare pane draws nothing; each part is titled with its label, says what the section is for and fetches only its own data; the form asks before the navigation and keeps its text on Stay; View history pushes `/customer-data/history?access=<id>`; Viewing history shows the access the router's address names, replaces the address with a pasted one and follows the router to another |
-| support-panes-017 | pane-ids | `/customer-data?tab=requests`, `?tab=emergency`, `?tab=history&access=<id>`; a part id with no pane or page | Each redirects permanently to `/customer-data/<part>` before anything renders, `access` kept; a part with no pane fails to compile, and one with no page fails the admin site's pages test |
+| support-panes-017 | pane-ids | `/customer-data?tab=requests`, `?tab=emergency`, `?tab=history&access=<id>`; a part id with no pane or page | Each redirects permanently to `/hub/customer-data/<part>` before anything renders, `access` kept; a part with no pane fails to compile, and one with no page fails the admin site's pages test |
 ## Edge Cases
 
 - **A lapsed request (MUST)**: a request undecided for seven days shows as ended ("Lapsed"), with no approve button.
@@ -214,6 +214,7 @@ The code is written. The panes hold no data rules (those are in the support clie
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 4.0.0 | 2026-12-05 | Mike Fullerton | The admin site's old addresses and ?tab= links redirect to the parts' addresses under the Hub Configuration workspace, /hub/customer-data/<part>. |
 | 3.0.1 | 2026-12-04 | Mike Fullerton | Feature flag keys renamed to <general>-<specific> (backend migration 0346) |
 | 3.0.0 | 2026-12-03 | Mike Fullerton | The operator's Customer Data Access parts are a topic list (subtopics) of their own pages instead of tabs; ?tab= links are forwarded. Each part says what the section is for; its forms ask before a navigation throws away typed text; Viewing history reads ?access= from the router; ?tab= links redirect on the server. |
 | 2.0.0 | 2026-12-02 | Mike Fullerton | The operator's three panes are one Customer Data Access page with three tabs, in plain words; the old routes redirect |

@@ -51,17 +51,18 @@ describe("site build fields", () => {
     expect(withRedirects).toEqual(["admin", "help", "personaregistry"]);
   });
 
-  // Each old support page lands on its own tab of Customer Data Access. Permanent: the old
-  // pages are gone for good.
+  // Each old support page lands on its own part of Customer Data Access, at the address the
+  // part has had under the Hub Configuration workspace since 2026-12-05, so no old link goes
+  // through a second redirect. Permanent: the old pages are gone for good.
   it("pins admin's exact redirect entries", () => {
     expect(SITE_BUILD.admin?.extraRedirects).toEqual([
-      { source: "/support-grants", destination: "/customer-data/requests", permanent: true },
-      { source: "/break-glass", destination: "/customer-data/emergency", permanent: true },
-      { source: "/support-access", destination: "/customer-data/history", permanent: true },
+      { source: "/support-grants", destination: "/hub/customer-data/requests", permanent: true },
+      { source: "/break-glass", destination: "/hub/customer-data/emergency", permanent: true },
+      { source: "/support-access", destination: "/hub/customer-data/history", permanent: true },
       ...["emergency", "history", "requests"].map((part) => ({
         source: "/customer-data",
         has: [{ type: "query", key: "tab", value: part }],
-        destination: `/customer-data/${part}`,
+        destination: `/hub/customer-data/${part}`,
         permanent: true,
       })),
     ]);
