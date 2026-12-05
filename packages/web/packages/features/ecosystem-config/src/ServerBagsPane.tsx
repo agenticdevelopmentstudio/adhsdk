@@ -12,6 +12,7 @@ import { Plus, Pencil, Trash2, TriangleAlert } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ecosystemServerBagsApi,
+  invalidateEcosystemServerBags,
   type EcosystemServerBag,
   type EcosystemServerBagCreate,
   type EcosystemServerBagUpdate,
@@ -65,7 +66,7 @@ function preview(value: unknown): string {
  * site's GLOBAL server-bags page. Arbitrary key → JSON config values this product's backend reads at
  * runtime. New/Edit dialog carries a JSON textarea (validated with JSON.parse); create = POST (409
  * on a duplicate key), edit = PUT (key immutable); the trash confirms via AlertModal. react-query
- * owns the list; every mutation invalidates the bags query key.
+ * owns the list; every mutation invalidates the bags' cached reads.
  */
 export function ServerBagsPane({
   ecosystemId,
@@ -79,7 +80,6 @@ export function ServerBagsPane({
   const queryClient = useQueryClient();
   // The key and loader live in first-read.ts, which the idle warmer reads too.
   const bagsRead = serverBagsQuery(ecosystemId);
-  const { queryKey } = bagsRead;
 
   const bagsQuery = useQuery({ ...bagsRead, enabled: !!ecosystemId });
 
@@ -87,19 +87,24 @@ export function ServerBagsPane({
   // and this report is the only way a read down here reaches it. See `useReportBusy`.
   useReportBusy(bagsQuery.isFetching);
 
+  // Every write refreshes this pane's read AND the admin console's read of the same rows (it lists
+  // the hub ecosystem's), through the one invalidation both sides share.
+  const refreshBags = (): Promise<void> =>
+    invalidateEcosystemServerBags(queryClient, ecosystemId!);
+
   const createMutation = useMutation({
     mutationFn: (body: EcosystemServerBagCreate) =>
       ecosystemServerBagsApi.create(ecosystemId!, body),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey }),
+    onSuccess: refreshBags,
   });
   const updateMutation = useMutation({
     mutationFn: ({ key, body }: { key: string; body: EcosystemServerBagUpdate }) =>
       ecosystemServerBagsApi.update(ecosystemId!, key, body),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey }),
+    onSuccess: refreshBags,
   });
   const deleteMutation = useMutation({
     mutationFn: (key: string) => ecosystemServerBagsApi.delete(ecosystemId!, key),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey }),
+    onSuccess: refreshBags,
   });
 
   const [filter, setFilter] = useState("");

@@ -6,8 +6,17 @@
 // Only the network is replaced: the system route (`../api/http`) and the hub ecosystem's flag
 // client (`@adh-sdk/data/ecosystem-config`).
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  renderHook,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 
 const { authedJson, authedRequest, listAllV1 } = vi.hoisted(() => ({
   authedJson: vi.fn(),
@@ -31,8 +40,20 @@ vi.mock("@adh-sdk/data/ecosystem-config", async (importOriginal) => ({
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 
+import {
+  adminEcosystemFeatureFlagsKey,
+  ecosystemFeatureFlagsKey,
+  invalidateEcosystemFeatureFlags,
+} from "@adh-sdk/data/ecosystem-config";
 import { FeatureFlagsPane } from "./FeatureFlagsPane";
-import { ADMIN_FLAGS_URL, type FlagScope } from "../api/admin";
+import {
+  ADMIN_FLAGS_URL,
+  useAdminFlags,
+  useCreateHubFlag,
+  useDeleteFlag,
+  useUpdateFlag,
+  type FlagScope,
+} from "../api/admin";
 
 const HUB = "00000000-0000-4000-8000-00000000a001";
 
@@ -474,5 +495,80 @@ describe("FeatureFlagsPane — the edit dialog's draft", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await screen.findByText("dark_theme");
     await waitFor(() => expect(isChecked("dark_theme")).toBe(true));
+  });
+});
+
+// The per-ecosystem Feature Flags pane (`@adh-sdk/ecosystem-config`) reads the hub ecosystem's flags
+// under a key of its own. The two pages edit the same rows, so a write on either has to reach the
+// other's entry.
+describe("the flag hooks — the per-ecosystem pane's key", () => {
+  const isInvalidated = (client: QueryClient, key: readonly unknown[]) =>
+    client.getQueryState(key)?.isInvalidated;
+
+  /** A client holding both lists, with no observer to refetch them. */
+  function seeded(): QueryClient {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    client.setQueryData(adminEcosystemFeatureFlagsKey(HUB), []);
+    client.setQueryData(ecosystemFeatureFlagsKey(HUB), []);
+    return client;
+  }
+
+  function withClient(client: QueryClient): (props: { children: ReactNode }) => ReactNode {
+    return ({ children }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+  }
+
+  it("the merged list is cached under the key the data tier spells for the hub ecosystem", async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const { result } = renderHook(() => useAdminFlags(), { wrapper: withClient(client) });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(client.getQueryData(adminEcosystemFeatureFlagsKey(HUB))).toHaveLength(FLAGS.length);
+    expect(adminEcosystemFeatureFlagsKey(HUB)).toEqual(["admin", "flags", HUB]);
+  });
+
+  it("a hub flag write invalidates the merged list and the per-ecosystem pane's", async () => {
+    const client = seeded();
+    const { result } = renderHook(() => useUpdateFlag(), { wrapper: withClient(client) });
+    await result.current.mutateAsync({
+      ref: { scope: "hub", key: "magic_link" },
+      changes: { enabled: true },
+    });
+    expect(isInvalidated(client, adminEcosystemFeatureFlagsKey(HUB))).toBe(true);
+    expect(isInvalidated(client, ecosystemFeatureFlagsKey(HUB))).toBe(true);
+  });
+
+  it("a hub flag create and a hub flag delete do the same", async () => {
+    for (const write of ["create", "delete"] as const) {
+      const client = seeded();
+      const { result } = renderHook(
+        () => ({ create: useCreateHubFlag(), remove: useDeleteFlag() }),
+        { wrapper: withClient(client) },
+      );
+      if (write === "create") {
+        await result.current.create.mutateAsync({ key: "new_flag", enabled: false, description: "" });
+      } else await result.current.remove.mutateAsync({ scope: "hub", key: "magic_link" });
+      expect(isInvalidated(client, adminEcosystemFeatureFlagsKey(HUB))).toBe(true);
+      expect(isInvalidated(client, ecosystemFeatureFlagsKey(HUB))).toBe(true);
+    }
+  });
+
+  it("a system flag write invalidates the merged list only", async () => {
+    const client = seeded();
+    const { result } = renderHook(() => useUpdateFlag(), { wrapper: withClient(client) });
+    await result.current.mutateAsync({ ref: { scope: "system", id: 1 }, changes: { enabled: true } });
+    expect(isInvalidated(client, adminEcosystemFeatureFlagsKey(HUB))).toBe(true);
+    expect(isInvalidated(client, ecosystemFeatureFlagsKey(HUB))).toBe(false);
+  });
+
+  it("the per-ecosystem pane's write for the hub ecosystem invalidates the merged list", async () => {
+    const client = seeded();
+    // What that pane runs after each of its writes.
+    await invalidateEcosystemFeatureFlags(client, HUB);
+    expect(isInvalidated(client, adminEcosystemFeatureFlagsKey(HUB))).toBe(true);
+  });
+
+  it("the per-ecosystem pane's write for another ecosystem leaves the merged list alone", async () => {
+    const client = seeded();
+    await invalidateEcosystemFeatureFlags(client, "11111111-1111-4111-8111-111111111111");
+    expect(isInvalidated(client, adminEcosystemFeatureFlagsKey(HUB))).toBe(false);
   });
 });

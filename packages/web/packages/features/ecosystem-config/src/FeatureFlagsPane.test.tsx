@@ -6,11 +6,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 
-vi.mock("@adh-sdk/data/ecosystem-config", () => ({
+// The client is replaced; the rest of the module (the cache keys and the invalidation every write
+// runs) is the real one.
+vi.mock("@adh-sdk/data/ecosystem-config", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@adh-sdk/data/ecosystem-config")>()),
   ecosystemFeatureFlagsApi: { get: vi.fn(), create: vi.fn(), update: vi.fn(), delete: vi.fn() },
 }));
 
 import {
+  adminEcosystemFeatureFlagsKey,
   ecosystemFeatureFlagsApi,
   type EcosystemFeatureFlag,
 } from "@adh-sdk/data/ecosystem-config";
@@ -41,8 +45,11 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-async function mount() {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+function newClient(): QueryClient {
+  return new QueryClient({ defaultOptions: { queries: { retry: false } } });
+}
+
+async function mount(client: QueryClient = newClient()) {
   render(
     <QueryClientProvider client={client}>
       <FeatureFlagsPane ecosystemId="eco-1" />
@@ -122,5 +129,22 @@ describe("FeatureFlagsPane (ecosystem) — sorting", () => {
     fireEvent.click(screen.getByRole("checkbox", { name: "Enabled — magic_link" }));
     await waitFor(() => expect(api.update).toHaveBeenCalledTimes(1));
     expect(api.update).toHaveBeenCalledWith("eco-1", "magic_link", { enabled: true });
+  });
+
+  // The admin console lists the hub ecosystem's flags under a key of its own. A write here goes
+  // stale there unless it invalidates that key too; another ecosystem's entry is left alone.
+  it("a write invalidates the admin console's list for this ecosystem, and no other", async () => {
+    api.update.mockResolvedValue(FLAGS[1]!);
+    const client = newClient();
+    client.setQueryData(adminEcosystemFeatureFlagsKey("eco-1"), []);
+    client.setQueryData(adminEcosystemFeatureFlagsKey("eco-2"), []);
+    await mount(client);
+    fireEvent.click(screen.getByRole("checkbox", { name: "Enabled — magic_link" }));
+    await waitFor(() =>
+      expect(client.getQueryState(adminEcosystemFeatureFlagsKey("eco-1"))?.isInvalidated).toBe(true),
+    );
+    expect(client.getQueryState(adminEcosystemFeatureFlagsKey("eco-2"))?.isInvalidated).toBe(false);
+    // Its own read is refetched as before: once on mount, once after the write.
+    await waitFor(() => expect(api.get).toHaveBeenCalledTimes(2));
   });
 });

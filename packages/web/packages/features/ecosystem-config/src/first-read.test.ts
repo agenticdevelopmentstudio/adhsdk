@@ -5,9 +5,12 @@
 // ecosystem, and never throw on a failing loader.
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@adh-sdk/data/ecosystem-config", () => {
+// The clients are replaced; the rest of the module (the cache keys `first-read.ts` builds its
+// queries from) is the real one.
+vi.mock("@adh-sdk/data/ecosystem-config", async (importOriginal) => {
   const sync = { get: vi.fn() };
   return {
+    ...(await importOriginal<typeof import("@adh-sdk/data/ecosystem-config")>()),
     clientAuthApi: { ecosystem: vi.fn() },
     ecosystemFeatureFlagsApi: { get: vi.fn() },
     ecosystemServerBagsApi: { get: vi.fn() },

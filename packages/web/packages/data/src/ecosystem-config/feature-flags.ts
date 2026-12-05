@@ -11,6 +11,7 @@
 // ecosystems/wire.ts), because a generic data client must not take a dependency on adh's
 // generated product vocabulary.
 
+import type { QueryClient } from "@tanstack/react-query";
 import { authedJson, authedRequest, listAllV1, unixToIso, withV1Query } from "../http";
 import { enc, sortByText } from "../client-helpers";
 
@@ -89,3 +90,46 @@ export const ecosystemFeatureFlagsApi = {
     await authedRequest(withV1Query(`${BASE}/${enc(key)}`, { ecosystem: ecoId }), { method: "DELETE" });
   },
 };
+
+// ── Cache keys ───────────────────────────────────────────────────────────────
+//
+// Two packages above this one cache rows of an ecosystem's flag table: the per-ecosystem Feature
+// flags pane (`features/ecosystem-config`), and the admin console's merged flag list
+// (`features/adh-admin`), which holds the hub ecosystem's flags beside the system ones. Neither may
+// import the other, so both keys are spelled here and a write from either side refreshes both
+// through {@link invalidateEcosystemFeatureFlags}.
+
+/** The key the per-ecosystem Feature flags pane reads one ecosystem's flags under. */
+export type EcosystemFeatureFlagsKey = readonly ["ecosystem-feature-flags", string | undefined];
+
+/** The per-ecosystem Feature flags pane's key; see {@link EcosystemFeatureFlagsKey}. */
+export function ecosystemFeatureFlagsKey(ecosystemId: string | undefined): EcosystemFeatureFlagsKey {
+  return ["ecosystem-feature-flags", ecosystemId];
+}
+
+/**
+ * The key of the admin console's flag list that holds one ecosystem's flags. Its head stays
+ * `admin`, which `NEVER_PERSISTED_QUERY_PREFIXES` keeps out of the persisted cache; the pane's own
+ * head is persisted, so the admin list must never be keyed under it.
+ */
+export type AdminEcosystemFeatureFlagsKey = readonly ["admin", "flags", string];
+
+/** The admin console's flag-list key; see {@link AdminEcosystemFeatureFlagsKey}. */
+export function adminEcosystemFeatureFlagsKey(ecosystemId: string): AdminEcosystemFeatureFlagsKey {
+  return ["admin", "flags", ecosystemId];
+}
+
+/**
+ * Refresh every cached read of one ecosystem's flags after a write to them: the per-ecosystem
+ * pane's, and the admin console's list for that ecosystem (cached for the hub ecosystem only, so
+ * for any other id the second invalidation matches nothing).
+ */
+export async function invalidateEcosystemFeatureFlags(
+  client: QueryClient,
+  ecosystemId: string,
+): Promise<void> {
+  await Promise.all([
+    client.invalidateQueries({ queryKey: ecosystemFeatureFlagsKey(ecosystemId) }),
+    client.invalidateQueries({ queryKey: adminEcosystemFeatureFlagsKey(ecosystemId) }),
+  ]);
+}

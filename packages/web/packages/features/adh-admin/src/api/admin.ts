@@ -5,6 +5,7 @@ import {
   useQuery,
   useMutation,
   useQueryClient,
+  type QueryClient,
   type UseMutationResult,
   type UseQueryResult,
 } from "@tanstack/react-query";
@@ -19,8 +20,13 @@ import {
 } from "./http";
 import { v1Id } from "@adh-sdk/data";
 import {
+  adminEcosystemFeatureFlagsKey,
+  adminEcosystemServerBagsKey,
   ecosystemFeatureFlagsApi,
   ecosystemServerBagsApi,
+  invalidateEcosystemFeatureFlags,
+  invalidateEcosystemServerBags,
+  type AdminEcosystemFeatureFlagsKey,
   type EcosystemServerBag,
 } from "@adh-sdk/data/ecosystem-config";
 import { fetchMemberships, type UserEcosystem } from "./memberships";
@@ -494,9 +500,30 @@ function toFlag(w: FlagWire): FeatureFlag {
  */
 export const ADMIN_FLAGS_URL = "/api/v1/feature_flags?current=true";
 
+/**
+ * The merged list's cache key. It holds the hub ecosystem's flags, which the per-ecosystem Feature
+ * Flags pane (`@adh-sdk/ecosystem-config`) also reads and writes, under a key of its own. So the
+ * key is spelled in the data tier both packages import, carrying the hub id, and a write on either
+ * page reaches the other's entry. `["admin", "flags"]` is still a prefix of it.
+ */
+function adminFlagsKey(): AdminEcosystemFeatureFlagsKey {
+  return adminEcosystemFeatureFlagsKey(HUB_ECOSYSTEM_ID);
+}
+
+/**
+ * Refresh what a flag write changed, and the ONE place the flag hooks invalidate. A hub write
+ * changed the hub ecosystem's table, so it refreshes the merged list and the per-ecosystem pane's
+ * read of the hub ecosystem together; a system write changed only the merged list.
+ */
+function invalidateFlags(qc: QueryClient, scope: FlagScope): Promise<void> {
+  return scope === "hub"
+    ? invalidateEcosystemFeatureFlags(qc, HUB_ECOSYSTEM_ID)
+    : qc.invalidateQueries({ queryKey: adminFlagsKey() });
+}
+
 export function useAdminFlags() {
   return useQuery({
-    queryKey: ["admin", "flags"],
+    queryKey: adminFlagsKey(),
     queryFn: async (): Promise<FeatureFlag[]> =>
       (await listAllV1<FlagWire>(ADMIN_FLAGS_URL)).map(toFlag),
   });
@@ -512,7 +539,7 @@ export function useCreateFlag() {
           body: JSON.stringify(data),
         }),
       ),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["admin", "flags"] }),
+    onSuccess: () => invalidateFlags(qc, "system"),
   });
 }
 
@@ -521,8 +548,8 @@ export function useCreateFlag() {
  * {@link updateAdminFlag} and {@link deleteAdminFlag} use for it. The three fields are picked out
  * by name so nothing else a caller put on the body (an `ecosystem` of its own, say) can re-aim the
  * write. The key is unique across both scopes, and the ecosystem route answers 409 for one a
- * system flag holds. Both scopes are one list under one cache key, so this invalidates the same
- * key the system create does.
+ * system flag holds. Both scopes are one list under one cache key, so this refreshes the key the
+ * system create does, and with it the per-ecosystem pane's read of the hub ecosystem.
  */
 export function useCreateHubFlag() {
   const qc = useQueryClient();
@@ -530,7 +557,7 @@ export function useCreateHubFlag() {
     mutationFn: async ({ key, enabled, description }: CreateFlagBody): Promise<void> => {
       await ecosystemFeatureFlagsApi.create(HUB_ECOSYSTEM_ID, { key, enabled, description });
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["admin", "flags"] }),
+    onSuccess: () => invalidateFlags(qc, "hub"),
   });
 }
 
@@ -569,7 +596,7 @@ export function useUpdateFlag() {
   return useMutation({
     mutationFn: ({ ref, changes }: { ref: FlagRef; changes: UpdateFlagBody }) =>
       updateAdminFlag(ref, changes),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["admin", "flags"] }),
+    onSuccess: (_data, { ref }) => invalidateFlags(qc, ref.scope),
   });
 }
 
@@ -577,7 +604,7 @@ export function useDeleteFlag() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (ref: FlagRef) => deleteAdminFlag(ref),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["admin", "flags"] }),
+    onSuccess: (_data, ref) => invalidateFlags(qc, ref.scope),
   });
 }
 
@@ -615,8 +642,24 @@ export type BagStore = "system" | "hub";
  * to invalidate a key of its own spelling (`server-bags`) that no query was cached under, so the
  * list went stale after a delete; every reader and writer takes the key from here instead.
  */
-export function serverBagsKey(store: BagStore): readonly ["admin", "server-bag", BagStore] {
-  return ["admin", "server-bag", store];
+export function serverBagsKey(store: BagStore): readonly ["admin", "server-bag", string] {
+  // The hub store's key is spelled in the data tier and carries the hub id: the per-ecosystem
+  // Server Bags pane (`@adh-sdk/ecosystem-config`) reads and writes the same rows under a key of
+  // its own, and that shared spelling is how a write on either page reaches the other's entry.
+  return store === "hub"
+    ? adminEcosystemServerBagsKey(HUB_ECOSYSTEM_ID)
+    : ["admin", "server-bag", "system"];
+}
+
+/**
+ * Refresh what a bag write changed, and the ONE place the bag hooks invalidate. A hub write
+ * refreshes this console's hub list and the per-ecosystem pane's read of the hub ecosystem
+ * together; a system write changed only the global list.
+ */
+function invalidateBags(qc: QueryClient, store: BagStore): Promise<void> {
+  return store === "hub"
+    ? invalidateEcosystemServerBags(qc, HUB_ECOSYSTEM_ID)
+    : qc.invalidateQueries({ queryKey: serverBagsKey(store) });
 }
 
 /** The create body: `key` + `value` required, `description` optional. */
@@ -684,7 +727,7 @@ export function useCreateBag(store: BagStore) {
         }),
       );
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: serverBagsKey(store) }),
+    onSuccess: () => invalidateBags(qc, store),
   });
 }
 
@@ -706,7 +749,7 @@ export function useUpdateBag(store: BagStore) {
         }),
       );
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: serverBagsKey(store) }),
+    onSuccess: () => invalidateBags(qc, store),
   });
 }
 
@@ -717,7 +760,7 @@ export function useDeleteBag(store: BagStore) {
       store === "hub"
         ? ecosystemServerBagsApi.delete(HUB_ECOSYSTEM_ID, key)
         : authedRequest(`/api/v1/server_bag/${encodeURIComponent(key)}`, { method: "DELETE" }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: serverBagsKey(store) }),
+    onSuccess: () => invalidateBags(qc, store),
   });
 }
 

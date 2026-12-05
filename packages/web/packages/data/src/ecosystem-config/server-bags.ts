@@ -10,6 +10,7 @@
 //
 // Hand-written wire types, for the reason feature-flags.ts states.
 
+import type { QueryClient } from "@tanstack/react-query";
 import { authedJson, authedRequest, listAllV1, unixToIso, withV1Query } from "../http";
 import { enc, sortByText } from "../client-helpers";
 
@@ -88,3 +89,40 @@ export const ecosystemServerBagsApi = {
     await authedRequest(withV1Query(`${BASE}/${enc(key)}`, { ecosystem: ecoId }), { method: "DELETE" });
   },
 };
+
+// ── Cache keys ───────────────────────────────────────────────────────────────
+//
+// The same split as feature-flags.ts: the per-ecosystem Server bags pane and the admin console's
+// hub store both cache an ecosystem's bags, neither may import the other, so both keys are spelled
+// here and a write from either side refreshes both through {@link invalidateEcosystemServerBags}.
+
+/** The key the per-ecosystem Server bags pane reads one ecosystem's bags under. */
+export type EcosystemServerBagsKey = readonly ["ecosystem-server-bags", string | undefined];
+
+/** The per-ecosystem Server bags pane's key; see {@link EcosystemServerBagsKey}. */
+export function ecosystemServerBagsKey(ecosystemId: string | undefined): EcosystemServerBagsKey {
+  return ["ecosystem-server-bags", ecosystemId];
+}
+
+/** The key the admin console reads one ecosystem's bags under (it does so for the hub's only). */
+export type AdminEcosystemServerBagsKey = readonly ["admin", "server-bag", string];
+
+/** The admin console's key for an ecosystem's bags; see {@link AdminEcosystemServerBagsKey}. */
+export function adminEcosystemServerBagsKey(ecosystemId: string): AdminEcosystemServerBagsKey {
+  return ["admin", "server-bag", ecosystemId];
+}
+
+/**
+ * Refresh every cached read of one ecosystem's bags after a write to them: the per-ecosystem
+ * pane's, and the admin console's (cached for the hub ecosystem only, so for any other id the
+ * second invalidation matches nothing).
+ */
+export async function invalidateEcosystemServerBags(
+  client: QueryClient,
+  ecosystemId: string,
+): Promise<void> {
+  await Promise.all([
+    client.invalidateQueries({ queryKey: ecosystemServerBagsKey(ecosystemId) }),
+    client.invalidateQueries({ queryKey: adminEcosystemServerBagsKey(ecosystemId) }),
+  ]);
+}

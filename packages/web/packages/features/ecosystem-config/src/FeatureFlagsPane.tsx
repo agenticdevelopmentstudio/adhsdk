@@ -13,6 +13,7 @@ import { Plus, Pencil, Trash2, TriangleAlert } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ecosystemFeatureFlagsApi,
+  invalidateEcosystemFeatureFlags,
   type EcosystemFeatureFlag,
   type EcosystemFeatureFlagCreate,
   type EcosystemFeatureFlagUpdate,
@@ -64,7 +65,7 @@ const stateLabel = (flag: EcosystemFeatureFlag): string => (flag.enabled ? "Enab
  * site's GLOBAL feature-flags page. Named on/off toggles this product's apps read: a row's checkbox
  * writes the toggle straight through (update by key); the pencil opens a create/edit dialog (create
  * = POST with a 409 on a duplicate key; edit = PUT, key immutable); the trash confirms via
- * AlertModal. react-query owns the list; every mutation invalidates the flags query key.
+ * AlertModal. react-query owns the list; every mutation invalidates the flags' cached reads.
  */
 export function FeatureFlagsPane({
   ecosystemId,
@@ -78,7 +79,6 @@ export function FeatureFlagsPane({
   const queryClient = useQueryClient();
   // The key and loader live in first-read.ts, which the idle warmer reads too.
   const flagsRead = featureFlagsQuery(ecosystemId);
-  const { queryKey } = flagsRead;
 
   const flagsQuery = useQuery({ ...flagsRead, enabled: !!ecosystemId });
 
@@ -88,19 +88,24 @@ export function FeatureFlagsPane({
   // revisit.
   useReportBusy(flagsQuery.isFetching);
 
+  // Every write refreshes this pane's read AND the admin console's read of the same rows (it lists
+  // the hub ecosystem's), through the one invalidation both sides share.
+  const refreshFlags = (): Promise<void> =>
+    invalidateEcosystemFeatureFlags(queryClient, ecosystemId!);
+
   const createMutation = useMutation({
     mutationFn: (body: EcosystemFeatureFlagCreate) =>
       ecosystemFeatureFlagsApi.create(ecosystemId!, body),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey }),
+    onSuccess: refreshFlags,
   });
   const updateMutation = useMutation({
     mutationFn: ({ key, body }: { key: string; body: EcosystemFeatureFlagUpdate }) =>
       ecosystemFeatureFlagsApi.update(ecosystemId!, key, body),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey }),
+    onSuccess: refreshFlags,
   });
   const deleteMutation = useMutation({
     mutationFn: (key: string) => ecosystemFeatureFlagsApi.delete(ecosystemId!, key),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey }),
+    onSuccess: refreshFlags,
   });
 
   const [creating, setCreating] = useState(false);

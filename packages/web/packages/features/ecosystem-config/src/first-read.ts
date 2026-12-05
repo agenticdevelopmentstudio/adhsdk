@@ -15,10 +15,14 @@ import {
 import {
   clientAuthApi,
   ecosystemFeatureFlagsApi,
+  ecosystemFeatureFlagsKey,
   ecosystemServerBagsApi,
+  ecosystemServerBagsKey,
   syncTablesApi,
   type EcosystemFeatureFlag,
+  type EcosystemFeatureFlagsKey,
   type EcosystemServerBag,
+  type EcosystemServerBagsKey,
   type SyncTableEnrollment,
   type SyncTablesFamily,
 } from "@adh-sdk/data/ecosystem-config";
@@ -28,22 +32,24 @@ import { PRODUCT_SITE_KEY, productSiteApi } from "@adh-sdk/data/product-sites";
  *  reads the same entry for the providers and the ecosystem's settings. */
 export const ECOSYSTEM_CLIENT_AUTH_KEY = "ecosystem-client-auth";
 
-/** Feature flags: the query the pane reads (and invalidates after every write). */
+/** Feature flags: the query the pane reads. The key is spelled in `@adh-sdk/data/ecosystem-config`,
+ *  beside the invalidation every write runs. */
 export function featureFlagsQuery(
   ecosystemId: string | undefined,
-): FirstReadQuery<EcosystemFeatureFlag[], readonly ["ecosystem-feature-flags", string | undefined]> {
+): FirstReadQuery<EcosystemFeatureFlag[], EcosystemFeatureFlagsKey> {
   return {
-    queryKey: ["ecosystem-feature-flags", ecosystemId] as const,
+    queryKey: ecosystemFeatureFlagsKey(ecosystemId),
     queryFn: () => ecosystemFeatureFlagsApi.get(ecosystemId!),
   };
 }
 
-/** Server bags: the query the pane reads (and invalidates after every write). */
+/** Server bags: the query the pane reads. The key is spelled in `@adh-sdk/data/ecosystem-config`,
+ *  beside the invalidation every write runs. */
 export function serverBagsQuery(
   ecosystemId: string | undefined,
-): FirstReadQuery<EcosystemServerBag[], readonly ["ecosystem-server-bags", string | undefined]> {
+): FirstReadQuery<EcosystemServerBag[], EcosystemServerBagsKey> {
   return {
-    queryKey: ["ecosystem-server-bags", ecosystemId] as const,
+    queryKey: ecosystemServerBagsKey(ecosystemId),
     queryFn: () => ecosystemServerBagsApi.get(ecosystemId!),
   };
 }

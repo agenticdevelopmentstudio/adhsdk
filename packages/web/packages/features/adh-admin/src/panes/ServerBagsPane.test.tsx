@@ -35,7 +35,13 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 
 import { ServerBagsPane } from "./ServerBagsPane";
 import {
+  adminEcosystemServerBagsKey,
+  ecosystemServerBagsKey,
+  invalidateEcosystemServerBags,
+} from "@adh-sdk/data/ecosystem-config";
+import {
   serverBagsKey,
+  useDeleteBag,
   useUpdateBag,
   type BagStore,
   type ServerBag,
@@ -284,7 +290,10 @@ describe("ServerBagsPane — the cache", () => {
   // which list to refresh.
   it("the two stores are cached under different keys", async () => {
     expect(serverBagsKey("system")).toEqual(["admin", "server-bag", "system"]);
-    expect(serverBagsKey("hub")).toEqual(["admin", "server-bag", "hub"]);
+    // The hub store's key carries the hub id: the data tier spells it, so the per-ecosystem pane's
+    // writes can reach it (see "the per-ecosystem pane's key" below).
+    expect(serverBagsKey("hub")).toEqual(["admin", "server-bag", HUB]);
+    expect(serverBagsKey("hub")).toEqual(adminEcosystemServerBagsKey(HUB));
 
     // Both panes on ONE client, as the console has them.
     const client = newClient();
@@ -306,5 +315,56 @@ describe("ServerBagsPane — the cache", () => {
     for (const store of STORES) {
       expect(client.getQueryState(serverBagsKey(store))?.status).toBe("success");
     }
+  });
+
+  // The per-ecosystem Server Bags pane (`@adh-sdk/ecosystem-config`) reads the hub ecosystem's bags
+  // under a key of its own. The two pages edit the same rows, so a write on either has to reach
+  // the other's entry.
+  describe("the per-ecosystem pane's key", () => {
+    const isInvalidated = (client: QueryClient, key: readonly unknown[]) =>
+      client.getQueryState(key)?.isInvalidated;
+
+    /** A client holding all three lists, with no observer to refetch them. */
+    function seeded(): QueryClient {
+      const client = newClient();
+      client.setQueryData(serverBagsKey("system"), []);
+      client.setQueryData(serverBagsKey("hub"), []);
+      client.setQueryData(ecosystemServerBagsKey(HUB), []);
+      return client;
+    }
+
+    it("a hub write invalidates the hub list and the per-ecosystem pane's, never the system list", async () => {
+      const client = seeded();
+      const { result } = renderHook(() => useDeleteBag("hub"), { wrapper: withClient(client) });
+      await result.current.mutateAsync("hub.one");
+      expect(isInvalidated(client, serverBagsKey("hub"))).toBe(true);
+      expect(isInvalidated(client, ecosystemServerBagsKey(HUB))).toBe(true);
+      expect(isInvalidated(client, serverBagsKey("system"))).toBe(false);
+    });
+
+    it("a system write invalidates the system list only", async () => {
+      const client = seeded();
+      const { result } = renderHook(() => useDeleteBag("system"), { wrapper: withClient(client) });
+      await result.current.mutateAsync("sys.one");
+      expect(isInvalidated(client, serverBagsKey("system"))).toBe(true);
+      expect(isInvalidated(client, serverBagsKey("hub"))).toBe(false);
+      expect(isInvalidated(client, ecosystemServerBagsKey(HUB))).toBe(false);
+    });
+
+    it("the per-ecosystem pane's write for the hub ecosystem invalidates the hub list", async () => {
+      const client = seeded();
+      // What that pane runs after each of its writes.
+      await invalidateEcosystemServerBags(client, HUB);
+      expect(isInvalidated(client, serverBagsKey("hub"))).toBe(true);
+      expect(isInvalidated(client, ecosystemServerBagsKey(HUB))).toBe(true);
+      expect(isInvalidated(client, serverBagsKey("system"))).toBe(false);
+    });
+
+    it("the per-ecosystem pane's write for another ecosystem leaves the hub list alone", async () => {
+      const client = seeded();
+      await invalidateEcosystemServerBags(client, "11111111-1111-4111-8111-111111111111");
+      expect(isInvalidated(client, serverBagsKey("hub"))).toBe(false);
+      expect(isInvalidated(client, serverBagsKey("system"))).toBe(false);
+    });
   });
 });
