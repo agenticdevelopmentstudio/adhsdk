@@ -885,6 +885,13 @@
   outline-offset: 2px;
 }
 
+/* The link mode (AvatarMenu's `accountHref`): the name + avatar are the whole control, so the
+   link takes all four corners and the same inset on both sides. */
+.adh-avatar-split__home--whole {
+  border-radius: 0.5rem;
+  padding-right: 0.625rem;
+}
+
 /* A long handle must not push the bar's other controls off a phone: cap and ellipsize. */
 .adh-avatar-split__name {
   max-width: 9rem;

@@ -171,3 +171,55 @@ describe("AvatarMenu", () => {
     );
   });
 });
+
+// The link mode: a host whose account pages hold Settings and Sign out themselves (the admin
+// console's /me) hands in `accountHref`, and the control is one link there with no menu.
+describe("AvatarMenu with accountHref", () => {
+  const rows = { onSettings: vi.fn(), onLogout: vi.fn(), onDebugOptions: vi.fn(), profileHref: "/p" };
+
+  it("is one link to the account's page, still showing the name and the avatar", () => {
+    const { container } = render(<AvatarMenu user={user} accountHref="/me" {...rows} />);
+    const link = screen.getByRole("link", { name: "Your account (Mike)" });
+    expect(link.getAttribute("href")).toBe("/me");
+    expect(link).toHaveTextContent("Mike");
+    expect(link.querySelector(".adh-avatar-menu-trigger__avatar-wrap")).not.toBeNull();
+    // The one link is the whole control: no second link (the split's Home half) beside it.
+    expect(container.querySelectorAll("a")).toHaveLength(1);
+  });
+
+  it("has no menu trigger and no menu semantics at all", () => {
+    const { container } = render(<AvatarMenu user={user} accountHref="/me" {...rows} />);
+    expect(screen.queryByRole("button")).toBeNull();
+    expect(container.querySelector("[aria-haspopup]")).toBeNull();
+    expect(container.querySelector("[aria-expanded]")).toBeNull();
+  });
+
+  it("opens nothing when clicked: no menu, no rows, anywhere in the document", () => {
+    render(<AvatarMenu user={user} accountHref="/me" {...rows} />);
+    fireEvent.click(screen.getByRole("link", { name: "Your account (Mike)" }));
+    expect(document.querySelector('[role="menu"]')).toBeNull();
+    expect(document.querySelector('[role="menuitem"]')).toBeNull();
+    for (const row of ["Home", "Profile", "User Settings", "Debug Options", "Log out"]) {
+      expect(screen.queryByText(row)).toBeNull();
+    }
+    expect(rows.onLogout).not.toHaveBeenCalled();
+    expect(rows.onSettings).not.toHaveBeenCalled();
+  });
+
+  it("goes where it is told, not Home: the href is accountHref whatever homeHref says", () => {
+    render(<AvatarMenu user={user} accountHref="/me" homeHref="https://agenticdeveloperhub.com/home" />);
+    expect(screen.getAllByRole("link").map((a) => a.getAttribute("href"))).toEqual(["/me"]);
+  });
+
+  it("labels the link with the slug when no personal name is known", () => {
+    render(<AvatarMenu user={{ name: "mikefullerton", slug: "mikefullerton" }} accountHref="/me" />);
+    expect(screen.getByRole("link", { name: "Your account (mikefullerton)" })).toHaveTextContent("mikefullerton");
+  });
+
+  it("without accountHref is still the split with its menu", async () => {
+    render(<AvatarMenu user={user} onLogout={vi.fn()} />);
+    expect(screen.queryByRole("link", { name: /^Your account/ })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Open Mike Fullerton menu" }));
+    expect(await screen.findByText("Log out")).toBeInTheDocument();
+  });
+});
