@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  createElement,
   useState,
   useEffect,
   useMemo,
@@ -21,6 +22,7 @@ import { Select } from "@adh-sdk/ui/components/select";
 import { Switch } from "@adh-sdk/ui/components/switch";
 import { Separator } from "@adh-sdk/ui/components/separator";
 import { Disclosure } from "@adh-sdk/ui/components/disclosure";
+import { ErrorText } from "@adh-sdk/ui/components/error-text";
 import { SectionHeader } from "@adh-sdk/ui/blocks/section-header";
 import { Field } from "@adh-sdk/ui/blocks/field";
 import { railLinkVariants } from "@adh-sdk/ui/lib/nav-rail";
@@ -30,6 +32,7 @@ import { ConfirmDialog } from "../components/ConfirmDialog";
 import { AlertModal } from "@adh-sdk/ui/components/alert-modal";
 import { UnsavedChangesGuard } from "@adh-sdk/ui/components/unsaved-changes-guard";
 import {
+  ADMIN_CONSOLE_CLIENT_SLUG,
   useProviders,
   useClients,
   useCreateClient,
@@ -43,6 +46,7 @@ import {
   useUnlinkProvider,
   useAuthMethods,
   useUpdateAuthMethod,
+  type AuthSide,
   type ClientShowResponse,
   type ProviderTemplate,
 } from "../api/auth-config";
@@ -194,7 +198,27 @@ interface AuthSnapshot {
 const TOPICS = [{ id: "oauth", label: "OAuth" }] as const;
 type TopicId = (typeof TOPICS)[number]["id"];
 
-export function AuthenticationPane({ help }: { help?: ReactNode } = {}): ReactElement {
+/** A read that ended in an error with nothing to show for it. A refetch that fails over data
+ *  already on screen is not a failed load: the pane keeps what it has. */
+function loadFailure(q: { data?: unknown; error?: unknown }): string | null {
+  if (q.error == null || q.data !== undefined) return null;
+  return q.error instanceof Error ? q.error.message : String(q.error);
+}
+
+/**
+ * The authentication settings of one side (D4 of the admin-workspaces phase 2 design).
+ * `side="console"` is Admin Configuration's half: the console's own entry point, read-only, and
+ * the sign-in methods linked to it. `side="hub"` is Hub Configuration's half: every other entry
+ * point, and the identity providers. The side narrows the entry points the snapshot holds, and
+ * the one save follows from the snapshot, so neither side can write the other's rows.
+ */
+export function AuthenticationPane({
+  side,
+  help,
+}: {
+  side: AuthSide;
+  help?: ReactNode;
+}): ReactElement {
   const router = useRouter();
   const providersQ = useProviders();
   const clientsQ = useClients();
@@ -202,13 +226,19 @@ export function AuthenticationPane({ help }: { help?: ReactNode } = {}): ReactEl
   const templatesQ = useProviderTemplates();
   const qc = useQueryClient();
 
-  const externalClients = useMemo(
-    () => clientsQ.data?.filter((c) => !c.is_internal) ?? [],
-    [clientsQ.data],
-  );
+  // The entry points this side holds. Everything below — the detail queries (indexed parallel
+  // to this list), the snapshot, the provider cards' checkboxes and the save — is built from it.
+  // The console's client is looked up in the UNFILTERED list: whether its live row is marked
+  // internal is not something code settles, and that filter must not be able to empty this topic.
+  const listedClients = useMemo(() => {
+    const all = clientsQ.data ?? [];
+    return side === "console"
+      ? all.filter((c) => c.slug === ADMIN_CONSOLE_CLIENT_SLUG)
+      : all.filter((c) => !c.is_internal && c.slug !== ADMIN_CONSOLE_CLIENT_SLUG);
+  }, [clientsQ.data, side]);
 
   const clientDetailsQueries = useQueries({
-    queries: externalClients.map((c) => ({
+    queries: listedClients.map((c) => ({
       queryKey: ["admin", "oauth", "clients", c.slug],
       queryFn: () =>
         authedJson<ClientShowResponse>(`/api/v1/oauth/clients/${c.slug}`),
@@ -222,8 +252,17 @@ export function AuthenticationPane({ help }: { help?: ReactNode } = {}): ReactEl
     !templatesQ.isLoading &&
     clientDetailsQueries.every((q) => !q.isLoading);
 
+  // Provider templates are left out on purpose: they only feed "+ Add provider", which already
+  // disables itself without them.
+  const loadError =
+    loadFailure(clientsQ) ??
+    loadFailure(providersQ) ??
+    loadFailure(methodsQ) ??
+    clientDetailsQueries.map(loadFailure).find((message) => message !== null) ??
+    null;
+
   const buildSnapshot = useCallback((): AuthSnapshot => {
-    const eps: EntryPointDraft[] = externalClients.map((c) => ({
+    const eps: EntryPointDraft[] = listedClients.map((c) => ({
       localId: c.slug,
       originalSlug: c.slug,
       slug: c.slug,
@@ -237,7 +276,7 @@ export function AuthenticationPane({ help }: { help?: ReactNode } = {}): ReactEl
       const enabledForEntryPoint: Record<string, boolean> = {};
       for (const ep of eps) {
         if (!ep.originalSlug) continue;
-        const i = externalClients.findIndex((c) => c.slug === ep.originalSlug);
+        const i = listedClients.findIndex((c) => c.slug === ep.originalSlug);
         const linked =
           clientDetailsQueries[i]?.data?.providers.some(
             (lp) => lp.slug === p.slug,
@@ -261,7 +300,7 @@ export function AuthenticationPane({ help }: { help?: ReactNode } = {}): ReactEl
     });
 
     return { entryPoints: eps, providers: provs };
-  }, [externalClients, providersQ.data, methodsQ.data, clientDetailsQueries]);
+  }, [listedClients, providersQ.data, methodsQ.data, clientDetailsQueries]);
 
   const [snapshot, setSnapshot] = useState<AuthSnapshot | null>(null);
   const [isDirty, setIsDirty] = useState(false);
@@ -271,10 +310,12 @@ export function AuthenticationPane({ help }: { help?: ReactNode } = {}): ReactEl
   const [discardOpen, setDiscardOpen] = useState(false);
 
   useEffect(() => {
-    if (allLoaded && snapshot === null) {
+    // A failed read is "not loading" too, so without the second check a snapshot would be built
+    // from the holes it left: entry points with no links, or no entry points at all.
+    if (allLoaded && loadError === null && snapshot === null) {
       setSnapshot(buildSnapshot());
     }
-  }, [allLoaded, snapshot, buildSnapshot]);
+  }, [allLoaded, loadError, snapshot, buildSnapshot]);
 
   function markDirty() {
     setIsDirty(true);
@@ -420,118 +461,123 @@ export function AuthenticationPane({ help }: { help?: ReactNode } = {}): ReactEl
     setSaveError(null);
 
     try {
-      const origEntryPoints = externalClients;
+      const origEntryPoints = listedClients;
       const origProviders = providersQ.data ?? [];
 
-      for (const ep of snapshot.entryPoints) {
-        if (ep.status === "deleted" && ep.originalSlug) {
-          await deleteClient.mutateAsync(ep.originalSlug);
-        }
-      }
-      for (const p of snapshot.providers) {
-        if (p.status === "deleted" && p.originalSlug) {
-          await deleteProvider.mutateAsync(p.originalSlug);
-        }
-      }
-
-      for (const ep of snapshot.entryPoints) {
-        if (ep.status === "new") {
-          const slug = ep.slug.trim();
-          const origins = normalizeOrigins(ep.origins);
-          if (!slug || !ep.name.trim() || origins.length === 0) continue;
-          await createClient.mutateAsync({
-            slug,
-            name: ep.name.trim(),
-            allowed_return_origins: origins,
-            default_ecosystem_id: slug,
-          });
-        }
-      }
-      for (const p of snapshot.providers) {
-        if (p.status === "new") {
-          const slug = p.slug.trim();
-          if (
-            !p.templateSlug ||
-            !slug ||
-            !p.clientId.trim() ||
-            !p.clientSecret.trim()
-          ) {
-            continue;
+      // The console side's only writes are the link and unlink calls at the end. It renders no
+      // control that edits what these steps diff, and this check holds that even if one is
+      // added: clients, providers and the global switches are Hub Configuration's to write.
+      if (side === "hub") {
+        for (const ep of snapshot.entryPoints) {
+          if (ep.status === "deleted" && ep.originalSlug) {
+            await deleteClient.mutateAsync(ep.originalSlug);
           }
-          const template = templatesQ.data?.templates[p.templateSlug];
-          await createProvider.mutateAsync({
-            template_slug: p.templateSlug,
-            slug,
-            client_id: p.clientId.trim(),
-            client_secret: p.clientSecret.trim(),
-            ...(template?.identity_mapping.client_secret_jwt
-              ? { identity_mapping: withSecretJwt(template.identity_mapping, p.secretJwt) }
-              : {}),
-          });
         }
-      }
-
-      for (const ep of snapshot.entryPoints) {
-        if (ep.status !== "existing" || !ep.originalSlug) continue;
-        const orig = origEntryPoints.find((c) => c.slug === ep.originalSlug);
-        if (!orig) continue;
-        const slugChanged = orig.slug !== ep.slug.trim() && ep.slug.trim() !== "";
-        const nameChanged = orig.name !== ep.name.trim();
-        const parsedOrigins = normalizeOrigins(ep.origins);
-        const originsChanged = !originsEqual(
-          orig.allowed_return_origins,
-          parsedOrigins,
-        );
-        if (slugChanged || nameChanged || originsChanged) {
-          await updateClient.mutateAsync({
-            slug: ep.originalSlug,
-            ...(slugChanged ? { slug: ep.slug.trim() } : {}),
-            ...(nameChanged ? { name: ep.name.trim() } : {}),
-            ...(originsChanged
-              ? { allowedReturnOrigins: parsedOrigins }
-              : {}),
-          });
+        for (const p of snapshot.providers) {
+          if (p.status === "deleted" && p.originalSlug) {
+            await deleteProvider.mutateAsync(p.originalSlug);
+          }
         }
-      }
 
-      for (const p of snapshot.providers) {
-        if (p.status !== "existing" || !p.originalSlug) continue;
-        const orig = origProviders.find((op) => op.slug === p.originalSlug);
-        if (!orig) continue;
-        const slugChanged = orig.slug !== p.slug.trim() && p.slug.trim() !== "";
-        const nameChanged = orig.name !== p.name.trim();
-        const clientIdChanged = orig.client_id !== p.clientId.trim();
-        const secretChanged = p.clientSecret.trim() !== "";
-        const origJwt = orig.identity_mapping.client_secret_jwt;
-        const secretJwtChanged =
-          !!origJwt &&
-          !!p.secretJwt &&
-          (origJwt.team_id !== p.secretJwt.teamId.trim() ||
-            origJwt.key_id !== p.secretJwt.keyId.trim());
-        if (slugChanged || nameChanged || clientIdChanged || secretChanged || secretJwtChanged) {
-          await updateProviderMut.mutateAsync({
-            slug: p.originalSlug,
-            ...(slugChanged ? { slug: p.slug.trim() } : {}),
-            ...(nameChanged ? { display_name: p.name.trim() } : {}),
-            ...(clientIdChanged ? { client_id: p.clientId.trim() } : {}),
-            ...(secretChanged ? { client_secret: p.clientSecret.trim() } : {}),
-            ...(secretJwtChanged
-              ? { identity_mapping: withSecretJwt(orig.identity_mapping, p.secretJwt) }
-              : {}),
-          });
+        for (const ep of snapshot.entryPoints) {
+          if (ep.status === "new") {
+            const slug = ep.slug.trim();
+            const origins = normalizeOrigins(ep.origins);
+            if (!slug || !ep.name.trim() || origins.length === 0) continue;
+            await createClient.mutateAsync({
+              slug,
+              name: ep.name.trim(),
+              allowed_return_origins: origins,
+              default_ecosystem_id: slug,
+            });
+          }
         }
-      }
+        for (const p of snapshot.providers) {
+          if (p.status === "new") {
+            const slug = p.slug.trim();
+            if (
+              !p.templateSlug ||
+              !slug ||
+              !p.clientId.trim() ||
+              !p.clientSecret.trim()
+            ) {
+              continue;
+            }
+            const template = templatesQ.data?.templates[p.templateSlug];
+            await createProvider.mutateAsync({
+              template_slug: p.templateSlug,
+              slug,
+              client_id: p.clientId.trim(),
+              client_secret: p.clientSecret.trim(),
+              ...(template?.identity_mapping.client_secret_jwt
+                ? { identity_mapping: withSecretJwt(template.identity_mapping, p.secretJwt) }
+                : {}),
+            });
+          }
+        }
 
-      for (const p of snapshot.providers) {
-        if (p.status === "deleted" || !p.originalSlug) continue;
-        const method = methodsQ.data?.find(
-          (m) => m.method === `oauth-${p.originalSlug}`,
-        );
-        if (method && method.enabled !== p.globallyEnabled) {
-          await updateMethod.mutateAsync({
-            method: method.method,
-            enabled: p.globallyEnabled,
-          });
+        for (const ep of snapshot.entryPoints) {
+          if (ep.status !== "existing" || !ep.originalSlug) continue;
+          const orig = origEntryPoints.find((c) => c.slug === ep.originalSlug);
+          if (!orig) continue;
+          const slugChanged = orig.slug !== ep.slug.trim() && ep.slug.trim() !== "";
+          const nameChanged = orig.name !== ep.name.trim();
+          const parsedOrigins = normalizeOrigins(ep.origins);
+          const originsChanged = !originsEqual(
+            orig.allowed_return_origins,
+            parsedOrigins,
+          );
+          if (slugChanged || nameChanged || originsChanged) {
+            await updateClient.mutateAsync({
+              slug: ep.originalSlug,
+              ...(slugChanged ? { slug: ep.slug.trim() } : {}),
+              ...(nameChanged ? { name: ep.name.trim() } : {}),
+              ...(originsChanged
+                ? { allowedReturnOrigins: parsedOrigins }
+                : {}),
+            });
+          }
+        }
+
+        for (const p of snapshot.providers) {
+          if (p.status !== "existing" || !p.originalSlug) continue;
+          const orig = origProviders.find((op) => op.slug === p.originalSlug);
+          if (!orig) continue;
+          const slugChanged = orig.slug !== p.slug.trim() && p.slug.trim() !== "";
+          const nameChanged = orig.name !== p.name.trim();
+          const clientIdChanged = orig.client_id !== p.clientId.trim();
+          const secretChanged = p.clientSecret.trim() !== "";
+          const origJwt = orig.identity_mapping.client_secret_jwt;
+          const secretJwtChanged =
+            !!origJwt &&
+            !!p.secretJwt &&
+            (origJwt.team_id !== p.secretJwt.teamId.trim() ||
+              origJwt.key_id !== p.secretJwt.keyId.trim());
+          if (slugChanged || nameChanged || clientIdChanged || secretChanged || secretJwtChanged) {
+            await updateProviderMut.mutateAsync({
+              slug: p.originalSlug,
+              ...(slugChanged ? { slug: p.slug.trim() } : {}),
+              ...(nameChanged ? { display_name: p.name.trim() } : {}),
+              ...(clientIdChanged ? { client_id: p.clientId.trim() } : {}),
+              ...(secretChanged ? { client_secret: p.clientSecret.trim() } : {}),
+              ...(secretJwtChanged
+                ? { identity_mapping: withSecretJwt(orig.identity_mapping, p.secretJwt) }
+                : {}),
+            });
+          }
+        }
+
+        for (const p of snapshot.providers) {
+          if (p.status === "deleted" || !p.originalSlug) continue;
+          const method = methodsQ.data?.find(
+            (m) => m.method === `oauth-${p.originalSlug}`,
+          );
+          if (method && method.enabled !== p.globallyEnabled) {
+            await updateMethod.mutateAsync({
+              method: method.method,
+              enabled: p.globallyEnabled,
+            });
+          }
         }
       }
 
@@ -542,7 +588,7 @@ export function AuthenticationPane({ help }: { help?: ReactNode } = {}): ReactEl
           if (ep.status === "deleted" || ep.status === "new" || !ep.originalSlug) {
             continue;
           }
-          const i = externalClients.findIndex(
+          const i = listedClients.findIndex(
             (c) => c.slug === ep.originalSlug,
           );
           const wasLinked =
@@ -582,6 +628,20 @@ export function AuthenticationPane({ help }: { help?: ReactNode } = {}): ReactEl
     [templatesQ.data],
   );
 
+  if (loadError !== null && !snapshot) {
+    return (
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+        <FeatureTitle title="Authentication" help={help} />
+        <div className="space-y-1 px-6 pb-8 pt-2">
+          <p className="text-sm text-foreground">
+            Couldn&apos;t load the authentication settings
+          </p>
+          <ErrorText error={loadError} />
+        </div>
+      </div>
+    );
+  }
+
   if (!snapshot) {
     return <p className="text-muted-foreground">Loading...</p>;
   }
@@ -590,14 +650,46 @@ export function AuthenticationPane({ help }: { help?: ReactNode } = {}): ReactEl
     (ep) => ep.status !== "deleted" || ep.originalSlug,
   );
 
+  const consoleEntryPoint = side === "console" ? snapshot.entryPoints[0] : undefined;
+  // Every list an operator sees is alphabetical by label; the hub side's cards keep the order
+  // the draft holds, since a new provider is appended while it is being filled in.
+  const signInMethods = [...snapshot.providers].sort((a, b) => a.name.localeCompare(b.name));
+
+  const saveBar = (
+    <div className="border-t border-border pt-4 mt-4 flex items-center justify-between gap-4">
+      {/* A live region for the same reason `EditActionBar` — the toolkit's twin of
+          this bar — makes its status cell one: the three branches swap inside a node
+          that is always mounted, so the cell is what announces, not the red span.
+          `status` (polite), because "All changes saved." shares the slot. */}
+      <div role="status" className="text-sm text-muted-foreground">
+        {saveError ? (
+          <span className="text-destructive">{saveError}</span>
+        ) : isDirty ? (
+          "You have unsaved changes."
+        ) : (
+          "All changes saved."
+        )}
+      </div>
+      <div className="flex gap-2">
+        <Button variant="outline" onClick={handleCancel} disabled={!isDirty || saving}>
+          Cancel
+        </Button>
+        <Button onClick={handleSave} disabled={!isDirty || saving}>
+          {saving ? "Saving..." : "Save"}
+        </Button>
+      </div>
+    </div>
+  );
+
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
       <FeatureTitle title="Authentication" help={help} />
       <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto px-6 pb-8 pt-2">
       <div className="mb-8">
         <p className="text-sm text-muted-foreground">
-          Configure entry points (apps that sign users in here) and identity
-          providers.
+          {side === "console"
+            ? "How operators sign in to this console: its entry point, and the sign-in methods enabled for it. Identity providers and every other entry point are in Hub Configuration."
+            : "Configure entry points (apps that sign users in here) and identity providers. This console's own entry point is in Admin Configuration."}
         </p>
       </div>
 
@@ -625,7 +717,78 @@ export function AuthenticationPane({ help }: { help?: ReactNode } = {}): ReactEl
         </aside>
 
         <div className="pl-8 pr-8 pb-8">
-          {activeTopic === "oauth" && (
+          {activeTopic === "oauth" && side === "console" && !consoleEntryPoint && (
+            // No substitute: another client's settings under this heading would be edited as
+            // if they were the console's.
+            <p className="text-sm text-muted-foreground">
+              This console&apos;s entry point was not found
+            </p>
+          )}
+
+          {activeTopic === "oauth" && side === "console" && consoleEntryPoint && (
+            <>
+              <section className="mb-10">
+                <SectionHeader title="Entry point" className="mb-3" />
+                <ConsoleEntryPointCard ep={consoleEntryPoint} />
+              </section>
+
+              <Separator className="my-8" />
+
+              <section className="mb-10">
+                <SectionHeader title="Sign-in methods" className="mb-3" />
+
+                {signInMethods.length === 0 && (
+                  <p className="text-sm text-muted-foreground">
+                    No sign-in methods yet.
+                  </p>
+                )}
+
+                <ul className="space-y-2">
+                  {signInMethods.map((p) => {
+                    const checkboxId = `m-console-${p.localId}`;
+                    return (
+                      <li
+                        key={p.localId}
+                        className="flex items-center justify-between gap-4 rounded-lg border border-border px-3 py-2"
+                      >
+                        <span className="flex min-w-0 items-baseline gap-2">
+                          <span className="truncate text-sm font-medium">{p.name}</span>
+                          {/* The switch itself is Hub Configuration's; here it is only the
+                              reason a ticked method still signs nobody in. */}
+                          {!p.globallyEnabled && (
+                            <span className="text-xs text-muted-foreground">
+                              Off for every entry point
+                            </span>
+                          )}
+                        </span>
+                        <span className="flex shrink-0 items-center gap-2">
+                          <Checkbox
+                            id={checkboxId}
+                            checked={p.enabledForEntryPoint[consoleEntryPoint.localId] ?? false}
+                            onCheckedChange={(v) =>
+                              updateProvider(p.localId, {
+                                enabledForEntryPoint: {
+                                  ...p.enabledForEntryPoint,
+                                  [consoleEntryPoint.localId]: v === true,
+                                },
+                              })
+                            }
+                          />
+                          <Label htmlFor={checkboxId} className="cursor-pointer text-sm">
+                            Enabled for this console
+                          </Label>
+                        </span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
+
+              {saveBar}
+            </>
+          )}
+
+          {activeTopic === "oauth" && side === "hub" && (
             <>
               <section className="mb-10">
                 <SectionHeader
@@ -696,33 +859,7 @@ export function AuthenticationPane({ help }: { help?: ReactNode } = {}): ReactEl
                 </div>
               </section>
 
-              <div className="border-t border-border pt-4 mt-4 flex items-center justify-between gap-4">
-                {/* A live region for the same reason `EditActionBar` — the toolkit's twin of
-                    this bar — makes its status cell one: the three branches swap inside a node
-                    that is always mounted, so the cell is what announces, not the red span.
-                    `status` (polite), because "All changes saved." shares the slot. */}
-                <div role="status" className="text-sm text-muted-foreground">
-                  {saveError ? (
-                    <span className="text-destructive">{saveError}</span>
-                  ) : isDirty ? (
-                    "You have unsaved changes."
-                  ) : (
-                    "All changes saved."
-                  )}
-                </div>
-                <div className="flex gap-2">
-                  <Button
-                    variant="outline"
-                    onClick={handleCancel}
-                    disabled={!isDirty || saving}
-                  >
-                    Cancel
-                  </Button>
-                  <Button onClick={handleSave} disabled={!isDirty || saving}>
-                    {saving ? "Saving..." : "Save"}
-                  </Button>
-                </div>
-              </div>
+              {saveBar}
             </>
           )}
         </div>
@@ -747,6 +884,18 @@ export function AuthenticationPane({ help }: { help?: ReactNode } = {}): ReactEl
     </div>
   );
 }
+
+/** Admin Configuration's Authentication: the pane pinned to the console's side. */
+export function AdminAuthenticationPane({ help }: { help?: ReactNode } = {}): ReactElement {
+  return createElement(AuthenticationPane, { side: "console", help });
+}
+AdminAuthenticationPane.displayName = "AuthenticationPane(console)";
+
+/** Hub Configuration's Authentication: the pane pinned to the hub's side. */
+export function HubAuthenticationPane({ help }: { help?: ReactNode } = {}): ReactElement {
+  return createElement(AuthenticationPane, { side: "hub", help });
+}
+HubAuthenticationPane.displayName = "AuthenticationPane(hub)";
 
 /**
  * A card heading that becomes editable in place. Deliberately NOT the `Input` and
@@ -812,6 +961,42 @@ function EditableTitle({
   );
 }
 
+/** Return origins shown and not edited: the deployment sets them. */
+function ReadOnlyOrigins({ origins }: { origins: readonly string[] }) {
+  return (
+    <div className="space-y-1.5">
+      <Label>Allowed Return Origins</Label>
+      <ul className="space-y-1 font-mono text-sm">
+        {origins.map((origin) => (
+          <li key={origin}>{origin}</li>
+        ))}
+      </ul>
+      <p className="text-xs text-muted-foreground">
+        Set by the deployment. A site adds its return origin on its application.
+      </p>
+    </div>
+  );
+}
+
+/**
+ * The console's own entry point, read-only. No editor and no delete, whatever the row's
+ * `origins_managed` says: the deployment owns the slug and the origins (the backend refuses a
+ * change to either), and deleting this client would end every operator's sign-in.
+ */
+function ConsoleEntryPointCard({ ep }: { ep: EntryPointDraft }) {
+  return (
+    <Disclosure defaultOpen title={ep.name || ep.slug}>
+      <div className="space-y-4">
+        <div className="space-y-1.5">
+          <Label>Slug</Label>
+          <p className="font-mono text-sm">{ep.slug}</p>
+        </div>
+        <ReadOnlyOrigins origins={ep.origins} />
+      </div>
+    </Disclosure>
+  );
+}
+
 function EntryPointCard({
   ep,
   onChange,
@@ -847,17 +1032,7 @@ function EntryPointCard({
         </Field>
 
         {ep.originsManaged ? (
-          <div className="space-y-1.5">
-            <Label>Allowed Return Origins</Label>
-            <ul className="space-y-1 font-mono text-sm">
-              {ep.origins.map((origin) => (
-                <li key={origin}>{origin}</li>
-              ))}
-            </ul>
-            <p className="text-xs text-muted-foreground">
-              Set by the deployment. A site adds its return origin on its application.
-            </p>
-          </div>
+          <ReadOnlyOrigins origins={ep.origins} />
         ) : (
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">

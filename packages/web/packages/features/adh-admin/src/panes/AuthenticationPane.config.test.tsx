@@ -15,6 +15,7 @@ vi.mock("../api/auth-config", () => {
   const mutation = () => ({ mutateAsync: vi.fn(async () => ({})), isPending: false });
   const loaded = (data: unknown) => ({ data, isLoading: false, error: null });
   return {
+    ADMIN_CONSOLE_CLIENT_SLUG: "admin",
     useProviders: () => loaded(state.providers),
     useClients: () => loaded(state.clients),
     useProviderTemplates: () => loaded({ templates: state.templates }),
@@ -50,7 +51,7 @@ function renderPane() {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={queryClient}>
-      <AuthenticationPane />
+      <AuthenticationPane side="hub" />
     </QueryClientProvider>,
   );
 }

@@ -19,6 +19,7 @@ vi.mock("../api/auth-config", () => {
   const empty = { data: [], isLoading: false, error: null };
   const mutation = () => ({ mutateAsync: vi.fn(async () => ({})), isPending: false });
   return {
+    ADMIN_CONSOLE_CLIENT_SLUG: "admin",
     useProviders: () => empty,
     useClients: () => empty,
     useProviderTemplates: () => empty,
@@ -41,7 +42,7 @@ function renderPage() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={client}>
-      <AuthenticationPane />
+      <AuthenticationPane side="hub" />
     </QueryClientProvider>,
   );
 }
@@ -54,7 +55,7 @@ function renderPageWithLink() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={client}>
-      <AuthenticationPane />
+      <AuthenticationPane side="hub" />
       <a href="/elsewhere">Elsewhere</a>
     </QueryClientProvider>,
   );

@@ -4,6 +4,22 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import type { RequestBody, SuccessBody } from "@adh-sdk/adh-api-types";
 import { authedJson, authedRequest, listAllV1 } from "./http";
 
+// ── The two sides of Authentication ──────────────────────────────────────
+
+/** Which half of the authentication settings a pane holds: `console` is the admin console's own
+ *  entry point and the sign-in methods enabled for it (Admin Configuration); `hub` is every other
+ *  entry point and the identity providers (Hub Configuration). */
+export type AuthSide = "console" | "hub";
+
+/** The slug of the client the admin console itself signs in with. Two sources fix it, and a
+ *  change to either must change this: the admin site's login page passes `clientId="admin"`
+ *  (adhubwebsite `websites/admin.agenticdeveloperhub/app/(auth)/login/page.tsx`, and the same
+ *  literal in `app/layout.tsx` and `app/(auth)/auth/callback/page.tsx`), and the backend's
+ *  `clientsFor` defines `admin` as the client "scoped to the admin console alone"
+ *  (adhbackend `src/adh/src/auth/oauth/clients.ts`). The operator CLI's client, `adh-admin`, is
+ *  a different one and belongs to the hub side. */
+export const ADMIN_CONSOLE_CLIENT_SLUG = "admin";
+
 // ── Providers ────────────────────────────────────────────────────────────
 
 // Spec-typed responses (the serializers in the backend's oauth/repo.ts) AND the
