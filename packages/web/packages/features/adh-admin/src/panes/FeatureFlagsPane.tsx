@@ -122,7 +122,13 @@ function apiQueryOf(scope: FlagScope): Record<string, string> {
   return scope === "hub" ? { ecosystem: HUB_ECOSYSTEM_ID } : { current: "true", scope: "system" };
 }
 
-export function FeatureFlagsPane({ scope, help }: { scope: FlagScope; help?: ReactNode }) {
+export function FeatureFlagsPane({
+  scope,
+  help,
+}: {
+  scope: FlagScope;
+  help?: ReactNode;
+}): ReactElement {
   const router = useRouter();
   const { data, isLoading, error } = useAdminFlags();
   const copy = SCOPE_COPY[scope];

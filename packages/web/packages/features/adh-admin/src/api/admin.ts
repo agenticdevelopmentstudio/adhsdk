@@ -551,7 +551,7 @@ export function useCreateFlag() {
  * system flag holds. Both scopes are one list under one cache key, so this refreshes the key the
  * system create does, and with it the per-ecosystem pane's read of the hub ecosystem.
  */
-export function useCreateHubFlag() {
+export function useCreateHubFlag(): UseMutationResult<void, Error, CreateFlagBody> {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async ({ key, enabled, description }: CreateFlagBody): Promise<void> => {
@@ -703,14 +703,16 @@ async function fetchServerBags(store: BagStore): Promise<ServerBag[]> {
 }
 
 /** One store's bags. Each store is its own query: a failed read of one never shows the other's. */
-export function useServerBags(store: BagStore) {
+export function useServerBags(store: BagStore): UseQueryResult<ServerBag[]> {
   return useQuery({
     queryKey: serverBagsKey(store),
     queryFn: (): Promise<ServerBag[]> => fetchServerBags(store),
   });
 }
 
-export function useCreateBag(store: BagStore) {
+export function useCreateBag(
+  store: BagStore,
+): UseMutationResult<ServerBag, Error, CreateBagBody> {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (data: CreateBagBody): Promise<ServerBag> => {
@@ -731,7 +733,9 @@ export function useCreateBag(store: BagStore) {
   });
 }
 
-export function useUpdateBag(store: BagStore) {
+export function useUpdateBag(
+  store: BagStore,
+): UseMutationResult<ServerBag, Error, { key: string; changes: UpdateBagBody }> {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async ({ key, changes }: { key: string; changes: UpdateBagBody }): Promise<ServerBag> => {
@@ -753,7 +757,7 @@ export function useUpdateBag(store: BagStore) {
   });
 }
 
-export function useDeleteBag(store: BagStore) {
+export function useDeleteBag(store: BagStore): UseMutationResult<void, Error, string> {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (key: string): Promise<void> =>

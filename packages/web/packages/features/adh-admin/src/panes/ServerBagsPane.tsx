@@ -125,7 +125,13 @@ function apiQueryOf(store: BagStore): Record<string, string> {
  * page can see, and a confirm button one reflex away from the trash that opened it was never a
  * gate.
  */
-export function ServerBagsPane({ store, help }: { store: BagStore; help?: ReactNode }) {
+export function ServerBagsPane({
+  store,
+  help,
+}: {
+  store: BagStore;
+  help?: ReactNode;
+}): ReactElement {
   const router = useRouter();
   const { data, isLoading, error } = useServerBags(store);
   const deleteBag = useDeleteBag(store);
