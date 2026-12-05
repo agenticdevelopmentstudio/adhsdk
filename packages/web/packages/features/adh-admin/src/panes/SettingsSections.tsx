@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactElement } from "react";
 import { SettingsLayout } from "@adh-sdk/account";
 // The settings registry's one public route (see that entry's closing comment): every settings
 // panel hangs off it, which is why this whole file is a chunk SettingsPane loads lazily.
@@ -26,7 +26,7 @@ import { useExitGate } from "@adh-sdk/ui/hooks/useExitGate";
  * UnsavedChangesGuard, which answers `confirmNavigation()` for any chrome that asks before it
  * navigates or signs out.
  */
-export function SettingsSections() {
+export function SettingsSections(): ReactElement {
   return (
     <ToolkitQueryProvider>
       <SettingsDirtyProvider>
@@ -36,7 +36,7 @@ export function SettingsSections() {
   );
 }
 
-function SectionsInPlace() {
+function SectionsInPlace(): ReactElement {
   const [topic, setTopic] = useState<string>(DEFAULT_SETTINGS_TOPIC);
   // Less any section the backend says is not there, and falling back to the default when the
   // chosen one goes: the dialog's two rules, from the dialog's two functions.
