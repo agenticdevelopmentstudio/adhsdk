@@ -50,6 +50,11 @@ final class ComposableTabsActivePaneConformanceTests: XCTestCase {
         deinit { token.map { NotificationCenter.default.removeObserver($0) } }
     }
 
+    /// Set once, from a main-queue block, and read on the main actor.
+    @MainActor private final class Flag {
+        var isSet = false
+    }
+
     private struct Rig {
         let window: NSWindow
         let panes: [Pane]
@@ -347,8 +352,22 @@ final class ComposableTabsActivePaneConformanceTests: XCTestCase {
         setFollows(true)
         drain(until: { rig.window.acceptsMouseMovedEvents })
         XCTAssertTrue(rig.window.acceptsMouseMovedEvents)
+        // The tracker hears `false` through a sink hopped onto the main queue,
+        // so a fixed drain can return before it ran and the assertion below
+        // would pass untested. Every observer's hop is enqueued while the
+        // setting is written, so a block this probe enqueues once it has heard
+        // `false` runs after the tracker's: waiting for it waits for the
+        // tracker, however loaded the machine.
+        let trackerHeardOff = Flag()
+        let probe = UserSettingObserver(UserSettings.activePaneFollowsMouse) { enabled in
+            guard !enabled else { return }
+            DispatchQueue.main.async { MainActor.assumeIsolated { trackerHeardOff.isSet = true } }
+        }
         setFollows(false)
+        drain(until: { trackerHeardOff.isSet })
+        XCTAssertTrue(trackerHeardOff.isSet, "the follows-mouse change never reached the tracker")
         XCTAssertTrue(rig.window.acceptsMouseMovedEvents)
+        withExtendedLifetime(probe) {}
     }
 
     // MARK: Event routing
