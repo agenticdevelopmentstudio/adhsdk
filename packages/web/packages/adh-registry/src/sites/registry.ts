@@ -495,9 +495,24 @@ export const SITE_BUILD: Partial<Record<SiteId, SiteBuildConfig>> = {
     //
     // The parts moved under the Hub Configuration workspace on 2026-12-05, to
     // `/hub/customer-data/<part>`, and every destination here names that address itself, so no
-    // old link goes through two redirects. These are listed before the site's own rows (its
-    // `/customer-data` -> `/hub/customer-data`), so `/customer-data?tab=history` reaches the part
-    // and a bare `/customer-data` the topic.
+    // old link goes through two redirects.
+    //
+    // Below them is every other page's old address. The console's pages moved under its three
+    // workspaces (`/me`, `/admin`, `/hub`) that same day; each old address is bookmarked and
+    // linked from older docs, so each redirects to its new one for good. A row is an exact path,
+    // and Next carries the query string on to the destination.
+    //
+    // THIS IS THE ONLY TABLE OF THEM. The admin site's next.config emits these rows and the hub
+    // resolves its retired `/admin/<topic>` path through them (adhubwebsite's
+    // `site/src/lib/admin-redirect.ts`), so an old hub link is one redirect from its page. The
+    // admin site kept the table to itself until review found the hub holding a copy of it.
+    //
+    // ORDER IS LOAD-BEARING: the first matching row wins, in Next and in the hub's resolver, so
+    // the `?tab=` rows stay above the bare `/customer-data` row. `/customer-data?tab=history`
+    // reaches the part and a bare `/customer-data` the topic.
+    //
+    // Not here: `/sync`, which is still served at its old address, and `/`, which the admin
+    // site's own page redirects (a temporary choice of landing, not an old address).
     extraRedirects: [
       { source: '/support-grants', destination: '/hub/customer-data/requests', permanent: true },
       { source: '/break-glass', destination: '/hub/customer-data/emergency', permanent: true },
@@ -508,6 +523,46 @@ export const SITE_BUILD: Partial<Record<SiteId, SiteBuildConfig>> = {
         destination: `/hub/customer-data/${part}`,
         permanent: true,
       })),
+      // Admin Configuration.
+      { source: '/operator-access', destination: '/admin/operator-access', permanent: true },
+      { source: '/operators', destination: '/admin/operators', permanent: true },
+      { source: '/reserved-identifiers', destination: '/admin/reserved-identifiers', permanent: true },
+      // The user workspace.
+      { source: '/security', destination: '/me/security', permanent: true },
+      // Hub Configuration. Authentication, Feature Flags and Server Bags are in two workspaces; their
+      // old addresses go to this one.
+      { source: '/ai-nodes', destination: '/hub/ai-nodes', permanent: true },
+      { source: '/audit', destination: '/hub/audit', permanent: true },
+      { source: '/authentication', destination: '/hub/authentication', permanent: true },
+      { source: '/breakdown', destination: '/hub/breakdown', permanent: true },
+      { source: '/costs', destination: '/hub/costs', permanent: true },
+      { source: '/customer-data', destination: '/hub/customer-data', permanent: true },
+      { source: '/feature-flags', destination: '/hub/feature-flags', permanent: true },
+      { source: '/feedback', destination: '/hub/feedback', permanent: true },
+      { source: '/hub-config', destination: '/hub/hub-config', permanent: true },
+      { source: '/invitations', destination: '/hub/invitations', permanent: true },
+      { source: '/llm-providers', destination: '/hub/llm-providers', permanent: true },
+      { source: '/messaging', destination: '/hub/messaging', permanent: true },
+      { source: '/processing-configs', destination: '/hub/processing-configs', permanent: true },
+      { source: '/server-bags', destination: '/hub/server-bags', permanent: true },
+      { source: '/usage', destination: '/hub/usage', permanent: true },
+      { source: '/usage-overview', destination: '/hub/usage-overview', permanent: true },
+      { source: '/users', destination: '/hub/users', permanent: true },
+      // Backend Settings' groups.
+      { source: '/hub-config/catalog', destination: '/hub/hub-config/catalog', permanent: true },
+      { source: '/hub-config/chat', destination: '/hub/hub-config/chat', permanent: true },
+      { source: '/hub-config/games', destination: '/hub/hub-config/games', permanent: true },
+      { source: '/hub-config/general', destination: '/hub/hub-config/general', permanent: true },
+      { source: '/hub-config/integrations', destination: '/hub/hub-config/integrations', permanent: true },
+      { source: '/hub-config/jobs', destination: '/hub/hub-config/jobs', permanent: true },
+      { source: '/hub-config/limits', destination: '/hub/hub-config/limits', permanent: true },
+      { source: '/hub-config/usage', destination: '/hub/hub-config/usage', permanent: true },
+      { source: '/hub-config/visitor', destination: '/hub/hub-config/visitor', permanent: true },
+      { source: '/hub-config/web-search', destination: '/hub/hub-config/web-search', permanent: true },
+      // Customer Data Access's parts.
+      { source: '/customer-data/emergency', destination: '/hub/customer-data/emergency', permanent: true },
+      { source: '/customer-data/history', destination: '/hub/customer-data/history', permanent: true },
+      { source: '/customer-data/requests', destination: '/hub/customer-data/requests', permanent: true },
     ],
   },
   'product-sites': { handRolledConfig: true },
