@@ -4,7 +4,9 @@
 
 // The topic list. Also published on its own as `./topics`, which is what a caller that needs only
 // the names should import — this barrel carries every pane.
-export { ADMIN_TOPICS, HUB_CONFIG_SUBTOPICS } from "./adminTopics";
+// A topic's `id` names up to two rows of ADMIN_TOPICS (one per workspace), so a row is found by its
+// address with adminTopicOfPath, never by id alone.
+export { ADMIN_TOPICS, HUB_CONFIG_SUBTOPICS, adminTopicOfPath } from "./adminTopics";
 export type { AdminTopic, AdminTopicId, HubConfigSubtopicId } from "./adminTopics";
 export { ADMIN_PANES, CUSTOMER_DATA_PANES, HUB_CONFIG_PANES } from "./adminPanes";
 

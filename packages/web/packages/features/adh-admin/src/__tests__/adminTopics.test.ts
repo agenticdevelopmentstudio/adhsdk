@@ -7,6 +7,7 @@ import {
   ADMIN_TOPICS,
   ADMIN_WORKSPACES,
   adminTopicHref,
+  adminTopicOfPath,
   adminTopicsIn,
   adminWorkspaceOfPath,
   HUB_CONFIG_OVERVIEW,
@@ -136,6 +137,47 @@ describe("ADMIN_WORKSPACES", () => {
     expect(hrefs).toContain("/hub/authentication");
     // 26 rows, 26 addresses: no two rows share one.
     expect(new Set(hrefs).size).toBe(ADMIN_TOPICS.length);
+  });
+});
+
+describe("adminTopicOfPath", () => {
+  it("finds every row by its own address", () => {
+    for (const t of ADMIN_TOPICS) expect(adminTopicOfPath(adminTopicHref(t)), adminTopicHref(t)).toBe(t);
+  });
+
+  it("tells apart the two rows that share an id, by the path's workspace", () => {
+    for (const id of ["authentication", "feature-flags", "server-bags"]) {
+      const admin = adminTopicOfPath(`/admin/${id}`);
+      const hub = adminTopicOfPath(`/hub/${id}`);
+      expect(admin?.id, id).toBe(id);
+      expect(hub?.id, id).toBe(id);
+      expect(admin?.workspace, id).toBe("admin");
+      expect(hub?.workspace, id).toBe("hub");
+      expect(admin, id).not.toBe(hub);
+    }
+  });
+
+  it("finds a topic from the address of one of its parts", () => {
+    expect(adminTopicOfPath("/hub/hub-config/jobs")?.id).toBe("hub-config");
+    expect(adminTopicOfPath("/hub/customer-data/requests")?.id).toBe("customer-data");
+  });
+
+  it("finds no row for a path that is on none", () => {
+    // Under no workspace.
+    expect(adminTopicOfPath("/")).toBeNull();
+    expect(adminTopicOfPath("/sync")).toBeNull();
+    expect(adminTopicOfPath("/authentication")).toBeNull();
+    expect(adminTopicOfPath("/hubcap/users")).toBeNull();
+    // A workspace's bare address.
+    expect(adminTopicOfPath("/hub")).toBeNull();
+    expect(adminTopicOfPath("/hub/")).toBeNull();
+    // A segment that is a topic, but of another workspace.
+    expect(adminTopicOfPath("/admin/users")).toBeNull();
+    expect(adminTopicOfPath("/hub/operators")).toBeNull();
+    expect(adminTopicOfPath("/me/authentication")).toBeNull();
+    // Not a whole segment.
+    expect(adminTopicOfPath("/hub/user")).toBeNull();
+    expect(adminTopicOfPath("/hub/users-x")).toBeNull();
   });
 });
 
@@ -367,7 +409,7 @@ describe("Backend Settings (the hub-config topic)", () => {
   ];
 
   it("opens every settings group as a topic list, with an overview while none is chosen", () => {
-    const topic = ADMIN_TOPICS.find((t) => t.id === "hub-config");
+    const topic = adminTopicOfPath("/hub/hub-config");
     expect(topic?.subtopics).toBe(HUB_CONFIG_SUBTOPICS);
     expect(HUB_CONFIG_SUBTOPICS.map((p) => p.group).sort()).toEqual([...REGISTRY_GROUPS].sort());
     expect(topic?.overviewHelp).toBe(HUB_CONFIG_OVERVIEW);
@@ -439,7 +481,7 @@ describe("ADMIN_TOPICS / ADMIN_PANES", () => {
 describe("AI processing topics", () => {
   it("registers ai-nodes and processing-configs, each with a pane", () => {
     for (const id of ["ai-nodes", "processing-configs"]) {
-      expect(ADMIN_TOPICS.find((t) => t.id === id)?.label).toBeTruthy();
+      expect(adminTopicOfPath(`/hub/${id}`)?.label).toBeTruthy();
       expect(ADMIN_PANES[id as keyof typeof ADMIN_PANES]).toBeDefined();
     }
   });
@@ -447,7 +489,7 @@ describe("AI processing topics", () => {
 
 describe("the operator's provider catalog (phase 8)", () => {
   it("keeps the llm-providers id with the label AI Providers", () => {
-    const topic = ADMIN_TOPICS.find((t) => t.id === "llm-providers");
+    const topic = adminTopicOfPath("/hub/llm-providers");
     expect(topic?.label).toBe("AI Providers");
     expect(topic?.workspace).toBe("hub");
     expect(ADMIN_PANES["llm-providers"]).toBeDefined();
