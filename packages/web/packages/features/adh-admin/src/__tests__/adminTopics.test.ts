@@ -13,12 +13,14 @@ import {
   ADMIN_TOPICS,
   ADMIN_WORKSPACES,
   adminTopicHref,
+  adminTopicKey,
   isAdminActionTopic,
   adminTopicOfPath,
   adminTopicsIn,
   adminWorkspaceOfPath,
   HUB_CONFIG_OVERVIEW,
   HUB_CONFIG_SUBTOPICS,
+  type AdminPageTopic,
   type AdminWorkspaceId,
 } from "../adminTopics";
 import { INVITATION_TOPICS } from "../panes/InvitationsPane";
@@ -138,16 +140,39 @@ describe("ADMIN_WORKSPACES", () => {
     expect(adminWorkspaceOfPath("/users")).toBeNull();
   });
 
-  it("puts a topic's address under its workspace's base", () => {
-    const hrefs = ADMIN_TOPICS.map(adminTopicHref);
+  it("puts a page row's address under its workspace's base", () => {
+    // The filter is the narrowing a host writes: adminTopicHref takes a page row only.
+    const hrefs = ADMIN_TOPICS.filter((t) => !isAdminActionTopic(t)).map(adminTopicHref);
     expect(hrefs).toContain("/me/security");
     expect(hrefs).toContain("/admin/operators");
     expect(hrefs).toContain("/hub/users");
     // The split topics: the same id, an address per workspace.
     expect(hrefs).toContain("/admin/authentication");
     expect(hrefs).toContain("/hub/authentication");
-    // 26 rows, 26 addresses: no two rows share one.
-    expect(new Set(hrefs).size).toBe(ADMIN_TOPICS.length);
+    // No two page rows share an address, and none of them is Sign out's.
+    expect(new Set(hrefs).size).toBe(ADMIN_TOPICS.length - 1);
+    expect(hrefs).not.toContain("/me/sign-out");
+  });
+
+  it("gives every row a key, action rows too, and no two rows the same one", () => {
+    const keys = ADMIN_TOPICS.map(adminTopicKey);
+    expect(new Set(keys).size).toBe(ADMIN_TOPICS.length);
+    // A page row's key is its address.
+    for (const t of ADMIN_TOPICS) {
+      if (!isAdminActionTopic(t)) expect(adminTopicKey(t)).toBe(adminTopicHref(t));
+    }
+  });
+
+  // Finding f2: mapping every row of a workspace to a link sent Sign out to /me/sign-out, where
+  // nothing is served. The type refuses an action row, and a cast past the type throws.
+  it("refuses an action row: no address is spelled for Sign out", () => {
+    const signOut = ADMIN_TOPICS.find(isAdminActionTopic)!;
+    expect(signOut.id).toBe("sign-out");
+    // @ts-expect-error an action row is not an AdminPageTopic
+    expect(() => adminTopicHref(signOut)).toThrow(/action row/);
+    expect(() => adminTopicHref(signOut as unknown as AdminPageTopic)).toThrow(/sign-out/);
+    // @ts-expect-error nor is a row of unknown kind: the caller sets the action rows aside first
+    expect(() => ADMIN_TOPICS.map(adminTopicHref)).toThrow(/action row/);
   });
 });
 
@@ -527,8 +552,8 @@ describe("ADMIN_TOPICS / ADMIN_PANES", () => {
     expect(signOut.id).toBe("sign-out");
     for (const topic of ADMIN_TOPICS) {
       if (topic === signOut) continue;
-      expect(adminPaneOf(topic), adminTopicHref(topic)).not.toBeNull();
-      expect(adminPaneOf(topic), adminTopicHref(topic)).toBeDefined();
+      expect(adminPaneOf(topic), adminTopicKey(topic)).not.toBeNull();
+      expect(adminPaneOf(topic), adminTopicKey(topic)).toBeDefined();
     }
     expect(adminPaneOf(signOut)).toBeNull();
     expect(Object.keys(ADMIN_PANES)).not.toContain("sign-out");
@@ -543,7 +568,7 @@ describe("ADMIN_TOPICS / ADMIN_PANES", () => {
       if (topic.id === "sign-out" || topic.id in ADMIN_SPLIT_PANES) continue;
       const id = topic.id as AdminPaneTopicId;
       paneIds.push(id);
-      expect(adminPaneOf(topic), adminTopicHref(topic)).toBe(ADMIN_PANES[id]);
+      expect(adminPaneOf(topic), adminTopicKey(topic)).toBe(ADMIN_PANES[id]);
     }
     expect([...new Set(paneIds)].sort()).toEqual(Object.keys(ADMIN_PANES).sort());
   });

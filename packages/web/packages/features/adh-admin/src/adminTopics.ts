@@ -131,27 +131,42 @@ export type AdminSubtopic = {
  *  and its id together, which is what its address spells, so find one with
  *  {@link adminTopicOfPath}, or among one workspace's rows ({@link adminTopicsIn}); never with
  *  `ADMIN_TOPICS.find((t) => t.id === id)`, which answers with the admin row for all three. A
- *  list drawn across workspaces keys its rows by {@link adminTopicHref}, not by `id`. A topic with
- *  `subtopics` opens them as the rail's second level instead of a page of its own: each is a page
- *  at `<topic address>/<subtopic id>`.
+ *  list drawn across workspaces keys its rows by {@link adminTopicKey}, not by `id`.
  *
- *  A row with `action` is not a place: choosing it does something (Sign out ends the session) and
- *  shows nothing. It has no page, no pane and no address a link can land on, so
- *  {@link adminTopicOfPath} never answers with it, and a host draws it as a row that runs the
- *  host's own handler and is never selected. {@link adminTopicHref} still spells a string for
- *  it, which is the row's key only; see {@link isAdminActionTopic}. */
-export type AdminTopic = {
+ *  A row is one of two kinds, and the type says which: a page ({@link AdminPageTopic}) or an
+ *  action ({@link AdminActionTopic}). Only a page has an address, so {@link adminTopicHref} takes
+ *  a page row alone: handing it a row of unknown kind does not compile, and
+ *  {@link isAdminActionTopic} is the check that tells them apart. */
+export type AdminTopic = AdminPageTopic | AdminActionTopic;
+
+/** What every row has, whichever kind it is. */
+type AdminTopicRow = {
   id: AdminTopicId;
   workspace: AdminWorkspaceId;
   label: string;
   description: string;
   icon: LucideIcon;
-  /** True for a row that acts instead of opening a page. Only Sign out today. */
-  action?: true;
+};
+
+/** A row that opens a page, at {@link adminTopicHref}. A topic with `subtopics` opens them as the
+ *  rail's second level instead of a page of its own: each is a page at
+ *  `<topic address>/<subtopic id>`. */
+export type AdminPageTopic = AdminTopicRow & {
+  action?: never;
   subtopics?: readonly AdminSubtopic[];
   /** For a topic with `subtopics`: what the topic is for, shown in the detail while none of its
    *  parts is chosen. */
   overviewHelp?: string;
+};
+
+/** A row that is not a place: choosing it does something (Sign out ends the session) and shows
+ *  nothing. It has no page, no pane, no parts and no address, so {@link adminTopicOfPath} never
+ *  answers with it and {@link adminTopicHref} does not accept it. A host draws it as a row that
+ *  runs the host's own handler and is never selected. Only Sign out today. */
+export type AdminActionTopic = AdminTopicRow & {
+  action: true;
+  subtopics?: never;
+  overviewHelp?: never;
 };
 
 /** What Customer Data Access is for: the topic's overview while no part is chosen, and the
@@ -512,30 +527,50 @@ export function adminWorkspaceOfPath(pathname: string): AdminWorkspace | null {
  *  rows (see {@link AdminTopic}), and the workspace in the path settles which. Null for a path
  *  under no workspace (`/sync`), a workspace's bare address (`/hub`), a segment that is no
  *  topic of that workspace (`/admin/users`), and the segment of an action row (`/me/sign-out`),
- *  which has no address. The inverse of {@link adminTopicHref} for every row that has a page. */
-export function adminTopicOfPath(pathname: string): AdminTopic | null {
+ *  which has no address. The inverse of {@link adminTopicHref}. */
+export function adminTopicOfPath(pathname: string): AdminPageTopic | null {
   const workspace = adminWorkspaceOfPath(pathname);
   if (!workspace) return null;
   const [segment] = pathname.slice(workspace.base.length + 1).split("/");
   return (
-    ADMIN_TOPICS.find((t) => t.workspace === workspace.id && t.id === segment && !t.action) ?? null
+    ADMIN_TOPICS.find(
+      (t): t is AdminPageTopic =>
+        t.workspace === workspace.id && t.id === segment && !isAdminActionTopic(t),
+    ) ?? null
   );
 }
 
-/** Whether a row acts instead of opening a page (see {@link AdminTopic}'s `action`). A host asks
- *  this before it treats a row as a destination: an action row gets the host's handler, never a
- *  navigation to {@link adminTopicHref}. */
-export function isAdminActionTopic(topic: AdminTopic): boolean {
+/** Whether a row acts instead of opening a page ({@link AdminActionTopic}). A host asks this
+ *  before it treats a row as a destination: an action row gets the host's handler, and what is
+ *  left is an {@link AdminPageTopic}, the only kind {@link adminTopicHref} takes. */
+export function isAdminActionTopic(topic: AdminTopic): topic is AdminActionTopic {
   return topic.action === true;
 }
 
-/** A topic row's address: its workspace's base, then its id (`/hub/users`, `/me/security`). No
- *  two rows share one, so it is also a row's key where rows of more than one workspace meet. For
- *  an action row it is that key and nothing more: no page is served there. */
-export function adminTopicHref(topic: AdminTopic): string {
+/** A row's workspace base and id, joined. A page row's address and every row's key. */
+function topicPath(topic: AdminTopic, caller: string): string {
   // `workspace` is typed to the three ids ADMIN_WORKSPACES lists, so a miss is a broken table:
   // throw, never guess a base.
   const workspace = ADMIN_WORKSPACES.find((w) => w.id === topic.workspace);
-  if (!workspace) throw new Error(`adminTopicHref: no admin workspace "${topic.workspace}"`);
+  if (!workspace) throw new Error(`${caller}: no admin workspace "${topic.workspace}"`);
   return `${workspace.base}/${topic.id}`;
+}
+
+/** A page row's address: its workspace's base, then its id (`/hub/users`, `/me/security`). It
+ *  takes a page row only, so a list of rows cannot be mapped to links without first setting the
+ *  action rows aside ({@link isAdminActionTopic}): Sign out has no address, and nothing is
+ *  served at `/me/sign-out`. A caller that got past the type with a cast is stopped here. */
+export function adminTopicHref(topic: AdminPageTopic): string {
+  const row: AdminTopic = topic;
+  if (isAdminActionTopic(row)) {
+    throw new Error(`adminTopicHref: "${row.id}" is an action row and has no address`);
+  }
+  return topicPath(row, "adminTopicHref");
+}
+
+/** A row's key where rows of more than one workspace meet: no two rows share one, while an `id`
+ *  names up to two. Every row has one, action rows included. A key is not an address: a link is
+ *  built with {@link adminTopicHref}, never from this. */
+export function adminTopicKey(topic: AdminTopic): string {
+  return topicPath(topic, "adminTopicKey");
 }
