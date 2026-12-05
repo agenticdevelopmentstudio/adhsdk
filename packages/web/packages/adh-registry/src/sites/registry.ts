@@ -523,14 +523,17 @@ export const SITE_BUILD: Partial<Record<SiteId, SiteBuildConfig>> = {
         destination: `/hub/customer-data/${part}`,
         permanent: true,
       })),
-      // Admin Configuration.
+      // Admin Configuration. `/server-bags` is here though the topic is in two workspaces: the old
+      // page was the global store, and that is Admin Configuration's half of the split.
       { source: '/operator-access', destination: '/admin/operator-access', permanent: true },
       { source: '/operators', destination: '/admin/operators', permanent: true },
       { source: '/reserved-identifiers', destination: '/admin/reserved-identifiers', permanent: true },
+      { source: '/server-bags', destination: '/admin/server-bags', permanent: true },
       // The user workspace.
       { source: '/security', destination: '/me/security', permanent: true },
-      // Hub Configuration. Authentication, Feature Flags and Server Bags are in two workspaces; their
-      // old addresses go to this one.
+      // Hub Configuration. Authentication and Feature Flags are in two workspaces; their old
+      // addresses go to this one, which kept most of each old page (every entry point but the
+      // console's and the providers; the hub's own flags).
       { source: '/ai-nodes', destination: '/hub/ai-nodes', permanent: true },
       { source: '/audit', destination: '/hub/audit', permanent: true },
       { source: '/authentication', destination: '/hub/authentication', permanent: true },
@@ -544,7 +547,6 @@ export const SITE_BUILD: Partial<Record<SiteId, SiteBuildConfig>> = {
       { source: '/llm-providers', destination: '/hub/llm-providers', permanent: true },
       { source: '/messaging', destination: '/hub/messaging', permanent: true },
       { source: '/processing-configs', destination: '/hub/processing-configs', permanent: true },
-      { source: '/server-bags', destination: '/hub/server-bags', permanent: true },
       { source: '/usage', destination: '/hub/usage', permanent: true },
       { source: '/usage-overview', destination: '/hub/usage-overview', permanent: true },
       { source: '/users', destination: '/hub/users', permanent: true },
