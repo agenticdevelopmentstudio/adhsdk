@@ -103,7 +103,14 @@ export type AdminSubtopic = {
 
 /** One admin topic: one row of one workspace's list. `id` is the route segment under the
  *  workspace's base ({@link adminTopicHref}). `workspace` is the one workspace this row is listed
- *  in: a single id, never a list, so a topic shown in two workspaces is two rows. A topic with
+ *  in: a single id, never a list, so a topic shown in two workspaces is two rows.
+ *
+ *  `id` alone does not name a row: it names up to two, one in the admin workspace and one in the
+ *  hub workspace (Authentication, Feature Flags, Server Bags). A row is named by its workspace
+ *  and its id together, which is what its address spells, so find one with
+ *  {@link adminTopicOfPath}, or among one workspace's rows ({@link adminTopicsIn}); never with
+ *  `ADMIN_TOPICS.find((t) => t.id === id)`, which answers with the admin row for all three. A
+ *  list drawn across workspaces keys its rows by {@link adminTopicHref}, not by `id`. A topic with
  *  `subtopics` opens them as the rail's second level instead of a page of its own: each is a page
  *  at `<topic address>/<subtopic id>`. */
 export type AdminTopic = {
@@ -466,7 +473,21 @@ export function adminWorkspaceOfPath(pathname: string): AdminWorkspace | null {
   );
 }
 
-/** A topic row's address: its workspace's base, then its id (`/hub/users`, `/me/security`). */
+/** The topic row an address is on or under: the row of the path's workspace whose id is the
+ *  path's next segment (`/hub/authentication` and `/hub/hub-config/jobs` are hub rows,
+ *  `/admin/authentication` the admin one). The unambiguous lookup: an id alone names up to two
+ *  rows (see {@link AdminTopic}), and the workspace in the path settles which. Null for a path
+ *  under no workspace (`/sync`), a workspace's bare address (`/hub`), and a segment that is no
+ *  topic of that workspace (`/admin/users`). The inverse of {@link adminTopicHref}. */
+export function adminTopicOfPath(pathname: string): AdminTopic | null {
+  const workspace = adminWorkspaceOfPath(pathname);
+  if (!workspace) return null;
+  const [segment] = pathname.slice(workspace.base.length + 1).split("/");
+  return ADMIN_TOPICS.find((t) => t.workspace === workspace.id && t.id === segment) ?? null;
+}
+
+/** A topic row's address: its workspace's base, then its id (`/hub/users`, `/me/security`). No
+ *  two rows share one, so it is also a row's key where rows of more than one workspace meet. */
 export function adminTopicHref(topic: AdminTopic): string {
   // `workspace` is typed to the three ids ADMIN_WORKSPACES lists, so a miss is a broken table:
   // throw, never guess a base.
