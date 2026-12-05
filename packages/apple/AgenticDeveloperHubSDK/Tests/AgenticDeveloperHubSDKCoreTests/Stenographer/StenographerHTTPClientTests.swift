@@ -34,12 +34,11 @@ final class StenographerHTTPClientTests: XCTestCase {
 
     override func tearDown() { StubDaemonProtocol.handler = nil }
 
-    /// The deprecated no-argument client still builds and still honours
-    /// `STENOGRAPHER_URL`, so a consumer that named it keeps compiling. The
-    /// environment is handed in rather than `setenv`'d: the process
-    /// environment is shared with every test running beside this one.
-    @available(*, deprecated)
-    func testTheDeprecatedDefaultBaseURLHonoursTheEnvironment() {
+    /// The default client is the default Stenographer daemon's, 22847, and
+    /// honours `STENOGRAPHER_URL`. The environment is handed in rather than
+    /// `setenv`'d: the process environment is shared with every test running
+    /// beside this one.
+    func testTheDefaultBaseURLIsStenographersAndHonoursTheEnvironment() {
         XCTAssertEqual(
             StenographerHTTPClient.defaultBaseURL(environment: ["STENOGRAPHER_URL": "http://127.0.0.1:22951"])
                 .absoluteString,

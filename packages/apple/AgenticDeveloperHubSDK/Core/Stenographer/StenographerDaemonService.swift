@@ -1,13 +1,13 @@
 import Foundation
 
-/// Everything the moved windows ask the session daemon (adhd) for, as one
-/// injectable seam.
+/// Everything the moved windows ask the session daemon (Stenographer's
+/// stenographerd) for, as one injectable seam.
 ///
 /// Reads answer nil when the daemon cannot be reached (callers keep what is on
 /// screen); writes answer `false`/nil the same way. The production
-/// implementation is adhd's `DaemonStenographerService`; ``StenographerHTTPClient``
-/// speaks the same routes over HTTP to a named base URL; tests hand the
-/// windows a stub.
+/// implementation is ``StenographerHTTPClient``, over the daemon's loopback
+/// HTTP routes; ``UnreachableStenographerService`` reaches nothing (a test
+/// home); tests hand the windows a stub.
 public protocol StenographerDaemonService: Sendable {
     func health() async -> HealthDTO?
 

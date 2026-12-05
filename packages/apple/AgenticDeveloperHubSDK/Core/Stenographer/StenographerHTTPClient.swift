@@ -3,10 +3,12 @@ import Foundation
 /// ``StenographerDaemonService`` over a loopback HTTP API in the
 /// `StenographerWire` routes, at a base URL the caller names.
 ///
-/// The retired stenographerd served these routes on 22847. It is gone and adhd
-/// serves Stenographer (through `DaemonStenographerService`), so this client
-/// takes the address its caller names. The deprecated ``defaultBaseURL`` and
-/// no-argument `init` remain only so older consumers still build.
+/// Stenographer's daemon (stenographerd, launchd label
+/// `com.agenticdevelopmentstudio.stenographer`) serves these routes on
+/// 22847, ``defaultBaseURL``; a named Stenographer instance serves them on a
+/// port of its own, which its caller passes to `init(baseURL:)`. adhd no
+/// longer serves sessions, so this client is how an app outside Stenographer
+/// reads them.
 ///
 /// Same routes `steno` uses: everything is JSON in `StenographerWire` spelling
 /// (snake_case, ISO-8601). A failed connection, a non-2xx reply or a body that
@@ -51,11 +53,8 @@ public final class StenographerHTTPClient: StenographerDaemonService, @unchecked
         self.healthPollInterval = healthPollInterval
     }
 
-    /// The retired stenographerd's address, or `STENOGRAPHER_URL` when it
-    /// parses. Kept, deprecated, so a consumer that still names it builds; it
-    /// is nothing this toolkit uses, and the daemon on 22847 is gone.
-    @available(*, deprecated,
-               message: "stenographerd is retired; pass init(baseURL:) the URL of the daemon that serves Stenographer")
+    /// The default Stenographer daemon's address, `http://127.0.0.1:22847`,
+    /// or `STENOGRAPHER_URL` when it parses.
     public static var defaultBaseURL: URL {
         defaultBaseURL(environment: ProcessInfo.processInfo.environment)
     }
@@ -70,11 +69,7 @@ public final class StenographerHTTPClient: StenographerDaemonService, @unchecked
         return URL(string: "http://127.0.0.1:22847")!
     }
 
-    /// The client at ``defaultBaseURL``: what `StenographerHTTPClient()` meant
-    /// before the base URL became required. Kept, deprecated, until every
-    /// consumer passes its own.
-    @available(*, deprecated,
-               message: "stenographerd is retired; pass init(baseURL:) the URL of the daemon that serves Stenographer")
+    /// The client at ``defaultBaseURL``, the default Stenographer daemon.
     public convenience init(
         session: URLSession = StenographerHTTPClient.uncachedSession,
         healthPollInterval: TimeInterval = 30
