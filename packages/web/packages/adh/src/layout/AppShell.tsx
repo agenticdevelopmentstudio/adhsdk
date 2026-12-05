@@ -105,6 +105,12 @@ export type AppShellProps = {
    *  prop, so "no chat" cannot be asked for on a site that has no landing footer for it to
    *  be missing from. */
   landingFooter?: boolean | { chat: boolean }
+  /** Whether the shell reads the backend's public feature-flag table (default true); passed to
+   *  FeatureFlagsProvider. `false` for a site whose `/api` proxy reaches a backend that does not
+   *  serve that table to an anonymous caller: the admin site's proxy goes to the admin API host,
+   *  which answers every unsigned request but sign-in with 401, so the read fails on every page
+   *  load. Such a site gets the build-time and cookie flags only. */
+  backendFlags?: boolean
 }
 
 /**
@@ -116,7 +122,7 @@ export type AppShellProps = {
  * adh-specific composition root — which providers wrap the shell, and what goes in its footer
  * slot. Stays hook-free itself (server-renderable); the providers are client children.
  */
-export function AppShell({ header, children, footer, chromeGate, landingFooter }: AppShellProps) {
+export function AppShell({ header, children, footer, chromeGate, landingFooter, backendFlags }: AppShellProps) {
   // Fragment, not an inline pass-through arrow: a fresh arrow is a new component TYPE every
   // render and would remount the header and footer each time. Same reason as MarketingRootHtml's
   // `providers` fallback.
@@ -124,7 +130,7 @@ export function AppShell({ header, children, footer, chromeGate, landingFooter }
   const bar = <SiteFooter links={footer?.links} contact={footer?.contact} live={liveBuildIdentity()} />
   const landingChat = typeof landingFooter === 'object' ? landingFooter.chat : true
   return (
-    <AppShellProviders>
+    <AppShellProviders backendFlags={backendFlags}>
       <AdhAppShell
         header={<Chrome>{header}</Chrome>}
         footer={
@@ -162,12 +168,19 @@ export function AppShell({ header, children, footer, chromeGate, landingFooter }
  * where the site template's frame owns the page and no shell is mounted. One list, so the header
  * there reads the same contexts as the header on every other route.
  */
-export function AppShellProviders({ children }: { children: ReactNode }) {
+export function AppShellProviders({
+  children,
+  backendFlags,
+}: {
+  children: ReactNode
+  /** See AppShellProps' `backendFlags`. */
+  backendFlags?: boolean
+}) {
   return (
     // FeatureFlagsProvider wraps the WHOLE shell, not just the page: the header/landing are
     // consumers, and a site's own pages read the same one flag set rather than fetching it a
     // second time.
-    <FeatureFlagsProvider>
+    <FeatureFlagsProvider backendFlags={backendFlags}>
       {/* Wraps the header too, so the header's Help trigger and the modal share one context.
           NOTE: pre-split, HelpProvider sat INSIDE HierarchicalDetailViewFlag; HDVF now lives
           inside AdhAppShell, so the two swapped. The help modal's own HierarchicalDetailView
