@@ -2,7 +2,7 @@
 id: d711486e-1195-417b-9baf-7315354dae8d
 title: "Agent Host"
 type: ingredient
-version: 1.2.0
+version: 1.3.0
 status: review
 language: en
 created: 2026-11-25
@@ -132,7 +132,7 @@ The host is an `actor`. It covers four concerns that this ingredient specifies t
 - **tool-context**: A tool run by a turn MUST receive a `ToolCallContext` with caller `"agent"`, the agent's id and the session id.
 - **tool-success**: When a tool returns an outcome, the turn MUST emit `tool_finished` with the outcome's summary and no error, and append a `tool_result` message with the outcome's `resultJSON` and `toolIsError` false.
 - **tool-activity**: After a successful run of a tool whose `isMutating` is true, the turn MUST emit an `activity` event after its `tool_finished`; a non-mutating tool MUST NOT produce one.
-- **tool-failure-to-model**: When a tool throws any error other than cancellation, or the named tool does not exist (`AgentToolError.unknownTool`), the turn MUST emit `tool_finished` with summary `<name> failed` and the error's localized description, append a `tool_result` with `{"error":"<description>"}` (sorted keys) and `toolIsError` true, and continue the turn.
+- **tool-failure-to-model**: When a tool throws any error other than cancellation while its task is not cancelled (an error a tool throws because it was cancelled, such as `URLError.cancelled`, MUST be treated as cancellation and store and emit nothing), or the named tool does not exist (`AgentToolError.unknownTool`), the turn MUST emit `tool_finished` with summary `<name> failed` and the error's localized description, append a `tool_result` with `{"error":"<description>"}` (sorted keys) and `toolIsError` true, and continue the turn.
 - **tool-cancel-ends-turn**: When cancellation reaches a tool call, the turn MUST rethrow it so the turn ends as interrupted; the stored `tool_use` is then left with no matching `tool_result`.
 - **context-answers-unanswered-calls**: When building a round's context, every `tool_use` message with no `tool_result` of the same call id anywhere in the history MUST be followed, in the context only, by a `tool_result` for that id with content `{"error":"The tool call was interrupted before it finished."}` and `toolIsError` true, because providers reject a tool call left unanswered; the stored history MUST NOT be changed.
 
@@ -171,6 +171,7 @@ The host is an `actor`. It covers four concerns that this ingredient specifies t
 - **store-json-form**: Definitions and messages MUST be stored as JSON text encoded with ISO 8601 dates and sorted keys; sessions MUST be stored in columns with times as seconds since 1970.
 - **store-session-skip**: A stored session row whose id is not a UUID MUST be skipped by session reads.
 - **store-delete-order**: `AgentStore.deleteSession` MUST delete the session's messages and then the session row; the tables declare no foreign key.
+- **store-append-needs-session**: `AgentStore.append` MUST throw `sessionNotFound` and store nothing when the session row does not exist, checked in the same write transaction, so no message outlives its session.
 - **persistence-durability**: Definitions, sessions and messages MUST survive a host restart because they live in the handed database; the running-turn map, the per-turn streams, the tails and the `seq` counters MUST NOT survive it.
 - **envelope-merge**: `AgentEnvelope.merging(_:_:)` MUST return one envelope when both are `text_delta`, or both `thinking_delta`, of the same session: the texts joined in order, with the later envelope's `seq`. It MUST return nil for any other pair, including a text and a thinking delta, a delta and any other event, and two envelopes of different sessions.
 
@@ -238,6 +239,8 @@ Not applicable — this is a headless agent host, not a visual component.
 | agent-host-045 | envelope-merge (`AgentEventTests.mergesDeltas`) | Merge `text_delta("Hel")` seq 1 with `text_delta("lo")` seq 2 of one session; merge `thinking_delta("a")` with `thinking_delta("b")` | `text_delta("Hello")` with seq 2; `thinking_delta("ab")` |
 | agent-host-046 | envelope-merge (`AgentEventTests.refusesOtherMerges`) | Merge a text delta with a thinking delta; with `turn_finished`; with a text delta of another session | nil each time |
 | agent-host-047 | context-answers-unanswered-calls (derived from `AgentHost.answeringUnansweredCalls`; no test asserts it) | Stored history: user `go`, `tool_use` c1 `echo` with no result (the turn was interrupted mid-tool), user `again`; `send` runs the next round | The round's context is user, `tool_use` c1, `tool_result` c1 with `{"error":"The tool call was interrupted before it finished."}` and `toolIsError` true, user; the store still holds no `tool_result` for c1 |
+| agent-host-048 | store-append-needs-session (`AgentStoreTests.appendToDeletedSession`) | Create a session, delete it, append a `tool_result` to it | Throws `sessionNotFound`; the session has no messages |
+| agent-host-049 | tool-failure-to-model, delete-session-running-turn (derived from `AgentHost.call`; no test asserts it) | A tool that, once cancelled, throws `URLError(.cancelled)`; delete the session while it runs | No `tool_finished`, no `tool_result` stored, no further event |
 ## Edge Cases
 
 - **Null and empty input**: `send` with empty text MUST store it and run a turn (`send-stores-user-message`). A nil `title` MUST be stored as no title. An empty agent `prompt` MUST give a nil system prompt. A tool-argument string that is not a JSON object MUST give a nil `reason` and MUST NOT fail the run. A round with no text MUST store no assistant message.
@@ -386,6 +389,7 @@ Separation-of-concerns passes: the host owns turn orchestration and event fan-ou
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.3.0 | 2026-12-06 | Mike Fullerton | A tool error thrown because of cancellation counts as cancellation; AgentStore.append refuses a deleted session |
 | 1.2.0 | 2026-12-06 | Mike Fullerton | Add context-answers-unanswered-calls: a tool call left unanswered by an interrupt is answered with an interrupted error result in the next context (agent-host-047) |
 | 1.1.0 | 2026-11-25 | Mike Fullerton | Add envelope-merge: AgentEnvelope.merging folds a session's consecutive text or thinking deltas (agent-host-045, 046) |
 | 1.0.0 | 2026-11-25 | Mike Fullerton | Initial creation |
