@@ -11,6 +11,11 @@ import Foundation
 /// transport with a timeout of its own must allow at least as long. A call the
 /// gate stopped throws the host's `AgentToolError` (`refused`, `denied`,
 /// `approvalTimedOut`), whose description says why.
+///
+/// The gate restrains a cooperating caller only: over a transport that also
+/// reaches the host's governance routes, a caller can approve its own `ask`
+/// request or undo any entry without the gate (see `AgentHandlers`). Keep
+/// those routes off the transport handed here when that matters.
 public struct RemoteAgentTools: Sendable {
 
     /// Sends a request to the host's agent mount (paths are relative to it,

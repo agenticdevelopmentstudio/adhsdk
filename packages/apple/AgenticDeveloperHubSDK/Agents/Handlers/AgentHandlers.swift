@@ -23,6 +23,19 @@ import Foundation
 /// an unknown tool, 422 a thrown tool error. The body's `caller` only labels
 /// the activity entry. The permission, approval and activity routes are in
 /// `AgentHandlers+Governance.swift`.
+///
+/// **The `external` permission set is not a security boundary on its own.**
+/// The handlers authenticate nobody, so anything that can send `POST
+/// tools/<name>` over a transport can also send `POST approvals/<id>/approve`
+/// for the request its own call is waiting on, and `POST activity/<id>/undo`,
+/// which runs an entry's inverse without the gate (undo-only tools and tools
+/// set to `never` for `external` included). An `ask` permission therefore
+/// restrains a well-behaved external model, not a hostile local process. A
+/// server that needs more mounts the governance routes (`permissions`,
+/// `approvals`, `activity`) on a transport the external caller cannot reach,
+/// or checks the caller before passing them here. roosterd mounts all of them
+/// on its loopback HTTP and local XPC, deliberately (any local process may
+/// approve or undo, as every other route).
 public struct AgentHandlers: Sendable {
 
     /// The caller a tool sees when a `POST tools/<name>` names none, and the
