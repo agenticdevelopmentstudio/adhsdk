@@ -2,11 +2,11 @@
 import { describe, it, expect, afterEach, vi } from "vitest";
 import { render, screen, fireEvent, cleanup, waitFor } from "@testing-library/react";
 import { FixedCostDialog, hasStarted } from "./FixedCostsList";
-import type { FixedCost } from "../api/insight";
+import type { FixedCost } from "@adh-sdk/adh-admin-api/insight";
 
 const createAsync = vi.fn();
 const updateAsync = vi.fn();
-vi.mock("../api/insight", () => ({
+vi.mock("@adh-sdk/adh-admin-api/insight", () => ({
   useCreateFixedCost: () => ({ mutateAsync: createAsync }),
   useUpdateFixedCost: () => ({ mutateAsync: updateAsync }),
   useFixedCosts: () => ({ data: [], isLoading: false, error: null }),

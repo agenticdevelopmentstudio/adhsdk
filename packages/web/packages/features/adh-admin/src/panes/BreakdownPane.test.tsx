@@ -3,12 +3,12 @@ import { describe, it, expect, afterEach, beforeEach, vi } from "vitest";
 import { render, screen, fireEvent, cleanup, within } from "@testing-library/react";
 import { BreakdownPane } from "./BreakdownPane";
 import { ESTIMATE_HINT, UNATTRIBUTED_KEY, type BreakdownRow } from "../breakdown/BreakdownTable";
-import type { Breakdown } from "../api/insight";
+import type { Breakdown } from "@adh-sdk/adh-admin-api/insight";
 
 const useBreakdown = vi.fn();
 const useBreakdownDetail = vi.fn();
 
-vi.mock("../api/insight", () => ({
+vi.mock("@adh-sdk/adh-admin-api/insight", () => ({
   useBreakdown: (...args: unknown[]) => useBreakdown(...args),
   useBreakdownDetail: (...args: unknown[]) => useBreakdownDetail(...args),
 }));

@@ -2,11 +2,11 @@
 import { describe, it, expect, afterEach, vi } from "vitest";
 import { render, screen, fireEvent, cleanup, waitFor } from "@testing-library/react";
 import { SetPriceDialog } from "./SetPriceDialog";
-import type { InsightItem } from "../api/insight";
+import type { InsightItem } from "@adh-sdk/adh-admin-api/insight";
 
 const createAsync = vi.fn();
 let ratesData: unknown[] = [];
-vi.mock("../api/insight", () => ({
+vi.mock("@adh-sdk/adh-admin-api/insight", () => ({
   useCreateRate: () => ({ mutateAsync: createAsync }),
   useRates: () => ({ data: ratesData }),
 }));

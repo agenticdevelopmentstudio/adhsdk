@@ -24,7 +24,7 @@ import {
   useUpdateProviderTemplate,
   useTemplateSyncKeys,
   type ProviderTemplate,
-} from "../api/llm-providers";
+} from "@adh-sdk/adh-admin-api/llm-providers";
 import { formatRelativeTime } from "./sync-format";
 import { ConnectionSpecFields } from "./ConnectionSpecFields";
 import { ModelsEditor } from "./ModelsEditor";

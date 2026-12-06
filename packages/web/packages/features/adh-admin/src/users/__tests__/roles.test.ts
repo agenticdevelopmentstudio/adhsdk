@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { AdminUserSummary } from "../../api/admin";
+import type { AdminUserSummary } from "@adh-sdk/adh-admin-api/admin";
 import { NO_ROLE, roleLabel, roleMenuItems, roleValues } from "../roles";
 
 const user = (capabilities: string[]): AdminUserSummary =>

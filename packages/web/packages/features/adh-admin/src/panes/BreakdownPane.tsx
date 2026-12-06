@@ -11,7 +11,7 @@ import {
   DateRangePicker,
   type DateRange,
 } from "@adh-sdk/ui/components/date-range-picker";
-import { useBreakdown, type BreakdownBy, type BreakdownSort } from "../api/insight";
+import { useBreakdown, type BreakdownBy, type BreakdownSort } from "@adh-sdk/adh-admin-api/insight";
 import { BreakdownTable, ESTIMATE_HINT, unattributedLast } from "../breakdown/BreakdownTable";
 import { BreakdownDetail } from "../breakdown/BreakdownDetail";
 import { lastDays, todayUtc } from "../costs/days";

@@ -1,4 +1,4 @@
-import type { ConfigSet, ConfigSetInput, ConfigSetParams } from "../api/processing";
+import type { ConfigSet, ConfigSetInput, ConfigSetParams } from "@adh-sdk/adh-admin-api/processing";
 
 // Pure form <-> wire conversion for the config-set dialog, split out so the rules (blank number
 // = omitted, timeout in seconds on screen and milliseconds on the wire) are testable without a DOM.

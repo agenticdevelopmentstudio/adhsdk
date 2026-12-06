@@ -13,7 +13,7 @@ import {
   type BreakdownBy,
   type InsightItem,
   type InsightRange,
-} from "../api/insight";
+} from "@adh-sdk/adh-admin-api/insight";
 import { CostCell, itemId, quantitiesText } from "../costs/CostItemsTable";
 import { directTotal } from "../costs/totals";
 

@@ -17,7 +17,7 @@ import {
   useUpdateHubSetting,
   type HubSetting,
   type HubSettingValue,
-} from "../api/hub-settings";
+} from "@adh-sdk/adh-admin-api/hub-settings";
 import { useAction } from "@adh-sdk/ui/hooks/useAction";
 import { cn } from "@adh-sdk/ui/lib/utils";
 import {
@@ -428,7 +428,7 @@ function textLengthMessage(min: number | undefined, max: number | undefined): st
   return `Must be at most ${max} characters.`;
 }
 
-// Exported so a test can render it alone and mock the `../api/hub-settings` hooks — see
+// Exported so a test can render it alone and mock the `@adh-sdk/adh-admin-api/hub-settings` hooks — see
 // `HubSettingDialog.test.tsx`.
 export function HubSettingDialog({
   open,

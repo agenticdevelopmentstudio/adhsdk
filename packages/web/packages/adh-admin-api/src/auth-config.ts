@@ -2,7 +2,7 @@
 
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import type { RequestBody, SuccessBody } from "@adh-sdk/adh-api-types";
-import { ADMIN_CONSOLE_CLIENT_SLUG } from "../adminTopics";
+import { ADMIN_CONSOLE_CLIENT_SLUG } from "./client-slug";
 import { authedJson, authedRequest, listAllV1 } from "./http";
 
 // ── The two sides of Authentication ──────────────────────────────────────
@@ -12,8 +12,9 @@ import { authedJson, authedRequest, listAllV1 } from "./http";
  *  entry point and the identity providers (Hub Configuration). */
 export type AuthSide = "console" | "hub";
 
-// The console's own client slug is defined with the topic list (adminTopics.ts), which is
-// published without the panes; it is re-exported here for this module's readers.
+// The console's own client slug is defined in ./client-slug, a module that imports nothing (so
+// adh-admin's light ./topics entry can re-export it too); it is re-exported here for this
+// module's readers.
 export { ADMIN_CONSOLE_CLIENT_SLUG };
 
 // ── Providers ────────────────────────────────────────────────────────────

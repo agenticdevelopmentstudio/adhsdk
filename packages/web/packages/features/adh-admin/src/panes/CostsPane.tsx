@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { useInsightItems, useRunRate } from "../api/insight";
+import { useInsightItems, useRunRate } from "@adh-sdk/adh-admin-api/insight";
 import { CostItemsTable } from "../costs/CostItemsTable";
 import { FixedCostsList } from "../costs/FixedCostsList";
 import { RunRateHeader } from "../costs/RunRateHeader";

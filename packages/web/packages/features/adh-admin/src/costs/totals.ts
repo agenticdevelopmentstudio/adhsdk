@@ -1,6 +1,6 @@
 // Sums over the insight reports' rows, so every pane totals tokens and money the same way.
 
-import type { InsightOverview } from "../api/insight";
+import type { InsightOverview } from "@adh-sdk/adh-admin-api/insight";
 
 type LlmTokens = InsightOverview["points"][number]["llm_tokens"];
 

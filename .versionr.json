@@ -81,6 +81,14 @@
       }
     },
     {
+      "name": "adh-admin-api",
+      "path": "packages/web/packages/adh-admin-api",
+      "version": {
+        "format": "package_json",
+        "file": "packages/web/packages/adh-admin-api/package.json"
+      }
+    },
+    {
       "name": "adh-api-types",
       "path": "packages/web/packages/adh-api-types",
       "version": {

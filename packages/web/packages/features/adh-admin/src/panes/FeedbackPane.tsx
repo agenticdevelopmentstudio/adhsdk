@@ -7,7 +7,7 @@ import {
   useFeedback,
   useUpdateFeedback,
   type FeedbackSubmission,
-} from "../api/admin";
+} from "@adh-sdk/adh-admin-api/admin";
 import { Badge } from "@adh-sdk/ui/components/badge";
 import { Select } from "@adh-sdk/ui/components/select";
 import { Textarea } from "@adh-sdk/ui/components/textarea";

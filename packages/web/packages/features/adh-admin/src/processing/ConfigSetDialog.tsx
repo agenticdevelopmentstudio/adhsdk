@@ -17,7 +17,7 @@ import { Field } from "@adh-sdk/ui/blocks/field";
 import { FieldGroup } from "@adh-sdk/ui/blocks/field-group";
 import { useAction } from "@adh-sdk/ui/hooks/useAction";
 import { ErrorText } from "@adh-sdk/ui/components/error-text";
-import { useSaveConfigSet, type ConfigSet } from "../api/processing";
+import { useSaveConfigSet, type ConfigSet } from "@adh-sdk/adh-admin-api/processing";
 import {
   LOCAL_SERVICE,
   buildConfigSetInput,

@@ -10,7 +10,7 @@ import {
   useSendMessage,
   useMessagingStatus,
   useMessagingTemplates,
-} from "../api/admin";
+} from "@adh-sdk/adh-admin-api/admin";
 import { MessagingProvidersSection } from "./MessagingProvidersSection";
 
 /**

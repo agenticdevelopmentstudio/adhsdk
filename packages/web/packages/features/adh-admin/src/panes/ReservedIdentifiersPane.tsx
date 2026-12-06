@@ -7,7 +7,7 @@ import {
   useReservedIdentifiers,
   type ReleaseResult,
   type ReservedIdentifier,
-} from "../api/reserved-identifiers";
+} from "@adh-sdk/adh-admin-api/reserved-identifiers";
 import {
   REASONS,
   rdidType,

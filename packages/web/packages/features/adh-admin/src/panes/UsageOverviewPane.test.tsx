@@ -2,11 +2,11 @@
 import { describe, it, expect, afterEach, beforeEach, vi } from "vitest";
 import { render, screen, fireEvent, cleanup, within } from "@testing-library/react";
 import { UsageOverviewPane, overviewTotals } from "./UsageOverviewPane";
-import type { InsightOverview } from "../api/insight";
+import type { InsightOverview } from "@adh-sdk/adh-admin-api/insight";
 
 const useInsightOverview = vi.fn();
 
-vi.mock("../api/insight", () => ({
+vi.mock("@adh-sdk/adh-admin-api/insight", () => ({
   useInsightOverview: (...args: unknown[]) => useInsightOverview(...args),
 }));
 

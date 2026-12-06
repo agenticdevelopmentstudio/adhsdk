@@ -2,9 +2,9 @@
 import { describe, it, expect, afterEach, vi } from "vitest";
 import { render, screen, cleanup } from "@testing-library/react";
 import { CostItemsTable, CostCell, quantitiesText } from "./CostItemsTable";
-import type { InsightItem } from "../api/insight";
+import type { InsightItem } from "@adh-sdk/adh-admin-api/insight";
 
-vi.mock("../api/insight", () => ({
+vi.mock("@adh-sdk/adh-admin-api/insight", () => ({
   useCreateRate: () => ({ mutateAsync: vi.fn() }),
   useRates: () => ({ data: [] }),
 }));

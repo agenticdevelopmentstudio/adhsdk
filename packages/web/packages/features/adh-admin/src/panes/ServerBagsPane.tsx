@@ -21,7 +21,7 @@ import {
   useDeleteBag,
   type BagStore,
   type ServerBag,
-} from "../api/admin";
+} from "@adh-sdk/adh-admin-api/admin";
 import {
   bagFormBlockedReason,
   duplicateBagKeyMessage,
@@ -105,7 +105,7 @@ const STORE_COPY: Record<
  * The query the API button seeds: the read that returns this store's bags and no others (the
  * global store takes no parameter). A function, not a field of STORE_COPY, so the hub id is read
  * when a pane renders rather than when this module loads, as the flags pane does it: a test that
- * mocks `../api/admin` down to the hooks would otherwise break this module's load.
+ * mocks `@adh-sdk/adh-admin-api/admin` down to the hooks would otherwise break this module's load.
  */
 function apiQueryOf(store: BagStore): Record<string, string> {
   return store === "hub" ? { ecosystem: HUB_ECOSYSTEM_ID } : {};

@@ -2,7 +2,7 @@
 
 import { useMemo, type ReactNode } from "react";
 import { FeatureTitle } from "@adh-sdk/resource";
-import { useAccessAudit, type AccessAuditEvent } from "../api/admin";
+import { useAccessAudit, type AccessAuditEvent } from "@adh-sdk/adh-admin-api/admin";
 import {
   EditableList,
   WindowFooter,

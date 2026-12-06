@@ -2,14 +2,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import type { ConfigSet } from "../api/processing";
+import type { ConfigSet } from "@adh-sdk/adh-admin-api/processing";
 
 const { authedJson, authedRequest, listAllV1 } = vi.hoisted(() => ({
   authedJson: vi.fn(),
   authedRequest: vi.fn(),
   listAllV1: vi.fn(),
 }));
-vi.mock("../api/http", () => ({ authedJson, authedRequest, listAllV1 }));
+vi.mock("@adh-sdk/auth/client", () => ({ authedJson, authedRequest, listAllV1 }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("../processing/useConfigSetServices", () => ({
   useConfigSetServices: () => ({ items: [], isFetching: false, error: null }),

@@ -49,8 +49,8 @@ import {
   type AuthSide,
   type ClientShowResponse,
   type ProviderTemplate,
-} from "../api/auth-config";
-import { authedJson } from "../api/http";
+} from "@adh-sdk/adh-admin-api/auth-config";
+import { authedJson } from "@adh-sdk/auth/client";
 import { reportUnexpectedAuthError } from "@adh-sdk/auth";
 
 function SecretInput({

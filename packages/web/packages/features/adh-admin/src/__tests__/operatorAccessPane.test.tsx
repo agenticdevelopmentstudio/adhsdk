@@ -15,8 +15,8 @@ const { listV1Page, listAllV1 } = vi.hoisted(() => ({
   listV1Page: vi.fn(),
   listAllV1: vi.fn(),
 }));
-vi.mock("../api/http", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../api/http")>()),
+vi.mock("@adh-sdk/auth/client", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@adh-sdk/auth/client")>()),
   listV1Page,
   listAllV1,
 }));

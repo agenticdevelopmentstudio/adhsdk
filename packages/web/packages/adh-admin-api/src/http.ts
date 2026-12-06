@@ -1,7 +1,7 @@
 "use client";
 
-// Auth HTTP logic now lives in @adh-sdk/auth. Re-exported here so the
-// admin's api modules keep importing from "./http".
+// Auth HTTP logic lives in @adh-sdk/auth. Re-exported here so this package's modules import
+// from "./http". Internal: not in package.json's `exports` (a pane imports @adh-sdk/auth/client).
 export {
   authedJson,
   authedRequest,

@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { AuthHttpError } from "@adh-sdk/auth/client";
-import type { AdminUserSummary } from "../api/admin";
+import type { AdminUserSummary } from "@adh-sdk/adh-admin-api/admin";
 
 const { revokeMutateAsync, users } = vi.hoisted(() => ({
   revokeMutateAsync: vi.fn(),
@@ -11,20 +11,20 @@ const { revokeMutateAsync, users } = vi.hoisted(() => ({
 }));
 
 // The pane's data and mutations are the seam; the table, the menu and the error modal are real.
-vi.mock("../api/admin", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../api/admin")>()),
+vi.mock("@adh-sdk/adh-admin-api/admin", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@adh-sdk/adh-admin-api/admin")>()),
   useAdminUsers: () => ({ data: users.current, isLoading: false, error: null }),
   useHubEcosystemRdid: () => ({ data: null }),
   useDeleteUser: () => ({ mutate: vi.fn(), mutateAsync: vi.fn() }),
   useRevokeRole: () => ({ mutateAsync: revokeMutateAsync, isPending: false }),
 }));
-vi.mock("../api/memberships", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../api/memberships")>()),
+vi.mock("@adh-sdk/adh-admin-api/memberships", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@adh-sdk/adh-admin-api/memberships")>()),
   useAddToEcosystem: () => ({ mutate: vi.fn(), mutateAsync: vi.fn() }),
   useRemoveFromEcosystem: () => ({ mutate: vi.fn(), mutateAsync: vi.fn() }),
 }));
-vi.mock("../api/http", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../api/http")>()),
+vi.mock("@adh-sdk/auth/client", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@adh-sdk/auth/client")>()),
   authedJson: vi.fn().mockResolvedValue({}),
   authedRequest: vi.fn(),
   listAllV1: vi.fn().mockResolvedValue([]),

@@ -13,7 +13,7 @@
   "sideEffects": [
     "**/*.css"
   ],
-  "comment:tier": "VOCABULARY, not mechanism — see tools/check_boundaries.py, which classifies on the `@adh-sdk/adh` name boundary alone. This package imports BOTH vocabulary (adh, adh-api-types, adh-ui) and mechanism (api-explorer, auth, data, resource) packages, which only a vocabulary name may do. The `adh-` prefix is a deliberate claim about the CONTENT — every shape in src/api/*.ts is a column of adh's own schema (customer.customers, system.feature_flags, usage.rate_limit_tiers, …), and the panes' copy names adh's own admin surface (isAdmin(), the hub ecosystem, adh's messaging providers) — so a non-adh host mounting this would be mounting adh's model of administration, not a general one.",
+  "comment:tier": "VOCABULARY, not mechanism — see tools/check_boundaries.py, which classifies on the `@adh-sdk/adh` name boundary alone. This package imports BOTH vocabulary (adh, adh-admin-api, adh-ui) and mechanism (api-explorer, auth, data, resource) packages, which only a vocabulary name may do. The `adh-` prefix is a deliberate claim about the CONTENT — every call and shape the panes use is a route of adh's own admin API, held by @adh-sdk/adh-admin-api and typed from the backend's openapi.admin.json, and the panes' copy names adh's own admin surface (isAdmin(), the hub ecosystem, adh's messaging providers) — so a non-adh host mounting this would be mounting adh's model of administration, not a general one.",
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
@@ -43,18 +43,18 @@
   "dependencies": {
     "@adh-sdk/account": "workspace:*",
     "@adh-sdk/adh": "workspace:*",
-    "@adh-sdk/adh-api-types": "workspace:*",
+    "@adh-sdk/adh-admin-api": "workspace:*",
     "@adh-sdk/adh-ui": "workspace:*",
     "@adh-sdk/api-explorer": "workspace:*",
     "@adh-sdk/auth": "workspace:*",
     "@adh-sdk/data": "workspace:*",
     "@adh-sdk/resource": "workspace:*",
     "@adh-sdk/support-access": "workspace:*",
+    "@adh-sdk/ui": "workspace:*",
     "@tanstack/react-query": "^5.62.0",
     "clsx": "^2.1.1",
     "lucide-react": "^1.16.0",
-    "tailwind-merge": "^2.6.0",
-    "@adh-sdk/ui": "workspace:*"
+    "tailwind-merge": "^2.6.0"
   },
   "peerDependencies": {
     "next": ">=15",

@@ -3,7 +3,7 @@
 // with `id: 0` — toggled one write at a time, filtered by key or description, sorted per column.
 // The pane is mounted once per workspace: `scope="system"` (Admin Configuration) lists and creates
 // system flags, `scope="hub"` (Hub Configuration) the hub ecosystem's own.
-// Only the network is replaced: the system route (`../api/http`) and the hub ecosystem's flag
+// Only the network is replaced: the system route (`@adh-sdk/auth/client`) and the hub ecosystem's flag
 // client (`@adh-sdk/data/ecosystem-config`).
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ReactNode } from "react";
@@ -23,8 +23,8 @@ const { authedJson, authedRequest, listAllV1 } = vi.hoisted(() => ({
   authedRequest: vi.fn(),
   listAllV1: vi.fn(),
 }));
-vi.mock("../api/http", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../api/http")>()),
+vi.mock("@adh-sdk/auth/client", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@adh-sdk/auth/client")>()),
   authedJson,
   authedRequest,
   listAllV1,
@@ -53,7 +53,7 @@ import {
   useDeleteFlag,
   useUpdateFlag,
   type FlagScope,
-} from "../api/admin";
+} from "@adh-sdk/adh-admin-api/admin";
 
 const HUB = "00000000-0000-4000-8000-00000000a001";
 

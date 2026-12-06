@@ -10,7 +10,7 @@ import {
   useDeleteInvitationRow,
   useSendInvitations,
   useAddPendingUsers,
-} from "../api/invitations";
+} from "@adh-sdk/adh-admin-api/invitations";
 
 export function PendingUsersPane(): ReactElement {
   const { data: pendingUsers = [], isPending, isError } = usePendingUsers();

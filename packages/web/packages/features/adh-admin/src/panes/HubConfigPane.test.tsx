@@ -3,12 +3,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { AuthHttpError } from "@adh-sdk/auth/client";
-import type { HubSetting } from "../api/hub-settings";
+import type { HubSetting } from "@adh-sdk/adh-admin-api/hub-settings";
 
 // The real hooks run against a mocked transport: the list is one `authedJson` GET, and the
 // writes are `authedJson` PUT/DELETE on the item path.
 const { authedJson } = vi.hoisted(() => ({ authedJson: vi.fn() }));
-vi.mock("../api/http", () => ({ authedJson }));
+vi.mock("@adh-sdk/auth/client", () => ({ authedJson }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 
 import { HubConfigGroupPane, HubConfigPane } from "./HubConfigPane";

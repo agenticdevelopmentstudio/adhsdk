@@ -2,7 +2,7 @@
 import { describe, it, expect, afterEach, vi } from "vitest";
 import { render, screen, fireEvent, cleanup, within } from "@testing-library/react";
 import { FlagDialog } from "./FeatureFlagsPane";
-import type { FlagScope } from "../api/admin";
+import type { FlagScope } from "@adh-sdk/adh-admin-api/admin";
 
 // FlagDialog calls useCreateFlag()/useCreateHubFlag()/useUpdateFlag() internally (not prop-injected, unlike hub's
 // FlagDialog) — mock the API-hook module boundary so mutateAsync is a spy we can assert on,
@@ -12,8 +12,8 @@ const createAsync = vi.fn();
 const createHubAsync = vi.fn();
 const updateAsync = vi.fn();
 // `flagRef` is pure (a flag's write address), so the real one is kept.
-vi.mock("../api/admin", async (importOriginal) => ({
-  flagRef: (await importOriginal<typeof import("../api/admin")>()).flagRef,
+vi.mock("@adh-sdk/adh-admin-api/admin", async (importOriginal) => ({
+  flagRef: (await importOriginal<typeof import("@adh-sdk/adh-admin-api/admin")>()).flagRef,
   useCreateFlag: () => ({ mutateAsync: createAsync }),
   useCreateHubFlag: () => ({ mutateAsync: createHubAsync }),
   useUpdateFlag: () => ({ mutateAsync: updateAsync }),

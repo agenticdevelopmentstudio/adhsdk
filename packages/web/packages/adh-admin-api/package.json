@@ -1,0 +1,117 @@
+{
+  "name": "@adh-sdk/adh-admin-api",
+  "version": "0.1.0",
+  "description": "The admin console's API client: adh-admin's calls and their types, typed from a tracked copy of adhbackend's openapi.admin.json.",
+  "license": "Apache-2.0",
+  "private": true,
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist"
+  ],
+  "sideEffects": false,
+  "comment:tier": "VOCABULARY, not mechanism — see tools/check_boundaries.py, which classifies on the `@adh-sdk/adh` name boundary alone. Like adh-admin, this package imports vocabulary (adh-api-types, adh-ui) and mechanism (auth, data) packages, which only a vocabulary name may do. Its shapes are adh's own admin API: every admin call is a route of the backend's openapi.admin.json, and every type is generated from it or adapted to it.",
+  "comment:generators": "`generate` reads the tracked openapi.admin.json (a byte-for-byte copy of adhbackend's src/adh/openapi.admin.json) through adh-api-types' tools/gen_schema.py with --out, and writes src/schema.ts. src/schema.ts is gitignored, never committed: build, dev, lint and test run generate first.",
+  "comment:exports": "`development` → src for `next dev` (HMR); prod skips it → dist. One subpath per client module, so a pane's import changes one for one. `./client-slug` imports nothing, so a caller that needs only the console's client slug (the admin site's page test) takes it without the client's hooks.",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "development": "./src/index.ts",
+      "import": "./dist/index.js"
+    },
+    "./admin": {
+      "types": "./dist/admin.d.ts",
+      "development": "./src/admin.ts",
+      "import": "./dist/admin.js"
+    },
+    "./auth-config": {
+      "types": "./dist/auth-config.d.ts",
+      "development": "./src/auth-config.ts",
+      "import": "./dist/auth-config.js"
+    },
+    "./hub-settings": {
+      "types": "./dist/hub-settings.d.ts",
+      "development": "./src/hub-settings.ts",
+      "import": "./dist/hub-settings.js"
+    },
+    "./insight": {
+      "types": "./dist/insight.d.ts",
+      "development": "./src/insight.ts",
+      "import": "./dist/insight.js"
+    },
+    "./invitations": {
+      "types": "./dist/invitations.d.ts",
+      "development": "./src/invitations.ts",
+      "import": "./dist/invitations.js"
+    },
+    "./llm-providers": {
+      "types": "./dist/llm-providers.d.ts",
+      "development": "./src/llm-providers.ts",
+      "import": "./dist/llm-providers.js"
+    },
+    "./memberships": {
+      "types": "./dist/memberships.d.ts",
+      "development": "./src/memberships.ts",
+      "import": "./dist/memberships.js"
+    },
+    "./processing": {
+      "types": "./dist/processing.d.ts",
+      "development": "./src/processing.ts",
+      "import": "./dist/processing.js"
+    },
+    "./reserved-identifiers": {
+      "types": "./dist/reserved-identifiers.d.ts",
+      "development": "./src/reserved-identifiers.ts",
+      "import": "./dist/reserved-identifiers.js"
+    },
+    "./usage": {
+      "types": "./dist/usage.d.ts",
+      "development": "./src/usage.ts",
+      "import": "./dist/usage.js"
+    },
+    "./windowed": {
+      "types": "./dist/windowed.d.ts",
+      "development": "./src/windowed.ts",
+      "import": "./dist/windowed.js"
+    },
+    "./client-slug": {
+      "types": "./dist/client-slug.d.ts",
+      "development": "./src/client-slug.ts",
+      "import": "./dist/client-slug.js"
+    }
+  },
+  "scripts": {
+    "generate": "python3 ../adh-api-types/tools/gen_schema.py openapi.admin.json --out src/schema.ts",
+    "build": "pnpm run generate && tsup && pnpm run build:types",
+    "build:types": "tsc --emitDeclarationOnly -p tsconfig.build.json",
+    "dev": "pnpm run generate && tsup --watch",
+    "clean": "rm -rf dist",
+    "lint": "pnpm run generate && tsc --noEmit",
+    "test": "pnpm run generate && vitest run"
+  },
+  "dependencies": {
+    "@adh-sdk/adh-api-types": "workspace:*",
+    "@adh-sdk/adh-ui": "workspace:*",
+    "@adh-sdk/auth": "workspace:*",
+    "@adh-sdk/data": "workspace:*",
+    "@tanstack/react-query": "^5.62.0"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0"
+  },
+  "devDependencies": {
+    "@testing-library/jest-dom": "^6.9.1",
+    "@testing-library/react": "^16.3.2",
+    "@types/node": "^24.0.0",
+    "@types/react": "19.2.18",
+    "@types/react-dom": "19.2.3",
+    "esbuild-plugin-preserve-directives": "^0.0.11",
+    "jsdom": "^29.0.2",
+    "react": "^19.2.7",
+    "react-dom": "^19.2.7",
+    "tsup": "^8.3.5",
+    "typescript": "^5.7.2",
+    "vitest": "^4.1.4"
+  }
+}

@@ -31,8 +31,8 @@ import {
   useCreateWorkerToken,
   useWorkerTokens,
   type WorkerToken,
-} from "../api/processing";
-import { unixToIso } from "../api/http";
+} from "@adh-sdk/adh-admin-api/processing";
+import { unixToIso } from "@adh-sdk/auth/client";
 
 /** The env var a node reads its token from (websites/ai-node and the Swift daemon alike). */
 export const WORKER_TOKEN_ENV = "AI_NODE_API_TOKEN";

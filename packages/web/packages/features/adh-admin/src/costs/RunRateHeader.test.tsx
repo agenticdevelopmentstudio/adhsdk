@@ -2,7 +2,7 @@
 import { describe, it, expect, afterEach, vi } from "vitest";
 import { render, screen, fireEvent, cleanup } from "@testing-library/react";
 import { RunRateHeader } from "./RunRateHeader";
-import type { RunRate } from "../api/insight";
+import type { RunRate } from "@adh-sdk/adh-admin-api/insight";
 
 afterEach(cleanup);
 
