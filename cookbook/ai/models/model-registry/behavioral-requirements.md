@@ -23,8 +23,8 @@
 ### Data shapes
 
 - **entry-identity**: A `ModelEntry` MUST take its `id` from
-  `configuration.id`; the same id is the Keychain account prefix of the
-  entry's secrets (through `AIProviderConfigKeys.fieldKey(config:field:)`).
+  `configuration.id`; the same id names the entry's secrets in the registry's
+  own Keychain accounts (`secret-store-keys`).
 - **entry-fields**: A `ModelEntry` MUST carry `configuration` (id, name,
   pluginIdentifier, templateId), `fields` (non-secret values such as `baseURL`
   and `authMode`), `model` (optional default model id), `roles`, `enabled`,
@@ -227,9 +227,29 @@
   (nil when absent), `set(_:for:field:)` (throws on failure) and
   `remove(for:field:)` (throws on failure; an absent value is not a failure), one value per entry id and field name.
 - **secret-store-keys**: `SharedGroupModelSecrets` MUST address a value by the
-  account `AIProviderConfigKeys.fieldKey(config:field:)`, the same service and
-  account names the apps' own provider settings use, so an app that imported a
-  configuration and the daemon read the same item.
+  account `SharedGroupModelSecrets.account(entry:field:)`, which is
+  `model-registry.` followed by `AIProviderConfigKeys.fieldKey(config:field:)`
+  (`model-registry.aiplugin.config.<UUID>.field.<field>`), in the same service
+  the apps' own provider settings use. It MUST NOT write or delete an account
+  the apps' provider settings use, so removing or editing an imported entry,
+  which keeps its configuration's id, never deletes or overwrites the app's own
+  secret; the import copies the values instead (`app-import`).
+- **secret-store-legacy**: `ModelSecretStore.legacyValue(for:field:)` MUST
+  return the value of the apps' provider account for that id and field
+  (`SharedGroupModelSecrets` reads `AIProviderConfigKeys.fieldKey(config:field:)`
+  in the same Keychain location; a store with no such accounts returns nil by
+  default). It is read only.
+- **legacy-secret-migration**: Opening a `ModelRegistry` MUST run
+  `migrateLegacySecrets()`: for each entry with secret fields none of which has
+  a value in the registry's accounts, it MUST copy each field's non-empty
+  `legacyValue` into the registry's account, re-checking the field is still
+  empty just before the write. It MUST NOT change or remove a provider account,
+  MUST skip an entry with any value in the registry's accounts, MUST leave a
+  field with no legacy value empty, and MUST NOT throw: a failure is logged by
+  entry id and field name (never a value) and retried at the next open. It runs
+  at open because every process (app, daemon, CLI) opens a registry before it
+  reads a secret through it; a second run, or a concurrent run in another
+  process (which writes the same values), changes nothing.
 - **secret-store-write-failure**: `SharedGroupModelSecrets.set` MUST throw
   `ModelSecretStoreError.writeFailed(field:)`, described as
   `Could not store the secret '<field>' in the Keychain`, when the Keychain

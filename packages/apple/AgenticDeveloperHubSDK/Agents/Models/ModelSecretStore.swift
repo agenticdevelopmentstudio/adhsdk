@@ -9,6 +9,16 @@ public protocol ModelSecretStore: Sendable {
     func set(_ value: String, for entry: UUID, field: String) throws
     /// Removes the secret; an absent one is not an error.
     func remove(for entry: UUID, field: String) throws
+    /// The value the app's own provider settings hold for `field` of the
+    /// configuration with this id: the account registry secrets shared before
+    /// they had their own namespace. Read only by
+    /// `ModelRegistry.migrateLegacySecrets`; a store never writes or removes it.
+    func legacyValue(for entry: UUID, field: String) -> String?
+}
+
+extension ModelSecretStore {
+    /// A store with no legacy accounts has nothing to migrate.
+    public func legacyValue(for entry: UUID, field: String) -> String? { nil }
 }
 
 public enum ModelSecretStoreError: Error, LocalizedError, Equatable {
@@ -24,10 +34,13 @@ public enum ModelSecretStoreError: Error, LocalizedError, Equatable {
 }
 
 /// The registry's secrets in the studio's shared Keychain group, under the
-/// same service and account names the apps' own AI provider settings use
-/// (`AIProviderConfigKeys.fieldKey(config:field:)`), so an app that imported a
-/// configuration and the daemon read the same item. A write posts the apps'
-/// change notification, so an app memoizing a secret re-reads it.
+/// same service the apps' own AI provider settings use but in an account
+/// namespace of their own (`account(entry:field:)`: `model-registry.` before
+/// the provider account name). An imported entry keeps its configuration's
+/// id, so sharing the provider accounts let removing or editing the entry
+/// delete or overwrite the app's own key; the import copies the values
+/// instead. A write posts the apps' change notification, so a process
+/// memoizing a secret re-reads it.
 public struct SharedGroupModelSecrets: ModelSecretStore {
 
     private let keychain: any AIProviderSecretKeychain
@@ -53,19 +66,34 @@ public struct SharedGroupModelSecrets: ModelSecretStore {
         self.changeNotificationName = changeNotificationName
     }
 
+    /// The prefix that keeps the registry's accounts apart from the providers'.
+    public static let accountPrefix = "model-registry."
+
+    /// The Keychain account of one registry secret:
+    /// `model-registry.aiplugin.config.<UUID>.field.<field>`.
+    public static func account(entry: UUID, field: String) -> String {
+        accountPrefix + AIProviderConfigKeys.fieldKey(config: entry, field: field)
+    }
+
     public func value(for entry: UUID, field: String) -> String? {
+        keychain.value(forAccount: Self.account(entry: entry, field: field))
+    }
+
+    /// The app's own provider account (`AIProviderConfigKeys.fieldKey`) in the
+    /// same Keychain location. Read only: this type never writes or deletes it.
+    public func legacyValue(for entry: UUID, field: String) -> String? {
         keychain.value(forAccount: AIProviderConfigKeys.fieldKey(config: entry, field: field))
     }
 
     public func set(_ value: String, for entry: UUID, field: String) throws {
-        guard keychain.set(value, forAccount: AIProviderConfigKeys.fieldKey(config: entry, field: field)) else {
+        guard keychain.set(value, forAccount: Self.account(entry: entry, field: field)) else {
             throw ModelSecretStoreError.writeFailed(field: field)
         }
         announce()
     }
 
     public func remove(for entry: UUID, field: String) throws {
-        guard keychain.delete(forAccount: AIProviderConfigKeys.fieldKey(config: entry, field: field)) else {
+        guard keychain.delete(forAccount: Self.account(entry: entry, field: field)) else {
             throw ModelSecretStoreError.removeFailed(field: field)
         }
         announce()
