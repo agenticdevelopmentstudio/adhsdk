@@ -2,7 +2,7 @@
 id: 12d36a57-8d7d-454e-a2ee-44effbd9e93b
 title: "Model Registry"
 type: ingredient
-version: 1.4.0
+version: 1.5.0
 status: review
 language: en
 created: 2026-11-25
@@ -311,7 +311,7 @@ configurations and the catalog stores shared facts about model ids.
 - **concurrent-upsert**: Two `upsert` calls of one id, from one process or several, MUST be last-writer-wins for the row: each reads the stored row and writes its own in one database write transaction, so neither loses the stored `createdAt`. Secret values are written field by field before that transaction and are not part of it, so concurrent calls MAY interleave: the secret store MAY hold a mix of both calls' values, and the surviving row's `secretFields` MAY come from the other writer than some of the Keychain values (`upsert-stale-read`). The registry guarantees nothing about secrets beyond each field holding some call's value. A rollback (`secret-write-rollback`) restores the value the failing call read before it touched a field, so it MAY overwrite a value a concurrent call wrote in between.
 - **list-models-main-actor**: `listModels(_:)` MUST resolve the provider's model
   source on the main actor and MUST load it off the main actor.
-- **app-import**: `ModelRegistryImport.run(_:into:origin:)` MUST upsert each source as an entry with the source configuration's id, its non-secret fields, its model and the given `origin`, passing its secrets to `upsert(_:secrets:)`. It MUST skip a source when the registry already holds an entry with its id, or an entry of the same plugin identifier with equal non-secret fields, and MUST report each source as imported, skipped or failed by id without any secret value. A failed upsert MUST NOT stop the remaining sources.
+- **app-import**: `ModelRegistryImport.run(_:into:origin:)` MUST upsert each source as an entry with the source configuration's id, its non-secret fields, its model and the given `origin`, passing its secrets to `upsert(_:secrets:)`. It MUST skip a source when the registry already holds an entry with its id, or an entry of the same plugin identifier, template id and model with equal non-secret fields and equal secret values (an entry imported earlier in the same run included), so two configurations that differ only by a secret or a model are both imported, and MUST report each source as imported, skipped or failed by id without any secret value. A failed upsert MUST NOT stop the remaining sources.
 - **app-import-once**: `ModelRegistryImport.runIfNeeded` MUST read the app's configurations, their field values and their models through the installed `AIProviderConfigStore.backing` on the main actor, MUST do nothing when `models_registry_imported_v1` is set in the given defaults, and MUST set that flag only when no configuration failed, so a failure is retried at the next launch. A configuration whose template no longer resolves MUST be reported unresolved and not imported. A configuration with a secret field the backing reports unreadable MUST be reported failed and not imported, never imported without that secret.
 
 ## Appearance
@@ -396,6 +396,7 @@ derived from the source and are not covered by a test there.
 | MR-056 | create-secrets, upsert-validation (test: `ModelRegistryTests.createValidates`) | `create` an entry with an empty name | Throws `invalidEntry`; no row, no secret, no signal |
 | MR-057 | plugins-refused (test: `ModelRegistryTests.listsRefusedPlugins`) | A runtime whose `refused` reports plugin `p` with message `m`, and whose `discover` reports plugin `q` | `plugins()` holds `q` without `loadError` and `p` with `loadError` `m` and no templates; `listModels` of an entry on `p` throws `pluginIncompatible` described as `m` |
 | MR-058 | plugins-refused | A runtime whose `discover` and `refused` both report plugin `p` | `plugins()` holds `p` once, without `loadError` |
+| MR-059 | app-import (`ModelRegistryImportTests.importsKeyOrModelVariants`) | Import three same-plugin sources with equal fields: secrets `sk-personal`, `sk-work`, and `sk-work` with model `m2` | All three are imported; none is skipped |
 ## Edge Cases
 
 - **Empty and missing input**: an entry with a blank name, empty plugin
@@ -598,6 +599,7 @@ localization mechanism.
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.5.0 | 2026-12-06 | Mike Fullerton | Import compares template, model and secret values too |
 | 1.4.0 | 2026-12-06 | Mike Fullerton | plugins() lists a plugin with both a loadable and a refused copy once, accepted |
 | 1.3.0 | 2026-12-06 | Mike Fullerton | app-import-once reads through the installed config backing; a configuration with an unreadable secret fails and is retried, never imported without it |
 | 1.2.0 | 2026-11-25 | Mike Fullerton | Atomic create (duplicate error), secret rollback on a failed write, list skips and logs a corrupt row, refused plugins listed with loadError (pluginIncompatible). |

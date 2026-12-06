@@ -41,8 +41,8 @@ public enum ModelRegistryImport {
     /// What an import did, by configuration id. No secret values.
     public struct Outcome: Sendable, Equatable {
         public var imported: [UUID] = []
-        /// Already in the registry: the same id, or the same plugin with the
-        /// same non-secret field values.
+        /// Already in the registry: the same id, or the same plugin, template,
+        /// model, non-secret field values and secret values.
         public var skipped: [UUID] = []
         /// The configuration's template no longer resolves (its plugin is
         /// not installed), so its fields and secrets cannot be read.
@@ -54,24 +54,32 @@ public enum ModelRegistryImport {
     }
 
     /// Upserts each source as a `ModelEntry` with `origin`, unless the
-    /// registry already holds one with its id, or one of the same plugin whose
-    /// non-secret fields are equal. Its secrets go into the registry's secret
+    /// registry already holds one with its id, or one of the same plugin,
+    /// template and model whose non-secret fields and secret values are equal
+    /// (two configurations that differ only by API key are both imported).
+    /// Its secrets go into the registry's secret
     /// store. A failure on one source does not stop the rest.
     public static func run(_ sources: [Source], into registry: ModelRegistry, origin: String) -> Outcome {
         var outcome = Outcome()
-        var existing: [ModelEntry]
+        // Each known entry with its secrets: read lazily from the registry for
+        // the entries already stored, kept as given for the ones imported now.
+        var existing: [(entry: ModelEntry, secrets: [String: String]?)]
         do {
-            existing = try registry.list()
+            existing = try registry.list().map { ($0, nil) }
         } catch {
             for source in sources { outcome.failed[source.configuration.id] = error.localizedDescription }
             return outcome
         }
         for source in sources {
             let config = source.configuration
-            let duplicate = existing.contains { entry in
-                entry.id == config.id
-                    || (entry.configuration.pluginIdentifier == config.pluginIdentifier
-                        && entry.fields == source.fields)
+            var duplicate = false
+            for index in existing.indices {
+                let entry = existing[index].entry
+                if entry.id == config.id { duplicate = true; break }
+                guard isTwin(entry, of: source) else { continue }
+                let secrets = existing[index].secrets ?? registry.secretValues(of: entry)
+                existing[index].secrets = secrets
+                if secrets == source.secrets { duplicate = true; break }
             }
             if duplicate {
                 outcome.skipped.append(config.id)
@@ -80,13 +88,22 @@ public enum ModelRegistryImport {
             let entry = ModelEntry(configuration: config, fields: source.fields, model: source.model, origin: origin)
             do {
                 try registry.upsert(entry, secrets: source.secrets)
-                existing.append(entry)
+                existing.append((entry, source.secrets))
                 outcome.imported.append(config.id)
             } catch {
                 outcome.failed[config.id] = error.localizedDescription
             }
         }
         return outcome
+    }
+
+    /// Whether `entry` is configured as `source` is in everything but its id,
+    /// name and secrets: the same plugin, template, model and non-secret fields.
+    static func isTwin(_ entry: ModelEntry, of source: Source) -> Bool {
+        entry.configuration.pluginIdentifier == source.configuration.pluginIdentifier
+            && entry.configuration.templateId == source.configuration.templateId
+            && entry.model == source.model
+            && entry.fields == source.fields
     }
 
     /// The app's configurations with their stored values, read through

@@ -53,6 +53,17 @@ struct ModelRegistryImportTests {
         #expect(try registry.list().count == 2)
     }
 
+    @Test("imports same-plugin configurations that differ only by secret or model")
+    func importsKeyOrModelVariants() throws {
+        let registry = try makeRegistry()
+        let personal = source(name: "Personal", secrets: ["apiKey": "sk-personal"])
+        let work = source(name: "Work", secrets: ["apiKey": "sk-work"])
+        let otherModel = source(name: "Other model", secrets: ["apiKey": "sk-work"], model: "m2")
+        let outcome = ModelRegistryImport.run([personal, work, otherModel], into: registry, origin: Self.origin)
+        #expect(outcome.skipped.isEmpty)
+        #expect(outcome.imported == [personal.configuration.id, work.configuration.id, otherModel.configuration.id])
+    }
+
     @Test("a failed upsert is reported and does not stop the rest")
     func reportsFailure() throws {
         let registry = try makeRegistry()
