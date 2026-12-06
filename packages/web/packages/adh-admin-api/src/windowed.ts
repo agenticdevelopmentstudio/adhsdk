@@ -23,14 +23,22 @@ export async function fetchV1WindowPage<T>(
 export interface WindowPage<T> {
   items: T[];
   hasMore: boolean;
+  /**
+   * The cursor the next page is asked for with, when the route's paging is not "after this row".
+   * Left out, the window asks after the id of the last row held (the `/v1` `starting_after`).
+   * A route that pages by number puts the next page's number here, so the cursor carries
+   * everything needed to fetch it and nothing has to be remembered between fetches.
+   */
+  next?: string;
 }
 
 export interface UseWindowedListOptions<T> {
   /** React Query key for the whole window. Must not contain anything the operator types. */
   key: readonly unknown[];
   /**
-   * Fetch one server page. `after` is the id of the last row already held (the `/v1`
-   * `starting_after` cursor), `undefined` for the first page.
+   * Fetch one server page. `after` is the previous page's `next` when it gave one, otherwise the
+   * id of the last row already held (the `/v1` `starting_after` cursor); `undefined` for the
+   * first page.
    */
   fetchPage: (after: string | undefined, pageSize: number) => Promise<WindowPage<T>>;
   /** How many rows one fetch brings back. */
@@ -91,12 +99,14 @@ export function useWindowedList<T>({
     queryKey: [...key, pageSize],
     queryFn: ({ pageParam }) => fetchPage(pageParam, pageSize),
     initialPageParam: undefined as string | undefined,
-    // The NEXT page is asked for only while the server says `has_more`, starting after the last
-    // row held. Offering "load more" at the end of the log gives the operator a button that
-    // fetches nothing.
+    // The NEXT page is asked for only while the server says `has_more`, by the page's own `next`
+    // cursor or else after the last row held. Offering "load more" at the end of the log gives the
+    // operator a button that fetches nothing.
     getNextPageParam: (last) => {
+      if (!last.hasMore) return undefined;
+      if (last.next !== undefined) return last.next;
       const tail = last.items.at(-1);
-      return last.hasMore && tail !== undefined ? getRowId(tail) : undefined;
+      return tail !== undefined ? getRowId(tail) : undefined;
     },
   });
 

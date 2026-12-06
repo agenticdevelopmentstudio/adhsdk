@@ -232,7 +232,7 @@ describe("fetchAccessAuditPage", () => {
     ]);
   });
 
-  it("turns the window's cursor (the last row held) into the next page number", async () => {
+  it("hands back the next page's number as the cursor, and asks for that page by it", async () => {
     authedJson.mockResolvedValueOnce({
       items: [auditRow("p1-a"), auditRow("p1-b")],
       page: 1,
@@ -247,9 +247,19 @@ describe("fetchAccessAuditPage", () => {
     });
     const first = await fetchAccessAuditPage(undefined, 2);
     expect(first.hasMore).toBe(true);
-    const second = await fetchAccessAuditPage("p1-b", 2);
+    expect(first.next).toBe("2");
+    const second = await fetchAccessAuditPage("2", 2);
     expect(split(authedJson.mock.calls[1]?.[0]).q.get("page")).toBe("2");
     expect(second.hasMore).toBe(true);
+    expect(second.next).toBe("3");
+  });
+
+  it("resolves a cursor with nothing remembered from earlier fetches", async () => {
+    // A cursor from a hydrated cache or before a reload: no fetch in this module handed it out.
+    authedJson.mockResolvedValueOnce({ items: [auditRow("p7-a")], page: 7, pageSize: 2, total: 13 });
+    const page = await fetchAccessAuditPage("7", 2);
+    expect(split(authedJson.mock.calls[0]?.[0]).q.get("page")).toBe("7");
+    expect(page.hasMore).toBe(false);
   });
 
   it("ends the window when the last page is reached", async () => {
@@ -266,11 +276,33 @@ describe("fetchAccessAuditPage", () => {
       pageSize: 2,
       total: 3,
     });
-    expect((await fetchAccessAuditPage("e1-b", 2)).hasMore).toBe(false);
+    const last = await fetchAccessAuditPage("2", 2);
+    expect(last.hasMore).toBe(false);
+    expect(last.next).toBeUndefined();
   });
 
-  it("refuses a cursor it never handed out rather than restarting at page 1", async () => {
-    await expect(fetchAccessAuditPage("never-seen", 100)).rejects.toThrow(/no page is known/);
+  it("goes on past a saturated total while pages come back full", async () => {
+    // `total` stops counting at 10,000, but the route still serves the rows after it.
+    authedJson.mockResolvedValueOnce({
+      items: [auditRow("c-a"), auditRow("c-b")],
+      page: 5000,
+      pageSize: 2,
+      total: 10_000,
+    });
+    const atCap = await fetchAccessAuditPage("5000", 2);
+    expect(atCap.hasMore).toBe(true);
+    expect(atCap.next).toBe("5001");
+    authedJson.mockResolvedValueOnce({
+      items: [auditRow("c-c")],
+      page: 5001,
+      pageSize: 2,
+      total: 10_000,
+    });
+    expect((await fetchAccessAuditPage("5001", 2)).hasMore).toBe(false);
+  });
+
+  it("refuses a cursor that is not a page number rather than restarting at page 1", async () => {
+    await expect(fetchAccessAuditPage("never-seen", 100)).rejects.toThrow(/not a page cursor/);
     expect(authedJson).not.toHaveBeenCalled();
   });
 });
