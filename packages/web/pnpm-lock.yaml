@@ -1118,9 +1118,6 @@ importers:
       '@adh-sdk/data':
         specifier: workspace:*
         version: link:../../data
-      '@adh-sdk/ecosystem-config':
-        specifier: workspace:*
-        version: link:../ecosystem-config
       '@adh-sdk/resource':
         specifier: workspace:*
         version: link:../../resource
