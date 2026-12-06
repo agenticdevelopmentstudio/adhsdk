@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { isoToUnix } from "@adh-sdk/auth/client";
 import { authedJson, type V1Deleted } from "./http";
 import type { paths } from "./schema";
 import type { AdminRequestBody, AdminSuccessBody } from "./types";
@@ -105,9 +106,6 @@ function query(params: Record<string, string | number | undefined>): string {
 }
 
 const rangeQuery = ({ from, to }: InsightRange) => ({ from, to });
-
-/** An ISO date-time as unix seconds, the way `/v1` sent `created`/`updated`. */
-const isoToUnix = (iso: string): number => Math.floor(Date.parse(iso) / 1000);
 
 // ── Response adapters: the legacy camelCase shape → the exported snake_case one ──
 
