@@ -53,6 +53,7 @@ export {
   useSetSyncOverride,
   useClearSyncOverride,
   syncTablesKey,
+  type SyncCatalogWrite,
 } from "./sync-tables-hooks";
 
 // No help-text export. The sentences these panes show live in adh's site-config content package —

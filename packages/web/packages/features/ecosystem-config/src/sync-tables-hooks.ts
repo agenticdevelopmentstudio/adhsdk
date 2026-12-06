@@ -3,15 +3,26 @@
 // react-query wrappers over `syncTablesApi`, which calls the one ecosystem route family. Each hook
 // takes only the ecosystem id, and the cache key is that ecosystem's catalog.
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type UseMutationResult,
+  type UseQueryResult,
+} from "@tanstack/react-query";
 import { syncTablesApi, type SyncTableEnrollment } from "@adh-sdk/data/ecosystem-config";
 import { syncTablesKey, syncTablesQuery } from "./first-read";
 
 // The key and the read live in first-read.ts, which the idle warmer reads too.
 export { syncTablesKey };
 
+/** A catalog write: answers the full catalog, as every sync-tables write does. */
+export type SyncCatalogWrite<TVars> = UseMutationResult<SyncTableEnrollment[], Error, TVars>;
+
 /** The enrollment catalog for one ecosystem (idle until an id is given). */
-export function useSyncTables(ecosystemId: string | undefined) {
+export function useSyncTables(
+  ecosystemId: string | undefined,
+): UseQueryResult<SyncTableEnrollment[], Error> {
   return useQuery({ ...syncTablesQuery(ecosystemId), enabled: !!ecosystemId });
 }
 
@@ -20,7 +31,7 @@ export function useSyncTables(ecosystemId: string | undefined) {
 function useCatalogWrite<TVars>(
   ecosystemId: string | undefined,
   write: (ecosystemId: string, vars: TVars) => Promise<SyncTableEnrollment[]>,
-) {
+): SyncCatalogWrite<TVars> {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (vars: TVars) => write(ecosystemId!, vars),
@@ -34,7 +45,9 @@ function useCatalogWrite<TVars>(
 }
 
 /** Set one resource's override. */
-export function useSetSyncOverride(ecosystemId: string | undefined) {
+export function useSetSyncOverride(
+  ecosystemId: string | undefined,
+): SyncCatalogWrite<{ resource: string; enabled: boolean }> {
   return useCatalogWrite(
     ecosystemId,
     (id, { resource, enabled }: { resource: string; enabled: boolean }) =>
@@ -43,7 +56,9 @@ export function useSetSyncOverride(ecosystemId: string | undefined) {
 }
 
 /** Clear one resource's override, back to its default. */
-export function useClearSyncOverride(ecosystemId: string | undefined) {
+export function useClearSyncOverride(
+  ecosystemId: string | undefined,
+): SyncCatalogWrite<string> {
   return useCatalogWrite(ecosystemId, (id, resource: string) =>
     syncTablesApi.clearOverride(id, resource),
   );

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, type ReactNode } from "react";
+import { useMemo, type ReactElement, type ReactNode } from "react";
 import { RotateCcw, Wifi, WifiOff } from "lucide-react";
 import { schemaOf, type SyncTableEnrollment } from "@adh-sdk/data/ecosystem-config";
 import { useBatchRun } from "@adh-sdk/data/query";
@@ -33,7 +33,7 @@ const NO_ROWS: SyncTableEnrollment[] = [];
  * selection would otherwise SURVIVE a switch of ecosystem, and a bar button pressed afterwards
  * would write to an ecosystem whose state the user never looked at.
  */
-export function SyncTablesEditor({ ecosystemId }: { ecosystemId: string }) {
+export function SyncTablesEditor({ ecosystemId }: { ecosystemId: string }): ReactElement {
   const { data, isLoading, isFetching, error } = useSyncTables(ecosystemId);
   const setOverride = useSetSyncOverride(ecosystemId);
   const clearOverride = useClearSyncOverride(ecosystemId);
@@ -217,7 +217,7 @@ export function SyncTablesPane({
   /** Unused: the breadcrumb names the pane (kept for the ScopedPane prop shape). */
   title?: ReactNode;
   help?: ReactNode;
-}) {
+}): ReactElement {
   if (!ecosystemId) {
     return (
       <div className="min-h-0 flex-1 overflow-y-auto px-6 py-6">
