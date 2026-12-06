@@ -199,7 +199,7 @@ public struct AgentHandlers: Sendable {
             return HandlerError.notFound(error.localizedDescription)
         case .agentDisabled, .turnInProgress:
             return HandlerError.conflict(error.localizedDescription)
-        case .invalidAgent:
+        case .invalidAgent, .emptyMessage:
             return HandlerError.badRequest(error.localizedDescription)
         }
     }

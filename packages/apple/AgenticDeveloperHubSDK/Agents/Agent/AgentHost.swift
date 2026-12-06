@@ -10,6 +10,8 @@ public enum AgentHostError: Error, LocalizedError, Equatable {
     /// The session already has a turn running.
     case turnInProgress(UUID)
     case invalidAgent(String)
+    /// `send` was given text that is empty or only whitespace.
+    case emptyMessage
 
     public var errorDescription: String? {
         switch self {
@@ -18,6 +20,7 @@ public enum AgentHostError: Error, LocalizedError, Equatable {
         case .sessionNotFound(let id): return "No session with id \(id.uuidString)"
         case .turnInProgress(let id): return "Session \(id.uuidString) already has a turn running"
         case .invalidAgent(let reason): return reason
+        case .emptyMessage: return "The message text is empty"
         }
     }
 }
@@ -113,6 +116,8 @@ public actor AgentHost {
     /// after its `turn_finished` or `turn_failed`; ending it early does not stop
     /// the turn (`interrupt` does).
     public func send(_ text: String, to session: UUID) throws -> AsyncStream<AgentEnvelope> {
+        // Providers refuse an empty text block, and a stored one would fail every later turn.
+        guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { throw AgentHostError.emptyMessage }
         guard let info = try store.session(session) else { throw AgentHostError.sessionNotFound(session) }
         guard let agent = try store.agent(info.agentId) else { throw AgentHostError.agentNotFound(info.agentId) }
         guard agent.enabled else { throw AgentHostError.agentDisabled(agent.id) }

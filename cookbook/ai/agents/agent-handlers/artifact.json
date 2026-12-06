@@ -4,11 +4,11 @@
     "id": "f9f7ae23-0da9-41fb-a065-968a028d059e",
     "title": "Agent Handlers",
     "type": "ingredient",
-    "version": "1.1.0",
+    "version": "1.2.0",
     "status": "review",
     "language": "en",
     "created": "2026-11-25",
-    "modified": "2026-11-25",
+    "modified": "2026-12-06",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -33,7 +33,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "1cdd2facf2cbc94f",
+  "synced": "7f4c23cbde82b96a",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

@@ -126,10 +126,11 @@ enum ClaudeAPIMessages {
         case .system:
             // The system prompt travels in `system`, never as a message.
             return nil
-        case .user:
-            return ("user", ["type": "text", "text": message.content])
-        case .assistant:
-            return ("assistant", ["type": "text", "text": message.content])
+        case .user, .assistant:
+            // The API refuses an empty text block, so an empty message (one
+            // stored before the host refused them) is left out.
+            guard !message.content.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return nil }
+            return (message.role == .user ? "user" : "assistant", ["type": "text", "text": message.content])
         case .toolUse:
             let input = message.toolArgumentsJSON
                 .flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] } ?? [:]
