@@ -120,7 +120,8 @@ describe("each admin call goes to its legacy route, with the legacy method", () 
     authedJson.mockResolvedValue([]);
     await listIdentifiers({ entity_type: "ecosystem" });
     expect(split(authedJson.mock.calls[0]?.[0]).path).toBe("/api/registry/identifiers");
-    expect(authedJson.mock.calls[0]?.[1]).toBeUndefined();
+    // A GET: the only init is the caller's abort signal.
+    expect(authedJson.mock.calls[0]?.[1]).toEqual({ signal: undefined });
   });
 
   it("GET /api/system/access-audit", async () => {
