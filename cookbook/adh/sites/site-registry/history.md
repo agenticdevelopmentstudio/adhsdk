@@ -1,6 +1,7 @@
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 5.0.1 | 2026-12-06 | Mike Fullerton | /sync is retired, not served at its old address |
 | 5.0.0 | 2026-12-05 | Mike Fullerton | The admin site's older redirects go to the parts' addresses under the Hub Configuration workspace, /hub/customer-data/<part>. |
 | 4.0.0 | 2026-12-03 | Mike Fullerton | The admin share lists Customer Data Access and its three part pages; the old support pages are redirects. extraRedirects may match on the query (has), for the admin site's ?tab= links. |
 | 3.0.0 | 2026-11-26 | Mike Fullerton | The product-site hub segment replaces admin-site |

@@ -2,11 +2,11 @@
 id: 9069ccf9-0357-4311-9671-91ee2793adae
 title: "Site Registry"
 type: ingredient
-version: 5.0.0
+version: 5.0.1
 status: review
 language: en
 created: 2026-09-24
-modified: 2026-12-05
+modified: 2026-12-06
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -346,7 +346,7 @@ router, and a downstream OAuth-return-origin sync process.
   those modules exist to prevent.
 
 - **extra-redirect-query-match**: An `extraRedirects` entry MAY carry `has`, a list of query conditions (`{ type: 'query', key, value? }`) passed unchanged to Next's `redirects()`, so a redirect can match on the query as well as the path. The `admin` entry MUST use it to send `/customer-data?tab=<part>` (`emergency`, `history`, `requests`) permanently to `/hub/customer-data/<part>`, the part's address under the Hub Configuration workspace, so a link from when the parts were tabs lands on its part before anything renders and through no second redirect.
-- **admin-old-addresses-in-registry**: The `admin` entry's `extraRedirects` MUST also hold every address a page of the admin console had before its pages moved under the three workspaces (`/me`, `/admin`, `/hub`): one entry for each, an exact path with no `has`, permanent, to the same path under the page's workspace (`/users` to `/hub/users`, `/security` to `/me/security`, `/hub-config/chat` to `/hub/hub-config/chat`). This table MUST be the only one: the admin site's config emits these entries and the hub resolves its retired `/admin/<topic>` path through them, so neither site keeps a table or a copy of its own. They MUST follow the `/customer-data?tab=<part>` entries, since the first matching entry wins and a bare `/customer-data` entry placed first would stop a `?tab=` link at the topic. `/sync`, which is still served at its old address, and `/`, whose landing the admin site chooses with a temporary redirect, MUST NOT have an entry.
+- **admin-old-addresses-in-registry**: The `admin` entry's `extraRedirects` MUST also hold every address a page of the admin console had before its pages moved under the three workspaces (`/me`, `/admin`, `/hub`): one entry for each, an exact path with no `has`, permanent, to the same path under the page's workspace (`/users` to `/hub/users`, `/security` to `/me/security`, `/hub-config/chat` to `/hub/hub-config/chat`). This table MUST be the only one: the admin site's config emits these entries and the hub resolves its retired `/admin/<topic>` path through them, so neither site keeps a table or a copy of its own. They MUST follow the `/customer-data?tab=<part>` entries, since the first matching entry wins and a bare `/customer-data` entry placed first would stop a `?tab=` link at the topic. `/sync`, which is retired (the console has no sync page, the address answers not found, and it is deliberately not redirected), and `/`, whose landing the admin site chooses with a temporary redirect, MUST NOT have an entry.
 
 ### Reserved slugs
 
@@ -778,7 +778,7 @@ an empty result, or the input path unchanged) with no side channel.
 
 | Platform | Location | Conformance |
 |----------|----------|-------------|
-| web | `packages/web/packages/adh-registry/src/sites/` | confirmed (3.0.0) |
+| web | `packages/web/packages/adh-registry/src/sites/` | confirmed (5.0.1) |
 
 ## Design Decisions
 
@@ -896,6 +896,7 @@ the page it sends the reader to.
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 5.0.1 | 2026-12-06 | Mike Fullerton | /sync is retired, not served at its old address |
 | 5.0.0 | 2026-12-05 | Mike Fullerton | The admin site's older redirects go to the parts' addresses under the Hub Configuration workspace, /hub/customer-data/<part>. |
 | 4.0.0 | 2026-12-03 | Mike Fullerton | The admin share lists Customer Data Access and its three part pages; the old support pages are redirects. extraRedirects may match on the query (has), for the admin site's ?tab= links. |
 | 3.0.0 | 2026-11-26 | Mike Fullerton | The product-site hub segment replaces admin-site |

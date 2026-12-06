@@ -15,7 +15,7 @@ tags:
 depends-on:
   - 059c2877-d705-4ff4-b649-554fdafcfaaa
   - 3ea9329e-5acc-4c43-b5ce-bb8c50570104
-version: 5.0.0
+version: 5.0.1
 created: 2026-11-23
 modified: 2026-12-06
 author: Mike Fullerton
@@ -57,9 +57,9 @@ The pieces:
 ### The operator panes
 
 - **operator-page**: the operator's panes MUST be one section, "Customer Data Access", whose three parts are its topic `subtopics` in `adminTopics.ts` (`CUSTOMER_DATA_SUBTOPICS`, alphabetical: Emergency access `emergency`, Permission requests `requests`, Viewing history `history`), each a page of its own under `/hub/customer-data/<id>` (the topic is in the Hub Configuration workspace), so the admin rail lists them as a topic list rather than tabs; the topic's `overviewHelp` says what the section is for while no part is chosen. Each part is its own pane, `CustomerDataRequestsPane`, `CustomerDataEmergencyPane` and `CustomerDataHistoryPane`, titled with the part's label and worded for someone who does not know the backend's terms (no "grant", "break glass" or "attestation" on screen). Each part MUST say what the section is for (`CUSTOMER_DATA_OVERVIEW`, the same words as the topic's `overviewHelp`) above its body, since a link or an old address lands straight on a part. `CustomerDataAccessPane`, the bare `/hub/customer-data`, MUST draw nothing; a `?tab=` link from when the parts were tabs never reaches it (see [pane-ids](#requirements/pane-ids)). A part's form with anything typed into it (Permission requests' ask, Emergency access) MUST ask before a navigation throws it away (`UnsavedChangesGuard`), since moving to another part unmounts it. View history on a request MUST open `/hub/customer-data/history?access=<id>`; the Viewing history pane MUST read the access from the router (`useSearchParams`, inside a Suspense boundary), so the first render after View history already shows that access, and write a pasted one there with `router.replace`, so a reload or a shared link shows the same history.
-- **operator-grants**: the Permission requests part (`CustomerDataRequestsTab`) MUST list all grants (`/v1/system/support_grants`) with a filter by status and by kind (the statuses in plain words: Waiting for an answer, Open, Declined, Never answered, Ran out, Ended early), emergency grants apart from those with permission, paged with Previous and Next; MUST offer a request on behalf of a target (a customer, with the product's ecosystem id, or a hub user; ids as uuids; reason and length as in [request-form](#requirements/request-form)) End access on a live grant, and View history on any grant that is not waiting for an answer; and MUST show a revoked emergency grant in red. A refused request is shown as the backend words it, and a `step_up_required` refusal as an instruction to sign in again with a second factor, since the operator console has no step-up redirect.
+- **operator-grants**: the Permission requests part (`CustomerDataRequestsTab`) MUST list all grants (`/api/system/support-grants`, read through `useOperatorSupportGrants` of `@adh-sdk/adh-admin-api`) with a filter by status and by kind (the statuses in plain words: Waiting for an answer, Open, Declined, Never answered, Ran out, Ended early), emergency grants apart from those with permission, paged with Previous and Next; MUST offer a request on behalf of a target (a customer, with the product's ecosystem id, or a hub user; ids as uuids; reason and length as in [request-form](#requirements/request-form)) End access on a live grant, and View history on any grant that is not waiting for an answer; and MUST show a revoked emergency grant in red. A refused request is shown as the backend words it, and a `step_up_required` refusal as an instruction to sign in again with a second factor, since the operator console has no step-up redirect.
 - **break-glass-form**: the Emergency access part (`CustomerDataEmergencyTab`) MUST ask for the target (a customer or a hub user, by uuid), the product for a customer, a reason of 10 to 500 characters (counted trimmed), an explanation of why it can't wait (the attestation) of at least 40 characters (counted trimmed), an incident or ticket reference of at most 500 characters and a length of 1 to 4 hours (default 1), MUST say that a second factor (aal 2, from a sign-in in the last ten minutes) is required, and MUST refuse a reason outside its bounds, a short attestation, a missing reference or a length outside the bounds without a request.
-- **log-pane**: the Viewing history part (`CustomerDataHistoryTab`) MUST list the read log of one grant (`/v1/system/support_access`), newest first, with each read's time, method and path, paged with Previous and Next. The backend reads it one grant at a time, so the part MUST take an access id (a grant's uuid), from View history or pasted, and read nothing before one is applied.
+- **log-pane**: the Viewing history part (`CustomerDataHistoryTab`) MUST list the read log of one grant (`/api/system/support-access`, read through `useOperatorSupportAccess` of `@adh-sdk/adh-admin-api`), newest first, with each read's time, method and path, paged with Previous and Next. The backend reads it one grant at a time, so the part MUST take an access id (a grant's uuid), from View history or pasted, and read nothing before one is applied.
 - **pane-ids**: the bare pane MUST be registered in `adminPanes.ts` and the topic in `adminTopics.ts` with the id `customer-data` (labeled "Customer Data Access", in the Hub Configuration workspace), and `index.ts` MUST export it and the three part panes; each part MUST have its pane in `CUSTOMER_DATA_PANES` (a `Record` over the part ids, so a part without a pane does not compile), and the admin site's pages test MUST find a page for every part. The admin site's old addresses `/support-grants`, `/break-glass` and `/support-access` MUST redirect permanently to `/hub/customer-data/requests`, `/hub/customer-data/emergency` and `/hub/customer-data/history`, and `/customer-data?tab=<part>` (`emergency`, `history`, `requests`) to `/hub/customer-data/<part>`, keeping the rest of the query (the `admin` entry's `extraRedirects` in the site registry, the last three matched with `has`), so an old link lands on its part before anything renders.
 
 ### The topic and the route
@@ -170,14 +170,14 @@ Not applicable: the panes log nothing.
 
 | Platform | Location | Conformance |
 |----------|----------|-------------|
-| web | `packages/web/packages/features/support-access/` | confirmed (2.0.0) |
-| web | `packages/web/packages/features/adh-admin/src/panes/supportTarget.tsx` | confirmed (2.0.0) |
-| web | `packages/web/packages/adh/src/settings/registry.tsx` | confirmed (5.0.0) |
-| web | `packages/web/packages/adh/src/settings/topics.ts` | confirmed (2.0.0) |
-| web | `packages/web/packages/features/adh-admin/src/panes/CustomerDataAccessPane.tsx` | confirmed (2.0.0) |
-| web | `packages/web/packages/features/adh-admin/src/panes/CustomerDataRequestsTab.tsx` | confirmed (2.0.0) |
-| web | `packages/web/packages/features/adh-admin/src/panes/CustomerDataEmergencyTab.tsx` | confirmed (2.0.0) |
-| web | `packages/web/packages/features/adh-admin/src/panes/CustomerDataHistoryTab.tsx` | confirmed (2.0.0) |
+| web | `packages/web/packages/features/support-access/` | confirmed (5.0.1) |
+| web | `packages/web/packages/features/adh-admin/src/panes/supportTarget.tsx` | confirmed (5.0.1) |
+| web | `packages/web/packages/adh/src/settings/registry.tsx` | confirmed (5.0.1) |
+| web | `packages/web/packages/adh/src/settings/topics.ts` | confirmed (5.0.1) |
+| web | `packages/web/packages/features/adh-admin/src/panes/CustomerDataAccessPane.tsx` | confirmed (5.0.1) |
+| web | `packages/web/packages/features/adh-admin/src/panes/CustomerDataRequestsTab.tsx` | confirmed (5.0.1) |
+| web | `packages/web/packages/features/adh-admin/src/panes/CustomerDataEmergencyTab.tsx` | confirmed (5.0.1) |
+| web | `packages/web/packages/features/adh-admin/src/panes/CustomerDataHistoryTab.tsx` | confirmed (5.0.1) |
 
 ## Design Decisions
 
@@ -214,6 +214,7 @@ The code is written. The panes hold no data rules (those are in the support clie
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 5.0.1 | 2026-12-06 | Mike Fullerton | Operator grant and log routes are the legacy /api/system/support-grants and /api/system/support-access, read through @adh-sdk/adh-admin-api |
 | 5.0.0 | 2026-12-06 | Mike Fullerton | The settings-tab requirement covers the sections allowlist: a list without Support access makes no account grants read, and its fallback is the first listed topic when the default is not listed. |
 | 4.0.0 | 2026-12-05 | Mike Fullerton | The admin site's old addresses and ?tab= links redirect to the parts' addresses under the Hub Configuration workspace, /hub/customer-data/<part>. |
 | 3.0.1 | 2026-12-04 | Mike Fullerton | Feature flag keys renamed to <general>-<specific> (backend migration 0346) |

@@ -948,39 +948,39 @@ kind.
 
 | Platform | Location | Conformance |
 |----------|----------|-------------|
-| apple | `packages/apple/AgenticDeveloperHubSDK/Hub/Features/EcosystemConfig/` | confirmed (2.2.0) |
-| web | `packages/web/packages/data/src/ecosystem-config/` | confirmed (2.3.0) |
-| web | `packages/web/packages/features/ecosystem-config/src/` | confirmed (2.3.0) |
-| web | `packages/web/packages/data/src/ecosystem-config/sync-tables.ts` | confirmed (2.3.0) |
-| apple | `packages/apple/AgenticDeveloperHubSDK/Hub/Features/EcosystemConfig/AuthSettingsTopic.swift` | confirmed (2.2.0) |
-| apple | `packages/apple/AgenticDeveloperHubSDK/Hub/Features/EcosystemConfig/EcosystemConfigModels.swift` | confirmed (2.2.0) |
-| apple | `packages/apple/AgenticDeveloperHubSDK/Hub/Features/EcosystemConfig/FeatureFlagsTopic.swift` | confirmed (2.2.0) |
-| apple | `packages/apple/AgenticDeveloperHubSDK/Hub/Features/EcosystemConfig/ServerBagsTopic.swift` | confirmed (2.2.0) |
-| apple | `packages/apple/AgenticDeveloperHubSDK/Hub/Features/EcosystemConfig/SigninAppsTopic.swift` | confirmed (2.2.0) |
-| apple | `packages/apple/AgenticDeveloperHubSDK/Hub/Features/EcosystemConfig/StorageTokensRail.swift` | confirmed (2.2.0) |
-| apple | `packages/apple/AgenticDeveloperHubSDK/Hub/Features/EcosystemConfig/StorageTokensTopic.swift` | confirmed (2.2.0) |
-| web | `packages/web/packages/data/src/ecosystem-config/feature-flags.ts` | confirmed (2.3.0) |
-| web | `packages/web/packages/data/src/ecosystem-config/server-bags.ts` | confirmed (2.3.0) |
-| web | `packages/web/packages/data/src/ecosystem-config/client-auth.ts` | confirmed (2.3.0) |
-| web | `packages/web/packages/data/src/ecosystem-config/storage-tokens.ts` | confirmed (2.3.0) |
-| web | `packages/web/packages/data/src/ecosystem-config/wire.ts` | confirmed (2.3.0) |
-| apple | `packages/apple/AgenticDeveloperHubSDK/Tests/AgenticDeveloperHubSDKHubTests/EcosystemConfigTopicsTests.swift` | confirmed (2.2.0) |
-| apple | `packages/apple/AgenticDeveloperHubSDK/Hub/Features/Ecosystems/EcosystemTopic.swift` | confirmed (2.2.0) |
-| apple | `packages/apple/AgenticDeveloperHubSDK/Hub/Features/Ecosystems/EcosystemsModels.swift` | confirmed (2.2.0) |
-| apple | `packages/apple/AgenticDeveloperHubSDK/Hub/Features/Support/Slug.swift` | confirmed (2.2.0) |
-| apple | `packages/apple/AgenticDeveloperHubSDK/Hub/Features/Support/HubDates.swift` | confirmed (2.2.0) |
-| apple | `packages/apple/AgenticDeveloperHubSDK/Hub/Features/Support/HubText.swift` | confirmed (2.2.0) |
-| apple | `packages/apple/AgenticDeveloperHubSDK/Hub/Features/Support/JSONValue.swift` | confirmed (2.2.0) |
-| apple | `packages/apple/AgenticDeveloperHubSDK/Hub/Features/Applications/ApplicationsTopic.swift` | confirmed (2.2.0) |
-| apple | `packages/apple/AgenticDeveloperHubSDK/project.yml` | confirmed (2.2.0) |
-| web | `packages/web/packages/features/ecosystem-config/src/dialog-state/bag-dialog-state.ts` | confirmed (2.3.0) |
-| web | `packages/web/packages/features/ecosystem-config/src/dialog-state/flag-dialog-state.ts` | confirmed (2.3.0) |
-| web | `packages/web/packages/features/ecosystem-config/src/ApplicationClientAuthSection.tsx` | confirmed (2.3.0) |
-| web | `packages/web/packages/features/ecosystem-config/src/SyncTablesPane.tsx` | confirmed (2.3.0) |
-| web | `packages/web/packages/features/ecosystem-config/src/sync-tables-hooks.ts` | confirmed (2.3.0) |
-| web | `packages/web/packages/features/ecosystem-config/src/ClientAuthFields.tsx` | confirmed (2.3.0) |
-| web | `packages/web/packages/features/ecosystem-config/src/client-auth-model.ts` | confirmed (2.3.0) |
-| web | `packages/web/packages/features/ecosystem-config/src/ClientAuthSettingsPane.tsx` | confirmed (2.3.0) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/Hub/Features/EcosystemConfig/` | confirmed (3.0.0) |
+| web | `packages/web/packages/data/src/ecosystem-config/` | confirmed (3.0.0) |
+| web | `packages/web/packages/features/ecosystem-config/src/` | confirmed (3.0.0) |
+| web | `packages/web/packages/data/src/ecosystem-config/sync-tables.ts` | confirmed (3.0.0) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/Hub/Features/EcosystemConfig/AuthSettingsTopic.swift` | confirmed (3.0.0) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/Hub/Features/EcosystemConfig/EcosystemConfigModels.swift` | confirmed (3.0.0) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/Hub/Features/EcosystemConfig/FeatureFlagsTopic.swift` | confirmed (3.0.0) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/Hub/Features/EcosystemConfig/ServerBagsTopic.swift` | confirmed (3.0.0) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/Hub/Features/EcosystemConfig/SigninAppsTopic.swift` | confirmed (3.0.0) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/Hub/Features/EcosystemConfig/StorageTokensRail.swift` | confirmed (3.0.0) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/Hub/Features/EcosystemConfig/StorageTokensTopic.swift` | confirmed (3.0.0) |
+| web | `packages/web/packages/data/src/ecosystem-config/feature-flags.ts` | confirmed (3.0.0) |
+| web | `packages/web/packages/data/src/ecosystem-config/server-bags.ts` | confirmed (3.0.0) |
+| web | `packages/web/packages/data/src/ecosystem-config/client-auth.ts` | confirmed (3.0.0) |
+| web | `packages/web/packages/data/src/ecosystem-config/storage-tokens.ts` | confirmed (3.0.0) |
+| web | `packages/web/packages/data/src/ecosystem-config/wire.ts` | confirmed (3.0.0) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/Tests/AgenticDeveloperHubSDKHubTests/EcosystemConfigTopicsTests.swift` | confirmed (3.0.0) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/Hub/Features/Ecosystems/EcosystemTopic.swift` | confirmed (3.0.0) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/Hub/Features/Ecosystems/EcosystemsModels.swift` | confirmed (3.0.0) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/Hub/Features/Support/Slug.swift` | confirmed (3.0.0) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/Hub/Features/Support/HubDates.swift` | confirmed (3.0.0) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/Hub/Features/Support/HubText.swift` | confirmed (3.0.0) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/Hub/Features/Support/JSONValue.swift` | confirmed (3.0.0) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/Hub/Features/Applications/ApplicationsTopic.swift` | confirmed (3.0.0) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/project.yml` | confirmed (3.0.0) |
+| web | `packages/web/packages/features/ecosystem-config/src/dialog-state/bag-dialog-state.ts` | confirmed (3.0.0) |
+| web | `packages/web/packages/features/ecosystem-config/src/dialog-state/flag-dialog-state.ts` | confirmed (3.0.0) |
+| web | `packages/web/packages/features/ecosystem-config/src/ApplicationClientAuthSection.tsx` | confirmed (3.0.0) |
+| web | `packages/web/packages/features/ecosystem-config/src/SyncTablesPane.tsx` | confirmed (3.0.0) |
+| web | `packages/web/packages/features/ecosystem-config/src/sync-tables-hooks.ts` | confirmed (3.0.0) |
+| web | `packages/web/packages/features/ecosystem-config/src/ClientAuthFields.tsx` | confirmed (3.0.0) |
+| web | `packages/web/packages/features/ecosystem-config/src/client-auth-model.ts` | confirmed (3.0.0) |
+| web | `packages/web/packages/features/ecosystem-config/src/ClientAuthSettingsPane.tsx` | confirmed (3.0.0) |
 
 ## Design Decisions
 

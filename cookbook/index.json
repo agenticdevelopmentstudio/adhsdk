@@ -487,11 +487,20 @@
       "implementations": [
         {
           "conformance": {
-            "hash": "sha256:56a15c9a16f48096a76cb8dd126228db99a12c9989258e01864bddacd815f3fa",
+            "hash": "sha256:7e4984470ac5ffb06416236e4ad5c0a3fde55eaf466c64f471621f3434d76839",
             "state": "confirmed",
-            "version": "1.1.1"
+            "version": "2.1.0"
           },
           "location": "packages/web/packages/data/src/support/",
+          "platform": "web"
+        },
+        {
+          "conformance": {
+            "hash": "sha256:12d96dbf706048c0e9ebd62f3828c03d576f6e754b65424abcefe7d3427c201d",
+            "state": "confirmed",
+            "version": "2.1.0"
+          },
+          "location": "packages/web/packages/adh-admin-api/src/support.ts",
           "platform": "web"
         }
       ],
@@ -3377,6 +3386,15 @@
           },
           "location": "packages/web/packages/features/ecosystems/src/EcosystemSettingsPane.test.tsx",
           "platform": "web"
+        },
+        {
+          "conformance": {
+            "hash": "sha256:c4bb30a3e26aff78b237f4b908ba0f23e90b7e29290726d66a5efbb76e49e873",
+            "state": "confirmed",
+            "version": "2.7.1"
+          },
+          "location": "packages/web/packages/adh-admin-api/src/invitations.ts",
+          "platform": "web"
         }
       ],
       "kind": "ingredient",
@@ -4593,27 +4611,27 @@
       "implementations": [
         {
           "conformance": {
-            "hash": "sha256:9a5846e388ddc8b0008e4ca2ffbde64ed544bf026885b96a1454eac9e98bc6d8",
+            "hash": "sha256:c468bc83601b3687232f2903cb48171248dc346c27990cc256b14486ffdba476",
             "state": "confirmed",
-            "version": "2.0.0"
+            "version": "5.0.1"
           },
           "location": "packages/web/packages/features/support-access/",
           "platform": "web"
         },
         {
           "conformance": {
-            "hash": "sha256:9acb3e7ee61fba395f36797ea827f2367711fc2d8a73b63633c88c9c771b7cf7",
+            "hash": "sha256:871a2bc01ce21905d731282a1eb91692b2ed15175ce29540af0d6020c354c403",
             "state": "confirmed",
-            "version": "2.0.0"
+            "version": "5.0.1"
           },
           "location": "packages/web/packages/features/adh-admin/src/panes/supportTarget.tsx",
           "platform": "web"
         },
         {
           "conformance": {
-            "hash": "sha256:203a36842378a133bac8715c3241a273342bb0e6fb575c9b7d84824130ce6674",
+            "hash": "sha256:daed4cd23f39558addb3e95d690266bd0d8d27364a077162c3ad1791e73e3e99",
             "state": "confirmed",
-            "version": "5.0.0"
+            "version": "5.0.1"
           },
           "location": "packages/web/packages/adh/src/settings/registry.tsx",
           "platform": "web"
@@ -4622,43 +4640,43 @@
           "conformance": {
             "hash": "sha256:65160ef4d66bab8df83f0d7212ef90b5cad0411a1f8621f6965b18ddef86eb49",
             "state": "confirmed",
-            "version": "2.0.0"
+            "version": "5.0.1"
           },
           "location": "packages/web/packages/adh/src/settings/topics.ts",
           "platform": "web"
         },
         {
           "conformance": {
-            "hash": "sha256:fff7a12f4e0ecef7a0e8c365256c34e9da4f4222f5cece88937b45255e0984be",
+            "hash": "sha256:e01b972c73eb50409994f6057fe1129e92133a0e80ac9261a0b4b04e67137660",
             "state": "confirmed",
-            "version": "2.0.0"
+            "version": "5.0.1"
           },
           "location": "packages/web/packages/features/adh-admin/src/panes/CustomerDataAccessPane.tsx",
           "platform": "web"
         },
         {
           "conformance": {
-            "hash": "sha256:88a4f118e4f5172656b2d11e22a767c0767f881e6d98a89868006f99983b0d86",
+            "hash": "sha256:71bb3f8516b246614e66a863e483a5619cdf615c0dd4a1d9b4f38b275fae8d8d",
             "state": "confirmed",
-            "version": "2.0.0"
+            "version": "5.0.1"
           },
           "location": "packages/web/packages/features/adh-admin/src/panes/CustomerDataRequestsTab.tsx",
           "platform": "web"
         },
         {
           "conformance": {
-            "hash": "sha256:e15f604d3fd99f07af8d8ee3aa7b8270c8c9f62cec7a0d480970cdd1d11adcb5",
+            "hash": "sha256:3c69da8998f622d65f49c73c9da97e5f5aa890ebe468d5220b4793d0ed09b2eb",
             "state": "confirmed",
-            "version": "2.0.0"
+            "version": "5.0.1"
           },
           "location": "packages/web/packages/features/adh-admin/src/panes/CustomerDataEmergencyTab.tsx",
           "platform": "web"
         },
         {
           "conformance": {
-            "hash": "sha256:97102e38fc854b9ebbc9549d78ad47b9f364f6ca92eaec5e3d6402da3af82e47",
+            "hash": "sha256:64db10c3b7668d344e0939a3e8d5e208055a5e56eb66edd37b691f167846b5ad",
             "state": "confirmed",
-            "version": "2.0.0"
+            "version": "5.0.1"
           },
           "location": "packages/web/packages/features/adh-admin/src/panes/CustomerDataHistoryTab.tsx",
           "platform": "web"
@@ -13698,9 +13716,9 @@
       "implementations": [
         {
           "conformance": {
-            "hash": "sha256:8faab3e75654c3dac27bc35f5b0cbd0984cf937504a1e2eb28ec6e8fa3bb3fbd",
+            "hash": "sha256:3ce6b235ab26e489567d441b22e29516db617a75264fa4ea8a37334534648d3e",
             "state": "confirmed",
-            "version": "3.0.0"
+            "version": "5.0.1"
           },
           "location": "packages/web/packages/adh-registry/src/sites/",
           "platform": "web"
@@ -19634,38 +19652,38 @@
       "implementations": [
         {
           "conformance": {
-            "hash": "sha256:5bf9ba95b1ef8a72de64a96dd4d166cb43186fb43a1dc276ada98c5ef0c09d6e",
+            "hash": "sha256:a4be64480c7d3a1411fde0c1a96d51ad16886b5b23c1f74201544fa081fc9bad",
             "state": "confirmed",
-            "version": "1.0.2"
+            "version": "1.0.4"
           },
           "location": "packages/web/packages/features/adh-admin/src/processing/WorkerTokens.tsx",
           "platform": "web"
         },
         {
           "conformance": {
-            "hash": "sha256:ac4eda99e114bd307937c419dc53152b2d27dbf176f479be053a2c88bf419564",
+            "hash": "sha256:ac32f14a138f5bdeafbbc6d28a8414faa5d6042bdd676585dce09469d3b0e868",
             "state": "confirmed",
-            "version": "1.0.1"
+            "version": "1.0.4"
           },
           "location": "packages/web/packages/features/adh-admin/src/processing/DeadJobs.tsx",
           "platform": "web"
         },
         {
           "conformance": {
-            "hash": "sha256:21d5881e7ed91e2420f1630732a658b561e62bc5886170a3870b6d3e2325780a",
+            "hash": "sha256:44835a605f4292c5094f6baa76a7bf5adb00c4dfcacaad82a1d352fb5926a0e5",
             "state": "confirmed",
-            "version": "1.0.1"
+            "version": "1.0.4"
           },
           "location": "packages/web/packages/features/adh-admin/src/panes/AiNodesPane.tsx",
           "platform": "web"
         },
         {
           "conformance": {
-            "hash": "sha256:d09fb2fa6f6cb1ab3a4a105287f212e8ea03c8ef1d72bcb7d904fb4b9ae9483c",
+            "hash": "sha256:f58352b8844401088873f7f3492a18d9e6167b27ae473797786b8085286affb9",
             "state": "confirmed",
-            "version": "1.0.1"
+            "version": "1.0.4"
           },
-          "location": "packages/web/packages/features/adh-admin/src/api/processing.ts",
+          "location": "packages/web/packages/adh-admin-api/src/processing.ts",
           "platform": "web"
         }
       ],

@@ -1,6 +1,7 @@
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 5.0.1 | 2026-12-06 | Mike Fullerton | Operator grant and log routes are the legacy /api/system/support-grants and /api/system/support-access, read through @adh-sdk/adh-admin-api |
 | 5.0.0 | 2026-12-06 | Mike Fullerton | The settings-tab requirement covers the sections allowlist: a list without Support access makes no account grants read, and its fallback is the first listed topic when the default is not listed. |
 | 4.0.0 | 2026-12-05 | Mike Fullerton | The admin site's old addresses and ?tab= links redirect to the parts' addresses under the Hub Configuration workspace, /hub/customer-data/<part>. |
 | 3.0.1 | 2026-12-04 | Mike Fullerton | Feature flag keys renamed to <general>-<specific> (backend migration 0346) |
