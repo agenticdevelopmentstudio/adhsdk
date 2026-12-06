@@ -62,6 +62,7 @@ public final class ModelRegistry: Sendable {
         self.makeSignal = makeSignal
         self.signal = makeSignal()
         try Self.migrator().migrate(database.writer)
+        migrateLegacySecrets()
     }
 
     // MARK: - Entries
@@ -204,6 +205,76 @@ public final class ModelRegistry: Sendable {
             try conn.execute(sql: "DELETE FROM model_entries WHERE id = ?", arguments: [id.uuidString])
         }
         signal.post()
+    }
+
+    // MARK: - Legacy secrets
+
+    /// What `migrateLegacySecrets` did, by entry id. No secret values.
+    public struct LegacySecretMigration: Sendable, Equatable {
+        /// Entries that had at least one secret copied into the registry's namespace.
+        public var migrated: [UUID] = []
+        /// Entries with a copy that failed; the next open retries them.
+        public var failed: [UUID] = []
+
+        public init(migrated: [UUID] = [], failed: [UUID] = []) {
+            self.migrated = migrated
+            self.failed = failed
+        }
+    }
+
+    /// Copies the secrets of entries stored before registry secrets had a
+    /// Keychain namespace of their own: for each entry with secret fields none
+    /// of which has a value in the registry's namespace, each field's value in
+    /// the app's provider account (`ModelSecretStore.legacyValue`) is copied
+    /// in. The provider accounts are only read, never changed or removed.
+    ///
+    /// It runs on every open, because every process (app, daemon, CLI) opens a
+    /// registry before it can read a secret through it. An entry already
+    /// copied is skipped, so a second run changes nothing, and two processes
+    /// running it at once write the same values. A field is re-checked just
+    /// before its write, so a value set since the entry was checked is kept.
+    /// A failure is logged (ids and field names only) and retried at the next
+    /// open; it never stops the registry opening.
+    @discardableResult
+    func migrateLegacySecrets() -> LegacySecretMigration {
+        var result = LegacySecretMigration()
+        let entries: [ModelEntry]
+        do {
+            entries = try list()
+        } catch {
+            logger.error("""
+                Legacy secret migration could not list entries: \(error.localizedDescription, privacy: .public)
+                """)
+            return result
+        }
+        for entry in entries where !entry.secretFields.isEmpty {
+            if entry.secretFields.contains(where: { secrets.value(for: entry.id, field: $0) != nil }) { continue }
+            var copied = false
+            var failed = false
+            for field in entry.secretFields {
+                guard let legacy = secrets.legacyValue(for: entry.id, field: field), !legacy.isEmpty,
+                      secrets.value(for: entry.id, field: field) == nil else { continue }
+                do {
+                    try secrets.set(legacy, for: entry.id, field: field)
+                    copied = true
+                } catch {
+                    failed = true
+                    logger.error("""
+                        Could not copy legacy secret '\(field, privacy: .public)' of model entry \
+                        \(entry.id.uuidString, privacy: .public): \(error.localizedDescription, privacy: .public)
+                        """)
+                }
+            }
+            if copied { result.migrated.append(entry.id) }
+            if failed { result.failed.append(entry.id) }
+        }
+        if !result.migrated.isEmpty || !result.failed.isEmpty {
+            logger.info("""
+                Legacy secret migration: \(result.migrated.count, privacy: .public) entries copied, \
+                \(result.failed.count, privacy: .public) failed
+                """)
+        }
+        return result
     }
 
     // MARK: - Resolution

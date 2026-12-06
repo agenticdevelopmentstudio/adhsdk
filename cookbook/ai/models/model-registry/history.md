@@ -1,6 +1,7 @@
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.6.0 | 2026-12-06 | Mike Fullerton | Registry secrets get their own Keychain accounts (model-registry. prefix); import copies them; legacy entries migrated at open |
 | 1.5.0 | 2026-12-06 | Mike Fullerton | Import compares template, model and secret values too |
 | 1.4.0 | 2026-12-06 | Mike Fullerton | plugins() lists a plugin with both a loadable and a refused copy once, accepted |
 | 1.3.0 | 2026-12-06 | Mike Fullerton | app-import-once reads through the installed config backing; a configuration with an unreadable secret fails and is retried, never imported without it |

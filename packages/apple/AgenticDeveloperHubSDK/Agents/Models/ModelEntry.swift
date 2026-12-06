@@ -6,9 +6,10 @@ import AIPluginKit
 /// model and the roles it can fill. Secrets never live here, only the names of
 /// the secret fields the registry holds for it.
 public struct ModelEntry: Codable, Sendable, Equatable, Identifiable {
-    /// id, name, pluginIdentifier and templateId. The id is also the Keychain
-    /// account prefix of the entry's secrets, so an app that imports one of its
-    /// own configurations keeps the id and its secrets line up.
+    /// id, name, pluginIdentifier and templateId. The id also names the
+    /// entry's secrets in the registry's own Keychain accounts
+    /// (`SharedGroupModelSecrets.account(entry:field:)`), never the app's
+    /// provider accounts, even when an import keeps a configuration's id.
     public var configuration: AIProviderConfiguration
     /// Non-secret field values (`baseURL`, `authMode`, …).
     public var fields: [String: String]

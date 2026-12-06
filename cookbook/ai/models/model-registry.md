@@ -2,7 +2,7 @@
 id: 12d36a57-8d7d-454e-a2ee-44effbd9e93b
 title: "Model Registry"
 type: ingredient
-version: 1.5.0
+version: 1.6.0
 status: review
 language: en
 created: 2026-11-25
@@ -81,8 +81,8 @@ configurations and the catalog stores shared facts about model ids.
 ### Data shapes
 
 - **entry-identity**: A `ModelEntry` MUST take its `id` from
-  `configuration.id`; the same id is the Keychain account prefix of the
-  entry's secrets (through `AIProviderConfigKeys.fieldKey(config:field:)`).
+  `configuration.id`; the same id names the entry's secrets in the registry's
+  own Keychain accounts (`secret-store-keys`).
 - **entry-fields**: A `ModelEntry` MUST carry `configuration` (id, name,
   pluginIdentifier, templateId), `fields` (non-secret values such as `baseURL`
   and `authMode`), `model` (optional default model id), `roles`, `enabled`,
@@ -285,9 +285,29 @@ configurations and the catalog stores shared facts about model ids.
   (nil when absent), `set(_:for:field:)` (throws on failure) and
   `remove(for:field:)` (throws on failure; an absent value is not a failure), one value per entry id and field name.
 - **secret-store-keys**: `SharedGroupModelSecrets` MUST address a value by the
-  account `AIProviderConfigKeys.fieldKey(config:field:)`, the same service and
-  account names the apps' own provider settings use, so an app that imported a
-  configuration and the daemon read the same item.
+  account `SharedGroupModelSecrets.account(entry:field:)`, which is
+  `model-registry.` followed by `AIProviderConfigKeys.fieldKey(config:field:)`
+  (`model-registry.aiplugin.config.<UUID>.field.<field>`), in the same service
+  the apps' own provider settings use. It MUST NOT write or delete an account
+  the apps' provider settings use, so removing or editing an imported entry,
+  which keeps its configuration's id, never deletes or overwrites the app's own
+  secret; the import copies the values instead (`app-import`).
+- **secret-store-legacy**: `ModelSecretStore.legacyValue(for:field:)` MUST
+  return the value of the apps' provider account for that id and field
+  (`SharedGroupModelSecrets` reads `AIProviderConfigKeys.fieldKey(config:field:)`
+  in the same Keychain location; a store with no such accounts returns nil by
+  default). It is read only.
+- **legacy-secret-migration**: Opening a `ModelRegistry` MUST run
+  `migrateLegacySecrets()`: for each entry with secret fields none of which has
+  a value in the registry's accounts, it MUST copy each field's non-empty
+  `legacyValue` into the registry's account, re-checking the field is still
+  empty just before the write. It MUST NOT change or remove a provider account,
+  MUST skip an entry with any value in the registry's accounts, MUST leave a
+  field with no legacy value empty, and MUST NOT throw: a failure is logged by
+  entry id and field name (never a value) and retried at the next open. It runs
+  at open because every process (app, daemon, CLI) opens a registry before it
+  reads a secret through it; a second run, or a concurrent run in another
+  process (which writes the same values), changes nothing.
 - **secret-store-write-failure**: `SharedGroupModelSecrets.set` MUST throw
   `ModelSecretStoreError.writeFailed(field:)`, described as
   `Could not store the secret '<field>' in the Keychain`, when the Keychain
@@ -397,6 +417,12 @@ derived from the source and are not covered by a test there.
 | MR-057 | plugins-refused (test: `ModelRegistryTests.listsRefusedPlugins`) | A runtime whose `refused` reports plugin `p` with message `m`, and whose `discover` reports plugin `q` | `plugins()` holds `q` without `loadError` and `p` with `loadError` `m` and no templates; `listModels` of an entry on `p` throws `pluginIncompatible` described as `m` |
 | MR-058 | plugins-refused | A runtime whose `discover` and `refused` both report plugin `p` | `plugins()` holds `p` once, without `loadError` |
 | MR-059 | app-import (`ModelRegistryImportTests.importsKeyOrModelVariants`) | Import three same-plugin sources with equal fields: secrets `sk-personal`, `sk-work`, and `sk-work` with model `m2` | All three are imported; none is skipped |
+| MR-060 | secret-store-keys (`ModelSecretNamespaceTests.accountShape`) | `SharedGroupModelSecrets.account(entry: X, field: "apiKey")` | `model-registry.aiplugin.config.<X>.field.apiKey`, which differs from the provider account |
+| MR-061 | secret-store-keys (`ModelSecretNamespaceTests.removeKeepsProviderSecret`, `upsertKeepsProviderSecret`) | Provider account of X holds `sk-app`; upsert X with `apiKey = sk-app`, upsert again with `sk-edited`, then with `[:]`, then remove X | The registry account follows each write; the provider account holds `sk-app` throughout |
+| MR-062 | secret-store-keys, app-import (`ModelSecretNamespaceTests.importCopies`) | Import source X with secret `apiKey = sk-app` while the provider account holds `sk-app` | The registry account holds `sk-app`; the provider account is unchanged; resolving X gives `apiKey = sk-app` |
+| MR-063 | legacy-secret-migration (`ModelSecretNamespaceTests.migrationCopiesOnce`, `migrationLeavesProviderAccounts`) | Entry X stored with `secretFields` `apiKey`, `orgId` and no registry values; provider accounts hold `sk-app`, `org-app`; open the registry, then run the migration again and open a second registry | Both values are copied once; the provider accounts are unchanged; later runs report nothing |
+| MR-064 | legacy-secret-migration (`ModelSecretNamespaceTests.migrationSkipsMigrated`) | Entry X with `apiKey` already in the registry's account and only `orgId` missing; provider accounts hold both | Nothing is copied; `orgId` stays empty |
+| MR-065 | legacy-secret-migration (`ModelSecretNamespaceTests.migrationWithoutProviderSecrets`) | Entries X (no provider secret) and Y (provider `apiKey`) stored with `secretFields` `apiKey`; open the registry | X stays without secrets and resolves with none; Y's value is copied; no error |
 ## Edge Cases
 
 - **Empty and missing input**: an entry with a blank name, empty plugin
@@ -498,7 +524,7 @@ Not applicable: the source emits no analytics event.
 ## Privacy
 
 - **Data collected**: Model configurations the user or an importing app supplies (name, plugin and template ids, non-secret fields, default model, roles, origin bundle id) and secret values such as API keys.
-- **Storage**: Entries in the SQLite file under the user's Application Support folder, which holds no secret value (`entry-no-secret-values`). Secret values in the Keychain (the shared group when entitled, else the process Keychain), under the account `AIProviderConfigKeys.fieldKey(config:field:)`.
+- **Storage**: Entries in the SQLite file under the user's Application Support folder, which holds no secret value (`entry-no-secret-values`). Secret values in the Keychain (the shared group when entitled, else the process Keychain), under the registry's own account `model-registry.` + `AIProviderConfigKeys.fieldKey(config:field:)` (`secret-store-keys`), apart from the apps' provider secrets, which the registry only reads, once per entry, to copy an entry stored before that namespace existed (`legacy-secret-migration`).
 - **Transmission**: The registry itself sends nothing. `listModels` sends the entry's `baseURL` and `apiKey` to the provider's model-listing endpoint, and `test` sends the test prompt and the entry's configuration to the provider through its plugin.
 - **Retention**: Until `remove` deletes the row and its named secrets. The registry has no expiry, and a secret the Keychain refuses to delete stays named in the entry's `secretFields` (or keeps the entry stored), so a failed removal never orphans an untracked item (`secret-removal-failure`). A failed secret write partway through an `upsert` can leave earlier values of that call in the Keychain with no row naming them (`secret-write-orphan`).
 
@@ -599,6 +625,7 @@ localization mechanism.
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.6.0 | 2026-12-06 | Mike Fullerton | Registry secrets get their own Keychain accounts (model-registry. prefix); import copies them; legacy entries migrated at open |
 | 1.5.0 | 2026-12-06 | Mike Fullerton | Import compares template, model and secret values too |
 | 1.4.0 | 2026-12-06 | Mike Fullerton | plugins() lists a plugin with both a loadable and a refused copy once, accepted |
 | 1.3.0 | 2026-12-06 | Mike Fullerton | app-import-once reads through the installed config backing; a configuration with an unreadable secret fails and is retried, never imported without it |
