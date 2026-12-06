@@ -205,7 +205,7 @@
 - **test-ignores-other-events**: `test(_:)` MUST ignore thinking deltas, tool
   uses and usage events, and MUST stop reading the stream at its end event.
 
-- **plugins-refused**: `plugins()` MUST also list each plugin the runtime's `refused` reports, as a summary with its identifier and name, an empty version and no templates, and `loadError` set to the refusal message; an installed, accepted plugin's `loadError` MUST be absent. `listModels` and `test` of an entry whose plugin was refused MUST fail with `pluginIncompatible`, described as the refusal message, rather than `pluginNotInstalled`.
+- **plugins-refused**: `plugins()` MUST also list each plugin the runtime's `refused` reports and `discover` does not (a plugin with a loadable copy is listed once, accepted), as a summary with its identifier and name, an empty version and no templates, and `loadError` set to the refusal message; an installed, accepted plugin's `loadError` MUST be absent. `listModels` and `test` of an entry whose plugin was refused MUST fail with `pluginIncompatible`, described as the refusal message, rather than `pluginNotInstalled`.
 
 ### Change notification
 

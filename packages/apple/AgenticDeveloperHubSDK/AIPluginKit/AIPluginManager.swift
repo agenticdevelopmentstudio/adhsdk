@@ -141,19 +141,20 @@ public final class AIPluginManager {
     /// `descriptor.json`. Does not load any plugin binaries. Bundles without a
     /// descriptor, or whose `schemaVersion` the host does not understand, are
     /// skipped (this is how old v1 plugins are ignored). A bundle built against
-    /// a different AIPluginKit is refused and kept in `discoveryFailures`.
+    /// a different AIPluginKit is refused and kept in `discoveryFailures`, which
+    /// each pass rebuilds and which never names a plugin a loadable copy of has
+    /// been discovered.
     public func discoverPlugins() {
         let scan = Self.scanPlugins(in: searchPaths)
-        for refusal in scan.refused
-        where !discoveryFailures.contains(where: { $0.identifier == refusal.identifier }) {
-            discoveryFailures.append(refusal)
-        }
         for found in scan.plugins
         where !records.contains(where: { $0.descriptor.identifier == found.descriptor.identifier }) {
             records.append(Record(descriptor: found.descriptor, bundleURL: found.bundleURL))
             let descriptor = found.descriptor
             // swiftlint:disable:next line_length
             logger.info("Discovered plugin: \(descriptor.displayName, privacy: .public) (\(descriptor.identifier, privacy: .public))")
+        }
+        discoveryFailures = scan.refused.filter { refusal in
+            !records.contains(where: { $0.descriptor.identifier == refusal.identifier })
         }
     }
 
@@ -175,8 +176,10 @@ public final class AIPluginManager {
     /// What a scan of `searchPaths` found: the plugins the host can load (as
     /// `scanDescriptors` returns them) and the bundles it refused because
     /// their AIPluginKit ABI stamp is missing or differs (see `AIPluginABI`),
-    /// each logged at error level. Reads Info.plist and `descriptor.json`
-    /// only, never loads a binary, and touches no manager state.
+    /// each logged at error level. A refused copy of an identifier that also has
+    /// a loadable copy is not listed: the loadable one is what the host uses.
+    /// Reads Info.plist and `descriptor.json` only, never loads a binary, and
+    /// touches no manager state.
     public nonisolated static func scanPlugins(
         in searchPaths: [URL]
     ) -> (plugins: [DiscoveredPlugin], refused: [PluginLoadFailure]) {
@@ -218,6 +221,7 @@ public final class AIPluginManager {
                 found.append(DiscoveredPlugin(descriptor: descriptor, bundleURL: url))
             }
         }
+        refused.removeAll { refusal in found.contains(where: { $0.descriptor.identifier == refusal.identifier }) }
         return (found, refused)
     }
 

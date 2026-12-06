@@ -61,4 +61,4 @@ derived from the source and are not covered by a test there.
 | MR-055 | create-atomic (test: `ModelRegistryTests.concurrentCreates`) | Eight concurrent `create` calls of one new id | Exactly one succeeds, seven throw `duplicate`; one row is stored |
 | MR-056 | create-secrets, upsert-validation (test: `ModelRegistryTests.createValidates`) | `create` an entry with an empty name | Throws `invalidEntry`; no row, no secret, no signal |
 | MR-057 | plugins-refused (test: `ModelRegistryTests.listsRefusedPlugins`) | A runtime whose `refused` reports plugin `p` with message `m`, and whose `discover` reports plugin `q` | `plugins()` holds `q` without `loadError` and `p` with `loadError` `m` and no templates; `listModels` of an entry on `p` throws `pluginIncompatible` described as `m` |
-
+| MR-058 | plugins-refused | A runtime whose `discover` and `refused` both report plugin `p` | `plugins()` holds `p` once, without `loadError` |

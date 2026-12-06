@@ -30,4 +30,4 @@
 | ai-plugin-manager-027 | abi-stamp-check, abi-refusal-message (test: `AIPluginABITests.refusesAMissingStamp`) | A `.aiplugin` bundle with no `AIPluginKitABIVersion` key | Refused with the missing-stamp message |
 | ai-plugin-manager-028 | abi-stamp-check (test: `AIPluginABITests.acceptsAMatchingStamp`) | A `.aiplugin` bundle stamped with the host's version and a valid descriptor | Discovered; no refusal |
 | ai-plugin-manager-029 | abi-refusal-reported, load-all-resilient (test: `AIPluginABITests.loadAllReportsRefusals`) | A manager whose search path holds one refused bundle; discover, then load all | The load result's failures hold the refusal; nothing is loaded |
-
+| ai-plugin-manager-030 | abi-refusal-reported | Two search paths: the first holds a loadable copy of `p`, the second a refused copy of `p`; discover twice | `discoveryFailures` and the scan's `refused` are empty; loading all reports no failure for `p` |

@@ -2,7 +2,7 @@
 id: 12d36a57-8d7d-454e-a2ee-44effbd9e93b
 title: "Model Registry"
 type: ingredient
-version: 1.3.0
+version: 1.4.0
 status: review
 language: en
 created: 2026-11-25
@@ -263,7 +263,7 @@ configurations and the catalog stores shared facts about model ids.
 - **test-ignores-other-events**: `test(_:)` MUST ignore thinking deltas, tool
   uses and usage events, and MUST stop reading the stream at its end event.
 
-- **plugins-refused**: `plugins()` MUST also list each plugin the runtime's `refused` reports, as a summary with its identifier and name, an empty version and no templates, and `loadError` set to the refusal message; an installed, accepted plugin's `loadError` MUST be absent. `listModels` and `test` of an entry whose plugin was refused MUST fail with `pluginIncompatible`, described as the refusal message, rather than `pluginNotInstalled`.
+- **plugins-refused**: `plugins()` MUST also list each plugin the runtime's `refused` reports and `discover` does not (a plugin with a loadable copy is listed once, accepted), as a summary with its identifier and name, an empty version and no templates, and `loadError` set to the refusal message; an installed, accepted plugin's `loadError` MUST be absent. `listModels` and `test` of an entry whose plugin was refused MUST fail with `pluginIncompatible`, described as the refusal message, rather than `pluginNotInstalled`.
 
 ### Change notification
 
@@ -395,7 +395,7 @@ derived from the source and are not covered by a test there.
 | MR-055 | create-atomic (test: `ModelRegistryTests.concurrentCreates`) | Eight concurrent `create` calls of one new id | Exactly one succeeds, seven throw `duplicate`; one row is stored |
 | MR-056 | create-secrets, upsert-validation (test: `ModelRegistryTests.createValidates`) | `create` an entry with an empty name | Throws `invalidEntry`; no row, no secret, no signal |
 | MR-057 | plugins-refused (test: `ModelRegistryTests.listsRefusedPlugins`) | A runtime whose `refused` reports plugin `p` with message `m`, and whose `discover` reports plugin `q` | `plugins()` holds `q` without `loadError` and `p` with `loadError` `m` and no templates; `listModels` of an entry on `p` throws `pluginIncompatible` described as `m` |
-
+| MR-058 | plugins-refused | A runtime whose `discover` and `refused` both report plugin `p` | `plugins()` holds `p` once, without `loadError` |
 ## Edge Cases
 
 - **Empty and missing input**: an entry with a blank name, empty plugin
@@ -598,6 +598,7 @@ localization mechanism.
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.4.0 | 2026-12-06 | Mike Fullerton | plugins() lists a plugin with both a loadable and a refused copy once, accepted |
 | 1.3.0 | 2026-12-06 | Mike Fullerton | app-import-once reads through the installed config backing; a configuration with an unreadable secret fails and is retried, never imported without it |
 | 1.2.0 | 2026-11-25 | Mike Fullerton | Atomic create (duplicate error), secret rollback on a failed write, list skips and logs a corrupt row, refused plugins listed with loadError (pluginIncompatible). |
 | 1.1.0 | 2026-11-25 | Mike Fullerton | Add app-import and app-import-once: ModelRegistryImport copies an app's provider configurations into the registry once (MR-051, 052) |
