@@ -29,11 +29,12 @@ public enum ClaudeTokenAnswer: Sendable, Equatable {
 /// the cross-process lock (``ClaudeCredentialLocking``) — so a test runs it
 /// against fakes and never reaches a real account.
 ///
-/// **A switch and a refresh hold the lock from their read to their write.** A
-/// saved login's refresh token is single use; two processes that each read,
-/// refresh and write it back leave one of them holding a spent token. Under the
-/// lock a refresh re-reads the record first, so a waiter that finds another
-/// process already renewed it uses that renewal instead of spending another.
+/// **Every change holds the lock from its read to its write**: a switch, a
+/// refresh, saving a token or the login, and forgetting. A saved login's
+/// refresh token is single use; two processes that each read, refresh and
+/// write it back leave one of them holding a spent token. Under the lock a
+/// refresh re-reads the record first, so a waiter that finds another process
+/// already renewed it uses that renewal instead of spending another.
 public struct ClaudeAccountEngine: Sendable {
 
     /// Renews a saved login before a switch installs it. The app passes its
@@ -87,40 +88,53 @@ public struct ClaudeAccountEngine: Sendable {
     /// record and stays as it was.
     @discardableResult
     public func saveToken(name: String, token: String) async throws -> ClaudeSavedAccount {
-        let current = liveLogin.identity()
-        var account = try await vault.all()
-            .first { $0.account.name == name && $0.account.kind == .longLived }?.account
-            ?? ClaudeSavedAccount(name: name, kind: .longLived)
-        account.longLivedToken = token
-        if account.identity.isEmpty, current.displayName == name {
-            account.identity = current.email
-            account.accountUUID = current.uuid
+        try await lock.withLock(timeout: lockTimeout) {
+            let current = liveLogin.identity()
+            var account = try await vault.all()
+                .first { $0.account.name == name && $0.account.kind == .longLived }?.account
+                ?? ClaudeSavedAccount(name: name, kind: .longLived)
+            account.longLivedToken = token
+            if account.identity.isEmpty, current.displayName == name {
+                account.identity = current.email
+                account.accountUUID = current.uuid
+            }
+            try await vault.save(account)
+            return account
         }
-        try await vault.save(account)
-        return account
     }
 
     /// Copies the machine-wide login into the saved store, under the name the
     /// account itself reports. A setup token under the same name stays as it was.
+    ///
+    /// Holds the lock from reading Claude Code's login to the write, so a
+    /// switch in another process can't change the login between the identity
+    /// read and the credential read and have one account's pair filed under
+    /// another's record.
     @discardableResult
     public func saveLogin() async throws -> ClaudeSavedAccount {
-        let current = liveLogin.identity()
-        guard let oauth = try await liveLogin.credential() else { throw ClaudeCredentialBlobError.noLogin }
-        let name = current.displayName.isEmpty ? NSUserName() : current.displayName
-        var account = try await vault.all()
-            .first { $0.account.name == name && $0.account.kind == .oauth }?.account
-            ?? ClaudeSavedAccount(name: name, kind: .oauth)
-        account.oauth = oauth
-        account.identity = current.email
-        account.accountUUID = current.uuid
-        account.configAccount = liveLogin.accountBlock()
-        try await vault.save(account)
-        return account
+        try await lock.withLock(timeout: lockTimeout) {
+            let current = liveLogin.identity()
+            guard let oauth = try await liveLogin.credential() else { throw ClaudeCredentialBlobError.noLogin }
+            let name = current.displayName.isEmpty ? NSUserName() : current.displayName
+            var account = try await vault.all()
+                .first { $0.account.name == name && $0.account.kind == .oauth }?.account
+                ?? ClaudeSavedAccount(name: name, kind: .oauth)
+            account.oauth = oauth
+            account.identity = current.email
+            account.accountUUID = current.uuid
+            account.configAccount = liveLogin.accountBlock()
+            try await vault.save(account)
+            return account
+        }
     }
 
     /// Drops one saved credential. Never touches Claude Code's own login.
+    /// Under the lock, so a refresh in another process that already read the
+    /// item can't write the forgotten credential back after it is gone.
     public func forget(itemKey: String) async throws {
-        try await vault.delete(itemKey: itemKey)
+        try await lock.withLock(timeout: lockTimeout) {
+            try await vault.delete(itemKey: itemKey)
+        }
     }
 
     // MARK: - Switch

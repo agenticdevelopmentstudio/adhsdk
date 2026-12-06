@@ -2,8 +2,8 @@
 import AgenticDeveloperHubSDKCore
 import XCTest
 
-/// A switch and a refresh hold the credential lock from their read to their
-/// write; every other operation runs without it. One ``FakeLog`` shared by the
+/// Every change — a switch, a refresh, saving and forgetting — holds the
+/// credential lock from its read to its write. One ``FakeLog`` shared by the
 /// fakes records the order of lock, read, refresh, write and switch.
 final class ClaudeAccountEngineLockingTests: XCTestCase {
 
@@ -11,13 +11,19 @@ final class ClaudeAccountEngineLockingTests: XCTestCase {
     /// goes to the refresher.
     private let expired = FakeAccounts.login("b@x.com", expiresIn: -60)
 
+    private typealias Fixture = (
+        engine: ClaudeAccountEngine, log: FakeLog, lock: FakeLock, vault: FakeVault, live: FakeLiveLogin,
+        refresher: FakeRefresher)
+
     private func fixture(
-        _ accounts: [ClaudeSavedAccount], lockTimeout: Duration = .seconds(5)
-    ) -> (engine: ClaudeAccountEngine, log: FakeLog, lock: FakeLock, vault: FakeVault, live: FakeLiveLogin,
-          refresher: FakeRefresher) {
+        _ accounts: [ClaudeSavedAccount], lockTimeout: Duration = .seconds(5),
+        liveCredential: ClaudeOAuthCredential? = nil
+    ) -> Fixture {
         let log = FakeLog()
         let vault = FakeVault(accounts, log: log)
-        let live = FakeLiveLogin(identity: ClaudeLoginIdentity(email: "a@x.com", uuid: ""), log: log)
+        let live = FakeLiveLogin(
+            identity: ClaudeLoginIdentity(email: "a@x.com", uuid: ""), credential: liveCredential,
+            accountBlock: "a@x.com", log: log)
         let refresher = FakeRefresher(log: log)
         let lock = FakeLock(log: log)
         let engine = FakeAccounts.engine(
@@ -92,11 +98,48 @@ final class ClaudeAccountEngineLockingTests: XCTestCase {
         XCTAssertEqual(fix.lock.timesTaken, 2)
     }
 
-    func testListingSavingAndForgettingTakeNoLock() async throws {
+    func testListingTakesNoLock() async throws {
         let fix = fixture([FakeAccounts.login("a@x.com")])
         _ = try await fix.engine.listing()
-        try await fix.engine.saveToken(name: "c@x.com", token: "setup-c")
-        try await fix.engine.forget(itemKey: FakeAccounts.setupToken("c@x.com").itemKey)
         XCTAssertEqual(fix.lock.timesTaken, 0)
+    }
+
+    /// Runs `operation` while another holder has the lock: nothing is read or
+    /// written until the holder lets go, then it runs under the lock.
+    private func assertWaitsForTheLock(
+        _ fix: Fixture, _ name: String,
+        _ operation: @escaping @Sendable (ClaudeAccountEngine) async throws -> Void,
+        file: StaticString = #filePath, line: UInt = #line
+    ) async throws {
+        fix.lock.hold()
+        let engine = fix.engine
+        let waiter = Task { try await operation(engine) }
+        try await Task.sleep(for: .milliseconds(50))
+        XCTAssertEqual(fix.log.all, [], "\(name) touched the store while another holder had the lock",
+                       file: file, line: line)
+        fix.lock.release()
+        try await waiter.value
+        XCTAssertEqual(fix.log.all.first, "lock", "\(name) ran without the lock", file: file, line: line)
+        XCTAssertEqual(fix.log.all.last, "unlock", file: file, line: line)
+        XCTAssertFalse(fix.lock.isHeld, file: file, line: line)
+    }
+
+    func testSaveTokenWaitsForTheLock() async throws {
+        let fix = fixture([FakeAccounts.login("a@x.com")])
+        try await assertWaitsForTheLock(fix, "saveToken") { try await $0.saveToken(name: "c@x.com", token: "setup-c") }
+        XCTAssertEqual(fix.vault.account(FakeAccounts.setupToken("c@x.com").itemKey)?.longLivedToken, "setup-c")
+    }
+
+    func testSaveLoginWaitsForTheLock() async throws {
+        let fix = fixture([], liveCredential: ClaudeOAuthCredential(accessToken: "live-access", refreshToken: "r"))
+        try await assertWaitsForTheLock(fix, "saveLogin") { try await $0.saveLogin() }
+        XCTAssertEqual(fix.vault.saved.first?.oauth?.accessToken, "live-access")
+    }
+
+    func testForgetWaitsForTheLock() async throws {
+        let token = FakeAccounts.setupToken("c@x.com")
+        let fix = fixture([token])
+        try await assertWaitsForTheLock(fix, "forget") { try await $0.forget(itemKey: token.itemKey) }
+        XCTAssertNil(fix.vault.account(token.itemKey))
     }
 }
