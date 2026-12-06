@@ -190,7 +190,8 @@ describe("SyncTablesEditor", () => {
     await waitFor(() => expect(setOverride).toHaveBeenCalledTimes(1));
     expect(setOverride).toHaveBeenCalledWith("eco-1", "content.notes", true);
     // The run halts on the refusal and says why.
-    expect(await screen.findByText("HTTP 403 Forbidden")).toBeTruthy();
+    // ProgressModal names the error twice (the halted run and its failed row), so find all.
+    expect((await screen.findAllByText("HTTP 403 Forbidden")).length).toBeGreaterThan(0);
     expect(screen.getByRole("button", { name: "Continue" })).toBeTruthy();
     // Nothing was reseeded from the refused write: the row still shows what the server holds.
     await waitFor(() => expect(syncedByResource()["content.notes"]).toBe("not synced"));
