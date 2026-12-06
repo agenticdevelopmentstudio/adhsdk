@@ -119,13 +119,13 @@ struct AgentPermissionsTests {
         }
     }
 
-    @Test("ToolPermissionInfo encodes with camelCase keys")
+    @Test("ToolPermissionInfo encodes its default as `default`, as GET tools does")
     func infoEncoding() throws {
         let info = ToolPermissionInfo(
             tool: "bump", permission: .auto, defaultPermission: .ask, overridden: true, mutating: true)
         let json = try #require(
             try JSONSerialization.jsonObject(with: JSONEncoder().encode(info)) as? [String: Any])
-        #expect(Set(json.keys) == ["tool", "permission", "defaultPermission", "overridden", "mutating"])
+        #expect(Set(json.keys) == ["tool", "permission", "default", "overridden", "mutating"])
         #expect(json["permission"] as? String == "auto")
         #expect(try JSONDecoder().decode(ToolPermissionInfo.self, from: JSONEncoder().encode(info)) == info)
     }

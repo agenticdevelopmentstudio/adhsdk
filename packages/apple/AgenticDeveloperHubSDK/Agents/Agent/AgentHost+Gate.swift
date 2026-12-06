@@ -2,6 +2,8 @@ import Foundation
 
 /// One tool's permission in one permission set: the effective value, the
 /// tool's own default, and whether the set overrides it.
+/// One tool's permission in a set. Encodes the default as `default`, the key
+/// `GET tools` uses.
 public struct ToolPermissionInfo: Codable, Sendable, Equatable {
     public var tool: String
     /// What the gate applies: the set's override, else the tool's default.
@@ -19,6 +21,12 @@ public struct ToolPermissionInfo: Codable, Sendable, Equatable {
         self.defaultPermission = defaultPermission
         self.overridden = overridden
         self.mutating = mutating
+    }
+
+    /// `default`, as `GET tools` names the tool's default.
+    private enum CodingKeys: String, CodingKey {
+        case tool, permission, overridden, mutating
+        case defaultPermission = "default"
     }
 }
 

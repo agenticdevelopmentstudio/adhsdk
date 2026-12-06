@@ -83,6 +83,11 @@ public enum ActivityActor: String, Codable, Sendable {
 /// emitted as an `AgentEvent`. Every field added in phase 2 (`actor`,
 /// `inverse`, `undoneAt`, `undoneBy`, `undoOf`) is optional on decode, so an
 /// entry encoded before them still decodes.
+///
+/// It encodes with the `activity` event's keys (`at`, `agent_id`,
+/// `session_id`, `arguments`) and snake_case for the rest (`undone_at`,
+/// `undone_by`, `undo_of`), so one parser reads both the event and `GET
+/// activity`. Decoding also accepts the camelCase keys it used to encode with.
 public struct ActivityEntry: Codable, Sendable, Equatable {
     public var id: UUID
     /// When the tool ran (`at` on the event wire).
@@ -126,6 +131,48 @@ public struct ActivityEntry: Codable, Sendable, Equatable {
         self.undoneAt = undoneAt
         self.undoneBy = undoneBy
         self.undoOf = undoOf
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case id, actor, tool, reason, summary, inverse
+        case occurredAt = "at"
+        case agentId = "agent_id"
+        case sessionId = "session_id"
+        case argumentsJSON = "arguments"
+        case undoneAt = "undone_at"
+        case undoneBy = "undone_by"
+        case undoOf = "undo_of"
+    }
+
+    /// The keys the entry encoded with before it matched the event wire.
+    private enum LegacyKeys: String, CodingKey {
+        case occurredAt, agentId, sessionId, argumentsJSON, undoneAt, undoneBy, undoOf
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let keys = try decoder.container(keyedBy: CodingKeys.self)
+        let legacy = try decoder.container(keyedBy: LegacyKeys.self)
+        func required<T: Decodable>(_ key: CodingKeys, _ old: LegacyKeys) throws -> T {
+            if let value = try keys.decodeIfPresent(T.self, forKey: key) { return value }
+            return try legacy.decode(T.self, forKey: old)
+        }
+        func optional<T: Decodable>(_ key: CodingKeys, _ old: LegacyKeys) throws -> T? {
+            try keys.decodeIfPresent(T.self, forKey: key) ?? legacy.decodeIfPresent(T.self, forKey: old)
+        }
+        self.init(
+            id: try keys.decode(UUID.self, forKey: .id),
+            occurredAt: try required(.occurredAt, .occurredAt),
+            actor: try keys.decodeIfPresent(ActivityActor.self, forKey: .actor),
+            agentId: try required(.agentId, .agentId),
+            sessionId: try optional(.sessionId, .sessionId),
+            tool: try keys.decode(String.self, forKey: .tool),
+            argumentsJSON: try required(.argumentsJSON, .argumentsJSON),
+            reason: try keys.decodeIfPresent(String.self, forKey: .reason),
+            summary: try keys.decode(String.self, forKey: .summary),
+            inverse: try keys.decodeIfPresent(ToolInvocation.self, forKey: .inverse),
+            undoneAt: try optional(.undoneAt, .undoneAt),
+            undoneBy: try optional(.undoneBy, .undoneBy),
+            undoOf: try optional(.undoOf, .undoOf))
     }
 }
 

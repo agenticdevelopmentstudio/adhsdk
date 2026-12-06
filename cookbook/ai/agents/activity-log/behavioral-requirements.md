@@ -7,6 +7,7 @@
 - **entry-inverse**: An `ActivityEntry` MUST carry `inverse`, an optional `ToolInvocation` (tool name plus `argumentsJSON`), copied from `ToolOutcome.inverse`.
 - **entry-undo-links**: An `ActivityEntry` MUST carry `undoneAt` (optional Date), `undoneBy` (optional UUID, the entry that undid this one) and `undoOf` (optional UUID, the entry this one undid). All three MUST be nil on a newly recorded entry that is not itself an undo, except `undoOf`, which MUST be set on an undo entry.
 - **entry-optional-decode**: Every field added to `ActivityEntry` in phase 2 (`actor`, `inverse`, `undoneAt`, `undoneBy`, `undoOf`) MUST be optional on decode, so an entry encoded without them still decodes.
+- **entry-wire-keys**: An `ActivityEntry` MUST encode with the `activity` event's keys — `id`, `at` (`occurredAt`), `actor`, `agent_id`, `session_id`, `tool`, `arguments` (`argumentsJSON`), `reason`, `summary` — plus `inverse`, `undone_at`, `undone_by` and `undo_of`, so one parser reads the event, `GET activity` and an `UndoResult`. Decoding MUST also accept the camelCase keys (`occurredAt`, `agentId`, `sessionId`, `argumentsJSON`, `undoneAt`, `undoneBy`, `undoOf`) it encoded with before.
 - **entry-empty-reason**: An empty `reason` MUST be stored as nil. Today's `AgentHost.reason(in:)` already returns nil for an empty or missing `reason` string.
 - **entry-reason-display**: A nil `reason` MUST be shown by consumers as "(no reason given)". The log stores nil, not that text.
 
