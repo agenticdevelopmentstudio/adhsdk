@@ -219,6 +219,27 @@ describe("the sync reads go to the admin routes", () => {
     });
   });
 
+  it("sync status leaves the free-form detail map's keys as the route sent them", async () => {
+    authedJson.mockResolvedValue({
+      sources: [
+        {
+          source: "openrouter",
+          lastRunAt: "2026-01-02T00:00:00Z",
+          ok: true,
+          detail: { modelsUpserted: 12, templatesTouched: 3 },
+        },
+      ],
+    });
+    const { result } = renderHook(() => useSyncStatus(), { wrapper });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(result.current.data?.sources[0]).toEqual({
+      source: "openrouter",
+      last_run_at: "2026-01-02T00:00:00Z",
+      ok: true,
+      detail: { modelsUpserted: 12, templatesTouched: 3 },
+    });
+  });
+
   it("one template's sync keys read /persona/provider-templates/{id}/sync-keys", async () => {
     authedJson.mockResolvedValue({ syncKeys: { modelsDev: "openai", arenaVendor: "OpenAI" } });
     const { result } = renderHook(() => useTemplateSyncKeys("pt1"), { wrapper });
