@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactElement } from "react";
 
 import {
   Dialog,
@@ -8,6 +8,7 @@ import {
   DialogTitle,
 } from "@adh-sdk/ui/components/dialog";
 import { UnsavedChangesAlert } from "@adh-sdk/ui/components/unsaved-changes-alert";
+import { useExitGate } from "@adh-sdk/ui/hooks/useExitGate";
 import { SettingsLayout } from "@adh-sdk/account";
 import { SettingsDirtyProvider, useSettingsDirty } from "@adh-sdk/resource";
 // The react-query runtime every panel below fetches through, mounted HERE rather than in
@@ -30,6 +31,62 @@ import { useSettingsTopics, visibleTopicId } from "./registry";
 import { DEFAULT_SETTINGS_TOPIC } from "@adh-sdk/adh/settings/topics";
 
 /**
+ * The settings sections, ONCE: which section is chosen, which is shown, the unsaved-changes gate,
+ * the guard against "navigating" to the section already shown, and the layout. Both surfaces
+ * below are this and a frame around it: the dialog (UserSettingsOverlay) and the in-place view
+ * (UserSettingsSections). It was two copies while the in-place view lived in the admin package,
+ * and two copies of a gate are how two surfaces come to disagree about when to ask.
+ *
+ * Must be called under SettingsDirtyProvider and ToolkitQueryProvider: the registry's read of
+ * which sections exist needs the client, and the gate needs the panels' dirty reports.
+ */
+function useSettingsSections(): {
+  /** The sections and the alert the gate raises, for the caller to place in its frame: a flex
+   *  column of bounded height, which the sections fill. */
+  sections: ReactElement;
+  /** Run `action` now, or behind the unsaved-changes alert while a panel is dirty. A frame with
+   *  an exit of its own (the dialog's close) sends it through here, so there is one alert. */
+  attemptExit: (action: () => void) => void;
+  /** Go back to the default section. */
+  showDefault: () => void;
+} {
+  const [topic, setTopic] = useState<string>(DEFAULT_SETTINGS_TOPIC);
+  // Less any section the backend says is not there (Support access while its switch is off).
+  const topics = useSettingsTopics();
+  // A section hidden after it was chosen (its read answered 404) falls back to the default
+  // rather than leaving the surface on an empty pane.
+  const shown = visibleTopicId(topics, topic);
+  const { isAnyDirty } = useSettingsDirty();
+  // A section switch, or the frame's own exit, that the user must confirm because some panel is
+  // dirty: one held action and one alert for all of them.
+  const { attemptExit, exitAlertProps } = useExitGate({ isDirty: isAnyDirty });
+
+  return {
+    attemptExit,
+    showDefault: () => setTopic(DEFAULT_SETTINGS_TOPIC),
+    sections: (
+      <>
+        <div className="flex min-h-0 flex-1 flex-col">
+          <SettingsLayout
+            topics={topics}
+            activeId={shown}
+            // The active row is still a live <button> in SettingsLayout, so guard against
+            // gating a navigation that would not move: without this, clicking the section you
+            // are already on with edits pending raises the unsaved-changes alert, and
+            // choosing Discard throws the edits away to arrive exactly where you were.
+            onNavigate={(t) => {
+              if (t.id === shown) return;
+              attemptExit(() => setTopic(t.id));
+            }}
+          />
+        </div>
+        <UnsavedChangesAlert {...exitAlertProps} />
+      </>
+    ),
+  };
+}
+
+/**
  * The User Settings master-detail (Account / Subscription / Profile) shown as a
  * centered overlay over whatever route is underneath — opened by the header's
  * settings gear. Identical UI to hub's /settings, but section switching is in-place
@@ -41,7 +98,7 @@ export function UserSettingsOverlay({
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-}) {
+}): ReactElement {
   return (
     <ToolkitQueryProvider>
       <SettingsDirtyProvider>
@@ -51,14 +108,51 @@ export function UserSettingsOverlay({
   );
 }
 
+/**
+ * The same sections drawn IN PLACE: no dialog, no title bar, filling the flex column they are put
+ * in. For a host whose settings are a pane of a page (the admin console's /me/settings). The
+ * sections, their order, the one opened first and the unsaved-changes gate are the dialog's,
+ * because they are the same code (useSettingsSections); the chosen section is state, not an
+ * address, as it is there.
+ *
+ * It brings the providers the dialog brings, so it works with nothing above it. Nesting under a
+ * host's ToolkitQueryProvider adds no second cache: that provider hands back the one client
+ * (see data/src/query/index.tsx, "NESTING IS A NO-OP, NOT A SECOND CLIENT").
+ *
+ * Leaving the surface with edits pending is the host's to guard, and it needs nothing for it:
+ * with no rail host above, SettingsDirtyProvider mounts the browser-level UnsavedChangesGuard,
+ * which answers `confirmNavigation()` for any chrome that asks before it navigates or signs out.
+ *
+ * Exported from this entry, the lazy one, for the reason given at the foot of this file: a host
+ * loads it with `lazy(() => import("@adh-sdk/adh/settings/UserSettingsOverlay"))`.
+ */
+export function UserSettingsSections(): ReactElement {
+  return (
+    <ToolkitQueryProvider>
+      <SettingsDirtyProvider>
+        <SectionsInPlace />
+      </SettingsDirtyProvider>
+    </ToolkitQueryProvider>
+  );
+}
+
+function SectionsInPlace(): ReactElement {
+  const { sections } = useSettingsSections();
+  return (
+    <div className="flex h-full min-h-0 flex-1 flex-col" data-testid="settings-sections">
+      {sections}
+    </div>
+  );
+}
+
 function UserSettingsDialog({
   open,
   onOpenChange,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-}) {
-  const [topic, setTopic] = useState<string>(DEFAULT_SETTINGS_TOPIC);
+}): ReactElement {
+  const { sections, attemptExit, showDefault } = useSettingsSections();
   // Every open starts on the default section, as it did when the whole subtree remounted per
   // open. Adjusted during render (React's documented "reset state when a prop changes"
   // pattern) rather than in an effect: an effect runs after paint, so the reopen would show
@@ -67,27 +161,11 @@ function UserSettingsDialog({
   const [openedWith, setOpenedWith] = useState(open);
   if (open !== openedWith) {
     setOpenedWith(open);
-    if (open) setTopic(DEFAULT_SETTINGS_TOPIC);
-  }
-  // Less any section the backend says is not there (Support access while its switch is off).
-  // Inside ToolkitQueryProvider, so the read that decides it has a client.
-  const topics = useSettingsTopics();
-  // A section hidden after it was chosen (its read answered 404) falls back to the default
-  // rather than leaving the dialog on an empty pane.
-  const shown = visibleTopicId(topics, topic);
-  const { isAnyDirty } = useSettingsDirty();
-
-  // A close or a tab switch the user must confirm because some panel is dirty. `null` = nothing
-  // pending. Held as a thunk so both exits share one alert.
-  const [pendingExit, setPendingExit] = useState<(() => void) | null>(null);
-
-  function attemptExit(action: () => void) {
-    if (isAnyDirty()) setPendingExit(() => action);
-    else action();
+    if (open) showDefault();
   }
 
   // Escape / backdrop / the close button all route through here.
-  function handleOpenChange(next: boolean) {
+  function handleOpenChange(next: boolean): void {
     if (next) {
       onOpenChange(true);
       return;
@@ -118,28 +196,7 @@ function UserSettingsDialog({
         <DialogTitle className="shrink-0 border-b border-apt-border px-6 py-3 font-mono text-sm tracking-wide text-apt-gold">
           User Settings
         </DialogTitle>
-        <div className="flex min-h-0 flex-1 flex-col">
-          <SettingsLayout
-            topics={topics}
-            activeId={shown}
-            // The active row is still a live <button> in SettingsLayout, so guard against
-            // gating a navigation that would not move: without this, clicking the section you
-            // are already on with edits pending raises the unsaved-changes alert, and
-            // choosing Discard throws the edits away to arrive exactly where you were.
-            onNavigate={(t) => {
-              if (t.id === shown) return;
-              attemptExit(() => setTopic(t.id));
-            }}
-          />
-        </div>
-        <UnsavedChangesAlert
-          open={pendingExit !== null}
-          onDiscard={() => {
-            pendingExit?.();
-            setPendingExit(null);
-          }}
-          onStay={() => setPendingExit(null)}
-        />
+        {sections}
       </DialogContent>
     </Dialog>
   );
@@ -158,5 +215,7 @@ function UserSettingsDialog({
 // settings rail as a routed page rather than as the overlay — hub's /settings, the only one —
 // imports "@adh-sdk/adh/settings/UserSettingsOverlay" itself. That host pays for the
 // panel graph on the route whose entire purpose is the panel graph; nobody else pays at all.
+// UserSettingsSections above is here for the same reason, and its one host (the admin
+// console's Settings pane) reaches it through a lazy() import of this entry.
 export { buildSettingsTopics, SettingsTab, useSettingsTopics, visibleTopicId } from "./registry";
 export type { Topic } from "@adh-sdk/account";

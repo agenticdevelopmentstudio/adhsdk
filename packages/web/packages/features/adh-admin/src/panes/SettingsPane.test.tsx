@@ -6,10 +6,11 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 // The sections, replaced: the real ones are every settings panel and the calls each makes, and
-// SettingsSections.test.tsx covers how they are assembled. This pane's whole contract is "mount
-// the sections, lazily, in place".
-vi.mock("./SettingsSections", () => ({
-  SettingsSections: () => <div data-testid="sections">the settings sections</div>,
+// @adh-sdk/adh's userSettingsSections.test.tsx covers how they are assembled. This pane's whole
+// contract is "mount the sections, lazily, in place".
+vi.mock("@adh-sdk/adh/settings/UserSettingsOverlay", () => ({
+  UserSettingsSections: () => <div data-testid="sections">the settings sections</div>,
+  UserSettingsOverlay: () => <div role="dialog">the settings dialog</div>,
 }));
 
 import { SettingsPane } from "./SettingsPane";
@@ -24,6 +25,7 @@ describe("SettingsPane", () => {
     render(<SettingsPane />);
     expect(await screen.findByTestId("sections")).toBeTruthy();
     expect(screen.getByTestId("admin-settings-pane").contains(screen.getByTestId("sections"))).toBe(true);
+    expect(screen.getByTestId("admin-settings-sections").contains(screen.getByTestId("sections"))).toBe(true);
   });
 
   // Case 3.1.11: a pane, not an overlay.
@@ -46,7 +48,16 @@ describe("SettingsPane", () => {
   it("does not read the overlay context or mount the dialog", () => {
     expect(source).not.toMatch(/useSettingsOverlay/);
     expect(source).not.toMatch(/openSettings/);
-    expect(source).not.toMatch(/UserSettingsOverlay/);
+    expect(source).not.toMatch(/<UserSettingsOverlay/);
+    expect(source).not.toMatch(/m\.UserSettingsOverlay\b/);
+  });
+
+  // One copy: the sections are adh's, the ones its dialog is drawn from. This pane assembles
+  // nothing of its own (no registry read, no layout, no unsaved-changes gate).
+  it("mounts adh's sections and assembles none of its own", () => {
+    expect(source).toMatch(/default: m\.UserSettingsSections\b/);
+    for (const own of [/useSettingsTopics/, /visibleTopicId/, /SettingsLayout/, /useExitGate/, /UnsavedChangesAlert/])
+      expect(source, String(own)).not.toMatch(own);
   });
 
   // The topic's help is the "?" every other pane has. Outside a stack (as here) it is drawn in
@@ -77,8 +88,7 @@ describe("SettingsPane", () => {
 
   // The sections are every settings panel: loaded when the pane shows, not with the barrel.
   it("loads the sections lazily", () => {
-    expect(source).toMatch(/lazy\(\(\) =>\s*import\("\.\/SettingsSections"\)/);
-    expect(source).not.toMatch(/^import .* from "\.\/SettingsSections"/m);
+    expect(source).toMatch(/lazy\(\(\) =>\s*import\("@adh-sdk\/adh\/settings\/UserSettingsOverlay"\)/);
     expect(source).not.toMatch(/^import .* from "@adh-sdk\/adh\/settings/m);
   });
 });

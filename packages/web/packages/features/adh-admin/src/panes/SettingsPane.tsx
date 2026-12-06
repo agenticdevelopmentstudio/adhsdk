@@ -5,11 +5,15 @@ import { DetailHeaderActions } from "@adh-sdk/resource";
 import { useHasDetailHeader } from "@adh-sdk/ui/blocks";
 import { Spinner } from "@adh-sdk/ui/components/spinner";
 
-// The settings sections: every settings panel hangs off them, so they are a chunk of their own,
-// loaded when this pane first shows (the way SecurityPane loads the account workspace) and kept
-// out of the barrel every admin page reads.
-const SettingsSections = lazy(() =>
-  import("./SettingsSections").then((m) => ({ default: m.SettingsSections })),
+// The settings sections, in place: `@adh-sdk/adh`'s own, the very code its settings dialog is
+// drawn from, so this pane and that dialog cannot list different sections or gate edits
+// differently. Every settings panel hangs off that entry, so it is loaded when this pane first
+// shows (the way SecurityPane loads the account workspace) and kept out of the barrel every admin
+// page reads. tsup keeps `@adh-sdk/*` external, so the import() survives for the host to split.
+const UserSettingsSections = lazy(() =>
+  import("@adh-sdk/adh/settings/UserSettingsOverlay").then((m) => ({
+    default: m.UserSettingsSections,
+  })),
 );
 
 /**
@@ -45,7 +49,10 @@ export function SettingsPane({ help }: { help?: ReactNode } = {}): ReactElement 
           </div>
         }
       >
-        <SettingsSections />
+        {/* Inside the boundary, so it is in the document only once the sections are. */}
+        <div className="flex h-full min-h-0 flex-1 flex-col" data-testid="admin-settings-sections">
+          <UserSettingsSections />
+        </div>
       </Suspense>
     </div>
   );
