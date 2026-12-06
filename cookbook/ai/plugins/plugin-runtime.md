@@ -2,11 +2,11 @@
 id: e886e448-6aa5-4359-979d-49fba713ab2a
 title: "Plugin Runtime"
 type: ingredient
-version: 1.5.0
+version: 1.6.0
 status: review
 language: en
 created: 2026-09-23
-modified: 2026-12-02
+modified: 2026-12-06
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -903,3 +903,4 @@ under Localization are English literals with no localization mechanism.
 | 1.3.0 | 2026-11-19 | Mike Fullerton | AI Providers panel: Default Model row, editor title and subtitle, untitled connection group, secret reveal, model-only Test Chat |
 | 1.4.0 | 2026-11-29 | Mike Fullerton | local-session-idle-before-ready: the busy flag clears before the ready event, so a send answering ready is accepted |
 | 1.5.0 | 2026-12-02 | Mike Fullerton | config-store-backing and config-store-backing-changes: configurations are read and written through a replaceable backing |
+| 1.6.0 | 2026-12-06 | Mike Fullerton | Chat backend and local session drop thinking and usage events; withTools keeps the thinking budget; native tool specs reach the plugin as-is. AIPluginChatBackend, LocalChatSession and the provider config stack (incl. AIProviderConfigBacking) live in AgenticDeveloperHubSDKAgents (Agents/Providers/). |
