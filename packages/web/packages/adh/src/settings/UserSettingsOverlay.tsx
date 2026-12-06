@@ -41,9 +41,11 @@ import { DEFAULT_SETTINGS_TOPIC, type SettingsTopicId } from "@adh-sdk/adh/setti
  * which sections exist needs the client, and the gate needs the panels' dirty reports.
  *
  * `only` is the registry's allowlist (useSettingsTopics): absent, every section, as the dialog
- * shows them. Given, those sections alone, and the surface opens on the default section when it
- * is listed, else on the first one listed, so a list without the default never opens on an empty
- * pane. An empty list draws an empty rail and an empty pane, and nothing breaks.
+ * shows them. Given, those sections alone, in the registry's order. The surface opens on the
+ * default section while the rail holds it, else on the rail's first section: the first one the
+ * registry BUILT, so neither the order the host wrote its list in nor a listed section the backend
+ * hides (Support access with its switch off) can open it on a section the rail does not show.
+ * An empty list draws an empty rail and an empty pane, and nothing breaks.
  */
 function useSettingsSections({ only }: { only?: readonly SettingsTopicId[] } = {}): {
   /** The sections and the alert the gate raises, for the caller to place in its frame: a flex
@@ -52,23 +54,26 @@ function useSettingsSections({ only }: { only?: readonly SettingsTopicId[] } = {
   /** Run `action` now, or behind the unsaved-changes alert while a panel is dirty. A frame with
    *  an exit of its own (the dialog's close) sends it through here, so there is one alert. */
   attemptExit: (action: () => void) => void;
-  /** Go back to the section opened first (the default, with no list). */
+  /** Go back to the section opened first (the default, with no list; else the rail's first). */
   showDefault: () => void;
 } {
-  // The section opened first: the default while it is listed (always, with no list), else the
-  // first listed. `only[0]` is undefined for an empty list, and the default stands in; it names
-  // no topic there, so SettingsLayout simply shows no pane.
-  const initial: string =
-    only === undefined || only.some((id) => id === DEFAULT_SETTINGS_TOPIC)
-      ? DEFAULT_SETTINGS_TOPIC
-      : (only[0] ?? DEFAULT_SETTINGS_TOPIC);
-  const [topic, setTopic] = useState<string>(initial);
   // Less any section the backend says is not there (Support access while its switch is off), and
-  // less any the host did not list.
+  // less any the host did not list; in the registry's order.
   const topics = useSettingsTopics({ only });
-  // A section hidden after it was chosen (its read answered 404) falls back to the one opened
-  // first rather than leaving the surface on an empty pane.
-  const shown = visibleTopicId(topics, topic, initial);
+  // The section opened first, read off the BUILT rail, the one place it is decided: the default
+  // while the rail holds it (always, with no list), else the rail's first section. Not the host's
+  // list: `only[0]` may be a section the registry hides, and the rail ignores the list's order.
+  // Computed each render, so a section the backend hides later moves the opening section with it.
+  // The default stands in only for an empty rail, where it names no topic and no pane is drawn.
+  const opening: string = topics.some((t) => t.id === DEFAULT_SETTINGS_TOPIC)
+    ? DEFAULT_SETTINGS_TOPIC
+    : (topics[0]?.id ?? DEFAULT_SETTINGS_TOPIC);
+  // The section the user chose; `null` until they choose one, and again after showDefault, so
+  // "the section opened first" is the live answer above rather than one frozen at first render.
+  const [topic, setTopic] = useState<string | null>(null);
+  // A section hidden after it was chosen (its read answered 404) falls back to the opening section
+  // rather than leaving the surface on an empty pane.
+  const shown = visibleTopicId(topics, topic ?? opening, opening);
   const { isAnyDirty } = useSettingsDirty();
   // A section switch, or the frame's own exit, that the user must confirm because some panel is
   // dirty: one held action and one alert for all of them.
@@ -76,7 +81,7 @@ function useSettingsSections({ only }: { only?: readonly SettingsTopicId[] } = {
 
   return {
     attemptExit,
-    showDefault: () => setTopic(initial),
+    showDefault: () => setTopic(null),
     sections: (
       <>
         <div className="flex min-h-0 flex-1 flex-col">
@@ -130,9 +135,9 @@ export function UserSettingsOverlay({
  *
  * `sections` is an optional allowlist, for a host whose user owns only some of the sections (the
  * admin console's operator has no hub account, so it lists Appearance alone). Given, the rail
- * holds those sections in the registry's order, opening on the default when it is listed and on
- * the first listed otherwise, and the support-grants read is skipped unless Support access is
- * listed. Absent, it is every section, exactly as the dialog shows them.
+ * holds those sections in the registry's order, opening on the default when the rail holds it
+ * and on the rail's first section otherwise (never a listed section the backend hides), and the
+ * support-grants read is skipped unless Support access is listed. Absent, it is every section, exactly as the dialog shows them.
  *
  * It brings the providers the dialog brings, so it works with nothing above it. Nesting under a
  * host's ToolkitQueryProvider adds no second cache: that provider hands back the one client

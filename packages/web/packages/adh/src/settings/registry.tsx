@@ -253,7 +253,8 @@ export function useSettingsTopics(
  * asked for, by `/settings/support-access` or by the overlay having been on it when the read
  * answered 404; SettingsLayout finds no topic for that id and renders an empty pane, so the caller
  * lands on the fallback instead. A host with an allowlist that leaves out the default passes the
- * first section it lists, so it never falls back onto a section it does not show.
+ * first section of `topics` itself (the rail's first, after hiding), so it never falls back onto
+ * a section it does not show.
  */
 export function visibleTopicId(
   topics: readonly Topic[],

@@ -264,11 +264,30 @@ describe('UserSettingsSections: the sections allowlist', () => {
     expect(screen.queryByText('Support access content')).toBeNull()
   })
 
-  it('given sections without the default, opens on the first listed', () => {
+  it("given sections without the default, opens on the rail's first section", () => {
     const { container } = show(['account', 'security'])
     expect(sectionLabels(container)).toEqual(['Account', 'Security'])
     expect(screen.getByText('Account content')).toBeTruthy()
     expect(screen.queryByText('Appearance content')).toBeNull()
+  })
+
+  // The opening section is the first one the rail DRAWS, in the registry's order, not the first
+  // the host happened to write.
+  it("given sections without the default in another order, opens on the rail's first, not the list's", () => {
+    const { container } = show(['security', 'account'])
+    expect(sectionLabels(container)).toEqual(['Account', 'Security'])
+    expect(screen.getByText('Account content')).toBeTruthy()
+    expect(screen.queryByText('Security content')).toBeNull()
+  })
+
+  // A listed section the registry hides (Support access with its switch off) is never the one the
+  // surface opens on: it opens on the first section the rail still shows, not on an empty pane.
+  it('given a first-listed section the backend hides, opens on the first section still shown', () => {
+    grants.current = { data: undefined, error: { status: 404 } }
+    const { container } = show(['support-access', 'security'])
+    expect(sectionLabels(container)).toEqual(['Security'])
+    expect(screen.getByText('Security content')).toBeTruthy()
+    expect(screen.queryByText('Support access content')).toBeNull()
   })
 
   it('given sections that list Support access, reads support grants for the account', () => {
