@@ -14,3 +14,9 @@
 
 - **Whitespace-only id or name**: `save` trims `.whitespacesAndNewlines`, so an id or name made only of spaces, tabs or newlines is refused with `invalidAgent`, the same as an empty one.
 - **Client reconnect**: A client that reconnects to a host sees `seq` restart at 0 when the host was recreated and continue otherwise; it cannot tell which from the envelope, so it resets its tracking on every reconnect (`envelope-seq-memory-only`).
+
+- **Restart with approvals pending**: Approvals are memory only, so after a restart every suspended call is gone without its tool having run, and the broker holds no request; an answer to an old approval id gets `notFound` (`approval-memory-only`).
+- **Cancelled waiter**: When the task waiting on an approval is cancelled (an interrupt, a trigger deadline or a session delete), the request MUST expire, withdraw from the presenter, and the tool MUST NOT run; the turn ends as interrupted, not as an approval timeout (`gate-wait-cancel`, `approval-wait-cancel`).
+- **Permission changed mid-session**: A change made with `setPermission` while a session is running takes effect on the next call, including a later call in the same turn; a call already waiting on an approval keeps the decision it opened with (`permission-read-per-call`).
+- **The external set is not an agent**: `external` is never listed among the agents and can never own a session, so `createSession` for it throws `agentNotFound` (`external-not-an-agent`).
+- **Late or repeated approval answers**: Answering with the same decision twice is safe and changes nothing; the opposite decision conflicts and an answer after the deadline reports `expired` (`approval-resolve-idempotent`, `approval-resolve-conflict`, `approval-resolve-expired`).

@@ -4921,6 +4921,20 @@
       "path": "workspace/terminal/persona-terminal-chat-view-controller",
       "rdid": "adhsdk.ingredient.workspace.terminal.persona-terminal-chat-view-controller"
     },
+    "32d23acb-d6c7-4fd6-80bd-e826c6c31f19": {
+      "implementations": [
+        {
+          "conformance": {
+            "state": "unverified"
+          },
+          "location": "packages/apple/AgenticDeveloperHubSDK/Agents/Agent/ActivityLog.swift",
+          "platform": "apple"
+        }
+      ],
+      "kind": "ingredient",
+      "path": "ai/agents/activity-log",
+      "rdid": "adhsdk.ingredient.ai.agents.activity-log"
+    },
     "33086772-2d36-49f5-8e1d-725163d7ce8f": {
       "implementations": [
         {
@@ -7513,6 +7527,20 @@
       "kind": "ingredient",
       "path": "ui/layout/composable-tabs/view-registry",
       "rdid": "adhsdk.ingredient.ui.layout.composable-tabs.view-registry"
+    },
+    "52eb068b-e4d0-428d-89c9-57bc5bb7f3af": {
+      "implementations": [
+        {
+          "conformance": {
+            "state": "unverified"
+          },
+          "location": "packages/apple/AgenticDeveloperHubSDK/Agents/Agent/AgentTriggers.swift",
+          "platform": "apple"
+        }
+      ],
+      "kind": "ingredient",
+      "path": "ai/agents/agent-triggers",
+      "rdid": "adhsdk.ingredient.ai.agents.agent-triggers"
     },
     "533c7d81-1380-4fba-a5d0-54271dd51772": {
       "implementations": [
@@ -20146,6 +20174,34 @@
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/Agents/Agent/AgentStore.swift",
           "platform": "apple"
+        },
+        {
+          "conformance": {
+            "state": "planned"
+          },
+          "location": "packages/apple/AgenticDeveloperHubSDK/Agents/Agent/ApprovalBroker.swift",
+          "platform": "apple"
+        },
+        {
+          "conformance": {
+            "state": "unverified"
+          },
+          "location": "packages/apple/AgenticDeveloperHubSDK/Agents/Agent/AgentHost+Gate.swift",
+          "platform": "apple"
+        },
+        {
+          "conformance": {
+            "state": "unverified"
+          },
+          "location": "packages/apple/AgenticDeveloperHubSDK/Agents/Agent/AgentHost+Undo.swift",
+          "platform": "apple"
+        },
+        {
+          "conformance": {
+            "state": "unverified"
+          },
+          "location": "packages/apple/AgenticDeveloperHubSDK/Agents/Agent/AgentHost+Triggers.swift",
+          "platform": "apple"
         }
       ],
       "kind": "ingredient",
@@ -23147,6 +23203,13 @@
             "state": "unverified"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/Agents/Support/AgentsJSON.swift",
+          "platform": "apple"
+        },
+        {
+          "conformance": {
+            "state": "unverified"
+          },
+          "location": "packages/apple/AgenticDeveloperHubSDK/Agents/Handlers/AgentHandlers+Governance.swift",
           "platform": "apple"
         }
       ],

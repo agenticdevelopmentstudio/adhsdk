@@ -105,6 +105,31 @@ final class AgentStore: Sendable {
         }
     }
 
+    // MARK: - Permission sets
+
+    /// The overrides stored for the permission set `id` (such as `external`);
+    /// empty when none are stored.
+    func permissionSet(_ id: String) throws -> [String: ToolPermission] {
+        let row = try database.read { conn in
+            try String.fetchOne(
+                conn, sql: "SELECT permissions FROM agent_permission_sets WHERE id = ?", arguments: [id])
+        }
+        return try row.map { try AgentsJSON.decode([String: ToolPermission].self, from: $0) } ?? [:]
+    }
+
+    /// Replaces the overrides stored for the permission set `id`.
+    func savePermissionSet(_ permissions: [String: ToolPermission], id: String) throws {
+        let json = try AgentsJSON.encodeString(permissions)
+        try database.write { conn in
+            try conn.execute(
+                sql: """
+                    INSERT INTO agent_permission_sets (id, permissions) VALUES (?, ?)
+                    ON CONFLICT(id) DO UPDATE SET permissions = excluded.permissions
+                    """,
+                arguments: [id, json])
+        }
+    }
+
     // MARK: - Messages
 
     /// The session's messages, oldest first.
@@ -181,6 +206,34 @@ final class AgentStore: Sendable {
                     created_at REAL NOT NULL,
                     PRIMARY KEY (session_id, seq)
                 );
+                """)
+        }
+        // The permission sets other than an agent's own (only `external`), and
+        // the activity log's table (read and written by `ActivityLog`).
+        migrator.registerMigration("agents-v2") { conn in
+            try conn.execute(sql: """
+                CREATE TABLE agent_permission_sets (
+                    id TEXT PRIMARY KEY NOT NULL,
+                    permissions TEXT NOT NULL
+                );
+                CREATE TABLE agent_activity (
+                    id TEXT PRIMARY KEY NOT NULL,
+                    occurred_at REAL NOT NULL,
+                    actor TEXT,
+                    agent_id TEXT NOT NULL,
+                    session_id TEXT,
+                    tool TEXT NOT NULL,
+                    arguments TEXT NOT NULL,
+                    reason TEXT,
+                    summary TEXT NOT NULL,
+                    inverse TEXT,
+                    undone_at REAL,
+                    undone_by TEXT,
+                    undo_of TEXT
+                );
+                CREATE INDEX agent_activity_occurred ON agent_activity (occurred_at);
+                CREATE INDEX agent_activity_agent ON agent_activity (agent_id, occurred_at);
+                CREATE INDEX agent_activity_session ON agent_activity (session_id, occurred_at);
                 """)
         }
         return migrator

@@ -218,23 +218,69 @@ func makeAgent(
         thinkingBudgetTokens: thinking, enabled: enabled)
 }
 
-/// A host on in-memory databases with one enabled model entry holding `smart`.
+/// The permissions `makeHost` gives each agent unless the agent sets its own:
+/// the turn suites run `bump` and `broken` without an approval or a refusal.
+let turnSuitePermissions: [String: ToolPermission] = ["bump": .auto, "broken": .auto]
+
+/// A host on in-memory databases (or `database`) with one enabled model entry
+/// holding `smart`. Each agent gets `agentPermissions` beneath its own
+/// `toolPermissions`; the `external` set is left at the tools' defaults.
 func makeHost(
     script: ScriptedRuntime,
     tools: [any AgentTool] = [EchoTool(), CounterTool(), FailingTool()],
     agents: [AgentDefinition] = [makeAgent()],
     model: String? = nil,
-    maxToolRounds: Int = 16
+    maxToolRounds: Int = 16,
+    agentPermissions: [String: ToolPermission] = turnSuitePermissions,
+    undoTools: [any AgentTool] = [],
+    approvals: ApprovalBroker = ApprovalBroker(),
+    approvalTimeout: Duration = AgentHost.defaultApprovalTimeout,
+    database: BoundedDatabase? = nil
 ) throws -> AgentHost {
     let registry = try makeRegistry(runtime: script.runtime)
     try registry.upsert(makeEntry(model: model, roles: ["smart"]), secrets: ["apiKey": "test-key"])
+    let defaults = agents.map { agent in
+        var permitted = agent
+        permitted.toolPermissions = agentPermissions.merging(agent.toolPermissions) { _, own in own }
+        return permitted
+    }
     return try AgentHost(
-        database: try BoundedDatabase(path: ":memory:"),
+        database: try database ?? BoundedDatabase(path: ":memory:"),
         registry: registry,
         tools: tools,
-        defaults: agents,
+        defaults: defaults,
         runtime: script.runtime,
-        maxToolRounds: maxToolRounds)
+        maxToolRounds: maxToolRounds,
+        undoTools: undoTools,
+        approvals: approvals,
+        approvalTimeout: approvalTimeout)
+}
+
+struct PollTimedOut: Error {}
+
+/// Polls `probe` until it answers a value, failing after `timeout`.
+func eventually<Value: Sendable>(
+    timeout: Duration = .seconds(5), _ probe: @Sendable () async throws -> Value?
+) async throws -> Value {
+    let deadline = ContinuousClock.now.advanced(by: timeout)
+    while ContinuousClock.now < deadline {
+        if let value = try await probe() { return value }
+        try await Task.sleep(for: .milliseconds(5))
+    }
+    throw PollTimedOut()
+}
+
+/// The host's first pending approval, once one is open.
+func firstPendingApproval(_ host: AgentHost) async throws -> ApprovalRequest {
+    try await eventually { await host.pendingApprovals().first }
+}
+
+/// The activity entries among `events`, in order.
+func activityEntries(_ events: [AgentEvent]) -> [ActivityEntry] {
+    events.compactMap { event in
+        if case .activity(let entry) = event { return entry }
+        return nil
+    }
 }
 
 /// Every event of a stream, in order, until it ends.
@@ -290,4 +336,60 @@ struct FailingTool: AgentTool {
     func run(argumentsJSON: String, context: ToolCallContext) async throws -> ToolOutcome {
         throw FakeToolFailure()
     }
+}
+
+/// Every run of the tools that share it: arguments and context, in order.
+final class ToolRuns: @unchecked Sendable {
+    private let lock = NSLock()
+    private var runs: [(arguments: String, context: ToolCallContext)] = []
+
+    func record(_ arguments: String, _ context: ToolCallContext) {
+        lock.withLock { runs.append((arguments, context)) }
+    }
+
+    var count: Int { lock.withLock { runs.count } }
+    var arguments: [String] { lock.withLock { runs.map(\.arguments) } }
+    var contexts: [ToolCallContext] { lock.withLock { runs.map(\.context) } }
+}
+
+/// A tool built to order: its permission, whether it mutates, whether a run
+/// reports a change, its inverse and an error to throw; it records each run.
+struct RecordingTool: AgentTool {
+    let name: String
+    let description = "Records its runs."
+    let inputSchemaJSON = #"{"type":"object"}"#
+    let permissionDefault: ToolPermission
+    let isMutating: Bool
+    let changed: Bool
+    let inverse: ToolInvocation?
+    let failure: (any Error)?
+    let runs: ToolRuns
+
+    init(
+        name: String, permission: ToolPermission = .auto, mutating: Bool = true, changed: Bool = true,
+        inverse: ToolInvocation? = nil, failure: (any Error)? = nil, runs: ToolRuns = ToolRuns()
+    ) {
+        self.name = name
+        self.permissionDefault = permission
+        self.isMutating = mutating
+        self.changed = changed
+        self.inverse = inverse
+        self.failure = failure
+        self.runs = runs
+    }
+
+    func run(argumentsJSON: String, context: ToolCallContext) async throws -> ToolOutcome {
+        runs.record(argumentsJSON, context)
+        if let failure { throw failure }
+        return ToolOutcome(
+            resultJSON: #"{"ran":"\#(name)"}"#, summary: "Ran \(name)", inverse: inverse, changed: changed)
+    }
+}
+
+/// A tool error that says how it failed, for undo's mapping.
+struct ClassifiedFailure: ClassifiedToolError, LocalizedError {
+    let toolFailureKind: ToolFailureKind
+    let message: String
+
+    var errorDescription: String? { message }
 }

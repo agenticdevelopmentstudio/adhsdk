@@ -254,6 +254,7 @@ struct AgentHostTests {
             _ = try await host.runTool("nope", argumentsJSON: "{}", context: ToolCallContext(caller: "x"))
         }
 
+        try await host.setPermission(.auto, tool: "bump", in: AgentHost.externalPermissionSet)
         let session = try await host.createSession(agentId: "helper", title: nil)
         let tail = await host.events(session.id)
         let bumped = try await host.runTool(
@@ -268,6 +269,40 @@ struct AgentHostTests {
             return
         }
         #expect(entry.reason == "cli")
+        #expect(entry.actor == .external)
+        #expect(entry.inverse == ToolInvocation(tool: "unbump", argumentsJSON: "{}"))
+        #expect(try host.activityLog.entries(limit: 10).map(\.id) == [entry.id])
+    }
+
+    @Test("undo-only tools are never offered to a model, listed or reachable by runTool")
+    func undoToolsHidden() async throws {
+        let revert = RecordingTool(name: "revert", permission: .never)
+        let script = ScriptedRuntime()
+        let host = try makeHost(script: script, undoTools: [revert])
+        let session = try await host.createSession(agentId: "helper", title: nil)
+        _ = await collect(try await host.send("Hi", to: session.id))
+
+        #expect(!host.tools.map(\.name).contains("revert"))
+        #expect(script.plugin.builtContexts.last?.tools.map(\.name) == ["echo", "bump", "broken"])
+        #expect(try await host.permissions(in: "helper").map(\.tool) == ["echo", "bump", "broken"])
+        await #expect(throws: AgentToolError.unknownTool("revert")) {
+            _ = try await host.runTool("revert", argumentsJSON: "{}", context: ToolCallContext(caller: "x"))
+        }
+        #expect(revert.runs.count == 0)
+    }
+
+    @Test("the external permission set's id is reserved: never saved, listed or opened as an agent")
+    func externalIdReserved() async throws {
+        let host = try makeHost(script: ScriptedRuntime())
+        try await host.setPermission(.never, tool: "echo", in: AgentHost.externalPermissionSet)
+        await #expect(throws: AgentHostError.invalidAgent("The id 'external' is reserved")) {
+            try await host.save(makeAgent(id: AgentHost.externalPermissionSet))
+        }
+        await #expect(throws: AgentHostError.agentNotFound(AgentHost.externalPermissionSet)) {
+            _ = try await host.createSession(agentId: AgentHost.externalPermissionSet, title: nil)
+        }
+        #expect(try await host.agents().map(\.id) == ["helper"])
+        #expect(try await host.agent(AgentHost.externalPermissionSet) == nil)
     }
 
     @Test("save validates the agent; createSession needs a known agent")

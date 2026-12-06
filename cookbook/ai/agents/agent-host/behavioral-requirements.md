@@ -8,14 +8,19 @@
 ### Errors
 
 - **host-error-cases**: A refused request MUST throw an `AgentHostError` with one of the cases `agentNotFound(String)`, `agentDisabled(String)`, `sessionNotFound(UUID)`, `turnInProgress(UUID)`, `invalidAgent(String)` or `emptyMessage`; the type MUST be `Equatable`.
+- **tool-error-cases**: `AgentToolError` MUST also have the cases `refused(tool:)`, `denied(tool:)` and `approvalTimedOut(tool:)`, each carrying the tool name.
+- **refused-error-description**: `AgentToolError.refused(tool:)` MUST have `errorDescription` `refused: <tool> is set to never`.
 - **host-error-descriptions**: `AgentHostError.errorDescription` MUST be `No agent with id '<id>'` for `agentNotFound`, `The agent '<id>' is disabled` for `agentDisabled`, `No session with id <UUID string>` for `sessionNotFound`, `Session <UUID string> already has a turn running` for `turnInProgress`, the carried reason itself for `invalidAgent`, and `The message text is empty` for `emptyMessage`.
 
 ### Construction
 
-- **init-migrates-store**: The initializer MUST create the host's three tables (`agent_definitions`, `agent_sessions`, `agent_messages`) on the given database by running a migrator whose identifiers all start `agents-` (`agents-v1`), so it can sit beside the owner's own migrator.
+- **init-migrates-store**: The initializer MUST create the host's three original tables (`agent_definitions`, `agent_sessions`, `agent_messages`) on the given database by running a migrator whose identifiers all start `agents-` (`agents-v1`), so it can sit beside the owner's own migrator. The migrator MUST also hold `agents-v2`, which creates `agent_permission_sets` (`id` text primary key, `permissions` JSON text) and `agent_activity` (the activity log's table, specified in the activity-log ingredient), so a store created by `agents-v1` alone gains both on the next start and keeps its existing rows.
 - **init-inserts-defaults**: The initializer MUST insert each `defaults` definition whose `id` is absent and MUST NOT overwrite a stored definition with the same `id`, so a user's edit to a default survives the next launch.
 - **init-throws**: The initializer MUST throw when migration or the default insert fails, and the host is then not created.
 - **max-tool-rounds-default**: `maxToolRounds` MUST default to 16 and `runtime` MUST default to `DaemonAIChat.PluginRuntime.live`.
+- **approval-timeout-option**: The initializer MUST take `approvalTimeout` and use it as the deadline of every approval the host opens; it MUST default to `AgentHost.defaultApprovalTimeout`, which MUST be 120 seconds.
+- **undo-tools-option**: The initializer MUST take `undoTools`, an array of `AgentTool` that defaults to empty.
+- **host-owns-broker**: The host MUST own one `ApprovalBroker` and one `ActivityLog` for its lifetime, and MUST expose the broker so a presenter can be attached and an approval resolved.
 
 ### Agents
 
@@ -88,10 +93,13 @@
 
 - **tool-calls-sequential**: A round's tool uses MUST run one at a time, in the order the model produced them, each finishing before the next starts.
 - **tool-call-recorded**: Before running a tool use the turn MUST append a `tool_use` message holding the call id, tool name and arguments, and emit `tool_started` with the call id, tool name and arguments as a JSON string; arguments that are not valid UTF-8 MUST be given as the empty string in the event.
+- **tool-gated**: Before a turn runs a tool the call MUST pass the permission gate (see Permissions and the gate); no tool the model names runs without passing it, reads included.
+- **tool-gate-after-lookup**: The turn MUST look the tool up first, so an unknown tool fails with `unknownTool` without opening an approval, and the gate runs after the `tool_use` message is stored and `tool_started` is emitted and before the tool starts.
 - **tool-context**: A tool run by a turn MUST receive a `ToolCallContext` with caller `"agent"`, the agent's id and the session id.
 - **tool-success**: When a tool returns an outcome, the turn MUST emit `tool_finished` with the outcome's summary and no error, and append a `tool_result` message with the outcome's `resultJSON` and `toolIsError` false.
-- **tool-activity**: After a successful run of a tool whose `isMutating` is true, the turn MUST emit an `activity` event after its `tool_finished`; a non-mutating tool MUST NOT produce one.
-- **tool-failure-to-model**: When a tool throws any error other than cancellation while its task is not cancelled (an error a tool throws because it was cancelled, such as `URLError.cancelled`, MUST be treated as cancellation and store and emit nothing), or the named tool does not exist (`AgentToolError.unknownTool`), the turn MUST emit `tool_finished` with summary `<name> failed` and the error's localized description, append a `tool_result` with `{"error":"<description>"}` (sorted keys) and `toolIsError` true, and continue the turn.
+- **tool-activity**: After a successful run of a tool whose `isMutating` is true and whose outcome reports `changed`, the turn MUST emit an `activity` event after its `tool_finished`; a non-mutating tool, and a run that changed nothing, MUST NOT produce one.
+- **turn-records-activity**: After such a run the turn MUST also record the entry in the host's activity log with actor `agent`; a read tool, a refused, denied, timed-out or failed call, and a run that changed nothing MUST NOT be recorded (the log's own rules are in the activity-log ingredient).
+- **tool-failure-to-model**: When the gate refuses the call (`refused`, `denied` or `approvalTimedOut`), or a tool throws any error other than cancellation while its task is not cancelled (an error a tool throws because it was cancelled, such as `URLError.cancelled`, MUST be treated as cancellation and store and emit nothing), or the named tool does not exist (`AgentToolError.unknownTool`), the turn MUST emit `tool_finished` with summary `<name> failed` and the error's localized description, append a `tool_result` with `{"error":"<description>"}` (sorted keys) and `toolIsError` true, and continue the turn.
 - **tool-cancel-ends-turn**: When cancellation reaches a tool call, the turn MUST rethrow it so the turn ends as interrupted; the stored `tool_use` is then left with no matching `tool_result`.
 - **context-answers-unanswered-calls**: When building a round's context, every `tool_use` message with no `tool_result` of the same call id anywhere in the history MUST be followed, in the context only, by a `tool_result` for that id with content `{"error":"The tool call was interrupted before it finished."}` and `toolIsError` true, because providers reject a tool call left unanswered; the stored history MUST NOT be changed.
 
@@ -105,22 +113,73 @@
 ### Direct tool runs
 
 - **run-tool-lookup**: `runTool(_:argumentsJSON:context:)` MUST run the first host tool with that name and return its `ToolOutcome`, and MUST throw `AgentToolError.unknownTool(name)` when there is none.
-- **run-tool-errors**: `runTool` MUST propagate an error the tool throws unchanged, without emitting an event.
-- **run-tool-activity**: After a mutating tool returns, `runTool` MUST emit an `activity` event on `context.sessionId` when the context has one, and MUST emit nothing when it has none or the tool is not mutating.
-- **run-tool-no-record**: `runTool` MUST NOT store a message, emit `tool_started`/`tool_finished`, check that the session exists, or consult the agent's `enabled` flag or `toolPermissions`.
-- **activity-entry-fields**: An activity entry MUST carry `agentId` (the context's `agentId`, else its `caller`), the context's `sessionId`, the tool name, the arguments JSON, the `reason` found in the arguments and the outcome's summary; its `id` is a new UUID and `occurredAt` the time it was made.
+- **run-tool-errors**: `runTool` MUST propagate an error the tool throws, and an error the gate throws, unchanged, without emitting a `tool_started` or `tool_finished` event.
+- **run-tool-activity**: After a mutating tool returns, `runTool` MUST emit an `activity` event on `context.sessionId` when the context has one, and MUST emit nothing when it has none or the tool is not mutating. It MUST also record the entry in the host's activity log with actor `external` when the outcome reports `changed`, whether or not the context has a session.
+- **run-tool-no-record**: `runTool` MUST NOT store a message, emit `tool_started`/`tool_finished`, check that the session exists, or consult the agent's `enabled` flag or the agent's `toolPermissions`; it is gated by the `external` permission set instead (see `run-tool-gated`).
+- **run-tool-gated**: `runTool` MUST pass every call, reads included, through the permission gate against the `external` set, after the tool is found, and MUST run the tool only when the gate lets it through.
+- **activity-entry-fields**: An activity entry MUST carry `actor`, `agentId` (the context's `agentId`, else its `caller`), the context's `sessionId`, the tool name, the arguments JSON, the `reason` found in the arguments and the outcome's summary; its `id` is a new UUID and `occurredAt` the time it was made. The remaining fields (`inverse`, `undoneAt`, `undoneBy`, `undoOf`) are specified in the activity-log ingredient.
 - **reason-extraction**: `AgentHost.reason(in:)` MUST return the `reason` string of a JSON-object argument string, and nil when the text is not JSON, is not an object, has no `reason`, has a non-string `reason` or has an empty one.
 
-### Policy fields
+### Permissions and the gate
 
-- **policy-fields-not-enforced**: The host MUST NOT consult `AgentDefinition.toolPermissions`, `arrival` or `deadlineSeconds`; every tool the model asks for runs. The definition's doc comments declare `toolPermissions` as "stored now, enforced in phase 2". A port MUST NOT enforce them either until a change that enforces them is approved.
+- **permission-sets**: A permission set MUST be a map from tool name to `ToolPermission` (`auto`, `ask` or `never`) holding overrides only. An agent's set is its `AgentDefinition.toolPermissions`; the only other set is `external` (`AgentHost.externalPermissionSet`, equal to `"external"`), stored as JSON in `agent_permission_sets`.
+- **external-not-an-agent**: `external` MUST NOT be listed by `agents()`, MUST NOT be accepted by `createSession`, and so MUST NOT own a session; it exists only as a permission set.
+- **effective-permission**: A tool's effective permission in a set MUST be the set's value for it, or the tool's own default permission when the set has none.
+- **permissions-listing**: `permissions(in:)` MUST return one `ToolPermissionInfo` per host tool, in tool order, each carrying `tool`, `permission` (effective), `defaultPermission`, `overridden` (true when the set holds a value for it) and `mutating`.
+- **permission-set-unknown**: `permissions(in:)` and `setPermission(_:tool:in:)` MUST throw `agentNotFound(<set>)` when the set is neither `external` nor a stored agent's id.
+- **permission-set-update**: `setPermission(_:tool:in:)` MUST store the given permission as the set's override for the tool and return the tool's updated `ToolPermissionInfo`; it MUST throw `AgentToolError.unknownTool` when no host tool has that name, storing nothing.
+- **permission-clear**: `setPermission(nil, tool:, in:)` MUST remove the override, so the effective permission returns to the tool's default.
+- **permission-values-decoded**: A permission value outside `auto`, `ask` and `never` MUST be refused when it is decoded, before any host call.
+- **permission-read-per-call**: The host MUST read the effective permission on every call, so a change made with `setPermission` takes effect on the next call, including in a session that is already running, with no restart.
+- **gate-single**: One gate MUST decide every tool call a model makes in a turn and every external call through `runTool`, read tools included; no tool call reaches a tool without it.
+- **gate-auto**: An effective permission of `auto` MUST let the tool run.
+- **gate-never**: An effective permission of `never` MUST NOT run the tool and MUST throw `AgentToolError.refused(tool:)`; in a turn the model MUST receive the error result `{"error":"refused: <tool> is set to never"}` and the turn MUST continue.
+- **gate-ask**: An effective permission of `ask` MUST open an approval through the broker and suspend the call until it resolves; `approved` MUST run the tool, `denied` MUST throw `AgentToolError.denied(tool:)` and `expired` MUST throw `AgentToolError.approvalTimedOut(tool:)`.
+- **gate-ask-turn-outcomes**: In a turn the model MUST receive a denied or expired approval as an error result and the turn MUST continue; a tool that throws after approval MUST be reported as an error in the same way as any tool failure.
+- **gate-approval-draft**: The approval the gate opens MUST carry the call's actor (`agent` for a turn, `external` for `runTool`), `agentId`, `caller`, `sessionId` (nil for an external call), tool name, arguments JSON and `reason` (from `reason(in:)`), and MUST use the host's approval timeout.
+- **gate-ask-events**: When the approval comes from a turn the host MUST emit `approval_requested` on the session when it opens and `approval_resolved` when it resolves, between `tool_started` and `tool_finished`; an external call MUST emit neither.
+- **gate-wait-cancel**: When the call's task is cancelled while it waits (an interrupt, a trigger deadline or a session delete), the approval MUST expire, the tool MUST NOT run and the cancellation MUST reach the turn as cancellation, not as `approvalTimedOut`.
+
+### Approvals
+
+- **approval-request-fields**: An `ApprovalRequest` MUST be `Codable` and carry `id` (UUID), `createdAt`, `expiresAt`, `actor` (`agent` or `external`), `agentId` (optional), `caller`, `sessionId` (optional), `tool`, `argumentsJSON`, `reason` (optional), `status`, `resolvedAt` (optional) and `resolvedBy` (optional).
+- **approval-status-values**: `ApprovalStatus` MUST have exactly `pending`, `approved`, `denied` and `expired`; a request is `pending` until it resolves and never leaves a resolved status.
+- **approval-presenter**: `ApprovalPresenter` MUST be a `Sendable` protocol with `present(_:)` and `withdraw(_:)`, both async; the broker MUST call `present` when a request opens and `withdraw` when it resolves by any route (the request's status says how).
+- **approval-broker-actor**: `ApprovalBroker` MUST be an actor, constructed with a clock, with the presenter attached afterwards by `setPresenter(_:)` because a host's presenter can need objects that are built after the broker.
+- **approval-open**: `open(_:timeout:)` MUST create a `pending` request with a new id, `createdAt` now and `expiresAt` now plus the timeout, present it, and return it.
+- **approval-wait**: `wait(_:)` MUST return the request at its resolution, or as `expired` at its deadline.
+- **approval-wait-cancel**: When the task waiting in `wait(_:)` is cancelled, the request MUST expire.
+- **approval-resolve**: `resolve(_:approve:by:)` MUST move a `pending` request to `approved` or `denied`, set `resolvedAt` and `resolvedBy`, withdraw it from the presenter and return it.
+- **approval-resolve-idempotent**: Resolving a request again with the decision it already holds MUST return it unchanged and MUST NOT withdraw or resolve it a second time.
+- **approval-resolve-conflict**: Resolving a request that holds the other decision MUST throw `ApprovalError.conflict` carrying the request, leaving it unchanged.
+- **approval-resolve-expired**: Resolving an expired request MUST throw `ApprovalError.expired` carrying the request.
+- **approval-resolve-not-found**: Resolving an id the broker does not hold MUST throw `ApprovalError.notFound` carrying the id.
+- **approval-pending-list**: `pending()` MUST return the requests still `pending`, oldest first.
+- **approval-resolved-retention**: The broker MUST keep the last 256 resolved requests so a late or repeated answer gets its precise reply (`approval-resolve-idempotent`, `approval-resolve-conflict`, `approval-resolve-expired`); an older one answers `notFound`.
+- **approval-memory-only**: Approvals MUST be held in memory only; a host restart MUST lose every request, ending each suspended call without running its tool.
+- **approval-events**: `AgentEvent` MUST have the cases `approvalRequested` and `approvalResolved`, each carrying an `ApprovalRequest`.
+
+### Activity log and undo (host hooks)
+
+- **host-activity-log**: The host MUST own an `ActivityLog` over its database and record into it each successful mutating tool run that reports `changed`, from a turn with actor `agent` (`turn-records-activity`) and from `runTool` with actor `external` (`run-tool-activity`). The log's fields, queries, pruning and rules are in the activity-log ingredient.
+- **host-undo**: `undo(_:by:)` MUST exist on the host and take an activity entry id and a `ToolCallContext`; its behavior, results and errors are in the activity-log ingredient.
+- **undo-tools-hidden**: Tools passed as `undoTools` MUST NOT be offered to a model (not in `tools`, nor in any context's tool specs), MUST NOT be reachable by `runTool`, and MUST NOT appear in the host's tool list or over MCP; only `undo` runs them.
+
+### Triggers (host hooks)
+
+- **host-trigger**: The host MUST expose `trigger(agentId:input:mode:)` and `arrivalAgents()`; their behavior is in the agent-triggers ingredient.
+
+### Policy fields (arrival and deadline)
+
+- **tool-permissions-enforced**: The host MUST enforce `AgentDefinition.toolPermissions` through the gate on every tool call a turn makes, so a tool the model asks for runs only when its effective permission lets it.
+- **arrival-deadline-not-in-turns**: A turn MUST NOT consult `arrival` or `deadlineSeconds`; they are read only by `trigger` and `arrivalAgents` (see the agent-triggers ingredient).
 
 ### Data shapes
 
-- **definition-decoding**: `AgentDefinition` MUST decode from `id`, `name`, `prompt` and `model` alone, defaulting `toolPermissions` to empty, `arrival` to `off`, `deadlineSeconds` to 30, `thinkingBudgetTokens` to nil and `enabled` to true, and MUST fail to decode when one of the four required fields is missing.
-- **event-cases**: `AgentEvent` MUST have the cases `textDelta`, `thinkingDelta`, `toolStarted`, `toolFinished`, `activity`, `usage`, `turnFinished` and `turnFailed`; `isTerminal` MUST be true only for `turnFinished` and `turnFailed`.
-- **event-wire-format**: An event MUST encode as flat JSON with snake_case keys and its case in `type` (`text_delta`, `thinking_delta`, `tool_started`, `tool_finished`, `activity`, `usage`, `turn_finished`, `turn_failed`): `text` for both delta cases, `call_id`/`tool`/`arguments` for `tool_started`, `call_id`/`tool`/`summary`/`error` for `tool_finished`, `id`/`at`/`agent_id`/`session_id`/`tool`/`arguments`/`reason`/`summary` for `activity`, the four `*_tokens` counts for `usage`, `stop_reason` for `turn_finished` and `message` for `turn_failed`; nil optional values MUST be omitted.
-- **event-unknown-type**: Decoding an event whose `type` is not one of the eight MUST throw a `DecodingError`; a missing `usage` count decodes as 0.
+- **definition-decoding**: `AgentDefinition` MUST decode from `id`, `name`, `prompt` and `model` alone, defaulting `toolPermissions` to empty, `arrival` to `off`, `deadlineSeconds` to 2, `thinkingBudgetTokens` to nil and `enabled` to true, and MUST fail to decode when one of the four required fields is missing.
+- **event-cases**: `AgentEvent` MUST have the cases `textDelta`, `thinkingDelta`, `toolStarted`, `toolFinished`, `activity`, `usage`, `approvalRequested`, `approvalResolved`, `turnFinished` and `turnFailed`; `isTerminal` MUST be true only for `turnFinished` and `turnFailed`.
+- **event-wire-format**: An event MUST encode as flat JSON with snake_case keys and its case in `type` (`text_delta`, `thinking_delta`, `tool_started`, `tool_finished`, `activity`, `usage`, `approval_requested`, `approval_resolved`, `turn_finished`, `turn_failed`): `text` for both delta cases, `call_id`/`tool`/`arguments` for `tool_started`, `call_id`/`tool`/`summary`/`error` for `tool_finished`, `id`/`at`/`agent_id`/`session_id`/`tool`/`arguments`/`reason`/`summary` for `activity`, the four `*_tokens` counts for `usage`, the request's fields in snake_case for both approval types, `stop_reason` for `turn_finished` and `message` for `turn_failed`; nil optional values MUST be omitted.
+- **event-unknown-type**: Decoding an event whose `type` is not one of the ten MUST throw a `DecodingError`; a missing `usage` count decodes as 0.
 - **envelope-wire-format**: An `AgentEnvelope` MUST encode as `session_id`, `seq` and `event`, plus `first_seq` only when it is set (a merged envelope); an envelope without it MUST NOT carry the key.
 - **message-storage**: A stored `AgentMessage` MUST carry its position `seq` from 0, the role's raw value, content, optional tool id, name, arguments (as a UTF-8 string, empty when not UTF-8) and error flag, and creation time; `chatMessage` MUST be nil for a role this build does not know, so history building skips it.
 
@@ -131,6 +190,6 @@
 - **store-session-skip**: A stored session row whose id is not a UUID MUST be skipped by session reads.
 - **store-delete-order**: `AgentStore.deleteSession` MUST delete the session's messages and then the session row; the tables declare no foreign key.
 - **store-append-needs-session**: `AgentStore.append` MUST throw `sessionNotFound` and store nothing when the session row does not exist, checked in the same write transaction, so no message outlives its session.
-- **persistence-durability**: Definitions, sessions and messages MUST survive a host restart because they live in the handed database; the running-turn map, the per-turn streams, the tails and the `seq` counters MUST NOT survive it.
+- **persistence-durability**: Definitions, sessions and messages MUST survive a host restart because they live in the handed database; permission sets and activity entries MUST survive it too; the running-turn map, the per-turn streams, the tails, the `seq` counters and the approvals MUST NOT survive it.
 - **envelope-merge**: `AgentEnvelope.merging(_:_:)` MUST return one envelope when both are `text_delta`, or both `thinking_delta`, of the same session: the texts joined in order, with the later envelope's `seq` and, as `firstSeq`, the earlier envelope's `firstSeq` or else its `seq`, so a merged envelope stands for the range `firstSeq...seq` and a client that checks `firstSeq ?? seq` against its last `seq` sees no false gap. It MUST return nil for any other pair, including a text and a thinking delta, a delta and any other event, and two envelopes of different sessions.
 

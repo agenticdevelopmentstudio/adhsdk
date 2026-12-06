@@ -13,4 +13,9 @@
 - **Duplicate tool names in a reply**: Both entries are returned in order; this code does not deduplicate.
 - **Concurrent calls**: Not serialised; the code is stateless, and any ordering rule belongs to the host.
 - **Offline**: Not applicable beyond the transport error above; the client keeps no cache and has no offline mode.
-
+- **Outcome with no `changed` key**: Decodes as `changed == true`, so a tool or host written before the field existed is treated as having changed state (MUST, `outcome-changed-decode`).
+- **Permission string outside the three on decode**: `ToolPermission` decoding fails; only `RemoteAgentTools.load()` coerces an unknown `permission` to `auto` (`remote-permission-default`), and it does so through `ToolPermission(rawValue:)`, not through decode (MUST, `tool-permission-decode-strict`).
+- **Mutating tool that changed nothing**: Returns `changed: false`, with no `inverse` needed; the host writes no activity entry for it (MUST, `tool-no-change-report`).
+- **Inverse names a tool the caller cannot see**: An inverse MAY name a hidden undo tool absent from `load()`; the remote client never runs an inverse, so it neither resolves nor validates the name (`inverse-persistence`). As an illustration only, a host might use one undo tool that takes guards on the state the forward change left (for example expected state and expected urgency) and throws a `ClassifiedToolError` of kind `conflict` when the target moved on or `notFound` when it is gone; none of that is required of this SDK.
+- **Tool error that does not conform to `ClassifiedToolError`**: It is unclassified; this ingredient says nothing about how a host reports it (a target-gone or moved-on failure SHOULD conform, `tool-inverse-errors-classified`).
+- **Gate errors reaching a remote caller**: `refused`, `denied` and `approvalTimedOut` come from the host's gate; `RemoteAgentTools` has no case for them and sees only the host's non-2xx reply as `failed(status:message:)` (`remote-status-failure`).

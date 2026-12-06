@@ -1,0 +1,104 @@
+import Foundation
+
+// MARK: - Triggers
+
+extension AgentHost {
+
+    /// Runs `agentId` on something that arrived, in a new session of its own
+    /// titled `Arrival: <title>`, in `mode` or else the agent's stored `arrival`.
+    /// An unknown or disabled agent, or the mode `off`, is skipped and creates
+    /// no session. `after` starts the turn and returns at once. `before` waits
+    /// up to the agent's stored `deadlineSeconds`; at the deadline (at once when
+    /// it is 0 or less) it interrupts the turn, which expires any approval the
+    /// turn is waiting on, and returns `timedOut`. Never throws: an error
+    /// starting the run is `failed`.
+    public func trigger(agentId: String, input: TriggerInput, mode: ArrivalMode? = nil) async -> TriggerOutcome {
+        let agent: AgentDefinition
+        do {
+            guard let stored = try self.agent(agentId) else { return .skipped("No agent with id '\(agentId)'") }
+            agent = stored
+        } catch {
+            return .failed(error.localizedDescription)
+        }
+        guard agent.enabled else { return .skipped("The agent '\(agentId)' is disabled") }
+        let chosen = mode ?? agent.arrival
+        if chosen == .off { return .skipped("The agent '\(agentId)' does not act on arrivals") }
+
+        let session: UUID
+        let stream: AsyncStream<AgentEnvelope>
+        do {
+            session = try createSession(agentId: agent.id, title: "Arrival: \(input.title)").id
+            stream = try send(Self.arrivalMessage(input), to: session)
+        } catch {
+            return .failed(error.localizedDescription)
+        }
+        switch chosen {
+        case .after, .off:
+            return .started(session)
+        case .before:
+            return await decide(session: session, stream: stream, deadlineSeconds: agent.deadlineSeconds)
+        }
+    }
+
+    /// The enabled agents whose `arrival` is not `off`, read from the store,
+    /// so a synchronous caller can decide whether to hold an arrival.
+    public nonisolated func arrivalAgents() throws -> [AgentDefinition] {
+        try store.agents().filter { $0.enabled && $0.arrival != .off && $0.id != Self.externalPermissionSet }
+    }
+
+    /// The user message of an arrival run: what arrived, as given, and the
+    /// rule that every change carries a reason.
+    static func arrivalMessage(_ input: TriggerInput) -> String {
+        """
+        Something new arrived (kind: \(input.kind)).
+
+        Payload:
+        \(input.payloadJSON)
+
+        Decide what to do with it using your tools. Give a reason on every change you make.
+        """
+    }
+
+    /// Waits for the turn on `stream` to end, for at most `deadlineSeconds`.
+    private func decide(
+        session: UUID, stream: AsyncStream<AgentEnvelope>, deadlineSeconds: Double
+    ) async -> TriggerOutcome {
+        guard deadlineSeconds > 0 else {
+            interrupt(session)
+            return .timedOut(session)
+        }
+        let first = await withTaskGroup(of: TriggerOutcome?.self) { group in
+            group.addTask { await Self.outcome(of: stream, session: session) }
+            group.addTask {
+                try? await Task.sleep(for: .seconds(deadlineSeconds))
+                return nil
+            }
+            let first = await group.next() ?? nil
+            group.cancelAll()
+            return first
+        }
+        if let first { return first }
+        // The deadline: whatever the turn produces from here on is never used.
+        interrupt(session)
+        return .timedOut(session)
+    }
+
+    /// The outcome the turn's stream ends with, its text deltas joined; nil
+    /// when the stream ends (or the wait is cancelled) without one.
+    private static func outcome(of stream: AsyncStream<AgentEnvelope>, session: UUID) async -> TriggerOutcome? {
+        var text = ""
+        for await envelope in stream {
+            switch envelope.event {
+            case .textDelta(let chunk):
+                text += chunk
+            case .turnFinished(let stopReason):
+                return .decided(TriggerDecision(sessionId: session, stopReason: stopReason, text: text))
+            case .turnFailed(let message):
+                return .failed(message)
+            default:
+                continue
+            }
+        }
+        return nil
+    }
+}

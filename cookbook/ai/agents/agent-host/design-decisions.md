@@ -19,8 +19,8 @@
 **Rationale**: A subprocess provider never receives native tool definitions, and choosing once keeps a turn's rounds on one request shape.
 **Approved**: pending
 
-**Decision**: `toolPermissions`, `arrival` and `deadlineSeconds` are stored and returned but never enforced by the host.
-**Rationale**: The definition's doc comments say they are enforced in a later phase, so phase 1 runs every tool the model asks for (the requirement is `policy-fields-not-enforced`).
+**Decision**: `toolPermissions` is enforced by the gate on every call; `arrival` and `deadlineSeconds` are read only by `trigger` and `arrivalAgents`, never by a turn.
+**Rationale**: Permissions were stored in phase 1 and are enforced from phase 2 (`tool-permissions-enforced`); arrival and deadline describe when a run starts and how long a caller waits, which only a trigger decides (`arrival-deadline-not-in-turns`).
 **Approved**: pending
 
 **Decision**: `runTool` reports activity only for mutating tools run in a session, and records nothing else.
@@ -37,4 +37,12 @@
 
 **Decision**: This ingredient specifies the `AgentDefinition`, `AgentEvent`/`AgentEnvelope` and `AgentStore` contracts together with the host and does not split them into ingredients of their own.
 **Rationale**: The host is the only producer of events and the only user of the store and definition in the SDK, the four types change together, and a split would put one behaviour across several ingredients with no second consumer to justify it; a split stays possible if another host appears.
+**Approved**: pending
+
+**Decision**: One gate decides every tool call, a model's and an external one, and read tools pass it as well as mutating ones.
+**Rationale**: A read can leak data as well as a write can change it, and a single gate means no path (turn, external, MCP) can reach a tool around the permission; the tool's default permission keeps reads `auto` unless a user chooses otherwise.
+**Approved**: pending
+
+**Decision**: Approvals live in memory only, and a restart ends every suspended call without running its tool.
+**Rationale**: An approval is a short-lived decision about a call that no longer exists after a restart, so persisting it would only let a stale answer run a call nobody is waiting on; the retained resolved requests exist only to answer a late or repeated reply precisely.
 **Approved**: pending

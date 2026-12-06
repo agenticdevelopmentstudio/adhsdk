@@ -103,4 +103,56 @@ struct AgentStoreTests {
         #expect(agent.deadlineSeconds == AgentDefinition.defaultDeadlineSeconds)
         #expect(agent.toolPermissions.isEmpty)
     }
+
+    @Test("a new definition's deadline is 2 s; a stored one keeps its own")
+    func deadlineDefault() throws {
+        #expect(AgentDefinition.defaultDeadlineSeconds == 2)
+        #expect(makeAgent().deadlineSeconds == 2)
+        let stored = try AgentsJSON.decode(
+            AgentDefinition.self,
+            from: #"{"id":"x","name":"X","prompt":"p","model":{"type":"role","role":"fast"},"deadlineSeconds":30}"#)
+        #expect(stored.deadlineSeconds == 30)
+    }
+
+    @Test("a permission outside auto, ask and never refuses to decode")
+    func permissionDecodeIsStrict() throws {
+        #expect(try AgentsJSON.decode([String: ToolPermission].self, from: #"{"t":"ask"}"#) == ["t": .ask])
+        #expect(throws: DecodingError.self) {
+            try AgentsJSON.decode([String: ToolPermission].self, from: #"{"t":"maybe"}"#)
+        }
+        #expect(throws: DecodingError.self) {
+            try AgentsJSON.decode(
+                AgentDefinition.self,
+                from: #"{"id":"x","name":"X","prompt":"p","model":{"type":"role","role":"fast"},"#
+                    + #""toolPermissions":{"t":"sometimes"}}"#)
+        }
+    }
+
+    @Test("agents-v2 adds the permission-set and activity tables to a v1 database, keeping its rows")
+    func migratesV1Database() throws {
+        let database = try BoundedDatabase(path: ":memory:")
+        try AgentStore.migrator().migrate(database.writer, upTo: "agents-v1")
+        try database.write { conn in
+            try conn.execute(
+                sql: "INSERT INTO agent_definitions (id, json, updated_at) VALUES (?, ?, ?)",
+                arguments: ["old", try AgentsJSON.encodeString(makeAgent(id: "old")), 0])
+        }
+        #expect(try database.read { conn in try conn.tableExists("agent_activity") } == false)
+
+        let store = try AgentStore(database: database)
+        #expect(try database.read { conn in try conn.tableExists("agent_activity") })
+        #expect(try database.read { conn in try conn.tableExists("agent_permission_sets") })
+        #expect(try store.agent("old") == makeAgent(id: "old"))
+    }
+
+    @Test("a permission set round-trips by id and is empty when never stored")
+    func permissionSetRoundTrips() throws {
+        let store = try makeStore()
+        #expect(try store.permissionSet("external").isEmpty)
+        try store.savePermissionSet(["bump": .never, "echo": .ask], id: "external")
+        #expect(try store.permissionSet("external") == ["bump": .never, "echo": .ask])
+        try store.savePermissionSet(["echo": .auto], id: "external")
+        #expect(try store.permissionSet("external") == ["echo": .auto])
+        #expect(try store.permissionSet("other").isEmpty)
+    }
 }

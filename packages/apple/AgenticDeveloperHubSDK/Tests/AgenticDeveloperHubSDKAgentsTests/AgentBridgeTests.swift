@@ -7,9 +7,15 @@ import Foundation
 struct RemoteAgentToolsTests {
 
     /// A client whose transport calls a host's handlers in-process.
-    private func makeRemote(caller: String = "mcp") throws -> RemoteAgentTools {
-        let handlers = AgentHandlers(host: try makeHost(script: ScriptedRuntime()))
+    private func makeRemote(caller: String = "mcp", host: AgentHost? = nil) throws -> RemoteAgentTools {
+        let handlers = AgentHandlers(host: try host ?? makeHost(script: ScriptedRuntime()))
         return RemoteAgentTools(caller: caller) { await handlers.handle($0) }
+    }
+
+    /// The remote copy of the host's tool `name`.
+    private func remoteTool(_ name: String, host: AgentHost) async throws -> any AgentTool {
+        let tools = try await makeRemote(host: host).load()
+        return try #require(tools.first { $0.name == name })
     }
 
     @Test("loads every host tool with its schema, permission and mutating flag")
@@ -35,11 +41,60 @@ struct RemoteAgentToolsTests {
 
     @Test("a failing tool throws the host's 422 and message")
     func failure() async throws {
-        let tools = try await makeRemote().load()
-        let broken = try #require(tools.first { $0.name == "broken" })
+        let failing = RecordingTool(name: "fails", mutating: false, failure: FakeToolFailure())
+        let tool = try await remoteTool("fails", host: try makeHost(script: ScriptedRuntime(), tools: [failing]))
         await #expect(throws: RemoteAgentToolError.failed(status: 422, message: "The tool broke")) {
+            try await tool.run(argumentsJSON: "{}", context: ToolCallContext(caller: "x"))
+        }
+    }
+
+    @Test("a request waits 180 s, longer than the host's approval timeout")
+    func requestTimeoutCoversApproval() {
+        #expect(RemoteAgentTools.requestTimeout == .seconds(180))
+        #expect(RemoteAgentTools.requestTimeout > AgentHost.defaultApprovalTimeout)
+    }
+
+    @Test("a transport that does not answer in time throws timedOut")
+    func timesOut() async {
+        let remote = RemoteAgentTools(timeout: .milliseconds(50)) { _ in
+            try await Task.sleep(for: .seconds(60))
+            return .json(status: 200, body: Data("[]".utf8))
+        }
+        await #expect(throws: RemoteAgentToolError.timedOut(.milliseconds(50))) {
+            try await remote.load()
+        }
+        #expect(RemoteAgentToolError.timedOut(.seconds(180)).localizedDescription
+            == "No reply from the agent host within 180 seconds")
+    }
+
+    @Test("a refused call throws the gate's refused error, with its readable description")
+    func refusedByGate() async throws {
+        let broken = try await remoteTool("broken", host: try makeHost(script: ScriptedRuntime()))
+        await #expect(throws: AgentToolError.refused(tool: "broken")) {
             try await broken.run(argumentsJSON: "{}", context: ToolCallContext(caller: "x"))
         }
+        #expect(AgentToolError.refused(tool: "broken").localizedDescription == "refused: broken is set to never")
+    }
+
+    @Test("a denied call throws denied; an unanswered one approvalTimedOut")
+    func deniedAndTimedOutByGate() async throws {
+        let clock = ManualApprovalClock()
+        let ask = RecordingTool(name: "t", permission: .ask, mutating: false)
+        let host = try makeHost(
+            script: ScriptedRuntime(), tools: [ask],
+            approvals: ApprovalBroker(clock: clock.approvalClock), approvalTimeout: .seconds(30))
+        let tool = try await remoteTool("t", host: host)
+
+        let denied = Task { try await tool.run(argumentsJSON: "{}", context: ToolCallContext(caller: "x")) }
+        let first = try await firstPendingApproval(host)
+        try await host.resolveApproval(first.id, approve: false, by: "mike")
+        await #expect(throws: AgentToolError.denied(tool: "t")) { try await denied.value }
+
+        let unanswered = Task { try await tool.run(argumentsJSON: "{}", context: ToolCallContext(caller: "x")) }
+        _ = try await firstPendingApproval(host)
+        clock.advance(by: 31)
+        await #expect(throws: AgentToolError.approvalTimedOut(tool: "t")) { try await unanswered.value }
+        #expect(ask.runs.count == 0)
     }
 
     @Test("arguments that are not a JSON object are refused; empty ones are sent as {}")
@@ -132,6 +187,56 @@ struct AgentToolSourceTests {
         let result = await source.callTool(name: "bump", argumentsJSON: Data(#"{"reason":"x"}"#.utf8), caller: nil)
         #expect(!result.isError)
         #expect(result.content == #"{"count":1}"#)
+    }
+}
+
+@Suite("AgentToolSource on a host")
+struct AgentToolSourceHostTests {
+
+    @Test("serves the host's tools, undo-only tools excluded")
+    func hostTools() async throws {
+        let host = try makeHost(script: ScriptedRuntime(), undoTools: [RecordingTool(name: "revert")])
+        let source = AgentToolSource(host: host)
+        #expect(source.caller == "external")
+        #expect(await source.toolDefinitions().map(\.name) == ["echo", "bump", "broken"])
+    }
+
+    @Test("a never tool is refused through the gate and does not run")
+    func neverRefused() async throws {
+        let tool = RecordingTool(name: "t", permission: .never)
+        let source = AgentToolSource(host: try makeHost(script: ScriptedRuntime(), tools: [tool]))
+        let result = await source.callTool(name: "t", argumentsJSON: Data(), caller: nil)
+        #expect(result.isError)
+        #expect(result.content == "refused: t is set to never")
+        #expect(tool.runs.count == 0)
+    }
+
+    @Test("an auto tool runs at once as the source's caller, and its mutation is logged as external")
+    func autoRuns() async throws {
+        let tool = RecordingTool(name: "t", permission: .auto)
+        let host = try makeHost(script: ScriptedRuntime(), tools: [tool])
+        let source = AgentToolSource(host: host, caller: "mcp")
+        let result = await source.callTool(name: "t", argumentsJSON: Data(#"{"reason":"x"}"#.utf8), caller: "other")
+        #expect(!result.isError)
+        #expect(tool.runs.contexts == [ToolCallContext(caller: "mcp")])
+        let entry = try #require(try host.activityLog.entries(limit: 1).first)
+        #expect(entry.actor == .external)
+        #expect(entry.agentId == "mcp")
+    }
+
+    @Test("an ask tool waits for an approval in the external set")
+    func askWaits() async throws {
+        let tool = RecordingTool(name: "t", permission: .ask, mutating: false)
+        let host = try makeHost(script: ScriptedRuntime(), tools: [tool], agentPermissions: ["t": .auto])
+        let source = AgentToolSource(host: host)
+        let call = Task { await source.callTool(name: "t", argumentsJSON: Data(), caller: nil) }
+
+        let pending = try await firstPendingApproval(host)
+        #expect(tool.runs.count == 0)
+        try await host.resolveApproval(pending.id, approve: true, by: "mike")
+
+        #expect(await !call.value.isError)
+        #expect(tool.runs.count == 1)
     }
 }
 

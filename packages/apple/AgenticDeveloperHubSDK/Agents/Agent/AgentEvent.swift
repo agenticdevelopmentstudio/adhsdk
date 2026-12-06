@@ -14,6 +14,10 @@ import AIPluginKit
 /// {"type":"activity","id":"…","at":"…","agent_id":"…","session_id":"…","tool":"…",
 ///  "arguments":"{…}","reason":"…","summary":"…"}
 /// {"type":"usage","input_tokens":1,"output_tokens":2,"cache_read_tokens":0,"cache_write_tokens":0}
+/// {"type":"approval_requested","id":"…","created_at":"…","expires_at":"…","actor":"agent",
+///  "agent_id":"…","caller":"…","session_id":"…","tool":"…","arguments":"{…}","reason":"…",
+///  "status":"pending"}
+/// {"type":"approval_resolved",…the same fields…,"status":"approved","resolved_at":"…","resolved_by":"…"}
 /// {"type":"turn_finished","stop_reason":"end_turn"}
 /// {"type":"turn_failed","message":"…"}
 /// ```
@@ -28,6 +32,10 @@ public enum AgentEvent: Codable, Sendable, Equatable {
     /// A mutating tool ran.
     case activity(ActivityEntry)
     case usage(AIUsage)
+    /// A tool call is waiting for a person's approval.
+    case approvalRequested(ApprovalRequest)
+    /// That approval resolved; its status says how.
+    case approvalResolved(ApprovalRequest)
     case turnFinished(stopReason: String?)
     case turnFailed(message: String)
 
@@ -40,6 +48,8 @@ public enum AgentEvent: Codable, Sendable, Equatable {
         case .toolFinished: return "tool_finished"
         case .activity: return "activity"
         case .usage: return "usage"
+        case .approvalRequested: return "approval_requested"
+        case .approvalResolved: return "approval_resolved"
         case .turnFinished: return "turn_finished"
         case .turnFailed: return "turn_failed"
         }
@@ -101,6 +111,10 @@ public enum AgentEvent: Codable, Sendable, Equatable {
                 outputTokens: try container.decodeIfPresent(Int.self, forKey: .outputTokens) ?? 0,
                 cacheReadTokens: try container.decodeIfPresent(Int.self, forKey: .cacheReadTokens) ?? 0,
                 cacheWriteTokens: try container.decodeIfPresent(Int.self, forKey: .cacheWriteTokens) ?? 0))
+        case "approval_requested":
+            self = .approvalRequested(try ApprovalRequest(from: decoder))
+        case "approval_resolved":
+            self = .approvalResolved(try ApprovalRequest(from: decoder))
         case "turn_finished":
             self = .turnFinished(stopReason: try container.decodeIfPresent(String.self, forKey: .stopReason))
         case "turn_failed":
@@ -140,6 +154,9 @@ public enum AgentEvent: Codable, Sendable, Equatable {
             try container.encode(usage.outputTokens, forKey: .outputTokens)
             try container.encode(usage.cacheReadTokens, forKey: .cacheReadTokens)
             try container.encode(usage.cacheWriteTokens, forKey: .cacheWriteTokens)
+        case .approvalRequested(let request), .approvalResolved(let request):
+            // The request's own snake_case keys, flat beside `type`.
+            try request.encode(to: encoder)
         case .turnFinished(let stopReason):
             try container.encodeIfPresent(stopReason, forKey: .stopReason)
         case .turnFailed(let message):

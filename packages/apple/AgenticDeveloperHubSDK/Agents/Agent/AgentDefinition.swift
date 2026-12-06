@@ -13,16 +13,18 @@ public struct AgentDefinition: Codable, Sendable, Equatable, Identifiable {
     public var name: String
     public var prompt: String
     public var model: ModelSelector
-    /// Per-tool overrides of `AgentTool.permissionDefault`; stored now,
-    /// enforced in phase 2.
+    /// Per-tool overrides of `AgentTool.permissionDefault`: the agent's
+    /// permission set, read by the host's gate on every call.
     public var toolPermissions: [String: ToolPermission]
     public var arrival: ArrivalMode
-    /// How long an arrival turn may take before the host stops waiting.
+    /// How long a `before` arrival turn may take before the host interrupts it.
     public var deadlineSeconds: Double
     public var thinkingBudgetTokens: Int?
     public var enabled: Bool
 
-    public static let defaultDeadlineSeconds: Double = 30
+    /// The deadline of a new definition, and of a decoded one that has none. A
+    /// stored definition that has a deadline keeps it.
+    public static let defaultDeadlineSeconds: Double = 2
 
     public init(
         id: String,
@@ -67,32 +69,59 @@ public struct AgentDefinition: Codable, Sendable, Equatable, Identifiable {
     }
 }
 
-/// A record of a mutating tool's run, for the host's activity feed. Emitted as
-/// an `AgentEvent`, not persisted (phase 2 keeps a log).
+/// Who made a change recorded in the activity log: an agent's turn, an
+/// external caller through the gated tool path, or the host's own user path.
+public enum ActivityActor: String, Codable, Sendable {
+    case agent, external, user
+}
+
+/// A record of a change a tool made, kept by the host's `ActivityLog` and
+/// emitted as an `AgentEvent`. Every field added in phase 2 (`actor`,
+/// `inverse`, `undoneAt`, `undoneBy`, `undoOf`) is optional on decode, so an
+/// entry encoded before them still decodes.
 public struct ActivityEntry: Codable, Sendable, Equatable {
     public var id: UUID
     /// When the tool ran (`at` on the event wire).
     public var occurredAt: Date
+    public var actor: ActivityActor?
+    /// The agent's id for an agent entry; the caller's name for an external
+    /// or user entry.
     public var agentId: String
     public var sessionId: UUID?
     public var tool: String
     public var argumentsJSON: String
-    /// The `reason` argument the tool was given, when there was one.
+    /// The `reason` argument the tool was given; nil when there was none or it
+    /// was empty. A consumer shows nil as "(no reason given)".
     public var reason: String?
     public var summary: String
+    /// The tool call that undoes this change, from `ToolOutcome.inverse`.
+    public var inverse: ToolInvocation?
+    /// When this entry was undone.
+    public var undoneAt: Date?
+    /// The entry that undid this one.
+    public var undoneBy: UUID?
+    /// The entry this one undid; set on an undo entry.
+    public var undoOf: UUID?
 
+    /// An empty `reason` is kept as nil.
     public init(
-        id: UUID = UUID(), occurredAt: Date = Date(), agentId: String, sessionId: UUID?,
-        tool: String, argumentsJSON: String, reason: String?, summary: String
+        id: UUID = UUID(), occurredAt: Date = Date(), actor: ActivityActor? = nil, agentId: String,
+        sessionId: UUID?, tool: String, argumentsJSON: String, reason: String?, summary: String,
+        inverse: ToolInvocation? = nil, undoneAt: Date? = nil, undoneBy: UUID? = nil, undoOf: UUID? = nil
     ) {
         self.id = id
         self.occurredAt = occurredAt
+        self.actor = actor
         self.agentId = agentId
         self.sessionId = sessionId
         self.tool = tool
         self.argumentsJSON = argumentsJSON
-        self.reason = reason
+        self.reason = reason?.isEmpty == true ? nil : reason
         self.summary = summary
+        self.inverse = inverse
+        self.undoneAt = undoneAt
+        self.undoneBy = undoneBy
+        self.undoOf = undoOf
     }
 }
 

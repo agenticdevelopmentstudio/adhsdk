@@ -1,6 +1,7 @@
 import Foundation
 import AgenticDeveloperHubSDKDatabase
 import AIPluginKit
+import os
 
 /// Why the host refused a request.
 public enum AgentHostError: Error, LocalizedError, Equatable {
@@ -33,9 +34,30 @@ public actor AgentHost {
     /// The caller name a tool sees when an agent's turn runs it.
     public static let agentCaller = "agent"
 
+    /// The only permission set that is not an agent's: the one the gate
+    /// applies to external calls (`runTool`, MCP). It is never an agent.
+    public static let externalPermissionSet = "external"
+
+    /// How long an approval the gate opens waits for an answer by default.
+    public static let defaultApprovalTimeout: Duration = .seconds(120)
+
     public nonisolated let tools: [any AgentTool]
 
-    private let store: AgentStore
+    /// Holds the approvals the gate opens; attach a presenter here, and answer
+    /// through it or through `resolveApproval`.
+    public nonisolated let approvals: ApprovalBroker
+
+    /// Every change a tool made, from a turn, an external call or the host's
+    /// own user path (which records into it directly).
+    public nonisolated let activityLog: ActivityLog
+
+    let store: AgentStore
+    /// Tools only undo runs: never offered to a model, never reachable by
+    /// `runTool`, never listed.
+    let undoTools: [any AgentTool]
+    let approvalTimeout: Duration
+    /// Entries whose undo is running, claimed before the inverse runs.
+    var undoing: Set<UUID> = []
     private let registry: ModelRegistry
     private let runtime: DaemonAIChat.PluginRuntime
     private let maxToolRounds: Int
@@ -50,17 +72,28 @@ public actor AgentHost {
     ///   - defaults: agents inserted when their id is absent; an edited one is kept.
     ///   - maxToolRounds: model round trips a turn may make before it fails;
     ///     a value below 1 is taken as 1.
+    ///   - undoTools: tools only `undo` runs (an inverse may need one no model
+    ///     should call); they are not in `tools`.
+    ///   - approvals: the broker the gate opens approvals on.
+    ///   - approvalTimeout: how long each approval waits before it expires.
     public init(
         database: BoundedDatabase,
         registry: ModelRegistry,
         tools: [any AgentTool],
         defaults: [AgentDefinition],
         runtime: DaemonAIChat.PluginRuntime = .live,
-        maxToolRounds: Int = 16
+        maxToolRounds: Int = 16,
+        undoTools: [any AgentTool] = [],
+        approvals: ApprovalBroker = ApprovalBroker(),
+        approvalTimeout: Duration = AgentHost.defaultApprovalTimeout
     ) throws {
         self.store = try AgentStore(database: database)
+        self.activityLog = try ActivityLog(database: database)
         self.registry = registry
         self.tools = tools
+        self.undoTools = undoTools
+        self.approvals = approvals
+        self.approvalTimeout = approvalTimeout
         self.runtime = runtime
         self.maxToolRounds = max(1, maxToolRounds)
         try store.insertDefaults(defaults)
@@ -68,13 +101,21 @@ public actor AgentHost {
 
     // MARK: - Agents
 
-    public func agents() throws -> [AgentDefinition] { try store.agents() }
+    /// Every agent, by id. The `external` permission set is never one.
+    public func agents() throws -> [AgentDefinition] {
+        try store.agents().filter { $0.id != Self.externalPermissionSet }
+    }
 
-    public func agent(_ id: String) throws -> AgentDefinition? { try store.agent(id) }
+    public func agent(_ id: String) throws -> AgentDefinition? {
+        id == Self.externalPermissionSet ? nil : try store.agent(id)
+    }
 
     public func save(_ agent: AgentDefinition) throws {
         if agent.id.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             throw AgentHostError.invalidAgent("An agent needs an id")
+        }
+        if agent.id == Self.externalPermissionSet {
+            throw AgentHostError.invalidAgent("The id '\(Self.externalPermissionSet)' is reserved")
         }
         if agent.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             throw AgentHostError.invalidAgent("An agent needs a name")
@@ -85,7 +126,7 @@ public actor AgentHost {
     // MARK: - Sessions
 
     public func createSession(agentId: String, title: String?) throws -> AgentSessionInfo {
-        guard try store.agent(agentId) != nil else { throw AgentHostError.agentNotFound(agentId) }
+        guard try agent(agentId) != nil else { throw AgentHostError.agentNotFound(agentId) }
         return try store.createSession(agentId: agentId, title: title)
     }
 
@@ -151,15 +192,24 @@ public actor AgentHost {
 
     // MARK: - Tools
 
-    /// Runs one tool outside any turn — for a client of the host's handlers or
-    /// its MCP bridge. A mutating tool run in a session (`context.sessionId`)
-    /// reports its activity there.
-    public func runTool(_ name: String, argumentsJSON: String, context: ToolCallContext) async throws -> ToolOutcome {
+    /// Runs one tool outside any turn, for a client of the host's handlers or
+    /// its MCP bridge, after the gate lets it through against `permissionSet`
+    /// (the `external` set unless a caller names another). A mutating tool run
+    /// in a session (`context.sessionId`) reports its activity there, and one
+    /// that changed something is recorded in the activity log as `external`.
+    public func runTool(
+        _ name: String, argumentsJSON: String, context: ToolCallContext,
+        permissionSet: String = AgentHost.externalPermissionSet
+    ) async throws -> ToolOutcome {
         guard let tool = tools.first(where: { $0.name == name }) else { throw AgentToolError.unknownTool(name) }
+        try await gate(tool, argumentsJSON: argumentsJSON, context: context, actor: .external,
+                       overrides: try permissionOverrides(in: permissionSet))
         let outcome = try await tool.run(argumentsJSON: argumentsJSON, context: context)
-        if tool.isMutating, let sessionId = context.sessionId {
-            emit(.activity(Self.activity(tool: name, argumentsJSON: argumentsJSON, outcome: outcome, context: context)),
-                 session: sessionId)
+        if tool.isMutating {
+            let entry = Self.activity(
+                tool: name, argumentsJSON: argumentsJSON, outcome: outcome, context: context, actor: .external)
+            if let sessionId = context.sessionId { emit(.activity(entry), session: sessionId) }
+            if outcome.changed { record(entry) }
         }
         return outcome
     }
@@ -245,15 +295,18 @@ public actor AgentHost {
             if uses.isEmpty { return .turnFinished(stopReason: stopReason) }
 
             for use in uses {
-                try await call(use, context: toolContext)
+                try await call(use, context: toolContext, agent: agent)
             }
         }
         return .turnFailed(message: "The agent used tools for \(maxToolRounds) rounds without answering")
     }
 
-    /// Runs one tool the model asked for, storing the call and its result; a
-    /// tool that throws (or does not exist) goes back to the model as an error result.
-    private func call(_ use: (id: String, name: String, arguments: Data), context: ToolCallContext) async throws {
+    /// Runs one tool the model asked for, once the gate lets it through,
+    /// storing the call and its result; a tool that throws, does not exist or
+    /// is refused goes back to the model as an error result.
+    private func call(
+        _ use: (id: String, name: String, arguments: Data), context: ToolCallContext, agent: AgentDefinition
+    ) async throws {
         guard let session = context.sessionId else { return }
         try Task.checkCancellation()
         let argumentsJSON = String(bytes: use.arguments, encoding: .utf8) ?? ""
@@ -269,16 +322,20 @@ public actor AgentHost {
             guard let tool = tools.first(where: { $0.name == use.name }) else {
                 throw AgentToolError.unknownTool(use.name)
             }
+            // Read on every call, so a change made mid-session applies to the next one.
+            let overrides = try store.agent(agent.id)?.toolPermissions ?? agent.toolPermissions
+            try await gate(tool, argumentsJSON: argumentsJSON, context: context, actor: .agent, overrides: overrides)
             let outcome = try await tool.run(argumentsJSON: argumentsJSON, context: context)
             // Interrupted (or deleted) while the tool ran: leave the tool_use unanswered.
             try Task.checkCancellation()
             content = outcome.resultJSON
             isError = false
             emit(.toolFinished(callId: use.id, tool: use.name, summary: outcome.summary, error: nil), session: session)
-            if tool.isMutating {
-                emit(.activity(Self.activity(tool: use.name, argumentsJSON: argumentsJSON, outcome: outcome,
-                                             context: context)),
-                     session: session)
+            if tool.isMutating, outcome.changed {
+                let entry = Self.activity(
+                    tool: use.name, argumentsJSON: argumentsJSON, outcome: outcome, context: context, actor: .agent)
+                emit(.activity(entry), session: session)
+                record(entry)
             }
         } catch is CancellationError {
             throw CancellationError()
@@ -351,7 +408,7 @@ public actor AgentHost {
 
     // MARK: - Events
 
-    private func emit(_ event: AgentEvent, session: UUID) {
+    func emit(_ event: AgentEvent, session: UUID) {
         let seq = nextSeq[session, default: 0]
         nextSeq[session] = seq + 1
         let envelope = AgentEnvelope(sessionId: session, seq: seq, event: event)
@@ -368,17 +425,35 @@ public actor AgentHost {
 
     // MARK: - Helpers
 
+    /// The activity entry for a tool run: who made it, the call, its reason,
+    /// its summary and its inverse.
     static func activity(
-        tool: String, argumentsJSON: String, outcome: ToolOutcome, context: ToolCallContext
+        tool: String, argumentsJSON: String, outcome: ToolOutcome, context: ToolCallContext, actor: ActivityActor
     ) -> ActivityEntry {
         ActivityEntry(
+            actor: actor,
             agentId: context.agentId ?? context.caller,
             sessionId: context.sessionId,
             tool: tool,
             argumentsJSON: argumentsJSON,
             reason: reason(in: argumentsJSON),
-            summary: outcome.summary)
+            summary: outcome.summary,
+            inverse: outcome.inverse)
     }
+
+    /// Records a run that already happened. The change stands either way, so
+    /// a failed write is logged rather than turned into a failed call.
+    private func record(_ entry: ActivityEntry) {
+        do {
+            try activityLog.record(entry)
+        } catch {
+            let message = error.localizedDescription
+            Self.logger.error(
+                "activity for \(entry.tool, privacy: .public) not recorded: \(message, privacy: .public)")
+        }
+    }
+
+    static let logger = Logger(subsystem: "com.mikefullerton.agenticdeveloperhubsdk.agents", category: "AgentHost")
 
     /// The `reason` string in a tool's JSON arguments, when there is one.
     static func reason(in argumentsJSON: String) -> String? {

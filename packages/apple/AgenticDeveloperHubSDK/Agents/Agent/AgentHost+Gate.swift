@@ -1,0 +1,144 @@
+import Foundation
+
+/// One tool's permission in one permission set: the effective value, the
+/// tool's own default, and whether the set overrides it.
+public struct ToolPermissionInfo: Codable, Sendable, Equatable {
+    public var tool: String
+    /// What the gate applies: the set's override, else the tool's default.
+    public var permission: ToolPermission
+    public var defaultPermission: ToolPermission
+    /// Whether the set holds a value for the tool.
+    public var overridden: Bool
+    public var mutating: Bool
+
+    public init(
+        tool: String, permission: ToolPermission, defaultPermission: ToolPermission, overridden: Bool, mutating: Bool
+    ) {
+        self.tool = tool
+        self.permission = permission
+        self.defaultPermission = defaultPermission
+        self.overridden = overridden
+        self.mutating = mutating
+    }
+}
+
+// MARK: - Permissions
+
+extension AgentHost {
+
+    /// Every host tool's permission in `set` (an agent id or `external`), in
+    /// tool order. Throws `agentNotFound` for any other set.
+    public func permissions(in set: String) throws -> [ToolPermissionInfo] {
+        let overrides = try permissionOverrides(in: set)
+        return tools.map { Self.permissionInfo($0, overrides: overrides) }
+    }
+
+    /// Stores `permission` as the set's override for `tool`, or clears the
+    /// override when it is nil, and returns the tool's updated permission.
+    /// Throws `agentNotFound` for an unknown set and `AgentToolError.unknownTool`
+    /// for a tool the host does not offer (undo-only tools included), storing nothing.
+    @discardableResult
+    public func setPermission(
+        _ permission: ToolPermission?, tool name: String, in set: String
+    ) throws -> ToolPermissionInfo {
+        var overrides = try permissionOverrides(in: set)
+        guard let tool = tools.first(where: { $0.name == name }) else { throw AgentToolError.unknownTool(name) }
+        overrides[name] = permission
+        if set == Self.externalPermissionSet {
+            try store.savePermissionSet(overrides, id: set)
+        } else if var agent = try store.agent(set) {
+            agent.toolPermissions = overrides
+            try store.save(agent)
+        } else {
+            throw AgentHostError.agentNotFound(set)
+        }
+        return Self.permissionInfo(tool, overrides: overrides)
+    }
+
+    /// The overrides the set holds: the `external` set's stored ones, or the
+    /// agent's `toolPermissions`. Throws `agentNotFound` for any other set.
+    func permissionOverrides(in set: String) throws -> [String: ToolPermission] {
+        if set == Self.externalPermissionSet { return try store.permissionSet(set) }
+        guard let agent = try store.agent(set) else { throw AgentHostError.agentNotFound(set) }
+        return agent.toolPermissions
+    }
+
+    static func permissionInfo(_ tool: any AgentTool, overrides: [String: ToolPermission]) -> ToolPermissionInfo {
+        let override = overrides[tool.name]
+        return ToolPermissionInfo(
+            tool: tool.name,
+            permission: override ?? tool.permissionDefault,
+            defaultPermission: tool.permissionDefault,
+            overridden: override != nil,
+            mutating: tool.isMutating)
+    }
+
+    // MARK: - The gate
+
+    /// The one gate every tool call passes, a model's and an external one,
+    /// reads included. `auto` returns; `never` throws `refused`; `ask` opens an
+    /// approval and waits: approved returns, denied throws `denied`, expired
+    /// throws `approvalTimedOut`. A turn's approval is announced on its session
+    /// (`approval_requested`, then `approval_resolved`); an external one is not.
+    /// When the waiting task is cancelled the approval expires and the call
+    /// ends as cancelled, never as timed out.
+    func gate(
+        _ tool: any AgentTool, argumentsJSON: String, context: ToolCallContext, actor: ApprovalActor,
+        overrides: [String: ToolPermission]
+    ) async throws {
+        switch overrides[tool.name] ?? tool.permissionDefault {
+        case .auto:
+            return
+        case .never:
+            throw AgentToolError.refused(tool: tool.name)
+        case .ask:
+            break
+        }
+        let session = actor == .agent ? context.sessionId : nil
+        let draft = ApprovalDraft(
+            actor: actor, agentId: context.agentId, caller: context.caller, sessionId: session,
+            tool: tool.name, argumentsJSON: argumentsJSON, reason: Self.reason(in: argumentsJSON))
+        let opened = await approvals.open(draft, timeout: approvalTimeout)
+        if let session { emit(.approvalRequested(opened), session: session) }
+        let resolved: ApprovalRequest
+        do {
+            resolved = try await approvals.wait(opened.id)
+        } catch {
+            // Only `notFound`: the request left the broker's retention before
+            // this waiter resumed, which only an expiry long past can cause.
+            if Task.isCancelled { throw CancellationError() }
+            throw AgentToolError.approvalTimedOut(tool: tool.name)
+        }
+        // A cancelled waiter gets its request back expired: an interrupt, a
+        // trigger deadline or a deleted session, not a timeout.
+        if Task.isCancelled { throw CancellationError() }
+        if let session { emit(.approvalResolved(resolved), session: session) }
+        switch resolved.status {
+        case .approved: return
+        case .denied: throw AgentToolError.denied(tool: tool.name)
+        case .expired, .pending: throw AgentToolError.approvalTimedOut(tool: tool.name)
+        }
+    }
+
+    // MARK: - Approvals
+
+    /// The approvals still waiting for an answer, oldest first.
+    public nonisolated func pendingApprovals() async -> [ApprovalRequest] {
+        await approvals.pending()
+    }
+
+    /// A pending approval, or one of the broker's recently resolved ones.
+    public nonisolated func approval(_ id: UUID) async -> ApprovalRequest? {
+        await approvals.request(id)
+    }
+
+    /// Answers an approval: the same decision again returns it unchanged; the
+    /// other decision throws `conflict`, a late answer `expired`, an unknown id
+    /// `notFound`.
+    @discardableResult
+    public nonisolated func resolveApproval(
+        _ id: UUID, approve: Bool, by resolver: String
+    ) async throws(ApprovalError) -> ApprovalRequest {
+        try await approvals.resolve(id, approve: approve, by: resolver)
+    }
+}

@@ -10,14 +10,26 @@ import Foundation
 /// | `POST sessions/<id>/messages {text}` | `.events` for the turn |
 /// | `GET sessions/<id>/events` | `.events`, live tail |
 /// | `POST sessions/<id>/interrupt` → 202 | |
-/// | `GET tools` | `[{name, description, input_schema, permission, mutating}]` |
-/// | `POST tools/<name> {arguments, caller}` | `ToolOutcome`; 404 unknown tool, 422 a thrown tool error |
+/// | `GET tools` | `[{name, description, input_schema, permission, default, mutating}]` |
+/// | `POST tools/<name> {arguments, caller}` | `ToolOutcome`; 403 refused/denied, 404, 408, 422 |
+/// | `GET permissions/<set>` · `PUT permissions/<set>/<tool> {permission}` | `ToolPermissionInfo` |
+/// | `GET approvals` · `GET approvals/<id>` | `ApprovalRequest` (pending, one) |
+/// | `POST approvals/<id>/approve` · `POST approvals/<id>/deny` `{by?}` | `ApprovalRequest`; 404, 409 |
+/// | `GET activity[?limit=&agent=&session=]` · `GET activity/<id>` | `ActivityEntry` (newest first, one) |
+/// | `POST activity/<id>/undo {caller?}` | `UndoResult`; 404, 409 |
+///
+/// `POST tools/<name>` always passes the host's gate with the `external`
+/// permission set: 403 `refused` or `denied`, 408 `approval_timed_out`, 404
+/// an unknown tool, 422 a thrown tool error. The body's `caller` only labels
+/// the activity entry. The permission, approval and activity routes are in
+/// `AgentHandlers+Governance.swift`.
 public struct AgentHandlers: Sendable {
 
-    /// The caller a tool sees when a `POST tools/<name>` names none.
+    /// The caller a tool sees when a `POST tools/<name>` names none, and the
+    /// label of an approval answer or an undo whose body names nobody.
     public static let defaultToolCaller = "external"
 
-    private let host: AgentHost
+    let host: AgentHost
 
     public init(host: AgentHost) {
         self.host = host
@@ -40,6 +52,9 @@ public struct AgentHandlers: Sendable {
         case (_, "agents"): return try await agents(request)
         case (_, "sessions"): return try await sessions(request)
         case (_, "tools"): return try await tools(request)
+        case (_, "permissions"): return try await permissions(request)
+        case (_, "approvals"): return try await approvals(request)
+        case (_, "activity"): return try await activity(request)
         default: return HandlerError.noRoute
         }
     }
@@ -130,7 +145,9 @@ public struct AgentHandlers: Sendable {
         let path = request.path
         switch (request.method, path.count) {
         case ("GET", 1):
-            let list = host.tools.map(Self.toolInfo)
+            let effective = try await host.permissions(in: AgentHost.externalPermissionSet)
+                .reduce(into: [String: ToolPermission]()) { $0[$1.tool] = $1.permission }
+            let list = host.tools.map { Self.toolInfo($0, permission: effective[$0.name] ?? $0.permissionDefault) }
             let data = try JSONSerialization.data(withJSONObject: list, options: [.sortedKeys, .withoutEscapingSlashes])
             return .json(status: 200, body: data)
         case ("POST", 2):
@@ -142,14 +159,14 @@ public struct AgentHandlers: Sendable {
             guard let arguments = Self.argumentsJSON(object["arguments"]) else {
                 return HandlerError.badRequest("`arguments` must be a JSON object or a string holding one")
             }
-            let caller = (object["caller"] as? String).flatMap { $0.isEmpty ? nil : $0 } ?? Self.defaultToolCaller
+            // The caller labels the activity entry only: the gate always reads the `external` set.
+            let context = ToolCallContext(caller: Self.label(object["caller"]))
             do {
-                let context = ToolCallContext(caller: caller)
-                let outcome = try await host.runTool(name, argumentsJSON: arguments, context: context)
+                let outcome = try await host.runTool(
+                    name, argumentsJSON: arguments, context: context, permissionSet: AgentHost.externalPermissionSet)
                 return .encoded(outcome)
             } catch let error as AgentToolError {
-                if case .invalidArguments = error { return HandlerError.badRequest(error.localizedDescription) }
-                return HandlerError.notFound(error.localizedDescription)
+                return Self.response(for: error)
             } catch {
                 return HandlerError.unprocessable(error.localizedDescription)
             }
@@ -158,17 +175,26 @@ public struct AgentHandlers: Sendable {
         }
     }
 
-    /// `{name, description, input_schema, permission, mutating}`, the schema as
-    /// a JSON object (an empty object when the tool's is not valid JSON).
-    static func toolInfo(_ tool: any AgentTool) -> [String: Any] {
+    /// `{name, description, input_schema, permission, default, mutating}`: the
+    /// schema as a JSON object (an empty object when the tool's is not valid
+    /// JSON), `permission` what the gate applies to an external call and
+    /// `default` the tool's own.
+    static func toolInfo(_ tool: any AgentTool, permission: ToolPermission) -> [String: Any] {
         let schema = (try? JSONSerialization.jsonObject(with: Data(tool.inputSchemaJSON.utf8))) ?? [String: Any]()
         return [
             "name": tool.name,
             "description": tool.description,
             "input_schema": schema,
-            "permission": tool.permissionDefault.rawValue,
+            "permission": permission.rawValue,
+            "default": tool.permissionDefault.rawValue,
             "mutating": tool.isMutating
         ]
+    }
+
+    /// A body's `caller` or `by`: the string when it is a non-empty one, else
+    /// `defaultToolCaller`.
+    static func label(_ value: Any?) -> String {
+        (value as? String).flatMap { $0.isEmpty ? nil : $0 } ?? defaultToolCaller
     }
 
     /// A tool's arguments from a request body: an object (re-encoded), a string
@@ -192,6 +218,19 @@ public struct AgentHandlers: Sendable {
     }
 
     // MARK: - Errors
+
+    /// A tool call that did not run: 400 bad arguments, 403 refused or denied
+    /// by the gate, 408 no approval in time, 404 an unknown tool.
+    static func response(for error: AgentToolError) -> HandlerResponse {
+        let message = error.localizedDescription
+        switch error {
+        case .invalidArguments: return HandlerError.badRequest(message)
+        case .refused: return .error(403, HandlerError.refusedCode, message)
+        case .denied: return .error(403, HandlerError.deniedCode, message)
+        case .approvalTimedOut: return .error(408, HandlerError.approvalTimedOutCode, message)
+        case .unknownTool: return HandlerError.notFound(message)
+        }
+    }
 
     static func response(for error: AgentHostError) -> HandlerResponse {
         switch error {

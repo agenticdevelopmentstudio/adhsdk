@@ -19,8 +19,28 @@
 **Rationale**: `invalidArguments` means the caller sent arguments that are not a JSON object, a client error, so 400. Any other `AgentToolError` (today only `unknownTool`) names a tool that does not exist, so 404. Any error the tool throws itself means it received a request it could not process, so 422. This is the `tools-call-tool-error` requirement.
 **Approved**: pending
 
-**Decision**: The tool list reports each tool's `permission` and `mutating` flags, and the call route does not enforce them.
-**Rationale**: A caller sees the policy, but gating belongs to the host's turn loop; an external call through `POST tools/<name>` is a direct request and adds no prompt of its own. This is the `tools-call-no-permission-check` requirement.
+**Decision**: `POST tools/<name>` goes through the host's permission gate with the `external` permission set, and the tool list reports that external permission as `permission` beside the tool's `default`.
+**Rationale**: An external call is as capable as an agent's, so it gets the same approval and activity log; one fixed set keeps the `caller` string a label that a client cannot use to pick a laxer set. The handler still does not read the tool's flags itself; the gate decides. This is the `tools-call-gated` requirement.
+**Approved**: pending
+
+**Decision**: A gate that does not run the tool answers 403 for `refused` and `denied` and 408 for `approvalTimedOut`, each with its own code.
+**Rationale**: Refusal and denial are decisions about the caller (403); a timeout is a missing answer (408), and a client can retry it. Separate codes let `rooster mcp` tell the three apart.
+**Approved**: pending
+
+**Decision**: `RemoteAgentTools` waits 180 s for a reply, longer than the 120 s approval timeout.
+**Rationale**: If the client gave up first, a request would stay pending after nobody was waiting for it; waiting longer means the host's 408 always arrives.
+**Approved**: pending
+
+**Decision**: Approval resolution is idempotent for the same answer and a conflict for the other one (409 `conflict`, or `expired` after a timeout).
+**Rationale**: A retried approve from a flaky client must not fail, but approve-after-deny must never flip a decision that already released or blocked a tool.
+**Approved**: pending
+
+**Decision**: Undo answers one status and code per cause (404 `not_found`, `target_not_found`; 409 `already_undone`, `conflict`, `not_invertible`).
+**Rationale**: A client shows a different message for each, and only `conflict` is worth another try, after the user looks again.
+**Approved**: pending
+
+**Decision**: The governance routes ride the existing generic route carrier and the XPC protocol version does not change.
+**Rationale**: The carrier already moves any `/agent/...` route, so new routes need no new method.
 **Approved**: pending
 
 **Decision**: The tool-list `input_schema` falls back to an empty object when the stored schema text is not valid JSON.

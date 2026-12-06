@@ -4,7 +4,7 @@ Agent Handlers is the HTTP-shaped front door to the agent framework, written so 
 The component is four cooperating pieces:
 
 - `HandlerRequest`, `HandlerResponse` and `HandlerError`: the transport-neutral request, the two-case reply, and the `{"error":"<code>","message":"..."}` error body shared by every handler.
-- `AgentHandlers`: the agent host's routes (agents, sessions, messages, interrupt, event tail, tools list and tool call).
+- `AgentHandlers`: the agent host's routes (agents, sessions, messages, interrupt, event tail, tools list and tool call, permissions, approvals, and the activity log with undo).
 - `ModelHandlers`: the model registry's routes (entries, test, model list, plugins, role resolution).
 - `AgentsJSON`: the single JSON dialect (ISO-8601 dates, sorted keys, unescaped slashes) used for every stored row, body and fixture.
 
@@ -12,5 +12,5 @@ The agent host (`AgentHost`, [Agent Host](cookbook:d711486e-1195-417b-9baf-73153
 
 The source is Swift in `AgenticDeveloperHubSDK`: `Agents/Handlers/HandlerRequest.swift`, `AgentHandlers.swift`, `ModelHandlers.swift` and `Agents/Support/AgentsJSON.swift`, with `Sendable` handler structs over an actor host, an `async` `handle`, `AsyncStream` for events and `JSONSerialization` for the routes that need loose objects. There is no view code.
 
-Boundary: the handlers only route, map and serialise. They do not authenticate, authorise, gate on a tool's permission, validate an agent beyond the id check, log, or touch files, the network or processes; each of those belongs to the mounting server, the host or the registry.
+Boundary: the handlers only route, map and serialise. They also expose the governance routes (permissions, approvals, activity and undo) and pass `POST tools/<name>` through the host's gate with the `external` set. They do not authenticate, decide who may approve, implement the gate, validate an agent beyond the id check, log, or touch files, the network or processes; each of those belongs to the mounting server, the host or the registry.
 

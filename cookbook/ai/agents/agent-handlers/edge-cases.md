@@ -14,3 +14,11 @@
 - **Offline or disconnected state**: the component performs no network I/O itself; provider reachability is exercised only through `POST <id>/test` and `GET <id>/models`, whose results and failures come from the registry.
 - **Encoding failure**: a reply value that cannot be encoded answers 500 `internal` (`response-encoded-failure`).
 - **Non-ASCII**: bodies are UTF-8 through `JSONSerialization` and `JSONEncoder`; non-ASCII text passes through unchanged and slashes are not escaped.
+- **Approve after expiry**: approving or denying a request that timed out answers 409 with code `expired` and changes nothing (`approvals-expired`).
+- **Approve after deny**: approving a denied request, or denying an approved one, answers 409 `conflict` and the first resolution stands (`approvals-conflict`).
+- **Repeat approve**: approving an already approved request answers 200 with the request unchanged and records nothing new; the same holds for a repeated deny (`approvals-idempotent`).
+- **Undo twice**: a second undo of the same activity entry answers 409 `already_undone` (`activity-undo-already-undone`).
+- **Undo of a changed target**: undo answers 409 `conflict` when the target moved on, 404 `target_not_found` when it is gone, and 409 `not_invertible` for an entry logged with no inverse.
+- **External call with an agent-like caller**: a `caller` naming an agent never selects that agent's permission set; `POST tools/<name>` always uses `external` (`tools-call-caller`).
+- **Approval wait versus client wait**: the gate times out an approval at 120 s and answers 408; a remote client waits up to 180 s so it receives that reply (`tools-call-wait-covers-approval`).
+- **Undo-only tool**: `restore_notices` is never listed, and `POST tools/restore_notices` and `PUT permissions/<set>/restore_notices` answer 404 (`tools-list-hides-undo-only`).

@@ -35,7 +35,7 @@
 
 ### Agent routes: dispatch
 
-- **route-top-level**: `AgentHandlers` MUST dispatch on the first path segment: `agents`, `sessions` or `tools`; any other first segment, or an empty path, MUST answer the no-route reply.
+- **route-top-level**: `AgentHandlers` MUST dispatch on the first path segment: `agents`, `sessions`, `tools`, `permissions`, `approvals` or `activity`; any other first segment, or an empty path, MUST answer the no-route reply.
 - **route-method-fallthrough**: Within a recognised top-level segment, a method or segment count that no case matches MUST answer the no-route reply (for example `PATCH agents`).
 - **default-tool-caller**: `AgentHandlers.defaultToolCaller` MUST be the string `external`.
 
@@ -77,9 +77,10 @@
 
 ### Agent routes: tools
 
-- **tools-list**: `GET tools` MUST answer 200 with a JSON array, in the host's tool order, of objects holding `name`, `description`, `input_schema`, `permission` and `mutating`.
+- **tools-list**: `GET tools` MUST answer 200 with a JSON array, in the host's tool order, of objects holding `name`, `description`, `input_schema`, `permission`, `default` and `mutating`.
 - **tools-list-schema**: In the tool list, `input_schema` MUST be the tool's `inputSchemaJSON` parsed into a JSON value, and MUST be an empty object when that text is not valid JSON.
-- **tools-list-permission**: In the tool list, `permission` MUST be the raw value of the tool's `permissionDefault` and `mutating` MUST be the tool's `isMutating`.
+- **tools-list-permission**: In the tool list, `permission` MUST be the tool's effective permission in the `external` permission set (the raw value the gate would apply to an external call), `default` MUST be the raw value of the tool's `permissionDefault`, and `mutating` MUST be the tool's `isMutating`.
+- **tools-list-hides-undo-only**: The tool list MUST NOT include an undo-only tool (an internal tool that exists only to carry an inverse, such as `restore_notices`), and `POST tools/<name>` for one MUST answer 404 `not_found` as for an unknown tool.
 - **tools-list-format**: The tool list MUST be serialised with sorted keys and without escaped slashes.
 - **tools-call-unknown**: `POST tools/<name>` MUST answer 404 `not_found` with `Unknown tool '<name>'` when the host has no tool of that name, before reading the body.
 - **tools-call-object**: `POST tools/<name>` MUST answer 400 `Expected a JSON object` when the body is not a JSON object; an empty body counts as an empty object.
@@ -87,10 +88,36 @@
 - **tools-call-arguments-invalid**: `POST tools/<name>` MUST answer 400 with the message ``` `arguments` must be a JSON object or a string holding one ``` when `arguments` is a string that is not a JSON object, or is a number, boolean or array.
 - **tools-call-caller-fallback**: A `caller` that is absent, null, empty or not a string MUST fall back to `AgentHandlers.defaultToolCaller`.
 - **tools-list-invalid-schema**: A tool whose `inputSchemaJSON` is not valid JSON MUST still appear in the tool list, with an empty-object `input_schema`.
-- **tools-call-caller**: The `caller` passed in a `ToolCallContext` MUST be the body's `caller` string when it is a non-empty string, and otherwise `AgentHandlers.defaultToolCaller`.
+- **tools-call-caller**: The `caller` passed in a `ToolCallContext` MUST be the body's `caller` string when it is a non-empty string, and otherwise `AgentHandlers.defaultToolCaller`. The caller MUST only label the activity entry; it MUST NOT change which permission set the gate uses.
 - **tools-call-outcome**: A successful call MUST answer 200 with the `ToolOutcome` encoded with `AgentsJSON`.
 - **tools-call-tool-error**: A thrown `AgentToolError.invalidArguments` MUST answer 400 `bad_request`, any other `AgentToolError` 404 `not_found`, and any other thrown error 422 `unprocessable`, each with the error's localized description.
-- **tools-call-no-permission-check**: The handler MUST NOT consult the tool's `permissionDefault` or `isMutating`; those fields are reported to the caller only, and any gating belongs to the host.
+- **tools-call-gated**: `POST tools/<name>` MUST run the tool through the host's permission gate with the `external` permission set, whatever `caller` the body names; the handler itself MUST NOT read the tool's `permissionDefault` or `isMutating`, because the gate decides.
+- **tools-call-refused**: A gate outcome of `refused` MUST answer 403 with code `refused` and the gate's localized description, and the tool MUST NOT run.
+- **tools-call-denied**: A gate outcome of `denied` (an approver denied the request) MUST answer 403 with code `denied` and the gate's localized description, and the tool MUST NOT run.
+- **tools-call-approval-timeout**: A gate outcome of `approvalTimedOut` MUST answer 408 with code `approval_timed_out` and the gate's localized description, and the tool MUST NOT run.
+- **tools-call-wait-covers-approval**: When the call goes to a remote host through `RemoteAgentTools`, the client MUST wait up to 180 seconds for a reply, which MUST be longer than the 120 second approval timeout, so a request the gate times out is answered 408 and never cut off by the client first.
+- **permissions-list**: `GET permissions/<set>` MUST answer 200 with a JSON array of `ToolPermissionInfo` for the set, where `<set>` is an agent id or `external`; an unknown set MUST answer 404 `not_found`.
+- **permissions-put**: `PUT permissions/<set>/<tool>` with body `{"permission":"<value>"}` MUST store the override for that tool in that set and answer 200 with its `ToolPermissionInfo`.
+- **permissions-put-clear**: `PUT permissions/<set>/<tool>` with body `{"permission":null}` MUST clear the override, so the tool returns to its default, and answer 200 with its `ToolPermissionInfo`.
+- **permissions-put-bad-value**: `PUT permissions/<set>/<tool>` MUST answer 400 `bad_request` when `permission` is neither null nor a known permission value, or when the body is not a JSON object.
+- **permissions-put-unknown**: `PUT permissions/<set>/<tool>` MUST answer 404 `not_found` for an unknown set or an unknown tool, and an undo-only tool MUST count as unknown.
+- **approvals-list**: `GET approvals` MUST answer 200 with the pending `ApprovalRequest` values as a JSON array.
+- **approvals-get**: `GET approvals/<id>` MUST answer 200 with the `ApprovalRequest` while it is pending or recently resolved, and 404 `not_found` otherwise, including for an id that is not a UUID.
+- **approvals-approve**: `POST approvals/<id>/approve` MUST resolve a pending request as approved and answer 200 with the resolved `ApprovalRequest`; an optional body `{"by":"<name>"}` MUST record who approved, and an empty body MUST be accepted.
+- **approvals-deny**: `POST approvals/<id>/deny` MUST resolve a pending request as denied and answer 200 with the resolved `ApprovalRequest`, with the same optional `by` body as approve.
+- **approvals-not-found**: Approve and deny MUST answer 404 `not_found` for an id the host does not know.
+- **approvals-conflict**: Approve or deny MUST answer 409 `conflict` when the request was already resolved the other way (approve after deny, deny after approve).
+- **approvals-expired**: Approve or deny MUST answer 409 with code `expired` when the request timed out before the call.
+- **approvals-idempotent**: Repeating the resolution a request already holds (approve after approve, deny after deny) MUST answer 200 with the unchanged `ApprovalRequest` and MUST NOT record a second resolution.
+- **activity-list**: `GET activity` MUST answer 200 with `ActivityEntry` values as a JSON array, newest first, filtered by the `agent` and `session` query parameters when present and limited by `limit` when present.
+- **activity-limit-invalid**: `GET activity` MUST answer 400 `bad_request` when `limit` is present and is not an integer of -1 or more (-1 returns every entry).
+- **activity-undo**: `POST activity/<id>/undo` MUST run the entry's inverse and answer 200 with the `UndoResult`; an optional body `{"caller":"<name>"}` MUST label the undo's own activity entry, and an empty body MUST be accepted and fall back to `AgentHandlers.defaultToolCaller`.
+- **activity-undo-not-found**: Undo MUST answer 404 with code `not_found` for an unknown entry id, and 404 with code `target_not_found` when the thing the inverse acts on no longer exists.
+- **activity-undo-already-undone**: Undo MUST answer 409 with code `already_undone` for an entry that was already undone.
+- **activity-undo-conflict**: Undo MUST answer 409 with code `conflict` when the target has changed since the entry, so the inverse's expectation fails; nothing MUST be written.
+- **activity-undo-not-invertible**: Undo MUST answer 409 with code `not_invertible` for an entry logged with no inverse.
+- **governance-error-codes**: The error codes MUST also include `refused` and `denied` (status 403), `approval_timed_out` (408), `expired`, `already_undone` and `not_invertible` (409), and `target_not_found` (404), each in the usual `HandlerError` shape.
+- **governance-methods**: A method or segment count that no governance route matches (for example `DELETE approvals/<id>`, `GET approvals/<id>/approve`, `PUT permissions/<set>`) MUST answer the no-route reply.
 - **tools-methods**: `tools` with a method other than `GET`, `tools/<name>` with a method other than `POST`, and paths of three or more segments MUST answer the no-route reply.
 
 ### Model routes
@@ -119,9 +146,10 @@
 ### Concurrency and side effects
 
 - **unmapped-error-500**: An error from the host or registry that is not mapped by `host-error-map`, `models-error-map` or `tools-call-tool-error` MUST answer a JSON 500 `internal` reply, never a thrown error, including when a concurrent delete makes the second of two check-then-delete calls fail.
+- **xpc-carrier-unchanged**: Every route above, including the governance routes, MUST be reachable through the generic route carrier (`handleRequest`) with no change to the XPC protocol version.
 - **host-isolation**: `AgentHandlers` MUST hold its `AgentHost` (an actor) and await every call; the handler set keeps no mutable state of its own and so MAY serve concurrent requests.
 - **registry-isolation**: `ModelHandlers` MUST hold its `ModelRegistry` (a `Sendable` class) and keep no mutable state of its own.
 - **side-effects-delegated**: The handlers MUST NOT touch files, the network or processes themselves; every side effect (storing agents and sessions, running turns and tools, storing models and secrets, testing a provider) happens inside the host or registry.
-- **no-transport-auth**: The handlers MUST NOT authenticate or authorise a request; that is the mounting server's concern (the example host, roosterd, binds loopback only).
+- **no-transport-auth**: The handlers MUST NOT authenticate a request or decide who may approve or undo; that is the mounting server's concern, and the optional `by` and `caller` strings label the record only (the example host, roosterd, binds loopback only).
 - **no-logging**: The handlers MUST NOT log; failures are returned in the reply only.
 

@@ -150,15 +150,22 @@ struct AgentHandlersTests {
         }
     }
 
-    @Test("lists tools with their schema as an object")
+    @Test("lists tools with their schema as an object, their external permission and their default")
     func listsTools() async throws {
-        let (handlers, _) = try makeHandlers()
+        let (handlers, host) = try makeHandlers()
         let response = await handlers.handle(HandlerRequest(method: "GET", path: "tools"))
         let list = try #require(try JSONSerialization.jsonObject(with: body(response)) as? [[String: Any]])
         #expect(list.compactMap { $0["name"] as? String } == ["echo", "bump", "broken"])
         #expect(list[0]["input_schema"] is [String: Any])
         #expect(list[1]["mutating"] as? Bool == true)
         #expect(list[1]["permission"] as? String == "ask")
+        #expect(list[1]["default"] as? String == "ask")
+
+        try await host.setPermission(.auto, tool: "bump", in: AgentHost.externalPermissionSet)
+        let after = await handlers.handle(HandlerRequest(method: "GET", path: "tools"))
+        let changed = try #require(try JSONSerialization.jsonObject(with: body(after)) as? [[String: Any]])
+        #expect(changed[1]["permission"] as? String == "auto")
+        #expect(changed[1]["default"] as? String == "ask")
     }
 
     @Test("runs a tool: object or string arguments, the caller passed on")
@@ -184,9 +191,13 @@ struct AgentHandlersTests {
     func toolErrors() async throws {
         let (handlers, _) = try makeHandlers()
         #expect(await handlers.handle(HandlerRequest(method: "POST", path: "tools/nope")).status == 404)
-        let broken = await handlers.handle(HandlerRequest(method: "POST", path: "tools/broken"))
+
+        let failing = RecordingTool(name: "fails", permission: .auto, mutating: false, failure: FakeToolFailure())
+        let thrower = AgentHandlers(host: try makeHost(script: ScriptedRuntime(), tools: [failing]))
+        let broken = await thrower.handle(HandlerRequest(method: "POST", path: "tools/fails"))
         #expect(broken.status == 422)
         #expect(errorCode(broken) == "unprocessable")
+        #expect(failing.runs.count == 1)
     }
 
     @Test("an unknown route is 404")
@@ -194,6 +205,389 @@ struct AgentHandlersTests {
         let (handlers, _) = try makeHandlers()
         #expect(await handlers.handle(HandlerRequest(method: "GET", path: "nowhere")).status == 404)
         #expect(await handlers.handle(HandlerRequest(method: "PATCH", path: "agents")).status == 404)
+    }
+}
+
+// MARK: - The gated external path
+
+extension AgentHandlersTests {
+
+    private func post(_ handlers: AgentHandlers, _ path: String, _ object: [String: Any] = [:]) async throws
+        -> HandlerResponse {
+        await handlers.handle(HandlerRequest(method: "POST", path: path, body: try jsonBody(object)))
+    }
+
+    private func errorMessage(_ response: HandlerResponse) -> String? {
+        (try? AgentsJSON.decode(HandlerError.self, from: body(response)))?.message
+    }
+
+    @Test("an external call is gated by the external set, whatever agent its caller names")
+    func testExternalToolCallUsesExternalSet() async throws {
+        let tool = RecordingTool(name: "t", permission: .ask, mutating: false)
+        let host = try makeHost(script: ScriptedRuntime(), tools: [tool], agentPermissions: ["t": .never])
+        try await host.setPermission(.auto, tool: "t", in: AgentHost.externalPermissionSet)
+        let handlers = AgentHandlers(host: host)
+
+        let response = try await post(handlers, "tools/t", ["caller": "helper"])
+
+        #expect(response.status == 200)
+        #expect(tool.runs.contexts == [ToolCallContext(caller: "helper")])
+        #expect(await host.pendingApprovals().isEmpty)
+    }
+
+    @Test("an external call to a never tool answers 403 refused and does not run it")
+    func testExternalNeverAnswers403() async throws {
+        let tool = RecordingTool(name: "t", permission: .never)
+        let handlers = AgentHandlers(host: try makeHost(script: ScriptedRuntime(), tools: [tool]))
+
+        let response = try await post(handlers, "tools/t", ["arguments": ["reason": "x"]])
+
+        #expect(response.status == 403)
+        #expect(errorCode(response) == "refused")
+        #expect(errorMessage(response) == "refused: t is set to never")
+        #expect(tool.runs.count == 0)
+    }
+
+    @Test("an external call to an ask tool waits for an approval, then runs")
+    func testExternalAskWaitsForApproval() async throws {
+        let tool = RecordingTool(name: "t", permission: .ask, mutating: false)
+        let host = try makeHost(script: ScriptedRuntime(), tools: [tool])
+        let handlers = AgentHandlers(host: host)
+        let call = Task { try await post(handlers, "tools/t", ["caller": "cli"]) }
+
+        let pending = try await firstPendingApproval(host)
+        #expect(pending.tool == "t")
+        #expect(pending.caller == "cli")
+        #expect(tool.runs.count == 0)
+
+        let approved = try await post(handlers, "approvals/\(pending.id.uuidString)/approve", ["by": "mike"])
+        #expect(approved.status == 200)
+        let resolved = try AgentsJSON.decode(ApprovalRequest.self, from: body(approved))
+        #expect(resolved.status == .approved)
+        #expect(resolved.resolvedBy == "mike")
+
+        #expect(try await call.value.status == 200)
+        #expect(tool.runs.count == 1)
+    }
+
+    @Test("an external call to an auto tool runs at once, with no approval")
+    func testExternalAutoRunsAtOnce() async throws {
+        let tool = RecordingTool(name: "t", permission: .auto, mutating: false)
+        let host = try makeHost(script: ScriptedRuntime(), tools: [tool])
+
+        let response = try await post(AgentHandlers(host: host), "tools/t")
+
+        #expect(response.status == 200)
+        #expect(tool.runs.count == 1)
+        #expect(await host.pendingApprovals().isEmpty)
+    }
+
+    @Test("an external mutation is logged with actor external, labelled with its caller")
+    func testExternalMutationLoggedAsExternal() async throws {
+        let tool = RecordingTool(name: "change", permission: .auto)
+        let host = try makeHost(script: ScriptedRuntime(), tools: [tool])
+        let handlers = AgentHandlers(host: host)
+
+        _ = try await post(handlers, "tools/change", ["arguments": ["reason": "tidy"], "caller": "cli"])
+        _ = try await post(handlers, "tools/change", ["arguments": ["reason": "again"]])
+
+        let entries = try host.activityLog.entries(limit: -1)
+        #expect(entries.map(\.actor) == [.external, .external])
+        #expect(entries.map(\.agentId) == ["external", "cli"])
+        #expect(entries.map(\.reason) == ["again", "tidy"])
+    }
+
+    @Test("a denied external call answers 403 denied; an unanswered one 408 approval_timed_out")
+    func externalDeniedAndTimedOut() async throws {
+        let clock = ManualApprovalClock()
+        let tool = RecordingTool(name: "t", permission: .ask, mutating: false)
+        let host = try makeHost(
+            script: ScriptedRuntime(), tools: [tool],
+            approvals: ApprovalBroker(clock: clock.approvalClock), approvalTimeout: .seconds(30))
+        let handlers = AgentHandlers(host: host)
+
+        let denied = Task { try await post(handlers, "tools/t") }
+        let first = try await firstPendingApproval(host)
+        let deny = await handlers.handle(HandlerRequest(method: "POST", path: "approvals/\(first.id.uuidString)/deny"))
+        #expect(deny.status == 200)
+        #expect(try AgentsJSON.decode(ApprovalRequest.self, from: body(deny)).resolvedBy == "external")
+        let deniedReply = try await denied.value
+        #expect(deniedReply.status == 403)
+        #expect(errorCode(deniedReply) == "denied")
+
+        let unanswered = Task { try await post(handlers, "tools/t") }
+        let second = try await firstPendingApproval(host)
+        clock.advance(by: 31)
+        let timedOut = try await unanswered.value
+        #expect(timedOut.status == 408)
+        #expect(errorCode(timedOut) == "approval_timed_out")
+        #expect(tool.runs.count == 0)
+
+        let late = try await post(handlers, "approvals/\(second.id.uuidString)/approve")
+        #expect(late.status == 409)
+        #expect(errorCode(late) == "expired")
+        #expect(await host.approval(second.id)?.status == .expired)
+    }
+
+    // MARK: permissions
+
+    @Test("GET lists a set's permissions; PUT stores an override and null clears it")
+    func permissionRoutes() async throws {
+        let (handlers, host) = try makeHandlers()
+        let list = await handlers.handle(HandlerRequest(method: "GET", path: "permissions/external"))
+        #expect(list.status == 200)
+        let infos = try AgentsJSON.decode([ToolPermissionInfo].self, from: body(list))
+        #expect(infos.map(\.tool) == ["echo", "bump", "broken"])
+
+        let put = await handlers.handle(HandlerRequest(
+            method: "PUT", path: "permissions/external/bump", body: try jsonBody(["permission": "auto"])))
+        #expect(put.status == 200)
+        let stored = try AgentsJSON.decode(ToolPermissionInfo.self, from: body(put))
+        #expect(stored.permission == .auto)
+        #expect(stored.overridden)
+
+        let cleared = await handlers.handle(HandlerRequest(
+            method: "PUT", path: "permissions/external/bump", body: try jsonBody(["permission": NSNull()])))
+        #expect(cleared.status == 200)
+        let back = try AgentsJSON.decode(ToolPermissionInfo.self, from: body(cleared))
+        #expect(back.permission == .ask)
+        #expect(!back.overridden)
+
+        let agentSet = await handlers.handle(HandlerRequest(
+            method: "PUT", path: "permissions/helper/echo", body: try jsonBody(["permission": "never"])))
+        #expect(agentSet.status == 200)
+        #expect(try await host.permissions(in: "helper").first { $0.tool == "echo" }?.permission == .never)
+        #expect(try await host.permissions(in: "external").first { $0.tool == "echo" }?.permission == .auto)
+    }
+
+    @Test("PUT refuses an unknown permission value, a missing one and a body that is not an object")
+    func testPutPermissionRejectsUnknownValue() async throws {
+        let (handlers, host) = try makeHandlers()
+        let bodies: [Data] = [
+            try jsonBody(["permission": "maybe"]), try jsonBody(["permission": 1]), try jsonBody([:]),
+            Data("[1]".utf8)
+        ]
+        for data in bodies {
+            let response = await handlers.handle(HandlerRequest(
+                method: "PUT", path: "permissions/external/bump", body: data))
+            #expect(response.status == 400)
+            #expect(errorCode(response) == "bad_request")
+        }
+        let bump = try #require(try await host.permissions(in: "external").first { $0.tool == "bump" })
+        #expect(!bump.overridden)
+    }
+
+    @Test("an unknown set or tool is 404, an undo-only tool included")
+    func permissionUnknowns() async throws {
+        let revert = RecordingTool(name: "revert")
+        let handlers = AgentHandlers(host: try makeHost(script: ScriptedRuntime(), undoTools: [revert]))
+        let auto = try jsonBody(["permission": "auto"])
+        for path in ["permissions/ghost/bump", "permissions/external/nope", "permissions/external/revert"] {
+            let response = await handlers.handle(HandlerRequest(method: "PUT", path: path, body: auto))
+            #expect(response.status == 404)
+            #expect(errorCode(response) == "not_found")
+        }
+        let ghost = await handlers.handle(HandlerRequest(method: "GET", path: "permissions/ghost"))
+        #expect(ghost.status == 404)
+        #expect(errorCode(ghost) == "not_found")
+    }
+
+    // MARK: approvals
+
+    @Test("GET approvals lists the pending ones; GET approvals/<id> one, 404 unknown or not a UUID")
+    func approvalsListAndGet() async throws {
+        let (handlers, host) = try makeHandlers()
+        let call = Task { try await post(handlers, "tools/bump", ["arguments": ["reason": "x"]]) }
+        let pending = try await firstPendingApproval(host)
+
+        let list = await handlers.handle(HandlerRequest(method: "GET", path: "approvals"))
+        #expect(list.status == 200)
+        #expect(try AgentsJSON.decode([ApprovalRequest].self, from: body(list)).map(\.id) == [pending.id])
+        let one = await handlers.handle(HandlerRequest(method: "GET", path: "approvals/\(pending.id.uuidString)"))
+        #expect(try AgentsJSON.decode(ApprovalRequest.self, from: body(one)).status == .pending)
+        for path in ["approvals/\(UUID().uuidString)", "approvals/not-a-uuid"] {
+            let missing = await handlers.handle(HandlerRequest(method: "GET", path: path))
+            #expect(missing.status == 404)
+            #expect(errorCode(missing) == "not_found")
+        }
+
+        _ = try await post(handlers, "approvals/\(pending.id.uuidString)/deny")
+        #expect(try await call.value.status == 403)
+    }
+
+    @Test("approve or deny of an unknown id is 404")
+    func approvalsNotFound() async throws {
+        let (handlers, _) = try makeHandlers()
+        let unknown = try await post(handlers, "approvals/\(UUID().uuidString)/approve")
+        #expect(unknown.status == 404)
+        #expect(errorCode(unknown) == "not_found")
+        let malformed = try await post(handlers, "approvals/not-a-uuid/deny")
+        #expect(malformed.status == 404)
+        #expect(errorCode(malformed) == "not_found")
+    }
+
+    @Test("repeating an answer is 200 and unchanged; the other answer is 409 conflict")
+    func approvalsIdempotentAndConflict() async throws {
+        let (handlers, host) = try makeHandlers()
+        let call = Task { try await post(handlers, "tools/bump", ["arguments": ["reason": "x"]]) }
+        let pending = try await firstPendingApproval(host)
+        let path = "approvals/\(pending.id.uuidString)"
+
+        let first = try await post(handlers, "\(path)/approve", ["by": "mike"])
+        let again = try await post(handlers, "\(path)/approve", ["by": "someone"])
+        #expect(again.status == 200)
+        #expect(try AgentsJSON.decode(ApprovalRequest.self, from: body(again))
+            == AgentsJSON.decode(ApprovalRequest.self, from: body(first)))
+
+        let conflict = try await post(handlers, "\(path)/deny")
+        #expect(conflict.status == 409)
+        #expect(errorCode(conflict) == "conflict")
+        #expect(await host.approval(pending.id)?.status == .approved)
+        #expect(try await call.value.status == 200)
+    }
+
+    // MARK: activity
+
+    @Test("GET activity lists newest first, narrowed by limit, agent and session; GET activity/<id> one")
+    func activityList() async throws {
+        let change = RecordingTool(name: "change")
+        let host = try makeHost(script: ScriptedRuntime(), tools: [change])
+        let handlers = AgentHandlers(host: host)
+        let session = try await host.createSession(agentId: "helper", title: nil)
+        let contexts = [
+            ToolCallContext(caller: "cli", agentId: "helper"),
+            ToolCallContext(caller: "cli", agentId: "other"),
+            ToolCallContext(caller: "cli", agentId: "helper", sessionId: session.id)
+        ]
+        for context in contexts {
+            _ = try await host.runTool("change", argumentsJSON: "{}", context: context)
+        }
+        let stored = try host.activityLog.entries(limit: -1)
+
+        func list(_ query: [String: String]) async throws -> [UUID] {
+            let response = await handlers.handle(HandlerRequest(method: "GET", path: "activity", query: query))
+            #expect(response.status == 200)
+            return try AgentsJSON.decode([ActivityEntry].self, from: body(response)).map(\.id)
+        }
+        #expect(try await list([:]) == stored.map(\.id))
+        #expect(try await list(["limit": "2"]) == Array(stored.prefix(2)).map(\.id))
+        #expect(try await list(["limit": "-1"]).count == 3)
+        #expect(try await list(["limit": "0"]).isEmpty)
+        #expect(try await list(["agent": "helper"]) == [stored[0].id, stored[2].id])
+        #expect(try await list(["session": session.id.uuidString]) == [stored[0].id])
+
+        let one = await handlers.handle(HandlerRequest(method: "GET", path: "activity/\(stored[1].id.uuidString)"))
+        let fetched = try AgentsJSON.decode(ActivityEntry.self, from: body(one))
+        #expect(fetched.id == stored[1].id)
+        #expect(fetched.agentId == "other")
+        for path in ["activity/\(UUID().uuidString)", "activity/not-a-uuid"] {
+            #expect(await handlers.handle(HandlerRequest(method: "GET", path: path)).status == 404)
+        }
+    }
+
+    @Test("GET activity refuses a limit below -1 or not an integer, and a session that is not a UUID")
+    func activityBadQuery() async throws {
+        let (handlers, _) = try makeHandlers()
+        for query in [["limit": "-2"], ["limit": "ten"], ["limit": "1.5"], ["session": "nope"]] {
+            let response = await handlers.handle(HandlerRequest(method: "GET", path: "activity", query: query))
+            #expect(response.status == 400)
+            #expect(errorCode(response) == "bad_request")
+        }
+    }
+
+    /// Handlers on a host whose mutating `change` tool's inverse is the
+    /// undo-only `revert`, with `count` external runs of `change` logged.
+    private func undoHandlers(
+        revert: RecordingTool = RecordingTool(name: "revert"), count: Int = 1
+    ) async throws -> (handlers: AgentHandlers, entries: [ActivityEntry], revert: RecordingTool) {
+        let change = RecordingTool(name: "change", inverse: ToolInvocation(tool: "revert", argumentsJSON: "{}"))
+        let host = try makeHost(script: ScriptedRuntime(), tools: [change], undoTools: [revert])
+        for _ in 0..<count {
+            _ = try await host.runTool("change", argumentsJSON: "{}", context: ToolCallContext(caller: "cli"))
+        }
+        return (AgentHandlers(host: host), try host.activityLog.entries(limit: -1), revert)
+    }
+
+    @Test("undo runs the inverse and labels it with the body's caller, else external")
+    func activityUndo() async throws {
+        let (handlers, entries, revert) = try await undoHandlers(count: 2)
+
+        let labelled = try await post(handlers, "activity/\(entries[0].id.uuidString)/undo", ["caller": "cli"])
+        #expect(labelled.status == 200)
+        let result = try AgentsJSON.decode(UndoResult.self, from: body(labelled))
+        #expect(result.undone.id == entries[0].id)
+        #expect(result.undo.agentId == "cli")
+        #expect(result.undo.undoOf == entries[0].id)
+
+        let unlabelled = await handlers.handle(HandlerRequest(
+            method: "POST", path: "activity/\(entries[1].id.uuidString)/undo"))
+        #expect(unlabelled.status == 200)
+        #expect(try AgentsJSON.decode(UndoResult.self, from: body(unlabelled)).undo.agentId == "external")
+        #expect(revert.runs.count == 2)
+    }
+
+    @Test("undo answers not_found, already_undone and not_invertible")
+    func activityUndoRefusals() async throws {
+        let (handlers, entries, revert) = try await undoHandlers()
+        for path in ["activity/\(UUID().uuidString)/undo", "activity/not-a-uuid/undo"] {
+            let missing = try await post(handlers, path)
+            #expect(missing.status == 404)
+            #expect(errorCode(missing) == "not_found")
+        }
+
+        let path = "activity/\(entries[0].id.uuidString)/undo"
+        #expect(try await post(handlers, path).status == 200)
+        let twice = try await post(handlers, path)
+        #expect(twice.status == 409)
+        #expect(errorCode(twice) == "already_undone")
+        #expect(revert.runs.count == 1)
+
+        let plain = RecordingTool(name: "plain")
+        let host = try makeHost(script: ScriptedRuntime(), tools: [plain])
+        _ = try await host.runTool("plain", argumentsJSON: "{}", context: ToolCallContext(caller: "cli"))
+        let entry = try #require(try host.activityLog.entries(limit: 1).first)
+        let none = try await post(AgentHandlers(host: host), "activity/\(entry.id.uuidString)/undo")
+        #expect(none.status == 409)
+        #expect(errorCode(none) == "not_invertible")
+    }
+
+    @Test("undo of a changed target is 409 conflict, of a missing one 404 target_not_found; neither is marked")
+    func activityUndoTargetFailures() async throws {
+        let conflicting = RecordingTool(
+            name: "revert", failure: ClassifiedFailure(toolFailureKind: .conflict, message: "It changed since"))
+        let (handlers, entries, _) = try await undoHandlers(revert: conflicting)
+        let conflict = try await post(handlers, "activity/\(entries[0].id.uuidString)/undo")
+        #expect(conflict.status == 409)
+        #expect(errorCode(conflict) == "conflict")
+        #expect(errorMessage(conflict) == "It changed since")
+        let after = await handlers.handle(HandlerRequest(method: "GET", path: "activity/\(entries[0].id.uuidString)"))
+        #expect(try AgentsJSON.decode(ActivityEntry.self, from: body(after)).undoneAt == nil)
+
+        let missing = RecordingTool(
+            name: "revert", failure: ClassifiedFailure(toolFailureKind: .notFound, message: "It is gone"))
+        let (other, otherEntries, _) = try await undoHandlers(revert: missing)
+        let gone = try await post(other, "activity/\(otherEntries[0].id.uuidString)/undo")
+        #expect(gone.status == 404)
+        #expect(errorCode(gone) == "target_not_found")
+    }
+
+    @Test("the governance routes answer 404 No such route for a method or shape they do not serve")
+    func governanceNoRoute() async throws {
+        let (handlers, _) = try makeHandlers()
+        let id = UUID().uuidString
+        let requests = [
+            HandlerRequest(method: "DELETE", path: "approvals/\(id)"),
+            HandlerRequest(method: "GET", path: "approvals/\(id)/approve"),
+            HandlerRequest(method: "PUT", path: "permissions/external"),
+            HandlerRequest(method: "GET", path: "activity/\(id)/undo"),
+            HandlerRequest(method: "POST", path: "approvals/\(id)/maybe"),
+            HandlerRequest(method: "POST", path: "activity/\(id)/redo")
+        ]
+        for request in requests {
+            let response = await handlers.handle(request)
+            #expect(response.status == 404)
+            #expect(errorMessage(response) == "No such route")
+        }
     }
 }
 

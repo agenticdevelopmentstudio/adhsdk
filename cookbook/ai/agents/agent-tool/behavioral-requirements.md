@@ -4,11 +4,15 @@
 - **tool-identity**: An `AgentTool` MUST expose `name` and `description` as strings.
 - **tool-schema**: An `AgentTool` MUST expose `inputSchemaJSON`, the JSON Schema of its arguments, as a JSON string.
 - **tool-reason-convention**: An `AgentTool` that is mutating SHOULD require a `reason` string in its schema; the host records it in its activity entry. This is a documented convention on implementers: neither the protocol nor `RemoteAgentTool` validates it.
-- **tool-permission-default**: An `AgentTool` MUST expose `permissionDefault` as a `ToolPermission`.
+- **tool-permission-default**: An `AgentTool` MUST expose `permissionDefault` as a `ToolPermission`, the documented default permission of the tool. The effective permission of a tool is the permission set's override for it, else this default (the resolution is specified in `ai/agents/agent-host`).
 - **tool-permission-values**: `ToolPermission` MUST have exactly three cases with the raw string values `auto`, `ask` and `never`, and MUST be `Codable` and `Sendable`.
-- **tool-permission-enforcement**: Nothing in this ingredient blocks a run on the basis of `ToolPermission`: `run` MUST execute regardless of `permissionDefault`, and a conforming tool MUST NOT assume the type stops a call.
+- **tool-permission-decode-strict**: Decoding a `ToolPermission` from a string outside `auto`, `ask` and `never` MUST fail with a decoding error; a value is never coerced to another case on decode.
+- **tool-permission-enforcement**: Neither `AgentTool` nor `RemoteAgentTools` blocks a run on the basis of `ToolPermission`: `run` MUST execute regardless of `permissionDefault`, and a conforming tool MUST NOT assume the type stops a call. Enforcement belongs to the host's gate (`ai/agents/agent-host`), which refuses, asks or runs a call before it reaches `run`.
 - **tool-mutating-flag**: An `AgentTool` MUST expose `isMutating`, which states whether running it changes state.
-- **tool-mutating-report**: A mutating tool's run is reported by the host as an `ActivityEntry` and returns its undo as `ToolOutcome.inverse`; an implementation of a mutating tool SHOULD return an `inverse`.
+- **tool-mutating-report**: A mutating tool's run is reported by the host as an `ActivityEntry` and returns its undo as `ToolOutcome.inverse`; an implementation of a mutating tool SHOULD return an `inverse` that restores what the run changed.
+- **tool-no-change-report**: A mutating tool whose run changed nothing MUST return `ToolOutcome.changed == false`; the host does not log such a run, so it leaves no activity entry and no undo.
+- **tool-inverse-hidden-tool**: The `inverse` of a mutating tool MAY name a hidden undo tool, one the host holds in its `undoTools` and never offers to a model, over MCP or in the tool list; this ingredient defines no such tool and treats the inverse as an ordinary `ToolInvocation`.
+- **tool-inverse-errors-classified**: A tool, including a hidden undo tool, whose failure is that its target is gone or has moved on SHOULD throw an error that conforms to `ClassifiedToolError`, so the host's undo can tell the two apart.
 - **tool-run**: An `AgentTool` MUST implement `run(argumentsJSON:context:)` as `async throws`, taking the arguments as a JSON string and a `ToolCallContext`, and returning a `ToolOutcome`.
 - **tool-sendable**: `AgentTool` MUST refine `Sendable` so a tool can be shared across concurrent turns.
 
@@ -17,13 +21,20 @@
 - **context-shape**: `ToolCallContext` MUST carry `caller` (a string such as `agent`, `external` or a CLI name), an optional `agentId` and an optional `sessionId` (a `UUID`), and MUST be `Sendable` and `Equatable`.
 - **context-defaults**: `ToolCallContext.init(caller:agentId:sessionId:)` MUST default `agentId` and `sessionId` to nil.
 - **invocation-shape**: `ToolInvocation` MUST carry `tool` (the tool name) and `argumentsJSON` (a JSON string), and MUST be `Codable`, `Sendable` and `Equatable`.
-- **outcome-shape**: `ToolOutcome` MUST carry `resultJSON` (what the model sees), `summary` (one human line, for narration) and an optional `inverse` (a `ToolInvocation`), and MUST be `Codable`, `Sendable` and `Equatable`.
-- **outcome-inverse-default**: `ToolOutcome.init(resultJSON:summary:inverse:)` MUST default `inverse` to nil.
-- **inverse-persistence**: `ToolOutcome.inverse` MUST be a `Codable` value, and the code in this ingredient MUST NOT store or replay it; a caller that wants undo MUST persist and run it itself.
+- **outcome-shape**: `ToolOutcome` MUST carry `resultJSON` (what the model sees), `summary` (one human line, for narration), an optional `inverse` (a `ToolInvocation`) and `changed` (a `Bool`), and MUST be `Codable`, `Sendable` and `Equatable`.
+- **outcome-inverse-default**: `ToolOutcome.init(resultJSON:summary:inverse:changed:)` MUST default `inverse` to nil.
+- **outcome-changed-default**: `ToolOutcome.init(resultJSON:summary:inverse:changed:)` MUST default `changed` to true.
+- **outcome-changed-decode**: Decoding a `ToolOutcome` whose JSON has no `changed` key MUST yield `changed == true`; every other key keeps its existing decoding.
+- **outcome-changed-encode**: Encoding a `ToolOutcome` MUST round-trip `changed`, so `changed: false` decodes as false.
+- **inverse-persistence**: `ToolOutcome.inverse` MUST be a `Codable` value, and the code in this ingredient MUST NOT store or replay it; the host that wants undo MUST persist it (in its activity log) and run it later through its own tools, as `ai/agents/agent-host` specifies.
 
 ### Errors
 
-- **tool-error-cases**: `AgentToolError` MUST have two cases, `unknownTool(String)` and `invalidArguments(tool:)`, each meaning a call could not be run at all, as distinct from a tool that ran and threw. `invalidArguments(tool:)` MUST describe itself as `The arguments for '<tool>' are not a JSON object`.
+- **tool-error-cases**: `AgentToolError` MUST have five cases, `unknownTool(String)`, `invalidArguments(tool:)`, `refused(tool:)`, `denied(tool:)` and `approvalTimedOut(tool:)`, each meaning a call could not be run at all, as distinct from a tool that ran and threw. `invalidArguments(tool:)` MUST describe itself as `The arguments for '<tool>' are not a JSON object`.
+- **tool-error-gate-cases**: `refused(tool:)`, `denied(tool:)` and `approvalTimedOut(tool:)` are raised by the host's gate, never by a tool or by `RemoteAgentTools`: `refused` when the effective permission is `never`, `denied` when the approver declined, and `approvalTimedOut` when no answer came in time. Each MUST carry the tool name.
+- **tool-error-gate-messages**: `refused(tool:)` MUST describe itself as `refused: <tool> is set to never`, `denied(tool:)` as `denied: the request to run <tool> was denied`, and `approvalTimedOut(tool:)` as `approval timed out: no answer to the request to run <tool>`.
+- **tool-failure-kind**: There MUST be a `public enum ToolFailureKind` with exactly the cases `notFound` and `conflict`.
+- **tool-classified-error**: There MUST be a `public protocol ClassifiedToolError: Error` with `var toolFailureKind: ToolFailureKind { get }`. A tool error that conforms tells the host's undo whether the target was gone (`notFound`) or had moved on (`conflict`); the host maps them to `ActivityError.targetNotFound` and `ActivityError.conflict`. An error that does not conform is unclassified, and this ingredient attaches no meaning to it.
 - **tool-error-unknown-message**: `AgentToolError.unknownTool(name)` MUST describe itself as `Unknown tool '<name>'`.
 - **tool-throw-passthrough**: A tool that runs and fails MUST signal it by throwing from `run`; the contract defines no result-level error field on `ToolOutcome`.
 

@@ -11,6 +11,25 @@ struct AgentEventTests {
         id: UUID(), occurredAt: Date(timeIntervalSince1970: 1_700_000_000), agentId: "helper",
         sessionId: UUID(), tool: "bump", argumentsJSON: #"{"reason":"r"}"#, reason: "r", summary: "Bumped")
 
+    // Whole seconds, because the wire's ISO 8601 dates drop fractions.
+    private static let approval = ApprovalRequest(
+        createdAt: Date(timeIntervalSince1970: 1_700_000_000), expiresAt: Date(timeIntervalSince1970: 1_700_000_120),
+        actor: .agent, agentId: "helper", caller: "agent", sessionId: UUID(), tool: "bump",
+        argumentsJSON: #"{"reason":"r"}"#, reason: "r")
+
+    private static let resolvedApproval: ApprovalRequest = {
+        var request = approval
+        request.status = .approved
+        request.resolvedAt = Date(timeIntervalSince1970: 1_700_000_030)
+        request.resolvedBy = "mike"
+        return request
+    }()
+
+    private static let externalApproval = ApprovalRequest(
+        createdAt: Date(timeIntervalSince1970: 1_700_000_000), expiresAt: Date(timeIntervalSince1970: 1_700_000_120),
+        actor: .external, agentId: nil, caller: "claude-code", sessionId: nil, tool: "bump",
+        argumentsJSON: "{}", reason: nil, status: .expired, resolvedAt: Date(timeIntervalSince1970: 1_700_000_120))
+
     static let events: [AgentEvent] = [
         .textDelta("Hello"),
         .thinkingDelta("Hmm"),
@@ -19,6 +38,9 @@ struct AgentEventTests {
         .toolFinished(callId: "c2", tool: "broken", summary: "broken failed", error: "boom"),
         .activity(activity),
         .usage(AIUsage(inputTokens: 1, outputTokens: 2, cacheReadTokens: 3, cacheWriteTokens: 4)),
+        .approvalRequested(approval),
+        .approvalResolved(resolvedApproval),
+        .approvalResolved(externalApproval),
         .turnFinished(stopReason: "end_turn"),
         .turnFinished(stopReason: nil),
         .turnFailed(message: "No model")
@@ -49,6 +71,34 @@ struct AgentEventTests {
         #expect(activity["agent_id"] as? String == "helper")
         #expect(activity["at"] != nil)
         #expect(activity["session_id"] != nil)
+    }
+
+    @Test("approval events carry the request's fields flat and snake_case")
+    func approvalWireKeys() throws {
+        let requested = try object(.approvalRequested(Self.approval))
+        #expect(requested["type"] as? String == "approval_requested")
+        #expect(Set(requested.keys) == [
+            "type", "id", "created_at", "expires_at", "actor", "agent_id", "caller", "session_id",
+            "tool", "arguments", "reason", "status"
+        ])
+        #expect(requested["status"] as? String == "pending")
+        #expect(requested["actor"] as? String == "agent")
+        #expect(requested["arguments"] as? String == #"{"reason":"r"}"#)
+
+        let resolved = try object(.approvalResolved(Self.resolvedApproval))
+        #expect(resolved["type"] as? String == "approval_resolved")
+        #expect(resolved["status"] as? String == "approved")
+        #expect(resolved["resolved_by"] as? String == "mike")
+        #expect(resolved["resolved_at"] != nil)
+
+        let external = try object(.approvalResolved(Self.externalApproval))
+        #expect(external["agent_id"] == nil)
+        #expect(external["session_id"] == nil)
+        #expect(external["reason"] == nil)
+        #expect(external["resolved_by"] == nil)
+        #expect(external["actor"] as? String == "external")
+        #expect(!AgentEvent.approvalRequested(Self.approval).isTerminal)
+        #expect(!AgentEvent.approvalResolved(Self.resolvedApproval).isTerminal)
     }
 
     @Test("only turn_finished and turn_failed are terminal")
