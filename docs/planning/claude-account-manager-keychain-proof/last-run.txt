@@ -1,0 +1,596 @@
+
+==============================================================================
+SETUP
+==============================================================================
+date: 2026-12-06 10:37:03  group: K2NA732JAX.com.agenticdevelopmentstudio.stenographer
+$ sw_vers
+  ProductName:		macOS
+  ProductVersion:		26.7.3
+  BuildVersion:		25G342
+  -> exit 0
+$ swiftc --version
+  Apple Swift version 6.4.2 (swiftlang-6.4.2.1.9 clang-2100.4.1.1)
+  Target: arm64-apple-macosx26.0
+  swift-driver version: 1.168.6
+  -> exit 0
+$ security find-identity -v -p codesigning
+    1) 5DC27B74552F6A5E6896A5036FA8C348046A3216 "Apple Development: Michael Fullerton (585UCD342S)"
+       1 valid identities found
+  -> exit 0
+$ sh -c 'security find-certificate -c "Apple Development: Michael Fullerton (585UCD342S)" -p | openssl x509 -noout -subject'
+  subject=UID=8YGTA7DR7X, CN=Apple Development: Michael Fullerton (585UCD342S), OU=K2NA732JAX, O=Michael Fullerton, C=US
+  -> exit 0
+$ security cms -D -i <each profile in /Users/mfullerton/Library/Developer/Xcode/UserData/Provisioning Profiles, /Users/mfullerton/Library/MobileDevice/Provisioning Profiles>
+  0338956f-385c-4c21-b236-3e4a9fce1ade.provisionprofile: name='virtual dj macOS profile' platform=['OSX'] app-id=K2NA732JAX.company.temporal.virtualdj groups=['K2NA732JAX.*', 'com.apple.token'] expires=2026-06-03 14:55:00+00:00 -> skip
+  d2128fab-9da6-487e-8ce9-aa8eae1fb1a2.provisionprofile: name='Mac Team Provisioning Profile: *' platform=['OSX'] app-id=K2NA732JAX.* groups=['K2NA732JAX.*'] expires=2027-09-12 19:33:02+00:00 -> USABLE
+  fd89599b-bf2b-45d1-bf4d-3f73f0ff3b7d.mobileprovision: name='com.temporal.intimacyportal iOS' platform=['iOS', 'xrOS', 'visionOS'] app-id=None groups=['K2NA732JAX.*', 'com.apple.token'] expires=2026-06-03 14:56:25+00:00 -> skip
+chosen profile: /Users/mfullerton/Library/Developer/Xcode/UserData/Provisioning Profiles/d2128fab-9da6-487e-8ce9-aa8eae1fb1a2.provisionprofile
+$ sh -c 'system_profiler SPHardwareDataType 2>/dev/null | grep '"'"'Provisioning UDID'"'"''
+        Provisioning UDID: 00006021-000411601ABB401E
+  -> exit 0
+
+==============================================================================
+BUILD (writer.swift and reader.swift are separate sources -> separate binaries)
+==============================================================================
+$ swiftc -O /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/writer.swift -o /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/build/plain/kcproof-writer
+  -> exit 0
+$ swiftc -O /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/reader.swift -o /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/build/plain/kcproof-reader
+  -> exit 0
+$ swiftc -O /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/writer.swift -o /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/build/infoplist/kcproof-writer -Xlinker -sectcreate -Xlinker __TEXT -Xlinker __info_plist -Xlinker /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/build/infoplist/writer-Info.plist
+  -> exit 0
+$ swiftc -O /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/reader.swift -o /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/build/infoplist/kcproof-reader -Xlinker -sectcreate -Xlinker __TEXT -Xlinker __info_plist -Xlinker /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/build/infoplist/reader-Info.plist
+  -> exit 0
+$ otool -s __TEXT __info_plist /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/build/infoplist/kcproof-reader
+  /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/build/infoplist/kcproof-reader:
+  Contents of (__TEXT,__info_plist) section
+  0000000100002728	6d783f3c 6576206c 6f697372 31223d6e 
+  0000000100002738	2022302e 6f636e65 676e6964 5455223d 
+  0000000100002748	22382d46 3c0a3e3f 434f4421 45505954 
+  0000000100002758	696c7020 50207473 494c4255 2d222043 
+  0000000100002768	70412f2f 2f656c70 4454442f 494c5020 
+  0000000100002778	31205453 2f2f302e 20224e45 74746822 
+  0000000100002788	2f2f3a70 2e777777 6c707061 6f632e65 
+  0000000100002798	54442f6d 502f7344 65706f72 4c797472 
+  00000001000027a8	2d747369 2e302e31 22647464 703c0a3e 
+  00000001000027b8	7473696c 72657620 6e6f6973 2e31223d 
+  00000001000027c8	0a3e2230 6369643c 090a3e74 79656b3c 
+  00000001000027d8	4246433e 6c646e75 65784565 61747563 
+  00000001000027e8	3c656c62 79656b2f 3c090a3e 69727473 
+  00000001000027f8	6b3e676e 6f727063 722d666f 65646165 
+  0000000100002808	732f3c72 6e697274 090a3e67 79656b3c 
+  0000000100002818	4246433e 6c646e75 65644965 6669746e 
+  0000000100002828	3c726569 79656b2f 3c090a3e 69727473 
+  0000000100002838	633e676e 612e6d6f 746e6567 65646369 
+  0000000100002848	6f6c6576 6e656d70 75747374 2e6f6964 
+  0000000100002858	6e657473 6172676f 72656870 70636b2e 
+  0000000100002868	666f6f72 6165722d 3c726564 7274732f 
+  0000000100002878	3e676e69 6b3c090a 433e7965 6e754246 
+  0000000100002888	4e656c64 3c656d61 79656b2f 3c090a3e 
+  0000000100002898	69727473 6b3e676e 6f727063 722d666f 
+  00000001000028a8	65646165 732f3c72 6e697274 090a3e67 
+  00000001000028b8	79656b3c 4246433e 6c646e75 63615065 
+  00000001000028c8	6567616b 65707954 656b2f3c 090a3e79 
+  00000001000028d8	7274733c 3e676e69 4c505041 74732f3c 
+  00000001000028e8	676e6972 3c090a3e 3e79656b 75424643 
+  00000001000028f8	656c646e 726f6853 72655674 6e6f6973 
+  0000000100002908	69727453 2f3c676e 3e79656b 733c090a 
+  0000000100002918	6e697274 2e313e67 732f3c30 6e697274 
+  0000000100002928	090a3e67 79656b3c 4246433e 6c646e75 
+  0000000100002938	72655665 6e6f6973 656b2f3c 090a3e79 
+  0000000100002948	7274733c 3e676e69 732f3c31 6e697274 
+  0000000100002958	090a3e67 79656b3c 4d534c3e 6d696e69 
+  0000000100002968	79536d75 6d657473 73726556 3c6e6f69 
+  0000000100002978	79656b2f 3c090a3e 69727473 323e676e 
+  0000000100002988	3c302e36 7274732f 3e676e69 642f3c0a 
+  0000000100002998	3e746369 702f3c0a 7473696c 3e 0a
+  -> exit 0
+
+==============================================================================
+SIGN (each binary separately)
+==============================================================================
+$ codesign --force --sign 5DC27B74552F6A5E6896A5036FA8C348046A3216 --entitlements /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/proof.entitlements /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/build/v3a-bundle-profile/KCProofWriter.app
+  /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/build/v3a-bundle-profile/KCProofWriter.app: replacing existing signature
+  -> exit 0
+$ codesign --force --sign 5DC27B74552F6A5E6896A5036FA8C348046A3216 --entitlements /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/proof.entitlements /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/build/v3a-bundle-profile/KCProofReader.app
+  /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/build/v3a-bundle-profile/KCProofReader.app: replacing existing signature
+  -> exit 0
+$ ln -s /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/build/v3a-bundle-profile/KCProofReader.app/Contents/MacOS/kcproof-reader /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/build/v3b-symlink/bin/kcproof-reader
+$ cp '/Users/mfullerton/Library/Developer/Xcode/UserData/Provisioning Profiles/d2128fab-9da6-487e-8ce9-aa8eae1fb1a2.provisionprofile' /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/build/v3c-bare-profile-beside/embedded.provisionprofile
+$ codesign --force --sign 5DC27B74552F6A5E6896A5036FA8C348046A3216 --entitlements /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/proof.entitlements /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/build/v3c-bare-profile-beside/kcproof-writer
+  /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/build/v3c-bare-profile-beside/kcproof-writer: replacing existing signature
+  -> exit 0
+$ codesign --force --sign 5DC27B74552F6A5E6896A5036FA8C348046A3216 --entitlements /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/proof.entitlements /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/build/v3c-bare-profile-beside/kcproof-reader
+  /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/build/v3c-bare-profile-beside/kcproof-reader: replacing existing signature
+  -> exit 0
+$ codesign --force --sign 5DC27B74552F6A5E6896A5036FA8C348046A3216 --entitlements /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/proof.entitlements /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/build/v1-bare-devid/kcproof-writer
+  /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/build/v1-bare-devid/kcproof-writer: replacing existing signature
+  -> exit 0
+$ codesign --force --sign 5DC27B74552F6A5E6896A5036FA8C348046A3216 --entitlements /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/proof.entitlements /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/build/v1-bare-devid/kcproof-reader
+  /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/build/v1-bare-devid/kcproof-reader: replacing existing signature
+  -> exit 0
+$ codesign --force --sign 5DC27B74552F6A5E6896A5036FA8C348046A3216 --entitlements /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/proof.entitlements /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/build/v2-bare-devid-infoplist/kcproof-writer
+  /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/build/v2-bare-devid-infoplist/kcproof-writer: replacing existing signature
+  -> exit 0
+$ codesign --force --sign 5DC27B74552F6A5E6896A5036FA8C348046A3216 --entitlements /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/proof.entitlements /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/build/v2-bare-devid-infoplist/kcproof-reader
+  /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/build/v2-bare-devid-infoplist/kcproof-reader: replacing existing signature
+  -> exit 0
+$ codesign --force --sign 5DC27B74552F6A5E6896A5036FA8C348046A3216 --entitlements /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/proof-groups-only.entitlements /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/build/v5-bare-devid-groups-only/kcproof-writer
+  /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/build/v5-bare-devid-groups-only/kcproof-writer: replacing existing signature
+  -> exit 0
+$ codesign --force --sign 5DC27B74552F6A5E6896A5036FA8C348046A3216 --entitlements /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/proof-groups-only.entitlements /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/build/v5-bare-devid-groups-only/kcproof-reader
+  /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/build/v5-bare-devid-groups-only/kcproof-reader: replacing existing signature
+  -> exit 0
+$ codesign --force --sign 5DC27B74552F6A5E6896A5036FA8C348046A3216 /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/build/v4c-bare-devid-noents/kcproof-writer
+  /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/build/v4c-bare-devid-noents/kcproof-writer: replacing existing signature
+  -> exit 0
+$ codesign --force --sign 5DC27B74552F6A5E6896A5036FA8C348046A3216 /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/build/v4c-bare-devid-noents/kcproof-reader
+  /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/build/v4c-bare-devid-noents/kcproof-reader: replacing existing signature
+  -> exit 0
+$ codesign --force --sign - --entitlements /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/proof.entitlements /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/build/v4a-adhoc-ents/kcproof-writer
+  /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/build/v4a-adhoc-ents/kcproof-writer: replacing existing signature
+  -> exit 0
+$ codesign --force --sign - --entitlements /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/proof.entitlements /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/build/v4a-adhoc-ents/kcproof-reader
+  /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/build/v4a-adhoc-ents/kcproof-reader: replacing existing signature
+  -> exit 0
+(4b keeps swiftc's own output: on arm64 ld applies a linker-signed ad-hoc signature and nothing else; a truly unsigned arm64 binary cannot execute)
+
+==============================================================================
+RUN
+==============================================================================
+
+==============================================================================
+VARIANT 3a: INSIDE A BUNDLE (comparison): each binary in its own minimal X.app/Contents/MacOS with embedded.provisionprofile (wildcard team profile), Apple Development + entitlements
+==============================================================================
+expectation: works if the profile authorizes the entitlements
+$ codesign -dvv --entitlements :- /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/build/v3a-bundle-profile/KCProofWriter.app  (key lines)
+  Identifier=com.agenticdevelopmentstudio.stenographer.kcproof-writer
+  Format=app bundle with Mach-O thin (arm64)
+  CodeDirectory v=20400 size=508 flags=0x0(none) hashes=4+7 location=embedded
+  Authority=Apple Development: Michael Fullerton (585UCD342S)
+  Info.plist entries=7
+  TeamIdentifier=K2NA732JAX
+  entitlements={'com.apple.application-identifier': 'K2NA732JAX.com.agenticdevelopmentstudio.stenographer', 'com.apple.developer.team-identifier': 'K2NA732JAX', 'keychain-access-groups': ['K2NA732JAX.com.agenticdevelopmentstudio.stenographer']}
+$ codesign -dvv --entitlements :- /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/build/v3a-bundle-profile/KCProofReader.app  (key lines)
+  Identifier=com.agenticdevelopmentstudio.stenographer.kcproof-reader
+  Format=app bundle with Mach-O thin (arm64)
+  CodeDirectory v=20400 size=508 flags=0x0(none) hashes=4+7 location=embedded
+  Authority=Apple Development: Michael Fullerton (585UCD342S)
+  Info.plist entries=7
+  TeamIdentifier=K2NA732JAX
+  entitlements={'com.apple.application-identifier': 'K2NA732JAX.com.agenticdevelopmentstudio.stenographer', 'com.apple.developer.team-identifier': 'K2NA732JAX', 'keychain-access-groups': ['K2NA732JAX.com.agenticdevelopmentstudio.stenographer']}
+$ /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/build/v3a-bundle-profile/KCProofWriter.app/Contents/MacOS/kcproof-writer K2NA732JAX.com.agenticdevelopmentstudio.stenographer written-by-3a-writer-103714
+  writer: delete-leftover status=-25300 (The specified item could not be found in the keychain.)
+  writer: SecItemAdd status=0 (No error.)
+  -> exit 0
+$ /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/build/v3a-bundle-profile/KCProofReader.app/Contents/MacOS/kcproof-reader read K2NA732JAX.com.agenticdevelopmentstudio.stenographer
+  reader: SecItemCopyMatching status=0 (No error.)
+  reader: value=written-by-3a-writer-103714 agrp=K2NA732JAX.com.agenticdevelopmentstudio.stenographer
+  -> exit 0
+-- cleanup (always)
+$ /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/build/v3a-bundle-profile/KCProofReader.app/Contents/MacOS/kcproof-reader delete K2NA732JAX.com.agenticdevelopmentstudio.stenographer
+  reader: SecItemDelete status=0 (No error.)
+  -> exit 0
+$ /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/build/v3a-bundle-profile/KCProofReader.app/Contents/MacOS/kcproof-reader read K2NA732JAX.com.agenticdevelopmentstudio.stenographer
+  reader: SecItemCopyMatching status=-25300 (The specified item could not be found in the keychain.)
+  -> exit 3
+-- scratch item gone after cleanup: True
+
+==============================================================================
+VARIANT 3b: bundled reader (3a) run through a symlink outside the bundle (like /usr/local/bin/steno -> Contents/Helpers/steno); writer = 3a writer
+==============================================================================
+expectation: same as 3a: the kernel resolves the symlink to the bundled executable
+$ codesign -dvv --entitlements :- /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/build/v3a-bundle-profile/KCProofWriter.app  (key lines)
+  Identifier=com.agenticdevelopmentstudio.stenographer.kcproof-writer
+  Format=app bundle with Mach-O thin (arm64)
+  CodeDirectory v=20400 size=508 flags=0x0(none) hashes=4+7 location=embedded
+  Authority=Apple Development: Michael Fullerton (585UCD342S)
+  Info.plist entries=7
+  TeamIdentifier=K2NA732JAX
+  entitlements={'com.apple.application-identifier': 'K2NA732JAX.com.agenticdevelopmentstudio.stenographer', 'com.apple.developer.team-identifier': 'K2NA732JAX', 'keychain-access-groups': ['K2NA732JAX.com.agenticdevelopmentstudio.stenographer']}
+$ codesign -dvv --entitlements :- /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/build/v3a-bundle-profile/KCProofReader.app  (key lines)
+  Identifier=com.agenticdevelopmentstudio.stenographer.kcproof-reader
+  Format=app bundle with Mach-O thin (arm64)
+  CodeDirectory v=20400 size=508 flags=0x0(none) hashes=4+7 location=embedded
+  Authority=Apple Development: Michael Fullerton (585UCD342S)
+  Info.plist entries=7
+  TeamIdentifier=K2NA732JAX
+  entitlements={'com.apple.application-identifier': 'K2NA732JAX.com.agenticdevelopmentstudio.stenographer', 'com.apple.developer.team-identifier': 'K2NA732JAX', 'keychain-access-groups': ['K2NA732JAX.com.agenticdevelopmentstudio.stenographer']}
+$ /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/build/v3a-bundle-profile/KCProofWriter.app/Contents/MacOS/kcproof-writer K2NA732JAX.com.agenticdevelopmentstudio.stenographer written-by-3b-writer-103714
+  writer: delete-leftover status=-25300 (The specified item could not be found in the keychain.)
+  writer: SecItemAdd status=0 (No error.)
+  -> exit 0
+$ /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/build/v3b-symlink/bin/kcproof-reader read K2NA732JAX.com.agenticdevelopmentstudio.stenographer
+  reader: SecItemCopyMatching status=0 (No error.)
+  reader: value=written-by-3b-writer-103714 agrp=K2NA732JAX.com.agenticdevelopmentstudio.stenographer
+  -> exit 0
+-- cleanup (always)
+$ /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/build/v3b-symlink/bin/kcproof-reader delete K2NA732JAX.com.agenticdevelopmentstudio.stenographer
+  reader: SecItemDelete status=0 (No error.)
+  -> exit 0
+$ /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/build/v3a-bundle-profile/KCProofReader.app/Contents/MacOS/kcproof-reader read K2NA732JAX.com.agenticdevelopmentstudio.stenographer
+  reader: SecItemCopyMatching status=-25300 (The specified item could not be found in the keychain.)
+  -> exit 3
+-- scratch item gone after cleanup: True
+
+==============================================================================
+VARIANT 3c: BARE binaries (no bundle), profile copied beside them as embedded.provisionprofile, Apple Development + entitlements
+==============================================================================
+expectation: killed at exec: a bare Mach-O has no bundle, so no profile is found
+$ codesign -dvv --entitlements :- /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/build/v3c-bare-profile-beside/kcproof-writer  (key lines)
+  Identifier=kcproof-writer
+  Format=Mach-O thin (arm64)
+  CodeDirectory v=20400 size=466 flags=0x0(none) hashes=4+7 location=embedded
+  Authority=Apple Development: Michael Fullerton (585UCD342S)
+  Info.plist=not bound
+  TeamIdentifier=K2NA732JAX
+  entitlements={'com.apple.application-identifier': 'K2NA732JAX.com.agenticdevelopmentstudio.stenographer', 'com.apple.developer.team-identifier': 'K2NA732JAX', 'keychain-access-groups': ['K2NA732JAX.com.agenticdevelopmentstudio.stenographer']}
+$ codesign -dvv --entitlements :- /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/build/v3c-bare-profile-beside/kcproof-reader  (key lines)
+  Identifier=kcproof-reader
+  Format=Mach-O thin (arm64)
+  CodeDirectory v=20400 size=466 flags=0x0(none) hashes=4+7 location=embedded
+  Authority=Apple Development: Michael Fullerton (585UCD342S)
+  Info.plist=not bound
+  TeamIdentifier=K2NA732JAX
+  entitlements={'com.apple.application-identifier': 'K2NA732JAX.com.agenticdevelopmentstudio.stenographer', 'com.apple.developer.team-identifier': 'K2NA732JAX', 'keychain-access-groups': ['K2NA732JAX.com.agenticdevelopmentstudio.stenographer']}
+$ /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/build/v3c-bare-profile-beside/kcproof-writer K2NA732JAX.com.agenticdevelopmentstudio.stenographer written-by-3c-writer-103715
+  -> exit -9 (killed by signal 9 = SIGKILL)
+$ log show --style compact --start '2026-12-06 10:37:15' --predicate 'process == "amfid" OR process == "taskgated" OR process == "taskgated-helper" OR (process == "kernel" AND eventMessage CONTAINS "AMFI")'  | grep kcproof-writer  (first 6 lines)
+  2026-12-06 10:37:15.119 E  taskgated-helper[7931:3e62ee8] [com.apple.ManagedClient:ProvisioningProfiles] Disallowing kcproof-writer because no eligible provisioning profiles found
+  2026-12-06 10:37:15.119 Df amfid[586:3e95a37] /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/build/v3c-bare-profile-beside/kcproof-writer not valid: Error Domain=AppleMobileFileIntegrityError Code=-413 "No matching profile found" UserInfo={NSURL=file:///Users/mfullerton/Development/projects/s
+  2026-12-06 10:37:15.119 Df kernel[0:3ed1d40] (AppleMobileFileIntegrity) AMFI: When validating /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/build/v3c-bare-profile-beside/kcproof-writer:
+-- this variant's writer did not write; seeding with the known-good (bundled + profile) writer so the reader is still tested against a real item
+$ /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/build/v3a-bundle-profile/KCProofWriter.app/Contents/MacOS/kcproof-writer K2NA732JAX.com.agenticdevelopmentstudio.stenographer seeded-by-known-good-writer-for-3c
+  writer: delete-leftover status=-25300 (The specified item could not be found in the keychain.)
+  writer: SecItemAdd status=0 (No error.)
+  -> exit 0
+$ /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/build/v3c-bare-profile-beside/kcproof-reader read K2NA732JAX.com.agenticdevelopmentstudio.stenographer
+  -> exit -9 (killed by signal 9 = SIGKILL)
+$ log show --style compact --start '2026-12-06 10:37:17' --predicate 'process == "amfid" OR process == "taskgated" OR process == "taskgated-helper" OR (process == "kernel" AND eventMessage CONTAINS "AMFI")'  | grep kcproof-reader  (first 6 lines)
+  2026-12-06 10:37:17.487 E  taskgated-helper[7931:3e62ee8] [com.apple.ManagedClient:ProvisioningProfiles] Disallowing kcproof-reader because no eligible provisioning profiles found
+  2026-12-06 10:37:17.488 Df amfid[586:3ed0ea4] /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/build/v3c-bare-profile-beside/kcproof-reader not valid: Error Domain=AppleMobileFileIntegrityError Code=-413 "No matching profile found" UserInfo={NSURL=file:///Users/mfullerton/Development/projects/s
+  2026-12-06 10:37:17.488 Df kernel[0:3ed4a24] (AppleMobileFileIntegrity) AMFI: When validating /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/build/v3c-bare-profile-beside/kcproof-reader:
+-- cleanup (always)
+$ /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/build/v3c-bare-profile-beside/kcproof-reader delete K2NA732JAX.com.agenticdevelopmentstudio.stenographer
+  -> exit -9 (killed by signal 9 = SIGKILL)
+$ /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/build/v3a-bundle-profile/KCProofReader.app/Contents/MacOS/kcproof-reader delete K2NA732JAX.com.agenticdevelopmentstudio.stenographer
+  reader: SecItemDelete status=0 (No error.)
+  -> exit 0
+$ /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/build/v3a-bundle-profile/KCProofReader.app/Contents/MacOS/kcproof-reader read K2NA732JAX.com.agenticdevelopmentstudio.stenographer
+  reader: SecItemCopyMatching status=-25300 (The specified item could not be found in the keychain.)
+  -> exit 3
+-- scratch item gone after cleanup: True
+
+==============================================================================
+VARIANT 1: BARE binaries, Apple Development + full entitlements, NO provisioning profile
+==============================================================================
+expectation: killed at exec (restricted entitlements not backed by a profile)
+$ codesign -dvv --entitlements :- /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/build/v1-bare-devid/kcproof-writer  (key lines)
+  Identifier=kcproof-writer
+  Format=Mach-O thin (arm64)
+  CodeDirectory v=20400 size=466 flags=0x0(none) hashes=4+7 location=embedded
+  Authority=Apple Development: Michael Fullerton (585UCD342S)
+  Info.plist=not bound
+  TeamIdentifier=K2NA732JAX
+  entitlements={'com.apple.application-identifier': 'K2NA732JAX.com.agenticdevelopmentstudio.stenographer', 'com.apple.developer.team-identifier': 'K2NA732JAX', 'keychain-access-groups': ['K2NA732JAX.com.agenticdevelopmentstudio.stenographer']}
+$ codesign -dvv --entitlements :- /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/build/v1-bare-devid/kcproof-reader  (key lines)
+  Identifier=kcproof-reader
+  Format=Mach-O thin (arm64)
+  CodeDirectory v=20400 size=466 flags=0x0(none) hashes=4+7 location=embedded
+  Authority=Apple Development: Michael Fullerton (585UCD342S)
+  Info.plist=not bound
+  TeamIdentifier=K2NA732JAX
+  entitlements={'com.apple.application-identifier': 'K2NA732JAX.com.agenticdevelopmentstudio.stenographer', 'com.apple.developer.team-identifier': 'K2NA732JAX', 'keychain-access-groups': ['K2NA732JAX.com.agenticdevelopmentstudio.stenographer']}
+$ /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/build/v1-bare-devid/kcproof-writer K2NA732JAX.com.agenticdevelopmentstudio.stenographer written-by-1-writer-103718
+  -> exit -9 (killed by signal 9 = SIGKILL)
+$ log show --style compact --start '2026-12-06 10:37:18' --predicate 'process == "amfid" OR process == "taskgated" OR process == "taskgated-helper" OR (process == "kernel" AND eventMessage CONTAINS "AMFI")'  | grep kcproof-writer  (first 6 lines)
+  2026-12-06 10:37:18.717 E  taskgated-helper[7931:3e62ee8] [com.apple.ManagedClient:ProvisioningProfiles] Disallowing kcproof-writer because no eligible provisioning profiles found
+  2026-12-06 10:37:18.717 Df amfid[586:3ed0ea4] /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/build/v1-bare-devid/kcproof-writer not valid: Error Domain=AppleMobileFileIntegrityError Code=-413 "No matching profile found" UserInfo={NSURL=file:///Users/mfullerton/Development/projects/shared/adhs
+  2026-12-06 10:37:18.717 Df kernel[0:3ed62fa] (AppleMobileFileIntegrity) AMFI: When validating /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/build/v1-bare-devid/kcproof-writer:
+-- this variant's writer did not write; seeding with the known-good (bundled + profile) writer so the reader is still tested against a real item
+$ /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/build/v3a-bundle-profile/KCProofWriter.app/Contents/MacOS/kcproof-writer K2NA732JAX.com.agenticdevelopmentstudio.stenographer seeded-by-known-good-writer-for-1
+  writer: delete-leftover status=-25300 (The specified item could not be found in the keychain.)
+  writer: SecItemAdd status=0 (No error.)
+  -> exit 0
+$ /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/build/v1-bare-devid/kcproof-reader read K2NA732JAX.com.agenticdevelopmentstudio.stenographer
+  -> exit -9 (killed by signal 9 = SIGKILL)
+$ log show --style compact --start '2026-12-06 10:37:19' --predicate 'process == "amfid" OR process == "taskgated" OR process == "taskgated-helper" OR (process == "kernel" AND eventMessage CONTAINS "AMFI")'  | grep kcproof-reader  (first 6 lines)
+  2026-12-06 10:37:19.916 E  taskgated-helper[7931:3e62ee8] [com.apple.ManagedClient:ProvisioningProfiles] Disallowing kcproof-reader because no eligible provisioning profiles found
+  2026-12-06 10:37:19.916 Df amfid[586:3e95a37] /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/build/v1-bare-devid/kcproof-reader not valid: Error Domain=AppleMobileFileIntegrityError Code=-413 "No matching profile found" UserInfo={NSURL=file:///Users/mfullerton/Development/projects/shared/adhs
+  2026-12-06 10:37:19.916 Df kernel[0:3ed7789] (AppleMobileFileIntegrity) AMFI: When validating /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/build/v1-bare-devid/kcproof-reader:
+-- cleanup (always)
+$ /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/build/v1-bare-devid/kcproof-reader delete K2NA732JAX.com.agenticdevelopmentstudio.stenographer
+  -> exit -9 (killed by signal 9 = SIGKILL)
+$ /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/build/v3a-bundle-profile/KCProofReader.app/Contents/MacOS/kcproof-reader delete K2NA732JAX.com.agenticdevelopmentstudio.stenographer
+  reader: SecItemDelete status=0 (No error.)
+  -> exit 0
+$ /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/build/v3a-bundle-profile/KCProofReader.app/Contents/MacOS/kcproof-reader read K2NA732JAX.com.agenticdevelopmentstudio.stenographer
+  reader: SecItemCopyMatching status=-25300 (The specified item could not be found in the keychain.)
+  -> exit 3
+-- scratch item gone after cleanup: True
+
+==============================================================================
+VARIANT 2: BARE binaries with embedded __TEXT,__info_plist, Apple Development + full entitlements, NO profile
+==============================================================================
+expectation: killed at exec, as 1
+$ codesign -dvv --entitlements :- /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/build/v2-bare-devid-infoplist/kcproof-writer  (key lines)
+  Identifier=com.agenticdevelopmentstudio.stenographer.kcproof-writer
+  Format=Mach-O thin (arm64)
+  CodeDirectory v=20400 size=508 flags=0x0(none) hashes=4+7 location=embedded
+  Authority=Apple Development: Michael Fullerton (585UCD342S)
+  Info.plist entries=7
+  TeamIdentifier=K2NA732JAX
+  entitlements={'com.apple.application-identifier': 'K2NA732JAX.com.agenticdevelopmentstudio.stenographer', 'com.apple.developer.team-identifier': 'K2NA732JAX', 'keychain-access-groups': ['K2NA732JAX.com.agenticdevelopmentstudio.stenographer']}
+$ codesign -dvv --entitlements :- /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/build/v2-bare-devid-infoplist/kcproof-reader  (key lines)
+  Identifier=com.agenticdevelopmentstudio.stenographer.kcproof-reader
+  Format=Mach-O thin (arm64)
+  CodeDirectory v=20400 size=508 flags=0x0(none) hashes=4+7 location=embedded
+  Authority=Apple Development: Michael Fullerton (585UCD342S)
+  Info.plist entries=7
+  TeamIdentifier=K2NA732JAX
+  entitlements={'com.apple.application-identifier': 'K2NA732JAX.com.agenticdevelopmentstudio.stenographer', 'com.apple.developer.team-identifier': 'K2NA732JAX', 'keychain-access-groups': ['K2NA732JAX.com.agenticdevelopmentstudio.stenographer']}
+$ /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/build/v2-bare-devid-infoplist/kcproof-writer K2NA732JAX.com.agenticdevelopmentstudio.stenographer written-by-2-writer-103721
+  -> exit -9 (killed by signal 9 = SIGKILL)
+$ log show --style compact --start '2026-12-06 10:37:21' --predicate 'process == "amfid" OR process == "taskgated" OR process == "taskgated-helper" OR (process == "kernel" AND eventMessage CONTAINS "AMFI")'  | grep kcproof-writer  (first 6 lines)
+  2026-12-06 10:37:21.389 E  taskgated-helper[7931:3e62ee8] [com.apple.ManagedClient:ProvisioningProfiles] Disallowing com.agenticdevelopmentstudio.stenographer.kcproof-writer because no eligible provisioning profiles found
+  2026-12-06 10:37:21.389 Df amfid[586:3ed0ea5] /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/build/v2-bare-devid-infoplist/kcproof-writer not valid: Error Domain=AppleMobileFileIntegrityError Code=-413 "No matching profile found" UserInfo={NSURL=file:///Users/mfullerton/Development/projects/s
+  2026-12-06 10:37:21.389 Df kernel[0:3ed92f5] (AppleMobileFileIntegrity) AMFI: When validating /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/build/v2-bare-devid-infoplist/kcproof-writer:
+-- this variant's writer did not write; seeding with the known-good (bundled + profile) writer so the reader is still tested against a real item
+$ /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/build/v3a-bundle-profile/KCProofWriter.app/Contents/MacOS/kcproof-writer K2NA732JAX.com.agenticdevelopmentstudio.stenographer seeded-by-known-good-writer-for-2
+  writer: delete-leftover status=-25300 (The specified item could not be found in the keychain.)
+  writer: SecItemAdd status=0 (No error.)
+  -> exit 0
+$ /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/build/v2-bare-devid-infoplist/kcproof-reader read K2NA732JAX.com.agenticdevelopmentstudio.stenographer
+  -> exit -9 (killed by signal 9 = SIGKILL)
+$ log show --style compact --start '2026-12-06 10:37:22' --predicate 'process == "amfid" OR process == "taskgated" OR process == "taskgated-helper" OR (process == "kernel" AND eventMessage CONTAINS "AMFI")'  | grep kcproof-reader  (first 6 lines)
+  2026-12-06 10:37:22.693 E  taskgated-helper[7931:3e62ee8] [com.apple.ManagedClient:ProvisioningProfiles] Disallowing com.agenticdevelopmentstudio.stenographer.kcproof-reader because no eligible provisioning profiles found
+  2026-12-06 10:37:22.694 Df amfid[586:3ed0ea4] /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/build/v2-bare-devid-infoplist/kcproof-reader not valid: Error Domain=AppleMobileFileIntegrityError Code=-413 "No matching profile found" UserInfo={NSURL=file:///Users/mfullerton/Development/projects/s
+  2026-12-06 10:37:22.694 Df kernel[0:3eda479] (AppleMobileFileIntegrity) AMFI: When validating /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/build/v2-bare-devid-infoplist/kcproof-reader:
+-- cleanup (always)
+$ /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/build/v2-bare-devid-infoplist/kcproof-reader delete K2NA732JAX.com.agenticdevelopmentstudio.stenographer
+  -> exit -9 (killed by signal 9 = SIGKILL)
+$ /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/build/v3a-bundle-profile/KCProofReader.app/Contents/MacOS/kcproof-reader delete K2NA732JAX.com.agenticdevelopmentstudio.stenographer
+  reader: SecItemDelete status=0 (No error.)
+  -> exit 0
+$ /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/build/v3a-bundle-profile/KCProofReader.app/Contents/MacOS/kcproof-reader read K2NA732JAX.com.agenticdevelopmentstudio.stenographer
+  reader: SecItemCopyMatching status=-25300 (The specified item could not be found in the keychain.)
+  -> exit 3
+-- scratch item gone after cleanup: True
+
+==============================================================================
+VARIANT 5: BARE binaries, Apple Development + ONLY keychain-access-groups (no app id/team id), NO profile
+==============================================================================
+expectation: killed at exec, or -34018
+$ codesign -dvv --entitlements :- /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/build/v5-bare-devid-groups-only/kcproof-writer  (key lines)
+  Identifier=kcproof-writer
+  Format=Mach-O thin (arm64)
+  CodeDirectory v=20400 size=466 flags=0x0(none) hashes=4+7 location=embedded
+  Authority=Apple Development: Michael Fullerton (585UCD342S)
+  Info.plist=not bound
+  TeamIdentifier=K2NA732JAX
+  entitlements={'keychain-access-groups': ['K2NA732JAX.com.agenticdevelopmentstudio.stenographer']}
+$ codesign -dvv --entitlements :- /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/build/v5-bare-devid-groups-only/kcproof-reader  (key lines)
+  Identifier=kcproof-reader
+  Format=Mach-O thin (arm64)
+  CodeDirectory v=20400 size=466 flags=0x0(none) hashes=4+7 location=embedded
+  Authority=Apple Development: Michael Fullerton (585UCD342S)
+  Info.plist=not bound
+  TeamIdentifier=K2NA732JAX
+  entitlements={'keychain-access-groups': ['K2NA732JAX.com.agenticdevelopmentstudio.stenographer']}
+$ /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/build/v5-bare-devid-groups-only/kcproof-writer K2NA732JAX.com.agenticdevelopmentstudio.stenographer written-by-5-writer-103724
+  -> exit -9 (killed by signal 9 = SIGKILL)
+$ log show --style compact --start '2026-12-06 10:37:24' --predicate 'process == "amfid" OR process == "taskgated" OR process == "taskgated-helper" OR (process == "kernel" AND eventMessage CONTAINS "AMFI")'  | grep kcproof-writer  (first 6 lines)
+  2026-12-06 10:37:24.427 E  taskgated-helper[7931:3e62ee8] [com.apple.ManagedClient:ProvisioningProfiles] Disallowing kcproof-writer because no eligible provisioning profiles found
+  2026-12-06 10:37:24.427 Df amfid[586:3e95a37] /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/build/v5-bare-devid-groups-only/kcproof-writer not valid: Error Domain=AppleMobileFileIntegrityError Code=-413 "No matching profile found" UserInfo={NSURL=file:///Users/mfullerton/Development/projects
+  2026-12-06 10:37:24.427 Df kernel[0:3edbfc9] (AppleMobileFileIntegrity) AMFI: When validating /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/build/v5-bare-devid-groups-only/kcproof-writer:
+-- this variant's writer did not write; seeding with the known-good (bundled + profile) writer so the reader is still tested against a real item
+$ /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/build/v3a-bundle-profile/KCProofWriter.app/Contents/MacOS/kcproof-writer K2NA732JAX.com.agenticdevelopmentstudio.stenographer seeded-by-known-good-writer-for-5
+  writer: delete-leftover status=-25300 (The specified item could not be found in the keychain.)
+  writer: SecItemAdd status=0 (No error.)
+  -> exit 0
+$ /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/build/v5-bare-devid-groups-only/kcproof-reader read K2NA732JAX.com.agenticdevelopmentstudio.stenographer
+  -> exit -9 (killed by signal 9 = SIGKILL)
+$ log show --style compact --start '2026-12-06 10:37:25' --predicate 'process == "amfid" OR process == "taskgated" OR process == "taskgated-helper" OR (process == "kernel" AND eventMessage CONTAINS "AMFI")'  | grep kcproof-reader  (first 6 lines)
+  2026-12-06 10:37:25.539 E  taskgated-helper[7931:3e62ee8] [com.apple.ManagedClient:ProvisioningProfiles] Disallowing kcproof-reader because no eligible provisioning profiles found
+  2026-12-06 10:37:25.539 Df amfid[586:3ed0ea5] /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/build/v5-bare-devid-groups-only/kcproof-reader not valid: Error Domain=AppleMobileFileIntegrityError Code=-413 "No matching profile found" UserInfo={NSURL=file:///Users/mfullerton/Development/projects
+  2026-12-06 10:37:25.540 Df kernel[0:3edd556] (AppleMobileFileIntegrity) AMFI: When validating /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/build/v5-bare-devid-groups-only/kcproof-reader:
+-- cleanup (always)
+$ /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/build/v5-bare-devid-groups-only/kcproof-reader delete K2NA732JAX.com.agenticdevelopmentstudio.stenographer
+  -> exit -9 (killed by signal 9 = SIGKILL)
+$ /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/build/v3a-bundle-profile/KCProofReader.app/Contents/MacOS/kcproof-reader delete K2NA732JAX.com.agenticdevelopmentstudio.stenographer
+  reader: SecItemDelete status=0 (No error.)
+  -> exit 0
+$ /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/build/v3a-bundle-profile/KCProofReader.app/Contents/MacOS/kcproof-reader read K2NA732JAX.com.agenticdevelopmentstudio.stenographer
+  reader: SecItemCopyMatching status=-25300 (The specified item could not be found in the keychain.)
+  -> exit 3
+-- scratch item gone after cleanup: True
+
+==============================================================================
+VARIANT 4c: control: BARE binaries, Apple Development, NO entitlements
+==============================================================================
+expectation: -34018 errSecMissingEntitlement
+$ codesign -dvv --entitlements :- /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/build/v4c-bare-devid-noents/kcproof-writer  (key lines)
+  Identifier=kcproof-writer
+  Format=Mach-O thin (arm64)
+  CodeDirectory v=20400 size=306 flags=0x0(none) hashes=4+2 location=embedded
+  Authority=Apple Development: Michael Fullerton (585UCD342S)
+  Info.plist=not bound
+  TeamIdentifier=K2NA732JAX
+  entitlements=(none)
+$ codesign -dvv --entitlements :- /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/build/v4c-bare-devid-noents/kcproof-reader  (key lines)
+  Identifier=kcproof-reader
+  Format=Mach-O thin (arm64)
+  CodeDirectory v=20400 size=306 flags=0x0(none) hashes=4+2 location=embedded
+  Authority=Apple Development: Michael Fullerton (585UCD342S)
+  Info.plist=not bound
+  TeamIdentifier=K2NA732JAX
+  entitlements=(none)
+$ /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/build/v4c-bare-devid-noents/kcproof-writer K2NA732JAX.com.agenticdevelopmentstudio.stenographer written-by-4c-writer-103726
+  writer: delete-leftover status=-34018 (A required entitlement isn't present.)
+  writer: SecItemAdd status=-34018 (A required entitlement isn't present.)
+  -> exit 1
+-- this variant's writer did not write; seeding with the known-good (bundled + profile) writer so the reader is still tested against a real item
+$ /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/build/v3a-bundle-profile/KCProofWriter.app/Contents/MacOS/kcproof-writer K2NA732JAX.com.agenticdevelopmentstudio.stenographer seeded-by-known-good-writer-for-4c
+  writer: delete-leftover status=-25300 (The specified item could not be found in the keychain.)
+  writer: SecItemAdd status=0 (No error.)
+  -> exit 0
+$ /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/build/v4c-bare-devid-noents/kcproof-reader read K2NA732JAX.com.agenticdevelopmentstudio.stenographer
+  reader: SecItemCopyMatching status=-34018 (A required entitlement isn't present.)
+  -> exit 1
+-- cleanup (always)
+$ /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/build/v4c-bare-devid-noents/kcproof-reader delete K2NA732JAX.com.agenticdevelopmentstudio.stenographer
+  reader: SecItemDelete status=-34018 (A required entitlement isn't present.)
+  -> exit 1
+$ /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/build/v3a-bundle-profile/KCProofReader.app/Contents/MacOS/kcproof-reader delete K2NA732JAX.com.agenticdevelopmentstudio.stenographer
+  reader: SecItemDelete status=0 (No error.)
+  -> exit 0
+$ /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/build/v3a-bundle-profile/KCProofReader.app/Contents/MacOS/kcproof-reader read K2NA732JAX.com.agenticdevelopmentstudio.stenographer
+  reader: SecItemCopyMatching status=-25300 (The specified item could not be found in the keychain.)
+  -> exit 3
+-- scratch item gone after cleanup: True
+
+==============================================================================
+VARIANT 4a: control: BARE binaries, ad-hoc (codesign -s -) + full entitlements
+==============================================================================
+expectation: killed at exec or -34018
+$ codesign -dvv --entitlements :- /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/build/v4a-adhoc-ents/kcproof-writer  (key lines)
+  Identifier=kcproof-writer-5555494420e3fc3d9fce3d0fbbed5bae69214329
+  Format=Mach-O thin (arm64)
+  CodeDirectory v=20400 size=496 flags=0x2(adhoc) hashes=4+7 location=embedded
+  Signature=adhoc
+  Info.plist=not bound
+  TeamIdentifier=not set
+  entitlements={'com.apple.application-identifier': 'K2NA732JAX.com.agenticdevelopmentstudio.stenographer', 'com.apple.developer.team-identifier': 'K2NA732JAX', 'keychain-access-groups': ['K2NA732JAX.com.agenticdevelopmentstudio.stenographer']}
+$ codesign -dvv --entitlements :- /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/build/v4a-adhoc-ents/kcproof-reader  (key lines)
+  Identifier=kcproof-reader-555549443c4d9f9c74743ebab91c4c6d32728e7e
+  Format=Mach-O thin (arm64)
+  CodeDirectory v=20400 size=496 flags=0x2(adhoc) hashes=4+7 location=embedded
+  Signature=adhoc
+  Info.plist=not bound
+  TeamIdentifier=not set
+  entitlements={'com.apple.application-identifier': 'K2NA732JAX.com.agenticdevelopmentstudio.stenographer', 'com.apple.developer.team-identifier': 'K2NA732JAX', 'keychain-access-groups': ['K2NA732JAX.com.agenticdevelopmentstudio.stenographer']}
+$ /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/build/v4a-adhoc-ents/kcproof-writer K2NA732JAX.com.agenticdevelopmentstudio.stenographer written-by-4a-writer-103727
+  -> exit -9 (killed by signal 9 = SIGKILL)
+$ log show --style compact --start '2026-12-06 10:37:27' --predicate 'process == "amfid" OR process == "taskgated" OR process == "taskgated-helper" OR (process == "kernel" AND eventMessage CONTAINS "AMFI")'  | grep kcproof-writer  (first 6 lines)
+  2026-12-06 10:37:27.453 Df kernel[0:3edf866] (AppleMobileFileIntegrity) AMFI: '/Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/build/v4a-adhoc-ents/kcproof-writer' is adhoc signed.
+  2026-12-06 10:37:27.454 Df amfid[586:3e95a37] /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/build/v4a-adhoc-ents/kcproof-writer not valid: Error Domain=AppleMobileFileIntegrityError Code=-424 "The file is adhoc signed but contains restricted entitlements" UserInfo={NSURL=file:///Users/mfulle
+  2026-12-06 10:37:27.454 Df kernel[0:3edf866] (AppleMobileFileIntegrity) AMFI: When validating /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/build/v4a-adhoc-ents/kcproof-writer:
+-- this variant's writer did not write; seeding with the known-good (bundled + profile) writer so the reader is still tested against a real item
+$ /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/build/v3a-bundle-profile/KCProofWriter.app/Contents/MacOS/kcproof-writer K2NA732JAX.com.agenticdevelopmentstudio.stenographer seeded-by-known-good-writer-for-4a
+  writer: delete-leftover status=-25300 (The specified item could not be found in the keychain.)
+  writer: SecItemAdd status=0 (No error.)
+  -> exit 0
+$ /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/build/v4a-adhoc-ents/kcproof-reader read K2NA732JAX.com.agenticdevelopmentstudio.stenographer
+  -> exit -9 (killed by signal 9 = SIGKILL)
+$ log show --style compact --start '2026-12-06 10:37:28' --predicate 'process == "amfid" OR process == "taskgated" OR process == "taskgated-helper" OR (process == "kernel" AND eventMessage CONTAINS "AMFI")'  | grep kcproof-reader  (first 6 lines)
+  2026-12-06 10:37:28.803 Df kernel[0:3ee0e37] (AppleMobileFileIntegrity) AMFI: '/Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/build/v4a-adhoc-ents/kcproof-reader' is adhoc signed.
+  2026-12-06 10:37:28.804 Df amfid[586:3ed0ea5] /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/build/v4a-adhoc-ents/kcproof-reader not valid: Error Domain=AppleMobileFileIntegrityError Code=-424 "The file is adhoc signed but contains restricted entitlements" UserInfo={NSURL=file:///Users/mfulle
+  2026-12-06 10:37:28.804 Df kernel[0:3ee0e37] (AppleMobileFileIntegrity) AMFI: When validating /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/build/v4a-adhoc-ents/kcproof-reader:
+-- cleanup (always)
+$ /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/build/v4a-adhoc-ents/kcproof-reader delete K2NA732JAX.com.agenticdevelopmentstudio.stenographer
+  -> exit -9 (killed by signal 9 = SIGKILL)
+$ /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/build/v3a-bundle-profile/KCProofReader.app/Contents/MacOS/kcproof-reader delete K2NA732JAX.com.agenticdevelopmentstudio.stenographer
+  reader: SecItemDelete status=0 (No error.)
+  -> exit 0
+$ /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/build/v3a-bundle-profile/KCProofReader.app/Contents/MacOS/kcproof-reader read K2NA732JAX.com.agenticdevelopmentstudio.stenographer
+  reader: SecItemCopyMatching status=-25300 (The specified item could not be found in the keychain.)
+  -> exit 3
+-- scratch item gone after cleanup: True
+
+==============================================================================
+VARIANT 4b: control: BARE binaries as swiftc left them (linker-signed ad-hoc, no entitlements)
+==============================================================================
+expectation: -34018 errSecMissingEntitlement
+$ codesign -dvv --entitlements :- /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/build/v4b-linker-signed/kcproof-writer  (key lines)
+  Identifier=kcproof-writer
+  Format=Mach-O thin (arm64)
+  CodeDirectory v=20400 size=583 flags=0x20002(adhoc,linker-signed) hashes=15+0 location=embedded
+  Signature=adhoc
+  Info.plist=not bound
+  TeamIdentifier=not set
+  entitlements=(none)
+$ codesign -dvv --entitlements :- /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/build/v4b-linker-signed/kcproof-reader  (key lines)
+  Identifier=kcproof-reader
+  Format=Mach-O thin (arm64)
+  CodeDirectory v=20400 size=583 flags=0x20002(adhoc,linker-signed) hashes=15+0 location=embedded
+  Signature=adhoc
+  Info.plist=not bound
+  TeamIdentifier=not set
+  entitlements=(none)
+$ /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/build/v4b-linker-signed/kcproof-writer K2NA732JAX.com.agenticdevelopmentstudio.stenographer written-by-4b-writer-103729
+  writer: delete-leftover status=-34018 (A required entitlement isn't present.)
+  writer: SecItemAdd status=-34018 (A required entitlement isn't present.)
+  -> exit 1
+-- this variant's writer did not write; seeding with the known-good (bundled + profile) writer so the reader is still tested against a real item
+$ /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/build/v3a-bundle-profile/KCProofWriter.app/Contents/MacOS/kcproof-writer K2NA732JAX.com.agenticdevelopmentstudio.stenographer seeded-by-known-good-writer-for-4b
+  writer: delete-leftover status=-25300 (The specified item could not be found in the keychain.)
+  writer: SecItemAdd status=0 (No error.)
+  -> exit 0
+$ /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/build/v4b-linker-signed/kcproof-reader read K2NA732JAX.com.agenticdevelopmentstudio.stenographer
+  reader: SecItemCopyMatching status=-34018 (A required entitlement isn't present.)
+  -> exit 1
+-- cleanup (always)
+$ /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/build/v4b-linker-signed/kcproof-reader delete K2NA732JAX.com.agenticdevelopmentstudio.stenographer
+  reader: SecItemDelete status=-34018 (A required entitlement isn't present.)
+  -> exit 1
+$ /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/build/v3a-bundle-profile/KCProofReader.app/Contents/MacOS/kcproof-reader delete K2NA732JAX.com.agenticdevelopmentstudio.stenographer
+  reader: SecItemDelete status=0 (No error.)
+  -> exit 0
+$ /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/build/v3a-bundle-profile/KCProofReader.app/Contents/MacOS/kcproof-reader read K2NA732JAX.com.agenticdevelopmentstudio.stenographer
+  reader: SecItemCopyMatching status=-25300 (The specified item could not be found in the keychain.)
+  -> exit 3
+-- scratch item gone after cleanup: True
+
+==============================================================================
+FINAL CHECK: scratch item gone (reader read -> -25300)
+==============================================================================
+$ /Users/mfullerton/Development/projects/shared/adhsdk/.claude/worktrees/claude-account-manager-phase-1/docs/planning/claude-account-manager-keychain-proof/build/v3a-bundle-profile/KCProofReader.app/Contents/MacOS/kcproof-reader read K2NA732JAX.com.agenticdevelopmentstudio.stenographer
+  reader: SecItemCopyMatching status=-25300 (The specified item could not be found in the keychain.)
+  -> exit 3
+scratch item gone: True
+
+==============================================================================
+SUMMARY
+==============================================================================
+[3a] WORKED: INSIDE A BUNDLE (comparison): each binary in its own minimal X.app/Contents/MacOS with embedded.provisionprofile (wildcard team profile), Apple Development + entitlements
+     writer: SecItemAdd status=0 (No error.)
+     reader: SecItemCopyMatching status=0 (No error.)  value=written-by-3a-writer-103714 agrp=K2NA732JAX.com.agenticdevelopmentstudio.stenographer
+     after cleanup: SecItemCopyMatching status=-25300 (The specified item could not be found in the keychain.)
+[3b] WORKED: bundled reader (3a) run through a symlink outside the bundle (like /usr/local/bin/steno -> Contents/Helpers/steno); writer = 3a writer
+     writer: SecItemAdd status=0 (No error.)
+     reader: SecItemCopyMatching status=0 (No error.)  value=written-by-3b-writer-103714 agrp=K2NA732JAX.com.agenticdevelopmentstudio.stenographer
+     after cleanup: SecItemCopyMatching status=-25300 (The specified item could not be found in the keychain.)
+[3c] failed: BARE binaries (no bundle), profile copied beside them as embedded.provisionprofile, Apple Development + entitlements
+     writer: SIGKILL at exec (exit 137)
+     seeded by known-good writer: SecItemAdd status=0 (No error.)
+     reader: SIGKILL at exec (exit 137)
+     after cleanup: SecItemCopyMatching status=-25300 (The specified item could not be found in the keychain.)
+[1] failed: BARE binaries, Apple Development + full entitlements, NO provisioning profile
+     writer: SIGKILL at exec (exit 137)
+     seeded by known-good writer: SecItemAdd status=0 (No error.)
+     reader: SIGKILL at exec (exit 137)
+     after cleanup: SecItemCopyMatching status=-25300 (The specified item could not be found in the keychain.)
+[2] failed: BARE binaries with embedded __TEXT,__info_plist, Apple Development + full entitlements, NO profile
+     writer: SIGKILL at exec (exit 137)
+     seeded by known-good writer: SecItemAdd status=0 (No error.)
+     reader: SIGKILL at exec (exit 137)
+     after cleanup: SecItemCopyMatching status=-25300 (The specified item could not be found in the keychain.)
+[5] failed: BARE binaries, Apple Development + ONLY keychain-access-groups (no app id/team id), NO profile
+     writer: SIGKILL at exec (exit 137)
+     seeded by known-good writer: SecItemAdd status=0 (No error.)
+     reader: SIGKILL at exec (exit 137)
+     after cleanup: SecItemCopyMatching status=-25300 (The specified item could not be found in the keychain.)
+[4c] failed: control: BARE binaries, Apple Development, NO entitlements
+     writer: SecItemAdd status=-34018 (A required entitlement isn't present.)
+     seeded by known-good writer: SecItemAdd status=0 (No error.)
+     reader: SecItemCopyMatching status=-34018 (A required entitlement isn't present.)
+     after cleanup: SecItemCopyMatching status=-25300 (The specified item could not be found in the keychain.)
+[4a] failed: control: BARE binaries, ad-hoc (codesign -s -) + full entitlements
+     writer: SIGKILL at exec (exit 137)
+     seeded by known-good writer: SecItemAdd status=0 (No error.)
+     reader: SIGKILL at exec (exit 137)
+     after cleanup: SecItemCopyMatching status=-25300 (The specified item could not be found in the keychain.)
+[4b] failed: control: BARE binaries as swiftc left them (linker-signed ad-hoc, no entitlements)
+     writer: SecItemAdd status=-34018 (A required entitlement isn't present.)
+     seeded by known-good writer: SecItemAdd status=0 (No error.)
+     reader: SecItemCopyMatching status=-34018 (A required entitlement isn't present.)
+     after cleanup: SecItemCopyMatching status=-25300 (The specified item could not be found in the keychain.)
