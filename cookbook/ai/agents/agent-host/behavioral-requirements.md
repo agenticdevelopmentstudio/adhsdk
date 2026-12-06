@@ -121,7 +121,7 @@
 - **event-cases**: `AgentEvent` MUST have the cases `textDelta`, `thinkingDelta`, `toolStarted`, `toolFinished`, `activity`, `usage`, `turnFinished` and `turnFailed`; `isTerminal` MUST be true only for `turnFinished` and `turnFailed`.
 - **event-wire-format**: An event MUST encode as flat JSON with snake_case keys and its case in `type` (`text_delta`, `thinking_delta`, `tool_started`, `tool_finished`, `activity`, `usage`, `turn_finished`, `turn_failed`): `text` for both delta cases, `call_id`/`tool`/`arguments` for `tool_started`, `call_id`/`tool`/`summary`/`error` for `tool_finished`, `id`/`at`/`agent_id`/`session_id`/`tool`/`arguments`/`reason`/`summary` for `activity`, the four `*_tokens` counts for `usage`, `stop_reason` for `turn_finished` and `message` for `turn_failed`; nil optional values MUST be omitted.
 - **event-unknown-type**: Decoding an event whose `type` is not one of the eight MUST throw a `DecodingError`; a missing `usage` count decodes as 0.
-- **envelope-wire-format**: An `AgentEnvelope` MUST encode as `session_id`, `seq` and `event`.
+- **envelope-wire-format**: An `AgentEnvelope` MUST encode as `session_id`, `seq` and `event`, plus `first_seq` only when it is set (a merged envelope); an envelope without it MUST NOT carry the key.
 - **message-storage**: A stored `AgentMessage` MUST carry its position `seq` from 0, the role's raw value, content, optional tool id, name, arguments (as a UTF-8 string, empty when not UTF-8) and error flag, and creation time; `chatMessage` MUST be nil for a role this build does not know, so history building skips it.
 
 ### Persistence
@@ -132,5 +132,5 @@
 - **store-delete-order**: `AgentStore.deleteSession` MUST delete the session's messages and then the session row; the tables declare no foreign key.
 - **store-append-needs-session**: `AgentStore.append` MUST throw `sessionNotFound` and store nothing when the session row does not exist, checked in the same write transaction, so no message outlives its session.
 - **persistence-durability**: Definitions, sessions and messages MUST survive a host restart because they live in the handed database; the running-turn map, the per-turn streams, the tails and the `seq` counters MUST NOT survive it.
-- **envelope-merge**: `AgentEnvelope.merging(_:_:)` MUST return one envelope when both are `text_delta`, or both `thinking_delta`, of the same session: the texts joined in order, with the later envelope's `seq`. It MUST return nil for any other pair, including a text and a thinking delta, a delta and any other event, and two envelopes of different sessions.
+- **envelope-merge**: `AgentEnvelope.merging(_:_:)` MUST return one envelope when both are `text_delta`, or both `thinking_delta`, of the same session: the texts joined in order, with the later envelope's `seq` and, as `firstSeq`, the earlier envelope's `firstSeq` or else its `seq`, so a merged envelope stands for the range `firstSeq...seq` and a client that checks `firstSeq ?? seq` against its last `seq` sees no false gap. It MUST return nil for any other pair, including a text and a thinking delta, a delta and any other event, and two envelopes of different sessions.
 

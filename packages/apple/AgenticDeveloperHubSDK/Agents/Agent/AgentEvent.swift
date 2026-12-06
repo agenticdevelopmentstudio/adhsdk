@@ -149,29 +149,38 @@ public enum AgentEvent: Codable, Sendable, Equatable {
 }
 
 /// An event in its session, numbered so a client can tell a gap or a repeat.
-/// Wire JSON: `{"session_id":"…","seq":3,"event":{"type":…}}`.
+/// Wire JSON: `{"session_id":"…","seq":3,"event":{"type":…}}`, plus
+/// `"first_seq"` on an envelope that carries several merged events.
 public struct AgentEnvelope: Codable, Sendable, Equatable {
     public var sessionId: UUID
     /// Increases by one per event within the host process's life of the session.
+    /// On a merged envelope, the last merged event's.
     public var seq: Int
+    /// The first merged event's `seq` when the envelope carries several
+    /// (`merging`), else nil: the envelope stands for `firstSeq...seq`, so a
+    /// client checks for a gap against `firstSeq ?? seq`.
+    public var firstSeq: Int?
     public var event: AgentEvent
 
-    public init(sessionId: UUID, seq: Int, event: AgentEvent) {
+    public init(sessionId: UUID, seq: Int, firstSeq: Int? = nil, event: AgentEvent) {
         self.sessionId = sessionId
         self.seq = seq
+        self.firstSeq = firstSeq
         self.event = event
     }
 
     private enum CodingKeys: String, CodingKey {
         case seq, event
         case sessionId = "session_id"
+        case firstSeq = "first_seq"
     }
 }
 
 extension AgentEnvelope {
     /// `next` folded into `last` when both are text deltas, or both thinking
-    /// deltas, of one session: the texts joined in order, with `next`'s `seq`.
-    /// Nil for anything else, so a tool call, usage or turn end is never
+    /// deltas, of one session: the texts joined in order, with `next`'s `seq`
+    /// and `last`'s first `seq` as `firstSeq`, so the numbering stays dense
+    /// for a client that checks for gaps. Nil for anything else, so a tool call, usage or turn end is never
     /// merged. A relay that batches a turn's events (an XPC push through a
     /// coalescing publisher) passes this as its merge, so a burst of tokens
     /// crosses as one event.
@@ -179,9 +188,11 @@ extension AgentEnvelope {
         guard last.sessionId == next.sessionId else { return nil }
         switch (last.event, next.event) {
         case let (.textDelta(first), .textDelta(second)):
-            return AgentEnvelope(sessionId: next.sessionId, seq: next.seq, event: .textDelta(first + second))
+            return AgentEnvelope(sessionId: next.sessionId, seq: next.seq, firstSeq: last.firstSeq ?? last.seq,
+                                 event: .textDelta(first + second))
         case let (.thinkingDelta(first), .thinkingDelta(second)):
-            return AgentEnvelope(sessionId: next.sessionId, seq: next.seq, event: .thinkingDelta(first + second))
+            return AgentEnvelope(sessionId: next.sessionId, seq: next.seq, firstSeq: last.firstSeq ?? last.seq,
+                                 event: .thinkingDelta(first + second))
         default:
             return nil
         }
