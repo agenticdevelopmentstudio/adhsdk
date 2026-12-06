@@ -25,6 +25,8 @@ final class FakeVault: ClaudeAccountVault, @unchecked Sendable {
     let log: FakeLog?
     /// When set, every call throws it.
     var failure: Error?
+    /// When set, `save` alone throws it (reads and deletes still work).
+    var saveFailure: Error?
 
     init(_ accounts: [ClaudeSavedAccount] = [], log: FakeLog? = nil) {
         self.log = log
@@ -52,7 +54,7 @@ final class FakeVault: ClaudeAccountVault, @unchecked Sendable {
     @discardableResult
     func save(_ account: ClaudeSavedAccount) async throws -> ClaudeKeychainLocation {
         log?.append("write \(account.itemKey)")
-        if let failure { throw failure }
+        if let failure = failure ?? saveFailure { throw failure }
         put(account)
         return ClaudeKeychainLocation.home(of: account.kind)
     }

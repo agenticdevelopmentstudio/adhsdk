@@ -220,6 +220,10 @@ public struct ClaudeAccountEngine: Sendable {
     /// lived token, and a login whose expiry is unknown, are returned as they
     /// are. A failed refresh leaves the record unchanged; a fresh pair is stored
     /// before the lock is released. The machine-wide login is never refreshed.
+    ///
+    /// A fresh pair is never dropped: the refresh already spent the old refresh
+    /// token, so when storing the new pair fails the error is logged and the
+    /// fresh pair is returned anyway, as ``switchTo(account:renew:)`` does.
     @discardableResult
     public func refresh(itemKey: String, ensuringLifetime lifetime: TimeInterval) async throws -> ClaudeSavedAccount {
         try await lock.withLock(timeout: lockTimeout) {
@@ -232,7 +236,14 @@ public struct ClaudeAccountEngine: Sendable {
             if Self.hasLifetime(oauth, lifetime, now: now()) { return account }
             if account.isLogin(of: liveLogin.identity()) { throw ClaudeAccountEngineError.machineLogin(itemKey) }
             account.oauth = try await refresher.refresh(oauth, now: now())
-            try await vault.save(account)
+            do {
+                try await vault.save(account)
+            } catch {
+                Self.logger.error("""
+                    accounts: refreshed \(itemKey, privacy: .public) but couldn't store it \
+                    (\(error.localizedDescription, privacy: .public)); returning it anyway
+                    """)
+            }
             return account
         }
     }

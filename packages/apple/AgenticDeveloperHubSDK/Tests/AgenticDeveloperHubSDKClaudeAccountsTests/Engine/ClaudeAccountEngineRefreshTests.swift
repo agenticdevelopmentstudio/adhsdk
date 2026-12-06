@@ -127,6 +127,23 @@ final class ClaudeAccountEngineRefreshTests: XCTestCase {
         XCTAssertEqual(vault.account(login.itemKey), login)
     }
 
+    func testFailedSaveAfterARefreshStillReturnsTheFreshPair() async throws {
+        let login = FakeAccounts.login("a@x.com", expiresIn: -60)
+        let vault = FakeVault([login])
+        vault.saveFailure = URLError(.cannotWriteToFile)
+        let refresher = FakeRefresher()
+
+        // The refresh spent the old refresh token; dropping the new pair would
+        // leave nothing that works.
+        let account = try await FakeAccounts.engine(vault: vault, refresher: refresher)
+            .refresh(itemKey: login.itemKey, ensuringLifetime: lifetime)
+
+        XCTAssertEqual(refresher.calls, 1)
+        XCTAssertEqual(account.oauth?.accessToken, "access-1")
+        XCTAssertEqual(account.oauth?.refreshToken, "refresh-1")
+        XCTAssertEqual(vault.account(login.itemKey), login, "the failed write left the record as it was")
+    }
+
     func testRenewedCredentialIsWrittenBeforeRelease() async throws {
         let login = FakeAccounts.login("a@x.com", expiresIn: -60)
         let log = FakeLog()
