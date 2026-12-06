@@ -2,11 +2,11 @@
 id: 87ca0139-6cd0-46dd-a9fb-40ad3406f175
 title: "Ecosystem Config"
 type: ingredient
-version: 2.4.1
+version: 3.0.0
 status: review
 language: en
 created: 2026-09-24
-modified: 2026-12-04
+modified: 2026-12-06
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -1053,6 +1053,7 @@ workspaces phase 4 design (D2), 2026-12-06.
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 3.0.0 | 2026-12-06 | Mike Fullerton | Sync tables have one route family, /v1/ecosystems/{id}/sync_tables: the family option and the console's Sync pane are gone (sync-tables-one-route, sync-tables-pane-ecosystem) |
 | 2.4.1 | 2026-12-04 | Mike Fullerton | Feature flag keys renamed to <general>-<specific> (backend migration 0346) |
 | 2.4.0 | 2026-12-03 | Mike Fullerton | Idle warmers: each topic's first read defined once in first-read.ts, shared by the pane and its warmer (warm-one-definition, warm-default-ecosystem, warm-never-throws) |
 | 2.3.1 | 2026-11-26 | Mike Fullerton | ProductSitePane replaces AdminSitePane; SettingRow is exported |
