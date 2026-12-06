@@ -987,6 +987,7 @@
 		2CB385365BFAD0F0ED480879 /* SemanticTokenHighlightProviderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = EBD0AB372CC72B735A2818F6 /* SemanticTokenHighlightProviderTests.swift */; };
 		2CB5B3FDD63A881CAD64DC54 /* HubError+Wrap.swift in Sources */ = {isa = PBXBuildFile; fileRef = F9149200D8232099C168A136 /* HubError+Wrap.swift */; };
 		2CC76318EDB0F18EFC553935 /* AIChatCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C08C5C456B3F6BF9A5596CB /* AIChatCoordinator.swift */; };
+		2CCE4041A21D6553F06B552E /* ExclusiveAccess.swift in Sources */ = {isa = PBXBuildFile; fileRef = 50E7D0C75FBBF0D46AA650C9 /* ExclusiveAccess.swift */; };
 		2CCE834AF74DF64FE2EC9AD5 /* NotificationStylesSettingsPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1C0B80BD05BE02BF23518F9 /* NotificationStylesSettingsPanel.swift */; };
 		2CD8BBF7B144EFB6B41934D4 /* BucketsModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 82B9AC7764021AE5C07CD8DC /* BucketsModels.swift */; };
 		2CE914A347AE35A195CB8C5D /* SceneLifecycleQueue.swift in Sources */ = {isa = PBXBuildFile; fileRef = 67286F557A6BA503B1485B1A /* SceneLifecycleQueue.swift */; };
@@ -24952,6 +24953,7 @@
 				97710D5ACF1F4965ED235A8F /* AgentHostTests.swift in Sources */,
 				7213C78854BA29A8BF14E0D2 /* AgentStoreTests.swift in Sources */,
 				28765778B9F73F326E16E7D5 /* AgentsTestSupport.swift in Sources */,
+				2CCE4041A21D6553F06B552E /* ExclusiveAccess.swift in Sources */,
 				2DD91E55E376452BAE8090E9 /* LocalChatSessionTests.swift in Sources */,
 				D0753A66DD51E1C7859BF1A7 /* ModelRegistryImportTests.swift in Sources */,
 				A4B2B5BBC4212B523D98FCAD /* ModelRegistryTests.swift in Sources */,
