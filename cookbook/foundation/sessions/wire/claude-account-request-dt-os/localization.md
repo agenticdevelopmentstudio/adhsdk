@@ -2,6 +2,7 @@
 | String Key | Default (en) | Context |
 |-----------|-------------|---------|
 | (none; literal) | The Stenographer app isn't running; only it can reach the saved accounts' keychain. | `ClaudeAccountRelay.noCustodianReason`, the refusal reason a user can see in `steno` output |
+| (none; literal) | Saved Claude accounts belong to the installed Stenographer; instance '<name>' has no access to them. Unset STENOGRAPHER_INSTANCE to use them. | `ClaudeAccountRelay.namedInstanceRefusal(instance:)`, the refusal a named instance shows in `steno claude` or `claude-accounts` output |
 | (none; literal) | Usable | `ClaudeTokenState.usable.title`, quota card or CLI line |
 | (none; literal) | Refreshed | `ClaudeTokenState.refreshed.title` |
 | (none; literal) | Expired | `ClaudeTokenState.expired.title` |

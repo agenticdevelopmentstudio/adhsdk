@@ -1,0 +1,177 @@
+import AgenticDeveloperHubSDKClaudeAccounts
+import AgenticDeveloperHubSDKCore
+import Foundation
+
+/// Answers every account request from the engine in this process: no daemon,
+/// no app. `claude-accounts` runs on it.
+///
+/// The wording is the custodian's (the app's answer to a relayed request) for
+/// the keychain operations and the daemon's for `token`, with the program's
+/// name where theirs named the host app's, so the same command reads the same
+/// whichever transport it runs on. What it cannot give is what only a daemon
+/// measures: `usage` carries no quota readings.
+public struct ClaudeInProcessTransport: ClaudeAccountsTransport {
+    public let engine: ClaudeAccountEngine
+    public let program: ClaudeCommandProgram
+
+    public init(engine: ClaudeAccountEngine = ClaudeAccountEngine(), program: ClaudeCommandProgram = .claudeAccounts) {
+        self.engine = engine
+        self.program = program
+    }
+
+    /// The caller trust `usage` reports: there is no boundary to judge.
+    public static let callerTrust = "in-process"
+
+    /// A request still in its wire form, decoded with `decoder` first.
+    public func send(
+        encoded body: Data, using decoder: JSONDecoder
+    ) async -> Result<Sessions.ClaudeAccountResponseDTO, ClaudeAccountsTransportError> {
+        guard let request = try? decoder.decode(Sessions.ClaudeAccountRequestDTO.self, from: body) else {
+            return .failure(.refused("The request didn't decode — is the caller older or newer than this library?"))
+        }
+        return await send(request)
+    }
+
+    public func send(
+        _ request: Sessions.ClaudeAccountRequestDTO
+    ) async -> Result<Sessions.ClaudeAccountResponseDTO, ClaudeAccountsTransportError> {
+        do {
+            switch request.operation {
+            case .saved: return .success(.init(saved: try await engine.listing().accounts.map(Self.summary)))
+            case .switchLogin: return try await switchLogin(request)
+            case .saveToken: return try await saveToken(request)
+            case .saveLogin: return try await saveLogin()
+            case .forget: return try await forget(request)
+            case .token: return await token(request)
+            case .usage: return .success(try await usage())
+            case .refresh: return try await refresh(request)
+            }
+        } catch {
+            return .failure(.refused(error.localizedDescription))
+        }
+    }
+
+    // MARK: - Operations
+
+    private func switchLogin(
+        _ request: Sessions.ClaudeAccountRequestDTO
+    ) async throws -> Result<Sessions.ClaudeAccountResponseDTO, ClaudeAccountsTransportError> {
+        guard let name = request.account else { return .failure(.refused("No account named.")) }
+        // Already current is the same success: the account asked for is the login.
+        try await engine.switchTo(account: name)
+        return .success(.init(message: "Claude Code is now logged in as \(name)."))
+    }
+
+    private func saveToken(
+        _ request: Sessions.ClaudeAccountRequestDTO
+    ) async throws -> Result<Sessions.ClaudeAccountResponseDTO, ClaudeAccountsTransportError> {
+        guard let name = request.account, let token = request.token, !token.isEmpty else {
+            return .failure(.refused("Saving a token needs an account name and a token."))
+        }
+        try await engine.saveToken(name: name, token: token)
+        return .success(.init(message: "Saved a setup token for \(name)."))
+    }
+
+    private func saveLogin() async throws -> Result<Sessions.ClaudeAccountResponseDTO, ClaudeAccountsTransportError> {
+        try await engine.saveLogin()
+        let email = engine.liveLogin.identity().email
+        return .success(.init(message: "Saved the machine-wide login\(email.isEmpty ? "" : " (\(email))")."))
+    }
+
+    private func forget(
+        _ request: Sessions.ClaudeAccountRequestDTO
+    ) async throws -> Result<Sessions.ClaudeAccountResponseDTO, ClaudeAccountsTransportError> {
+        guard let name = request.account else { return .failure(.refused("No account named.")) }
+        // One per item key: the same item in both keychain locations is one
+        // account, and forgetting it deletes both copies.
+        var seen = Set<String>()
+        let matches = try await engine.listing().accounts.filter {
+            $0.name == name && (request.credentialKind == nil || $0.kind.rawValue == request.credentialKind)
+                && seen.insert($0.itemKey).inserted
+        }
+        guard let record = matches.first else {
+            // The command resolved the name against the saved accounts first,
+            // so a name that is gone now was forgotten by an earlier delivery.
+            return .success(.init(message: "\(name) is already forgotten."))
+        }
+        guard matches.count == 1 else {
+            return .failure(.refused(
+                "\(name) has both a login and a setup token saved — say which: --login or --token."))
+        }
+        try await engine.forget(itemKey: record.itemKey)
+        return .success(.init(message: "Forgot \(record.itemKey)."))
+    }
+
+    private func token(
+        _ request: Sessions.ClaudeAccountRequestDTO
+    ) async -> Result<Sessions.ClaudeAccountResponseDTO, ClaudeAccountsTransportError> {
+        guard let itemKey = request.itemKey else { return .failure(.refused("No saved credential named.")) }
+        let floor = request.minimumLifetime ?? 0
+        switch await engine.token(itemKey: itemKey, minimumLifetime: floor) {
+        case .token(let token):
+            return .success(.init(token: token))
+        case .machineLogin:
+            return .failure(.refused(machineLoginReason(itemKey)))
+        case .unavailable:
+            let minutes = Int((floor / 60).rounded())
+            return .failure(.refused("""
+                \(itemKey) has no token with \(minutes) minutes of life left, and refreshing it failed — \
+                see `\(program.invocation("usage"))` for its state.
+                """))
+        }
+    }
+
+    private func usage() async throws -> Sessions.ClaudeAccountResponseDTO {
+        let now = engine.now().timeIntervalSince1970
+        let tokens = try await engine.listing().accounts.map { record in
+            Self.tokenStatus(record, now: now)
+        }
+        return .init(
+            accounts: Sessions.ClaudeAccountsDTO(tokens: tokens, quotas: [], measuredAt: nil),
+            custodianConnected: true, callerTrust: Self.callerTrust)
+    }
+
+    private func refresh(
+        _ request: Sessions.ClaudeAccountRequestDTO
+    ) async throws -> Result<Sessions.ClaudeAccountResponseDTO, ClaudeAccountsTransportError> {
+        guard let itemKey = request.itemKey else { return .failure(.refused("No saved credential named.")) }
+        try await engine.refresh(itemKey: itemKey, ensuringLifetime: request.minimumLifetime ?? 0)
+        return .success(.init(message: "Refreshed \(itemKey)."))
+    }
+
+    // MARK: - Shapes
+
+    /// The daemon's sentence for the machine-wide login, with this program's name.
+    func machineLoginReason(_ itemKey: String) -> String {
+        """
+        \(itemKey) is the machine-wide login — Claude Code refreshes it, so a terminal can't be pinned \
+        to it. Every terminal without a pin already uses it; `\(program.invocation("clear"))` removes a pin, \
+        or save a setup token for the account (`\(program.invocation("save"))`) to pin that instead.
+        """
+    }
+
+    /// One saved record as the custodian lists it, field for field.
+    static func summary(_ record: ClaudeAccountRecord) -> Sessions.ClaudeSavedAccountSummaryDTO {
+        Sessions.ClaudeSavedAccountSummaryDTO(
+            name: record.name, credentialKind: record.kind.rawValue, itemKey: record.itemKey,
+            addedAt: record.addedAt, expiresAt: record.expiresAt,
+            refreshExpiresAt: record.refreshExpiresAt, isCurrentLogin: record.isCurrentLogin,
+            location: record.location.rawValue)
+    }
+
+    /// A saved record's token state, judged from the record alone: a setup
+    /// token or an unknown expiry is `unknown`, a past expiry `expired`, the
+    /// rest `usable` with the seconds they have left.
+    static func tokenStatus(_ record: ClaudeAccountRecord, now: Double) -> Sessions.ClaudeAccountTokenStatusDTO {
+        let base = (account: record.name, kind: record.kind.rawValue, itemKey: record.itemKey)
+        guard record.kind == .oauth, let expiry = record.expiresAt else {
+            return .init(account: base.account, credentialKind: base.kind, itemKey: base.itemKey, state: .unknown,
+                         expiresAt: record.expiresAt, refreshExpiresAt: record.refreshExpiresAt)
+        }
+        let left = expiry - now
+        return .init(
+            account: base.account, credentialKind: base.kind, itemKey: base.itemKey,
+            state: left > 0 ? .usable : .expired, expiresAt: expiry, refreshExpiresAt: record.refreshExpiresAt,
+            secondsRemaining: left > 0 ? left : nil)
+    }
+}

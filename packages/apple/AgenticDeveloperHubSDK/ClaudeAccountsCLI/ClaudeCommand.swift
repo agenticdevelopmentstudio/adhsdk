@@ -1,0 +1,475 @@
+import AgenticDeveloperHubSDKClaudeAccounts
+import AgenticDeveloperHubSDKCore
+import Foundation
+
+/// The account command — saved Claude accounts from the terminal: quota,
+/// which account this terminal bills, pinning a terminal to an account, and the
+/// machine-wide switch. A host app runs it as a subcommand of its own CLI;
+/// `claude-accounts` runs it on its own.
+///
+/// This file is the command surface only. Where the answers come from is the
+/// caller's ``ClaudeAccountsTransport``: a host app's daemon (which relays
+/// keychain work to its app), or ``ClaudeInProcessTransport``, the engine in
+/// this process.
+public enum ClaudeCommand {
+
+    /// A token handed to a terminal must outlive the commands typed in it for a
+    /// while: a login with minutes left would pin a terminal that stops working
+    /// before the first reply.
+    public static let terminalTokenLifetime: TimeInterval = 30 * 60
+
+    /// The help `program` prints. The wording with an app is the host CLI's,
+    /// unchanged; without one the lines about the app and its menu go.
+    public static func helpText(for program: ClaudeCommandProgram) -> String {
+        let list = program.appName.map { "saved accounts, as the \($0) app lists them" }
+            ?? "saved accounts, and which keychain holds each"
+        let switchLine = program.appName == nil
+            ? "make <name> the machine-wide login"
+            : "make <name> the machine-wide login, as the Auth menu does"
+        let doctor = program.appName == nil
+            ? "check the saved accounts and this shell"
+            : "check the daemon, the app and this shell"
+        return """
+            usage: \(program.name) [command]
+
+              usage [name] [--json] [--loop] [--remeasure]
+                                      quota and token state of every saved account (the default)
+              list [--json]           \(list)
+              which                   the account this terminal bills
+              use [name] [--login|--token]
+                                      pin THIS terminal to an account (needs shell-init)
+              clear                   unpin this terminal (needs shell-init)
+              <name> [args…]          run claude once as <name>
+              token [name] [--login|--token]
+                                      print a saved account's token
+              save <name>             save a `claude setup-token` token (stdin, or prompted)
+              save-login              save the machine-wide login
+              switch <name>           \(switchLine)
+              forget <name> [--login|--token]
+                                      drop a saved credential
+              doctor                  \(doctor)
+              shell-init              print the shell function `use`/`clear` need:
+                                        eval "$(\(program.invocation("shell-init")))"
+
+            👈 this terminal's account   🔑 the machine-wide login
+
+            """
+    }
+}
+
+/// One invocation of the account command.
+public struct ClaudeCommandRun: Sendable {
+    let program: ClaudeCommandProgram
+    let transport: any ClaudeAccountsTransport
+    let terminal: any ClaudeTerminal
+    let stdout: ClaudeOutput
+    let stderr: ClaudeOutput
+    let now: @Sendable () -> Date
+    /// How long `usage --loop` waits between refreshes.
+    let loopInterval: Duration
+
+    /// Runs `arguments` (everything after the program's own name) and returns
+    /// the exit code. Never calls `exit`: the caller owns the process.
+    public static func run(
+        arguments: [String], program: ClaudeCommandProgram, transport: any ClaudeAccountsTransport,
+        terminal: any ClaudeTerminal, stdout: ClaudeOutput, stderr: ClaudeOutput,
+        now: @escaping @Sendable () -> Date = { Date() }, loopInterval: Duration = .seconds(60)
+    ) async -> Int32 {
+        await ClaudeCommandRun(
+            program: program, transport: transport, terminal: terminal, stdout: stdout, stderr: stderr,
+            now: now, loopInterval: loopInterval
+        ).run(arguments)
+    }
+
+    func run(_ args: [String]) async -> Int32 {
+        guard let sub = args.first else { return await usage([]) }
+        let rest = Array(args.dropFirst())
+        switch sub {
+        case "usage": return await usage(rest)
+        case "list": return await list(rest)
+        case "which": return which()
+        case "use": return await use(rest)
+        case "clear": return clear()
+        case "token": return await token(rest)
+        case "save": return await save(rest)
+        case "save-login": return await write(Sessions.ClaudeAccountRequestDTO(operation: .saveLogin))
+        case "switch": return await switchLogin(rest)
+        case "forget": return await forget(rest)
+        case "doctor": return await doctor()
+        case "shell-init":
+            stdout.write(ClaudeShellInit.script(for: program))
+            return 0
+        case "help", "--help", "-h":
+            stdout.write(ClaudeCommand.helpText(for: program))
+            return 0
+        default:
+            if sub.hasPrefix("-") { return usageError("unknown option \(sub)") }
+            return await launch(sub, arguments: rest)
+        }
+    }
+
+    // MARK: - Reads
+
+    private func usage(_ args: [String]) async -> Int32 {
+        let loop = args.contains("--loop")
+        var remeasure = args.contains("--remeasure")
+        let name = positional(args)
+        repeat {
+            guard let accounts = await fetchAccounts(remeasure: remeasure) else {
+                // A loop outlives a daemon restart: the reason is printed, and
+                // the next tick asks again.
+                guard loop else { return 1 }
+                try? await Task.sleep(for: loopInterval)
+                continue
+            }
+            remeasure = false
+            var shown = accounts
+            if let name {
+                let ref: ClaudeCredentialRef
+                let refs = ClaudeAccountsPresentation.refs(from: accounts)
+                switch ClaudeAccountsPresentation.resolve(name, among: refs) {
+                case .success(let hit): ref = hit
+                case .failure(let failure): return fail(failure)
+                }
+                shown = Sessions.ClaudeAccountsDTO(
+                    tokens: accounts.tokens.filter { $0.account == ref.account },
+                    quotas: accounts.quotas.filter { $0.account == ref.account },
+                    measuredAt: accounts.measuredAt)
+            }
+            if wantsJSON(args) {
+                printJSONData(shown, to: stdout)
+            } else {
+                if loop { stdout.write("\u{1B}[H\u{1B}[2J") }
+                stdout.write(ClaudeAccountsPresentation.usageTable(
+                    shown, terminalAccount: terminalAccount(), machineLogin: terminal.machineLogin, now: now(),
+                    program: program))
+            }
+            if loop { try? await Task.sleep(for: loopInterval) }
+        } while loop && !Task.isCancelled
+        return 0
+    }
+
+    private func list(_ args: [String]) async -> Int32 {
+        guard let saved = await fetchSaved() else { return 1 }
+        if wantsJSON(args) {
+            printJSONData(saved, to: stdout)
+        } else {
+            stdout.write(ClaudeAccountsPresentation.savedTable(
+                saved, terminalAccount: terminalAccount(), machineLogin: terminal.machineLogin, now: now()))
+        }
+        return 0
+    }
+
+    private func which() -> Int32 {
+        if let token = terminal.pinnedToken {
+            let name = terminal.accountName(forToken: token)
+            stdout.write(name.isEmpty
+                ? "👈 this terminal: a token no saved account recognizes\n"
+                : "👈 this terminal: \(name)\n")
+            return 0
+        }
+        let login = terminal.machineLogin
+        stdout.write(login.isEmpty
+            ? "Not logged in — no terminal token and no machine-wide login.\n"
+            : "🔑 the machine-wide login: \(login)\n")
+        return 0
+    }
+
+    // MARK: - Per-terminal accounts
+
+    /// Prints the token for the shell wrapper to export. Without the wrapper
+    /// there is nobody to export it, so it says how to load one instead of
+    /// writing a secret to the screen.
+    private func use(_ args: [String]) async -> Int32 {
+        guard !terminal.stdoutIsTTY else {
+            let loading = program.appName.map {
+                "\($0)\nadds it to ~/.zshrc when it installs \(program.shellFunction), "
+                    + "so a new terminal has it; to load it here, run"
+            } ?? "To load it\nhere, run"
+            stderr.write("""
+                `\(program.invocation("use"))` sets this terminal's account through a shell function. \(loading)
+                  eval "$(\(program.invocation("shell-init")))"
+                then run `\(program.invocation("use"))` again.
+
+                """)
+            return 2
+        }
+        return await printToken(args, confirming: false)
+    }
+
+    private func clear() -> Int32 {
+        stderr.write("""
+            `\(program.invocation("clear"))` unpins this terminal through a shell function. Load it with
+              eval "$(\(program.invocation("shell-init")))"
+            or run: unset CLAUDE_CODE_OAUTH_TOKEN
+
+            """)
+        return 2
+    }
+
+    /// Asks first: `use` is a pin the user typed, but `token` puts a secret
+    /// wherever stdout goes.
+    private func token(_ args: [String]) async -> Int32 {
+        await printToken(args, confirming: true)
+    }
+
+    private func launch(_ name: String, arguments: [String]) async -> Int32 {
+        guard requireTerminal("run claude as a saved account") else { return 1 }
+        guard let accounts = await fetchAccounts(remeasure: false) else { return 1 }
+        let refs = ClaudeAccountsPresentation.refs(from: accounts)
+        let ref: ClaudeCredentialRef
+        switch ClaudeAccountsPresentation.resolve(name, among: refs) {
+        case .success(let hit): ref = hit
+        case .failure(let failure):
+            // A name that matches some account is a name, badly aimed — say
+            // which; one that matches none is most likely a mistyped command.
+            guard refs.contains(where: { $0.account.localizedCaseInsensitiveContains(name) }) else {
+                return usageError("unknown command or account \"\(name)\"")
+            }
+            return fail(failure)
+        }
+        guard let token = await fetchToken(ref) else { return 1 }
+        stderr.write("Running claude as \(ref.account) (\(ref.kindTitle)).\n")
+        stderr.write(terminal.execClaude(token: token, arguments: arguments) + "\n")
+        return 1
+    }
+
+    /// `use` and `token`: a saved account's token on stdout. Only for a person
+    /// at a terminal — the daemon trusts every caller, so without this any
+    /// process running as the user could collect every saved account's token.
+    private func printToken(_ args: [String], confirming: Bool) async -> Int32 {
+        guard requireTerminal("hand out a saved account's token") else { return 1 }
+        guard let filter = kindFlag(args) else { return 2 }
+        guard let ref = await pick(positional(args), kind: filter.kind) else { return 1 }
+        if confirming,
+           !terminal.confirm(prompt: "Print the \(ref.kindTitle.lowercased()) token for \(ref.account)?") {
+            stderr.write("Not printed.\n")
+            return 1
+        }
+        guard let token = await fetchToken(ref) else { return 1 }
+        stdout.write(token + "\n")
+        return 0
+    }
+
+    private func requireTerminal(_ what: String) -> Bool {
+        guard terminal.hasControllingTerminal else {
+            stderr.write("\(program.name) will only \(what) for someone at a terminal, and this has none.\n")
+            return false
+        }
+        return true
+    }
+
+    // MARK: - Writes
+
+    private func save(_ args: [String]) async -> Int32 {
+        guard let name = positional(args) else { return usageError("usage: \(program.invocation("save <name>"))") }
+        let token = terminal.stdinIsTTY
+            ? terminal.readSecret(prompt: "Paste the `claude setup-token` token for \(name): ")
+            : terminal.readStdin()
+        guard let token, !token.isEmpty else {
+            stderr.write("No token given.\n")
+            return 1
+        }
+        return await write(Sessions.ClaudeAccountRequestDTO(operation: .saveToken, account: name, token: token))
+    }
+
+    private func switchLogin(_ args: [String]) async -> Int32 {
+        guard let name = positional(args) else { return usageError("usage: \(program.invocation("switch <name>"))") }
+        guard let saved = await fetchSaved() else { return 1 }
+        // Only logins can be switched to, so only logins are candidates: a
+        // setup-token account sharing the typed fragment isn't an ambiguity.
+        let logins = ClaudeAccountsPresentation.refs(from: saved)
+            .filter { $0.credentialKind == ClaudeCredentialKind.oauth.rawValue }
+        switch ClaudeAccountsPresentation.resolve(name, among: logins, kind: .oauth) {
+        case .success(let ref):
+            return await write(Sessions.ClaudeAccountRequestDTO(operation: .switchLogin, account: ref.account))
+        case .failure(let failure): return fail(failure)
+        }
+    }
+
+    private func forget(_ args: [String]) async -> Int32 {
+        guard let name = positional(args) else {
+            return usageError("usage: \(program.invocation("forget <name> [--login|--token]"))")
+        }
+        guard let filter = kindFlag(args) else { return 2 }
+        guard let saved = await fetchSaved() else { return 1 }
+        switch ClaudeAccountsPresentation.resolve(name, among: ClaudeAccountsPresentation.refs(from: saved)) {
+        case .success(let ref):
+            // Forgetting deletes the keychain item, so a name found by a
+            // fragment is shown and confirmed rather than taken on trust.
+            if ref.account != name,
+               !terminal.confirm(prompt: "Forget \(ref.account)? It can't be undone.") {
+                stderr.write("Nothing forgotten — give the full name to forget without asking.\n")
+                return 1
+            }
+            // The app refuses an ambiguous forget; the kind is passed only when
+            // the user named one, so "which one?" is its question, not a guess.
+            return await write(Sessions.ClaudeAccountRequestDTO(
+                operation: .forget, account: ref.account, credentialKind: filter.kind?.rawValue))
+        case .failure(let failure):
+            return fail(failure)
+        }
+    }
+
+    private func write(_ request: Sessions.ClaudeAccountRequestDTO) async -> Int32 {
+        switch await transport.send(request) {
+        case .success(let response):
+            stdout.write((response.message ?? "Done.") + "\n")
+            return 0
+        case .failure(let failure):
+            return fail(failure)
+        }
+    }
+
+    // MARK: - doctor
+
+    private func doctor() async -> Int32 {
+        var healthy = true
+        func line(_ passed: Bool, _ text: String) {
+            stdout.write("\(passed ? "✓" : "✗") \(text)\n")
+            if !passed { healthy = false }
+        }
+        switch await transport.send(Sessions.ClaudeAccountRequestDTO(operation: .usage)) {
+        case .success(let response):
+            let count = response.accounts?.tokens.count ?? 0
+            let credentials = "\(count) saved credential\(count == 1 ? "" : "s")"
+            if let app = program.appName {
+                line(true, "daemon answers")
+                let trust = response.callerTrust ?? "unknown"
+                line(trust != "rejected", "the daemon trusts this \(program.shellFunction) (\(trust))")
+                line(response.custodianConnected == true,
+                     response.custodianConnected == true
+                        ? "the \(app) app is connected to switch, save and forget"
+                        : "the \(app) app isn't connected — switch, save and forget will launch it")
+                line(count > 0, "\(credentials) held by the daemon")
+            } else {
+                // In-process: no daemon to trust this caller and no app to
+                // connect, so the only question is whether the accounts read.
+                line(true, "the saved accounts answer")
+                line(count > 0, credentials)
+            }
+        case .failure(let failure):
+            line(false, failure.message)
+        }
+        line(terminal.hasShellWrapper,
+             terminal.hasShellWrapper
+                ? "shell-init is loaded — `use` and `clear` work here"
+                : "shell-init isn't loaded — open a new terminal, or run "
+                    + "eval \"$(\(program.invocation("shell-init")))\"")
+        let account = terminalAccount()
+        let pinned = terminal.pinnedToken != nil
+        let pinnedTo = account.isEmpty ? "an unrecognized token" : account
+        stdout.write("  this terminal: \(pinned ? pinnedTo : "not pinned")\n")
+        let login = terminal.machineLogin
+        stdout.write("  machine-wide login: \(login.isEmpty ? "none" : login)\n")
+        return healthy ? 0 : 1
+    }
+
+    // MARK: - Fetching
+
+    private func fetchAccounts(remeasure: Bool) async -> Sessions.ClaudeAccountsDTO? {
+        switch await transport.send(Sessions.ClaudeAccountRequestDTO(operation: .usage,
+            remeasure: remeasure ? true : nil)) {
+        case .success(let response):
+            guard let accounts = response.accounts else {
+                stderr.write("\(program.answerer) sent no accounts.\n")
+                return nil
+            }
+            return accounts
+        case .failure(let failure):
+            _ = fail(failure)
+            return nil
+        }
+    }
+
+    private func fetchSaved() async -> [Sessions.ClaudeSavedAccountSummaryDTO]? {
+        switch await transport.send(Sessions.ClaudeAccountRequestDTO(operation: .saved)) {
+        case .success(let response): return response.saved ?? []
+        case .failure(let failure):
+            _ = fail(failure)
+            return nil
+        }
+    }
+
+    private func fetchToken(_ ref: ClaudeCredentialRef) async -> String? {
+        let request = Sessions.ClaudeAccountRequestDTO(
+            operation: .token, account: ref.account, credentialKind: ref.credentialKind, itemKey: ref.itemKey,
+            minimumLifetime: ClaudeCommand.terminalTokenLifetime)
+        switch await transport.send(request) {
+        case .success(let response):
+            guard let token = response.token, !token.isEmpty else {
+                stderr.write("\(program.answerer) sent no token for \(ref.account).\n")
+                return nil
+            }
+            return token
+        case .failure(let failure):
+            _ = fail(failure)
+            return nil
+        }
+    }
+
+    /// The named credential, or — with no name — one picked from a numbered
+    /// list typed at the terminal.
+    private func pick(_ typed: String?, kind: ClaudeCredentialKind?) async -> ClaudeCredentialRef? {
+        guard let accounts = await fetchAccounts(remeasure: false) else { return nil }
+        let refs = ClaudeAccountsPresentation.refs(from: accounts)
+        if let typed {
+            switch ClaudeAccountsPresentation.resolve(typed, among: refs, kind: kind) {
+            case .success(let ref): return ref
+            case .failure(let failure):
+                _ = fail(failure)
+                return nil
+            }
+        }
+        let choices = refs.filter { kind == nil || $0.credentialKind == kind?.rawValue }
+        guard !choices.isEmpty else {
+            stderr.write("No saved accounts to choose from.\n")
+            return nil
+        }
+        for (index, ref) in choices.enumerated() {
+            stderr.write("  \(index + 1)) \(ref.account) (\(ref.kindTitle))\n")
+        }
+        guard let answer = terminal.readLine(prompt: "Account [1-\(choices.count)]: "),
+              let number = Int(answer), choices.indices.contains(number - 1) else {
+            stderr.write("No account chosen.\n")
+            return nil
+        }
+        return choices[number - 1]
+    }
+
+    // MARK: - Helpers
+
+    private func terminalAccount() -> String {
+        terminal.pinnedToken.map(terminal.accountName(forToken:)) ?? ""
+    }
+
+    /// The first argument that isn't a flag.
+    private func positional(_ args: [String]) -> String? {
+        args.first { !$0.hasPrefix("-") }
+    }
+
+    /// The kind `--login`/`--token` named, `kind: nil` when neither; nil (after
+    /// saying why) when both.
+    private struct KindFilter { let kind: ClaudeCredentialKind? }
+
+    private func kindFlag(_ args: [String]) -> KindFilter? {
+        switch (args.contains("--login"), args.contains("--token")) {
+        case (true, true):
+            stderr.write("Pick one of --login and --token.\n")
+            return nil
+        case (true, false): return KindFilter(kind: .oauth)
+        case (false, true): return KindFilter(kind: .longLived)
+        case (false, false): return KindFilter(kind: nil)
+        }
+    }
+
+    private func fail(_ failure: ClaudeAccountsTransportError) -> Int32 {
+        stderr.write(failure.message + "\n")
+        return 1
+    }
+
+    private func usageError(_ text: String) -> Int32 {
+        stderr.write(text + "\n\n" + ClaudeCommand.helpText(for: program))
+        return 2
+    }
+}

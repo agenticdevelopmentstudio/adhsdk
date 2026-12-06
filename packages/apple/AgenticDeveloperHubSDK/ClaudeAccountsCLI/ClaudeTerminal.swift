@@ -1,0 +1,119 @@
+import AgenticDeveloperHubSDKClaudeAccounts
+import AgenticDeveloperHubSDKCore
+import Darwin
+import Foundation
+
+/// What the account command needs from the terminal it runs in — whether a
+/// person is on the other end, which account this terminal is pinned to, and
+/// the few ways it reads from them or hands the terminal over to `claude`.
+///
+/// A protocol so the commands test against a scripted terminal; the real one
+/// is ``ProcessTerminal``.
+public protocol ClaudeTerminal: Sendable {
+    var stdinIsTTY: Bool { get }
+    var stdoutIsTTY: Bool { get }
+    /// Whether a person's terminal is attached at all — `/dev/tty` opens. A
+    /// launchd job, a daemon or a detached script has none, whatever its stdio.
+    var hasControllingTerminal: Bool { get }
+    /// `CLAUDE_CODE_OAUTH_TOKEN` as this terminal has it — its own environment,
+    /// else the nearest ancestor's (Claude Code scrubs it from the shells it
+    /// spawns, so the command run from a Claude session finds it on `claude`),
+    /// but never from the shell that ran `clear` or above it.
+    var pinnedToken: String? { get }
+    /// Whether the program's shell function is loaded in this shell.
+    var hasShellWrapper: Bool { get }
+    /// The machine-wide Claude Code login's email, or "".
+    var machineLogin: String { get }
+    /// The account name a token's fingerprint maps to, or "".
+    func accountName(forToken token: String) -> String
+    /// A line typed at the terminal itself (`/dev/tty`), so a picker works while
+    /// stdout is captured by the shell wrapper.
+    func readLine(prompt: String) -> String?
+    /// A yes typed at the terminal itself; anything else, or no terminal, is no.
+    func confirm(prompt: String) -> Bool
+    /// A secret typed with echo off.
+    func readSecret(prompt: String) -> String?
+    /// Everything piped on stdin.
+    func readStdin() -> String
+    /// Replaces this process with `claude`, `token` in its environment. Returns
+    /// only if the exec failed, with why.
+    func execClaude(token: String, arguments: [String]) -> String
+}
+
+/// This process's own terminal and environment. The program says which
+/// variables its shell function sets.
+public struct ProcessTerminal: ClaudeTerminal {
+    public let program: ClaudeCommandProgram
+
+    public init(program: ClaudeCommandProgram) {
+        self.program = program
+    }
+
+    public var stdinIsTTY: Bool { isatty(STDIN_FILENO) == 1 }
+    public var stdoutIsTTY: Bool { isatty(STDOUT_FILENO) == 1 }
+
+    public var hasControllingTerminal: Bool {
+        let tty = open("/dev/tty", O_RDWR | O_NOCTTY)
+        guard tty >= 0 else { return false }
+        close(tty)
+        return true
+    }
+
+    public var pinnedToken: String? {
+        let env = ProcessInfo.processInfo.environment
+        if let own = env["CLAUDE_CODE_OAUTH_TOKEN"], !own.isEmpty { return own }
+        if let cleared = env[program.clearedVariable].flatMap(Int32.init) {
+            return ProcessEnv.oauthTokenWalkingUp(from: getppid(), below: cleared)
+        }
+        return ProcessEnv.oauthTokenWalkingUp(from: getppid())
+    }
+
+    public var hasShellWrapper: Bool { ProcessInfo.processInfo.environment[program.shellInitVariable] == "1" }
+
+    public var machineLogin: String { ClaudeLoginIdentity.current().email }
+
+    public func accountName(forToken token: String) -> String {
+        AccountFingerprints.accountName(forToken: token)
+    }
+
+    public func readLine(prompt: String) -> String? {
+        FileHandle.standardError.write(Data(prompt.utf8))
+        guard let tty = fopen("/dev/tty", "r") else { return nil }
+        defer { fclose(tty) }
+        var line: UnsafeMutablePointer<CChar>?
+        var capacity = 0
+        defer { free(line) }
+        guard getline(&line, &capacity, tty) > 0, let line else { return nil }
+        return String(cString: line).trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    public func confirm(prompt: String) -> Bool {
+        guard hasControllingTerminal, let answer = readLine(prompt: prompt + " [y/N] ") else { return false }
+        return ["y", "yes"].contains(answer.lowercased())
+    }
+
+    public func readSecret(prompt: String) -> String? {
+        var buffer = [CChar](repeating: 0, count: 4096)
+        guard readpassphrase(prompt, &buffer, buffer.count, RPP_REQUIRE_TTY) != nil else { return nil }
+        let bytes = buffer.prefix { $0 != 0 }.map { UInt8(bitPattern: $0) }
+        let secret = (String(bytes: bytes, encoding: .utf8) ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        _ = buffer.withUnsafeMutableBufferPointer { memset_s($0.baseAddress, $0.count, 0, $0.count) }
+        return secret
+    }
+
+    public func readStdin() -> String {
+        (String(bytes: FileHandle.standardInput.readDataToEndOfFile(), encoding: .utf8) ?? "")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    public func execClaude(token: String, arguments: [String]) -> String {
+        setenv("CLAUDE_CODE_OAUTH_TOKEN", token, 1)
+        // Claude Code prefers either of these to the OAuth token; left set,
+        // they would run claude as whoever they belong to.
+        unsetenv("ANTHROPIC_API_KEY")
+        unsetenv("ANTHROPIC_AUTH_TOKEN")
+        let argv = (["claude"] + arguments).map { strdup($0) } + [nil]
+        execvp("claude", argv)
+        return "Couldn't start claude: \(String(cString: strerror(errno)))"
+    }
+}

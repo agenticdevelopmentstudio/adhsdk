@@ -2,11 +2,11 @@
 id: 3f1efb26-3dfb-4e6c-bbbc-32609151ce78
 title: "Claude Account Request DTOs"
 type: ingredient
-version: 1.1.0
+version: 1.2.0
 status: review
 language: en
 created: 2026-11-21
-modified: 2026-11-21
+modified: 2026-12-06
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -47,7 +47,7 @@ Two files in the `Sessions` namespace define the wire contract between the `sten
 - `ClaudeAccountRequestDTO`, the one request envelope every operation travels in, which the daemon forwards to the app unchanged for a relayed operation.
 - `ClaudeSavedAccountSummaryDTO`, one saved credential as the app lists it, with no secret in it.
 - `ClaudeAccountResponseDTO`, the answer, in which each operation fills only the fields it is about.
-- `ClaudeAccountRelay`, the two constants both ends compare on: the exact refusal sentence sent when no app is connected, and the app's bundle identifier.
+- `ClaudeAccountRelay`, the wording both ends compare on: the exact refusal sentence sent when no app is connected, the app's bundle identifier, and `namedInstanceRefusal(instance:)`, the refusal a named Stenographer instance answers with instead of reaching the saved accounts.
 
 `ClaudeAccountTokenDTOs.swift` holds the token side:
 
@@ -124,7 +124,9 @@ The credential kind fields carry the raw value of Claude Credential Kind ([adhsd
 - **relay-reason-exact-match**: The daemon MUST send `noCustodianReason` as the refusal when a relayed operation arrives and no app is connected, and `steno` MUST match on that exact sentence to decide that launching the app and asking again will help.
 - **relay-bundle-identifier**: `ClaudeAccountRelay.appBundleIdentifier` MUST equal `StenographerInstance.baseLabel`, which is `"com.agenticdevelopmentstudio.stenographer"`.
 - **relay-launch-on-reason**: `steno` MUST launch the app identified by `appBundleIdentifier` in the background when it receives `noCustodianReason`.
-- **relay-no-instances**: `ClaudeAccountRelay` MUST be a case-less enum used only as a namespace for its two static constants.
+- **relay-named-instance-refusal**: `ClaudeAccountRelay.namedInstanceRefusal(instance: StenographerInstance) -> String?` MUST return `nil` for the default instance (`instance.name == nil`), and for a named instance exactly `"Saved Claude accounts belong to the installed Stenographer; instance '<name>' has no access to them. Unset STENOGRAPHER_INSTANCE to use them."`, with `<name>` the instance's name. It is wire wording both ends compare on, kept here so `steno claude`, `claude-accounts` and the command library share one sentence.
+- **relay-named-instance-no-launch**: A caller that receives a non-nil `namedInstanceRefusal` MUST report it as the refusal and MUST NOT launch the installed app, because a named instance's app never holds the saved accounts. The sentence MUST differ from `noCustodianReason`, so the launch-and-ask-again match never fires on it.
+- **relay-no-instances**: `ClaudeAccountRelay` MUST be a case-less enum used only as a namespace for its two static constants and its one static function, `namedInstanceRefusal(instance:)`.
 
 **Token state**
 
@@ -239,6 +241,8 @@ Not applicable — this is a set of wire data types, not a visual component.
 | claude-account-request-028 | renewal-token-state-fallback | Decode `{"state":"quarantined"}` as `ClaudeLoginRenewalDTO` | `tokenState == .inconclusive` (not `.unknown`) |
 | claude-account-request-029 | accounts-init-defaults, accounts-fields | Encode `ClaudeAccountsDTO(tokens: [], quotas: [])` | JSON with `tokens` = `[]`, `quotas` = `[]` and no `measuredAt` key |
 | claude-account-request-030 | rotated-fields | Encode then decode a `ClaudeRotatedCredentialDTO(itemKey: "oauth:a@b.com", account: "a@b.com", oauth: <credential>)` | Decoded `itemKey`, `account` and every field of `oauth` equal the originals |
+| claude-account-request-031 | relay-named-instance-refusal | `ClaudeAccountRelay.namedInstanceRefusal(instance: .default)` | `nil` |
+| claude-account-request-032 | relay-named-instance-refusal, relay-named-instance-no-launch | `namedInstanceRefusal(instance:)` for an instance resolved from a definition named `dev` | Exactly `Saved Claude accounts belong to the installed Stenographer; instance 'dev' has no access to them. Unset STENOGRAPHER_INSTANCE to use them.`; it contains `'dev'` and is not equal to `noCustodianReason` |
 
 No test file for these types exists in the SDK's test targets; the vectors are derived from the source declarations alone. The documentation-only requirements (operation-daemon-answered, operation-app-relayed, operation-saved-never-mints, operation-token-refresh-first, request-relay-unchanged, response-custodian-connected, response-caller-trust, response-no-refusal-field, relay-reason-exact-match, relay-launch-on-reason, token-state-meanings, token-state-spent-distinct, token-state-rate-limited-not-dead, status-detail-no-token, rotated-only-copy, rotated-return-path, evaluation-changed-meaning, evaluation-store-rotated-first, evaluation-no-summary, evaluation-acceptance, renewal-documented-states, renewal-oauth-only-copy, renewal-detail-no-token, renewal-untouched-meaning, renewal-no-install-unless-untouched, accounts-measured-at, accounts-one-document) describe what the daemon, the app and `steno` do with these types; their vectors belong to those handlers' tests (the daemon's credential evaluator and the app's keychain code), not to this data contract.
 
@@ -263,6 +267,7 @@ No test file for these types exists in the SDK's test targets; the vectors are d
 - **Renewal with `refreshed` but no `oauth`**: Nothing in the type ties `oauth` to the `refreshed` state; a payload with `state: "refreshed"` and no `oauth` MUST still decode, and deciding what to do with it is the caller's job.
 - **Empty rotation list**: An evaluation with no rotations MUST encode `rotated` as `[]`, not omit it, because `rotated` is non-optional (vector 024).
 - **No probe round yet**: `ClaudeAccountsDTO.measuredAt` MUST be `nil` until a probe round has completed; `tokens` and `quotas` MAY be empty arrays.
+- **Named instance**: For the default instance `namedInstanceRefusal(instance:)` MUST return `nil` and the caller relays or launches as usual; for any named instance it MUST return the refusal sentence with the instance's name in single quotes (vectors 031, 032).
 - **Concurrent access**: All declarations are `Sendable` value types (or a case-less namespace with `static let` constants); they hold no shared mutable state, so concurrent reads are safe and a mutated response copy never affects another copy.
 - **Network or storage failure**: Not applicable to these types: they perform no transport, keychain or file access. Transport errors belong to the XPC connection and handlers that carry them; a lost evaluation reply surfaces as a thrown error at the caller (evaluation-acceptance).
 
@@ -279,6 +284,7 @@ Not applicable: the types define no URL scheme, route or navigation destination.
 | String Key | Default (en) | Context |
 |-----------|-------------|---------|
 | (none; literal) | The Stenographer app isn't running; only it can reach the saved accounts' keychain. | `ClaudeAccountRelay.noCustodianReason`, the refusal reason a user can see in `steno` output |
+| (none; literal) | Saved Claude accounts belong to the installed Stenographer; instance '<name>' has no access to them. Unset STENOGRAPHER_INSTANCE to use them. | `ClaudeAccountRelay.namedInstanceRefusal(instance:)`, the refusal a named instance shows in `steno claude` or `claude-accounts` output |
 | (none; literal) | Usable | `ClaudeTokenState.usable.title`, quota card or CLI line |
 | (none; literal) | Refreshed | `ClaudeTokenState.refreshed.title` |
 | (none; literal) | Expired | `ClaudeTokenState.expired.title` |
@@ -331,8 +337,8 @@ a compiled doc or skill shows those rows as a derived section here. -->
 
 | Platform | Location | Conformance |
 |----------|----------|-------------|
-| apple | `packages/apple/AgenticDeveloperHubSDK/Core/Sessions/Wire/ClaudeAccountRequestDTOs.swift` | confirmed (1.1.0) |
-| apple | `packages/apple/AgenticDeveloperHubSDK/Core/Sessions/Wire/ClaudeAccountTokenDTOs.swift` | confirmed (1.1.0) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/Core/Sessions/Wire/ClaudeAccountRequestDTOs.swift` | confirmed (1.2.0) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/Core/Sessions/Wire/ClaudeAccountTokenDTOs.swift` | confirmed (1.2.0) |
 
 ## Design Decisions
 
@@ -396,4 +402,5 @@ a compiled doc or skill shows those rows as a derived section here. -->
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.2.0 | 2026-12-06 | Mike Fullerton | ClaudeAccountRelay also holds namedInstanceRefusal(instance:), the named-instance refusal sentence |
 | 1.1.0 | 2026-11-21 | Mike Fullerton | Cover ClaudeAccountTokenDTOs.swift: token states, secret-free status with counting(from:), rotated credentials, evaluation, login renewal and the accounts document |

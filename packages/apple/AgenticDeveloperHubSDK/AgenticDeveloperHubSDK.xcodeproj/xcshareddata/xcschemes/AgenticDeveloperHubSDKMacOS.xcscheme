@@ -133,6 +133,17 @@
             parallelizable = "YES">
             <BuildableReference
                BuildableIdentifier = "primary"
+               BlueprintIdentifier = "5B46E4B1BA153B02491BAE47"
+               BuildableName = "AgenticDeveloperHubSDKClaudeAccountsTests.xctest"
+               BlueprintName = "AgenticDeveloperHubSDKClaudeAccountsTests"
+               ReferencedContainer = "container:AgenticDeveloperHubSDK.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
+         <TestableReference
+            skipped = "NO"
+            parallelizable = "YES">
+            <BuildableReference
+               BuildableIdentifier = "primary"
                BlueprintIdentifier = "D199DF20D6FF180113697869"
                BuildableName = "AgenticDeveloperHubSDKDatabaseTests.xctest"
                BlueprintName = "AgenticDeveloperHubSDKDatabaseTests"

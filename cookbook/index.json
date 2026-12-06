@@ -5913,9 +5913,9 @@
       "implementations": [
         {
           "conformance": {
-            "hash": "sha256:bf5854fbca405d7f7d86e3a0321d844bfd8c811b37fc5bc76c44a2b79faec338",
+            "hash": "sha256:c84fa0f3433292a870022b07728500a5610d52201d9df213eb4a8803a8054200",
             "state": "confirmed",
-            "version": "1.1.0"
+            "version": "1.2.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/Core/Sessions/Wire/ClaudeAccountRequestDTOs.swift",
           "platform": "apple"
@@ -5924,7 +5924,7 @@
           "conformance": {
             "hash": "sha256:13155c168994ac57623ba0b70941bbb30c2ce6b37873d28e1ec9eb28e9c27535",
             "state": "confirmed",
-            "version": "1.1.0"
+            "version": "1.2.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/Core/Sessions/Wire/ClaudeAccountTokenDTOs.swift",
           "platform": "apple"
@@ -7218,6 +7218,22 @@
       "kind": "ingredient",
       "path": "ai/models/local/model-fit-policy",
       "rdid": "adhsdk.ingredient.ai.models.local.model-fit-policy"
+    },
+    "50bc989e-11ef-4580-883c-364e294583db": {
+      "implementations": [
+        {
+          "conformance": {
+            "hash": "sha256:2fecdad81116a9a27b2ef456a713db34c659f401489d59fc6d7755705d6dceaf",
+            "state": "confirmed",
+            "version": "1.0.1"
+          },
+          "location": "packages/apple/AgenticDeveloperHubSDK/ClaudeAccounts/",
+          "platform": "apple"
+        }
+      ],
+      "kind": "ingredient",
+      "path": "foundation/claude-accounts/claude-account-engine",
+      "rdid": "adhsdk.ingredient.foundation.claude-accounts.claude-account-engine"
     },
     "5141968f-3922-47f2-a31f-ba953b92a048": {
       "implementations": [
@@ -10305,6 +10321,22 @@
       "path": "status/dashboard/state/board",
       "rdid": "adhsdk.ingredient.status.dashboard.state.board"
     },
+    "762008bf-160b-4b64-abc5-c317a382ce90": {
+      "implementations": [
+        {
+          "conformance": {
+            "hash": "sha256:8f4f4b04f74d75f869f2fb2ea7dd0f98dd8135e18cfffc63e00fb054db83babd",
+            "state": "confirmed",
+            "version": "1.0.1"
+          },
+          "location": "packages/apple/AgenticDeveloperHubSDK/ClaudeAccountsCLI/",
+          "platform": "apple"
+        }
+      ],
+      "kind": "ingredient",
+      "path": "foundation/claude-accounts/claude-accounts-command",
+      "rdid": "adhsdk.ingredient.foundation.claude-accounts.claude-accounts-command"
+    },
     "765b853f-36a2-4e4f-b8aa-2cd15714a67f": {
       "implementations": [
         {
@@ -13100,6 +13132,22 @@
       "kind": "ingredient",
       "path": "ai/models/local/local-provider-model-store",
       "rdid": "adhsdk.ingredient.ai.models.local.local-provider-model-store"
+    },
+    "8c1c71c3-d0c0-45bd-bf70-ad9e383f10e3": {
+      "implementations": [
+        {
+          "conformance": {
+            "hash": "sha256:59ea5f62588bc2f0cea72e60ac09b7370636bf7db14f3ac2e73af7b1fa190191",
+            "state": "confirmed",
+            "version": "1.0.1"
+          },
+          "location": "packages/apple/AgenticDeveloperHubSDK/ClaudeAccounts/ClaudeCredentialLock.swift",
+          "platform": "apple"
+        }
+      ],
+      "kind": "ingredient",
+      "path": "foundation/claude-accounts/claude-credential-lock",
+      "rdid": "adhsdk.ingredient.foundation.claude-accounts.claude-credential-lock"
     },
     "8c5e2f9b-7d3a-4a1c-b8e4-9f2d1c5a7b3e": {
       "implementations": [

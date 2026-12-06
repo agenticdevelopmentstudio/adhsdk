@@ -1,0 +1,279 @@
+import AgenticDeveloperHubSDKCore
+import Foundation
+import os
+
+/// How a switch ended.
+public enum ClaudeSwitchOutcome: Sendable, Equatable {
+    /// The account asked for was already the machine-wide login; nothing changed.
+    case alreadyCurrent
+    /// The account asked for is now the machine-wide login.
+    case switched
+}
+
+/// What ``ClaudeAccountEngine/token(itemKey:minimumLifetime:)`` found.
+public enum ClaudeTokenAnswer: Sendable, Equatable {
+    /// A bearer token with at least the asked lifetime left.
+    case token(String)
+    /// The item is the machine-wide login, whose token is never handed out.
+    case machineLogin
+    /// No such item, or it could not be brought to the asked lifetime.
+    case unavailable
+}
+
+/// Saved Claude accounts, for any process: the app, stenographerd, `steno` and
+/// `claude-accounts` all run this same code.
+///
+/// No UI and no main actor. Everything it touches comes in through its init —
+/// the keychain (``ClaudeAccountVault``), the machine-wide login
+/// (``ClaudeLiveLogin``), the token endpoint (``ClaudeCredentialRefresher``) and
+/// the cross-process lock (``ClaudeCredentialLocking``) — so a test runs it
+/// against fakes and never reaches a real account.
+///
+/// **A switch and a refresh hold the lock from their read to their write.** A
+/// saved login's refresh token is single use; two processes that each read,
+/// refresh and write it back leave one of them holding a spent token. Under the
+/// lock a refresh re-reads the record first, so a waiter that finds another
+/// process already renewed it uses that renewal instead of spending another.
+public struct ClaudeAccountEngine: Sendable {
+
+    /// Renews a saved login before a switch installs it. The app passes its
+    /// host's renewer; nil renews through the engine's own refresher.
+    public typealias Renewer = @Sendable (ClaudeOAuthCredential) async -> ClaudeLoginRenewal
+
+    public let vault: any ClaudeAccountVault
+    public let liveLogin: any ClaudeLiveLogin
+    public let refresher: any ClaudeCredentialRefresher
+    public let lock: any ClaudeCredentialLocking
+    public let lockTimeout: Duration
+    public let now: @Sendable () -> Date
+
+    public init(
+        vault: any ClaudeAccountVault = ClaudeKeychainVault(),
+        liveLogin: any ClaudeLiveLogin = ClaudeMachineLogin(),
+        refresher: any ClaudeCredentialRefresher = ClaudeOAuthRefresher(),
+        lock: any ClaudeCredentialLocking = ClaudeCredentialLock(),
+        lockTimeout: Duration = .seconds(30),
+        now: @escaping @Sendable () -> Date = { Date() }
+    ) {
+        self.vault = vault
+        self.liveLogin = liveLogin
+        self.refresher = refresher
+        self.lock = lock
+        self.lockTimeout = lockTimeout
+        self.now = now
+    }
+
+    // MARK: - Reading
+
+    /// Every saved account, each marked when it is the machine-wide login.
+    /// Never refreshes, so listing cannot spend a refresh token.
+    public func listing() async throws -> ClaudeAccountListing {
+        let located = try await vault.all()
+        let current = liveLogin.identity()
+        return ClaudeAccountListing(
+            accounts: located.map { ClaudeAccountRecord($0, isCurrentLogin: $0.account.isLogin(of: current)) },
+            currentLogin: .init(email: current.email, uuid: current.uuid))
+    }
+
+    /// The token one saved item holds, for someone who asked to see it.
+    public func revealToken(itemKey: String) async throws -> String? {
+        try await vault.all().first { $0.itemKey == itemKey }?.account.revealableToken
+    }
+
+    // MARK: - Writing
+
+    /// Stores a `claude setup-token` token under `name`, replacing a setup token
+    /// already saved for it. A login saved under the same name is a separate
+    /// record and stays as it was.
+    @discardableResult
+    public func saveToken(name: String, token: String) async throws -> ClaudeSavedAccount {
+        let current = liveLogin.identity()
+        var account = try await vault.all()
+            .first { $0.account.name == name && $0.account.kind == .longLived }?.account
+            ?? ClaudeSavedAccount(name: name, kind: .longLived)
+        account.longLivedToken = token
+        if account.identity.isEmpty, current.displayName == name {
+            account.identity = current.email
+            account.accountUUID = current.uuid
+        }
+        try await vault.save(account)
+        return account
+    }
+
+    /// Copies the machine-wide login into the saved store, under the name the
+    /// account itself reports. A setup token under the same name stays as it was.
+    @discardableResult
+    public func saveLogin() async throws -> ClaudeSavedAccount {
+        let current = liveLogin.identity()
+        guard let oauth = try await liveLogin.credential() else { throw ClaudeCredentialBlobError.noLogin }
+        let name = current.displayName.isEmpty ? NSUserName() : current.displayName
+        var account = try await vault.all()
+            .first { $0.account.name == name && $0.account.kind == .oauth }?.account
+            ?? ClaudeSavedAccount(name: name, kind: .oauth)
+        account.oauth = oauth
+        account.identity = current.email
+        account.accountUUID = current.uuid
+        account.configAccount = liveLogin.accountBlock()
+        try await vault.save(account)
+        return account
+    }
+
+    /// Drops one saved credential. Never touches Claude Code's own login.
+    public func forget(itemKey: String) async throws {
+        try await vault.delete(itemKey: itemKey)
+    }
+
+    // MARK: - Switch
+
+    /// Installs saved login `name` as the machine-wide login, holding the lock
+    /// from reading the saved records to writing Claude Code's item.
+    ///
+    /// The target is renewed first (`renew`, or the engine's refresher when nil),
+    /// which proves its refresh token alive before anything is overwritten. The
+    /// outgoing login is filed into its saved record from the same read of
+    /// Claude Code's item the switch then edits.
+    @discardableResult
+    public func switchTo(account name: String, renew: Renewer? = nil) async throws -> ClaudeSwitchOutcome {
+        try await lock.withLock(timeout: lockTimeout) {
+            let located = try await vault.all()
+            guard let target = located.first(where: { $0.account.name == name && $0.account.kind == .oauth }),
+                  target.account.oauth != nil
+            else { throw ClaudeAuthStoreError.noSavedLogin(name) }
+            let outgoing = liveLogin.identity()
+            if target.account.isLogin(of: outgoing) { return .alreadyCurrent }
+            guard let block = target.account.configAccount else { throw ClaudeAuthStoreError.noSavedProfile(name) }
+            let oauth = try await renewed(target, renew: renew)
+            try await liveLogin.switchLogin(from: outgoing, in: located, to: oauth, accountBlock: block)
+            return .switched
+        }
+    }
+
+    /// `target`'s login renewed and stored back, or the saved login as it is when
+    /// the attempt certainly left it untouched — the rule `ClaudeAuthStore` has
+    /// always applied to its host's renewal.
+    private func renewed(
+        _ target: ClaudeAccountKeychainStore.Located, renew: Renewer?
+    ) async throws -> ClaudeOAuthCredential {
+        let name = target.account.name
+        guard let saved = target.account.oauth else { throw ClaudeAuthStoreError.noSavedLogin(name) }
+        let outcome: ClaudeLoginRenewal
+        if let renew {
+            outcome = await renew(saved)
+        } else if ClaudeTokenRefresher.isAccessTokenUsable(saved, now: now()) {
+            return saved
+        } else {
+            outcome = await refreshRenewal(saved)
+        }
+        switch outcome {
+        case .unreached:
+            Self.logger.error("accounts: renewer unreachable; installing \(name, privacy: .public) as saved")
+            return saved
+        case .lost(let reason):
+            throw ClaudeAuthStoreError.renewalUncertain(name, reason)
+        case .refreshed(let fresh):
+            guard let fresh else {
+                throw ClaudeAuthStoreError.renewalUncertain(name, "the renewal came back with no login")
+            }
+            var account = target.account
+            account.oauth = fresh
+            do {
+                try await vault.save(account)
+            } catch {
+                Self.logger.error("""
+                    accounts: renewed \(name, privacy: .public) but couldn't store it \
+                    (\(error.localizedDescription, privacy: .public)); installing it anyway
+                    """)
+            }
+            return fresh
+        case .spent:
+            throw ClaudeAuthStoreError.savedLoginSpent(name)
+        case .failed(let reason, let leftTokenUntouched):
+            guard leftTokenUntouched else { throw ClaudeAuthStoreError.renewalUncertain(name, reason) }
+            Self.logger.error("""
+                accounts: couldn't renew \(name, privacy: .public) \
+                (\(reason, privacy: .public)); installing it as saved
+                """)
+            return saved
+        }
+    }
+
+    /// The engine's own renewal, as a ``ClaudeLoginRenewal``.
+    private func refreshRenewal(_ saved: ClaudeOAuthCredential) async -> ClaudeLoginRenewal {
+        do {
+            return .refreshed(try await refresher.refresh(saved, now: now()))
+        } catch ClaudeOAuthRefreshError.spent {
+            return .spent
+        } catch let error as ClaudeOAuthRefreshError {
+            return .failed(reason: error.shortText, leftTokenUntouched: error.leftTokenUntouched)
+        } catch {
+            return .failed(reason: error.localizedDescription, leftTokenUntouched: false)
+        }
+    }
+
+    // MARK: - Refresh and token
+
+    /// The saved record for `itemKey` with at least `lifetime` seconds left on
+    /// its access token, refreshing it under the lock when it has less.
+    ///
+    /// The record is re-read after the lock is taken: a process that waited on
+    /// another one's refresh finds the renewed pair and makes no call. A long-
+    /// lived token, and a login whose expiry is unknown, are returned as they
+    /// are. A failed refresh leaves the record unchanged; a fresh pair is stored
+    /// before the lock is released. The machine-wide login is never refreshed.
+    @discardableResult
+    public func refresh(itemKey: String, ensuringLifetime lifetime: TimeInterval) async throws -> ClaudeSavedAccount {
+        try await lock.withLock(timeout: lockTimeout) {
+            guard let located = try await vault.all().first(where: { $0.itemKey == itemKey }) else {
+                throw ClaudeAccountEngineError.noSuchItem(itemKey)
+            }
+            var account = located.account
+            guard account.kind == .oauth else { return account }
+            guard let oauth = account.oauth else { throw ClaudeAccountEngineError.noLogin(itemKey) }
+            if Self.hasLifetime(oauth, lifetime, now: now()) { return account }
+            if account.isLogin(of: liveLogin.identity()) { throw ClaudeAccountEngineError.machineLogin(itemKey) }
+            account.oauth = try await refresher.refresh(oauth, now: now())
+            try await vault.save(account)
+            return account
+        }
+    }
+
+    /// A bearer token from `itemKey` with at least `minimumLifetime` seconds
+    /// left, refreshed under the lock when it has less. The machine-wide login's
+    /// token is never handed out: a terminal pinned to an access token nobody
+    /// will refresh stops working within hours.
+    public func token(itemKey: String, minimumLifetime: TimeInterval) async -> ClaudeTokenAnswer {
+        do {
+            let saved = try await vault.all().first { $0.itemKey == itemKey }
+            if let saved, saved.account.isLogin(of: liveLogin.identity()) { return .machineLogin }
+            let account = try await refresh(itemKey: itemKey, ensuringLifetime: minimumLifetime)
+            switch account.kind {
+            case .longLived:
+                return account.longLivedToken.map(ClaudeTokenAnswer.token) ?? .unavailable
+            case .oauth:
+                guard let oauth = account.oauth, Self.hasLifetime(oauth, minimumLifetime, now: now())
+                else { return .unavailable }
+                return .token(oauth.accessToken)
+            }
+        } catch ClaudeAccountEngineError.machineLogin {
+            return .machineLogin
+        } catch {
+            Self.logger.error("""
+                accounts: no token for \(itemKey, privacy: .public): \
+                \(error.localizedDescription, privacy: .public)
+                """)
+            return .unavailable
+        }
+    }
+
+    /// Whether `oauth`'s access token has `lifetime` seconds left. Exactly at
+    /// the boundary counts, and so does an unknown expiry: the daemon's rule for
+    /// handing out tokens.
+    static func hasLifetime(_ oauth: ClaudeOAuthCredential, _ lifetime: TimeInterval, now: Date) -> Bool {
+        guard let expiry = oauth.expirySeconds else { return true }
+        return expiry - now.timeIntervalSince1970 >= lifetime
+    }
+}
+
+extension ClaudeAccountEngine: Loggable {
+    public static let logger = makeLogger()
+}

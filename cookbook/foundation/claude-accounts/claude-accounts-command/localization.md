@@ -1,0 +1,18 @@
+
+The library writes hardcoded English strings and has no localization table. The user-facing strings below are the contract (the reference wording, byte for byte, with the program name substituted).
+
+| String Key | Default (en) | Context |
+|-----------|-------------|---------|
+| help text | `usage: <name> [command]` and one line per subcommand | `help`, usage errors |
+| unknown option | `unknown option <arg>` | first argument starts with `-` |
+| unknown name | `unknown command or account "<name>"` | launch of an unmatched name |
+| no token | `No token given.` | `save` |
+| not printed | `Not printed.` | declined `token` |
+| nothing forgotten | `Nothing forgotten — give the full name to forget without asking.` | declined fragment `forget` |
+| conflicting flags | `Pick one of --login and --token.` | `use`, `token`, `forget` |
+| no choices | `No saved accounts to choose from.` | picker |
+| no choice | `No account chosen.` | picker |
+| write default | `Done.` | a write whose response has no message |
+| not logged in | `Not logged in — no terminal token and no machine-wide login.` | `which` |
+| in-process answers | the section 5 sentences | `ClaudeInProcessTransport` |
+

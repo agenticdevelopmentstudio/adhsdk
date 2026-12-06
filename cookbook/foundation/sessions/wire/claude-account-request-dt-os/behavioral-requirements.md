@@ -59,7 +59,9 @@
 - **relay-reason-exact-match**: The daemon MUST send `noCustodianReason` as the refusal when a relayed operation arrives and no app is connected, and `steno` MUST match on that exact sentence to decide that launching the app and asking again will help.
 - **relay-bundle-identifier**: `ClaudeAccountRelay.appBundleIdentifier` MUST equal `StenographerInstance.baseLabel`, which is `"com.agenticdevelopmentstudio.stenographer"`.
 - **relay-launch-on-reason**: `steno` MUST launch the app identified by `appBundleIdentifier` in the background when it receives `noCustodianReason`.
-- **relay-no-instances**: `ClaudeAccountRelay` MUST be a case-less enum used only as a namespace for its two static constants.
+- **relay-named-instance-refusal**: `ClaudeAccountRelay.namedInstanceRefusal(instance: StenographerInstance) -> String?` MUST return `nil` for the default instance (`instance.name == nil`), and for a named instance exactly `"Saved Claude accounts belong to the installed Stenographer; instance '<name>' has no access to them. Unset STENOGRAPHER_INSTANCE to use them."`, with `<name>` the instance's name. It is wire wording both ends compare on, kept here so `steno claude`, `claude-accounts` and the command library share one sentence.
+- **relay-named-instance-no-launch**: A caller that receives a non-nil `namedInstanceRefusal` MUST report it as the refusal and MUST NOT launch the installed app, because a named instance's app never holds the saved accounts. The sentence MUST differ from `noCustodianReason`, so the launch-and-ask-again match never fires on it.
+- **relay-no-instances**: `ClaudeAccountRelay` MUST be a case-less enum used only as a namespace for its two static constants and its one static function, `namedInstanceRefusal(instance:)`.
 
 **Token state**
 

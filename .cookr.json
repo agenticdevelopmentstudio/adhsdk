@@ -1332,6 +1332,18 @@
       "platform": "ios",
       "kind": "ui",
       "group": "auth/accounts"
+    },
+    {
+      "path": "packages/apple/AgenticDeveloperHubSDK/ClaudeAccounts",
+      "platform": "apple",
+      "kind": "logic",
+      "group": "foundation/claude-accounts"
+    },
+    {
+      "path": "packages/apple/AgenticDeveloperHubSDK/ClaudeAccountsCLI",
+      "platform": "apple",
+      "kind": "logic",
+      "group": "foundation/claude-accounts"
     }
   ],
   "ignore": [

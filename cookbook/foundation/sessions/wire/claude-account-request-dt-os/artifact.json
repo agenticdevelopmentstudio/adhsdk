@@ -4,11 +4,11 @@
     "id": "3f1efb26-3dfb-4e6c-bbbc-32609151ce78",
     "title": "Claude Account Request DTOs",
     "type": "ingredient",
-    "version": "1.1.0",
+    "version": "1.2.0",
     "status": "review",
     "language": "en",
     "created": "2026-11-21",
-    "modified": "2026-11-21",
+    "modified": "2026-12-06",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -41,7 +41,7 @@
     "approved-date": ""
   },
   "names_hosts": "The subject is saved Claude accounts: the type names (`ClaudeAccountRequestDTO`, `ClaudeTokenState`) and the `steno claude` command the source declares.",
-  "synced": "503caf53722106cf",
+  "synced": "cda0b204eceecdc6",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

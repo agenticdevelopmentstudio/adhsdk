@@ -143,5 +143,16 @@ extension Sessions {
         /// launchd label (`PRODUCT_BUNDLE_IDENTIFIER` in project.yml), so it is the
         /// same constant the app and daemon both name themselves by.
         public static let appBundleIdentifier = StenographerInstance.baseLabel
+
+        /// What a named Stenographer instance says instead of launching the app
+        /// when a relayed operation finds no custodian: the installed app keeps
+        /// the saved accounts and never registers with a named instance's daemon,
+        /// so launching it would only wait out the timeout. Nil for the installed
+        /// copy, which launches the app and asks again.
+        public static func namedInstanceRefusal(instance: StenographerInstance) -> String? {
+            guard let name = instance.name else { return nil }
+            return "Saved Claude accounts belong to the installed Stenographer; instance '\(name)' "
+                + "has no access to them. Unset STENOGRAPHER_INSTANCE to use them."
+        }
     }
 }

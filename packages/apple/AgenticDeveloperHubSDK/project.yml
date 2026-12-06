@@ -245,6 +245,7 @@ targets:
       - target: AgenticDeveloperHubSDKCore
       - target: AgenticDeveloperHubSDKCoreUI
       - target: AgenticDeveloperHubSDKCoreMacOS
+      - target: AgenticDeveloperHubSDKClaudeAccounts
       - target: AgenticDeveloperHubSDKPermissions
       - target: AgenticDeveloperHubSDKPermissionsUI
       - target: AgenticDeveloperHubSDKDisplays
@@ -393,6 +394,35 @@ targets:
     # Daemon-safe: what the machine is doing — disk, memory, CPU, and named
     # process groups (Docker, Ollama) — read through Foundation, libproc and
     # Mach. No AppKit; the window that shows it is AgenticDeveloperHubSDKSystemMonitorUI.
+
+  AgenticDeveloperHubSDKClaudeAccounts:
+    type: framework
+    platform: macOS
+    templates:
+      - SwiftLint
+    sources:
+      - ClaudeAccounts
+    dependencies:
+      - target: AgenticDeveloperHubSDKCore
+    # Daemon-safe: the saved Claude accounts engine — keychain access, saved
+    # accounts, list, save, switch, forget, refresh and token hand-out — and
+    # the cross-process credential lock. No AppKit, SwiftUI or Combine in its
+    # sources; ClaudeAuthStore (macOS) is the UI on top of it.
+
+  AgenticDeveloperHubSDKClaudeAccountsCLI:
+    type: framework
+    platform: macOS
+    templates:
+      - SwiftLint
+    sources:
+      - ClaudeAccountsCLI
+    dependencies:
+      - target: AgenticDeveloperHubSDKClaudeAccounts
+      - target: AgenticDeveloperHubSDKCore
+    # The `claude` account command (was Stenographer's `steno claude`): takes
+    # its program name, transport and terminal from the caller and returns an
+    # exit code. No DaemonKit, no Stenographer type. Holds the in-process
+    # transport that answers from the engine with no daemon or app.
 
   AgenticDeveloperHubSDKSystemMonitorUI:
     type: framework
@@ -1192,6 +1222,27 @@ targets:
         embed: true
         codeSign: true
 
+  AgenticDeveloperHubSDKClaudeAccountsTests:
+    type: bundle.unit-test
+    platform: macOS
+    templates:
+      - SwiftLint
+    sources:
+      - Tests/AgenticDeveloperHubSDKClaudeAccountsTests
+    dependencies:
+      - target: AgenticDeveloperHubSDKClaudeAccountsCLI
+        embed: true
+        codeSign: true
+      - target: AgenticDeveloperHubSDKClaudeAccounts
+        embed: true
+        codeSign: true
+      - target: AgenticDeveloperHubSDKCore
+        embed: true
+        codeSign: true
+      - target: AgenticDeveloperHubSDK-macOS
+        embed: true
+        codeSign: true
+
   AgenticDeveloperHubSDKMenuBarTests:
     type: bundle.unit-test
     platform: macOS
@@ -1953,6 +2004,8 @@ aggregateTargets:
       - AgenticDeveloperHubSDKScripting
       - AgenticDeveloperHubSDKMacOS
       - AgenticDeveloperHubSDKChromium
+      - AgenticDeveloperHubSDKClaudeAccounts
+      - AgenticDeveloperHubSDKClaudeAccountsCLI
       - AgenticDeveloperHubSDKSystemMonitor
       - AgenticDeveloperHubSDKSystemMonitorUI
       - AgenticDeveloperHubSDKMenuBar
@@ -2027,6 +2080,9 @@ aggregateTargets:
       - AgenticDeveloperHubSDKLaunchUITests
       - AgenticDeveloperHubSDKDisplaysTests
       - AgenticDeveloperHubSDKMacOSTests
+      - AgenticDeveloperHubSDKClaudeAccounts
+      - AgenticDeveloperHubSDKClaudeAccountsCLI
+      - AgenticDeveloperHubSDKClaudeAccountsTests
       - AgenticDeveloperHubSDKSystemMonitor
       - AgenticDeveloperHubSDKSystemMonitorTests
       - AgenticDeveloperHubSDKSystemMonitorUI
@@ -2394,6 +2450,24 @@ schemes:
     archive:
       config: Release
 
+  AgenticDeveloperHubSDKClaudeAccounts:
+    build:
+      targets:
+        AgenticDeveloperHubSDKClaudeAccounts: all
+        AgenticDeveloperHubSDKClaudeAccountsCLI: all
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets:
+        - AgenticDeveloperHubSDKClaudeAccountsTests
+    profile:
+      config: Release
+    analyze:
+      config: Debug
+    archive:
+      config: Release
+
   AgenticDeveloperHubSDKSystemMonitor:
     build:
       targets:
@@ -2486,6 +2560,8 @@ schemes:
         - name: AgenticDeveloperHubSDKDisplaysTests
           parallelizable: true
         - name: AgenticDeveloperHubSDKMacOSTests
+          parallelizable: true
+        - name: AgenticDeveloperHubSDKClaudeAccountsTests
           parallelizable: true
         - name: AgenticDeveloperHubSDKDatabaseTests
           parallelizable: true

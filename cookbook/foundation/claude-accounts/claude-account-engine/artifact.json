@@ -1,0 +1,63 @@
+{
+  "format": 2,
+  "meta": {
+    "id": "50bc989e-11ef-4580-883c-364e294583db",
+    "title": "Claude Account Engine",
+    "type": "ingredient",
+    "version": "1.0.1",
+    "status": "review",
+    "language": "en",
+    "created": "2026-12-06",
+    "modified": "2026-12-06",
+    "author": "Mike Fullerton",
+    "copyright": "2026 Mike Fullerton",
+    "license": "MIT",
+    "summary": "The headless engine that lists, saves, switches, forgets, refreshes and hands out saved Claude accounts under a cross-process lock, over injected vault, login, refresher and lock seams.",
+    "platforms": [
+      "swift",
+      "macos"
+    ],
+    "tags": [
+      "foundation",
+      "claude-accounts",
+      "credentials",
+      "engine"
+    ],
+    "depends-on": [
+      "d457c4d4-005c-4fcb-a3a6-3e1680bcb561",
+      "2b552bde-d0bd-425a-9e79-fc624b52f516"
+    ],
+    "related": [
+      "d457c4d4-005c-4fcb-a3a6-3e1680bcb561",
+      "2b552bde-d0bd-425a-9e79-fc624b52f516",
+      "a2cb25cc-f3d1-4b82-8a32-52e727c317e1"
+    ],
+    "references": [],
+    "approved-by": "",
+    "approved-date": ""
+  },
+  "names_hosts": "The subject is saved Claude Code account credentials; the product name is the thing being modelled.",
+  "synced": "d63961991f0726c8",
+  "parts": [
+    {"part": "intro"},
+    {"part": "overview", "heading": "Overview"},
+    {"part": "behavioral-requirements", "heading": "Behavioral Requirements"},
+    {"part": "appearance", "heading": "Appearance"},
+    {"part": "states", "heading": "States"},
+    {"part": "accessibility", "heading": "Accessibility"},
+    {"part": "conformance-test-vectors", "heading": "Conformance Test Vectors"},
+    {"part": "edge-cases", "heading": "Edge Cases"},
+    {"part": "configuration", "heading": "Configuration"},
+    {"part": "deep-linking", "heading": "Deep Linking"},
+    {"part": "localization", "heading": "Localization"},
+    {"part": "accessibility-options", "heading": "Accessibility Options"},
+    {"part": "feature-flags", "heading": "Feature Flags"},
+    {"part": "analytics", "heading": "Analytics"},
+    {"part": "privacy", "heading": "Privacy"},
+    {"part": "logging", "heading": "Logging"},
+    {"part": "platform-notes", "heading": "Platform Notes"},
+    {"part": "design-decisions", "heading": "Design Decisions"},
+    {"part": "compliance", "heading": "Compliance"},
+    {"part": "history", "heading": "Change History"}
+  ]
+}

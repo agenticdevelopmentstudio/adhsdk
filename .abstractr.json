@@ -276,7 +276,8 @@
         "apple-database",
         "apple-language",
         "apple-markdown",
-        "apple-displays"
+        "apple-displays",
+        "apple-claudeaccounts"
       ],
       "shared": true,
       "holds": "AgenticDeveloperHubSDKMacOS. The feature-rich framework the host app, plugins, Whippet and Stenographer all consume."
@@ -369,6 +370,31 @@
       ],
       "shared": true,
       "holds": "AgenticDeveloperHubSDKHubUI. The hub's shells (AppKit and UIKit), sign-in, feature registry, and on macOS HubFeature and the hub script commands. Hosts assemble it; it builds no menu and no app delegate."
+    },
+    {
+      "name": "apple-claudeaccounts",
+      "paths": [
+        "packages/apple/AgenticDeveloperHubSDK/ClaudeAccounts/"
+      ],
+      "depends_on": [
+        "apple-core",
+        "apple-adt"
+      ],
+      "shared": true,
+      "holds": "AgenticDeveloperHubSDKClaudeAccounts. Daemon-safe saved Claude accounts engine: keychain access, saved accounts, switch, forget, refresh, token hand-out, and the cross-process credential lock. No AppKit, SwiftUI or Combine."
+    },
+    {
+      "name": "apple-claudeaccountscli",
+      "paths": [
+        "packages/apple/AgenticDeveloperHubSDK/ClaudeAccountsCLI/"
+      ],
+      "depends_on": [
+        "apple-claudeaccounts",
+        "apple-core",
+        "apple-adt"
+      ],
+      "shared": true,
+      "holds": "AgenticDeveloperHubSDKClaudeAccountsCLI. The `claude` account command library (program name, transport and terminal from the caller) and the in-process transport. No DaemonKit, no Stenographer type."
     },
     {
       "name": "apple-systemmonitor",
@@ -468,7 +494,9 @@
         "apple-hubauth",
         "apple-chromium",
         "apple-menubar",
-        "apple-hubsync"
+        "apple-hubsync",
+        "apple-claudeaccounts",
+        "apple-claudeaccountscli"
       ],
       "shared": false,
       "holds": "Test bundles. Nothing depends on these."

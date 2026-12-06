@@ -7,7 +7,7 @@ Two files in the `Sessions` namespace define the wire contract between the `sten
 - `ClaudeAccountRequestDTO`, the one request envelope every operation travels in, which the daemon forwards to the app unchanged for a relayed operation.
 - `ClaudeSavedAccountSummaryDTO`, one saved credential as the app lists it, with no secret in it.
 - `ClaudeAccountResponseDTO`, the answer, in which each operation fills only the fields it is about.
-- `ClaudeAccountRelay`, the two constants both ends compare on: the exact refusal sentence sent when no app is connected, and the app's bundle identifier.
+- `ClaudeAccountRelay`, the wording both ends compare on: the exact refusal sentence sent when no app is connected, the app's bundle identifier, and `namedInstanceRefusal(instance:)`, the refusal a named Stenographer instance answers with instead of reaching the saved accounts.
 
 `ClaudeAccountTokenDTOs.swift` holds the token side:
 

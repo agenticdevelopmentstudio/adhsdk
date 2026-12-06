@@ -18,6 +18,7 @@
 - **Renewal with `refreshed` but no `oauth`**: Nothing in the type ties `oauth` to the `refreshed` state; a payload with `state: "refreshed"` and no `oauth` MUST still decode, and deciding what to do with it is the caller's job.
 - **Empty rotation list**: An evaluation with no rotations MUST encode `rotated` as `[]`, not omit it, because `rotated` is non-optional (vector 024).
 - **No probe round yet**: `ClaudeAccountsDTO.measuredAt` MUST be `nil` until a probe round has completed; `tokens` and `quotas` MAY be empty arrays.
+- **Named instance**: For the default instance `namedInstanceRefusal(instance:)` MUST return `nil` and the caller relays or launches as usual; for any named instance it MUST return the refusal sentence with the instance's name in single quotes (vectors 031, 032).
 - **Concurrent access**: All declarations are `Sendable` value types (or a case-less namespace with `static let` constants); they hold no shared mutable state, so concurrent reads are safe and a mutated response copy never affects another copy.
 - **Network or storage failure**: Not applicable to these types: they perform no transport, keychain or file access. Transport errors belong to the XPC connection and handlers that carry them; a lost evaluation reply surfaces as a thrown error at the caller (evaluation-acceptance).
 

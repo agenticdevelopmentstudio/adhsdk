@@ -7,6 +7,12 @@ import os
 /// The app's view of the Claude accounts it has saved, and the one place that
 /// changes them.
 ///
+/// **The engine changes the accounts; this store shows them.** Every read and
+/// write of a saved account goes through `ClaudeAccountEngine`, the same code
+/// stenographerd and the CLIs run, so a switch here holds the same
+/// cross-process lock theirs do. This store keeps what only an app has: the
+/// watcher, the busy and error state a panel draws, and the prompts.
+///
 /// **The Keychain is the store.** The app's own saved accounts are read and
 /// written in-process (`ClaudeKeychain`); Claude Code's login item goes through
 /// `security(1)`, exactly as `claude` reaches it, because an in-process access
@@ -74,6 +80,9 @@ public final class ClaudeAuthStore {
     private var lastConfigWrite: Date?
     private var lastSeenIdentity = ClaudeLoginIdentity()
     private var delegate: (any ClaudeAuthStoreDelegate)?
+    /// Every saved-account read and write. Live keychain, live login, the
+    /// token endpoint and the shared credential lock.
+    private let engine = ClaudeAccountEngine()
 
     private init() {}
 
@@ -168,13 +177,7 @@ public final class ClaudeAuthStore {
     /// an in-app switch reorders every view the moment its reload lands.
     public func reload() async {
         do {
-            let located = try await ClaudeAccountKeychainStore.all()
-            let current = ClaudeLoginIdentity.current()
-            listing = ClaudeAccountListing(
-                accounts: located.map {
-                    ClaudeAccountRecord($0, isCurrentLogin: $0.account.isLogin(of: current))
-                },
-                currentLogin: .init(email: current.email, uuid: current.uuid))
+            listing = try await engine.listing()
             lastError = nil
         } catch {
             listing = .empty
@@ -214,8 +217,7 @@ public final class ClaudeAuthStore {
     /// one row, not on the name.
     public func revealToken(forItem itemKey: String) async -> String? {
         do {
-            return try await ClaudeAccountKeychainStore.find(itemKey: itemKey)?
-                .account.revealableToken
+            return try await engine.revealToken(itemKey: itemKey)
         } catch {
             lastError = error.localizedDescription
             changes.send()
@@ -234,17 +236,8 @@ public final class ClaudeAuthStore {
     /// credential being re-pasted.
     @discardableResult
     public func saveLongLivedToken(name: String, token: String) async -> Bool {
-        let current = identity
-        return await perform {
-            var account = try await ClaudeAccountKeychainStore
-                .find(name: name, kind: .longLived)?.account
-                ?? ClaudeSavedAccount(name: name, kind: .longLived)
-            account.longLivedToken = token
-            if account.identity.isEmpty, current.displayName == name {
-                account.identity = current.email
-                account.accountUUID = current.uuid
-            }
-            try await ClaudeAccountKeychainStore.save(account)
+        await perform {
+            try await engine.saveToken(name: name, token: token)
         }
     }
 
@@ -259,20 +252,8 @@ public final class ClaudeAuthStore {
     @discardableResult
     public func saveCurrentLogin(silentIfAlreadySaved: Bool) async -> Bool {
         if silentIfAlreadySaved && listing.currentLoginIsSaved { return true }
-        let current = identity
         return await perform {
-            guard let oauth = try await ClaudeAccountKeychainStore.currentLogin() else {
-                throw ClaudeCredentialBlobError.noLogin
-            }
-            let name = current.displayName.isEmpty ? NSUserName() : current.displayName
-            var account = try await ClaudeAccountKeychainStore
-                .find(name: name, kind: .oauth)?.account
-                ?? ClaudeSavedAccount(name: name, kind: .oauth)
-            account.oauth = oauth
-            account.identity = current.email
-            account.accountUUID = current.uuid
-            account.configAccount = ClaudeLoginIdentity.currentAccountBlock()
-            try await ClaudeAccountKeychainStore.save(account)
+            try await engine.saveLogin()
         }
     }
 
@@ -282,7 +263,7 @@ public final class ClaudeAuthStore {
     @discardableResult
     public func forget(_ record: ClaudeAccountRecord) async -> Bool {
         await perform {
-            try await ClaudeAccountKeychainStore.delete(itemKey: record.itemKey)
+            try await engine.forget(itemKey: record.itemKey)
         }
     }
 
@@ -300,7 +281,7 @@ public final class ClaudeAuthStore {
     /// 1. **Refused outright** while another switch is running — two switches
     ///    interleaving their keychain writes leave one account's credential under
     ///    the other's identity — and a no-op for the account already logged in.
-    /// 2. **The target is renewed** by the delegate (`renewed(_:)`), which proves
+    /// 2. **The target is renewed** by the delegate (through the engine), which proves
     ///    its refresh token is alive before anything is overwritten.
     /// 3. **The outgoing login is filed, then the target installed**, from one
     ///    read of Claude Code's item. Installing overwrites that item, which holds
@@ -326,86 +307,15 @@ public final class ClaudeAuthStore {
             changes.send()
         }
         return await perform {
+            let engine = engine
             try await host.holdingCredentialRounds {
-                let located = try await ClaudeAccountKeychainStore.all()
-                guard let target = located.first(where: {
-                          $0.account.name == name && $0.account.kind == .oauth
-                      }), target.account.oauth != nil
-                else { throw ClaudeAuthStoreError.noSavedLogin(name) }
-                // Read now, not from `identity`: the watcher may not have ticked
-                // since `claude` last changed the login.
-                let outgoing = ClaudeLoginIdentity.current()
-                if target.account.isLogin(of: outgoing) { return }
-                // Without its profile block, `~/.claude.json` would go on naming
-                // the outgoing account over this one's credential, and the next
-                // round would file this login under that account's record.
-                guard let block = target.account.configAccount else {
-                    throw ClaudeAuthStoreError.noSavedProfile(name)
+                // The store, not its host, crosses into the engine's
+                // `@Sendable` renewer: a main-actor class is Sendable, and the
+                // renewer hops back to the main actor to reach the host.
+                try await engine.switchTo(account: name) { @MainActor [self] saved in
+                    await host.renewLogin(saved)
                 }
-                let oauth = try await renewed(target)
-                try await ClaudeAccountKeychainStore.switchLiveLogin(
-                    from: outgoing, in: located, to: oauth, accountBlock: block)
             }
-        }
-    }
-
-    /// `target`'s login renewed by the delegate and stored back into its saved
-    /// record — or the saved login as it is, when the attempt certainly left it
-    /// untouched.
-    ///
-    /// Renewing gives `claude` a full eight hours instead of whatever was left of
-    /// the saved access token, and it tests the refresh token before installing
-    /// rather than after: a spent one throws here, and the switch stops with the
-    /// current login still in place, instead of `claude` reporting "login expired"
-    /// on its next request.
-    ///
-    /// The saved pair is installed unrenewed only when the refresh token is known
-    /// to be unspent — a rate limit, a request that never left the Mac, a renewer
-    /// that could not be reached or is too old to renew. A timeout or a 5xx may
-    /// have rotated it server-side and lost the answer, and installing the old
-    /// pair then would hand `claude` a dead login; the switch stops instead.
-    ///
-    /// A fresh pair is stored before it is returned, because the renewer has
-    /// already voided the saved one. If that store fails the pair is still
-    /// returned: installed, it lives on in Claude Code's item, and the next round
-    /// files it back into the record.
-    private func renewed(
-        _ target: ClaudeAccountKeychainStore.Located
-    ) async throws -> ClaudeOAuthCredential {
-        let name = target.account.name
-        guard let saved = target.account.oauth else { throw ClaudeAuthStoreError.noSavedLogin(name) }
-        switch await host.renewLogin(saved) {
-        case .unreached:
-            Self.logger.error("accounts: renewer unreachable; installing \(name, privacy: .public) as saved")
-            return saved
-        case .lost(let reason):
-            throw ClaudeAuthStoreError.renewalUncertain(name, reason)
-        case .refreshed(let fresh):
-            guard let fresh else {
-                throw ClaudeAuthStoreError.renewalUncertain(name, "the renewal came back with no login")
-            }
-            var account = target.account
-            account.oauth = fresh
-            do {
-                try await ClaudeAccountKeychainStore.save(account)
-            } catch {
-                Self.logger.error("""
-                    accounts: renewed \(name, privacy: .public) but couldn't store it \
-                    (\(error.localizedDescription, privacy: .public)); installing it anyway
-                    """)
-            }
-            return fresh
-        case .spent:
-            throw ClaudeAuthStoreError.savedLoginSpent(name)
-        case .failed(let reason, let leftTokenUntouched):
-            guard leftTokenUntouched else {
-                throw ClaudeAuthStoreError.renewalUncertain(name, reason)
-            }
-            Self.logger.error("""
-                accounts: couldn't renew \(name, privacy: .public) \
-                (\(reason, privacy: .public)); installing it as saved
-                """)
-            return saved
         }
     }
 
@@ -480,33 +390,6 @@ public final class ClaudeAuthStore {
             changes.send()
         }
         return succeeded
-    }
-}
-
-public enum ClaudeAuthStoreError: Error, LocalizedError {
-
-    case noSavedLogin(String)
-    case savedLoginSpent(String)
-    case noSavedProfile(String)
-    case renewalUncertain(String, String)
-
-    public var errorDescription: String? {
-        switch self {
-        case .noSavedProfile(let name):
-            return "“\(name)” was saved without its Claude Code profile, so switching to it "
-                + "would leave Claude Code naming the wrong account. Log in as \(name) with "
-                + "`claude` once to save it again; you're still logged in as before."
-        case .renewalUncertain(let name, let reason):
-            return "Couldn't confirm the saved login for “\(name)” still works (\(reason)). "
-                + "You're still logged in as before — try the switch again."
-        case .savedLoginSpent(let name):
-            return "The saved login for “\(name)” no longer works — it was signed out or "
-                + "refreshed elsewhere. Log in as \(name) with `claude` to save it again; "
-                + "you're still logged in as before."
-        case .noSavedLogin(let name):
-            return "“\(name)” has no saved login to switch to — only a long-lived "
-                + "token, which bills against the account but can't sign this Mac in as it."
-        }
     }
 }
 
