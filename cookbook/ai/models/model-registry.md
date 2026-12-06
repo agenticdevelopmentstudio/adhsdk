@@ -2,11 +2,11 @@
 id: 12d36a57-8d7d-454e-a2ee-44effbd9e93b
 title: "Model Registry"
 type: ingredient
-version: 1.2.0
+version: 1.3.0
 status: review
 language: en
 created: 2026-11-25
-modified: 2026-11-25
+modified: 2026-12-06
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -312,7 +312,7 @@ configurations and the catalog stores shared facts about model ids.
 - **list-models-main-actor**: `listModels(_:)` MUST resolve the provider's model
   source on the main actor and MUST load it off the main actor.
 - **app-import**: `ModelRegistryImport.run(_:into:origin:)` MUST upsert each source as an entry with the source configuration's id, its non-secret fields, its model and the given `origin`, passing its secrets to `upsert(_:secrets:)`. It MUST skip a source when the registry already holds an entry with its id, or an entry of the same plugin identifier with equal non-secret fields, and MUST report each source as imported, skipped or failed by id without any secret value. A failed upsert MUST NOT stop the remaining sources.
-- **app-import-once**: `ModelRegistryImport.runIfNeeded` MUST read the app's `aiplugin.configurations` with their field values (secret fields through the app's own Keychain provider) on the main actor, MUST do nothing when `models_registry_imported_v1` is set in the given defaults, and MUST set that flag only when no upsert failed, so a failure is retried at the next launch. A configuration whose template no longer resolves MUST be reported unresolved and not imported.
+- **app-import-once**: `ModelRegistryImport.runIfNeeded` MUST read the app's configurations, their field values and their models through the installed `AIProviderConfigStore.backing` on the main actor, MUST do nothing when `models_registry_imported_v1` is set in the given defaults, and MUST set that flag only when no configuration failed, so a failure is retried at the next launch. A configuration whose template no longer resolves MUST be reported unresolved and not imported. A configuration with a secret field the backing reports unreadable MUST be reported failed and not imported, never imported without that secret.
 
 ## Appearance
 
@@ -598,6 +598,7 @@ localization mechanism.
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.3.0 | 2026-12-06 | Mike Fullerton | app-import-once reads through the installed config backing; a configuration with an unreadable secret fails and is retried, never imported without it |
 | 1.2.0 | 2026-11-25 | Mike Fullerton | Atomic create (duplicate error), secret rollback on a failed write, list skips and logs a corrupt row, refused plugins listed with loadError (pluginIncompatible). |
 | 1.1.0 | 2026-11-25 | Mike Fullerton | Add app-import and app-import-once: ModelRegistryImport copies an app's provider configurations into the registry once (MR-051, 052) |
 | 1.0.0 | 2026-11-25 | Mike Fullerton | Initial creation |
