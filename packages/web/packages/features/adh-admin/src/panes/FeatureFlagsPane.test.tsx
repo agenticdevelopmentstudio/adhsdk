@@ -239,8 +239,8 @@ describe("FeatureFlagsPane — a flag is created in its workspace's scope", () =
     await mount("system");
     createFlag("new_system_flag");
     await waitFor(() => expect(authedJson).toHaveBeenCalledTimes(1));
-    // The whole body: no `ecosystem`, so the route writes `system.feature_flags`.
-    expect(authedJson).toHaveBeenCalledWith("/api/v1/feature_flags", {
+    // The whole body, on the admin document's system route, which writes `system.feature_flags`.
+    expect(authedJson).toHaveBeenCalledWith("/api/system/feature-flags", {
       method: "POST",
       body: JSON.stringify({ key: "new_system_flag", enabled: false }),
     });
@@ -385,8 +385,8 @@ describe("FeatureFlagsPane — each flag is its own row", () => {
     select("ui-dark-mode");
     fireEvent.click(screen.getByRole("button", { name: "Disable" }));
     await waitFor(() => expect(authedJson).toHaveBeenCalledTimes(1));
-    expect(authedJson).toHaveBeenCalledWith("/api/v1/feature_flags/2", {
-      method: "POST",
+    expect(authedJson).toHaveBeenCalledWith("/api/system/feature-flags/2", {
+      method: "PUT",
       body: JSON.stringify({ enabled: false }),
     });
     expect(ecoUpdate).not.toHaveBeenCalled();

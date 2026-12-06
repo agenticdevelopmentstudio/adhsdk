@@ -4,17 +4,16 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { NodeLog, ProcessingNode, WorkerToken } from "@adh-sdk/adh-admin-api/processing";
 
-const { authedJson, authedRequest, listAllV1 } = vi.hoisted(() => ({
+const { authedJson, authedRequest } = vi.hoisted(() => ({
   authedJson: vi.fn(),
   authedRequest: vi.fn(),
-  listAllV1: vi.fn(),
 }));
-// Keep the real pure helpers (`unixToIso`, ...); only the network edge is replaced.
+// Keep the real pure helpers; only the network edge is replaced. The legacy routes answer
+// camelCase, so the fixtures below are turned into that shape before the client maps them back.
 vi.mock("@adh-sdk/auth/client", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@adh-sdk/auth/client")>()),
   authedJson,
   authedRequest,
-  listAllV1,
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 
@@ -60,6 +59,47 @@ const workerToken = (over: Partial<WorkerToken>): WorkerToken => ({
   ...over,
 });
 
+const BASE = "/api/processing/admin";
+const NODES_URL = `${BASE}/nodes`;
+const TOKENS_URL = `${BASE}/worker-tokens`;
+const SETTINGS_URL = `${BASE}/settings`;
+const LOGS_A = `${NODES_URL}/node-a/logs`;
+
+const legacyNode = (n: ProcessingNode) => ({
+  id: n.id,
+  kind: n.kind,
+  version: n.version,
+  host: n.host,
+  providers: n.providers,
+  config: n.config,
+  online: n.online,
+  firstSeenAt: n.first_seen_at,
+  lastSeenAt: n.last_seen_at,
+  jobsCompleted: n.jobs_completed,
+  jobsFailed: n.jobs_failed,
+});
+const legacyLog = (l: NodeLog) => ({
+  id: l.id,
+  nodeId: l.node_id,
+  occurredAt: l.occurred_at,
+  receivedAt: l.received_at,
+  level: l.level,
+  event: l.event,
+  message: l.message,
+  jobId: l.job_id,
+  data: l.data,
+});
+const legacyToken = (t: WorkerToken) => ({
+  id: t.id,
+  name: t.name,
+  prefix: t.prefix,
+  createdAt: new Date(t.created * 1000).toISOString(),
+  expiresAt: t.expires_at,
+  lastUsedAt: t.last_used_at,
+  nodes: t.nodes,
+  pool: t.pool,
+});
+
 let logPages: Record<string, { entries: NodeLog[]; next_before: number | null }>;
 
 beforeEach(() => {
@@ -67,31 +107,35 @@ beforeEach(() => {
   authedRequest.mockReset();
   authedRequest.mockResolvedValue(undefined);
   logPages = {};
-  // The two collections walk the /v1 envelope in `listAllV1`; everything else is `authedJson`.
-  listAllV1.mockReset();
-  listAllV1.mockImplementation(async (url: string) => {
-    if (url === "/api/v1/processing/nodes") {
-      return [
-        node({}),
-        node({ id: "node-b", kind: "swift", online: false, providers: ["local"], jobs_failed: 0 }),
-      ];
-    }
-    if (url === "/api/v1/processing/worker_tokens") {
-      return [
-        workerToken({ nodes: ["node-a"], last_used_at: new Date().toISOString() }),
-        workerToken({ id: "tok-2", name: "laptop", prefix: "tmp_cd34" }),
-      ];
-    }
-    return [];
-  });
+  // The legacy lists answer one wrapped body each, unpaged; the log pages carry `nextBefore`.
   authedJson.mockImplementation(async (url: string, init?: unknown) => {
-    if (url === "/api/v1/processing/settings") return { log_retention_days: 14 };
-    if (url === "/api/v1/processing/worker_tokens") {
-      if ((init as RequestInit | undefined)?.method === "POST") {
-        return { ...workerToken({ id: "tok-new", name: "railway-testing" }), token: "tmp_secretvalue" };
-      }
+    if (url === SETTINGS_URL) return { logRetentionDays: 14 };
+    if (url === NODES_URL) {
+      return {
+        nodes: [
+          node({}),
+          node({ id: "node-b", kind: "swift", online: false, providers: ["local"], jobs_failed: 0 }),
+        ].map(legacyNode),
+      };
     }
-    if (url.includes("/logs")) return logPages[url] ?? { entries: [], next_before: null };
+    if (url === TOKENS_URL) {
+      if ((init as RequestInit | undefined)?.method === "POST") {
+        return {
+          ...legacyToken(workerToken({ id: "tok-new", name: "railway-testing" })),
+          token: "tmp_secretvalue",
+        };
+      }
+      return {
+        workerTokens: [
+          workerToken({ nodes: ["node-a"], last_used_at: new Date().toISOString() }),
+          workerToken({ id: "tok-2", name: "laptop", prefix: "tmp_cd34" }),
+        ].map(legacyToken),
+      };
+    }
+    if (url.includes("/logs")) {
+      const page = logPages[url] ?? { entries: [], next_before: null };
+      return { entries: page.entries.map(legacyLog), nextBefore: page.next_before };
+    }
     return {};
   });
 });
@@ -129,7 +173,7 @@ describe("AiNodesPane list", () => {
     fireEvent.change(await screen.findByLabelText(/Type the word/), { target: { value: "delete" } });
     fireEvent.click(screen.getAllByRole("button", { name: "Delete" }).at(-1)!);
     await waitFor(() =>
-      expect(authedRequest).toHaveBeenCalledWith("/api/v1/processing/nodes/node-b", {
+      expect(authedRequest).toHaveBeenCalledWith(`${NODES_URL}/node-b`, {
         method: "DELETE",
       }),
     );
@@ -150,22 +194,22 @@ describe("AiNodesPane detail", () => {
     mount();
     await openNode("node-a");
     await waitFor(() =>
-      expect(authedJson).toHaveBeenCalledWith("/api/v1/processing/nodes/node-a/logs?limit=50"),
+      expect(authedJson).toHaveBeenCalledWith(`${LOGS_A}?limit=50`),
     );
     fireEvent.change(await screen.findByLabelText("Level"), { target: { value: "error" } });
     await waitFor(() =>
       expect(authedJson).toHaveBeenCalledWith(
-        "/api/v1/processing/nodes/node-a/logs?level=error&limit=50",
+        `${LOGS_A}?level=error&limit=50`,
       ),
     );
   });
 
   it("Load more pages with nextBefore, appending older entries", async () => {
-    logPages["/api/v1/processing/nodes/node-a/logs?limit=50"] = {
+    logPages[`${LOGS_A}?limit=50`] = {
       entries: [log(100), log(99)],
       next_before: 99,
     };
-    logPages["/api/v1/processing/nodes/node-a/logs?before=99&limit=50"] = {
+    logPages[`${LOGS_A}?before=99&limit=50`] = {
       entries: [log(98)],
       next_before: null,
     };
@@ -202,7 +246,7 @@ describe("AiNodesPane retention", () => {
   it("shows a failed settings read", async () => {
     const base = authedJson.getMockImplementation()!;
     authedJson.mockImplementation(async (url: string, init?: unknown) => {
-      if (url === "/api/v1/processing/settings") throw new Error("settings unavailable");
+      if (url === SETTINGS_URL) throw new Error("settings unavailable");
       return base(url, init);
     });
     mount();
@@ -217,7 +261,7 @@ describe("AiNodesPane retention", () => {
     expect(input.value).toBe("99");
     // a refetch returning a different stored value must leave the typed text alone
     authedJson.mockImplementation(async (url: string) =>
-      url === "/api/v1/processing/settings" ? { log_retention_days: 20 } : {},
+      url === SETTINGS_URL ? { logRetentionDays: 20 } : {},
     );
     const calls = authedJson.mock.calls.length;
     await client.invalidateQueries({ queryKey: ["processing-admin", "settings"] });
@@ -242,9 +286,9 @@ describe("AiNodesPane retention", () => {
     expect(saveBtn.disabled).toBe(false);
     fireEvent.click(saveBtn);
     await waitFor(() =>
-      expect(authedJson).toHaveBeenCalledWith("/api/v1/processing/settings", {
-        method: "POST",
-        body: JSON.stringify({ log_retention_days: 30 }),
+      expect(authedJson).toHaveBeenCalledWith(SETTINGS_URL, {
+        method: "PUT",
+        body: JSON.stringify({ logRetentionDays: 30 }),
       }),
     );
   });
@@ -269,7 +313,7 @@ describe("AiNodesPane worker tokens", () => {
     fireEvent.change(screen.getByLabelText("Name"), { target: { value: "  railway-testing " } });
     fireEvent.click(create);
     await waitFor(() =>
-      expect(authedJson).toHaveBeenCalledWith("/api/v1/processing/worker_tokens", {
+      expect(authedJson).toHaveBeenCalledWith(TOKENS_URL, {
         method: "POST",
         body: JSON.stringify({ name: "railway-testing", pool: false }),
       }),
@@ -317,7 +361,7 @@ describe("AiNodesPane worker tokens", () => {
     expect(await screen.findByText(/Every node using it stops getting jobs/)).toBeTruthy();
     fireEvent.click(screen.getAllByRole("button", { name: "Revoke" }).at(-1)!);
     await waitFor(() =>
-      expect(authedRequest).toHaveBeenCalledWith("/api/v1/processing/worker_tokens/tok-2", {
+      expect(authedRequest).toHaveBeenCalledWith(`${TOKENS_URL}/tok-2`, {
         method: "DELETE",
       }),
     );

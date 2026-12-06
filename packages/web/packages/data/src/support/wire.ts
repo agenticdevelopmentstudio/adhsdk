@@ -56,18 +56,6 @@ export interface SupportReadWire {
   at: string;
 }
 
-/** One logged read, as an operator sees it: the actor and method, no grantee name. */
-export interface SupportAccessRowWire {
-  id: string;
-  grant_id: string;
-  actor_id: string;
-  method: string;
-  path: string;
-  route: string | null;
-  request_id: string | null;
-  at: string;
-}
-
 /** What the emailed link reads: the grant and its latest 50 reads, newest first. */
 export interface SupportLinkGrantWire {
   grant: SupportGrantWire;
@@ -153,15 +141,5 @@ export const toSupportRead = (w: SupportReadWire): SupportAccess => ({
   route: w.route ?? null,
   path: w.path,
   method: null,
-  at: w.at,
-});
-
-export const toSupportAccessRow = (w: SupportAccessRowWire): SupportAccess => ({
-  id: w.id,
-  grantId: w.grant_id,
-  granteeName: null,
-  route: w.route ?? null,
-  path: w.path,
-  method: w.method,
   at: w.at,
 });

@@ -21,7 +21,23 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 import { AiNodesPane } from "../panes/AiNodesPane";
 import { ADMIN_TOPICS } from "../adminTopics";
 
+// The dead-job list is the one public read left on /v1; every other admin call is a legacy route.
 const DEAD_URL = "/api/v1/processing/jobs?status=dead";
+const TOKENS_URL = "/api/processing/admin/worker-tokens";
+const SETTINGS_URL = "/api/processing/admin/settings";
+const RETRY_URL = "/api/processing/jobs/job-1/retry";
+
+/** A token as the legacy route answers it: camelCase, ISO creation time. */
+const legacyToken = (t: WorkerToken) => ({
+  id: t.id,
+  name: t.name,
+  prefix: t.prefix,
+  createdAt: new Date(t.created * 1000).toISOString(),
+  expiresAt: t.expires_at,
+  lastUsedAt: t.last_used_at,
+  nodes: t.nodes,
+  pool: t.pool,
+});
 
 const token = (over: Partial<WorkerToken> = {}): WorkerToken => ({
   id: "tok-1",
@@ -56,16 +72,17 @@ beforeEach(() => {
   deadRows = [];
   authedRequest.mockReset();
   listAllV1.mockReset();
-  listAllV1.mockImplementation(async (url: string) => {
-    if (url === DEAD_URL) return deadRows;
-    if (url === "/api/v1/processing/worker_tokens") return [token(), token({ id: "tok-p", name: "hub-pool", pool: true })];
-    return [];
-  });
+  listAllV1.mockImplementation(async (url: string) => (url === DEAD_URL ? deadRows : []));
   authedJson.mockReset();
   authedJson.mockImplementation(async (url: string, init?: RequestInit) => {
-    if (url === "/api/v1/processing/settings") return { log_retention_days: 14 };
-    if (url === "/api/v1/processing/worker_tokens" && init?.method === "POST") {
-      return { ...token({ id: "tok-new" }), token: "tmp_secret" };
+    if (url === SETTINGS_URL) return { logRetentionDays: 14 };
+    if (url === TOKENS_URL && init?.method === "POST") {
+      return { ...legacyToken(token({ id: "tok-new" })), token: "tmp_secret" };
+    }
+    if (url === TOKENS_URL) {
+      return {
+        workerTokens: [token(), token({ id: "tok-p", name: "hub-pool", pool: true })].map(legacyToken),
+      };
     }
     return {};
   });
@@ -101,7 +118,7 @@ describe("worker tokens: the Pool checkbox", () => {
     fireEvent.click(screen.getByRole("checkbox", { name: "Pool" }));
     fireEvent.click(screen.getByRole("button", { name: "Create token" }));
     await waitFor(() =>
-      expect(authedJson).toHaveBeenCalledWith("/api/v1/processing/worker_tokens", {
+      expect(authedJson).toHaveBeenCalledWith(TOKENS_URL, {
         method: "POST",
         body: JSON.stringify({ name: "edge-1", pool: true }),
       }),
@@ -114,7 +131,7 @@ describe("worker tokens: the Pool checkbox", () => {
     fireEvent.change(screen.getByLabelText("Name"), { target: { value: "  edge-2 " } });
     fireEvent.click(screen.getByRole("button", { name: "Create token" }));
     await waitFor(() =>
-      expect(authedJson).toHaveBeenCalledWith("/api/v1/processing/worker_tokens", {
+      expect(authedJson).toHaveBeenCalledWith(TOKENS_URL, {
         method: "POST",
         body: JSON.stringify({ name: "edge-2", pool: false }),
       }),
@@ -150,17 +167,17 @@ describe("dead jobs", () => {
   it("processing-admin-005: a successful retry calls retryDeadJob and drops the row", async () => {
     deadRows = [deadRow("job-1", "2026-11-22 10:00:00")];
     authedJson.mockImplementation(async (url: string) => {
-      if (url === "/api/v1/processing/jobs/job-1/retry") {
+      if (url === RETRY_URL) {
         deadRows = [];
         return { object: "processing.job", id: "job-1", status: "queued" };
       }
-      return url === "/api/v1/processing/settings" ? { log_retention_days: 14 } : {};
+      return url === SETTINGS_URL ? { logRetentionDays: 14 } : {};
     });
     mount();
     const section = await deadSection();
     fireEvent.click(await within(section).findByRole("button", { name: "Retry jobs.step.ai job-1" }));
     await waitFor(() =>
-      expect(authedJson).toHaveBeenCalledWith("/api/v1/processing/jobs/job-1/retry", { method: "POST" }),
+      expect(authedJson).toHaveBeenCalledWith(RETRY_URL, { method: "POST" }),
     );
     await waitFor(() =>
       expect(within(section).queryByRole("button", { name: "Retry jobs.step.ai job-1" })).toBeNull(),
@@ -170,8 +187,8 @@ describe("dead jobs", () => {
   it("processing-admin-006: a failed retry is shown and the row stays", async () => {
     deadRows = [deadRow("job-1", "2026-11-22 10:00:00")];
     authedJson.mockImplementation(async (url: string) => {
-      if (url === "/api/v1/processing/jobs/job-1/retry") throw new Error("job is not dead");
-      return url === "/api/v1/processing/settings" ? { log_retention_days: 14 } : {};
+      if (url === RETRY_URL) throw new Error("job is not dead");
+      return url === SETTINGS_URL ? { logRetentionDays: 14 } : {};
     });
     mount();
     const section = await deadSection();

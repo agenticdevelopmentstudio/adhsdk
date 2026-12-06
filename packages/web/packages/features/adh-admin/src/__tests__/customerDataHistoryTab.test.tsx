@@ -8,8 +8,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const hooks = vi.hoisted(() => ({ useOperatorSupportAccess: vi.fn() }));
 
-vi.mock("@adh-sdk/data/support", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@adh-sdk/data/support")>()),
+vi.mock("@adh-sdk/adh-admin-api/support", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@adh-sdk/adh-admin-api/support")>()),
   useOperatorSupportAccess: hooks.useOperatorSupportAccess,
 }));
 

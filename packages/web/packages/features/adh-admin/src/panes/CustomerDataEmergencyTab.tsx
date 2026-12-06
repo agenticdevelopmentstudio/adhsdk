@@ -5,9 +5,11 @@ import { useState, type FormEvent, type ReactElement } from "react";
 import {
   SUPPORT_ATTESTATION_MIN,
   SUPPORT_BREAK_GLASS_HOURS_MAX,
-  useBreakGlass,
   type SupportAdminGrant,
 } from "@adh-sdk/data/support";
+import {
+  useBreakGlass,
+} from "@adh-sdk/adh-admin-api/support";
 import { Button } from "@adh-sdk/ui/components/button";
 import { ErrorText } from "@adh-sdk/ui/components/error-text";
 import { Input } from "@adh-sdk/ui/components/input";

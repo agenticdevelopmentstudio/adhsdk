@@ -1,16 +1,18 @@
 // @vitest-environment jsdom
-// The operator-access hook at the `listV1Page` boundary: each filter becomes its own query key
-// beside the window's `limit`/`starting_after`, blanks are left off, and wire rows map camelCase.
+// The operator-access hook at the `authedJson` boundary: it reads the legacy admin route
+// `GET /api/system/operator-access`, each filter becomes its own query key beside the window's
+// `limit`/`after`, blanks are left off, and the route's `{items, hasMore}` rows reach the pane as
+// the event it reads.
 import { createElement, type ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, renderHook, waitFor } from "@testing-library/react";
 
-const { listV1Page } = vi.hoisted(() => ({ listV1Page: vi.fn() }));
+const { authedJson } = vi.hoisted(() => ({ authedJson: vi.fn() }));
 // `withV1Query` is pure, so the real one builds the URLs under test; only the network is replaced.
 vi.mock("../http", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../http")>()),
-  listV1Page,
+  authedJson,
 }));
 
 import {
@@ -24,23 +26,22 @@ const ECO = "22222222-2222-4222-8222-222222222222";
 
 const wire = (over: Record<string, unknown> = {}) => ({
   id: "row-1",
-  object: "system.operator_access",
   at: "2026-11-21 10:00:00.123+00",
-  operator_account_id: OP,
-  token_id: null,
+  operatorAccountId: OP,
+  tokenId: null,
   method: "GET",
   path: "/v1/ecosystems",
   route: "/v1/ecosystems",
-  target_ecosystem_id: ECO,
-  request_id: "req-1",
+  targetEcosystemId: ECO,
+  requestId: "req-1",
   ip: "127.0.0.1",
-  user_agent: "vitest",
+  userAgent: "vitest",
   ...over,
 });
 
 beforeEach(() => {
-  listV1Page.mockReset();
-  listV1Page.mockResolvedValue({ data: [], hasMore: false });
+  authedJson.mockReset();
+  authedJson.mockResolvedValue({ items: [], hasMore: false });
 });
 afterEach(cleanup);
 
@@ -55,15 +56,15 @@ function run(filters?: OperatorAccessFilters) {
 
 /** The query of the one URL the hook asked for. */
 async function requested(): Promise<URLSearchParams> {
-  await waitFor(() => expect(listV1Page).toHaveBeenCalled());
-  const url = String(listV1Page.mock.calls[0]?.[0]);
-  expect(url.startsWith("/api/v1/system/operator_access?")).toBe(true);
+  await waitFor(() => expect(authedJson).toHaveBeenCalled());
+  const url = String(authedJson.mock.calls[0]?.[0]);
+  expect(url.startsWith("/api/system/operator-access?")).toBe(true);
   return new URLSearchParams(url.slice(url.indexOf("?") + 1));
 }
 
 describe("operatorAccessUrl", () => {
-  it("is the bare collection with no filters", () => {
-    expect(operatorAccessUrl()).toBe("/api/v1/system/operator_access");
+  it("is the bare legacy collection with no filters", () => {
+    expect(operatorAccessUrl()).toBe("/api/system/operator-access");
   });
 
   it("drops blank filters rather than sending empty keys", () => {
@@ -73,17 +74,19 @@ describe("operatorAccessUrl", () => {
         targetEcosystemId: "",
         from: undefined,
       }),
-    ).toBe("/api/v1/system/operator_access");
+    ).toBe("/api/system/operator-access");
   });
 });
 
 describe("useOperatorAccess", () => {
-  it("asks for the newest 100 with no filter keys", async () => {
+  it("goes to the legacy route with a GET, asking for the newest 100 with no filter keys", async () => {
     run();
     const q = await requested();
+    // A bare read: no init, so the method is the default GET.
+    expect(authedJson.mock.calls[0]?.[1]).toBeUndefined();
     expect(q.get("limit")).toBe("100");
-    expect(q.has("starting_after")).toBe(false);
     expect(q.has("after")).toBe(false);
+    expect(q.has("starting_after")).toBe(false);
     for (const k of [
       "operator_account_id",
       "target_ecosystem_id",
@@ -120,18 +123,18 @@ describe("useOperatorAccess", () => {
     expect(q.get("to")).toBe("2026-11-21T00:00:00.000Z");
   });
 
-  it("maps the wire rows onto the camelCase event, keeping nulls as null", async () => {
-    listV1Page.mockResolvedValue({
-      data: [
+  it("maps the route's rows onto the event, keeping nulls as null", async () => {
+    authedJson.mockResolvedValue({
+      items: [
         wire(),
         wire({
           id: "row-2",
-          token_id: "tok",
+          tokenId: "tok",
           route: null,
-          target_ecosystem_id: null,
-          request_id: null,
+          targetEcosystemId: null,
+          requestId: null,
           ip: null,
-          user_agent: null,
+          userAgent: null,
         }),
       ],
       hasMore: true,
@@ -162,20 +165,22 @@ describe("useOperatorAccess", () => {
     expect(result.current.hasMore).toBe(true);
   });
 
-  it("asks for the next page after the last row held, keeping the filters", async () => {
-    listV1Page.mockResolvedValueOnce({ data: [wire()], hasMore: true });
-    listV1Page.mockResolvedValueOnce({
-      data: [wire({ id: "row-2" })],
+  it("asks for the next page with the legacy `after` cursor, keeping the filters", async () => {
+    authedJson.mockResolvedValueOnce({ items: [wire()], hasMore: true });
+    authedJson.mockResolvedValueOnce({
+      items: [wire({ id: "row-2" })],
       hasMore: false,
     });
     const { result } = run({ operatorAccountId: OP });
     await waitFor(() => expect(result.current.rows).toHaveLength(1));
     result.current.loadMore();
     await waitFor(() => expect(result.current.rows).toHaveLength(2));
-    const url = String(listV1Page.mock.calls[1]?.[0]);
+    const url = String(authedJson.mock.calls[1]?.[0]);
+    expect(url.startsWith("/api/system/operator-access?")).toBe(true);
     const q = new URLSearchParams(url.slice(url.indexOf("?") + 1));
-    expect(q.get("starting_after")).toBe("row-1");
+    expect(q.get("after")).toBe("row-1");
     expect(q.get("operator_account_id")).toBe(OP);
-    expect(q.has("after")).toBe(false);
+    expect(q.has("starting_after")).toBe(false);
+    expect(result.current.hasMore).toBe(false);
   });
 });

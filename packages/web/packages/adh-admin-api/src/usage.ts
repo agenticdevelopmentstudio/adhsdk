@@ -1,17 +1,20 @@
 "use client";
 
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import type { RequestBody, SuccessBody } from "@adh-sdk/adh-api-types";
+import type { SuccessBody } from "@adh-sdk/adh-api-types";
 import { authedJson, listAllV1, unixToIso } from "./http";
 import { useCreateFlag, useUpdateFlag } from "./admin";
+import type { Snaked } from "./insight";
+import type { AdminRequestBody, AdminSuccessBody } from "./types";
 
 // ── Usage metering: the enforcement switch + the tiers it arms ────────────
 //
 // The platform meters every authenticated request and every LLM turn, but a cap
 // only REFUSES anything when two switches agree: the tier's own `quota_enforced`
 // column, and one global kill switch above all of them. This module reads both
-// and writes both — the read through the admin-gated `GET /api/v1/usage/enforcement`,
-// which also reports the process-level pricing knobs no row can carry (snake_case, as `/v1` sends it).
+// and writes both — the read through the admin-gated legacy `GET /api/usage/enforcement`,
+// which also reports the process-level pricing knobs no row can carry. The route answers in
+// camelCase; `fromEnforcement` hands the console the snake_case shape it reads.
 
 /** The `system.feature_flags` key holding the global switch. */
 // Mirrors ENFORCEMENT_FLAG_KEY in the backend's src/lib/usage/enforcement.ts, which
@@ -24,13 +27,33 @@ export const ENFORCEMENT_FLAG_KEY = "usage-enforcement";
 const ENFORCEMENT_FLAG_DESCRIPTION =
   "Master kill switch above every tier's quota_enforced flag: off means usage is recorded but never refused.";
 
+type EnforcementWire = AdminSuccessBody<"/usage/enforcement", "get">;
+
 /** The effective switch, the input that decided it, and the pricing knobs. */
-export type UsageEnforcement = SuccessBody<"/v1/usage/enforcement", "get">;
+export type UsageEnforcement = Snaked<EnforcementWire>;
+
+function fromEnforcement(w: EnforcementWire): UsageEnforcement {
+  return {
+    enabled: w.enabled,
+    source: w.source,
+    env_override: w.envOverride,
+    flag: w.flag === null ? null : { id: w.flag.id, enabled: w.flag.enabled },
+    unknown_price_policy: w.unknownPricePolicy,
+    unknown_price_input_micros_per_m_token: w.unknownPriceInputMicrosPerMToken,
+    unknown_price_output_micros_per_m_token: w.unknownPriceOutputMicrosPerMToken,
+    turn_token_reserve: w.turnTokenReserve,
+    event_retention_days: w.eventRetentionDays,
+    visitor_global_daily_token_budget: w.visitorGlobalDailyTokenBudget,
+    visitor_global_daily_cost_micros: w.visitorGlobalDailyCostMicros,
+    visitor_turn_token_reserve: w.visitorTurnTokenReserve,
+  };
+}
 
 export function useUsageEnforcement() {
   return useQuery({
     queryKey: ["admin", "usage", "enforcement"],
-    queryFn: () => authedJson<UsageEnforcement>("/api/v1/usage/enforcement"),
+    queryFn: async () =>
+      fromEnforcement(await authedJson<EnforcementWire>("/api/usage/enforcement")),
   });
 }
 
@@ -66,14 +89,18 @@ export function useSetEnforcement() {
 
 // ── Rate-limit tiers ──────────────────────────────────────────────────────
 //
-// `/api/v1/usage/rate_limit_tiers` (any signed-in caller reads, admins write). One row per tier;
-// principals without an explicit `principal_tiers` assignment fall to the `is_default` row.
+// Any signed-in caller reads the public `GET /api/v1/usage/rate_limit_tiers` (snake_case, a /v1
+// list); admins write through the legacy `PUT /api/usage/rate-limit-tiers/{id}` (camelCase). One
+// row per tier; principals without an explicit `principal_tiers` assignment fall to the
+// `is_default` row.
 //
-// The tier editor works in camelCase, so the exported row and patch keep that shape and the two
-// explicit mappers below (`toTier`, `toTierWire`) are the only places that know the wire names.
+// The tier editor works in camelCase, so the exported row and patch keep that shape and the
+// explicit mappers below (`toTier` for the public list, `fromTierWrite` for the legacy write's
+// answer, `toTierWire` for its body) are the only places that know the wire names.
 
 type TierWire = SuccessBody<"/v1/usage/rate_limit_tiers", "get">["data"][number];
-type TierWireBody = RequestBody<"/v1/usage/rate_limit_tiers/{id}", "post">;
+type TierWriteWire = AdminSuccessBody<"/usage/rate-limit-tiers/{id}", "put">;
+type TierWireBody = AdminRequestBody<"/usage/rate-limit-tiers/{id}", "put">;
 
 /** A `usage.rate_limit_tiers` row. */
 export interface RateLimitTier {
@@ -132,22 +159,44 @@ function toTier(w: TierWire): RateLimitTier {
   };
 }
 
+/** The legacy write answers the row in camelCase, its timestamps already ISO strings. */
+function fromTierWrite(w: TierWriteWire): RateLimitTier {
+  return {
+    id: w.id,
+    slug: w.slug,
+    name: w.name,
+    rateCapacity: w.rateCapacity,
+    rateRefillTokens: w.rateRefillTokens,
+    rateRefillSeconds: w.rateRefillSeconds,
+    quotaRequests: w.quotaRequests,
+    quotaBytes: w.quotaBytes,
+    quotaTokens: w.quotaTokens,
+    quotaCostMicros: w.quotaCostMicros,
+    quotaPeriodDays: w.quotaPeriodDays,
+    quotaEnforced: w.quotaEnforced,
+    isDefault: w.isDefault,
+    isActive: w.isActive,
+    createdAt: w.createdAt,
+    updatedAt: w.updatedAt,
+  };
+}
+
 /** Only the fields the caller set — an absent field must never reach the wire as undefined/null. */
 function toTierWire(b: UpdateTierBody): TierWireBody {
   const out: TierWireBody = {};
   if (b.slug !== undefined) out.slug = b.slug;
   if (b.name !== undefined) out.name = b.name;
-  if (b.rateCapacity !== undefined) out.rate_capacity = b.rateCapacity;
-  if (b.rateRefillTokens !== undefined) out.rate_refill_tokens = b.rateRefillTokens;
-  if (b.rateRefillSeconds !== undefined) out.rate_refill_seconds = b.rateRefillSeconds;
-  if (b.quotaRequests !== undefined) out.quota_requests = b.quotaRequests;
-  if (b.quotaBytes !== undefined) out.quota_bytes = b.quotaBytes;
-  if (b.quotaTokens !== undefined) out.quota_tokens = b.quotaTokens;
-  if (b.quotaCostMicros !== undefined) out.quota_cost_micros = b.quotaCostMicros;
-  if (b.quotaPeriodDays !== undefined) out.quota_period_days = b.quotaPeriodDays;
-  if (b.quotaEnforced !== undefined) out.quota_enforced = b.quotaEnforced;
-  if (b.isDefault !== undefined) out.is_default = b.isDefault;
-  if (b.isActive !== undefined) out.is_active = b.isActive;
+  if (b.rateCapacity !== undefined) out.rateCapacity = b.rateCapacity;
+  if (b.rateRefillTokens !== undefined) out.rateRefillTokens = b.rateRefillTokens;
+  if (b.rateRefillSeconds !== undefined) out.rateRefillSeconds = b.rateRefillSeconds;
+  if (b.quotaRequests !== undefined) out.quotaRequests = b.quotaRequests;
+  if (b.quotaBytes !== undefined) out.quotaBytes = b.quotaBytes;
+  if (b.quotaTokens !== undefined) out.quotaTokens = b.quotaTokens;
+  if (b.quotaCostMicros !== undefined) out.quotaCostMicros = b.quotaCostMicros;
+  if (b.quotaPeriodDays !== undefined) out.quotaPeriodDays = b.quotaPeriodDays;
+  if (b.quotaEnforced !== undefined) out.quotaEnforced = b.quotaEnforced;
+  if (b.isDefault !== undefined) out.isDefault = b.isDefault;
+  if (b.isActive !== undefined) out.isActive = b.isActive;
   return out;
 }
 
@@ -169,9 +218,9 @@ export function useUpdateRateLimitTier() {
       id: string;
       changes: UpdateTierBody;
     }): Promise<RateLimitTier> =>
-      toTier(
-        await authedJson<TierWire>(`/api/v1/usage/rate_limit_tiers/${encodeURIComponent(id)}`, {
-          method: "POST",
+      fromTierWrite(
+        await authedJson<TierWriteWire>(`/api/usage/rate-limit-tiers/${encodeURIComponent(id)}`, {
+          method: "PUT",
           body: JSON.stringify(toTierWire(changes)),
         }),
       ),

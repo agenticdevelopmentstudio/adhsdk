@@ -1,21 +1,13 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { authedJson } from "@adh-sdk/auth/client";
+import {
+  previewCustomerTransfer,
+  transferCustomer,
+  type TransferConflict,
+} from "@adh-sdk/adh-admin-api/memberships";
 
-/** One thing that would collide if this user moved — see backend provisioning/customer-transfer.ts. */
-export interface TransferConflict {
-  userId: string;
-  constraint: string;
-  detail: string;
-}
-
-/** The `/v1` wire form of a `TransferConflict`. */
-interface TransferWireConflict {
-  user_id: string;
-  constraint: string;
-  detail: string;
-}
+export type { TransferConflict };
 
 /**
  * What the whole selection would hit, asked BEFORE any of it moves.
@@ -38,17 +30,7 @@ export function useTransferPreview(userIds: string[], target: string | null, ena
     // The answer is about rows that are about to be rewritten; a cached one from a minute ago is
     // about a different database.
     staleTime: 0,
-    queryFn: async (): Promise<TransferConflict[]> => {
-      const params = new URLSearchParams({ user_ids: key, target: target! });
-      const body = await authedJson<{ target: string; conflicts: TransferWireConflict[] }>(
-        `/api/v1/customers/transfer/preview?${params}`,
-      );
-      return body.conflicts.map((c) => ({
-        userId: c.user_id,
-        constraint: c.constraint,
-        detail: c.detail,
-      }));
-    },
+    queryFn: (): Promise<TransferConflict[]> => previewCustomerTransfer(ids, target!),
   });
 }
 
@@ -58,7 +40,4 @@ export function useTransferPreview(userIds: string[], target: string | null, ena
  * sequencing and halting argument that used to live in this file.
  */
 export const transferUser = (userId: string, target: string): Promise<unknown> =>
-  authedJson("/api/v1/customers/transfer", {
-    method: "POST",
-    body: JSON.stringify({ user_id: userId, target }),
-  });
+  transferCustomer(userId, target);

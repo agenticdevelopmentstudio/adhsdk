@@ -8,13 +8,15 @@ import {
   isSupportOff,
   SUPPORT_HOURS_DEFAULT,
   SUPPORT_HOURS_MAX,
+  type SupportAdminGrant,
+  type SupportGrantStatus,
+} from "@adh-sdk/data/support";
+import {
   useOperatorRequestGrant,
   useOperatorRevokeGrant,
   useOperatorSupportGrants,
   type OperatorGrantFilters,
-  type SupportAdminGrant,
-  type SupportGrantStatus,
-} from "@adh-sdk/data/support";
+} from "@adh-sdk/adh-admin-api/support";
 import { AdminGrantCard, type AdminGrantWords } from "@adh-sdk/support-access";
 import { Button } from "@adh-sdk/ui/components/button";
 import { ErrorText } from "@adh-sdk/ui/components/error-text";

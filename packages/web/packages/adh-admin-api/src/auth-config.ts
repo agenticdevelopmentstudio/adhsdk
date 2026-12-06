@@ -1,9 +1,20 @@
 "use client";
 
+// The authentication settings: OAuth providers, OAuth clients (entry points) and the global
+// sign-in method switches. Every call here is an admin route, so each one goes to its legacy
+// route in the tracked admin document (`/api/oauth/...`, `/api/auth/methods...`), typed by
+// `AdminSuccessBody` / `AdminRequestBody` over that document.
+//
+// The legacy routes speak camelCase and answer bare arrays; the types this module exports are
+// the snake_case shapes the panes have always read. Each exported type is derived from the admin
+// document through `Snakeify`, so a backend change to a route still fails this file's tsc, and
+// each call converts at the boundary: request bodies with `camelKeys`, responses with
+// `snakeKeys`.
+
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import type { RequestBody, SuccessBody } from "@adh-sdk/adh-api-types";
 import { ADMIN_CONSOLE_CLIENT_SLUG } from "./client-slug";
-import { authedJson, authedRequest, listAllV1 } from "./http";
+import { authedJson, authedRequest } from "./http";
+import type { AdminRequestBody, AdminSuccessBody } from "./types";
 
 // ── The two sides of Authentication ──────────────────────────────────────
 
@@ -17,46 +28,112 @@ export type AuthSide = "console" | "hub";
 // module's readers.
 export { ADMIN_CONSOLE_CLIENT_SLUG };
 
+// ── camelCase ⇄ snake_case at the boundary ───────────────────────────────
+
+/** `idTokenJwksUrl` → `id_token_jwks_url`. */
+type CamelToSnake<S extends string> = S extends `${infer C}${infer Rest}`
+  ? `${C extends Lowercase<C> ? C : `_${Lowercase<C>}`}${CamelToSnake<Rest>}`
+  : S;
+
+/** `id_token_jwks_url` → `idTokenJwksUrl`. */
+type SnakeToCamel<S extends string> = S extends `${infer Head}_${infer Rest}`
+  ? `${Head}${Capitalize<SnakeToCamel<Rest>>}`
+  : S;
+
+/** Every object key, at every depth, in snake_case (optional and nullable fields kept). */
+type Snakeify<T> = T extends readonly (infer U)[]
+  ? Snakeify<U>[]
+  : T extends object
+    ? { [K in keyof T as K extends string ? CamelToSnake<K> : K]: Snakeify<T[K]> }
+    : T;
+
+/** Every object key, at every depth, in camelCase (optional and nullable fields kept). */
+type Camelize<T> = T extends readonly (infer U)[]
+  ? Camelize<U>[]
+  : T extends object
+    ? { [K in keyof T as K extends string ? SnakeToCamel<K> : K]: Camelize<T[K]> }
+    : T;
+
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+/** A legacy (camelCase) response, with every key at every depth in snake_case. Keys only:
+ *  string values such as `oauth2_code` are left alone. */
+export function snakeKeys<T>(value: T): Snakeify<T> {
+  if (Array.isArray(value)) return value.map((v) => snakeKeys(v)) as Snakeify<T>;
+  if (!isPlainObject(value)) return value as Snakeify<T>;
+  return Object.fromEntries(
+    Object.entries(value).map(([k, v]) => [
+      k.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`),
+      snakeKeys(v),
+    ]),
+  ) as Snakeify<T>;
+}
+
+/** A snake_case input, with every key at every depth in camelCase for a legacy request body. A
+ *  key already in camelCase passes through unchanged. */
+function camelKeys<T>(value: T): Camelize<T> {
+  if (Array.isArray(value)) return value.map((v) => camelKeys(v)) as Camelize<T>;
+  if (!isPlainObject(value)) return value as Camelize<T>;
+  return Object.fromEntries(
+    Object.entries(value).map(([k, v]) => [
+      k.replace(/_([a-z0-9])/g, (_, c: string) => c.toUpperCase()),
+      camelKeys(v),
+    ]),
+  ) as Camelize<T>;
+}
+
 // ── Providers ────────────────────────────────────────────────────────────
 
-// Spec-typed responses (the serializers in the backend's oauth/repo.ts) AND the
-// create/update request bodies (the zod schemas in oauthAdmin.ts) — all derived
-// from the OpenAPI spec now, so a backend change to either side fails this file's
-// tsc instead of at runtime. (Previously the request shapes + IdentityMapping were
-// hand-written; providerBody was enriched so they can come off the spec.)
-export type OAuthProvider = SuccessBody<"/v1/oauth/providers", "get">["data"][number];
-// `/v1` answers `{ object, [slug]: template }`; the hook below folds that back into `templates`.
-export type ProviderTemplate = Exclude<
-  SuccessBody<"/v1/oauth/provider_templates", "get">[string],
-  string
+// Responses (the serializers in the backend's oauth/repo.ts) and the create/update request
+// bodies (the zod schemas in oauthAdmin.ts), all from the admin document, so a backend change to
+// either side fails this file's tsc instead of at runtime.
+export type OAuthProvider = Snakeify<AdminSuccessBody<"/oauth/providers", "get">[number]>;
+// The legacy route answers `{ templates: { [slug]: template } }`; the slugs are data, not field
+// names, so only each template is converted.
+export type ProviderTemplate = Snakeify<
+  AdminSuccessBody<"/oauth/provider-templates", "get">["templates"][string]
 >;
-export type CreateProviderInput = RequestBody<"/v1/oauth/providers", "post">;
-export type UpdateProviderInput = RequestBody<"/v1/oauth/providers/{id}", "post">;
+export type CreateProviderInput = Snakeify<AdminRequestBody<"/oauth/providers", "post">>;
+export type UpdateProviderInput = Snakeify<AdminRequestBody<"/oauth/providers/{slug}", "patch">>;
 
 export function useProviderTemplates() {
   return useQuery({
     queryKey: ["admin", "oauth", "provider-templates"],
     queryFn: async (): Promise<{ templates: Record<string, ProviderTemplate> }> => {
-      const { object: _object, ...templates } = await authedJson<
-        { object: string } & Record<string, ProviderTemplate>
-      >("/api/v1/oauth/provider_templates");
-      return { templates };
+      const { templates } = await authedJson<
+        AdminSuccessBody<"/oauth/provider-templates", "get">
+      >("/api/oauth/provider-templates");
+      return {
+        templates: Object.fromEntries(
+          Object.entries(templates).map(([slug, template]) => [slug, snakeKeys(template)]),
+        ),
+      };
     },
   });
 }
 
+// The legacy list takes no paging parameters and answers every provider as a bare array.
 export function useProviders() {
   return useQuery({
     queryKey: ["admin", "oauth", "providers"],
-    queryFn: () => listAllV1<OAuthProvider>("/api/v1/oauth/providers"),
+    queryFn: async (): Promise<OAuthProvider[]> =>
+      snakeKeys(
+        await authedJson<AdminSuccessBody<"/oauth/providers", "get">>("/api/oauth/providers"),
+      ),
   });
 }
 
 export function useProvider(slug: string) {
   return useQuery({
     queryKey: ["admin", "oauth", "providers", slug],
-    queryFn: () =>
-      authedJson<OAuthProvider>(`/api/v1/oauth/providers/${slug}`),
+    queryFn: async (): Promise<OAuthProvider> =>
+      snakeKeys(
+        await authedJson<AdminSuccessBody<"/oauth/providers/{slug}", "get">>(
+          `/api/oauth/providers/${slug}`,
+        ),
+      ),
     enabled: !!slug,
   });
 }
@@ -64,11 +141,15 @@ export function useProvider(slug: string) {
 export function useCreateProvider() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (input: CreateProviderInput) =>
-      authedJson<OAuthProvider>("/api/v1/oauth/providers", {
-        method: "POST",
-        body: JSON.stringify(input),
-      }),
+    mutationFn: async (input: CreateProviderInput): Promise<OAuthProvider> => {
+      const body: AdminRequestBody<"/oauth/providers", "post"> = camelKeys(input);
+      return snakeKeys(
+        await authedJson<AdminSuccessBody<"/oauth/providers", "post", 201>>(
+          "/api/oauth/providers",
+          { method: "POST", body: JSON.stringify(body) },
+        ),
+      );
+    },
     onSuccess: () =>
       qc.invalidateQueries({ queryKey: ["admin", "oauth", "providers"] }),
   });
@@ -77,11 +158,18 @@ export function useCreateProvider() {
 export function useUpdateProvider() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ slug, ...input }: UpdateProviderInput & { slug: string }) =>
-      authedJson<OAuthProvider>(`/api/v1/oauth/providers/${slug}`, {
-        method: "POST",
-        body: JSON.stringify(input),
-      }),
+    mutationFn: async ({
+      slug,
+      ...input
+    }: UpdateProviderInput & { slug: string }): Promise<OAuthProvider> => {
+      const body: AdminRequestBody<"/oauth/providers/{slug}", "patch"> = camelKeys(input);
+      return snakeKeys(
+        await authedJson<AdminSuccessBody<"/oauth/providers/{slug}", "patch">>(
+          `/api/oauth/providers/${slug}`,
+          { method: "PATCH", body: JSON.stringify(body) },
+        ),
+      );
+    },
     onSuccess: () =>
       qc.invalidateQueries({ queryKey: ["admin", "oauth", "providers"] }),
   });
@@ -91,7 +179,7 @@ export function useDeleteProvider() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (slug: string) =>
-      authedRequest(`/api/v1/oauth/providers/${slug}`, { method: "DELETE" }),
+      authedRequest(`/api/oauth/providers/${slug}`, { method: "DELETE" }),
     onSuccess: () =>
       qc.invalidateQueries({ queryKey: ["admin", "oauth", "providers"] }),
   });
@@ -99,40 +187,52 @@ export function useDeleteProvider() {
 
 // ── Clients ──────────────────────────────────────────────────────────────
 
-// Spec-typed responses + requests; RequestBody forces the correct field names.
-export type OAuthClient = SuccessBody<"/v1/oauth/clients", "get">["data"][number];
-export type ClientShowResponse = SuccessBody<"/v1/oauth/clients/{id}", "get">;
+// Responses and requests from the admin document; the request types force the field names.
+export type OAuthClient = Snakeify<AdminSuccessBody<"/oauth/clients", "get">[number]>;
+export type ClientShowResponse = Snakeify<AdminSuccessBody<"/oauth/clients/{slug}", "get">>;
 export type ClientLinkedProvider = ClientShowResponse["providers"][number];
-export type CreateClientInput = RequestBody<"/v1/oauth/clients", "post">;
-export type CreateClientResponse = SuccessBody<"/v1/oauth/clients", "post", 201>;
-export type UpdateClientInput = Partial<RequestBody<"/v1/oauth/clients/{id}", "post">>;
+export type CreateClientInput = Snakeify<AdminRequestBody<"/oauth/clients", "post">>;
+export type CreateClientResponse = Snakeify<AdminSuccessBody<"/oauth/clients", "post", 201>>;
+export type UpdateClientInput = Partial<
+  Snakeify<AdminRequestBody<"/oauth/clients/{slug}", "patch">>
+>;
 
 export interface LinkProviderInput {
   clientIdOverride?: string;
   clientSecretOverride?: string;
 }
 
-export type LinkProviderResponse = SuccessBody<
-  "/v1/oauth/clients/{id}/providers/{provider_id}",
-  "post"
+export type LinkProviderResponse = Snakeify<
+  AdminSuccessBody<"/oauth/clients/{slug}/providers/{providerSlug}", "put">
 >;
-export type RotateAppTokenResponse = SuccessBody<
-  "/v1/oauth/clients/{id}/rotate_token",
-  "post"
+export type RotateAppTokenResponse = Snakeify<
+  AdminSuccessBody<"/oauth/clients/{slug}/rotate-token", "post">
 >;
 
+/** One client with the providers linked to it, by its slug. */
+export async function getClient(slug: string): Promise<ClientShowResponse> {
+  return snakeKeys(
+    await authedJson<AdminSuccessBody<"/oauth/clients/{slug}", "get">>(
+      `/api/oauth/clients/${slug}`,
+    ),
+  );
+}
+
+// The legacy list takes no paging parameters and answers every client as a bare array.
 export function useClients() {
   return useQuery({
     queryKey: ["admin", "oauth", "clients"],
-    queryFn: () => listAllV1<OAuthClient>("/api/v1/oauth/clients"),
+    queryFn: async (): Promise<OAuthClient[]> =>
+      snakeKeys(
+        await authedJson<AdminSuccessBody<"/oauth/clients", "get">>("/api/oauth/clients"),
+      ),
   });
 }
 
 export function useClient(slug: string) {
   return useQuery({
     queryKey: ["admin", "oauth", "clients", slug],
-    queryFn: () =>
-      authedJson<ClientShowResponse>(`/api/v1/oauth/clients/${slug}`),
+    queryFn: () => getClient(slug),
     enabled: !!slug,
   });
 }
@@ -140,11 +240,15 @@ export function useClient(slug: string) {
 export function useCreateClient() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (input: CreateClientInput) =>
-      authedJson<CreateClientResponse>("/api/v1/oauth/clients", {
-        method: "POST",
-        body: JSON.stringify(input),
-      }),
+    mutationFn: async (input: CreateClientInput): Promise<CreateClientResponse> => {
+      const body: AdminRequestBody<"/oauth/clients", "post"> = camelKeys(input);
+      return snakeKeys(
+        await authedJson<AdminSuccessBody<"/oauth/clients", "post", 201>>(
+          "/api/oauth/clients",
+          { method: "POST", body: JSON.stringify(body) },
+        ),
+      );
+    },
     onSuccess: () =>
       qc.invalidateQueries({ queryKey: ["admin", "oauth", "clients"] }),
   });
@@ -153,11 +257,20 @@ export function useCreateClient() {
 export function useUpdateClient() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ slug, ...input }: UpdateClientInput & { slug: string }) =>
-      authedJson<OAuthClient>(`/api/v1/oauth/clients/${slug}`, {
-        method: "POST",
-        body: JSON.stringify(input),
-      }),
+    mutationFn: async ({
+      slug,
+      ...input
+    }: UpdateClientInput & { slug: string }): Promise<OAuthClient> => {
+      // A partial update: the pane sends only the fields that changed.
+      const body: Partial<AdminRequestBody<"/oauth/clients/{slug}", "patch">> =
+        camelKeys(input);
+      return snakeKeys(
+        await authedJson<AdminSuccessBody<"/oauth/clients/{slug}", "patch">>(
+          `/api/oauth/clients/${slug}`,
+          { method: "PATCH", body: JSON.stringify(body) },
+        ),
+      );
+    },
     onSuccess: () =>
       qc.invalidateQueries({ queryKey: ["admin", "oauth", "clients"] }),
   });
@@ -167,7 +280,7 @@ export function useDeleteClient() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (slug: string) =>
-      authedRequest(`/api/v1/oauth/clients/${slug}`, { method: "DELETE" }),
+      authedRequest(`/api/oauth/clients/${slug}`, { method: "DELETE" }),
     onSuccess: () =>
       qc.invalidateQueries({ queryKey: ["admin", "oauth", "clients"] }),
   });
@@ -176,21 +289,27 @@ export function useDeleteClient() {
 export function useLinkProvider() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({
+    mutationFn: async ({
       clientSlug,
       providerSlug,
       ...input
-    }: LinkProviderInput & { clientSlug: string; providerSlug: string }) =>
-      authedJson<LinkProviderResponse>(
-        `/api/v1/oauth/clients/${clientSlug}/providers/${providerSlug}`,
-        {
-          method: "POST",
-          body: JSON.stringify({
-            client_id_override: input.clientIdOverride,
-            client_secret_override: input.clientSecretOverride,
-          }),
-        },
-      ),
+    }: LinkProviderInput & {
+      clientSlug: string;
+      providerSlug: string;
+    }): Promise<LinkProviderResponse> => {
+      const body: AdminRequestBody<"/oauth/clients/{slug}/providers/{providerSlug}", "put"> = {
+        clientIdOverride: input.clientIdOverride,
+        clientSecretOverride: input.clientSecretOverride,
+      };
+      return snakeKeys(
+        await authedJson<
+          AdminSuccessBody<"/oauth/clients/{slug}/providers/{providerSlug}", "put">
+        >(`/api/oauth/clients/${clientSlug}/providers/${providerSlug}`, {
+          method: "PUT",
+          body: JSON.stringify(body),
+        }),
+      );
+    },
     onSuccess: (_, vars) =>
       qc.invalidateQueries({
         queryKey: ["admin", "oauth", "clients", vars.clientSlug],
@@ -208,10 +327,9 @@ export function useUnlinkProvider() {
       clientSlug: string;
       providerSlug: string;
     }) =>
-      authedRequest(
-        `/api/v1/oauth/clients/${clientSlug}/providers/${providerSlug}`,
-        { method: "DELETE" },
-      ),
+      authedRequest(`/api/oauth/clients/${clientSlug}/providers/${providerSlug}`, {
+        method: "DELETE",
+      }),
     onSuccess: (_, vars) =>
       qc.invalidateQueries({
         queryKey: ["admin", "oauth", "clients", vars.clientSlug],
@@ -222,10 +340,12 @@ export function useUnlinkProvider() {
 export function useRotateClientToken() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (slug: string) =>
-      authedJson<RotateAppTokenResponse>(
-        `/api/v1/oauth/clients/${slug}/rotate_token`,
-        { method: "POST" },
+    mutationFn: async (slug: string): Promise<RotateAppTokenResponse> =>
+      snakeKeys(
+        await authedJson<AdminSuccessBody<"/oauth/clients/{slug}/rotate-token", "post">>(
+          `/api/oauth/clients/${slug}/rotate-token`,
+          { method: "POST" },
+        ),
       ),
     onSuccess: () =>
       qc.invalidateQueries({ queryKey: ["admin", "oauth", "clients"] }),
@@ -234,24 +354,27 @@ export function useRotateClientToken() {
 
 // ── Auth Methods ─────────────────────────────────────────────────────────
 
-// Spec-typed: a row of GET /v1/auth/methods ({ method, enabled }).
-export type AuthMethod = SuccessBody<"/v1/auth/methods", "get">["data"][number];
+// A row of GET /auth/methods ({ method, enabled }); its fields need no conversion.
+export type AuthMethod = AdminSuccessBody<"/auth/methods", "get">[number];
 
+// The legacy list takes no paging parameters and answers every method as a bare array.
 export function useAuthMethods() {
   return useQuery({
     queryKey: ["admin", "auth-methods"],
-    queryFn: () => listAllV1<AuthMethod>("/api/v1/auth/methods"),
+    queryFn: () => authedJson<AdminSuccessBody<"/auth/methods", "get">>("/api/auth/methods"),
   });
 }
 
 export function useUpdateAuthMethod() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ method, enabled }: AuthMethod) =>
-      authedJson(`/api/v1/auth/methods/${method}`, {
-        method: "POST",
-        body: JSON.stringify({ enabled }),
-      }),
+    mutationFn: ({ method, enabled }: AuthMethod) => {
+      const body: AdminRequestBody<"/auth/methods/{method}", "patch"> = { enabled };
+      return authedJson<AdminSuccessBody<"/auth/methods/{method}", "patch">>(
+        `/api/auth/methods/${method}`,
+        { method: "PATCH", body: JSON.stringify(body) },
+      );
+    },
     onSuccess: () =>
       qc.invalidateQueries({ queryKey: ["admin", "auth-methods"] }),
   });

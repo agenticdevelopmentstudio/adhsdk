@@ -1,30 +1,37 @@
-// The users page reads its Roles column from the /v1 capabilities list, which answers a paged
-// envelope, not a bare array; reading the envelope as the array crashed the page in toUserRows.
+// The users page reads its Roles column from the admin route `GET /api/auth/capabilities`, which
+// answers one bare array of camelCase `{userId, capability}`; the join reads `{user_id, capability}`,
+// so the client copies each grant across.
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const listAllV1 = vi.fn();
+const { authedJson } = vi.hoisted(() => ({ authedJson: vi.fn() }));
 vi.mock("../http", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../http")>()),
-  listAllV1,
+  authedJson,
 }));
 
 const { fetchCapabilityGrants, toUserRows } = await import("../admin");
 
 describe("fetchCapabilityGrants", () => {
   beforeEach(() => {
-    listAllV1.mockReset();
+    authedJson.mockReset();
   });
 
-  it("reads every page of the list and hands toUserRows the rows", async () => {
-    listAllV1.mockResolvedValue([{ user_id: "u1", capability: "admin" }]);
+  it("reads the whole array from the legacy route and hands toUserRows the grants", async () => {
+    authedJson.mockResolvedValue([{ userId: "u1", capability: "admin" }]);
     const caps = await fetchCapabilityGrants();
-    expect(listAllV1).toHaveBeenCalledWith("/api/v1/auth/capabilities");
+    expect(authedJson).toHaveBeenCalledWith("/api/auth/capabilities");
+    expect(caps).toEqual([{ user_id: "u1", capability: "admin" }]);
     const rows = toUserRows([{ id: "u1", created: 0 } as never], caps);
     expect(rows[0]?.capabilities).toEqual(["admin"]);
   });
 
-  it("fails rather than truncating a list it cannot page", async () => {
-    listAllV1.mockRejectedValue(new Error("has_more is set but the last row carries no id"));
-    await expect(fetchCapabilityGrants()).rejects.toThrow(/no id/);
+  it("drops a bare capability name, which only a ?userId read answers", async () => {
+    authedJson.mockResolvedValue(["admin", { userId: "u2", capability: "developer" }]);
+    expect(await fetchCapabilityGrants()).toEqual([{ user_id: "u2", capability: "developer" }]);
+  });
+
+  it("fails when the read fails, rather than showing a Roles column with no grants", async () => {
+    authedJson.mockRejectedValue(new Error("forbidden"));
+    await expect(fetchCapabilityGrants()).rejects.toThrow(/forbidden/);
   });
 });

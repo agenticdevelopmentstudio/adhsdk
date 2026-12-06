@@ -11,8 +11,10 @@ import {
   isStepUpRequired,
   SUPPORT_REASON_MAX,
   supportRequestProblem,
-  type OperatorGrantRequest,
 } from "@adh-sdk/data/support";
+import {
+  type OperatorGrantRequest,
+} from "@adh-sdk/adh-admin-api/support";
 import { Input } from "@adh-sdk/ui/components/input";
 import { Label } from "@adh-sdk/ui/components/label";
 import { Select } from "@adh-sdk/ui/components/select";
