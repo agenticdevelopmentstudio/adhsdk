@@ -235,10 +235,14 @@ public final class ModelRegistry: Sendable {
 
     /// The installed plugins, read from their descriptors (no code is loaded),
     /// with each plugin the host refused (an AIPluginKit ABI mismatch) listed
-    /// with its `loadError` and no templates.
+    /// with its `loadError` and no templates — unless a loadable copy of it was
+    /// found too, which is the one the host uses, so each plugin is listed once.
     public func plugins() async -> [PluginSummary] {
         let accepted = await runtime.discover(searchPaths).map(PluginSummary.init)
-        let refused = await runtime.refused(searchPaths).map(PluginSummary.init(refused:))
+        let acceptedIds = Set(accepted.map(\.identifier))
+        let refused = await runtime.refused(searchPaths)
+            .filter { !acceptedIds.contains($0.identifier) }
+            .map(PluginSummary.init(refused:))
         return (accepted + refused)
             .sorted { $0.displayName.localizedCaseInsensitiveCompare($1.displayName) == .orderedAscending }
     }
