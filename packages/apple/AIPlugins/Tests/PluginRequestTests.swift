@@ -400,6 +400,41 @@ struct PluginRequestTests {
         #expect(json["max_tokens"] as? Int == 4096)
     }
 
+    @Test("ClaudeAPI caps max_tokens at the model's output limit and shrinks the budget below it")
+    func claudeAPIThinkingOutputLimit() throws {
+        let json = try body(ClaudeAPIPlugin().buildRequest(fullContext(
+            model: "claude-sonnet-4-5-20250929",
+            maxTokens: 8192,
+            thinkingBudgetTokens: 64000,
+            config: config()
+        )))
+        let thinking = try #require(json["thinking"] as? [String: Any])
+        #expect(json["max_tokens"] as? Int == 64000)
+        #expect(thinking["budget_tokens"] as? Int == 64000 - 8192)
+    }
+
+    @Test("ClaudeAPI thinking keeps the budget below max_tokens at every output limit")
+    func claudeAPIThinkingLimitArithmetic() throws {
+        let messages = [AIChatMessage(role: .user, content: "Hi")]
+        let unknown = try #require(ClaudeAPIThinking.parameter(
+            model: "claude-sonnet-4-5", budgetTokens: 64000, messages: messages,
+            requestedMaxTokens: 8192, outputLimit: nil))
+        #expect(unknown.maxTokens == 72192)
+        let whole = try #require(ClaudeAPIThinking.parameter(
+            model: "claude-sonnet-4-5", budgetTokens: 64000, messages: messages,
+            requestedMaxTokens: 64000, outputLimit: 64000))
+        #expect(whole.maxTokens == 64000)
+        #expect(whole.budgetTokens == ClaudeAPIThinking.minimumBudget)
+        let roomy = try #require(ClaudeAPIThinking.parameter(
+            model: "claude-sonnet-4-5", budgetTokens: 2000, messages: messages,
+            requestedMaxTokens: 1000, outputLimit: 64000))
+        #expect(roomy.maxTokens == 3000)
+        #expect(roomy.budgetTokens == 2000)
+        #expect(ClaudeAPIThinking.parameter(
+            model: "claude-sonnet-4-5", budgetTokens: 2000, messages: messages,
+            requestedMaxTokens: 1000, outputLimit: 1000) == nil)
+    }
+
     @Test("ClaudeAPI asks newer models for adaptive, summarized thinking")
     func claudeAPIAdaptiveThinking() throws {
         let json = try body(ClaudeAPIPlugin().buildRequest(fullContext(

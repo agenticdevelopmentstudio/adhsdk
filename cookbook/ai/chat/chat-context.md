@@ -362,7 +362,11 @@ Not applicable: this contract contains no logging call of any kind.
   provider's request body with no clamping. `ClaudeAPIPlugin.swift` does the
   same unless it sends a thinking budget, in which case it raises
   `max_tokens` to the budget plus the requested amount when the requested
-  amount is not already above the budget.
+  amount is not already above the budget, capped at the model's output limit
+  from the shared model catalog (`AIModelCatalog`, template `anthropic-api`).
+  When the cap leaves the budget at or above `max_tokens`, it shrinks the
+  budget to `max_tokens` minus the requested amount (never below 1024), and it
+  sends no thinking when the limit is 1024 or less.
 - **Compose**: a Kotlin port would model `AIChatMessage`, `AIToolSpec`,
   `AIPluginConfig`, and `AIChatContext` as immutable `data class`es with
   `val` properties; `AIChatMessage.Role` as a `kotlinx.serialization`-backed
@@ -473,4 +477,4 @@ section).
 | 1.1.0 | 2026-09-27 | Mike Fullerton | Platform-neutral description; platform specifics in Platform Notes; moved to ai/chat/. |
 | 1.1.1 | 2026-10-04 | Mike Fullerton | Added unit-test-coverage compliance row. |
 | 1.1.2 | 2026-10-04 | Mike Fullerton | Inverted prohibitions (none/neither/no X MUST) restated as MUST NOT. |
-| 1.2.0 | 2026-11-25 | Mike Fullerton | thinkingBudgetTokens (optional, default absent); native tool definitions are the plugin's job. |
+| 1.2.0 | 2026-11-25 | Mike Fullerton | thinkingBudgetTokens (optional, default absent); native tool definitions are the plugin's job; ClaudeAPI caps a thinking request's max_tokens at the model's output limit. |
