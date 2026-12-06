@@ -40,6 +40,14 @@ public struct ClaudeAccountEngine: Sendable {
 
     /// Renews a saved login before a switch installs it. The app passes its
     /// host's renewer; nil renews through the engine's own refresher.
+    ///
+    /// **A renewer must never take the credentials lock.** It runs while the
+    /// switch holds that lock, and the caller may be this process or another.
+    /// The lock is re-entrant only within the switch's own task tree, so a
+    /// renewer served by another process (stenographerd renewing for the app)
+    /// that took it would wait on the switch that is waiting on it, until one
+    /// of them timed out and the switch failed. Renew without the lock: the
+    /// switch already holds it for the whole read-renew-write.
     public typealias Renewer = @Sendable (ClaudeOAuthCredential) async -> ClaudeLoginRenewal
 
     public let vault: any ClaudeAccountVault
@@ -157,6 +165,10 @@ public struct ClaudeAccountEngine: Sendable {
     /// which proves its refresh token alive before anything is overwritten. The
     /// outgoing login is filed into its saved record from the same read of
     /// Claude Code's item the switch then edits.
+    ///
+    /// `renew` runs while this switch holds the credentials lock, and must
+    /// never take that lock itself, in this process or another (see
+    /// ``Renewer``).
     @discardableResult
     public func switchTo(account name: String, renew: Renewer? = nil) async throws -> ClaudeSwitchOutcome {
         try await lock.withLock(timeout: lockTimeout) {
