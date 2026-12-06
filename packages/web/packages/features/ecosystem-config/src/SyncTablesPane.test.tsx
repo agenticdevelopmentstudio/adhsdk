@@ -115,17 +115,15 @@ describe("SyncTablesEditor", () => {
   });
 
   it("takes no family and reads through the ecosystem route", async () => {
-    // The editor's only prop is the ecosystem id; a family is a type error.
-    const withFamily = () => (
-      <SyncTablesEditor
-        ecosystemId="eco-1"
-        // @ts-expect-error -- the editor has no family prop
-        family="admin"
-      />
-    );
-    expect(typeof withFamily).toBe("function");
-
-    renderEditor();
+    // A runtime check, since vitest does not type-check and this package's tsc excludes tests: a
+    // stray `family="admin"` (as an untyped caller might still pass) changes nothing. The editor
+    // reads the catalog through the ecosystem client with the ecosystem id alone.
+    const stray: object = { family: "admin" };
+    render(<SyncTablesEditor ecosystemId="eco-1" {...stray} />, {
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <QueryClientProvider client={newClient()}>{children}</QueryClientProvider>
+      ),
+    });
     expect(await screen.findByText("content.notes")).toBeTruthy();
     expect(get).toHaveBeenCalledTimes(1);
     expect(get).toHaveBeenCalledWith("eco-1");
