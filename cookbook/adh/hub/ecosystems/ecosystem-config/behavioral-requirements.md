@@ -320,9 +320,11 @@ and pane. It is web-only for now.
 - **sync-tables-one-route**: the sync-tables client MUST address one route family,
   `/api/v1/ecosystems/{id}/sync_tables`, with one resource at
   `/api/v1/ecosystems/{id}/sync_tables/{resource}`, which the ecosystem's managers
-  may call. It MUST take no route family and MUST NOT call `/api/v1/sync/tables`:
-  enrollment is managed in the hub, under the ecosystem, and there is no
-  platform-staff route. The ecosystem id and the resource MUST be URL-encoded.
+  (its owner or an admin of its organization) and platform admins may call. It
+  MUST take no route family and MUST NOT call the platform-staff family,
+  `/api/v1/sync/tables`: enrollment is managed in the hub, under the ecosystem,
+  where a platform admin reaches it through the same route. The ecosystem id and
+  the resource MUST be URL-encoded.
 - **sync-tables-camel-rows**: each catalog row MUST be mapped from the wire's
   snake_case (`push_mode`, `default_enabled`) to `pushMode` and `defaultEnabled`,
   keeping `resource`, `scope`, `enabled` and `overridden` as they are.

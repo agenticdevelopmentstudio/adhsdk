@@ -25,7 +25,8 @@ const NO_ROWS: SyncTableEnrollment[] = [];
  *
  * The editor is the list and its progress modal, with no chrome; the hub's
  * {@link SyncTablesPane} mounts it. It reads and writes through the ecosystem route,
- * `/v1/ecosystems/{id}/sync_tables`, which the ecosystem's managers may use. Every write answers
+ * `/v1/ecosystems/{id}/sync_tables`, which the ecosystem's managers (its owner or an admin of its
+ * organization) and platform admins may use. Every write answers
  * the full catalog, so the list always shows the server's state rather than a hand-patched row.
  *
  * Mount it under a `key` of the ecosystem id: resource ids are the same catalog everywhere, so a

@@ -4,9 +4,12 @@
 // offline clients, each overriding its code default. The backend contract is adhbackend's
 // sync-table-enrollment recipe. The client calls one route family:
 //
-//   /v1/ecosystems/{id}/sync_tables    the ecosystem's owner, or an admin of its organization
+//   /v1/ecosystems/{id}/sync_tables    the ecosystem's owner, an admin of its organization,
+//                                      or a platform admin
 //
-// Enrollment is managed in the hub, under the ecosystem; there is no platform-staff route family.
+// Enrollment is managed in the hub, under the ecosystem. The client never calls the platform-staff
+// family, /v1/sync/tables: a platform admin manages enrollment through the route above, and admin
+// workspaces phase 4 retires the staff family in the backend.
 // `{id}` is the ecosystem's rdid or raw uuid; the route resolves either.
 //
 // Every write answers (or, for DELETE, is followed by a read of) the FULL catalog, because the
