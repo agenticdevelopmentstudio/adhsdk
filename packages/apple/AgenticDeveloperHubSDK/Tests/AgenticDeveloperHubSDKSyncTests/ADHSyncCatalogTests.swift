@@ -9,14 +9,15 @@ final class ADHSyncCatalogTests: XCTestCase {
     /// update these by hand. They already drifted once (79/27 -> 97/44) across three
     /// regenerations before anyone noticed.
     func testCatalogShape() {
-        XCTAssertEqual(ADHSyncCatalog.all.count, 104)
+        XCTAssertEqual(ADHSyncCatalog.all.count, 103)
         XCTAssertEqual(ADHSyncCatalog.pullOnly.count, 50)
         // content.markdown_chunks (pull-only) took them from 100/49.
         XCTAssertTrue(ADHSyncCatalog.pullOnly.contains("content.markdown_chunks"))
         // pullOnly ⊆ all
         let names = Set(ADHSyncCatalog.all.map(\.resource))
-        // platform.accounts (phase 3, pushable) took them from 101/50.
-        XCTAssertTrue(names.contains("platform.accounts"))
+        // platform.accounts left sync (admin workspaces phase 4), taking them from 104/50:
+        // hub and operator accounts do not sync at all.
+        XCTAssertFalse(names.contains("platform.accounts"))
         // persona.skills and persona.skill_files (personas phase 3, pushable) took them from
         // 102/50.
         XCTAssertTrue(names.contains("persona.skills"))
