@@ -79,8 +79,11 @@ struct AgentEventTests {
         let session = UUID()
         let first = AgentEnvelope(sessionId: session, seq: 1, event: .textDelta("Hel"))
         let second = AgentEnvelope(sessionId: session, seq: 2, event: .textDelta("lo"))
-        #expect(AgentEnvelope.merging(first, second)
-            == AgentEnvelope(sessionId: session, seq: 2, event: .textDelta("Hello")))
+        let merged = AgentEnvelope.merging(first, second)
+        #expect(merged == AgentEnvelope(sessionId: session, seq: 2, firstSeq: 1, event: .textDelta("Hello")))
+        let third = AgentEnvelope(sessionId: session, seq: 3, event: .textDelta("!"))
+        #expect(merged.flatMap { AgentEnvelope.merging($0, third) }
+            == AgentEnvelope(sessionId: session, seq: 3, firstSeq: 1, event: .textDelta("Hello!")))
         let thinkA = AgentEnvelope(sessionId: session, seq: 3, event: .thinkingDelta("a"))
         let thinkB = AgentEnvelope(sessionId: session, seq: 4, event: .thinkingDelta("b"))
         #expect(AgentEnvelope.merging(thinkA, thinkB)?.event == .thinkingDelta("ab"))

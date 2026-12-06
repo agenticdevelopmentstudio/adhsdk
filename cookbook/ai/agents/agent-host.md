@@ -2,7 +2,7 @@
 id: d711486e-1195-417b-9baf-7315354dae8d
 title: "Agent Host"
 type: ingredient
-version: 1.4.0
+version: 1.5.0
 status: review
 language: en
 created: 2026-11-25
@@ -163,7 +163,7 @@ The host is an `actor`. It covers four concerns that this ingredient specifies t
 - **event-cases**: `AgentEvent` MUST have the cases `textDelta`, `thinkingDelta`, `toolStarted`, `toolFinished`, `activity`, `usage`, `turnFinished` and `turnFailed`; `isTerminal` MUST be true only for `turnFinished` and `turnFailed`.
 - **event-wire-format**: An event MUST encode as flat JSON with snake_case keys and its case in `type` (`text_delta`, `thinking_delta`, `tool_started`, `tool_finished`, `activity`, `usage`, `turn_finished`, `turn_failed`): `text` for both delta cases, `call_id`/`tool`/`arguments` for `tool_started`, `call_id`/`tool`/`summary`/`error` for `tool_finished`, `id`/`at`/`agent_id`/`session_id`/`tool`/`arguments`/`reason`/`summary` for `activity`, the four `*_tokens` counts for `usage`, `stop_reason` for `turn_finished` and `message` for `turn_failed`; nil optional values MUST be omitted.
 - **event-unknown-type**: Decoding an event whose `type` is not one of the eight MUST throw a `DecodingError`; a missing `usage` count decodes as 0.
-- **envelope-wire-format**: An `AgentEnvelope` MUST encode as `session_id`, `seq` and `event`.
+- **envelope-wire-format**: An `AgentEnvelope` MUST encode as `session_id`, `seq` and `event`, plus `first_seq` only when it is set (a merged envelope); an envelope without it MUST NOT carry the key.
 - **message-storage**: A stored `AgentMessage` MUST carry its position `seq` from 0, the role's raw value, content, optional tool id, name, arguments (as a UTF-8 string, empty when not UTF-8) and error flag, and creation time; `chatMessage` MUST be nil for a role this build does not know, so history building skips it.
 
 ### Persistence
@@ -174,7 +174,7 @@ The host is an `actor`. It covers four concerns that this ingredient specifies t
 - **store-delete-order**: `AgentStore.deleteSession` MUST delete the session's messages and then the session row; the tables declare no foreign key.
 - **store-append-needs-session**: `AgentStore.append` MUST throw `sessionNotFound` and store nothing when the session row does not exist, checked in the same write transaction, so no message outlives its session.
 - **persistence-durability**: Definitions, sessions and messages MUST survive a host restart because they live in the handed database; the running-turn map, the per-turn streams, the tails and the `seq` counters MUST NOT survive it.
-- **envelope-merge**: `AgentEnvelope.merging(_:_:)` MUST return one envelope when both are `text_delta`, or both `thinking_delta`, of the same session: the texts joined in order, with the later envelope's `seq`. It MUST return nil for any other pair, including a text and a thinking delta, a delta and any other event, and two envelopes of different sessions.
+- **envelope-merge**: `AgentEnvelope.merging(_:_:)` MUST return one envelope when both are `text_delta`, or both `thinking_delta`, of the same session: the texts joined in order, with the later envelope's `seq` and, as `firstSeq`, the earlier envelope's `firstSeq` or else its `seq`, so a merged envelope stands for the range `firstSeq...seq` and a client that checks `firstSeq ?? seq` against its last `seq` sees no false gap. It MUST return nil for any other pair, including a text and a thinking delta, a delta and any other event, and two envelopes of different sessions.
 
 ## Appearance
 
@@ -237,7 +237,7 @@ Not applicable — this is a headless agent host, not a visual component.
 | agent-host-042 | persistence-durability (derived from the initializer; no test asserts it) | Save an agent, create a session and send a turn; recreate the host on the same database | `agents()`, `sessions(nil)` and `session(_:)` return the stored rows; the new host has no running turn and `seq` starts at 0 |
 | agent-host-043 | create-session-ignores-enabled (derived from `createSession`; no test asserts it) | `createSession` for an agent saved with `enabled` false; then `send` to it | The session is created; `send` throws `agentDisabled` |
 | agent-host-044 | save-requires-id, save-requires-name (`AgentHostTests.agentManagement`) | `save` with id `"\n\t"`; `save` with name `"\n"` | `invalidAgent("An agent needs an id")`; `invalidAgent("An agent needs a name")` |
-| agent-host-045 | envelope-merge (`AgentEventTests.mergesDeltas`) | Merge `text_delta("Hel")` seq 1 with `text_delta("lo")` seq 2 of one session; merge `thinking_delta("a")` with `thinking_delta("b")` | `text_delta("Hello")` with seq 2; `thinking_delta("ab")` |
+| agent-host-045 | envelope-merge (`AgentEventTests.mergesDeltas`) | Merge `text_delta("Hel")` seq 1 with `text_delta("lo")` seq 2 of one session; merge `thinking_delta("a")` with `thinking_delta("b")` | `text_delta("Hello")` with seq 2 and `firstSeq` 1; merging that with `text_delta("!")` seq 3 gives `text_delta("Hello!")` with seq 3 and `firstSeq` 1; `thinking_delta("ab")` |
 | agent-host-046 | envelope-merge (`AgentEventTests.refusesOtherMerges`) | Merge a text delta with a thinking delta; with `turn_finished`; with a text delta of another session | nil each time |
 | agent-host-047 | context-answers-unanswered-calls (derived from `AgentHost.answeringUnansweredCalls`; no test asserts it) | Stored history: user `go`, `tool_use` c1 `echo` with no result (the turn was interrupted mid-tool), user `again`; `send` runs the next round | The round's context is user, `tool_use` c1, `tool_result` c1 with `{"error":"The tool call was interrupted before it finished."}` and `toolIsError` true, user; the store still holds no `tool_result` for c1 |
 | agent-host-048 | store-append-needs-session (`AgentStoreTests.appendToDeletedSession`) | Create a session, delete it, append a `tool_result` to it | Throws `sessionNotFound`; the session has no messages |
@@ -249,7 +249,7 @@ Not applicable — this is a headless agent host, not a visual component.
 - **Boundary values**: `maxToolRounds` of 2 MUST stop after exactly 2 rounds; 0 or a negative value MUST behave as 1 (`max-tool-rounds-bounds`). A nil thinking budget MUST give `maxTokens` 4096.
 - **Unknown identifiers**: `send` to an unknown session MUST throw `sessionNotFound`; `createSession` for an unknown agent MUST throw `agentNotFound`; `runTool` with an unknown name MUST throw `unknownTool`; a model that calls an unknown tool MUST receive an error result and the turn MUST continue.
 - **Disabled agent**: A disabled agent MUST keep its sessions and refuse new turns with `agentDisabled`; a turn already running when the agent is saved as disabled keeps running (`turn-agent-snapshot`).
-- **Concurrent access**: The actor MUST serialise every state change; a second `send` on a session with a running turn MUST throw `turnInProgress`; turns of different sessions MAY interleave at their awaits. Two emits cannot interleave, so `seq` values are gapless per session.
+- **Concurrent access**: The actor MUST serialise every state change; a second `send` on a session with a running turn MUST throw `turnInProgress`; turns of different sessions MAY interleave at their awaits. Two emits cannot interleave, so `seq` values are gapless per session; a relay that merges deltas keeps them gapless through `first_seq` (`envelope-merge`).
 - **Error states**: A throwing plugin load, request build, stream or store write inside a turn MUST end the turn with `turn_failed` and the error's description (`turn-failure-mapping`); a throwing tool MUST NOT end the turn (`tool-failure-to-model`); a failed store write inside `send` before the turn starts MUST propagate to the caller as a thrown error.
 - **Cancellation**: `interrupt` during a model round MUST end the turn as `interrupted` and drop the round's unsaved text; during a tool run it MUST leave a `tool_use` with no `tool_result` in the stored history, and the next turn's context then answers it with an interrupted error result (`context-answers-unanswered-calls`), so the session keeps working.
 - **Offline or unreachable provider**: The host has no timeout, retry or offline handling of its own; a provider that cannot be reached surfaces as the plugin stream's thrown error and becomes `turn_failed`, and a provider that never answers leaves the turn running until `interrupt`.
@@ -391,6 +391,7 @@ Separation-of-concerns passes: the host owns turn orchestration and event fan-ou
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.5.0 | 2026-12-06 | Mike Fullerton | A merged envelope carries first_seq, so seq stays gapless for gap-checking clients |
 | 1.4.0 | 2026-12-06 | Mike Fullerton | send refuses empty or whitespace-only text with emptyMessage |
 | 1.3.0 | 2026-12-06 | Mike Fullerton | A tool error thrown because of cancellation counts as cancellation; AgentStore.append refuses a deleted session |
 | 1.2.0 | 2026-12-06 | Mike Fullerton | Add context-answers-unanswered-calls: a tool call left unanswered by an interrupt is answered with an interrupted error result in the next context (agent-host-047) |
