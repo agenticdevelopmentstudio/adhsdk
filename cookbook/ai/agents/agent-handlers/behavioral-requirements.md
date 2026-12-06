@@ -116,6 +116,7 @@
 - **activity-undo-already-undone**: Undo MUST answer 409 with code `already_undone` for an entry that was already undone.
 - **activity-undo-conflict**: Undo MUST answer 409 with code `conflict` when the target has changed since the entry, so the inverse's expectation fails; nothing MUST be written.
 - **activity-undo-not-invertible**: Undo MUST answer 409 with code `not_invertible` for an entry logged with no inverse.
+- **activity-undo-tool-errors**: Undo MUST answer 404 `not_found` when the inverse names a tool the host no longer has, and 422 `unprocessable` for any other error the inverse throws, as `POST tools/<name>` does; it MUST NOT answer 500 for either.
 - **governance-error-codes**: The error codes MUST also include `refused` and `denied` (status 403), `approval_timed_out` (408), `expired`, `already_undone` and `not_invertible` (409), and `target_not_found` (404), each in the usual `HandlerError` shape.
 - **governance-methods**: A method or segment count that no governance route matches (for example `DELETE approvals/<id>`, `GET approvals/<id>/approve`, `PUT permissions/<set>`) MUST answer the no-route reply.
 - **tools-methods**: `tools` with a method other than `GET`, `tools/<name>` with a method other than `POST`, and paths of three or more segments MUST answer the no-route reply.

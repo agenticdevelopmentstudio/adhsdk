@@ -100,10 +100,17 @@ extension AgentHandlers {
                 return HandlerError.notFound(ActivityError.notFound.localizedDescription)
             }
             guard let object = request.jsonObject() else { return HandlerError.badRequest("Expected a JSON object") }
+            // Mapped as `POST tools/<name>` maps them: an inverse naming a
+            // tool the host no longer has is 404, any other error the inverse
+            // throws is 422, never a 500.
             do {
                 return .encoded(try await host.undo(id, by: ToolCallContext(caller: Self.label(object["caller"]))))
             } catch let error as ActivityError {
                 return Self.response(for: error)
+            } catch let error as AgentToolError {
+                return Self.response(for: error)
+            } catch {
+                return HandlerError.unprocessable(error.localizedDescription)
             }
         default:
             return HandlerError.noRoute
@@ -146,7 +153,8 @@ extension AgentHandlers {
     }
 
     /// An undo that did not run: 404 `not_found` or `target_not_found`, 409
-    /// `already_undone`, `not_invertible` or `conflict`.
+    /// `already_undone`, `not_invertible` or `conflict`. (The undo route maps
+    /// an `AgentToolError` and any other error as the tools route does.)
     static func response(for error: ActivityError) -> HandlerResponse {
         let message = error.localizedDescription
         switch error {
