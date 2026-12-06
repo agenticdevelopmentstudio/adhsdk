@@ -42,22 +42,22 @@ import type {
 // module that ALSO held this map would pull all the panes — react-query, the editors, the
 // dialogs — into every chunk that wanted a label.
 
-/** The topic ids that have a pane in {@link ADMIN_PANES}: every {@link AdminTopicId} but
- *  `sign-out` and the three split topics, whose panes are in {@link ADMIN_SPLIT_PANES}. An
- *  `AdminTopic`'s `id` is the wider type, so it does not index the map as it stands: go through
- *  {@link adminPaneOf}, which answers for Sign out and the split topics too. */
-export type AdminPaneTopicId = Exclude<AdminTopicId, "sign-out" | AdminSplitTopicId>;
+/** The topic ids that have a pane in {@link ADMIN_PANES}: every {@link AdminTopicId} but the
+ *  three split topics, whose panes are in {@link ADMIN_SPLIT_PANES}. An `AdminTopic`'s `id` is
+ *  the wider type, so it does not index the map as it stands: go through {@link adminPaneOf},
+ *  which answers for the split topics too. */
+export type AdminPaneTopicId = Exclude<AdminTopicId, AdminSplitTopicId>;
 
-/** Every one-workspace topic's detail pane but Sign out's, keyed by {@link AdminPaneTopicId}. The Record type
+/** Every one-workspace topic's detail pane, keyed by {@link AdminPaneTopicId}. The Record type
  *  is the point: a topic added to the rail without a pane is a compile error here, and the admin
  *  site's admin-pages test checks the same list against its
  *  app/(admin)/<workspace>/<id>/page.tsx files, so a rail entry cannot lead to a 404. A topic
  *  listed in two workspaces (Authentication, Feature Flags, Server Bags) is not here: one id
  *  cannot key two panes, so those are in {@link ADMIN_SPLIT_PANES}.
  *
- *  `sign-out` is the one topic left out: it is an action row (adminTopics.ts), which signs the
- *  operator out through the host's own handler and has no pane anywhere. Every pane this package
- *  exports belongs to a topic in one of the three workspaces: nothing lives outside them. */
+ *  Every row of every workspace has a pane, here or in {@link ADMIN_SPLIT_PANES}, and every pane
+ *  this package exports belongs to a topic in one of the three workspaces: nothing lives outside
+ *  them. */
 export const ADMIN_PANES: Record<AdminPaneTopicId, ComponentType<{ help?: ReactNode }>> = {
   users: UsersPane,
   invitations: InvitationsPane,
@@ -95,16 +95,13 @@ export const ADMIN_SPLIT_PANES: Record<
 
 const isSplitTopicId = (id: AdminTopicId): id is AdminSplitTopicId => id in ADMIN_SPLIT_PANES;
 
-/** A topic row's detail pane, or null for the one row that has none: Sign out, an action row
- *  the host runs with its own logout. The typed way from a row to its pane:
- *  `ADMIN_PANES[topic.id]` does not compile, since `topic.id` may be `sign-out`, and a cast past
- *  that renders `undefined` for Sign out. A null here is a case the host has to write. A split
- *  topic's row gets the pane of the row's own workspace, which is why this takes the row and not
- *  its id. A split id on a row outside the two workspaces has no pane, and is null rather than a
- *  guess at one. */
+/** A topic row's detail pane. The typed way from a row to its pane: `ADMIN_PANES[topic.id]`
+ *  does not compile, since `topic.id` may be a split topic's. A split topic's row gets the pane
+ *  of the row's own workspace, which is why this takes the row and not its id. A split id on a
+ *  row outside the two workspaces has no pane, and is null rather than a guess at one; no row of
+ *  ADMIN_TOPICS (adminTopics.ts) is such a row, so every listed row answers with a pane. */
 export function adminPaneOf(topic: AdminTopic): ComponentType<{ help?: ReactNode }> | null {
   const { id, workspace } = topic;
-  if (id === "sign-out") return null;
   if (isSplitTopicId(id)) return workspace === "user" ? null : ADMIN_SPLIT_PANES[id][workspace];
   return ADMIN_PANES[id];
 }

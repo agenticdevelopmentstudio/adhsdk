@@ -6,18 +6,17 @@
 // the names should import — this barrel carries every pane.
 // A topic's `id` names up to two rows of ADMIN_TOPICS (one per workspace), so a row is found by its
 // address with adminTopicOfPath, never by id alone.
-export { ADMIN_TOPICS, HUB_CONFIG_SUBTOPICS, adminTopicOfPath, isAdminActionTopic } from "./adminTopics";
+export { ADMIN_TOPICS, HUB_CONFIG_SUBTOPICS, adminTopicOfPath } from "./adminTopics";
 export type {
-  AdminActionTopic,
   AdminPageTopic,
   AdminSplitTopicId,
   AdminTopic,
   AdminTopicId,
   HubConfigSubtopicId,
 } from "./adminTopics";
-// ADMIN_PANES has no entry for Sign out (an action row: the host runs its own logout) nor for
-// the three topics split between two workspaces (ADMIN_SPLIT_PANES holds a pane per workspace for
-// each), so a row's pane is read with adminPaneOf, which answers for every row.
+// ADMIN_PANES has no entry for the three topics split between two workspaces (ADMIN_SPLIT_PANES
+// holds a pane per workspace for each), so a row's pane is read with adminPaneOf, which answers
+// for every row.
 export {
   ADMIN_PANES,
   ADMIN_SPLIT_PANES,

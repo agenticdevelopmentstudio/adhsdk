@@ -14,13 +14,12 @@ import {
   ADMIN_WORKSPACES,
   adminTopicHref,
   adminTopicKey,
-  isAdminActionTopic,
   adminTopicOfPath,
   adminTopicsIn,
   adminWorkspaceOfPath,
   HUB_CONFIG_OVERVIEW,
   HUB_CONFIG_SUBTOPICS,
-  type AdminPageTopic,
+  type AdminTopic,
   type AdminWorkspaceId,
 } from "../adminTopics";
 import { INVITATION_TOPICS } from "../panes/InvitationsPane";
@@ -47,7 +46,7 @@ const everyTopicNamesAWorkspace = (topics: readonly object[]): boolean =>
   });
 
 // The mockup's placement, written out: the labels each workspace lists, in order.
-const USER_LABELS = ["Security", "Settings", "Sign out"];
+const USER_LABELS = ["Security", "Settings"];
 const ADMIN_LABELS = [
   "Authentication",
   "Feature Flags",
@@ -80,7 +79,6 @@ const HUB_LABELS = [
 const MOCKUP_ROWS = [
   "user/security",
   "user/settings",
-  "user/sign-out",
   "admin/authentication",
   "admin/feature-flags",
   "admin/operator-access",
@@ -139,53 +137,69 @@ describe("ADMIN_WORKSPACES", () => {
     expect(adminWorkspaceOfPath("/users")).toBeNull();
   });
 
-  it("puts a page row's address under its workspace's base", () => {
-    // The filter is the narrowing a host writes: adminTopicHref takes a page row only.
-    const hrefs = ADMIN_TOPICS.filter((t) => !isAdminActionTopic(t)).map(adminTopicHref);
+  it("puts a row's address under its workspace's base", () => {
+    const hrefs = ADMIN_TOPICS.map(adminTopicHref);
     expect(hrefs).toContain("/me/security");
     expect(hrefs).toContain("/admin/operators");
     expect(hrefs).toContain("/hub/users");
     // The split topics: the same id, an address per workspace.
     expect(hrefs).toContain("/admin/authentication");
     expect(hrefs).toContain("/hub/authentication");
-    // No two page rows share an address, and none of them is Sign out's.
-    expect(new Set(hrefs).size).toBe(ADMIN_TOPICS.length - 1);
+    // No two rows share an address, and none of them is /me/sign-out.
+    expect(new Set(hrefs).size).toBe(ADMIN_TOPICS.length);
     expect(hrefs).not.toContain("/me/sign-out");
   });
 
-  it("gives every row a key, action rows too, and no two rows the same one", () => {
+  it("gives every row a key, and no two rows the same one", () => {
     const keys = ADMIN_TOPICS.map(adminTopicKey);
     expect(new Set(keys).size).toBe(ADMIN_TOPICS.length);
-    // A page row's key is its address.
-    for (const t of ADMIN_TOPICS) {
-      if (!isAdminActionTopic(t)) expect(adminTopicKey(t)).toBe(adminTopicHref(t));
-    }
+    // A row's key is its address.
+    for (const t of ADMIN_TOPICS) expect(adminTopicKey(t)).toBe(adminTopicHref(t));
   });
 
-  // Finding f2: mapping every row of a workspace to a link sent Sign out to /me/sign-out, where
-  // nothing is served. The type refuses an action row, and a cast past the type throws.
-  it("refuses an action row: no address is spelled for Sign out", () => {
-    const signOut = ADMIN_TOPICS.find(isAdminActionTopic)!;
-    expect(signOut.id).toBe("sign-out");
-    // @ts-expect-error an action row is not an AdminPageTopic
-    expect(() => adminTopicHref(signOut)).toThrow(/action row/);
-    expect(() => adminTopicHref(signOut as unknown as AdminPageTopic)).toThrow(/sign-out/);
-    // @ts-expect-error nor is a row of unknown kind: the caller sets the action rows aside first
-    expect(() => ADMIN_TOPICS.map(adminTopicHref)).toThrow(/action row/);
+  // Phase 5, D1: with no action rows, adminTopicHref takes any row and never throws.
+  it("every row has an href", () => {
+    expect(ADMIN_TOPICS.length).toBeGreaterThan(0);
+    for (const t of ADMIN_TOPICS) {
+      expect(() => adminTopicHref(t), adminTopicKey(t)).not.toThrow();
+      const base = ADMIN_WORKSPACES.find((w) => w.id === t.workspace)!.base;
+      expect(adminTopicHref(t), adminTopicKey(t)).toBe(`${base}/${t.id}`);
+    }
+    // The whole list maps to links with no filter first.
+    expect(() => ADMIN_TOPICS.map(adminTopicHref)).not.toThrow();
   });
 });
 
 describe("adminTopicOfPath", () => {
-  it("finds every row that has a page by its own address", () => {
-    const pages = ADMIN_TOPICS.filter((t) => !isAdminActionTopic(t));
-    expect(pages.length).toBe(ADMIN_TOPICS.length - 1);
-    for (const t of pages) expect(adminTopicOfPath(adminTopicHref(t)), adminTopicHref(t)).toBe(t);
+  it("finds every row by its own address", () => {
+    for (const t of ADMIN_TOPICS) expect(adminTopicOfPath(adminTopicHref(t)), adminTopicHref(t)).toBe(t);
   });
 
-  // Sign out is an action row (phase 3, criterion 3.1): it has no address, so no path is "on" it.
-  it("finds no row at an action row's segment", () => {
+  // 5.1.5. Sign out is not a row (phase 5, D1), so /me/sign-out is a segment that is no topic of
+  // the user workspace, and no path there selects anything.
+  it("5.1.5: adminTopicOfPath('/me/sign-out') selects nothing", () => {
     expect(adminTopicOfPath("/me/sign-out")).toBeNull();
     expect(adminTopicOfPath("/me/sign-out/anything")).toBeNull();
+  });
+
+  // 5.1.9
+  it("5.1.9: /me/security selects the Security row", () => {
+    const topic = adminTopicOfPath("/me/security");
+    expect(topic).not.toBeNull();
+    expect(topic).toBe(adminTopicsIn("user").find((t) => t.label === "Security"));
+    expect(topic?.workspace).toBe("user");
+    expect(topic?.id).toBe("security");
+    expect(topic?.label).toBe("Security");
+  });
+
+  // 5.1.10
+  it("5.1.10: /me/settings selects the Settings row", () => {
+    const topic = adminTopicOfPath("/me/settings");
+    expect(topic).not.toBeNull();
+    expect(topic).toBe(adminTopicsIn("user").find((t) => t.label === "Settings"));
+    expect(topic?.workspace).toBe("user");
+    expect(topic?.id).toBe("settings");
+    expect(topic?.label).toBe("Settings");
   });
 
   it("tells apart the two rows that share an id, by the path's workspace", () => {
@@ -274,7 +288,7 @@ describe("the topic table's workspaces", () => {
   // 1.1.7
   it("the user workspace's topics", () => {
     expect(labelsIn("user")).toEqual(USER_LABELS);
-    expect(idsIn("user")).toEqual(["security", "settings", "sign-out"]);
+    expect(idsIn("user")).toEqual(["security", "settings"]);
   });
 
   // 1.1.8
@@ -360,12 +374,13 @@ describe("the topic table's workspaces", () => {
   });
 
   // 1.1.13
-  it("the table is exactly the mockup's 26 rows", () => {
-    expect(MOCKUP_ROWS).toHaveLength(26);
-    expect(ADMIN_TOPICS).toHaveLength(26);
+  // Phase 5 took the Sign out row out of the user workspace, so the table is one row shorter.
+  it("the table is exactly the mockup's 25 rows", () => {
+    expect(MOCKUP_ROWS).toHaveLength(25);
+    expect(ADMIN_TOPICS).toHaveLength(25);
     expect(ADMIN_TOPICS.map((t) => `${t.workspace}/${t.id}`).sort()).toEqual([...MOCKUP_ROWS].sort());
     // Nothing outside the three lists, and no parts on any topic but the two that have them.
-    expect(labelsIn("user").length + labelsIn("admin").length + labelsIn("hub").length).toBe(26);
+    expect(labelsIn("user").length + labelsIn("admin").length + labelsIn("hub").length).toBe(25);
     expect(ADMIN_TOPICS.filter((t) => t.subtopics).map((t) => t.id).sort()).toEqual([
       "customer-data",
       "hub-config",
@@ -541,40 +556,127 @@ describe("every other admin list is alphabetical", () => {
   });
 });
 
-describe("action rows", () => {
-  it("Sign out is the one action row, in the user workspace", () => {
-    const actions = ADMIN_TOPICS.filter(isAdminActionTopic);
-    expect(actions.map((t) => `${t.workspace}/${t.id}`)).toEqual(["user/sign-out"]);
-    expect(actions[0]!.label).toBe("Sign out");
+// Phase 5, D1: Sign out moved to the header's user menu, so `/me` lists the operator's two pages
+// and nothing else, and no row of any kind acts instead of opening a page.
+
+/** Whether a list of user-workspace rows is exactly Security then Settings: the check 5.1.4 and
+ *  5.1.11 rest on, as a function, so a test can hand it a list with Sign out put back and see it
+ *  say no. Takes loose rows so a test can hand it a row the type would refuse. */
+const isSecurityThenSettings = (rows: readonly { id: string; label: string }[]): boolean =>
+  rows.length === 2 &&
+  rows[0]!.id === "security" &&
+  rows[0]!.label === "Security" &&
+  rows[1]!.id === "settings" &&
+  rows[1]!.label === "Settings";
+
+describe("the user workspace's rows (phase 5)", () => {
+  // 5.1.1
+  it("5.1.1: /me lists a Security row", () => {
+    const row = adminTopicsIn("user").find((t) => t.id === "security");
+    expect(row).toBeDefined();
+    expect(row?.label).toBe("Security");
+    expect(row?.workspace).toBe("user");
   });
 
-  it("Security and Settings are pages, not actions", () => {
+  // 5.1.2
+  it("5.1.2: /me lists a Settings row", () => {
+    const row = adminTopicsIn("user").find((t) => t.id === "settings");
+    expect(row).toBeDefined();
+    expect(row?.label).toBe("Settings");
+    expect(row?.workspace).toBe("user");
+  });
+
+  // 5.1.3
+  it("5.1.3: /me lists no Sign out row", () => {
+    const rows = adminTopicsIn("user");
+    expect(rows.length).toBeGreaterThan(0);
+    for (const row of rows) {
+      expect(row.id as string, adminTopicKey(row)).not.toBe("sign-out");
+      expect(row.label.trim().toLowerCase(), adminTopicKey(row)).not.toMatch(/^(sign|log) ?out$/);
+    }
+    // Read off the written table too, not only the sorted view.
+    expect(writtenLabelsIn("user")).not.toContain("Sign out");
+  });
+
+  // 5.1.4
+  it("5.1.4: the user workspace lists Security and Settings, and nothing else", () => {
+    const rows = adminTopicsIn("user");
+    expect(rows.map((t) => t.label)).toEqual(["Security", "Settings"]);
+    expect(rows.map((t) => t.id)).toEqual(["security", "settings"]);
+    expect(isSecurityThenSettings(rows)).toBe(true);
+    // The written table holds the same two rows in the same order.
+    expect(ADMIN_TOPICS.filter((t) => t.workspace === "user").map((t) => t.id)).toEqual([
+      "security",
+      "settings",
+    ]);
+  });
+
+  // 5.1.11. The guard against Sign out coming back: the check above, handed the list with a Sign
+  // out row put back (where it was, or anywhere), says no.
+  it("5.1.11: the user workspace's rows check fails if a Sign out row is put back", () => {
+    const rows = adminTopicsIn("user");
+    expect(isSecurityThenSettings(rows)).toBe(true);
+    const signOut = { ...rows[0]!, id: "sign-out", label: "Sign out", description: "End your session" };
+    expect(isSecurityThenSettings([...rows, signOut])).toBe(false);
+    expect(isSecurityThenSettings([signOut, ...rows])).toBe(false);
+    expect(isSecurityThenSettings([rows[0]!, signOut, rows[1]!])).toBe(false);
+    // And it is not a check that says yes to anything: dropping or swapping a row fails it too.
+    expect(isSecurityThenSettings([rows[0]!])).toBe(false);
+    expect(isSecurityThenSettings([rows[1]!, rows[0]!])).toBe(false);
+  });
+
+  // 5.1.8 (and the plan's "no row of any workspace has the id sign-out").
+  it("5.1.8: no row of any workspace has the id sign-out", () => {
+    expect(ADMIN_TOPICS.map((t) => t.id as string)).not.toContain("sign-out");
+    for (const workspace of ADMIN_WORKSPACES) {
+      expect(idsIn(workspace.id), workspace.id).not.toContain("sign-out");
+    }
+  });
+
+  // 5.1.8, read off the source: adminTopics.ts writes no sign-out entry and no action row.
+  it("5.1.8: adminTopics.ts has no sign-out entry in the user workspace's topic table", () => {
+    const source = readFileSync(join(__dirname, "..", "adminTopics.ts"), "utf8");
+    expect(source.length).toBeGreaterThan(0);
+    expect(source).not.toMatch(/["']sign-out["']/);
+    expect(source).not.toMatch(/label:\s*["']Sign out["']/);
+    expect(source).not.toMatch(/action:\s*true/);
+    expect(source).not.toMatch(/AdminActionTopic|isAdminActionTopic/);
+    // The module exports no action-row guard either.
+    expect(Object.keys(adminTopics)).not.toContain("isAdminActionTopic");
+  });
+
+  // Phase 5, D3: the Settings pane shows how the console looks to the operator, not the hub
+  // account's settings.
+  it("the Settings row's description is How the console looks to you", () => {
+    const row = adminTopicOfPath("/me/settings");
+    expect(row?.description).toBe("How the console looks to you");
+  });
+
+  it("Security and Settings each open a page with a pane", () => {
     for (const path of ["/me/security", "/me/settings"]) {
       const topic = adminTopicOfPath(path);
       expect(topic, path).not.toBeNull();
-      expect(isAdminActionTopic(topic!), path).toBe(false);
+      expect(adminPaneOf(topic!), path).not.toBeNull();
     }
   });
 
-  it("an action row has no parts and no pane", () => {
-    for (const topic of ADMIN_TOPICS.filter(isAdminActionTopic)) {
-      expect(topic.subtopics).toBeUndefined();
-      expect(adminPaneOf(topic)).toBeNull();
-    }
+  it("no row carries an action field", () => {
+    for (const t of ADMIN_TOPICS) expect(t, adminTopicKey(t)).not.toHaveProperty("action");
   });
 });
 
 describe("ADMIN_TOPICS / ADMIN_PANES", () => {
-  const signOut = adminTopicsIn("user").find((t) => t.id === "sign-out")!;
-
-  it("gives every topic a pane, but for Sign out, which is an action and has none", () => {
-    expect(signOut.id).toBe("sign-out");
-    for (const topic of ADMIN_TOPICS) {
-      if (topic === signOut) continue;
+  // Phase 5, D1: with Sign out gone, every row outside the user workspace's split ids has a pane.
+  it("every row has a pane", () => {
+    const splitIds = new Set<string>(Object.keys(ADMIN_SPLIT_PANES));
+    const rows: AdminTopic[] = ADMIN_TOPICS.filter(
+      (t) => !(t.workspace === "user" && splitIds.has(t.id)),
+    );
+    expect(rows).toHaveLength(ADMIN_TOPICS.length);
+    for (const topic of rows) {
       expect(adminPaneOf(topic), adminTopicKey(topic)).not.toBeNull();
       expect(adminPaneOf(topic), adminTopicKey(topic)).toBeDefined();
     }
-    expect(adminPaneOf(signOut)).toBeNull();
     expect(Object.keys(ADMIN_PANES)).not.toContain("sign-out");
     expect(adminPaneOf(adminTopicOfPath("/me/settings")!)).toBe(ADMIN_PANES.settings);
   });
@@ -583,7 +685,6 @@ describe("ADMIN_TOPICS / ADMIN_PANES", () => {
   it("every topic still has a pane, and every pane a topic", () => {
     const topicIds = new Set<string>(ADMIN_TOPICS.map((t) => t.id));
     for (const topic of ADMIN_TOPICS) {
-      if (isAdminActionTopic(topic)) continue;
       expect(adminPaneOf(topic), adminTopicKey(topic)).toBeTruthy();
     }
     for (const id of Object.keys(ADMIN_PANES)) expect(topicIds.has(id), id).toBe(true);
@@ -605,9 +706,8 @@ describe("ADMIN_TOPICS / ADMIN_PANES", () => {
   it("reads a row's pane out of ADMIN_PANES by the row's id", () => {
     const paneIds: AdminPaneTopicId[] = [];
     for (const topic of ADMIN_TOPICS) {
-      // The narrowing a host writes: once Sign out and the split topics are set aside, the id
-      // indexes the map.
-      if (topic.id === "sign-out" || topic.id in ADMIN_SPLIT_PANES) continue;
+      // The narrowing a host writes: once the split topics are set aside, the id indexes the map.
+      if (topic.id in ADMIN_SPLIT_PANES) continue;
       const id = topic.id as AdminPaneTopicId;
       paneIds.push(id);
       expect(adminPaneOf(topic), adminTopicKey(topic)).toBe(ADMIN_PANES[id]);
@@ -634,7 +734,7 @@ describe("ADMIN_TOPICS / ADMIN_PANES", () => {
     // One id cannot key two panes, so the one-pane map holds none of the three.
     for (const id of Object.keys(ADMIN_SPLIT_PANES)) expect(Object.keys(ADMIN_PANES)).not.toContain(id);
     expect(Object.keys(ADMIN_PANES)).toHaveLength(
-      new Set(ADMIN_TOPICS.map((t) => t.id)).size - 1 - Object.keys(ADMIN_SPLIT_PANES).length,
+      new Set(ADMIN_TOPICS.map((t) => t.id)).size - Object.keys(ADMIN_SPLIT_PANES).length,
     );
     for (const [id, panes] of Object.entries(ADMIN_SPLIT_PANES)) {
       expect(Object.keys(panes).sort(), id).toEqual(["admin", "hub"]);
