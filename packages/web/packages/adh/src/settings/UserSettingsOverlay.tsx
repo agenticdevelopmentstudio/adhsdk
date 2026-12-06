@@ -7,6 +7,7 @@ import {
   DialogContent,
   DialogTitle,
 } from "@adh-sdk/ui/components/dialog";
+import { EmptyState } from "@adh-sdk/ui/components/empty-state";
 import { UnsavedChangesAlert } from "@adh-sdk/ui/components/unsaved-changes-alert";
 import { useExitGate } from "@adh-sdk/ui/hooks/useExitGate";
 import { SettingsLayout } from "@adh-sdk/account";
@@ -45,7 +46,8 @@ import { DEFAULT_SETTINGS_TOPIC, type SettingsTopicId } from "@adh-sdk/adh/setti
  * default section while the rail holds it, else on the rail's first section: the first one the
  * registry BUILT, so neither the order the host wrote its list in nor a listed section the backend
  * hides (Support access with its switch off) can open it on a section the rail does not show.
- * An empty list draws an empty rail and an empty pane, and nothing breaks.
+ * A rail with nothing on it (an empty list, or a list whose every section the backend hides) is
+ * never an empty pane either: the surface says so in one plain line instead of drawing the layout.
  */
 function useSettingsSections({ only }: { only?: readonly SettingsTopicId[] } = {}): {
   /** The sections and the alert the gate raises, for the caller to place in its frame: a flex
@@ -64,7 +66,7 @@ function useSettingsSections({ only }: { only?: readonly SettingsTopicId[] } = {
   // while the rail holds it (always, with no list), else the rail's first section. Not the host's
   // list: `only[0]` may be a section the registry hides, and the rail ignores the list's order.
   // Computed each render, so a section the backend hides later moves the opening section with it.
-  // The default stands in only for an empty rail, where it names no topic and no pane is drawn.
+  // The default stands in only for an empty rail, which draws the empty state, not the layout.
   const opening: string = topics.some((t) => t.id === DEFAULT_SETTINGS_TOPIC)
     ? DEFAULT_SETTINGS_TOPIC
     : (topics[0]?.id ?? DEFAULT_SETTINGS_TOPIC);
@@ -85,18 +87,26 @@ function useSettingsSections({ only }: { only?: readonly SettingsTopicId[] } = {
     sections: (
       <>
         <div className="flex min-h-0 flex-1 flex-col">
-          <SettingsLayout
-            topics={topics}
-            activeId={shown}
-            // The active row is still a live <button> in SettingsLayout, so guard against
-            // gating a navigation that would not move: without this, clicking the section you
-            // are already on with edits pending raises the unsaved-changes alert, and
-            // choosing Discard throws the edits away to arrive exactly where you were.
-            onNavigate={(t) => {
-              if (t.id === shown) return;
-              attemptExit(() => setTopic(t.id));
-            }}
-          />
+          {topics.length === 0 ? (
+            // Nothing on the rail: an empty list, or every listed section hidden by the backend.
+            // An empty rail beside an empty pane reads as broken, so say there is nothing here.
+            <div className="p-6" data-testid="settings-sections-empty">
+              <EmptyState title="No settings here." />
+            </div>
+          ) : (
+            <SettingsLayout
+              topics={topics}
+              activeId={shown}
+              // The active row is still a live <button> in SettingsLayout, so guard against
+              // gating a navigation that would not move: without this, clicking the section you
+              // are already on with edits pending raises the unsaved-changes alert, and
+              // choosing Discard throws the edits away to arrive exactly where you were.
+              onNavigate={(t) => {
+                if (t.id === shown) return;
+                attemptExit(() => setTopic(t.id));
+              }}
+            />
+          )}
         </div>
         <UnsavedChangesAlert {...exitAlertProps} />
       </>

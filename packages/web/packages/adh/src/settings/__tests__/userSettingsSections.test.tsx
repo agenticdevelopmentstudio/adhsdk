@@ -303,13 +303,30 @@ describe('UserSettingsSections: the sections allowlist', () => {
     expect(registry.only.every((only) => only === undefined)).toBe(true)
   })
 
-  // Case 5.2.11: an empty list is an empty rail and an empty pane, and nothing breaks.
-  it('given an empty list, lists no sections and draws without breaking', () => {
+  // Case 5.2.11: an empty list lists no sections and says so in one plain line, rather than an
+  // empty rail beside an empty pane; nothing breaks.
+  it('given an empty list, lists no sections and says there are none', () => {
     expect(() => show([])).not.toThrow()
     expect(screen.getByTestId('settings-sections')).toBeTruthy()
     expect(sectionLabels(document.body)).toEqual([])
     for (const t of TOPICS) expect(screen.queryByText(`${t.label} content`), t.label).toBeNull()
+    expect(screen.getByTestId('settings-sections-empty')).toBeTruthy()
+    expect(screen.getByText('No settings here.')).toBeTruthy()
     expect(grants.sides.every((side) => side === null)).toBe(true)
+  })
+
+  // A list whose every section the backend hides is an empty rail too, and says so the same way.
+  it('given a list whose every section the backend hides, says there are none', () => {
+    grants.current = { data: undefined, error: { status: 404 } }
+    show(['support-access'])
+    expect(sectionLabels(document.body)).toEqual([])
+    expect(screen.queryByText('Support access content')).toBeNull()
+    expect(screen.getByText('No settings here.')).toBeTruthy()
+  })
+
+  it('given sections the rail draws, shows no empty state', () => {
+    show(['appearance'])
+    expect(screen.queryByTestId('settings-sections-empty')).toBeNull()
   })
 })
 
