@@ -172,7 +172,7 @@ Not applicable: the panes log nothing.
 |----------|----------|-------------|
 | web | `packages/web/packages/features/support-access/` | confirmed (2.0.0) |
 | web | `packages/web/packages/features/adh-admin/src/panes/supportTarget.tsx` | confirmed (2.0.0) |
-| web | `packages/web/packages/adh/src/settings/registry.tsx` | confirmed (2.0.0) |
+| web | `packages/web/packages/adh/src/settings/registry.tsx` | confirmed (5.0.0) |
 | web | `packages/web/packages/adh/src/settings/topics.ts` | confirmed (2.0.0) |
 | web | `packages/web/packages/features/adh-admin/src/panes/CustomerDataAccessPane.tsx` | confirmed (2.0.0) |
 | web | `packages/web/packages/features/adh-admin/src/panes/CustomerDataRequestsTab.tsx` | confirmed (2.0.0) |
