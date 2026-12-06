@@ -198,7 +198,7 @@ public actor AgentHost {
 
         for _ in 0..<maxToolRounds {
             try Task.checkCancellation()
-            let history = try store.messages(session).compactMap(\.chatMessage)
+            let history = Self.answeringUnansweredCalls(try store.messages(session).compactMap(\.chatMessage))
             let context = AIChatContext(
                 messages: history,
                 model: request.model,
@@ -288,6 +288,26 @@ public actor AgentHost {
             AIChatMessage(role: .toolResult, content: content, toolUseId: use.id, toolIsError: isError),
             to: session)
     }
+
+    /// The history with an error result after every tool call that has none —
+    /// the call a turn was running when it was interrupted. Providers reject a
+    /// tool call left unanswered, so without this one Stop would break the
+    /// session for good. The store keeps what really happened; only the request
+    /// carries the stand-in.
+    static func answeringUnansweredCalls(_ history: [AIChatMessage]) -> [AIChatMessage] {
+        let answered = Set(history.compactMap { $0.role == .toolResult ? $0.toolUseId : nil })
+        var out: [AIChatMessage] = []
+        out.reserveCapacity(history.count)
+        for message in history {
+            out.append(message)
+            guard message.role == .toolUse, let id = message.toolUseId, !answered.contains(id) else { continue }
+            out.append(AIChatMessage(role: .toolResult, content: errorJSON(interruptedToolMessage),
+                                     toolUseId: id, toolIsError: true))
+        }
+        return out
+    }
+
+    static let interruptedToolMessage = "The tool call was interrupted before it finished."
 
     // MARK: - Model
 
