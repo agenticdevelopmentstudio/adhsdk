@@ -4,10 +4,11 @@ import { lazy, Suspense, type ReactElement, type ReactNode } from "react";
 import { DetailHeaderActions } from "@adh-sdk/resource";
 import { useHasDetailHeader } from "@adh-sdk/ui/blocks";
 import { Spinner } from "@adh-sdk/ui/components/spinner";
+import { CONSOLE_SETTINGS_SECTIONS } from "./consoleSettingsSections";
 
 // The settings sections, in place: `@adh-sdk/adh`'s own, the very code its settings dialog is
-// drawn from, so this pane and that dialog cannot list different sections or gate edits
-// differently. Every settings panel hangs off that entry, so it is loaded when this pane first
+// drawn from, so each section here and its gate on unsaved edits are the dialog's; this pane only
+// says which sections (CONSOLE_SETTINGS_SECTIONS). Every settings panel hangs off that entry, so it is loaded when this pane first
 // shows (the way SecurityPane loads the account workspace) and kept out of the barrel every admin
 // page reads. tsup keeps `@adh-sdk/*` external, so the import() survives for the host to split.
 const UserSettingsSections = lazy(() =>
@@ -17,10 +18,12 @@ const UserSettingsSections = lazy(() =>
 );
 
 /**
- * The user workspace's Settings pane: the signed-in operator's own settings, in place. It is
- * what the header's settings dialog showed (the same sections from the same registry, opening on
- * the same one), drawn in the detail pane; nothing here opens the dialog. The sections bring
- * their own "Settings" heading and list, so this pane adds no title of its own.
+ * The user workspace's Settings pane: the console user's own settings, in place, and none of the
+ * hub account's. The sections are adh's (the same registry and code the hub's settings dialog is
+ * drawn from), narrowed to the console's allowlist, CONSOLE_SETTINGS_SECTIONS: Appearance alone
+ * today, because an operator has no hub account and Appearance needs no backend. They are drawn
+ * in the detail pane; nothing here opens a dialog. The sections bring their own "Settings"
+ * heading and list, so this pane adds no title of its own.
  *
  * `help` is the topic's help, shown the way every other pane shows its own: the "?" of the
  * console's detail header. The other panes hand it to a FeatureTitle; this one hands it straight to
@@ -51,7 +54,7 @@ export function SettingsPane({ help }: { help?: ReactNode } = {}): ReactElement 
       >
         {/* Inside the boundary, so it is in the document only once the sections are. */}
         <div className="flex h-full min-h-0 flex-1 flex-col" data-testid="admin-settings-sections">
-          <UserSettingsSections />
+          <UserSettingsSections sections={CONSOLE_SETTINGS_SECTIONS} />
         </div>
       </Suspense>
     </div>

@@ -15,9 +15,9 @@ tags:
 depends-on:
   - 059c2877-d705-4ff4-b649-554fdafcfaaa
   - 3ea9329e-5acc-4c43-b5ce-bb8c50570104
-version: 4.0.0
+version: 5.0.0
 created: 2026-11-23
-modified: 2026-12-05
+modified: 2026-12-06
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -44,7 +44,7 @@ The pieces:
 - **pane-log**: under each approved grant the pane MUST show the read log (`AccessLogList`) grouped by table and day, as a sentence ("Ana from Support viewed your notes, 3 times on Tuesday"; "once" and "twice" for one and two, and "today" or "yesterday" for those days), never one line for each row read. It MUST page with `nextCursor` through a "Show more" button, regrouping over everything loaded.
 - **pane-actions**: approve, deny and revoke MUST send the call of the client for the pane's `side` (`useDecideSupportGrant(side)`), and MUST leave the list and the log to refresh themselves by the invalidation the client's write hooks perform. A refusal MUST be shown as the backend words it.
 - **pane-hidden-when-off**: when the grants read is refused with a 404 (applying `isSupportOff` to that read alone, so a refused viewer table is not mistaken for it), the pane MUST render nothing and the settings tab MUST be hidden.
-- **settings-tab**: the hub's settings MUST list a "Support access" topic with the id `support-access` (in `topics.ts`), rendering `SupportAccessPane side="account"`, with its icon (a life buoy), description and the endpoint `/v1/account/support/grants` in `packages/web/packages/adh/src/settings/registry.tsx`. `useSettingsTopics` hides the topic when the account grants read answers 404, and shows it while that read is in flight or has failed any other way; `UserSettingsOverlay` takes its topics from it. A topic asked for while it is hidden (by `/settings/support-access`, or the overlay left on it when the read answers 404) MUST show the default topic instead of an empty pane; `visibleTopicId(topics, id)` in `registry.tsx` is that rule, and both `SettingsTab` and `UserSettingsOverlay` apply it.
+- **settings-tab**: the hub's settings MUST list a "Support access" topic with the id `support-access` (in `topics.ts`), rendering `SupportAccessPane side="account"`, with its icon (a life buoy), description and the endpoint `/v1/account/support/grants` in `packages/web/packages/adh/src/settings/registry.tsx`. `useSettingsTopics` hides the topic when the account grants read answers 404, and shows it while that read is in flight or has failed any other way; `UserSettingsOverlay` takes its topics from it. A topic asked for while it is hidden (by `/settings/support-access`, or the overlay left on it when the read answers 404) MUST show the default topic instead of an empty pane; `visibleTopicId(topics, id, fallback?)` in `registry.tsx` is that rule (the fallback is the default topic unless the caller names another), and both `SettingsTab` and `UserSettingsOverlay` apply it. A host that narrows the sections with an allowlist (`UserSettingsSections({ sections })`, passed on as `useSettingsTopics({ only })`) that leaves out `support-access` MUST NOT make the account grants read at all (`useSupportGrants(null)`), and its fallback is the default topic when listed, else the first listed; with no allowlist, the read and the fallback are as above.
 
 ### The product admin's pane
 
@@ -214,6 +214,7 @@ The code is written. The panes hold no data rules (those are in the support clie
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 5.0.0 | 2026-12-06 | Mike Fullerton | The settings-tab requirement covers the sections allowlist: a list without Support access makes no account grants read, and its fallback is the first listed topic when the default is not listed. |
 | 4.0.0 | 2026-12-05 | Mike Fullerton | The admin site's old addresses and ?tab= links redirect to the parts' addresses under the Hub Configuration workspace, /hub/customer-data/<part>. |
 | 3.0.1 | 2026-12-04 | Mike Fullerton | Feature flag keys renamed to <general>-<specific> (backend migration 0346) |
 | 3.0.0 | 2026-12-03 | Mike Fullerton | The operator's Customer Data Access parts are a topic list (subtopics) of their own pages instead of tabs; ?tab= links are forwarded. Each part says what the section is for; its forms ask before a navigation throws away typed text; Viewing history reads ?access= from the router; ?tab= links redirect on the server. |

@@ -4611,9 +4611,9 @@
         },
         {
           "conformance": {
-            "hash": "sha256:dcc24a83b2bb2a3357939c874092868f00832efdbbd8f78731cbc1d0fc770150",
+            "hash": "sha256:203a36842378a133bac8715c3241a273342bb0e6fb575c9b7d84824130ce6674",
             "state": "confirmed",
-            "version": "2.0.0"
+            "version": "5.0.0"
           },
           "location": "packages/web/packages/adh/src/settings/registry.tsx",
           "platform": "web"

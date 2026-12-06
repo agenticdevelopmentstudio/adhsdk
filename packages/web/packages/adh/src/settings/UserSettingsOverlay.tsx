@@ -28,7 +28,7 @@ import { useSettingsTopics, visibleTopicId } from "./registry";
 // package must use to reach these exports without going through the "use client"-tainted
 // settings/index barrel — using it here too keeps one documented route, in and out of the
 // package. See topics.ts's and settings/index.ts's own header comments.
-import { DEFAULT_SETTINGS_TOPIC } from "@adh-sdk/adh/settings/topics";
+import { DEFAULT_SETTINGS_TOPIC, type SettingsTopicId } from "@adh-sdk/adh/settings/topics";
 
 /**
  * The settings sections, ONCE: which section is chosen, which is shown, the unsaved-changes gate,
@@ -39,23 +39,36 @@ import { DEFAULT_SETTINGS_TOPIC } from "@adh-sdk/adh/settings/topics";
  *
  * Must be called under SettingsDirtyProvider and ToolkitQueryProvider: the registry's read of
  * which sections exist needs the client, and the gate needs the panels' dirty reports.
+ *
+ * `only` is the registry's allowlist (useSettingsTopics): absent, every section, as the dialog
+ * shows them. Given, those sections alone, and the surface opens on the default section when it
+ * is listed, else on the first one listed, so a list without the default never opens on an empty
+ * pane. An empty list draws an empty rail and an empty pane, and nothing breaks.
  */
-function useSettingsSections(): {
+function useSettingsSections({ only }: { only?: readonly SettingsTopicId[] } = {}): {
   /** The sections and the alert the gate raises, for the caller to place in its frame: a flex
    *  column of bounded height, which the sections fill. */
   sections: ReactElement;
   /** Run `action` now, or behind the unsaved-changes alert while a panel is dirty. A frame with
    *  an exit of its own (the dialog's close) sends it through here, so there is one alert. */
   attemptExit: (action: () => void) => void;
-  /** Go back to the default section. */
+  /** Go back to the section opened first (the default, with no list). */
   showDefault: () => void;
 } {
-  const [topic, setTopic] = useState<string>(DEFAULT_SETTINGS_TOPIC);
-  // Less any section the backend says is not there (Support access while its switch is off).
-  const topics = useSettingsTopics();
-  // A section hidden after it was chosen (its read answered 404) falls back to the default
-  // rather than leaving the surface on an empty pane.
-  const shown = visibleTopicId(topics, topic);
+  // The section opened first: the default while it is listed (always, with no list), else the
+  // first listed. `only[0]` is undefined for an empty list, and the default stands in; it names
+  // no topic there, so SettingsLayout simply shows no pane.
+  const initial: string =
+    only === undefined || only.some((id) => id === DEFAULT_SETTINGS_TOPIC)
+      ? DEFAULT_SETTINGS_TOPIC
+      : (only[0] ?? DEFAULT_SETTINGS_TOPIC);
+  const [topic, setTopic] = useState<string>(initial);
+  // Less any section the backend says is not there (Support access while its switch is off), and
+  // less any the host did not list.
+  const topics = useSettingsTopics({ only });
+  // A section hidden after it was chosen (its read answered 404) falls back to the one opened
+  // first rather than leaving the surface on an empty pane.
+  const shown = visibleTopicId(topics, topic, initial);
   const { isAnyDirty } = useSettingsDirty();
   // A section switch, or the frame's own exit, that the user must confirm because some panel is
   // dirty: one held action and one alert for all of them.
@@ -63,7 +76,7 @@ function useSettingsSections(): {
 
   return {
     attemptExit,
-    showDefault: () => setTopic(DEFAULT_SETTINGS_TOPIC),
+    showDefault: () => setTopic(initial),
     sections: (
       <>
         <div className="flex min-h-0 flex-1 flex-col">
@@ -115,6 +128,12 @@ export function UserSettingsOverlay({
  * because they are the same code (useSettingsSections); the chosen section is state, not an
  * address, as it is there.
  *
+ * `sections` is an optional allowlist, for a host whose user owns only some of the sections (the
+ * admin console's operator has no hub account, so it lists Appearance alone). Given, the rail
+ * holds those sections in the registry's order, opening on the default when it is listed and on
+ * the first listed otherwise, and the support-grants read is skipped unless Support access is
+ * listed. Absent, it is every section, exactly as the dialog shows them.
+ *
  * It brings the providers the dialog brings, so it works with nothing above it. Nesting under a
  * host's ToolkitQueryProvider adds no second cache: that provider hands back the one client
  * (see data/src/query/index.tsx, "NESTING IS A NO-OP, NOT A SECOND CLIENT").
@@ -126,18 +145,20 @@ export function UserSettingsOverlay({
  * Exported from this entry, the lazy one, for the reason given at the foot of this file: a host
  * loads it with `lazy(() => import("@adh-sdk/adh/settings/UserSettingsOverlay"))`.
  */
-export function UserSettingsSections(): ReactElement {
+export function UserSettingsSections(
+  { sections }: { sections?: readonly SettingsTopicId[] } = {},
+): ReactElement {
   return (
     <ToolkitQueryProvider>
       <SettingsDirtyProvider>
-        <SectionsInPlace />
+        <SectionsInPlace only={sections} />
       </SettingsDirtyProvider>
     </ToolkitQueryProvider>
   );
 }
 
-function SectionsInPlace(): ReactElement {
-  const { sections } = useSettingsSections();
+function SectionsInPlace({ only }: { only?: readonly SettingsTopicId[] }): ReactElement {
+  const { sections } = useSettingsSections({ only });
   return (
     <div className="flex h-full min-h-0 flex-1 flex-col" data-testid="settings-sections">
       {sections}

@@ -7,15 +7,48 @@ import { fileURLToPath } from "node:url";
 
 // The sections, replaced: the real ones are every settings panel and the calls each makes, and
 // @adh-sdk/adh's userSettingsSections.test.tsx covers how they are assembled. This pane's whole
-// contract is "mount the sections, lazily, in place".
+// contract is "mount the sections, lazily, in place, narrowed to the console's own". The mock
+// records the props it is given, so the list the pane hands over can be read back.
+const given = vi.hoisted(() => ({ props: [] as { sections?: readonly string[] }[] }));
+
 vi.mock("@adh-sdk/adh/settings/UserSettingsOverlay", () => ({
-  UserSettingsSections: () => <div data-testid="sections">the settings sections</div>,
+  UserSettingsSections: (props: { sections?: readonly string[] }) => {
+    given.props.push(props);
+    return <div data-testid="sections">the settings sections</div>;
+  },
   UserSettingsOverlay: () => <div role="dialog">the settings dialog</div>,
 }));
 
 import { SettingsPane } from "./SettingsPane";
+import { CONSOLE_SETTINGS_SECTIONS } from "./consoleSettingsSections";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  given.props.length = 0;
+});
+
+/** The sections list the pane last handed to UserSettingsSections. */
+const handed = (): readonly string[] | undefined => given.props[given.props.length - 1]?.sections;
+
+// Every section of the hub account's settings, by id and label (adh's SETTINGS_TOPICS), less
+// Appearance. Spelled out rather than read from adh, so a section added there later must be
+// placed on one side or the other here by someone who has decided it.
+const HUB_ACCOUNT_SECTIONS: readonly (readonly [string, string])[] = [
+  ["account", "Account"],
+  ["addresses", "Addresses"],
+  ["tokens", "API tokens"],
+  ["archived", "Archived"],
+  ["assistants", "Assistants"],
+  ["contacts", "Contact info"],
+  ["preferences", "Hub Preferences"],
+  ["notifications", "Notifications"],
+  ["profile", "Profile"],
+  ["security", "Security"],
+  ["social", "Social links"],
+  ["subscription", "Subscription"],
+  ["support-access", "Support access"],
+  ["usage", "Usage"],
+];
 
 const source = readFileSync(fileURLToPath(new URL("./SettingsPane.tsx", import.meta.url)), "utf8");
 
@@ -90,5 +123,54 @@ describe("SettingsPane", () => {
   it("loads the sections lazily", () => {
     expect(source).toMatch(/lazy\(\(\) =>\s*import\("@adh-sdk\/adh\/settings\/UserSettingsOverlay"\)/);
     expect(source).not.toMatch(/^import .* from "@adh-sdk\/adh\/settings/m);
+  });
+});
+
+// Checklist item 5.2: the sections this pane draws are the console user's own, and none of the
+// hub account's. The list is the pane's prop to the shared sections; adh's
+// userSettingsSections.test.tsx and settingsTopics.test.ts prove the sections honour it.
+describe("SettingsPane: the console user's own sections", () => {
+  // Cases 5.2.2, 5.2.8, 5.2.9, 5.2.12 and 5.2.15 (the sections that are there).
+  it("hands the sections exactly Appearance", async () => {
+    expect(CONSOLE_SETTINGS_SECTIONS).toEqual(["appearance"]);
+    render(<SettingsPane />);
+    await screen.findByTestId("sections");
+    expect(handed()).toBe(CONSOLE_SETTINGS_SECTIONS);
+    expect(handed()).toEqual(["appearance"]);
+    expect(source).toMatch(/<UserSettingsSections sections=\{CONSOLE_SETTINGS_SECTIONS\} \/>/);
+  });
+
+  // Cases 5.2.3 (no Profile), 5.2.4 (no Addresses), 5.2.5 (no Subscription), 5.2.6 (no Usage),
+  // 5.2.7 (none of the hub account's other sections), 5.2.12 (a hub-account section in the list
+  // by mistake fails here) and 5.2.15 (the sections that are not there).
+  it("draws none of the hub account's sections", async () => {
+    render(<SettingsPane />);
+    await screen.findByTestId("sections");
+    const list = handed() ?? [];
+    for (const [id, label] of HUB_ACCOUNT_SECTIONS) {
+      expect(list, `${label} (${id})`).not.toContain(id);
+      expect(CONSOLE_SETTINGS_SECTIONS as readonly string[], `${label} (${id})`).not.toContain(id);
+    }
+  });
+
+  // Case 5.2.8: the pane always narrows. Without the prop the shared sections would be every
+  // hub-account section, so a pane that ever renders them bare is the bug this guards.
+  it("never mounts the sections without the console's list", async () => {
+    render(<SettingsPane help="Your own settings." />);
+    await screen.findByTestId("sections");
+    expect(given.props.length).toBeGreaterThan(0);
+    for (const props of given.props) expect(props.sections).toBe(CONSOLE_SETTINGS_SECTIONS);
+    expect(source).not.toMatch(/<UserSettingsSections\s*\/>/);
+  });
+
+  // Case 5.2.1: selecting Settings draws its sections in the detail pane, not in a dialog or on a
+  // separate page. The pane renders the sections inline, inside its own element.
+  it("draws the console's sections inline in the pane, with no dialog", async () => {
+    render(<SettingsPane />);
+    const sections = await screen.findByTestId("sections");
+    expect(screen.getByTestId("admin-settings-sections").contains(sections)).toBe(true);
+    expect(handed()).toEqual(["appearance"]);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(document.querySelector("[aria-modal]")).toBeNull();
   });
 });

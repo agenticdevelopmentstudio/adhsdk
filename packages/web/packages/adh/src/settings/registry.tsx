@@ -181,11 +181,22 @@ const API_PATHS: Partial<Record<SettingsTopicId, string>> = {
 /** The settings sections (Account, Subscription, Profile) as master-detail
  *  topics — each leads with a gold title and carries its own panel + button bar.
  *  Shared by hub's /settings route and the User Settings overlay every site mounts.
- *  `hidden` leaves sections out of the rail; `useSettingsTopics` is the live answer. */
+ *  `hidden` leaves sections out of the rail; `useSettingsTopics` is the live answer.
+ *
+ *  `only` is an allowlist: when given, the rail holds those sections and no others, still in
+ *  SETTINGS_TOPICS order (the order of `only` itself is ignored), and an id `hidden` also names
+ *  stays out. A host whose user owns only some of the sections (the admin console, whose
+ *  operator has no hub account) lists them; a section added here later stays off that host
+ *  until someone lists it there. An empty list is an empty rail. Absent, every section is in. */
 export function buildSettingsTopics(
-  { hidden }: { hidden?: ReadonlySet<SettingsTopicId> } = {},
+  {
+    hidden,
+    only,
+  }: { hidden?: ReadonlySet<SettingsTopicId>; only?: readonly SettingsTopicId[] } = {},
 ): Topic[] {
-  return SETTINGS_TOPICS.filter((t) => !hidden?.has(t.id)).map((t) => {
+  return SETTINGS_TOPICS.filter(
+    (t) => !hidden?.has(t.id) && (only === undefined || only.includes(t.id)),
+  ).map((t) => {
     const apiPath = API_PATHS[t.id];
     return {
       id: t.id,
@@ -220,20 +231,36 @@ const SUPPORT_OFF: ReadonlySet<SettingsTopicId> = new Set<SettingsTopicId>(["sup
  * access alone: hidden when `/v1/account/support/grants` answers 404, which is the backend's
  * `support-consented-access` switch being off. Shown while the read is in flight or failed any other
  * way, so the tab is never hidden by a slow or broken network, and the pane then says what failed.
+ *
+ * `only` is buildSettingsTopics' allowlist. When it is given and leaves out Support access, the
+ * support-grants read is not made at all (`useSupportGrants(null)`): the host's user has no hub
+ * account to read it for, and nothing it lists needs the answer. Absent `only`, the read is made
+ * exactly as before.
  */
-export function useSettingsTopics(): Topic[] {
-  const support = useSupportGrants("account");
-  return buildSettingsTopics({ hidden: isSupportOff(support.error) ? SUPPORT_OFF : undefined });
+export function useSettingsTopics(
+  { only }: { only?: readonly SettingsTopicId[] } = {},
+): Topic[] {
+  const support = useSupportGrants(only && !only.includes("support-access") ? null : "account");
+  return buildSettingsTopics({
+    hidden: isSupportOff(support.error) ? SUPPORT_OFF : undefined,
+    only,
+  });
 }
 
 /**
- * The topic to show: `id` while it is among `topics`, else the default. A hidden topic (Support
- * access with its switch off) can still be asked for, by `/settings/support-access` or by the
- * overlay having been on it when the read answered 404; SettingsLayout finds no topic for that
- * id and renders an empty pane, so the caller lands on the default instead.
+ * The topic to show: `id` while it is among `topics`, else `fallback` (the default section unless
+ * the caller names another). A hidden topic (Support access with its switch off) can still be
+ * asked for, by `/settings/support-access` or by the overlay having been on it when the read
+ * answered 404; SettingsLayout finds no topic for that id and renders an empty pane, so the caller
+ * lands on the fallback instead. A host with an allowlist that leaves out the default passes the
+ * first section it lists, so it never falls back onto a section it does not show.
  */
-export function visibleTopicId(topics: readonly Topic[], id: string): string {
-  return topics.some((t) => t.id === id) ? id : DEFAULT_SETTINGS_TOPIC;
+export function visibleTopicId(
+  topics: readonly Topic[],
+  id: string,
+  fallback: string = DEFAULT_SETTINGS_TOPIC,
+): string {
+  return topics.some((t) => t.id === id) ? id : fallback;
 }
 
 /**
