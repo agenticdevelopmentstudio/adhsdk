@@ -2,11 +2,7 @@
 
 import { useMemo, type ReactNode } from "react";
 import { RotateCcw, Wifi, WifiOff } from "lucide-react";
-import {
-  schemaOf,
-  type SyncTableEnrollment,
-  type SyncTablesFamily,
-} from "@adh-sdk/data/ecosystem-config";
+import { schemaOf, type SyncTableEnrollment } from "@adh-sdk/data/ecosystem-config";
 import { useBatchRun } from "@adh-sdk/data/query";
 import { DetailsPane, useReportBusy } from "@adh-sdk/resource";
 import { Badge } from "@adh-sdk/ui/components/badge";
@@ -27,26 +23,19 @@ const NO_ROWS: SyncTableEnrollment[] = [];
  * facet, and Sync / Don't sync / Reset to default act on the selection. Each decision overrides
  * the resource's code default; "Reset to default" drops the override.
  *
- * The editor is the list and its progress modal, with no chrome. It is shared by the admin
- * console, which wraps it with an ecosystem picker and calls the `"admin"` route family, and the
- * hub's {@link SyncTablesPane}, which calls the `"ecosystem"` family the ecosystem's managers may
- * use. Every write answers the full catalog, so the list always shows the server's state rather
- * than a hand-patched row.
+ * The editor is the list and its progress modal, with no chrome; the hub's
+ * {@link SyncTablesPane} mounts it. It reads and writes through the ecosystem route,
+ * `/v1/ecosystems/{id}/sync_tables`, which the ecosystem's managers may use. Every write answers
+ * the full catalog, so the list always shows the server's state rather than a hand-patched row.
  *
  * Mount it under a `key` of the ecosystem id: resource ids are the same catalog everywhere, so a
  * selection would otherwise SURVIVE a switch of ecosystem, and a bar button pressed afterwards
  * would write to an ecosystem whose state the user never looked at.
  */
-export function SyncTablesEditor({
-  ecosystemId,
-  family = "ecosystem",
-}: {
-  ecosystemId: string;
-  family?: SyncTablesFamily;
-}) {
-  const { data, isLoading, isFetching, error } = useSyncTables(family, ecosystemId);
-  const setOverride = useSetSyncOverride(family, ecosystemId);
-  const clearOverride = useClearSyncOverride(family, ecosystemId);
+export function SyncTablesEditor({ ecosystemId }: { ecosystemId: string }) {
+  const { data, isLoading, isFetching, error } = useSyncTables(ecosystemId);
+  const setOverride = useSetSyncOverride(ecosystemId);
+  const clearOverride = useClearSyncOverride(ecosystemId);
   const rows = data ?? NO_ROWS;
   useReportBusy(isFetching);
 
@@ -156,7 +145,8 @@ export function SyncTablesEditor({
         // "No catalog tables."
         error={error}
         errorTitle="Couldn't load sync tables"
-        columnWidthsKey={`${family}-sync-tables`}
+        // The literal the hub's widths were saved under, so they carry over.
+        columnWidthsKey="ecosystem-sync-tables"
         // The resource IS the row id, so the table's own guess skips it and lands on `scope` —
         // where every row says "owner" or "ecosystem" and no two checkboxes can be told apart.
         describeRow={(row) => row.resource}
@@ -216,7 +206,7 @@ export function SyncTablesEditor({
 
 /**
  * The hub's SYNC pane: an ecosystem's managers (its owner, or an admin of the organization that
- * holds it) choose which tables their apps sync, through the `"ecosystem"` route family.
+ * holds it) choose which tables their apps sync, through the ecosystem route.
  */
 export function SyncTablesPane({
   ecosystemId,

@@ -7,16 +7,13 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 // The clients are replaced; the rest of the module (the cache keys `first-read.ts` builds its
 // queries from) is the real one.
-vi.mock("@adh-sdk/data/ecosystem-config", async (importOriginal) => {
-  const sync = { get: vi.fn() };
-  return {
-    ...(await importOriginal<typeof import("@adh-sdk/data/ecosystem-config")>()),
-    clientAuthApi: { ecosystem: vi.fn() },
-    ecosystemFeatureFlagsApi: { get: vi.fn() },
-    ecosystemServerBagsApi: { get: vi.fn() },
-    syncTablesApi: vi.fn(() => sync),
-  };
-});
+vi.mock("@adh-sdk/data/ecosystem-config", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@adh-sdk/data/ecosystem-config")>()),
+  clientAuthApi: { ecosystem: vi.fn() },
+  ecosystemFeatureFlagsApi: { get: vi.fn() },
+  ecosystemServerBagsApi: { get: vi.fn() },
+  syncTablesApi: { get: vi.fn(), setOverride: vi.fn(), clearOverride: vi.fn() },
+}));
 vi.mock("@adh-sdk/data/product-sites", () => ({
   PRODUCT_SITE_KEY: (ecosystemId: string) => ["product-sites", ecosystemId] as const,
   productSiteApi: { get: vi.fn() },
@@ -53,11 +50,21 @@ const ctx = (defaultEcosystemId: string | null): WorkspaceWarmContext => ({
   defaultEcosystemId,
   hubEcosystemId: "eco-hub",
 });
-const syncGet = () => syncTablesApi("ecosystem").get;
+const syncGet = () => syncTablesApi.get;
 
 afterEach(() => {
   client.clear();
   vi.clearAllMocks();
+});
+
+describe("syncTablesKey (4.2.18)", () => {
+  it("the sync tables key names no family", () => {
+    expect(syncTablesKey.length).toBe(1);
+    expect(syncTablesKey("eco-1")).toEqual(["ecosystem-config", "sync-tables", "eco-1"]);
+    expect(syncTablesKey("eco-1")).not.toContain("ecosystem");
+    expect(syncTablesKey("eco-1")).not.toContain("admin");
+    expect(syncTablesKey("eco-1")).not.toEqual(syncTablesKey("eco-2"));
+  });
 });
 
 describe("warmProductSite", () => {
@@ -108,7 +115,7 @@ const cases: Case[] = [
     name: "warmSync",
     warm: warmSync,
     loader: () => vi.mocked(syncGet()),
-    key: syncTablesKey("ecosystem", "eco-1"),
+    key: syncTablesKey("eco-1"),
   },
   {
     name: "warmClientAuth",

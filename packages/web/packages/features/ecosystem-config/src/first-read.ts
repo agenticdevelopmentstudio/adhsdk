@@ -24,7 +24,6 @@ import {
   type EcosystemServerBag,
   type EcosystemServerBagsKey,
   type SyncTableEnrollment,
-  type SyncTablesFamily,
 } from "@adh-sdk/data/ecosystem-config";
 import { PRODUCT_SITE_KEY, productSiteApi } from "@adh-sdk/data/product-sites";
 
@@ -54,23 +53,20 @@ export function serverBagsQuery(
   };
 }
 
-/** The sync-table catalog's key. The family is part of it: the two route families read the same
- *  rows, but a write through one must not reseed a cache the other filled under a different
- *  caller's authority. */
-export type SyncTablesKey = readonly ["ecosystem-config", "sync-tables", SyncTablesFamily, string];
+/** The sync-table catalog's key: one ecosystem's catalog, read through the ecosystem route. */
+export type SyncTablesKey = readonly ["ecosystem-config", "sync-tables", string];
 
 /** The sync-table catalog's key; see {@link SyncTablesKey}. */
-export const syncTablesKey = (family: SyncTablesFamily, ecosystemId: string): SyncTablesKey =>
-  ["ecosystem-config", "sync-tables", family, ecosystemId] as const;
+export const syncTablesKey = (ecosystemId: string): SyncTablesKey =>
+  ["ecosystem-config", "sync-tables", ecosystemId] as const;
 
 /** The sync-table catalog: the query `useSyncTables` reads. */
 export function syncTablesQuery(
-  family: SyncTablesFamily,
   ecosystemId: string | undefined,
 ): FirstReadQuery<SyncTableEnrollment[], SyncTablesKey> {
   return {
-    queryKey: syncTablesKey(family, ecosystemId ?? ""),
-    queryFn: () => syncTablesApi(family).get(ecosystemId!),
+    queryKey: syncTablesKey(ecosystemId ?? ""),
+    queryFn: () => syncTablesApi.get(ecosystemId!),
   };
 }
 
@@ -111,9 +107,9 @@ export const warmServerBags = topicWarmer((ctx, id) =>
   prefetchQueryQuietly(ctx.client, serverBagsQuery(id)),
 );
 
-/** The Sync topic: the hub mounts the editor on the `"ecosystem"` route family. */
+/** The Sync topic: the editor's catalog, read through the ecosystem route. */
 export const warmSync = topicWarmer((ctx, id) =>
-  prefetchQueryQuietly(ctx.client, syncTablesQuery("ecosystem", id)),
+  prefetchQueryQuietly(ctx.client, syncTablesQuery(id)),
 );
 
 /** The Auth topic: the ecosystem's client-auth item. */

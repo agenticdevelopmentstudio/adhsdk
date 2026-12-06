@@ -1,5 +1,9 @@
 // @vitest-environment jsdom
 // Recipe: adhsdk ecosystem-config, sync-tables topic.
+//
+// The client is mocked at its boundary so the real react-query wiring and batch runner run. The
+// client has one route family, /v1/ecosystems/{id}/sync_tables (asserted path by path in
+// data's sync-tables.test.ts), so every call the editor makes on it goes through that route.
 import { type ReactNode } from "react";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -7,18 +11,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 
-// Mocked at the client boundary so the real react-query wiring and batch runner run.
-const { get, setOverride, clearOverride, families } = vi.hoisted(() => ({
+const { get, setOverride, clearOverride } = vi.hoisted(() => ({
   get: vi.fn(),
   setOverride: vi.fn(),
   clearOverride: vi.fn(),
-  families: [] as string[],
 }));
 vi.mock("@adh-sdk/data/ecosystem-config", () => ({
-  syncTablesApi: (family: string) => {
-    families.push(family);
-    return { get, setOverride, clearOverride };
-  },
+  syncTablesApi: { get, setOverride, clearOverride },
   schemaOf: (row: { resource: string }) => row.resource.split(".")[0] ?? "",
 }));
 
@@ -39,7 +38,6 @@ const CATALOG = [row("content.feed", true), row("content.notes", false), row("ma
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
-  families.length = 0;
 });
 
 beforeEach(() => {
@@ -48,38 +46,43 @@ beforeEach(() => {
   clearOverride.mockResolvedValue(CATALOG);
 });
 
-function renderEditor(
-  props: { family?: "admin" | "ecosystem" } = {},
-  qc: QueryClient = new QueryClient({
-    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
-  }),
-) {
+const newClient = () =>
+  new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
+
+function renderEditor(ecosystemId = "eco-1", qc: QueryClient = newClient()) {
   const wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={qc}>{children}</QueryClientProvider>
   );
-  return render(<SyncTablesEditor ecosystemId="eco-1" {...props} />, { wrapper });
+  return render(<SyncTablesEditor ecosystemId={ecosystemId} />, { wrapper });
 }
 
 const tick = async (name: string) =>
   fireEvent.click(await screen.findByRole("checkbox", { name: `Select ${name}` }));
 
+/** Each listed row's resource and the word its Synced cell shows, in list order. */
+function syncedByResource(): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const r of Array.from(document.querySelectorAll('[role="row"]'))) {
+    const resource = r.querySelector('[data-col="resource"] .font-mono')?.textContent;
+    const synced = r.querySelector('[data-col="enabled"]:not([role="columnheader"])')?.textContent;
+    if (resource && synced != null) out[resource] = synced;
+  }
+  return out;
+}
+
 describe("SyncTablesEditor", () => {
-  it("ecosystem-config-034: defaults to the ecosystem family, and each family keeps its own cached catalog per ecosystem", async () => {
-    const qc = new QueryClient({
-      defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
-    });
-    const adminCatalog = [row("admin.only", true)];
-    get.mockResolvedValueOnce(CATALOG).mockResolvedValueOnce(adminCatalog);
-    const first = renderEditor({}, qc);
+  it("ecosystem-config-034: keeps one cached catalog per ecosystem", async () => {
+    const qc = newClient();
+    const otherCatalog = [row("other.only", true)];
+    get.mockResolvedValueOnce(CATALOG).mockResolvedValueOnce(otherCatalog);
+    const first = renderEditor("eco-1", qc);
     await screen.findByText("content.notes");
-    expect(families.every((f) => f === "ecosystem")).toBe(true);
     first.unmount();
-    renderEditor({ family: "admin" }, qc);
-    await screen.findByText("admin.only");
-    expect(qc.getQueryData(syncTablesKey("ecosystem", "eco-1"))).toEqual(CATALOG);
-    expect(qc.getQueryData(syncTablesKey("admin", "eco-1"))).toEqual(adminCatalog);
-    expect(syncTablesKey("ecosystem", "eco-1")).not.toEqual(syncTablesKey("admin", "eco-1"));
-    expect(syncTablesKey("ecosystem", "eco-1")).not.toEqual(syncTablesKey("ecosystem", "eco-2"));
+    renderEditor("eco-2", qc);
+    await screen.findByText("other.only");
+    expect(qc.getQueryData(syncTablesKey("eco-1"))).toEqual(CATALOG);
+    expect(qc.getQueryData(syncTablesKey("eco-2"))).toEqual(otherCatalog);
+    expect(syncTablesKey("eco-1")).not.toEqual(syncTablesKey("eco-2"));
   });
 
   it("ecosystem-config-035: saves one table at a time, halting at a failure until the user continues", async () => {
@@ -111,17 +114,88 @@ describe("SyncTablesEditor", () => {
     expect(setOverride).toHaveBeenNthCalledWith(3, "eco-1", "c.three", true);
   });
 
-  it("reads through the ecosystem family by default", async () => {
+  it("takes no family and reads through the ecosystem route", async () => {
+    // The editor's only prop is the ecosystem id; a family is a type error.
+    const withFamily = () => (
+      <SyncTablesEditor
+        ecosystemId="eco-1"
+        // @ts-expect-error -- the editor has no family prop
+        family="admin"
+      />
+    );
+    expect(typeof withFamily).toBe("function");
+
     renderEditor();
     expect(await screen.findByText("content.notes")).toBeTruthy();
+    expect(get).toHaveBeenCalledTimes(1);
     expect(get).toHaveBeenCalledWith("eco-1");
-    expect(families.every((f) => f === "ecosystem")).toBe(true);
+    expect(get.mock.calls[0]).toEqual(["eco-1"]);
   });
 
-  it("the admin family is passed through", async () => {
-    renderEditor({ family: "admin" });
-    await screen.findByText("content.notes");
-    expect(families.every((f) => f === "admin")).toBe(true);
+  it("Sync on the selection writes enabled true through the ecosystem route", async () => {
+    const after = [row("content.feed", true), row("content.notes", true, true), row("mail.threads", false, true)];
+    get.mockResolvedValueOnce(CATALOG).mockResolvedValue(after);
+    setOverride.mockResolvedValueOnce(after);
+    renderEditor();
+    await tick("content.notes");
+    fireEvent.click(screen.getByRole("button", { name: "Sync" }));
+    await waitFor(() => expect(setOverride).toHaveBeenCalledTimes(1));
+    expect(setOverride).toHaveBeenCalledWith("eco-1", "content.notes", true);
+    await waitFor(() => expect(syncedByResource()["content.notes"]).toBe("synced"));
+  });
+
+  it("Don't sync on the selection writes enabled false through the ecosystem route", async () => {
+    const after = [row("content.feed", false, true), row("content.notes", false), row("mail.threads", false, true)];
+    get.mockResolvedValueOnce(CATALOG).mockResolvedValue(after);
+    setOverride.mockResolvedValueOnce(after);
+    renderEditor();
+    await tick("content.feed");
+    fireEvent.click(screen.getByRole("button", { name: "Don't sync" }));
+    await waitFor(() => expect(setOverride).toHaveBeenCalledTimes(1));
+    expect(setOverride).toHaveBeenCalledWith("eco-1", "content.feed", false);
+    await waitFor(() => expect(syncedByResource()["content.feed"]).toBe("not synced"));
+  });
+
+  it("a catalog with nothing synced shows every row not synced", async () => {
+    get.mockResolvedValue([row("content.feed", false), row("content.notes", false), row("mail.threads", false)]);
+    renderEditor();
+    await screen.findByText("mail.threads");
+    expect(syncedByResource()).toEqual({
+      "content.feed": "not synced",
+      "content.notes": "not synced",
+      "mail.threads": "not synced",
+    });
+  });
+
+  it("a catalog with several synced tables shows each of them synced", async () => {
+    get.mockResolvedValue([
+      row("content.feed", true),
+      row("content.notes", true, true),
+      row("mail.threads", false),
+      row("persona_memory.links", true),
+    ]);
+    renderEditor();
+    await screen.findByText("persona_memory.links");
+    expect(syncedByResource()).toEqual({
+      "content.feed": "synced",
+      "content.notes": "synced",
+      "mail.threads": "not synced",
+      "persona_memory.links": "synced",
+    });
+  });
+
+  it("a refused write is reported and the row keeps the server's state", async () => {
+    setOverride.mockRejectedValueOnce(new Error("HTTP 403 Forbidden"));
+    renderEditor();
+    await tick("content.notes");
+    fireEvent.click(screen.getByRole("button", { name: "Sync" }));
+    await waitFor(() => expect(setOverride).toHaveBeenCalledTimes(1));
+    expect(setOverride).toHaveBeenCalledWith("eco-1", "content.notes", true);
+    // The run halts on the refusal and says why.
+    expect(await screen.findByText("HTTP 403 Forbidden")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Continue" })).toBeTruthy();
+    // Nothing was reseeded from the refused write: the row still shows what the server holds.
+    await waitFor(() => expect(syncedByResource()["content.notes"]).toBe("not synced"));
   });
 
   it("ecosystem-config-029: Sync writes only the selected rows not already synced", async () => {

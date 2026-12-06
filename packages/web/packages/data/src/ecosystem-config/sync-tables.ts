@@ -2,14 +2,12 @@
 
 // Per-ecosystem offline-sync table ENROLLMENT: which catalog resources one ecosystem syncs to
 // offline clients, each overriding its code default. The backend contract is adhbackend's
-// sync-table-enrollment recipe. It serves one handler set under two route families that differ
-// only in who may call them:
+// sync-table-enrollment recipe. The client calls one route family:
 //
-//   "admin"     /v1/sync/tables/{id}               platform staff, any ecosystem
-//   "ecosystem" /v1/ecosystems/{id}/sync_tables    the ecosystem's owner or org admin
+//   /v1/ecosystems/{id}/sync_tables    the ecosystem's owner, or an admin of its organization
 //
-// so one client, parameterized by family, serves the admin console and the hub alike. `{id}` is
-// the ecosystem's rdid or raw uuid; the route resolves either.
+// Enrollment is managed in the hub, under the ecosystem; there is no platform-staff route family.
+// `{id}` is the ecosystem's rdid or raw uuid; the route resolves either.
 //
 // Every write answers (or, for DELETE, is followed by a read of) the FULL catalog, because the
 // server is the authority on effective and overridden state: a follower turned on while its
@@ -20,8 +18,6 @@
 
 import { authedJson, listAllV1 } from "../http";
 import { enc } from "../client-helpers";
-
-export type SyncTablesFamily = "admin" | "ecosystem";
 
 /** One catalog resource's enrollment for an ecosystem. */
 export interface SyncTableEnrollment {
@@ -66,15 +62,11 @@ const toEnrollment = (r: WireEnrollment): SyncTableEnrollment => ({
   overridden: r.overridden,
 });
 
-const listPath = (family: SyncTablesFamily, ecosystemId: string): string =>
-  family === "admin"
-    ? `/api/v1/sync/tables/${enc(ecosystemId)}`
-    : `/api/v1/ecosystems/${enc(ecosystemId)}/sync_tables`;
+const listPath = (ecosystemId: string): string =>
+  `/api/v1/ecosystems/${enc(ecosystemId)}/sync_tables`;
 
-const resourcePath = (family: SyncTablesFamily, ecosystemId: string, resource: string): string =>
-  family === "admin"
-    ? `${listPath(family, ecosystemId)}/resources/${enc(resource)}`
-    : `${listPath(family, ecosystemId)}/${enc(resource)}`;
+const resourcePath = (ecosystemId: string, resource: string): string =>
+  `${listPath(ecosystemId)}/${enc(resource)}`;
 
 export interface SyncTablesClient {
   /** The full catalog, every resource with its effective state. */
@@ -89,36 +81,33 @@ export interface SyncTablesClient {
   clearOverride(ecosystemId: string, resource: string): Promise<SyncTableEnrollment[]>;
 }
 
-/** The enrollment client for one route family. */
-export function syncTablesApi(family: SyncTablesFamily): SyncTablesClient {
-  const api: SyncTablesClient = {
-    async get(ecosystemId) {
-      // The gateway pages only by an object `id`, and the backend sets each row's to its
-      // resource, so a catalog longer than one 100-row page is read in full.
-      const rows = await listAllV1<WireEnrollment>(listPath(family, ecosystemId), {}, {
-        cursorOf: enrollmentCursor,
-      });
-      return rows.map(toEnrollment);
-    },
+/** The enrollment client, over `/v1/ecosystems/{id}/sync_tables`. */
+export const syncTablesApi: SyncTablesClient = {
+  async get(ecosystemId) {
+    // The gateway pages only by an object `id`, and the backend sets each row's to its
+    // resource, so a catalog longer than one 100-row page is read in full.
+    const rows = await listAllV1<WireEnrollment>(listPath(ecosystemId), {}, {
+      cursorOf: enrollmentCursor,
+    });
+    return rows.map(toEnrollment);
+  },
 
-    async setOverride(ecosystemId, resource, enabled) {
-      const { tables } = await authedJson<{ tables: WireEnrollment[] }>(
-        resourcePath(family, ecosystemId, resource),
-        { method: "POST", body: JSON.stringify({ enabled }) },
-      );
-      return tables.map(toEnrollment);
-    },
+  async setOverride(ecosystemId, resource, enabled) {
+    const { tables } = await authedJson<{ tables: WireEnrollment[] }>(
+      resourcePath(ecosystemId, resource),
+      { method: "POST", body: JSON.stringify({ enabled }) },
+    );
+    return tables.map(toEnrollment);
+  },
 
-    // /v1 answers DELETE with a tombstone, not the catalog, so the catalog is re-read.
-    async clearOverride(ecosystemId, resource) {
-      await authedJson<unknown>(resourcePath(family, ecosystemId, resource), {
-        method: "DELETE",
-      });
-      return api.get(ecosystemId);
-    },
-  };
-  return api;
-}
+  // /v1 answers DELETE with a tombstone, not the catalog, so the catalog is re-read.
+  async clearOverride(ecosystemId, resource) {
+    await authedJson<unknown>(resourcePath(ecosystemId, resource), {
+      method: "DELETE",
+    });
+    return syncTablesApi.get(ecosystemId);
+  },
+};
 
 /**
  * The schema a resource belongs to: the part before the first dot. The list uses it as a facet
