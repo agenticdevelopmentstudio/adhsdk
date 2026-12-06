@@ -3,6 +3,7 @@ import Combine
 import Testing
 @testable import AIPluginKit
 @testable import AgenticDeveloperHubSDKCore
+@testable import AgenticDeveloperHubSDKAgents
 @testable import AgenticDeveloperHubSDKMacOS
 
 /// A backing that keeps everything in memory and records each write, in order.
