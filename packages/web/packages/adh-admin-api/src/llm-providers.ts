@@ -42,7 +42,14 @@ type AdminSyncRun = AdminSuccessBody<
 
 /** Operator-only upstream sync mapping (null when a template never syncs). */
 export type TemplateSyncKeys = Snaked<AdminSyncKeysAnswer["syncKeys"]>;
-export type CatalogSyncRun = Snaked<AdminSyncRun>;
+/**
+ * A source's last run. Its own fields are snake_cased; `detail` is not. The admin document types
+ * `detail` as a free-form map (`additionalProperties: true`) whose keys are the sync's data
+ * (`modelsUpserted`, ...), not schema fields, so it is passed through exactly as the route sent it.
+ */
+export type CatalogSyncRun = Snaked<Omit<AdminSyncRun, "detail">> & {
+  detail?: AdminSyncRun["detail"];
+};
 export interface CatalogSyncOutcome {
   source: AdminSuccessBody<
     "/persona/provider-templates/sync",
@@ -308,7 +315,13 @@ export function useSyncStatus() {
       const res = await authedJson<
         AdminSuccessBody<"/persona/provider-templates/sync-status", "get">
       >("/api/persona/provider-templates/sync-status");
-      return { sources: res.sources.map((r) => snakeKeys(r)) };
+      // `detail` is a free-form map keyed by data, so only the run's own fields change case.
+      return {
+        sources: res.sources.map(({ detail, ...run }) => ({
+          ...snakeKeys(run),
+          ...(detail !== undefined ? { detail } : {}),
+        })),
+      };
     },
   });
 }
