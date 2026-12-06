@@ -30,6 +30,16 @@ backend already shares one handler set between its two route families. A second
 pane would be two copies of the same list that nothing keeps in step. This package
 is the lowest tier that holds an ecosystem's configuration panes, and the admin
 console already sits above it. The owner approved this in the Temporal plan on 2026-11-13.
+**Approved**: yes. Superseded by the decision below (admin workspaces phase 4).
+
+**Decision**: the sync-tables client, hooks and editor have one route family,
+`/v1/ecosystems/{id}/sync_tables`; the family argument, the admin route and the
+admin console's sync pane are gone.
+**Rationale**: sync table enrollment is found only in the hub, under the
+ecosystem, and the backend drops its `/admin/sync` mount, so a second family would
+address a route nothing serves. The editor keeps `"ecosystem-sync-tables"` as its
+column-widths key, so the widths people saved carry over. Decided in the admin
+workspaces phase 4 design (D2), 2026-12-06.
 **Approved**: yes
 
 **Decision**: the login allow-list's emails are owned by the sign-up list, and the client-auth form carries only the "Only listed people" switch, sending the list's emails only when the switch turns on and `null` when it turns off.

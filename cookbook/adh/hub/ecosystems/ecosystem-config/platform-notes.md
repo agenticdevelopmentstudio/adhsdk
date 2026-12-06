@@ -121,15 +121,15 @@
   `ProductRolesPane` and `SetsPane` read with `useResourceList` and guard writes
   with a single-flight flag; the sync-tables editor uses react-query hooks instead.
   The sync-tables topic is web-only. `sync-tables.ts` in the same data folder is
-  the client (`syncTablesApi(family)`, `schemaOf`). `SyncTablesPane.tsx` in the
-  features package holds `SyncTablesEditor` (the list and its progress modal, no
-  chrome, `family` defaulting to `"ecosystem"`) and `SyncTablesPane` (the hub's
-  `DetailsPane` around it); the hooks are in `sync-tables-hooks.ts`, keyed by
-  family and ecosystem. Bulk actions run through `useBatchRun` from
-  `@adh-sdk/data/query`. The admin console's `SyncPane` adds a picker over every
-  ecosystem and mounts `SyncTablesEditor` with `family="admin"`, keyed on the
-  ecosystem id; the hub's `[workspace]/sync` page mounts `SyncTablesPane`. Apple,
-  Android and Windows have no sync-tables editor; it is planned.
+  the client (`syncTablesApi`, a plain client over
+  `/api/v1/ecosystems/{id}/sync_tables`, and `schemaOf`). `SyncTablesPane.tsx` in
+  the features package holds `SyncTablesEditor` (the list and its progress modal,
+  no chrome, taking only `ecosystemId`) and `SyncTablesPane` (the hub's
+  `DetailsPane` around it); the hooks are in `sync-tables-hooks.ts`, keyed by the
+  ecosystem id alone. Bulk actions run through `useBatchRun` from
+  `@adh-sdk/data/query`. The hub's `[workspace]/sync` page mounts
+  `SyncTablesPane`; the admin console has no sync pane. Apple, Android and Windows
+  have no sync-tables editor; it is planned.
 - **Compose**: model each Apple protocol as a Kotlin `interface` with `suspend
   fun`s (e.g. `interface FeatureFlagsDataSource { suspend fun list(ecosystemId:
   String): List<FeatureFlag> }`); represent the shared token rail's revealed-secrets

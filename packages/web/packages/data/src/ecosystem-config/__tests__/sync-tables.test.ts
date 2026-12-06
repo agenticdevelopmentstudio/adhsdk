@@ -78,6 +78,7 @@ describe("the one route family (4.2.17, 4.2.18, 4.4.9)", () => {
     }
   });
 
+  // Vector ecosystem-config-025.
   it("has no admin family: syncTablesApi takes no family and no call reaches /sync/tables", async () => {
     // A client object, not a factory over a family.
     expect(typeof syncTablesApi).toBe("object");

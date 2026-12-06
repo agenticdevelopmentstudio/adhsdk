@@ -317,12 +317,12 @@ Which catalog resources one ecosystem syncs to offline clients. The backend
 contract is adhbackend's sync-table-enrollment recipe; this topic is its client
 and pane. It is web-only for now.
 
-- **sync-tables-two-families**: the sync-tables client MUST be built for one of two
-  route families. `"admin"` addresses `/api/v1/sync/tables/{id}`, with one resource
-  at `/api/v1/sync/tables/{id}/resources/{resource}`, for platform staff.
-  `"ecosystem"` addresses `/api/v1/ecosystems/{id}/sync_tables`, with one resource
-  at `/api/v1/ecosystems/{id}/sync_tables/{resource}`, for the ecosystem's
-  managers. The ecosystem id and the resource MUST be URL-encoded in both.
+- **sync-tables-one-route**: the sync-tables client MUST address one route family,
+  `/api/v1/ecosystems/{id}/sync_tables`, with one resource at
+  `/api/v1/ecosystems/{id}/sync_tables/{resource}`, which the ecosystem's managers
+  may call. It MUST take no route family and MUST NOT call `/api/v1/sync/tables`:
+  enrollment is managed in the hub, under the ecosystem, and there is no
+  platform-staff route. The ecosystem id and the resource MUST be URL-encoded.
 - **sync-tables-camel-rows**: each catalog row MUST be mapped from the wire's
   snake_case (`push_mode`, `default_enabled`) to `pushMode` and `defaultEnabled`,
   keeping `resource`, `scope`, `enabled` and `overridden` as they are.
@@ -338,10 +338,11 @@ and pane. It is web-only for now.
   tombstone, not the catalog.
 - **sync-tables-schema-of**: a row's schema MUST be the part of its resource before
   the first dot.
-- **sync-tables-pane-family**: the editor (`SyncTablesEditor`) MUST take the family
-  as a prop, defaulting to `"ecosystem"`, and MUST key its cached catalog by family
-  and ecosystem id, so the admin console and the hub never share a cache entry. The
-  hub's `SyncTablesPane` takes no `family` and always uses the `"ecosystem"` family.
+- **sync-tables-pane-ecosystem**: the editor (`SyncTablesEditor`) and its hooks MUST
+  take only the ecosystem id, and MUST key the cached catalog by that id alone, so
+  each ecosystem keeps its own entry. The editor's saved column widths MUST stay
+  under `"ecosystem-sync-tables"`, the key they were saved under before. The hub's
+  `SyncTablesPane` mounts the editor.
 - **sync-tables-pane-skips-noops**: Sync and Don't sync MUST act only on selected
   rows not already in that state, and Reset to default only on selected rows that
   are overridden. A no-op set would store an override that pins the resource

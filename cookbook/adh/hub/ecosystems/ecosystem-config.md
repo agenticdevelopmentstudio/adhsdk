@@ -373,12 +373,12 @@ Which catalog resources one ecosystem syncs to offline clients. The backend
 contract is adhbackend's sync-table-enrollment recipe; this topic is its client
 and pane. It is web-only for now.
 
-- **sync-tables-two-families**: the sync-tables client MUST be built for one of two
-  route families. `"admin"` addresses `/api/v1/sync/tables/{id}`, with one resource
-  at `/api/v1/sync/tables/{id}/resources/{resource}`, for platform staff.
-  `"ecosystem"` addresses `/api/v1/ecosystems/{id}/sync_tables`, with one resource
-  at `/api/v1/ecosystems/{id}/sync_tables/{resource}`, for the ecosystem's
-  managers. The ecosystem id and the resource MUST be URL-encoded in both.
+- **sync-tables-one-route**: the sync-tables client MUST address one route family,
+  `/api/v1/ecosystems/{id}/sync_tables`, with one resource at
+  `/api/v1/ecosystems/{id}/sync_tables/{resource}`, which the ecosystem's managers
+  may call. It MUST take no route family and MUST NOT call `/api/v1/sync/tables`:
+  enrollment is managed in the hub, under the ecosystem, and there is no
+  platform-staff route. The ecosystem id and the resource MUST be URL-encoded.
 - **sync-tables-camel-rows**: each catalog row MUST be mapped from the wire's
   snake_case (`push_mode`, `default_enabled`) to `pushMode` and `defaultEnabled`,
   keeping `resource`, `scope`, `enabled` and `overridden` as they are.
@@ -394,10 +394,11 @@ and pane. It is web-only for now.
   tombstone, not the catalog.
 - **sync-tables-schema-of**: a row's schema MUST be the part of its resource before
   the first dot.
-- **sync-tables-pane-family**: the editor (`SyncTablesEditor`) MUST take the family
-  as a prop, defaulting to `"ecosystem"`, and MUST key its cached catalog by family
-  and ecosystem id, so the admin console and the hub never share a cache entry. The
-  hub's `SyncTablesPane` takes no `family` and always uses the `"ecosystem"` family.
+- **sync-tables-pane-ecosystem**: the editor (`SyncTablesEditor`) and its hooks MUST
+  take only the ecosystem id, and MUST key the cached catalog by that id alone, so
+  each ecosystem keeps its own entry. The editor's saved column widths MUST stay
+  under `"ecosystem-sync-tables"`, the key they were saved under before. The hub's
+  `SyncTablesPane` mounts the editor.
 - **sync-tables-pane-skips-noops**: Sync and Don't sync MUST act only on selected
   rows not already in that state, and Reset to default only on selected rows that
   are overridden. A no-op set would store an override that pins the resource
@@ -597,17 +598,17 @@ component not among these given sources.
 | ecosystem-config-021 | flag-key-immutable-in-path | The alternate client's update operation invoked for ecosystem "eco-1", flag "ui-dark-mode", disabling it | The request addresses the flag by embedding its key in the request path, with only the ecosystem id (`ecosystem: "eco-1"`) and `enabled: false` in the body, and never the key |
 | ecosystem-config-022 | conflict-message-parity | The alternate client's create operation invoked for slug "kiosk", where the backend responds with a conflict status | Rejects with "A sign-in app \"kiosk\" already exists in this ecosystem." |
 | ecosystem-config-023 | dual-scoping-channels | The alternate client's mint operation invoked with name "nightly" and ecosystem id "eco-1" via the scope-query channel | The request carries the ecosystem id only in the scope-query channel, not in the body |
-| ecosystem-config-024 | sync-tables-two-families | The `"ecosystem"` client sets `content.notes` on for ecosystem "eco-1" | POST `/api/v1/ecosystems/eco-1/sync_tables/content.notes` with `{"enabled":true}` |
-| ecosystem-config-025 | sync-tables-two-families | The `"admin"` client sets `content.notes` off for ecosystem "eco-1" | POST `/api/v1/sync/tables/eco-1/resources/content.notes` with `{"enabled":false}` |
+| ecosystem-config-024 | sync-tables-one-route | The client sets `content.notes` on for ecosystem "eco-1" | POST `/api/v1/ecosystems/eco-1/sync_tables/content.notes` with `{"enabled":true}` |
+| ecosystem-config-025 | sync-tables-one-route | The client reads, sets `content.notes` off and clears it for ecosystem "eco-1" | Every request is to `/api/v1/ecosystems/eco-1/sync_tables` or a resource under it; none reaches `/api/v1/sync/tables` |
 | ecosystem-config-026 | sync-tables-camel-rows, sync-tables-read-drains-list | The list returns `{resource:"content.feed", push_mode:"generic", default_enabled:true, …}` | The row reads `pushMode: "generic"`, `defaultEnabled: true` |
-| ecosystem-config-027 | sync-tables-clear-rereads | The `"ecosystem"` client clears `content.notes`, and the DELETE answers a tombstone | DELETE `/api/v1/ecosystems/eco-1/sync_tables/content.notes`, then a fresh read of the catalog is returned |
+| ecosystem-config-027 | sync-tables-clear-rereads | The client clears `content.notes`, and the DELETE answers a tombstone | DELETE `/api/v1/ecosystems/eco-1/sync_tables/content.notes`, then a fresh read of the catalog is returned |
 | ecosystem-config-028 | sync-tables-schema-of | Resource `persona_memory.links` | Schema `persona_memory` |
 | ecosystem-config-029 | sync-tables-pane-skips-noops | Two rows selected, one already synced, then Sync | One POST, for the row that was not synced |
 | ecosystem-config-030 | auth-login-allow-list-wire | A response omitting `login_allowed_emails`, then one carrying `[]`, then a patch setting `loginAllowedEmails` to `null` | The first reads `null`; the second reads `[]`; the patch body carries `"login_allowed_emails": null` rather than dropping the key |
 | ecosystem-config-031 | auth-login-allow-list-patch | The list `[" A@x.com ", "", "b@x.com", "a@X.com"]` cleaned, then `null`, then `[""]`; then a patch turning the switch on with the sign-up emails `[" A@x.com ", "b@x.com", "a@x.com"]`, a patch turning it off, and a patch on a list that stays on | The first cleans to `["a@x.com", "b@x.com"]`; `null` stays `null`; `[""]` cleans to `[]`; turning on sends `loginAllowedEmails` as `["a@x.com", "b@x.com"]`; turning off sends `null`; the list that stays on sends nothing |
 | ecosystem-config-032 | signup-email-error | The email check given an empty string, then `alice`, `alice@`, `@x.com`, `a@x`, `a b@x.com`, `a@@x.com`, `"a"@x.com`, `a@x..com`, a 255-character address, a 254-character address, and ` First.Last+tag@Sub.Example.co.uk ` | The empty string gives "Enter an email address."; each bad entry gives `"<the entry>" is not an email address.`; the 254-character address and the last one are accepted (null) |
-| ecosystem-config-033 | sync-tables-set-returns-catalog | The `"ecosystem"` client sets `content.notes` on for "eco-1" and the response is `{tables: [...]}` | The result is the full refreshed catalog mapped from `tables`, not a single row |
-| ecosystem-config-034 | sync-tables-pane-family | The editor mounted with no `family`, then with `family="admin"`, both for "eco-1" | The first uses the `"ecosystem"` family; the two keep separate cached catalogs, keyed by family and ecosystem id |
+| ecosystem-config-033 | sync-tables-set-returns-catalog | The client sets `content.notes` on for "eco-1" and the response is `{tables: [...]}` | The result is the full refreshed catalog mapped from `tables`, not a single row |
+| ecosystem-config-034 | sync-tables-pane-ecosystem | The editor mounted for "eco-1", then for "eco-2", on one query client | The two keep separate cached catalogs, each keyed by its ecosystem id alone |
 | ecosystem-config-035 | sync-tables-pane-sequential | Three rows selected, Sync, and the second write fails | The writes run one at a time; the run halts at the second until the user continues or stops; the first save stays in place |
 | ecosystem-config-036 | sync-tables-pane-reseed | A write returns a catalog | The cached catalog is replaced with the returned catalog, then refetched once the write settles |
 | ecosystem-config-038 | sync-tables-read-drains-list | A catalog row `{id:"content.feed", resource:"content.feed", …}` | The read pages from `content.feed` (the row's `id`) |
@@ -684,7 +685,8 @@ component not among these given sources.
 - **A follower turned on while its parent is off**: the sync-tables write succeeds
   and the row comes back `overridden` but not `enabled`. The pane shows the server's
   answer rather than the requested state.
-- **Switching ecosystems with rows selected**: the admin console clears the
+- **Switching ecosystems with rows selected**: the editor, mounted under a key of
+  the ecosystem id, clears the
   selection with the ecosystem, because resource ids are the same in every
   ecosystem and a kept selection would write to one the user has not looked at.
 
@@ -698,7 +700,6 @@ component not among these given sources.
 | `dataSource` (server-bags topic) | data-source interface | none (required) | Injected transport for the server-bags topic: list / create / update(key) / delete(key). |
 | `dataSource` (storage-tokens topic) | data-source interface | none (required) | Injected transport for the storage-tokens topic and its shared rail: list / create / revoke, where an absent ecosystem id means the caller's own workspace tokens. |
 | `ecosystem` | record | none (required) | Supplies the id/slug used to scope every list/create/update/delete call and to build composite detail ids. |
-| `family` (sync tables, web only) | `"admin"` or `"ecosystem"` | `"ecosystem"` | Which route family the sync-tables client and editor address (the hub pane fixes it at `"ecosystem"`); see **sync-tables-two-families**. |
 | `workspaceSlug` and `feature` (gate, web only) | optional string, string | none | The workspace whose default ecosystem the gate resolves, and the pane's name as the not-manageable notice says it; see **gate-resolve-or-explain**. |
 | `ecosystemId` (web panes) | optional string | unset | Scopes the sign-up list, product roles, sets and billing panes; unset reads as "No product selected." where the pane reads anything. |
 | `path` | list of navigation-path segments | empty | Rail-relative navigation path; see **path-depth-dispatch**. |
@@ -902,15 +903,15 @@ kind.
   `ProductRolesPane` and `SetsPane` read with `useResourceList` and guard writes
   with a single-flight flag; the sync-tables editor uses react-query hooks instead.
   The sync-tables topic is web-only. `sync-tables.ts` in the same data folder is
-  the client (`syncTablesApi(family)`, `schemaOf`). `SyncTablesPane.tsx` in the
-  features package holds `SyncTablesEditor` (the list and its progress modal, no
-  chrome, `family` defaulting to `"ecosystem"`) and `SyncTablesPane` (the hub's
-  `DetailsPane` around it); the hooks are in `sync-tables-hooks.ts`, keyed by
-  family and ecosystem. Bulk actions run through `useBatchRun` from
-  `@adh-sdk/data/query`. The admin console's `SyncPane` adds a picker over every
-  ecosystem and mounts `SyncTablesEditor` with `family="admin"`, keyed on the
-  ecosystem id; the hub's `[workspace]/sync` page mounts `SyncTablesPane`. Apple,
-  Android and Windows have no sync-tables editor; it is planned.
+  the client (`syncTablesApi`, a plain client over
+  `/api/v1/ecosystems/{id}/sync_tables`, and `schemaOf`). `SyncTablesPane.tsx` in
+  the features package holds `SyncTablesEditor` (the list and its progress modal,
+  no chrome, taking only `ecosystemId`) and `SyncTablesPane` (the hub's
+  `DetailsPane` around it); the hooks are in `sync-tables-hooks.ts`, keyed by the
+  ecosystem id alone. Bulk actions run through `useBatchRun` from
+  `@adh-sdk/data/query`. The hub's `[workspace]/sync` page mounts
+  `SyncTablesPane`; the admin console has no sync pane. Apple, Android and Windows
+  have no sync-tables editor; it is planned.
 - **Compose**: model each Apple protocol as a Kotlin `interface` with `suspend
   fun`s (e.g. `interface FeatureFlagsDataSource { suspend fun list(ecosystemId:
   String): List<FeatureFlag> }`); represent the shared token rail's revealed-secrets
@@ -1012,6 +1013,16 @@ backend already shares one handler set between its two route families. A second
 pane would be two copies of the same list that nothing keeps in step. This package
 is the lowest tier that holds an ecosystem's configuration panes, and the admin
 console already sits above it. The owner approved this in the Temporal plan on 2026-11-13.
+**Approved**: yes. Superseded by the decision below (admin workspaces phase 4).
+
+**Decision**: the sync-tables client, hooks and editor have one route family,
+`/v1/ecosystems/{id}/sync_tables`; the family argument, the admin route and the
+admin console's sync pane are gone.
+**Rationale**: sync table enrollment is found only in the hub, under the
+ecosystem, and the backend drops its `/admin/sync` mount, so a second family would
+address a route nothing serves. The editor keeps `"ecosystem-sync-tables"` as its
+column-widths key, so the widths people saved carry over. Decided in the admin
+workspaces phase 4 design (D2), 2026-12-06.
 **Approved**: yes
 
 **Decision**: the login allow-list's emails are owned by the sign-up list, and the client-auth form carries only the "Only listed people" switch, sending the list's emails only when the switch turns on and `null` when it turns off.
