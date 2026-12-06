@@ -32,7 +32,7 @@ import {
   type EcosystemServerBag,
 } from "@adh-sdk/data/ecosystem-config";
 import { fetchMemberships, type UserEcosystem } from "./memberships";
-import { useWindowedList, type WindowedList } from "./windowed";
+import { useWindowedList, type WindowPage, type WindowedList } from "./windowed";
 
 // Two surfaces, one module.
 //
@@ -912,41 +912,43 @@ function toAuditEvent(w: AuditWire): AccessAuditEvent {
 const logRowId = (e: { id: string }): string => e.id;
 
 /**
- * Which page number follows the page that ended at a given row, keyed by `auditCursorKey`.
- *
- * The window asks for its next page by the id of the last row it holds (`useWindowedList`'s
- * cursor), and the legacy audit route pages by number. Each fetched page records the number of the
- * page after it under its last row's id, so the window's cursor resolves to a page here. Module
- * level, not per mount: the window's pages outlive a remount in the query cache, and so must this.
+ * The route's `total` is a count over at most this many rows (accessAudit.ts's COUNT_CAP), so a
+ * `total` at this value says only "this many or more".
  */
-const auditPageAfter = new Map<string, number>();
-
-/** The `auditPageAfter` key of the page of `pageSize` rows that ended at row `id`. */
-function auditCursorKey(pageSize: number, id: string): string {
-  return String(pageSize) + ":" + id;
-}
+const AUDIT_COUNT_CAP = 10_000;
 
 /**
- * One page of the audit, for the window. `after` undefined is page 1; otherwise the page recorded
- * for that row. A cursor this module never handed out is refused rather than guessed at, since
- * guessing page 1 would quietly restart the walk.
+ * One page of the audit, for the window. The legacy audit route pages by number, so the cursor IS
+ * the page number: `after` undefined is page 1, and each page hands back the next page's number as
+ * its `next`. Nothing is remembered between fetches, so a cursor survives a remount, a hydrated
+ * cache or a reload. A cursor that is not a page number was never handed out, and is refused
+ * rather than guessed at, since guessing page 1 would quietly restart the walk.
+ *
+ * Where the window ends: the route's `total` saturates at {@link AUDIT_COUNT_CAP}, but its paging
+ * does not (it pages by OFFSET with no ceiling). Below the cap `total` is exact and ends the
+ * window; at the cap it is only a lower bound, so the window goes on while pages come back full,
+ * rather than claiming the trail ends at 10,000 rows when it does not.
  */
 export async function fetchAccessAuditPage(
   after: string | undefined,
   pageSize: number,
-): Promise<{ items: AccessAuditEvent[]; hasMore: boolean }> {
-  const page = after === undefined ? 1 : auditPageAfter.get(auditCursorKey(pageSize, after));
-  if (page === undefined) {
-    throw new Error(`access audit: no page is known to follow row ${after}`);
+): Promise<WindowPage<AccessAuditEvent>> {
+  const page = after === undefined ? 1 : Number(after);
+  if (!Number.isInteger(page) || page < 1) {
+    throw new Error(`access audit: ${after} is not a page cursor`);
   }
   const res = await authedJson<AuditPageWire>(
     withV1Query("/api/system/access-audit", { page, pageSize }),
   );
-  // `total` saturates at the route's 10,000-row count cap, so the window ends there at the latest.
-  const hasMore = res.items.length > 0 && res.page * res.pageSize < res.total;
-  const tail = res.items.at(-1);
-  if (hasMore && tail) auditPageAfter.set(auditCursorKey(pageSize, tail.id), res.page + 1);
-  return { items: res.items.map(toAuditEvent), hasMore };
+  const saturated = res.total >= AUDIT_COUNT_CAP;
+  const hasMore =
+    res.items.length > 0 &&
+    (saturated ? res.items.length >= res.pageSize : res.page * res.pageSize < res.total);
+  return {
+    items: res.items.map(toAuditEvent),
+    hasMore,
+    ...(hasMore ? { next: String(res.page + 1) } : {}),
+  };
 }
 
 /**
