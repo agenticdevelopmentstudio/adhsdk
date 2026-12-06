@@ -511,7 +511,8 @@ export const SITE_BUILD: Partial<Record<SiteId, SiteBuildConfig>> = {
     // the `?tab=` rows stay above the bare `/customer-data` row. `/customer-data?tab=history`
     // reaches the part and a bare `/customer-data` the topic.
     //
-    // Not here: `/sync`, which is still served at its old address, and `/`, which the admin
+    // Not here: `/sync`, which was retired in phase 4 (the console has no sync page, and the
+    // address answers not found) and is deliberately not redirected, and `/`, which the admin
     // site's own page redirects (a temporary choice of landing, not an old address).
     extraRedirects: [
       { source: '/support-grants', destination: '/hub/customer-data/requests', permanent: true },
