@@ -141,13 +141,20 @@ final class FakeRefresher: ClaudeCredentialRefresher, @unchecked Sendable {
 
 /// An in-process lock: one holder at a time, waiters queue, a deadline throws
 /// ``ClaudeCredentialLockError/timedOut(path:waited:)``. Logs `lock` and
-/// `unlock`, and can be held from outside to make the engine wait.
+/// `unlock`, and can be held from outside to make the engine wait. Re-entrant
+/// like the real one: a body nested in this task's current hold runs at once
+/// (and logs nothing), so an engine operation that calls another under the
+/// lock doesn't wait on itself.
 final class FakeLock: ClaudeCredentialLocking, @unchecked Sendable {
     static let path = "/fake/credentials.lock"
     private let state = NSLock()
     private var held = false
+    private var holder: UUID?
     private var acquisitions = 0
     let log: FakeLog?
+
+    /// The holds the current task is running inside.
+    @TaskLocal private static var holds: Set<UUID> = []
 
     init(log: FakeLog? = nil) { self.log = log }
 
@@ -155,12 +162,15 @@ final class FakeLock: ClaudeCredentialLocking, @unchecked Sendable {
     var isHeld: Bool { state.withLock { held } }
 
     /// Takes the lock for the caller (a stand-in for another process).
-    func hold() { state.withLock { held = true } }
-    func release() { state.withLock { held = false } }
+    func hold() { state.withLock { held = true; holder = nil } }
+    func release() { state.withLock { held = false; holder = nil } }
 
     func withLock<T: Sendable>(timeout: Duration, _ body: @Sendable () async throws -> T) async throws -> T {
+        let holds = Self.holds
+        if state.withLock({ held && holder.map(holds.contains) == true }) { return try await body() }
+        let token = UUID()
         let deadline = ContinuousClock.now.advanced(by: timeout)
-        while !state.withLock({ held ? false : { held = true; acquisitions += 1; return true }() }) {
+        while !state.withLock({ held ? false : { held = true; holder = token; acquisitions += 1; return true }() }) {
             if ContinuousClock.now >= deadline {
                 throw ClaudeCredentialLockError.timedOut(path: Self.path, waited: timeout)
             }
@@ -171,7 +181,7 @@ final class FakeLock: ClaudeCredentialLocking, @unchecked Sendable {
             log?.append("unlock")
             release()
         }
-        return try await body()
+        return try await Self.$holds.withValue(holds.union([token])) { try await body() }
     }
 }
 

@@ -2,8 +2,8 @@
 import AgenticDeveloperHubSDKCore
 import XCTest
 
-/// Every change — a switch, a refresh, saving and forgetting — holds the
-/// credential lock from its read to its write. One ``FakeLog`` shared by the
+/// Every operation — a switch, a refresh, saving, forgetting and the reads —
+/// holds the credential lock from its read to its write. One ``FakeLog`` shared by the
 /// fakes records the order of lock, read, refresh, write and switch.
 final class ClaudeAccountEngineLockingTests: XCTestCase {
 
@@ -98,12 +98,6 @@ final class ClaudeAccountEngineLockingTests: XCTestCase {
         XCTAssertEqual(fix.lock.timesTaken, 2)
     }
 
-    func testListingTakesNoLock() async throws {
-        let fix = fixture([FakeAccounts.login("a@x.com")])
-        _ = try await fix.engine.listing()
-        XCTAssertEqual(fix.lock.timesTaken, 0)
-    }
-
     /// Runs `operation` while another holder has the lock: nothing is read or
     /// written until the holder lets go, then it runs under the lock.
     private func assertWaitsForTheLock(
@@ -134,6 +128,31 @@ final class ClaudeAccountEngineLockingTests: XCTestCase {
         let fix = fixture([], liveCredential: ClaudeOAuthCredential(accessToken: "live-access", refreshToken: "r"))
         try await assertWaitsForTheLock(fix, "saveLogin") { try await $0.saveLogin() }
         XCTAssertEqual(fix.vault.saved.first?.oauth?.accessToken, "live-access")
+    }
+
+    // Reading the store can move records (settle, migrate), so reads wait too.
+
+    func testListingWaitsForTheLock() async throws {
+        let fix = fixture([FakeAccounts.login("a@x.com")])
+        try await assertWaitsForTheLock(fix, "listing") { _ = try await $0.listing() }
+        XCTAssertEqual(fix.log.all, ["lock", "read", "unlock"])
+    }
+
+    func testRevealTokenWaitsForTheLock() async throws {
+        let token = FakeAccounts.setupToken("c@x.com")
+        let fix = fixture([token])
+        try await assertWaitsForTheLock(fix, "revealToken") { _ = try await $0.revealToken(itemKey: token.itemKey) }
+        XCTAssertEqual(fix.log.all, ["lock", "read", "unlock"])
+    }
+
+    func testTokenRunsUnderOneHoldOfTheLock() async throws {
+        let fix = fixture([expired])
+        try await assertWaitsForTheLock(fix, "token") {
+            _ = await $0.token(itemKey: FakeAccounts.login("b@x.com").itemKey, minimumLifetime: 300)
+        }
+        // The nested refresh re-enters the same hold rather than taking it again.
+        XCTAssertEqual(fix.lock.timesTaken, 1)
+        XCTAssertEqual(fix.log.all, ["lock", "read", "read", "refresh", "write \(expired.itemKey)", "unlock"])
     }
 
     func testForgetWaitsForTheLock() async throws {
