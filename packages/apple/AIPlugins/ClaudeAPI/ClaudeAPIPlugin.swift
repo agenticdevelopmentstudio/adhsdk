@@ -40,10 +40,12 @@ public final class ClaudeAPIPlugin: NSObject, AIPlugin, @unchecked Sendable {
         if let thinking = ClaudeAPIThinking.parameter(
             model: model,
             budgetTokens: context.thinkingBudgetTokens,
-            messages: context.messages
+            messages: context.messages,
+            requestedMaxTokens: context.maxTokens,
+            outputLimit: ClaudeAPIThinking.outputLimit(model: model)
         ) {
             body["thinking"] = thinking.parameter
-            body["max_tokens"] = thinking.maxTokens(forRequested: context.maxTokens)
+            body["max_tokens"] = thinking.maxTokens
         }
 
         var headers = [
@@ -166,30 +168,61 @@ struct ClaudeAPIThinking {
     /// The smallest budget the API accepts.
     static let minimumBudget = 1024
 
+    /// The model catalog template whose offerings are the Anthropic API's own
+    /// terms; the plugin's other template serves the same models and limits.
+    static let catalogTemplateID = "anthropic-api"
+
     let parameter: [String: Any]
     let budgetTokens: Int
+    /// The request's `max_tokens`.
+    let maxTokens: Int
 
-    /// `max_tokens` covers the thinking as well as the answer, so a budget at
-    /// or above the requested ceiling raises it to leave the answer its room.
-    func maxTokens(forRequested requested: Int) -> Int {
-        requested > budgetTokens ? requested : budgetTokens + requested
+    /// The model's output-token limit from the shared model catalog, or nil
+    /// when the catalog does not know the model.
+    static func outputLimit(model: String, catalog: AIModelCatalog = .shared) -> Int? {
+        catalog.offering(templateID: catalogTemplateID, model: model)?.maxOutput
     }
 
     /// `nil` when no thinking is asked for, and when the request continues a
     /// tool loop: the API wants the earlier turn's signed thinking block back
     /// in that case, and the host's conversation does not carry it, so the
     /// continuation goes out without thinking rather than being refused.
+    /// Also `nil` when the model's output limit is too small for the minimum
+    /// budget plus any answer.
     ///
     /// Models before the 4.6 generation take a fixed budget; later ones refuse
     /// it and think adaptively, with the summary asked for so text streams.
-    static func parameter(model: String, budgetTokens: Int?, messages: [AIChatMessage]) -> Self? {
-        guard let requested = budgetTokens, requested > 0 else { return nil }
+    ///
+    /// `max_tokens` covers the thinking as well as the answer, so a budget at
+    /// or above the requested ceiling raises it to leave the answer its room;
+    /// it never goes past `outputLimit`, which the API refuses. When the cap
+    /// leaves the budget at or above `max_tokens`, the budget shrinks to leave
+    /// the requested answer room (never below the minimum budget), because
+    /// the API wants `budget_tokens` below `max_tokens`.
+    static func parameter(
+        model: String,
+        budgetTokens: Int?,
+        messages: [AIChatMessage],
+        requestedMaxTokens requested: Int,
+        outputLimit: Int?
+    ) -> Self? {
+        guard let asked = budgetTokens, asked > 0 else { return nil }
         if messages.last(where: { $0.role != .system })?.role == .toolResult { return nil }
-        let budget = max(requested, minimumBudget)
-        if takesFixedBudget(model) {
-            return Self(parameter: ["type": "enabled", "budget_tokens": budget], budgetTokens: budget)
+        var budget = max(asked, minimumBudget)
+        var maxTokens = requested > budget ? requested : budget + requested
+        if let outputLimit, maxTokens > outputLimit {
+            guard outputLimit > minimumBudget else { return nil }
+            maxTokens = outputLimit
+            if budget >= maxTokens {
+                budget = max(minimumBudget, maxTokens - requested)
+            }
         }
-        return Self(parameter: ["type": "adaptive", "display": "summarized"], budgetTokens: budget)
+        if takesFixedBudget(model) {
+            return Self(parameter: ["type": "enabled", "budget_tokens": budget],
+                        budgetTokens: budget, maxTokens: maxTokens)
+        }
+        return Self(parameter: ["type": "adaptive", "display": "summarized"],
+                    budgetTokens: budget, maxTokens: maxTokens)
     }
 
     /// Claude 3 models, and the 4, 4.1 and 4.5 generations, with or without a

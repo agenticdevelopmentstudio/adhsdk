@@ -41,7 +41,11 @@
   provider's request body with no clamping. `ClaudeAPIPlugin.swift` does the
   same unless it sends a thinking budget, in which case it raises
   `max_tokens` to the budget plus the requested amount when the requested
-  amount is not already above the budget.
+  amount is not already above the budget, capped at the model's output limit
+  from the shared model catalog (`AIModelCatalog`, template `anthropic-api`).
+  When the cap leaves the budget at or above `max_tokens`, it shrinks the
+  budget to `max_tokens` minus the requested amount (never below 1024), and it
+  sends no thinking when the limit is 1024 or less.
 - **Compose**: a Kotlin port would model `AIChatMessage`, `AIToolSpec`,
   `AIPluginConfig`, and `AIChatContext` as immutable `data class`es with
   `val` properties; `AIChatMessage.Role` as a `kotlinx.serialization`-backed
