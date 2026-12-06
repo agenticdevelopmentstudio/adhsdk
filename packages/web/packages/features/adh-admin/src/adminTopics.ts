@@ -561,11 +561,13 @@ function topicPath(topic: AdminTopic, caller: string): string {
  *  action rows aside ({@link isAdminActionTopic}): Sign out has no address, and nothing is
  *  served at `/me/sign-out`. A caller that got past the type with a cast is stopped here. */
 export function adminTopicHref(topic: AdminPageTopic): string {
-  const row: AdminTopic = topic;
-  if (isAdminActionTopic(row)) {
+  // Read through the wide type: to the compiler a page row is never an action row, so the check
+  // has to look at what is really there.
+  const row: { id: string; action?: boolean } = topic;
+  if (row.action === true) {
     throw new Error(`adminTopicHref: "${row.id}" is an action row and has no address`);
   }
-  return topicPath(row, "adminTopicHref");
+  return topicPath(topic, "adminTopicHref");
 }
 
 /** A row's key where rows of more than one workspace meet: no two rows share one, while an `id`
