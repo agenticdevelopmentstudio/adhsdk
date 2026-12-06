@@ -134,7 +134,6 @@ describe("ADMIN_WORKSPACES", () => {
 
   it("gives no workspace to a path under none", () => {
     expect(adminWorkspaceOfPath("/")).toBeNull();
-    expect(adminWorkspaceOfPath("/sync")).toBeNull();
     expect(adminWorkspaceOfPath("/hubcap")).toBeNull();
     expect(adminWorkspaceOfPath("/administrators")).toBeNull();
     expect(adminWorkspaceOfPath("/users")).toBeNull();
@@ -209,7 +208,6 @@ describe("adminTopicOfPath", () => {
   it("finds no row for a path that is on none", () => {
     // Under no workspace.
     expect(adminTopicOfPath("/")).toBeNull();
-    expect(adminTopicOfPath("/sync")).toBeNull();
     expect(adminTopicOfPath("/authentication")).toBeNull();
     expect(adminTopicOfPath("/hubcap/users")).toBeNull();
     // A workspace's bare address.
@@ -372,9 +370,30 @@ describe("the topic table's workspaces", () => {
       "customer-data",
       "hub-config",
     ]);
-    // Sync Tables is not a topic.
+  });
+
+  // 4.1.1. Sync table enrolment lives in the hub, under the ecosystem; the console has no sync
+  // topic in any of its three workspaces.
+  it("has no Sync Tables topic in any workspace", () => {
+    for (const workspace of ADMIN_WORKSPACES) {
+      const topics = adminTopicsIn(workspace.id);
+      expect(topics.length, workspace.id).toBeGreaterThan(0);
+      for (const topic of topics) {
+        expect(topic.id as string, adminTopicKey(topic)).not.toMatch(/sync/i);
+      }
+    }
     expect(ADMIN_TOPICS.map((t) => t.id as string)).not.toContain("sync");
-    expect(ADMIN_TOPICS.map((t) => t.label)).not.toContain("Sync Tables");
+    expect(ADMIN_TOPICS.map((t) => t.id as string)).not.toContain("sync-tables");
+  });
+
+  // 4.1.2
+  it("no topic is labelled Sync Tables or Sync", () => {
+    const labels = ADMIN_TOPICS.map((t) => t.label);
+    expect(labels.length).toBeGreaterThan(0);
+    for (const label of labels) {
+      expect(label.trim().toLowerCase(), label).not.toBe("sync tables");
+      expect(label.trim().toLowerCase(), label).not.toBe("sync");
+    }
   });
 
   // 1.1.14, 1.1.15, 1.1.16. The written order of ADMIN_TOPICS, which a host may loop over
@@ -560,6 +579,29 @@ describe("ADMIN_TOPICS / ADMIN_PANES", () => {
     expect(adminPaneOf(adminTopicOfPath("/me/settings")!)).toBe(ADMIN_PANES.settings);
   });
 
+  // 4.1.9. Removing the sync pane left no topic without a pane and no pane without a topic.
+  it("every topic still has a pane, and every pane a topic", () => {
+    const topicIds = new Set<string>(ADMIN_TOPICS.map((t) => t.id));
+    for (const topic of ADMIN_TOPICS) {
+      if (isAdminActionTopic(topic)) continue;
+      expect(adminPaneOf(topic), adminTopicKey(topic)).toBeTruthy();
+    }
+    for (const id of Object.keys(ADMIN_PANES)) expect(topicIds.has(id), id).toBe(true);
+    for (const id of Object.keys(ADMIN_SPLIT_PANES)) expect(topicIds.has(id), id).toBe(true);
+  });
+
+  // 4.1.3
+  it("ADMIN_PANES registers no sync pane", () => {
+    const ids = [...Object.keys(ADMIN_PANES), ...Object.keys(ADMIN_SPLIT_PANES)];
+    expect(ids.length).toBeGreaterThan(0);
+    for (const id of ids) expect(id, id).not.toMatch(/^sync(-tables)?$/);
+    const panes = [
+      ...Object.values(ADMIN_PANES),
+      ...Object.values(ADMIN_SPLIT_PANES).flatMap((byWorkspace) => Object.values(byWorkspace)),
+    ];
+    for (const pane of panes) expect(pane.name).not.toBe("SyncPane");
+  });
+
   it("reads a row's pane out of ADMIN_PANES by the row's id", () => {
     const paneIds: AdminPaneTopicId[] = [];
     for (const topic of ADMIN_TOPICS) {
@@ -576,8 +618,6 @@ describe("ADMIN_TOPICS / ADMIN_PANES", () => {
   it("has no pane orphaned from a topic", () => {
     const topicIds = new Set<string>(ADMIN_TOPICS.map((t) => t.id));
     for (const id of Object.keys(ADMIN_PANES)) expect(topicIds.has(id), id).toBe(true);
-    // Sync Tables' pane is still exported, but it is no topic's pane.
-    expect(Object.keys(ADMIN_PANES)).not.toContain("sync");
     // The split map, both levels: each id has a row in each workspace it holds a pane for.
     for (const [id, panes] of Object.entries(ADMIN_SPLIT_PANES)) {
       for (const workspace of Object.keys(panes)) {

@@ -77,9 +77,6 @@ export {
   ServerBagsPane,
 } from "./panes/ServerBagsPane";
 export { SettingsPane } from "./panes/SettingsPane";
-// Sync Tables is no longer a topic (no workspace lists it), but the admin site still serves
-// its page at /sync, so the pane stays exported.
-export { SyncPane } from "./panes/SyncPane";
 export { UsageOverviewPane } from "./panes/UsageOverviewPane";
 export { UsagePane, TierDialog } from "./panes/UsagePane";
 export { UsersPane } from "./panes/UsersPane";

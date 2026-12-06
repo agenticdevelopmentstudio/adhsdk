@@ -308,8 +308,7 @@ export type HubConfigSubtopicId = (typeof HUB_CONFIG_SUBTOPICS)[number]["id"];
 // Dashboard topic would only point back at the overview it lives on.
 //
 // Authentication, Feature Flags and Server Bags are in both the admin and the hub workspace: the
-// same id, one row each. Sync Tables has no row: its pane and its page at /sync still exist, but
-// no workspace lists it.
+// same id, one row each. Every topic is in a workspace: nothing in the console lives outside one.
 export const ADMIN_TOPICS: AdminTopic[] = [
   // The user workspace: the signed-in operator's own pages.
   {
@@ -514,7 +513,8 @@ export function adminTopicsIn(workspace: AdminWorkspaceId): AdminTopic[] {
 }
 
 /** The workspace an address is under: the one whose `base` is the path itself or a whole-segment
- *  prefix of it (`/hub`, `/hub/users`; not `/hubcap`). Null for a path under none (`/`, `/sync`). */
+ *  prefix of it (`/hub`, `/hub/users`; not `/hubcap`). Null for a path under none (`/`, `/hubcap`):
+ *  no topic lives outside a workspace, so such a path is on no topic. */
 export function adminWorkspaceOfPath(pathname: string): AdminWorkspace | null {
   return (
     ADMIN_WORKSPACES.find((w) => pathname === w.base || pathname.startsWith(`${w.base}/`)) ?? null
@@ -525,7 +525,7 @@ export function adminWorkspaceOfPath(pathname: string): AdminWorkspace | null {
  *  path's next segment (`/hub/authentication` and `/hub/hub-config/jobs` are hub rows,
  *  `/admin/authentication` the admin one). The unambiguous lookup: an id alone names up to two
  *  rows (see {@link AdminTopic}), and the workspace in the path settles which. Null for a path
- *  under no workspace (`/sync`), a workspace's bare address (`/hub`), a segment that is no
+ *  under no workspace (`/`), a workspace's bare address (`/hub`), a segment that is no
  *  topic of that workspace (`/admin/users`), and the segment of an action row (`/me/sign-out`),
  *  which has no address. The inverse of {@link adminTopicHref}. */
 export function adminTopicOfPath(pathname: string): AdminPageTopic | null {

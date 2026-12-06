@@ -2,7 +2,6 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { QueryClient } from "@tanstack/react-query";
 import { describe, expect, it } from "vitest";
-import { syncTablesKey } from "@adh-sdk/ecosystem-config";
 
 import {
   ADMIN_QUERY_KEY_PREFIXES,
@@ -66,15 +65,21 @@ describe("admin query freshness", () => {
     expect(uncovered).toEqual([]);
   });
 
-  it("pins the Sync pane's catalog, which the shared editor keys under the admin family", () => {
-    // Not a literal in this package, so the scan above cannot find it.
+  // 4.2.19. The console has no sync pane, so nothing here pins the sync-tables catalog: the hub's
+  // ecosystem sync page reads it on the toolkit default. The keys are spelled out rather than
+  // built with the editor's key factory, whose shape is the editor's business.
+  it("sets no default for an admin sync-tables key", () => {
     const client = applyAdminQueryDefaults(new QueryClient());
-    expect(client.getQueryDefaults([...syncTablesKey("admin", "eco-1")]).staleTime).toBe(
-      ADMIN_STALE_TIME,
-    );
     expect(
-      client.getQueryDefaults([...syncTablesKey("ecosystem", "eco-1")]).staleTime,
+      client.getQueryDefaults(["ecosystem-config", "sync-tables", "admin", "eco-1"]).staleTime,
     ).toBeUndefined();
+    expect(
+      client.getQueryDefaults(["ecosystem-config", "sync-tables", "eco-1"]).staleTime,
+    ).toBeUndefined();
+    for (const prefix of ADMIN_QUERY_KEY_PREFIXES) {
+      expect(prefix[0], prefix.join("/")).not.toBe("ecosystem-config");
+      expect(prefix, prefix.join("/")).not.toContain("sync-tables");
+    }
   });
 
   it("leaves a non-admin read under a shared first word alone", () => {

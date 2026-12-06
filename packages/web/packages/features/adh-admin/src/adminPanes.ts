@@ -56,9 +56,8 @@ export type AdminPaneTopicId = Exclude<AdminTopicId, "sign-out" | AdminSplitTopi
  *  cannot key two panes, so those are in {@link ADMIN_SPLIT_PANES}.
  *
  *  `sign-out` is the one topic left out: it is an action row (adminTopics.ts), which signs the
- *  operator out through the host's own handler and has no pane anywhere.
- *  SyncPane is not here either: Sync Tables is no longer a topic, though its pane is still
- *  exported for the page the admin site keeps at /sync. */
+ *  operator out through the host's own handler and has no pane anywhere. Every pane this package
+ *  exports belongs to a topic in one of the three workspaces: nothing lives outside them. */
 export const ADMIN_PANES: Record<AdminPaneTopicId, ComponentType<{ help?: ReactNode }>> = {
   users: UsersPane,
   invitations: InvitationsPane,
