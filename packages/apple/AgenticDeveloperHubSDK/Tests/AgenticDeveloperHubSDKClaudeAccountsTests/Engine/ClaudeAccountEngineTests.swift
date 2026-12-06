@@ -81,13 +81,19 @@ final class ClaudeAccountEngineTests: XCTestCase {
     func testSwitchInstallsTheSavedLogin() async throws {
         let target = FakeAccounts.login("b@x.com")
         let live = FakeLiveLogin(identity: ClaudeLoginIdentity(email: "a@x.com", uuid: ""))
-        let engine = FakeAccounts.engine(vault: FakeVault([FakeAccounts.login("a@x.com"), target]), live: live)
+        let vault = FakeVault([FakeAccounts.login("a@x.com"), target])
+        let refresher = FakeRefresher()
+        let engine = FakeAccounts.engine(vault: vault, live: live, refresher: refresher)
 
         let outcome = try await engine.switchTo(account: "b@x.com")
 
         XCTAssertEqual(outcome, .switched)
         XCTAssertEqual(live.switchCount, 1)
-        XCTAssertEqual(live.switches.first?.to, target.oauth, "a usable saved login is installed as saved")
+        // Renewed first even though its access token had an hour left: the
+        // refresh is what proves the refresh token alive.
+        XCTAssertEqual(refresher.calls, 1)
+        XCTAssertEqual(live.switches.first?.to.accessToken, "access-1", "the renewed login is installed")
+        XCTAssertEqual(vault.account(target.itemKey)?.oauth?.accessToken, "access-1", "and stored")
         XCTAssertEqual(live.switches.first?.accountBlock, target.configAccount)
         XCTAssertEqual(live.identity().email, "b@x.com")
 
@@ -95,6 +101,26 @@ final class ClaudeAccountEngineTests: XCTestCase {
         let again = try await engine.switchTo(account: "b@x.com")
         XCTAssertEqual(again, .alreadyCurrent)
         XCTAssertEqual(live.switchCount, 1)
+    }
+
+    func testSwitchToAUsableLoginWithASpentRefreshTokenChangesNothing() async throws {
+        // Its access token has hours left, but its refresh token was rotated
+        // elsewhere: installing it would report "login expired" once it lapses.
+        let target = FakeAccounts.login("b@x.com", expiresIn: 4 * 3600)
+        let live = FakeLiveLogin(identity: ClaudeLoginIdentity(email: "a@x.com", uuid: ""))
+        let vault = FakeVault([FakeAccounts.login("a@x.com"), target])
+        let refresher = FakeRefresher(failure: ClaudeOAuthRefreshError.spent)
+        let engine = FakeAccounts.engine(vault: vault, live: live, refresher: refresher)
+
+        do {
+            try await engine.switchTo(account: "b@x.com")
+            XCTFail("a switch to a login whose refresh token is spent must throw")
+        } catch ClaudeAuthStoreError.savedLoginSpent(let name) {
+            XCTAssertEqual(name, "b@x.com")
+        }
+        XCTAssertEqual(refresher.calls, 1)
+        XCTAssertEqual(live.switchCount, 0, "nothing was overwritten")
+        XCTAssertEqual(vault.account(target.itemKey), target)
     }
 
     func testForgetDeletesTheItem() async throws {

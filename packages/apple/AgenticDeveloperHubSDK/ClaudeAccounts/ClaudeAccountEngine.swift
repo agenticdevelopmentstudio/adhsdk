@@ -196,9 +196,10 @@ public struct ClaudeAccountEngine: Sendable {
         let outcome: ClaudeLoginRenewal
         if let renew {
             outcome = await renew(saved)
-        } else if ClaudeTokenRefresher.isAccessTokenUsable(saved, now: now()) {
-            return saved
         } else {
+            // Always, even when the access token still has hours left: only a
+            // refresh proves the refresh token alive, and a login installed
+            // with a dead one reports "login expired" as soon as it lapses.
             outcome = await refreshRenewal(saved)
         }
         switch outcome {
