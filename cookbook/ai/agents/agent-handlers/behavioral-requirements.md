@@ -73,7 +73,7 @@
 - **messages-host-errors**: `POST sessions/<id>/messages` MUST map host errors through the shared map (see #requirements/host-error-map).
 - **events-tail**: `GET sessions/<id>/events` MUST answer with the host's live event stream for the session, or 404 when the session does not exist.
 - **interrupt**: `POST sessions/<id>/interrupt` MUST call the host's `interrupt` and answer 202 with an empty body, or 404 when the session does not exist.
-- **host-error-map**: Host errors MUST map as: `agentNotFound` and `sessionNotFound` to 404 `not_found`; `agentDisabled` and `turnInProgress` to 409 `conflict`; `invalidAgent` to 400 `bad_request`. The message MUST be the error's localized description.
+- **host-error-map**: Host errors MUST map as: `agentNotFound` and `sessionNotFound` to 404 `not_found`; `agentDisabled` and `turnInProgress` to 409 `conflict`; `invalidAgent` and `emptyMessage` to 400 `bad_request`. The message MUST be the error's localized description.
 
 ### Agent routes: tools
 

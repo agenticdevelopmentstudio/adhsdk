@@ -2,7 +2,7 @@
 id: d711486e-1195-417b-9baf-7315354dae8d
 title: "Agent Host"
 type: ingredient
-version: 1.3.0
+version: 1.4.0
 status: review
 language: en
 created: 2026-11-25
@@ -49,8 +49,8 @@ The host is an `actor`. It covers four concerns that this ingredient specifies t
 
 ### Errors
 
-- **host-error-cases**: A refused request MUST throw an `AgentHostError` with one of the cases `agentNotFound(String)`, `agentDisabled(String)`, `sessionNotFound(UUID)`, `turnInProgress(UUID)` or `invalidAgent(String)`; the type MUST be `Equatable`.
-- **host-error-descriptions**: `AgentHostError.errorDescription` MUST be `No agent with id '<id>'` for `agentNotFound`, `The agent '<id>' is disabled` for `agentDisabled`, `No session with id <UUID string>` for `sessionNotFound`, `Session <UUID string> already has a turn running` for `turnInProgress`, and the carried reason itself for `invalidAgent`.
+- **host-error-cases**: A refused request MUST throw an `AgentHostError` with one of the cases `agentNotFound(String)`, `agentDisabled(String)`, `sessionNotFound(UUID)`, `turnInProgress(UUID)`, `invalidAgent(String)` or `emptyMessage`; the type MUST be `Equatable`.
+- **host-error-descriptions**: `AgentHostError.errorDescription` MUST be `No agent with id '<id>'` for `agentNotFound`, `The agent '<id>' is disabled` for `agentDisabled`, `No session with id <UUID string>` for `sessionNotFound`, `Session <UUID string> already has a turn running` for `turnInProgress`, the carried reason itself for `invalidAgent`, and `The message text is empty` for `emptyMessage`.
 
 ### Construction
 
@@ -82,7 +82,8 @@ The host is an `actor`. It covers four concerns that this ingredient specifies t
 
 - **send-refusal-order**: `send(_:to:)` MUST check, in this order, that the session exists (`sessionNotFound`), that its agent exists (`agentNotFound` with the session's `agentId`), that the agent is `enabled` (`agentDisabled`) and that the session has no running turn (`turnInProgress`), throwing the first failure.
 - **send-refusal-stores-nothing**: A refused `send` MUST NOT store a message or start a turn.
-- **send-stores-user-message**: `send` MUST append `text` verbatim as a `user` message before the turn starts; empty text is stored like any other.
+- **send-stores-user-message**: `send` MUST append `text` verbatim as a `user` message before the turn starts.
+- **send-rejects-empty**: `send` MUST throw `emptyMessage`, storing nothing and starting no turn, when `text` is empty or only whitespace and newlines, because providers refuse an empty text block and a stored one would fail every later turn of the session.
 - **send-turn-stream**: `send` MUST return an `AsyncStream<AgentEnvelope>` carrying this turn's events, and the stream MUST end after the turn's `turn_finished` or `turn_failed`.
 - **send-stream-detach**: Ending the returned stream early (the consumer stops iterating) MUST NOT stop the turn; only `interrupt` stops it.
 - **one-turn-per-session**: A session MUST run at most one turn at a time; turns of different sessions MAY run concurrently, interleaving at their suspension points on the actor.
@@ -241,9 +242,10 @@ Not applicable — this is a headless agent host, not a visual component.
 | agent-host-047 | context-answers-unanswered-calls (derived from `AgentHost.answeringUnansweredCalls`; no test asserts it) | Stored history: user `go`, `tool_use` c1 `echo` with no result (the turn was interrupted mid-tool), user `again`; `send` runs the next round | The round's context is user, `tool_use` c1, `tool_result` c1 with `{"error":"The tool call was interrupted before it finished."}` and `toolIsError` true, user; the store still holds no `tool_result` for c1 |
 | agent-host-048 | store-append-needs-session (`AgentStoreTests.appendToDeletedSession`) | Create a session, delete it, append a `tool_result` to it | Throws `sessionNotFound`; the session has no messages |
 | agent-host-049 | tool-failure-to-model, delete-session-running-turn (derived from `AgentHost.call`; no test asserts it) | A tool that, once cancelled, throws `URLError(.cancelled)`; delete the session while it runs | No `tool_finished`, no `tool_result` stored, no further event |
+| agent-host-050 | send-rejects-empty (derived from `AgentHost.send`; no test asserts it) | `send("  \n", to: s)` on an existing session of an enabled agent | Throws `emptyMessage`; the session has no new message and no turn runs |
 ## Edge Cases
 
-- **Null and empty input**: `send` with empty text MUST store it and run a turn (`send-stores-user-message`). A nil `title` MUST be stored as no title. An empty agent `prompt` MUST give a nil system prompt. A tool-argument string that is not a JSON object MUST give a nil `reason` and MUST NOT fail the run. A round with no text MUST store no assistant message.
+- **Null and empty input**: `send` with empty or whitespace-only text MUST throw `emptyMessage` and store nothing (`send-rejects-empty`). A nil `title` MUST be stored as no title. An empty agent `prompt` MUST give a nil system prompt. A tool-argument string that is not a JSON object MUST give a nil `reason` and MUST NOT fail the run. A round with no text MUST store no assistant message.
 - **Boundary values**: `maxToolRounds` of 2 MUST stop after exactly 2 rounds; 0 or a negative value MUST behave as 1 (`max-tool-rounds-bounds`). A nil thinking budget MUST give `maxTokens` 4096.
 - **Unknown identifiers**: `send` to an unknown session MUST throw `sessionNotFound`; `createSession` for an unknown agent MUST throw `agentNotFound`; `runTool` with an unknown name MUST throw `unknownTool`; a model that calls an unknown tool MUST receive an error result and the turn MUST continue.
 - **Disabled agent**: A disabled agent MUST keep its sessions and refuse new turns with `agentDisabled`; a turn already running when the agent is saved as disabled keeps running (`turn-agent-snapshot`).
@@ -389,6 +391,7 @@ Separation-of-concerns passes: the host owns turn orchestration and event fan-ou
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.4.0 | 2026-12-06 | Mike Fullerton | send refuses empty or whitespace-only text with emptyMessage |
 | 1.3.0 | 2026-12-06 | Mike Fullerton | A tool error thrown because of cancellation counts as cancellation; AgentStore.append refuses a deleted session |
 | 1.2.0 | 2026-12-06 | Mike Fullerton | Add context-answers-unanswered-calls: a tool call left unanswered by an interrupt is answered with an interrupted error result in the next context (agent-host-047) |
 | 1.1.0 | 2026-11-25 | Mike Fullerton | Add envelope-merge: AgentEnvelope.merging folds a session's consecutive text or thinking deltas (agent-host-045, 046) |

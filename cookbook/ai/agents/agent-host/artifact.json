@@ -4,7 +4,7 @@
     "id": "d711486e-1195-417b-9baf-7315354dae8d",
     "title": "Agent Host",
     "type": "ingredient",
-    "version": "1.3.0",
+    "version": "1.4.0",
     "status": "review",
     "language": "en",
     "created": "2026-11-25",
@@ -36,7 +36,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "efb2c7a05149a2cf",
+  "synced": "6f2962a56d9d4367",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

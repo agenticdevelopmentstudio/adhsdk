@@ -2,11 +2,11 @@
 id: f9f7ae23-0da9-41fb-a065-968a028d059e
 title: "Agent Handlers"
 type: ingredient
-version: 1.1.0
+version: 1.2.0
 status: review
 language: en
 created: 2026-11-25
-modified: 2026-11-25
+modified: 2026-12-06
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -124,7 +124,7 @@ Boundary: the handlers only route, map and serialise. They do not authenticate, 
 - **messages-host-errors**: `POST sessions/<id>/messages` MUST map host errors through the shared map (see #requirements/host-error-map).
 - **events-tail**: `GET sessions/<id>/events` MUST answer with the host's live event stream for the session, or 404 when the session does not exist.
 - **interrupt**: `POST sessions/<id>/interrupt` MUST call the host's `interrupt` and answer 202 with an empty body, or 404 when the session does not exist.
-- **host-error-map**: Host errors MUST map as: `agentNotFound` and `sessionNotFound` to 404 `not_found`; `agentDisabled` and `turnInProgress` to 409 `conflict`; `invalidAgent` to 400 `bad_request`. The message MUST be the error's localized description.
+- **host-error-map**: Host errors MUST map as: `agentNotFound` and `sessionNotFound` to 404 `not_found`; `agentDisabled` and `turnInProgress` to 409 `conflict`; `invalidAgent` and `emptyMessage` to 400 `bad_request`. The message MUST be the error's localized description.
 
 ### Agent routes: tools
 
@@ -379,5 +379,6 @@ The handlers keep routing, status mapping and serialisation apart from the host,
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.2.0 | 2026-12-06 | Mike Fullerton | emptyMessage maps to 400 bad_request |
 | 1.1.0 | 2026-11-25 | Mike Fullerton | POST models calls the registry's atomic create (duplicate maps to 409); the decoding-error description is the shared HandlerError.describe. |
 | 1.0.0 | 2026-11-25 | Mike Fullerton | Initial creation |
