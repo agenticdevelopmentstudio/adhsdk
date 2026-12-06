@@ -1,6 +1,6 @@
 {
   "name": "@adh-sdk/adh",
-  "version": "0.2.8",
+  "version": "0.2.9",
   "description": "Agentic Developer Hub shared components — header, footer, theme switcher composed on shadcn + @adh-sdk primitives.",
   "license": "Apache-2.0",
   "type": "module",

@@ -1,6 +1,6 @@
 {
   "name": "@adh-sdk/account",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "A user's ACCOUNT settings surface: the portable panels behind User Settings — account, profile, contact info, notifications, security, subscription and archived organizations — plus the master-detail settings layout they share.",
   "license": "Apache-2.0",
   "type": "module",
