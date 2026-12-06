@@ -156,7 +156,7 @@ The host is an `actor`. It covers six concerns that this ingredient specifies to
 
 - **run-tool-lookup**: `runTool(_:argumentsJSON:context:)` MUST run the first host tool with that name and return its `ToolOutcome`, and MUST throw `AgentToolError.unknownTool(name)` when there is none.
 - **run-tool-errors**: `runTool` MUST propagate an error the tool throws, and an error the gate throws, unchanged, without emitting a `tool_started` or `tool_finished` event.
-- **run-tool-activity**: After a mutating tool returns, `runTool` MUST emit an `activity` event on `context.sessionId` when the context has one, and MUST emit nothing when it has none or the tool is not mutating. It MUST also record the entry in the host's activity log with actor `external` when the outcome reports `changed`, whether or not the context has a session.
+- **run-tool-activity**: After a mutating tool returns an outcome that reports `changed`, `runTool` MUST record the entry in the host's activity log with actor `external`, whether or not the context has a session, and MUST emit an `activity` event carrying that entry on `context.sessionId` when the context has one. It MUST emit and record nothing when the outcome does not report `changed` or the tool is not mutating, as a turn does, so every `activity` event names an entry the log holds.
 - **run-tool-no-record**: `runTool` MUST NOT store a message, emit `tool_started`/`tool_finished`, check that the session exists, or consult the agent's `enabled` flag or the agent's `toolPermissions`; it is gated by the `external` permission set instead (see `run-tool-gated`).
 - **run-tool-gated**: `runTool` MUST pass every call, reads included, through the permission gate against the `external` set, after the tool is found, and MUST run the tool only when the gate lets it through.
 - **activity-entry-fields**: An activity entry MUST carry `actor`, `agentId` (the context's `agentId`, else its `caller`), the context's `sessionId`, the tool name, the arguments JSON, the `reason` found in the arguments and the outcome's summary; its `id` is a new UUID and `occurredAt` the time it was made. The remaining fields (`inverse`, `undoneAt`, `undoneBy`, `undoOf`) are specified in the activity-log ingredient.
@@ -165,9 +165,9 @@ The host is an `actor`. It covers six concerns that this ingredient specifies to
 ### Permissions and the gate
 
 - **permission-sets**: A permission set MUST be a map from tool name to `ToolPermission` (`auto`, `ask` or `never`) holding overrides only. An agent's set is its `AgentDefinition.toolPermissions`; the only other set is `external` (`AgentHost.externalPermissionSet`, equal to `"external"`), stored as JSON in `agent_permission_sets`.
-- **external-not-an-agent**: `external` MUST NOT be listed by `agents()`, MUST NOT be accepted by `createSession`, and so MUST NOT own a session; it exists only as a permission set.
+- **external-not-an-agent**: `external` MUST NOT be listed by `agents()`, MUST NOT be accepted by `createSession`, and so MUST NOT own a session; it exists only as a permission set. `init` MUST throw `invalidAgent` when a default agent has the id `external`. An agent stored with that id before it was reserved MUST be ignored: hidden from `agents()` and `agent(_:)`, never triggered, and `send` on one of its sessions MUST throw `agentNotFound`, so it never runs under permissions `setPermission(in: "external")` cannot reach; the host logs one warning at start when such an agent is stored.
 - **effective-permission**: A tool's effective permission in a set MUST be the set's value for it, or the tool's own default permission when the set has none.
-- **permissions-listing**: `permissions(in:)` MUST return one `ToolPermissionInfo` per host tool, in tool order, each carrying `tool`, `permission` (effective), `defaultPermission`, `overridden` (true when the set holds a value for it) and `mutating`.
+- **permissions-listing**: `permissions(in:)` MUST return one `ToolPermissionInfo` per host tool, in tool order, each carrying `tool`, `permission` (effective), `defaultPermission`, `overridden` (true when the set holds a value for it) and `mutating`. It MUST encode `defaultPermission` under the key `default`, the key `GET tools` uses for a tool's default.
 - **permission-set-unknown**: `permissions(in:)` and `setPermission(_:tool:in:)` MUST throw `agentNotFound(<set>)` when the set is neither `external` nor a stored agent's id.
 - **permission-set-update**: `setPermission(_:tool:in:)` MUST store the given permission as the set's override for the tool and return the tool's updated `ToolPermissionInfo`; it MUST throw `AgentToolError.unknownTool` when no host tool has that name, storing nothing.
 - **permission-clear**: `setPermission(nil, tool:, in:)` MUST remove the override, so the effective permission returns to the tool's default.
@@ -180,14 +180,14 @@ The host is an `actor`. It covers six concerns that this ingredient specifies to
 - **gate-ask-turn-outcomes**: In a turn the model MUST receive a denied or expired approval as an error result and the turn MUST continue; a tool that throws after approval MUST be reported as an error in the same way as any tool failure.
 - **gate-approval-draft**: The approval the gate opens MUST carry the call's actor (`agent` for a turn, `external` for `runTool`), `agentId`, `caller`, `sessionId` (nil for an external call), tool name, arguments JSON and `reason` (from `reason(in:)`), and MUST use the host's approval timeout.
 - **gate-ask-events**: When the approval comes from a turn the host MUST emit `approval_requested` on the session when it opens and `approval_resolved` when it resolves, between `tool_started` and `tool_finished`; an external call MUST emit neither.
-- **gate-wait-cancel**: When the call's task is cancelled while it waits (an interrupt, a trigger deadline or a session delete), the approval MUST expire, the tool MUST NOT run and the cancellation MUST reach the turn as cancellation, not as `approvalTimedOut`.
+- **gate-wait-cancel**: When the call's task is cancelled while it waits (an interrupt, a trigger deadline or a session delete), the approval MUST expire, the tool MUST NOT run and the cancellation MUST reach the turn as cancellation, not as `approvalTimedOut`. `approval_resolved` MUST still be emitted with the expired request on every path that resolves it (a cancelled wait, a request gone from the broker), unless the session was deleted.
 
 ### Approvals
 
 - **approval-request-fields**: An `ApprovalRequest` MUST be `Codable` and carry `id` (UUID), `createdAt`, `expiresAt`, `actor` (`agent` or `external`), `agentId` (optional), `caller`, `sessionId` (optional), `tool`, `argumentsJSON`, `reason` (optional), `status`, `resolvedAt` (optional) and `resolvedBy` (optional).
 - **approval-status-values**: `ApprovalStatus` MUST have exactly `pending`, `approved`, `denied` and `expired`; a request is `pending` until it resolves and never leaves a resolved status.
 - **approval-presenter**: `ApprovalPresenter` MUST be a `Sendable` protocol with `present(_:)` and `withdraw(_:)`, both async; the broker MUST call `present` when a request opens and `withdraw` when it resolves by any route (the request's status says how).
-- **approval-broker-actor**: `ApprovalBroker` MUST be an actor, constructed with a clock, with the presenter attached afterwards by `setPresenter(_:)` because a host's presenter can need objects that are built after the broker.
+- **approval-broker-actor**: `ApprovalBroker` MUST be an actor, constructed with a clock, with the presenter attached afterwards by `setPresenter(_:)` because a host's presenter can need objects that are built after the broker. `setPresenter(_:)` MUST present every request already pending to the new presenter, oldest first, so a request opened before a presenter was attached is shown and its later `withdraw` follows a `present`.
 - **approval-open**: `open(_:timeout:)` MUST create a `pending` request with a new id, `createdAt` now and `expiresAt` now plus the timeout, present it, and return it.
 - **approval-wait**: `wait(_:)` MUST return the request at its resolution, or as `expired` at its deadline.
 - **approval-wait-cancel**: When the task waiting in `wait(_:)` is cancelled, the request MUST expire.
@@ -417,6 +417,9 @@ Not applicable: the source contains no logging call; failures are reported throu
 | apple | `packages/apple/AgenticDeveloperHubSDK/Agents/Agent/AgentEvent.swift` | unverified |
 | apple | `packages/apple/AgenticDeveloperHubSDK/Agents/Agent/AgentStore.swift` | unverified |
 | apple | `packages/apple/AgenticDeveloperHubSDK/Agents/Agent/ApprovalBroker.swift` | planned |
+| apple | `packages/apple/AgenticDeveloperHubSDK/Agents/Agent/AgentHost+Gate.swift` | unverified |
+| apple | `packages/apple/AgenticDeveloperHubSDK/Agents/Agent/AgentHost+Undo.swift` | unverified |
+| apple | `packages/apple/AgenticDeveloperHubSDK/Agents/Agent/AgentHost+Triggers.swift` | unverified |
 
 ## Design Decisions
 

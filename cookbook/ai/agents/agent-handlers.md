@@ -167,6 +167,7 @@ Boundary: the handlers only route, map and serialise. They also expose the gover
 - **activity-undo-already-undone**: Undo MUST answer 409 with code `already_undone` for an entry that was already undone.
 - **activity-undo-conflict**: Undo MUST answer 409 with code `conflict` when the target has changed since the entry, so the inverse's expectation fails; nothing MUST be written.
 - **activity-undo-not-invertible**: Undo MUST answer 409 with code `not_invertible` for an entry logged with no inverse.
+- **activity-undo-tool-errors**: Undo MUST answer 404 `not_found` when the inverse names a tool the host no longer has, and 422 `unprocessable` for any other error the inverse throws, as `POST tools/<name>` does; it MUST NOT answer 500 for either.
 - **governance-error-codes**: The error codes MUST also include `refused` and `denied` (status 403), `approval_timed_out` (408), `expired`, `already_undone` and `not_invertible` (409), and `target_not_found` (404), each in the usual `HandlerError` shape.
 - **governance-methods**: A method or segment count that no governance route matches (for example `DELETE approvals/<id>`, `GET approvals/<id>/approve`, `PUT permissions/<set>`) MUST answer the no-route reply.
 - **tools-methods**: `tools` with a method other than `GET`, `tools/<name>` with a method other than `POST`, and paths of three or more segments MUST answer the no-route reply.
@@ -201,7 +202,7 @@ Boundary: the handlers only route, map and serialise. They also expose the gover
 - **host-isolation**: `AgentHandlers` MUST hold its `AgentHost` (an actor) and await every call; the handler set keeps no mutable state of its own and so MAY serve concurrent requests.
 - **registry-isolation**: `ModelHandlers` MUST hold its `ModelRegistry` (a `Sendable` class) and keep no mutable state of its own.
 - **side-effects-delegated**: The handlers MUST NOT touch files, the network or processes themselves; every side effect (storing agents and sessions, running turns and tools, storing models and secrets, testing a provider) happens inside the host or registry.
-- **no-transport-auth**: The handlers MUST NOT authenticate a request or decide who may approve or undo; that is the mounting server's concern, and the optional `by` and `caller` strings label the record only (the example host, roosterd, binds loopback only).
+- **no-transport-auth**: The handlers MUST NOT authenticate a request or decide who may approve or undo; that is the mounting server's concern, and the optional `by` and `caller` strings label the record only (the example host, roosterd, binds loopback only). Because of that, the `external` permission set restrains a cooperating caller only: a caller that reaches `tools` over the same transport as `approvals` and `activity` can approve its own `ask` request and undo any entry without the gate. `AgentHandlers` and `RemoteAgentTools` MUST say so in their documentation, and a mounting server that needs the gate to hold MUST keep the governance routes off the external caller's transport or check the caller itself.
 - **no-logging**: The handlers MUST NOT log; failures are returned in the reply only.
 
 ## Appearance
@@ -377,6 +378,7 @@ Not applicable: the source contains no log call. Errors are returned in the repl
 |----------|----------|-------------|
 | apple | `packages/apple/AgenticDeveloperHubSDK/Agents/Handlers/` | unverified |
 | apple | `packages/apple/AgenticDeveloperHubSDK/Agents/Support/AgentsJSON.swift` | unverified |
+| apple | `packages/apple/AgenticDeveloperHubSDK/Agents/Handlers/AgentHandlers+Governance.swift` | unverified |
 
 ## Design Decisions
 

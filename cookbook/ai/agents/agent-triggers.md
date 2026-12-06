@@ -72,12 +72,14 @@ The SDK knows nothing about notices. `TriggerInput.kind` names what arrived and 
 - **before-decided**: In `before` mode, when the turn finishes within the deadline, `trigger` MUST return `decided` carrying a `TriggerDecision` for the run's session.
 - **before-failed**: In `before` mode, when the turn fails within the deadline, `trigger` MUST return `failed`; a turn fails, for example, when no model is available.
 - **before-failed-message**: The string of a `failed` outcome MUST be the failure's message.
+- **before-session-ended**: In `before` mode, when the turn's stream ends with neither `turn_finished` nor `turn_failed` (the session was deleted mid-run), `trigger` MUST return `failed("The session ended before the turn finished")` at once, never `timedOut`.
 - **before-timeout-interrupts**: In `before` mode, at the deadline `trigger` MUST interrupt the run's turn.
 - **before-timeout-outcome**: In `before` mode, at the deadline `trigger` MUST return `timedOut` carrying the run's session id.
 - **before-late-result-never-acts**: In `before` mode, a result the turn produces after the deadline MUST NOT be used to act on the arrival.
 - **before-approvals-expire**: In `before` mode, an approval requested inside a turn that is interrupted at the deadline MUST expire with the turn, so the deadline also bounds a tool that asks.
 - **before-changes-before-deadline-stay**: In `before` mode, a change a tool made before the deadline MUST remain after the turn is interrupted; interrupting the turn does not undo it.
 - **before-deadline-source**: The deadline for a `before` run MUST be the agent's stored `deadlineSeconds`, a number of seconds.
+- **before-deadline-cap**: A stored `deadlineSeconds` above `AgentDefinition.maxDeadlineSeconds` (3600) MUST be waited as 3600, and one that is not above 0 (NaN included) MUST interrupt at once; no stored value may crash the host.
 
 ### arrivalAgents
 
