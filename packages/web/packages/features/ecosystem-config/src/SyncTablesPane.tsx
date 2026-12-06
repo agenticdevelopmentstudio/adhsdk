@@ -207,7 +207,7 @@ export function SyncTablesEditor({ ecosystemId }: { ecosystemId: string }) {
 
 /**
  * The hub's SYNC pane: an ecosystem's managers (its owner, or an admin of the organization that
- * holds it) choose which tables their apps sync, through the ecosystem route.
+ * holds it) and platform admins choose which tables its apps sync, through the ecosystem route.
  */
 export function SyncTablesPane({
   ecosystemId,
