@@ -2,7 +2,12 @@
 
 import { useState, type FormEvent, type ReactElement } from "react";
 
-import { isSupportOff, useOperatorSupportAccess } from "@adh-sdk/data/support";
+import {
+  isSupportOff,
+} from "@adh-sdk/data/support";
+import {
+  useOperatorSupportAccess,
+} from "@adh-sdk/adh-admin-api/support";
 import { Button } from "@adh-sdk/ui/components/button";
 import { ErrorText } from "@adh-sdk/ui/components/error-text";
 import { Input } from "@adh-sdk/ui/components/input";

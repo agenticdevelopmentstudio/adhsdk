@@ -225,8 +225,8 @@ describe("ServerBagsPane — a write goes to its workspace's store", () => {
     await mount("system");
     deleteBag("sys.one");
     await waitFor(() => expect(authedRequest).toHaveBeenCalledTimes(1));
-    // The bare item route: no `ecosystem`, so the row deleted is `system.server_bag`'s.
-    expect(authedRequest).toHaveBeenCalledWith("/api/v1/server_bag/sys.one", { method: "DELETE" });
+    // The admin document's system item route, so the row deleted is `system.server_bag`'s.
+    expect(authedRequest).toHaveBeenCalledWith("/api/system/server-bag/sys.one", { method: "DELETE" });
     expect(ecoDelete).not.toHaveBeenCalled();
   });
 

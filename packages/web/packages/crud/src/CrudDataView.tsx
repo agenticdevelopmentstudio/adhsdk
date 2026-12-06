@@ -19,6 +19,7 @@ import { Checkbox } from '@adh-sdk/ui/components/checkbox'
 import { ButtonBar, useReportBusy, type MasterDetailActions } from '@adh-sdk/resource'
 import { ApiAffordanceScope } from './ApiAffordanceScope'
 import { MoveToEcosystemDialog } from './MoveToEcosystemDialog'
+import { useCrudMover } from './CrudMove'
 import { ResizableSplit } from '@adh-sdk/ui/components/resizable-split'
 import { Spinner } from '@adh-sdk/ui/components/spinner'
 import { CrudFieldInput } from './CrudFieldInput'
@@ -148,12 +149,16 @@ export function CrudDataView({
   const canWrite = canWriteTable(meta, viewerIsAdmin)
   // Cross-ecosystem move (admin): available on any ecosystem-scoped table (one carrying an
   // `ecosystem_id` column), acting on the checked rows — so the SAME generic action reaches every
-  // scoped table (personas included), not a per-feature bolt-on.
+  // scoped table (personas included), not a per-feature bolt-on. The move is an admin route, so
+  // this package never calls it: a site supplies the call through `CrudMoveProvider`, and with
+  // none (no site provides one yet) the action is not offered.
   // Column names are the snake_case JSON field names /v1 serves (CrudColumn.name), so the tenant
   // column is `ecosystem_id`. Single-pk only — the move endpoint takes one id, and the
   // backend refuses composite keys, so a composite-pk table (e.g. persona_memory.links) must not
   // offer the action.
+  const mover = useCrudMover()
   const canMove =
+    mover !== null &&
     viewerIsAdmin &&
     meta.pkParams.length === 1 &&
     meta.columns.some((column) => column.name === 'ecosystem_id')
@@ -499,9 +504,10 @@ export function CrudDataView({
           onCancel={() => setConfirmingDelete(false)}
           busy={del.busy}
         />
-        {canMove && (
+        {canMove && mover && (
           <MoveToEcosystemDialog
             meta={meta}
+            mover={mover}
             rowIds={moveIds}
             open={movingOpen}
             onClose={() => setMovingOpen(false)}

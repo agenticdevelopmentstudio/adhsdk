@@ -10,6 +10,7 @@ import {
   type UseQueryResult,
 } from "@tanstack/react-query";
 import type { RequestBody, SuccessBody } from "@adh-sdk/adh-api-types";
+import { isoToUnix } from "@adh-sdk/auth/client";
 import {
   authedJson,
   authedRequest,
@@ -18,6 +19,7 @@ import {
   unixToIso,
   withV1Query,
 } from "./http";
+import type { AdminRequestBody, AdminSuccessBody } from "./types";
 import { v1Id } from "@adh-sdk/data";
 import {
   adminEcosystemFeatureFlagsKey,
@@ -30,12 +32,23 @@ import {
   type EcosystemServerBag,
 } from "@adh-sdk/data/ecosystem-config";
 import { fetchMemberships, type UserEcosystem } from "./memberships";
-import { fetchV1WindowPage, useWindowedList, type WindowedList } from "./windowed";
+import { useWindowedList, type WindowedList } from "./windowed";
 
-// Every call here targets the `/api/v1` surface (Stripe-style: snake_case bodies,
-// `{object:'list', data, has_more}` collections, `created` as unix seconds, update as
-// POST on the item path). Where a pane wants the old camelCase / ISO-string shape, the
-// adaptation happens here so the consuming pages stay unchanged.
+// Two surfaces, one module.
+//
+// ADMIN calls (capabilities, the identifier registry, the platform's messaging providers, the
+// access audit and the operator log) use the legacy routes of the admin document,
+// `openapi.admin.json`: `/api/<path>` with no `/v1`, camelCase bodies, often a bare array or a
+// route-specific envelope, updates as PUT/PATCH. They are typed by `AdminSuccessBody` /
+// `AdminRequestBody` from `./types`.
+//
+// PUBLIC reads and writes (accounts, customers, content feedback, feature flags, server bag,
+// messaging messages/status/templates) stay on `/api/v1` (Stripe-style: snake_case bodies,
+// `{object:'list', data, has_more}` collections, `created` as unix seconds, update as POST on the
+// item path), typed by adh-api-types.
+//
+// Either way, each function keeps the shape it always returned: the adaptation to the pane's
+// type happens here, so the consuming pages stay unchanged.
 
 // ── Users ────────────────────────────────────────────────────────────────
 //
@@ -47,9 +60,9 @@ import { fetchV1WindowPage, useWindowedList, type WindowedList } from "./windowe
 // the list is filtered to the hub ecosystem to keep this page's meaning: the hub's own accounts.
 // The whole list is fetched once and narrowed in the browser - there is no server-side page.
 //
-// Capabilities for the Roles column come from the admin-gated
-// `GET /api/v1/auth/capabilities` (returns every {user_id, capability}); the join
-// by id still holds because the collapse preserved each developer's UUID.
+// Capabilities for the Roles column come from the admin route `GET /api/auth/capabilities`
+// (a bare array of every {userId, capability}); the join by id still holds because the collapse
+// preserved each developer's UUID.
 
 export interface AdminUserSummary {
   id: string;
@@ -93,7 +106,7 @@ export function deleteHubAccount(id: string): Promise<void> {
   return authedRequest(`/api/v1/accounts/${encodeURIComponent(id)}`, { method: "DELETE" });
 }
 
-/** One `{user_id, capability}` grant from `GET /api/v1/auth/capabilities`. */
+/** One grant from `GET /api/auth/capabilities`, in the `{user_id, capability}` shape the join reads. */
 export interface CapabilityGrant {
   user_id: string;
   capability: string;
@@ -106,25 +119,39 @@ export interface CapabilityGrant {
 // pane's API button reads `ecosystem=<this id>`).
 export const HUB_ECOSYSTEM_ID = "00000000-0000-4000-8000-00000000a001";
 
-/** One row of `GET /v1/identifiers`, in the camelCase shape the pages consume. */
+/** One row of `GET /api/registry/identifiers`, in the camelCase shape the pages consume. */
 export interface RdidMapping {
   rdid: string;
   entityType: string;
   entityId: string;
 }
 
-interface IdentifierWire {
-  rdid: string;
-  entity_type: string;
-  entity_id: string;
+type IdentifierWire = AdminSuccessBody<"/registry/identifiers", "get">[number];
+
+/** A query key as the legacy route spells it: `entity_type` → `entityType`, `q` stays `q`. */
+function camelParam(key: string): string {
+  return key.replace(/_([a-z])/g, (_, c: string) => c.toUpperCase());
 }
 
-/** Every identifier matching `params` (`entity_type`, `entity_ids`, `q`, ...), mapped to `RdidMapping`. */
+/**
+ * Every identifier matching `params`, mapped to `RdidMapping`.
+ *
+ * Callers name the filters in either spelling (`entity_type`/`entityType`, `entity_ids`/`entityIds`,
+ * `q`, `limit`); each key is sent under the legacy route's camelCase name. The route answers one bare
+ * array, rdid-ascending, with no cursor: a batch lookup (`entityIds`) returns every known id in the
+ * batch, and a prefix search (`q`) is bounded by `limit`. `signal` cancels the request (a picker
+ * whose query moved on).
+ */
 export async function listIdentifiers(
   params: Record<string, string | number | undefined>,
+  signal?: AbortSignal,
 ): Promise<RdidMapping[]> {
-  const rows = await listAllV1<IdentifierWire>(withV1Query("/api/v1/identifiers", params));
-  return rows.map((r) => ({ rdid: r.rdid, entityType: r.entity_type, entityId: r.entity_id }));
+  const query: Record<string, string | number | undefined> = {};
+  for (const [key, value] of Object.entries(params)) query[camelParam(key)] = value;
+  const rows = await authedJson<IdentifierWire[]>(withV1Query("/api/registry/identifiers", query), {
+    signal,
+  });
+  return rows.map((r) => ({ rdid: r.rdid, entityType: r.entityType, entityId: r.entityId }));
 }
 
 /**
@@ -198,16 +225,24 @@ export function toUserRows(
   }));
 }
 
+type CapabilitiesWire = AdminSuccessBody<"/auth/capabilities", "get">;
+
 /**
- * Every capability grant, unwrapped from the /v1 list envelope.
+ * Every capability grant, from the admin route.
  *
- * `/api/v1/auth/capabilities` answers `{object:'list', data, has_more}` with 10 rows by default,
- * so it is read through `listAllV1` (100 a page). The gateway pages only by an object `id`, and a
- * grant has none, so a list longer than one page cannot be advanced: `listAllV1` then throws
- * rather than showing a Roles column silently missing grants.
+ * `GET /api/auth/capabilities` answers one bare array of every `{userId, capability}`, unpaged, so
+ * the whole set arrives in one request and the Roles column cannot be missing a page of grants.
+ * The route's other answer, a list of capability NAMES, comes only with `?userId`, which this never
+ * sends; a stray string is dropped rather than joined to nobody.
  */
-export function fetchCapabilityGrants(): Promise<CapabilityGrant[]> {
-  return listAllV1<CapabilityGrant>("/api/v1/auth/capabilities");
+export async function fetchCapabilityGrants(): Promise<CapabilityGrant[]> {
+  const rows = await authedJson<CapabilitiesWire>("/api/auth/capabilities");
+  const grants: CapabilityGrant[] = [];
+  for (const row of rows) {
+    if (typeof row === "string") continue;
+    grants.push({ user_id: row.userId, capability: row.capability });
+  }
+  return grants;
 }
 
 /** Everything the users page needs from the network, before any of it is arranged. */
@@ -301,13 +336,16 @@ export function useAdminUsers() {
 
 // ── Operators ────────────────────────────────────────────────────────────
 //
-// `GET /api/v1/auth/capabilities/operators` (admin-gated): every live account in the Operators
-// ecosystem, oldest first, and whether each holds the `admin` capability. Its /v1 row comes from
-// the generated adh-api-types schema, like the customers row above, so a backend change surfaces
-// as a type error; `toOperator` maps it onto the camelCase shape the pane reads.
+// `GET /api/auth/capabilities/operators` (admin route): every live account in the Operators
+// ecosystem, oldest first, and whether each holds the `admin` capability, as `{operators: [...]}`.
+// Its row comes from the generated admin schema, so a backend change surfaces as a type error;
+// `toOperator` copies it onto the shape the pane reads.
 
-/** One operator row as the /v1 gateway serves it (snake_case, `created` in unix seconds). */
-export type OperatorWire = SuccessBody<"/v1/auth/capabilities/operators", "get">["data"][number];
+/** One operator row as the admin route serves it (camelCase, `createdAt` already a timestamp string). */
+export type OperatorWire = AdminSuccessBody<
+  "/auth/capabilities/operators",
+  "get"
+>["operators"][number];
 
 /** One operator account, as the Operators pane shows it. */
 export interface Operator {
@@ -325,18 +363,19 @@ function toOperator(w: OperatorWire): Operator {
     id: w.id,
     email: w.email,
     name: w.name,
-    createdAt: unixToIso(w.created),
-    holdsAdmin: w.holds_admin,
+    createdAt: w.createdAt,
+    holdsAdmin: w.holdsAdmin,
   };
 }
 
 const OPERATORS_KEY = ["admin", "operators"];
 
-/** Every operator account, read whole (the list is a handful of people). */
-export function listOperators(): Promise<Operator[]> {
-  return listAllV1<OperatorWire>("/api/v1/auth/capabilities/operators").then((rows) =>
-    rows.map(toOperator),
+/** Every operator account, read whole in one request (the list is a handful of people). */
+export async function listOperators(): Promise<Operator[]> {
+  const res = await authedJson<AdminSuccessBody<"/auth/capabilities/operators", "get">>(
+    "/api/auth/capabilities/operators",
   );
+  return res.operators.map(toOperator);
 }
 
 export function useOperators(): UseQueryResult<Operator[]> {
@@ -367,14 +406,14 @@ export function useGrantRole(): UseMutationResult<unknown, Error, GrantRoleVars>
     mutationFn: (data: GrantRoleVars) => {
       const capability = data.capability ?? data.role;
       if (!capability) throw new Error("grant requires a capability or role");
-      const body: RequestBody<"/v1/auth/capabilities/grant", "post"> = {
-        user_id: data.userId,
+      const body: AdminRequestBody<"/auth/capabilities/grant", "post"> = {
+        userId: data.userId,
         capability,
       };
-      return authedJson("/api/v1/auth/capabilities/grant", {
-        method: "POST",
-        body: JSON.stringify(body),
-      });
+      return authedJson<AdminSuccessBody<"/auth/capabilities/grant", "post", 201>>(
+        "/api/auth/capabilities/grant",
+        { method: "POST", body: JSON.stringify(body) },
+      );
     },
     onSuccess: () => invalidateRoleHolders(qc),
   });
@@ -390,11 +429,12 @@ export function useRevokeRole(): UseMutationResult<unknown, Error, RevokeRoleVar
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ userId, role }: RevokeRoleVars) => {
-      const body: RequestBody<"/v1/auth/capabilities/revoke", "post"> = {
-        user_id: userId,
+      const body: AdminRequestBody<"/auth/capabilities/revoke", "post"> = {
+        userId,
         capability: role,
       };
-      return authedJson("/api/v1/auth/capabilities/revoke", {
+      // The legacy revoke answers 204 with no body, so it is a request, not a JSON read.
+      return authedRequest("/api/auth/capabilities/revoke", {
         method: "POST",
         body: JSON.stringify(body),
       });
@@ -433,8 +473,26 @@ export function useDeleteUser() {
 //
 // The exported shape stays the camelCase one the panes consume; `toFlag` is the explicit mapper
 // (`created`/`updated` unix seconds → ISO strings).
+//
+// The READ stays on `/v1/feature_flags` (it still replaces `GET /system/feature-flags`). A SYSTEM
+// row's WRITES go to the admin document's legacy routes, `POST /api/system/feature-flags` and
+// `PUT|DELETE /api/system/feature-flags/{id}`: the public `/v1/feature_flags` writes now replace
+// only the ecosystem routes. Those answer the camelCase row, which `fromSystemFlag` maps.
 
 type FlagWire = SuccessBody<"/v1/feature_flags", "get">["data"][number] & { id: number };
+type SystemFlagWire = AdminSuccessBody<"/system/feature-flags", "post", 201>;
+
+function fromSystemFlag(w: SystemFlagWire): FeatureFlag {
+  return {
+    id: w.id,
+    key: w.key,
+    description: w.description,
+    enabled: w.enabled,
+    scope: "system",
+    createdAt: w.createdAt,
+    updatedAt: w.updatedAt,
+  };
+}
 
 /** Which table — and therefore which write route — a flag row belongs to. */
 export type FlagScope = "system" | "hub";
@@ -455,7 +513,9 @@ export interface FeatureFlag {
  * scope; the hook does: {@link useCreateFlag} creates a SYSTEM flag, {@link useCreateHubFlag} a
  * flag of the hub ecosystem's own.
  */
-export type CreateFlagBody = RequestBody<"/v1/feature_flags", "post">;
+// The create body is the admin document's (`/system/feature-flags`): the public `/v1/feature_flags`
+// create is now ecosystem-scoped and demands an `ecosystem` the system flag has no use for.
+export type CreateFlagBody = AdminRequestBody<"/system/feature-flags", "post">;
 /** The update body: every field optional (partial patch). A hub flag's `key` cannot change. */
 export type UpdateFlagBody = {
   key?: string;
@@ -533,8 +593,8 @@ export function useCreateFlag() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (data: CreateFlagBody): Promise<FeatureFlag> =>
-      toFlag(
-        await authedJson<FlagWire>("/api/v1/feature_flags", {
+      fromSystemFlag(
+        await authedJson<SystemFlagWire>("/api/system/feature-flags", {
           method: "POST",
           body: JSON.stringify(data),
         }),
@@ -576,9 +636,10 @@ export async function updateAdminFlag(ref: FlagRef, changes: UpdateFlagBody): Pr
     });
     return;
   }
-  await authedJson<FlagWire>(`/api/v1/feature_flags/${ref.id}`, {
-    method: "POST",
-    body: JSON.stringify(changes),
+  const body: AdminRequestBody<"/system/feature-flags/{id}", "put"> = changes;
+  await authedJson<SystemFlagWire>(`/api/system/feature-flags/${ref.id}`, {
+    method: "PUT",
+    body: JSON.stringify(body),
   });
 }
 
@@ -588,7 +649,7 @@ export async function deleteAdminFlag(ref: FlagRef): Promise<void> {
     await ecosystemFeatureFlagsApi.delete(HUB_ECOSYSTEM_ID, ref.key);
     return;
   }
-  await authedRequest(`/api/v1/feature_flags/${ref.id}`, { method: "DELETE" });
+  await authedRequest(`/api/system/feature-flags/${ref.id}`, { method: "DELETE" });
 }
 
 export function useUpdateFlag() {
@@ -622,8 +683,24 @@ export function useDeleteFlag() {
 // are addressed by their `key` (the table's PK), which — unlike a system flag's key — is immutable
 // in both stores: set once at create, and the update changes only value/description. A row has no
 // `id`, so a list walk pages by `key`.
+//
+// The system store's READ stays on `/v1/server_bag`; its WRITES go to the admin document's legacy
+// routes, `POST /api/system/server-bag` and `PUT|DELETE /api/system/server-bag/{key}`, since the
+// public `/v1/server_bag` writes now replace only the ecosystem routes. They answer the camelCase
+// row, the pane's own shape.
 
 type BagWire = SuccessBody<"/v1/server_bag", "get">["data"][number];
+type SystemBagWire = AdminSuccessBody<"/system/server-bag", "post", 201>;
+
+function fromSystemBag(w: SystemBagWire): ServerBag {
+  return {
+    key: w.key,
+    value: w.value,
+    description: w.description,
+    createdAt: w.createdAt,
+    updatedAt: w.updatedAt,
+  };
+}
 
 /** A server bag row of either store (key, value, description, createdAt, updatedAt). */
 export interface ServerBag {
@@ -663,7 +740,8 @@ function invalidateBags(qc: QueryClient, store: BagStore): Promise<void> {
 }
 
 /** The create body: `key` + `value` required, `description` optional. */
-export type CreateBagBody = RequestBody<"/v1/server_bag", "post">;
+// The admin document's body (`/system/server-bag`); the public create is ecosystem-scoped.
+export type CreateBagBody = AdminRequestBody<"/system/server-bag", "post">;
 /** The update body: `value`/`description`, both optional (partial patch). */
 export type UpdateBagBody = { value?: unknown; description?: string };
 
@@ -722,8 +800,8 @@ export function useCreateBag(
         const { key, value, description } = data;
         return hubBag(await ecosystemServerBagsApi.create(HUB_ECOSYSTEM_ID, { key, value, description }));
       }
-      return toBag(
-        await authedJson<BagWire>("/api/v1/server_bag", {
+      return fromSystemBag(
+        await authedJson<SystemBagWire>("/api/system/server-bag", {
           method: "POST",
           body: JSON.stringify(data),
         }),
@@ -746,10 +824,11 @@ export function useUpdateBag(
         const { value, description } = changes;
         return hubBag(await ecosystemServerBagsApi.update(HUB_ECOSYSTEM_ID, key, { value, description }));
       }
-      return toBag(
-        await authedJson<BagWire>(`/api/v1/server_bag/${encodeURIComponent(key)}`, {
-          method: "POST",
-          body: JSON.stringify(changes),
+      const body: AdminRequestBody<"/system/server-bag/{key}", "put"> = changes;
+      return fromSystemBag(
+        await authedJson<SystemBagWire>(`/api/system/server-bag/${encodeURIComponent(key)}`, {
+          method: "PUT",
+          body: JSON.stringify(body),
         }),
       );
     },
@@ -763,17 +842,18 @@ export function useDeleteBag(store: BagStore): UseMutationResult<void, Error, st
     mutationFn: (key: string): Promise<void> =>
       store === "hub"
         ? ecosystemServerBagsApi.delete(HUB_ECOSYSTEM_ID, key)
-        : authedRequest(`/api/v1/server_bag/${encodeURIComponent(key)}`, { method: "DELETE" }),
+        : authedRequest(`/api/system/server-bag/${encodeURIComponent(key)}`, { method: "DELETE" }),
     onSuccess: () => invalidateBags(qc, store),
   });
 }
 
 // ── Access Audit ───────────────────────────────────────────────────────────
 //
-// Admin-only READ of the access audit trail via `GET /api/v1/system/access_audit`
-// (newest first, paged by `starting_after`). Rows are written by the `/access` mutations (workspace
-// role & assignment changes); this is the cross-workspace admin view. The row shape the pane
-// consumes is hand-written here and `toAuditEvent` maps the wire row onto it.
+// Admin-only READ of the access audit trail via the admin route `GET /api/system/access-audit`
+// (newest first, page-numbered: `page`/`pageSize` in, `{items, page, pageSize, total}` out). Rows
+// are written by the `/access` mutations (workspace role & assignment changes); this is the
+// cross-workspace admin view. The row shape the pane consumes is hand-written here and
+// `toAuditEvent` maps the wire row onto it.
 
 /** One `team.access_audit` row, with the acting customer's email resolved server-side. */
 export interface AccessAuditEvent {
@@ -795,7 +875,8 @@ export interface AccessAuditEvent {
   at: string;
 }
 
-type AuditWire = SuccessBody<"/v1/system/access_audit", "get">["data"][number];
+type AuditPageWire = AdminSuccessBody<"/system/access-audit", "get">;
+type AuditWire = AuditPageWire["items"][number];
 
 /** The audit's before/after payloads are action-shaped JSON; the pane shows them as text. */
 function auditText(v: unknown): string {
@@ -806,17 +887,17 @@ function auditText(v: unknown): string {
 function toAuditEvent(w: AuditWire): AccessAuditEvent {
   return {
     id: w.id,
-    ownerKind: w.owner_kind,
-    ownerId: w.owner_id,
-    actorKind: w.actor_kind,
-    actorId: w.actor_id,
-    actorEmail: w.actor_email ?? null,
+    ownerKind: w.ownerKind,
+    ownerId: w.ownerId,
+    actorKind: w.actorKind,
+    actorId: w.actorId,
+    actorEmail: w.actorEmail ?? null,
     action: w.action,
-    subjectKind: w.subject_kind ?? "",
-    subjectId: w.subject_id ?? "",
-    targetFeature: w.target_feature ?? "",
-    targetItemId: v1Id(w.target_item_id) ?? "",
-    roleId: w.role_id ?? "",
+    subjectKind: w.subjectKind ?? "",
+    subjectId: w.subjectId ?? "",
+    targetFeature: w.targetFeature ?? "",
+    targetItemId: w.targetItemId ?? "",
+    roleId: w.roleId ?? "",
     before: auditText(w.before),
     after: auditText(w.after),
     at: w.at,
@@ -831,36 +912,74 @@ function toAuditEvent(w: AuditWire): AccessAuditEvent {
 const logRowId = (e: { id: string }): string => e.id;
 
 /**
+ * Which page number follows the page that ended at a given row, keyed by `auditCursorKey`.
+ *
+ * The window asks for its next page by the id of the last row it holds (`useWindowedList`'s
+ * cursor), and the legacy audit route pages by number. Each fetched page records the number of the
+ * page after it under its last row's id, so the window's cursor resolves to a page here. Module
+ * level, not per mount: the window's pages outlive a remount in the query cache, and so must this.
+ */
+const auditPageAfter = new Map<string, number>();
+
+/** The `auditPageAfter` key of the page of `pageSize` rows that ended at row `id`. */
+function auditCursorKey(pageSize: number, id: string): string {
+  return String(pageSize) + ":" + id;
+}
+
+/**
+ * One page of the audit, for the window. `after` undefined is page 1; otherwise the page recorded
+ * for that row. A cursor this module never handed out is refused rather than guessed at, since
+ * guessing page 1 would quietly restart the walk.
+ */
+export async function fetchAccessAuditPage(
+  after: string | undefined,
+  pageSize: number,
+): Promise<{ items: AccessAuditEvent[]; hasMore: boolean }> {
+  const page = after === undefined ? 1 : auditPageAfter.get(auditCursorKey(pageSize, after));
+  if (page === undefined) {
+    throw new Error(`access audit: no page is known to follow row ${after}`);
+  }
+  const res = await authedJson<AuditPageWire>(
+    withV1Query("/api/system/access-audit", { page, pageSize }),
+  );
+  // `total` saturates at the route's 10,000-row count cap, so the window ends there at the latest.
+  const hasMore = res.items.length > 0 && res.page * res.pageSize < res.total;
+  const tail = res.items.at(-1);
+  if (hasMore && tail) auditPageAfter.set(auditCursorKey(pageSize, tail.id), res.page + 1);
+  return { items: res.items.map(toAuditEvent), hasMore };
+}
+
+/**
  * The audit trail as a GROWING WINDOW rather than a page at a time.
  *
  * The trail is append-only and unbounded, so it is the one admin list that cannot be fetched
  * whole; `useWindowedList` is what lets it still be filtered and sorted like every other one. The
- * step is the widest page `/v1` serves (100).
+ * step stays 100 rows (the route clamps `pageSize` to 1..200). The route pages by offset, so a row
+ * written while the window grows shifts a later page by one; the window's first-sighting dedupe
+ * absorbs the repeat.
  */
 export function useAccessAudit() {
   return useWindowedList<AccessAuditEvent>({
     key: ["admin", "access-audit"],
     getRowId: logRowId,
     pageSize: 100,
-    fetchPage: async (after, pageSize) => {
-      const page = await fetchV1WindowPage<AuditWire>("/api/v1/system/access_audit", after, pageSize);
-      return { items: page.items.map(toAuditEvent), hasMore: page.hasMore };
-    },
+    fetchPage: fetchAccessAuditPage,
   });
 }
 
 // ── Operator Access ────────────────────────────────────────────────────────
 //
-// Admin-only READ of the operator log via `GET /api/v1/system/operator_access`: one row per
-// operator-mode transaction (migration 0298), newest first, paged by `starting_after`. The gateway
-// pages within the newest 200 rows of each filter set, so an operator after something older
-// narrows by time rather than walking further. The legacy `after` cursor is never sent.
+// Admin-only READ of the operator log via the admin route `GET /api/system/operator-access`: one
+// row per operator-mode transaction (migration 0298), newest first, `{items, hasMore}`, paged by
+// its own `after` cursor (the id of the last row held) with `limit` rows a page. The window holds
+// at most OPERATOR_ACCESS_WINDOW_CAP rows of one filter set, so an operator after something older
+// narrows by time rather than walking further.
 
 /**
- * The most rows of one filter set the gateway will page through. The legacy route pages by its own
- * `after` cursor, which the /v1 gateway does not walk: it asks for the route's widest page
- * (OPERATOR_ACCESS_PAGE_MAX, 200) and pages `starting_after` within it, so a window that holds this
- * many rows has reached the end of what is served, whether or not older rows exist.
+ * The most rows of one filter set the Operator Access window holds before it asks the operator to
+ * narrow. The /v1 gateway used to stop here (it paged within the route's widest page, 200). The
+ * legacy route's `after` cursor could walk further, but the pane still stops at this many rows, so
+ * the operator sees the same window as before.
  */
 export const OPERATOR_ACCESS_WINDOW_CAP = 200;
 
@@ -889,21 +1008,22 @@ export interface OperatorAccessFilters {
   to?: string;
 }
 
-type OperatorAccessWire = SuccessBody<"/v1/system/operator_access", "get">["data"][number];
+type OperatorAccessPageWire = AdminSuccessBody<"/system/operator-access", "get">;
+type OperatorAccessWire = OperatorAccessPageWire["items"][number];
 
 function toOperatorAccessEvent(w: OperatorAccessWire): OperatorAccessEvent {
   return {
     id: w.id,
     at: w.at,
-    operatorAccountId: v1Id(w.operator_account_id),
-    tokenId: w.token_id ?? null,
+    operatorAccountId: w.operatorAccountId,
+    tokenId: w.tokenId ?? null,
     method: w.method,
     path: w.path,
     route: w.route ?? null,
-    targetEcosystemId: v1Id(w.target_ecosystem_id),
-    requestId: w.request_id ?? null,
+    targetEcosystemId: w.targetEcosystemId ?? null,
+    requestId: w.requestId ?? null,
     ip: w.ip ?? null,
-    userAgent: w.user_agent ?? null,
+    userAgent: w.userAgent ?? null,
   };
 }
 
@@ -927,10 +1047,13 @@ export function normalizeOperatorAccessFilters(f: OperatorAccessFilters): Operat
   return out;
 }
 
-/** The collection URL carrying the filters; `fetchV1WindowPage` adds `limit` and `starting_after`. */
+/**
+ * The collection URL carrying the filters, under the names the legacy route gives them (it keeps
+ * snake_case query keys); the window adds `limit` and `after`.
+ */
 export function operatorAccessUrl(filters: OperatorAccessFilters = {}): string {
   const f = normalizeOperatorAccessFilters(filters);
-  return withV1Query("/api/v1/system/operator_access", {
+  return withV1Query("/api/system/operator-access", {
     operator_account_id: f.operatorAccountId,
     target_ecosystem_id: f.targetEcosystemId,
     from: f.from,
@@ -954,10 +1077,8 @@ export function useOperatorAccess(
     getRowId: logRowId,
     pageSize: 100,
     fetchPage: async (after, pageSize) => {
-      const page = await fetchV1WindowPage<OperatorAccessWire>(
-        operatorAccessUrl(applied),
-        after,
-        pageSize,
+      const page = await authedJson<OperatorAccessPageWire>(
+        withV1Query(operatorAccessUrl(applied), { limit: pageSize, after }),
       );
       return { items: page.items.map(toOperatorAccessEvent), hasMore: page.hasMore };
     },
@@ -1207,19 +1328,86 @@ export function useMessagingTemplates() {
 
 // ── Messaging providers ──────────────────────────────────────────────────
 //
-// The platform's own Postmark and Twilio, behind the admin-only `/api/v1/messaging/providers`.
+// The platform's own Postmark and Twilio, behind the admin routes under `/api/messaging/providers`
+// (list GET, set PUT, remove DELETE, `test` and `rotate-webhook-secret` POSTs on the item path).
 // They are stored under the hub's key, but they are the platform's, not a product's: the hub's
 // Settings → Integrations refuses them since phase 3, and this is their one door. Every write
 // refreshes the list and the status, because the status is what says whether a channel can send.
+//
+// The routes answer camelCase; the pane reads the snake_case row it always has, so each answer is
+// copied onto that row here (`toProviderConfig`), field by field.
 
 /** The two providers the platform sends with, in the order the pane shows them. */
 export const MESSAGING_PROVIDER_IDS = ["postmark", "twilio"] as const;
 export type MessagingProviderId = (typeof MESSAGING_PROVIDER_IDS)[number];
 
-/** One provider config row as the list serves it (masked: a secret is only `has_secret`). */
-export type MessagingProviderWire = SuccessBody<"/v1/messaging/providers", "get">["data"][number];
+/** One masked provider config, as the pane reads it (a secret is only `has_secret`). */
+export interface MessagingProviderConfig {
+  id: string;
+  ecosystem_id: string;
+  provider_id: string;
+  name: string;
+  rdid: string | null;
+  /** Non-secret config fields by key. */
+  config: { [key: string]: unknown };
+  has_secret: boolean;
+  updated_by?: string | null;
+  /** Unix seconds. */
+  created?: number;
+  /** Unix seconds. */
+  updated?: number;
+  /** Postmark's deliverability webhook registration (Postmark configs only). */
+  deliverability_webhook?: {
+    url: string;
+    secret_header: string;
+    secret: string | null;
+    instruction: string;
+  } | null;
+}
+
+/** One provider config row as the list serves it, and whether it is the row the platform sends with. */
+export type MessagingProviderWire = MessagingProviderConfig & { active: boolean };
+
 /** What a test send answers: `sent`, or `failed` with the provider's reason. */
-export type MessagingProviderTestResult = SuccessBody<"/v1/messaging/providers/{id}/test", "post">;
+export interface MessagingProviderTestResult {
+  status: "sent" | "failed";
+  /** The provider's message id, on success. */
+  provider_id?: string;
+  /** The failure reason, on failure. */
+  error?: string;
+}
+
+type ProviderConfigWire = AdminSuccessBody<"/messaging/providers/{providerId}", "put">;
+type ProviderListWire = AdminSuccessBody<"/messaging/providers", "get">;
+
+/** A legacy camelCase provider config as the pane's snake_case row. */
+function toProviderConfig(w: ProviderConfigWire): MessagingProviderConfig {
+  const hook = w.deliverabilityWebhook;
+  return {
+    id: w.id,
+    ecosystem_id: w.ecosystemId,
+    provider_id: w.providerId,
+    name: w.name,
+    rdid: w.rdid ?? null,
+    config: w.config,
+    has_secret: w.hasSecret,
+    ...(w.updatedBy !== undefined ? { updated_by: w.updatedBy } : {}),
+    ...(w.createdAt !== undefined ? { created: isoToUnix(w.createdAt) } : {}),
+    ...(w.updatedAt !== undefined ? { updated: isoToUnix(w.updatedAt) } : {}),
+    ...(hook !== undefined
+      ? {
+          deliverability_webhook: hook
+            ? {
+                url: hook.url,
+                secret_header: hook.secretHeader,
+                secret: hook.secret ?? null,
+                instruction: hook.instruction,
+              }
+            : null,
+        }
+      : {}),
+  };
+}
 
 /** One config field the pane asks for, mirroring the backend's provider catalog. */
 export interface MessagingProviderField {
@@ -1282,9 +1470,6 @@ export function messagingProviderRows(configs: MessagingProviderWire[]): Messagi
 }
 
 export const MESSAGING_PROVIDERS_KEY = ["admin", "messaging", "providers"];
-const MESSAGING_PROVIDERS_PATH = "/api/v1/messaging/providers";
-const providerPath = (providerId: string) =>
-  `${MESSAGING_PROVIDERS_PATH}/${encodeURIComponent(providerId)}`;
 
 function invalidateMessagingProviders(qc: ReturnType<typeof useQueryClient>): Promise<void> {
   return Promise.all([
@@ -1296,7 +1481,11 @@ function invalidateMessagingProviders(qc: ReturnType<typeof useQueryClient>): Pr
 export function useMessagingProviders(): UseQueryResult<MessagingProviderWire[]> {
   return useQuery({
     queryKey: MESSAGING_PROVIDERS_KEY,
-    queryFn: () => listAllV1<MessagingProviderWire>(MESSAGING_PROVIDERS_PATH),
+    // `{data: [...]}`, unpaged: there are two providers, and a few stored rows at most.
+    queryFn: async (): Promise<MessagingProviderWire[]> => {
+      const res = await authedJson<ProviderListWire>("/api/messaging/providers");
+      return res.data.map((row) => ({ ...toProviderConfig(row), active: row.active }));
+    },
   });
 }
 
@@ -1308,22 +1497,28 @@ export interface SetMessagingProviderVars {
 }
 
 export function useSetMessagingProvider(): UseMutationResult<
-  SuccessBody<"/v1/messaging/providers/{id}", "post">,
+  MessagingProviderConfig,
   Error,
   SetMessagingProviderVars
 > {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ providerId, fields, enabled }: SetMessagingProviderVars) => {
-      const body: RequestBody<"/v1/messaging/providers/{id}", "post"> = {
+    mutationFn: async ({
+      providerId,
+      fields,
+      enabled,
+    }: SetMessagingProviderVars): Promise<MessagingProviderConfig> => {
+      const body: AdminRequestBody<"/messaging/providers/{providerId}", "put"> = {
         fields,
         ...(enabled !== undefined ? { enabled } : {}),
       };
-      // The /v1 surface updates with a POST on the item path; the legacy route is a PUT.
-      return authedJson<SuccessBody<"/v1/messaging/providers/{id}", "post">>(providerPath(providerId), {
-        method: "POST",
-        body: JSON.stringify(body),
-      });
+      // The legacy route updates (or creates) with a PUT on the item path.
+      return toProviderConfig(
+        await authedJson<ProviderConfigWire>(
+          `/api/messaging/providers/${encodeURIComponent(providerId)}`,
+          { method: "PUT", body: JSON.stringify(body) },
+        ),
+      );
     },
     onSuccess: () => invalidateMessagingProviders(qc),
   });
@@ -1333,7 +1528,9 @@ export function useRemoveMessagingProvider(): UseMutationResult<void, Error, Mes
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (providerId: MessagingProviderId) =>
-      authedRequest(providerPath(providerId), { method: "DELETE" }),
+      authedRequest(`/api/messaging/providers/${encodeURIComponent(providerId)}`, {
+        method: "DELETE",
+      }),
     onSuccess: () => invalidateMessagingProviders(qc),
   });
 }
@@ -1351,12 +1548,24 @@ export function useTestMessagingProvider(): UseMutationResult<
 > {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ providerId, to }: TestMessagingProviderVars) => {
-      const body: RequestBody<"/v1/messaging/providers/{id}/test", "post"> = to ? { to } : {};
-      return authedJson<MessagingProviderTestResult>(`${providerPath(providerId)}/test`, {
+    mutationFn: async ({
+      providerId,
+      to,
+    }: TestMessagingProviderVars): Promise<MessagingProviderTestResult> => {
+      const body: AdminRequestBody<"/messaging/providers/{providerId}/test", "post"> = to
+        ? { to }
+        : {};
+      const res = await authedJson<
+        AdminSuccessBody<"/messaging/providers/{providerId}/test", "post">
+      >(`/api/messaging/providers/${encodeURIComponent(providerId)}/test`, {
         method: "POST",
         body: JSON.stringify(body),
       });
+      return {
+        status: res.status,
+        ...(res.providerId !== undefined ? { provider_id: res.providerId } : {}),
+        ...(res.error !== undefined ? { error: res.error } : {}),
+      };
     },
     // A test send is logged, so the message log refreshes along with the providers.
     onSuccess: () =>
@@ -1368,16 +1577,19 @@ export function useTestMessagingProvider(): UseMutationResult<
 }
 
 export function useRotateMessagingWebhookSecret(): UseMutationResult<
-  SuccessBody<"/v1/messaging/providers/{id}/rotate_webhook_secret", "post">,
+  MessagingProviderConfig,
   Error,
   MessagingProviderId
 > {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (providerId: MessagingProviderId) =>
-      authedJson<SuccessBody<"/v1/messaging/providers/{id}/rotate_webhook_secret", "post">>(
-        `${providerPath(providerId)}/rotate_webhook_secret`,
-        { method: "POST" },
+    mutationFn: async (providerId: MessagingProviderId): Promise<MessagingProviderConfig> =>
+      toProviderConfig(
+        await authedJson<
+          AdminSuccessBody<"/messaging/providers/{providerId}/rotate-webhook-secret", "post">
+        >(`/api/messaging/providers/${encodeURIComponent(providerId)}/rotate-webhook-secret`, {
+          method: "POST",
+        }),
       ),
     onSuccess: () => invalidateMessagingProviders(qc),
   });

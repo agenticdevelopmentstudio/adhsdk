@@ -20,7 +20,6 @@ import {
   groupAccess,
   isStepUpRequired,
   isSupportOff,
-  operatorSupportApi,
   publicSupportApi,
   SUPPORT_CONTENT_TABLES,
   SUPPORT_BREAK_GLASS_HOURS_MAX,
@@ -200,82 +199,6 @@ describe("supportAdminApi", () => {
 
   it("offers no call that writes to the viewer's paths", () => {
     expect(Object.keys(supportAdminApi).sort()).toEqual(["data", "list", "request", "revoke", "row"]);
-  });
-});
-
-describe("operatorSupportApi", () => {
-  it("lists with the status, consent and cursor filters", async () => {
-    mockedPage.mockResolvedValueOnce({ data: [wireGrant({ id: "g1" })], hasMore: true });
-    const page = await operatorSupportApi.list({ status: "live", consent: "break_glass", cursor: "g0" });
-    const c = call(mockedPage);
-    expect(c.path).toBe("/api/v1/system/support_grants");
-    expect(c.params).toEqual({ status: "live", consent: "break_glass", cursor: "g0", limit: "50" });
-    expect(page.nextCursor).toBe("g1");
-  });
-
-  it("POSTs a request naming the target's kind", async () => {
-    mockedJson.mockResolvedValueOnce(wireGrant({ target: { kind: "account", id: "acc-1", display_name: null } }));
-    await operatorSupportApi.request({ targetKind: "account", targetId: "acc-1", reason: "Because." });
-    const c = call(mockedJson);
-    expect(c.path).toBe("/api/v1/system/support_grants");
-    expect(JSON.parse(String(c.init?.body))).toEqual({
-      target_kind: "account",
-      target_id: "acc-1",
-      reason: "Because.",
-    });
-  });
-
-  it("POSTs break glass with the attestation and its reference", async () => {
-    mockedJson.mockResolvedValueOnce(wireGrant({ consent: "break_glass" }));
-    await operatorSupportApi.breakGlass({
-      targetKind: "customer",
-      targetId: "cust-1",
-      ecosystemId: ECO,
-      reason: "Data loss in progress.",
-      hours: 2,
-      attestation: "I attest that this access is needed to stop an active loss of data.",
-      attestationRef: "INC-42",
-    });
-    const c = call(mockedJson);
-    expect(c.path).toBe("/api/v1/system/support_grants/break_glass");
-    expect(JSON.parse(String(c.init?.body))).toEqual({
-      target_kind: "customer",
-      target_id: "cust-1",
-      ecosystem_id: ECO,
-      reason: "Data loss in progress.",
-      hours: 2,
-      attestation: "I attest that this access is needed to stop an active loss of data.",
-      attestation_ref: "INC-42",
-    });
-  });
-
-  it("revokes by id", async () => {
-    await operatorSupportApi.revoke(GRANT);
-    expect(call(mockedRequest).path).toBe(`/api/v1/system/support_grants/${GRANT}/revoke`);
-  });
-
-  it("reads one grant's log with the actor's method", async () => {
-    mockedPage.mockResolvedValueOnce({
-      data: [
-        {
-          id: "a1",
-          grant_id: GRANT,
-          actor_id: "op-1",
-          method: "GET",
-          path: `/v1/support/grants/${GRANT}/data/content/notes`,
-          route: null,
-          request_id: "req-1",
-          at: "2026-11-20T12:00:00.000Z",
-        },
-      ],
-      hasMore: false,
-    });
-    const page = await operatorSupportApi.access({ grantId: GRANT });
-    const c = call(mockedPage);
-    expect(c.path).toBe("/api/v1/system/support_access");
-    expect(c.params).toEqual({ grant_id: GRANT, limit: "50" });
-    expect(page.items[0]).toEqual(expect.objectContaining({ method: "GET", granteeName: null }));
-    expect(page.nextCursor).toBeNull();
   });
 });
 

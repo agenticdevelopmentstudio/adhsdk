@@ -19,6 +19,8 @@ export default defineConfig({
     'src/reserved-identifiers.ts',
     'src/usage.ts',
     'src/windowed.ts',
+    'src/support.ts',
+    'src/move.ts',
     'src/client-slug.ts',
   ],
   outDir: 'dist',

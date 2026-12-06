@@ -28,10 +28,24 @@ vi.mock("./useConfigSetServices", () => ({
 import { ConfigSetDialog } from "./ConfigSetDialog";
 import { LOCAL_SERVICE as LOCAL } from "./config-set-form";
 
+/** What the legacy config-set routes answer: camelCase, ISO times. The client maps it back. */
+const LEGACY_SET = {
+  id: "cs-1",
+  name: "Existing",
+  description: null,
+  service: null,
+  provider: "local",
+  model: "llama3.2",
+  params: {},
+  isDefault: false,
+  createdAt: "2026-11-01T00:00:00.000Z",
+  updatedAt: "2026-11-01T00:00:00.000Z",
+};
+
 afterEach(cleanup);
 beforeEach(() => {
   authedJson.mockReset();
-  authedJson.mockResolvedValue({});
+  authedJson.mockResolvedValue(LEGACY_SET);
 });
 
 function mount(configSet: ConfigSet | null = null, onClose = vi.fn()) {
@@ -64,14 +78,14 @@ describe("ConfigSetDialog", () => {
     type("Timeout (seconds)", "30");
     save();
     await waitFor(() => expect(onClose).toHaveBeenCalled());
-    expect(authedJson).toHaveBeenCalledWith("/api/v1/processing/config_sets", {
+    expect(authedJson).toHaveBeenCalledWith("/api/processing/admin/config-sets", {
       method: "POST",
       body: JSON.stringify({
         name: "Local llama",
-        description: null,
-        service_id: null,
         model: "llama3.2",
-        params: { temperature: 0.5, max_output_tokens: 800, timeout_ms: 30000 },
+        description: null,
+        serviceId: null,
+        params: { temperature: 0.5, maxOutputTokens: 800, timeoutMs: 30000 },
       }),
     });
   });
@@ -90,8 +104,8 @@ describe("ConfigSetDialog", () => {
     await waitFor(() => expect(onClose).toHaveBeenCalled());
     expect(JSON.parse(authedJson.mock.calls[0]![1].body).params).toEqual({
       temperature: 0.2,
-      max_output_tokens: 512,
-      timeout_ms: 300000,
+      maxOutputTokens: 512,
+      timeoutMs: 300000,
     });
   });
 
@@ -187,7 +201,7 @@ describe("ConfigSetDialog", () => {
     save();
     await waitFor(() => expect(authedJson).toHaveBeenCalled());
     expect(JSON.parse(authedJson.mock.calls[0]![1].body)).toMatchObject({
-      service_id: "svc-openai",
+      serviceId: "svc-openai",
       model: "gpt-b",
     });
   });
@@ -219,7 +233,7 @@ describe("ConfigSetDialog", () => {
     type("Output mode", "json");
     save();
     await waitFor(() => expect(authedJson).toHaveBeenCalledTimes(1));
-    expect(JSON.parse(authedJson.mock.calls[0]![1].body).params.output_mode).toBe("json");
+    expect(JSON.parse(authedJson.mock.calls[0]![1].body).params.outputMode).toBe("json");
   });
 
   it("clears the output mode when the service changes", () => {
@@ -274,7 +288,8 @@ describe("ConfigSetDialog", () => {
     type("Model", "llama3.3");
     save();
     await waitFor(() => expect(onClose).toHaveBeenCalled());
-    expect(authedJson.mock.calls[0]![0]).toBe("/api/v1/processing/config_sets/cs-1");
-    expect(authedJson.mock.calls[0]![1].method).toBe("POST");
+    // The legacy route updates with PUT (the old /v1 route took POST).
+    expect(authedJson.mock.calls[0]![0]).toBe("/api/processing/admin/config-sets/cs-1");
+    expect(authedJson.mock.calls[0]![1].method).toBe("PUT");
   });
 });

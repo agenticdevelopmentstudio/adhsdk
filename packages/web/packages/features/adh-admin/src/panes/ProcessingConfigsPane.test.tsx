@@ -4,12 +4,11 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ConfigSet } from "@adh-sdk/adh-admin-api/processing";
 
-const { authedJson, authedRequest, listAllV1 } = vi.hoisted(() => ({
+const { authedJson, authedRequest } = vi.hoisted(() => ({
   authedJson: vi.fn(),
   authedRequest: vi.fn(),
-  listAllV1: vi.fn(),
 }));
-vi.mock("@adh-sdk/auth/client", () => ({ authedJson, authedRequest, listAllV1 }));
+vi.mock("@adh-sdk/auth/client", () => ({ authedJson, authedRequest }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("../processing/useConfigSetServices", () => ({
   useConfigSetServices: () => ({ items: [], isFetching: false, error: null }),
@@ -31,6 +30,22 @@ const set = (over: Partial<ConfigSet>): ConfigSet => ({
   ...over,
 });
 
+/** A config set as the legacy route answers it: camelCase, ISO times. The client maps it back. */
+const legacySet = (c: ConfigSet) => ({
+  id: c.id,
+  name: c.name,
+  description: c.description,
+  service: c.service
+    ? { id: c.service.id, name: c.service.name, providerKind: c.service.provider_kind }
+    : null,
+  provider: c.provider,
+  model: c.model,
+  params: {},
+  isDefault: c.is_default,
+  createdAt: new Date(c.created * 1000).toISOString(),
+  updatedAt: new Date(c.updated * 1000).toISOString(),
+});
+
 let sets: ConfigSet[];
 
 beforeEach(() => {
@@ -47,12 +62,12 @@ beforeEach(() => {
   ];
   authedJson.mockReset();
   authedRequest.mockReset();
-  listAllV1.mockReset();
-  // The list walks the /v1 envelope in `listAllV1`; the writes go through `authedJson`.
-  listAllV1.mockImplementation(async (url: string) =>
-    url === "/api/v1/processing/config_sets" ? sets : [],
+  // The legacy list answers `{ configSets }` in one body; the writes answer the one set.
+  authedJson.mockImplementation(async (url: string) =>
+    url === "/api/processing/admin/config-sets"
+      ? { configSets: sets.map(legacySet) }
+      : legacySet(sets[0]!),
   );
-  authedJson.mockResolvedValue({});
   authedRequest.mockResolvedValue(undefined);
 });
 afterEach(cleanup);
@@ -95,7 +110,7 @@ describe("ProcessingConfigsPane", () => {
     await select("Local llama");
     fireEvent.click(screen.getByRole("button", { name: /make default/i }));
     await waitFor(() =>
-      expect(authedJson).toHaveBeenCalledWith("/api/v1/processing/config_sets/cs-1/make_default", {
+      expect(authedJson).toHaveBeenCalledWith("/api/processing/admin/config-sets/cs-1/default", {
         method: "POST",
       }),
     );
@@ -103,8 +118,8 @@ describe("ProcessingConfigsPane", () => {
 
   it("shows the server's message when Make default is refused", async () => {
     authedJson.mockImplementation(async (url: string) => {
-      if (url.endsWith("/make_default")) throw new Error("Config set is not usable as default");
-      return {};
+      if (url.endsWith("/default")) throw new Error("Config set is not usable as default");
+      return { configSets: sets.map(legacySet) };
     });
     mount();
     await select("Local llama");
@@ -114,10 +129,11 @@ describe("ProcessingConfigsPane", () => {
 
   it("moves the Default badge after Make default (the list refetches)", async () => {
     authedJson.mockImplementation(async (url: string, init?: { method?: string }) => {
-      if (url.endsWith("/make_default") && init?.method === "POST") {
+      if (url.endsWith("/default") && init?.method === "POST") {
         sets = sets.map((x) => ({ ...x, is_default: x.id === "cs-1" }));
+        return legacySet(sets[0]!);
       }
-      return {};
+      return { configSets: sets.map(legacySet) };
     });
     mount();
     await select("Local llama");
@@ -140,7 +156,7 @@ describe("ProcessingConfigsPane", () => {
     await screen.findByText("Local llama");
     fireEvent.click(screen.getByRole("button", { name: /clear default/i }));
     await waitFor(() =>
-      expect(authedRequest).toHaveBeenCalledWith("/api/v1/processing/config_sets/default", {
+      expect(authedRequest).toHaveBeenCalledWith("/api/processing/admin/config-sets/default", {
         method: "DELETE",
       }),
     );
@@ -156,7 +172,7 @@ describe("ProcessingConfigsPane", () => {
     });
     fireEvent.click(screen.getAllByRole("button", { name: "Delete" }).at(-1)!);
     await waitFor(() =>
-      expect(authedRequest).toHaveBeenCalledWith("/api/v1/processing/config_sets/cs-1", {
+      expect(authedRequest).toHaveBeenCalledWith("/api/processing/admin/config-sets/cs-1", {
         method: "DELETE",
       }),
     );

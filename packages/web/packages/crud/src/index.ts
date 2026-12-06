@@ -15,6 +15,9 @@ export { useExitGuardChannel } from './useExitGuardChannel'
 export { CrudDataView } from './CrudDataView'
 export { ApiAffordanceScope } from './ApiAffordanceScope'
 export type { CrudDataViewProps } from './CrudDataView'
+// The data browser's Move action: an admin route, so a site supplies the call.
+export { CrudMoveProvider, useCrudMover } from './CrudMove'
+export type { CrudMover } from './CrudMove'
 export { CrudFieldInput, isJsonColumn } from './CrudFieldInput'
 export type { CrudFieldInputProps } from './CrudFieldInput'
 export {

@@ -2,7 +2,7 @@
 // Authentication split by entry point (admin-workspaces phase 2, criterion 2.3): the console side
 // holds the console's own client and ONLY the sign-in methods linked to it; the hub side holds every
 // other entry point and the providers. The hooks of `@adh-sdk/adh-admin-api/auth-config` are replaced, as in
-// AuthenticationPane.config.test.tsx, and the per-client detail read (`authedJson`) answers from
+// AuthenticationPane.config.test.tsx, and the per-client detail read (`getClient`) answers from
 // `state.links`, so each test states its own clients, providers and links.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -11,7 +11,7 @@ import type { AuthSide } from "@adh-sdk/adh-admin-api/auth-config";
 
 type ReadName = "clients" | "providers" | "methods" | "detail";
 
-const { state, authedJson, mutations } = vi.hoisted(() => {
+const { state, getClient, mutations } = vi.hoisted(() => {
   const write = () => vi.fn(async (_input: unknown) => ({}));
   return {
     state: {
@@ -23,7 +23,7 @@ const { state, authedJson, mutations } = vi.hoisted(() => {
       /** The one read that fails, if any. */
       failing: null as "clients" | "providers" | "methods" | "detail" | null,
     },
-    authedJson: vi.fn(),
+    getClient: vi.fn(),
     mutations: {
       createClient: write(),
       updateClient: write(),
@@ -39,7 +39,6 @@ const { state, authedJson, mutations } = vi.hoisted(() => {
 });
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
-vi.mock("@adh-sdk/auth/client", () => ({ authedJson }));
 vi.mock("@adh-sdk/adh-admin-api/auth-config", () => {
   const read = (name: "clients" | "providers" | "methods", data: unknown) =>
     state.failing === name
@@ -48,6 +47,7 @@ vi.mock("@adh-sdk/adh-admin-api/auth-config", () => {
   const mutation = (mutateAsync: unknown) => () => ({ mutateAsync, isPending: false });
   return {
     ADMIN_CONSOLE_CLIENT_SLUG: "admin",
+    getClient,
     useProviders: () => read("providers", state.providers),
     useClients: () => read("clients", state.clients),
     useProviderTemplates: () => ({ data: { templates: {} }, isLoading: false, error: null }),
@@ -66,7 +66,6 @@ vi.mock("@adh-sdk/adh-admin-api/auth-config", () => {
 
 import { AuthenticationPane } from "./AuthenticationPane";
 
-const DETAIL_URL = "/api/v1/oauth/clients/";
 const CORE = { subject_field: "sub", email_field: "email", name_field: "name", avatar_field: "picture" };
 
 function client(slug: string, name: string, origin: string, extra: Record<string, unknown> = {}) {
@@ -122,11 +121,7 @@ async function mountLoaded(side: AuthSide): Promise<void> {
 
 /** The slugs of the clients whose detail the pane asked for. */
 function detailsRead(): string[] {
-  return authedJson.mock.calls
-    .map(([url]) => String(url))
-    .filter((url) => url.startsWith(DETAIL_URL))
-    .map((url) => url.slice(DETAIL_URL.length))
-    .sort();
+  return getClient.mock.calls.map(([slug]) => String(slug)).sort();
 }
 
 const METHOD_LIST = "Sign-in methods enabled for this console";
@@ -231,9 +226,8 @@ beforeEach(() => {
   ];
   state.links = { admin: ["github"], adh: [], partner: ["google"] };
   state.failing = null;
-  authedJson.mockImplementation(async (url: string) => {
+  getClient.mockImplementation(async (slug: string) => {
     if (state.failing === "detail") throw new Error("boom");
-    const slug = url.slice(DETAIL_URL.length);
     return { providers: (state.links[slug] ?? []).map((s) => ({ slug: s })) };
   });
 });

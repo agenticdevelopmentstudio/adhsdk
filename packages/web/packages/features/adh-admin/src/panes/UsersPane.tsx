@@ -3,18 +3,17 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { Trash2, UserPlus } from "lucide-react";
 import {
+  listIdentifiers,
   useAdminUsers,
   useDeleteUser,
   useRevokeRole,
   type AdminUserSummary,
-  type RdidMapping,
 } from "@adh-sdk/adh-admin-api/admin";
 import {
   useAddToEcosystem,
   useRemoveFromEcosystem,
   type UserEcosystem,
 } from "@adh-sdk/adh-admin-api/memberships";
-import { listV1Page, withV1Query } from "@adh-sdk/auth/client";
 import { Badge } from "@adh-sdk/ui/components/badge";
 import { Button } from "@adh-sdk/ui/components/button";
 import { OptionMenu } from "@adh-sdk/ui/components/option-menu";
@@ -245,16 +244,9 @@ export function UsersPane({ help }: { help?: ReactNode } = {}) {
     () => selected.map((user) => ({ id: user.id, label: labelOf(user) })),
     [selected],
   );
-  const searchEcosystems = async (query: string, signal: AbortSignal): Promise<RdidOption[]> => {
-    // One page is the whole picker: it shows the first 20 matches and the operator narrows with `q`.
-    const url = withV1Query("/api/v1/identifiers", { q: query, entity_type: "ecosystem", limit: 20 });
-    const page = await listV1Page<{ rdid: string; entity_type: string; entity_id: string }>(url, {
-      signal,
-    });
-    return page.data.map(
-      (r): RdidMapping => ({ rdid: r.rdid, entityType: r.entity_type, entityId: r.entity_id }),
-    );
-  };
+  // One request is the whole picker: the first 20 matches, narrowed with `q`.
+  const searchEcosystems = (query: string, signal: AbortSignal): Promise<RdidOption[]> =>
+    listIdentifiers({ q: query, entityType: "ecosystem", limit: 20 }, signal);
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">

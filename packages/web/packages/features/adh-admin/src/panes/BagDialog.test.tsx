@@ -577,11 +577,17 @@ describe("BagDialog — a write goes to the mounting pane's store", () => {
 
   // Case 2.2.13
   it("creating in the system store posts to the system route and never the ecosystem client", async () => {
-    authedJson.mockResolvedValue({ key: "new_bag", value: 42, description: "", created: 1790812800, updated: 1790812800 });
+    authedJson.mockResolvedValue({
+      key: "new_bag",
+      value: 42,
+      description: "",
+      createdAt: "2026-09-01T00:00:00.000Z",
+      updatedAt: "2026-09-01T00:00:00.000Z",
+    });
     createIn("system");
     await waitFor(() => expect(authedJson).toHaveBeenCalledTimes(1));
-    // The whole body: no `ecosystem`, so the route writes `system.server_bag`.
-    expect(authedJson).toHaveBeenCalledWith("/api/v1/server_bag", {
+    // The whole body, on the admin document's system route, which writes `system.server_bag`.
+    expect(authedJson).toHaveBeenCalledWith("/api/system/server-bag", {
       method: "POST",
       body: JSON.stringify({ key: "new_bag", value: 42 }),
     });

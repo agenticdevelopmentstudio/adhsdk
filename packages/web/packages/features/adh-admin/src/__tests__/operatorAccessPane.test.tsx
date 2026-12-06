@@ -11,14 +11,11 @@ import {
   waitFor,
 } from "@testing-library/react";
 
-const { listV1Page, listAllV1 } = vi.hoisted(() => ({
-  listV1Page: vi.fn(),
-  listAllV1: vi.fn(),
-}));
+const { authedJson } = vi.hoisted(() => ({ authedJson: vi.fn() }));
+// Only the network is replaced; `withV1Query` stays real so the query the client builds is read.
 vi.mock("@adh-sdk/auth/client", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@adh-sdk/auth/client")>()),
-  listV1Page,
-  listAllV1,
+  authedJson,
 }));
 
 import { OperatorAccessPane } from "../panes/OperatorAccessPane";
@@ -27,45 +24,44 @@ const OP = "11111111-1111-4111-8111-111111111111";
 const OP2 = "33333333-3333-4333-8333-333333333333";
 const ECO = "22222222-2222-4222-8222-222222222222";
 
+const OPERATORS_URL = "/api/auth/capabilities/operators";
+const ACCESS_PATH = "/api/system/operator-access";
+
+// A row as the legacy operator-access route answers it: camelCase.
 const row = {
   id: "row-1",
-  object: "system.operator_access",
   at: "2026-11-21 10:00:00.123+00",
-  operator_account_id: OP,
-  token_id: null,
+  operatorAccountId: OP,
+  tokenId: null,
   method: "POST",
   path: "/v1/ecosystems/abc/members",
   route: "/v1/ecosystems/:id/members",
-  target_ecosystem_id: ECO,
-  request_id: "req-abcdef1234",
+  targetEcosystemId: ECO,
+  requestId: "req-abcdef1234",
   ip: null,
-  user_agent: null,
+  userAgent: null,
 };
 
+let accessPage: { items: unknown[]; hasMore: boolean };
+let operatorsFail = false;
+
 beforeEach(() => {
-  listV1Page.mockReset();
-  listV1Page.mockResolvedValue({ data: [row], hasMore: false });
-  listAllV1.mockReset();
-  listAllV1.mockImplementation(async (url: string) =>
-    url === "/api/v1/auth/capabilities/operators"
-      ? [
-          {
-            id: OP,
-            email: "root@example.com",
-            name: "Root",
-            created: 1790812800,
-            holds_admin: true,
-          },
-          {
-            id: OP2,
-            email: "second@example.com",
-            name: "Second",
-            created: 1790812800,
-            holds_admin: false,
-          },
-        ]
-      : [],
-  );
+  accessPage = { items: [row], hasMore: false };
+  operatorsFail = false;
+  authedJson.mockReset();
+  authedJson.mockImplementation(async (url: string) => {
+    if (url === OPERATORS_URL) {
+      if (operatorsFail) throw new Error("boom");
+      return {
+        operators: [
+          { id: OP, email: "root@example.com", name: "Root", createdAt: "2026-11-01T00:00:00.000Z", holdsAdmin: true },
+          { id: OP2, email: "second@example.com", name: "Second", createdAt: "2026-11-01T00:00:00.000Z", holdsAdmin: false },
+        ],
+      };
+    }
+    if (url.startsWith(ACCESS_PATH)) return accessPage;
+    return {};
+  });
 });
 afterEach(cleanup);
 
@@ -80,8 +76,12 @@ function mount() {
   );
 }
 
+/** The URLs of the log reads so far (the operator list shares authedJson). */
+const accessCalls = () =>
+  authedJson.mock.calls.filter((c) => String(c[0]).startsWith(ACCESS_PATH));
+
 function lastQuery(): URLSearchParams {
-  const url = String(listV1Page.mock.calls.at(-1)?.[0]);
+  const url = String(accessCalls().at(-1)?.[0]);
   return new URLSearchParams(url.slice(url.indexOf("?") + 1));
 }
 
@@ -109,7 +109,7 @@ describe("OperatorAccessPane", () => {
     expect(lastQuery().has("operator_account_id")).toBe(false);
 
     await screen.findByRole("option", { name: "second@example.com" });
-    const before = listV1Page.mock.calls.length;
+    const before = accessCalls().length;
     fireEvent.change(screen.getByLabelText("Operator"), {
       target: { value: OP2 },
     });
@@ -118,7 +118,7 @@ describe("OperatorAccessPane", () => {
     });
     // Editing alone asks for nothing new: the window is keyed on the applied filters.
     await new Promise((r) => setTimeout(r, 20));
-    expect(listV1Page.mock.calls.length).toBe(before);
+    expect(accessCalls().length).toBe(before);
 
     fireEvent.click(screen.getByRole("button", { name: "Apply filters" }));
     await waitFor(() =>
@@ -136,7 +136,7 @@ describe("OperatorAccessPane", () => {
 
   it("at the gateway's 200-row cap, says to narrow rather than calling it the whole log", async () => {
     const rows = Array.from({ length: 200 }, (_, i) => ({ ...row, id: `row-${i}` }));
-    listV1Page.mockResolvedValue({ data: rows, hasMore: true });
+    accessPage = { items: rows, hasMore: true };
     mount();
     await screen.findAllByText("POST /v1/ecosystems/abc/members");
     const caption = await screen.findByText(/200 entries/);
@@ -147,10 +147,10 @@ describe("OperatorAccessPane", () => {
 
   it("offers a former operator seen in the rows as a filter", async () => {
     const FORMER = "44444444-4444-4444-8444-444444444444";
-    listV1Page.mockResolvedValue({
-      data: [row, { ...row, id: "row-2", operator_account_id: FORMER }],
+    accessPage = {
+      items: [row, { ...row, id: "row-2", operatorAccountId: FORMER }],
       hasMore: false,
-    });
+    };
     mount();
     await screen.findByRole("option", { name: "second@example.com" });
     const option = await screen.findByRole("option", {
@@ -180,7 +180,7 @@ describe("OperatorAccessPane", () => {
   });
 
   it("says so when the operator list fails to load", async () => {
-    listAllV1.mockRejectedValue(new Error("boom"));
+    operatorsFail = true;
     mount();
     await screen.findByText("POST /v1/ecosystems/abc/members");
     expect(
@@ -191,10 +191,10 @@ describe("OperatorAccessPane", () => {
   it("re-reads the log when the filters in force are applied again", async () => {
     mount();
     await screen.findByText("POST /v1/ecosystems/abc/members");
-    const before = listV1Page.mock.calls.length;
+    const before = accessCalls().length;
     fireEvent.click(screen.getByRole("button", { name: "Apply filters" }));
     await waitFor(() =>
-      expect(listV1Page.mock.calls.length).toBeGreaterThan(before),
+      expect(accessCalls().length).toBeGreaterThan(before),
     );
     expect(lastQuery().has("operator_account_id")).toBe(false);
   });
@@ -202,7 +202,7 @@ describe("OperatorAccessPane", () => {
   it("refuses a partial ecosystem id beside the field, keeping the list", async () => {
     mount();
     await screen.findByText("POST /v1/ecosystems/abc/members");
-    const before = listV1Page.mock.calls.length;
+    const before = accessCalls().length;
     fireEvent.change(screen.getByLabelText("Ecosystem id"), {
       target: { value: "22222222" },
     });
@@ -214,14 +214,14 @@ describe("OperatorAccessPane", () => {
       screen.getByLabelText("Ecosystem id").getAttribute("aria-invalid"),
     ).toBe("true");
     await new Promise((r) => setTimeout(r, 20));
-    expect(listV1Page.mock.calls.length).toBe(before);
+    expect(accessCalls().length).toBe(before);
     expect(screen.getByText("POST /v1/ecosystems/abc/members")).toBeTruthy();
   });
 
   it("refuses a From at or after To", async () => {
     mount();
     await screen.findByText("POST /v1/ecosystems/abc/members");
-    const before = listV1Page.mock.calls.length;
+    const before = accessCalls().length;
     fireEvent.change(screen.getByLabelText("From"), {
       target: { value: "2026-11-21T10:00" },
     });
@@ -233,7 +233,7 @@ describe("OperatorAccessPane", () => {
       "From must be earlier than To.",
     );
     await new Promise((r) => setTimeout(r, 20));
-    expect(listV1Page.mock.calls.length).toBe(before);
+    expect(accessCalls().length).toBe(before);
   });
 
   it("sends a time range as ISO text", async () => {

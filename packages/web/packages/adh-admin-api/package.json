@@ -75,6 +75,16 @@
       "development": "./src/windowed.ts",
       "import": "./dist/windowed.js"
     },
+    "./support": {
+      "types": "./dist/support.d.ts",
+      "development": "./src/support.ts",
+      "import": "./dist/support.js"
+    },
+    "./move": {
+      "types": "./dist/move.d.ts",
+      "development": "./src/move.ts",
+      "import": "./dist/move.js"
+    },
     "./client-slug": {
       "types": "./dist/client-slug.d.ts",
       "development": "./src/client-slug.ts",

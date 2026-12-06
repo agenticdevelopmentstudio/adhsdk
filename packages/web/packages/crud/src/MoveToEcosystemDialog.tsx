@@ -3,9 +3,10 @@
 import { useEffect, useState } from 'react'
 import { AlertModal } from '@adh-sdk/ui/components/alert-modal'
 import { Select } from '@adh-sdk/ui/components/select'
-import { authedJson, listAllV1 } from '@adh-sdk/auth/client'
+import { listAllV1 } from '@adh-sdk/auth/client'
 import { errorMessage } from '@adh-sdk/ui/lib/errors'
 import { ErrorText } from '@adh-sdk/ui/components/error-text'
+import type { CrudMover } from './CrudMove'
 import type { CrudTableMeta } from './types'
 
 /** Minimal shape of GET /api/v1/ecosystems — the manageable set the admin can move into. */
@@ -14,24 +15,25 @@ interface EcoOption {
   name: string
   is_default?: boolean
 }
-interface MoveResult {
-  moved: Record<string, number>
-}
 
 /**
  * Confirm-and-move dialog for the All-Data browser's "Move to ecosystem…" action. Picks a
  * destination ecosystem, optionally previews what moves (the backend's `dry_run`, which for
  * aggregate roots like a persona reports its child rows too), then relocates every selected row
- * via POST /api/v1/ecosystems/move. Admin-only server-side; the caller gates the action's visibility.
+ * through `mover`, the site's call to the backend's admin move route (see `CrudMove.tsx`). The
+ * caller gates the action's visibility.
  */
 export function MoveToEcosystemDialog({
   meta,
+  mover,
   rowIds,
   open,
   onClose,
   onMoved,
 }: {
   meta: CrudTableMeta
+  /** Moves (or dry-runs) one row; the site's admin call, from `useCrudMover()`. */
+  mover: CrudMover
   /** The raw primary-key values of the selected rows (a uuid, or an rdid for rdid tables). */
   rowIds: string[]
   open: boolean
@@ -68,11 +70,7 @@ export function MoveToEcosystemDialog({
   async function run(dryRun: boolean): Promise<Record<string, number>> {
     const total: Record<string, number> = {}
     for (const id of rowIds) {
-      const res = await authedJson<MoveResult>('/api/v1/ecosystems/move', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ schema: meta.schema, table: meta.table, id, target, dry_run: dryRun }),
-      })
+      const res = await mover({ schema: meta.schema, table: meta.table, id, target, dryRun })
       for (const [k, v] of Object.entries(res.moved)) total[k] = (total[k] ?? 0) + v
     }
     return total

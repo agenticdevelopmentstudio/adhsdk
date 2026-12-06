@@ -1,12 +1,13 @@
 "use client";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { authedJson, authedRequest, listAllV1, withV1Query } from "./http";
+import { authedJson, authedRequest } from "./http";
 import { listIdentifiers } from "./admin";
+import type { AdminRequestBody, AdminSuccessBody } from "./types";
 
 /**
- * /v1/customer_memberships — which ecosystems a person is a customer of, and the two admin actions
- * that change it.
+ * The legacy admin route `/customer/memberships` — which ecosystems a person is a customer of, and
+ * the two admin actions that change it.
  *
  * A person is not one row: `customer.customers` is per-ecosystem, and the same human has one row
  * per ecosystem joined by email (the backend route's header states the rule). So the Users page's
@@ -32,12 +33,20 @@ export interface UserEcosystem {
   isHub: boolean;
 }
 
-/** One row of `GET /v1/customer_memberships`. */
-interface MembershipRow {
-  user_id: string;
-  customer_id: string;
-  ecosystem_id: string;
+/** One row of `GET /customer/memberships`, as the admin document gives it (a bare array). */
+type MembershipRow = AdminSuccessBody<"/customer/memberships", "get">[number];
+
+/** A membership row with every field present; a row missing one cannot be placed and is dropped. */
+interface CompleteMembershipRow {
+  userId: string;
+  customerId: string;
+  ecosystemId: string;
 }
+
+const isComplete = (r: MembershipRow): r is CompleteMembershipRow =>
+  typeof r.userId === "string" &&
+  typeof r.customerId === "string" &&
+  typeof r.ecosystemId === "string";
 
 /** Ecosystem zero — see `HUB_ECOSYSTEM_ID` in admin.ts and backend lib/ecosystem.ts. */
 const HUB_ECOSYSTEM_ID = "00000000-0000-4000-8000-00000000a001";
@@ -57,32 +66,32 @@ const CHUNK = 200;
  * page down for a column.
  */
 export async function fetchMemberships(userIds: string[]): Promise<Map<string, UserEcosystem[]>> {
-  const rows: MembershipRow[] = [];
+  const rows: CompleteMembershipRow[] = [];
   for (let i = 0; i < userIds.length; i += CHUNK) {
     const ids = userIds.slice(i, i + CHUNK).join(",");
     try {
-      rows.push(
-        ...(await listAllV1<MembershipRow>(
-          withV1Query("/api/v1/customer_memberships", { user_ids: ids }),
-        )),
+      // The legacy route answers the whole set for these ids in one bare array: no paging.
+      const chunk = await authedJson<AdminSuccessBody<"/customer/memberships", "get">>(
+        `/api/customer/memberships?userIds=${encodeURIComponent(ids)}`,
       );
+      rows.push(...chunk.filter(isComplete));
     } catch (err) {
       console.warn("admin users: membership lookup failed for a chunk of users", err);
     }
   }
 
-  const rdidByEcosystem = await fetchEcosystemRdids([...new Set(rows.map((r) => r.ecosystem_id))]);
+  const rdidByEcosystem = await fetchEcosystemRdids([...new Set(rows.map((r) => r.ecosystemId))]);
   const out = new Map<string, UserEcosystem[]>();
   for (const row of rows) {
     const entry: UserEcosystem = {
-      customerId: row.customer_id,
-      ecosystemId: row.ecosystem_id,
-      rdid: rdidByEcosystem.get(row.ecosystem_id) ?? null,
-      isHub: row.ecosystem_id === HUB_ECOSYSTEM_ID,
+      customerId: row.customerId,
+      ecosystemId: row.ecosystemId,
+      rdid: rdidByEcosystem.get(row.ecosystemId) ?? null,
+      isHub: row.ecosystemId === HUB_ECOSYSTEM_ID,
     };
-    const list = out.get(row.user_id);
+    const list = out.get(row.userId);
     if (list) list.push(entry);
-    else out.set(row.user_id, [entry]);
+    else out.set(row.userId, [entry]);
   }
   // The hub account first, then the rest by address: the chip an operator is looking for is the
   // one that is NOT the hub, and a stable order stops the cell reshuffling between refetches.
@@ -120,16 +129,25 @@ async function fetchEcosystemRdids(ecosystemIds: string[]): Promise<Map<string, 
 export function useAddToEcosystem() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (input: { userId: string; ecosystemId: string }) =>
-      authedJson<{
-        user_id: string;
-        customer_id: string;
-        ecosystem_id: string;
-        created: boolean;
-      }>("/api/v1/customer_memberships", {
-        method: "POST",
-        body: JSON.stringify({ user_id: input.userId, ecosystem_id: input.ecosystemId }),
-      }),
+    mutationFn: async (input: {
+      userId: string;
+      ecosystemId: string;
+    }): Promise<{ user_id: string; customer_id: string; ecosystem_id: string; created: boolean }> => {
+      const body: AdminRequestBody<"/customer/memberships", "post"> = {
+        userId: input.userId,
+        ecosystemId: input.ecosystemId,
+      };
+      const row = await authedJson<AdminSuccessBody<"/customer/memberships", "post">>(
+        "/api/customer/memberships",
+        { method: "POST", body: JSON.stringify(body) },
+      );
+      return {
+        user_id: row.userId ?? input.userId,
+        customer_id: row.customerId ?? "",
+        ecosystem_id: row.ecosystemId ?? input.ecosystemId,
+        created: row.created ?? false,
+      };
+    },
     onSuccess: () => qc.invalidateQueries({ queryKey: ["admin", "users"] }),
   });
 }
@@ -139,9 +157,51 @@ export function useRemoveFromEcosystem() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (customerId: string) =>
-      authedRequest(`/api/v1/customer_memberships/${encodeURIComponent(customerId)}`, {
+      authedRequest(`/api/customer/memberships/${encodeURIComponent(customerId)}`, {
         method: "DELETE",
       }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["admin", "users"] }),
+  });
+}
+
+/** One thing that would collide if a user moved (the backend's customer-transfer conflict). */
+export interface TransferConflict {
+  userId: string;
+  constraint: string;
+  detail: string;
+}
+
+type TransferPreviewBody = AdminSuccessBody<"/customer/transfer/preview", "get">;
+type TransferRequest = AdminRequestBody<"/customer/transfer", "post">;
+type TransferBody = AdminSuccessBody<"/customer/transfer", "post">;
+
+/**
+ * What moving `userIds` to `target` would collide with, asked before any of them moves: the legacy
+ * `GET /customer/transfer/preview`, the whole selection in one call. The document marks each
+ * conflict field optional; an absent one reads as "".
+ */
+export async function previewCustomerTransfer(
+  userIds: string[],
+  target: string,
+): Promise<TransferConflict[]> {
+  const params = new URLSearchParams({ userIds: userIds.join(","), target });
+  const body = await authedJson<TransferPreviewBody>(`/api/customer/transfer/preview?${params}`);
+  return (body.conflicts ?? []).map((c) => ({
+    userId: c.userId ?? "",
+    constraint: c.constraint ?? "",
+    detail: c.detail ?? "",
+  }));
+}
+
+/**
+ * Moves ONE user to `target`, in its own server transaction: the legacy `POST /customer/transfer`.
+ * A batch runs these one at a time (adh-admin's `useBatchRun`), never together.
+ */
+export function transferCustomer(userId: string, target: string): Promise<TransferBody> {
+  const body: TransferRequest = { userId, target };
+  return authedJson<TransferBody>("/api/customer/transfer", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
   });
 }

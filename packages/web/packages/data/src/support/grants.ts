@@ -1,6 +1,6 @@
 "use client";
 
-// Consented support access (phase 7): the four clients and their hooks. The backend owns every
+// Consented support access (phase 7): three of its four clients and their hooks. The backend owns every
 // rule (who may ask, how long a grant runs, what the viewer reads, what the log records); this
 // file builds requests, maps rows and wraps each call in a React Query hook.
 //
@@ -11,17 +11,17 @@
 //   product admin   /api/v1/support/grants?ecosystem=                            list, request (POST)
 //                   /api/v1/support/grants/{id}/revoke?ecosystem=                POST
 //                   /api/v1/support/grants/{id}/data/{schema}/{table}[/{row_id}] the viewer (GET only)
-//   operator        /api/v1/system/support_grants?status=&consent=&cursor=       list, request (POST)
-//                   /api/v1/system/support_grants/break_glass                    POST
-//                   /api/v1/system/support_grants/{id}/revoke                    POST
-//                   /api/v1/system/support_access?grant_id=&cursor=              the read log
 //   emailed link    /api/v1/public/support/grants/{id}?token=                    no session
 //                   /api/v1/public/support/grants/{id}/deny|revoke|approve/code|approve   POST
+//
+// The operator's side (list, request, break the glass, revoke, the read log) calls admin routes,
+// so it lives in @adh-sdk/adh-admin-api's `./support`, which builds on this module's types,
+// `accessPage` and `SUPPORT_PAGE_SIZE`. This package holds no admin route.
 //
 // The log pages by the legacy `cursor` (the last read's id), which the gateway passes through;
 // the viewer's table pages by `starting_after`. Neither client pages by itself.
 //
-// Not the operator-access log in @adh-sdk/adh-admin (`/v1/system/operator_access`): that one
+// Not the operator-access log in @adh-sdk/adh-admin-api (`/system/operator-access`): that one
 // records an operator's own actions across ecosystems; this one records reads under a grant.
 
 import {
@@ -38,13 +38,11 @@ import { publicJson } from "@adh-sdk/auth/client";
 import { authedJson, authedRequest, httpStatus, listAllV1, listV1Page, withV1Query } from "../http";
 import { enc } from "../client-helpers";
 import {
-  toSupportAccessRow,
   toSupportAdminGrant,
   toSupportGrant,
   toSupportRead,
   type SupportAccess,
   type SupportAccessPage,
-  type SupportAccessRowWire,
   type SupportAdminGrant,
   type SupportGrant,
   type SupportGrantStatus,
@@ -316,7 +314,9 @@ export function isStepUpRequired(err: unknown): boolean {
 
 const sidePath = (side: SupportSide) => `/api/v1/${side}/support`;
 
-const accessPage = (rows: SupportAccess[], hasMore: boolean): SupportAccessPage => ({
+/** A page of the read log from one fetched page: the next cursor is the last read's id while
+ *  `hasMore`. Exported for adh-admin-api's operator log (`@adh-sdk/adh-admin-api/support`). */
+export const accessPage = (rows: SupportAccess[], hasMore: boolean): SupportAccessPage => ({
   items: rows,
   nextCursor: hasMore && rows.length > 0 ? rows[rows.length - 1]!.id : null,
 });
@@ -431,103 +431,6 @@ export const supportAdminApi = {
   },
 };
 
-// ── An operator ───────────────────────────────────────────────────────────────
-
-const SYSTEM_GRANTS_PATH = "/api/v1/system/support_grants";
-const SYSTEM_ACCESS_PATH = "/api/v1/system/support_access";
-
-export interface OperatorGrantFilters {
-  status?: SupportGrantStatus;
-  consent?: "customer" | "break_glass";
-  cursor?: string;
-}
-
-export interface OperatorGrantPage {
-  items: SupportAdminGrant[];
-  nextCursor: string | null;
-}
-
-export interface OperatorGrantRequest {
-  targetKind: "customer" | "account";
-  targetId: string;
-  /** Required for a customer; a hub user's grant names no product. */
-  ecosystemId?: string;
-  reason: string;
-  hours?: number;
-}
-
-export interface BreakGlassRequest extends OperatorGrantRequest {
-  /** At least 40 characters; the pane checks, the backend refuses a shorter one. */
-  attestation: string;
-  /** The case or ticket reference. */
-  attestationRef: string;
-}
-
-export interface OperatorSupportAccessFilters {
-  grantId: string;
-  cursor?: string;
-}
-
-const operatorBody = (b: OperatorGrantRequest) => ({
-  target_kind: b.targetKind,
-  target_id: b.targetId,
-  ecosystem_id: b.ecosystemId,
-  reason: b.reason,
-  hours: b.hours,
-});
-
-export const operatorSupportApi = {
-  async list(filters: OperatorGrantFilters = {}): Promise<OperatorGrantPage> {
-    const { data, hasMore } = await listV1Page<SupportGrantWire>(
-      withV1Query(SYSTEM_GRANTS_PATH, {
-        status: filters.status || undefined,
-        consent: filters.consent || undefined,
-        cursor: filters.cursor || undefined,
-        limit: SUPPORT_PAGE_SIZE,
-      }),
-    );
-    const items = data.map(toSupportAdminGrant);
-    return { items, nextCursor: hasMore && items.length > 0 ? items[items.length - 1]!.id : null };
-  },
-
-  async request(body: OperatorGrantRequest): Promise<SupportAdminGrant> {
-    const w = await authedJson<SupportGrantWire>(SYSTEM_GRANTS_PATH, {
-      method: "POST",
-      body: JSON.stringify(operatorBody(body)),
-    });
-    return toSupportAdminGrant(w);
-  },
-
-  /** A grant with no consent, for an emergency: 1 to 4 hours, an attestation and a reference. */
-  async breakGlass(body: BreakGlassRequest): Promise<SupportAdminGrant> {
-    const w = await authedJson<SupportGrantWire>(`${SYSTEM_GRANTS_PATH}/break_glass`, {
-      method: "POST",
-      body: JSON.stringify({
-        ...operatorBody(body),
-        attestation: body.attestation,
-        attestation_ref: body.attestationRef,
-      }),
-    });
-    return toSupportAdminGrant(w);
-  },
-
-  async revoke(id: string): Promise<void> {
-    await authedRequest(`${SYSTEM_GRANTS_PATH}/${enc(id)}/revoke`, { method: "POST" });
-  },
-
-  /** One page of one grant's read log, newest first. */
-  async access(filters: OperatorSupportAccessFilters): Promise<SupportAccessPage> {
-    const { data, hasMore } = await listV1Page<SupportAccessRowWire>(
-      withV1Query(SYSTEM_ACCESS_PATH, {
-        grant_id: filters.grantId,
-        cursor: filters.cursor || undefined,
-        limit: SUPPORT_PAGE_SIZE,
-      }),
-    );
-    return accessPage(data.map(toSupportAccessRow), hasMore);
-  },
-};
-
 // ── The emailed link: no session, the token alone ────────────────────────────
 
 const PUBLIC_PATH = "/api/v1/public/support/grants";
@@ -577,7 +480,6 @@ export const SUPPORT_GRANTS_KEY = (side: SupportSide) => ["support", side, "gran
 export const SUPPORT_ACCESS_KEY = (side: SupportSide, grantId?: string | null) =>
   ["support", side, "access", grantId ?? ""] as const;
 export const SUPPORT_ADMIN_KEY = (ecosystemId: string) => ["support", "admin", ecosystemId] as const;
-export const SUPPORT_OPERATOR_KEY = ["support", "operator"] as const;
 
 /** The caller's grants. `retry` stops at a 404: the switch is off, and asking again won't help. */
 export function useSupportGrants(side: SupportSide | null | undefined): UseQueryResult<SupportGrant[], Error> {
@@ -667,44 +569,6 @@ export function useSupportData(
     retry: false,
   });
 }
-
-export function useOperatorSupportGrants(
-  filters: OperatorGrantFilters = {},
-): UseQueryResult<OperatorGrantPage, Error> {
-  return useQuery({
-    queryKey: [...SUPPORT_OPERATOR_KEY, "grants", filters.status ?? "", filters.consent ?? "", filters.cursor ?? ""],
-    queryFn: () => operatorSupportApi.list(filters),
-  });
-}
-
-export function useOperatorSupportAccess(
-  filters: Partial<OperatorSupportAccessFilters>,
-): UseQueryResult<SupportAccessPage, Error> {
-  return useQuery({
-    queryKey: [...SUPPORT_OPERATOR_KEY, "access", filters.grantId ?? "", filters.cursor ?? ""],
-    queryFn: () => operatorSupportApi.access(filters as OperatorSupportAccessFilters),
-    enabled: Boolean(filters.grantId),
-  });
-}
-
-function useOperatorMutation<V, R>(fn: (v: V) => Promise<R>): UseMutationResult<R, Error, V> {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: fn,
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: SUPPORT_OPERATOR_KEY });
-    },
-  });
-}
-
-export const useOperatorRequestGrant = (): UseMutationResult<SupportAdminGrant, Error, OperatorGrantRequest> =>
-  useOperatorMutation((body: OperatorGrantRequest) => operatorSupportApi.request(body));
-
-export const useOperatorRevokeGrant = (): UseMutationResult<void, Error, string> =>
-  useOperatorMutation((id: string) => operatorSupportApi.revoke(id));
-
-export const useBreakGlass = (): UseMutationResult<SupportAdminGrant, Error, BreakGlassRequest> =>
-  useOperatorMutation((body: BreakGlassRequest) => operatorSupportApi.breakGlass(body));
 
 /** The emailed link's grant. Disabled until both the id and the token are there. */
 export function usePublicSupportGrant(

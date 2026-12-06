@@ -46,11 +46,11 @@ import {
   useUnlinkProvider,
   useAuthMethods,
   useUpdateAuthMethod,
+  getClient,
   type AuthSide,
   type ClientShowResponse,
   type ProviderTemplate,
 } from "@adh-sdk/adh-admin-api/auth-config";
-import { authedJson } from "@adh-sdk/auth/client";
 import { reportUnexpectedAuthError } from "@adh-sdk/auth";
 
 function SecretInput({
@@ -283,8 +283,7 @@ export function AuthenticationPane({
   const clientDetailsQueries = useQueries({
     queries: detailSlugs.map((slug) => ({
       queryKey: ["admin", "oauth", "clients", slug],
-      queryFn: () =>
-        authedJson<ClientShowResponse>(`/api/v1/oauth/clients/${slug}`),
+      queryFn: (): Promise<ClientShowResponse> => getClient(slug),
     })),
   });
 
