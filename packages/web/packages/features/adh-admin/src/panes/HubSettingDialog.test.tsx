@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { AuthHttpError } from "@adh-sdk/auth/client";
-import type { HubSetting } from "../api/hub-settings";
+import type { HubSetting } from "@adh-sdk/adh-admin-api/hub-settings";
 
 // HubSettingDialog calls useUpdateHubSetting()/useResetHubSetting() itself — mock the API-hook
 // module boundary so mutateAsync is a spy, with no network and no react-query provider. The pane
@@ -11,7 +11,7 @@ const { updateAsync, resetAsync } = vi.hoisted(() => ({
   updateAsync: vi.fn(),
   resetAsync: vi.fn(),
 }));
-vi.mock("../api/hub-settings", () => ({
+vi.mock("@adh-sdk/adh-admin-api/hub-settings", () => ({
   HUB_SETTINGS_KEY: ["admin", "hub-settings"],
   useHubSettings: () => ({ data: [], isLoading: false, error: null, refetch: vi.fn() }),
   useUpdateHubSetting: () => ({ mutateAsync: updateAsync }),

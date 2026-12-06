@@ -8,13 +8,13 @@ import {
   useRevokeRole,
   type AdminUserSummary,
   type RdidMapping,
-} from "../api/admin";
+} from "@adh-sdk/adh-admin-api/admin";
 import {
   useAddToEcosystem,
   useRemoveFromEcosystem,
   type UserEcosystem,
-} from "../api/memberships";
-import { listV1Page, withV1Query } from "../api/http";
+} from "@adh-sdk/adh-admin-api/memberships";
+import { listV1Page, withV1Query } from "@adh-sdk/auth/client";
 import { Badge } from "@adh-sdk/ui/components/badge";
 import { Button } from "@adh-sdk/ui/components/button";
 import { OptionMenu } from "@adh-sdk/ui/components/option-menu";

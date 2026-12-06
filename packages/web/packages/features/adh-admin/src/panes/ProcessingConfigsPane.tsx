@@ -9,7 +9,7 @@ import {
   useDeleteConfigSet,
   useSetDefaultConfigSet,
   type ConfigSet,
-} from "../api/processing";
+} from "@adh-sdk/adh-admin-api/processing";
 import { Button } from "@adh-sdk/ui/components/button";
 import { Badge } from "@adh-sdk/ui/components/badge";
 import { errorMessage } from "@adh-sdk/ui/lib/errors";

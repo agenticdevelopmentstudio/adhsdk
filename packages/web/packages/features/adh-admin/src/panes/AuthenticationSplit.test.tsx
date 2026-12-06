@@ -1,13 +1,13 @@
 // @vitest-environment jsdom
 // Authentication split by entry point (admin-workspaces phase 2, criterion 2.3): the console side
 // holds the console's own client and ONLY the sign-in methods linked to it; the hub side holds every
-// other entry point and the providers. The hooks of `../api/auth-config` are replaced, as in
+// other entry point and the providers. The hooks of `@adh-sdk/adh-admin-api/auth-config` are replaced, as in
 // AuthenticationPane.config.test.tsx, and the per-client detail read (`authedJson`) answers from
 // `state.links`, so each test states its own clients, providers and links.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import type { AuthSide } from "../api/auth-config";
+import type { AuthSide } from "@adh-sdk/adh-admin-api/auth-config";
 
 type ReadName = "clients" | "providers" | "methods" | "detail";
 
@@ -39,8 +39,8 @@ const { state, authedJson, mutations } = vi.hoisted(() => {
 });
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
-vi.mock("../api/http", () => ({ authedJson }));
-vi.mock("../api/auth-config", () => {
+vi.mock("@adh-sdk/auth/client", () => ({ authedJson }));
+vi.mock("@adh-sdk/adh-admin-api/auth-config", () => {
   const read = (name: "clients" | "providers" | "methods", data: unknown) =>
     state.failing === name
       ? { data: undefined, isLoading: false, error: new Error("boom") }

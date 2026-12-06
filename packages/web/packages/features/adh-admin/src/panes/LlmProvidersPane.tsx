@@ -7,7 +7,7 @@ import {
   useProviderTemplateWindow,
   useDeleteProviderTemplate,
   type ProviderTemplate,
-} from "../api/llm-providers";
+} from "@adh-sdk/adh-admin-api/llm-providers";
 import { Button } from "@adh-sdk/ui/components/button";
 import { Badge } from "@adh-sdk/ui/components/badge";
 import { UnsavedChangesGuard } from "@adh-sdk/ui/components/unsaved-changes-guard";

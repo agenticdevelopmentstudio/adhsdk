@@ -19,7 +19,7 @@ import {
   useVerifyProviderTemplate,
   type ProviderTemplate,
   type ProviderTemplateVerifyResult,
-} from "../api/llm-providers";
+} from "@adh-sdk/adh-admin-api/llm-providers";
 
 /** A verify-result model entry is a bare name or an arbitrary object — render
  *  whichever identifying field is present, falling back to the raw JSON. */

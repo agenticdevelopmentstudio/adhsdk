@@ -6,7 +6,7 @@ import { Button } from "@adh-sdk/ui/components/button";
 import { ErrorText } from "@adh-sdk/ui/components/error-text";
 import { Select } from "@adh-sdk/ui/components/select";
 import { errorMessage } from "@adh-sdk/ui/lib/errors";
-import { useNodeLogs, type LogLevel } from "../api/processing";
+import { useNodeLogs, type LogLevel } from "@adh-sdk/adh-admin-api/processing";
 import { formatDateTime } from "../lib/timestamps";
 
 const LEVELS: LogLevel[] = ["debug", "info", "warn", "error"];

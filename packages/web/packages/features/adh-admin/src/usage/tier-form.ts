@@ -1,4 +1,4 @@
-import type { RateLimitTier, UpdateTierBody } from "../api/usage";
+import type { RateLimitTier, UpdateTierBody } from "@adh-sdk/adh-admin-api/usage";
 
 /**
  * The tier editor's gate: what a row's fields are called, how their text parses, and why Save

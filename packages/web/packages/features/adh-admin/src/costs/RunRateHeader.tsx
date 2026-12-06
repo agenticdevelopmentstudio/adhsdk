@@ -6,7 +6,7 @@ import { Button } from "@adh-sdk/ui/components/button";
 import { Alert, AlertTitle, AlertDescription } from "@adh-sdk/ui/components/alert";
 import { errorMessage } from "@adh-sdk/ui/lib/errors";
 import { formatMicros, formatMicrosFloor } from "@adh-sdk/ui/lib/money";
-import type { RunRate } from "../api/insight";
+import type { RunRate } from "@adh-sdk/adh-admin-api/insight";
 
 function Stat({ label, value, title }: { label: string; value: string; title?: string }) {
   return (

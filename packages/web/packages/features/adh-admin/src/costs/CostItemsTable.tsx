@@ -12,7 +12,7 @@ import {
   type EditableListColumn,
   type EditableListFacet,
 } from "../components/editable-list";
-import type { InsightItem } from "../api/insight";
+import type { InsightItem } from "@adh-sdk/adh-admin-api/insight";
 import { SetPriceDialog } from "./SetPriceDialog";
 
 type Source = InsightItem["source"];

@@ -27,7 +27,7 @@ import {
   useUpdateFixedCost,
   type FixedCost,
   type UpdateFixedCostBody,
-} from "../api/insight";
+} from "@adh-sdk/adh-admin-api/insight";
 import { dollarsToMicros, microsToDollars } from "./decimal";
 import { todayUtc } from "./days";
 

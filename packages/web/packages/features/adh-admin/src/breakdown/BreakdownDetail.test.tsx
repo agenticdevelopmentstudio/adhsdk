@@ -2,11 +2,11 @@
 import { describe, it, expect, afterEach, vi } from "vitest";
 import { render, screen, fireEvent, cleanup } from "@testing-library/react";
 import { BreakdownDetail } from "./BreakdownDetail";
-import type { BreakdownDetail as Detail, InsightItem } from "../api/insight";
+import type { BreakdownDetail as Detail, InsightItem } from "@adh-sdk/adh-admin-api/insight";
 
 const useBreakdownDetail = vi.fn();
 
-vi.mock("../api/insight", () => ({
+vi.mock("@adh-sdk/adh-admin-api/insight", () => ({
   useBreakdownDetail: (...args: unknown[]) => useBreakdownDetail(...args),
 }));
 

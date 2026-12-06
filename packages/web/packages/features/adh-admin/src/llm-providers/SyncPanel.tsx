@@ -11,7 +11,7 @@ import {
   CardDescription,
   CardContent,
 } from "@adh-sdk/ui/components/card";
-import { useSyncStatus, useRunSync } from "../api/llm-providers";
+import { useSyncStatus, useRunSync } from "@adh-sdk/adh-admin-api/llm-providers";
 import { formatRelativeTime, finiteCount } from "./sync-format";
 
 /**

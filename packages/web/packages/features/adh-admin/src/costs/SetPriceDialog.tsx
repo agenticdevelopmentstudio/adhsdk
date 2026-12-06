@@ -19,7 +19,7 @@ import {
   type CreateRateBody,
   type InsightItem,
   type UsageRate,
-} from "../api/insight";
+} from "@adh-sdk/adh-admin-api/insight";
 import { todayUtc } from "./days";
 import { PRICE_BASES, shiftDecimal, toMicrosPerUnit, type PriceBasis } from "./decimal";
 

@@ -24,7 +24,7 @@ import {
   type FeatureFlag,
   type FlagScope,
   type UpdateFlagBody,
-} from "../api/admin";
+} from "@adh-sdk/adh-admin-api/admin";
 import {
   duplicateFlagKeyMessage,
   flagFormBlockedReason,
@@ -116,7 +116,7 @@ const SCOPE_COPY: Record<
 /**
  * The query the API button seeds: the read that returns this scope's flags and no others. A
  * function, not a table beside SCOPE_COPY, so the hub id is read when a pane renders rather than
- * when this module loads (FlagDialog's test mocks `../api/admin` down to the hooks it calls).
+ * when this module loads (FlagDialog's test mocks `@adh-sdk/adh-admin-api/admin` down to the hooks it calls).
  */
 function apiQueryOf(scope: FlagScope): Record<string, string> {
   return scope === "hub" ? { ecosystem: HUB_ECOSYSTEM_ID } : { current: "true", scope: "system" };

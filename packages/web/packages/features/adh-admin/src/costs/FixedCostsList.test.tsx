@@ -3,12 +3,12 @@ import { describe, it, expect, afterEach, vi } from "vitest";
 import { render, screen, fireEvent, cleanup, waitFor } from "@testing-library/react";
 import { FixedCostsList } from "./FixedCostsList";
 import { todayUtc } from "./days";
-import type { FixedCost } from "../api/insight";
+import type { FixedCost } from "@adh-sdk/adh-admin-api/insight";
 
 const updateAsync = vi.fn();
 const deleteAsync = vi.fn();
 let rows: FixedCost[] = [];
-vi.mock("../api/insight", () => ({
+vi.mock("@adh-sdk/adh-admin-api/insight", () => ({
   useFixedCosts: () => ({ data: rows, isLoading: false, error: null }),
   useCreateFixedCost: () => ({ mutateAsync: vi.fn() }),
   useUpdateFixedCost: () => ({ mutateAsync: updateAsync }),

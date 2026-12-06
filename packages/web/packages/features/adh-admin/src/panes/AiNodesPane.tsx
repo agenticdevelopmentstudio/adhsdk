@@ -8,7 +8,7 @@ import {
   useProcessingSettings,
   usePutProcessingSettings,
   type ProcessingNode,
-} from "../api/processing";
+} from "@adh-sdk/adh-admin-api/processing";
 import { Badge } from "@adh-sdk/ui/components/badge";
 import { Button } from "@adh-sdk/ui/components/button";
 import { errorMessage } from "@adh-sdk/ui/lib/errors";

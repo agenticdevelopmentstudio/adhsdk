@@ -589,6 +589,21 @@
       "holds": "@adh-sdk/adh. Family site chrome \u2014 header, footer, legal, themes, debug."
     },
     {
+      "name": "web-adh-admin-api",
+      "paths": [
+        "packages/web/packages/adh-admin-api/"
+      ],
+      "depends_on": [
+        "web-adh-api-types",
+        "web-adh-ui",
+        "web-auth",
+        "web-data",
+        "web-toolchain"
+      ],
+      "shared": true,
+      "holds": "@adh-sdk/adh-admin-api. The admin console's API client and its types, generated from the tracked openapi.admin.json. Its own tier, beside web-data, so adh-admin's panes (web-features) import it downward and no regular package holds an admin route."
+    },
+    {
       "name": "web-adh-api-types",
       "paths": [
         "packages/web/packages/adh-api-types/"
@@ -798,6 +813,7 @@
       ],
       "depends_on": [
         "web-adh",
+        "web-adh-admin-api",
         "web-adh-api-types",
         "web-adh-features",
         "web-adh-registry",

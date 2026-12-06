@@ -10,8 +10,8 @@ const { state, createProvider, updateProvider } = vi.hoisted(() => ({
 }));
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
-vi.mock("../api/http", () => ({ authedJson: vi.fn(async () => ({ providers: [] })) }));
-vi.mock("../api/auth-config", () => {
+vi.mock("@adh-sdk/auth/client", () => ({ authedJson: vi.fn(async () => ({ providers: [] })) }));
+vi.mock("@adh-sdk/adh-admin-api/auth-config", () => {
   const mutation = () => ({ mutateAsync: vi.fn(async () => ({})), isPending: false });
   const loaded = (data: unknown) => ({ data, isLoading: false, error: null });
   return {

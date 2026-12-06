@@ -2,13 +2,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import type { ConfigSet } from "../api/processing";
+import type { ConfigSet } from "@adh-sdk/adh-admin-api/processing";
 
 const { authedJson, authedRequest } = vi.hoisted(() => ({
   authedJson: vi.fn(),
   authedRequest: vi.fn(),
 }));
-vi.mock("../api/http", () => ({ authedJson, authedRequest }));
+vi.mock("@adh-sdk/auth/client", () => ({ authedJson, authedRequest }));
 
 const services = [
   {

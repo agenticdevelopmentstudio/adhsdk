@@ -2,7 +2,7 @@
 // from the component so the (subtle) submit-body assembly is unit-testable
 // without a DOM — mirrors connection-spec-draft.ts's pure-conversion split.
 
-import type { ProviderTemplate, TemplateSyncKeys } from "../api/llm-providers";
+import type { ProviderTemplate, TemplateSyncKeys } from "@adh-sdk/adh-admin-api/llm-providers";
 import {
   draftFromConnectionSpec,
   connectionSpecFromDraft,

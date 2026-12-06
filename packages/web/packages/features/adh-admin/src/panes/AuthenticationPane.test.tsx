@@ -13,9 +13,9 @@ import { confirmNavigation } from "@adh-sdk/ui/lib/navigation-guard";
 const { push } = vi.hoisted(() => ({ push: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 
-vi.mock("../api/http", () => ({ authedJson: vi.fn(async () => ({})) }));
+vi.mock("@adh-sdk/auth/client", () => ({ authedJson: vi.fn(async () => ({})) }));
 
-vi.mock("../api/auth-config", () => {
+vi.mock("@adh-sdk/adh-admin-api/auth-config", () => {
   const empty = { data: [], isLoading: false, error: null };
   const mutation = () => ({ mutateAsync: vi.fn(async () => ({})), isPending: false });
   return {

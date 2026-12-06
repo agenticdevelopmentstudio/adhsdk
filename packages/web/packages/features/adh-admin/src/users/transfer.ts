@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { authedJson } from "../api/http";
+import { authedJson } from "@adh-sdk/auth/client";
 
 /** One thing that would collide if this user moved — see backend provisioning/customer-transfer.ts. */
 export interface TransferConflict {

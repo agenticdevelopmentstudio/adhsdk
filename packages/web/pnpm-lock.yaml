@@ -242,6 +242,61 @@ importers:
         specifier: ^2.9.0
         version: 2.9.0
 
+  packages/adh-admin-api:
+    dependencies:
+      '@adh-sdk/adh-api-types':
+        specifier: workspace:*
+        version: link:../adh-api-types
+      '@adh-sdk/adh-ui':
+        specifier: workspace:*
+        version: link:../adh-ui
+      '@adh-sdk/auth':
+        specifier: workspace:*
+        version: link:../auth
+      '@adh-sdk/data':
+        specifier: workspace:*
+        version: link:../data
+      '@tanstack/react-query':
+        specifier: ^5.62.0
+        version: 5.104.0(react@19.2.8)
+    devDependencies:
+      '@testing-library/jest-dom':
+        specifier: ^6.9.1
+        version: 6.10.0(@testing-library/dom@10.4.1)
+      '@testing-library/react':
+        specifier: ^16.3.2
+        version: 16.3.2(@testing-library/dom@10.4.1)(@types/react-dom@19.2.3(@types/react@19.2.18))(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+      '@types/node':
+        specifier: ^24.0.0
+        version: 24.13.3
+      '@types/react':
+        specifier: 19.2.18
+        version: 19.2.18
+      '@types/react-dom':
+        specifier: 19.2.3
+        version: 19.2.3(@types/react@19.2.18)
+      esbuild-plugin-preserve-directives:
+        specifier: ^0.0.11
+        version: 0.0.11(esbuild@0.28.2)
+      jsdom:
+        specifier: ^29.0.2
+        version: 29.1.1
+      react:
+        specifier: ^19.2.7
+        version: 19.2.8
+      react-dom:
+        specifier: ^19.2.7
+        version: 19.2.8(react@19.2.8)
+      tsup:
+        specifier: ^8.3.5
+        version: 8.5.1(jiti@2.7.0)(postcss@8.5.26)(tsx@4.23.15)(typescript@5.9.3)(yaml@2.9.0)
+      typescript:
+        specifier: ^5.7.2
+        version: 5.9.3
+      vitest:
+        specifier: ^4.1.4
+        version: 4.1.11(@types/node@24.13.3)(jsdom@29.1.1)(vite@8.3.5(@types/node@24.13.3)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.0))
+
   packages/adh-api-types:
     devDependencies:
       '@adh-sdk/api-explorer':
@@ -1115,9 +1170,9 @@ importers:
       '@adh-sdk/adh':
         specifier: workspace:*
         version: link:../../adh
-      '@adh-sdk/adh-api-types':
+      '@adh-sdk/adh-admin-api':
         specifier: workspace:*
-        version: link:../../adh-api-types
+        version: link:../../adh-admin-api
       '@adh-sdk/adh-ui':
         specifier: workspace:*
         version: link:../../adh-ui
@@ -6594,7 +6649,6 @@ packages:
 
   libsql@0.4.7:
     resolution: {integrity: sha512-T9eIRCs6b0J1SHKYIvD8+KCJMcWZ900iZyxdnSCdqxN12Z1ijzT+jY5nrk72Jw4B0HGzms2NgpryArlJqvc3Lw==}
-    cpu: [x64, arm64, wasm32]
     os: [darwin, linux, win32]
 
   lightningcss-android-arm64@1.32.0:

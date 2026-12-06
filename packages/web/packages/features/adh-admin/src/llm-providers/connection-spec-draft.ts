@@ -8,7 +8,7 @@
 // type uses. Rows (urlVars / defaultQuery / extraHeaders) carry a `localId`
 // purely for React keys; it never reaches the wire.
 
-import type { ProviderConnectionSpec } from "../api/llm-providers";
+import type { ProviderConnectionSpec } from "@adh-sdk/adh-admin-api/llm-providers";
 
 export type ConnectionAuthType = "none" | "bearer" | "header" | "sigv4" | "oauth2";
 

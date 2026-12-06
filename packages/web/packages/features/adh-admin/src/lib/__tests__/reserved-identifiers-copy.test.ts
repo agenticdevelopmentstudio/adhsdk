@@ -8,7 +8,7 @@ import {
   outcomeTitle,
   releaseExplanation,
 } from "../reserved-identifiers-copy";
-import type { ReservedIdentifier } from "../../api/reserved-identifiers";
+import type { ReservedIdentifier } from "@adh-sdk/adh-admin-api/reserved-identifiers";
 
 const item = (o: Partial<ReservedIdentifier>): ReservedIdentifier => ({
   rdid: "storage.acme.notes",

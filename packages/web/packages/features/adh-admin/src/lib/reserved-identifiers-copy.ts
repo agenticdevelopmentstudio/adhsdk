@@ -2,7 +2,7 @@ import type {
   ReleaseResult,
   ReservedIdentifier,
   ReservedReason,
-} from "../api/reserved-identifiers";
+} from "@adh-sdk/adh-admin-api/reserved-identifiers";
 
 /**
  * The words the Reserved Identifiers page puts in front of an operator, kept out of the page so

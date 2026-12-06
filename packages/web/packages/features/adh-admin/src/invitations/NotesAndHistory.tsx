@@ -1,6 +1,6 @@
 import type { ReactElement } from "react";
 import { NotesAndHistory as SharedNotesAndHistory } from "@adh-sdk/adh-ui/blocks";
-import { useRowNotes, useRowHistory } from "../api/invitations";
+import { useRowNotes, useRowHistory } from "@adh-sdk/adh-admin-api/invitations";
 
 /**
  * Thin react-query wrapper around the shared presentational block. Fetches notes

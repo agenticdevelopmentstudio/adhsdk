@@ -35,18 +35,13 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
-/** The slug of the client the admin console itself signs in with. Two sources fix it, and a
- *  change to either must change this: the admin site's login page passes `clientId="admin"`
- *  (adhubwebsite `websites/admin.agenticdeveloperhub/app/(auth)/login/page.tsx`, and the same
- *  literal in `app/layout.tsx`, `app/(auth)/auth/callback/page.tsx` and `src/context/auth.tsx`),
- *  and the backend's `clientsFor` defines `admin` as the client "scoped to the admin console alone"
- *  (adhbackend `src/adh/src/auth/oauth/clients.ts`). The operator CLI's client, `adh-admin`, is
- *  a different one and belongs to the hub side.
- *
- *  Here, with the topic list, and not in api/auth-config.ts beside its one reader: this module is
- *  published on its own as `./topics`, so the admin site's page test can hold the site's
- *  `clientId` to this value without importing every pane. */
-export const ADMIN_CONSOLE_CLIENT_SLUG = "admin";
+// The console's own client slug, ADMIN_CONSOLE_CLIENT_SLUG, is no longer defined here. Its one home
+// is `@adh-sdk/adh-admin-api/client-slug`, a module that imports nothing, so a caller that needs
+// only the slug (the admin site's page test) imports it from there without importing any pane, as
+// it once did from this module. This module, published on its own as `./topics` and imported at
+// runtime by the admin site (`header-for-admin.tsx`, `admin-shell.tsx`), stays as light as it was:
+// it imports only lucide-react. Never import the slug here from
+// `@adh-sdk/adh-admin-api/auth-config`: that would pull the client's hooks into this entry.
 
 // Named `adminTopics.ts`, not the bare `topics.ts` the admin site's old admin-shell.tsx would
 // suggest: `abstractr` already has `topics`/`topics.tsx` claimed by three other feature packages

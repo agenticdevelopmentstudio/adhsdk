@@ -10,7 +10,7 @@ import {
   type EditableListColumn,
 } from "../components/editable-list";
 import { formatRelativeTime } from "../llm-providers/sync-format";
-import { deadJobTime, useDeadJobs, useRetryDeadJob, type DeadJob } from "../api/processing";
+import { deadJobTime, useDeadJobs, useRetryDeadJob, type DeadJob } from "@adh-sdk/adh-admin-api/processing";
 
 /**
  * The queue's dead rows across every ecosystem, newest death first, each with Retry. A row shows

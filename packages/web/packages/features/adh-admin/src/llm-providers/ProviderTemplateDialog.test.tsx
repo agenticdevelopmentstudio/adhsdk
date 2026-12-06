@@ -2,14 +2,14 @@
 import { describe, it, expect, afterEach, vi } from "vitest";
 import { render, screen, fireEvent, cleanup } from "@testing-library/react";
 import { ProviderTemplateDialog } from "./ProviderTemplateDialog";
-import type { ProviderTemplate } from "../api/llm-providers";
+import type { ProviderTemplate } from "@adh-sdk/adh-admin-api/llm-providers";
 
 // ProviderTemplateDialog calls useCreateProviderTemplate()/useUpdateProviderTemplate()/
 // useTemplateSyncKeys() internally — mock the API-hook module boundary so mutateAsync
 // is a spy we can assert on, without a real network call or a react-query provider.
 const createMutateAsync = vi.fn();
 const updateMutateAsync = vi.fn();
-vi.mock("../api/llm-providers", () => ({
+vi.mock("@adh-sdk/adh-admin-api/llm-providers", () => ({
   useCreateProviderTemplate: () => ({ mutateAsync: createMutateAsync }),
   useUpdateProviderTemplate: () => ({ mutateAsync: updateMutateAsync }),
   // No sync-key mapping loaded in either fixture below; irrelevant to canSave

@@ -5,7 +5,7 @@ import { InvitationRequestsPane } from "@adh-sdk/adh-ui/blocks";
 import { ErrorText } from "@adh-sdk/ui/components/error-text";
 import { NotesAndHistory } from "./NotesAndHistory";
 import { AdminNotesModal } from "../components/AdminNotesModal";
-import { useInvitationRequests, useDeleteInvitationRow } from "../api/invitations";
+import { useInvitationRequests, useDeleteInvitationRow } from "@adh-sdk/adh-admin-api/invitations";
 
 export function RequestsPane(): ReactElement {
   const { data: requests = [], isPending, isError } = useInvitationRequests();

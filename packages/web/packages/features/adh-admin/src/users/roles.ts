@@ -1,4 +1,4 @@
-import type { AdminUserSummary } from "../api/admin";
+import type { AdminUserSummary } from "@adh-sdk/adh-admin-api/admin";
 
 /**
  * What the Users table calls a customer's roles.

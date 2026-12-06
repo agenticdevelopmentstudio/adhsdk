@@ -18,7 +18,7 @@ import {
   useUpdateRateLimitTier,
   type RateLimitTier,
   type UsageEnforcement,
-} from "../api/usage";
+} from "@adh-sdk/adh-admin-api/usage";
 import {
   NUMERIC_FIELDS,
   NUMERIC_SPEC,

@@ -15,7 +15,7 @@ import {
   useSetMessagingProvider,
   useTestMessagingProvider,
   type MessagingProviderRow,
-} from "../api/admin";
+} from "@adh-sdk/adh-admin-api/admin";
 
 const errorText = (err: unknown): string | null =>
   err ? (err instanceof Error ? err.message : String(err)) : null;

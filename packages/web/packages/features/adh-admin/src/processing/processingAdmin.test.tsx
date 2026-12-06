@@ -3,15 +3,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import type { WorkerToken } from "../api/processing";
+import type { WorkerToken } from "@adh-sdk/adh-admin-api/processing";
 
 const { authedJson, authedRequest, listAllV1 } = vi.hoisted(() => ({
   authedJson: vi.fn(),
   authedRequest: vi.fn(),
   listAllV1: vi.fn(),
 }));
-vi.mock("../api/http", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../api/http")>()),
+vi.mock("@adh-sdk/auth/client", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@adh-sdk/auth/client")>()),
   authedJson,
   authedRequest,
   listAllV1,

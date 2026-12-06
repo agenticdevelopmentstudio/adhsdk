@@ -1,8 +1,16 @@
 #!/usr/bin/env python3
-"""Generate src/schema.ts from adh's `/v1` OpenAPI spec, via openapi-typescript.
+"""Generate a TypeScript schema module from an adh OpenAPI document, via openapi-typescript.
 
-The input is `openapi.v1.json` (adhbackend `src/adh/openapi.v1.json`, or the live
-https://api.agenticdeveloperhub.com/v1/openapi.json); see `_spec_input.py`.
+By default the input is `openapi.v1.json` (adhbackend `src/adh/openapi.v1.json`, or the
+live https://api.agenticdeveloperhub.com/v1/openapi.json; see `_spec_input.py`) and the
+output is this package's `src/schema.ts`.
+
+The output path may be given with `--out PATH` (a relative path is taken from the
+current directory). It exists because `@adh-sdk/adh-admin-api` generates its own
+`src/schema.ts` with this script, from its tracked copy of the backend's
+`openapi.admin.json`: one generator called with a second output, rather than a copy
+of it. With no `--out` the output is `src/schema.ts` here, so this package's own
+`generate` is unchanged.
 
 A thin wrapper, not a reimplementation of openapi-typescript's CLI — its only
 job is accepting the spec the same way the other two generators in this
@@ -61,8 +69,35 @@ def nullable_refs_as_unions(node) -> int:
     return rewritten
 
 
-def main() -> None:
-    spec = resolve_spec()
+def split_out_option(args: list[str]) -> tuple[Path, list[str]]:
+    """Take `--out PATH` (or `--out=PATH`) out of `args`; return the output path and the
+    remaining arguments, which go to `resolve_spec` unchanged. A relative PATH is
+    resolved from the current directory; with no `--out` the path is `OUT_PATH`."""
+    rest: list[str] = []
+    out: Path | None = None
+    i = 0
+    while i < len(args):
+        arg = args[i]
+        if arg == "--out":
+            if i + 1 >= len(args):
+                raise SystemExit("--out needs a path")
+            out = Path(args[i + 1])
+            i += 2
+            continue
+        if arg.startswith("--out="):
+            out = Path(arg[len("--out="):])
+            i += 1
+            continue
+        rest.append(arg)
+        i += 1
+    if out is None:
+        return OUT_PATH, rest
+    return (out if out.is_absolute() else Path.cwd() / out).resolve(), rest
+
+
+def main(argv: list[str] | None = None) -> None:
+    out_path, rest = split_out_option(sys.argv[1:] if argv is None else argv)
+    spec = resolve_spec(rest)
     document = json.loads(spec.read_text())
     nullable_refs_as_unions(document)
     binary = str(OPENAPI_TYPESCRIPT) if OPENAPI_TYPESCRIPT.is_file() else "openapi-typescript"
@@ -70,9 +105,9 @@ def main() -> None:
         # openapi-typescript reads the rewritten copy; the tracked spec is untouched.
         rewritten = Path(scratch) / "openapi.v1.json"
         rewritten.write_text(json.dumps(document))
-        with keeping_mtime_if_unchanged(OUT_PATH):
+        with keeping_mtime_if_unchanged(out_path):
             result = subprocess.run(
-                [binary, str(rewritten), "-o", str(OUT_PATH)],
+                [binary, str(rewritten), "-o", str(out_path)],
                 cwd=PACKAGE_DIR,
             )
     sys.exit(result.returncode)

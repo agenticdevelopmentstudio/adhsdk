@@ -12,7 +12,7 @@ import {
   type TemplateFormState,
 } from "./template-form";
 import { emptyConnectionSpecDraft } from "./connection-spec-draft";
-import type { ProviderTemplate } from "../api/llm-providers";
+import type { ProviderTemplate } from "@adh-sdk/adh-admin-api/llm-providers";
 
 const baseForm = (o: Partial<TemplateFormState> = {}): TemplateFormState => ({
   providerKind: "openai",

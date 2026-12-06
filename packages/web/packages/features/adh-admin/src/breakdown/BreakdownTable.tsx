@@ -5,7 +5,7 @@ import { Bot, Boxes, Building2, Info, User, type LucideIcon } from "lucide-react
 import { DataTable, type DataTableColumn } from "@adh-sdk/ui/components/data-table";
 import { formatMicrosFloor } from "@adh-sdk/ui/lib/money";
 import { formatCompact, formatCount, formatDuration } from "@adh-sdk/ui/lib/quantities";
-import type { Breakdown, BreakdownBy, BreakdownSort } from "../api/insight";
+import type { Breakdown, BreakdownBy, BreakdownSort } from "@adh-sdk/adh-admin-api/insight";
 import { llmTokenTotal } from "../costs/totals";
 
 export type BreakdownRow = Breakdown["rows"][number];

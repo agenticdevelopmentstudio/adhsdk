@@ -20,7 +20,7 @@ import {
   useOperators,
   type OperatorAccessEvent,
   type OperatorAccessFilters,
-} from "../api/admin";
+} from "@adh-sdk/adh-admin-api/admin";
 import {
   EditableList,
   WindowFooter,

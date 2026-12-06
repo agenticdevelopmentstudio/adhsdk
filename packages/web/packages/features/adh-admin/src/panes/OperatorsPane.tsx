@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState, type ReactElement, type ReactNode } from "react";
-import { useGrantRole, useOperators, useRevokeRole, type Operator } from "../api/admin";
+import { useGrantRole, useOperators, useRevokeRole, type Operator } from "@adh-sdk/adh-admin-api/admin";
 import { Badge } from "@adh-sdk/ui/components/badge";
 import { Button } from "@adh-sdk/ui/components/button";
 import { AlertModal } from "@adh-sdk/ui/components/alert-modal";

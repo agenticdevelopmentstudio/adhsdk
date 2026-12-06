@@ -5,15 +5,15 @@ import { render, screen, fireEvent, cleanup, waitFor } from "@testing-library/re
 import type { ReactElement } from "react";
 
 // The network under the REAL hooks, for the per-store tests at the bottom: the system route
-// (`../api/http`) and the hub ecosystem's bag client (`@adh-sdk/data/ecosystem-config`). The
+// (`@adh-sdk/auth/client`) and the hub ecosystem's bag client (`@adh-sdk/data/ecosystem-config`). The
 // tests above them never reach either, because their hooks are the spies below.
 const { authedJson, authedRequest, listAllV1 } = vi.hoisted(() => ({
   authedJson: vi.fn(),
   authedRequest: vi.fn(),
   listAllV1: vi.fn(),
 }));
-vi.mock("../api/http", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../api/http")>()),
+vi.mock("@adh-sdk/auth/client", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@adh-sdk/auth/client")>()),
   authedJson,
   authedRequest,
   listAllV1,
@@ -34,8 +34,8 @@ vi.mock("@adh-sdk/data/ecosystem-config", async (importOriginal) => ({
 const hookMode = vi.hoisted(() => ({ real: false }));
 const createMutateAsync = vi.fn();
 const updateMutateAsync = vi.fn();
-vi.mock("../api/admin", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("../api/admin")>();
+vi.mock("@adh-sdk/adh-admin-api/admin", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@adh-sdk/adh-admin-api/admin")>();
   return {
     ...actual,
     useCreateBag: (store: BagStore) =>
@@ -46,7 +46,7 @@ vi.mock("../api/admin", async (importOriginal) => {
 });
 
 import { BagDialog } from "./ServerBagsPane";
-import type { BagStore, ServerBag } from "../api/admin";
+import type { BagStore, ServerBag } from "@adh-sdk/adh-admin-api/admin";
 
 // The hub/admin vitest configs have no global afterEach; tear each render (+ its
 // portalled dialog) down explicitly so it doesn't leak into the next test.

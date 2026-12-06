@@ -23,7 +23,7 @@ import {
   useInsightOverview,
   type InsightInterval,
   type InsightOverview,
-} from "../api/insight";
+} from "@adh-sdk/adh-admin-api/insight";
 import { lastDays, todayUtc } from "../costs/days";
 import { directTotal, llmTokenTotal } from "../costs/totals";
 

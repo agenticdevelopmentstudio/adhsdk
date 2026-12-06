@@ -126,16 +126,20 @@ it:
 | `packages/web/packages/api-explorer/src/generated/endpoints.generated.ts` | `adh-api-types/tools/gen_endpoints.py` | api-explorer's `pnpm run generate` |
 | `packages/web/packages/crud/src/generated/table-metadata.ts` | `adh-api-types/tools/gen_table_metadata.py` | crud's `pnpm run generate` |
 | `packages/web/packages/adh-api-types/src/schema.ts` | `adh-api-types/tools/gen_schema.py` (openapi-typescript) | adh-api-types' `pnpm run generate` |
+| `packages/web/packages/adh-admin-api/src/schema.ts` | `adh-api-types/tools/gen_schema.py --out` (openapi-typescript), from the package's tracked `openapi.admin.json` | adh-admin-api's `pnpm run generate` |
 | `packages/apple/AgenticDeveloperHubClient/Sources/Generated/`, `AuthSources/Generated/` | `AgenticDeveloperHubClient/scripts/generate.py` | by hand: `python3 scripts/generate.py` in `AgenticDeveloperHubClient/`, before the first Apple build of a checkout and after the spec changes |
 | `packages/terminal/src/apt_terminal/generated/` | `packages/terminal/scripts/generate.py` | by hand: `python3 scripts/generate.py --spec ../web/packages/adh-api-types/openapi.v1.json` in `packages/terminal/`, before using a checkout and after the spec changes |
 
-The three web packages run `generate` at the start of `build`, `dev`, `lint`
+The four web packages run `generate` at the start of `build`, `dev`, `lint`
 and `test`, so a site's build (`site-template/tools/build-site.py`, which
 builds each linked package and its workspace dependencies) generates them
 before tsup compiles. Their input is adhsdk's copy of adh's /v1 spec,
 `packages/web/packages/adh-api-types/openapi.v1.json`, inside the web workspace
-so no library package reaches outside it. The Apple and terminal generators read
-the same file. That copy is committed: it is an input, not output. When adhbackend's spec changes, copy
+so no library package reaches outside it. The exception is adh-admin-api, whose
+input is its own tracked copy of the backend's admin document,
+`packages/web/packages/adh-admin-api/openapi.admin.json`, refreshed the same way
+(see that package's `AGENTS.md`). The Apple and terminal generators read
+the /v1 copy. That copy is committed: it is an input, not output. When adhbackend's spec changes, copy
 its `src/adh/openapi.v1.json` over it and commit that. Never commit the
 generated output in its place.
 
