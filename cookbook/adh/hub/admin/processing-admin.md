@@ -2,11 +2,11 @@
 id: d3ba2e4e-bfce-4876-a05b-4ad7db88b34d
 title: "Processing Admin"
 type: ingredient
-version: 1.0.3
+version: 1.0.4
 status: draft
 language: en
 created: 2026-11-23
-modified: 2026-12-04
+modified: 2026-12-06
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -33,7 +33,7 @@ approved-date: ""
 
 The operator's AI processing panes in `@adh-sdk/adh-admin`: `AiNodesPane` (the hub's AI nodes, their
 logs and settings) and the `WorkerTokens` section it mounts, over the admin-gated
-`/api/v1/processing` client in `api/processing.ts`. This ingredient records the parts phase 9 (Jobs)
+client in `processing.ts` of `@adh-sdk/adh-admin-api` (`packages/web/packages/adh-admin-api/src/processing.ts`), which calls the legacy admin routes under `/api/processing/admin/...`; the public job routes under `/api/v1/processing/jobs` are the only `/api/v1` reads. This ingredient records the parts phase 9 (Jobs)
 changes, written before that code:
 
 - The worker token create form gains a **Pool** checkbox. A pool token also carries the
@@ -70,7 +70,7 @@ relabelled.
   `listDeadJobs`, which reads `GET /api/v1/processing/jobs?status=dead`, newest first. Each row shows
   its type, its ecosystem, its attempts, its last error and when it died.
 - **dead-jobs-retry**: Each dead row MUST offer Retry, which calls `retryDeadJob(id)` (`POST
-  /api/v1/processing/jobs/:id/retry`) and removes the row from the list once the call succeeds.
+  /api/processing/jobs/:id/retry`, a legacy admin route) and removes the row from the list once the call succeeds.
 - **dead-jobs-retry-failure-shown**: A failed retry MUST be shown beside the list, and the row MUST stay.
 - **dead-jobs-empty**: With no dead rows the section MUST say "No dead jobs."
 
@@ -185,7 +185,7 @@ Not applicable: the panes contain no logging calls. Failures are shown in the sh
 - **Compose**: A `Checkbox` with a `Text` label in a `Row` with `Modifier.toggleable`, and a `LazyColumn` of dead
   rows each with a `TextButton("Retry")`.
 - **React/Web**: The source platform. The checkbox is a native input in the shared create dialog, the
-  list is the shared editable list, and the two calls are `authedJson` functions in `api/processing.ts`
+  list is the shared editable list, and the two calls are `authedJson` functions in `processing.ts` of `@adh-sdk/adh-admin-api`
   with react-query hooks beside the others.
 - **AppKit / UIKit**: An `NSButton` checkbox (or `UISwitch`) in the sheet, and an `NSTableView` or
   `UITableView` of dead rows with a Retry button cell.
@@ -196,10 +196,10 @@ Not applicable: the panes contain no logging calls. Failures are shown in the sh
 
 | Platform | Location | Conformance |
 |----------|----------|-------------|
-| web | `packages/web/packages/features/adh-admin/src/processing/WorkerTokens.tsx` | confirmed (1.0.2) |
-| web | `packages/web/packages/features/adh-admin/src/processing/DeadJobs.tsx` | confirmed (1.0.1) |
-| web | `packages/web/packages/features/adh-admin/src/panes/AiNodesPane.tsx` | confirmed (1.0.1) |
-| web | `packages/web/packages/features/adh-admin/src/api/processing.ts` | confirmed (1.0.1) |
+| web | `packages/web/packages/features/adh-admin/src/processing/WorkerTokens.tsx` | confirmed (1.0.4) |
+| web | `packages/web/packages/features/adh-admin/src/processing/DeadJobs.tsx` | confirmed (1.0.4) |
+| web | `packages/web/packages/features/adh-admin/src/panes/AiNodesPane.tsx` | confirmed (1.0.4) |
+| web | `packages/web/packages/adh-admin-api/src/processing.ts` | confirmed (1.0.4) |
 
 ## Design Decisions
 
@@ -229,7 +229,7 @@ error and attempts to decide to retry.
 | [adc.check.accessibility.semantic-markup](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1569c175-c689-55bc-a13e-a08bdb7e91c6) | passed | Accessibility |
 
 Each check was read against the phase 9 code:
-- `separation-of-concerns`: the calls and their query hooks sit in `api/processing.ts`; `WorkerTokens.tsx`
+- `separation-of-concerns`: the calls and their query hooks sit in `processing.ts` of `@adh-sdk/adh-admin-api`; `WorkerTokens.tsx`
   and `DeadJobs.tsx` only render.
 - `unit-test-coverage`: `partial`. `processingAdmin.test.tsx` carries vectors 001 to 008, written in
   phase 9 without being run, so they are not yet known to pass.
@@ -239,6 +239,7 @@ Each check was read against the phase 9 code:
 ## Change History
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.0.4 | 2026-12-06 | Mike Fullerton | Client moved to @adh-sdk/adh-admin-api (src/processing.ts); admin calls are /api/processing/admin legacy routes, the dead-jobs list stays on the public /api/v1/processing/jobs |
 | 1.0.3 | 2026-12-04 | Mike Fullerton | Feature flag keys renamed to <general>-<specific> (backend migration 0346) |
 | 1.0.2 | 2026-11-24 | Mike Fullerton | worker-token-reveal-once names the drop confirm's buttons: "Close without copying" and "Keep open" |
 | 1.0.1 | 2026-11-23 | Mike Fullerton | Code written: the pool flag is read from the token's pool boolean; vectors and compliance read against the code |

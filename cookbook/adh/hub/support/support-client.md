@@ -16,9 +16,9 @@ depends-on:
   - 870c182f-1a80-4254-8fec-3eb35c8f13f7
   - 3ea9329e-5acc-4c43-b5ce-bb8c50570104
   - 150bf00e-6c6b-4f91-a323-d307ebd5700d
-version: 2.0.0
+version: 2.1.0
 created: 2026-11-23
-modified: 2026-12-04
+modified: 2026-12-06
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -31,9 +31,9 @@ references: []
 
 This is the web client for consented support access. A person who built content in a product, or a hub user, can be looked at by support only after they approve it, for a length they were told, and every read is logged. The backend owns every rule: who may ask, how long a grant lasts, what the viewer may read, what the log records. This code builds requests, maps `snake_case` wire rows to `camelCase` rows, and wraps each call in a React Query hook.
 
-The component is three files in `packages/web/packages/data/src/support/`, published as `@adh-sdk/data/support`: `wire.ts` (the wire types and mappers), `grants.ts` (the four clients, the rules the panes read and the hooks) and `index.ts` (the re-exports). It uses the shared /v1 conventions ([adhsdk.ingredient.data.services.auth.v1](cookbook:870c182f-1a80-4254-8fec-3eb35c8f13f7)) and the authentication client ([adhsdk.ingredient.data.services.auth.auth-client](cookbook:3ea9329e-5acc-4c43-b5ce-bb8c50570104)); nothing here reads a token or a base URL itself. A product admin's calls name the product the way the product admin client does ([adhsdk.ingredient.adh.hub.product-admin.product-admin-client](cookbook:150bf00e-6c6b-4f91-a323-d307ebd5700d)), by ecosystem uuid.
+The component is three files in `packages/web/packages/data/src/support/`, published as `@adh-sdk/data/support`: `wire.ts` (the wire types and mappers), `grants.ts` (the three clients that live here, the rules the panes read and the hooks) and `index.ts` (the re-exports). It uses the shared /v1 conventions ([adhsdk.ingredient.data.services.auth.v1](cookbook:870c182f-1a80-4254-8fec-3eb35c8f13f7)) and the authentication client ([adhsdk.ingredient.data.services.auth.auth-client](cookbook:3ea9329e-5acc-4c43-b5ce-bb8c50570104)); nothing here reads a token or a base URL itself. A product admin's calls name the product the way the product admin client does ([adhsdk.ingredient.adh.hub.product-admin.product-admin-client](cookbook:150bf00e-6c6b-4f91-a323-d307ebd5700d)), by ecosystem uuid.
 
-Four clients, one for each kind of caller. Every path is a `/api/v1` path, the backend's path snake-cased. None takes a transport argument: each calls the shared `authedJson`, `authedRequest` and `listV1Page` imports, and the public client calls the shared token-free `publicJson` ([adhsdk.ingredient.data.services.auth.v1](cookbook:870c182f-1a80-4254-8fec-3eb35c8f13f7)).
+Four clients, one for each kind of caller. Three of them (the person's, the product admin's and the emailed link's) are in this module and call `/api/v1` paths, the backend's path snake-cased. The fourth, `operatorSupportApi`, is not in this module: it is in `packages/web/packages/adh-admin-api/src/support.ts` (`@adh-sdk/adh-admin-api`), built on the types and helpers this module exports, and calls the legacy admin routes `/api/system/support-grants` and `/api/system/support-access` with camelCase bodies, typed from the backend's `openapi.admin.json`. None takes a transport argument: each calls the shared `authedJson`, `authedRequest` and `listV1Page` imports, and the public client calls the shared token-free `publicJson` ([adhsdk.ingredient.data.services.auth.v1](cookbook:870c182f-1a80-4254-8fec-3eb35c8f13f7)).
 
 | Client | Caller | Functions |
 |---|---|---|
@@ -66,10 +66,10 @@ Four clients, one for each kind of caller. Every path is a `/api/v1` path, the b
 
 ### An operator
 
-- **operator-list**: `operatorSupportApi.list(filters)` MUST `GET` `/api/v1/system/support_grants` with `status`, `consent` and `cursor` only when each is set, and `limit=50`, and map rows as in **admin-list**, returning `{ items, nextCursor }` with the last grant's id as the cursor when `has_more` is true.
-- **operator-request**: `request(body)` MUST `POST` `{ target_kind, target_id, ecosystem_id, reason, hours }` to `/api/v1/system/support_grants`. `ecosystem_id` and `hours` are omitted when not given: a customer's grant needs the ecosystem, a hub user's names none.
-- **break-glass**: `breakGlass(body)` MUST `POST` the same body plus `attestation` and `attestation_ref` to `/api/v1/system/support_grants/break_glass`. The client MUST NOT validate the attestation; the pane checks at least 40 characters and the backend refuses a shorter one.
-- **operator-revoke-access**: `revoke(id)` MUST `POST` `/api/v1/system/support_grants/{id}/revoke`, and `access({ grantId, cursor })` MUST `GET` `/api/v1/system/support_access` with `grant_id` always, `cursor` only when set, and `limit=50`, mapping rows with `granteeName` `null` and the actor's `method`.
+- **operator-list**: `operatorSupportApi.list(filters)` MUST `GET` `/api/system/support-grants` with `status`, `consent` and `cursor` only when each is set, and `limit=50`, and map the legacy camelCase rows to the same grant shape as **admin-list**, returning `{ items, nextCursor }` with the last grant's id as the cursor when the page's `hasMore` is true.
+- **operator-request**: `request(body)` MUST `POST` `{ targetKind, targetId, ecosystemId, reason, hours }` to `/api/system/support-grants`. `ecosystemId` and `hours` are omitted when not given: a customer's grant needs the ecosystem, a hub user's names none.
+- **break-glass**: `breakGlass(body)` MUST `POST` the same body plus `attestation` and `attestationRef` to `/api/system/support-grants/break-glass`. The client MUST NOT validate the attestation; the pane checks at least 40 characters and the backend refuses a shorter one.
+- **operator-revoke-access**: `revoke(id)` MUST `POST` `/api/system/support-grants/{id}/revoke`, and `access({ grantId, cursor })` MUST `GET` `/api/system/support-access` with `grantId` always, `cursor` only when set, and `limit=50`, mapping rows with `granteeName` `null` and the actor's `method`.
 
 ### The emailed link
 
@@ -78,7 +78,7 @@ Four clients, one for each kind of caller. Every path is a `/api/v1` path, the b
 
 ### Hooks
 
-- **hook-names**: the module MUST export `useSupportGrants(side)`, `useSupportAccess(side, grantId?)` (an infinite query that follows `nextCursor`), `useDecideSupportGrant(side)` (a mutation taking `{ id, action }` with `action` one of `approve`, `deny` or `revoke`), `useAdminSupportGrants(ecosystemId)`, `useRequestSupportGrant(ecosystemId)`, `useRevokeAdminGrant(ecosystemId)`, `useSupportData(grantId, schema, table, cursor?)`, `useOperatorSupportGrants(filters)`, `useOperatorSupportAccess(filters)`, `useOperatorRequestGrant()`, `useOperatorRevokeGrant()`, `useBreakGlass()` and `usePublicSupportGrant(id, token)`. The grants key MUST be `["support", <side>, "grants"]` and the log key `["support", <side>, "access", <grantId or "">]` (exported as `SUPPORT_GRANTS_KEY` and `SUPPORT_ACCESS_KEY`); the product admin's keys MUST start `["support", "admin", <ecosystemId>]` (`SUPPORT_ADMIN_KEY`), with the list under `"grants"`, and the operator's `["support", "operator"]` (`SUPPORT_OPERATOR_KEY`), with the list at `["support", "operator", "grants", <status>, <consent>, <cursor>]` and the log at `["support", "operator", "access", <grantId>, <cursor>]`, an empty string for each absent value. The viewer's key is `["support", "admin", "data", grantId, schema, table, cursor]` and the emailed link's `["support", "public", id]`. `useSupportGrants` MUST NOT retry a 404, and `useSupportData` and `usePublicSupportGrant` MUST NOT retry at all.
+- **hook-names**: the module MUST export `useSupportGrants(side)`, `useSupportAccess(side, grantId?)` (an infinite query that follows `nextCursor`), `useDecideSupportGrant(side)` (a mutation taking `{ id, action }` with `action` one of `approve`, `deny` or `revoke`), `useAdminSupportGrants(ecosystemId)`, `useRequestSupportGrant(ecosystemId)`, `useRevokeAdminGrant(ecosystemId)`, `useSupportData(grantId, schema, table, cursor?)` and `usePublicSupportGrant(id, token)`; `@adh-sdk/adh-admin-api` exports the operator's `useOperatorSupportGrants(filters)`, `useOperatorSupportAccess(filters)`, `useOperatorRequestGrant()`, `useOperatorRevokeGrant()` and `useBreakGlass()`. The grants key MUST be `["support", <side>, "grants"]` and the log key `["support", <side>, "access", <grantId or "">]` (exported as `SUPPORT_GRANTS_KEY` and `SUPPORT_ACCESS_KEY`); the product admin's keys MUST start `["support", "admin", <ecosystemId>]` (`SUPPORT_ADMIN_KEY`), with the list under `"grants"`, and the operator's `["support", "operator"]` (`SUPPORT_OPERATOR_KEY`, exported by `@adh-sdk/adh-admin-api`), with the list at `["support", "operator", "grants", <status>, <consent>, <cursor>]` and the log at `["support", "operator", "access", <grantId>, <cursor>]`, an empty string for each absent value. The viewer's key is `["support", "admin", "data", grantId, schema, table, cursor]` and the emailed link's `["support", "public", id]`. `useSupportGrants` MUST NOT retry a 404, and `useSupportData` and `usePublicSupportGrant` MUST NOT retry at all.
 - **hooks-keys**: every read hook except `useOperatorSupportGrants` MUST be disabled while a required value is empty, null or undefined (the side; the ecosystem; the grant, schema and table; the operator log's `grantId`; the link's id and token), and MUST read under a key that starts `["support", <side or role>, ...]`.
 - **writes-invalidate**: on success the person's `useDecideSupportGrant` MUST invalidate the side's grants key and the prefix `["support", <side>, "access"]`; `useRequestSupportGrant` and `useRevokeAdminGrant` MUST invalidate the product admin's prefix for that ecosystem; and `useOperatorRequestGrant`, `useOperatorRevokeGrant` and `useBreakGlass` MUST invalidate the operator prefix. The viewer's key sits outside the ecosystem prefix, so a write does not invalidate it.
 ## Appearance
@@ -95,7 +95,7 @@ Not applicable: this is a data client with no user interface; the panes that con
 
 ## Conformance Test Vectors
 
-Vectors are asserted in `packages/web/packages/data/src/support/__tests__/support.test.ts`, which stubs `authedJson`, `authedRequest` and `listV1Page` of `../../http` (and `fetch` for the public client). Vectors 012 to 015 concern the hooks and the caller, and that file does not assert them yet.
+Vectors are asserted in `packages/web/packages/data/src/support/__tests__/support.test.ts` (the operator's, 009 and 018, in `packages/web/packages/adh-admin-api/src/__tests__/support.test.ts`), which stubs `authedJson`, `authedRequest` and `listV1Page` of `../../http` (and `fetch` for the public client). Vectors 012 to 015 concern the hooks and the caller, and that file does not assert them yet.
 
 | ID | Requirements | Input | Expected |
 |----|-------------|-------|----------|
@@ -107,7 +107,7 @@ Vectors are asserted in `packages/web/packages/data/src/support/__tests__/suppor
 | support-client-006 | admin-list, admin-request | `list("eco-1")`, `request("eco-1", { targetId: "u1", reason: "Fix a sync", hours: 24 })` | A `GET` of `/api/v1/support/grants` with `ecosystem=eco-1`; a `POST` to that path and ecosystem with `{"target_id":"u1","reason":"Fix a sync","hours":24}` |
 | support-client-007 | admin-step-up | A 403 with code `step_up_required` (on the error, then in its body), a 403 with another code, a 401 with that code | True, true, false, false |
 | support-client-008 | viewer-reads | `data("g1", "content", "notes", { cursor: "c1" })`, `row("g1", "content", "notes", "r1")` | `GET` of `/api/v1/support/grants/g1/data/content/notes` with `starting_after=c1` and `limit=50`, and `.../notes/r1`; `supportAdminApi` has no function that writes to these paths |
-| support-client-009 | break-glass | `breakGlass({...})` | A `POST` of `/api/v1/system/support_grants/break_glass` with `target_kind`, `target_id`, `ecosystem_id`, `reason`, `hours`, `attestation` and `attestation_ref` in the body |
+| support-client-009 | break-glass | `breakGlass({...})` | A `POST` of `/api/system/support-grants/break-glass` with `targetKind`, `targetId`, `ecosystemId`, `reason`, `hours`, `attestation` and `attestationRef` in the body |
 | support-client-010 | public-get, public-writes | `get("g1", "t")`, `sendCode("g1", "t")`, `approve("g1", "t", "123456")` | A `GET` of `/api/v1/public/support/grants/g1?token=t` with no authorization; a `POST` to `.../approve/code`; a `POST` of `{"token":"t","code":"123456"}` to `.../approve` |
 | support-client-011 | switch-off | `grants()` answered 404, and an error with status 403 | The error is rethrown; `isSupportOff` is true, then false |
 | support-client-012 | hooks-keys | Each read hook given `null`, `undefined` or `""` | No request is made |
@@ -116,14 +116,14 @@ Vectors are asserted in `packages/web/packages/data/src/support/__tests__/suppor
 | support-client-015 | hook-names | The exports of the module | Every hook of **hook-names** is exported with its key prefix |
 | support-client-016 | content-tables | `SUPPORT_CONTENT_TABLES` | 89 distinct `schema.table` names, including `content.notes` |
 | support-client-017 | request-limits | `supportRequestProblem` for reasons of 9, 10, 500 and 501 characters and hours 0, 1, 168, 169 and 1.5 | A sentence for each refused case and `null` for the rest; with a maximum of 4 hours, 5 is refused |
-| support-client-018 | operator-list, operator-request, operator-revoke-access | `list({ status: "live", consent: "break_glass", cursor: "g0" })`, `request`, `revoke("g1")`, `access({ grantId })` | `GET` of `/api/v1/system/support_grants` with those filters and `limit=50`; a `POST` there with `target_kind`, `target_id`, `reason`; a `POST` of `.../g1/revoke`; a `GET` of `/api/v1/system/support_access` with `grant_id` and `limit=50` |
+| support-client-018 | operator-list, operator-request, operator-revoke-access | `list({ status: "live", consent: "break_glass", cursor: "g0" })`, `request`, `revoke("g1")`, `access({ grantId })` | `GET` of `/api/system/support-grants` with those filters and `limit=50`; a `POST` there with `targetKind`, `targetId`, `reason`; a `POST` of `.../g1/revoke`; a `GET` of `/api/system/support-access` with `grantId` and `limit=50` |
 | support-client-019 | grant-state | Grants with each `status` (`pending`, `live`, `denied`, `lapsed`, `expired`, `revoked`), and a `live` one whose `expiresAt` the client clock has passed | `pending`, `live`, `ended`, `ended`, `ended`, `ended`, then `live` |
 ## Edge Cases
 
 - **Switch off (MUST)**: the grants read is 404 while the backend's `support-consented-access` switch is off; the client rethrows, `useSupportGrants` stops retrying, and `isSupportOff` lets a caller hide its surface.
 - **A clock that disagrees (MUST)**: a grant's `status` is worked out on the backend's clock, and `grantState` prefers it, so a client clock that runs fast never shows a live grant as ended and hides its Revoke.
 - **A lapsed request (MUST)**: a request with no `status` that has been undecided for seven days or more is read as `ended` by `grantState`. The seven days are the exported constant `SUPPORT_LAPSE_DAYS`, which mirrors the backend's `support:lapsed` rule that a request not decided in seven days is treated as denied.
-- **Empty and absent ids (MUST)**: the read hooks (all but `useOperatorSupportGrants`) are disabled and make no request.
+- **Empty and absent ids (MUST)**: the read hooks (the operator's `useOperatorSupportAccess` included) are disabled and make no request.
 - **A write that fails (MUST)**: a refusal is rethrown unchanged; nothing is invalidated, because each hook invalidates on success only.
 - **A malformed path in the log (MUST)**: `accessTable` decodes each of the `{schema}` and `{table}` segments, and keeps a segment whose escapes are malformed as it was logged rather than throwing, so one odd row never stops the log from rendering.
 - **A refused table (MUST)**: a 404 from the viewer path reaches the caller as the transport's error; the client does not fall back to another route, and `useSupportData` does not retry.
@@ -183,7 +183,8 @@ Not applicable: the module logs nothing; a failure surfaces only as a thrown err
 
 | Platform | Location | Conformance |
 |----------|----------|-------------|
-| web | `packages/web/packages/data/src/support/` | confirmed (1.1.1) |
+| web | `packages/web/packages/data/src/support/` | confirmed (2.1.0) |
+| web | `packages/web/packages/adh-admin-api/src/support.ts` | confirmed (2.1.0) |
 
 ## Design Decisions
 
@@ -215,6 +216,7 @@ The module is written, in `wire.ts`, `grants.ts` and `index.ts`. Both checks sta
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 2.1.0 | 2026-12-06 | Mike Fullerton | Operator side moved to @adh-sdk/adh-admin-api (src/support.ts) on the legacy /api/system routes, camelCase; data keeps the customer, product-admin and emailed-link sides |
 | 2.0.0 | 2026-12-04 | Mike Fullerton | Feature flag keys renamed to <general>-<specific> (backend migration 0346) |
 | 1.1.1 | 2026-11-23 | Mike Fullerton | The public reads use the shared token-free publicJson from the Auth v1 Wire Conventions; behaviour unchanged. |
 | 1.1.0 | 2026-11-23 | Mike Fullerton | Matches the code: real file names, /api/v1 snake-cased paths, has_more paging, request limits, full hook keys, and the operator and emailed-link calls |

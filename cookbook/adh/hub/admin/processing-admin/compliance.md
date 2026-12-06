@@ -8,7 +8,7 @@
 | [adc.check.accessibility.semantic-markup](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/1569c175-c689-55bc-a13e-a08bdb7e91c6) | passed | Accessibility |
 
 Each check was read against the phase 9 code:
-- `separation-of-concerns`: the calls and their query hooks sit in `api/processing.ts`; `WorkerTokens.tsx`
+- `separation-of-concerns`: the calls and their query hooks sit in `processing.ts` of `@adh-sdk/adh-admin-api`; `WorkerTokens.tsx`
   and `DeadJobs.tsx` only render.
 - `unit-test-coverage`: `partial`. `processingAdmin.test.tsx` carries vectors 001 to 008, written in
   phase 9 without being run, so they are not yet known to pass.

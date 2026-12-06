@@ -2,11 +2,11 @@
 id: 201572ee-2e0f-4839-94f5-252f8044c4bf
 title: "Ecosystems"
 type: ingredient
-version: 2.7.0
+version: 2.7.1
 status: review
 language: en
 created: 2026-09-24
-modified: 2026-12-03
+modified: 2026-12-06
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -1276,6 +1276,7 @@ component.
 | web | `packages/web/packages/features/ecosystems/src/EcosystemSettingsPane.tsx` | confirmed (2.7.0) |
 | web | `packages/web/packages/features/ecosystems/src/EcosystemsFeature.hubData.test.tsx` | confirmed (2.7.0) |
 | web | `packages/web/packages/features/ecosystems/src/EcosystemSettingsPane.test.tsx` | confirmed (2.7.0) |
+| web | `packages/web/packages/adh-admin-api/src/invitations.ts` | confirmed (2.7.1) |
 
 ## Design Decisions
 
@@ -1360,7 +1361,7 @@ not invent new semantics.
 recipe.
 **Rationale**: Those mappers are shared with the platform-admin
 invitations hooks referenced in this file's own header comment
-(`packages/web/packages/features/adh-admin/src/api/invitations.ts`) - they belong to the
+(`packages/web/packages/adh-admin-api/src/invitations.ts`) - they belong to the
 Invitations feature's own contract, not to Ecosystems. This ingredient
 documents what the Ecosystems-owned hooks in `ecosystem-invitations.ts`
 do with their query keys, endpoints, and cache invalidation, and treats
@@ -1534,6 +1535,7 @@ nullable `ecosystemId` and send it unguarded (a known gap) (see #requirements/fe
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 2.7.1 | 2026-12-06 | Mike Fullerton | The invitations client is in @adh-sdk/adh-admin-api (src/invitations.ts), no longer adh-admin's api folder |
 | 2.7.0 | 2026-12-03 | Mike Fullerton | The workspace-default query's result carries the last read's error and a re-read action (workspace-default-hook-refetch), the Try again behind a failed resolution. Vectors ecosystems-079 and -080. |
 | 2.6.0 | 2026-12-03 | Mike Fullerton | The workspace-default and feature hooks take the consumer accessor's client, the render's client during a server render; vector 078. |
 | 2.5.0 | 2026-12-03 | Mike Fullerton | Export the cache key builders the workspace bootstrap seeds (features-query-keys-exported, workspace-default-hook-key-builder, hub-ecosystem-key-builder) and the catalog/provisioned wire rows; a provisioned row's provisioned_by may be absent on the wire; vectors ecosystems-076, -077 |

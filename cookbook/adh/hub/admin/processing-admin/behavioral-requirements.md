@@ -22,7 +22,7 @@
   `listDeadJobs`, which reads `GET /api/v1/processing/jobs?status=dead`, newest first. Each row shows
   its type, its ecosystem, its attempts, its last error and when it died.
 - **dead-jobs-retry**: Each dead row MUST offer Retry, which calls `retryDeadJob(id)` (`POST
-  /api/v1/processing/jobs/:id/retry`) and removes the row from the list once the call succeeds.
+  /api/processing/jobs/:id/retry`, a legacy admin route) and removes the row from the list once the call succeeds.
 - **dead-jobs-retry-failure-shown**: A failed retry MUST be shown beside the list, and the row MUST stay.
 - **dead-jobs-empty**: With no dead rows the section MUST say "No dead jobs."
 

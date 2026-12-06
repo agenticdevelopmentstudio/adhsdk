@@ -1,7 +1,7 @@
 
 The operator's AI processing panes in `@adh-sdk/adh-admin`: `AiNodesPane` (the hub's AI nodes, their
 logs and settings) and the `WorkerTokens` section it mounts, over the admin-gated
-`/api/v1/processing` client in `api/processing.ts`. This ingredient records the parts phase 9 (Jobs)
+client in `processing.ts` of `@adh-sdk/adh-admin-api` (`packages/web/packages/adh-admin-api/src/processing.ts`), which calls the legacy admin routes under `/api/processing/admin/...`; the public job routes under `/api/v1/processing/jobs` are the only `/api/v1` reads. This ingredient records the parts phase 9 (Jobs)
 changes, written before that code:
 
 - The worker token create form gains a **Pool** checkbox. A pool token also carries the

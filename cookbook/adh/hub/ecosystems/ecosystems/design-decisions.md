@@ -80,7 +80,7 @@ not invent new semantics.
 recipe.
 **Rationale**: Those mappers are shared with the platform-admin
 invitations hooks referenced in this file's own header comment
-(`packages/web/packages/features/adh-admin/src/api/invitations.ts`) - they belong to the
+(`packages/web/packages/adh-admin-api/src/invitations.ts`) - they belong to the
 Invitations feature's own contract, not to Ecosystems. This ingredient
 documents what the Ecosystems-owned hooks in `ecosystem-invitations.ts`
 do with their query keys, endpoints, and cache invalidation, and treats
