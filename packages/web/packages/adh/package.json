@@ -361,7 +361,8 @@
     "dev": "tsup --watch",
     "clean": "rm -rf dist .turbo",
     "lint": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@adh-sdk/account": "workspace:*",
@@ -408,9 +409,12 @@
     "@dnd-kit/core": "^6.3.1",
     "@dnd-kit/sortable": "^10.0.0",
     "@dnd-kit/utilities": "^3.2.2",
+    "@playwright/test": "^1.65.2",
     "@shikijs/rehype": "^1.0.0",
+    "@tailwindcss/postcss": "^4.0.0",
     "@testing-library/jest-dom": "^6.9.1",
     "@testing-library/react": "^16.3.2",
+    "@types/node": "^24",
     "@types/react": "19.2.18",
     "@types/react-dom": "19.2.3",
     "esbuild-plugin-preserve-directives": "^0.0.11",
@@ -429,6 +433,7 @@
     "tsup": "^8.3.5",
     "typescript": "^5.7.2",
     "unified": "^11.0.0",
+    "vite": "^6",
     "vitest": "^4.1.4",
     "yaml": "^2.9.0"
   }

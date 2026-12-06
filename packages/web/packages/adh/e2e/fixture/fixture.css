@@ -1,0 +1,16 @@
+/* The ui package's stylesheet and this package's component styles (the .adh-avatar-* rules), with
+   Tailwind told to scan this package's sources and the ui package's (the fixture's Vite root is
+   e2e/fixture, outside both). */
+@import "@adh-sdk/ui/styles/globals.css";
+@import "../../src/styles/adh-components.css";
+@source "../../src";
+@source "../../node_modules/@adh-sdk/ui/src";
+
+/* The counter stays out of the way; it is read, never seen. */
+output[name="signed-out"] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
