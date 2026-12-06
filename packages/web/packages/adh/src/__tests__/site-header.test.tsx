@@ -572,9 +572,11 @@ describe('the Details link', () => {
 })
 
 // `accountHref` is a per-site auth override like `settingsHref`: SiteHeader hands it to
-// AdhHeader unchanged, and a site that sets none hands none (the hub keeps its dropdown).
+// AdhHeader unchanged, and a site that sets none hands none (the hub keeps its dropdown). It is
+// also the account mode: the site's account lives at that page, so SiteHeader hands neither the
+// header nor the switcher any settings door — no handler, no overlay fallback, no hub /settings.
 describe('SiteHeader accountHref', () => {
-  const useSignedIn = (): HeaderAuthState => ({ user: { name: 'Ada' } })
+  const useSignedIn = (): HeaderAuthState => ({ user: { name: 'Ada' }, onLogout: () => {} })
 
   it("forwards the site's accountHref to the header", () => {
     render(<SiteHeader siteId="admin" useAuthSource={useSignedIn} accountHref="/me" />)
@@ -584,5 +586,93 @@ describe('SiteHeader accountHref', () => {
   it('hands the header none when the site sets none', () => {
     render(<SiteHeader siteId="hub" useAuthSource={useSignedIn} />)
     expect(headerProps.current?.accountHref).toBeUndefined()
+  })
+
+  it('with accountHref, SiteHeader hands AdhHeader no onSettings or settingsHref, even signed in with the overlay mounted', () => {
+    // Every source of a settings door at once: the overlay's openSettings, the site's own
+    // handler, and the site's own href. The account mode drops all three.
+    render(
+      <SettingsOverlayProvider>
+        <SiteHeader
+          siteId="admin"
+          useAuthSource={useSignedIn}
+          accountHref="/me"
+          onSettings={vi.fn()}
+          settingsHref="/me/settings"
+        />
+      </SettingsOverlayProvider>,
+    )
+    expect(headerProps.current?.accountHref).toBe('/me')
+    expect(headerProps.current?.onSettings).toBeUndefined()
+    expect(headerProps.current?.settingsHref).toBeUndefined()
+  })
+
+  it("with accountHref, the workspace menu's gear gets no handler and no hub /settings link", () => {
+    render(
+      <SettingsOverlayProvider>
+        <SiteHeader siteId="admin" useAuthSource={useSignedIn} accountHref="/me" />
+      </SettingsOverlayProvider>,
+    )
+    // menuChrome's settingsTrailing draws nothing when it has neither.
+    expect(switcherProps.current?.onSettings).toBeUndefined()
+    expect(switcherProps.current?.settingsHref).toBeUndefined()
+  })
+
+  it("with accountHref and no overlay mounted, still no hub /settings fallback for the switcher", () => {
+    render(<SiteHeader siteId="admin" useAuthSource={useSignedIn} accountHref="/me" />)
+    expect(switcherProps.current?.onSettings).toBeUndefined()
+    expect(switcherProps.current?.settingsHref).toBeUndefined()
+    expect(headerProps.current?.settingsHref).toBeUndefined()
+  })
+
+  it('with accountHref, the session row is still handed to the header as onLogout', () => {
+    const onLogout = vi.fn()
+    const useSignedInWithLogout = (): HeaderAuthState => ({ user: { name: 'Ada' }, onLogout })
+    render(<SiteHeader siteId="admin" useAuthSource={useSignedInWithLogout} accountHref="/me" />)
+    expect(headerProps.current?.onLogout).toBe(onLogout)
+  })
+
+  it('with accountHref and no signed-in user, the header shows no user, no user menu and no Sign out', () => {
+    const useAnonymous = (): HeaderAuthState => ({ user: null })
+    render(
+      <SettingsOverlayProvider>
+        <SiteHeader siteId="admin" useAuthSource={useAnonymous} accountHref="/me" />
+      </SettingsOverlayProvider>,
+    )
+    expect(headerProps.current?.user).toBeNull()
+    expect(screen.queryByTestId('adh-avatar-menu')).toBeNull()
+    expect(document.querySelector('a[href="/me"]')).toBeNull()
+    expect(screen.queryByText('Sign out')).toBeNull()
+    // And no settings door for a signed-out visitor either.
+    expect(switcherProps.current?.settingsHref).toBeUndefined()
+    expect(headerProps.current?.onSettings).toBeUndefined()
+  })
+
+  it("without accountHref, the overlay's openSettings still reaches the avatar menu and the gear", () => {
+    // Today's behaviour on every site but the admin console, pinned beside the account mode.
+    render(
+      <SettingsOverlayProvider>
+        <SiteHeader siteId="hub" useAuthSource={useSignedIn} />
+      </SettingsOverlayProvider>,
+    )
+    expect(headerProps.current?.accountHref).toBeUndefined()
+    expect(typeof headerProps.current?.onSettings).toBe('function')
+    expect(switcherProps.current?.onSettings).toBe(headerProps.current?.onSettings)
+    expect(switcherProps.current?.settingsHref).toBeUndefined()
+  })
+
+  it("without accountHref, a site's own settingsHref still reaches the header", () => {
+    render(<SiteHeader siteId="hub" useAuthSource={useSignedIn} settingsHref="/settings" />)
+    expect(headerProps.current?.settingsHref).toBe('/settings')
+  })
+
+  it('with an empty accountHref, the settings doors follow the ordinary path', () => {
+    render(
+      <SettingsOverlayProvider>
+        <SiteHeader siteId="hub" useAuthSource={useSignedIn} accountHref="" />
+      </SettingsOverlayProvider>,
+    )
+    expect(typeof headerProps.current?.onSettings).toBe('function')
+    expect(switcherProps.current?.onSettings).toBe(headerProps.current?.onSettings)
   })
 })

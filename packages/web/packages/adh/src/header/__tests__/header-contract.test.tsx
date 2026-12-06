@@ -428,49 +428,113 @@ describe('AdhHeader — the Debug Options door', () => {
   })
 })
 
-// `accountHref`: the signed-in user is a link to the account's own page and the header draws no
-// account menu (the admin console's /me). Without it nothing changes for any other site.
+// `accountHref`, the account mode (the admin console's /me): the signed-in user's name links to the
+// account's own page, the chevron's menu holds Sign out alone, and no settings door is drawn.
+// Without it nothing changes for any other site.
 describe('AdhHeader accountHref', () => {
   const signedIn = { user: { name: 'Mike Fullerton', fullName: 'Mike Fullerton' }, onLogout: () => {} }
+  const hubSettings = 'https://agenticdeveloperhub.com/settings'
+  const openMenu = async () => {
+    fireEvent.click(screen.getByRole('button', { name: 'Open Mike Fullerton menu' }))
+    await waitFor(() => expect(screen.getByRole('menu')).toBeInTheDocument())
+  }
 
-  it('renders the signed-in user as a link to accountHref, with no account menu trigger', () => {
-    render(<AdhHeader siteName="Hub" {...signedIn} accountHref="/me" onSettings={() => {}} />)
+  it('accountHref: the name is a link to accountHref, beside a chevron that opens the user menu', async () => {
+    render(<AdhHeader siteName="Hub" {...signedIn} accountHref="/me" />)
     expect(screen.getByRole('link', { name: 'Your account (Mike)' }).getAttribute('href')).toBe('/me')
-    expect(screen.queryByRole('button', { name: 'Open Mike Fullerton menu' })).toBeNull()
+    await openMenu()
+    expect(screen.getByRole('menuitem', { name: 'Sign out' })).toBeInTheDocument()
   })
 
-  it('opens no menu when the user is clicked', () => {
-    render(<AdhHeader siteName="Hub" {...signedIn} accountHref="/me" onSettings={() => {}} />)
+  it('accountHref: the user menu holds exactly one row, Sign out, and it calls onLogout', async () => {
+    const onLogout = vi.fn()
+    render(<AdhHeader siteName="Hub" {...signedIn} onLogout={onLogout} accountHref="/me" />)
+    await openMenu()
+    const items = screen.getAllByRole('menuitem')
+    expect(items).toHaveLength(1)
+    expect(screen.getAllByText('Sign out')).toHaveLength(1)
+    fireEvent.click(items[0]!)
+    expect(onLogout).toHaveBeenCalledTimes(1)
+  })
+
+  it('accountHref: a click on the name opens no menu, and the open menu leaves the name link in place', async () => {
+    render(<AdhHeader siteName="Hub" {...signedIn} accountHref="/me" />)
     fireEvent.click(screen.getByRole('link', { name: 'Your account (Mike)' }))
     expect(screen.queryByRole('menu')).toBeNull()
-    expect(screen.queryByText('Log out')).toBeNull()
-    expect(screen.queryByText('User Settings')).toBeNull()
+    expect(screen.queryByText('Sign out')).toBeNull()
+    await openMenu()
+    expect(screen.getByRole('link', { name: 'Your account (Mike)' }).getAttribute('href')).toBe('/me')
   })
 
-  it('keeps the Debug Options door as the bar button, since there is no menu row to hold it', () => {
+  it('accountHref: the workspace menu draws no settings gear', async () => {
+    // Handed every settings door a caller could pass; the account mode draws none of them.
+    render(
+      <AdhHeader siteName="Hub" {...signedIn} accountHref="/me" onSettings={() => {}} settingsHref={hubSettings} />,
+    )
+    expect(screen.queryByRole('button', { name: 'User settings' })).toBeNull()
+    expect(screen.queryByRole('link', { name: 'User settings' })).toBeNull()
+    await openMenu()
+    expect(screen.queryByRole('menuitem', { name: 'User Settings' })).toBeNull()
+    expect(screen.queryByText('User Settings')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'User settings' })).toBeNull()
+  })
+
+  it("accountHref: no settings link to the hub's /settings anywhere in the header", async () => {
+    render(
+      <AdhHeader siteName="Hub" {...signedIn} accountHref="/me" onSettings={() => {}} settingsHref={hubSettings} />,
+    )
+    expect(document.querySelector('a[href*="/settings"]')).toBeNull()
+    await openMenu()
+    expect(document.querySelector('a[href*="/settings"]')).toBeNull()
+  })
+
+  it("accountHref: Debug Options is still the bar's wrench", async () => {
     const onDebugOptions = vi.fn()
     render(<AdhHeader siteName="Hub" {...signedIn} accountHref="/me" onDebugOptions={onDebugOptions} />)
     fireEvent.click(screen.getByRole('button', { name: 'Debug Options' }))
     expect(onDebugOptions).toHaveBeenCalledTimes(1)
+    // ...and never a row of the user menu as well.
+    await openMenu()
+    expect(screen.queryByRole('menuitem', { name: 'Debug Options' })).toBeNull()
   })
 
-  it('draws no Debug Options button when the caller did not offer the door', () => {
+  it('accountHref: draws no Debug Options button when the caller did not offer the door', () => {
     render(<AdhHeader siteName="Hub" {...signedIn} accountHref="/me" />)
     expect(screen.queryByRole('button', { name: 'Debug Options' })).toBeNull()
   })
 
-  it('shows no account link to a signed-out visitor: Log in and Sign up, as ever', () => {
-    render(<AdhHeader siteName="Hub" accountHref="/me" onLogin={() => {}} onSignup={() => {}} />)
+  it('accountHref and no onLogout: one link, no chevron, no menu, and it renders without errors', () => {
+    const user = { name: 'Mike Fullerton', fullName: 'Mike Fullerton' }
+    expect(() => render(<AdhHeader siteName="Hub" user={user} accountHref="/me" />)).not.toThrow()
+    expect(screen.getByRole('link', { name: 'Your account (Mike)' }).getAttribute('href')).toBe('/me')
+    expect(screen.queryByRole('button', { name: 'Open Mike Fullerton menu' })).toBeNull()
+    expect(screen.queryByRole('menu')).toBeNull()
+    expect(screen.queryByText('Sign out')).toBeNull()
+  })
+
+  it('accountHref with no signed-in user: no name, no user menu and no Sign out — Log in and Sign up, as ever', () => {
+    render(<AdhHeader siteName="Hub" accountHref="/me" onLogin={() => {}} onSignup={() => {}} onLogout={() => {}} />)
     expect(screen.queryByRole('link', { name: /^Your account/ })).toBeNull()
     expect(document.querySelector('a[href="/me"]')).toBeNull()
+    expect(document.querySelector('.adh-avatar-split')).toBeNull()
+    expect(screen.queryByRole('button', { name: /^Open .* menu$/ })).toBeNull()
+    expect(screen.queryByRole('menu')).toBeNull()
+    expect(screen.queryByText('Sign out')).toBeNull()
+    expect(screen.queryByText('Mike')).toBeNull()
   })
 
   it('without accountHref keeps the split and its dropdown', async () => {
     render(<AdhHeader siteName="Hub" {...signedIn} />)
     expect(screen.queryByRole('link', { name: /^Your account/ })).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: 'Open Mike Fullerton menu' }))
-    await waitFor(() => expect(screen.getByRole('menu')).toBeInTheDocument())
+    await openMenu()
     expect(screen.getByRole('menuitem', { name: 'Log out' })).toBeInTheDocument()
+    expect(screen.queryByText('Sign out')).toBeNull()
+  })
+
+  it('without accountHref the settings row is still drawn when the caller offers one', async () => {
+    render(<AdhHeader siteName="Hub" {...signedIn} onSettings={() => {}} />)
+    await openMenu()
+    expect(screen.getByRole('menuitem', { name: 'User Settings' })).toBeInTheDocument()
   })
 
   // An empty address is an unset one: the menu stays, and the Debug Options door stays a row of
@@ -479,8 +543,7 @@ describe('AdhHeader accountHref', () => {
     render(<AdhHeader siteName="Hub" {...signedIn} accountHref="" onDebugOptions={() => {}} />)
     expect(screen.queryByRole('link', { name: /^Your account/ })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Debug Options' })).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: 'Open Mike Fullerton menu' }))
-    await waitFor(() => expect(screen.getByRole('menu')).toBeInTheDocument())
+    await openMenu()
     expect(screen.getByRole('menuitem', { name: 'Log out' })).toBeInTheDocument()
     expect(screen.getByRole('menuitem', { name: 'Debug Options' })).toBeInTheDocument()
   })

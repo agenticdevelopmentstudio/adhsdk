@@ -54,13 +54,21 @@ export type AvatarMenuProps = {
    *  there is anywhere to send this row — and hands in the finished href only when
    *  both hold. */
   profileHref?: string
-  /** Makes the whole control ONE link to the account's own page, and draws no menu: no chevron,
-   *  no popup, none of the rows below (`profileHref`, `onLogout`, `settingsHref`, `onSettings`
-   *  and `onDebugOptions` are all ignored). For a host whose account destinations are a page of
-   *  their own (the admin console's `/me`, whose rail holds Security, Settings and Sign out), where
-   *  a menu repeating them would be a second copy. The name and avatar are drawn exactly as in
-   *  the split. Absent, the control is the split with its menu, as on every other site. So is an
-   *  empty string: an unset address is no address, never a link to the page it is on. */
+  /** The ACCOUNT MODE: this site's account lives at this page. For a host whose account
+   *  destinations are a page of its own (the admin console's `/me`, whose rail holds Security and
+   *  Settings), where a menu repeating them would be a second copy.
+   *
+   *  - The name and avatar are the split's link, going here and labelled
+   *    "Your account (<name>)". They are drawn exactly as in the split.
+   *  - With `onLogout`, the chevron opens a menu holding ONE row, "Sign out", which calls it. There
+   *    is no greeting, Home, Profile, settings or Debug Options row (`profileHref`, `settingsHref`,
+   *    `onSettings` and `onDebugOptions` are ignored; the header draws Debug Options as the bar's
+   *    wrench instead).
+   *  - Without `onLogout`, there is nothing for a menu to hold, so the control is the one link:
+   *    no chevron, no popup.
+   *
+   *  Absent, the control is the split with its full menu, as on every other site. So is an empty
+   *  string: an unset address is no address, never a link to the page it is on. */
   accountHref?: string
   onLogout?: () => void
   settingsHref?: string
@@ -93,8 +101,9 @@ function initialsOf(name: string | undefined | null): string {
 }
 
 /**
- * The signed-in account control. With `accountHref` it is one link to the account's own page and
- * has no menu (the admin console). Otherwise: a split button in the bar — the account's first name (or
+ * The signed-in account control. With `accountHref` it is the account mode (the admin console):
+ * the name and avatar link to the account's own page, and the chevron's menu holds Sign out alone
+ * (or there is no chevron, without `onLogout`). Otherwise: a split button in the bar — the account's first name (or
  * slug) and avatar as a link Home, beside a chevron that opens the menu — and under it the user's name
  * plus the account destinations — Home, Profile, User Settings, Log out — and, for a
  * developer or an adh admin only, Debug Options, last and behind its own divider.
@@ -114,6 +123,7 @@ function initialsOf(name: string | undefined | null): string {
  * Debug Options (moved here from a bug-glyph dropdown of its own in the bar), were added
  * by the repo owner's explicit instruction — which is the only way the count moves.
  * (Repo rule: `.claude/skills/project-guidelines/topics/ui-development.md`.)
+ * The account mode (`accountHref`) holds ONE row, Sign out, and is not a way to add a row.
  */
 export function AvatarMenu({
   user,
@@ -169,8 +179,52 @@ export function AvatarMenu({
   // it is never empty, so the label never collapses to nothing.
   const barLabel = user.fullName ? firstNameOf(user.fullName) : (user.slug || user.name)
 
-  // The link mode (see `accountHref`): the same outline, name and avatar, as one link and nothing
-  // else. No DropdownMenu is mounted at all, so there is no trigger to find and no popup to open.
+  // The chevron half of the split, shared by the account mode and the full menu below. The
+  // trigger is the chevron alone; the name + avatar beside it are the link half of the split.
+  // The person's name is still the trigger's ACCESSIBLE name.
+  const chevronTrigger = (
+    <DropdownMenuTrigger
+      className="adh-avatar-menu-trigger adh-avatar-split__menu"
+      aria-label={`Open ${user.name} menu`}
+    >
+      <span className="adh-avatar-menu-trigger__chevron" aria-hidden="true">
+        <ChevronDown className="adh-avatar-menu-trigger__chevron-icon" />
+      </span>
+    </DropdownMenuTrigger>
+  )
+
+  // The account mode with a session to end (see `accountHref`): the split, with its link half going
+  // to the account's page and its menu holding Sign out alone. Everything else this menu offers
+  // elsewhere lives on that page, so the menu repeats none of it. "Sign out", not "Log out": the
+  // admin console, the only caller, uses that word on every surface, including its failure line.
+  if (accountHref && onLogout) {
+    return (
+      <div className="adh-avatar-split">
+        <Link
+          href={accountHref}
+          className="adh-avatar-split__home"
+          // Named for where it goes, as the split's Home half is; the visible label is the person.
+          aria-label={`Your account (${barLabel})`}
+        >
+          <span className="adh-avatar-split__name">{barLabel}</span>
+          <span className="adh-avatar-menu-trigger__avatar-wrap">{avatarInner}</span>
+        </Link>
+        <DropdownMenu>
+          {chevronTrigger}
+          <DropdownMenuContent className="adh-avatar-menu" align="end" sideOffset={8}>
+            <DropdownMenuItem onClick={onLogout} className="adh-avatar-menu__item">
+              <LogOut className="adh-avatar-menu__item-icon" />
+              <span className="adh-avatar-menu__item-label">Sign out</span>
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
+    )
+  }
+
+  // The account mode with no session row to offer: the same outline, name and avatar, as one link
+  // and nothing else. No DropdownMenu is mounted at all, so there is no trigger to find and no
+  // popup to open — a menu with nothing in it would be a door to an empty room.
   if (accountHref) {
     return (
       <div className="adh-avatar-split">
@@ -206,14 +260,7 @@ export function AvatarMenu({
       <DropdownMenu>
         {/* The trigger is the chevron alone; the name + avatar beside it are the Home half of
             the split. The name is still the trigger's ACCESSIBLE name (and heads the popup). */}
-        <DropdownMenuTrigger
-          className="adh-avatar-menu-trigger adh-avatar-split__menu"
-          aria-label={`Open ${user.name} menu`}
-        >
-          <span className="adh-avatar-menu-trigger__chevron" aria-hidden="true">
-            <ChevronDown className="adh-avatar-menu-trigger__chevron-icon" />
-          </span>
-        </DropdownMenuTrigger>
+        {chevronTrigger}
         <DropdownMenuContent className="adh-avatar-menu" align="end" sideOffset={8}>
           {/* A greeting when we know the person's name, the bare handle when we do
               not. Same element and same class either way, so the row keeps its one

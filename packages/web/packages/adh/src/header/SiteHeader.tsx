@@ -214,8 +214,18 @@ export function SiteHeader({
   // avatar-menu gate. `overlay` is null with no SettingsOverlayProvider above this header at
   // all (a host that renders SiteHeader outside the shared AppShell) — that null propagates
   // through to `undefined` below, so the row is correctly omitted rather than dead.
+  //
+  // Except in the account mode. `accountHref` is ONE prop stating ONE fact about the site — its
+  // account lives at that page — and the settings doors follow from it: that page is the one way
+  // into the account's settings, so the header draws no gear and no User Settings row. Hence no
+  // handler at all here (not the caller's, not the overlay's), and no `/settings` fallback for the
+  // switcher or `settingsHref` for AdhHeader below. Truthiness, as AvatarMenu tests it: an empty
+  // string is no address. Every site that passes no `accountHref` follows exactly the path above.
+  const accountMode = Boolean(accountHref)
   const overlay = useSettingsOverlay()
-  const resolvedOnSettings = onSettings ?? (user != null ? overlay?.openSettings : undefined)
+  const resolvedOnSettings = accountMode
+    ? undefined
+    : (onSettings ?? (user != null ? overlay?.openSettings : undefined))
   // The Debug Options door. It used to be a bug-glyph dropdown of its own beside the
   // site menu; that glyph is gone by the repo owner's instruction, and Debug Options —
   // the one row in it anybody reached for — lives at the account end of the header now:
@@ -322,7 +332,9 @@ export function SiteHeader({
   // became the family's workspace redirect. The old path is still a redirect source in the hub's
   // next.config.ts, so this kept working — one wasted hop, and a link that reads as a route the
   // hub no longer has.
-  const switcherSettingsHref = resolvedOnSettings
+  //
+  // In the account mode there is no gear, so no link either (see `accountMode`).
+  const switcherSettingsHref = accountMode || resolvedOnSettings
     ? undefined
     : (settingsHref ?? resolveHubHref('/settings'))
 
@@ -434,7 +446,8 @@ export function SiteHeader({
         onLogin={onLogin}
         onSignup={onSignup}
         onLogout={onLogout}
-        settingsHref={settingsHref}
+        // No settings door in the account mode (see `accountMode`), whatever the caller passed.
+        settingsHref={accountMode ? undefined : settingsHref}
         onSettings={resolvedOnSettings}
         accountHref={accountHref}
         onDebugOptions={debugOptions.onOpen}

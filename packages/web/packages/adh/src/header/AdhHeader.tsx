@@ -54,12 +54,16 @@ export type AdhHeaderAuthProps = {
   onLogout?: () => void
   settingsHref?: string
   onSettings?: () => void
-  /** Where a click on the signed-in user goes. Present, the user (name and avatar) is one link
-   *  there and the header draws NO account menu: no chevron, no popup, no Home / Profile / User
-   *  Settings / Log out rows (`AvatarMenu`'s `accountHref`). For a host whose account pages hold
-   *  those destinations themselves (the admin console's `/me`). The Debug Options door, which is
-   *  the menu's last row otherwise, is then the bar's wrench button, as it is signed out. Absent,
-   *  or empty, the user is the split control with its menu. */
+  /** The account mode: this site's account lives at this page (`AvatarMenu`'s `accountHref`). For
+   *  a host whose account pages hold the account's destinations themselves (the admin console's
+   *  `/me`). Present:
+   *  - the user's name and avatar are a link here, labelled "Your account (<name>)";
+   *  - with `onLogout`, the chevron opens a menu holding Sign out alone — no greeting, Home,
+   *    Profile, User Settings or Debug Options row; without it, there is no chevron and no menu;
+   *  - the Debug Options door, which is the menu's last row otherwise, is the bar's wrench button,
+   *    as it is signed out.
+   *  `settingsHref` and `onSettings` draw nothing in this mode; `SiteHeader` passes neither.
+   *  Absent, or empty, the user is the split control with its full menu. */
   accountHref?: string
 }
 
@@ -364,9 +368,9 @@ export function AdhHeader({
                 onDebugOptions={onDebugOptions}
                 debugOptionsHint={debugOptionsHint}
               />
-              {/* With `accountHref` the user is a link and there is no menu, so the Debug
-                  Options door has no row to be: it is the bar's button, as it is signed out.
-                  Never both: without `accountHref` the row above is the only door. */}
+              {/* With `accountHref` the user's menu holds Sign out alone (or there is no menu),
+                  so the Debug Options door has no row to be: it is the bar's button, as it is
+                  signed out. Never both: without `accountHref` the row above is the only door. */}
               {accountHref && onDebugOptions && (
                 <DebugOptionsButton onOpen={onDebugOptions} hint={debugOptionsHint} />
               )}
