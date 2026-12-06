@@ -141,9 +141,14 @@ export function useAddToEcosystem() {
         "/api/customer/memberships",
         { method: "POST", body: JSON.stringify(body) },
       );
+      // The customer row is the membership's own address (removal DELETEs by it), so an answer
+      // without one is not a membership the console can act on: refuse it rather than invent "".
+      if (!row.customerId) {
+        throw new Error("add to ecosystem: the route answered no customerId for the membership");
+      }
       return {
         user_id: row.userId ?? input.userId,
-        customer_id: row.customerId ?? "",
+        customer_id: row.customerId,
         ecosystem_id: row.ecosystemId ?? input.ecosystemId,
         created: row.created ?? false,
       };
