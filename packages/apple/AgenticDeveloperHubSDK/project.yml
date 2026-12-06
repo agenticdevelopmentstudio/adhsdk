@@ -999,6 +999,8 @@ targets:
       - SwiftLint
     sources:
       - path: Tests/AgenticDeveloperHubSDKAgentsTests
+      # The trait that takes turns with process-wide state, shared with the Core tests.
+      - path: Tests/AgenticDeveloperHubSDKCoreTests/Support/ExclusiveAccess.swift
     dependencies:
       - package: SharedRuntime
         product: ADHSharedRuntime

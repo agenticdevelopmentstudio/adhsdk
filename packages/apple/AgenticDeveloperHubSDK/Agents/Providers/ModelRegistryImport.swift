@@ -47,7 +47,7 @@ public enum ModelRegistryImport {
         /// The configuration's template no longer resolves (its plugin is
         /// not installed), so its fields and secrets cannot be read.
         public var unresolved: [UUID] = []
-        /// The upsert threw; the message says why.
+        /// The upsert threw, or a secret could not be read; the message says why.
         public var failed: [UUID: String] = [:]
 
         public init() {}
@@ -89,17 +89,20 @@ public enum ModelRegistryImport {
         return outcome
     }
 
-    /// The app's configurations with their stored values: each field through
-    /// `AIProviderConfigStore.fieldSetting` (a secret one through the app's
-    /// Keychain provider) and the model through `modelSetting`. The second
-    /// list holds the ids whose template does not resolve.
+    /// The app's configurations with their stored values, read through
+    /// `AIProviderConfigStore.backing`: each field with `fieldValue` and the
+    /// model with `selectedModel`. `unresolved` holds the ids whose template
+    /// does not resolve; `unreadable` the ids with a secret the backing cannot
+    /// read right now, which are left out rather than imported without it.
     @MainActor
     public static func sources(
         configurations: [AIProviderConfiguration],
         pluginManager: AIPluginManager
-    ) -> (sources: [Source], unresolved: [UUID]) {
+    ) -> (sources: [Source], unresolved: [UUID], unreadable: [UUID]) {
+        let backing = AIProviderConfigStore.backing
         var sources: [Source] = []
         var unresolved: [UUID] = []
+        var unreadable: [UUID] = []
         for config in configurations {
             guard let template = pluginManager.template(
                 pluginIdentifier: config.pluginIdentifier, templateId: config.templateId
@@ -107,9 +110,14 @@ public enum ModelRegistryImport {
                 unresolved.append(config.id)
                 continue
             }
+            let fields = pluginManager.fields(pluginIdentifier: config.pluginIdentifier, template: template)
+            if fields.contains(where: { $0.isSecret && backing.secretIsUnreadable(config: config.id, field: $0.key) }) {
+                unreadable.append(config.id)
+                continue
+            }
             var source = Source(configuration: config)
-            for field in pluginManager.fields(pluginIdentifier: config.pluginIdentifier, template: template) {
-                let value = AIProviderConfigStore.fieldSetting(config: config.id, field: field).currentValue
+            for field in fields {
+                let value = AIProviderConfigStore.fieldValue(config: config.id, field: field)
                 guard !value.isEmpty else { continue }
                 if field.isSecret {
                     source.secrets[field.key] = value
@@ -117,11 +125,11 @@ public enum ModelRegistryImport {
                     source.fields[field.key] = value
                 }
             }
-            let model = AIProviderConfigStore.modelSetting(config: config.id, template: template).currentValue
+            let model = AIProviderConfigStore.selectedModel(config: config, template: template)
             source.model = model.isEmpty ? nil : model
             sources.append(source)
         }
-        return (sources, unresolved)
+        return (sources, unresolved, unreadable)
     }
 
     /// Imports this app's configurations once. Nil when the flag is already
@@ -137,10 +145,13 @@ public enum ModelRegistryImport {
         defaults: UserDefaults = .standard
     ) -> Outcome? {
         guard !defaults.bool(forKey: flagKey) else { return nil }
-        let (sources, unresolved) = sources(
-            configurations: UserSettings.aiProviderConfigurations.value, pluginManager: pluginManager)
+        let (sources, unresolved, unreadable) = sources(
+            configurations: AIProviderConfigStore.backing.configurations, pluginManager: pluginManager)
         var outcome = run(sources, into: registry, origin: origin)
         outcome.unresolved = unresolved
+        for id in unreadable {
+            outcome.failed[id] = "a secret could not be read from the keychain"
+        }
         if outcome.failed.isEmpty {
             defaults.set(true, forKey: flagKey)
         }
