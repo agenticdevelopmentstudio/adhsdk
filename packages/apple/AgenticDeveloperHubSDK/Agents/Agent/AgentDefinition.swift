@@ -26,6 +26,10 @@ public struct AgentDefinition: Codable, Sendable, Equatable, Identifiable {
     /// stored definition that has a deadline keeps it.
     public static let defaultDeadlineSeconds: Double = 2
 
+    /// The longest a `before` run waits, whatever the stored deadline says:
+    /// one hour, the most a client (`rooster agent set --deadline`) may set.
+    public static let maxDeadlineSeconds: Double = 3600
+
     public init(
         id: String,
         name: String,

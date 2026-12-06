@@ -41,6 +41,7 @@
 - **before-approvals-expire**: In `before` mode, an approval requested inside a turn that is interrupted at the deadline MUST expire with the turn, so the deadline also bounds a tool that asks.
 - **before-changes-before-deadline-stay**: In `before` mode, a change a tool made before the deadline MUST remain after the turn is interrupted; interrupting the turn does not undo it.
 - **before-deadline-source**: The deadline for a `before` run MUST be the agent's stored `deadlineSeconds`, a number of seconds.
+- **before-deadline-cap**: A stored `deadlineSeconds` above `AgentDefinition.maxDeadlineSeconds` (3600) MUST be waited as 3600, and one that is not above 0 (NaN included) MUST interrupt at once; no stored value may crash the host.
 
 ### arrivalAgents
 

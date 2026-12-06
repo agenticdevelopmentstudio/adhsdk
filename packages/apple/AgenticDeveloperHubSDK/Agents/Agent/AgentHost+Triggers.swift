@@ -59,7 +59,11 @@ extension AgentHost {
         """
     }
 
-    /// Waits for the turn on `stream` to end, for at most `deadlineSeconds`.
+    /// Waits for the turn on `stream` to end, for at most `deadlineSeconds`,
+    /// capped at `AgentDefinition.maxDeadlineSeconds`. `save` stores the value
+    /// as given, and `Duration.seconds` traps on one too large to represent,
+    /// so the cap is applied here, where the value becomes a sleep. A value
+    /// that is not above 0 (NaN included) interrupts at once.
     private func decide(
         session: UUID, stream: AsyncStream<AgentEnvelope>, deadlineSeconds: Double
     ) async -> TriggerOutcome {
@@ -67,10 +71,11 @@ extension AgentHost {
             interrupt(session)
             return .timedOut(session)
         }
+        let deadline = min(deadlineSeconds, AgentDefinition.maxDeadlineSeconds)
         let first = await withTaskGroup(of: TriggerOutcome?.self) { group in
             group.addTask { await Self.outcome(of: stream, session: session) }
             group.addTask {
-                try? await Task.sleep(for: .seconds(deadlineSeconds))
+                try? await Task.sleep(for: .seconds(deadline))
                 return nil
             }
             let first = await group.next() ?? nil
