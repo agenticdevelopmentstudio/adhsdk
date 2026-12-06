@@ -106,18 +106,38 @@ extension AgentHost {
         } catch {
             // Only `notFound`: the request left the broker's retention before
             // this waiter resumed, which only an expiry long past can cause.
+            // The broker resolved it as expired, so the session hears that.
+            if let session { emitResolved(Self.expired(opened), session: session) }
             if Task.isCancelled { throw CancellationError() }
             throw AgentToolError.approvalTimedOut(tool: tool.name)
         }
+        // Every resolution reaches the session, so a client never keeps a
+        // card for a request that can no longer be answered.
+        if let session { emitResolved(resolved, session: session) }
         // A cancelled waiter gets its request back expired: an interrupt, a
         // trigger deadline or a deleted session, not a timeout.
         if Task.isCancelled { throw CancellationError() }
-        if let session { emit(.approvalResolved(resolved), session: session) }
         switch resolved.status {
         case .approved: return
         case .denied: throw AgentToolError.denied(tool: tool.name)
         case .expired, .pending: throw AgentToolError.approvalTimedOut(tool: tool.name)
         }
+    }
+
+    /// Emits `approval_resolved` on the session, unless the session was
+    /// deleted meanwhile (its turn no longer registered), which ends every
+    /// stream on it and must not start a new event count.
+    private func emitResolved(_ request: ApprovalRequest, session: UUID) {
+        guard hasTurn(session) else { return }
+        emit(.approvalResolved(request), session: session)
+    }
+
+    /// `request` as the broker expires it: `expired`, resolved now.
+    private static func expired(_ request: ApprovalRequest) -> ApprovalRequest {
+        var copy = request
+        copy.status = .expired
+        copy.resolvedAt = Date()
+        return copy
     }
 
     // MARK: - Approvals

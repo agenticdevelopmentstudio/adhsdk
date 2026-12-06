@@ -190,6 +190,12 @@ public actor AgentHost {
         turns[session]?.task.cancel()
     }
 
+    /// Whether a turn still owns the session: false once the turn ended or
+    /// the session was deleted.
+    func hasTurn(_ session: UUID) -> Bool {
+        turns[session] != nil
+    }
+
     // MARK: - Tools
 
     /// Runs one tool outside any turn, for a client of the host's handlers or
