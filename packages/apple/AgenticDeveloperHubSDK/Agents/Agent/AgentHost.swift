@@ -201,8 +201,8 @@ public actor AgentHost {
     /// Runs one tool outside any turn, for a client of the host's handlers or
     /// its MCP bridge, after the gate lets it through against `permissionSet`
     /// (the `external` set unless a caller names another). A mutating tool run
-    /// in a session (`context.sessionId`) reports its activity there, and one
-    /// that changed something is recorded in the activity log as `external`.
+    /// that changed something is recorded in the activity log as `external`
+    /// and, in a session (`context.sessionId`), reports that activity there.
     public func runTool(
         _ name: String, argumentsJSON: String, context: ToolCallContext,
         permissionSet: String = AgentHost.externalPermissionSet
@@ -211,11 +211,13 @@ public actor AgentHost {
         try await gate(tool, argumentsJSON: argumentsJSON, context: context, actor: .external,
                        overrides: try permissionOverrides(in: permissionSet))
         let outcome = try await tool.run(argumentsJSON: argumentsJSON, context: context)
-        if tool.isMutating {
+        // As in a turn: only a change is reported, so every activity event
+        // names an entry the log holds.
+        if tool.isMutating, outcome.changed {
             let entry = Self.activity(
                 tool: name, argumentsJSON: argumentsJSON, outcome: outcome, context: context, actor: .external)
             if let sessionId = context.sessionId { emit(.activity(entry), session: sessionId) }
-            if outcome.changed { record(entry) }
+            record(entry)
         }
         return outcome
     }
