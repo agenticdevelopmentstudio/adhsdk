@@ -69,7 +69,8 @@ public actor AgentHost {
 
     /// - Parameters:
     ///   - database: where the host keeps its tables (roosterd passes `events.sqlite`).
-    ///   - defaults: agents inserted when their id is absent; an edited one is kept.
+    ///   - defaults: agents inserted when their id is absent; an edited one is
+    ///     kept. A default with the reserved id `external` throws `invalidAgent`.
     ///   - maxToolRounds: model round trips a turn may make before it fails;
     ///     a value below 1 is taken as 1.
     ///   - undoTools: tools only `undo` runs (an inverse may need one no model
@@ -96,7 +97,14 @@ public actor AgentHost {
         self.approvalTimeout = approvalTimeout
         self.runtime = runtime
         self.maxToolRounds = max(1, maxToolRounds)
+        if defaults.contains(where: { $0.id == Self.externalPermissionSet }) {
+            throw AgentHostError.invalidAgent("The id '\(Self.externalPermissionSet)' is reserved")
+        }
         try store.insertDefaults(defaults)
+        if try store.agent(Self.externalPermissionSet) != nil {
+            // Stored before the id was reserved: hidden, and its sessions never run.
+            Self.logger.warning("an agent stored with the reserved id 'external' is ignored")
+        }
     }
 
     // MARK: - Agents
@@ -160,7 +168,9 @@ public actor AgentHost {
         // Providers refuse an empty text block, and a stored one would fail every later turn.
         guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { throw AgentHostError.emptyMessage }
         guard let info = try store.session(session) else { throw AgentHostError.sessionNotFound(session) }
-        guard let agent = try store.agent(info.agentId) else { throw AgentHostError.agentNotFound(info.agentId) }
+        // Through `agent(_:)`, so a session of an agent stored as `external`
+        // (before the id was reserved) never runs under permissions nobody can reach.
+        guard let agent = try agent(info.agentId) else { throw AgentHostError.agentNotFound(info.agentId) }
         guard agent.enabled else { throw AgentHostError.agentDisabled(agent.id) }
         guard turns[session] == nil else { throw AgentHostError.turnInProgress(session) }
 
