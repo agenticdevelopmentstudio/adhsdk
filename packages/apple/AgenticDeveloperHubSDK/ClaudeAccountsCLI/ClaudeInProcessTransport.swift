@@ -112,10 +112,13 @@ public struct ClaudeInProcessTransport: ClaudeAccountsTransport {
             return .success(.init(token: token))
         case .machineLogin:
             return .failure(.refused(machineLoginReason(itemKey)))
+        case .noSuchItem:
+            return .failure(.refused(ClaudeAccountEngineError.noSuchItem(itemKey).localizedDescription))
         case .unavailable:
             let minutes = Int((floor / 60).rounded())
+            let shortOf = minutes > 0 ? "no token with \(minutes) minutes of life left" : "no usable token"
             return .failure(.refused("""
-                \(itemKey) has no token with \(minutes) minutes of life left, and refreshing it failed — \
+                \(itemKey) has \(shortOf), and refreshing it failed — \
                 see `\(program.invocation("usage"))` for its state.
                 """))
         }
@@ -135,8 +138,28 @@ public struct ClaudeInProcessTransport: ClaudeAccountsTransport {
         _ request: Sessions.ClaudeAccountRequestDTO
     ) async throws -> Result<Sessions.ClaudeAccountResponseDTO, ClaudeAccountsTransportError> {
         guard let itemKey = request.itemKey else { return .failure(.refused("No saved credential named.")) }
-        try await engine.refresh(itemKey: itemKey, ensuringLifetime: request.minimumLifetime ?? 0)
-        return .success(.init(message: "Refreshed \(itemKey)."))
+        let result = try await engine.refreshReporting(
+            itemKey: itemKey, ensuringLifetime: request.minimumLifetime ?? 0)
+        return .success(.init(message: Self.refreshMessage(itemKey, result.outcome)))
+    }
+
+    /// What a refresh did, in words: "Refreshed" only when the token endpoint
+    /// was actually called.
+    static func refreshMessage(_ itemKey: String, _ outcome: ClaudeRefreshOutcome) -> String {
+        switch outcome {
+        case .refreshed(stored: true):
+            return "Refreshed \(itemKey)."
+        case .refreshed(stored: false):
+            return "Refreshed \(itemKey), but couldn't store the new login in the keychain — "
+                + "the saved copy still holds the old one, whose refresh token is now spent."
+        case .alreadyFresh(let secondsLeft):
+            let minutes = Int(secondsLeft / 60)
+            return "\(itemKey) already has \(minutes) minutes left; nothing refreshed."
+        case .unknownExpiry:
+            return "\(itemKey) doesn't say when it expires; nothing refreshed."
+        case .setupToken:
+            return "\(itemKey) is a setup token, which never needs refreshing; nothing refreshed."
+        }
     }
 
     // MARK: - Shapes

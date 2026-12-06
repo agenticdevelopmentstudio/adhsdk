@@ -332,11 +332,36 @@ final class ClaudeInProcessTransportTests: XCTestCase {
         XCTAssertEqual(vault.account("oauth:a@x.com")?.oauth?.accessToken, "access-1")
     }
 
-    func testTokenUnsavedIsRefused() async throws {
-        let sut = transport(vault: FakeVault())
+    func testTokenUnsavedSaysItIsNotSaved() async throws {
+        let refresher = FakeRefresher()
+        let sut = transport(vault: FakeVault(), refresher: refresher)
         let request = Request(operation: .token, itemKey: "oauth:nobody@x.com", minimumLifetime: 300)
         let reason = try refusal(await sut.send(request))
-        XCTAssertTrue(reason.hasPrefix("oauth:nobody@x.com has no token with 5 minutes of life left"), reason)
+        // Nothing was refreshed, so the reply must not blame a refresh.
+        XCTAssertEqual(reason, "No saved credential is kept under oauth:nobody@x.com.")
+        XCTAssertEqual(refresher.calls, 0)
+    }
+
+    func testTokenWhoseRefreshFailsSaysSo() async throws {
+        let refresher = FakeRefresher(failure: URLError(.notConnectedToInternet))
+        let sut = transport(vault: FakeVault([FakeAccounts.login("a@x.com", expiresIn: 60)]), refresher: refresher)
+        let request = Request(operation: .token, itemKey: "oauth:a@x.com", minimumLifetime: 300)
+        let reason = try refusal(await sut.send(request))
+        XCTAssertEqual(reason, """
+            oauth:a@x.com has no token with 5 minutes of life left, and refreshing it failed — \
+            see `claude-accounts usage` for its state.
+            """)
+        XCTAssertEqual(refresher.calls, 1)
+    }
+
+    func testTokenWithNoFloorWhoseRefreshFailsSaysNoUsableToken() async throws {
+        let refresher = FakeRefresher(failure: URLError(.notConnectedToInternet))
+        let sut = transport(vault: FakeVault([FakeAccounts.login("a@x.com", expiresIn: -60)]), refresher: refresher)
+        let reason = try refusal(await sut.send(Request(operation: .token, itemKey: "oauth:a@x.com")))
+        XCTAssertEqual(reason, """
+            oauth:a@x.com has no usable token, and refreshing it failed — \
+            see `claude-accounts usage` for its state.
+            """)
     }
 
     func testTokenFieldsMatchTheDaemon() async throws {
@@ -449,6 +474,49 @@ final class ClaudeInProcessTransportTests: XCTestCase {
         XCTAssertEqual(response.message, "Refreshed oauth:a@x.com.")
         XCTAssertEqual(refresher.calls, 1)
         XCTAssertEqual(vault.account("oauth:a@x.com")?.oauth?.accessToken, "access-1")
+    }
+
+    func testRefreshOfAFreshLoginSaysNothingWasRefreshed() async throws {
+        let refresher = FakeRefresher()
+        let sut = transport(vault: FakeVault([FakeAccounts.login("a@x.com", expiresIn: 3600)]), refresher: refresher)
+        let request = Request(operation: .refresh, itemKey: "oauth:a@x.com", minimumLifetime: 60)
+        let response = try answer(await sut.send(request))
+        XCTAssertEqual(response.message, "oauth:a@x.com already has 60 minutes left; nothing refreshed.")
+        XCTAssertEqual(refresher.calls, 0)
+    }
+
+    func testRefreshOfASetupTokenSaysNothingWasRefreshed() async throws {
+        let refresher = FakeRefresher()
+        let sut = transport(vault: FakeVault([FakeAccounts.setupToken("a@x.com")]), refresher: refresher)
+        let request = Request(operation: .refresh, itemKey: "long-lived:a@x.com", minimumLifetime: 60)
+        let response = try answer(await sut.send(request))
+        XCTAssertEqual(
+            response.message,
+            "long-lived:a@x.com is a setup token, which never needs refreshing; nothing refreshed.")
+        XCTAssertEqual(refresher.calls, 0)
+    }
+
+    func testRefreshOfALoginWithNoExpirySaysNothingWasRefreshed() async throws {
+        let refresher = FakeRefresher()
+        let sut = transport(vault: FakeVault([FakeAccounts.login("a@x.com", expiresIn: nil)]), refresher: refresher)
+        let request = Request(operation: .refresh, itemKey: "oauth:a@x.com", minimumLifetime: 60)
+        let response = try answer(await sut.send(request))
+        XCTAssertEqual(response.message, "oauth:a@x.com doesn't say when it expires; nothing refreshed.")
+        XCTAssertEqual(refresher.calls, 0)
+    }
+
+    func testRefreshWhoseWriteFailsSaysTheNewLoginWasNotStored() async throws {
+        let refresher = FakeRefresher()
+        let vault = FakeVault([FakeAccounts.login("a@x.com", expiresIn: -10)])
+        vault.saveFailure = TransportVaultError()
+        let sut = transport(vault: vault, refresher: refresher)
+        let request = Request(operation: .refresh, itemKey: "oauth:a@x.com", minimumLifetime: 60)
+        let response = try answer(await sut.send(request))
+        XCTAssertEqual(response.message, """
+            Refreshed oauth:a@x.com, but couldn't store the new login in the keychain — \
+            the saved copy still holds the old one, whose refresh token is now spent.
+            """)
+        XCTAssertEqual(refresher.calls, 1)
     }
 
     func testRefreshOfTheMachineLoginIsRefused() async throws {

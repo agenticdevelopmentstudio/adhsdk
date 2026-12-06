@@ -173,6 +173,51 @@ final class ClaudeAccountEngineRefreshTests: XCTestCase {
         XCTAssertEqual(two.oauth?.accessToken, "access-1")
     }
 
+    func testRefreshReportingSaysWhatHappened() async throws {
+        let expired = FakeAccounts.login("a@x.com", expiresIn: -60)
+        let fresh = FakeAccounts.login("b@x.com", expiresIn: 3600)
+        let open = FakeAccounts.login("c@x.com", expiresIn: nil)
+        let setup = FakeAccounts.setupToken("d@x.com")
+        let refresher = FakeRefresher()
+        let engine = FakeAccounts.engine(vault: FakeVault([expired, fresh, open, setup]), refresher: refresher)
+
+        let outcomes = try await [expired, fresh, open, setup].asyncMap {
+            try await engine.refreshReporting(itemKey: $0.itemKey, ensuringLifetime: lifetime).outcome
+        }
+
+        XCTAssertEqual(
+            outcomes, [.refreshed(stored: true), .alreadyFresh(secondsLeft: 3600), .unknownExpiry, .setupToken])
+        XCTAssertEqual(refresher.calls, 1, "only the expired login reached the token endpoint")
+    }
+
+    func testRefreshReportingSaysWhenTheFreshPairWasNotStored() async throws {
+        let login = FakeAccounts.login("a@x.com", expiresIn: -60)
+        let vault = FakeVault([login])
+        vault.saveFailure = URLError(.cannotWriteToFile)
+
+        let result = try await FakeAccounts.engine(vault: vault)
+            .refreshReporting(itemKey: login.itemKey, ensuringLifetime: lifetime)
+
+        XCTAssertEqual(result.outcome, .refreshed(stored: false))
+        XCTAssertEqual(result.account.oauth?.accessToken, "access-1")
+    }
+
+    func testTokenForAnUnsavedItemIsNoSuchItem() async throws {
+        let refresher = FakeRefresher()
+        let answer = await FakeAccounts.engine(vault: FakeVault(), refresher: refresher)
+            .token(itemKey: "oauth:gone@x.com", minimumLifetime: lifetime)
+        XCTAssertEqual(answer, .noSuchItem)
+        XCTAssertEqual(refresher.calls, 0)
+    }
+
+    func testTokenWhoseRefreshFailsIsUnavailable() async throws {
+        let login = FakeAccounts.login("a@x.com", expiresIn: -60)
+        let refresher = FakeRefresher(failure: URLError(.notConnectedToInternet))
+        let answer = await FakeAccounts.engine(vault: FakeVault([login]), refresher: refresher)
+            .token(itemKey: login.itemKey, minimumLifetime: lifetime)
+        XCTAssertEqual(answer, .unavailable)
+    }
+
     func testMachineLoginIsNeverRefreshed() async throws {
         let login = FakeAccounts.login("a@x.com", expiresIn: -60)
         let live = FakeLiveLogin(identity: ClaudeLoginIdentity(email: "a@x.com", uuid: ""))
@@ -188,5 +233,14 @@ final class ClaudeAccountEngineRefreshTests: XCTestCase {
         let answer = await engine.token(itemKey: login.itemKey, minimumLifetime: lifetime)
         XCTAssertEqual(answer, .machineLogin)
         XCTAssertEqual(refresher.calls, 0)
+    }
+}
+
+private extension Array {
+    /// `map` with an async transform, in order.
+    func asyncMap<T>(_ transform: (Element) async throws -> T) async rethrows -> [T] {
+        var result: [T] = []
+        for element in self { result.append(try await transform(element)) }
+        return result
     }
 }

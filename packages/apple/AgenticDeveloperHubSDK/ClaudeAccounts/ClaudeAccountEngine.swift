@@ -16,8 +16,37 @@ public enum ClaudeTokenAnswer: Sendable, Equatable {
     case token(String)
     /// The item is the machine-wide login, whose token is never handed out.
     case machineLogin
-    /// No such item, or it could not be brought to the asked lifetime.
+    /// No saved item has that key.
+    case noSuchItem
+    /// The item is saved but could not be brought to the asked lifetime: its
+    /// refresh failed, or it holds no token.
     case unavailable
+}
+
+/// What ``ClaudeAccountEngine/refreshReporting(itemKey:ensuringLifetime:)``
+/// did, so a reply can say whether a refresh actually ran.
+public enum ClaudeRefreshOutcome: Sendable, Equatable {
+    /// The token endpoint was called and returned a fresh pair. `stored` is
+    /// false when writing it to the keychain failed (the pair is still
+    /// returned: the old refresh token is spent).
+    case refreshed(stored: Bool)
+    /// The access token already had the asked lifetime: `secondsLeft` of it.
+    case alreadyFresh(secondsLeft: TimeInterval)
+    /// A login that doesn't record when it expires; nothing was refreshed.
+    case unknownExpiry
+    /// A `claude setup-token` token, which never needs refreshing.
+    case setupToken
+}
+
+/// The record a refresh left behind, and what the refresh did.
+public struct ClaudeRefreshResult: Sendable, Equatable {
+    public let account: ClaudeSavedAccount
+    public let outcome: ClaudeRefreshOutcome
+
+    public init(account: ClaudeSavedAccount, outcome: ClaudeRefreshOutcome) {
+        self.account = account
+        self.outcome = outcome
+    }
 }
 
 /// Saved Claude accounts, for any process: the app, stenographerd, `steno` and
@@ -264,14 +293,26 @@ public struct ClaudeAccountEngine: Sendable {
     /// fresh pair is returned anyway, as ``switchTo(account:renew:)`` does.
     @discardableResult
     public func refresh(itemKey: String, ensuringLifetime lifetime: TimeInterval) async throws -> ClaudeSavedAccount {
+        try await refreshReporting(itemKey: itemKey, ensuringLifetime: lifetime).account
+    }
+
+    /// ``refresh(itemKey:ensuringLifetime:)``, saying what it did: whether the
+    /// token endpoint was called, or why it wasn't.
+    public func refreshReporting(
+        itemKey: String, ensuringLifetime lifetime: TimeInterval
+    ) async throws -> ClaudeRefreshResult {
         try await lock.withLock(timeout: lockTimeout) {
             guard let located = try await vault.all().first(where: { $0.itemKey == itemKey }) else {
                 throw ClaudeAccountEngineError.noSuchItem(itemKey)
             }
             var account = located.account
-            guard account.kind == .oauth else { return account }
+            guard account.kind == .oauth else { return .init(account: account, outcome: .setupToken) }
             guard let oauth = account.oauth else { throw ClaudeAccountEngineError.noLogin(itemKey) }
-            if Self.hasLifetime(oauth, lifetime, now: now()) { return account }
+            guard let expiry = oauth.expirySeconds else { return .init(account: account, outcome: .unknownExpiry) }
+            if Self.hasLifetime(oauth, lifetime, now: now()) {
+                let left = expiry - now().timeIntervalSince1970
+                return .init(account: account, outcome: .alreadyFresh(secondsLeft: left))
+            }
             if account.isLogin(of: liveLogin.identity()) { throw ClaudeAccountEngineError.machineLogin(itemKey) }
             account.oauth = try await refresher.refresh(oauth, now: now())
             do {
@@ -281,8 +322,9 @@ public struct ClaudeAccountEngine: Sendable {
                     accounts: refreshed \(itemKey, privacy: .public) but couldn't store it \
                     (\(error.localizedDescription, privacy: .public)); returning it anyway
                     """)
+                return .init(account: account, outcome: .refreshed(stored: false))
             }
-            return account
+            return .init(account: account, outcome: .refreshed(stored: true))
         }
     }
 
@@ -297,8 +339,10 @@ public struct ClaudeAccountEngine: Sendable {
     public func token(itemKey: String, minimumLifetime: TimeInterval) async -> ClaudeTokenAnswer {
         do {
             return try await lock.withLock(timeout: lockTimeout) {
-                let saved = try await vault.all().first { $0.itemKey == itemKey }
-                if let saved, saved.account.isLogin(of: liveLogin.identity()) { return .machineLogin }
+                guard let saved = try await vault.all().first(where: { $0.itemKey == itemKey }) else {
+                    return .noSuchItem
+                }
+                if saved.account.isLogin(of: liveLogin.identity()) { return .machineLogin }
                 let account = try await refresh(itemKey: itemKey, ensuringLifetime: minimumLifetime)
                 switch account.kind {
                 case .longLived:
@@ -311,6 +355,9 @@ public struct ClaudeAccountEngine: Sendable {
             }
         } catch ClaudeAccountEngineError.machineLogin {
             return .machineLogin
+        } catch ClaudeAccountEngineError.noSuchItem {
+            // Forgotten between the read and the refresh's re-read.
+            return .noSuchItem
         } catch {
             Self.logger.error("""
                 accounts: no token for \(itemKey, privacy: .public): \
