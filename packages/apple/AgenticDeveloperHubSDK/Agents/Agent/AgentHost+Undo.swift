@@ -15,12 +15,18 @@ extension AgentHost {
     /// inverse records and marks nothing; a classified tool error maps to
     /// `targetNotFound` or `conflict`, any other error propagates unchanged.
     /// Either way the claim is released, so the undo can be retried.
+    ///
+    /// Once the inverse has run, the undo entry and the original's mark are
+    /// written in one transaction. If that write fails the error propagates,
+    /// and the claim is kept for the host's life: the change the inverse made
+    /// stands, so running it again on a retry could apply it twice.
     public func undo(_ entryId: UUID, by context: ToolCallContext) async throws -> UndoResult {
         guard let original = try activityLog.entry(entryId) else { throw ActivityError.notFound }
         guard original.undoneAt == nil, !undoing.contains(entryId) else { throw ActivityError.alreadyUndone }
         guard let inverse = original.inverse else { throw ActivityError.notInvertible }
         undoing.insert(entryId)
-        defer { undoing.remove(entryId) }
+        var releaseClaim = true
+        defer { if releaseClaim { undoing.remove(entryId) } }
 
         guard let tool = (tools + undoTools).first(where: { $0.name == inverse.tool }) else {
             throw AgentToolError.unknownTool(inverse.tool)
@@ -45,11 +51,17 @@ extension AgentHost {
             summary: outcome.summary,
             inverse: outcome.inverse,
             undoOf: original.id)
-        try activityLog.record(undo)
         let undoneAt = Date()
-        guard try activityLog.markUndone(original.id, by: undo.id, at: undoneAt) else {
-            throw ActivityError.alreadyUndone
+        let marked: Bool
+        do {
+            marked = try activityLog.recordUndo(undo, of: original.id, at: undoneAt)
+        } catch {
+            releaseClaim = false
+            Self.logger.error(
+                "undo of \(original.id.uuidString, privacy: .public) ran but was not recorded; it stays claimed")
+            throw error
         }
+        guard marked else { throw ActivityError.alreadyUndone }
         var undone = original
         undone.undoneAt = undoneAt
         undone.undoneBy = undo.id

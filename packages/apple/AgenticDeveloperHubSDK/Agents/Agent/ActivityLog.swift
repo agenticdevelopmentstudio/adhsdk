@@ -22,23 +22,36 @@ public final class ActivityLog: Sendable {
 
     /// Stores `entry`. An entry whose id is already stored is refused.
     public func record(_ entry: ActivityEntry) throws {
+        try database.write { conn in try Self.insert(entry, into: conn) }
+    }
+
+    /// Records `undo` and marks `originalId` undone by it at `date`, in one
+    /// transaction: both happen or neither does. Returns false, writing
+    /// nothing, when the original is already undone or unknown.
+    public func recordUndo(_ undo: ActivityEntry, of originalId: UUID, at date: Date) throws -> Bool {
+        try database.write { conn in
+            guard try Self.markUndone(originalId, by: undo.id, at: date, in: conn) else { return false }
+            try Self.insert(undo, into: conn)
+            return true
+        }
+    }
+
+    private static func insert(_ entry: ActivityEntry, into conn: Database) throws {
         let inverse = try entry.inverse.map { try AgentsJSON.encodeString($0) }
         let reason = entry.reason?.isEmpty == true ? nil : entry.reason
-        try database.write { conn in
-            try conn.execute(
-                sql: """
-                    INSERT INTO agent_activity (
-                        id, occurred_at, actor, agent_id, session_id, tool, arguments, reason, summary,
-                        inverse, undone_at, undone_by, undo_of
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                    """,
-                arguments: [
-                    entry.id.uuidString, entry.occurredAt.timeIntervalSince1970, entry.actor?.rawValue,
-                    entry.agentId, entry.sessionId?.uuidString, entry.tool, entry.argumentsJSON, reason,
-                    entry.summary, inverse, entry.undoneAt?.timeIntervalSince1970,
-                    entry.undoneBy?.uuidString, entry.undoOf?.uuidString
-                ])
-        }
+        try conn.execute(
+            sql: """
+                INSERT INTO agent_activity (
+                    id, occurred_at, actor, agent_id, session_id, tool, arguments, reason, summary,
+                    inverse, undone_at, undone_by, undo_of
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+            arguments: [
+                entry.id.uuidString, entry.occurredAt.timeIntervalSince1970, entry.actor?.rawValue,
+                entry.agentId, entry.sessionId?.uuidString, entry.tool, entry.argumentsJSON, reason,
+                entry.summary, inverse, entry.undoneAt?.timeIntervalSince1970,
+                entry.undoneBy?.uuidString, entry.undoOf?.uuidString
+            ])
     }
 
     /// Entries newest first, narrowed to `agentId` and `sessionId` when given.
@@ -74,12 +87,14 @@ public final class ActivityLog: Sendable {
     /// concurrent calls exactly one returns true. Returns false, changing
     /// nothing, for an entry already undone or an unknown id.
     public func markUndone(_ id: UUID, by undoEntryId: UUID, at date: Date) throws -> Bool {
-        try database.write { conn in
-            try conn.execute(
-                sql: "UPDATE agent_activity SET undone_at = ?, undone_by = ? WHERE id = ? AND undone_at IS NULL",
-                arguments: [date.timeIntervalSince1970, undoEntryId.uuidString, id.uuidString])
-            return conn.changesCount > 0
-        }
+        try database.write { conn in try Self.markUndone(id, by: undoEntryId, at: date, in: conn) }
+    }
+
+    private static func markUndone(_ id: UUID, by undoEntryId: UUID, at date: Date, in conn: Database) throws -> Bool {
+        try conn.execute(
+            sql: "UPDATE agent_activity SET undone_at = ?, undone_by = ? WHERE id = ? AND undone_at IS NULL",
+            arguments: [date.timeIntervalSince1970, undoEntryId.uuidString, id.uuidString])
+        return conn.changesCount > 0
     }
 
     /// Deletes every entry that occurred before `before`, then every entry
