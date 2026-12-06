@@ -15,9 +15,8 @@ public struct ClaudeInProcessTransport: ClaudeAccountsTransport {
     public let program: ClaudeCommandProgram
     /// Renews the target of a `switch` before it is installed; nil renews
     /// through the engine's own refresher (what `claude-accounts` uses).
-    /// Stenographer's custodian passes its host's renewal, through
-    /// stenographerd, so a relayed `steno claude switch` renews as it always
-    /// has.
+    /// A host app that renews through its daemon passes that renewal, so a
+    /// switch relayed through the app renews as it always has.
     ///
     /// **It must never take the credentials lock.** It runs while the switch
     /// holds that lock; a renewer served by another process that took it would
@@ -128,6 +127,8 @@ public struct ClaudeInProcessTransport: ClaudeAccountsTransport {
             return .failure(.refused(machineLoginReason(itemKey)))
         case .noSuchItem:
             return .failure(.refused(ClaudeAccountEngineError.noSuchItem(itemKey).localizedDescription))
+        case .lockUnavailable(let reason):
+            return .failure(.refused(reason))
         case .unavailable:
             let minutes = Int((floor / 60).rounded())
             let shortOf = minutes > 0 ? "no token with \(minutes) minutes of life left" : "no usable token"

@@ -21,6 +21,10 @@ public enum ClaudeTokenAnswer: Sendable, Equatable {
     /// The item is saved but could not be brought to the asked lifetime: its
     /// refresh failed, or it holds no token.
     case unavailable
+    /// The credentials lock was not taken (another process held it past the
+    /// deadline, or its file could not be opened), so nothing was read or
+    /// refreshed. The message is the lock error's, naming the lock.
+    case lockUnavailable(String)
 }
 
 /// What ``ClaudeAccountEngine/refreshReporting(itemKey:ensuringLifetime:)``
@@ -358,6 +362,12 @@ public struct ClaudeAccountEngine: Sendable {
         } catch ClaudeAccountEngineError.noSuchItem {
             // Forgotten between the read and the refresh's re-read.
             return .noSuchItem
+        } catch let error as ClaudeCredentialLockError {
+            Self.logger.error("""
+                accounts: no token for \(itemKey, privacy: .public): \
+                \(error.localizedDescription, privacy: .public)
+                """)
+            return .lockUnavailable(error.localizedDescription)
         } catch {
             Self.logger.error("""
                 accounts: no token for \(itemKey, privacy: .public): \

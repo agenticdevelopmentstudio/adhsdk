@@ -155,6 +155,16 @@ final class ClaudeAccountEngineLockingTests: XCTestCase {
         XCTAssertEqual(fix.log.all, ["lock", "read", "read", "refresh", "write \(expired.itemKey)", "unlock"])
     }
 
+    func testTokenPastTheLockDeadlineAnswersWithTheLockError() async throws {
+        let fix = fixture([expired], lockTimeout: .milliseconds(30))
+        fix.lock.hold()
+        let answer = await fix.engine.token(itemKey: expired.itemKey, minimumLifetime: 300)
+        XCTAssertEqual(answer, .lockUnavailable(ClaudeCredentialLockError.timedOut(
+            path: FakeLock.path, waited: .milliseconds(30)).localizedDescription))
+        XCTAssertEqual(fix.log.all, [], "nothing is read or refreshed without the lock")
+        XCTAssertEqual(fix.refresher.calls, 0)
+    }
+
     func testForgetWaitsForTheLock() async throws {
         let token = FakeAccounts.setupToken("c@x.com")
         let fix = fixture([token])

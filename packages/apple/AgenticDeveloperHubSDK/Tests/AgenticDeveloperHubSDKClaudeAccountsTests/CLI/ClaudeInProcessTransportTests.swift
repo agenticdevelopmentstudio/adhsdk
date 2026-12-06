@@ -368,6 +368,24 @@ final class ClaudeInProcessTransportTests: XCTestCase {
         XCTAssertEqual(refresher.calls, 0)
     }
 
+    func testTokenWhileAnotherProcessHoldsTheLockNamesTheLock() async throws {
+        let refresher = FakeRefresher()
+        let lock = FakeLock()
+        lock.hold()
+        let engine = FakeAccounts.engine(
+            vault: FakeVault([FakeAccounts.login("a@x.com", expiresIn: -10)]), refresher: refresher, lock: lock,
+            lockTimeout: .milliseconds(30))
+        let sut = ClaudeInProcessTransport(engine: engine, program: .claudeAccounts)
+        let request = Request(operation: .token, itemKey: "oauth:a@x.com", minimumLifetime: 60)
+        let reason = try refusal(await sut.send(request))
+        // The waiter hears about the lock, not about a refresh that never ran.
+        XCTAssertEqual(reason, ClaudeCredentialLockError.timedOut(
+            path: FakeLock.path, waited: .milliseconds(30)).localizedDescription)
+        XCTAssertTrue(reason.contains(FakeLock.path))
+        XCTAssertFalse(reason.contains("refreshing"))
+        XCTAssertEqual(refresher.calls, 0)
+    }
+
     func testTokenWhoseRefreshFailsSaysSo() async throws {
         let refresher = FakeRefresher(failure: URLError(.notConnectedToInternet))
         let sut = transport(vault: FakeVault([FakeAccounts.login("a@x.com", expiresIn: 60)]), refresher: refresher)
