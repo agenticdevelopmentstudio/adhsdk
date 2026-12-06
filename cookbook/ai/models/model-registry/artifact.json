@@ -4,7 +4,7 @@
     "id": "12d36a57-8d7d-454e-a2ee-44effbd9e93b",
     "title": "Model Registry",
     "type": "ingredient",
-    "version": "1.4.0",
+    "version": "1.5.0",
     "status": "review",
     "language": "en",
     "created": "2026-11-25",
@@ -31,7 +31,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "8151bfb3da8d219d",
+  "synced": "16816822c31a657a",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

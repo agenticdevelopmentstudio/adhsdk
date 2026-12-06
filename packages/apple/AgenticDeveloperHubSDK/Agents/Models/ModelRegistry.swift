@@ -349,7 +349,7 @@ public final class ModelRegistry: Sendable {
 
     // MARK: - Helpers
 
-    private func secretValues(of entry: ModelEntry) -> [String: String] {
+    func secretValues(of entry: ModelEntry) -> [String: String] {
         var values: [String: String] = [:]
         for field in entry.secretFields {
             values[field] = secrets.value(for: entry.id, field: field)
