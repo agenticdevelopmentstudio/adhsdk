@@ -332,8 +332,12 @@ public final class ModelRegistry: Sendable {
         return descriptor
     }
 
-    /// Throws `pluginIncompatible` when discovery refused the plugin.
+    /// Throws `pluginIncompatible` when discovery refused the plugin and found no
+    /// loadable copy of it. The first loadable copy wins, so a stale copy later in
+    /// the search paths (an old `~/.agenticplugins` bundle behind the host's own
+    /// `PlugIns`) never shadows a good one.
     func throwIfRefused(_ pluginId: String) async throws {
+        guard await !runtime.discover(searchPaths).contains(where: { $0.identifier == pluginId }) else { return }
         if let failure = await runtime.refused(searchPaths).first(where: { $0.identifier == pluginId }) {
             throw ModelRegistryError.pluginIncompatible(plugin: pluginId, message: failure.message)
         }
