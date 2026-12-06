@@ -278,6 +278,9 @@ public actor AgentHost {
         } catch is CancellationError {
             throw CancellationError()
         } catch {
+            // A tool that answers cancellation with an error of its own
+            // (URLError.cancelled, a terminated process) is cancelled all the same.
+            if Task.isCancelled { throw CancellationError() }
             let message = error.localizedDescription
             content = Self.errorJSON(message)
             isError = true

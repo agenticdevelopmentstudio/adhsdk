@@ -118,9 +118,15 @@ final class AgentStore: Sendable {
     }
 
     /// Appends `message` as the session's next one and marks the session active.
+    /// Throws `sessionNotFound` for a session that is not stored (deleted while a
+    /// turn was finishing), so no message outlives its session.
     @discardableResult
     func append(_ message: AIChatMessage, to sessionId: UUID) throws -> AgentMessage {
         try database.write { conn in
+            let exists = try Bool.fetchOne(
+                conn, sql: "SELECT EXISTS(SELECT 1 FROM agent_sessions WHERE id = ?)",
+                arguments: [sessionId.uuidString]) ?? false
+            guard exists else { throw AgentHostError.sessionNotFound(sessionId) }
             let next = try Int.fetchOne(
                 conn, sql: "SELECT COALESCE(MAX(seq) + 1, 0) FROM agent_messages WHERE session_id = ?",
                 arguments: [sessionId.uuidString]) ?? 0

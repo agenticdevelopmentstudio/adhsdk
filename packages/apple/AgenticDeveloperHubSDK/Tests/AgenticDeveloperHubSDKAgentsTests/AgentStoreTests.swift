@@ -82,6 +82,17 @@ struct AgentStoreTests {
         #expect(try store.messages(session.id).isEmpty)
     }
 
+    @Test("appending to a deleted session throws and stores nothing")
+    func appendToDeletedSession() throws {
+        let store = try makeStore()
+        let session = try store.createSession(agentId: "a", title: nil)
+        try store.deleteSession(session.id)
+        #expect(throws: AgentHostError.sessionNotFound(session.id)) {
+            try store.append(AIChatMessage(role: .toolResult, content: "{}", toolUseId: "t1"), to: session.id)
+        }
+        #expect(try store.messages(session.id).isEmpty)
+    }
+
     @Test("an agent decodes from id, name, prompt and model alone")
     func minimalAgentDecodes() throws {
         let agent = try AgentsJSON.decode(
