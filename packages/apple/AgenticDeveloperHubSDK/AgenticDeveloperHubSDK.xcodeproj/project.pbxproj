@@ -422,6 +422,7 @@
 		0D0CEA9896A8AA83E1895F8E /* KeychainSecureSettingsStorageProviderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1CCACCCA66ED816196406984 /* KeychainSecureSettingsStorageProviderTests.swift */; };
 		0D1AF64B2B898B590C3504B1 /* no-session-id.json in Resources */ = {isa = PBXBuildFile; fileRef = 3576FF0900F3D4BAA6B4A7EB /* no-session-id.json */; };
 		0D1C3A738615586F5634CC93 /* TypingIndicatorViewConformanceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE0925481AC2209A76BC9E94 /* TypingIndicatorViewConformanceTests.swift */; };
+		0D210B5869FD56478F25DA31 /* AgenticDeveloperHubSDKClaudeAccounts.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 1A4C431AE339342F5E871CC5 /* AgenticDeveloperHubSDKClaudeAccounts.framework */; };
 		0D2F81AB713BEE1A1BAA563E /* SessionFeatureRoutesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 43B46E9D1790AD5B756945E3 /* SessionFeatureRoutesTests.swift */; };
 		0D3C295F3ECDCBAD8E0C9936 /* BrowserElementPicker.js in Resources */ = {isa = PBXBuildFile; fileRef = B8D598CF4FEAFAFC26450717 /* BrowserElementPicker.js */; };
 		0D47355480A49E2ED544BC07 /* AIInteractionDTOTestSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0F159B530DE0E0A09F47A290 /* AIInteractionDTOTestSupport.swift */; };
@@ -614,6 +615,7 @@
 		170C2222853F6B87A0FC095D /* InvitationsAdapter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2E4194C3D27997463CFF4A57 /* InvitationsAdapter.swift */; };
 		172096B399AF5B9971EDC1E0 /* ExtensionURLPromptController.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDFB98D644684F0F89B0A7B2 /* ExtensionURLPromptController.swift */; };
 		1724F212122C5C4473A11A15 /* ProjectReconciler.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0119D7499D8D5259ECE8C186 /* ProjectReconciler.swift */; };
+		173B69B7AF4CC6B19D53B2B5 /* AgenticDeveloperHubSDKClaudeAccounts.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 1A4C431AE339342F5E871CC5 /* AgenticDeveloperHubSDKClaudeAccounts.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		174F4C3CF3B186CC3E38710D /* PartnerProcess.swift in Sources */ = {isa = PBXBuildFile; fileRef = D934766A89D26337D00A6C82 /* PartnerProcess.swift */; };
 		175AAC1175374DF879179142 /* StatusStripState.swift in Sources */ = {isa = PBXBuildFile; fileRef = E117AF61B633B2F30E3318F5 /* StatusStripState.swift */; };
 		1779C4628DAB51E00CCB9E9E /* PaneContentSpacingConsuming.swift in Sources */ = {isa = PBXBuildFile; fileRef = 20B000AA16A6411C3C18A34F /* PaneContentSpacingConsuming.swift */; };
@@ -919,6 +921,7 @@
 		283916958546657DAECD2D15 /* ApiTokensAdapter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0F132876CF60A1B72DCED927 /* ApiTokensAdapter.swift */; };
 		2842C681E80B666A8DC1473A /* UsageRoutesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBE245B84C345692F0A67BF2 /* UsageRoutesTests.swift */; };
 		284F4F3CB5A6B9A343BF85C0 /* ThinkingIndicatorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B203C94658384EA88878274 /* ThinkingIndicatorView.swift */; };
+		2857730F1546EF9743266248 /* AgenticDeveloperHubSDKClaudeAccounts.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 1A4C431AE339342F5E871CC5 /* AgenticDeveloperHubSDKClaudeAccounts.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		286CCA233E1ABB14071D4299 /* FirstRunExperience.swift in Sources */ = {isa = PBXBuildFile; fileRef = DADFA933B0778A3F5D63B126 /* FirstRunExperience.swift */; };
 		2886B3AC87E9FC20A3B047EF /* GitFileHistoryEntryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 04D99D944B153BD3554ACCA3 /* GitFileHistoryEntryTests.swift */; };
 		28B2093E1E09F3AFC8795113 /* WindowDiscoveryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = EC5DB019FA9B9FA454977F6A /* WindowDiscoveryView.swift */; };
@@ -2260,6 +2263,7 @@
 		782D25F739D04C07AF65518C /* HTDVViewController+UIKit.swift in Sources */ = {isa = PBXBuildFile; fileRef = 278EC1B4D37184584C1A322A /* HTDVViewController+UIKit.swift */; };
 		7849CDAA9F2FB11F7C6D1365 /* SubprocessTransport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 49053402CF5E39ACDB26E77D /* SubprocessTransport.swift */; };
 		7860056D630C02A6FBB42CF4 /* WorkspaceResolver.swift in Sources */ = {isa = PBXBuildFile; fileRef = 672D27BB1F1D087994E8D9B9 /* WorkspaceResolver.swift */; };
+		78799BEFA5D192A07A58D757 /* AgenticDeveloperHubSDKClaudeAccounts.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 1A4C431AE339342F5E871CC5 /* AgenticDeveloperHubSDKClaudeAccounts.framework */; };
 		787A111CE0470E259F0716BD /* PopupMenuChoiceView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5EB350E27557CCAE428EE874 /* PopupMenuChoiceView.swift */; };
 		78CEE7109C59F9410764E2BA /* AIChatViewModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3FF8396F6622A0528842B3D /* AIChatViewModelTests.swift */; };
 		78E19EC1EB15D889592E4521 /* ConversationFocusOverlayConformanceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9D7D17E8F4D7E2883B6354B2 /* ConversationFocusOverlayConformanceTests.swift */; };
@@ -3697,6 +3701,7 @@
 		CE064ED8D7500B6C83D6DA50 /* GitRefsSidebarViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = C336895FBCD90446344FA0E4 /* GitRefsSidebarViewController.swift */; };
 		CE2B4C4C6C851D3B66D3708D /* ApplicationsModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5F0A9A474DB37C8F7365544 /* ApplicationsModels.swift */; };
 		CE326830A092445784732730 /* HelpPopoverController.swift in Sources */ = {isa = PBXBuildFile; fileRef = EC0E3718434C00A07303047C /* HelpPopoverController.swift */; };
+		CE48823CB90F2AFC348E2546 /* AgenticDeveloperHubSDKClaudeAccounts.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 1A4C431AE339342F5E871CC5 /* AgenticDeveloperHubSDKClaudeAccounts.framework */; };
 		CE4B6C60068AEF3708197306 /* ToggleSerializer.swift in Sources */ = {isa = PBXBuildFile; fileRef = B4BD582C2066B15F6ADA3284 /* ToggleSerializer.swift */; };
 		CE4F3400AA45645C01054857 /* VSCodeEngineRange.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8AB82F13314B1D3E7D3E01F9 /* VSCodeEngineRange.swift */; };
 		CE52431018E4EE0071C8B2A1 /* SystemPermissionCheckerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A71962B30CD4754C1E51FBD /* SystemPermissionCheckerTests.swift */; };
@@ -4300,6 +4305,7 @@
 		F3DC69EF8A144C915D62B442 /* UsageRoutes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 917565EE98138DB1D8C83F0F /* UsageRoutes.swift */; };
 		F3E3112D90929F33206BA0C9 /* PasskeyAssertion.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9BDC180525591D3DACAE494 /* PasskeyAssertion.swift */; };
 		F3EBBBC69AB1DEF0087EC3DA /* GitWindowSession+AgentSessions.swift in Sources */ = {isa = PBXBuildFile; fileRef = E12DFBAF0B333B8965A10439 /* GitWindowSession+AgentSessions.swift */; };
+		F3FD461BBDB09E2B9AE0F4E0 /* AgenticDeveloperHubSDKClaudeAccounts.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 1A4C431AE339342F5E871CC5 /* AgenticDeveloperHubSDKClaudeAccounts.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		F408744BFE3B18425050A30B /* LocalModelCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0E2FA89FEEB3E87AA86F5B8 /* LocalModelCatalog.swift */; };
 		F409A04198029327DC4DDD69 /* PartnerCodeReviewJobSettingsViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10C704C08311E92927988F3 /* PartnerCodeReviewJobSettingsViewController.swift */; };
 		F40FC2A2BFE059645C6CBC5F /* WebviewPanelScriptPolicyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92E4F52A8FA1AA4AB8791E82 /* WebviewPanelScriptPolicyTests.swift */; };
@@ -4768,6 +4774,13 @@
 			proxyType = 1;
 			remoteGlobalIDString = 707B74E43BA1DF6822BCD5E8;
 			remoteInfo = AgenticDeveloperHubSDKCoreMacOS;
+		};
+		1662BD567F731275017DDC35 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 690505BAB2A4A104CA5F0127 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = DA2EEB4B70330A4726176C31;
+			remoteInfo = AgenticDeveloperHubSDKClaudeAccounts;
 		};
 		16A79C1D3CF7F89C7A02C62F /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
@@ -5398,6 +5411,13 @@
 			proxyType = 1;
 			remoteGlobalIDString = 9D281B684229A970D4743DF3;
 			remoteInfo = "AgenticDeveloperHubSDK-macOS";
+		};
+		567B953CD0E3BEB588A14B72 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 690505BAB2A4A104CA5F0127 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = DA2EEB4B70330A4726176C31;
+			remoteInfo = AgenticDeveloperHubSDKClaudeAccounts;
 		};
 		56CDD63F8BADE51CE7694BD0 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
@@ -6946,6 +6966,13 @@
 			remoteGlobalIDString = 229499935CE1FBC9267420A6;
 			remoteInfo = AgenticDeveloperHubSDKLaunchUI;
 		};
+		ED48ADB08FB0868E0C6B7F38 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 690505BAB2A4A104CA5F0127 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = DA2EEB4B70330A4726176C31;
+			remoteInfo = AgenticDeveloperHubSDKClaudeAccounts;
+		};
 		EDE5E4266EB76F798F9BCF1F /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 690505BAB2A4A104CA5F0127 /* Project object */;
@@ -7426,6 +7453,7 @@
 				60122FC70DE00EFDFF3AEFBE /* AgenticDeveloperHubSDKPermissions.framework in Embed Frameworks */,
 				60E176EACA72C1F8063DA688 /* AgenticDeveloperHubSDKPermissionsUI.framework in Embed Frameworks */,
 				95F72AEDB00FE7E597D6B65F /* AgenticDeveloperHubSDKDisplays.framework in Embed Frameworks */,
+				173B69B7AF4CC6B19D53B2B5 /* AgenticDeveloperHubSDKClaudeAccounts.framework in Embed Frameworks */,
 				F6A81F9EDBDD366FA4D4E3A2 /* AIPluginKit.framework in Embed Frameworks */,
 				6CD65F98038C73215B25CB76 /* AgenticDeveloperHubSDKLanguage.framework in Embed Frameworks */,
 				427C79C7FD5A1C79BF99FC86 /* AgenticDeveloperHubSDKDatabase.framework in Embed Frameworks */,
@@ -7604,6 +7632,7 @@
 				6B152AC2FCBDE34B0039221D /* AgenticDeveloperHubSDKPermissions.framework in Embed Frameworks */,
 				8EFF4CA46C87B194C2866961 /* AgenticDeveloperHubSDKPermissionsUI.framework in Embed Frameworks */,
 				917544C2CBF6A2F5CBEA99F8 /* AgenticDeveloperHubSDKDisplays.framework in Embed Frameworks */,
+				2857730F1546EF9743266248 /* AgenticDeveloperHubSDKClaudeAccounts.framework in Embed Frameworks */,
 				66FB0DF81CDEBDA7B7D4D4BC /* AIPluginKit.framework in Embed Frameworks */,
 				B94C3C3AB035C67058F6C6E2 /* AgenticDeveloperHubSDKLanguage.framework in Embed Frameworks */,
 				47379A07EBB2C8606E268323 /* AgenticDeveloperHubSDKDatabase.framework in Embed Frameworks */,
@@ -7632,6 +7661,7 @@
 				E476255C2E35FE284B04EC1C /* AgenticDeveloperHubSDKPermissions.framework in Embed Frameworks */,
 				BC34E2F84A38FC8620948F86 /* AgenticDeveloperHubSDKPermissionsUI.framework in Embed Frameworks */,
 				1DB69BB94CCDF6FE0625F9CD /* AgenticDeveloperHubSDKDisplays.framework in Embed Frameworks */,
+				F3FD461BBDB09E2B9AE0F4E0 /* AgenticDeveloperHubSDKClaudeAccounts.framework in Embed Frameworks */,
 				FCC381DED59AD9D5ED478A26 /* AIPluginKit.framework in Embed Frameworks */,
 				F80C4F027C311C2CD30F883F /* AgenticDeveloperHubSDKLanguage.framework in Embed Frameworks */,
 				FA112804A96A2937461F50CE /* AgenticDeveloperHubSDKDatabase.framework in Embed Frameworks */,
@@ -11150,6 +11180,7 @@
 				2267FBBD5D9F26182F8C2740 /* AgenticDeveloperHubSDKPermissions.framework in Frameworks */,
 				29B05E9CCE618FB1B3D68CAC /* AgenticDeveloperHubSDKPermissionsUI.framework in Frameworks */,
 				A70A1BF0F180291CD3D79718 /* AgenticDeveloperHubSDKDisplays.framework in Frameworks */,
+				0D210B5869FD56478F25DA31 /* AgenticDeveloperHubSDKClaudeAccounts.framework in Frameworks */,
 				833BCDACDAB2AC4DA108A13C /* AIPluginKit.framework in Frameworks */,
 				A6EA5767DFED6F84216A9FEA /* AgenticDeveloperHubSDKLanguage.framework in Frameworks */,
 				C48867D2F4ABFC3F3E3BEC9A /* AgenticDeveloperHubSDKDatabase.framework in Frameworks */,
@@ -11365,6 +11396,7 @@
 				8038CE3A3B8AB6D824CE9DD1 /* AgenticDeveloperHubSDKPermissions.framework in Frameworks */,
 				22FC8708338FDCC4F1B8EACA /* AgenticDeveloperHubSDKPermissionsUI.framework in Frameworks */,
 				F3B9C16264CC6136A6B4CEDD /* AgenticDeveloperHubSDKDisplays.framework in Frameworks */,
+				CE48823CB90F2AFC348E2546 /* AgenticDeveloperHubSDKClaudeAccounts.framework in Frameworks */,
 				21FC9F320F269A8E1C835E5D /* AIPluginKit.framework in Frameworks */,
 				39B2D51620714D8C979D1D3E /* AgenticDeveloperHubSDKLanguage.framework in Frameworks */,
 				B3E2B0A884942C9185F197BA /* AgenticDeveloperHubSDKDatabase.framework in Frameworks */,
@@ -11789,6 +11821,7 @@
 				D527D7D4A0490EE930C904F1 /* AgenticDeveloperHubSDKPermissions.framework in Frameworks */,
 				6F6BBE1F2340C17C60875B33 /* AgenticDeveloperHubSDKPermissionsUI.framework in Frameworks */,
 				26AD4DEFEA5AF6C4E84C17BD /* AgenticDeveloperHubSDKDisplays.framework in Frameworks */,
+				78799BEFA5D192A07A58D757 /* AgenticDeveloperHubSDKClaudeAccounts.framework in Frameworks */,
 				4CDE6C6BE1D8F18299F061B3 /* AIPluginKit.framework in Frameworks */,
 				BFF01A489E10A338C7734243 /* AgenticDeveloperHubSDKLanguage.framework in Frameworks */,
 				D49ABADA5B4702104FFBB0D4 /* AgenticDeveloperHubSDKDatabase.framework in Frameworks */,
@@ -20233,6 +20266,7 @@
 				F7985CD670E157250E1F6459 /* PBXTargetDependency */,
 				DF0C8EF5C268C5925611789F /* PBXTargetDependency */,
 				1A8B772F3F79E82C15A84BA6 /* PBXTargetDependency */,
+				071E9D8C1EB0A4FD6ED67B49 /* PBXTargetDependency */,
 				3DEDC9825F72110BA2E59324 /* PBXTargetDependency */,
 				E2F0C1EE875AA2F206890070 /* PBXTargetDependency */,
 				4B7E49DB6BBB7A5FA25C5916 /* PBXTargetDependency */,
@@ -20464,6 +20498,7 @@
 				ECBE08A37E2E00D978F2D0E7 /* PBXTargetDependency */,
 				7DE49E15B814B521B24E7BE1 /* PBXTargetDependency */,
 				31FDF25A110BDD37EB746E40 /* PBXTargetDependency */,
+				05491C829E7B68DE9911D642 /* PBXTargetDependency */,
 				ED7105E89E9D55375F0A5C78 /* PBXTargetDependency */,
 				8760F2054852C86A766B5BF0 /* PBXTargetDependency */,
 				DD94D6FA671AD99E84737658 /* PBXTargetDependency */,
@@ -21136,6 +21171,7 @@
 				CEDE64270E55CBF18DB5DBE6 /* PBXTargetDependency */,
 				2E477A957A711D829DA4F2AC /* PBXTargetDependency */,
 				62467ED8D3C3ABA5C567511D /* PBXTargetDependency */,
+				DBAE913ED32407FC4E891C91 /* PBXTargetDependency */,
 				4AFFFCB036A5AB9EB001C33B /* PBXTargetDependency */,
 				356D37B4CFAC03D59C50C9A4 /* PBXTargetDependency */,
 				628CA6027F7BD48144E62EEE /* PBXTargetDependency */,
@@ -27378,6 +27414,11 @@
 			target = B1DEA78502E7FEC19BDCD571 /* AgenticDeveloperHubSDKHub-iOS */;
 			targetProxy = 1F426819E1E6CC8D8982DA73 /* PBXContainerItemProxy */;
 		};
+		05491C829E7B68DE9911D642 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = DA2EEB4B70330A4726176C31 /* AgenticDeveloperHubSDKClaudeAccounts */;
+			targetProxy = ED48ADB08FB0868E0C6B7F38 /* PBXContainerItemProxy */;
+		};
 		0559F2E1AEF4C23AB84A9B54 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = 683CD3A838BF2813558DCDED /* AgenticDeveloperHubSDK-iOS */;
@@ -27387,6 +27428,11 @@
 			isa = PBXTargetDependency;
 			name = AgenticDeveloperHubClient;
 			targetProxy = 9783C9C3AC0D2F556ED13A32 /* PBXContainerItemProxy */;
+		};
+		071E9D8C1EB0A4FD6ED67B49 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = DA2EEB4B70330A4726176C31 /* AgenticDeveloperHubSDKClaudeAccounts */;
+			targetProxy = 567B953CD0E3BEB588A14B72 /* PBXContainerItemProxy */;
 		};
 		083E15E48C6FC149CF6C2C5E /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
@@ -28968,6 +29014,11 @@
 			isa = PBXTargetDependency;
 			target = 2D6B0C98E5F4BC0EF9C93E91 /* AgenticDeveloperHubSDKLaunch */;
 			targetProxy = A4CF6BF604B9CAA2643DA570 /* PBXContainerItemProxy */;
+		};
+		DBAE913ED32407FC4E891C91 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = DA2EEB4B70330A4726176C31 /* AgenticDeveloperHubSDKClaudeAccounts */;
+			targetProxy = 1662BD567F731275017DDC35 /* PBXContainerItemProxy */;
 		};
 		DBD2E1DF3E866BAA520AF02E /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;

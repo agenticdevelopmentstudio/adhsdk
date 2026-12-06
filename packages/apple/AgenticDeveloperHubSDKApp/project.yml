@@ -90,6 +90,11 @@ targets:
       - target: AgenticDeveloperHubSDK/AgenticDeveloperHubSDKDisplays
         embed: true
         codeSign: true
+      # AgenticDeveloperHubSDKMacOS links it (ClaudeAuthStore sits on the saved
+      # Claude accounts engine), so the host must embed it.
+      - target: AgenticDeveloperHubSDK/AgenticDeveloperHubSDKClaudeAccounts
+        embed: true
+        codeSign: true
       # Embedded so the framework loads into the host process; each .aiplugin
       # links it without embedding and resolves to this one loaded image at dlopen.
       - target: AgenticDeveloperHubSDK/AIPluginKit

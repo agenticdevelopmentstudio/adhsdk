@@ -561,6 +561,9 @@ targets:
       - target: AgenticDeveloperHubSDKDisplays
         embed: true
         codeSign: true
+      - target: AgenticDeveloperHubSDKClaudeAccounts
+        embed: true
+        codeSign: true
       - target: AIPluginKit
         embed: true
         codeSign: true
@@ -1309,6 +1312,9 @@ targets:
       - target: AgenticDeveloperHubSDKDisplays
         embed: true
         codeSign: true
+      - target: AgenticDeveloperHubSDKClaudeAccounts
+        embed: true
+        codeSign: true
       - target: AIPluginKit
         embed: true
         codeSign: true
@@ -1409,6 +1415,9 @@ targets:
         embed: true
         codeSign: true
       - target: AgenticDeveloperHubSDKDisplays
+        embed: true
+        codeSign: true
+      - target: AgenticDeveloperHubSDKClaudeAccounts
         embed: true
         codeSign: true
       - target: AIPluginKit

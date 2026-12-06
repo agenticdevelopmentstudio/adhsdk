@@ -26,7 +26,9 @@
 		AD1D52464D19478E645D72AF /* AgenticDeveloperHubSDKCoreUI.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 870A69788FB76D5FB18CB559 /* AgenticDeveloperHubSDKCoreUI.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		B959499F8361DA6FE8E83A98 /* AIPluginKit.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 91BA00FBE3EB36604670FF33 /* AIPluginKit.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		CA7630096F0209259A144883 /* AgenticDeveloperHubSDKMacOS.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 8F3A2F7D61743CF0D452A450 /* AgenticDeveloperHubSDKMacOS.framework */; };
+		D0F43DB75F2491D2ECC936AA /* AgenticDeveloperHubSDKClaudeAccounts.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F45E26351EE4A83C487B15DC /* AgenticDeveloperHubSDKClaudeAccounts.framework */; };
 		D8D6A633BAC89F76AD3F37BF /* MenuManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A7AB747B87985B582204C47 /* MenuManager.swift */; };
+		FF7551F83813EAA43AA283C5 /* AgenticDeveloperHubSDKClaudeAccounts.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = F45E26351EE4A83C487B15DC /* AgenticDeveloperHubSDKClaudeAccounts.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -100,6 +102,13 @@
 			remoteGlobalIDString = 707B74E43BA1DF6822BCD5E8;
 			remoteInfo = AgenticDeveloperHubSDKCoreMacOS;
 		};
+		8CBC1B2609B0B4EB74DB620C /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 8F7A4232A07881FF0637E3EF /* AgenticDeveloperHubSDK */;
+			proxyType = 1;
+			remoteGlobalIDString = DA2EEB4B70330A4726176C31;
+			remoteInfo = AgenticDeveloperHubSDKClaudeAccounts;
+		};
 		90E92F3EDED81AF6420B7F4E /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 8F7A4232A07881FF0637E3EF /* AgenticDeveloperHubSDK */;
@@ -128,6 +137,13 @@
 			remoteGlobalIDString = D6CA84EE811DF56FF84BAB0E;
 			remoteInfo = AgenticDeveloperHubSDKCoreUI;
 		};
+		C41E743758E0811E452062FB /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 8F7A4232A07881FF0637E3EF /* AgenticDeveloperHubSDK */;
+			proxyType = 2;
+			remoteGlobalIDString = 1A4C431AE339342F5E871CC5;
+			remoteInfo = AgenticDeveloperHubSDKClaudeAccounts;
+		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -153,6 +169,7 @@
 				7F31C8341D9B6F926ED548F2 /* AgenticDeveloperHubSDKCoreMacOS.framework in Embed Frameworks */,
 				1D0637673FCA379FC4670A8D /* AgenticDeveloperHubSDKMacOS.framework in Embed Frameworks */,
 				A7AE5143109ACCCB4F852522 /* AgenticDeveloperHubSDKDisplays.framework in Embed Frameworks */,
+				FF7551F83813EAA43AA283C5 /* AgenticDeveloperHubSDKClaudeAccounts.framework in Embed Frameworks */,
 				B959499F8361DA6FE8E83A98 /* AIPluginKit.framework in Embed Frameworks */,
 			);
 			name = "Embed Frameworks";
@@ -190,6 +207,7 @@
 				27651AB892E793859EEE24EB /* AgenticDeveloperHubSDKCoreMacOS.framework in Frameworks */,
 				CA7630096F0209259A144883 /* AgenticDeveloperHubSDKMacOS.framework in Frameworks */,
 				9271F9B16A0883FA1AECC309 /* AgenticDeveloperHubSDKDisplays.framework in Frameworks */,
+				D0F43DB75F2491D2ECC936AA /* AgenticDeveloperHubSDKClaudeAccounts.framework in Frameworks */,
 				31AD752F16671C70889F44D9 /* AIPluginKit.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -236,6 +254,7 @@
 				CFEB9FB47EF1E65A446D54E3 /* AgenticDeveloperHubSDKCoreMacOS.framework */,
 				8F3A2F7D61743CF0D452A450 /* AgenticDeveloperHubSDKMacOS.framework */,
 				DB51F801886994C6CB31AC7D /* AgenticDeveloperHubSDKDisplays.framework */,
+				F45E26351EE4A83C487B15DC /* AgenticDeveloperHubSDKClaudeAccounts.framework */,
 				91BA00FBE3EB36604670FF33 /* AIPluginKit.framework */,
 			);
 			name = Products;
@@ -277,6 +296,7 @@
 				95F71605B37AD95266EDB7CC /* PBXTargetDependency */,
 				DC5626BFE2D43BD3B116A538 /* PBXTargetDependency */,
 				9B470060193FCAA6B7A8D00D /* PBXTargetDependency */,
+				3D31A2B3A5CABB773A3BC524 /* PBXTargetDependency */,
 				C558171257292802B79FA139 /* PBXTargetDependency */,
 			);
 			name = AgenticDeveloperHubSDKApp;
@@ -395,6 +415,13 @@
 			remoteRef = 39F61902A5FA768171CA85FF /* PBXContainerItemProxy */;
 			sourceTree = BUILT_PRODUCTS_DIR;
 		};
+		F45E26351EE4A83C487B15DC /* AgenticDeveloperHubSDKClaudeAccounts.framework */ = {
+			isa = PBXReferenceProxy;
+			fileType = wrapper.framework;
+			path = AgenticDeveloperHubSDKClaudeAccounts.framework;
+			remoteRef = C41E743758E0811E452062FB /* PBXContainerItemProxy */;
+			sourceTree = BUILT_PRODUCTS_DIR;
+		};
 /* End PBXReferenceProxy section */
 
 /* Begin PBXShellScriptBuildPhase section */
@@ -462,6 +489,11 @@
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
+		3D31A2B3A5CABB773A3BC524 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = AgenticDeveloperHubSDKClaudeAccounts;
+			targetProxy = 8CBC1B2609B0B4EB74DB620C /* PBXContainerItemProxy */;
+		};
 		592948B53BD52318B1358B0D /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = E2D57890BD8497EBCDA581E9 /* AgenticDeveloperHubSDKApp */;
