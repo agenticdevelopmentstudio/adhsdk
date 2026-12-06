@@ -1,4 +1,5 @@
 import Foundation
+import os
 
 /// Serializes every read-refresh-write of a saved Claude credential across
 /// processes.
@@ -46,8 +47,10 @@ public enum ClaudeCredentialLockError: Error, LocalizedError, Equatable {
 /// when the process dies, so a crashed holder never wedges the others. A
 /// waiter polls a non-blocking `flock` until its deadline instead of blocking
 /// in the kernel, so a waiting task stays cancellable and the deadline is
-/// exact. Re-entrant within one task tree: a refresh run inside a switch that
-/// already holds this file does not wait on itself.
+/// exact. Re-entrant within one task tree, and only while the hold lasts: a
+/// refresh run inside a switch that already holds this file does not wait on
+/// itself, but a `Task {}` spawned inside a locked body that runs after the
+/// outer `withLock` returned takes the lock for real.
 public struct ClaudeCredentialLock: ClaudeCredentialLocking {
 
     /// `~/Library/Application Support/com.agenticdevelopmentstudio.claude-accounts/credentials.lock`.
@@ -69,21 +72,39 @@ public struct ClaudeCredentialLock: ClaudeCredentialLocking {
         self.url = url
     }
 
-    /// Lock files this task tree already holds.
-    @TaskLocal static var held: Set<String> = []
+    /// One hold of one lock file, live from taking it to letting it go.
+    ///
+    /// Task-locals are inherited by unstructured `Task {}` too, so a path
+    /// alone would let a task that outlives the hold skip the lock. A body
+    /// counts as re-entrant only while the hold it inherited is still active.
+    final class Holding: Sendable {
+        let path: String
+        private let active = OSAllocatedUnfairLock(initialState: true)
+
+        init(path: String) { self.path = path }
+
+        var isActive: Bool { active.withLock { $0 } }
+        func end() { active.withLock { $0 = false } }
+    }
+
+    /// The holds this task inherited, live or ended.
+    @TaskLocal static var holdings: [Holding] = []
 
     public func withLock<T: Sendable>(
         timeout: Duration, _ body: @Sendable () async throws -> T
     ) async throws -> T {
         let path = url.path
-        if Self.held.contains(path) { return try await body() }
+        let inherited = Self.holdings.filter(\.isActive)
+        if inherited.contains(where: { $0.path == path }) { return try await body() }
 
         let descriptor = try await acquire(path: path, timeout: timeout)
+        let holding = Holding(path: path)
         defer {
+            holding.end()
             flock(descriptor, LOCK_UN)
             close(descriptor)
         }
-        return try await Self.$held.withValue(Self.held.union([path])) {
+        return try await Self.$holdings.withValue(inherited + [holding]) {
             try await body()
         }
     }

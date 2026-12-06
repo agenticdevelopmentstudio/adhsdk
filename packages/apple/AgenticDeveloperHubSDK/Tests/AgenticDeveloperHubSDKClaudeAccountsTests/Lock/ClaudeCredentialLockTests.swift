@@ -190,6 +190,47 @@ final class ClaudeCredentialLockTests: XCTestCase {
         XCTAssertEqual(value, 3)
     }
 
+    func testTaskOutlivingTheHoldTakesTheLockForReal() async throws {
+        let lock = ClaudeCredentialLock(url: lockURL)
+        let released = Flag()
+        // Spawned inside the locked body, so it inherits the task-locals; it
+        // waits until the outer hold has ended before it asks for the lock.
+        let escaped = try await lock.withLock(timeout: .seconds(5)) {
+            Task { () -> String in
+                while !released.value { try? await Task.sleep(for: .milliseconds(10)) }
+                do {
+                    try await lock.withLock(timeout: .milliseconds(300)) {}
+                    return "ran without waiting"
+                } catch let error as ClaudeCredentialLockError {
+                    if case .timedOut = error { return "timedOut" }
+                    return "\(error)"
+                } catch {
+                    return "\(error)"
+                }
+            }
+        }
+
+        // The outer hold is over; another process takes the lock.
+        let child = try await startedHolder()
+        released.set()
+        let outcome = await escaped.value
+        XCTAssertEqual(outcome, "timedOut", "a task that outlived the hold must wait for the lock like anyone else")
+
+        child.closeInput()
+        _ = await child.waitForExit(timeout: 15)
+    }
+
+    func testStructuredChildOfALiveHoldIsReentrant() async throws {
+        let lock = ClaudeCredentialLock(url: lockURL)
+        let value = try await lock.withLock(timeout: .seconds(5)) {
+            try await withThrowingTaskGroup(of: Int.self) { group in
+                group.addTask { try await lock.withLock(timeout: .milliseconds(100)) { 5 } }
+                return try await group.next() ?? 0
+            }
+        }
+        XCTAssertEqual(value, 5)
+    }
+
     func testMissingDirectoryIsCreated() async throws {
         let nested = root.appendingPathComponent("a/b/c", isDirectory: true)
         let lock = ClaudeCredentialLock(url: nested.appendingPathComponent("credentials.lock"))
