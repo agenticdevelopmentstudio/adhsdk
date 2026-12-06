@@ -180,9 +180,15 @@ public actor ApprovalBroker {
         presenterQueue.finish()
     }
 
-    /// Attaches the presenter that later opens and resolutions go to.
+    /// Attaches the presenter that later opens and resolutions go to, and
+    /// presents to it every request already pending, oldest first, so one
+    /// opened before any presenter was attached is shown rather than left to
+    /// expire unseen (and later withdrawn without ever being presented).
     public func setPresenter(_ presenter: (any ApprovalPresenter)?) {
         self.presenter = presenter
+        for id in pendingOrder {
+            if let request = pendingByID[id] { enqueue(.present, request) }
+        }
     }
 
     /// Opens a `pending` request that expires `timeout` from now, and presents it.
