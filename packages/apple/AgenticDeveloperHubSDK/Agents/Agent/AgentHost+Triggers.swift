@@ -72,20 +72,39 @@ extension AgentHost {
             return .timedOut(session)
         }
         let deadline = min(deadlineSeconds, AgentDefinition.maxDeadlineSeconds)
-        let first = await withTaskGroup(of: TriggerOutcome?.self) { group in
-            group.addTask { await Self.outcome(of: stream, session: session) }
+        // Each child says which it is, so a stream that ended early (a deleted
+        // session) is never taken for the deadline.
+        let first = await withTaskGroup(of: Race.self) { group in
+            group.addTask { await Self.outcome(of: stream, session: session).map(Race.finished) ?? .ended }
             group.addTask {
                 try? await Task.sleep(for: .seconds(deadline))
-                return nil
+                return .deadline
             }
-            let first = await group.next() ?? nil
+            let first = await group.next() ?? .deadline
             group.cancelAll()
             return first
         }
-        if let first { return first }
-        // The deadline: whatever the turn produces from here on is never used.
-        interrupt(session)
-        return .timedOut(session)
+        switch first {
+        case .finished(let outcome):
+            return outcome
+        case .ended:
+            return .failed(Self.sessionEndedMessage)
+        case .deadline:
+            // Whatever the turn produces from here on is never used.
+            interrupt(session)
+            return .timedOut(session)
+        }
+    }
+
+    /// What `before` reports when the turn's stream ends with no outcome:
+    /// the session was deleted while the turn ran.
+    static let sessionEndedMessage = "The session ended before the turn finished"
+
+    /// Which child of `decide`'s race finished first.
+    private enum Race: Sendable {
+        case finished(TriggerOutcome)
+        case ended
+        case deadline
     }
 
     /// The outcome the turn's stream ends with, its text deltas joined; nil
