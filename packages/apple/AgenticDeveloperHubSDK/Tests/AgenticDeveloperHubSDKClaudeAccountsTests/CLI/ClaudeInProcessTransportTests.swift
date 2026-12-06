@@ -112,6 +112,32 @@ final class ClaudeInProcessTransportTests: XCTestCase {
         XCTAssertEqual(response.message, "Claude Code is now logged in as bob@x.com.")
     }
 
+    func testSwitchWithARenewerInstallsWhatItReturns() async throws {
+        let live = liveAs("alice@x.com")
+        let saved = FakeAccounts.login("bob@x.com")
+        let vault = FakeVault([saved])
+        let refresher = FakeRefresher()
+        let renewed = ClaudeOAuthCredential(
+            accessToken: "host-renewed", refreshToken: "host-refresh",
+            expiresAt: (now + 8 * 3600) * 1000)
+        let seen = RenewerCalls()
+        let sut = ClaudeInProcessTransport(
+            engine: FakeAccounts.engine(vault: vault, live: live, refresher: refresher),
+            program: .claudeAccounts,
+            renew: { credential in
+                seen.append(credential)
+                return .refreshed(renewed)
+            })
+
+        let response = try answer(await sut.send(Request(operation: .switchLogin, account: "bob@x.com")))
+
+        XCTAssertEqual(response.message, "Claude Code is now logged in as bob@x.com.")
+        XCTAssertEqual(seen.all, [try XCTUnwrap(saved.oauth)], "the renewer got the saved login")
+        XCTAssertEqual(live.switches.first?.to, renewed, "what the renewer returned is installed")
+        XCTAssertEqual(vault.account(saved.itemKey)?.oauth, renewed, "and stored")
+        XCTAssertEqual(refresher.calls, 0, "the engine's own refresher is not used")
+    }
+
     func testSwitchToAnUnsavedAccountIsRefused() async throws {
         let live = liveAs("alice@x.com")
         let sut = transport(vault: FakeVault([FakeAccounts.login("bob@x.com")]), live: live)
@@ -533,6 +559,15 @@ final class ClaudeInProcessTransportTests: XCTestCase {
 // MARK: - Private support
 
 private enum TransportTestError: Error { case unexpectedSuccess }
+
+/// The logins a renewer was handed, in order.
+private final class RenewerCalls: @unchecked Sendable {
+    private let lock = NSLock()
+    private var calls: [ClaudeOAuthCredential] = []
+
+    func append(_ credential: ClaudeOAuthCredential) { lock.withLock { calls.append(credential) } }
+    var all: [ClaudeOAuthCredential] { lock.withLock { calls } }
+}
 
 private struct TransportVaultError: LocalizedError {
     var errorDescription: String? { "The keychain is locked." }

@@ -13,10 +13,24 @@ import Foundation
 public struct ClaudeInProcessTransport: ClaudeAccountsTransport {
     public let engine: ClaudeAccountEngine
     public let program: ClaudeCommandProgram
+    /// Renews the target of a `switch` before it is installed; nil renews
+    /// through the engine's own refresher (what `claude-accounts` uses).
+    /// Stenographer's custodian passes its host's renewal, through
+    /// stenographerd, so a relayed `steno claude switch` renews as it always
+    /// has.
+    ///
+    /// **It must never take the credentials lock.** It runs while the switch
+    /// holds that lock; a renewer served by another process that took it would
+    /// wait on the switch waiting on it (see ``ClaudeAccountEngine/Renewer``).
+    public let renew: ClaudeAccountEngine.Renewer?
 
-    public init(engine: ClaudeAccountEngine = ClaudeAccountEngine(), program: ClaudeCommandProgram = .claudeAccounts) {
+    public init(
+        engine: ClaudeAccountEngine = ClaudeAccountEngine(), program: ClaudeCommandProgram = .claudeAccounts,
+        renew: ClaudeAccountEngine.Renewer? = nil
+    ) {
         self.engine = engine
         self.program = program
+        self.renew = renew
     }
 
     /// The caller trust `usage` reports: there is no boundary to judge.
@@ -58,7 +72,7 @@ public struct ClaudeInProcessTransport: ClaudeAccountsTransport {
     ) async throws -> Result<Sessions.ClaudeAccountResponseDTO, ClaudeAccountsTransportError> {
         guard let name = request.account else { return .failure(.refused("No account named.")) }
         // Already current is the same success: the account asked for is the login.
-        try await engine.switchTo(account: name)
+        try await engine.switchTo(account: name, renew: renew)
         return .success(.init(message: "Claude Code is now logged in as \(name)."))
     }
 
