@@ -74,19 +74,32 @@ const toRelease = (w: ReleaseWire): ReleaseResult => ({
  */
 const RESERVED_PAGE_SIZE = 200;
 
+/** Every held name the route answered, and whether it said some are missing. */
+export type ReservedIdentifierList = {
+  rows: ReservedIdentifier[];
+  /**
+   * The route's own `truncated`: a held name is missing from `rows`, because a source scan came
+   * back at its cap or the merged list passed the overall 2,000-row one. When it is set, an empty
+   * search is not evidence that a name is free, and the page has to say so.
+   */
+  truncated: boolean;
+};
+
 /**
  * Every held name, walked page by page through the legacy `page`/`pageSize` paging until a short
- * page or the reported `total` ends it.
+ * page or the reported `total` ends it. `truncated` is set when any page the walk read set it.
  */
-export async function listAllReservedIdentifiers(): Promise<ReservedIdentifier[]> {
+export async function listAllReservedIdentifiers(): Promise<ReservedIdentifierList> {
   const rows: ReservedIdentifier[] = [];
+  let truncated = false;
   for (let page = 1; ; page += 1) {
     const body = await authedJson<ReservedPage>(
       `/api/system/reserved-identifiers?page=${page}&pageSize=${RESERVED_PAGE_SIZE}`,
     );
     rows.push(...body.items.map(toReserved));
+    truncated ||= body.truncated;
     if (body.items.length === 0 || body.items.length < body.pageSize || rows.length >= body.total) {
-      return rows;
+      return { rows, truncated };
     }
   }
 }
@@ -101,8 +114,8 @@ export function useReservedIdentifiers() {
     // EVERY HELD NAME, walked page by page. The list filters, sorts and selects in the browser and
     // every one of those is a question about the WHOLE population: a type filter over page one
     // answers "which of these twenty-five", and an empty search over a slice reads as "that name
-    // is free". The legacy route caps its merged list at 2,000 rows and says so with `truncated`;
-    // this hook's return type carries no flag for it, so past the cap the tail is not shown.
+    // is free". The legacy route caps its merged list at 2,000 rows and says so with `truncated`,
+    // which the hook hands on beside the rows so the page can warn that the list is incomplete.
     queryFn: listAllReservedIdentifiers,
   });
 }

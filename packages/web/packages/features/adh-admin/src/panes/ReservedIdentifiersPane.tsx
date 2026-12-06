@@ -129,7 +129,7 @@ export function ReservedIdentifiersPane({ help }: { help?: ReactNode } = {}) {
   );
 
   const list = useEditableList<ReservedIdentifier>({
-    rows: data,
+    rows: data?.rows,
     getRowId: rowId,
     columns,
     facets: [
@@ -204,6 +204,19 @@ export function ReservedIdentifiersPane({ help }: { help?: ReactNode } = {}) {
           at something that no longer exists, or still held by something deleted. Releasing one puts it
           back in the pool, along with any held name underneath it.
         </p>
+
+        {/* The route caps its merged list and says so with `truncated`. Past the cap a held name is
+            missing from the rows below, so a search that finds nothing must not read as "free". */}
+        {data?.truncated && (
+          <Alert variant="accent" className="mb-6">
+            <TriangleAlert />
+            <AlertTitle>Not every held name is shown</AlertTitle>
+            <AlertDescription>
+              The list stopped at its limit, so some held names are missing from it. A search that
+              finds nothing here doesn&apos;t mean the name is free.
+            </AlertDescription>
+          </Alert>
+        )}
 
         {failure && (
           <Alert variant="error" className="mb-6">

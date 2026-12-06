@@ -26,12 +26,12 @@ const held = (rdid: string) => ({
   needsName: false,
 });
 
-const page = (items: unknown[], pageNo: number, total: number, pageSize = 200) => ({
+const page = (items: unknown[], pageNo: number, total: number, pageSize = 200, truncated = false) => ({
   items,
   page: pageNo,
   pageSize,
   total,
-  truncated: false,
+  truncated,
 });
 
 function wrapper({ children }: { children: ReactNode }) {
@@ -82,7 +82,7 @@ describe("the list walks every page", () => {
     authedJson
       .mockResolvedValueOnce(page([held("a"), held("b")], 1, 3, 2))
       .mockResolvedValueOnce(page([held("c")], 2, 3, 2));
-    const rows = await listAllReservedIdentifiers();
+    const { rows } = await listAllReservedIdentifiers();
     expect(rows.map((r) => r.rdid)).toEqual(["a", "b", "c"]);
     expect(authedJson).toHaveBeenLastCalledWith(
       "/api/system/reserved-identifiers?page=2&pageSize=200",
@@ -97,23 +97,35 @@ describe("the list walks every page", () => {
 
   it("stops on an empty page", async () => {
     authedJson.mockResolvedValueOnce(page([], 1, 0));
-    await expect(listAllReservedIdentifiers()).resolves.toEqual([]);
+    await expect(listAllReservedIdentifiers()).resolves.toEqual({ rows: [], truncated: false });
+  });
+
+  it("carries the route's truncated flag when any page sets it", async () => {
+    authedJson
+      .mockResolvedValueOnce(page([held("a"), held("b")], 1, 3, 2, true))
+      .mockResolvedValueOnce(page([held("c")], 2, 3, 2));
+    const { rows, truncated } = await listAllReservedIdentifiers();
+    expect(rows.map((r) => r.rdid)).toEqual(["a", "b", "c"]);
+    expect(truncated).toBe(true);
   });
 
   it("maps each row to the domain type", async () => {
     authedJson.mockResolvedValueOnce(page([held("a")], 1, 1));
     const { result } = renderHook(() => useReservedIdentifiers(), { wrapper });
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(result.current.data).toEqual([
-      {
-        rdid: "a",
-        entityType: "ecosystem",
-        entityId: "id-a",
-        reason: "orphan",
-        heldSince: "2026-01-01T00:00:00Z",
-        releasable: true,
-      },
-    ]);
+    expect(result.current.data).toEqual({
+      rows: [
+        {
+          rdid: "a",
+          entityType: "ecosystem",
+          entityId: "id-a",
+          reason: "orphan",
+          heldSince: "2026-01-01T00:00:00Z",
+          releasable: true,
+        },
+      ],
+      truncated: false,
+    });
   });
 });
 
