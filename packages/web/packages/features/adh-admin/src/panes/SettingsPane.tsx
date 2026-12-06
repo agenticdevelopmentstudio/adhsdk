@@ -1,6 +1,7 @@
 "use client";
 
 import { lazy, Suspense, type ReactElement, type ReactNode } from "react";
+import { AppearanceLocalOnly } from "@adh-sdk/adh/auth";
 import { DetailHeaderActions } from "@adh-sdk/resource";
 import { useHasDetailHeader } from "@adh-sdk/ui/blocks";
 import { Spinner } from "@adh-sdk/ui/components/spinner";
@@ -21,7 +22,9 @@ const UserSettingsSections = lazy(() =>
  * The user workspace's Settings pane: the console user's own settings, in place, and none of the
  * hub account's. The sections are adh's (the same registry and code the hub's settings dialog is
  * drawn from), narrowed to the console's allowlist, CONSOLE_SETTINGS_SECTIONS: Appearance alone
- * today, because an operator has no hub account and Appearance needs no backend. They are drawn
+ * today, because an operator has no hub account. Appearance is kept on this browser here
+ * (AppearanceLocalOnly), never written to a hub account: the console mounts adh's AuthProvider,
+ * so without it an operator's theme change would POST `/api/v1/account`. They are drawn
  * in the detail pane; nothing here opens a dialog. The sections bring their own "Settings"
  * heading and list, so this pane adds no title of its own.
  *
@@ -54,7 +57,11 @@ export function SettingsPane({ help }: { help?: ReactNode } = {}): ReactElement 
       >
         {/* Inside the boundary, so it is in the document only once the sections are. */}
         <div className="flex h-full min-h-0 flex-1 flex-col" data-testid="admin-settings-sections">
-          <UserSettingsSections sections={CONSOLE_SETTINGS_SECTIONS} />
+          {/* Local-only: the operator signed in here is not a hub customer, so nothing under
+              this pane may save appearance to a hub account. */}
+          <AppearanceLocalOnly>
+            <UserSettingsSections sections={CONSOLE_SETTINGS_SECTIONS} />
+          </AppearanceLocalOnly>
         </div>
       </Suspense>
     </div>

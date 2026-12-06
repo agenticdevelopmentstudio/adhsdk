@@ -27,7 +27,8 @@ import { Card, CardContent } from "@adh-sdk/ui/components/card";
 /**
  * Appearance: accessibility preferences, plus a dev-only theme picker. Each control writes
  * straight through (no Save bar — changes apply to the document live) and is saved against
- * the USER, so the choice made here follows them to every other site in the family.
+ * the USER, so the choice made here follows them to every other site in the family; under
+ * AppearanceLocalOnly (the admin console) it is kept on this browser only, and the copy says so.
  *
  * There is no light/dark/system control. The family ships ONE presentation, and its theme
  * (DEFAULT_SITE_THEME in @adh-sdk/adh) is dark whatever the device says — a picker
@@ -195,14 +196,18 @@ const ThemePickerRow =
     : (): null => null;
 
 export function AppearancePanel(): ReactElement {
-  const { prefs, set } = useAppearanceSettings();
+  const { prefs, set, savesToAccount } = useAppearanceSettings();
 
   return (
     <SettingsBody>
+      {/* Where the choice is kept, said truthfully: the account while the hook saves there,
+          this browser when it does not (signed out, or a local-only host such as the admin
+          console, whose operator has no hub account). */}
       <p className="text-sm text-apt-text-muted">
-        “Default” follows your device’s own setting where possible. These
-        preferences are saved to your account, so they follow you to every site
-        in the family.
+        “Default” follows your device’s own setting where possible.{" "}
+        {savesToAccount
+          ? "These preferences are saved to your account, so they follow you to every site in the family."
+          : "These preferences are kept on this browser."}
       </p>
 
       {/* Sections in Cards, as Account and Profile draw them — rows floating on the page

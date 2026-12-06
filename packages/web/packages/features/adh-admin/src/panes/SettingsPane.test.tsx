@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { readFileSync } from "node:fs";
+import type { ReactNode } from "react";
 import { fileURLToPath } from "node:url";
 
 // The sections, replaced: the real ones are every settings panel and the calls each makes, and
@@ -17,6 +18,14 @@ vi.mock("@adh-sdk/adh/settings/UserSettingsOverlay", () => ({
     return <div data-testid="sections">the settings sections</div>;
   },
   UserSettingsOverlay: () => <div role="dialog">the settings dialog</div>,
+}));
+
+// The local-only boundary, replaced by a marked wrapper so the test can see what sits inside it.
+// useAppearanceSettings.test.tsx covers what it does (no account write under it).
+vi.mock("@adh-sdk/adh/auth", () => ({
+  AppearanceLocalOnly: ({ children }: { children: ReactNode }) => (
+    <div data-testid="appearance-local-only">{children}</div>
+  ),
 }));
 
 import { SettingsPane } from "./SettingsPane";
@@ -161,6 +170,18 @@ describe("SettingsPane: the console user's own sections", () => {
     expect(given.props.length).toBeGreaterThan(0);
     for (const props of given.props) expect(props.sections).toBe(CONSOLE_SETTINGS_SECTIONS);
     expect(source).not.toMatch(/<UserSettingsSections\s*\/>/);
+  });
+
+  // The operator is signed in through adh's AuthProvider but has no hub account, so Appearance
+  // on this pane must be kept on this browser, never POSTed to /api/v1/account: the sections
+  // are mounted inside AppearanceLocalOnly, every time.
+  it("keeps Appearance local: the sections sit inside AppearanceLocalOnly", async () => {
+    render(<SettingsPane />);
+    const sections = await screen.findByTestId("sections");
+    expect(screen.getByTestId("appearance-local-only").contains(sections)).toBe(true);
+    expect(source).toMatch(
+      /<AppearanceLocalOnly>\s*<UserSettingsSections sections=\{CONSOLE_SETTINGS_SECTIONS\} \/>\s*<\/AppearanceLocalOnly>/,
+    );
   });
 
   // Case 5.2.1: selecting Settings draws its sections in the detail pane, not in a dialog or on a
