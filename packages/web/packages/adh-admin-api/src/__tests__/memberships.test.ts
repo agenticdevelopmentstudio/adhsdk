@@ -61,6 +61,14 @@ describe("each admin call goes to its legacy route, with the legacy method", () 
     expect(out).toEqual({ user_id: "u1", customer_id: "c9", ecosystem_id: "e1", created: true });
   });
 
+  it("the add refuses an answer with no customerId rather than inventing an empty one", async () => {
+    authedJson.mockResolvedValue({ userId: "u1", ecosystemId: "e1", created: true });
+    const { result } = renderHook(() => useAddToEcosystem(), { wrapper });
+    await expect(result.current.mutateAsync({ userId: "u1", ecosystemId: "e1" })).rejects.toThrow(
+      /no customerId/,
+    );
+  });
+
   it("the removal DELETEs /customer/memberships/{customerId}", async () => {
     authedRequest.mockResolvedValue(new Response("{}"));
     const { result } = renderHook(() => useRemoveFromEcosystem(), { wrapper });
