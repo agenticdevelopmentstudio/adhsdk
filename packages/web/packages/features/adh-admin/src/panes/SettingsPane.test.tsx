@@ -4,7 +4,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { readFileSync } from "node:fs";
 import type { ReactNode } from "react";
-import { fileURLToPath } from "node:url";
+import { resolve } from "node:path";
 
 // The sections, replaced: the real ones are every settings panel and the calls each makes, and
 // @adh-sdk/adh's userSettingsSections.test.tsx covers how they are assembled. This pane's whole
@@ -59,7 +59,9 @@ const HUB_ACCOUNT_SECTIONS: readonly (readonly [string, string])[] = [
   ["usage", "Usage"],
 ];
 
-const source = readFileSync(fileURLToPath(new URL("./SettingsPane.tsx", import.meta.url)), "utf8");
+// Read by path, not by `new URL(..., import.meta.url)`: under jsdom that URL is not file:,
+// and fileURLToPath throws before any test runs (the workspaceBarLayout.test.tsx idiom).
+const source = readFileSync(resolve(import.meta.dirname, "./SettingsPane.tsx"), "utf8");
 
 describe("SettingsPane", () => {
   // Cases 3.1.9 and 3.1.10: the pane is the settings sections themselves.

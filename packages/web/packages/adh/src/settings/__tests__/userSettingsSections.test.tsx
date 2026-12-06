@@ -2,7 +2,7 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { readFileSync } from 'node:fs'
-import { fileURLToPath } from 'node:url'
+import { resolve } from 'node:path'
 import { useSettingsDirty } from '@adh-sdk/resource'
 import { confirmNavigation } from '@adh-sdk/ui/lib/navigation-guard'
 import { UserSettingsOverlay, UserSettingsSections } from '../UserSettingsOverlay'
@@ -105,7 +105,9 @@ const sectionLabels = (root: ParentNode): string[] =>
     .map((b) => b.textContent?.trim() ?? '')
     .filter((label) => LABELS.has(label))
 
-const source = readFileSync(fileURLToPath(new URL('../UserSettingsOverlay.tsx', import.meta.url)), 'utf8')
+// Read by path, not by `new URL(..., import.meta.url)`: under jsdom that URL is not file:,
+// and fileURLToPath throws before any test runs (the workspaceBarLayout.test.tsx idiom).
+const source = readFileSync(resolve(import.meta.dirname, '../UserSettingsOverlay.tsx'), 'utf8')
 
 describe('UserSettingsSections: the settings, in place', () => {
   // Case 5.2.1: the sections are drawn in place, not in a dialog.

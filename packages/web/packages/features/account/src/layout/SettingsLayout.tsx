@@ -119,7 +119,15 @@ export function SettingsLayout({
         if (t) void selectTopic(t);
       },
       // Back to the default section — see the note above on why this is never an empty pane.
+      // Controlled, the default is the HOST's to know (the overlay opens on Appearance, not on
+      // the rail's first row), so a clear with a section shown (a re-click of the marked row)
+      // hands the host that section: its gate treats "go where you already are" as no move,
+      // rather than this sending it to the first row behind an unsaved-changes alert.
       onClear: () => {
+        if (onNavigate && active) {
+          onNavigate(active);
+          return;
+        }
         const first = topics[0];
         if (first) void selectTopic(first);
       },
