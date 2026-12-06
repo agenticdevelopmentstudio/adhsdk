@@ -2,11 +2,11 @@
 id: d711486e-1195-417b-9baf-7315354dae8d
 title: "Agent Host"
 type: ingredient
-version: 1.1.0
+version: 1.2.0
 status: review
 language: en
 created: 2026-11-25
-modified: 2026-11-25
+modified: 2026-12-06
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -134,6 +134,7 @@ The host is an `actor`. It covers four concerns that this ingredient specifies t
 - **tool-activity**: After a successful run of a tool whose `isMutating` is true, the turn MUST emit an `activity` event after its `tool_finished`; a non-mutating tool MUST NOT produce one.
 - **tool-failure-to-model**: When a tool throws any error other than cancellation, or the named tool does not exist (`AgentToolError.unknownTool`), the turn MUST emit `tool_finished` with summary `<name> failed` and the error's localized description, append a `tool_result` with `{"error":"<description>"}` (sorted keys) and `toolIsError` true, and continue the turn.
 - **tool-cancel-ends-turn**: When cancellation reaches a tool call, the turn MUST rethrow it so the turn ends as interrupted; the stored `tool_use` is then left with no matching `tool_result`.
+- **context-answers-unanswered-calls**: When building a round's context, every `tool_use` message with no `tool_result` of the same call id anywhere in the history MUST be followed, in the context only, by a `tool_result` for that id with content `{"error":"The tool call was interrupted before it finished."}` and `toolIsError` true, because providers reject a tool call left unanswered; the stored history MUST NOT be changed.
 
 ### Turns: ending
 
@@ -236,6 +237,7 @@ Not applicable — this is a headless agent host, not a visual component.
 | agent-host-044 | save-requires-id, save-requires-name (`AgentHostTests.agentManagement`) | `save` with id `"\n\t"`; `save` with name `"\n"` | `invalidAgent("An agent needs an id")`; `invalidAgent("An agent needs a name")` |
 | agent-host-045 | envelope-merge (`AgentEventTests.mergesDeltas`) | Merge `text_delta("Hel")` seq 1 with `text_delta("lo")` seq 2 of one session; merge `thinking_delta("a")` with `thinking_delta("b")` | `text_delta("Hello")` with seq 2; `thinking_delta("ab")` |
 | agent-host-046 | envelope-merge (`AgentEventTests.refusesOtherMerges`) | Merge a text delta with a thinking delta; with `turn_finished`; with a text delta of another session | nil each time |
+| agent-host-047 | context-answers-unanswered-calls (derived from `AgentHost.answeringUnansweredCalls`; no test asserts it) | Stored history: user `go`, `tool_use` c1 `echo` with no result (the turn was interrupted mid-tool), user `again`; `send` runs the next round | The round's context is user, `tool_use` c1, `tool_result` c1 with `{"error":"The tool call was interrupted before it finished."}` and `toolIsError` true, user; the store still holds no `tool_result` for c1 |
 ## Edge Cases
 
 - **Null and empty input**: `send` with empty text MUST store it and run a turn (`send-stores-user-message`). A nil `title` MUST be stored as no title. An empty agent `prompt` MUST give a nil system prompt. A tool-argument string that is not a JSON object MUST give a nil `reason` and MUST NOT fail the run. A round with no text MUST store no assistant message.
@@ -244,7 +246,7 @@ Not applicable — this is a headless agent host, not a visual component.
 - **Disabled agent**: A disabled agent MUST keep its sessions and refuse new turns with `agentDisabled`; a turn already running when the agent is saved as disabled keeps running (`turn-agent-snapshot`).
 - **Concurrent access**: The actor MUST serialise every state change; a second `send` on a session with a running turn MUST throw `turnInProgress`; turns of different sessions MAY interleave at their awaits. Two emits cannot interleave, so `seq` values are gapless per session.
 - **Error states**: A throwing plugin load, request build, stream or store write inside a turn MUST end the turn with `turn_failed` and the error's description (`turn-failure-mapping`); a throwing tool MUST NOT end the turn (`tool-failure-to-model`); a failed store write inside `send` before the turn starts MUST propagate to the caller as a thrown error.
-- **Cancellation**: `interrupt` during a model round MUST end the turn as `interrupted` and drop the round's unsaved text; during a tool run it MUST leave a `tool_use` with no `tool_result` in the stored history, which the next turn's context then contains.
+- **Cancellation**: `interrupt` during a model round MUST end the turn as `interrupted` and drop the round's unsaved text; during a tool run it MUST leave a `tool_use` with no `tool_result` in the stored history, and the next turn's context then answers it with an interrupted error result (`context-answers-unanswered-calls`), so the session keeps working.
 - **Offline or unreachable provider**: The host has no timeout, retry or offline handling of its own; a provider that cannot be reached surfaces as the plugin stream's thrown error and becomes `turn_failed`, and a provider that never answers leaves the turn running until `interrupt`.
 - **Wrong or stale data**: A stored message with a role this build does not know MUST be skipped when building the context; a stored session row whose id is not a UUID MUST be skipped in listings.
 - **Events with no listener**: Events emitted with no stream and no tail MUST be dropped without error, so a `runTool` activity on a session nobody is watching is not retained.
@@ -384,5 +386,6 @@ Separation-of-concerns passes: the host owns turn orchestration and event fan-ou
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.2.0 | 2026-12-06 | Mike Fullerton | Add context-answers-unanswered-calls: a tool call left unanswered by an interrupt is answered with an interrupted error result in the next context (agent-host-047) |
 | 1.1.0 | 2026-11-25 | Mike Fullerton | Add envelope-merge: AgentEnvelope.merging folds a session's consecutive text or thinking deltas (agent-host-045, 046) |
 | 1.0.0 | 2026-11-25 | Mike Fullerton | Initial creation |

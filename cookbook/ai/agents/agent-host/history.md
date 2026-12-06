@@ -1,5 +1,6 @@
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.2.0 | 2026-12-06 | Mike Fullerton | Add context-answers-unanswered-calls: a tool call left unanswered by an interrupt is answered with an interrupted error result in the next context (agent-host-047) |
 | 1.1.0 | 2026-11-25 | Mike Fullerton | Add envelope-merge: AgentEnvelope.merging folds a session's consecutive text or thinking deltas (agent-host-045, 046) |
 | 1.0.0 | 2026-11-25 | Mike Fullerton | Initial creation |
