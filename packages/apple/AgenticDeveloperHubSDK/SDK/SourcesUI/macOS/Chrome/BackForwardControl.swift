@@ -89,6 +89,12 @@ public final class BackForwardControl: NSSegmentedControl {
 
     public override func accessibilityChildren() -> [Any]? { segmentElements }
 
+    /// A point over a segment is that segment, so a hit test agrees with the
+    /// children rather than reaching AppKit's own untagged ones.
+    public override func accessibilityHitTest(_ point: NSPoint) -> Any? {
+        segmentElements.first { $0.accessibilityFrame().contains(point) } ?? self
+    }
+
     /// Where AppKit draws `segment`, in screen coordinates: the frame of its
     /// own accessibility element for that segment, which follows the
     /// `.separated` style's gaps and each segment's fitted width. AppKit's
