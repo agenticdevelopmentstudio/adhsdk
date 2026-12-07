@@ -54,4 +54,26 @@
 | chat-view-052 | theme-responsive-controls | The active theme changes | Composer field colors/font, prompt/status label colors/fonts, send-button tint, and background fill all update without the component being re-created |
 | chat-view-054 | letter-shortcuts-unmodified-only | A row selected; `g` pressed plain, then with the primary modifier held | Plain `g` invokes `onJump`; the modified key press is not intercepted (handed to the platform's default handling) |
 | chat-view-055 | letter-shortcuts-unmodified-only, letter-m-requires-expandable | A row selected whose message exceeds the line limit; `m` pressed with a modifier key held | The modified `m` is not intercepted as the expansion shortcut (handed to the platform's default handling); no expansion toggle occurs |
-
+| chat-view-056 | dispatch-thinking-row | A message with role thinking and a thinking detail | Drawn by the thinking row component at the leading edge, not as a bubble |
+| chat-view-057 | dispatch-activity-row | A message with role activity and an activity detail | Drawn by the activity row component, not as a bubble |
+| chat-view-058 | dispatch-approval-card | A message with role approval and an approval detail | Drawn by the approval card component, not as a bubble |
+| chat-view-059 | agent-rows-not-line-limited | `bubbleLineLimit = 2`; a thinking row of ten lines | The row is not truncated |
+| chat-view-060 | agent-row-missing-detail | Role activity, no detail | Drawn as a `.notice` bubble with the message's text |
+| chat-view-061 | agent-rows-in-day-banners | An activity row is the first message of a new day | A day banner precedes it |
+| chat-view-062 | thinking-expansion-carried | The reader opens a finished thinking row; the transcript is rebuilt | The row is still open; after the message is removed and re-added the state is gone |
+| chat-view-063 | agent-rows-no-selection-actions | Row selection on; arrow down across an activity row | Selection steps over the activity row |
+| chat-view-064 | row-upsert-keeps-position | A message in the middle is replaced by a new version with the same id | It is drawn in the same position; the reader's scroll anchor holds |
+| chat-view-065 | error-row-retry | An `.error` message with a retry detail | A `Retry` control follows the text in the danger color |
+| chat-view-066 | error-row-retry | An `.error` message with no retry detail | No Retry control |
+| chat-view-067 | retry-invokes-host | Click Retry with `onRetry` set; then with it unset | The first invokes `onRetry` with the message once; the second shows the control disabled |
+| chat-view-068 | undo-action-routed | Click Undo on an activity row | `onUndo` receives that row's message |
+| chat-view-069 | approve-deny-actions-routed | Click Approve, then Deny on separate cards | `onApprove` and `onDeny` each receive their card's message |
+| chat-view-070 | empty-state-optional | No empty state; no messages | An empty transcript as before |
+| chat-view-071 | empty-state-shown-when-empty | Empty state set; no messages; session `.ready` | Message and chips drawn centered; no banner or typing indicator |
+| chat-view-072 | empty-state-shown-when-empty | Empty state set; no messages; session `.responding` | No empty state; typing indicator shown |
+| chat-view-073 | empty-state-hidden-otherwise | Empty state set; first message arrives | The empty state is gone |
+| chat-view-074 | suggestion-chips | Three suggestions | Three chips stacked vertically with 6pt gaps, each a 14pt-radius pill |
+| chat-view-075 | chip-click-sends | Click the first chip with text typed in the composer | The chip's text is sent; the composer text is unchanged |
+| chat-view-076 | chip-click-sends | Click a chip while the composer is disabled | Nothing is sent |
+| chat-view-077 | empty-state-identifiers | Empty state with two chips; an error row with a retry | The identifiers `ai-chat.empty-state`, `ai-chat.suggestion.0`, `ai-chat.suggestion.1` and `ai-chat.retry` are present |
+| chat-view-078 | rebuild-inputs-include-new-state | Only a message's detail changes | The transcript rebuilds |

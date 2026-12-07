@@ -2,15 +2,15 @@
 id: f305da79-fa03-493e-9c08-7186530943c6
 title: "Chat Stream Types"
 type: ingredient
-version: 1.1.2
+version: 1.2.0
 status: review
 language: en
 created: 2026-09-23
-modified: 2026-11-14
+modified: 2026-12-06
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
-summary: "The three immutable value shapes — a stream event, a tool definition, and a tool result — that carry chat tool-calling data across a chat backend and a tool source."
+summary: "The immutable value shapes — a stream event, a tool definition, a tool result, and the chat transcript's events, row details, usage and session status — that carry chat data across a chat backend, a session and the chat window."
 platforms:
   - swift
   - macos
@@ -55,6 +55,7 @@ tool-result role directly from the content/is-error pair a tool source's
 call-tool method returns, rather than a tool-result value — see Design
 Decisions.
 
+The recipe also covers the chat transcript's own value shapes, which sit between a chat session and the chat window and are distinct from the three above: the transcript event (one change a session reports, folded into the message list), the message's role and row detail (the kinds of row a transcript can hold beyond user, assistant, error and notice), the usage count and the session status. The transcript event gains five cases: a reasoning chunk, the end of reasoning with its duration, an insert-or-replace of a whole row, a usage update and a session-status update. The message role gains thinking, activity and approval. A message gains an optional detail that carries what a thinking row, an activity row, an approval card or a retry offer needs. All of these are immutable, equatable and safe to pass across concurrency boundaries, and none performs I/O.
 ## Behavioral Requirements
 
 - **stream-event-case-set**: the stream event MUST have exactly three
@@ -142,7 +143,24 @@ Decisions.
   of the three persists or caches a value beyond the caller's own variable
   lifetime — each is limited to a case list or stored values plus a way to
   construct one, with no I/O of any kind.
-
+- **transcript-event-new-cases**: In addition to its existing cases, the transcript event MUST have exactly these five more: a thinking delta carrying a message id and a string chunk; a thinking finished carrying a message id and a duration in seconds; a row upserted carrying a whole chat message; a usage carrying a usage count; and a session status carrying a session status.
+- **thinking-delta-semantics**: A thinking delta MUST append its chunk to the text of the thinking row with that message id, creating a row with role thinking, empty text and a thinking detail with no duration if none exists yet.
+- **thinking-finished-semantics**: A thinking finished MUST set the thinking detail's duration on the row with that message id, and MUST do nothing when there is no such row.
+- **row-upserted-semantics**: A row upserted MUST replace the message with the same id in place, keeping its position, or append the message when no message has that id.
+- **usage-and-status-not-in-messages**: A usage and a session status MUST NOT change the message list; they are published beside it.
+- **message-role-new-cases**: The message role MUST have three more cases, thinking, activity and approval, in addition to user, assistant, error and notice.
+- **message-detail-optional**: A chat message MUST carry an optional row detail, absent by default, so every existing way of making a message is unchanged.
+- **row-detail-case-set**: The row detail MUST have exactly four cases: thinking, carrying an optional duration in seconds (absent while streaming); activity, carrying an activity row; approval, carrying an approval row; and retry, carrying the text of the turn to resend.
+- **activity-row-fields**: An activity row MUST carry a call id, a tool name, a summary, an optional reason, an optional entry id (a UUID) and a state.
+- **activity-state-case-set**: The activity state MUST have exactly five cases: running, done, undoable, undone, and failed carrying a message string.
+- **approval-row-fields**: An approval row MUST carry a request id (a UUID), a tool name, a summary, an optional reason, an expiry date and a state.
+- **approval-state-case-set**: The approval state MUST have exactly four cases: pending, approved carrying the approver's name, denied carrying the approver's name, and expired.
+- **local-approver-name**: The approver name `user` MUST denote the person at the chat window; every other name denotes another caller.
+- **usage-fields**: A usage count MUST carry an input token count and an output token count, both non-negative integers defaulting to zero.
+- **session-status-fields**: A session status MUST carry an optional start date, a count of changes, a count of approvals waiting, a flag for whether the agent is working, and a usage count.
+- **new-shapes-value-semantics**: The transcript event, row detail, activity row, approval row, usage count and session status MUST each be immutable in effect, equatable (equal if and only if every field is equal) and safe to pass across a concurrency-domain boundary.
+- **new-shapes-no-side-effects**: Constructing or reading any of these shapes MUST NOT perform file, database, secure-storage or network access.
+- **exhaustive-consumers-updated**: Every consumer that switches exhaustively over the transcript event or the message role MUST handle the new cases; a consumer that has nothing to show for a case MUST ignore it explicitly.
 ## Appearance
 
 Not applicable — this is a set of chat tool-calling value shapes, not a
@@ -179,7 +197,21 @@ visual component.
 | chat-tool-types-015 | cross-domain-safety | Capture a list of tool definitions in a background task's closure, built on one thread of execution, then read it from a separate concurrent context. | Compiles/runs under strict concurrency checking with no safety violation. |
 | chat-tool-types-016 | no-persistence-no-side-effects | Inspect the stream event, tool definition, and tool result shapes in full. | No file, database, secure-storage, or network access is referenced in any of the three. |
 | chat-tool-types-017 | tool-use-payload, definition-schema-opaque | A tool definition constructed with name `"n"`, description `"d"`, and parameter-schema bytes containing the literal text `"not valid json"`. | Constructs without error — no JSON validation is performed on the parameter-schema bytes. |
-
+| chat-tool-types-018 | transcript-event-new-cases | Inspect the transcript event | The five new cases exist beside the existing ones |
+| chat-tool-types-019 | thinking-delta-semantics | Thinking delta `"ab"` for an id with no row | A row with role thinking, text `ab`, and a thinking detail with no duration |
+| chat-tool-types-020 | thinking-delta-semantics | Thinking deltas `"ab"` then `"c"` | The row's text is `abc` |
+| chat-tool-types-021 | thinking-finished-semantics | Thinking finished 3.0 for an existing thinking row | The detail's duration is 3.0 |
+| chat-tool-types-022 | thinking-finished-semantics | Thinking finished for an id with no row | The message list is unchanged |
+| chat-tool-types-023 | row-upserted-semantics | Row upserted for a new id | Appended at the end |
+| chat-tool-types-024 | row-upserted-semantics | Row upserted for the id of the middle of three messages | Replaced in the middle; order and count unchanged |
+| chat-tool-types-025 | usage-and-status-not-in-messages | A usage, then a session status | The message list is unchanged |
+| chat-tool-types-026 | message-role-new-cases, message-detail-optional | Make a message with the old initializer | Detail is absent; the roles thinking, activity and approval exist |
+| chat-tool-types-027 | row-detail-case-set | Inspect the row detail | Exactly thinking, activity, approval and retry |
+| chat-tool-types-028 | activity-row-fields, activity-state-case-set | Build an activity row for each of the five states | All five construct; failed keeps its message; two rows differing only in state are unequal |
+| chat-tool-types-029 | approval-row-fields, approval-state-case-set | Build an approval row for each of the four states | All four construct; approved and denied keep the approver; two rows differing only in expiry are unequal |
+| chat-tool-types-030 | usage-fields | Make a usage count with no arguments | Zero input and zero output |
+| chat-tool-types-031 | session-status-fields | Make a session status with no start date | Start date is absent; the counts and flag are as given |
+| chat-tool-types-032 | new-shapes-value-semantics | Compare two shapes built from equal fields | They are equal |
 ## Edge Cases
 
 - **Null / empty input**: constructing a text-delta event with an empty
@@ -228,7 +260,12 @@ visual component.
   tool source's argument-decoding step, which tolerates a decode failure
   by passing no arguments onward rather than any of these three shapes
   rejecting construction.
-
+- **Thinking delta after thinking finished**: Appends to the row's text and leaves its duration unchanged.
+- **Thinking finished twice**: The second duration replaces the first.
+- **Row upserted for a message whose role differs from the stored one**: Replaces it entirely; the position is kept.
+- **Row upserted with the id of a streaming assistant message**: Replaces it; the host must not send one while it is still streaming deltas for the same id.
+- **Negative token counts or a negative duration**: Stored as given; consumers clamp when they display (see the thinking row recipe).
+- **A retry detail on a message that is not an error**: Stored; consumers ignore it.
 ## Configuration
 
 | Option | Type | Default | Description |
@@ -244,8 +281,16 @@ visual component.
 | `toolUseId` | string | none (required) | The tool result's identifier correlating this outcome with its originating tool-use call. |
 | `content` | string | none (required) | The tool result's result text, or error text, from running the tool. |
 | `isError` | boolean | none (required) | The tool result's flag marking whether the tool call failed. |
+| `thinkingDelta` payload | message id and string | none (required) | The transcript event's id of the thinking row and the chunk to append. |
+| `thinkingFinished` payload | message id and number | none (required) | The transcript event's id of the thinking row and its duration in seconds. |
+| `rowUpserted` payload | chat message | none (required) | The transcript event's whole row to insert or replace. |
+| `usage` payload | usage count | none (required) | The transcript event's usage so far for the session. |
+| `sessionStatus` payload | session status | none (required) | The transcript event's session status. |
+| `ChatMessage.detail` | optional row detail | absent | The message's thinking, activity, approval or retry detail. |
+| `ChatUsage.inputTokens`, `.outputTokens` | integers | 0, 0 | Token counts sent and received. |
+| `ChatSessionStatus` fields | start date?, changes, waiting, isWorking, usage | absent, 0, 0, false, zero usage | The status line's inputs. |
 
-These three shapes define no environment variable and no settings key of
+These shapes define no environment variable and no settings key of
 their own — every value arrives as an associated value on a stream-event
 case, or as a parameter given when constructing a tool definition or tool
 result.
@@ -385,11 +430,13 @@ kind; each is a pure data declaration with no side effects of its own.
   they are immutable value snapshots rather than observable view-model
   state.
 
+- **Transcript shapes (Apple/Swift)**: the transcript event, message and reducer live in `packages/apple/AgenticDeveloperHubSDK/Core/Chat/`. The new `ChatRowDetail`, `ChatActivityRow` and `ChatApprovalRow` are planned in `SDK/Core/Chat/ChatRowDetail.swift`; `ChatUsage` and `ChatSessionStatus` go in `ChatEvent.swift` or a sibling file. The new events are `.thinkingDelta(messageID:text:)`, `.thinkingFinished(messageID:durationSeconds:)`, `.rowUpserted(ChatMessage)`, `.usage(ChatUsage)` and `.sessionStatus(ChatSessionStatus)`; the new roles are `.thinking`, `.activity` and `.approval`; the detail is `ChatMessage.detail: ChatRowDetail?`, an enum with `.thinking(durationSeconds: Double?)`, `.activity(ChatActivityRow)`, `.approval(ChatApprovalRow)` and `.retry(text: String)`. Both macOS and iOS targets compile `Core/Chat`, so the shapes use `Foundation` only. `AIChatViewModel` publishes `usage` and `sessionStatus` beside `messages`.
 ## Reference Implementations
 
 | Platform | Location | Conformance |
 |----------|----------|-------------|
 | apple | `packages/apple/AgenticDeveloperHubSDK/Core/AIPlugins/` | confirmed (1.1.2) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/Core/Chat/ChatRowDetail.swift` | planned |
 
 ## Design Decisions
 
@@ -434,6 +481,17 @@ convention the chat-context recipe documents for the tool specification's
 parameter-schema bytes.
 **Approved**: pending
 
+**Decision**: The transcript's value shapes live in this recipe beside the plugin-level stream shapes, under a separate group of requirements.
+**Rationale**: They share the same constraints (immutable, equatable, no I/O) and the same consumers, and the chat window's row recipes need one place to cite. The two groups are different shapes with different names and are never mapped to each other; the requirement ids keep them apart.
+**Approved**: pending
+
+**Decision**: Thinking text is appended by id, and a row upsert replaces by id in place.
+**Rationale**: A session reports deltas and whole-row changes in the order they happen. Applying them by id keeps the reducer a pure fold, and replacing in place keeps a row where the reader saw it while its state changes.
+**Approved**: pending
+
+**Decision**: The approver `user` is the one reserved name.
+**Rationale**: The approval card has to say `you` for the reader and the caller's name for anything else; one reserved value keeps the shape a plain string and the daemon's caller names untouched.
+**Approved**: pending
 ## Compliance
 
 | Check | Status | Category |
@@ -458,6 +516,7 @@ uses.
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.2.0 | 2026-12-06 | Claude Sonnet 5.5 | Add transcript shapes: thinking/activity/approval roles, ChatMessage.detail, ChatActivityRow, ChatApprovalRow, five ChatEvent cases, ChatUsage, ChatSessionStatus (Phase 4 design 4.1) |
 | 1.1.2 | 2026-11-14 | Mike Fullerton | Conformance tests added (ChatStreamTypesConformanceTests.swift, ChatStreamTypesLocalSessionConformanceTests.swift, 14 of 17 vectors); unit-test-coverage now partial. |
 | 1.1.1 | 2026-10-04 | Mike Fullerton | Added unit-test-coverage compliance row. |
 | 1.1.0 | 2026-09-27 | Mike Fullerton | Platform-neutral description; platform specifics in Platform Notes; moved to ai/chat/. |

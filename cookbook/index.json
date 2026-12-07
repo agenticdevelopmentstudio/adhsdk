@@ -1709,6 +1709,20 @@
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/Agents/Providers/ModelRegistryImport.swift",
           "platform": "apple"
+        },
+        {
+          "conformance": {
+            "state": "planned"
+          },
+          "location": "packages/apple/AgenticDeveloperHubSDK/Agents/Models/ModelRegistry+Status.swift",
+          "platform": "apple"
+        },
+        {
+          "conformance": {
+            "state": "planned"
+          },
+          "location": "packages/apple/AgenticDeveloperHubSDK/Agents/Models/ModelRole.swift",
+          "platform": "apple"
         }
       ],
       "kind": "ingredient",
@@ -8139,6 +8153,20 @@
       "path": "ui/blocks/link-list",
       "rdid": "adhsdk.recipe.ui.blocks.link-list"
     },
+    "59e0c0ad-239b-4c55-a0ef-5b97eb8b7f2c": {
+      "implementations": [
+        {
+          "conformance": {
+            "state": "planned"
+          },
+          "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/AIChatWindow/ChatThinkingRowView.swift",
+          "platform": "macos"
+        }
+      ],
+      "kind": "ingredient",
+      "path": "ai/chat/chat-window/chat-thinking-row-view",
+      "rdid": "adhsdk.ingredient.ai.chat.chat-window.chat-thinking-row-view"
+    },
     "59f7893e-58fe-4f11-abd9-f80c1e05c002": {
       "implementations": [
         {
@@ -9244,6 +9272,20 @@
       "kind": "ingredient",
       "path": "ui/settings/setting-observing",
       "rdid": "adhsdk.ingredient.ui.settings.setting-observing"
+    },
+    "64f55cfa-9a46-47a2-8228-5aca3de87509": {
+      "implementations": [
+        {
+          "conformance": {
+            "state": "planned"
+          },
+          "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/AIChatWindow/ChatActivityRowView.swift",
+          "platform": "macos"
+        }
+      ],
+      "kind": "ingredient",
+      "path": "ai/chat/chat-window/chat-activity-row-view",
+      "rdid": "adhsdk.ingredient.ai.chat.chat-window.chat-activity-row-view"
     },
     "653874b6-86c4-41cb-9350-5f61bb5fca85": {
       "implementations": [
@@ -15968,6 +16010,20 @@
       "path": "landing/blocks/stats",
       "rdid": "adhsdk.ingredient.landing.blocks.stats"
     },
+    "a69ff03b-1786-427a-9572-ef4c2f6a7af4": {
+      "implementations": [
+        {
+          "conformance": {
+            "state": "planned"
+          },
+          "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/AIChatWindow/ChatApprovalCardView.swift",
+          "platform": "macos"
+        }
+      ],
+      "kind": "ingredient",
+      "path": "ai/chat/chat-window/chat-approval-card-view",
+      "rdid": "adhsdk.ingredient.ai.chat.chat-window.chat-approval-card-view"
+    },
     "a6b177ee-dc1e-441d-9844-eee2ef48ed8d": {
       "implementations": [
         {
@@ -19794,6 +19850,13 @@
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/AIPlugins/Settings/PluginLoadFailuresPanel.swift",
           "platform": "apple"
+        },
+        {
+          "conformance": {
+            "state": "planned"
+          },
+          "location": "packages/apple/AgenticDeveloperHubSDK/Agents/Providers/ModelRegistryAIProviderConfigBacking.swift",
+          "platform": "apple"
         }
       ],
       "kind": "ingredient",
@@ -22842,6 +22905,13 @@
             "version": "1.1.2"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/Core/AIPlugins/",
+          "platform": "apple"
+        },
+        {
+          "conformance": {
+            "state": "planned"
+          },
+          "location": "packages/apple/AgenticDeveloperHubSDK/Core/Chat/ChatRowDetail.swift",
           "platform": "apple"
         }
       ],

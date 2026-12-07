@@ -1,0 +1,24 @@
+- **header-line**: The card MUST show a header line reading `⚠ Approval needed · ` followed by the tool name, in the palette's warning color, semibold.
+- **summary-line**: The card MUST show the summary beneath the header in the primary text color.
+- **reason-line**: When the card has a non-empty reason, it MUST show it beneath the summary in the secondary text color wrapped in typographic double quotes (`“…”`); with no reason, or an empty one, it MUST show no reason line.
+- **pending-buttons**: In the pending state, the card MUST show two buttons, `Deny` then `Approve`, right-aligned in a row 8pt below the last text line, 8pt apart.
+- **approve-prominent**: The `Approve` button MUST be drawn as the prominent button (accent fill, contrasting text); `Deny` MUST be drawn as the ordinary button.
+- **approve-no-key-equivalent**: The card MUST NOT bind the Return key to `Approve`; Return stays with the composer.
+- **buttons-invoke-host**: A click on `Approve` or `Deny` MUST invoke the host's matching callback with the card's message, and MUST NOT change the card's state itself.
+- **buttons-single-shot**: After either click, both buttons MUST be disabled until the host replaces the card.
+- **buttons-need-callbacks**: A button without its callback MUST be shown disabled.
+- **resolved-line-approved**: In the approved state, the buttons MUST be replaced by the text `Approved by you` when the approver is the local user, and `Approved by <caller>` for any other approver, where the approver is the caller's name as given.
+- **resolved-line-denied**: In the denied state, the buttons MUST be replaced by `Denied by you` or `Denied by <caller>` by the same rule.
+- **resolved-line-expired**: In the expired state, the buttons MUST be replaced by `Expired`.
+- **local-user-name**: An approver value of `user` MUST be shown as `you`; every other value MUST be shown as given.
+- **resolved-line-style**: The resolved line MUST be drawn in the secondary text color, in the terminal font at 11pt, right-aligned where the buttons were.
+- **self-expiry**: A card that is pending when its deadline passes MUST show itself as expired at that moment, without a host update, and MUST disable its buttons; a pending card whose deadline is already past when it is created MUST show as expired at once.
+- **host-state-authoritative**: When the host later replaces the card with any state, the component MUST show that state, even over a local expiry.
+- **resolved-header-stays**: Resolving MUST NOT change the header, summary or reason.
+- **card-chrome**: The card MUST be drawn with a 1pt border in the warning color at 45% alpha, a fill of the warning color at 6% alpha, an 8pt corner radius and padding of 10pt vertical and 12pt horizontal.
+- **terminal-font**: All text MUST use the terminal font at 12pt (line height 1.5), except the resolved line.
+- **width-cap**: The card MUST be 85% of the width it is offered and sit at the leading edge.
+- **no-timestamp**: The card MUST draw no timestamp.
+- **text-selectable**: The summary and reason text MUST be selectable and copyable.
+- **theme-responsive**: The component MUST re-derive all colors and fonts from the active theme palette whenever it changes, without being re-created.
+- **accessibility-identifiers**: The buttons MUST carry the identifiers `chat-approval.approve` and `chat-approval.deny`.

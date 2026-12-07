@@ -8,4 +8,8 @@
 | Pressed | Not applicable: the send button and composer field own their own pressed/hover visuals; the component sets no pressed state of its own. |
 | Focused | The composer field can hold keyboard focus (`isComposerFocused`); when row selection is on, the component itself can instead, governing arrow/Return/letter key handling. |
 | Loading | See "Responding" above — the typing indicator is this component's only loading affordance. |
-
+| Empty with an empty state set | Message and suggestion chips centered in the transcript area; no banner, no typing indicator; composer enabled |
+| Empty with an empty state set and `.responding` | No empty state; the typing indicator shows as usual |
+| Error row with a retry detail | `.error` bubble plus a `Retry` control in the danger color; disabled when `onRetry` is unset |
+| Thinking, activity or approval row | Drawn by its own component at the leading edge; see the three row recipes for their states |
+| Chip hover / pressed | The platform's pointer feedback; the component adds none |

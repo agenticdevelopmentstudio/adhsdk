@@ -11,4 +11,4 @@
 | `changeNotificationName` | optional string (secret store) | `AIProviderSharedSecretsProvider.changeNotificationName` | The Darwin notification the secret store posts after a write; nil posts nothing. |
 
 The registry reads no environment variable and no settings key.
-
+| `consumer` | optional string | none | The name the host app shows for itself (for example "Rooster"). When set, resolving an entry records a `model_usage` row for it, at most once an hour per entry (`usage-record`, `usage-throttle`); `consumers(of:)` lists these names. |

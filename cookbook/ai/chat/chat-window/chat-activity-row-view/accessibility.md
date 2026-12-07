@@ -1,0 +1,5 @@
+- **Role**: The row is a group; the Undo button is a button.
+- **Label**: The group's label is the spoken form of the title line (`<tool> <summary>`), followed by the reason when present and by the state word (`running`, `undone`, `failed: <text>`) when not done. The Undo button's label is `Undo <tool> <summary>`.
+- **State announcement**: The component posts no announcement of its own when a row changes state; the changed group label is read on the next visit.
+- **Keyboard path**: Undo takes focus in the key-view loop and activates on Space. Row-level selection, if the host provides it, is the host's.
+- **Color dependence**: Undone is conveyed by the word `Undone` and the strike-through, and failed by the failure text, not by color alone. Running is conveyed by the `◌` glyph's different shape and rotation.

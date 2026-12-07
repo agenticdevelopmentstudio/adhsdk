@@ -2,11 +2,11 @@
 id: 4d0c6859-ed34-46ca-bfe4-ca87234ad684
 title: "Chat View"
 type: ingredient
-version: 1.2.1
+version: 1.3.0
 status: review
 language: en
 created: 2026-09-23
-modified: 2026-10-04
+modified: 2026-12-06
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -25,6 +25,9 @@ depends-on:
   - 2f1d9160-a055-4aca-8dff-86d39cc0b76a
   - 24199c9b-53ce-41a7-9cce-3b914f0a424a
   - 653874b6-86c4-41cb-9350-5f61bb5fca85
+  - 59e0c0ad-239b-4c55-a0ef-5b97eb8b7f2c
+  - 64f55cfa-9a46-47a2-8228-5aca3de87509
+  - a69ff03b-1786-427a-9572-ef4c2f6a7af4
 related: []
 references: []
 approved-by: ""
@@ -37,6 +40,7 @@ approved-date: ""
 
 The chat view combines a scrollable message transcript — with per-day banners and an animated typing indicator — with a footer holding an optional status line, an optional composer prompt, a text-entry composer field, and a send button. It is driven by an injected view model, which publishes the message list and session state; the view coalesces those updates into batched, equality-guarded transcript rebuilds, preserves the reader's scroll position and any messages they have opened out ("expanded") across a rebuild, and — when `isRowSelectionEnabled` is turned on for a merged, multi-conversation feed — supports keyboard-driven row selection, expansion, and navigation back to a row's originating conversation.
 
+The transcript also carries three agent-activity row kinds beside bubbles: a thinking row, an activity row (one per tool call, with Undo) and an approval card, each drawn by its own component and routed by the message's role. An error row that records the turn it failed on offers a Retry. When the transcript has no messages, an optional empty state shows a short prompt and suggestion chips, and a click on a chip sends its text. The host receives the new row interactions through four more row-action callbacks: undo, approve, deny and retry.
 ## Behavioral Requirements
 
 - **viewmodel-required-at-init**: The component MUST be constructed with a view model; there is no parameterless initializer.
@@ -99,7 +103,29 @@ The chat view combines a scrollable message transcript — with per-day banners 
 - **background-fill-toggle**: The component MUST fill the view with the theme's chat-surface color while `drawsBackground` is `true`, and MUST leave it transparent while `drawsBackground` is `false`.
 - **accessibility-identifiers**: The component MUST assign the accessibility identifiers `ai-chat.prompt`, `ai-chat.status`, `ai-chat.input`, and `ai-chat.send-button` to the prompt label, status label, composer field, and send button respectively.
 - **theme-responsive-controls**: The component MUST re-derive the composer field's font, text, and placeholder colors, the prompt and status labels' fonts and colors, the send button's tint, and the component's own background fill from the active theme palette whenever it changes.
-
+- **dispatch-thinking-row**: The component MUST render a message whose role is thinking with the thinking row component ([adhsdk.ingredient.ai.chat.chat-window.chat-thinking-row-view](cookbook:59e0c0ad-239b-4c55-a0ef-5b97eb8b7f2c)), leading aligned at the transcript's natural leading edge, never as a bubble.
+- **dispatch-activity-row**: The component MUST render a message whose role is activity with the activity row component ([adhsdk.ingredient.ai.chat.chat-window.chat-activity-row-view](cookbook:64f55cfa-9a46-47a2-8228-5aca3de87509)), leading aligned, never as a bubble.
+- **dispatch-approval-card**: The component MUST render a message whose role is approval with the approval card component ([adhsdk.ingredient.ai.chat.chat-window.chat-approval-card-view](cookbook:a69ff03b-1786-427a-9572-ef4c2f6a7af4)), leading aligned, never as a bubble.
+- **agent-rows-not-line-limited**: The component MUST NOT apply `bubbleLineLimit` to a thinking, activity or approval row, and MUST pass each the transcript's visible width as the width it is offered.
+- **agent-row-missing-detail**: A message whose role is thinking, activity or approval but whose detail is missing or is a different kind MUST be drawn as a plain `.notice` bubble holding its text.
+- **agent-rows-in-day-banners**: A thinking, activity or approval row MUST count as a message for **day-banner-per-calendar-day**, using the message's timestamp.
+- **thinking-expansion-carried**: The component MUST carry each thinking row's reader-chosen expanded state across a rebuild, keyed by message id, and MUST drop it when the message disappears; it MUST pass that state to the row as its initial state.
+- **agent-rows-no-selection-actions**: The component MUST NOT give a thinking, activity or approval row the open, jump-to-source or expansion keyboard actions of a merged-feed row; with `isRowSelectionEnabled` on, arrow-key selection MUST still step over them without selecting them.
+- **row-upsert-keeps-position**: When a message with an existing id is replaced by a new version, the component MUST redraw it in the same position, and the scroll rules **follow-newest-when-at-bottom** and **preserve-scroll-position-otherwise** MUST apply as for any rebuild.
+- **error-row-retry**: A settled `.error` message whose detail is a retry detail MUST be drawn with a `Retry` control after its text, in the palette's danger color; an `.error` message without a retry detail MUST be drawn with no Retry.
+- **retry-invokes-host**: A click on Retry MUST invoke the `onRetry` row action with the message, and MUST NOT resend anything itself; without `onRetry`, the control MUST be shown disabled.
+- **undo-action-routed**: The component MUST pass an activity row's Undo click to the `onUndo` row action with the row's message.
+- **approve-deny-actions-routed**: The component MUST pass an approval card's `Approve` and `Deny` clicks to the `onApprove` and `onDeny` row actions with the card's message.
+- **row-actions-optional**: Every row action, new and existing, MUST be optional; an unset action MUST leave its control disabled rather than hidden, except the Undo of a row that is not undoable, which is hidden by the row.
+- **empty-state-optional**: The component MUST take an optional empty state, made of a message and a list of suggestions; with none, an empty transcript MUST draw as before.
+- **empty-state-shown-when-empty**: When an empty state is set, the transcript has no messages, and the session is not `.responding`, the component MUST draw the empty state centered in the transcript area, and MUST draw no day banner or typing indicator.
+- **empty-state-hidden-otherwise**: The empty state MUST disappear when the first message arrives, including a message the reader just sent.
+- **empty-state-message**: The empty state's message MUST be drawn centered in the terminal font at 13pt in the secondary text color, wrapping within 80% of the transcript's visible width.
+- **suggestion-chips**: Each suggestion MUST be drawn as a chip below the message: a single-line pill with a 1pt `border` stroke, a 14pt corner radius, 4pt vertical and 12pt horizontal padding, in the primary text color at 12pt, stacked vertically with 6pt between chips, the first 12pt below the message.
+- **chip-click-sends**: A click on a chip MUST send the chip's text as if the reader had typed and sent it, MUST leave the composer's own text untouched, and MUST be ignored while the composer is disabled or the session is responding.
+- **chip-needs-send**: Chips MUST be drawn disabled when the host has given the view model no way to send.
+- **empty-state-identifiers**: The empty state MUST carry the accessibility identifier `ai-chat.empty-state`, and each chip `ai-chat.suggestion.<n>` where n is its zero-based index; the Retry control MUST carry `ai-chat.retry`.
+- **rebuild-inputs-include-new-state**: The rebuild-skip comparison in **rebuild-skipped-when-inputs-unchanged** MUST also include the empty state and each message's detail.
 ## Appearance
 
 - **Corner radius**: None on the view itself; children (bubbles, the typing indicator) set their own and are out of this component's scope.
@@ -122,7 +148,11 @@ The chat view combines a scrollable message transcript — with per-day banners 
 | Pressed | Not applicable: the send button and composer field own their own pressed/hover visuals; the component sets no pressed state of its own. |
 | Focused | The composer field can hold keyboard focus (`isComposerFocused`); when row selection is on, the component itself can instead, governing arrow/Return/letter key handling. |
 | Loading | See "Responding" above — the typing indicator is this component's only loading affordance. |
-
+| Empty with an empty state set | Message and suggestion chips centered in the transcript area; no banner, no typing indicator; composer enabled |
+| Empty with an empty state set and `.responding` | No empty state; the typing indicator shows as usual |
+| Error row with a retry detail | `.error` bubble plus a `Retry` control in the danger color; disabled when `onRetry` is unset |
+| Thinking, activity or approval row | Drawn by its own component at the leading edge; see the three row recipes for their states |
+| Chip hover / pressed | The platform's pointer feedback; the component adds none |
 ## Accessibility
 
 - **Role/trait**: Not applicable — unlike a single-purpose control, the component sets no accessibility role on itself; it is a container whose children (the composer field, the send button, the transcript) carry the platform's own default roles.
@@ -187,7 +217,29 @@ The chat view combines a scrollable message transcript — with per-day banners 
 | chat-view-052 | theme-responsive-controls | The active theme changes | Composer field colors/font, prompt/status label colors/fonts, send-button tint, and background fill all update without the component being re-created |
 | chat-view-054 | letter-shortcuts-unmodified-only | A row selected; `g` pressed plain, then with the primary modifier held | Plain `g` invokes `onJump`; the modified key press is not intercepted (handed to the platform's default handling) |
 | chat-view-055 | letter-shortcuts-unmodified-only, letter-m-requires-expandable | A row selected whose message exceeds the line limit; `m` pressed with a modifier key held | The modified `m` is not intercepted as the expansion shortcut (handed to the platform's default handling); no expansion toggle occurs |
-
+| chat-view-056 | dispatch-thinking-row | A message with role thinking and a thinking detail | Drawn by the thinking row component at the leading edge, not as a bubble |
+| chat-view-057 | dispatch-activity-row | A message with role activity and an activity detail | Drawn by the activity row component, not as a bubble |
+| chat-view-058 | dispatch-approval-card | A message with role approval and an approval detail | Drawn by the approval card component, not as a bubble |
+| chat-view-059 | agent-rows-not-line-limited | `bubbleLineLimit = 2`; a thinking row of ten lines | The row is not truncated |
+| chat-view-060 | agent-row-missing-detail | Role activity, no detail | Drawn as a `.notice` bubble with the message's text |
+| chat-view-061 | agent-rows-in-day-banners | An activity row is the first message of a new day | A day banner precedes it |
+| chat-view-062 | thinking-expansion-carried | The reader opens a finished thinking row; the transcript is rebuilt | The row is still open; after the message is removed and re-added the state is gone |
+| chat-view-063 | agent-rows-no-selection-actions | Row selection on; arrow down across an activity row | Selection steps over the activity row |
+| chat-view-064 | row-upsert-keeps-position | A message in the middle is replaced by a new version with the same id | It is drawn in the same position; the reader's scroll anchor holds |
+| chat-view-065 | error-row-retry | An `.error` message with a retry detail | A `Retry` control follows the text in the danger color |
+| chat-view-066 | error-row-retry | An `.error` message with no retry detail | No Retry control |
+| chat-view-067 | retry-invokes-host | Click Retry with `onRetry` set; then with it unset | The first invokes `onRetry` with the message once; the second shows the control disabled |
+| chat-view-068 | undo-action-routed | Click Undo on an activity row | `onUndo` receives that row's message |
+| chat-view-069 | approve-deny-actions-routed | Click Approve, then Deny on separate cards | `onApprove` and `onDeny` each receive their card's message |
+| chat-view-070 | empty-state-optional | No empty state; no messages | An empty transcript as before |
+| chat-view-071 | empty-state-shown-when-empty | Empty state set; no messages; session `.ready` | Message and chips drawn centered; no banner or typing indicator |
+| chat-view-072 | empty-state-shown-when-empty | Empty state set; no messages; session `.responding` | No empty state; typing indicator shown |
+| chat-view-073 | empty-state-hidden-otherwise | Empty state set; first message arrives | The empty state is gone |
+| chat-view-074 | suggestion-chips | Three suggestions | Three chips stacked vertically with 6pt gaps, each a 14pt-radius pill |
+| chat-view-075 | chip-click-sends | Click the first chip with text typed in the composer | The chip's text is sent; the composer text is unchanged |
+| chat-view-076 | chip-click-sends | Click a chip while the composer is disabled | Nothing is sent |
+| chat-view-077 | empty-state-identifiers | Empty state with two chips; an error row with a retry | The identifiers `ai-chat.empty-state`, `ai-chat.suggestion.0`, `ai-chat.suggestion.1` and `ai-chat.retry` are present |
+| chat-view-078 | rebuild-inputs-include-new-state | Only a message's detail changes | The transcript rebuilds |
 ## Edge Cases
 
 - **Null/empty input (empty transcript)**: When the message list is empty, the transcript contains only its leading spacer — no day banner, no rows or bubbles. MUST.
@@ -202,7 +254,12 @@ The chat view combines a scrollable message transcript — with per-day banners 
 - **Rapid message arrival**: Several deltas to the message list arriving within one run-loop tick collapse into a single rebuild (see **rebuild-coalesced-per-tick**); a rebuild already deferred for an active text selection accumulates no further work beyond "rebuild once, the next time the selection clears." MUST.
 - **Reader mid-selection when a message arrives**: The reader keeps their selection, but does not see the new message until they release it (deselect, or click elsewhere) — see **rebuild-deferred-during-text-selection** and the corresponding Design Decision. SHOULD — a deliberate trade-off favoring an uninterrupted text selection over immediacy of the newest message.
 - **Window resize mid-scroll**: A resize wide enough to change the clip width by more than 1pt rebuilds the transcript and reflows bubble widths; if the reader was not at the bottom when it happened, the anchor-preservation path (see **preserve-scroll-position-otherwise**) keeps the same message on screen through the reflow. MUST.
-
+- **Empty state with no suggestions**: Only the message is drawn.
+- **Empty state with a message that is empty**: Only the chips are drawn.
+- **A thinking, activity or approval row in a non-merged one-to-one chat**: Drawn exactly as in a merged feed; the roles, not the feed kind, choose the component.
+- **A row replaced between the reader pressing a button and the click landing**: The click goes to the row that was drawn when the press began; the host's replacement row wins afterwards.
+- **A retry detail on a message that is not an error**: Ignored; Retry belongs to `.error` rows only.
+- **A very long suggestion**: The chip wraps to at most two lines and then truncates with an ellipsis.
 ## Configuration
 
 | Option | Type | Default | Description |
@@ -215,7 +272,8 @@ The chat view combines a scrollable message transcript — with per-day banners 
 | `bubbleLineLimit` | `Int?` | `nil` | Lines a transcript row shows before truncating and offering the rest; `nil` shows the whole message. Not applied to plain (non-row) bubbles |
 | `bubbleStyle` | bubble style | `.speaker` | The shape every bubble/row in the transcript is drawn in |
 | `drawsBackground` | `Bool` | `true` | Whether the view paints the theme's chat-surface fill behind the transcript |
-
+| `rowActions.onUndo`, `.onApprove`, `.onDeny`, `.onRetry` | callbacks, each receiving the row's message | `nil` | Undo on an activity row, Approve and Deny on an approval card, Retry on an error row |
+| `emptyState` | empty state (`message`, `suggestions`) | `nil` | What an empty transcript shows: a one-line prompt and a list of suggestion texts drawn as chips |
 ## Deep Linking
 
 Not applicable: the component contains no URL scheme or deep-link handling in source. Navigation between conversations, where it exists at all (`rowActions.onJump`), is a caller-supplied callback whose destination is the host's concern, not a route this component resolves itself.
@@ -229,6 +287,11 @@ Not applicable: the component contains no URL scheme or deep-link handling in so
 
 Both listed strings are plain literals in source — the composer placeholder `"Type a message..."` and the send icon's accessibility description `"Send"` — and neither is routed through a localization lookup, so neither reaches a string catalog.
 
+| String Key | Default (en) | Context |
+|-----------|-------------|---------|
+| `chat.error.retry` | `Retry` | The control on an error row that records the turn it failed on |
+
+The empty state's message and each suggestion are supplied by the host, already localized; the view does not translate them.
 ## Accessibility Options
 
 | Option | Behavior |
@@ -264,6 +327,7 @@ Not applicable: the source contains no logging calls in this file. (The view mod
 - **AppKit / UIKit**: Source: `packages/apple/AgenticDeveloperHubSDK/macOS/Features/AIChatWindow/ChatView.swift`. Implemented as a `final` `NSView` subclass (no explicit `@MainActor`) composing an `NSScrollView`/`NSStackView` transcript with an `NSStackView` footer, using `NSTextFieldDelegate` for the composer and manual `keyDown(with:)` handling for row navigation — see Design Decisions for why the transcript's width is set as an explicit constant rather than an equality constraint. This file is macOS-only (`NSView`, `NSTextField`, `NSScrollView`); an iOS port has no direct equivalent here and would need its own composition of `UIScrollView`/`UIStackView`, `UITextField`/`UITextView`, and `UIKeyCommand`-based row navigation, plus its own Reduce-Motion check (`UIAccessibility.isReduceMotionEnabled`). `ChatView(coder:)` is marked `@available(*, unavailable)`, a compile-time error at any call site; if reached at runtime regardless (e.g. via storyboard/XIB unarchiving), it terminates the process with `fatalError`, since this view is always constructed programmatically with a view model. The send button's icon is the SF Symbol `arrow.up.circle.fill`, and its tint reflects enablement via `contentTintColor`. The unmodified-letter-shortcut guard checks for the Command, Control, or Option modifier specifically (any of the three suppresses the shortcut); an unhandled key event falls through to `super.keyDown(with:)`. "Keyboard focus" and "focusable" in the normative text above are AppKit's first-responder mechanism: `focusInput()` and row selection make the composer field or the chat view itself `window.firstResponder`, and `acceptsFirstResponder` is the property queried by **focusable-only-when-selectable**.
 - **WinUI 3**: Compose a root `Grid` with two `RowDefinition`s (`*` for the transcript, `Auto` for the footer). The transcript is a `ScrollViewer` wrapping an `ItemsRepeater` (or `ListView` with `SelectionMode="Single"` if row selection is wanted, giving `arrow-key-selection` and `return-opens-shift-return-jumps` almost for free via `ListView`'s own keyboard handling) bound to the message collection, with a `DataTemplateSelector` choosing a plain bubble template vs. a "feed row" template per **inflight-or-attributed-uses-row**, and a day-banner header inserted via `CollectionViewSource.IsSourceGrouped="True"` grouped by calendar day (WinUI's native analogue of **day-banner-per-calendar-day**, replacing this source's manual per-message day-boundary tracking). Role alignment maps to `HorizontalAlignment="Right"/"Left"/"Center"` on each item's container, mirroring **role-differentiated-by-position**. The footer is a `StackPanel` with a status `TextBlock`, a 1px `Border`/`Rectangle` filled with a theme brush (thin, theme-brush-bound, mirroring **footer-divider** — WinUI 3 has no built-in `Divider` control), and a `Grid` composer row (prompt `TextBlock`, a `TextBox` with `PlaceholderText="Type a message..."`, and an `AppBarButton`/`Button` with a `FontIcon` glyph for send, `IsEnabled` bound to `!string.IsNullOrWhiteSpace(ComposerText)` for **send-button-requires-text**). Bind `TextBox.KeyDown` to submit on `VirtualKey.Enter` (**return-key-sends**) without `Shift` held. Drive the "follow newest vs. preserve scroll position" behavior with `ScrollViewer.ViewChanging`/`ChangeView(...)` rather than this source's manual anchor-message bookkeeping — WinUI's `ItemsRepeater`/`ScrollViewer` combination exposes bring-into-view APIs (`UIElement.StartBringIntoView`) that cover **follow-newest-when-at-bottom** and **preserve-scroll-position-otherwise** without hand-rolled offset math. For the typing indicator, use a `Storyboard` on three `Ellipse`s gated by `UISettings.AnimationsEnabled` or the app's own "reduce motion" setting — mirroring how `TypingIndicatorView` itself should honor Reduce Motion (see [adhsdk.ingredient.ai.chat.chat-window.typing-indicator-view](cookbook:653874b6-86c4-41cb-9350-5f61bb5fca85)), not a gap in this view's own behavior. Bind all colors (accent, divider, primary/secondary/placeholder text, chat surface) to `ThemeResource`s in a resource dictionary that mirrors this source's `ThemeRole` cases, updated on the app's theme-changed event, matching **theme-responsive-controls**.
 
+- **Agent rows and empty state (Apple/Swift)**: `AIChatTranscriptView` dispatches the roles thinking, activity and approval to `ChatThinkingRowView`, `ChatActivityRowView` and `ChatApprovalCardView` (`SDK/macOS/Features/AIChatWindow/`), and draws the empty state and chips itself. The row actions are added to `AIChatRowActions` as `onUndo`, `onApprove`, `onDeny` and `onRetry`; the empty state is `ChatEmptyState(message:suggestions:)` taken by `AIChatView`. A chip send goes through the view model's existing send path.
 ## Reference Implementations
 
 | Platform | Location | Conformance |
@@ -304,6 +368,17 @@ Not applicable: the source contains no logging calls in this file. (The view mod
 **Rationale**: The source conditions composer enablement solely on `.responding` (`applyComposerEnablement`); no other branch in this file reads `.failed`. Whether a failure state should surface its own affordance (a banner, a retry action) is left open rather than assumed here.
 **Approved**: pending**
 
+**Decision**: Agent rows are separate components chosen by role, not bubble variants.
+**Rationale**: Each has its own states and controls and none is something a speaker said. Keeping them out of the bubble keeps the bubble's long list of truncation and styling requirements out of rows that need none of it.
+**Approved**: pending
+
+**Decision**: A suggestion chip sends its text and leaves the composer alone.
+**Rationale**: The reader may have half-typed a message; replacing it with a chip's text would lose it, and filling the composer would need a second click to send. Sending directly is one action, as the chip's label promises.
+**Approved**: pending
+
+**Decision**: Unset row actions disable their control; the view never hides it.
+**Rationale**: A control that disappears when a callback is missing hides a wiring mistake. A disabled one shows it, as the expand toggle already does.
+**Approved**: pending
 ## Compliance
 
 | Check | Status | Category |
@@ -336,3 +411,4 @@ Statuses rest on: the accessibility identifiers present throughout but the two s
 | 1.1.3 | 2026-09-25 | Mike Fullerton | Moved into the library cookbook; added Reference Implementations. |
 | 1.2.0 | 2026-09-27 | Mike Fullerton | Platform-neutral description; platform specifics in Platform Notes; moved to ai/chat/chat-window/. |
 | 1.2.1 | 2026-10-04 | Mike Fullerton | Added separation-of-concerns and unit-test-coverage compliance rows. |
+| 1.3.0 | 2026-12-06 | Claude Sonnet 5.5 | Add thinking, activity and approval row dispatch, error-row Retry, emptyState with suggestion chips, and onUndo/onApprove/onDeny/onRetry row actions (Phase 4 design 4.1) |

@@ -31,3 +31,14 @@
 **Rationale**: The source conditions composer enablement solely on `.responding` (`applyComposerEnablement`); no other branch in this file reads `.failed`. Whether a failure state should surface its own affordance (a banner, a retry action) is left open rather than assumed here.
 **Approved**: pending**
 
+**Decision**: Agent rows are separate components chosen by role, not bubble variants.
+**Rationale**: Each has its own states and controls and none is something a speaker said. Keeping them out of the bubble keeps the bubble's long list of truncation and styling requirements out of rows that need none of it.
+**Approved**: pending
+
+**Decision**: A suggestion chip sends its text and leaves the composer alone.
+**Rationale**: The reader may have half-typed a message; replacing it with a chip's text would lose it, and filling the composer would need a second click to send. Sending directly is one action, as the chip's label promises.
+**Approved**: pending
+
+**Decision**: Unset row actions disable their control; the view never hides it.
+**Rationale**: A control that disappears when a callback is missing hides a wiring mistake. A disabled one shows it, as the expand toggle already does.
+**Approved**: pending

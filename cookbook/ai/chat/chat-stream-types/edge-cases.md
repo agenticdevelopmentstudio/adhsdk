@@ -45,4 +45,9 @@
   tool source's argument-decoding step, which tolerates a decode failure
   by passing no arguments onward rather than any of these three shapes
   rejecting construction.
-
+- **Thinking delta after thinking finished**: Appends to the row's text and leaves its duration unchanged.
+- **Thinking finished twice**: The second duration replaces the first.
+- **Row upserted for a message whose role differs from the stored one**: Replaces it entirely; the position is kept.
+- **Row upserted with the id of a streaming assistant message**: Replaces it; the host must not send one while it is still streaming deltas for the same id.
+- **Negative token counts or a negative duration**: Stored as given; consumers clamp when they display (see the thinking row recipe).
+- **A retry detail on a message that is not an error**: Stored; consumers ignore it.

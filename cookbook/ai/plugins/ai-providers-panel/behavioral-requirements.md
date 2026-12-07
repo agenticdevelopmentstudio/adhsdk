@@ -75,3 +75,119 @@
   configuration: it MUST hide the provider choice and show only the model
   row, whose Choose Model action opens the popover model chooser for that
   configuration.
+
+### Registry Mode
+
+These requirements apply only when the panel is given
+`ModelRegistryPanelOptions` (`providers-registry-options`). Without them every
+requirement above holds unchanged and none below applies, so
+`providers-panel-identity` is overridden only by `providers-models-header`.
+
+- **providers-registry-options**: The panel MUST accept an optional
+  `ModelRegistryPanelOptions` holding `registry` (the model registry,
+  [adhsdk.ingredient.ai.models.model-registry](cookbook:12d36a57-8d7d-454e-a2ee-44effbd9e93b)),
+  `roleNotes` (a role id to an extra line, such as "Rooster's notifications
+  agent uses this one.") and `emptyMessage` (the empty state's body). With none
+  given the panel MUST show no Roles row, no status dot, no caption, no
+  Thinking group, no Connection group and no editor Roles row, and MUST behave
+  as it did before 1.1.0. The options are read once, when the panel is made.
+- **providers-registry-backing**: The registry's configurations MUST reach the
+  panel through `ModelRegistryAIProviderConfigBacking(registry:origin:defaults:)`,
+  an implementation of the provider configuration backing
+  ([adhsdk.ingredient.ai.plugins.plugin-runtime](cookbook:e886e448-6aa5-4359-979d-49fba713ab2a))
+  that the host installs on the configuration store; the panel itself keeps
+  reading only the configuration store (`providers-backing-*`).
+- **providers-backing-configurations**: The backing's `configurations` MUST be
+  each registry entry's configuration, in the registry's `list()` order, read
+  from a snapshot refreshed on every registry change. Setting `configurations`
+  MUST diff against the snapshot: a configuration not in the snapshot is
+  created as a new enabled entry whose `origin` is the host's origin, one
+  missing from the new list is removed from the registry, and one whose name
+  differs is renamed on its entry.
+- **providers-backing-fields**: A non-secret field MUST read and write
+  `entry.fields[field]`. A secret field MUST read and write the registry's
+  secret set for the entry, `hasStoredSecret` MUST come from the entry's
+  `secretFields`, `secretIsUnreadable` MUST be true when reading the secret
+  throws, and clearing a secret MUST write the entry's secret set without that
+  key. The model and its setter MUST be the entry's `model`, and listing models
+  MUST ask the registry to list the entry's provider's models.
+- **providers-backing-selection**: The selected configuration id MUST be kept in
+  the host's own defaults under `models_panel_selected_id`, so selection is per
+  app and not per machine.
+- **providers-backing-changes**: The backing MUST map the registry's change
+  stream onto the configuration store's `changes` and `detailedChanges`: after
+  diffing its snapshot it MUST send `.configurations` when the list changed,
+  `.values(id)` when only one configuration's fields, secrets or model changed,
+  and `.unknown` when it cannot tell.
+- **providers-backing-install-order**: The host MUST install the backing only
+  after the one-time import of its older configurations into the registry has
+  run ([adhsdk.ingredient.ai.models.model-registry](cookbook:12d36a57-8d7d-454e-a2ee-44effbd9e93b),
+  `app-import-once`), so the panel never opens on a registry that still has
+  entries waiting to be imported. A host whose registry cannot be opened MUST
+  keep the default backing and pass no options.
+- **providers-models-header**: With options the sidebar MUST be headed
+  "Models" in place of "Connections", and the panel's title MUST stay "AI
+  Connections".
+- **providers-roles-row**: With options the list's first row MUST be "Roles"
+  (shown with the glyph ⇆), above every model row and the load-failures row. Its
+  subtitle MUST list, joined by " · ", the display names
+  (`ModelRole.displayName(for:)`) of the roles at least one entry holds, in
+  catalog order and then the other held roles in the order met, or read "none
+  assigned" when no entry holds a role. It MUST update when the registry
+  changes. Selecting it MUST show the Roles page.
+- **providers-roles-page**: The Roles page MUST show the heading "Agents ask for
+  a role, not a model. Changing a role here changes it for every app on this
+  Mac." and then one row for each catalog role, followed by one for each other
+  role an entry holds. Each row MUST show the role's display name, its summary
+  followed by `roleNotes[id]` (on a new line) when present, and a popup listing
+  every enabled entry by name plus "None", set to the entry that holds the role
+  (the first enabled holder in list order) or "None". A role no entry holds
+  whose resolution has no usage MUST show "Not assigned. Nothing uses it yet."
+  in place of its summary. Choosing from the popup MUST call the registry's
+  `assignRole(_:to:)` with the chosen entry, or with none for "None", and the
+  page MUST refresh from the registry's next change.
+- **providers-status-dots**: With options each model row MUST show a dot for its
+  entry. The panel MUST probe every enabled entry with the registry's
+  `reachability` when the panel appears and again after every registry change,
+  without blocking the list. A dot MUST be filled (reachable), or hollow with
+  the reason beside it, such as "LM Studio · not running" (unreachable), or
+  hollow grey while its probe is running. A disabled entry MUST show no dot and
+  no probe. A probe MUST send no tokens (`reachability-probe`), and a probe that
+  finishes after its row is gone or after a newer probe began MUST be ignored.
+- **providers-shared-caption**: With options each editor MUST show, above the
+  Name row, the caption "Shared with every Agentic Developer app on this Mac"
+  followed by " · used by: " and the consumer names from the registry's
+  `consumers(of:)`, joined by ", ". The " · used by" part MUST be left out
+  when the entry has no consumers. The caption MUST refresh when the registry
+  changes.
+- **providers-thinking-group**: With options each editor MUST show a group
+  titled "Thinking" after the connection group. It MUST hold an "Extended
+  thinking" switch, on when the entry's `thinkingBudgetTokens` is present, and a
+  row "Thinking budget" with the explanation "Most tokens the model may spend
+  thinking on one turn." and a number field in tokens, enabled only while the
+  switch is on. Turning the switch on MUST write 8000 to the entry; turning it
+  off MUST write an absent budget. A budget typed outside 1024 to 64000 MUST be
+  refused (the registry throws `invalidThinkingBudget`): the field MUST show
+  the stored value again and the panel MUST show the refusal feedback, and
+  nothing MUST be written.
+- **providers-connection-group**: With options each editor MUST show a group
+  titled "Connection" after the Thinking group, with a "Status" row and a "Test"
+  button. The row MUST read "Not tested" when the registry holds no status for
+  the entry, and otherwise the last status: for a success "✓ reachable · <n> ms"
+  followed by " · tools ✓" or " · tools ✗" and " · thinking ✓" or " ·
+  thinking ✗" for each flag that is known and nothing for an unknown flag, and
+  for a failure "✗ " followed by the message, such as "✗ 401 invalid x-api-key".
+  Pressing Test MUST run the registry's `test(_:)` for the entry, show "Testing…"
+  and disable the button until it returns, and then show the result it
+  returned; the registry stores that result (`test-status-write`), so the next
+  time the editor opens it shows the same line.
+- **providers-editor-roles-row**: With options each editor MUST show, after the
+  Connection group, a read-only "Roles" row listing the display names of the
+  roles the entry holds, joined by ", " in catalog order, or "None". Clicking
+  the row MUST select the Roles row of the list.
+- **providers-empty-state**: With options and a registry with no entries, the
+  area beside the list MUST show "No models yet", then the options'
+  `emptyMessage`, then an "Add Model…" button that runs the same flow as the +
+  button (`providers-panel-add`), and the Roles row's subtitle MUST read "none
+  assigned". Adding the first entry MUST replace the empty state with that
+  entry's editor.

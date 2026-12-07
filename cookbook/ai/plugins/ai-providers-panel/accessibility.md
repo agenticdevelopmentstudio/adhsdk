@@ -12,3 +12,4 @@
   the prefix `providers.add-remove`.
 - The popover model chooser is driven from its filter field with up, down,
   Return and Escape.
+- With registry options, each status dot carries the accessibility label "Reachable", "Not reachable: <reason>" or "Checking", and a disabled entry's row has none, so the state is never conveyed by the dot's color or fill alone. The Test button is labelled "Test", the Status line is announced when it changes, and the Roles row is a button labelled "Roles: <names>" that selects the Roles row. The Roles page's popups are labelled with their role's display name.

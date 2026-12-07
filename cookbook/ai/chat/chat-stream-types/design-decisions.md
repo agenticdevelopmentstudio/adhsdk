@@ -40,3 +40,14 @@ convention the chat-context recipe documents for the tool specification's
 parameter-schema bytes.
 **Approved**: pending
 
+**Decision**: The transcript's value shapes live in this recipe beside the plugin-level stream shapes, under a separate group of requirements.
+**Rationale**: They share the same constraints (immutable, equatable, no I/O) and the same consumers, and the chat window's row recipes need one place to cite. The two groups are different shapes with different names and are never mapped to each other; the requirement ids keep them apart.
+**Approved**: pending
+
+**Decision**: Thinking text is appended by id, and a row upsert replaces by id in place.
+**Rationale**: A session reports deltas and whole-row changes in the order they happen. Applying them by id keeps the reducer a pure fold, and replacing in place keeps a row where the reader saw it while its state changes.
+**Approved**: pending
+
+**Decision**: The approver `user` is the one reserved name.
+**Rationale**: The approval card has to say `you` for the reader and the caller's name for anything else; one reserved value keeps the shape a plain string and the daemon's caller names untouched.
+**Approved**: pending

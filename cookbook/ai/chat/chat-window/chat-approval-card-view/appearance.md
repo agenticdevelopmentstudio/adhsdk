@@ -1,0 +1,5 @@
+- **Card**: warning color at 6% alpha fill, 1pt warning color at 45% alpha border, 8pt radius, 10pt vertical and 12pt horizontal padding, no shadow, 85% of the offered width.
+- **Header**: `⚠ Approval needed · <tool>`, semibold, warning color.
+- **Body**: summary in primary text; reason in secondary text in curly quotes; 12pt terminal font, 1.5 line height.
+- **Buttons**: right-aligned, 8pt gap, 8pt above; `Deny` ordinary, `Approve` prominent (accent fill).
+- **Resolved line**: 11pt terminal font, secondary text color, right-aligned.

@@ -2,7 +2,7 @@
 id: 12d36a57-8d7d-454e-a2ee-44effbd9e93b
 title: "Model Registry"
 type: ingredient
-version: 1.6.0
+version: 1.7.0
 status: review
 language: en
 created: 2026-11-25
@@ -48,7 +48,13 @@ that `ResolvedModel.request(descriptor:)` turns into the model id and value bag
 a plugin builds a request from. The registry also lists installed plugins
 (`PluginSummary`, read from descriptors, no plugin code loaded), lists the
 models an entry's provider offers, and runs a one-line round trip to an
-entry's model (`ModelTestResult`).
+entry's model (`ModelTestResult`, which also says whether the model supports
+tools and thinking). An entry can carry an extended-thinking budget
+(`thinkingBudgetTokens`, 1024 to 64000 tokens), and the registry publishes a
+catalog of the roles the suite names (`ModelRole`: Default, Fast, Local,
+Embedding) with `assignRole` to move one. Two side tables, added by the
+migration `models-v2`, keep the last test result of each entry and which apps
+resolved it; `reachability` probes an entry without sending tokens.
 
 It is a **logic** component with no visual surface. It is related to the
 [adhsdk.ingredient.ai.models.model-catalog](cookbook:c8438764-89c9-4286-9b58-10c9cd175a97) only in that
@@ -67,8 +73,9 @@ configurations and the catalog stores shared facts about model ids.
   is absent, and MUST throw the file system's error when the directory cannot be created.
 - **store-migration**: Opening the registry MUST run the migration `models-v1`,
   which creates the table `model_entries` with columns `id` (text primary key,
-  not null), `json` (text, not null) and `updated_at` (real); a registry opened
-  on an already-migrated file MUST NOT recreate or alter the table.
+  not null), `json` (text, not null) and `updated_at` (real), and then the
+  migration `models-v2` (`store-migration-v2`); a registry opened on an
+  already-migrated file MUST NOT recreate or alter either migration's tables.
 - **entry-row-shape**: The registry MUST store each entry as one row keyed by
   the entry's `id` string, whose `json` column holds the whole `ModelEntry` and
   whose `updated_at` column holds `updatedAt` as seconds since 1970.
@@ -92,6 +99,11 @@ configurations and the catalog stores shared facts about model ids.
   `configuration`; a missing `fields` MUST decode to an empty dictionary,
   `model` and `origin` to absent, `roles` and `secretFields` to empty lists,
   `enabled` to `true`, and `createdAt` and `updatedAt` to the decode time.
+- **entry-thinking-budget**: A `ModelEntry` MUST carry `thinkingBudgetTokens`,
+  the most tokens the model may spend on extended thinking in one turn, or
+  absent when extended thinking is off. Encoding MUST leave the key out when it
+  is absent, and decoding MUST treat a missing key as absent, so an entry stored
+  before `models-v2` still decodes.
 - **entry-effective-model**: `ModelEntry.effectiveModel` MUST be the entry's
   `model` when it is non-empty, and absent when `model` is absent or the empty
   string, which means "use the template's default".
@@ -102,7 +114,10 @@ configurations and the catalog stores shared facts about model ids.
   corrupted decoding error whose description is `Unknown model selector type '<type>'`
   when `type` is neither `role` nor `config`.
 - **test-result-wire**: A `ModelTestResult` MUST encode its `isOK` property under
-  the JSON key `ok`, and `latencyMs` and `message` under their own names.
+  the JSON key `ok`, and `latencyMs`, `message`, `tools` and `thinking` under
+  their own names, leaving `tools` and `thinking` out when they are unknown
+  (`test-capability-flags`). Decoding MUST treat a missing `tools` or `thinking`
+  as unknown.
 - **resolved-model-not-serialized**: `ResolvedModel` MUST be an in-memory value
   (entry, model, secrets) and MUST NOT be encoded or stored.
 
@@ -138,6 +153,12 @@ configurations and the catalog stores shared facts about model ids.
   their sorted names; with `secrets` absent it MUST keep the entry's own
   `secretFields`. It MUST set `updatedAt` to now, keep the entry's `createdAt`,
   post the change signal once after the commit, and return the stored entry.
+- **upsert-thinking-budget-range**: `upsert` and `create` MUST throw
+  `ModelRegistryError.invalidThinkingBudget`, described as `A thinking budget
+  must be between 1024 and 64000 tokens`, when the entry's
+  `thinkingBudgetTokens` is present and outside 1024 to 64000 inclusive, and
+  MUST write nothing (no row, no secret, no signal) in that case; an absent
+  value is valid.
 - **upsert-replaces-row**: `upsert` MUST insert the entry when no row has its id
   and MUST replace the stored JSON and `updated_at` of the row when one does.
 - **upsert-timestamps**: `upsert` MUST keep `createdAt` from the stored entry
@@ -190,8 +211,31 @@ configurations and the catalog stores shared facts about model ids.
   named in the stored entry's `secretFields`, and then delete the row.
 - **remove-absent-ok**: `remove(_:)` MUST NOT throw for an id that has no row,
   and MUST still post the change signal.
+- **remove-clears-status-usage**: `remove(_:)` MUST delete the entry's rows in
+  `model_status` and `model_usage` in the same write transaction that deletes
+  the entry's row, and `remove` of an id with no row MUST leave both tables
+  alone.
 - **remove-signals**: `remove(_:)` MUST post the change signal once, after the
   row is deleted and the secrets are removed.
+
+### Roles
+
+- **role-catalog**: The registry MUST publish `ModelRole.catalog`, the ordered
+  list of the roles the suite names, each with an `id`, a `displayName` and a
+  `summary`: `smart` "Default" ("Chat and most agent work."), `fast` "Fast"
+  ("Quick, cheap decisions, such as triaging a notice when it arrives."),
+  `local` "Local" ("Work that must never leave this Mac.") and `embedding`
+  "Embedding" ("Embeddings for search."). Stored role ids MUST NOT change, and
+  `ModelEntry.roles` MUST stay a list of free-form strings.
+- **role-display-name**: `ModelRole.displayName(for:)` MUST return the catalog
+  display name for a catalog id, and the raw id for any other role, so a role
+  outside the catalog that an entry holds is still shown.
+- **role-assign**: `assignRole(_:to:)` MUST, in one write transaction, remove
+  the role from every entry that holds it and then, when an entry id is given,
+  add it to that entry. It MUST rewrite only the rows it changes, MUST post the
+  change signal once after the commit (and `changes` MUST yield once), and MUST
+  throw `ModelRegistryError.notFound` and change nothing when an id is given
+  that names no entry. With no entry id the role ends up on no entry.
 
 ### Resolution
 
@@ -263,7 +307,51 @@ configurations and the catalog stores shared facts about model ids.
 - **test-ignores-other-events**: `test(_:)` MUST ignore thinking deltas, tool
   uses and usage events, and MUST stop reading the stream at its end event.
 
+- **test-capability-flags**: `test(_:)` MUST set `tools` and `thinking` on its
+  result from what the plugin reports for the entry's effective model (the
+  `tools` and `reasoning` axes of the
+  [adhsdk.ingredient.ai.models.model-capability](cookbook:4ebd01d4-1326-42fa-83ba-58b0aebb31c7)),
+  and MUST leave a flag absent when the plugin does not know the model. It
+  MUST make no model call beyond the one in `test-round-trip`.
+- **test-status-write**: `test(_:)` MUST write its result to the entry's row in
+  `model_status` (`ok`, `latency_ms`, `message`, `tools`, `thinking`,
+  `tested_at`), replacing the earlier row, whether the test succeeded or
+  failed. A failure to write the row MUST be logged at error level with the
+  entry id and MUST NOT change the returned result. A test of an id with no
+  entry MUST write nothing. The write MUST NOT post the change signal.
+- **status-read**: `status(for:)` MUST return the entry's last `ModelStatus`
+  (`isOK`, `latencyMs`, `message`, `tools`, `thinking`, `testedAt`) or no value
+  when it was never tested, and `statuses()` MUST return every stored status
+  keyed by entry id. Neither throws for an absent row.
+- **reachability-probe**: `reachability(_:)` MUST return `.reachable` when
+  `listModels(_:)` for the entry succeeds and `.unreachable(message)` with the
+  error's localized description when it throws. It MUST send no tokens, write
+  nothing and post nothing; skipping a disabled entry is the caller's job.
 - **plugins-refused**: `plugins()` MUST also list each plugin the runtime's `refused` reports and `discover` does not (a plugin with a loadable copy is listed once, accepted), as a summary with its identifier and name, an empty version and no templates, and `loadError` set to the refusal message; an installed, accepted plugin's `loadError` MUST be absent. `listModels` and `test` of an entry whose plugin was refused MUST fail with `pluginIncompatible`, described as the refusal message, rather than `pluginNotInstalled`.
+
+### Status and usage
+
+- **store-migration-v2**: The migration `models-v2` MUST create `model_status`
+  (`entry_id` text primary key, `ok` integer, `latency_ms` integer, `message`
+  text, `tools` integer, `thinking` integer, `tested_at` real) and
+  `model_usage` (`entry_id` text, `consumer` text, `last_used_at` real, primary
+  key `entry_id` and `consumer`). It MUST NOT change `model_entries`, so a reader
+  that knows only `models-v1` is unaffected, and a `tools` or `thinking` of NULL
+  MUST mean unknown.
+- **usage-consumer**: The registry's initializer MUST accept `consumer`, the
+  name the host app shows for itself (for example "Rooster"), default none.
+- **usage-record**: When a registry has a consumer, `resolve(role:)` and
+  `resolve(_:)` MUST upsert the `model_usage` row for the entry they return and
+  that consumer, setting `last_used_at` to now. A registry with no consumer, and
+  a resolve that returns no entry, MUST write nothing. A failed write MUST be
+  logged at error level with the entry id and MUST NOT fail or change the
+  resolve, and the write MUST NOT post the change signal.
+- **usage-throttle**: The registry MUST write a given entry and consumer at most
+  once an hour: a resolve within an hour of that pair's stored `last_used_at`
+  (written by this process or another) MUST write nothing.
+- **usage-consumers**: `consumers(of:)` MUST return the consumer names of the
+  entry's `model_usage` rows, newest `last_used_at` first with ties broken by
+  name, and an empty list for an entry with none or no row.
 
 ### Change notification
 
@@ -423,6 +511,19 @@ derived from the source and are not covered by a test there.
 | MR-063 | legacy-secret-migration (`ModelSecretNamespaceTests.migrationCopiesOnce`, `migrationLeavesProviderAccounts`) | Entry X stored with `secretFields` `apiKey`, `orgId` and no registry values; provider accounts hold `sk-app`, `org-app`; open the registry, then run the migration again and open a second registry | Both values are copied once; the provider accounts are unchanged; later runs report nothing |
 | MR-064 | legacy-secret-migration (`ModelSecretNamespaceTests.migrationSkipsMigrated`) | Entry X with `apiKey` already in the registry's account and only `orgId` missing; provider accounts hold both | Nothing is copied; `orgId` stays empty |
 | MR-065 | legacy-secret-migration (`ModelSecretNamespaceTests.migrationWithoutProviderSecrets`) | Entries X (no provider secret) and Y (provider `apiKey`) stored with `secretFields` `apiKey`; open the registry | X stays without secrets and resolves with none; Y's value is copied; no error |
+| MR-066 | entry-thinking-budget | Decode an entry's JSON with no `thinkingBudgetTokens` key; encode an entry with it absent; encode one holding 8000 | The first decodes with the budget absent; the second's JSON has no such key; the third's JSON carries `"thinkingBudgetTokens":8000` |
+| MR-067 | upsert-thinking-budget-range (test: `ModelRegistryPhase4Tests.thinkingBudgetRange`) | Upsert entries with budgets 1023, 1024, 64000, 64001 and absent | 1023 and 64001 throw `invalidThinkingBudget` and write no row and no signal; 1024, 64000 and absent are stored |
+| MR-068 | role-catalog, role-display-name | Read `ModelRole.catalog`; ask `displayName(for:)` of `smart`, `local` and `cheap` | The ids are `smart`, `fast`, `local`, `embedding` in that order, named Default, Fast, Local, Embedding; the three answers are "Default", "Local" and "cheap" |
+| MR-069 | role-assign (test: `ModelRegistryPhase4Tests.assignRoleMoves`) | Entry A holds `fast`, entry B holds `smart`; `assignRole("fast", to: B)`; then `assignRole("fast", to: nil)` | After the first, A holds no `fast` and B holds `smart` and `fast`, with one `changes` yield; after the second, no entry holds `fast` |
+| MR-070 | role-assign | `assignRole("fast", to: <random id>)` while A holds `fast` | Throws `notFound`; A still holds `fast`; no signal |
+| MR-071 | store-migration-v2 (test: `ModelRegistryPhase4Tests.migratesV2`) | Open a file holding only `models-v1` and two entries; open it again | Both open; `model_status` and `model_usage` exist with the stated columns; the entries are unchanged; the second open alters nothing |
+| MR-072 | test-status-write, status-read (test: `ModelRegistryPhase4Tests.testWritesStatus`) | `test` an entry with a scripted reply `OK` and capabilities tools yes, reasoning no; then `test` it again with a failing stream; read `status(for:)` and `statuses()` | The first result has `isOK`, `tools` true, `thinking` false and the row matches it; after the second the row is the failure with its message; `statuses()` holds the entry; an entry never tested has no status; no signal was posted |
+| MR-073 | test-capability-flags | `test` an entry whose plugin does not report its model's capabilities | `tools` and `thinking` are absent, the encoded result omits both keys, and exactly one model request was sent |
+| MR-074 | usage-record, usage-throttle (test: `ModelRegistryPhase4Tests.usageThrottled`) | A registry with consumer "Rooster" resolves role `smart` twice a minute apart, then once 61 minutes after the first | One `model_usage` row; `last_used_at` is written at the first and the third resolve and not the second |
+| MR-075 | usage-record | A registry with no consumer resolves a role; a registry with a consumer resolves a role no entry holds | Neither writes a `model_usage` row |
+| MR-076 | usage-consumers | Entry X is resolved by registries named "Stenographer", then "Rooster" (an hour apart) | `consumers(of: X)` is `["Rooster", "Stenographer"]`; for an entry never resolved it is empty |
+| MR-077 | remove-clears-status-usage | Entry X has a status row and two usage rows; remove X | All three rows are gone; another entry's rows remain |
+| MR-078 | reachability-probe | `reachability` of an entry whose provider lists models, then of one whose listing throws "not running" | `.reachable`, then `.unreachable("not running")`; no request carries tokens and nothing is written |
 ## Edge Cases
 
 - **Empty and missing input**: an entry with a blank name, empty plugin
@@ -472,7 +573,11 @@ derived from the source and are not covered by a test there.
   not visible to other processes' secret reads (`secret-store-keychain-choice`). A
   plugin removed after an entry was created MUST make `listModels` throw
   `pluginNotInstalled` and `test` return a failed result.
-
+- **Thinking budget on an old row**: an entry stored before `models-v2` has no `thinkingBudgetTokens` and decodes with extended thinking off (`entry-thinking-budget`); a `models-v1` reader in another app ignores the key.
+- **Role held outside the catalog**: an entry holding `cheap` keeps it; `displayName(for:)` returns `cheap`, and `assignRole("cheap", to:)` moves it like any role (`role-display-name`, `role-assign`).
+- **`assignRole` and a disabled entry**: the registry does not check `enabled`; the panel offers only enabled entries, and resolution skips a disabled one (`resolve-role`).
+- **Usage from many processes**: the hourly throttle reads the stored `last_used_at`, so two processes with one consumer name write at most once an hour between them (`usage-throttle`); a failed usage write never fails a resolve (`usage-record`).
+- **A status for a removed plugin**: a test of an entry whose plugin is gone stores a failed status with the `pluginNotInstalled` description, which the panel shows until the next test (`test-never-throws`, `test-status-write`).
 ## Configuration
 
 | Option | Type | Default | Description |
@@ -487,7 +592,7 @@ derived from the source and are not covered by a test there.
 | `changeNotificationName` | optional string (secret store) | `AIProviderSharedSecretsProvider.changeNotificationName` | The Darwin notification the secret store posts after a write; nil posts nothing. |
 
 The registry reads no environment variable and no settings key.
-
+| `consumer` | optional string | none | The name the host app shows for itself (for example "Rooster"). When set, resolving an entry records a `model_usage` row for it, at most once an hour per entry (`usage-record`, `usage-throttle`); `consumers(of:)` lists these names. |
 ## Deep Linking
 
 Not applicable: the registry is a store with no URL surface; its source defines no scheme or route.
@@ -527,7 +632,7 @@ Not applicable: the source emits no analytics event.
 - **Storage**: Entries in the SQLite file under the user's Application Support folder, which holds no secret value (`entry-no-secret-values`). Secret values in the Keychain (the shared group when entitled, else the process Keychain), under the registry's own account `model-registry.` + `AIProviderConfigKeys.fieldKey(config:field:)` (`secret-store-keys`), apart from the apps' provider secrets, which the registry only reads, once per entry, to copy an entry stored before that namespace existed (`legacy-secret-migration`).
 - **Transmission**: The registry itself sends nothing. `listModels` sends the entry's `baseURL` and `apiKey` to the provider's model-listing endpoint, and `test` sends the test prompt and the entry's configuration to the provider through its plugin.
 - **Retention**: Until `remove` deletes the row and its named secrets. The registry has no expiry, and a secret the Keychain refuses to delete stays named in the entry's `secretFields` (or keeps the entry stored), so a failed removal never orphans an untracked item (`secret-removal-failure`). A failed secret write partway through an `upsert` can leave earlier values of that call in the Keychain with no row naming them (`secret-write-orphan`).
-
+- **Status and usage (`models-v2`)**: `model_status` keeps the last test's outcome per entry (reachable or not, latency, the reply or error text, whether tools and thinking are supported, and when). The text is the model's reply or the error's description and holds no secret value. `model_usage` keeps which app names (`consumer`) resolved each entry and when, which is the app's display name and no content of any request. Both live in the same SQLite file as the entries, are deleted with the entry (`remove-clears-status-usage`), and are never transmitted.
 ## Logging
 
 `ModelRegistry` logs through its `Loggable` logger (subsystem the host bundle id, category `ModelRegistry`), at error level only:
@@ -539,7 +644,7 @@ Every other failure is thrown, or returned as a `ModelTestResult`.
 
 ## Platform Notes
 
-- **SwiftUI**: The source is Swift and runs in the app and daemon processes. A settings screen for the registry observes `changes` with a `for await` loop inside a `task` modifier and calls `list()` again on each yield; `ModelRegistry` is `Sendable`, so it can sit in an `@Observable` view model or an environment value. Source files: `Agents/Models/ModelRegistry.swift`, `ModelEntry.swift`, `ModelSelector.swift`, `ModelRegistryTypes.swift`, `ModelSecretStore.swift`, and `AIPluginKit/AIPluginDescriptor+Request.swift`, with tests in `ModelRegistryTests.swift` (Swift Testing, a fake secret store, a fake signal and a scripted plugin runtime).
+- **SwiftUI**: The source is Swift and runs in the app and daemon processes. A settings screen for the registry observes `changes` with a `for await` loop inside a `task` modifier and calls `list()` again on each yield; `ModelRegistry` is `Sendable`, so it can sit in an `@Observable` view model or an environment value. Source files: `Agents/Models/ModelRegistry.swift`, `ModelEntry.swift`, `ModelSelector.swift`, `ModelRegistryTypes.swift`, `ModelRole.swift`, `ModelRegistry+Status.swift`, `ModelSecretStore.swift`, and `AIPluginKit/AIPluginDescriptor+Request.swift`, with tests in `ModelRegistryTests.swift` (Swift Testing, a fake secret store, a fake signal and a scripted plugin runtime).
 - **Compose**: Hold the registry in a `ViewModel` and expose `list()` as a `StateFlow`; collect a `callbackFlow` or `Flow` of change events to refresh. A native port stores entries in Room (a table with an id key and a JSON text column) or SQLite, keeps secrets encrypted with a key held in the Android Keystore (for example through Tink's `AndroidKeysetManager`; `EncryptedSharedPreferences` is deprecated), and replaces the Darwin notification with a `ContentObserver` or broadcast; the cross-process shared file and shared Keychain group have no direct Android equivalent.
 - **React/Web**: Model the registry as a module over IndexedDB (an object store keyed by id holding the entry JSON) or a server table; secrets belong on a server, never in browser storage. Replace the change signal with a `BroadcastChannel` for tabs, expose changes as an `AsyncIterable` or an event emitter, and use `crypto.randomUUID()` for ids and `localeCompare` with `sensitivity: "accent"` for the case-insensitive name order.
 - **AppKit / UIKit**: The same Swift code serves macOS AppKit apps and daemons. The Darwin notification (`CFNotificationCenterGetDarwinNotifyCenter`) reaches every process of the user session and carries no data, so each process re-reads; the shared-group Keychain needs the `keychain-access-groups` entitlement, and a process without it falls back to its own Keychain. Source is macOS-targeted; the same files use Foundation, GRDB and the SDK's own modules (Core, Database, AIPluginKit).
@@ -551,6 +656,8 @@ Every other failure is thrown, or returned as a `ModelTestResult`.
 |----------|----------|-------------|
 | apple | `packages/apple/AgenticDeveloperHubSDK/Agents/Models/` | unverified |
 | apple | `packages/apple/AgenticDeveloperHubSDK/Agents/Providers/ModelRegistryImport.swift` | unverified |
+| apple | `packages/apple/AgenticDeveloperHubSDK/Agents/Models/ModelRegistry+Status.swift` | planned |
+| apple | `packages/apple/AgenticDeveloperHubSDK/Agents/Models/ModelRole.swift` | planned |
 
 ## Design Decisions
 
@@ -584,6 +691,18 @@ Every other failure is thrown, or returned as a `ModelTestResult`.
 
 **Decision**: `list()` skips a row that fails to decode and logs it (`list-decode-failure`).
 **Rationale**: One corrupt row must not take every picker and every role resolution down with it. The skipped row is logged at error level with its id, so the corruption is visible in the log and the id names the row to repair or remove; rows hold only secret names, and the log omits the JSON anyway. `get` of that id still throws, so a caller asking for that entry by id learns it is unreadable.
+**Approved**: pending
+
+**Decision**: Status and usage live in their own tables (`models-v2`), not in the entry JSON.
+**Rationale**: A test result or a usage stamp changes without the user editing the entry. Keeping them out of `model_entries` leaves that row, its `updated_at` and the `models-v1` readers in other apps untouched, and writing them signals nobody, so an hourly usage stamp never makes every process re-read the list. Removing an entry deletes its rows with it.
+**Approved**: pending
+
+**Decision**: `reachability` is a separate, token-free probe, apart from `test`.
+**Rationale**: The panel probes every enabled entry whenever the list changes; a model round trip per entry would cost tokens and time. Listing the provider's models proves the connection and the key at no cost, and writes nothing, so a status dot never replaces the last real test result.
+**Approved**: pending
+
+**Decision**: `assignRole` clears a role from every entry in the one transaction that sets it.
+**Rationale**: `resolve(role:)` takes the first enabled holder, so a role held by two entries resolves by list order, which the user cannot see. The Roles page shows one entry per role; the registry makes that true on disk and signals once, so other processes never observe the role on neither or both.
 **Approved**: pending
 
 **Decision**: `create` is a separate, atomic insert-if-absent, and a duplicate id throws `duplicate`.
@@ -625,6 +744,7 @@ localization mechanism.
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.7.0 | 2026-12-06 | Mike Fullerton | Add thinkingBudgetTokens, the role catalog and assignRole, migration models-v2 (model_status, model_usage), the consumer init argument with an hourly usage throttle, ModelTestResult tools and thinking, status(for:), statuses(), consumers(of:) and reachability(_:) |
 | 1.6.0 | 2026-12-06 | Mike Fullerton | Registry secrets get their own Keychain accounts (model-registry. prefix); import copies them; legacy entries migrated at open |
 | 1.5.0 | 2026-12-06 | Mike Fullerton | Import compares template, model and secret values too |
 | 1.4.0 | 2026-12-06 | Mike Fullerton | plugins() lists a plugin with both a loadable and a refused copy once, accepted |

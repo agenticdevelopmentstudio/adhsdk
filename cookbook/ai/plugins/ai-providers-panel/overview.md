@@ -21,3 +21,14 @@ Every other place that chooses a provider and a model uses the combined
 provider model picker
 ([adhsdk.ingredient.ai.plugins.provider-model-picker](cookbook:c9385bf6-3abc-486b-82b5-d57a62d86735)),
 and an empty stored model there means the default model set here.
+
+**Registry mode (1.1.0).** A host that keeps its model configurations in the
+shared model registry ([adhsdk.ingredient.ai.models.model-registry](cookbook:12d36a57-8d7d-454e-a2ee-44effbd9e93b))
+hands the panel `ModelRegistryPanelOptions` (the registry, a note per role and
+an empty-state message). The panel then reads and writes the registry through
+`ModelRegistryAIProviderConfigBacking` and becomes the suite's Models list:
+the sidebar is headed "Models", its first row is Roles (which role runs on
+which model), each model row carries a status dot, and each editor adds a
+shared-with caption, a Thinking group, a Connection group with a Test button
+and a read-only Roles row. With no options the panel is exactly the one
+described above.

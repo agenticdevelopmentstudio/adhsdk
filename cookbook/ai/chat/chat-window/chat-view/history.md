@@ -8,3 +8,4 @@
 | 1.1.3 | 2026-09-25 | Mike Fullerton | Moved into the library cookbook; added Reference Implementations. |
 | 1.2.0 | 2026-09-27 | Mike Fullerton | Platform-neutral description; platform specifics in Platform Notes; moved to ai/chat/chat-window/. |
 | 1.2.1 | 2026-10-04 | Mike Fullerton | Added separation-of-concerns and unit-test-coverage compliance rows. |
+| 1.3.0 | 2026-12-06 | Claude Sonnet 5.5 | Add thinking, activity and approval row dispatch, error-row Retry, emptyState with suggestion chips, and onUndo/onApprove/onDeny/onRetry row actions (Phase 4 design 4.1) |

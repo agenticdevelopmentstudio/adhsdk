@@ -1,0 +1,20 @@
+- **label-streaming**: While the row's duration is absent (the reasoning is still arriving), the disclosure line MUST read exactly `Thinking…` (a single ellipsis character).
+- **label-finished**: Once the duration is present, the disclosure line MUST read `Thought for N s`, where N is the duration in seconds rounded to the nearest whole second, never below 1 (a duration of 0.2 reads `Thought for 1 s`).
+- **disclosure-chevron**: The disclosure line MUST be preceded by a chevron glyph: `▸` while the body is collapsed and `▾` while it is expanded.
+- **disclosure-toggles**: A click on the disclosure line (chevron or label) MUST toggle the body between expanded and collapsed.
+- **expanded-while-streaming**: A row whose duration is absent MUST start with its body expanded.
+- **collapses-when-finished**: When the duration changes from absent to present, the body MUST collapse, unless the reader has toggled this row since it was created.
+- **reader-choice-sticks**: Once the reader has toggled the row, the component MUST keep the reader's expanded or collapsed choice across every later update to the row, including the transition from streaming to finished.
+- **toggle-reported-to-host**: The component MUST report each reader toggle (the row's id and the new expanded state) through an optional callback, so the host can restore the state when it rebuilds the row.
+- **initial-state-from-host**: The component MUST accept an initial expanded state from the host; a host-supplied state counts as a reader choice for **reader-choice-sticks**.
+- **body-secondary-text**: The body MUST show the reasoning text in the palette's secondary text color, in the terminal font at 12pt, italic.
+- **body-leading-rule**: The body MUST be set off by a 2pt vertical rule on its leading edge in the palette's border color, with 10pt of padding between the rule and the text, 4pt above and below the text, and a 4pt leading margin.
+- **body-hidden-when-collapsed**: While collapsed, the component MUST show only the disclosure line and no part of the body.
+- **empty-body-no-expansion**: A row whose text is empty MUST still show its disclosure line, and MUST show no body (no rule, no padding) even while expanded.
+- **text-updates-in-place**: When the row's text grows, the component MUST show the new text without altering the expanded state.
+- **no-bubble-chrome**: The component MUST draw no fill, no border, no corner radius and no timestamp.
+- **width-cap**: The component MUST cap its width at 85% of the width it is offered, and MUST sit at the leading edge, with no leading spacer.
+- **text-selectable**: The body text MUST be selectable and copyable while expanded.
+- **disclosure-colors**: The disclosure line MUST use the palette's tertiary text color, with no accent color.
+- **theme-responsive**: The component MUST re-derive every color and the font from the active theme palette whenever it changes, without being re-created.
+- **accessibility-identifier**: The disclosure control MUST carry the accessibility identifier `chat-thinking.toggle`.

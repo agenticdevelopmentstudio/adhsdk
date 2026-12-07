@@ -84,4 +84,21 @@
   of the three persists or caches a value beyond the caller's own variable
   lifetime — each is limited to a case list or stored values plus a way to
   construct one, with no I/O of any kind.
-
+- **transcript-event-new-cases**: In addition to its existing cases, the transcript event MUST have exactly these five more: a thinking delta carrying a message id and a string chunk; a thinking finished carrying a message id and a duration in seconds; a row upserted carrying a whole chat message; a usage carrying a usage count; and a session status carrying a session status.
+- **thinking-delta-semantics**: A thinking delta MUST append its chunk to the text of the thinking row with that message id, creating a row with role thinking, empty text and a thinking detail with no duration if none exists yet.
+- **thinking-finished-semantics**: A thinking finished MUST set the thinking detail's duration on the row with that message id, and MUST do nothing when there is no such row.
+- **row-upserted-semantics**: A row upserted MUST replace the message with the same id in place, keeping its position, or append the message when no message has that id.
+- **usage-and-status-not-in-messages**: A usage and a session status MUST NOT change the message list; they are published beside it.
+- **message-role-new-cases**: The message role MUST have three more cases, thinking, activity and approval, in addition to user, assistant, error and notice.
+- **message-detail-optional**: A chat message MUST carry an optional row detail, absent by default, so every existing way of making a message is unchanged.
+- **row-detail-case-set**: The row detail MUST have exactly four cases: thinking, carrying an optional duration in seconds (absent while streaming); activity, carrying an activity row; approval, carrying an approval row; and retry, carrying the text of the turn to resend.
+- **activity-row-fields**: An activity row MUST carry a call id, a tool name, a summary, an optional reason, an optional entry id (a UUID) and a state.
+- **activity-state-case-set**: The activity state MUST have exactly five cases: running, done, undoable, undone, and failed carrying a message string.
+- **approval-row-fields**: An approval row MUST carry a request id (a UUID), a tool name, a summary, an optional reason, an expiry date and a state.
+- **approval-state-case-set**: The approval state MUST have exactly four cases: pending, approved carrying the approver's name, denied carrying the approver's name, and expired.
+- **local-approver-name**: The approver name `user` MUST denote the person at the chat window; every other name denotes another caller.
+- **usage-fields**: A usage count MUST carry an input token count and an output token count, both non-negative integers defaulting to zero.
+- **session-status-fields**: A session status MUST carry an optional start date, a count of changes, a count of approvals waiting, a flag for whether the agent is working, and a usage count.
+- **new-shapes-value-semantics**: The transcript event, row detail, activity row, approval row, usage count and session status MUST each be immutable in effect, equatable (equal if and only if every field is equal) and safe to pass across a concurrency-domain boundary.
+- **new-shapes-no-side-effects**: Constructing or reading any of these shapes MUST NOT perform file, database, secure-storage or network access.
+- **exhaustive-consumers-updated**: Every consumer that switches exhaustively over the transcript event or the message role MUST handle the new cases; a consumer that has nothing to show for a case MUST ignore it explicitly.

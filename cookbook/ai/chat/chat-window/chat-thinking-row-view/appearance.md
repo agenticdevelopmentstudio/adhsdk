@@ -1,0 +1,4 @@
+- **Disclosure line**: terminal font 12pt, tertiary text color, `▸ ` or `▾ ` before the label.
+- **Body**: terminal font 12pt italic, secondary text color, 1.5 line height; 2pt leading rule in the `border` role; 10pt text indent; 4pt top and bottom padding; 4pt leading margin; 4pt gap below the disclosure line.
+- **Row**: no fill, no border, no shadow, no timestamp. Width at most 85% of the offered width, leading aligned.
+- **Motion**: the body appears and disappears with no animation.
