@@ -21,7 +21,7 @@
 - A settings dialog opened while the site's own read is pending draws from the row; the Layout section shows its loading state until the document arrives, and Save waits for no read.
 - A file the browser offers that the Files topic refuses (too big or the wrong type) never reaches the backend; a file the backend refuses keeps its row with the reason until dismissed with "Dismiss".
 - A `.md`, `.csv` or `.json` file the browser gives no type (Safari gives none for `.md`) or another one (`application/vnd.ms-excel` for a `.csv`) is accepted by its name and stored under the type its extension stands for, not `application/octet-stream`.
-- Leaving the Files topic while uploads run aborts them, and each aborted upload's pending file is deleted by the data client ([adhsdk.ingredient.data.services.adh-sites.manage-client](cookbook:8d7e497a-7d39-4cff-a094-11d3950ed43a), upload-cleanup).
+- Leaving the Files topic while uploads run aborts them, and the server discards each aborted upload's pending file; the data client sends no clean-up request ([adhsdk.ingredient.data.services.adh-sites.manage-client](cookbook:8d7e497a-7d39-4cff-a094-11d3950ed43a), upload-no-cleanup).
 - Files can be deleted on an inactive site, though none can be added there.
 - An archived row in the unfiltered manager list, or in a member's visitor list, is filtered out of the live list.
 - A manager with no archived sites still sees the rail's "Archived (0)" row, which opens "No archived sites"; with no live sites either, that row is the rail's only row, and the detail shows "No sites yet".

@@ -2,11 +2,11 @@
 id: 4d686478-3afb-4f20-8d3d-b41bdeba2415
 title: "ADH Site Feed"
 type: ingredient
-version: 1.0.0
+version: 2.0.0
 status: review
 language: en
 created: 2026-12-03
-modified: 2026-12-03
+modified: 2026-12-07
 author: mfullerton
 copyright: 2026 mfullerton
 license: MIT
@@ -101,7 +101,7 @@ The reads it makes (`fetchSite`, `fetchSiteData`, `fetchSiteLogStreams`, `fetchS
 - **data-event-beats-read-in-flight**: A key the stream set or deleted while a data read was in flight MUST keep the stream's value or absence when the read lands; the record of touched keys MUST be cleared when no data read is in flight.
 - **log-event-merges**: A `log` event MUST merge its lines into the named stream; an event whose payload does not parse, has no string `stream` or has no array `lines` MUST be ignored.
 - **log-merge**: `mergeSiteLogLines` MUST drop any seq already held (and any repeated within the batch), return lines in seq order, keep only the newest `SITE_FEED_MAX_LINES` (1000), and return the `logs` object it was given when nothing is new and the stream is already held; when nothing is new and the stream is not held it MUST add the stream with an empty list.
-- **file-event-refetches**: A `file` event MUST refetch the file list, because a file's URL is presigned and the event cannot carry it.
+- **file-event-refetches**: A `file` event MUST refetch the file list, because the event does not carry the file's record.
 - **site-event**: A `site` event whose revision equals the held revision but whose `state` differs MUST update the held site's `state` in place; one whose revision differs, or that arrives while no site is held, MUST refetch the site; an event that does not parse MUST be ignored.
 - **resync-reads**: A `resync` event MUST refetch the data and every log tail (the newest 500 lines of each listed stream), and the file list while no read of it has answered (the first load's failed).
 - **gone-on-closing-event**: A `deleted` or `unavailable` event MUST set `status` to `gone`, stop the file refresh timer and cancel any pending retry; the feed MUST ignore every later stream event and read.
@@ -111,7 +111,7 @@ The reads it makes (`fetchSite`, `fetchSiteData`, `fetchSiteLogStreams`, `fetchS
 ### Polling and file refresh
 
 - **poll-reads**: With no live stream, each poll MUST refetch the site and the data, read each held stream after its last held seq (and a listed stream with no held lines from its newest 500), and MUST NOT read the file list (the file timer does) once a read of it has answered; while none has (the first load's failed), each poll MUST read it, since on a feed with no stream nothing else would.
-- **file-refresh-interval**: While `files` is non-empty the feed MUST refetch the file list every `SITE_FEED_FILE_REFRESH_MS` (10 minutes), inside the 15 minutes a presigned URL lives; it MUST stop the timer when a read finds no files, when the feed is gone and when it closes, and MUST NOT start a second timer while one runs.
+- **file-refresh-interval**: While `files` is non-empty the feed MUST refetch the file list every `SITE_FEED_FILE_REFRESH_MS` (10 minutes), so a file someone else added, replaced or deleted shows without a stream (a file's content address does not expire); it MUST stop the timer when a read finds no files, when the feed is gone and when it closes, and MUST NOT start a second timer while one runs.
 - **file-read-after-close-dropped**: A file list that lands after the feed has closed MUST NOT change the state or start the timer.
 
 ## Appearance
@@ -194,7 +194,7 @@ Vectors name the test in `packages/web/packages/data/src/adh-sites/__tests__/fee
 - **A site that vanishes between events**: the site's own 404 on a refetch MUST set `gone` (feed-024); a 404 from the data or stream list MUST only ask the site (feed-023).
 - **A backend with no notification hub, no `EventSource`, or a stream that reaches CLOSED**: the transport drops to polling, and each poll MUST refetch the site and data and read tails after the last seq held, or the newest 500 for a stream with none held (feed-044); this is the one path `onPoll` serves.
 - **A file list with no files**: the feed MUST NOT run the file refresh timer; the first non-empty list starts it (feed-045).
-- **A file URL presigned for 15 minutes**: the list MUST be refetched every 10 minutes while files exist (feed-045).
+- **A file changed by someone else while no stream runs**: the list MUST be refetched every 10 minutes while files exist (feed-045).
 - **Concurrent reads**: two data reads in flight can land in either order; only the one that began last is written, and an older one landing late is dropped (`data-read-ordering`, feed-050); the site read is protected by revision, and a stream `data` event beats a data read in flight (feed-038, feed-043).
 - **Concurrent first loads**: a second first load MUST NOT start while one is in flight (feed-015).
 - **A reconnect the browser makes on its own**: it brings a `ready`, and a `ready` MUST read the data and files again (feed-031); no poll runs.
@@ -246,9 +246,9 @@ Not applicable: the feed emits no events.
 
 ## Privacy
 
-- **Data collected**: None of its own. It holds a site's record, data values, log lines and presigned file URLs for the renderer.
+- **Data collected**: None of its own. It holds a site's record, data values, log lines and file records (each file's id, path, type and size, never its bytes) for the renderer.
 - **Storage**: In memory only, in a module-scoped registry keyed by feed key; a manager's site and data are also held by the toolkit query cache through `SiteFeedCache`. Nothing is written to browser storage by this module.
-- **Transmission**: A manager's and a signed-in visitor's reads and stream carry the credential; a signed-out visitor's reads and stream carry none (`anonymous` is set when `siteReadIsAuthed` is false). The transport sends the token for an authenticated stream in the stream URL's query string, because an event stream cannot set a header. File URLs are presigned and are used as the backend gave them.
+- **Transmission**: A manager's and a signed-in visitor's reads and stream carry the credential; a signed-out visitor's reads and stream carry none (`anonymous` is set when `siteReadIsAuthed` is false). The transport sends the token for an authenticated stream in the stream URL's query string, because an event stream cannot set a header. A file's bytes are not read by the feed: the renderer reads them by `id` from the content route, with the reader's credential unless the site is public and active.
 - **Retention**: Until the last subscriber leaves, when the feed's entry is deleted; the query cache's own retention governs a manager's cached site and data.
 
 ## Logging
@@ -315,8 +315,8 @@ a compiled doc or skill shows those rows as a derived section here. -->
   **Rationale**: The read began before the event, so its answer for that key is older than the event's.
   **Approved**: pending
 
-- **Decision**: File URLs are refetched every 10 minutes while files exist.
-  **Rationale**: A file's URL is presigned for 15 minutes and the `file` event cannot carry a URL; 10 minutes leaves room for a slow read before the old URLs lapse.
+- **Decision**: The file list is refetched every 10 minutes while files exist.
+  **Rationale**: A file's bytes are read by `id` from a content address that does not expire, so nothing lapses; without a stream (poll mode) this read is the only thing that picks up a file someone else added or replaced.
   **Approved**: pending
 
 - **Decision**: Refetches that fail other than by 404 are dropped and left to the next event or poll.
@@ -345,3 +345,4 @@ The feed's job is the live state of one site; the reads are in `site-client.ts`,
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 2.0.0 | 2026-12-07 | Mike Fullerton | Phase 7: the file list is refetched to show other clients' changes, not to renew presigned URLs; the feed holds file records, read by id |

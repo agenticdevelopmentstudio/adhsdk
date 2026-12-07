@@ -4,11 +4,11 @@
     "id": "4d686478-3afb-4f20-8d3d-b41bdeba2415",
     "title": "ADH Site Feed",
     "type": "ingredient",
-    "version": "1.0.0",
+    "version": "2.0.0",
     "status": "review",
     "language": "en",
     "created": "2026-12-03",
-    "modified": "2026-12-03",
+    "modified": "2026-12-07",
     "author": "mfullerton",
     "copyright": "2026 mfullerton",
     "license": "MIT",
@@ -32,7 +32,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "245484dede4e9119",
+  "synced": "bf57ce360749c825",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

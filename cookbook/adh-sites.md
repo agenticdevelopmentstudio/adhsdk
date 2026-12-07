@@ -2,11 +2,11 @@
 id: c476a083-02a4-44ae-ba3e-2544f7dfb3ee
 title: "ADH Sites Feature"
 type: ingredient
-version: 2.5.0
+version: 2.5.1
 status: review
 language: en
 created: 2026-12-01
-modified: 2026-12-04
+modified: 2026-12-07
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -519,7 +519,7 @@ Vectors 111 to 114 and 134 to 141 test the push commands per part and the waitin
 - A settings dialog opened while the site's own read is pending draws from the row; the Layout section shows its loading state until the document arrives, and Save waits for no read.
 - A file the browser offers that the Files topic refuses (too big or the wrong type) never reaches the backend; a file the backend refuses keeps its row with the reason until dismissed with "Dismiss".
 - A `.md`, `.csv` or `.json` file the browser gives no type (Safari gives none for `.md`) or another one (`application/vnd.ms-excel` for a `.csv`) is accepted by its name and stored under the type its extension stands for, not `application/octet-stream`.
-- Leaving the Files topic while uploads run aborts them, and each aborted upload's pending file is deleted by the data client ([adhsdk.ingredient.data.services.adh-sites.manage-client](cookbook:8d7e497a-7d39-4cff-a094-11d3950ed43a), upload-cleanup).
+- Leaving the Files topic while uploads run aborts them, and the server discards each aborted upload's pending file; the data client sends no clean-up request ([adhsdk.ingredient.data.services.adh-sites.manage-client](cookbook:8d7e497a-7d39-4cff-a094-11d3950ed43a), upload-no-cleanup).
 - Files can be deleted on an inactive site, though none can be added there.
 - An archived row in the unfiltered manager list, or in a member's visitor list, is filtered out of the live list.
 - A manager with no archived sites still sees the rail's "Archived (0)" row, which opens "No archived sites"; with no live sites either, that row is the rail's only row, and the detail shows "No sites yet".
@@ -690,7 +690,7 @@ Not applicable: the feature emits no events.
 
 - **Data collected**: None. The feature collects no telemetry.
 - **Storage**: Not applicable. It stores nothing; reads are held in the toolkit's react-query cache by `@adh-sdk/data/adh-sites`, keyed by tenant.
-- **Transmission**: The feature itself makes no request; every read and write is a call of `@adh-sdk/data/adh-sites` against the backend's Sites routes, and a file's bytes go from the browser straight to storage through a presigned PUT. The Access setting decides who may open a site: ecosystem members, anyone signed in, or anyone. A file uploaded to a public site can be shown to anyone who opens it. The visitor view reads the owner list, the owner's public profile and the site's visitor routes as the visitor; signed out, they carry no credential, and it shows the same not-available state for a private, inactive or missing site, so it never says which.
+- **Transmission**: The feature itself makes no request; every read and write is a call of `@adh-sdk/data/adh-sites` against the backend's Sites routes, and a file's bytes go from the browser through the hub's `/api` proxy to the backend, which stores them, in one authenticated PUT; they are read back by file id from the hub's content route. The Access setting decides who may open a site: ecosystem members, anyone signed in, or anyone. A file uploaded to a public site can be shown to anyone who opens it. The visitor view reads the owner list, the owner's public profile and the site's visitor routes as the visitor; signed out, they carry no credential, and it shows the same not-available state for a private, inactive or missing site, so it never says which.
 - **Retention**: Not applicable. Deleting a site removes its page, data, logs and files at the backend, and deleting a file removes that file; archived sites are deleted after the ecosystem's configured days.
 
 ## Logging
@@ -788,8 +788,8 @@ Not applicable: the feature writes no log; failures are shown to the user in the
   **Rationale**: A dialog that resized per step moved its buttons under the pointer and wrapped its step track; one size, with the body scrolling, keeps every control where it was, and a track that lists Arrange for a template counted a step the reader never sees.
   **Approved**: pending
 
-- **Decision**: The Files topic checks size and type in the browser, uploads straight to storage, and names each backend refusal in a sentence.
-  **Rationale**: A file that would be refused never costs an upload; presigned uploads keep the bytes off the API; and the reader is told what to do, not a code.
+- **Decision**: The Files topic checks size and type in the browser, uploads through the hub in one PUT, and names each backend refusal in a sentence.
+  **Rationale**: A file that would be refused never costs an upload; one PUT through the hub keeps the browser off the storage origin; and the reader is told what to do, not a code.
   **Approved**: pending
 
 - **Decision**: Access and Lifespan are shared fields (`SiteVisibilityField`, `SiteLifespanFields`) used by the settings dialog and the wizard.
@@ -881,6 +881,7 @@ The feature separates its concerns: the path grammar, the time wording, the sett
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 2.5.1 | 2026-12-07 | Mike Fullerton | Phase 7: a file's bytes go through the hub in one PUT and are read by id; an aborted upload is discarded by the server |
 | 2.5.0 | 2026-12-04 | Mike Fullerton | button-bar: the bar wraps on a narrow window and Settings… stays at the right of whichever line it lands on (ml-auto, not a spacer) |
 | 2.4.0 | 2026-12-03 | Mike Fullerton | Phase 6: sitePartCommands built and read by Copy push command (off for rows the page does not read); the waiting states built; push-key-interim retired |
 | 2.3.0 | 2026-12-03 | Mike Fullerton | Phase 5: the settings dialog (SiteSettingsDialog on RecordSettingsDialog) and the new site wizard (on MultiStepDialog) as built; the interim settings and layout panes are gone; archive and typed delete confirms; wizard slug hint and strings |

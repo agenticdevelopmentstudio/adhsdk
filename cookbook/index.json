@@ -13512,15 +13512,6 @@
         },
         {
           "conformance": {
-            "hash": "sha256:c0e884d4a0a09ff8daf945fe5c3e8cae8ab764c48cc1e554957e0cc5b6caa4d0",
-            "state": "confirmed",
-            "version": "2.2.0"
-          },
-          "location": "packages/web/packages/data/src/presigned-put.ts",
-          "platform": "web"
-        },
-        {
-          "conformance": {
             "hash": "sha256:2c91f50404790696e88ea347c1f7efa1ccbcd0a6f18b05e7f31b50e5a3b75476",
             "state": "confirmed",
             "version": "2.2.0"

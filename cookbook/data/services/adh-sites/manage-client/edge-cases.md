@@ -6,12 +6,10 @@
 - An ecosystem id, slug, handle, data key or file id holding `/`, a space or another reserved character is encoded, so it stays one segment.
 - `isSitesFeatureOff` checks status and code together: a 403 `feature_not_enabled` or a 404 with another code is not the guard.
 - A create body may carry a `templateKey`, a `document`, both or neither; the client sends what it is given and the backend decides.
-- An upload whose PUT fails leaves no pending file behind when the clean-up delete succeeds. When that delete also fails, the pending file stays for the backend to sweep, and the caller still sees the PUT's error.
-- A complete call the backend refuses (a 5xx rolls back, `409 file_not_uploaded` leaves the file pending, a 413 has already deleted it) is followed by the same clean-up delete, so the pending file does not hold one of the site's file slots until the backend reaps it a day later; after a 413 the delete finds nothing, which is harmless.
-- A complete call that fails with no answer (the network dropped) deletes nothing: the backend may have completed the file, which replaces an older ready file at that path, and deleting it would lose both. A file still pending is left for the backend's reaper.
-- The signal reaches only the PUT: an abort after the PUT has finished does not stop the complete call, and nothing is cleaned up.
+- An upload that fails, is refused or is aborted sends no clean-up request: the server discards the pending file and its object, so nothing is left holding one of the site's file slots.
+- An upload to a path that already holds a file replaces it: the answer is a 200 rather than a 201, and the stored file has a new `id`.
 - A file's name is placed under `/files/` as it is. The backend refuses a path it cannot use (`invalid_file_path`), a file over its limit (`file_too_large`), a site over its quota (`quota_exceeded`) or file count (`too_many_files`), and a site that is not active (`site_not_active`); `siteRefusalCode` reads each code for the caller.
-- `putPresigned` reports `body.size` as the total when the browser cannot compute the event's total.
+- `authedUpload` reports `body.size` as the total when the browser cannot compute the event's total, and refreshes a token that has expired, or expires within a minute, before it sends, so an expired session does not send the body twice.
 - The files read uses the site reader's call, which reads an unavailable storage service (503 `storage_unavailable`) as no files.
 - A site asked for by an old address (the workspace's handle, or a handle its ecosystem gave up) is answered with the address it has now, which names another ecosystem than the one asked; the client does not follow it, and the caller redirects to `address.path`.
 - A site slug is unique within its ecosystem, not across a workspace's ecosystems, so a workspace's handle can answer two sites of the same slug; read a site by its own `address.ecosystem`.

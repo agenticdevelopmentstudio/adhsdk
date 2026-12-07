@@ -151,7 +151,7 @@ function SiteFilesTopic({ site }: { site: AdhManagedSite }) {
   const nextKey = useRef(0);
   const chooser = useRef<HTMLInputElement>(null);
 
-  // Leaving the pane cancels whatever is still going up; the data tier deletes the pending file.
+  // Leaving the pane cancels whatever is still going up; the server discards each aborted upload.
   const inFlight = useRef<UploadRow[]>([]);
   inFlight.current = uploads;
   useEffect(() => () => inFlight.current.forEach((row) => row.controller?.abort()), []);
