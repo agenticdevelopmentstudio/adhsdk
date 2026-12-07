@@ -1,6 +1,6 @@
 {
   "name": "@adh-sdk/adh-api-types",
-  "version": "0.1.8",
+  "version": "0.1.9",
   "description": "Everything adh derives from the backend's /v1 OpenAPI spec (adhbackend src/adh/openapi.v1.json, served at https://api.agenticdeveloperhub.com/v1/openapi.json): the generated TypeScript response types, the two generators that project the spec into the toolkit's crud + api-explorer packages, and the drift gates that check those generated (untracked) modules against the spec.",
   "license": "Apache-2.0",
   "private": true,
