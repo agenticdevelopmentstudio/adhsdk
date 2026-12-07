@@ -542,6 +542,39 @@ struct AgentChatSessionObjectTests {
         session.close()
     }
 
+    @Test func reloadHoldsEnvelopesThatArriveDuringItsRead() async {
+        let transport = Self.transport()
+        let session = AgentChatSession(client: AgentClient(transport: transport), sessionId: Fixture.sessionId)
+        var reader = ChatEventReader(session.events())
+        _ = await reader.until { $0 == .stateChanged(.ready) }
+
+        let activityPath = ["agent", "activity"]
+        transport.holdNext("GET", activityPath)
+        let reload = Task { await session.reload() }
+        while !transport.arrived("GET", activityPath) { await Task.yield() }
+        // Arrives while the history read is still out.
+        transport.push(AgentEnvelope(sessionId: Fixture.sessionId, seq: 1,
+                                     event: .toolStarted(callId: "c1", tool: "hide", argumentsJSON: "{}")))
+        try? await Task.sleep(for: .milliseconds(100))
+        transport.release("GET", activityPath)
+        await reload.value
+        transport.push(AgentEnvelope(sessionId: Fixture.sessionId, seq: 2,
+                                     event: .toolStarted(callId: "c2", tool: "hide", argumentsJSON: "{}")))
+
+        let events = await reader.until { $0.upserted?.activity?.callId == "c2" }
+        guard let loaded = events.firstIndex(where: {
+            if case .transcriptLoaded = $0 { return true }
+            return false
+        }) else {
+            Issue.record("no transcript: \(events)")
+            return
+        }
+        // The envelope is applied after the snapshot, so the snapshot cannot erase it.
+        let afterSnapshot = events[(loaded + 1)...].compactMap { $0.upserted?.activity?.callId }
+        #expect(afterSnapshot == ["c1", "c2"])
+        session.close()
+    }
+
     // agent-chat-session-027
     @Test func closeTwiceFinishesOnce() async {
         let transport = Self.transport()
