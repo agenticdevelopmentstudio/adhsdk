@@ -135,6 +135,42 @@ struct AgentPermissionsTableViewTests {
         _ = popUp.sendAction(popUp.action, to: popUp.target)
     }
 
+    @Test("A table in a window settles its layout with the tool names filling their column")
+    func layoutSettles() throws {
+        let view = table()
+        view.translatesAutoresizingMaskIntoConstraints = false
+        let window = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 640, height: 400),
+            styleMask: [.titled], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        let content = try #require(window.contentView)
+        content.addSubview(view)
+        NSLayoutConstraint.activate([
+            view.leadingAnchor.constraint(equalTo: content.leadingAnchor),
+            view.trailingAnchor.constraint(equalTo: content.trailingAnchor),
+            view.topAnchor.constraint(equalTo: content.topAnchor)
+        ])
+        // Before the fix this raised "more Update Constraints in Window passes
+        // than there are views" (the tool names shrank on every pass).
+        window.layoutIfNeeded()
+        let names = try #require(firstWrappingLabel(in: view))
+        let width = names.frame.width
+        #expect(width > 100)
+        window.layoutIfNeeded()
+        #expect(names.frame.width == width)
+        #expect(abs(names.preferredMaxLayoutWidth - width.rounded(.down)) < 1)
+    }
+
+    private func firstWrappingLabel(in view: NSView) -> NSTextField? {
+        for sub in view.subviews {
+            if let field = sub as? NSTextField, field.stringValue == "list_notices, get_notice, notice_stats" {
+                return field
+            }
+            if let found = firstWrappingLabel(in: sub) { return found }
+        }
+        return nil
+    }
+
     @Test("006: a mixed cell has a disabled, selected first item Mixed")
     func mixedItem() throws {
         let view = table()

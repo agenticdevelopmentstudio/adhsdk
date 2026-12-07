@@ -28,6 +28,7 @@
 ### Rows
 
 - **row-title**: A group row MUST show its title, then its tool names joined with `, ` in the secondary text color, wrapping rather than truncating.
+- **row-wrap-width**: The tool names MUST take their wrapping width from the row's column, never from their own text, so the table's layout settles in one pass at any width.
 - **row-order**: Rows MUST follow the group order, then `Other`.
 - **column-heading**: The first column heading MUST be `What it may do`, followed by the set titles in order.
 - **no-selection**: Rows MUST NOT be selectable.
