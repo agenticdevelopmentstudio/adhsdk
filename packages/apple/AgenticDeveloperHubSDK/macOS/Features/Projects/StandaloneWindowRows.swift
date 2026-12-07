@@ -111,7 +111,7 @@ public struct StandaloneWindowRows {
     public nonisolated static let documentTabsWindowOpenList = "document_tabs_window_open"
     public nonisolated static let gitWindowRootsList = "open_git_window_roots"
     nonisolated static let restoreListBases = [
-        fileBrowserDirectoriesList, documentWindowFilesList, documentTabsWindowOpenList, gitWindowRootsList,
+        fileBrowserDirectoriesList, documentWindowFilesList, documentTabsWindowOpenList, gitWindowRootsList
     ]
 
     /// Removes the restore lists of scratch homes that no longer exist.
@@ -129,9 +129,9 @@ public struct StandaloneWindowRows {
     ) -> [String] {
         var removed: [String] = []
         for key in defaults.dictionaryRepresentation().keys {
-            guard let at = key.firstIndex(of: "@"),
-                  restoreListBases.contains(String(key[..<at])) else { continue }
-            let home = String(key[key.index(after: at)...])
+            guard let separator = key.firstIndex(of: "@"),
+                  restoreListBases.contains(String(key[..<separator])) else { continue }
+            let home = String(key[key.index(after: separator)...])
             guard home.hasPrefix("/"), !homeExists(home) else { continue }
             defaults.removeObject(forKey: key)
             removed.append(key)
