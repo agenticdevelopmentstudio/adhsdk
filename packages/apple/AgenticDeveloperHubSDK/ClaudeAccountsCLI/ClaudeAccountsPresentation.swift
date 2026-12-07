@@ -7,7 +7,7 @@ import Foundation
 /// `saved` listing, whichever the command already has.
 public struct ClaudeCredentialRef: Equatable, Sendable {
     public let account: String
-    /// ``ClaudeCredentialKind``'s raw value, or nil when the pusher never named it.
+    /// `ClaudeCredentialKind`'s raw value, or nil when the pusher never named it.
     public let credentialKind: String?
     public let itemKey: String
 

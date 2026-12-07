@@ -100,7 +100,7 @@ extension ClaudeAccountsWire {
 
     /// The answer to a ``ClaudeAccountRequestDTO``. Each operation fills the
     /// fields it is about and leaves the rest nil; a refusal never gets here — it
-    /// travels as the reply's reason string instead (``XPCReply`` convention).
+    /// travels as the reply's reason string instead (`XPCReply` convention).
     public struct ClaudeAccountResponseDTO: Codable, Sendable {
         /// For `usage`.
         public var accounts: ClaudeAccountsDTO?
@@ -111,7 +111,7 @@ extension ClaudeAccountsWire {
         /// Whether the app is connected to answer relayed operations. On every reply
         /// the daemon itself writes.
         public var custodianConnected: Bool?
-        /// ``XPCCallerTrust`` verdict label for the caller, for `steno claude doctor`.
+        /// `XPCCallerTrust` verdict label for the caller, for `steno claude doctor`.
         public var callerTrust: String?
         /// A one-line confirmation for a write.
         public var message: String?

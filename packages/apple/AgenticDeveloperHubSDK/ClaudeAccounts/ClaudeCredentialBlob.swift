@@ -14,7 +14,7 @@ import Foundation
 /// **The blob is the keychain item's format, so it lives with the custody.** The
 /// app is the only process macOS will let near that item, so it is the only
 /// process that ever holds these bytes; what crosses to the daemon is the parsed
-/// ``ClaudeOAuthCredential``, which the protocol tier defines and both ends name.
+/// `ClaudeOAuthCredential`, which the protocol tier defines and both ends name.
 /// Nothing in the daemon or the CLI reads this type, and compiling it into them
 /// would have advertised a format they have no way to obtain.
 ///

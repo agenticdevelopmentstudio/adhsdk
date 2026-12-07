@@ -74,11 +74,11 @@ public struct ClaudeMachineLogin: ClaudeLiveLogin {
 /// Exchanges a saved login's refresh token for a fresh pair. A test counts the
 /// calls instead of spending a real token.
 public protocol ClaudeCredentialRefresher: Sendable {
-    /// Throws ``ClaudeOAuthRefreshError`` the way ``ClaudeTokenRefresher`` does.
+    /// Throws `ClaudeOAuthRefreshError` the way `ClaudeTokenRefresher` does.
     func refresh(_ credential: ClaudeOAuthCredential, now: Date) async throws -> ClaudeOAuthCredential
 }
 
-/// Anthropic's token endpoint, through ``ClaudeTokenRefresher``.
+/// Anthropic's token endpoint, through `ClaudeTokenRefresher`.
 public struct ClaudeOAuthRefresher: ClaudeCredentialRefresher {
     public init() {}
 

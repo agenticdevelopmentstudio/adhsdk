@@ -278,12 +278,12 @@ extension Sessions {
     /// machine. The one thing that ever leaves is a rotation, and it leaves down the
     /// same connection that supplied the secret in the first place.
     ///
-    /// Lives beside ``ClaudeCredentialKind`` because it is the same fact one layer
+    /// Lives beside `ClaudeCredentialKind` because it is the same fact one layer
     /// down: which credential, for which account, and the token that proves it.
     public struct ClaudeCredentialDTO: Codable, Sendable {
         /// The account name (an email) this credential logs in as.
         public let account: String
-        /// Which kind of credential this is, as ``ClaudeCredentialKind``'s raw value.
+        /// Which kind of credential this is, as `ClaudeCredentialKind`'s raw value.
         /// Carried through to the reading, because a setup token and the same email's
         /// login bill against different buckets and may never be drawn as each other.
         public let credentialKind: String?

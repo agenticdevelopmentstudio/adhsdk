@@ -5,7 +5,7 @@ extension ClaudeAccountsWire {
     /// One saved account's live quota reading, as the daemon measured it.
     ///
     /// The daemon probes, with credentials the app pushed in as
-    /// ``ClaudeCredentialDTO``; it is the side every consumer of the answer already
+    /// `ClaudeCredentialDTO`; it is the side every consumer of the answer already
     /// reads from — the status line, the widget, the HTTP API — and the app is a
     /// viewer that only hands over what it has custody of.
     ///

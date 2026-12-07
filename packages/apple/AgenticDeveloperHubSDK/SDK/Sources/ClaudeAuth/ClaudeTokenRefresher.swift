@@ -10,7 +10,7 @@ import Foundation
 ///
 /// Nothing in this process can do that writing: the Keychain items belong to the
 /// menu-bar app, which is the only process macOS will let near them. That is why
-/// this type has exactly one caller — ``ClaudeAuthEvaluator``, which runs only
+/// this type has exactly one caller — `ClaudeAuthEvaluator`, which runs only
 /// inside a request the app made and returns every rotation in that request's
 /// reply. Refreshing anywhere the answer cannot be returned to its owner is how a
 /// login gets killed, which is also why the evaluator refuses to refresh a

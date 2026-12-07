@@ -70,9 +70,9 @@ extension Sessions {
     /// refresh token it replaced was voided when the endpoint answered, so the caller
     /// MUST store it before doing anything else that can fail.
     public struct ClaudeLoginRenewalDTO: Codable, Sendable {
-        /// ``ClaudeTokenState``'s raw value: `.refreshed` with `oauth`, or `.spent`,
+        /// `ClaudeTokenState`'s raw value: `.refreshed` with `oauth`, or `.spent`,
         /// `.rateLimited` or `.inconclusive` without. A raw string for the same reason
-        /// as ``ClaudeAccountTokenStatusDTO/state``.
+        /// as `ClaudeAccountTokenStatusDTO.state`.
         public let state: String
         /// The fresh pair, when the renewal worked.
         public let oauth: ClaudeOAuthCredential?

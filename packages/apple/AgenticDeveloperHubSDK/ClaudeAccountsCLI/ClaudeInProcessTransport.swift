@@ -20,7 +20,7 @@ public struct ClaudeInProcessTransport: ClaudeAccountsTransport {
     ///
     /// **It must never take the credentials lock.** It runs while the switch
     /// holds that lock; a renewer served by another process that took it would
-    /// wait on the switch waiting on it (see ``ClaudeAccountEngine/Renewer``).
+    /// wait on the switch waiting on it (see `ClaudeAccountEngine.Renewer`).
     public let renew: ClaudeAccountEngine.Renewer?
 
     public init(

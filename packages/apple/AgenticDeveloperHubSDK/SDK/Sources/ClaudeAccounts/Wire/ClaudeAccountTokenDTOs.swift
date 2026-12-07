@@ -60,7 +60,7 @@ extension ClaudeAccountsWire {
     ///
     /// This is the read surface the CLI, the status line and the Usage window get:
     /// everything the daemon knows about a credential except the credential. It is
-    /// deliberately separate from ``ClaudeCredentialDTO``, which carries the token
+    /// deliberately separate from `ClaudeCredentialDTO`, which carries the token
     /// and travels only inward — a single type used for both would be one field
     /// rename away from serving a refresh token over HTTP.
     public struct ClaudeAccountTokenStatusDTO: Codable, Sendable, Equatable {

@@ -26,7 +26,7 @@ public struct ClaudeCommandProgram: Sendable, Equatable {
     /// in-process, with no daemon or app.
     public let appName: String?
     /// The file where the host publishes its saved credentials' token
-    /// fingerprints (``AccountFingerprints``), which names the account a pinned
+    /// fingerprints (`AccountFingerprints`), which names the account a pinned
     /// `CLAUDE_CODE_OAUTH_TOKEN` belongs to. Nil when the host publishes none:
     /// a pinned token is then named by no file.
     ///
