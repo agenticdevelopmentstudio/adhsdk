@@ -1,6 +1,6 @@
 {
   "name": "@adh-sdk/adh-admin-api",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "The admin console's API client: adh-admin's calls and their types, typed from a tracked copy of adhbackend's openapi.admin.json.",
   "license": "Apache-2.0",
   "private": true,
