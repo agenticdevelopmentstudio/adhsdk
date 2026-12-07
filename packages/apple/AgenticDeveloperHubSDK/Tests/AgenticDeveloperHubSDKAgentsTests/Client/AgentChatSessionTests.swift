@@ -1,6 +1,6 @@
 // Tests/AgenticDeveloperHubSDKAgentsTests/Client/AgentChatSessionTests.swift
 //
-// The agent-chat-session recipe's vectors (agent-chat-session-001…029). The
+// The agent-chat-session recipe's vectors (agent-chat-session-001…032). The
 // fold rules run synchronously against `AgentChatFold`; loading, sending,
 // reloading and closing run through an `AgentChatSession` on a scripted
 // transport.
@@ -417,6 +417,26 @@ struct AgentChatSessionFoldTests {
         #expect(row?.detail == nil)
     }
 
+    // agent-chat-session-030
+    @Test func turnFailedWithNoSendRetriesTheStoredText() {
+        var fold = AgentChatFold()
+        _ = fold.load(Fixture.history([Fixture.message(1, .user, "first"), Fixture.message(2, .assistant, "ok"),
+                                       Fixture.message(3, .user, "from the cli")]),
+                      sessionId: Fixture.sessionId, now: Fixture.base)
+        let events = fold.apply(.turnFailed(message: "boom"), now: Fixture.base)
+        #expect(events.first?.upserted?.detail == .retry(text: "from the cli"))
+        #expect(events.dropFirst().first == .turnFailed(ChatError(message: "boom", isRetryable: true)))
+    }
+
+    // agent-chat-session-031
+    @Test func aFinishedTurnsTextIsNeverRetriedForALaterTurn() {
+        var fold = Self.loaded()
+        _ = fold.send("snooze it", now: Fixture.base)
+        _ = fold.apply(.turnFinished(stopReason: "end_turn"), now: Fixture.base)
+        let row = fold.apply(.turnFailed(message: "boom"), now: Fixture.base).first?.upserted
+        #expect(row?.detail == nil)
+    }
+
     // agent-chat-session-021
     @Test func anotherClientsTurnStartsResponding() {
         var fold = Self.loaded()
@@ -536,6 +556,7 @@ struct AgentChatSessionObjectTests {
         session.send("x")
         let failed = await reader.until { $0 == .stateChanged(.ready) }
         #expect(failed.contains { $0.upserted?.role == .error && $0.upserted?.text == "Connection refused" })
+        #expect(failed.contains { $0.upserted?.detail == .retry(text: "x") })
         #expect(transport.requests.filter { $0.path == Self.messagesPath() }.count == 2)
         session.close()
     }
@@ -607,6 +628,23 @@ struct AgentChatSessionObjectTests {
                                      event: .toolStarted(callId: "c1", tool: "hide", argumentsJSON: "{}")))
         let events = await second.until { $0.upserted?.activity?.callId == "c1" }
         #expect(transcript(events).map(\.text) == ["hi"])
+        session.close()
+    }
+
+    // agent-chat-session-032
+    @Test func anotherClientsFailedTurnReadsItsTextForRetry() async {
+        let transport = Self.transport()
+        let session = AgentChatSession(client: AgentClient(transport: transport), sessionId: Fixture.sessionId)
+        var reader = ChatEventReader(session.events())
+        _ = await reader.until { $0 == .stateChanged(.ready) }
+
+        // Another client sent this; no envelope carries it.
+        transport.route("GET", ["agent", "sessions", Fixture.sessionId.uuidString],
+                        json: Fixture.detail([Fixture.message(1, .user, "from the cli")]))
+        transport.push(AgentEnvelope(sessionId: Fixture.sessionId, seq: 1, event: .turnFailed(message: "boom")))
+        let events = await reader.until { $0.upserted?.role == .error }
+        #expect(transcript(events).map(\.text) == ["from the cli"])
+        #expect(events.last?.upserted?.detail == .retry(text: "from the cli"))
         session.close()
     }
 

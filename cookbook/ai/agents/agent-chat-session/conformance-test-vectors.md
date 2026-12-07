@@ -25,9 +25,12 @@ Every vector is derived from the design (sections 4.2 and 5.1) and runs against 
 | agent-chat-session-021 | fold-turn-start-state | `tool_started` while `.ready`, with no send | `stateChanged(.responding)` first |
 | agent-chat-session-022 | feed-undone, feed-recorded-ignored, feed-other-sessions | Feed items: `undone` for entry E of this session; `recorded` for another entry; `undone` for another session | Only E's row is upserted, `.undone`; the others change nothing |
 | agent-chat-session-023 | send-empty | `send("  ")` | No request, no event |
-| agent-chat-session-024 | send-flow, send-failure | `send("hi")` succeeds; then `send("x")` with the client throwing | `userMessage`, `.responding`, request made; then an error row and `.ready` |
+| agent-chat-session-024 | send-flow, send-failure | `send("hi")` succeeds; then `send("x")` with the client throwing | `userMessage`, `.responding`, request made; then an error row with `.retry("x")` and `.ready` |
 | agent-chat-session-025 | status-fields, status-changes, status-waiting | Two undoable rows, one undone, one pending card | `changes` 2, `waitingForApproval` 1, `startedAt` the session's `createdAt` |
 | agent-chat-session-026 | reload | A reconnect with `reload()` while a row is `.running` | A new `transcriptLoaded`; the stored history replaces the running row |
 | agent-chat-session-027 | close | `close()` twice | The stream finishes once; no error |
 | agent-chat-session-028 | row-upsert, status-changes | A loaded session with one undoable row; `upsert` of that row set `.undone` | `rowUpserted` with the `.undone` row; `changes` drops to 0 |
 | agent-chat-session-029 | approval-apply, status-waiting | A pending card; `apply` of the request approved by `user` | `rowUpserted` with the card `.approved(by: "user")`; `waitingForApproval` 0 |
+| agent-chat-session-030 | fold-turn-failed | A loaded history ending with the user message "from the cli"; `turn_failed` "boom" with no send | An error row whose detail is `.retry("from the cli")`; `turnFailed` retryable |
+| agent-chat-session-031 | fold-turn-failed | `send("snooze it")`, `turn_finished`, then `turn_failed` with no send | An error row with no retry detail |
+| agent-chat-session-032 | turn-failed-reread, fold-turn-failed | A loaded, empty session; another client's message "from the cli" is stored; `turn_failed` arrives | A new `transcriptLoaded` holding "from the cli", then an error row whose detail is `.retry("from the cli")` |

@@ -35,7 +35,8 @@
 - **fold-approval**: `approval_requested` MUST upsert an approval card, `.pending`, with the request's id, tool, summary, reason and expiry; `approval_resolved` MUST upsert the same card (the same message id) in `.approved(by)`, `.denied(by)` or `.expired` according to the request's status.
 - **fold-usage**: A `usage` envelope MUST add its input and output counts to the session's running total and emit `usage` with the total.
 - **fold-turn-finished**: `turn_finished` MUST emit `responseFinished` for the open assistant message, if any, and `stateChanged(.ready)`.
-- **fold-turn-failed**: `turn_failed` MUST emit an `error` row, then `turnFailed` with the message, then `stateChanged(.ready)` (the row first, so the transcript reducer adds no second, plain error row); the row MUST carry `.retry(<the last text this session sent>)` when the session has sent text, and no retry detail otherwise.
+- **fold-turn-failed**: `turn_failed` MUST emit an `error` row, then `turnFailed` with the message, then `stateChanged(.ready)` (the row first, so the transcript reducer adds no second, plain error row); the row MUST carry `.retry(<the turn's text>)` whenever that text is known, and no retry detail otherwise. The turn's text is the text this session sent for the turn in flight; for a turn it did not send, the last user message of the history it loaded. Both MUST be forgotten when a turn ends, so a later failure never resends an earlier turn's text.
+- **turn-failed-reread**: A `turn_failed` for a turn this session did not send (no local text for the turn in flight) MUST NOT be folded until the history has been read again, as `reload()` reads it, so the stored user message of that turn is the retry text; input arriving meanwhile is held, as on any reload.
 - **fold-turn-start-state**: A `thinking_delta`, `text_delta` or `tool_started` that arrives while the state is `.ready` (a turn another client started) MUST first emit `stateChanged(.responding)`.
 - **fold-unknown-ignored**: An envelope whose event this build does not know MUST be ignored.
 
@@ -49,7 +50,7 @@
 
 - **send-empty**: `send` of empty or whitespace-only text MUST do nothing and make no request.
 - **send-flow**: `send` MUST emit `userMessage` with the text, then `stateChanged(.responding)`, remember the text as the last user text, and call `client.send(session:text:)`.
-- **send-failure**: When `client.send` throws, `send` MUST emit an `error` row with the error's description, and `stateChanged(.ready)`. A 409 `conflict` (a turn already in progress) MUST NOT leave the state `.ready` if a live turn is in flight.
+- **send-failure**: When `client.send` throws, `send` MUST emit an `error` row with the error's description and `.retry(<the text>)`, and `stateChanged(.ready)`. A 409 `conflict` (a turn already in progress) MUST NOT leave the state `.ready` if a live turn is in flight.
 - **interrupt-call**: `interrupt()` MUST call `client.interrupt(session:)` and ignore a failure; the turn's end arrives as an envelope.
 - **close**: `close()` MUST cancel the live stream and the feed subscription and finish the `events()` stream; calling `close()` twice MUST be safe.
 

@@ -27,7 +27,14 @@ struct AgentChatFold: Sendable {
     var liveTurnActive = false
     var usage = ChatUsage.zero
     var startedAt: Date?
+    /// The text this fold sent for the turn in flight; nil once it ends.
     var lastUserText: String?
+    /// The session's last stored user message as of the last load: the text
+    /// of a turn this fold did not send (another client's, or one sent
+    /// before a reopened window); nil once a turn ends.
+    var storedUserText: String?
+    /// What a failed turn's Retry resends: this fold's send, else the stored text.
+    var retryText: String? { lastUserText ?? storedUserText }
     /// The activity and approval rows, by message id.
     private(set) var rows: [ChatMessage.ID: ChatMessage] = [:]
     private var openThinking: (id: ChatMessage.ID, startedAt: Date)?
@@ -68,6 +75,7 @@ struct AgentChatFold: Sendable {
     /// `transcriptLoaded`, then an error row when a read failed.
     mutating func load(_ history: AgentChatHistory, sessionId: UUID, now: Date) -> [ChatEvent] {
         if let created = history.detail?.info.createdAt { startedAt = created }
+        storedUserText = history.detail?.messages.last { $0.role == "user" }?.content
         let transcript = Self.transcript(history, sessionId: sessionId)
         rows = [:]
         for message in transcript where message.role == .activity || message.role == .approval {
@@ -197,10 +205,11 @@ struct AgentChatFold: Sendable {
         return [.userMessage(ChatMessage(role: .user, text: text, timestamp: now)), .stateChanged(.responding)]
     }
 
-    /// A send the client refused: an error row and, unless a live turn is
-    /// already running (a 409 `conflict` beside another client's turn), ready.
-    mutating func sendFailed(_ error: any Error, now: Date) -> [ChatEvent] {
-        var events: [ChatEvent] = [.rowUpserted(Self.errorRow(Self.describe(error), at: now))]
+    /// A send of `text` the client refused: an error row offering Retry and,
+    /// unless a live turn is already running (a 409 `conflict` beside another
+    /// client's turn), ready.
+    mutating func sendFailed(_ error: any Error, text: String, now: Date) -> [ChatEvent] {
+        var events: [ChatEvent] = [.rowUpserted(Self.errorRow(Self.describe(error), retry: text, at: now))]
         let conflict = (error as? AgentClientError)?.code == "conflict"
         if !(conflict && liveTurnActive) {
             state = .ready
@@ -315,8 +324,9 @@ struct AgentChatFold: Sendable {
             finishThinking(now, &events)
             finishAssistant(stopReason: nil, &events)
             // The row first, so the reducer sees it and adds no plain row of its own.
-            events.append(.rowUpserted(Self.errorRow(message, retry: lastUserText, at: now)))
-            events.append(.turnFailed(ChatError(message: message, isRetryable: lastUserText != nil)))
+            let retry = retryText
+            events.append(.rowUpserted(Self.errorRow(message, retry: retry, at: now)))
+            events.append(.turnFailed(ChatError(message: message, isRetryable: retry != nil)))
             endTurn(&events)
         }
         return events
@@ -392,6 +402,9 @@ struct AgentChatFold: Sendable {
     }
 
     private mutating func endTurn(_ events: inout [ChatEvent]) {
+        // The next turn's text is its own: a later failure never resends this one.
+        lastUserText = nil
+        storedUserText = nil
         liveTurnActive = false
         isWorking = false
         state = .ready

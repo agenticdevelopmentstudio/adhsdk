@@ -2,11 +2,11 @@
 id: ae9812d2-a470-4d68-ae54-752277dbc05f
 title: "Agent Chat Session"
 type: ingredient
-version: 1.1.0
+version: 1.2.0
 status: draft
 language: en
 created: 2026-12-06
-modified: 2026-12-06
+modified: 2026-12-07
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -79,7 +79,8 @@ The view that shows these rows is [Chat View](cookbook:4d0c6859-ed34-46ca-bfe4-c
 - **fold-approval**: `approval_requested` MUST upsert an approval card, `.pending`, with the request's id, tool, summary, reason and expiry; `approval_resolved` MUST upsert the same card (the same message id) in `.approved(by)`, `.denied(by)` or `.expired` according to the request's status.
 - **fold-usage**: A `usage` envelope MUST add its input and output counts to the session's running total and emit `usage` with the total.
 - **fold-turn-finished**: `turn_finished` MUST emit `responseFinished` for the open assistant message, if any, and `stateChanged(.ready)`.
-- **fold-turn-failed**: `turn_failed` MUST emit an `error` row, then `turnFailed` with the message, then `stateChanged(.ready)` (the row first, so the transcript reducer adds no second, plain error row); the row MUST carry `.retry(<the last text this session sent>)` when the session has sent text, and no retry detail otherwise.
+- **fold-turn-failed**: `turn_failed` MUST emit an `error` row, then `turnFailed` with the message, then `stateChanged(.ready)` (the row first, so the transcript reducer adds no second, plain error row); the row MUST carry `.retry(<the turn's text>)` whenever that text is known, and no retry detail otherwise. The turn's text is the text this session sent for the turn in flight; for a turn it did not send, the last user message of the history it loaded. Both MUST be forgotten when a turn ends, so a later failure never resends an earlier turn's text.
+- **turn-failed-reread**: A `turn_failed` for a turn this session did not send (no local text for the turn in flight) MUST NOT be folded until the history has been read again, as `reload()` reads it, so the stored user message of that turn is the retry text; input arriving meanwhile is held, as on any reload.
 - **fold-turn-start-state**: A `thinking_delta`, `text_delta` or `tool_started` that arrives while the state is `.ready` (a turn another client started) MUST first emit `stateChanged(.responding)`.
 - **fold-unknown-ignored**: An envelope whose event this build does not know MUST be ignored.
 
@@ -93,7 +94,7 @@ The view that shows these rows is [Chat View](cookbook:4d0c6859-ed34-46ca-bfe4-c
 
 - **send-empty**: `send` of empty or whitespace-only text MUST do nothing and make no request.
 - **send-flow**: `send` MUST emit `userMessage` with the text, then `stateChanged(.responding)`, remember the text as the last user text, and call `client.send(session:text:)`.
-- **send-failure**: When `client.send` throws, `send` MUST emit an `error` row with the error's description, and `stateChanged(.ready)`. A 409 `conflict` (a turn already in progress) MUST NOT leave the state `.ready` if a live turn is in flight.
+- **send-failure**: When `client.send` throws, `send` MUST emit an `error` row with the error's description and `.retry(<the text>)`, and `stateChanged(.ready)`. A 409 `conflict` (a turn already in progress) MUST NOT leave the state `.ready` if a live turn is in flight.
 - **interrupt-call**: `interrupt()` MUST call `client.interrupt(session:)` and ignore a failure; the turn's end arrives as an envelope.
 - **close**: `close()` MUST cancel the live stream and the feed subscription and finish the `events()` stream; calling `close()` twice MUST be safe.
 
@@ -154,17 +155,20 @@ Every vector is derived from the design (sections 4.2 and 5.1) and runs against 
 | agent-chat-session-021 | fold-turn-start-state | `tool_started` while `.ready`, with no send | `stateChanged(.responding)` first |
 | agent-chat-session-022 | feed-undone, feed-recorded-ignored, feed-other-sessions | Feed items: `undone` for entry E of this session; `recorded` for another entry; `undone` for another session | Only E's row is upserted, `.undone`; the others change nothing |
 | agent-chat-session-023 | send-empty | `send("  ")` | No request, no event |
-| agent-chat-session-024 | send-flow, send-failure | `send("hi")` succeeds; then `send("x")` with the client throwing | `userMessage`, `.responding`, request made; then an error row and `.ready` |
+| agent-chat-session-024 | send-flow, send-failure | `send("hi")` succeeds; then `send("x")` with the client throwing | `userMessage`, `.responding`, request made; then an error row with `.retry("x")` and `.ready` |
 | agent-chat-session-025 | status-fields, status-changes, status-waiting | Two undoable rows, one undone, one pending card | `changes` 2, `waitingForApproval` 1, `startedAt` the session's `createdAt` |
 | agent-chat-session-026 | reload | A reconnect with `reload()` while a row is `.running` | A new `transcriptLoaded`; the stored history replaces the running row |
 | agent-chat-session-027 | close | `close()` twice | The stream finishes once; no error |
 | agent-chat-session-028 | row-upsert, status-changes | A loaded session with one undoable row; `upsert` of that row set `.undone` | `rowUpserted` with the `.undone` row; `changes` drops to 0 |
 | agent-chat-session-029 | approval-apply, status-waiting | A pending card; `apply` of the request approved by `user` | `rowUpserted` with the card `.approved(by: "user")`; `waitingForApproval` 0 |
+| agent-chat-session-030 | fold-turn-failed | A loaded history ending with the user message "from the cli"; `turn_failed` "boom" with no send | An error row whose detail is `.retry("from the cli")`; `turnFailed` retryable |
+| agent-chat-session-031 | fold-turn-failed | `send("snooze it")`, `turn_finished`, then `turn_failed` with no send | An error row with no retry detail |
+| agent-chat-session-032 | turn-failed-reread, fold-turn-failed | A loaded, empty session; another client's message "from the cli" is stored; `turn_failed` arrives | A new `transcriptLoaded` holding "from the cli", then an error row whose detail is `.retry("from the cli")` |
 ## Edge Cases
 - **Envelope during the history read**: held and applied after the transcript, never lost and never applied first (`fold-from-live`). Level: MUST.
 - **Tool row with no activity envelope** (a read tool, a refused call, a failed call): ends `.done` or `.failed` with no entry id and no Undo (`fold-read-tool`). Level: MUST.
 - **Approval resolved before the card was seen** (an `approval_resolved` for an unknown request): creates the card in its resolved state. Level: MUST.
-- **Turn started by another client** (the CLI continues the same session): the live events arrive with no local send, the state moves to responding on the first one, and a failed turn has no retry text. Level: MUST.
+- **Turn started by another client** (the CLI continues the same session): the live events arrive with no local send, the state moves to responding on the first one, and a failed turn reads the history again so its Retry resends the text the other client stored (`turn-failed-reread`). Level: MUST.
 - **Very long thinking**: the row holds the whole text, but a `thinking_delta` merged by the host (`first_seq`) is one delta here. Level: MUST.
 - **Duplicate `activity` for one call** (a replay after a reconnect): upserts the same row again, idempotently. Level: MUST.
 - **Undo of an entry whose row is not in this transcript**: the `undone` feed item changes nothing (`feed-undone`). Level: MUST.
@@ -248,5 +252,6 @@ The session turns daemon data into chat events and leaves routes to the client a
 ## Change History
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.2.0 | 2026-12-07 | Claude Opus 5.5 | A failed turn always offers Retry when its text can be known: a failed send carries it, a turn this session did not send reads it from the history (turn-failed-reread), and a finished turn's text is forgotten; vectors 030-032 |
 | 1.1.0 | 2026-12-06 | Claude Opus 5.5 | Row updates from the host (`upsert`, `apply(_:)`) for the chat window's Undo, Approve and Deny; vectors 028 and 029 |
 | 1.0.0 | 2026-12-06 | Claude Sonnet 5.5 | Initial creation from the Phase 4 design (sections 4.2 and 5.1); code planned, not yet written |

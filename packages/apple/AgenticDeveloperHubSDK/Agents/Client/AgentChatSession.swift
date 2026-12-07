@@ -89,7 +89,7 @@ public final class AgentChatSession: ChatSession {
             do {
                 try await client.send(session: sessionId, text: text)
             } catch {
-                self?.sendFailed(error)
+                self?.sendFailed(error, text: text)
             }
         }
     }
@@ -136,6 +136,9 @@ public final class AgentChatSession: ChatSession {
 
     private enum Input: Sendable {
         case envelope(AgentEnvelope)
+        /// A `turn_failed` held for the history read it started: applied as
+        /// it stands once that history is in, never read for again.
+        case failedTurn(AgentEnvelope)
         case feed(ActivityFeedItem)
         /// `reload` is true for a read `beginReload` started.
         case history(AgentChatHistory, reload: Bool)
@@ -190,8 +193,11 @@ public final class AgentChatSession: ChatSession {
                 guard !core.holdsInput else { return }
                 let held = core.held
                 core.held = []
-                for item in held { apply(item, to: &core, now: time) }
-            case .envelope, .feed:
+                for item in held {
+                    // A replayed failure may start another read; what follows it waits too.
+                    if core.holdsInput { core.held.append(item) } else { apply(item, to: &core, now: time) }
+                }
+            case .envelope, .feed, .failedTurn:
                 if core.holdsInput {
                     core.held.append(input)
                 } else {
@@ -205,6 +211,19 @@ public final class AgentChatSession: ChatSession {
         switch input {
         case .envelope(let envelope):
             guard envelope.sessionId == sessionId else { return }
+            // A failed turn this session did not send: its text is only in the
+            // stored history, so read it before the failure is folded and Retry
+            // can resend it.
+            if case .turnFailed = envelope.event, core.fold.lastUserText == nil,
+               let inputs = core.beginReload() {
+                core.held.append(.failedTurn(envelope))
+                Task { [client, sessionId] in
+                    inputs.yield(.history(await Self.loadHistory(client: client, sessionId: sessionId), reload: true))
+                }
+                return
+            }
+            core.emit(core.fold.apply(envelope.event, now: time))
+        case .failedTurn(let envelope):
             core.emit(core.fold.apply(envelope.event, now: time))
         case .feed(let item):
             core.emit(core.fold.apply(item, sessionId: sessionId))
@@ -213,11 +232,11 @@ public final class AgentChatSession: ChatSession {
         }
     }
 
-    private func sendFailed(_ error: any Error) {
+    private func sendFailed(_ error: any Error, text: String) {
         let time = now()
         core.withLock { core in
             guard !core.closed else { return }
-            core.emit(core.fold.sendFailed(error, now: time))
+            core.emit(core.fold.sendFailed(error, text: text, now: time))
         }
     }
 
