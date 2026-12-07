@@ -86,6 +86,14 @@ export interface SiteFileUrls {
 
 const NO_URLS: Readonly<Record<string, string>> = Object.freeze({});
 
+/** `all` without the entries for `ids`; the same object when it has none of them. */
+function withoutIds(all: Readonly<Record<string, string>>, ids: readonly string[]): Readonly<Record<string, string>> {
+  if (!ids.some((id) => Object.hasOwn(all, id))) return all;
+  const out = { ...all };
+  for (const id of ids) delete out[id];
+  return out;
+}
+
 /**
  * Where to load a site's files from. `site` is the site record (its visibility, state and
  * address), null while it loads; `fileIds` are the files to fetch now on a site that is not public
@@ -110,24 +118,57 @@ export function useSiteFileUrls(
 
   const [urls, setUrls] = useState<Readonly<Record<string, string>>>(NO_URLS);
 
+  // The holds on the ids in `fileIds`, kept across renders and diffed when the set changes: an id
+  // still wanted keeps its hold and its blob URL, so an upload or a delete fetches only what is
+  // new. `scope` is the site and reader they were fetched for; a different one releases them all.
+  const idHolds = useRef<{ scope: string; holds: Map<string, HeldBlob> }>({ scope: '', holds: new Map() });
+  const scope = blobs ? targetKey : '';
+
   useEffect(() => {
-    if (!blobs || idsKey === '') return;
-    const holds = idsKey.split('\n').map((id) => [id, acquire(id, fetchBytes(id))] as const);
-    let live = true;
-    for (const [id, hold] of holds) {
+    const state = idHolds.current;
+    if (state.scope !== scope) {
+      state.holds.forEach((hold, id) => release(id, hold));
+      state.holds.clear();
+      state.scope = scope;
+      setUrls(NO_URLS);
+    }
+    const wanted = new Set(scope === '' || idsKey === '' ? [] : idsKey.split('\n'));
+
+    // Release only the ids that went, and drop their URLs: a released URL may be revoked.
+    const gone: string[] = [];
+    for (const [id, hold] of state.holds) {
+      if (wanted.has(id)) continue;
+      release(id, hold);
+      state.holds.delete(id);
+      gone.push(id);
+    }
+    if (gone.length > 0) setUrls((all) => withoutIds(all, gone));
+
+    for (const id of wanted) {
+      const kept = state.holds.get(id);
+      if (kept && held.get(id) === kept) continue; // still held, loading or loaded
+      // New, or its fetch failed and dropped the entry: take a hold, so it is tried again.
+      const hold = acquire(id, fetchBytes(id));
+      state.holds.set(id, hold);
       hold.pending.then(
         (url) => {
-          if (live) setUrls((all) => (all[id] === url ? all : { ...all, [id]: url }));
+          if (state.holds.get(id) === hold) setUrls((all) => (all[id] === url ? all : { ...all, [id]: url }));
         },
         // A file that cannot be read stays without a URL: an image draws its unavailable box.
         () => undefined,
       );
     }
+  }, [scope, idsKey, fetchBytes]);
+
+  // Every id hold goes when the component does.
+  useEffect(() => {
+    const state = idHolds.current;
     return () => {
-      live = false;
-      holds.forEach(([id, hold]) => release(id, hold));
+      state.holds.forEach((hold, id) => release(id, hold));
+      state.holds.clear();
+      state.scope = '';
     };
-  }, [blobs, idsKey, fetchBytes]);
+  }, []);
 
   // Files `load` fetched on demand, released when the component goes.
   const loaded = useRef(new Map<string, HeldBlob>());
