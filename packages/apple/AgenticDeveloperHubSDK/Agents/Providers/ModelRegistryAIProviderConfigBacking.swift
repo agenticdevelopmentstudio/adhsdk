@@ -175,6 +175,7 @@ public final class ModelRegistryAIProviderConfigBacking: AIProviderConfigBacking
 
     /// Empties the listed fields, the listed secrets and the model of an entry
     /// still in the registry, and drops any values held for one that is not.
+    /// When a stored secret it does not list cannot be read, it clears nothing.
     public func clear(config id: UUID, fields: [AIPluginDescriptor.Field]) {
         pending[id] = nil
         guard entry(id) != nil else { return }
@@ -182,10 +183,16 @@ public final class ModelRegistryAIProviderConfigBacking: AIProviderConfigBacking
         let secretKeys = Set(fields.filter(\.isSecret).map(\.key))
         for field in fields where !field.isSecret { entry.fields[field.key] = nil }
         entry.model = nil
-        let touchesSecrets = !secretKeys.isDisjoint(with: entry.secretFields)
-        let secrets = touchesSecrets
-            ? readableSecrets(of: entry, except: secretKeys, action: "clear the secrets")
-            : nil
+        var secrets: [String: String]?
+        if !secretKeys.isDisjoint(with: entry.secretFields) {
+            // A secret it must keep cannot be read: clearing the others would
+            // delete it, and clearing only the fields would leave the listed
+            // secrets stored behind a cleared form. Nothing is written.
+            guard let kept = readableSecrets(of: entry, except: secretKeys, action: "clear the secrets") else {
+                return reloadAnnouncing(.values(id))
+            }
+            secrets = kept
+        }
         write("clear", id) { try registry.upsert(entry, secrets: secrets) }
         reloadAnnouncing(.values(id))
     }

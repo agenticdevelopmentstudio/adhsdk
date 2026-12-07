@@ -228,6 +228,24 @@ struct RegistryProviderBackingTests {
         #expect(stored.configuration.name == "Shared 2")
     }
 
+    @Test("clear skips the whole write when a secret it must keep cannot be read")
+    func clearWithAnUnreadableKeptSecretChangesNothing() throws {
+        let fixture = try Fixture()
+        defer { fixture.tearDown() }
+        var entry = makeEntry(name: "Locked", model: FakePluginConstants.nativeModel)
+        entry.fields = ["baseURL": "https://example.invalid"]
+        try fixture.registry.upsert(entry, secrets: ["apiKey": "secret-1", "token": "secret-2"])
+        let backing = fixture.backing()
+        fixture.secrets.unreadable = ["token"]
+
+        backing.clear(config: entry.id, fields: [baseURLField, apiKeyField])
+        fixture.secrets.unreadable = []
+        let stored = try #require(try fixture.registry.get(entry.id))
+        #expect(stored.fields == ["baseURL": "https://example.invalid"])
+        #expect(stored.model == FakePluginConstants.nativeModel)
+        #expect(fixture.registry.secretValues(of: stored) == ["apiKey": "secret-1", "token": "secret-2"])
+    }
+
     @Test("listModels asks the registry for the entry's models, nil for an unknown configuration")
     func listsModelsThroughTheRegistry() async throws {
         let fixture = try Fixture()
