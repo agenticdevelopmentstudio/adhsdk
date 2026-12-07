@@ -26,13 +26,14 @@ the idle ladder's 400 ms poll (`useIdleLadder`), the click reaction and the
 waking beat (`arbitration.ts`). The interval loops became self-rescheduling
 `after()` chains.
 
-## The one exception: a blink's reopen
+## A blink's reopen is on the clock too
 
-A blink's 120 ms reopen (`tuning.blinkDurationMs`) stays on `setTimeout`. If a
-host paused GSAP mid-blink, a GSAP-clock reopen would hold the eyes shut for the
-whole pause. It is one call per blink, so it cannot pile up; the next blink's
-wait goes back onto GSAP's clock. The effect cleanup clears both the pending
-`after()` and the reopen timer.
+A blink's 120 ms reopen (`tuning.blinkDurationMs`) also waits on `after()`. A
+browser-timer reopen was tried (`9ba9a0e`) so a pause mid-blink would not hold the
+eyes shut, but the eyelids open by a GSAP tween (`engine.ts`), and a paused clock
+runs no tween: the eyes stayed shut anyway, and each pause queued two tweens.
+While GSAP is paused the avatar's whole frame is still, mid-blink included; it
+picks up on resume. The effect cleanup cancels whichever `after()` is pending.
 
 ## Tests
 
