@@ -149,15 +149,14 @@ struct AgentTriggerTests {
 
     @Test("an agent with no model to run returns failed")
     func testNoModelReturnsFailed() async throws {
+        // A config selector naming no entry: a role nobody holds would fall
+        // back to the enabled entry makeHost adds (model-role-fallback), and a
+        // config selector never falls back (model-config-no-fallback).
         let host = try makeHost(
             script: ScriptedRuntime(),
-            agents: [arrivalAgent(arrival: .before, model: .role("nobody-has-this"))])
+            agents: [arrivalAgent(arrival: .before, model: .config(id: UUID(), model: nil))])
         let outcome = await host.trigger(agentId: "helper", input: input)
-        guard case .failed(let message) = outcome else {
-            Issue.record("Expected failed, got \(outcome)")
-            return
-        }
-        #expect(!message.isEmpty)
+        #expect(outcome == .failed("No model is available: add and enable one in the model registry"))
     }
 
     @Test("an approval a before turn waits on expires at the deadline")
