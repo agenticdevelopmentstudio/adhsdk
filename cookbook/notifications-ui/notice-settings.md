@@ -128,8 +128,8 @@ Not applicable beyond the routed provider's own log of a failed write (`foundati
 
 | Platform | Location | Conformance |
 |----------|----------|-------------|
-| apple | `packages/apple/AgenticDeveloperHubSDK/NotificationsUI/NoticeSettings.swift` | planned |
-| apple | `packages/apple/AgenticDeveloperHubSDK/Notifications/NoticeStackOffset.swift` | planned |
+| apple | `packages/apple/AgenticDeveloperHubSDK/NotificationsUI/NoticeSettings.swift` | confirmed (1.0.0) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/Notifications/NoticeStackOffset.swift` | confirmed (1.0.0) |
 
 ## Design Decisions
 

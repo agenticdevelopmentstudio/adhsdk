@@ -108,8 +108,10 @@ Not applicable.
 
 | Platform | Location | Conformance |
 |----------|----------|-------------|
-| apple | `packages/apple/AgenticDeveloperHubSDK/Notifications/NoticeRoutingRules.swift` | planned |
-| apple | `packages/apple/AgenticDeveloperHubSDK/Notifications/NoticeDisplayOverride.swift` | planned |
+| apple | `packages/apple/AgenticDeveloperHubSDK/Notifications/NoticeRoutingRules.swift` | confirmed (1.0.0) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/Notifications/NoticeDisplayOverride.swift` | confirmed (1.0.0) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/Notifications/Notice.swift` | confirmed (1.0.0) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/Notifications/Notice+Coding.swift` | confirmed (1.0.0) |
 
 ## Design Decisions
 

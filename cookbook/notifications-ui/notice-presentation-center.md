@@ -123,7 +123,7 @@ Not applicable: the commands make no log call.
 
 | Platform | Location | Conformance |
 |----------|----------|-------------|
-| apple | `packages/apple/AgenticDeveloperHubSDK/NotificationsUI/NoticePresentationCenter.swift` | planned |
+| apple | `packages/apple/AgenticDeveloperHubSDK/NotificationsUI/NoticePresentationCenter.swift` | confirmed (1.0.0) |
 
 ## Design Decisions
 

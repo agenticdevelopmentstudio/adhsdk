@@ -28,6 +28,7 @@ The tests are in `AgenticDeveloperHubSDKClaudeAccountsTests` under `Lock/ClaudeC
 | lock-023 | locking-protocol-conformance | Engine built with a recording lock | Engine compiles against `ClaudeCredentialLocking` alone |
 | lock-024 | reentrancy-keyed-by-path, held-paths-task-local | Nested `withLock` on a different path | The inner call takes its own lock |
 | lock-025 | lock-named-for-account-store, lock-reachable-by-every-caller | Inspect the path | The directory is `com.agenticdevelopmentstudio.claude-accounts`, with no `stenographer` in it |
+| lock-026 | reentrancy-ends-with-hold, held-paths-task-local | A `Task {}` spawned inside a locked body asks for the lock after the outer hold has ended, while another process holds it (`testTaskOutlivingTheHoldTakesTheLockForReal`); and a structured child of a live hold asks for it (`testStructuredChildOfALiveHoldIsReentrant`) | The escaped task throws `.timedOut`; the structured child runs its body at once |
 
 Case 1.2.20 is the location of the lock tests (`Lock/ClaudeCredentialLockTests.swift` in adhsdk) and is covered by this table's source.
 

@@ -11,7 +11,7 @@
 **Rationale**: A waiter past its deadline must throw and name the lock, not hang on a process someone stopped in a debugger; this follows the `ClaudeHookInstaller` polling idiom, at 25 ms in place of 50 ms.
 **Approved**: pending
 
-**Decision**: The lock is re-entrant within one task tree through a `@TaskLocal` set of held paths.
+**Decision**: The lock is re-entrant within one task tree, and only while the hold lasts, through a `@TaskLocal` list of holds whose active flag is cleared when the outer hold releases.
 **Rationale**: The engine calls `refresh` from inside `switchTo`; without re-entrancy the inner call waits on its own task and deadlocks. `flock` alone cannot answer this, since the inner open is a second description of the same file.
 **Approved**: pending
 

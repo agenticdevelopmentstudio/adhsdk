@@ -2,11 +2,11 @@
 id: 8c1c71c3-d0c0-45bd-bf70-ad9e383f10e3
 title: "Claude Credential Lock"
 type: ingredient
-version: 1.0.1
+version: 1.1.0
 status: review
 language: en
 created: 2026-12-06
-modified: 2026-12-06
+modified: 2026-12-07
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -78,7 +78,8 @@ The design is `docs/planning/2026-12-06-claude-account-manager-phase-1-design.md
 ### Re-entrancy
 
 - **reentrant-within-task-tree**: A nested `withLock` on the same path, inside the body of an outer `withLock` in the same task tree, MUST run its body directly, so the engine can call `refresh` from inside `switchTo` without deadlocking.
-- **held-paths-task-local**: The held paths MUST be carried as a `@TaskLocal` set of paths, so re-entrancy follows the task tree and does not leak to an unrelated task.
+- **held-paths-task-local**: The held locks MUST be carried as a `@TaskLocal` list of holds, each naming its path and live only from taking the lock to letting it go, so re-entrancy follows the task tree and does not leak to an unrelated task.
+- **reentrancy-ends-with-hold**: A nested `withLock` MUST be re-entrant only while the hold it inherited is still active; a `Task {}` spawned inside a locked body that runs after the outer `withLock` has returned MUST wait for the lock like any other waiter, because unstructured tasks inherit task-locals.
 - **reentrancy-keyed-by-path**: Re-entrancy MUST be decided by the lock path; a nested `withLock` on a different path MUST take its own lock.
 
 ### Engine use
@@ -130,6 +131,7 @@ The tests are in `AgenticDeveloperHubSDKClaudeAccountsTests` under `Lock/ClaudeC
 | lock-023 | locking-protocol-conformance | Engine built with a recording lock | Engine compiles against `ClaudeCredentialLocking` alone |
 | lock-024 | reentrancy-keyed-by-path, held-paths-task-local | Nested `withLock` on a different path | The inner call takes its own lock |
 | lock-025 | lock-named-for-account-store, lock-reachable-by-every-caller | Inspect the path | The directory is `com.agenticdevelopmentstudio.claude-accounts`, with no `stenographer` in it |
+| lock-026 | reentrancy-ends-with-hold, held-paths-task-local | A `Task {}` spawned inside a locked body asks for the lock after the outer hold has ended, while another process holds it (`testTaskOutlivingTheHoldTakesTheLockForReal`); and a structured child of a live hold asks for it (`testStructuredChildOfALiveHoldIsReentrant`) | The escaped task throws `.timedOut`; the structured child runs its body at once |
 
 Case 1.2.20 is the location of the lock tests (`Lock/ClaudeCredentialLockTests.swift` in adhsdk) and is covered by this table's source.
 
@@ -138,7 +140,7 @@ Case 1.2.20 is the location of the lock tests (`Lock/ClaudeCredentialLockTests.s
 - **Null and empty input**: There is no nullable input; `timeout` is a duration and the body is required. A timeout of zero gives one `LOCK_NB` attempt, then the deadline has passed; the waiter throws `.timedOut` if the lock is held. This follows from the polling rule; the design names no test for it. The behavior SHOULD be kept.
 - **Boundary values**: The poll interval is 25 ms, so a waiter may notice a release up to 25 ms late, and the deadline is checked between polls. The engine's default timeout is 30 seconds. A MUST: a waiter past its deadline throws and never runs its body.
 - **Concurrent access**: Many waiters in one process or many processes serialize on the kernel's `flock`; there is no queue and no fairness rule, each waiter polls on its own. A MUST: two holders never run bodies at once. Waiters in a task tree that already holds the path are the exception under re-entrancy.
-- **Re-entrancy across tasks**: A task spawned outside the holder's task tree does not see the held-paths set and MUST wait for the lock like any other waiter.
+- **Re-entrancy across tasks**: A task spawned outside the holder's task tree does not see the inherited holds and MUST wait for the lock like any other waiter.
 - **Missing directory**: The directory is created with intermediates before the open. MUST.
 - **Unopenable file**: A lock file that cannot be opened (permission, read-only volume, a directory in place of the file) throws `.unavailable` with the `strerror` text and the path. MUST. The design names no error for a directory that cannot be created; the Core idiom in `ClaudeHookInstaller` lets the `FileManager` error propagate.
 - **Throwing body**: The error propagates to the caller after the lock is released. MUST.
@@ -207,7 +209,7 @@ Not applicable: the design names no log call for the lock; failures surface as t
 
 | Platform | Location | Conformance |
 |----------|----------|-------------|
-| apple | `packages/apple/AgenticDeveloperHubSDK/ClaudeAccounts/ClaudeCredentialLock.swift` | confirmed (1.0.1) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/ClaudeAccounts/ClaudeCredentialLock.swift` | confirmed (1.1.0) |
 
 ## Design Decisions
 
@@ -223,7 +225,7 @@ Not applicable: the design names no log call for the lock; failures surface as t
 **Rationale**: A waiter past its deadline must throw and name the lock, not hang on a process someone stopped in a debugger; this follows the `ClaudeHookInstaller` polling idiom, at 25 ms in place of 50 ms.
 **Approved**: pending
 
-**Decision**: The lock is re-entrant within one task tree through a `@TaskLocal` set of held paths.
+**Decision**: The lock is re-entrant within one task tree, and only while the hold lasts, through a `@TaskLocal` list of holds whose active flag is cleared when the outer hold releases.
 **Rationale**: The engine calls `refresh` from inside `switchTo`; without re-entrancy the inner call waits on its own task and deadlocks. `flock` alone cannot answer this, since the inner open is a second description of the same file.
 **Approved**: pending
 
@@ -260,5 +262,6 @@ The lock does one thing, mutual exclusion on one file, and holds no account logi
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.1.0 | 2026-12-07 | Mike Fullerton | Re-entrancy ends with the hold: a task-local list of live holds replaces the set of paths, so a Task {} that outlives the hold takes the lock (review finding f7). |
 | 1.0.1 | 2026-12-06 | Mike Fullerton | Code exists: implementation claimed at ClaudeAccounts/ClaudeCredentialLock.swift; prose no longer says planned |
 | 1.0.0 | 2026-12-06 | Mike Fullerton | Initial creation, written from the phase 1 design before the code exists |

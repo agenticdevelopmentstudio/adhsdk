@@ -13342,9 +13342,9 @@
       "implementations": [
         {
           "conformance": {
-            "hash": "sha256:59ea5f62588bc2f0cea72e60ac09b7370636bf7db14f3ac2e73af7b1fa190191",
+            "hash": "sha256:54ff7b033835d5cf038832f395235e39f5991086549fc94cf8f4797091fe09bd",
             "state": "confirmed",
-            "version": "1.0.1"
+            "version": "1.1.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/ClaudeAccounts/ClaudeCredentialLock.swift",
           "platform": "apple"

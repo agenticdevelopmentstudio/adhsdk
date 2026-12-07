@@ -347,7 +347,7 @@ Not applicable: the library makes no logging call; its only output is the two `C
 
 | Platform | Location | Conformance |
 |----------|----------|-------------|
-| apple | `packages/apple/AgenticDeveloperHubSDK/ClaudeAccountsCLI/` | confirmed (1.1.0) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/ClaudeAccountsCLI/` | confirmed (2.0.0) |
 
 ## Design Decisions
 

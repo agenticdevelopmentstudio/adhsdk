@@ -38,7 +38,8 @@
 ### Re-entrancy
 
 - **reentrant-within-task-tree**: A nested `withLock` on the same path, inside the body of an outer `withLock` in the same task tree, MUST run its body directly, so the engine can call `refresh` from inside `switchTo` without deadlocking.
-- **held-paths-task-local**: The held paths MUST be carried as a `@TaskLocal` set of paths, so re-entrancy follows the task tree and does not leak to an unrelated task.
+- **held-paths-task-local**: The held locks MUST be carried as a `@TaskLocal` list of holds, each naming its path and live only from taking the lock to letting it go, so re-entrancy follows the task tree and does not leak to an unrelated task.
+- **reentrancy-ends-with-hold**: A nested `withLock` MUST be re-entrant only while the hold it inherited is still active; a `Task {}` spawned inside a locked body that runs after the outer `withLock` has returned MUST wait for the lock like any other waiter, because unstructured tasks inherit task-locals.
 - **reentrancy-keyed-by-path**: Re-entrancy MUST be decided by the lock path; a nested `withLock` on a different path MUST take its own lock.
 
 ### Engine use
