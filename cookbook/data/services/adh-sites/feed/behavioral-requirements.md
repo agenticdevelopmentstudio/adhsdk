@@ -59,7 +59,7 @@
 - **data-event-beats-read-in-flight**: A key the stream set or deleted while a data read was in flight MUST keep the stream's value or absence when the read lands; the record of touched keys MUST be cleared when no data read is in flight.
 - **log-event-merges**: A `log` event MUST merge its lines into the named stream; an event whose payload does not parse, has no string `stream` or has no array `lines` MUST be ignored.
 - **log-merge**: `mergeSiteLogLines` MUST drop any seq already held (and any repeated within the batch), return lines in seq order, keep only the newest `SITE_FEED_MAX_LINES` (1000), and return the `logs` object it was given when nothing is new and the stream is already held; when nothing is new and the stream is not held it MUST add the stream with an empty list.
-- **file-event-refetches**: A `file` event MUST refetch the file list, because a file's URL is presigned and the event cannot carry it.
+- **file-event-refetches**: A `file` event MUST refetch the file list, because the event does not carry the file's record.
 - **site-event**: A `site` event whose revision equals the held revision but whose `state` differs MUST update the held site's `state` in place; one whose revision differs, or that arrives while no site is held, MUST refetch the site; an event that does not parse MUST be ignored.
 - **resync-reads**: A `resync` event MUST refetch the data and every log tail (the newest 500 lines of each listed stream), and the file list while no read of it has answered (the first load's failed).
 - **gone-on-closing-event**: A `deleted` or `unavailable` event MUST set `status` to `gone`, stop the file refresh timer and cancel any pending retry; the feed MUST ignore every later stream event and read.
@@ -69,6 +69,6 @@
 ### Polling and file refresh
 
 - **poll-reads**: With no live stream, each poll MUST refetch the site and the data, read each held stream after its last held seq (and a listed stream with no held lines from its newest 500), and MUST NOT read the file list (the file timer does) once a read of it has answered; while none has (the first load's failed), each poll MUST read it, since on a feed with no stream nothing else would.
-- **file-refresh-interval**: While `files` is non-empty the feed MUST refetch the file list every `SITE_FEED_FILE_REFRESH_MS` (10 minutes), inside the 15 minutes a presigned URL lives; it MUST stop the timer when a read finds no files, when the feed is gone and when it closes, and MUST NOT start a second timer while one runs.
+- **file-refresh-interval**: While `files` is non-empty the feed MUST refetch the file list every `SITE_FEED_FILE_REFRESH_MS` (10 minutes), so a file someone else added, replaced or deleted shows without a stream (a file's content address does not expire); it MUST stop the timer when a read finds no files, when the feed is gone and when it closes, and MUST NOT start a second timer while one runs.
 - **file-read-after-close-dropped**: A file list that lands after the feed has closed MUST NOT change the state or start the timer.
 

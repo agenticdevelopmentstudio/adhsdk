@@ -12,7 +12,7 @@
   **Approved**: pending
 
 - **Decision**: A site's files read refetches every 10 minutes and on every window focus (`'always'`).
-  **Rationale**: Each listed file carries a presigned GET that lives 15 minutes; without a re-read, an open card's thumbnails and links would answer 403 once it lapsed, and the toolkit client's 5-minute `staleTime` with a focused tab would never re-read. Ten minutes leaves room for a slow fetch before the old URLs expire.
+  **Rationale**: A file's content address does not expire, so the re-read is not about URLs: it is what shows a file another client (the CLI, an agent, a second tab) uploaded, replaced or deleted while the list was open. The toolkit client's 5-minute `staleTime` with a focused tab would never re-read on its own.
   **Approved**: pending
 
 - **Decision**: The bodiless deletes go through `authedRequest`, not `authedJson`.
@@ -43,20 +43,12 @@
   **Rationale**: The handle belongs to the ecosystem, not to a site: one write moves every site's address, and the same invalidation as every other write refreshes each list and site that carries it.
   **Approved**: pending
 
-- **Decision**: A file upload goes straight from the browser to storage through a presigned PUT, between a start call and a complete call.
-  **Rationale**: The bytes never pass through the API, so its body limits and memory never see them. The start call lets the backend refuse the name, size and quota before any byte moves, and the complete call is where it confirms the object.
+- **Decision**: A file upload is one PUT of the bytes through the hub to the backend (adh-sites-storage phase 7), which writes them to storage and answers the stored file.
+  **Rationale**: The browser never talks to the storage origin, so storage needs no CORS rule and no presigned URL leaves the backend, and one request replaces the start, PUT and complete. The cost is that the bytes pass through the hub's proxy and the backend, so each must accept a body as large as the file size cap.
   **Approved**: pending
 
-- **Decision**: A failed or aborted PUT deletes its pending file and rethrows the PUT's error, even when that delete fails.
-  **Rationale**: The caller needs the reason the upload failed, not the reason the tidy-up failed; a pending file left behind is the backend's to sweep.
-  **Approved**: pending
-
-- **Decision**: A complete call refused with an HTTP status deletes the pending file; one that fails with no status deletes nothing.
-  **Rationale**: A pending file counts against the site's file limit until the backend reaps it after 24 hours, so a refused complete should not leave one. A network failure leaves the outcome unknown: the backend may have completed the file and replaced an older one at that path, so a delete could lose both, while the reaper clears a file that really is still pending.
-  **Approved**: pending
-
-- **Decision**: `putPresigned` lives at the root of `@adh-sdk/data`, and this Sites ingredient specifies it.
-  **Rationale**: It is generic, so the root is the lowest tier that can hold it; the site upload is its only caller so far, so its behavior is written down here until a second caller earns it a recipe of its own.
+- **Decision**: A failed, refused or aborted upload sends no clean-up request; the error is rethrown as it came.
+  **Rationale**: The server sees the request fail and discards the pending file and its object itself, so the client has nothing to tidy and no second request that could fail.
   **Approved**: pending
 
 - **Decision**: Signed out, the owner list reads the backend's anonymous twin through `publicJson`, and the hook keys the list by whether the reader is signed in.

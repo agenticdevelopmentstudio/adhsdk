@@ -39,8 +39,8 @@
   **Rationale**: The read began before the event, so its answer for that key is older than the event's.
   **Approved**: pending
 
-- **Decision**: File URLs are refetched every 10 minutes while files exist.
-  **Rationale**: A file's URL is presigned for 15 minutes and the `file` event cannot carry a URL; 10 minutes leaves room for a slow read before the old URLs lapse.
+- **Decision**: The file list is refetched every 10 minutes while files exist.
+  **Rationale**: A file's bytes are read by `id` from a content address that does not expire, so nothing lapses; without a stream (poll mode) this read is the only thing that picks up a file someone else added or replaced.
   **Approved**: pending
 
 - **Decision**: Refetches that fail other than by 404 are dropped and left to the next event or poll.
