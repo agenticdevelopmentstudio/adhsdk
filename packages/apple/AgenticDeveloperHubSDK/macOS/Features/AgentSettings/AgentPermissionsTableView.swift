@@ -161,6 +161,11 @@ public final class AgentPermissionsTableView: NSView {
         text.alignment = .leading
         text.spacing = 2
         text.setContentHuggingPriority(.defaultLow, for: .horizontal)
+        // The tool names fill the column, so their width comes from the row and
+        // never from their own wrapped text: `layout()` feeds that width back as
+        // `preferredMaxLayoutWidth`, and a label sized by its own text would
+        // shrink on every pass until AppKit gave up on the window.
+        toolNames.widthAnchor.constraint(equalTo: text.widthAnchor).isActive = true
         let cells = sets.map { set in
             makePopUp(
                 group: group, set: set, cell: group.cell(toolDefaults: defaults, permissions: permissions[set.id]))
@@ -275,8 +280,10 @@ public final class AgentPermissionsTableView: NSView {
     public override func layout() {
         super.layout()
         var changed = false
-        for label in toolLabels where label.preferredMaxLayoutWidth != label.frame.width {
-            label.preferredMaxLayoutWidth = label.frame.width
+        for label in toolLabels {
+            let width = label.frame.width.rounded(.down)
+            guard width > 0, abs(label.preferredMaxLayoutWidth - width) >= 1 else { continue }
+            label.preferredMaxLayoutWidth = width
             changed = true
         }
         if changed { super.layout() }

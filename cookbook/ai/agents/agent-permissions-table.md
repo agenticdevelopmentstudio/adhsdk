@@ -2,7 +2,7 @@
 id: c375f3e3-aa14-49d3-a325-8b00eab62713
 title: "Agent Permissions Table"
 type: ingredient
-version: 1.0.1
+version: 1.0.2
 status: draft
 language: en
 created: 2026-12-06
@@ -68,6 +68,7 @@ The permission model it edits (`auto`, `ask`, `never`, overrides, defaults, the 
 ### Rows
 
 - **row-title**: A group row MUST show its title, then its tool names joined with `, ` in the secondary text color, wrapping rather than truncating.
+- **row-wrap-width**: The tool names MUST take their wrapping width from the row's column, never from their own text, so the table's layout settles in one pass at any width.
 - **row-order**: Rows MUST follow the group order, then `Other`.
 - **column-heading**: The first column heading MUST be `What it may do`, followed by the set titles in order.
 - **no-selection**: Rows MUST NOT be selectable.
@@ -217,5 +218,6 @@ Every vector has a test. Every string the view draws comes from `AgentPermission
 ## Change History
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.0.2 | 2026-12-06 | Claude Opus 5.5 | row-wrap-width: the tool names fill their column; a label sized by its own text looped layout until AppKit raised (seen live in Rooster's Agent panel) |
 | 1.0.1 | 2026-12-06 | Claude Opus 5.5 | Implemented in AgentPermissionsTableView.swift and AgentPermissionGroup.swift; every vector has a test; compliance updated |
 | 1.0.0 | 2026-12-06 | Claude Sonnet 5.5 | Initial creation from the Phase 4 design (section 3); code planned, not yet written |
