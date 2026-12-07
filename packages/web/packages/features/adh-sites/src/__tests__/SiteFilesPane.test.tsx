@@ -227,26 +227,60 @@ describe("SiteFilesPane", () => {
     await waitFor(() => expect(writeText).toHaveBeenCalledWith("/files/run-diagram.png"));
   });
 
-  it("opens an active public site's file at its public address in a new tab (7.2.6)", () => {
+  /** Records each `<a download>` click as "<download> <href>", without navigating. */
+  function spyDownloads(): string[] {
+    const clicked: string[] = [];
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) {
+      clicked.push(`${this.download} ${this.getAttribute("href")}`);
+    });
+    return clicked;
+  }
+
+  it("opens an active public site's inline-safe file at its public address in a new tab (7.2.6)", () => {
     hooks.site.current = managed({ visibility: "public" });
     const open = vi.spyOn(window, "open").mockReturnValue(null);
     renderPane();
-    select("narratives-brief.pdf");
+    select("run-diagram.png");
     fireEvent.click(button("Open"));
-    expect(open).toHaveBeenCalledWith(PUBLIC("f2"), "_blank", "noopener");
+    expect(open).toHaveBeenCalledWith(PUBLIC("f1"), "_blank", "noopener");
     expect(hooks.fetchContent).not.toHaveBeenCalled();
   });
 
-  it("opens any other site's file in a tab opened on the click, then sent to its blob URL", async () => {
+  it("downloads an active public site's file that is not inline-safe, opening no tab", () => {
+    hooks.site.current = managed({ visibility: "public" });
+    const open = vi.spyOn(window, "open").mockReturnValue(null);
+    const downloads = spyDownloads();
+    renderPane();
+    select("narratives-brief.pdf");
+    fireEvent.click(button("Open"));
+    expect(open).not.toHaveBeenCalled();
+    expect(downloads).toEqual([`narratives-brief.pdf ${PUBLIC("f2")}`]);
+    expect(hooks.fetchContent).not.toHaveBeenCalled();
+  });
+
+  it("opens any other site's inline-safe file in a tab opened on the click, then sent to its blob URL", async () => {
     const tab = { opener: {} as unknown, closed: false, location: { href: "" }, close: vi.fn() };
     const open = vi.spyOn(window, "open").mockReturnValue(tab as unknown as Window);
     renderPane();
     await waitFor(() => expect(hooks.fetchContent).toHaveBeenCalledTimes(1)); // the thumbnail
-    select("narratives-brief.pdf");
+    select("run-diagram.png");
     fireEvent.click(button("Open"));
     expect(open).toHaveBeenCalledWith("", "_blank");
     expect(tab.opener).toBeNull();
-    await waitFor(() => expect(tab.location.href).toBe("blob:hub/2"));
+    // The thumbnail's blob is shared, so Open fetches nothing more.
+    await waitFor(() => expect(tab.location.href).toBe("blob:hub/1"));
+    expect(hooks.fetchContent).toHaveBeenCalledTimes(1);
+  });
+
+  it("downloads any other site's file that is not inline-safe once its blob loads, opening no blank tab", async () => {
+    const open = vi.spyOn(window, "open").mockReturnValue(null);
+    const downloads = spyDownloads();
+    renderPane();
+    await waitFor(() => expect(hooks.fetchContent).toHaveBeenCalledTimes(1)); // the thumbnail
+    select("narratives-brief.pdf");
+    fireEvent.click(button("Open"));
+    await waitFor(() => expect(downloads).toEqual(["narratives-brief.pdf blob:hub/2"]));
+    expect(open).not.toHaveBeenCalled();
     expect(hooks.fetchContent.mock.calls[1]![1]).toBe("f2");
   });
 

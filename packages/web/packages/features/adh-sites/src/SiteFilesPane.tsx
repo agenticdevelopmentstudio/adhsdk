@@ -15,6 +15,7 @@ import { useEffect, useMemo, useRef, useState, type DragEvent } from "react";
 import { Copy, ExternalLink, FileText, Trash2, Upload } from "lucide-react";
 import { isNotFound } from "@adh-sdk/data";
 import {
+  isInlineSiteFileType,
   siteRefusalCode,
   useAdhSiteMutations,
   useManagedSite,
@@ -175,11 +176,25 @@ function SiteFilesTopic({ site }: { site: AdhManagedSite }) {
     fileUrls[file.id] ?? (fileBase !== null ? siteFileContentUrl(fileBase, file.id) : undefined);
 
   /**
-   * Open a file in a new tab. On a public site that is its address. Otherwise the tab opens now,
+   * Open a file. A type that may not be shown inline (`isInlineSiteFileType`: HTML, SVG, PDF and
+   * every type off the backend's allowlist) is downloaded, with no tab: the backend sends it as an
+   * attachment and its blob is `application/octet-stream`, so a tab would stay blank. A type that
+   * may be shown opens in a new tab: on a public site at its address; otherwise the tab opens now,
    * inside the click (a tab opened after the fetch is a popup the browser blocks), and is sent to
    * the blob URL once it loads; a blocked tab saves the file instead.
    */
   function openFile(file: AdhSiteFile) {
+    if (!isInlineSiteFileType(file.contentType)) {
+      if (fileBase !== null) {
+        saveSiteFile(siteFileContentUrl(fileBase, file.id), fileName(file));
+        return;
+      }
+      load(file.id).then(
+        (url) => saveSiteFile(url, fileName(file)),
+        (err: unknown) => console.error(`Couldn't download ${file.path}`, err),
+      );
+      return;
+    }
     if (fileBase !== null) {
       window.open(siteFileContentUrl(fileBase, file.id), "_blank", "noopener");
       return;
