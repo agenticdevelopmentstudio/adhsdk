@@ -76,6 +76,10 @@ public struct TopicListSection: Sendable {
 @MainActor
 open class TopicListViewController: NSViewController {
 
+    /// The outline's accessibility identifier, the same on every topic list;
+    /// its rows are `topic-list.item.<slug>` on their labels.
+    public static let outlineAccessibilityIdentifier = "topic-list"
+
     /// Fired when the user changes the selection. Nil when nothing is selected.
     public var onSelect: (((any TopicListItemProtocol)?) -> Void)?
 
@@ -166,6 +170,10 @@ open class TopicListViewController: NSViewController {
         outlineView.addTableColumn(column)
         outlineView.outlineTableColumn = column
         outlineView.headerView = nil
+        // The outline itself, as well as each row's label below: a list nothing
+        // names is a gap in every accessibility coverage walk, and every topic
+        // list is the same kind of control wherever it is placed.
+        outlineView.accessibilityID(Self.outlineAccessibilityIdentifier)
         // Use .automatic (not .sourceList) so no internal NSVisualEffectView
         // forces a dark sidebar material regardless of NSApp.appearance.
         outlineView.style = .automatic

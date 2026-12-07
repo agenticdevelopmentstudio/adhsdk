@@ -234,6 +234,8 @@ extension ComposableSettings {
         private lazy var searchField: ThemedSearchField = {
             let field = ThemedSearchField(placeholder: "Search")
             field.translatesAutoresizingMaskIntoConstraints = false
+            // One per settings window, so UI tests and `dev.py ax` find it by name.
+            field.accessibilityID(SplitViewController.searchFieldAccessibilityIdentifier)
             // Filter as the user types rather than on Return: the list is short
             // enough that the narrowing *is* the feedback.
             field.sendsWholeSearchString = false
@@ -648,6 +650,10 @@ extension ComposableSettings {
             show(nil)
             notifyNavigationChange()
         }
+
+        /// The sidebar search field's accessibility identifier, in every app's
+        /// settings window.
+        public static let searchFieldAccessibilityIdentifier = "settings.search"
 
         /// The accessibility identifier a shown panel's view gets when it set none:
         /// `settings.panel.<slug of its title>`.

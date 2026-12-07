@@ -43,6 +43,15 @@ final class TopicListViewControllerTests: XCTestCase {
             "width must be driven by the widest row regardless of its position")
     }
 
+    /// Every topic list's outline is `topic-list`, so a coverage walk finds the
+    /// list itself and not only its rows' labels.
+    func testTheOutlineIsIdentifiedAsTopicList() throws {
+        let controller = makeLoaded()
+        let outline = try XCTUnwrap(findOutline(in: controller.view))
+        XCTAssertEqual(TopicListViewController.outlineAccessibilityIdentifier, "topic-list")
+        XCTAssertEqual(outline.accessibilityIdentifier(), "topic-list")
+    }
+
     func testPreferredWidthIsPositiveWhenEmpty() {
         let controller = makeLoaded()
         controller.setItems([])

@@ -28,6 +28,10 @@ extension ComposableSettings {
     @MainActor
     open class SettingsWindow: WindowController<SplitViewController>, NSToolbarDelegate {
 
+        /// The toolbar's `‹ ›` control's accessibility identifier, in every
+        /// app's settings window.
+        public static let navigationAccessibilityIdentifier = "settings.navigation"
+
         /// A settings window identified by `windowID` — the key its saved window state and its registry lookup use.
         /// `split` is the topic split it shows; a subclass passes its own to change how the sidebar is kept.
         public init(windowID: String = "settings", split: SplitViewController = SplitViewController()) {
@@ -108,6 +112,9 @@ extension ComposableSettings {
         /// one meaning — where in the trail you are.
         private lazy var navigationControl: BackForwardControl = {
             let control = BackForwardControl()
+            // Its segments are labelled Back and Forward by the control; the
+            // identifier is what a test addresses them through.
+            control.accessibilityID(SettingsWindow.navigationAccessibilityIdentifier)
             control.onBack = { [weak self] in self?.viewController?.goBack() }
             control.onForward = { [weak self] in self?.viewController?.goForward() }
             return control
