@@ -1028,6 +1028,26 @@ describe("paused clock", () => {
     advance(1); // 400 before the pause + 600 after it
     expect(result.current!.id).toBe(first + 1);
   });
+
+  it("avatar-behavior-066 a blink under way when the clock pauses reopens only after resume, on what was left", () => {
+    randomIs(0);
+    const tuning: Tuning = { ...DEFAULT_TUNING, minBlinkMs: 100, maxBlinkMs: 200, blinkDurationMs: 50 };
+    const { result } = renderHook(() => useBlink(true, tuning));
+    advance(110); // shut at t=100, 10ms into the blink
+    expect(result.current).toBe(true);
+    act(() => {
+      g.gsap.globalTimeline.pause();
+    });
+    advance(60 * 60 * 1000);
+    expect(result.current).toBe(true);
+    act(() => {
+      g.gsap.globalTimeline.resume();
+    });
+    advance(39);
+    expect(result.current).toBe(true);
+    advance(1); // 10ms before the pause + 40ms after it
+    expect(result.current).toBe(false);
+  });
 });
 
 // ── pose application ────────────────────────────────────────────────────────
