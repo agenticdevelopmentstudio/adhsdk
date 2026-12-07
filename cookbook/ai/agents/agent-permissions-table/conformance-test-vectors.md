@@ -1,4 +1,4 @@
-The source does not exist yet; vectors are derived from the design (section 3) and mockup 2. Logic vectors test `AgentPermissionGroup` directly; the rest drive the view.
+Vectors are derived from the design (section 3) and mockup 2. Logic vectors test `AgentPermissionGroup` directly; the rest drive the view. Each is a test in `AgentPermissionGroupTests.swift`, named by its number.
 
 | ID | Requirements | Input | Expected |
 |----|-------------|-------|----------|

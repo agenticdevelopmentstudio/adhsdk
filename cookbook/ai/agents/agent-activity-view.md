@@ -2,7 +2,7 @@
 id: 8306b958-44f1-45b9-858d-757bd1d4ed32
 title: "Agent Activity View"
 type: ingredient
-version: 1.0.0
+version: 1.0.1
 status: draft
 language: en
 created: 2026-12-06
@@ -36,7 +36,7 @@ The Agent Activity view is a window's worth of content that lists every change m
 
 It is an `NSViewController`, `AgentActivityViewController`, created with `init(client: AgentClient, labels: AgentActivityLabels)`. It loads the whole log with the client, stays live from the client's activity feed, and runs Undo through the client, so a host supplies no data and no actions. The labels turn a caller name or a trigger kind into display text. The row logic (the filter, the search and the second line) is a pure `AgentActivityRowModel`, so it is tested without a window.
 
-The log it shows is specified by [Activity Log](cookbook:32d23acb-d6c7-4fd6-80bd-e826c6c31f19), the routes by [Agent Handlers](cookbook:f9f7ae23-0da9-41fb-a065-968a028d059e), the client by [Agent Client](cookbook:2d091eee-b20e-458f-b889-ed958406a9cc), and its undo refusal texts are the chat window's own. The source is Swift/AppKit in `AgenticDeveloperHubSDK`, `macOS/Features/AgentActivity/` (`AgentActivityViewController.swift`, `AgentActivityLabels.swift`, `AgentActivityRowModel.swift`); the view is written before the code (recipes first) and the files do not exist yet.
+The log it shows is specified by [Activity Log](cookbook:32d23acb-d6c7-4fd6-80bd-e826c6c31f19), the routes by [Agent Handlers](cookbook:f9f7ae23-0da9-41fb-a065-968a028d059e), the client by [Agent Client](cookbook:2d091eee-b20e-458f-b889-ed958406a9cc), and its undo refusal texts are the chat window's own. The source is Swift/AppKit in `AgenticDeveloperHubSDK`, `macOS/Features/AgentActivity/` (`AgentActivityViewController.swift`, `AgentActivityLabels.swift`, `AgentActivityRowModel.swift`). The tests are `Tests/AgenticDeveloperHubSDKMacOSTests/AgentActivity/AgentActivityRowModelTests.swift` (the row model and the held entries) and `AgentActivityViewControllerTests.swift` (the controller over a scripted transport), each named by its vector number.
 ## Behavioral Requirements
 ### Construction and loading
 
@@ -132,7 +132,7 @@ The log it shows is specified by [Activity Log](cookbook:32d23acb-d6c7-4fd6-80bd
 - **Color dependence**: the state is carried by text (`Undo`, `Undone`, `—`, the refusal wording), not by color.
 - **Identifiers**: `agent-activity.filter`, `agent-activity.search`, `agent-activity.table`, and `agent-activity.undo` on each Undo button.
 ## Conformance Test Vectors
-The source does not exist yet; vectors are derived from the design (section 5) and mockup 4 and test `AgentActivityRowModel` and the controller over a scripted transport. Dates are in a fixed calendar and time zone.
+Vectors are derived from the design (section 5) and mockup 4 and test `AgentActivityRowModel` and the controller over a scripted transport. Dates are in a fixed calendar and time zone. Each is a test named by its number: 002–014, 017, 018 and 020 in `AgentActivityRowModelTests.swift`, 001, 015–019 and 021 in `AgentActivityViewControllerTests.swift`.
 
 | ID | Requirements | Input | Expected |
 |----|-------------|-------|----------|
@@ -234,9 +234,11 @@ Not applicable: the view performs no logging.
 
 | Platform | Location | Conformance |
 |----------|----------|-------------|
-| macos | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/AgentActivity/AgentActivityViewController.swift` | planned |
-| macos | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/AgentActivity/AgentActivityLabels.swift` | planned |
-| macos | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/AgentActivity/AgentActivityRowModel.swift` | planned |
+| macos | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/AgentActivity/AgentActivityViewController.swift` | unverified |
+| macos | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/AgentActivity/AgentActivityLabels.swift` | unverified |
+| macos | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/AgentActivity/AgentActivityRowModel.swift` | unverified |
+| macos | `packages/apple/AgenticDeveloperHubSDK/Tests/AgenticDeveloperHubSDKMacOSTests/AgentActivity/AgentActivityRowModelTests.swift` | unverified |
+| macos | `packages/apple/AgenticDeveloperHubSDK/Tests/AgenticDeveloperHubSDKMacOSTests/AgentActivity/AgentActivityViewControllerTests.swift` | unverified |
 
 ## Design Decisions
 **Decision**: The filter and the search run on the client over the entries held.
@@ -266,7 +268,7 @@ Not applicable: the view performs no logging.
 | Check | Status | Category |
 |-------|--------|----------|
 | [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | failed | Best Practices |
+| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | passed | Best Practices |
 | [adc.check.accessibility.screen-reader-support](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0720ed85-3747-546a-b2ed-6a909f44dd43) | partial | Accessibility |
 | [adc.check.accessibility.keyboard-navigable](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/56755f54-b31f-59aa-a77d-eeb0cd87731a) | partial | Accessibility |
 | [adc.check.accessibility.contrast-ratio](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/a344a531-d87a-5c07-9e1d-747f8105bafa) | partial | Accessibility |
@@ -276,8 +278,9 @@ Not applicable: the view performs no logging.
 | [adc.check.internationalization.unicode-support](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/d255b8aa-7379-52ef-b4e8-b08386ba6aac) | passed | Internationalization |
 | [adc.check.internationalization.text-expansion-tolerance](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8007859b-a974-5b8a-88f7-162624b0c056) | partial | Internationalization |
 
-The code does not exist yet, so these statuses record what the design commits to. `unit-test-coverage` is failed until the row-model and controller tests are written. Accessibility is partial because the table is built from standard controls but the identifiers and announcements are written before they are verified. Dynamic type is partial because the table follows the system text size, not a Dynamic Type scale.
+Every vector has a test. Accessibility stays partial: the toolbar, table and Undo buttons carry identifiers and labels, and a refusal is announced, but VoiceOver and the key-view loop have not been checked on screen. Strings stay partial: every string the view draws is in one place (`AgentActivityText`, plus the host's `AgentActivityLabels`) but is not yet passed through `NSLocalizedString`. Dynamic type is partial because the table follows the system text size, not a Dynamic Type scale.
 ## Change History
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.0.1 | 2026-12-06 | Claude Opus 5.5 | Implemented in AgentActivityViewController.swift, AgentActivityLabels.swift and AgentActivityRowModel.swift; every vector has a test; compliance updated |
 | 1.0.0 | 2026-12-06 | Claude Sonnet 5.5 | Initial creation from the Phase 4 design (section 5.2); code planned, not yet written |
