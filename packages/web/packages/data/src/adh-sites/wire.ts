@@ -120,8 +120,7 @@ export interface AdhSiteLogLinesResponse {
 /**
  * One site file. Its bytes are read by `id` from the hub's content route,
  * `…/<site>/files/<id>/content` (the owner's, the signed-in visitor's or the public one); a file
- * replaced at the same path gets a new `id`. The backend still sends a presigned `url` until
- * adh-sites-storage phase 8 removes it; nothing reads it, so it is not typed.
+ * replaced at the same path gets a new `id`. No Sites response carries a storage link.
  */
 export interface AdhSiteFile {
   id: string
