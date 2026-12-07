@@ -475,6 +475,26 @@ struct LLMProvidersRegistryTests {
         #expect(panel.selectedPanel?.descriptor.title == "B")
     }
 
+    @Test("A rename keeps the renamed entry's row highlighted when the Roles row heads the list")
+    func renameKeepsRowWithRolesRow() {
+        let first = entry("A")
+        let second = entry("B")
+        reset([first.configuration, second.configuration])
+        defer { reset() }
+        let (registryModel, _) = model(FakeRegistry([first, second]))
+        let panel = AIPanelViewController(pluginManager: pluginManager(), registryModel: registryModel)
+        panel.loadViewIfNeeded()
+        panel.listViewController.loadViewIfNeeded()
+        #expect(panel.selectConfiguration(id: second.id))
+        panel.viewModel.selectedId = second.id
+        #expect(panel.listViewController.selectedItem?.id == "2")
+
+        panel.viewModel.rename(second.id, to: "B renamed")
+
+        // Row 0 is Roles, row 1 is A, row 2 is the renamed B.
+        #expect(panel.listViewController.selectedItem?.id == "2")
+    }
+
     // MARK: - 022
 
     @Test("022: an empty registry shows the empty state; Add Model… runs the add flow")
