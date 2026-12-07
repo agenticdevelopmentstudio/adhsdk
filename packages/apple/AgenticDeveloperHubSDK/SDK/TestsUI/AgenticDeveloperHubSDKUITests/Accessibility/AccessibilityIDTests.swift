@@ -153,6 +153,18 @@ struct AccessibilityIDTests {
         #expect(cell?.searchButtonCell?.accessibilityIdentifier() == "settings.search.search")
         #expect(cell?.cancelButtonCell?.accessibilityIdentifier() == "settings.search.clear")
         #expect(cell?.cancelButtonCell?.accessibilityLabel() == "Clear")
+
+        field.setAccessibilityIdentifier(nil)
+        #expect(cell?.searchButtonCell?.accessibilityIdentifier() ?? "" == "")
+        #expect(cell?.cancelButtonCell?.accessibilityIdentifier() ?? "" == "")
+    }
+
+    @Test("an untagged search field's buttons are labelled but carry no identifier")
+    func untaggedSearchFieldButtonsAreLabelled() {
+        let cell = ThemedSearchField().cell as? NSSearchFieldCell
+        #expect(cell?.searchButtonCell?.accessibilityLabel() == "Search")
+        #expect(cell?.cancelButtonCell?.accessibilityLabel() == "Clear")
+        #expect(cell?.searchButtonCell?.accessibilityIdentifier() ?? "" == "")
     }
 
     @Test("a segment's frame ends where the next segment's begins")
