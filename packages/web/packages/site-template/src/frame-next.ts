@@ -65,7 +65,16 @@ export interface FrameNextSite {
   buildIdentity?: boolean
   /** Next's client router cache lifetimes, in seconds: `experimental.staleTimes`. */
   staleTimes?: { dynamic?: number; static?: number }
+  /**
+   * The largest request body Next's proxy buffers whole, `experimental.proxyClientMaxBodySize`:
+   * bytes, or a size such as `'100mb'`. Next's default is 10 MB, and a larger body reaches the
+   * route cut short.
+   */
+  proxyClientMaxBodySize?: FrameSizeLimit
 }
+
+/** A size as Next takes one: bytes, or a number with a unit such as `'100mb'` (Next's `SizeLimit`). */
+export type FrameSizeLimit = number | `${number}${'k' | 'K' | 'm' | 'M' | 'g' | 'G' | 't' | 'T' | 'p' | 'P'}${'b' | 'B'}`
 
 /**
  * A header rule as Next takes it: the same shape as `FrameHeader`, but with a mutable list, since

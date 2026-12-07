@@ -276,6 +276,13 @@
         "static": { "type": "integer", "minimum": 0 }
       }
     },
+    "proxyClientMaxBodySize": {
+      "description": "The largest request body Next's proxy buffers whole (`experimental.proxyClientMaxBodySize`): bytes, or a size such as `\"100mb\"`. Next's default is 10 MB, and a body over it reaches a rewritten route cut short, so a site that passes uploads through its rewrites raises it.",
+      "anyOf": [
+        { "type": "integer", "minimum": 1 },
+        { "type": "string", "pattern": "^[0-9]+(\\.[0-9]+)?[kKmMgGtTpP][bB]$" }
+      ]
+    },
     "publicEnv": {
       "type": "array",
       "description": "Variables passed through to Next's `env`, so client code reads them inlined at build. Each resolves as a `rewrites` reference does (environment, then `envDefaults`). A bare `NAME` with no value anywhere fails the build, naming it; `${NAME:-}` is the optional form, left out when it has no value.",

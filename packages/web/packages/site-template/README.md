@@ -251,9 +251,9 @@ Next's own `redirects` shape, in the order Next matches them; each rule needs al
 Literal, as headers are. A site that sets none has no `redirects` in its `src/site/next.ts`, and
 the skeleton's `next.config.ts` hands Next none.
 
-## Theme fonts, build identity and stale times in `site.json`
+## Theme fonts, build identity, stale times and the proxy body limit in `site.json`
 
-Three switches for a site whose pages are the fleet's app rather than the frame:
+Four switches for a site whose pages are the fleet's app rather than the frame:
 
 - `"themeFonts": true` — `frameThemeFonts` copies the theme's self-hosted woff2 faces into the
   app's `public/fonts/` as `next.config.ts` loads, in `next dev` and `next build` alike. A site
@@ -264,6 +264,9 @@ Three switches for a site whose pages are the fleet's app rather than the frame:
   Railway's commit, else `git rev-parse HEAD`) to the client env: what the fleet footer shows.
   It reads them through `@adh-sdk/next-env`, bundled into `./next`.
 - `"staleTimes": { "dynamic": 30 }` — Next's `experimental.staleTimes`, in whole seconds.
+- `"proxyClientMaxBodySize": "100mb"` — Next's `experimental.proxyClientMaxBodySize`, bytes or a
+  size with a unit. Next buffers a request body through its proxy only up to this, 10 MB by
+  default, and passes a larger one on cut short; a site whose rewrites carry uploads raises it.
 
 Each is left out of `src/site/next.ts` when the site leaves it out of `site.json`.
 
