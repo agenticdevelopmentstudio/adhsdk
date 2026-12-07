@@ -15,6 +15,7 @@ import { useRouter } from "next/navigation";
 import { Pencil, Plus, ToggleLeft, ToggleRight, Trash2 } from "lucide-react";
 import {
   HUB_ECOSYSTEM_ID,
+  OPERATOR_ECOSYSTEM_ID,
   useAdminFlags,
   useOperatorFlags,
   useCreateFlag,
@@ -105,6 +106,16 @@ const TABLE_LABEL: Record<FlagScope, string> = {
   hub: "Hub",
 };
 
+/**
+ * A flag's name wherever the pane names rows rather than lists them: a row's accessible name, the
+ * Delete confirmation, and the Delete and Enable/Disable runs' progress labels. The system page
+ * lists an admin site flag beside a system flag of the same key (`auth-email`), so an admin site
+ * row carries the Table column's word for it; a bare key would name two rows at once.
+ */
+function flagLabel(flag: FeatureFlag): string {
+  return flag.scope === "admin" ? `${flag.key} (${TABLE_LABEL.admin.toLowerCase()})` : flag.key;
+}
+
 /** The two words the State column sorts and filters by. */
 function stateLabel(flag: FeatureFlag): string {
   return flag.enabled ? "Enabled" : "Disabled";
@@ -136,12 +147,30 @@ const DIALOG_DESCRIPTION: Record<FlagScope, string> = {
 };
 
 /**
- * The query the API button seeds: the read that returns this scope's flags and no others. A
+ * The query the API button seeds. On Hub Configuration it is the read of the hub's flags and no
+ * others. On Admin Configuration it is the system read only: the page's admin site rows come from
+ * a second read, the Operators ecosystem's (`useOperatorFlags`), which the button holds no room
+ * for, so the page names that read beside it ({@link AdminSiteReadNote}). A
  * function, not a table beside SCOPE_COPY, so the hub id is read when a pane renders rather than
  * when this module loads (FlagDialog's test mocks `@adh-sdk/adh-admin-api/admin` down to the hooks it calls).
  */
 function apiQueryOf(scope: PaneScope): Record<string, string> {
   return scope === "hub" ? { ecosystem: HUB_ECOSYSTEM_ID } : { current: "true", scope: "system" };
+}
+
+/**
+ * Where Admin Configuration's admin site rows are read from. The API button takes one endpoint
+ * and shows the system read, which never returns these rows, so the page says which read does:
+ * `useOperatorFlags`'s `GET /v1/feature_flags?ecosystem=<Operators ecosystem>`. Rendered, not a
+ * module constant, for the same reason as {@link apiQueryOf}.
+ */
+function AdminSiteReadNote(): ReactElement {
+  return (
+    <p className="-mt-4 mb-6 max-w-2xl text-xs text-apt-text-muted">
+      The API button shows the system read. The admin site's rows are read from{" "}
+      <span className="font-mono">GET /v1/feature_flags?ecosystem={OPERATOR_ECOSYSTEM_ID}</span>.
+    </p>
+  );
 }
 
 export function FeatureFlagsPane({
@@ -284,7 +313,7 @@ export function FeatureFlagsPane({
     // backend's message, and the run's re-read leaves the row as it is in the table: still on.
     const refs = new Map(changing.map((flag) => [flagRowId(flag), flagRef(flag)] as const));
     void toggleRun.run(
-      changing.map((flag) => ({ id: flagRowId(flag), label: flag.key })),
+      changing.map((flag) => ({ id: flagRowId(flag), label: flagLabel(flag) })),
       (item) => updateFlag.mutateAsync({ ref: refs.get(item.id)!, changes: { enabled } }),
     );
   };
@@ -303,6 +332,7 @@ export function FeatureFlagsPane({
         <p className="mb-6 max-w-2xl text-sm text-apt-text-muted">
           {copy.blurb}
         </p>
+        {listsAdminFlags && <AdminSiteReadNote />}
 
         <EditableList<FeatureFlag>
           list={list}
@@ -312,7 +342,7 @@ export function FeatureFlagsPane({
           errorTitle="Couldn't load feature flags"
           columnWidthsKey={copy.columnWidthsKey}
           // An admin site flag can share its key with a system flag, so its row says whose it is.
-          describeRow={(flag) => (flag.scope === "admin" ? `${flag.key} (admin site)` : flag.key)}
+          describeRow={flagLabel}
           searchPlaceholder="Key or description"
           emptyLabel={copy.emptyLabel}
           emptyFilteredLabel="No flags match these filters."
@@ -376,7 +406,7 @@ export function FeatureFlagsPane({
           description={
             <>
               Permanently deletes{" "}
-              <span className="font-mono text-apt-text">{selected.map((f) => f.key).join(", ")}</span>
+              <span className="font-mono text-apt-text">{selected.map(flagLabel).join(", ")}</span>
               . Anything still reading a deleted flag falls back to its own default.
             </>
           }
@@ -388,7 +418,7 @@ export function FeatureFlagsPane({
             setConfirmDelete(false);
             const refs = new Map(selected.map((flag) => [flagRowId(flag), flagRef(flag)] as const));
             void deleteRun.run(
-              selected.map((flag) => ({ id: flagRowId(flag), label: flag.key })),
+              selected.map((flag) => ({ id: flagRowId(flag), label: flagLabel(flag) })),
               (item) => deleteFlag.mutateAsync(refs.get(item.id)!),
             );
           }}

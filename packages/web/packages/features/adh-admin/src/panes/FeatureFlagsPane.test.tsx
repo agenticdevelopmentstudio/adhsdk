@@ -705,7 +705,7 @@ describe("FeatureFlagsPane — the admin site's flags (2.6)", () => {
     );
     expect(authedJson).not.toHaveBeenCalled();
     // Another sign-in method stays on, so the backend takes it: the run finishes, its log row
-    // reading "auth-email — saved".
+    // reading "auth-email (admin site) — saved".
     expect(await screen.findByText("— saved")).toBeTruthy();
     expect(await screen.findByText("Finished")).toBeTruthy();
   });

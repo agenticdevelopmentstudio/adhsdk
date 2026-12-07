@@ -475,8 +475,6 @@ export const ADMIN_TOPICS: AdminTopic[] = [
     description: "Send and track messages",
     icon: MessageSquare,
   },
-
-
   {
     id: "settings",
     workspace: "hub",
