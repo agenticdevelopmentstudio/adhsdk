@@ -165,6 +165,24 @@ final class NoticePresentationCenterCommandTests: XCTestCase {
         XCTAssertEqual(env.toast.shown.count, 1)
     }
 
+    func testHidingAFoldedNoticeLowersItsSummaryCount() {
+        var rules = NoticeRoutingRules.defaults
+        rules.flood = FloodFolder.Configuration(threshold: 1, window: 60)
+        let env = harness(rules: rules)
+        env.center.receive(notice("a", at: env.clock))
+        env.center.receive(notice("b", at: env.clock))
+        env.center.receive(notice("c", at: env.clock))
+        XCTAssertEqual(env.toast.notices["flood:ci"]?.title, "3 from ci")
+
+        env.center.hide(id: "c")
+
+        XCTAssertEqual(env.toast.notices["flood:ci"]?.title, "2 from ci")
+        XCTAssertEqual(env.toast.shownIDs, ["a", "flood:ci"])
+
+        env.center.receive(notice("d", at: env.clock))
+        XCTAssertEqual(env.toast.notices["flood:ci"]?.title, "3 from ci", "the flood counts on from there")
+    }
+
     func testHideRemembersANoticeNotYetOnScreen() {
         let env = harness()
 
