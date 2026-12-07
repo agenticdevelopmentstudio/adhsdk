@@ -310,6 +310,10 @@ describe("FeatureFlagsPane — a flag is created in its workspace's scope", () =
     expect(screen.getByRole("dialog")).toBeTruthy();
     expect(authedJson).toHaveBeenCalledTimes(1);
     expect(ecoCreate).not.toHaveBeenCalled();
+    // The open dialog is modal and hides the page from the accessibility tree: close it to read
+    // the list behind it.
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(keysInOrder()).toEqual(SYSTEM_KEYS);
     unmount();
 
@@ -321,6 +325,8 @@ describe("FeatureFlagsPane — a flag is created in its workspace's scope", () =
     expect(screen.getByRole("dialog")).toBeTruthy();
     expect(ecoCreate).toHaveBeenCalledTimes(1);
     expect(authedJson).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(keysInOrder()).toEqual(HUB_KEYS);
     unmount();
 
