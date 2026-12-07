@@ -21,19 +21,27 @@ export function useBlink(enabled: boolean, tuning: Tuning): boolean {
       return;
     }
     let cancel: () => void;
+    let reopen: ReturnType<typeof setTimeout> | undefined;
     const schedule = () => {
       const delay =
         tuning.minBlinkMs + Math.random() * (tuning.maxBlinkMs - tuning.minBlinkMs);
       cancel = after(delay, () => {
         setBlinking(true);
-        cancel = after(tuning.blinkDurationMs, () => {
+        // The reopen stays on a browser timer: a host that pauses GSAP mid-blink
+        // must not leave the eyes shut for the whole pause. It is one call per
+        // blink, so it cannot pile up; the next blink waits on GSAP's clock.
+        reopen = setTimeout(() => {
+          reopen = undefined;
           setBlinking(false);
           schedule();
-        });
+        }, tuning.blinkDurationMs);
       });
     };
     schedule();
-    return () => cancel();
+    return () => {
+      cancel();
+      clearTimeout(reopen);
+    };
   }, [enabled, tuning]);
   return blinking;
 }
