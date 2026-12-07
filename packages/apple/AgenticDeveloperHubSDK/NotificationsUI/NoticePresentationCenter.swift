@@ -73,9 +73,13 @@ public final class NoticePresentationCenter {
     private var replacedIDs: Set<String> = []
     /// Ids the host told to stay off screen (`hide(id:)`). `receive`,
     /// `restyle` and `reconcile` skip them until a `reshow`, a state change
-    /// other than `unread`, or a reconcile that no longer lists them. Kept in
-    /// memory only: a relaunch forgets them.
+    /// other than `unread`, or a reconcile that covers them and no longer
+    /// lists them. Kept in memory only: a relaunch forgets them.
     private var hiddenIDs: Set<String> = []
+    /// The last copy seen of each hidden notice, so a partial reconcile can
+    /// tell whether its list speaks for it. A hidden id never seen as a
+    /// notice has none, and any reconcile that does not list it clears it.
+    private var hiddenNotices: [String: Notice] = [:]
     private var escalationTimer: Timer?
     /// Ids snoozed "until I'm back", with when that snooze ends on its own:
     /// woken early, as `unread`, the first time the user returns from being
@@ -169,7 +173,11 @@ public final class NoticePresentationCenter {
 
     public func receive(_ notice: Notice) {
         let now = clock()
-        guard notice.state.isActive, !hiddenIDs.contains(notice.id) else { return }
+        guard notice.state.isActive else { return }
+        guard !hiddenIDs.contains(notice.id) else {
+            hiddenNotices[notice.id] = notice
+            return
+        }
         // Back before the user returned (it was unsnoozed some other way).
         forgetUntilBack(notice.id)
         if let expiresAt = notice.expiresAt, expiresAt <= now { return }
@@ -217,7 +225,7 @@ public final class NoticePresentationCenter {
     public func apply(_ change: NoticeStateChange) {
         guard change.state != .unread else { return }
         // The notice left; its next return is a fresh arrival.
-        hiddenIDs.remove(change.id)
+        unhide(change.id)
         if change.state != .snoozed {
             forgetUntilBack(change.id)
         }
@@ -254,7 +262,11 @@ public final class NoticePresentationCenter {
         // it still in flight would only tell presenters to drop a card they
         // no longer have.
         replacedIDs.formIntersection(activeIDs)
-        hiddenIDs.formIntersection(activeIDs)
+        // Only a list that speaks for a hidden notice can release it.
+        for id in hiddenIDs where !activeIDs.contains(id) {
+            if let notice = hiddenNotices[id], !covering(notice) { continue }
+            unhide(id)
+        }
         dropSpentSummaries()
         let heldIDs = Set(held.map(\.id))
         for notice in active.sorted(by: { $0.timestamp < $1.timestamp })
@@ -313,7 +325,7 @@ public final class NoticePresentationCenter {
     /// reshown beside its successor does not stand next to it.
     public func reshow(_ notice: Notice) {
         let id = notice.id
-        hiddenIDs.remove(id)
+        unhide(id)
         held.removeAll { $0.id == id }
         foldedIDs[id] = nil
         evaluatedIDs.remove(id)
@@ -333,12 +345,16 @@ public final class NoticePresentationCenter {
     }
 
     /// Takes every card of the notice off screen and keeps it off until a
-    /// `reshow`, a state change other than `unread`, or a reconcile that no
-    /// longer lists it. Not a user dismissal: the handler hears nothing and no
-    /// stored state changes. An id not on screen (or never seen) is only
+    /// `reshow`, a state change other than `unread`, or a reconcile that
+    /// covers it and no longer lists it. Not a user dismissal: the handler
+    /// hears nothing and no stored state changes. An id not on screen (or never seen) is only
     /// remembered.
     public func hide(id: String) {
         hiddenIDs.insert(id)
+        if let known = entries[id]?.notice ?? held.first(where: { $0.id == id }) ?? foldedIDs[id],
+           entries[id]?.isSummary != true {
+            hiddenNotices[id] = known
+        }
         held.removeAll { $0.id == id }
         if foldedIDs.removeValue(forKey: id) != nil {
             dropSpentSummaries()
@@ -351,8 +367,11 @@ public final class NoticePresentationCenter {
     /// and replaces its cards in place. A notice not on screen, or hidden, is
     /// left alone.
     public func restyle(_ notice: Notice) {
-        guard !hiddenIDs.contains(notice.id),
-              let existing = entries[notice.id], !existing.isSummary else { return }
+        if hiddenIDs.contains(notice.id) {
+            hiddenNotices[notice.id] = notice
+            return
+        }
+        guard let existing = entries[notice.id], !existing.isSummary else { return }
         replace(oldID: notice.id, existing: existing, with: notice, set: rules().style(for: notice))
     }
 
@@ -495,6 +514,11 @@ public final class NoticePresentationCenter {
             userDismiss(id)
             handler.setState(id, .read)
         }
+    }
+
+    private func unhide(_ id: String) {
+        hiddenIDs.remove(id)
+        hiddenNotices[id] = nil
     }
 
     // MARK: Presenting

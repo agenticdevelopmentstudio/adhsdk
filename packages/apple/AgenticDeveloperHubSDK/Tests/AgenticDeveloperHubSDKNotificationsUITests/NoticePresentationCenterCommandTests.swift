@@ -215,6 +215,30 @@ final class NoticePresentationCenterCommandTests: XCTestCase {
         XCTAssertEqual(env.toast.shownIDs, ["a"])
     }
 
+    func testAPartialReconcileKeepsTheHideOfANoticeItDoesNotCover() {
+        let env = harness()
+        let quiet = notice("a", urgency: .fyi, at: env.clock)
+        env.center.receive(quiet)
+        env.center.hide(id: "a")
+
+        env.center.reconcile(active: [], covering: { $0.urgency != .fyi })
+        env.center.receive(quiet)
+
+        XCTAssertTrue(env.toast.shownIDs.isEmpty)
+    }
+
+    func testACoveringReconcileThatNoLongerListsAKnownNoticeClearsTheHide() {
+        let env = harness()
+        let shown = notice("a", at: env.clock)
+        env.center.receive(shown)
+        env.center.hide(id: "a")
+
+        env.center.reconcile(active: [], covering: { $0.urgency != .fyi })
+        env.center.receive(shown)
+
+        XCTAssertEqual(env.toast.shownIDs, ["a"])
+    }
+
     // MARK: restyle
 
     /// center-cmd-006

@@ -11,7 +11,7 @@
 - **hide-removes**: `hide(id:)` MUST take every card of the notice off screen and MUST NOT change any stored state or report a user dismissal.
 - **hide-remembers**: `hide(id:)` MUST add the id to `hiddenIDs`, even when the notice was not on screen.
 - **hidden-skipped**: While an id is in `hiddenIDs`, `receive`, `restyle` and `reconcile(active:covering:)` MUST NOT present it.
-- **hidden-cleared**: An id MUST leave `hiddenIDs` on `reshow`, on `apply` of a state change to any state other than `unread`, and when a `reconcile` no longer lists it among the active notices.
+- **hidden-cleared**: An id MUST leave `hiddenIDs` on `reshow`, on `apply` of a state change to any state other than `unread`, and when a `reconcile` no longer lists it among the active notices and its `covering` takes in the last copy of the notice the center saw (an id never seen as a notice has no copy, so any such reconcile clears it). A partial reconcile that does not cover the notice MUST leave it hidden.
 - **hidden-in-memory**: `hiddenIDs` MUST live in memory only.
 
 ### restyle
