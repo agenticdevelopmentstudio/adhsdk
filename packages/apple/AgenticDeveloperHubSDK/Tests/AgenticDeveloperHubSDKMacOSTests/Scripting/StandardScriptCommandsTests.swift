@@ -281,9 +281,12 @@ struct StandardScriptCommandsTests {
         let (router, _) = routerWithWidgets(widgets)
         let stranger = RegistryTestWidget(id: "z", name: "Z")
         let outcomes = [
-            StandardScriptOperations.set(router: router, key: "gadgets", receivers: widgets[0], property: "content", value: "x"),
-            StandardScriptOperations.set(router: router, key: "widgets", receivers: stranger, property: "kind", value: "x"),
-            StandardScriptOperations.set(router: nil, key: "widgets", receivers: widgets[0], property: "content", value: "x")
+            StandardScriptOperations.set(
+                router: router, key: "gadgets", receivers: widgets[0], property: "content", value: "x"),
+            StandardScriptOperations.set(
+                router: router, key: "widgets", receivers: stranger, property: "kind", value: "x"),
+            StandardScriptOperations.set(
+                router: nil, key: "widgets", receivers: widgets[0], property: "content", value: "x")
         ]
         for outcome in outcomes {
             guard case .notClaimed = outcome else {
