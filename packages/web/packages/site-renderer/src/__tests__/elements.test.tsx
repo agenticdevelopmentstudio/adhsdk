@@ -20,7 +20,7 @@ const FILE_BASE = 'https://api.example/api/public/sites/acme/status';
 
 function makeContext(children: readonly string[] = [], more: Partial<ElementContext> = {}): ElementContext {
   return {
-    files: {
+    fileIds: {
       '/files/narratives-brief.pdf': 'file_brief',
       '/files/run-diagram.png': 'file_diagram',
     },

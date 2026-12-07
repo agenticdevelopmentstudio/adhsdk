@@ -1,7 +1,15 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, expectTypeOf, it, vi } from 'vitest';
 import { themes } from '@adh-sdk/themes';
-import { SiteRenderer, siteDataReads, siteImageRefs, siteReadsData, type SiteEmptyPart } from '../renderer';
+import type { ElementContext } from '../elements';
+import {
+  SiteRenderer,
+  siteDataReads,
+  siteImageRefs,
+  siteReadsData,
+  type SiteEmptyPart,
+  type SiteRendererProps,
+} from '../renderer';
 import type { SiteDocument, SiteElement } from '../site-document';
 
 // The real renderer runs shiki asynchronously; these tests only need to know what was drawn.
@@ -231,7 +239,7 @@ describe('SiteRenderer — site files by id (7.2.2)', () => {
 
   it("draws an image and a file link from the file's content address under fileBase, and no other host", () => {
     const { container } = render(
-      <SiteRenderer document={page} data={{ shot: '/files/shot.png' }} files={files} fileBase={BASE} />,
+      <SiteRenderer document={page} data={{ shot: '/files/shot.png' }} fileIds={files} fileBase={BASE} />,
     );
     const img = container.querySelector('img');
     const link = screen.getByText('Download').closest('a');
@@ -248,7 +256,7 @@ describe('SiteRenderer — site files by id (7.2.2)', () => {
       <SiteRenderer
         document={page}
         data={{ shot: '/files/shot.png' }}
-        files={files}
+        fileIds={files}
         fileBase={null}
         fileUrls={{ file_shot: 'blob:hub/shot' }}
         onFileOpen={onFileOpen}
@@ -257,6 +265,15 @@ describe('SiteRenderer — site files by id (7.2.2)', () => {
     expect(container.querySelector('img')).toHaveAttribute('src', 'blob:hub/shot');
     fireEvent.click(screen.getByRole('button', { name: 'Download' }));
     expect(onFileOpen).toHaveBeenCalledWith('file_brief');
+  });
+
+  // The prop was `files` (path to URL) before file bytes went through the hub; it now holds ids
+  // under a new name, so a host still passing URLs as `files` gets a compile error, not blank files.
+  it('takes file ids as fileIds and has no files prop', () => {
+    expectTypeOf<SiteRendererProps>().toHaveProperty('fileIds');
+    expectTypeOf<SiteRendererProps>().not.toHaveProperty('files');
+    expectTypeOf<ElementContext>().toHaveProperty('fileIds');
+    expectTypeOf<ElementContext>().not.toHaveProperty('files');
   });
 
   it("lists the file references the page's images show, bindings resolved, through containers", () => {

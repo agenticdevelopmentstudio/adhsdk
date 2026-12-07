@@ -14,7 +14,7 @@ import { linkValue, optionalString, requireArray, requireString, type ElementAda
 // A refused or unknown file has no URL, nor has a site file whose bytes are not loaded yet:
 // ImageFigure then draws its "image unavailable" box.
 const image: ElementAdapter = (props, ctx) => {
-  const source = resolveFileRef(requireString(props, 'src'), ctx.files, ctx.fileBase, ctx.fileUrls);
+  const source = resolveFileRef(requireString(props, 'src'), ctx.fileIds, ctx.fileBase, ctx.fileUrls);
   return (
     <ImageFigure
       src={source.url}
@@ -35,7 +35,7 @@ const fileLink: ElementAdapter = (props, ctx) => {
   const file = requireString(props, 'file');
   const label = optionalString(props, 'label') ?? fileName(file);
   const detail = optionalString(props, 'detail');
-  const resolved = resolveFileRef(file, ctx.files, ctx.fileBase, ctx.fileUrls);
+  const resolved = resolveFileRef(file, ctx.fileIds, ctx.fileBase, ctx.fileUrls);
   // A site file the host opens itself (its bytes need the bearer): Download asks the host, which
   // fetches the file when it is clicked. Otherwise it is a plain link to the URL.
   const { fileId } = resolved;

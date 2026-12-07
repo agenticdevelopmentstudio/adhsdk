@@ -54,8 +54,11 @@ export interface SiteRendererProps {
   data?: Readonly<Record<string, unknown>>;
   /** Each log stream's lines, by stream name. */
   logs?: Readonly<Record<string, readonly LogTailLine[]>>;
-  /** Site file paths (`/files/<name>`) to their file ids. */
-  files?: Readonly<Record<string, string>>;
+  /**
+   * Site file paths (`/files/<name>`) to their file ids. Named for ids (it was `files`, path to
+   * URL, before file bytes went through the hub), so a host still passing URLs fails to compile.
+   */
+  fileIds?: Readonly<Record<string, string>>;
   /**
    * Where the site's file content addresses start, through the host's API base: a file's URL is
    * `<fileBase>/files/<id>/content` (`siteFileContentUrl`). Null or absent: a file has a URL only
@@ -367,7 +370,7 @@ interface SiteWalk {
   elements: Readonly<Record<string, SiteElement>>;
   data: Readonly<Record<string, unknown>>;
   logs: Readonly<Record<string, readonly LogTailLine[]>>;
-  files: Readonly<Record<string, string>>;
+  fileIds: Readonly<Record<string, string>>;
   fileBase: string | null;
   fileUrls: Readonly<Record<string, string>>;
   onFileOpen: ((fileId: string) => void) | null;
@@ -440,7 +443,7 @@ function drawElement(walk: SiteWalk, id: string, depth: number, panel: boolean):
 
   const children = Array.isArray(element.children) ? element.children : NO_IDS;
   const ctx: ElementContext = {
-    files: walk.files,
+    fileIds: walk.fileIds,
     fileBase: walk.fileBase,
     fileUrls: walk.fileUrls,
     onFileOpen: walk.onFileOpen,
@@ -479,7 +482,7 @@ export function SiteRenderer({
   document,
   data = NO_DATA,
   logs = NO_LOGS,
-  files = NO_FILES,
+  fileIds = NO_FILES,
   fileBase = null,
   fileUrls = NO_FILES,
   onFileOpen = null,
@@ -499,7 +502,7 @@ export function SiteRenderer({
     elements,
     data,
     logs,
-    files,
+    fileIds,
     fileBase,
     fileUrls,
     onFileOpen,
