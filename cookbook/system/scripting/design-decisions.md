@@ -57,7 +57,7 @@
 
 ### A generic element registry instead of per-collection accessors
 
-**Decision**: a feature registers a `ScriptableElementCollection` (key, class name, elements, optional make/delete/duplicate/move, declared properties) in `AppFeature.registerScripting(with:)`; the router answers lookups and the Standard Suite commands `ScriptMakeCommand`, `ScriptDeleteCommand`, `ScriptDuplicateCommand` and `ScriptMoveCommand` call it, falling back to `NSCreateCommand`, `NSDeleteCommand`, `NSCloneCommand` and `NSMoveCommand` for anything no collection claims.
+**Decision**: a feature registers a `ScriptableElementCollection` (key, class name, elements, optional make/delete/duplicate/move, declared properties) in `AppFeature.registerScripting(with:)`; the router answers lookups and the Standard Suite commands `ScriptMakeCommand`, `ScriptDeleteCommand`, `ScriptDuplicateCommand`, `ScriptMoveCommand` and `ScriptSetCommand` call it, falling back to `NSCreateCommand`, `NSDeleteCommand`, `NSCloneCommand`, `NSMoveCommand` and `NSSetCommand` for anything no collection claims. `set` on a property of a registered collection's element goes through the router, so the collection's declared read-only and type rules apply to it as they do to a key-value write.
 
 **Rationale**: the lookup, validation and refusal logic is the same for every collection, so writing it once removes a class of per-feature bugs; refusing with `NSOperationNotSupportedForKeyScriptError` naming the class tells the script author what the model does not support instead of silently doing nothing.
 

@@ -75,6 +75,8 @@
   that content (every control except a non-editable text label or a scroll
   bar, plus every editable multi-line text editor), in subview order, the automation identifier `settings.<slug of the title>` for the
   first and `settings.<slug>.<n>` for the n-th from 2 on. A control that
-  already has an identifier MUST keep it.
+  already has an identifier MUST keep it. Each such control that has no
+  accessibility label, no title element and no visible title of its own (a
+  slider, a stepper) MUST take the row's title as its accessibility label.
 - **confines-to-ui-thread**: The component MUST be usable only on the UI thread.
 
