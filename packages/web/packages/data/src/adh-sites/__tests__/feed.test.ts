@@ -264,10 +264,10 @@ describe('useSiteFeed — the stream', () => {
     route((path) => (path === '/files' ? json({ error: { message: 'boom' } }, 500) : undefined))
     const unsubscribe = await openFeed()
     expect(state().files).toEqual({})
-    route((path) => (path === '/files' ? json({ files: [file('a.txt', 'https://files/a')] }) : undefined))
+    route((path) => (path === '/files' ? json({ files: [file('a.txt', 'file_a')] }) : undefined))
     fetchMock.mockClear()
     newest().emit('resync', {})
-    await vi.waitFor(() => expect(state().files).toEqual({ 'a.txt': 'https://files/a' }))
+    await vi.waitFor(() => expect(state().files).toEqual({ 'a.txt': feedFile('file_a') }))
     unsubscribe()
   })
 })
@@ -294,15 +294,20 @@ const ready = (revision = site.revision, streams = [{ stream: 'build', lastSeq: 
   streams,
 })
 
-const file = (path: string, url: string) => ({
-  id: `file_${path}`,
+/** A file as the backend lists it. It still sends a presigned `url` until adh-sites-storage phase
+ *  8; the feed ignores it (7.2.3). */
+const file = (path: string, id: string) => ({
+  id,
   path,
   contentType: 'text/plain',
   sizeBytes: 1,
   status: 'ready',
   updatedAt: null,
-  url,
+  url: `https://r2.example/${id}?X-Amz-Signature=x`,
 })
+
+/** The feed's entry for {@link file}: path → id, type and size, never a URL. */
+const feedFile = (id: string) => ({ id, contentType: 'text/plain', sizeBytes: 1 })
 
 /** A read held open until `release` is called, so a test can act while it is in flight. */
 function heldOpen(): { held: Promise<undefined>; release: () => void } {
@@ -490,10 +495,10 @@ describe('useSiteFeed — what a 404 means', () => {
   })
 
   it('reads a file list that 404s as no files', async () => {
-    let files: Answer = json({ files: [file('a.txt', 'https://files/a')] })
+    let files: Answer = json({ files: [file('a.txt', 'file_a')] })
     route((path) => (path === '/files' ? files : undefined))
     const unsubscribe = await openOnFakeTimers()
-    expect(state().files).toEqual({ 'a.txt': 'https://files/a' })
+    expect(state().files).toEqual({ 'a.txt': feedFile('file_a') })
 
     files = missing()
     newest().emit('file', {})
@@ -580,7 +585,7 @@ describe('useSiteFeed — the stream ready', () => {
 
   it('reads the data and the file list again on each ready', async () => {
     let data: Record<string, unknown> = { a: 1, b: 2 }
-    let files = [file('a.txt', 'https://files/a')]
+    let files = [file('a.txt', 'file_a')]
     route((path) => {
       if (path === '/data') return json({ data, documents: [] })
       if (path === '/files') return json({ files })
@@ -592,13 +597,13 @@ describe('useSiteFeed — the stream ready', () => {
 
     // Changes the stream's events carried while the browser was reconnecting, now lost.
     data = { a: 9 }
-    files = [file('b.txt', 'https://files/b')]
+    files = [file('b.txt', 'file_b')]
     newest().emit('ready', ready())
     await settle()
     expect(reads('/data')).toBe(2)
     expect(reads('/files')).toBe(2)
     expect(state().data).toEqual({ a: 9 })
-    expect(state().files).toEqual({ 'b.txt': 'https://files/b' })
+    expect(state().files).toEqual({ 'b.txt': feedFile('file_b') })
     // The site's revision did not move, so it is not read again.
     expect(reads('')).toBe(1)
     unsubscribe()

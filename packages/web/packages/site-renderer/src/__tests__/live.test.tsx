@@ -1,12 +1,18 @@
-import { render, screen } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { AdhSiteFeed, AdhSiteRecord, AdhSiteTarget } from '@adh-sdk/data/adh-sites';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { configureApiBase } from '@adh-sdk/data';
+import type { AdhSiteFeed, AdhSiteFeedFile, AdhSiteRecord, AdhSiteTarget } from '@adh-sdk/data/adh-sites';
 import { LiveSite } from '../live-site';
 
 const useSiteFeed = vi.fn<(target: AdhSiteTarget | null) => AdhSiteFeed>();
+const fetchSiteFileContent = vi.fn<(target: AdhSiteTarget, fileId: string, signedIn?: boolean) => Promise<Blob>>();
 
-vi.mock('@adh-sdk/data/adh-sites', () => ({
+// The feed and the bearer read are faked; the route choice (`sitePublicFileBasePath`) is the real one.
+vi.mock('@adh-sdk/data/adh-sites', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@adh-sdk/data/adh-sites')>()),
   useSiteFeed: (target: AdhSiteTarget | null) => useSiteFeed(target),
+  fetchSiteFileContent: (target: AdhSiteTarget, fileId: string, signedIn?: boolean) =>
+    fetchSiteFileContent(target, fileId, signedIn),
 }));
 
 vi.mock('@adh-sdk/markdown', () => ({
@@ -192,7 +198,7 @@ describe('LiveSite', () => {
         site: SALES_AND_BUILD,
         data: { other: 1 },
         logs: { main: [line], build: [] },
-        files: { 'a.png': 'https://x/a.png' },
+        files: { 'a.png': { id: 'file_a', contentType: 'image/png', sizeBytes: 1 } },
       }),
     );
     const { rerender } = render(view());
@@ -221,5 +227,114 @@ describe('LiveSite', () => {
     rerender(<LiveSite target={TARGET} noPage={<p>Add a layout</p>} />);
     expect(screen.getByText('Add a layout')).toBeInTheDocument();
     expect(screen.queryByText('This site has no page yet.')).toBeNull();
+  });
+});
+
+describe('LiveSite — site files', () => {
+  const API = 'https://api.example';
+  const shot: AdhSiteFeedFile = { id: 'file_shot', contentType: 'image/png', sizeBytes: 4 };
+  const brief: AdhSiteFeedFile = { id: 'file_brief', contentType: 'application/pdf', sizeBytes: 9 };
+  const FILES = { '/files/shot.png': shot, '/files/brief.pdf': brief };
+  const PAGE = {
+    schemaVersion: 1,
+    root: ['img', 'link'],
+    elements: {
+      img: { type: 'image', props: { src: '/files/shot.png', alt: 'Shot' } },
+      link: { type: 'file-link', props: { file: '/files/brief.pdf' } },
+    },
+  };
+  const PUBLIC: AdhSiteRecord = {
+    ...SITE,
+    document: PAGE,
+    address: { ecosystem: 'acme', site: 'run-site', path: '/acme/sites/run-site' },
+  };
+  const createObjectURL = vi.fn<(blob: Blob) => string>();
+  const revokeObjectURL = vi.fn<(url: string) => void>();
+  const original = { createObjectURL: URL.createObjectURL, revokeObjectURL: URL.revokeObjectURL };
+
+  beforeEach(() => {
+    useSiteFeed.mockReset();
+    fetchSiteFileContent.mockReset();
+    createObjectURL.mockReset();
+    revokeObjectURL.mockReset();
+    configureApiBase(API);
+    URL.createObjectURL = createObjectURL;
+    URL.revokeObjectURL = revokeObjectURL;
+  });
+
+  afterEach(() => {
+    configureApiBase(null);
+    URL.createObjectURL = original.createObjectURL;
+    URL.revokeObjectURL = original.revokeObjectURL;
+  });
+
+  it.each<[string, AdhSiteTarget]>([
+    ['an anonymous visitor', { kind: 'visitor', owner: 'mike', slug: 'run' }],
+    ['a signed-in visitor', { kind: 'visitor', owner: 'mike', slug: 'run' }],
+    ['the manager', { kind: 'manager', ecosystemId: 'eco_1', slug: 'run' }],
+  ])("draws a public, active site's files from the public route's content addresses for %s (7.2.4)", (who, target) => {
+    if (who === 'a signed-in visitor') localStorage.setItem('auth_tokens', JSON.stringify({ accessToken: 'tok' }));
+    useSiteFeed.mockReturnValue(feed({ status: 'ready', site: PUBLIC, files: FILES }));
+
+    const { container, unmount } = render(<LiveSite target={target} />);
+
+    const base = `${API}/api/public/sites/acme/run-site`;
+    expect(container.querySelector('img')).toHaveAttribute('src', `${base}/files/file_shot/content`);
+    expect(screen.getByText('Download').closest('a')).toHaveAttribute('href', `${base}/files/file_brief/content`);
+    expect(fetchSiteFileContent).not.toHaveBeenCalled();
+    unmount();
+    localStorage.clear();
+  });
+
+  it("falls back to the visitor target's owner and slug when the public site has no address (7.2.4)", () => {
+    useSiteFeed.mockReturnValue(feed({ status: 'ready', site: { ...PUBLIC, address: null }, files: FILES }));
+    const { container, unmount } = render(<LiveSite target={TARGET} />);
+    expect(container.querySelector('img')).toHaveAttribute(
+      'src',
+      `${API}/api/public/sites/mike/run/files/file_shot/content`,
+    );
+    unmount();
+  });
+
+  it("fetches a hub-visible site's images through the reader's route and draws blob URLs, revoked on unmount (7.2.5)", async () => {
+    const hubSite: AdhSiteRecord = { ...PUBLIC, visibility: 'hub' };
+    useSiteFeed.mockReturnValue(feed({ status: 'ready', site: hubSite, files: FILES }));
+    fetchSiteFileContent.mockResolvedValue(new Blob(['png!'], { type: 'image/png' }));
+    createObjectURL.mockReturnValue('blob:hub/shot');
+
+    const { container, unmount } = render(<LiveSite target={TARGET} />);
+
+    await waitFor(() => expect(container.querySelector('img')).toHaveAttribute('src', 'blob:hub/shot'));
+    // Only the image the page shows is fetched as it loads; the file link waits for a click.
+    expect(fetchSiteFileContent).toHaveBeenCalledTimes(1);
+    expect(fetchSiteFileContent.mock.calls[0]!.slice(0, 2)).toEqual([TARGET, 'file_shot']);
+    expect(container.querySelector('a[href]')).toBeNull();
+
+    unmount();
+    expect(revokeObjectURL).toHaveBeenCalledWith('blob:hub/shot');
+  });
+
+  it('fetches an inactive public site\'s file link on the click, then saves it (7.2.5)', async () => {
+    const inactive: AdhSiteRecord = { ...PUBLIC, state: 'inactive' };
+    const manager: AdhSiteTarget = { kind: 'manager', ecosystemId: 'eco_1', slug: 'run' };
+    useSiteFeed.mockReturnValue(feed({ status: 'ready', site: inactive, files: FILES }));
+    fetchSiteFileContent.mockResolvedValue(new Blob(['bytes'], { type: 'application/pdf' }));
+    createObjectURL.mockImplementation((blob) => `blob:hub/${blob.size}`);
+    const clicked: string[] = [];
+    const click = vi
+      .spyOn(HTMLAnchorElement.prototype, 'click')
+      .mockImplementation(function (this: HTMLAnchorElement) {
+        clicked.push(`${this.download} ${this.href}`);
+      });
+
+    const { unmount } = render(<LiveSite target={manager} />);
+    await waitFor(() => expect(fetchSiteFileContent).toHaveBeenCalledTimes(1)); // the image
+    fireEvent.click(screen.getByRole('button', { name: 'Download' }));
+
+    await waitFor(() => expect(clicked).toEqual(['brief.pdf blob:hub/5']));
+    expect(fetchSiteFileContent.mock.calls.map((c) => c[1])).toEqual(['file_shot', 'file_brief']);
+    unmount();
+    expect(revokeObjectURL).toHaveBeenCalledWith('blob:hub/5');
+    click.mockRestore();
   });
 });

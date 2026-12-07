@@ -13,8 +13,8 @@
 // read goes through `authedJson`; an anonymous one through `publicJson`, which never sends a
 // bearer.
 
-import { publicJson } from '@adh-sdk/auth/client'
-import { authedJson, httpStatus, readAccessToken, withV1Query } from '../http'
+import { authedFetch, publicJson, responseError } from '@adh-sdk/auth/client'
+import { apiUrl, authedJson, httpStatus, readAccessToken, withV1Query } from '../http'
 import type {
   AdhSiteDataResponse,
   AdhSiteFile,
@@ -112,8 +112,8 @@ export async function fetchSiteLogLines(
 }
 
 /**
- * The site's files, each with a URL presigned for 15 minutes. A backend with no file storage
- * answers 503 `storage_unavailable`, which reads as no files.
+ * The site's files, each addressed by `id` on the content route (`…/files/<id>/content`). A backend
+ * with no file storage answers 503 `storage_unavailable`, which reads as no files.
  */
 export async function fetchSiteFiles(
   target: AdhSiteTarget,
@@ -128,4 +128,58 @@ export async function fetchSiteFiles(
     }
     throw err
   }
+}
+
+/** What decides which route serves a site's file bytes: its visibility, state and address. */
+export type AdhSiteFileReadSite = Pick<AdhSiteRecord, 'visibility' | 'state' | 'address'>
+
+/**
+ * Whether a site's files are read from the anonymous public route by every reader (anonymous,
+ * signed-in and the manager): an active public site. The route needs no bearer, so a plain
+ * `<img src>` loads from it. Every other site's bytes need the bearer (`fetchSiteFileContent`).
+ */
+export function siteFilesArePublic(site: Pick<AdhSiteRecord, 'visibility' | 'state'>): boolean {
+  return site.visibility === 'public' && site.state === 'active'
+}
+
+/**
+ * The public route's base for an active public site's files, `/api/public/sites/<owner>/<site>`
+ * (a file is `<base>/files/<id>/content`), from the site's address, else the visitor target's
+ * owner and slug. Null for any other site, and for a manager's site with no address (nothing names
+ * its owner).
+ */
+export function sitePublicFileBasePath(target: AdhSiteTarget, site: AdhSiteFileReadSite): string | null {
+  if (!siteFilesArePublic(site)) return null
+  const owner = site.address?.ecosystem ?? (target.kind === 'visitor' ? target.owner : undefined)
+  if (!owner) return null
+  const slug = site.address?.site ?? target.slug
+  return `/api/public/sites/${encodeURIComponent(owner)}/${encodeURIComponent(slug)}`
+}
+
+/**
+ * One site file's bytes, read by id from the reader's own content route
+ * (`…/<site>/files/<id>/content`: the manager's, the signed-in visitor's, or the public one), with
+ * the bearer when the read carries one (`siteReadIsAuthed`). Answers a Blob of the response's type,
+ * except that a file the backend sends as an attachment (any type it will not show inline, such as
+ * HTML or SVG) becomes `application/octet-stream`: a blob URL is served from the host's origin
+ * without the backend's sandbox, so it must never render as a page there. A refusal throws
+ * `AuthHttpError`.
+ */
+export async function fetchSiteFileContent(
+  target: AdhSiteTarget,
+  fileId: string,
+  signedIn: boolean = isSiteReaderSignedIn(),
+): Promise<Blob> {
+  const url = `${siteBasePath(target, signedIn)}/files/${encodeURIComponent(fileId)}/content`
+  let res: Response
+  if (siteReadIsAuthed(target, signedIn)) {
+    res = await authedFetch(url, { cache: 'no-store' })
+  } else {
+    res = await fetch(apiUrl(url), { cache: 'no-store' })
+    if (!res.ok) throw await responseError(res, `HTTP ${res.status}`)
+  }
+  const attachment = /^\s*attachment/i.test(res.headers.get('content-disposition') ?? '')
+  const type = attachment ? 'application/octet-stream' : (res.headers.get('content-type') ?? 'application/octet-stream')
+  const bytes = await res.blob()
+  return bytes.type === type ? bytes : new Blob([bytes], { type })
 }

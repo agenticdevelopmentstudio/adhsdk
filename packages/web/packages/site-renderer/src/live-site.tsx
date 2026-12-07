@@ -14,15 +14,26 @@
  * none keeps the skeleton when the host gave `unfed`, so it never flashes the unfed state, nor the
  * page's empty parts before it.
  *
+ * Files come through `useSiteFileUrls`. An active public site's images and links load from the
+ * anonymous public route's content addresses, for every reader. Any other site's bytes need the
+ * bearer: the images the page shows are fetched as it loads and drawn from blob URLs, and a file
+ * link is fetched when it is clicked, then saved.
+ *
  * This is the package's `./live` entry, apart from the root, because it is the one part that
  * fetches: the root entry stays free of the data layer and its auth.
  */
-import type { ReactNode } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { useSiteFeed, type AdhSiteFeed, type AdhSiteTarget } from '@adh-sdk/data/adh-sites';
 import { LiveSiteSkeleton as LiveSkeleton } from './live-skeleton';
 import { cn } from '@adh-sdk/ui/lib/utils';
-import { SiteRenderer, siteDataReads, type SiteDataReads, type SiteEmptyPart } from './renderer';
+import { SiteRenderer, siteDataReads, siteImageRefs, type SiteDataReads, type SiteEmptyPart } from './renderer';
 import { siteDocumentOf, type SiteDocument } from './site-document';
+import { saveSiteFile, useSiteFileUrls } from './site-file-urls';
+import { resolveFileRef } from './sinks';
+
+export type { SiteFileUrls } from './site-file-urls';
+export { saveSiteFile, useSiteFileUrls } from './site-file-urls';
+export { siteFileContentUrl } from './sinks';
 
 export interface LiveSiteProps {
   /** The site to show. Null shows the skeleton until the caller knows which site it is. */
@@ -67,8 +78,39 @@ function holdsPushed(feed: AdhSiteFeed, reads: SiteDataReads): boolean {
   );
 }
 
+const NO_IDS: readonly string[] = Object.freeze([]);
+
 export function LiveSite({ target, className, gone, unfed, noPage, renderEmptyPart = null }: LiveSiteProps) {
   const feed = useSiteFeed(target);
+
+  // Each site file's id by path, and the ids of the files the page's images show.
+  const fileIds = useMemo(() => {
+    const out: Record<string, string> = {};
+    for (const [path, file] of Object.entries(feed.files)) out[path] = file.id;
+    return out;
+  }, [feed.files]);
+  const document = feed.site ? siteDocumentOf(feed.site.document) : null;
+  const imageIds = useMemo(() => {
+    if (!document) return NO_IDS;
+    const ids: string[] = [];
+    for (const ref of siteImageRefs(document, feed.data)) {
+      const { fileId } = resolveFileRef(ref, fileIds, null);
+      if (fileId !== undefined) ids.push(fileId);
+    }
+    return ids;
+  }, [document, feed.data, fileIds]);
+  const { fileBase, fileUrls, load } = useSiteFileUrls(target, feed.site, imageIds);
+  // A file link on a site whose bytes need the bearer: fetch it on the click, then save it.
+  const onFileOpen = useMemo(() => {
+    if (fileBase !== null) return null;
+    return (fileId: string) => {
+      const path = Object.keys(fileIds).find((p) => fileIds[p] === fileId) ?? fileId;
+      load(fileId).then(
+        (url) => saveSiteFile(url, path.split('/').pop() || fileId),
+        (err: unknown) => console.error('site file could not be fetched', err),
+      );
+    };
+  }, [fileBase, fileIds, load]);
 
   if (feed.status === 'gone') {
     return gone !== undefined ? <>{gone}</> : <SiteNote text="This site is not available." className={className} />;
@@ -78,7 +120,6 @@ export function LiveSite({ target, className, gone, unfed, noPage, renderEmptyPa
   }
   if (feed.status === 'loading' || !feed.site) return <LiveSkeleton className={className} />;
 
-  const document = siteDocumentOf(feed.site.document);
   if (!document || !hasPage(document)) {
     return noPage !== undefined ? <>{noPage}</> : <SiteNote text="This site has no page yet." className={className} />;
   }
@@ -95,7 +136,10 @@ export function LiveSite({ target, className, gone, unfed, noPage, renderEmptyPa
       document={document}
       data={feed.data}
       logs={feed.logs}
-      files={feed.files}
+      files={fileIds}
+      fileBase={fileBase}
+      fileUrls={fileUrls}
+      onFileOpen={onFileOpen}
       themeKey={feed.site.themeKey}
       colorMode={feed.site.colorMode}
       // The heading is the site's. A rename is a PATCH of the site record, which bumps its

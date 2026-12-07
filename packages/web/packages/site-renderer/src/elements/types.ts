@@ -22,8 +22,14 @@ export interface RenderChildrenOptions {
 
 /** What an adapter may read besides its own props. */
 export interface ElementContext {
-  /** Site file paths (`/files/<name>`, or the bare name) to their presigned URLs. */
+  /** Site file paths (`/files/<name>`, or the bare name) to their file ids. */
   files: Readonly<Record<string, string>>;
+  /** Where the site's file content addresses start (`SiteRendererProps.fileBase`), or null. */
+  fileBase: string | null;
+  /** Blob URLs by file id (`SiteRendererProps.fileUrls`). */
+  fileUrls: Readonly<Record<string, string>>;
+  /** Opens a site file by id (`SiteRendererProps.onFileOpen`), or null when the host gave none. */
+  onFileOpen: ((fileId: string) => void) | null;
   /** Each log stream's lines, by stream name. */
   logs: Readonly<Record<string, readonly LogTailLine[]>>;
   /** This element's child ids, in order. Empty for an element that is not a container. */

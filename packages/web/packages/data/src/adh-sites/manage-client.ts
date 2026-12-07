@@ -8,14 +8,14 @@
 //   an owner's sites         /api/sites/<owner>             (the signed-in visitor's list)
 //                            /api/public/sites/<owner>      (the anonymous visitor's list, phase 10)
 //
-// Every call goes through `authedJson`, with two exceptions. The anonymous owner list goes through
+// Every call goes through `authedJson`, with three exceptions. The anonymous owner list goes through
 // `publicJson`, which never sends a bearer (as ./site-client.ts's `siteJson` does). The bodiless
-// deletes (a site, a data document, a file) go through `authedRequest`, so a 204 is a success.
+// deletes (a site, a data document, a file) go through `authedRequest`, so a 204 is a success. A
+// file upload goes through `authedUpload`, one PUT of the bytes with progress.
 // Every path segment is encoded. Shapes in ./wire.ts.
 
-import { publicJson } from '@adh-sdk/auth/client'
+import { authedUpload, publicJson } from '@adh-sdk/auth/client'
 import { authedJson, authedRequest, httpStatus, withV1Query } from '../http'
-import { putPresigned } from '../presigned-put'
 import { isSiteReaderSignedIn } from './site-client'
 import type {
   AdhManagedSite,
@@ -28,7 +28,6 @@ import type {
   AdhSiteFile,
   AdhSitesSettings,
   AdhSiteState,
-  AdhSiteUploadStart,
   AdhSiteValidation,
 } from './wire'
 
@@ -262,69 +261,43 @@ export interface UploadManagedSiteFileOptions {
   /** The name under `/files/`. Defaults to the file's own name. */
   name?: string
   /**
-   * The content type to store the file under, sent to start and on the PUT. Defaults to the
+   * The content type to store the file under, sent as the PUT's Content-Type. Defaults to the
    * file's own type, or `application/octet-stream` when it has none.
    */
   contentType?: string
   /** Follows the bytes' PUT: `(loaded, total)`. */
   onProgress?: (loaded: number, total: number) => void
-  /** Cancels the PUT (the pending file is then deleted). */
+  /** Cancels the PUT. */
   signal?: AbortSignal
 }
 
 /**
- * Upload one file to a site at `/files/<name>`, in three calls: start (a pending file and a
- * presigned PUT URL), the PUT of the bytes with progress, then complete. When the PUT fails or is
- * aborted the pending file is deleted (that delete's own failure is ignored) and the PUT's error
- * rethrown, as the CLI's `files upload` does.
- *
- * When complete fails with an HTTP status, the server answered without completing (a 5xx rolls
- * back, `409 file_not_uploaded` leaves the file pending, a 413 has already deleted it), so the
- * pending file is deleted the same way, since it would otherwise hold one of the site's file
- * slots until the backend reaps it a day later, and complete's error rethrown. When complete fails
- * with no status (the network dropped), nothing is deleted: the server may have completed the
- * file, replacing an older ready file at that path, and deleting it would lose both. The backend's
- * reaper clears it if it is still pending. Answers the completed file, which carries no `url`.
+ * Upload one file to a site at `/files/<name>`: one PUT of the bytes to the hub's upload route,
+ * `…/<slug>/uploads?path=/files/<name>`, through `authedUpload` (the bearer, the one refresh, and
+ * upload progress). It goes to the native `/ecosystem` route, never `/v1`, whose gateway parses and
+ * buffers a body. A refusal throws `AuthHttpError` with the backend's code (`file_too_large`,
+ * `site_not_active`, `quota_exceeded`, …). Nothing is cleaned up here: the server discards the
+ * pending file and its object when an upload fails. Answers the stored file; 201 for a new path and
+ * 200 for a replaced one both carry `{ file }`.
  */
 export async function uploadManagedSiteFile(
   ecosystemId: string,
   slug: string,
   file: File,
   opts: UploadManagedSiteFileOptions = {},
-): Promise<Omit<AdhSiteFile, 'url'>> {
-  const filesPath = `${managedSitePath(ecosystemId, slug)}/files`
-  const contentType = opts.contentType || file.type || 'application/octet-stream'
-  const started = await authedJson<AdhSiteUploadStart>(
-    filesPath,
-    jsonInit('POST', {
-      path: `/files/${opts.name ?? file.name}`,
-      contentType,
-      sizeBytes: file.size,
-    }),
-  )
-  const fileId = started.file.id
-  try {
-    await putPresigned(started.uploadUrl, file, {
-      contentType,
+): Promise<AdhSiteFile> {
+  const path = `/files/${opts.name ?? file.name}`
+  const res = await authedUpload(
+    `${managedSitePath(ecosystemId, slug)}/uploads?path=${encodeURIComponent(path)}`,
+    file,
+    {
+      contentType: opts.contentType || file.type || 'application/octet-stream',
       onProgress: opts.onProgress,
       signal: opts.signal,
-    })
-  } catch (err) {
-    await deleteManagedSiteFile(ecosystemId, slug, fileId).catch(() => undefined)
-    throw err
-  }
-  try {
-    const done = await authedJson<{ file: Omit<AdhSiteFile, 'url'> }>(
-      `${filesPath}/${encodeURIComponent(fileId)}/complete`,
-      jsonInit('POST'),
-    )
-    return done.file
-  } catch (err) {
-    if (httpStatus(err) !== undefined) {
-      await deleteManagedSiteFile(ecosystemId, slug, fileId).catch(() => undefined)
-    }
-    throw err
-  }
+    },
+  )
+  const body = (await res.json()) as { file: AdhSiteFile }
+  return body.file
 }
 
 /**

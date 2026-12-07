@@ -4,7 +4,9 @@
 // that is not active, a refused file never uploaded, an accepted one uploaded with a progress row
 // (by the chooser or a drop), a `.md` sent as text/markdown, a server refusal as a sentence on its
 // row, Cancel upload, and Delete only after the confirm. Ported from the SiteFilesSection cases the
-// pane replaced. The data hooks are mocked.
+// pane replaced. Since adh-sites-storage phase 7 (cases 7.1.6, 7.2.6) a thumbnail and Open read the
+// bytes from the public route on an active public site, else as a blob URL fetched with the bearer;
+// no file carries a storage URL. The data hooks and the bytes' fetch are mocked.
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AdhManagedSite, AdhSiteFile } from "@adh-sdk/data/adh-sites";
@@ -21,6 +23,7 @@ const hooks = vi.hoisted(() => {
     mutations: { uploadFile: mutation(), deleteFile: mutation() },
     site: { current: null as AdhManagedSite | null },
     files: { current: [] as AdhSiteFile[] },
+    fetchContent: vi.fn(async (_target: unknown, fileId: string) => new Blob([fileId], { type: "image/png" })),
   };
 });
 
@@ -29,6 +32,7 @@ vi.mock("@adh-sdk/data/adh-sites", async (importOriginal) => {
   return {
     ...actual,
     useAdhSiteMutations: () => hooks.mutations,
+    fetchSiteFileContent: hooks.fetchContent,
     useManagedSite: () => ({
       data: hooks.site.current ?? undefined,
       isError: false,
@@ -83,7 +87,6 @@ const FILES: AdhSiteFile[] = [
     sizeBytes: 184 * 1024,
     status: "ready",
     updatedAt: null,
-    url: "https://storage.example/run-diagram.png",
   },
   {
     id: "f2",
@@ -92,7 +95,6 @@ const FILES: AdhSiteFile[] = [
     sizeBytes: 412 * 1024,
     status: "ready",
     updatedAt: null,
-    url: "https://storage.example/narratives-brief.pdf",
   },
 ];
 
@@ -133,6 +135,13 @@ function uploadVars(n = 0) {
 
 const writeText = vi.fn(async () => undefined);
 
+/** The public content address of a file of the active public site. */
+const PUBLIC = (id: string) => `/api/public/sites/mikefullerton/narratives-run/files/${id}/content`;
+
+const createObjectURL = URL.createObjectURL;
+const revokeObjectURL = URL.revokeObjectURL;
+let blobCount = 0;
+
 beforeEach(() => {
   hooks.site.current = managed();
   hooks.files.current = FILES;
@@ -145,11 +154,20 @@ beforeEach(() => {
   }
   writeText.mockClear();
   Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+  hooks.fetchContent.mockClear();
+  blobCount = 0;
+  URL.createObjectURL = vi.fn(() => `blob:hub/${++blobCount}`);
+  URL.revokeObjectURL = vi.fn();
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  URL.createObjectURL = createObjectURL;
+  URL.revokeObjectURL = revokeObjectURL;
+  vi.restoreAllMocks();
+});
 
 describe("SiteFilesPane", () => {
-  it("titles the topic and lists each file with its name over its path, its size, and a thumbnail for an image", () => {
+  it("titles the topic and lists each file with its name over its path, its size, and a thumbnail for an image", async () => {
     const { container } = renderPane();
     expect(screen.getByRole("heading", { name: "Files (Narratives run)" })).toBeTruthy();
     expect(screen.getByText("run-diagram.png")).toBeTruthy();
@@ -158,9 +176,30 @@ describe("SiteFilesPane", () => {
     expect(screen.getByText("/files/narratives-brief.pdf")).toBeTruthy();
     expect(screen.getByText(/2 files/)).toBeTruthy();
     expect(screen.getByText(/Drop files anywhere on this pane to upload them/)).toBeTruthy();
+    // An ecosystem site: the image's bytes are fetched with the bearer, once, and shown as a blob URL.
+    await waitFor(() => expect(container.querySelectorAll("img")).toHaveLength(1));
+    expect(container.querySelector("img")!.getAttribute("src")).toBe("blob:hub/1");
+    expect(hooks.fetchContent).toHaveBeenCalledTimes(1);
+    expect(hooks.fetchContent.mock.calls[0]!.slice(0, 2)).toEqual([
+      { kind: "manager", ecosystemId: "eco-1", slug: "narratives-run" },
+      "f1",
+    ]);
+  });
+
+  it("draws an active public site's thumbnail from the public route, fetching nothing (7.2.6)", () => {
+    hooks.site.current = managed({ visibility: "public" });
+    const { container } = renderPane();
     const images = container.querySelectorAll("img");
     expect(images).toHaveLength(1);
-    expect(images[0]!.getAttribute("src")).toBe("https://storage.example/run-diagram.png");
+    expect(images[0]!.getAttribute("src")).toBe(PUBLIC("f1"));
+    expect(hooks.fetchContent).not.toHaveBeenCalled();
+  });
+
+  it("revokes a thumbnail's blob URL when the pane goes", async () => {
+    const { container, unmount } = renderPane();
+    await waitFor(() => expect(container.querySelector("img")).toBeTruthy());
+    unmount();
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith("blob:hub/1");
   });
 
   it("says so when there are no files", () => {
@@ -188,13 +227,27 @@ describe("SiteFilesPane", () => {
     await waitFor(() => expect(writeText).toHaveBeenCalledWith("/files/run-diagram.png"));
   });
 
-  it("opens the selected file in a new tab", () => {
+  it("opens an active public site's file at its public address in a new tab (7.2.6)", () => {
+    hooks.site.current = managed({ visibility: "public" });
     const open = vi.spyOn(window, "open").mockReturnValue(null);
     renderPane();
     select("narratives-brief.pdf");
     fireEvent.click(button("Open"));
-    expect(open).toHaveBeenCalledWith("https://storage.example/narratives-brief.pdf", "_blank", "noopener");
-    open.mockRestore();
+    expect(open).toHaveBeenCalledWith(PUBLIC("f2"), "_blank", "noopener");
+    expect(hooks.fetchContent).not.toHaveBeenCalled();
+  });
+
+  it("opens any other site's file in a tab opened on the click, then sent to its blob URL", async () => {
+    const tab = { opener: {} as unknown, closed: false, location: { href: "" }, close: vi.fn() };
+    const open = vi.spyOn(window, "open").mockReturnValue(tab as unknown as Window);
+    renderPane();
+    await waitFor(() => expect(hooks.fetchContent).toHaveBeenCalledTimes(1)); // the thumbnail
+    select("narratives-brief.pdf");
+    fireEvent.click(button("Open"));
+    expect(open).toHaveBeenCalledWith("", "_blank");
+    expect(tab.opener).toBeNull();
+    await waitFor(() => expect(tab.location.href).toBe("blob:hub/2"));
+    expect(hooks.fetchContent.mock.calls[1]![1]).toBe("f2");
   });
 
   it("holds Upload… and the chooser on a site that is not active, and says why", () => {

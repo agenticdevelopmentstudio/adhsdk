@@ -1,7 +1,9 @@
 'use client';
 
 /**
- * `SiteRenderer`: draws a site document with its data, logs and files. It fetches nothing.
+ * `SiteRenderer`: draws a site document with its data, logs and files. It fetches nothing: a site
+ * file's URL is its content address under the host's `fileBase`, or a blob URL the host fetched
+ * (`fileUrls`), and a file the host opens itself goes to `onFileOpen`.
  *
  * The walk draws `root` in order. Each element's props take the catalog's defaults, then every
  * top-level binding is resolved against `data` (a binding that resolves to nothing leaves the
@@ -52,8 +54,21 @@ export interface SiteRendererProps {
   data?: Readonly<Record<string, unknown>>;
   /** Each log stream's lines, by stream name. */
   logs?: Readonly<Record<string, readonly LogTailLine[]>>;
-  /** Site file paths to their presigned URLs. */
+  /** Site file paths (`/files/<name>`) to their file ids. */
   files?: Readonly<Record<string, string>>;
+  /**
+   * Where the site's file content addresses start, through the host's API base: a file's URL is
+   * `<fileBase>/files/<id>/content` (`siteFileContentUrl`). Null or absent: a file has a URL only
+   * when `fileUrls` holds one.
+   */
+  fileBase?: string | null;
+  /** Blob URLs by file id, for files whose bytes the host fetched itself. They win over `fileBase`. */
+  fileUrls?: Readonly<Record<string, string>>;
+  /**
+   * Opens a site file by id when a file link is clicked, for a host that fetches the bytes itself.
+   * Not given, a file link is a plain link to the file's URL.
+   */
+  onFileOpen?: ((fileId: string) => void) | null;
   /** A key of `themes` from `@adh-sdk/themes`. Null or unknown: the host page's theme. */
   themeKey?: string | null;
   /** Forces the theme's light or dark variant inside the page; `system` follows the host. */
@@ -267,6 +282,34 @@ export function siteDataReads(document: SiteDocument): SiteDataReads {
 }
 
 /**
+ * The file references the page's images show: the resolved `src` of each image element it draws
+ * (from `root`, through containers), bindings resolved against `data` as the image will see them,
+ * in page order, each once. A host that fetches a site file's bytes itself fetches these as the
+ * page loads; a file link is fetched only when it is clicked.
+ */
+export function siteImageRefs(document: SiteDocument, data: Readonly<Record<string, unknown>>): string[] {
+  const elements: Readonly<Record<string, unknown>> =
+    typeof document.elements === 'object' && document.elements !== null ? document.elements : {};
+  const refs = new Set<string>();
+  const seen = new Set<string>();
+  const queue: unknown[] = Array.isArray(document.root) ? [...document.root] : [];
+  while (queue.length > 0) {
+    const id = queue.shift();
+    if (typeof id !== 'string' || seen.has(id) || !Object.hasOwn(elements, id)) continue;
+    seen.add(id);
+    const element = elements[id];
+    if (typeof element !== 'object' || element === null || Array.isArray(element)) continue;
+    const { type, children } = element as Partial<SiteElement>;
+    if (type === 'image') {
+      const src = resolveProps(element as SiteElement, data).src;
+      if (typeof src === 'string') refs.add(src);
+    }
+    if (Array.isArray(children)) queue.push(...children);
+  }
+  return [...refs];
+}
+
+/**
  * Whether a page reads data a push can feed: it reads at least one data key or log stream
  * ({@link siteDataReads}). A page that reads nothing (headings, literal text, images by URL), or
  * binds only the whole data, draws the same whatever key has been pushed.
@@ -324,6 +367,9 @@ interface SiteWalk {
   data: Readonly<Record<string, unknown>>;
   logs: Readonly<Record<string, readonly LogTailLine[]>>;
   files: Readonly<Record<string, string>>;
+  fileBase: string | null;
+  fileUrls: Readonly<Record<string, string>>;
+  onFileOpen: ((fileId: string) => void) | null;
   site: SiteRendererSite | null;
   renderEmptyPart: ((part: SiteEmptyPart) => ReactNode) | null;
   /** Ids already drawn in this render, in document order. */
@@ -394,6 +440,9 @@ function drawElement(walk: SiteWalk, id: string, depth: number, panel: boolean):
   const children = Array.isArray(element.children) ? element.children : NO_IDS;
   const ctx: ElementContext = {
     files: walk.files,
+    fileBase: walk.fileBase,
+    fileUrls: walk.fileUrls,
+    onFileOpen: walk.onFileOpen,
     logs: walk.logs,
     children,
     renderChildren: (ids: readonly string[], options?: RenderChildrenOptions) =>
@@ -430,6 +479,9 @@ export function SiteRenderer({
   data = NO_DATA,
   logs = NO_LOGS,
   files = NO_FILES,
+  fileBase = null,
+  fileUrls = NO_FILES,
+  onFileOpen = null,
   themeKey,
   colorMode,
   site = null,
@@ -442,7 +494,18 @@ export function SiteRenderer({
   const elements =
     typeof document.elements === 'object' && document.elements !== null ? document.elements : {};
   const root = Array.isArray(document.root) ? document.root : NO_IDS;
-  const walk: SiteWalk = { elements, data, logs, files, site, renderEmptyPart, drawn: new Set() };
+  const walk: SiteWalk = {
+    elements,
+    data,
+    logs,
+    files,
+    fileBase,
+    fileUrls,
+    onFileOpen,
+    site,
+    renderEmptyPart,
+    drawn: new Set(),
+  };
   return (
     <>
       {isThemeKey(themeKey) ? <ThemeStyle theme={themeKey} scope={scope} colorMode={colorMode ?? 'system'} /> : null}

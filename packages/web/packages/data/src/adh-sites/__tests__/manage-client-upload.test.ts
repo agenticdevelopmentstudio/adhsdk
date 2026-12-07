@@ -1,74 +1,79 @@
-// uploadManagedSiteFile after the phase 9 review: a complete the backend refuses with a status
-// deletes the pending file and rethrows complete's error, a complete lost to the network deletes
-// nothing (f3); and the content type it stores under, `contentType` before the file's own type
-// (f4). The network is faked as manage-client-create.test.ts beside it does; the presigned
-// PUT is mocked, since it is not `fetch` (presigned-put.test.ts covers it).
+// uploadManagedSiteFile since adh-sites-storage phase 7 (cases 7.1.1, 7.1.2, 7.1.4): one PUT of the
+// bytes to the hub's upload route, `…/<slug>/uploads?path=/files/<name>`, through @adh-sdk/auth's
+// `authedUpload`, with the bearer, the stored content type and the File. No start POST, no
+// presigned PUT to a storage host, no complete, and no clean-up DELETE when the hub refuses: the
+// server discards a failed upload itself. XMLHttpRequest is faked (the PUT is not `fetch`), and
+// `fetch` is stubbed only to prove nothing else is requested.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-
-const token = vi.hoisted(() => ({ read: vi.fn(() => 'tok') }))
-vi.mock('@adh-sdk/auth/client', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@adh-sdk/auth/client')>()),
-  readAccessToken: token.read,
-}))
-
-const put = vi.hoisted(() => ({ fn: vi.fn(async (..._args: unknown[]) => undefined) }))
-vi.mock('../../presigned-put', () => ({ putPresigned: put.fn }))
+import { AuthHttpError, configureApiBase } from '@adh-sdk/auth/client'
+import { configureAuth } from '@adh-sdk/auth'
 
 import { uploadManagedSiteFile } from '../index'
-import { httpStatus } from '../../http'
 
-const json = (body: unknown, status = 200) => ({
-  ok: status >= 200 && status < 300,
-  status,
-  json: async () => body,
-  text: async () => JSON.stringify(body),
-})
+type Answer = { status: number; body?: unknown } | 'hold'
 
-type Answer = ReturnType<typeof json>
+class FakeXhr {
+  static sent: FakeXhr[] = []
+  static script: Answer[] = []
+  method = ''
+  url = ''
+  headers: Record<string, string> = {}
+  responseType = ''
+  responseText = ''
+  status = 0
+  body: unknown
+  upload: { onprogress: ((e: ProgressEvent) => void) | null } = { onprogress: null }
+  onload: (() => void) | null = null
+  onerror: (() => void) | null = null
+  onabort: (() => void) | null = null
 
-let answer: (url: URL, init: RequestInit) => Answer | Promise<Answer> = () => json({})
+  open(method: string, url: string) {
+    this.method = method
+    this.url = url
+  }
+  setRequestHeader(name: string, value: string) {
+    this.headers[name] = value
+  }
+  getResponseHeader(name: string): string | null {
+    return name.toLowerCase() === 'content-type' && this.responseText ? 'application/json' : null
+  }
+  send(body: unknown) {
+    this.body = body
+    FakeXhr.sent.push(this)
+    const next = FakeXhr.script.shift() ?? { status: 201, body: { file: stored } }
+    if (next === 'hold') return
+    queueMicrotask(() => this.answer(next.status, next.body))
+  }
+  abort() {
+    this.onabort?.()
+  }
 
-const fetchMock = vi.fn(async (input: unknown, init?: RequestInit) =>
-  answer(new URL(String(input), 'http://x'), init ?? {}),
-)
-
-function call(i: number): { method: string; path: string; body: unknown } {
-  const [input, init] = fetchMock.mock.calls[i]! as [unknown, RequestInit | undefined]
-  const url = new URL(String(input), 'http://x')
-  const raw = init?.body
-  return {
-    method: init?.method ?? 'GET',
-    path: `${url.pathname}${url.search}`,
-    body: typeof raw === 'string' ? JSON.parse(raw) : undefined,
+  answer(status: number, body?: unknown) {
+    this.status = status
+    if (body !== undefined) this.responseText = JSON.stringify(body)
+    this.onload?.()
+  }
+  progress(loaded: number, total: number) {
+    this.upload.onprogress?.({ loaded, total, lengthComputable: true } as ProgressEvent)
   }
 }
 
-const pending = {
+const stored = {
   id: 'file_1',
   path: '/files/logo.png',
   contentType: 'image/png',
   sizeBytes: 5,
-  status: 'pending',
-  updatedAt: null,
+  status: 'ready',
+  updatedAt: '2026-12-07T00:00:00Z',
 }
 
-const START = '/api/ecosystem/sites/eco_1/status/files'
-const COMPLETE = '/api/ecosystem/sites/eco_1/status/files/file_1/complete'
-const FILE = '/api/ecosystem/sites/eco_1/status/files/file_1'
+const UPLOAD = '/api/ecosystem/sites/eco_1/status/uploads?path=%2Ffiles%2Flogo.png'
+
+const fetchMock = vi.fn(async () => {
+  throw new Error('the upload must not call fetch')
+})
 
 const file = () => new File(['12345'], 'logo.png', { type: 'image/png' })
-
-/** Start answers a pending file, complete answers `complete`, a delete answers `remove`. */
-function upload(
-  complete: (url: URL, init: RequestInit) => Answer | Promise<Answer>,
-  remove: () => Answer = () => json({ ok: true }),
-) {
-  answer = (url, init) => {
-    if (init.method === 'DELETE') return remove()
-    if (url.pathname.endsWith('/complete')) return complete(url, init)
-    return json({ file: pending, uploadUrl: 'https://store.example/obj' }, 201)
-  }
-}
 
 /** The error a call rejects with. */
 async function rejection(p: Promise<unknown>): Promise<unknown> {
@@ -80,128 +85,136 @@ async function rejection(p: Promise<unknown>): Promise<unknown> {
   )
 }
 
+/** The one PUT sent. */
+function sent(): FakeXhr {
+  expect(FakeXhr.sent).toHaveLength(1)
+  return FakeXhr.sent[0]!
+}
+
 beforeEach(() => {
+  localStorage.clear()
+  configureAuth({ storageKey: 'upload_test_tokens' })
+  localStorage.setItem('upload_test_tokens', JSON.stringify({ accessToken: 'tok', refreshToken: '' }))
+  configureApiBase(null)
+  FakeXhr.sent = []
+  FakeXhr.script = []
   fetchMock.mockClear()
-  put.fn.mockReset()
-  put.fn.mockImplementation(async () => undefined)
-  answer = () => json({})
+  vi.stubGlobal('XMLHttpRequest', FakeXhr)
   vi.stubGlobal('fetch', fetchMock)
 })
 
 afterEach(() => {
+  configureApiBase(null)
   vi.unstubAllGlobals()
 })
 
-describe('uploadManagedSiteFile when complete fails (f3)', () => {
-  it.each([
-    [500, 'internal'],
-    [409, 'file_not_uploaded'],
-    [413, 'file_too_large'],
-  ])(
-    'deletes the pending file and rethrows complete\'s error on a %i %s',
-    async (status, code) => {
-      upload(() => json({ error: { code, message: code } }, status))
+describe('uploadManagedSiteFile (7.1.1)', () => {
+  it('sends one PUT of the File to the upload route with the bearer and its type', async () => {
+    const f = file()
 
-      const err = await rejection(uploadManagedSiteFile('eco_1', 'status', file()))
+    const done = await uploadManagedSiteFile('eco_1', 'status', f)
 
-      expect(httpStatus(err)).toBe(status)
-      expect((err as { code?: unknown }).code).toBe(code)
-      expect(fetchMock).toHaveBeenCalledTimes(3)
-      expect(call(0)).toMatchObject({ method: 'POST', path: START })
-      expect(call(1)).toEqual({ method: 'POST', path: COMPLETE, body: undefined })
-      expect(call(2)).toEqual({ method: 'DELETE', path: FILE, body: undefined })
-    },
-  )
-
-  it("rethrows complete's error, not the delete's, when the clean-up delete fails too", async () => {
-    upload(
-      () => json({ error: { code: 'file_not_uploaded', message: 'not uploaded' } }, 409),
-      () => json({ error: { code: 'internal', message: 'boom' } }, 500),
-    )
-
-    const err = await rejection(uploadManagedSiteFile('eco_1', 'status', file()))
-
-    expect(httpStatus(err)).toBe(409)
-    expect((err as { code?: unknown }).code).toBe('file_not_uploaded')
-    expect(call(2)).toEqual({ method: 'DELETE', path: FILE, body: undefined })
+    const x = sent()
+    expect(x.method).toBe('PUT')
+    expect(x.url).toBe(UPLOAD)
+    expect(x.headers).toEqual({ 'Content-Type': 'image/png', Authorization: 'Bearer tok' })
+    expect(x.body).toBe(f)
+    expect(fetchMock).not.toHaveBeenCalled()
+    expect(done).toEqual(stored)
   })
 
-  it("rethrows complete's error when the clean-up delete is lost to the network", async () => {
-    const failure = { status: 503, code: 'internal' }
-    answer = (url, init) => {
-      if (init.method === 'DELETE') return Promise.reject(new TypeError('Failed to fetch'))
-      if (url.pathname.endsWith('/complete')) {
-        return json({ error: { code: failure.code, message: 'down' } }, failure.status)
-      }
-      return json({ file: pending, uploadUrl: 'https://store.example/obj' }, 201)
-    }
+  it('sends the PUT to the configured API base and to no other host', async () => {
+    configureApiBase('https://api.example')
 
-    const err = await rejection(uploadManagedSiteFile('eco_1', 'status', file()))
+    await uploadManagedSiteFile('eco_1', 'status', file())
 
-    expect(httpStatus(err)).toBe(503)
-    expect(fetchMock).toHaveBeenCalledTimes(3)
+    expect(new URL(sent().url).origin).toBe('https://api.example')
+    expect(sent().url).toBe(`https://api.example${UPLOAD}`)
+    expect(fetchMock).not.toHaveBeenCalled()
   })
 
-  it('deletes nothing and rethrows when complete is lost to the network (no status)', async () => {
-    const failure = new TypeError('Failed to fetch')
-    upload(() => Promise.reject(failure))
-
-    await expect(uploadManagedSiteFile('eco_1', 'status', file())).rejects.toBe(failure)
-
-    expect(fetchMock).toHaveBeenCalledTimes(2)
-    expect(call(1)).toEqual({ method: 'POST', path: COMPLETE, body: undefined })
-    expect(fetchMock.mock.calls.some(([, init]) => (init as RequestInit | undefined)?.method === 'DELETE')).toBe(
-      false,
-    )
+  it('answers the file of a 200, a replaced path', async () => {
+    FakeXhr.script = [{ status: 200, body: { file: { ...stored, id: 'file_2' } } }]
+    await expect(uploadManagedSiteFile('eco_1', 'status', file())).resolves.toMatchObject({ id: 'file_2' })
   })
 
-  it('deletes nothing when complete succeeds', async () => {
-    upload(() => json({ file: { ...pending, status: 'ready' } }))
-
-    const done = await uploadManagedSiteFile('eco_1', 'status', file())
-
-    expect(done.status).toBe('ready')
-    expect(fetchMock).toHaveBeenCalledTimes(2)
+  it('names the file by `name` and encodes the path and every segment', async () => {
+    await uploadManagedSiteFile('eco 1', 'st/atus', new File(['12345'], 'raw'), { name: 'a b.bin' })
+    expect(sent().url).toBe('/api/ecosystem/sites/eco%201/st%2Fatus/uploads?path=%2Ffiles%2Fa%20b.bin')
   })
 })
 
-describe('uploadManagedSiteFile content type (f4)', () => {
-  beforeEach(() => {
-    upload(() => json({ file: pending }))
-  })
-
-  /** The content type the start POST declared and the one the PUT sent. */
-  const sent = () => ({
-    start: (call(0).body as { contentType: string }).contentType,
-    put: (put.fn.mock.calls[0]![2] as { contentType: string }).contentType,
-  })
-
-  it("sends `contentType` in place of the file's own type, to start and on the PUT", async () => {
-    const f = new File(['# hi'], 'notes.md', { type: 'text/plain' })
-    await uploadManagedSiteFile('eco_1', 'status', f, { contentType: 'text/markdown' })
-    expect(sent()).toEqual({ start: 'text/markdown', put: 'text/markdown' })
-    expect(call(0).body).toEqual({ path: '/files/notes.md', contentType: 'text/markdown', sizeBytes: 4 })
-    expect(put.fn).toHaveBeenCalledWith('https://store.example/obj', f, {
+describe('uploadManagedSiteFile content type', () => {
+  it("sends `contentType` in place of the file's own type", async () => {
+    await uploadManagedSiteFile('eco_1', 'status', new File(['# hi'], 'notes.md', { type: 'text/plain' }), {
       contentType: 'text/markdown',
-      onProgress: undefined,
-      signal: undefined,
     })
+    expect(sent().headers['Content-Type']).toBe('text/markdown')
   })
 
   it('types an untyped file by `contentType` (Safari gives a .md no type)', async () => {
     await uploadManagedSiteFile('eco_1', 'status', new File(['# hi'], 'notes.md'), {
       contentType: 'text/markdown',
     })
-    expect(sent()).toEqual({ start: 'text/markdown', put: 'text/markdown' })
+    expect(sent().headers['Content-Type']).toBe('text/markdown')
   })
 
   it("falls back to the file's own type without `contentType`", async () => {
     await uploadManagedSiteFile('eco_1', 'status', new File(['a,b'], 'rows.csv', { type: 'text/csv' }))
-    expect(sent()).toEqual({ start: 'text/csv', put: 'text/csv' })
+    expect(sent().headers['Content-Type']).toBe('text/csv')
   })
 
   it('falls back to application/octet-stream with neither', async () => {
     await uploadManagedSiteFile('eco_1', 'status', new File(['12345'], 'raw'))
-    expect(sent()).toEqual({ start: 'application/octet-stream', put: 'application/octet-stream' })
+    expect(sent().headers['Content-Type']).toBe('application/octet-stream')
+  })
+})
+
+describe('uploadManagedSiteFile progress and abort (7.1.2)', () => {
+  it('passes progress events to onProgress', async () => {
+    FakeXhr.script = ['hold']
+    const onProgress = vi.fn()
+    const done = uploadManagedSiteFile('eco_1', 'status', file(), { onProgress })
+    await vi.waitFor(() => expect(FakeXhr.sent).toHaveLength(1))
+
+    sent().progress(2, 5)
+    sent().progress(5, 5)
+    sent().answer(201, { file: stored })
+
+    await expect(done).resolves.toEqual(stored)
+    expect(onProgress.mock.calls).toEqual([
+      [2, 5],
+      [5, 5],
+    ])
+  })
+
+  it('rejects with an AbortError when the signal aborts', async () => {
+    FakeXhr.script = ['hold']
+    const ctl = new AbortController()
+    const done = uploadManagedSiteFile('eco_1', 'status', file(), { signal: ctl.signal })
+    await vi.waitFor(() => expect(FakeXhr.sent).toHaveLength(1))
+
+    ctl.abort()
+
+    const err = await rejection(done)
+    expect((err as DOMException).name).toBe('AbortError')
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+})
+
+describe('uploadManagedSiteFile refusals (7.1.4)', () => {
+  it.each([
+    [413, 'file_too_large'],
+    [409, 'site_not_active'],
+  ])('surfaces a %i %s as AuthHttpError with the code, and sends no DELETE', async (status, code) => {
+    FakeXhr.script = [{ status, body: { error: { code, message: code } } }]
+
+    const err = await rejection(uploadManagedSiteFile('eco_1', 'status', file()))
+
+    expect(err).toBeInstanceOf(AuthHttpError)
+    expect((err as AuthHttpError).status).toBe(status)
+    expect((err as AuthHttpError).code).toBe(code)
+    expect(FakeXhr.sent).toHaveLength(1)
+    expect(fetchMock).not.toHaveBeenCalled()
   })
 })
