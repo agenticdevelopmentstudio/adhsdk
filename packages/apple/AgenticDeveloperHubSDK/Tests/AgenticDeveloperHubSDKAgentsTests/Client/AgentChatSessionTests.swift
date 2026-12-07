@@ -575,6 +575,20 @@ struct AgentChatSessionObjectTests {
         session.close()
     }
 
+    @Test func aLaterSubscriberStartsFromTheTranscript() async {
+        let transport = Self.transport(messages: [Fixture.message(1, .user, "hi")])
+        let session = AgentChatSession(client: AgentClient(transport: transport), sessionId: Fixture.sessionId)
+        var first = ChatEventReader(session.events())
+        _ = await first.until { $0 == .stateChanged(.ready) }
+
+        var second = ChatEventReader(session.events())
+        transport.push(AgentEnvelope(sessionId: Fixture.sessionId, seq: 1,
+                                     event: .toolStarted(callId: "c1", tool: "hide", argumentsJSON: "{}")))
+        let events = await second.until { $0.upserted?.activity?.callId == "c1" }
+        #expect(transcript(events).map(\.text) == ["hi"])
+        session.close()
+    }
+
     // agent-chat-session-027
     @Test func closeTwiceFinishesOnce() async {
         let transport = Self.transport()
