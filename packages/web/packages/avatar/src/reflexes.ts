@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { after } from "./clock";
 import type { Ladder, Tuning } from "./types";
 
 /**
@@ -19,20 +20,20 @@ export function useBlink(enabled: boolean, tuning: Tuning): boolean {
       setBlinking(false);
       return;
     }
-    let timer: ReturnType<typeof setTimeout>;
+    let cancel: () => void;
     const schedule = () => {
       const delay =
         tuning.minBlinkMs + Math.random() * (tuning.maxBlinkMs - tuning.minBlinkMs);
-      timer = setTimeout(() => {
+      cancel = after(delay, () => {
         setBlinking(true);
-        timer = setTimeout(() => {
+        cancel = after(tuning.blinkDurationMs, () => {
           setBlinking(false);
           schedule();
-        }, tuning.blinkDurationMs);
-      }, delay);
+        });
+      });
     };
     schedule();
-    return () => clearTimeout(timer);
+    return () => cancel();
   }, [enabled, tuning]);
   return blinking;
 }
@@ -120,8 +121,15 @@ export function useSpeech<E extends string>(
     };
     emit();
     if (looping) {
-      const loop = setInterval(emit, mutterMs);
-      return () => clearInterval(loop);
+      let cancel: () => void;
+      const mutter = (): void => {
+        cancel = after(mutterMs, () => {
+          emit();
+          mutter();
+        });
+      };
+      mutter();
+      return () => cancel();
     }
     return undefined;
     // eslint-disable-next-line react-hooks/exhaustive-deps

@@ -2,6 +2,7 @@
 
 import { useEffect, type RefObject } from "react";
 import gsap from "gsap";
+import { after } from "./clock";
 import type { AvatarRig, Tuning } from "./types";
 
 const clamp = (n: number, lo: number, hi: number): number =>
@@ -123,9 +124,10 @@ export function useGaze(rig: AvatarRig, opts: GazeOptions): void {
     // 3. Restless eyes: when the cursor's still, the irises drift on their own so
     // it never stares blankly — a wide, curious look-around while idle, smaller
     // glances while in a mood. Skips its turn whenever the cursor's moving.
-    let wander: ReturnType<typeof setTimeout> | undefined;
+    let cancelWander: (() => void) | undefined;
     const scheduleWander = (): void => {
-      wander = setTimeout(
+      cancelWander = after(
+        wanderMinMs + Math.random() * (wanderMaxMs - wanderMinMs),
         () => {
           if (Date.now() - lastMove > wanderAfterMs) {
             tilt(0); // cursor's gone still — level the head; idle sway takes over
@@ -141,14 +143,13 @@ export function useGaze(rig: AvatarRig, opts: GazeOptions): void {
           }
           scheduleWander();
         },
-        wanderMinMs + Math.random() * (wanderMaxMs - wanderMinMs),
       );
     };
     scheduleWander();
 
     return () => {
       if (raf) cancelAnimationFrame(raf);
-      if (wander) clearTimeout(wander);
+      cancelWander?.();
       window.removeEventListener("pointermove", onMove);
       document.removeEventListener("mouseleave", onLeave);
     };

@@ -2,6 +2,7 @@
 
 import { useEffect, type RefObject } from "react";
 import gsap from "gsap";
+import { after } from "./clock";
 import type { AvatarRig, Pose, Tuning } from "./types";
 
 export interface IdleFidgetOptions {
@@ -41,7 +42,7 @@ export function useIdleFidget(rig: AvatarRig, opts: IdleFidgetOptions): void {
       ease: "sine.inOut",
     });
 
-    let timer: ReturnType<typeof setTimeout> | undefined;
+    let cancelNext: (() => void) | undefined;
     const fidget = (): void => {
       // Quick, varied, near-continuous — live things are never quite still. The
       // next move starts before this one settles, so it's always drifting toward
@@ -79,12 +80,12 @@ export function useIdleFidget(rig: AvatarRig, opts: IdleFidgetOptions): void {
           overwrite: "auto",
         });
       }
-      timer = setTimeout(fidget, dur * 1000 * 0.85 + Math.random() * 150);
+      cancelNext = after(dur * 1000 * 0.85 + Math.random() * 150, fidget);
     };
     fidget();
 
     return () => {
-      if (timer) clearTimeout(timer);
+      cancelNext?.();
       breath.kill();
       // settle the fidget layer back to neutral; the pose resets the brows.
       gsap.to(layer, {
