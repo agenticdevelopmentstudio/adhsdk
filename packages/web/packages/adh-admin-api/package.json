@@ -13,7 +13,7 @@
   "sideEffects": false,
   "comment:tier": "VOCABULARY, not mechanism — see tools/check_boundaries.py, which classifies on the `@adh-sdk/adh` name boundary alone. Like adh-admin, this package imports vocabulary (adh-api-types, adh-ui) and mechanism (auth, data) packages, which only a vocabulary name may do. Its shapes are adh's own admin API: every admin call is a route of the backend's openapi.admin.json, and every type is generated from it or adapted to it.",
   "comment:generators": "`generate` reads the tracked openapi.admin.json (a byte-for-byte copy of adhbackend's src/adh/openapi.admin.json) through adh-api-types' tools/gen_schema.py with --out, and writes src/schema.ts. src/schema.ts is gitignored, never committed: build, dev, lint and test run generate first.",
-  "comment:exports": "`development` → src for `next dev` (HMR); prod skips it → dist. One subpath per client module, so a pane's import changes one for one. `./client-slug` imports nothing, so a caller that needs only the console's client slug (the admin site's page test) takes it without the client's hooks.",
+  "comment:exports": "`development` → src for `next dev` (HMR); prod skips it → dist. One subpath per client module, so a pane's import changes one for one. `./client-slug` imports nothing, so a caller that needs only the console's client slug (the admin site's page test) takes it without the client's hooks. It alone also carries `default`: the admin site's Playwright mocks import it too, and Playwright loads specs through require, which matches no `import` condition.",
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
@@ -88,7 +88,8 @@
     "./client-slug": {
       "types": "./dist/client-slug.d.ts",
       "development": "./src/client-slug.ts",
-      "import": "./dist/client-slug.js"
+      "import": "./dist/client-slug.js",
+      "default": "./dist/client-slug.js"
     }
   },
   "scripts": {
