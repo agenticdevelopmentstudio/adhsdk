@@ -156,6 +156,8 @@ struct AgentPermissionsTableViewTests {
         let names = try #require(firstWrappingLabel(in: view))
         let width = names.frame.width
         #expect(width > 100)
+        // The wrapping widths are applied on the next turn, after the pass.
+        RunLoop.main.run(until: Date().addingTimeInterval(0.05))
         window.layoutIfNeeded()
         #expect(names.frame.width == width)
         #expect(abs(names.preferredMaxLayoutWidth - width.rounded(.down)) < 1)
