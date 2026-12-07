@@ -63,8 +63,8 @@ describe('fetchSiteFileContent', () => {
   })
 
   it.each<[string, AdhSiteTarget, string]>([
-    ['the owner route for a manager', MANAGER, 'https://api.example/api/ecosystem/sites/eco_1/run/files/file%2F1/content'],
-    ['the twin route for a signed-in visitor', VISITOR, 'https://api.example/api/sites/mike/run/files/file%2F1/content'],
+    ['the owner route for a manager', MANAGER, 'https://api.example/ecosystem/sites/eco_1/run/files/file%2F1/content'],
+    ['the twin route for a signed-in visitor', VISITOR, 'https://api.example/sites/mike/run/files/file%2F1/content'],
   ])('reads %s with the bearer', async (_, target, url) => {
     fetchMock.mockResolvedValue(answer('png!', { 'content-type': 'image/png' }))
 
@@ -84,7 +84,7 @@ describe('fetchSiteFileContent', () => {
     await fetchSiteFileContent(VISITOR, 'file_1', false)
 
     const [sent, init] = fetchMock.mock.calls[0]!
-    expect(sent).toBe('https://api.example/api/public/sites/mike/run/files/file_1/content')
+    expect(sent).toBe('https://api.example/public/sites/mike/run/files/file_1/content')
     expect(new Headers(init?.headers).get('authorization')).toBeNull()
   })
 
