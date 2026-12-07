@@ -60,13 +60,17 @@ open class ScriptingAppDelegate: NSObject, ScriptingHost {
     /// window (quiet presentation) is visible and stays in. A window's
     /// specifier is by id (`window id 9493`), so it resolves the same here;
     /// its `index` property is still Cocoa's position in the unfiltered list,
-    /// where the windows on screen come first.
+    /// where the windows on screen come first. A miniaturized window is
+    /// still the app's and stays in, and while the app is hidden (where
+    /// AppKit reports every window not visible) nothing is left out, since
+    /// AppKit gives no public way to tell a closed window from a hidden one.
     @objc public var orderedWindows: [NSWindow] {
-        Self.scriptableWindows(NSApp.orderedWindows)
+        Self.scriptableWindows(NSApp.orderedWindows, appIsHidden: NSApp.isHidden)
     }
 
-    static func scriptableWindows(_ windows: [NSWindow]) -> [NSWindow] {
-        windows.filter(\.isVisible)
+    static func scriptableWindows(_ windows: [NSWindow], appIsHidden: Bool = false) -> [NSWindow] {
+        if appIsHidden { return windows }
+        return windows.filter { $0.isVisible || $0.isMiniaturized }
     }
 
     // Cocoa Scripting calls every override below on the main thread; Swift
