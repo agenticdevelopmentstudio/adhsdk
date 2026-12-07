@@ -1,6 +1,7 @@
 'use client'
 
 import { listAllPublicV1 } from '@adh-sdk/auth/client'
+import { readAdminFlags } from './adminFlags'
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 
 /**
@@ -20,6 +21,10 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
  *      time, so it seeds the FIRST render (see `buildFlags`) rather than waiting for the fetch.
  *   3. a `dev_flags` cookie (comma-separated), NON-PRODUCTION only — the live override: set it,
  *      refresh, no restart. It is what the hub's real-path e2e drives.
+ *
+ * The admin site passes `adminApiBase` instead, and source 1 becomes the admin site's own flag
+ * table (the Operators ecosystem's), read from that base by {@link readAdminFlags}: its login is
+ * signed out and reads it from the public auth host. Every other site's read is unchanged.
  */
 
 /**
@@ -113,8 +118,16 @@ function clientFlags(): string[] {
 export function FeatureFlagsProvider({
   children,
   backendFlags = true,
+  adminApiBase,
 }: {
   children: ReactNode
+  /**
+   * Read the ADMIN SITE's flags (the Operators ecosystem's table) from this backend origin, in
+   * place of the hub's `/api/v1/feature_flags`. Only the admin console passes it; its signed-out
+   * login reads its sign-in methods from the public auth host, with no token and no proxy. Errors
+   * read as "no flags on", as the hub read's do.
+   */
+  adminApiBase?: string
   /**
    * Fetch the backend's public flag table (default true).
    *
@@ -146,7 +159,11 @@ export function FeatureFlagsProvider({
     // The collection is paged (10 rows by default), so it is walked to the end. It is public, so
     // it is read without the caller's token: a site whose token the gateway refuses on this path
     // would otherwise read no flags, on every page.
-    listAllPublicV1<{ key: string; enabled?: boolean }>('/api/v1/feature_flags', { cache: 'no-store' })
+    const read: Promise<{ key: string; enabled?: boolean }[]> =
+      adminApiBase !== undefined
+        ? readAdminFlags(adminApiBase)
+        : listAllPublicV1<{ key: string; enabled?: boolean }>('/api/v1/feature_flags', { cache: 'no-store' })
+    read
       .then((rows) => rows.filter((f) => f.enabled === true).map((f) => f.key))
       .catch(() => [] as string[]) // backend down ⇒ no flags ⇒ everything gated stays off
       .then((backendKeys) => {
@@ -157,7 +174,7 @@ export function FeatureFlagsProvider({
     return () => {
       live = false
     }
-  }, [backendFlags])
+  }, [backendFlags, adminApiBase])
 
   // Memoised: this context sits above the WHOLE shell (header, main, footer) on every site, so a
   // fresh value object each render would re-render every flag consumer on the page.

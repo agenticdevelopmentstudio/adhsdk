@@ -492,12 +492,17 @@ function fromSystemFlag(w: SystemFlagWire): FeatureFlag {
   };
 }
 
-/** Which table — and therefore which write route — a flag row belongs to. */
-export type FlagScope = "system" | "hub";
+/** Which table — and therefore which write route — a flag row belongs to: `system` is
+ *  system.feature_flags, `hub` the hub ecosystem's own flags, and `admin` the admin site's own
+ *  flags, which are the Operators ecosystem's (adhbackend migration 0358). An admin flag shares a
+ *  key with a hub or system flag (`auth-email` is in all three), so `admin` rows are kept out of
+ *  the key-uniqueness that holds between `system` and `hub`. */
+export type FlagScope = "system" | "hub" | "admin";
 
-/** A row of the admin flag list: a system.feature_flags row, or a hub-ecosystem flag (id 0). */
+/** A row of the admin flag list: a system.feature_flags row, or an ecosystem flag (id 0) of the
+ *  hub's or of the admin site's. */
 export interface FeatureFlag {
-  /** The system serial; `0` for a hub flag, which has none. Never a row identity — use `key`. */
+  /** The system serial; `0` for an ecosystem flag, which has none. Never a row identity. */
   id: number;
   key: string;
   description: string;
@@ -521,12 +526,28 @@ export type UpdateFlagBody = {
   enabled?: boolean;
 };
 
-/** How a write addresses one flag: a system row by serial id, a hub flag by key. */
-export type FlagRef = { scope: "system"; id: number } | { scope: "hub"; key: string };
+/** How a write addresses one flag: a system row by serial id, an ecosystem flag (the hub's or
+ *  the admin site's) by key. */
+export type FlagRef =
+  | { scope: "system"; id: number }
+  | { scope: "hub"; key: string }
+  | { scope: "admin"; key: string };
 
 /** The write address of a listed flag. */
 export function flagRef(flag: Pick<FeatureFlag, "id" | "key" | "scope">): FlagRef {
-  return flag.scope === "hub" ? { scope: "hub", key: flag.key } : { scope: "system", id: flag.id };
+  switch (flag.scope) {
+    case "hub":
+      return { scope: "hub", key: flag.key };
+    case "admin":
+      return { scope: "admin", key: flag.key };
+    case "system":
+      return { scope: "system", id: flag.id };
+  }
+}
+
+/** The ecosystem whose flag table an ecosystem-scoped ref writes. */
+function ecosystemOf(scope: "hub" | "admin"): string {
+  return scope === "hub" ? HUB_ECOSYSTEM_ID : OPERATOR_ECOSYSTEM_ID;
 }
 
 /** A `system.feature_flags` serial: a positive integer. Hub rows carry `0`. */
@@ -574,9 +595,8 @@ function adminFlagsKey(): AdminEcosystemFeatureFlagsKey {
  * read of the hub ecosystem together; a system write changed only the merged list.
  */
 function invalidateFlags(qc: QueryClient, scope: FlagScope): Promise<void> {
-  return scope === "hub"
-    ? invalidateEcosystemFeatureFlags(qc, HUB_ECOSYSTEM_ID)
-    : qc.invalidateQueries({ queryKey: adminFlagsKey() });
+  if (scope === "system") return qc.invalidateQueries({ queryKey: adminFlagsKey() });
+  return invalidateEcosystemFeatureFlags(qc, ecosystemOf(scope));
 }
 
 export function useAdminFlags() {
@@ -584,6 +604,30 @@ export function useAdminFlags() {
     queryKey: adminFlagsKey(),
     queryFn: async (): Promise<FeatureFlag[]> =>
       (await listAllV1<FlagWire>(ADMIN_FLAGS_URL)).map(toFlag),
+  });
+}
+
+/**
+ * The admin site's own flags: the Operators ecosystem's flag table, which the admin login reads
+ * (its sign-in methods) and which no hub read ever sees. Read through the same ecosystem client
+ * the hub's flags are written with, under the data tier's key for that ecosystem, so a write
+ * refreshes it through {@link invalidateFlags}. `enabled` is false on the pages that do not list
+ * them (Hub Configuration's Feature Flags), which then make no request for them.
+ */
+export function useOperatorFlags(enabled = true) {
+  return useQuery({
+    queryKey: adminEcosystemFeatureFlagsKey(OPERATOR_ECOSYSTEM_ID),
+    enabled,
+    queryFn: async (): Promise<FeatureFlag[]> =>
+      (await ecosystemFeatureFlagsApi.get(OPERATOR_ECOSYSTEM_ID)).map((f) => ({
+        id: 0,
+        key: f.key,
+        description: f.description,
+        enabled: f.enabled,
+        scope: "admin" as const,
+        createdAt: f.createdAt,
+        updatedAt: f.updatedAt,
+      })),
   });
 }
 
@@ -620,15 +664,19 @@ export function useCreateHubFlag(): UseMutationResult<void, Error, CreateFlagBod
 }
 
 /**
- * Write one flag's changes to the route its scope owns. A hub flag's `key` is immutable on the
- * ecosystem route, so a key change aimed at one is refused here rather than silently dropped.
+ * Write one flag's changes to the route its scope owns. An ecosystem flag's `key` (the hub's or
+ * the admin site's) is immutable on the ecosystem route, so a key change aimed at one is refused
+ * here rather than silently dropped. A write the backend refuses (409: turning off the admin
+ * site's last sign-in method would lock operators out) throws its `AuthHttpError`, whose message
+ * is the backend's.
  */
 export async function updateAdminFlag(ref: FlagRef, changes: UpdateFlagBody): Promise<void> {
-  if (ref.scope === "hub") {
+  if (ref.scope !== "system") {
     if (changes.key !== undefined && changes.key !== ref.key) {
-      throw new Error(`"${ref.key}" is a hub flag; its key can't be renamed here.`);
+      const whose = ref.scope === "hub" ? "a hub flag" : "an admin site flag";
+      throw new Error(`"${ref.key}" is ${whose}; its key can't be renamed here.`);
     }
-    await ecosystemFeatureFlagsApi.update(HUB_ECOSYSTEM_ID, ref.key, {
+    await ecosystemFeatureFlagsApi.update(ecosystemOf(ref.scope), ref.key, {
       enabled: changes.enabled,
       description: changes.description,
     });
@@ -643,8 +691,8 @@ export async function updateAdminFlag(ref: FlagRef, changes: UpdateFlagBody): Pr
 
 /** Delete one flag through the route its scope owns. */
 export async function deleteAdminFlag(ref: FlagRef): Promise<void> {
-  if (ref.scope === "hub") {
-    await ecosystemFeatureFlagsApi.delete(HUB_ECOSYSTEM_ID, ref.key);
+  if (ref.scope !== "system") {
+    await ecosystemFeatureFlagsApi.delete(ecosystemOf(ref.scope), ref.key);
     return;
   }
   await authedRequest(`/api/system/feature-flags/${ref.id}`, { method: "DELETE" });

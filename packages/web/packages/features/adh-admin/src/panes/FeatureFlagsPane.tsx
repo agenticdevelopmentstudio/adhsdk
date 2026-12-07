@@ -16,6 +16,7 @@ import { Pencil, Plus, ToggleLeft, ToggleRight, Trash2 } from "lucide-react";
 import {
   HUB_ECOSYSTEM_ID,
   useAdminFlags,
+  useOperatorFlags,
   useCreateFlag,
   useCreateHubFlag,
   useUpdateFlag,
@@ -68,10 +69,19 @@ import {
  * Enable, Disable and Delete each run over the selection.
  *
  * ONE pane, two pages. Admin Configuration mounts it with `scope="system"` and Hub Configuration
- * with `scope="hub"`; each lists and creates the flags of its own scope only. The read is the same
- * merged list on both sides, because a key is unique across the two scopes and the dialog has to
- * refuse a key the other side holds.
+ * with `scope="hub"`; each creates the flags of its own scope only. The read is the same merged
+ * list on both sides, because a key is unique across the two scopes and the dialog has to refuse a
+ * key the other side holds.
+ *
+ * Admin Configuration also lists the admin site's own flags (the Operators ecosystem's: its
+ * sign-in methods), beside the system flags, each row written through its own table's route by
+ * {@link flagRef}. Hub Configuration never lists or reads them. They are outside the key
+ * uniqueness above: `auth-email` is an admin site flag and a system flag at once.
  */
+
+/** The two pages the pane is mounted on. An admin site flag is a row of the system page, never a
+ *  page of its own. */
+type PaneScope = Exclude<FlagScope, "admin">;
 
 /** Module-level so the runs below aren't handed a new key on every render. */
 const FLAGS_KEY = ["admin", "flags"];
@@ -82,9 +92,18 @@ const DELETE_WORD = "delete";
 /**
  * A flag's row identity: its KEY. Not its id — a hub flag is listed with `id: 0` (it has no system
  * serial), so every hub row shared one id and the list selected, toggled and keyed them as one.
- * Keys are unique across the merged list (see the Feature Flags section of `api/admin.ts`).
+ * Keys are unique across the system and hub flags (see the Feature Flags section of `api/admin.ts`).
+ * An admin site flag can share its key with a system flag listed beside it, so its id is prefixed.
  */
-const flagRowId = (flag: FeatureFlag): string => flag.key;
+const flagRowId = (flag: FeatureFlag): string =>
+  flag.scope === "admin" ? `admin:${flag.key}` : flag.key;
+
+/** The words the Table column shows on Admin Configuration's page: whose flag a row is. */
+const TABLE_LABEL: Record<FlagScope, string> = {
+  system: "System",
+  admin: "Admin site",
+  hub: "Hub",
+};
 
 /** The two words the State column sorts and filters by. */
 function stateLabel(flag: FeatureFlag): string {
@@ -92,25 +111,28 @@ function stateLabel(flag: FeatureFlag): string {
 }
 
 /** What an operator reads on each side. The scope is the pane's prop, never a control. */
-const SCOPE_COPY: Record<
-  FlagScope,
-  { blurb: string; dialogDescription: string; columnWidthsKey: string; emptyLabel: string }
-> = {
+const SCOPE_COPY: Record<PaneScope, { blurb: string; columnWidthsKey: string; emptyLabel: string }> = {
   system: {
     blurb:
-      "System flags: every site reads the same value. The hub's own flags are in Hub Configuration.",
-    dialogDescription: "A system flag: every site reads the same value.",
+      "System flags, which every site reads, and the admin site's own flags, which choose how operators sign in. The hub's own flags are in Hub Configuration.",
     // Unchanged from before the split, so an operator's saved column widths carry over.
     columnWidthsKey: "admin-feature-flags",
-    emptyLabel: "No system flags yet.",
+    emptyLabel: "No system or admin site flags yet.",
   },
   hub: {
     blurb:
       "The hub's own flags, read by the hub's apps. System flags, which every site reads, are in Admin Configuration.",
-    dialogDescription: "A flag of the hub's own. Its key cannot be changed once it is created.",
     columnWidthsKey: "hub-feature-flags",
     emptyLabel: "No hub flags yet.",
   },
+};
+
+/** The dialog's description, by the scope of the flag it creates or edits. */
+const DIALOG_DESCRIPTION: Record<FlagScope, string> = {
+  system: "A system flag: every site reads the same value.",
+  hub: "A flag of the hub's own. Its key cannot be changed once it is created.",
+  admin:
+    "A flag of the admin site's own, read by its sign-in page. Its key cannot be changed, and the last sign-in method cannot be turned off.",
 };
 
 /**
@@ -118,7 +140,7 @@ const SCOPE_COPY: Record<
  * function, not a table beside SCOPE_COPY, so the hub id is read when a pane renders rather than
  * when this module loads (FlagDialog's test mocks `@adh-sdk/adh-admin-api/admin` down to the hooks it calls).
  */
-function apiQueryOf(scope: FlagScope): Record<string, string> {
+function apiQueryOf(scope: PaneScope): Record<string, string> {
   return scope === "hub" ? { ecosystem: HUB_ECOSYSTEM_ID } : { current: "true", scope: "system" };
 }
 
@@ -126,14 +148,25 @@ export function FeatureFlagsPane({
   scope,
   help,
 }: {
-  scope: FlagScope;
+  scope: PaneScope;
   help?: ReactNode;
 }): ReactElement {
   const router = useRouter();
-  const { data, isLoading, error } = useAdminFlags();
+  const flags = useAdminFlags();
+  const data = flags.data;
+  // The admin site's flags, on Admin Configuration's page only: the hub's page never asks for them.
+  const listsAdminFlags = scope === "system";
+  const adminFlags = useOperatorFlags(listsAdminFlags);
+  const isLoading = flags.isLoading || (listsAdminFlags && adminFlags.isLoading);
+  const error = flags.error ?? (listsAdminFlags ? adminFlags.error : null);
   const copy = SCOPE_COPY[scope];
-  // This side's rows. An equality, so a row carrying neither scope is listed by neither pane.
-  const rows = useMemo(() => data?.filter((flag) => flag.scope === scope), [data, scope]);
+  // This side's rows. An equality, so a row carrying neither scope is listed by neither pane; the
+  // system page adds the admin site's rows once both reads are in.
+  const rows = useMemo(() => {
+    const own = data?.filter((flag) => flag.scope === scope);
+    if (!listsAdminFlags || own === undefined) return own;
+    return adminFlags.data === undefined ? undefined : [...own, ...adminFlags.data];
+  }, [data, scope, listsAdminFlags, adminFlags.data]);
   const updateFlag = useUpdateFlag();
   const deleteFlag = useDeleteFlag();
 
@@ -155,6 +188,22 @@ export function FeatureFlagsPane({
 
   const columns = useMemo<EditableListColumn<FeatureFlag>[]>(
     () => [
+      ...(listsAdminFlags
+        ? [
+            {
+              key: "table",
+              header: "Table",
+              width: "8rem",
+              // Whose flag a row is, so `auth-email` the system flag and `auth-email` the admin
+              // site's sign-in method are two rows an operator can tell apart.
+              value: (flag: FeatureFlag) => TABLE_LABEL[flag.scope],
+              searchable: false,
+              render: (flag: FeatureFlag) => (
+                <span className="text-sm text-apt-text-muted">{TABLE_LABEL[flag.scope]}</span>
+              ),
+            },
+          ]
+        : []),
       {
         key: "key",
         header: "Key",
@@ -193,12 +242,17 @@ export function FeatureFlagsPane({
         ),
       },
     ],
-    [],
+    [listsAdminFlags],
   );
 
   const facets = useMemo(
-    () => [{ id: "state", label: "State", valuesOf: (flag: FeatureFlag) => [stateLabel(flag)] }],
-    [],
+    () => [
+      { id: "state", label: "State", valuesOf: (flag: FeatureFlag) => [stateLabel(flag)] },
+      ...(listsAdminFlags
+        ? [{ id: "table", label: "Table", valuesOf: (flag: FeatureFlag) => [TABLE_LABEL[flag.scope]] }]
+        : []),
+    ],
+    [listsAdminFlags],
   );
 
   const list = useEditableList<FeatureFlag>({
@@ -211,7 +265,8 @@ export function FeatureFlagsPane({
 
   const selected = list.selectedRows;
   // From the UNFILTERED read, not the list's rows: a key is unique across both scopes, so the
-  // dialog has to refuse one the other side holds, which this side's rows never show.
+  // dialog has to refuse one the other side holds, which this side's rows never show. The admin
+  // site's keys are not in it: they are their own table's, and may repeat a system key.
   const allKeys = useMemo(() => (data ?? []).map((f) => f.key), [data]);
 
   /**
@@ -223,8 +278,10 @@ export function FeatureFlagsPane({
    */
   const setEnabled = (enabled: boolean) => {
     const changing = selected.filter((flag) => flag.enabled !== enabled);
-    // Each item carries its own write address: a system flag goes to its serial id, a hub flag to
-    // the hub ecosystem's route by key. One item per selected row, so one write per flag.
+    // Each item carries its own write address: a system flag goes to its serial id, a hub or admin
+    // site flag to its ecosystem's route by key. One item per selected row, so one write per flag.
+    // A write the backend refuses (the admin site's last sign-in method) halts the run on the
+    // backend's message, and the run's re-read leaves the row as it is in the table: still on.
     const refs = new Map(changing.map((flag) => [flagRowId(flag), flagRef(flag)] as const));
     void toggleRun.run(
       changing.map((flag) => ({ id: flagRowId(flag), label: flag.key })),
@@ -254,7 +311,8 @@ export function FeatureFlagsPane({
           error={error}
           errorTitle="Couldn't load feature flags"
           columnWidthsKey={copy.columnWidthsKey}
-          describeRow={(flag) => flag.key}
+          // An admin site flag can share its key with a system flag, so its row says whose it is.
+          describeRow={(flag) => (flag.scope === "admin" ? `${flag.key} (admin site)` : flag.key)}
           searchPlaceholder="Key or description"
           emptyLabel={copy.emptyLabel}
           emptyFilteredLabel="No flags match these filters."
@@ -405,14 +463,14 @@ export function FeatureFlagsPane({
 }
 
 /** One side's page as a standalone pane: the pane pinned to that scope. */
-function pinnedToScope(scope: FlagScope, name: string): (props: { help?: ReactNode }) => ReactElement {
+function pinnedToScope(scope: PaneScope, name: string): (props: { help?: ReactNode }) => ReactElement {
   const Pane = ({ help }: { help?: ReactNode }): ReactElement =>
     createElement(FeatureFlagsPane, { scope, help });
   Pane.displayName = name;
   return Pane;
 }
 
-/** Admin Configuration's Feature Flags: the system flags. */
+/** Admin Configuration's Feature Flags: the system flags and the admin site's own. */
 export const AdminFeatureFlagsPane = pinnedToScope("system", "AdminFeatureFlagsPane");
 
 /** Hub Configuration's Feature Flags: the hub ecosystem's own flags. */
@@ -434,7 +492,7 @@ export function FlagDialog({
    * The scope a NEW flag is created in: the mounting pane's own. Not something the dialog shows or
    * lets an operator set. An edit ignores it and writes through the row's own scope (`flagRef`).
    */
-  scope: FlagScope;
+  scope: PaneScope;
   /** The row being edited, or `null` to create one. */
   flag: FeatureFlag | null;
   /** Every key of BOTH scopes (a key is unique across them) — the edited row's own is dropped below. */
@@ -473,9 +531,9 @@ export function FlagDialog({
   const focusOnAttach = useCallback((el: HTMLInputElement | null) => {
     el?.focus();
   }, []);
-  // A hub flag lives in the hub ecosystem's table, whose route keeps the key immutable — so its
-  // key input is locked, exactly as the per-ecosystem pane's edit dialog locks it.
-  const keyLocked = flag?.scope === "hub";
+  // A hub or admin site flag lives in an ecosystem's table, whose route keeps the key immutable —
+  // so its key input is locked, exactly as the per-ecosystem pane's edit dialog locks it.
+  const keyLocked = flag?.scope === "hub" || flag?.scope === "admin";
 
   // Every key EXCEPT this row's own: a flag is not a collision with itself, and counting it would
   // grey Save out on an untouched form and blame a name the operator never typed.
@@ -547,7 +605,7 @@ export function FlagDialog({
         <DialogHeader>
           <DialogTitle>{flag ? "Edit feature flag" : "New feature flag"}</DialogTitle>
           <DialogDescription>
-            {SCOPE_COPY[scope].dialogDescription}
+            {DIALOG_DESCRIPTION[flag?.scope ?? scope]}
           </DialogDescription>
         </DialogHeader>
         <form ref={formRef} onSubmit={handleSubmit} className="flex flex-col gap-4">

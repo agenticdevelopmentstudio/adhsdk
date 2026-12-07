@@ -1,0 +1,160 @@
+/**
+ * The admin site's flag read: the Operators ecosystem's table, asked for at the API base the
+ * caller gives (the public auth host, for the signed-out admin login), with no token. The hub's
+ * read beside it is unchanged. Only `fetch` is stubbed, as the provider tests beside this do.
+ */
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import '@testing-library/jest-dom/vitest'
+import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { FeatureFlagsProvider, FlagState, readAdminFlags, useFeatureFlag } from '@adh-sdk/adh/flags'
+
+const AUTH_HOST = 'https://auth.example.test'
+const OTHER_HOST = 'https://other-auth.example.test/'
+const ADMIN_PATH = '/system/feature-flags?scope=admin'
+
+const row = (key: string, enabled: boolean) => ({
+  id: 0,
+  key,
+  description: `${key} sign-in`,
+  enabled,
+  createdAt: '2026-12-01T00:00:00.000Z',
+  updatedAt: '2026-12-01T00:00:00.000Z',
+})
+
+/** `fetch` answering `body` as JSON with `status`. */
+function stubFetch(body: unknown, status = 200) {
+  const fetchMock = vi.fn(async (_url: string, _init?: RequestInit) =>
+    new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } }),
+  )
+  vi.stubGlobal('fetch', fetchMock)
+  return fetchMock
+}
+
+function Probe({ flag }: { flag: string }) {
+  const state = useFeatureFlag(flag)
+  return <div data-testid={flag}>{state === FlagState.Yes ? 'yes' : state === FlagState.No ? 'no' : 'fetching'}</div>
+}
+
+beforeEach(() => {
+  document.cookie = 'dev_flags=;max-age=0;path=/'
+  // Someone is signed in on this browser: the read must still send no token.
+  localStorage.setItem('auth_tokens', JSON.stringify({ accessToken: 'TOK', refreshToken: '' }))
+})
+afterEach(() => {
+  localStorage.clear()
+  vi.unstubAllGlobals()
+  cleanup()
+})
+
+describe('readAdminFlags: the admin site flag read', () => {
+  // Case 2.7.1, 2.7.2
+  it("asks the given base for the Operators ecosystem's flags", async () => {
+    const fetchMock = stubFetch([row('auth-email', true)])
+    await readAdminFlags(AUTH_HOST)
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(String(fetchMock.mock.calls[0]![0])).toBe(`${AUTH_HOST}${ADMIN_PATH}`)
+  })
+
+  // Case 2.7.3
+  it('asks a different base at that base, not a fixed one', async () => {
+    const fetchMock = stubFetch([])
+    await readAdminFlags(OTHER_HOST)
+    expect(String(fetchMock.mock.calls[0]![0])).toBe(`https://other-auth.example.test${ADMIN_PATH}`)
+    expect(String(fetchMock.mock.calls[0]![0])).not.toContain(AUTH_HOST)
+  })
+
+  // Case 2.7.4
+  it('needs no session: it sends no Authorization header, even when someone is signed in', async () => {
+    const fetchMock = stubFetch([])
+    await readAdminFlags(AUTH_HOST)
+    const init = fetchMock.mock.calls[0]![1]
+    expect(new Headers(init?.headers).get('authorization')).toBeNull()
+    expect(init?.cache).toBe('no-store')
+  })
+
+  // Case 2.7.5
+  it("returns the table's contents: none, one, or several flags", async () => {
+    stubFetch([])
+    expect(await readAdminFlags(AUTH_HOST)).toEqual([])
+    stubFetch([row('auth-email', true)])
+    expect((await readAdminFlags(AUTH_HOST)).map((f) => f.key)).toEqual(['auth-email'])
+    stubFetch([row('auth-email', true), row('auth-github', false), row('auth-google', true)])
+    const several = await readAdminFlags(AUTH_HOST)
+    expect(several.map((f) => [f.key, f.enabled])).toEqual([
+      ['auth-email', true],
+      ['auth-github', false],
+      ['auth-google', true],
+    ])
+  })
+
+  // Case 2.7.6
+  it('a non-OK response or a network error rejects', async () => {
+    stubFetch({ error: 'down' }, 503)
+    await expect(readAdminFlags(AUTH_HOST)).rejects.toThrow()
+    vi.stubGlobal('fetch', vi.fn(async () => Promise.reject(new TypeError('Failed to fetch'))))
+    await expect(readAdminFlags(AUTH_HOST)).rejects.toThrow('Failed to fetch')
+  })
+})
+
+describe('FeatureFlagsProvider with adminApiBase', () => {
+  it("gates on the admin site's enabled flags, read from the base given", async () => {
+    const fetchMock = stubFetch([row('auth-email', true), row('auth-github', false)])
+    render(
+      <FeatureFlagsProvider adminApiBase={AUTH_HOST}>
+        <Probe flag="auth-email" />
+        <Probe flag="auth-github" />
+      </FeatureFlagsProvider>,
+    )
+    await waitFor(() => expect(screen.getByTestId('auth-email')).toHaveTextContent('yes'))
+    expect(screen.getByTestId('auth-github')).toHaveTextContent('no')
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(String(fetchMock.mock.calls[0]![0])).toBe(`${AUTH_HOST}${ADMIN_PATH}`)
+  })
+
+  // Case 2.7.6
+  it('a failed admin read settles to no flags', async () => {
+    stubFetch({}, 500)
+    render(
+      <FeatureFlagsProvider adminApiBase={AUTH_HOST}>
+        <Probe flag="auth-email" />
+      </FeatureFlagsProvider>,
+    )
+    await waitFor(() => expect(screen.getByTestId('auth-email')).toHaveTextContent('no'))
+  })
+})
+
+describe("FeatureFlagsProvider without adminApiBase: the hub's read is unchanged", () => {
+  // Case 2.7.7, 2.7.8
+  it('reads the same /api/v1/feature_flags list, never the admin table', async () => {
+    const fetchMock = stubFetch({
+      object: 'list',
+      data: [{ id: 1, key: 'probe_flag', enabled: true }],
+      has_more: false,
+      url: '/v1/feature_flags',
+    })
+    render(
+      <FeatureFlagsProvider>
+        <Probe flag="probe_flag" />
+      </FeatureFlagsProvider>,
+    )
+    await waitFor(() => expect(screen.getByTestId('probe_flag')).toHaveTextContent('yes'))
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    const url = String(fetchMock.mock.calls[0]![0])
+    expect(url).toContain('/api/v1/feature_flags')
+    expect(url).not.toContain('scope=admin')
+    expect(url).not.toContain(AUTH_HOST)
+  })
+})
+
+describe('where the read lives', () => {
+  // Case 2.7.9
+  it('is in adh/src/flags/ and exported from the flags entry', () => {
+    // `import.meta.dirname`, not `import.meta.url`: under jsdom the URL is not a file: URL.
+    const source = readFileSync(resolve(import.meta.dirname, '../adminFlags.ts'), 'utf8')
+    expect(source).toContain('scope=admin')
+    expect(source).toContain('export async function readAdminFlags')
+    expect(typeof readAdminFlags).toBe('function')
+  })
+})
