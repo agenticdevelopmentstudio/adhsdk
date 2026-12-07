@@ -209,6 +209,19 @@ describe('authedUpload', () => {
     expect(FakeXhr.sent).toHaveLength(0)
   })
 
+  it.each([0, 101, 199, 600, 999])(
+    'rejects with a TypeError carrying no status, never hanging, when the answer has status %i',
+    async (status) => {
+      FakeXhr.script = [{ status }]
+
+      const err = await rejection(authedUpload(PATH, blob(), { contentType: 'image/png' }))
+
+      expect(err).toBeInstanceOf(TypeError)
+      expect((err as { status?: unknown }).status).toBeUndefined()
+      expect(FakeXhr.sent).toHaveLength(1)
+    },
+  )
+
   it('rejects with a TypeError carrying no status when the network drops', async () => {
     FakeXhr.script = ['network']
 
