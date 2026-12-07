@@ -23,9 +23,10 @@ import type { AdminRequestBody, AdminSuccessBody } from "./types";
  *  entry point and the identity providers (Hub Configuration). */
 export type AuthSide = "console" | "hub";
 
-// The console's own client slug is defined in ./client-slug, a module that imports nothing (so
-// adh-admin's light ./topics entry can re-export it too); it is re-exported here for this
-// module's readers.
+// The console's own client slug has its one home in ./client-slug, a module that imports nothing
+// and is published as this package's `./client-slug` subpath, so a caller that needs only the
+// slug takes nothing else with it. adh-admin's ./topics entry does not re-export it. It is
+// re-exported here for this module's readers.
 export { ADMIN_CONSOLE_CLIENT_SLUG };
 
 // ── camelCase ⇄ snake_case at the boundary ───────────────────────────────
