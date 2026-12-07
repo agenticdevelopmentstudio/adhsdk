@@ -157,13 +157,54 @@ export function sitePublicFileBasePath(target: AdhSiteTarget, site: AdhSiteFileR
 }
 
 /**
+ * The types a site file may be shown inline as: the backend's allowlist, mirrored
+ * (adhbackend `src/adh/src/lib/sites/fileBytes.ts`, `INLINE_CONTENT_TYPES`). Images a browser only
+ * paints (never SVG, which can carry script), plain text, audio, video and JSON. Every other type
+ * is one the backend sends as an attachment. An allowlist, so a type nobody thought of is not shown.
+ */
+const INLINE_SITE_FILE_TYPES: ReadonlySet<string> = new Set([
+  'image/png',
+  'image/jpeg',
+  'image/gif',
+  'image/webp',
+  'image/avif',
+  'image/bmp',
+  'image/x-icon',
+  'image/vnd.microsoft.icon',
+  'text/plain',
+  'text/csv',
+  'application/json',
+  'application/octet-stream',
+  'audio/mpeg',
+  'audio/mp4',
+  'audio/ogg',
+  'audio/wav',
+  'audio/webm',
+  'video/mp4',
+  'video/ogg',
+  'video/webm',
+])
+
+/**
+ * Whether a site file of `contentType` may be shown inline, as the backend decides it
+ * (`isInlineContentType`): its essence (parameters and case ignored) is on the allowlist. A value
+ * naming more than one type (`text/plain, text/html`, which a browser reads as its last) has no
+ * single essence on the list, so it is not; nor is a missing type.
+ */
+export function isInlineSiteFileType(contentType: string | null | undefined): boolean {
+  const essence = (contentType ?? '').split(';')[0]?.trim().toLowerCase() ?? ''
+  return INLINE_SITE_FILE_TYPES.has(essence)
+}
+
+/**
  * One site file's bytes, read by id from the reader's own content route
  * (`…/<site>/files/<id>/content`: the manager's, the signed-in visitor's, or the public one), with
- * the bearer when the read carries one (`siteReadIsAuthed`). Answers a Blob of the response's type,
- * except that a file the backend sends as an attachment (any type it will not show inline, such as
- * HTML or SVG) becomes `application/octet-stream`: a blob URL is served from the host's origin
- * without the backend's sandbox, so it must never render as a page there. A refusal throws
- * `AuthHttpError`.
+ * the bearer when the read carries one (`siteReadIsAuthed`). Answers a Blob of the response's type
+ * when that type is one that may be shown inline (`isInlineSiteFileType`), and of
+ * `application/octet-stream` for every other type: a blob URL is served from the host's origin
+ * without the backend's sandbox, so HTML or SVG must never render as a page there. The choice reads
+ * only `Content-Type`, which a cross-origin response always exposes; `Content-Disposition` is not
+ * CORS-safelisted and may be unreadable. A refusal throws `AuthHttpError`.
  */
 export async function fetchSiteFileContent(
   target: AdhSiteTarget,
@@ -178,8 +219,8 @@ export async function fetchSiteFileContent(
     res = await fetch(apiUrl(url), { cache: 'no-store' })
     if (!res.ok) throw await responseError(res, `HTTP ${res.status}`)
   }
-  const attachment = /^\s*attachment/i.test(res.headers.get('content-disposition') ?? '')
-  const type = attachment ? 'application/octet-stream' : (res.headers.get('content-type') ?? 'application/octet-stream')
+  const contentType = res.headers.get('content-type')
+  const type = contentType !== null && isInlineSiteFileType(contentType) ? contentType : 'application/octet-stream'
   const bytes = await res.blob()
   return bytes.type === type ? bytes : new Blob([bytes], { type })
 }

@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AuthHttpError, configureApiBase } from '@adh-sdk/auth/client'
 import { configureAuth } from '@adh-sdk/auth'
 
-import { fetchSiteFileContent, sitePublicFileBasePath, siteFilesArePublic } from '../index'
+import { fetchSiteFileContent, isInlineSiteFileType, sitePublicFileBasePath, siteFilesArePublic } from '../index'
 import type { AdhSiteFileReadSite, AdhSiteTarget } from '../index'
 
 const VISITOR: AdhSiteTarget = { kind: 'visitor', owner: 'mike', slug: 'run' }
@@ -99,10 +99,42 @@ describe('fetchSiteFileContent', () => {
     expect(blob.type).toBe('application/octet-stream')
   })
 
+  // A cross-origin response does not expose Content-Disposition (it is not CORS-safelisted), so
+  // the type alone decides: these answers carry no Content-Disposition at all.
+  it.each([
+    ['text/html', '<script>x()</script>'],
+    ['image/svg+xml', '<svg onload="x()"/>'],
+    ['application/xhtml+xml', '<html/>'],
+    ['text/plain, text/html', '<script>x()</script>'],
+    ['application/pdf', '%PDF'],
+  ])('makes a %s file application/octet-stream without reading Content-Disposition', async (contentType, body) => {
+    fetchMock.mockResolvedValue(answer(body, { 'content-type': contentType }))
+    const blob = await fetchSiteFileContent(MANAGER, 'file_x', true)
+    expect(blob.type).toBe('application/octet-stream')
+  })
+
+  it('keeps an inline-safe type, parameters and all', async () => {
+    fetchMock.mockResolvedValue(answer('hi', { 'content-type': 'text/plain; charset=utf-8' }))
+    const blob = await fetchSiteFileContent(MANAGER, 'file_txt', true)
+    expect(blob.type).toBe('text/plain; charset=utf-8')
+  })
+
   it('throws AuthHttpError with the status on a refusal', async () => {
     fetchMock.mockResolvedValue(
       answer(JSON.stringify({ error: { code: 'not_found', message: 'no' } }), { 'content-type': 'application/json' }, 404),
     )
     await expect(fetchSiteFileContent(MANAGER, 'gone', true)).rejects.toBeInstanceOf(AuthHttpError)
   })
+})
+
+describe('isInlineSiteFileType', () => {
+  it.each(['image/png', 'IMAGE/JPEG', 'text/plain; charset=utf-8', 'application/json', 'video/mp4'])(
+    'is true for %s',
+    (type) => expect(isInlineSiteFileType(type)).toBe(true),
+  )
+
+  it.each(['text/html', 'image/svg+xml', 'application/pdf', 'text/plain, text/html', '', null, undefined])(
+    'is false for %s',
+    (type) => expect(isInlineSiteFileType(type)).toBe(false),
+  )
 })
