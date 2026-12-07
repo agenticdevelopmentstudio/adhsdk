@@ -1,6 +1,6 @@
 // Tests/AgenticDeveloperHubSDKAgentsTests/Client/LazyAgentChatSessionTests.swift
 //
-// The agent-chat-window recipe's session vectors (agent-chat-window-011…017):
+// The agent-chat-window recipe's session vectors (agent-chat-window-011…018):
 // which session a chat window opens, and the lazy session that creates one on
 // the first send. They run on a scripted transport.
 import Foundation
@@ -195,5 +195,33 @@ struct LazyAgentChatSessionTests {
             Issue.record("no approval card")
         }
         session.close()
+    }
+
+    // agent-chat-window-018: a host's reload after a reconnect reads an opened
+    // session's history again and shows it; before the first send there is
+    // nothing to read.
+    @Test func reloadReadsAnOpenedSessionAgainAndAnUnsentOneNot() async {
+        let id = UUID()
+        let transport = LazyFixture.transport(serving: id)
+        let session = LazyAgentChatSession(client: AgentClient(transport: transport), agentId: LazyFixture.agent,
+                                           sessionId: id)
+        var reader = ChatEventReader(session.events())
+        _ = await reader.until { $0 == .stateChanged(.ready) }
+        let historyPath = ["agent", "sessions", id.uuidString]
+        let reads = { transport.requests.filter { $0.method == "GET" && $0.path == historyPath }.count }
+        let before = reads()
+
+        await session.reload()
+
+        #expect(reads() == before + 1)
+        #expect(await reader.until { $0.isTranscript }.last?.isTranscript == true)
+        session.close()
+
+        let unsentTransport = ScriptedAgentTransport()
+        let unsent = LazyAgentChatSession(client: AgentClient(transport: unsentTransport), agentId: LazyFixture.agent,
+                                          sessionId: nil)
+        await unsent.reload()
+        #expect(unsentTransport.requests.isEmpty)
+        unsent.close()
     }
 }

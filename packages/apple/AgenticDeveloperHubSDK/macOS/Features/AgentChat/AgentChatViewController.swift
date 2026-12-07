@@ -187,6 +187,16 @@ public final class AgentChatViewController: NSViewController {
         show(LazyAgentChatSession(client: client, agentId: agentId, sessionId: nil))
     }
 
+    /// Reads the session shown and the agent's model again: what a host calls
+    /// when its transport reconnected, since envelopes sent while it was down
+    /// were lost (a finished turn, an approval answered elsewhere).
+    public func reload() {
+        Task { [weak self] in
+            await self?.session?.reload()
+            await self?.reloadModel()
+        }
+    }
+
     /// Sends `text` as if typed into the composer: through the session shown,
     /// or through the first one shown when the sessions are still being listed.
     public func send(_ text: String) {

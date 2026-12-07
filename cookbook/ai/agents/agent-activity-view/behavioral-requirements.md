@@ -4,6 +4,7 @@
 - **window-title**: The controller's `title` MUST be `Agent Activity`.
 - **load-all**: When the view appears, the controller MUST load every entry with `client.activity(limit: -1, agent: nil, session: nil)` and show them newest first.
 - **reload-on-key**: The controller MUST load again when its window becomes key, replacing the entries it holds, so a change made while it was in the background is shown.
+- **host-reload**: The controller MUST offer `reload()`, which loads again as **reload-on-key** does, for a host whose transport reconnected after the feed may have missed items.
 - **live-feed**: While the view is loaded, the controller MUST subscribe to `client.activityFeed()`. A `recorded` item MUST insert its entry in time order, or replace the entry with the same id; an `undone` item MUST replace the entry with the same id, so its row turns to Undone.
 - **feed-after-load**: Feed items that arrive while a load is running MUST be applied after the load, not lost and not applied first.
 - **undo-entries-hidden**: Entries with `undo_of` set MUST NOT be listed. The controller MUST still keep them, so a row's Undone tooltip can name who undid it.

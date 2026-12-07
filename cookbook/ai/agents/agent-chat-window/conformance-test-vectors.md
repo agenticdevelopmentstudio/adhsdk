@@ -19,3 +19,4 @@ Vectors are derived from the design (section 4.3) and mockup 3. The status and m
 | agent-chat-window-015 | lazy-ignores-concurrent-send | Two sends before the create answers | One `POST agent/sessions` |
 | agent-chat-window-016 | no-session-on-open | Before any send | `transcriptLoaded([])` and `stateChanged(.ready)`; no request |
 | agent-chat-window-017 | lazy-forward | A lazy session opened on an existing session; an upserted card | The session's transcript, then the card |
+| agent-chat-window-018 | host-reload, lazy-forward | `reload()` on an opened session, then on a lazy session before any send | The history is read again and a new transcript shown; the unsent one makes no request |

@@ -2,11 +2,11 @@
 id: 8306b958-44f1-45b9-858d-757bd1d4ed32
 title: "Agent Activity View"
 type: ingredient
-version: 1.0.1
+version: 1.1.0
 status: draft
 language: en
 created: 2026-12-06
-modified: 2026-12-06
+modified: 2026-12-07
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -44,6 +44,7 @@ The log it shows is specified by [Activity Log](cookbook:32d23acb-d6c7-4fd6-80bd
 - **window-title**: The controller's `title` MUST be `Agent Activity`.
 - **load-all**: When the view appears, the controller MUST load every entry with `client.activity(limit: -1, agent: nil, session: nil)` and show them newest first.
 - **reload-on-key**: The controller MUST load again when its window becomes key, replacing the entries it holds, so a change made while it was in the background is shown.
+- **host-reload**: The controller MUST offer `reload()`, which loads again as **reload-on-key** does, for a host whose transport reconnected after the feed may have missed items.
 - **live-feed**: While the view is loaded, the controller MUST subscribe to `client.activityFeed()`. A `recorded` item MUST insert its entry in time order, or replace the entry with the same id; an `undone` item MUST replace the entry with the same id, so its row turns to Undone.
 - **feed-after-load**: Feed items that arrive while a load is running MUST be applied after the load, not lost and not applied first.
 - **undo-entries-hidden**: Entries with `undo_of` set MUST NOT be listed. The controller MUST still keep them, so a row's Undone tooltip can name who undid it.
@@ -157,6 +158,7 @@ Vectors are derived from the design (section 5) and mockup 4 and test `AgentActi
 | agent-activity-view-019 | unavailable, reload-on-key | The first load throws unreachable; the window becomes key and the load succeeds | The unavailable text; then the table |
 | agent-activity-view-020 | labels-default | Default labels | A caller unchanged; `notice` reads `on arrival`; any other trigger yields no part |
 | agent-activity-view-021 | filter-keeps-load | Change the segment | No load request is made |
+| agent-activity-view-022 | host-reload | A load, then the daemon holds one more entry and the host calls `reload()` | The table shows both entries, newest first |
 ## Edge Cases
 - **Entry from an older daemon**, with no `actor`: treated as `agent` when its `agent_id` is an agent and as `external` otherwise cannot be known, so it MUST be shown under `All` only, with By text `—`. Level: MUST.
 - **Approval outcome with an inverse** (an approved call): shows the approval part and an Undo button. Level: MUST.
@@ -282,5 +284,6 @@ Every vector has a test. Accessibility stays partial: the toolbar, table and Und
 ## Change History
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.1.0 | 2026-12-07 | Claude Opus 5.5 | host-reload: reload() for a host whose transport reconnected (Rooster wires it to the XPC/HTTP reconnect) |
 | 1.0.1 | 2026-12-06 | Claude Opus 5.5 | Implemented in AgentActivityViewController.swift, AgentActivityLabels.swift and AgentActivityRowModel.swift; every vector has a test; compliance updated |
 | 1.0.0 | 2026-12-06 | Claude Sonnet 5.5 | Initial creation from the Phase 4 design (section 5.2); code planned, not yet written |

@@ -6,7 +6,7 @@ import XCTest
 @testable import AgenticDeveloperHubSDKMacOS
 
 /// Conformance for `cookbook/ai/agents/agent-activity-view`: the controller
-/// over a scripted transport (vectors 001, 015, 016, 018, 019 and 021).
+/// over a scripted transport (vectors 001, 015, 016, 018, 019, 021 and 022).
 @MainActor
 final class AgentActivityViewControllerTests: XCTestCase {
 
@@ -127,6 +127,25 @@ final class AgentActivityViewControllerTests: XCTestCase {
         view.search("slack")
         view.select(.all)
         XCTAssertEqual(transport.requests.count, before)
+    }
+
+    /// A host's reload after its transport reconnected loads again, replacing
+    /// what the table held with what the daemon has now.
+    func test022HostReloadLoadsAgain() async {
+        let first = Fixture.entry(at: Fixture.today(10, 40))
+        transport.answer("GET agent/activity", status: 200, body: encoded([first]))
+        let view = controller()
+        await view.load()
+        let missed = Fixture.entry(at: Fixture.today(10, 45))
+        transport.answer("GET agent/activity", status: 200, body: encoded([missed, first]))
+
+        view.reload()
+
+        let deadline = Date().addingTimeInterval(5)
+        while view.rows.count < 2, Date() < deadline {
+            try? await Task.sleep(for: .milliseconds(10))
+        }
+        XCTAssertEqual(view.rows.map(\.id), [missed.id, first.id])
     }
 
     func test017FeedItemUpdatesTheTable() async {

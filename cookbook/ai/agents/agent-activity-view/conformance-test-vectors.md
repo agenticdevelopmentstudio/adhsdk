@@ -23,3 +23,4 @@ Vectors are derived from the design (section 5) and mockup 4 and test `AgentActi
 | agent-activity-view-019 | unavailable, reload-on-key | The first load throws unreachable; the window becomes key and the load succeeds | The unavailable text; then the table |
 | agent-activity-view-020 | labels-default | Default labels | A caller unchanged; `notice` reads `on arrival`; any other trigger yields no part |
 | agent-activity-view-021 | filter-keeps-load | Change the segment | No load request is made |
+| agent-activity-view-022 | host-reload | A load, then the daemon holds one more entry and the host calls `reload()` | The table shows both entries, newest first |

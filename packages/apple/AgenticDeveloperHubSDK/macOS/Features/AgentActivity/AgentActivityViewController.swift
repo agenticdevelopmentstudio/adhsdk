@@ -178,6 +178,12 @@ public final class AgentActivityViewController: NSViewController {
         refresh()
     }
 
+    /// Loads every entry again: what a host calls when its transport
+    /// reconnected, since feed items sent while it was down were lost.
+    public func reload() {
+        Task { [weak self] in await self?.load() }
+    }
+
     func apply(_ item: ActivityFeedItem) {
         store.apply(item)
         refresh()

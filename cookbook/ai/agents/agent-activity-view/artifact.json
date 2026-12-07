@@ -4,11 +4,11 @@
     "id": "8306b958-44f1-45b9-858d-757bd1d4ed32",
     "title": "Agent Activity View",
     "type": "ingredient",
-    "version": "1.0.1",
+    "version": "1.1.0",
     "status": "draft",
     "language": "en",
     "created": "2026-12-06",
-    "modified": "2026-12-06",
+    "modified": "2026-12-07",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -36,7 +36,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "a8eb4f94eb496e60",
+  "synced": "07de4ddb2e4a6e0e",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

@@ -130,6 +130,13 @@ public final class LazyAgentChatSession: ChatSession {
         inner?.close()
     }
 
+    /// Reads the session's history again (`AgentChatSession.reload()`), for a
+    /// host whose transport reconnected and may have missed envelopes. Before
+    /// the first send there is no session on the daemon, so nothing to read.
+    public func reload() async {
+        await core.withLock { $0.inner }?.reload()
+    }
+
     /// Puts `row` into the transcript in place of the row of its id
     /// (`AgentChatSession.upsert`); before there is a session, it is shown only.
     public func upsert(_ row: ChatMessage) {
