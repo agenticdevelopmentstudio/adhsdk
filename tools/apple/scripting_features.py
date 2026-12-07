@@ -175,19 +175,41 @@ def toolkit_features(sdk_dir: Path) -> dict[str, str]:
 def app_features(app_source_dirs, features) -> list[str]:
     """The features (names from `features`) whose constructor call `Name(`
     appears in any `.swift` file under `app_source_dirs`, sorted. A qualified
-    call (`ComposableSettings.AppCoordinator(`) and `Name.init(` count too."""
-    names = sorted(features)
-    if not names:
+    call (`ComposableSettings.AppCoordinator(`) and `Name.init(` count too,
+    and so does a call to an app class that subclasses a feature, directly
+    or through other app classes: it composes the toolkit feature it
+    descends from."""
+    if not features:
         return []
-    pattern = re.compile(r"(?<!\w)(" + "|".join(map(re.escape, names)) + r")\s*(?:\.init\s*)?\(")
-    used: set[str] = set()
+    texts: list[str] = []
     for directory in app_source_dirs:
         directory = Path(directory)
         if not directory.is_dir():
             raise ScriptingFeaturesError(f"{directory}: no such folder (app composition sources)")
         for path in _swift_files(directory, skip_tests=False):
-            text = strip_swift_comments_and_strings(path.read_text(encoding="utf-8", errors="replace"))
-            used.update(pattern.findall(text))
+            texts.append(strip_swift_comments_and_strings(path.read_text(encoding="utf-8", errors="replace")))
+    app_classes: dict[str, list[str]] = {}
+    for text in texts:
+        for name, bases in class_declarations(text).items():
+            app_classes.setdefault(name, bases)
+    # Each name a call can compose, to the toolkit features it stands for.
+    composes: dict[str, set[str]] = {name: {name} for name in features}
+    changed = True
+    while changed:
+        changed = False
+        for name, bases in app_classes.items():
+            if name in features:
+                continue
+            found = set().union(*(composes.get(base, set()) for base in bases))
+            if found - composes.get(name, set()):
+                composes[name] = composes.get(name, set()) | found
+                changed = True
+    names = sorted(composes)
+    pattern = re.compile(r"(?<!\w)(" + "|".join(map(re.escape, names)) + r")\s*(?:\.init\s*)?\(")
+    used: set[str] = set()
+    for text in texts:
+        for name in pattern.findall(text):
+            used |= composes[name]
     return sorted(used)
 
 
