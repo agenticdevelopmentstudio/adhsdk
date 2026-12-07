@@ -56,6 +56,9 @@ public actor AgentHost {
     /// `runTool`, never listed.
     let undoTools: [any AgentTool]
     let approvalTimeout: Duration
+    /// The definitions the host was built with, exactly as given, for
+    /// `defaultAgent(_:)`.
+    nonisolated let defaults: [AgentDefinition]
     /// Entries whose undo is running, claimed before the inverse runs.
     var undoing: Set<UUID> = []
     private let registry: ModelRegistry
@@ -95,6 +98,7 @@ public actor AgentHost {
         self.undoTools = undoTools
         self.approvals = approvals
         self.approvalTimeout = approvalTimeout
+        self.defaults = defaults
         self.runtime = runtime
         self.maxToolRounds = max(1, maxToolRounds)
         if defaults.contains(where: { $0.id == Self.externalPermissionSet }) {
@@ -165,6 +169,13 @@ public actor AgentHost {
     /// after its `turn_finished` or `turn_failed`; ending it early does not stop
     /// the turn (`interrupt` does).
     public func send(_ text: String, to session: UUID) throws -> AsyncStream<AgentEnvelope> {
+        try send(text, to: session, trigger: nil)
+    }
+
+    /// `send`, for a turn something other than a person started: `trigger`
+    /// (the arrival's kind, `notice`) picks the agent's `arrivalModel` and is
+    /// stamped on the turn's activity entries.
+    func send(_ text: String, to session: UUID, trigger: String?) throws -> AsyncStream<AgentEnvelope> {
         // Providers refuse an empty text block, and a stored one would fail every later turn.
         guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { throw AgentHostError.emptyMessage }
         guard let info = try store.session(session) else { throw AgentHostError.sessionNotFound(session) }
@@ -178,7 +189,9 @@ public actor AgentHost {
         let (stream, continuation) = AsyncStream<AgentEnvelope>.makeStream()
         turnStreams[session] = continuation
         let token = UUID()
-        turns[session] = (token, Task { await self.runTurn(session: session, agent: agent, token: token) })
+        turns[session] = (token, Task {
+            await self.runTurn(session: session, agent: agent, trigger: trigger, token: token)
+        })
         return stream
     }
 
@@ -218,14 +231,15 @@ public actor AgentHost {
         permissionSet: String = AgentHost.externalPermissionSet
     ) async throws -> ToolOutcome {
         guard let tool = tools.first(where: { $0.name == name }) else { throw AgentToolError.unknownTool(name) }
-        try await gate(tool, argumentsJSON: argumentsJSON, context: context, actor: .external,
-                       overrides: try permissionOverrides(in: permissionSet))
+        let approval = try await gate(tool, argumentsJSON: argumentsJSON, context: context, actor: .external,
+                                      overrides: try permissionOverrides(in: permissionSet))
         let outcome = try await tool.run(argumentsJSON: argumentsJSON, context: context)
         // As in a turn: only a change is reported, so every activity event
         // names an entry the log holds.
         if tool.isMutating, outcome.changed {
-            let entry = Self.activity(
+            var entry = Self.activity(
                 tool: name, argumentsJSON: argumentsJSON, outcome: outcome, context: context, actor: .external)
+            entry.approval = approval
             if let sessionId = context.sessionId { emit(.activity(entry), session: sessionId) }
             record(entry)
         }
@@ -234,10 +248,10 @@ public actor AgentHost {
 
     // MARK: - The loop
 
-    private func runTurn(session: UUID, agent: AgentDefinition, token: UUID) async {
+    private func runTurn(session: UUID, agent: AgentDefinition, trigger: String?, token: UUID) async {
         let final: AgentEvent
         do {
-            final = try await loop(session: session, agent: agent)
+            final = try await loop(session: session, agent: agent, trigger: trigger)
         } catch is CancellationError {
             final = .turnFinished(stopReason: Self.interruptedStopReason)
         } catch {
@@ -255,11 +269,24 @@ public actor AgentHost {
     static let interruptedStopReason = "interrupted"
 
     /// Runs model round trips until the model answers without asking for a
-    /// tool; returns the turn's last event.
-    private func loop(session: UUID, agent: AgentDefinition) async throws -> AgentEvent {
-        guard let resolved = try resolveModel(agent.model) else {
-            return .turnFailed(message: "No model is available: add and enable one in the model registry")
+    /// tool; returns the turn's last event. A triggered turn of an agent with
+    /// an `arrivalModel` runs on it, with no fallback.
+    private func loop(session: UUID, agent: AgentDefinition, trigger: String?) async throws -> AgentEvent {
+        let resolved: ResolvedModel
+        if trigger != nil, let arrival = agent.arrivalModel {
+            guard let found = try registry.resolve(arrival) else {
+                return .turnFailed(message: "The arrival model (\(Self.describe(arrival))) is not available: "
+                    + "enable an entry for it in the model registry, or clear the agent's arrival model")
+            }
+            resolved = found
+        } else {
+            guard let found = try resolveModel(agent.model) else {
+                return .turnFailed(message: "No model is available: add and enable one in the model registry")
+            }
+            resolved = found
         }
+        let thinking = Self.thinkingBudget(
+            agent: agent.thinkingBudgetTokens, entry: resolved.entry.thinkingBudgetTokens)
         let config = resolved.entry.configuration
         let (loaded, descriptor) = try await runtime.load(config.pluginIdentifier, registry.searchPaths)
         let request = resolved.request(descriptor: descriptor)
@@ -276,9 +303,9 @@ public actor AgentHost {
                 messages: history,
                 model: request.model,
                 systemPrompt: agent.prompt.isEmpty ? nil : agent.prompt,
-                maxTokens: Self.maxTokens(thinking: agent.thinkingBudgetTokens),
+                maxTokens: Self.maxTokens(thinking: thinking),
                 tools: specs,
-                thinkingBudgetTokens: agent.thinkingBudgetTokens,
+                thinkingBudgetTokens: thinking,
                 config: request.config)
             let chosen = try plugin ?? Self.choosePlugin(
                 loaded, descriptor: descriptor, model: request.model, templateId: config.templateId, context: context)
@@ -313,7 +340,7 @@ public actor AgentHost {
             if uses.isEmpty { return .turnFinished(stopReason: stopReason) }
 
             for use in uses {
-                try await call(use, context: toolContext, agent: agent)
+                try await call(use, context: toolContext, agent: agent, trigger: trigger)
             }
         }
         return .turnFailed(message: "The agent used tools for \(maxToolRounds) rounds without answering")
@@ -323,7 +350,8 @@ public actor AgentHost {
     /// storing the call and its result; a tool that throws, does not exist or
     /// is refused goes back to the model as an error result.
     private func call(
-        _ use: (id: String, name: String, arguments: Data), context: ToolCallContext, agent: AgentDefinition
+        _ use: (id: String, name: String, arguments: Data), context: ToolCallContext, agent: AgentDefinition,
+        trigger: String?
     ) async throws {
         guard let session = context.sessionId else { return }
         try Task.checkCancellation()
@@ -342,7 +370,9 @@ public actor AgentHost {
             }
             // Read on every call, so a change made mid-session applies to the next one.
             let overrides = try store.agent(agent.id)?.toolPermissions ?? agent.toolPermissions
-            try await gate(tool, argumentsJSON: argumentsJSON, context: context, actor: .agent, overrides: overrides)
+            let approval = try await gate(
+                tool, argumentsJSON: argumentsJSON, context: context, actor: .agent, overrides: overrides,
+                trigger: trigger, callId: use.id)
             let outcome = try await tool.run(argumentsJSON: argumentsJSON, context: context)
             // Interrupted (or deleted) while the tool ran: leave the tool_use unanswered.
             try Task.checkCancellation()
@@ -350,8 +380,11 @@ public actor AgentHost {
             isError = false
             emit(.toolFinished(callId: use.id, tool: use.name, summary: outcome.summary, error: nil), session: session)
             if tool.isMutating, outcome.changed {
-                let entry = Self.activity(
+                var entry = Self.activity(
                     tool: use.name, argumentsJSON: argumentsJSON, outcome: outcome, context: context, actor: .agent)
+                entry.approval = approval
+                entry.trigger = trigger
+                entry.callId = use.id
                 emit(.activity(entry), session: session)
                 record(entry)
             }
@@ -418,12 +451,6 @@ public actor AgentHost {
         return PromptedToolCallingPlugin(wrapping: plugin)
     }
 
-    /// Room for the answer on top of any thinking budget.
-    static func maxTokens(thinking: Int?) -> Int {
-        let answer = 4096
-        return answer + (thinking ?? 0)
-    }
-
     // MARK: - Events
 
     func emit(_ event: AgentEvent, session: UUID) {
@@ -441,44 +468,7 @@ public actor AgentHost {
         if tails[session]?.isEmpty == true { tails[session] = nil }
     }
 
-    // MARK: - Helpers
-
-    /// The activity entry for a tool run: who made it, the call, its reason,
-    /// its summary and its inverse.
-    static func activity(
-        tool: String, argumentsJSON: String, outcome: ToolOutcome, context: ToolCallContext, actor: ActivityActor
-    ) -> ActivityEntry {
-        ActivityEntry(
-            actor: actor,
-            agentId: context.agentId ?? context.caller,
-            sessionId: context.sessionId,
-            tool: tool,
-            argumentsJSON: argumentsJSON,
-            reason: reason(in: argumentsJSON),
-            summary: outcome.summary,
-            inverse: outcome.inverse)
-    }
-
-    /// Records a run that already happened. The change stands either way, so
-    /// a failed write is logged rather than turned into a failed call.
-    private func record(_ entry: ActivityEntry) {
-        do {
-            try activityLog.record(entry)
-        } catch {
-            let message = error.localizedDescription
-            Self.logger.error(
-                "activity for \(entry.tool, privacy: .public) not recorded: \(message, privacy: .public)")
-        }
-    }
-
     static let logger = Logger(subsystem: "com.mikefullerton.agenticdeveloperhubsdk.agents", category: "AgentHost")
-
-    /// The `reason` string in a tool's JSON arguments, when there is one.
-    static func reason(in argumentsJSON: String) -> String? {
-        guard let object = try? JSONSerialization.jsonObject(with: Data(argumentsJSON.utf8)) as? [String: Any],
-              let reason = object["reason"] as? String, !reason.isEmpty else { return nil }
-        return reason
-    }
 
     static func errorJSON(_ message: String) -> String {
         let data = try? JSONSerialization.data(withJSONObject: ["error": message], options: [.sortedKeys])

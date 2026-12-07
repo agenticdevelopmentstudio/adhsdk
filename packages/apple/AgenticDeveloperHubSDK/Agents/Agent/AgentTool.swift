@@ -20,6 +20,43 @@ public protocol AgentTool: Sendable {
     /// an `ActivityEntry` and returns its undo as `ToolOutcome.inverse`.
     var isMutating: Bool { get }
     func run(argumentsJSON: String, context: ToolCallContext) async throws -> ToolOutcome
+    /// One human line naming a call before (or without) it running: the
+    /// summary of an activity entry for a call that was denied or timed out,
+    /// since such a call has no `ToolOutcome.summary`. The default is
+    /// `defaultDescription(tool:argumentsJSON:)`.
+    func describe(arguments argumentsJSON: String) -> String
+}
+
+extension AgentTool {
+    public func describe(arguments argumentsJSON: String) -> String {
+        Self.defaultDescription(tool: name, argumentsJSON: argumentsJSON)
+    }
+
+    /// The longest a value runs in `defaultDescription` before it is cut with
+    /// an ellipsis.
+    public static var describedValueLimit: Int { 40 }
+
+    /// The tool's name and a compact argument list, keys sorted, each value as
+    /// compact JSON cut at `describedValueLimit` characters:
+    /// `bump(id: 3, reason: "tidy")`. Arguments that are not a JSON object
+    /// leave the bare name.
+    public static func defaultDescription(tool: String, argumentsJSON: String) -> String {
+        guard let object = (try? JSONSerialization.jsonObject(with: Data(argumentsJSON.utf8))) as? [String: Any]
+        else { return tool }
+        let pairs = object.keys.sorted().map { key -> String in
+            let value = object[key].flatMap(Self.compactJSON) ?? "null"
+            let cut = value.count > describedValueLimit ? String(value.prefix(describedValueLimit)) + "…" : value
+            return "\(key): \(cut)"
+        }
+        return "\(tool)(\(pairs.joined(separator: ", ")))"
+    }
+
+    private static func compactJSON(_ value: Any) -> String? {
+        guard let data = try? JSONSerialization.data(
+            withJSONObject: value, options: [.fragmentsAllowed, .sortedKeys, .withoutEscapingSlashes])
+        else { return nil }
+        return String(bytes: data, encoding: .utf8)
+    }
 }
 
 /// Who is running a tool: the caller (`agent`, `external`, a CLI, …) and, from

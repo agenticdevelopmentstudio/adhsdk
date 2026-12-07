@@ -15,7 +15,7 @@
 
 - **log-type**: `ActivityLog` MUST be a `final class` and `Sendable`, constructed with `init(database: BoundedDatabase)`, using the database the host is handed.
 - **log-table**: Entries MUST be persisted in the table `agent_activity`.
-- **log-migration**: The table `agent_activity` MUST be created by migration `agents-v2`, which also creates `agent_permission_sets`; migration `agent-activity-v2` (phase 4) adds the nullable columns `approval TEXT` and `trigger TEXT`. The migration identifier MUST start with `agents-`, as the `agents-v1` identifiers do, so it sits beside the owner's own migrator without colliding.
+- **log-migration**: The table `agent_activity` MUST be created by migration `agents-v2`, which also creates `agent_permission_sets`; migration `agents-v3` (phase 4) adds the nullable columns `approval TEXT` and `trigger TEXT`. The migration identifier MUST start with `agents-`, as the `agents-v1` identifiers do, so it sits beside the owner's own migrator without colliding.
 - **log-record**: `record(_:)` MUST persist the given `ActivityEntry`.
 - **log-entries**: `entries(limit:agentId:sessionId:)` MUST return entries newest first.
 - **log-entries-limit**: A `limit` of `-1` MUST return all matching entries.

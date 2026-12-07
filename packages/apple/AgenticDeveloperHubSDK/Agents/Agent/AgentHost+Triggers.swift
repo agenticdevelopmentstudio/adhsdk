@@ -11,7 +11,9 @@ extension AgentHost {
     /// up to the agent's stored `deadlineSeconds`; at the deadline (at once when
     /// it is 0 or less) it interrupts the turn, which expires any approval the
     /// turn is waiting on, and returns `timedOut`. Never throws: an error
-    /// starting the run is `failed`.
+    /// starting the run is `failed`. The turn runs on the agent's
+    /// `arrivalModel` when it has one, and its activity entries carry
+    /// `input.kind` as their `trigger`.
     public func trigger(agentId: String, input: TriggerInput, mode: ArrivalMode? = nil) async -> TriggerOutcome {
         let agent: AgentDefinition
         do {
@@ -28,7 +30,7 @@ extension AgentHost {
         let stream: AsyncStream<AgentEnvelope>
         do {
             session = try createSession(agentId: agent.id, title: "Arrival: \(input.title)").id
-            stream = try send(Self.arrivalMessage(input), to: session)
+            stream = try send(Self.arrivalMessage(input), to: session, trigger: input.kind)
         } catch {
             return .failed(error.localizedDescription)
         }

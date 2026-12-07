@@ -4,8 +4,9 @@ import AIPluginKit
 import GRDB
 
 /// The agent host's tables, on a database the host is handed (roosterd passes
-/// its `events.sqlite`). Its migrator's identifiers all start `agents-`, so it
-/// sits beside the owner's own migrator without colliding.
+/// its `events.sqlite`). Its migrator's identifiers all start `agent`
+/// (`agents-v1`, `agents-v2`, `agents-v3`), so it sits beside the
+/// owner's own migrator without colliding.
 final class AgentStore: Sendable {
 
     private let database: BoundedDatabase
@@ -234,6 +235,16 @@ final class AgentStore: Sendable {
                 CREATE INDEX agent_activity_occurred ON agent_activity (occurred_at);
                 CREATE INDEX agent_activity_agent ON agent_activity (agent_id, occurred_at);
                 CREATE INDEX agent_activity_session ON agent_activity (session_id, occurred_at);
+                """)
+        }
+        // Phase 4: how a gated call's approval was answered (JSON
+        // `ActivityApproval`) and what started the turn (`notice`). Both are
+        // nullable, so every earlier row reads with both nil. `trigger` is an
+        // SQL keyword and is always quoted.
+        migrator.registerMigration("agents-v3") { conn in
+            try conn.execute(sql: """
+                ALTER TABLE agent_activity ADD COLUMN approval TEXT;
+                ALTER TABLE agent_activity ADD COLUMN "trigger" TEXT;
                 """)
         }
         return migrator

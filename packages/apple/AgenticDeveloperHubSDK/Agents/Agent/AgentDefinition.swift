@@ -19,8 +19,16 @@ public struct AgentDefinition: Codable, Sendable, Equatable, Identifiable {
     public var arrival: ArrivalMode
     /// How long a `before` arrival turn may take before the host interrupts it.
     public var deadlineSeconds: Double
+    /// The thinking budget a turn asks for: nil inherits the resolved model
+    /// entry's `thinkingBudgetTokens`, 0 (or less) turns thinking off, N asks
+    /// for N tokens.
     public var thinkingBudgetTokens: Int?
     public var enabled: Bool
+    /// The model a turn started by `AgentHost.trigger` uses instead of `model`;
+    /// nil uses `model`. Encoded as `arrival_model`, omitted when nil. An
+    /// arrival selector that does not resolve fails the turn; there is no
+    /// fallback to `model`.
+    public var arrivalModel: ModelSelector?
 
     /// The deadline of a new definition, and of a decoded one that has none. A
     /// stored definition that has a deadline keeps it.
@@ -39,7 +47,8 @@ public struct AgentDefinition: Codable, Sendable, Equatable, Identifiable {
         arrival: ArrivalMode = .off,
         deadlineSeconds: Double = AgentDefinition.defaultDeadlineSeconds,
         thinkingBudgetTokens: Int? = nil,
-        enabled: Bool = true
+        enabled: Bool = true,
+        arrivalModel: ModelSelector? = nil
     ) {
         self.id = id
         self.name = name
@@ -50,10 +59,17 @@ public struct AgentDefinition: Codable, Sendable, Equatable, Identifiable {
         self.deadlineSeconds = deadlineSeconds
         self.thinkingBudgetTokens = thinkingBudgetTokens
         self.enabled = enabled
+        self.arrivalModel = arrivalModel
     }
 
     private enum CodingKeys: String, CodingKey {
         case id, name, prompt, model, toolPermissions, arrival, deadlineSeconds, thinkingBudgetTokens, enabled
+        case arrivalModel = "arrival_model"
+    }
+
+    /// The camelCase spelling of `arrival_model`, accepted on decode.
+    private enum AlternateKeys: String, CodingKey {
+        case arrivalModel
     }
 
     /// `id`, `name`, `prompt` and `model` are required; the rest take the
@@ -70,6 +86,9 @@ public struct AgentDefinition: Codable, Sendable, Equatable, Identifiable {
             ?? Self.defaultDeadlineSeconds
         thinkingBudgetTokens = try container.decodeIfPresent(Int.self, forKey: .thinkingBudgetTokens)
         enabled = try container.decodeIfPresent(Bool.self, forKey: .enabled) ?? true
+        arrivalModel = try container.decodeIfPresent(ModelSelector.self, forKey: .arrivalModel)
+            ?? decoder.container(keyedBy: AlternateKeys.self)
+                .decodeIfPresent(ModelSelector.self, forKey: .arrivalModel)
     }
 }
 
@@ -79,15 +98,17 @@ public enum ActivityActor: String, Codable, Sendable {
     case agent, external, user
 }
 
-/// A record of a change a tool made, kept by the host's `ActivityLog` and
-/// emitted as an `AgentEvent`. Every field added in phase 2 (`actor`,
-/// `inverse`, `undoneAt`, `undoneBy`, `undoOf`) is optional on decode, so an
-/// entry encoded before them still decodes.
+/// A record of a change a tool made, or of a gated call the user denied or let
+/// expire, kept by the host's `ActivityLog` and emitted as an `AgentEvent`.
+/// Every field added after phase 1 (`actor`, `inverse`, `undoneAt`,
+/// `undoneBy`, `undoOf`, and from phase 4 `approval` and `trigger`) is
+/// optional on decode, so an entry encoded before them still decodes.
 ///
 /// It encodes with the `activity` event's keys (`at`, `agent_id`,
 /// `session_id`, `arguments`) and snake_case for the rest (`undone_at`,
-/// `undone_by`, `undo_of`), so one parser reads both the event and `GET
-/// activity`. Decoding also accepts the camelCase keys it used to encode with.
+/// `undone_by`, `undo_of`, `approval`, `trigger`), so one parser reads both
+/// the event and `GET activity`. Decoding also accepts the camelCase keys it
+/// used to encode with.
 public struct ActivityEntry: Codable, Sendable, Equatable {
     public var id: UUID
     /// When the tool ran (`at` on the event wire).
@@ -111,12 +132,34 @@ public struct ActivityEntry: Codable, Sendable, Equatable {
     public var undoneBy: UUID?
     /// The entry this one undid; set on an undo entry.
     public var undoOf: UUID?
+    /// How the call's `ask` approval was answered; nil when the gate was
+    /// `auto` and on an undo entry.
+    public var approval: ActivityApproval?
+    /// What started the turn that made the call: `notice` for an arrival run,
+    /// nil for a chat turn, an external call and a user change.
+    public var trigger: String?
+    /// The id of the tool call that made the change, carried on the
+    /// `activity` event (`call_id`) so a chat session matches the entry to its
+    /// tool row. Never stored: an entry read from the log has nil.
+    public var callId: String?
+
+    /// Whether the entry can be undone as far as its record goes: it has an
+    /// inverse and its approval was not denied or expired. It says nothing
+    /// about whether it was already undone; `undoneAt` says that.
+    public var isUndoable: Bool {
+        guard inverse != nil else { return false }
+        switch approval?.outcome {
+        case .denied, .expired: return false
+        case .approved, nil: return true
+        }
+    }
 
     /// An empty `reason` is kept as nil.
     public init(
         id: UUID = UUID(), occurredAt: Date = Date(), actor: ActivityActor? = nil, agentId: String,
         sessionId: UUID?, tool: String, argumentsJSON: String, reason: String?, summary: String,
-        inverse: ToolInvocation? = nil, undoneAt: Date? = nil, undoneBy: UUID? = nil, undoOf: UUID? = nil
+        inverse: ToolInvocation? = nil, undoneAt: Date? = nil, undoneBy: UUID? = nil, undoOf: UUID? = nil,
+        approval: ActivityApproval? = nil, trigger: String? = nil, callId: String? = nil
     ) {
         self.id = id
         self.occurredAt = occurredAt
@@ -131,10 +174,14 @@ public struct ActivityEntry: Codable, Sendable, Equatable {
         self.undoneAt = undoneAt
         self.undoneBy = undoneBy
         self.undoOf = undoOf
+        self.approval = approval
+        self.trigger = trigger
+        self.callId = callId
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, actor, tool, reason, summary, inverse
+        case id, actor, tool, reason, summary, inverse, approval, trigger
+        case callId = "call_id"
         case occurredAt = "at"
         case agentId = "agent_id"
         case sessionId = "session_id"
@@ -172,7 +219,10 @@ public struct ActivityEntry: Codable, Sendable, Equatable {
             inverse: try keys.decodeIfPresent(ToolInvocation.self, forKey: .inverse),
             undoneAt: try optional(.undoneAt, .undoneAt),
             undoneBy: try optional(.undoneBy, .undoneBy),
-            undoOf: try optional(.undoOf, .undoOf))
+            undoOf: try optional(.undoOf, .undoOf),
+            approval: try keys.decodeIfPresent(ActivityApproval.self, forKey: .approval),
+            trigger: try keys.decodeIfPresent(String.self, forKey: .trigger),
+            callId: try keys.decodeIfPresent(String.self, forKey: .callId))
     }
 }
 

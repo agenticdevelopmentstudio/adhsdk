@@ -90,13 +90,19 @@ extension AgentHost {
     /// (`approval_requested`, then `approval_resolved`); an external one is not.
     /// When the waiting task is cancelled the approval expires and the call
     /// ends as cancelled, never as timed out.
+    ///
+    /// Answers the approval behind a call it lets through: nil for `auto`, the
+    /// request with outcome `approved` for an `ask`. A denied or timed-out
+    /// `ask` is recorded in the activity log (`recordRefusedAsk`) before it
+    /// throws; a `never` refusal and a cancelled wait are not.
+    @discardableResult
     func gate(
         _ tool: any AgentTool, argumentsJSON: String, context: ToolCallContext, actor: ApprovalActor,
-        overrides: [String: ToolPermission]
-    ) async throws {
+        overrides: [String: ToolPermission], trigger: String? = nil, callId: String? = nil
+    ) async throws -> ActivityApproval? {
         switch overrides[tool.name] ?? tool.permissionDefault {
         case .auto:
-            return
+            return nil
         case .never:
             throw AgentToolError.refused(tool: tool.name)
         case .ask:
@@ -117,6 +123,10 @@ extension AgentHost {
             // The broker resolved it as expired, so the session hears that.
             if let session { emitResolved(Self.expired(opened), session: session) }
             if Task.isCancelled { throw CancellationError() }
+            recordRefusedAsk(
+                RefusedAsk(tool: tool, argumentsJSON: argumentsJSON, context: context, actor: actor,
+                           trigger: trigger, callId: callId),
+                approval: ActivityApproval(requestId: opened.id.uuidString, outcome: .expired, answeredBy: nil))
             throw AgentToolError.approvalTimedOut(tool: tool.name)
         }
         // Every resolution reaches the session, so a client never keeps a
@@ -125,11 +135,56 @@ extension AgentHost {
         // A cancelled waiter gets its request back expired: an interrupt, a
         // trigger deadline or a deleted session, not a timeout.
         if Task.isCancelled { throw CancellationError() }
+        let refused = RefusedAsk(
+            tool: tool, argumentsJSON: argumentsJSON, context: context, actor: actor, trigger: trigger, callId: callId)
+        let requestId = resolved.id.uuidString
         switch resolved.status {
-        case .approved: return
-        case .denied: throw AgentToolError.denied(tool: tool.name)
-        case .expired, .pending: throw AgentToolError.approvalTimedOut(tool: tool.name)
+        case .approved:
+            return ActivityApproval(requestId: requestId, outcome: .approved, answeredBy: resolved.resolvedBy)
+        case .denied:
+            let approval = ActivityApproval(requestId: requestId, outcome: .denied, answeredBy: resolved.resolvedBy)
+            recordRefusedAsk(refused, approval: approval)
+            throw AgentToolError.denied(tool: tool.name)
+        case .expired, .pending:
+            let approval = ActivityApproval(requestId: requestId, outcome: .expired, answeredBy: nil)
+            recordRefusedAsk(refused, approval: approval)
+            throw AgentToolError.approvalTimedOut(tool: tool.name)
         }
+    }
+
+    /// A gated call whose `ask` was denied or timed out, as the log records it.
+    struct RefusedAsk {
+        var tool: any AgentTool
+        var argumentsJSON: String
+        var context: ToolCallContext
+        var actor: ApprovalActor
+        var trigger: String?
+        var callId: String?
+    }
+
+    /// Records a denied or timed-out `ask`: the call's actor, its reason, the
+    /// tool's `describe(arguments:)` as the summary (it never ran, so it has
+    /// no outcome), no inverse (so undo answers `notInvertible`) and the
+    /// approval. Reports it on the session as an `activity` event, as a
+    /// change is reported: a turn's while the turn is alive, an external
+    /// call's when it names a session.
+    private func recordRefusedAsk(_ refused: RefusedAsk, approval: ActivityApproval) {
+        let context = refused.context
+        let entry = ActivityEntry(
+            actor: refused.actor == .agent ? .agent : .external,
+            agentId: context.agentId ?? context.caller,
+            sessionId: context.sessionId,
+            tool: refused.tool.name,
+            argumentsJSON: refused.argumentsJSON,
+            reason: Self.reason(in: refused.argumentsJSON),
+            summary: refused.tool.describe(arguments: refused.argumentsJSON),
+            approval: approval,
+            trigger: refused.trigger,
+            callId: refused.callId)
+        if let session = context.sessionId, refused.actor == .external || hasTurn(session) {
+            emit(.activity(entry), session: session)
+        }
+        record(entry)
     }
 
     /// Emits `approval_resolved` on the session, unless the session was

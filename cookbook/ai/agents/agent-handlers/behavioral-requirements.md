@@ -6,8 +6,8 @@
 - **request-segments-pure**: `HandlerRequest.segments` MUST be a public pure function of the path string, so a server can reuse the same splitting.
 - **request-defaults**: `HandlerRequest` MUST default `query` to an empty dictionary and `body` to empty data.
 - **request-json-object**: The body helper `jsonObject` MUST return an empty dictionary for an empty body, the parsed dictionary for a JSON object, and nil for anything else (malformed JSON, or a JSON array, string or number at the top level).
-- **response-cases**: `HandlerResponse` MUST have exactly two cases: `json(status:body:)` and `events(AsyncStream<AgentEnvelope>)`.
-- **response-status**: `HandlerResponse.status` MUST return the carried status for a JSON reply and 200 for an event stream.
+- **response-cases**: `HandlerResponse` MUST have exactly three cases: `json(status:body:)`, `events(AsyncStream<AgentEnvelope>)` and (phase 4) `activity(AsyncStream<ActivityFeedItem>)`, the activity log's feed for `GET activity/stream`.
+- **response-status**: `HandlerResponse.status` MUST return the carried status for a JSON reply and 200 for an event stream or the activity feed.
 - **response-error-shape**: `HandlerResponse.error(status, code, message)` MUST produce a JSON reply whose body decodes to a `HandlerError` holding that code and message.
 - **response-error-codes**: The error codes MUST be `bad_request` (status 400), `not_found` (404), `conflict` (409), `unprocessable` (422) and `internal` (500).
 - **response-encoded**: `HandlerResponse.encoded(value, status:)` MUST encode the value with `AgentsJSON` and default the status to 200.

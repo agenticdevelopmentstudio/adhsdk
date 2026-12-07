@@ -306,7 +306,7 @@ struct AgentGateTests {
         #expect(events.last == .turnFinished(stopReason: "end_turn"))
     }
 
-    @Test("a refused or denied mutating call is neither reported nor logged")
+    @Test("a refused call is neither reported nor logged; a denied one is logged with no inverse")
     func testRefusedOrDeniedCallNotLogged() async throws {
         let refused = RecordingTool(name: "refused", permission: .never)
         let denied = RecordingTool(name: "denied", permission: .ask)
@@ -321,8 +321,14 @@ struct AgentGateTests {
 
         #expect(events.contains(failed("c1", "refused", .refused(tool: "refused"))))
         #expect(events.contains(failed("c2", "denied", .denied(tool: "denied"))))
-        #expect(activityEntries(events).isEmpty)
-        #expect(try host.activityLog.entries(limit: 10).isEmpty)
+        // Phase 4 (activity-log-026): a denied `ask` is recorded, with its
+        // approval and no inverse; a `never` refusal still is not.
+        let reported = activityEntries(events)
+        #expect(reported.map(\.tool) == ["denied"])
+        #expect(reported.first?.approval?.outcome == .denied)
+        #expect(reported.first?.approval?.answeredBy == "tester")
+        #expect(reported.first?.inverse == nil)
+        #expect(try host.activityLog.entries(limit: 10).map(\.tool) == ["denied"])
     }
 
     // MARK: - Cancellation and the external path

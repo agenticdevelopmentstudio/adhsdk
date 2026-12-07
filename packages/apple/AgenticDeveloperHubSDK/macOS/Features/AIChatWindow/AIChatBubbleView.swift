@@ -108,6 +108,14 @@ public final class AIChatBubbleView: NSView {
     private let textView: BubbleTextView
     private let expandToggle = NSButton()
 
+    /// The `Retry` under a failed turn's error, or nil for every bubble that is
+    /// not one. Fixed at init: whether a message can be retried is a fact about
+    /// the message, which a bubble never changes.
+    private let retryButton: NSButton?
+
+    /// Set by the first Retry click: one failed turn is resent once.
+    private var hasRetried = false
+
     /// Whether the bubble is showing everything it holds, ``lineLimit`` or no.
     ///
     /// Opening a long message in place, rather than in an overlay over the
@@ -150,6 +158,24 @@ public final class AIChatBubbleView: NSView {
     /// this text — and neither one is worth taking from the other.
     public var onSingleClick: (() -> Void)? {
         didSet { textView.onSingleClick = onSingleClick }
+    }
+
+    /// Fired by the `Retry` control a settled `.error` message with a retry
+    /// detail draws after its text. The bubble resends nothing itself; without
+    /// this the control is drawn disabled.
+    public var onRetry: (() -> Void)? {
+        didSet { retryButton?.isEnabled = onRetry != nil && !hasRetried }
+    }
+
+    /// Whether this bubble draws a `Retry` control.
+    public var showsRetry: Bool { retryButton != nil }
+
+    /// Whether a message is one a `Retry` is drawn for: a settled error that
+    /// carries the text to resend.
+    static func offersRetry(_ message: ChatMessage) -> Bool {
+        guard message.role == .error, message.delivery == .settled,
+              case .retry = message.detail else { return false }
+        return true
     }
 
     /// Whether the text ran past ``lineLimit`` and is showing an ellipsis.
@@ -243,6 +269,7 @@ public final class AIChatBubbleView: NSView {
         self.textView = BubbleTextView(frame: .zero)
         self.textWidthConstraint = textView.widthAnchor.constraint(equalToConstant: 0)
         self.textHeightConstraint = textView.heightAnchor.constraint(equalToConstant: 0)
+        self.retryButton = Self.offersRetry(message) ? NSButton(title: "Retry", target: nil, action: nil) : nil
 
         super.init(frame: .zero)
         self.bubbleWidthConstraint = widthAnchor.constraint(equalToConstant: maxWidth)
@@ -290,6 +317,11 @@ public final class AIChatBubbleView: NSView {
         self.toggleTopConstraint = expandToggle.topAnchor.constraint(
             equalTo: textView.bottomAnchor, constant: 0)
 
+        let toggleBottom = bottomAnchor.constraint(
+            equalTo: expandToggle.bottomAnchor, constant: Self.vPad)
+        // With a Retry on the same line the bubble ends below whichever of the
+        // two is taller, so the toggle's equality gives way to Retry's minimum.
+        if retryButton != nil { toggleBottom.priority = .required - 1 }
         NSLayoutConstraint.activate([
             textView.topAnchor.constraint(equalTo: topAnchor, constant: Self.vPad),
             textView.leadingAnchor.constraint(equalTo: leadingAnchor, constant: Self.textInset),
@@ -308,8 +340,9 @@ public final class AIChatBubbleView: NSView {
             // more to show — so a bubble without one is exactly the height it
             // has always been, with no constraint being switched on and off
             // underneath it.
-            bottomAnchor.constraint(equalTo: expandToggle.bottomAnchor, constant: Self.vPad)
+            toggleBottom
         ])
+        if let retryButton { installRetry(retryButton) }
 
         observeTheme { bubble, palette in bubble.apply(palette) }
     }
@@ -325,6 +358,32 @@ public final class AIChatBubbleView: NSView {
     ///
     /// `error` and `notice` are not conversation, and stay on the general
     /// semantic roles — there is no chat token for "this went wrong".
+    /// The Retry control sits on the bubble's last line, against the leading
+    /// edge, below the text — the same row the expand toggle takes at the
+    /// trailing edge. The bubble grows to whichever of the two is taller.
+    private func installRetry(_ retry: NSButton) {
+        retry.isBordered = false
+        retry.setButtonType(.momentaryChange)
+        retry.target = self
+        retry.action = #selector(retryTapped)
+        retry.isEnabled = false
+        retry.accessibilityID("ai-chat.retry")
+        retry.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(retry)
+        NSLayoutConstraint.activate([
+            retry.topAnchor.constraint(equalTo: textView.bottomAnchor, constant: Self.toggleGap),
+            retry.leadingAnchor.constraint(equalTo: leadingAnchor, constant: Self.textInset),
+            bottomAnchor.constraint(greaterThanOrEqualTo: retry.bottomAnchor, constant: Self.vPad)
+        ])
+    }
+
+    @objc private func retryTapped() {
+        guard let onRetry, !hasRetried else { return }
+        hasRetried = true
+        retryButton?.isEnabled = false
+        onRetry()
+    }
+
     private func colors(from palette: SemanticPalette)
     -> (fill: NSColor, text: NSColor, border: NSColor?) {
         // A hairline only where the theme asked for one: derived borders sit
@@ -360,8 +419,9 @@ public final class AIChatBubbleView: NSView {
             return (palette.nsColor(.danger).withAlphaComponent(0.08),
                     palette.nsColor(.danger), palette.nsColor(.danger))
         case .notice, .thinking, .activity, .approval:
-            // Thinking, activity and approval rows read as muted status lines
-            // here; the chat view gives them dedicated rows.
+            // The chat view draws thinking, activity and approval rows with
+            // their own components; one reaches a bubble only when its detail is
+            // missing, and is then drawn as the muted status line a notice is.
             return (palette.nsColor(.secondaryText).withAlphaComponent(0.10),
                     palette.nsColor(.secondaryText), nil)
         }
@@ -435,9 +495,16 @@ public final class AIChatBubbleView: NSView {
 
         // The toggle has to fit as well as the text: a one-word message over a
         // control wider than it is would clip the offer.
-        let contentWidth = isExpandable
-            ? max(measured.width, Self.toggleSize)
-            : measured.width
+        // So does the Retry beside it, when there is one.
+        var footerWidth = isExpandable ? Self.toggleSize : 0
+        if let retryButton {
+            retryButton.attributedTitle = NSAttributedString(string: "Retry", attributes: [
+                .font: Self.bodyFont(for: palette), .foregroundColor: palette.nsColor(.danger)
+            ])
+            let retryWidth = ceil(retryButton.intrinsicContentSize.width)
+            footerWidth = isExpandable ? retryWidth + Self.textInset + Self.toggleSize : retryWidth
+        }
+        let contentWidth = max(measured.width, footerWidth)
 
         // Whether *this* bubble takes the whole column. Measured, not declared:
         // a message is short when its text did not wrap at the width it was
