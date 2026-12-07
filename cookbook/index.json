@@ -12172,23 +12172,37 @@
       "implementations": [
         {
           "conformance": {
-            "state": "planned"
+            "state": "unverified"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/AgentActivity/AgentActivityViewController.swift",
           "platform": "macos"
         },
         {
           "conformance": {
-            "state": "planned"
+            "state": "unverified"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/AgentActivity/AgentActivityLabels.swift",
           "platform": "macos"
         },
         {
           "conformance": {
-            "state": "planned"
+            "state": "unverified"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/AgentActivity/AgentActivityRowModel.swift",
+          "platform": "macos"
+        },
+        {
+          "conformance": {
+            "state": "unverified"
+          },
+          "location": "packages/apple/AgenticDeveloperHubSDK/Tests/AgenticDeveloperHubSDKMacOSTests/AgentActivity/AgentActivityRowModelTests.swift",
+          "platform": "macos"
+        },
+        {
+          "conformance": {
+            "state": "unverified"
+          },
+          "location": "packages/apple/AgenticDeveloperHubSDK/Tests/AgenticDeveloperHubSDKMacOSTests/AgentActivity/AgentActivityViewControllerTests.swift",
           "platform": "macos"
         }
       ],
@@ -18546,14 +18560,14 @@
       "implementations": [
         {
           "conformance": {
-            "state": "planned"
+            "state": "unverified"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/AgentSettings/AgentPermissionsTableView.swift",
           "platform": "macos"
         },
         {
           "conformance": {
-            "state": "planned"
+            "state": "unverified"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/AgentSettings/AgentPermissionGroup.swift",
           "platform": "macos"

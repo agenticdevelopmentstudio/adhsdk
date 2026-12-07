@@ -4,7 +4,7 @@
     "id": "8306b958-44f1-45b9-858d-757bd1d4ed32",
     "title": "Agent Activity View",
     "type": "ingredient",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "status": "draft",
     "language": "en",
     "created": "2026-12-06",
@@ -36,7 +36,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "2e034fd9ec025cf4",
+  "synced": "a8eb4f94eb496e60",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

@@ -2,7 +2,7 @@
 id: c375f3e3-aa14-49d3-a325-8b00eab62713
 title: "Agent Permissions Table"
 type: ingredient
-version: 1.0.0
+version: 1.0.1
 status: draft
 language: en
 created: 2026-12-06
@@ -36,7 +36,7 @@ The Agent Permissions table is the part of the agent settings that lets the user
 
 The view is `AgentPermissionsTableView`, an `NSView`, and the group logic is `AgentPermissionGroup`, a pure type that resolves a host's groups against the tools the daemon reports, works out each cell's value and says what to write. The view makes no request: the host passes in the tool list and each set's permissions and gets a callback with the set, the tools and the new value, then writes through [Agent Client](cookbook:2d091eee-b20e-458f-b889-ed958406a9cc) and reloads.
 
-The permission model it edits (`auto`, `ask`, `never`, overrides, defaults, the `external` set) is in [Agent Host](cookbook:d711486e-1195-417b-9baf-7315354dae8d) and the routes are in [Agent Handlers](cookbook:f9f7ae23-0da9-41fb-a065-968a028d059e). The source is Swift/AppKit in `AgenticDeveloperHubSDK`, `macOS/Features/AgentSettings/` (`AgentPermissionsTableView.swift`, `AgentPermissionGroup.swift`); it is written before the code (recipes first) and the files do not exist yet.
+The permission model it edits (`auto`, `ask`, `never`, overrides, defaults, the `external` set) is in [Agent Host](cookbook:d711486e-1195-417b-9baf-7315354dae8d) and the routes are in [Agent Handlers](cookbook:f9f7ae23-0da9-41fb-a065-968a028d059e). The source is Swift/AppKit in `AgenticDeveloperHubSDK`, `macOS/Features/AgentSettings/` (`AgentPermissionsTableView.swift`, `AgentPermissionGroup.swift`). The tests are `Tests/AgenticDeveloperHubSDKMacOSTests/AgentSettings/AgentPermissionGroupTests.swift`, one per vector below.
 ## Behavioral Requirements
 ### Inputs and callback
 
@@ -101,7 +101,7 @@ The permission model it edits (`auto`, `ask`, `never`, overrides, defaults, the 
 - **Tool names**: the tool-names line is part of the row's accessibility description, so the group is understood without sight.
 - **Identifier**: each popup carries `agent-permissions.<set id>.<group title>`.
 ## Conformance Test Vectors
-The source does not exist yet; vectors are derived from the design (section 3) and mockup 2. Logic vectors test `AgentPermissionGroup` directly; the rest drive the view.
+Vectors are derived from the design (section 3) and mockup 2. Logic vectors test `AgentPermissionGroup` directly; the rest drive the view. Each is a test in `AgentPermissionGroupTests.swift`, named by its number.
 
 | ID | Requirements | Input | Expected |
 |----|-------------|-------|----------|
@@ -176,8 +176,8 @@ Not applicable: the view performs no logging.
 
 | Platform | Location | Conformance |
 |----------|----------|-------------|
-| macos | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/AgentSettings/AgentPermissionsTableView.swift` | planned |
-| macos | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/AgentSettings/AgentPermissionGroup.swift` | planned |
+| macos | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/AgentSettings/AgentPermissionsTableView.swift` | unverified |
+| macos | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/AgentSettings/AgentPermissionGroup.swift` | unverified |
 
 ## Design Decisions
 **Decision**: Rows are groups of tools, not single tools, and a cell sets every tool in its group.
@@ -203,18 +203,19 @@ Not applicable: the view performs no logging.
 | Check | Status | Category |
 |-------|--------|----------|
 | [adc.check.best-practices.separation-of-concerns](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/5ff14706-ab76-5c69-8a69-109919512b76) | passed | Best Practices |
-| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | failed | Best Practices |
+| [adc.check.best-practices.unit-test-coverage](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8c0c971b-350f-55ee-90ef-78b3863de437) | passed | Best Practices |
 | [adc.check.accessibility.screen-reader-support](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/0720ed85-3747-546a-b2ed-6a909f44dd43) | partial | Accessibility |
 | [adc.check.accessibility.keyboard-navigable](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/56755f54-b31f-59aa-a77d-eeb0cd87731a) | partial | Accessibility |
 | [adc.check.accessibility.contrast-ratio](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/a344a531-d87a-5c07-9e1d-747f8105bafa) | partial | Accessibility |
 | [adc.check.accessibility.dynamic-type-support](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/f3dbcab7-ac3d-5043-9379-0da07ceaa32b) | partial | Accessibility |
-| [adc.check.internationalization.string-externalization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/79990a17-72ea-581d-b216-c50d6419e978) | partial | Internationalization |
-| [adc.check.internationalization.no-hardcoded-strings](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/c8f9f270-e8cb-57b9-a48f-296d6f260b3a) | partial | Internationalization |
+| [adc.check.internationalization.string-externalization](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/79990a17-72ea-581d-b216-c50d6419e978) | passed | Internationalization |
+| [adc.check.internationalization.no-hardcoded-strings](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/c8f9f270-e8cb-57b9-a48f-296d6f260b3a) | passed | Internationalization |
 | [adc.check.internationalization.unicode-support](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/d255b8aa-7379-52ef-b4e8-b08386ba6aac) | passed | Internationalization |
 | [adc.check.internationalization.text-expansion-tolerance](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/8007859b-a974-5b8a-88f7-162624b0c056) | partial | Internationalization |
 
-The code does not exist yet, so these statuses record what the design commits to. `unit-test-coverage` is failed until the group-logic tests are written. Accessibility is partial because the popups are standard controls whose labels and identifiers are not yet verified.
+Every vector has a test. Every string the view draws comes from `AgentPermissionStrings` (`NSLocalizedString` with the keys in Localization). Accessibility stays partial: the popups' labels and identifiers are set and tested, but VoiceOver and the key-view loop have not been checked on screen.
 ## Change History
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.0.1 | 2026-12-06 | Claude Opus 5.5 | Implemented in AgentPermissionsTableView.swift and AgentPermissionGroup.swift; every vector has a test; compliance updated |
 | 1.0.0 | 2026-12-06 | Claude Sonnet 5.5 | Initial creation from the Phase 4 design (section 3); code planned, not yet written |
