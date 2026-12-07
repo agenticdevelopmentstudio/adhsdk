@@ -260,7 +260,7 @@ public final class ScriptSetCommand: NSSetCommand, @unchecked Sendable {
         MainActor.assumeIsolated {
             let command = box.command
             let property = command.keySpecifier
-            guard let container = property.containerSpecifier,
+            guard let container = property.container,
                   let value = command.evaluatedArguments?["Value"] else { return }
             let outcome = StandardScriptOperations.set(
                 router: NSApp.scriptingHost?.scriptingRouter,
