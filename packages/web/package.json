@@ -28,8 +28,9 @@
     "tailwindcss": "^4.0.0",
     "vitest": "^4.1.11"
   },
+  "comment:engines": "The Node floor is the one jsdom 29 (a devDependency here) already demands, and every version in it loads an ES module through require() by default (20.19+, 22.12+). The packages rely on that: they build ESM only under `type: module`, and the exports that serve require() callers — next-env's and adh-next-config's `default`, adh-admin-api's `./client-slug` for the admin site's Playwright specs — point at those ESM files.",
   "engines": {
-    "node": ">=20",
+    "node": "^20.19.0 || ^22.13.0 || >=24.0.0",
     "pnpm": ">=9"
   },
   "pnpm": {
