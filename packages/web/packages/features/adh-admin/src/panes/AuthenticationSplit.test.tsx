@@ -521,7 +521,9 @@ describe("linking and unlinking on the console side", () => {
     expect(mutations.linkProvider).toHaveBeenCalledTimes(1);
     expect(everyWrite()).not.toContain('"partner"');
     expect(everyWrite()).not.toContain('"adh"');
-    expect(detailsRead()).toEqual(["admin"]);
+    // The save invalidates the oauth reads, so the console's detail is read again after it: the
+    // claim is which clients are read, not how often.
+    expect([...new Set(detailsRead())]).toEqual(["admin"]);
   });
 });
 
