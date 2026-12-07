@@ -294,8 +294,8 @@ const ready = (revision = site.revision, streams = [{ stream: 'build', lastSeq: 
   streams,
 })
 
-/** A file as the backend lists it. It still sends a presigned `url` until adh-sites-storage phase
- *  8; the feed ignores it (7.2.3). */
+/** A file as the backend lists it (`SiteFile`): no storage link, only the id the content route
+ *  reads by. */
 const file = (path: string, id: string) => ({
   id,
   path,
@@ -303,7 +303,6 @@ const file = (path: string, id: string) => ({
   sizeBytes: 1,
   status: 'ready',
   updatedAt: null,
-  url: `https://r2.example/${id}?X-Amz-Signature=x`,
 })
 
 /** The feed's entry for {@link file}: path → id, type and size, never a URL. */
