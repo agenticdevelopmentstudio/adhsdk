@@ -11,7 +11,7 @@ public enum StandardScriptOutcome {
     case failed(ScriptingError)
 }
 
-/// The logic of `make`, `delete`, `duplicate` and `move` against a router,
+/// The logic of `make`, `delete`, `duplicate`, `move` and `set` against a router,
 /// apart from the Apple Event that carries them, so it is testable without
 /// one. The `NSScriptCommand` subclasses below resolve the class, the key and
 /// the receivers and call these.
@@ -86,6 +86,28 @@ public enum StandardScriptOperations {
                 let rest = try router.elements(forKey: key).filter { $0 !== element }
                 let position = anchor.flatMap { anchor in rest.firstIndex { $0 === anchor } } ?? rest.count
                 try router.move(element, inKey: key, to: position)
+            }
+            return nil
+        }
+    }
+
+    /// `set <property> of <receivers> to <value>`, where `key` is the
+    /// collection the receivers were named in. Claimed only when the
+    /// collection is registered and every receiver is one of its elements
+    /// (a nested element under a key of the same name is Cocoa's); then the
+    /// collection's declared `ScriptableProperty` rules apply, so a read-only
+    /// property, an unknown one or a value of the wrong type is refused
+    /// before anything is written.
+    public static func set(
+        router: ScriptingRouter?, key: String?, receivers: Any?, property: String?, value: Any?
+    ) -> StandardScriptOutcome {
+        guard let router, let key, let property, let value,
+              let collection = router.collection(forKey: key) else { return .notClaimed }
+        let targets = elements(of: receivers)
+        guard !targets.isEmpty, targets.allSatisfy({ collection.contains($0) }) else { return .notClaimed }
+        return run {
+            for element in targets {
+                try router.setValue(value, forProperty: property, of: element, inKey: key)
             }
             return nil
         }
@@ -224,6 +246,42 @@ public final class ScriptMoveCommand: NSMoveCommand, @unchecked Sendable {
         guard index >= 0 else { return nil }
         if let container = location.insertionContainer, (container as AnyObject) !== NSApp { return nil }
         return (index, location.insertionKey)
+    }
+}
+
+/// `set` (`core/setd`): a property of an element a registered collection
+/// serves is written through the router (`StandardScriptOperations.set`), so
+/// the collection's read-only and type rules apply; anything else is Cocoa's
+/// `NSSetCommand`.
+@objc(ScriptSetCommand)
+public final class ScriptSetCommand: NSSetCommand, @unchecked Sendable {
+    public override func performDefaultImplementation() -> Any? {
+        let box = StandardCommandBox(self)
+        MainActor.assumeIsolated {
+            let command = box.command
+            let property = command.keySpecifier
+            guard let container = property.containerSpecifier,
+                  let value = command.evaluatedArguments?["Value"] else { return }
+            let outcome = StandardScriptOperations.set(
+                router: NSApp.scriptingHost?.scriptingRouter,
+                key: container.key,
+                receivers: StandardScriptOperations.targets(of: container),
+                property: property.key,
+                value: Self.coerced(value, toTypeOf: property.key, in: container.keyClassDescription))
+            box.finish(outcome)
+        }
+        return box.claimed ? box.result : super.performDefaultImplementation()
+    }
+
+    /// The value coerced to the property's declared type, as `NSSetCommand`
+    /// would before writing (`1` to a boolean, a number to text); unchanged
+    /// when the dictionary names no type or the coercion fails, and then the
+    /// property's own type check decides.
+    static func coerced(_ value: Any, toTypeOf key: String, in description: NSScriptClassDescription?) -> Any {
+        guard let typeName = description?.type(forKey: key),
+              let className = typeName.split(separator: "<").first,
+              let type = NSClassFromString(String(className)) else { return value }
+        return NSScriptCoercionHandler.shared().coerceValue(value, to: type) ?? value
     }
 }
 
