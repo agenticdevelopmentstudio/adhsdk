@@ -49,6 +49,12 @@ private final class FakeRegistry: ModelRegistryPanelSource, @unchecked Sendable 
     private(set) var upserts = 0
     var testResult = ModelTestResult(isOK: true, latencyMs: 100, message: "ok")
     var testGate: Gate?
+    /// When set, `assignRole` throws it and changes nothing.
+    var assignRefusal: (any Error)? {
+        get { locked { refusal } }
+        set { locked { refusal = newValue } }
+    }
+    private var refusal: (any Error)?
     let changes: AsyncStream<Void>
     private let continuation: AsyncStream<Void>.Continuation
 
@@ -97,6 +103,7 @@ private final class FakeRegistry: ModelRegistryPanelSource, @unchecked Sendable 
         }
     }
     func assignRole(_ role: String, to entryId: UUID?) throws {
+        if let assignRefusal { throw assignRefusal }
         locked {
             assigned.append((role, entryId))
             for index in storedEntries.indices {
@@ -263,6 +270,24 @@ struct LLMProvidersRegistryTests {
         smart.popUpButton.sendAction(smart.popUpButton.action, to: smart.popUpButton.target)
         #expect(registry.assignments.first?.role == "smart")
         #expect(registry.assignments.first.map { $0.id == nil } == true)
+    }
+
+    @Test("a refused role choice puts the popup back on the role's holder")
+    func refusedRoleChoiceReverts() async throws {
+        let modelA = entry("A", roles: ["smart"])
+        let modelB = entry("B")
+        let registry = FakeRegistry([modelA, modelB])
+        registry.assignRefusal = CocoaError(.featureUnsupported)
+        let (registryModel, refusals) = model(registry)
+        let page = ModelRolesPanelViewController(model: registryModel, onAddModel: {}, onAppear: {})
+        page.loadViewIfNeeded()
+
+        let smart = try #require(page.popups["smart"])
+        smart.popUpButton.selectItem(withTitle: "B")
+        smart.popUpButton.sendAction(smart.popUpButton.action, to: smart.popUpButton.target)
+        #expect(refusals() == 1)
+        await waitUntil { smart.popUpButton.titleOfSelectedItem == "A" }
+        #expect(smart.popUpButton.titleOfSelectedItem == "A")
     }
 
     @Test("014: a role outside the catalog gets a fifth row")
