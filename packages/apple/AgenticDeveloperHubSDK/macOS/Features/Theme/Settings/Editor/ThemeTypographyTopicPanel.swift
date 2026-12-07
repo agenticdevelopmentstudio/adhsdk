@@ -68,6 +68,8 @@ final class ThemeTypographyTopicPanel: ThemeTopicPanel {
         let scale = NSSlider(value: context.theme.typography.sizeScale, minValue: 0.8, maxValue: 1.6,
                              target: self, action: #selector(scaleChanged(_:)))
         scale.isEnabled = context.isEditable
+        scale.accessibilityID("theme.typography.scale")
+        scale.setAccessibilityLabel("Text size")
         scale.translatesAutoresizingMaskIntoConstraints = false
         scale.widthAnchor.constraint(equalToConstant: 160).isActive = true
         scaleLabel.stringValue = "\(Int((context.theme.typography.sizeScale * 100).rounded()))%"
@@ -100,6 +102,10 @@ final class ThemeTypographyTopicPanel: ThemeTopicPanel {
         sizeField.isEditable = editable
         sizeField.translatesAutoresizingMaskIntoConstraints = false
         sizeField.widthAnchor.constraint(equalToConstant: 48).isActive = true
+        // `identifier` stays the bare role, which is what the actions read the
+        // role back from; the accessibility identifier is set apart from it,
+        // so the four controls of a row are not all `#<role>`.
+        sizeField.accessibilityID("theme.typography.size.\(role.rawValue)")
         sizeFields[role] = sizeField
 
         let stepper = NSStepper()
@@ -111,6 +117,8 @@ final class ThemeTypographyTopicPanel: ThemeTopicPanel {
         stepper.target = self
         stepper.action = #selector(sizeStepperChanged(_:))
         stepper.isEnabled = editable
+        stepper.accessibilityID("theme.typography.size-stepper.\(role.rawValue)",
+                                arrowsFor: "\(role.rawValue) size")
         sizeSteppers[role] = stepper
 
         let weightPopup = NSPopUpButton()
@@ -122,6 +130,7 @@ final class ThemeTypographyTopicPanel: ThemeTopicPanel {
         weightPopup.target = self
         weightPopup.action = #selector(typographyChanged(_:))
         weightPopup.isEnabled = editable
+        weightPopup.accessibilityID("theme.typography.weight.\(role.rawValue)")
         if let index = FontWeight.allCases.firstIndex(of: style.weight) {
             weightPopup.selectItem(at: index)
         }

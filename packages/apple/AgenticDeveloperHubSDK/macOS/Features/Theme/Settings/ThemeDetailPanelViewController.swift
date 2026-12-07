@@ -94,11 +94,13 @@ final class ThemeDetailPanelViewController: ComposableSettings.SettingsPanelView
     override func loadView() {
         addChild(editor)
 
-        let previewItem = NSTabViewItem(identifier: Tab.preview.rawValue)
+        let previewItem = AccessibilityIdentifiedTabViewItem(
+            identifier: Tab.preview.rawValue, accessibilityID: "theme.tab.preview")
         previewItem.label = "Preview"
         previewItem.view = makePreviewTab()
 
-        let editItem = NSTabViewItem(identifier: Tab.edit.rawValue)
+        let editItem = AccessibilityIdentifiedTabViewItem(
+            identifier: Tab.edit.rawValue, accessibilityID: "theme.tab.edit")
         editItem.label = "Edit"
         editItem.view = editor.view
 

@@ -29,6 +29,186 @@ extension NSWindow {
     }
 }
 
+extension NSStepper {
+    /// Tags a stepper and both of its arrows: the stepper and its cell (the
+    /// `AXIncrementor`) `<identifier>`, the arrows `<identifier>.increment`
+    /// and `<identifier>.decrement`, labelled "Increase <subject>" and
+    /// "Decrease <subject>".
+    ///
+    /// The arrows are not views. AppKit's own (`NSAccessibilityStepperArrowButton`)
+    /// are older faux elements whose attribute list has no `AXIdentifier`: an
+    /// identifier set on one is kept in process and never reaches the
+    /// accessibility tree (read live through `AXUIElement` on 2026-12-06,
+    /// where the label set beside it did arrive). So the stepper's cell is
+    /// replaced by an `AccessibilityIdentifiedStepperCell`, whose arrows are
+    /// its own elements, each answering its identifier, label, frame and
+    /// press. Call it once the stepper is configured: the new cell takes the
+    /// old one's range, increment, wrapping, value, target and action.
+    @discardableResult
+    public func accessibilityID(_ identifier: String, arrowsFor subject: String) -> Self {
+        let identified: AccessibilityIdentifiedStepperCell
+        if let existing = cell as? AccessibilityIdentifiedStepperCell {
+            identified = existing
+        } else {
+            let old = cell as? NSStepperCell
+            let (savedTarget, savedAction, savedTag, savedEnabled) = (target, action, tag, isEnabled)
+            identified = AccessibilityIdentifiedStepperCell()
+            if let old {
+                identified.minValue = old.minValue
+                identified.maxValue = old.maxValue
+                identified.increment = old.increment
+                identified.valueWraps = old.valueWraps
+                identified.autorepeat = old.autorepeat
+                identified.controlSize = old.controlSize
+                identified.doubleValue = old.doubleValue
+            }
+            cell = identified
+            target = savedTarget
+            action = savedAction
+            tag = savedTag
+            isEnabled = savedEnabled
+        }
+        identified.identifyArrows(of: self, identifier: identifier, subject: subject)
+        setAccessibilityIdentifier(identifier)
+        identified.setAccessibilityIdentifier(identifier)
+        return self
+    }
+}
+
+/// A stepper cell whose two arrows carry accessibility identifiers. See
+/// `NSStepper.accessibilityID(_:arrowsFor:)`.
+open class AccessibilityIdentifiedStepperCell: NSStepperCell {
+
+    /// The increment arrow, then the decrement arrow; empty until
+    /// `identifyArrows` runs, when the cell answers as AppKit's does.
+    public private(set) var arrows: [AccessibilityStepperArrow] = []
+
+    func identifyArrows(of stepper: NSStepper, identifier: String, subject: String) {
+        arrows = [
+            AccessibilityStepperArrow(stepper: stepper, cell: self, increments: true,
+                                      identifier: "\(identifier).increment", label: "Increase \(subject)"),
+            AccessibilityStepperArrow(stepper: stepper, cell: self, increments: false,
+                                      identifier: "\(identifier).decrement", label: "Decrease \(subject)"),
+        ]
+    }
+
+    open override func accessibilityChildren() -> [Any]? {
+        arrows.isEmpty ? super.accessibilityChildren() : arrows
+    }
+
+    open override func accessibilityIncrementButton() -> Any? {
+        arrows.first ?? super.accessibilityIncrementButton()
+    }
+
+    open override func accessibilityDecrementButton() -> Any? {
+        arrows.last ?? super.accessibilityDecrementButton()
+    }
+
+    // AppKit may ask the cell through the older attribute protocol, which
+    // NSStepperCell answers itself, so the arrows are given there too.
+    open override func accessibilityAttributeValue(_ attribute: NSAccessibility.Attribute) -> Any? {
+        guard !arrows.isEmpty else { return super.accessibilityAttributeValue(attribute) }
+        switch attribute {
+        case .children, NSAccessibility.Attribute(rawValue: "AXChildrenInNavigationOrder"): return arrows
+        case .incrementButton: return arrows[0]
+        case .decrementButton: return arrows[1]
+        default: return super.accessibilityAttributeValue(attribute)
+        }
+    }
+}
+
+/// One arrow of an `AccessibilityIdentifiedStepperCell`: an `AXButton` with
+/// subrole `AXIncrementArrow` or `AXDecrementArrow`, over its half of the
+/// stepper, whose press steps the value and sends the stepper's action, as a
+/// click on the arrow does.
+public final class AccessibilityStepperArrow: NSAccessibilityElement {
+
+    private weak var stepper: NSStepper?
+    private weak var cell: NSCell?
+    private let increments: Bool
+    private let identifier: String
+    private let label: String
+
+    init(stepper: NSStepper, cell: NSCell, increments: Bool, identifier: String, label: String) {
+        self.stepper = stepper
+        self.cell = cell
+        self.increments = increments
+        self.identifier = identifier
+        self.label = label
+        super.init()
+    }
+
+    public override func accessibilityRole() -> NSAccessibility.Role? { .button }
+
+    public override func accessibilitySubrole() -> NSAccessibility.Subrole? {
+        increments ? .incrementArrow : .decrementArrow
+    }
+
+    public override func accessibilityIdentifier() -> String { identifier }
+
+    public override func accessibilityLabel() -> String? { label }
+
+    public override func accessibilityParent() -> Any? { cell ?? stepper }
+
+    public override func isAccessibilityElement() -> Bool { true }
+
+    public override func isAccessibilityEnabled() -> Bool { stepper?.isEnabled ?? false }
+
+    public override func accessibilityWindow() -> Any? { stepper?.window }
+
+    public override func accessibilityTopLevelUIElement() -> Any? { stepper?.window }
+
+    /// The arrow's half of the stepper in screen coordinates (y up): the
+    /// increment arrow is the top half.
+    public override func accessibilityFrame() -> NSRect {
+        guard let stepper, let window = stepper.window else { return .zero }
+        let screen = window.convertToScreen(stepper.convert(stepper.bounds, to: nil))
+        let half = screen.height / 2
+        return NSRect(x: screen.minX, y: increments ? screen.minY + half : screen.minY,
+                      width: screen.width, height: half)
+    }
+
+    public override func accessibilityPerformPress() -> Bool {
+        guard let stepper, stepper.isEnabled else { return false }
+        var value = stepper.doubleValue + (increments ? stepper.increment : -stepper.increment)
+        if value > stepper.maxValue { value = stepper.valueWraps ? stepper.minValue : stepper.maxValue }
+        if value < stepper.minValue { value = stepper.valueWraps ? stepper.maxValue : stepper.minValue }
+        stepper.doubleValue = value
+        stepper.sendAction(stepper.action, to: stepper.target)
+        if let cell { NSAccessibility.post(element: cell, notification: .valueChanged) }
+        return true
+    }
+}
+
+/// A tab whose button carries an accessibility identifier.
+///
+/// An `NSTabView`'s tab buttons reach accessibility as the `NSTabViewItem`s
+/// themselves (`AXRadioButton`, subrole `AXTabButton`), through AppKit's older
+/// attribute-based protocol: an item has no `setAccessibilityIdentifier`, so
+/// the only way to give its button one is to answer `AXIdentifier` from the
+/// item. A UI test can then press a tab by identifier rather than by its
+/// title, which is the user's wording and free to change.
+open class AccessibilityIdentifiedTabViewItem: NSTabViewItem {
+
+    /// What the tab's button answers for `AXIdentifier`.
+    public var accessibilityIdentifierValue: String?
+
+    public convenience init(identifier: String, accessibilityID: String) {
+        self.init(identifier: identifier)
+        accessibilityIdentifierValue = accessibilityID
+    }
+
+    open override func accessibilityAttributeNames() -> [NSAccessibility.Attribute] {
+        let names = super.accessibilityAttributeNames()
+        return names.contains(.identifier) ? names : names + [.identifier]
+    }
+
+    open override func accessibilityAttributeValue(_ attribute: NSAccessibility.Attribute) -> Any? {
+        if attribute == .identifier, let accessibilityIdentifierValue { return accessibilityIdentifierValue }
+        return super.accessibilityAttributeValue(attribute)
+    }
+}
+
 public enum AccessibilityID {
     /// Lowercase-kebab id derived from a human or camelCase title.
     /// Splits on whitespace, punctuation, *and* camelCase boundaries

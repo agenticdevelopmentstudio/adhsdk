@@ -20,6 +20,23 @@ class ThemeTopicPanel: ComposableSettings.SettingsPanelViewController {
         case role(ThemeRole)
         case paneOutline
         case paneBackdrop
+
+        /// The well's accessibility identifier, `theme.color.<key>`, one per
+        /// slot. The Terminal topic's four base wells and the Colors topic's
+        /// roles share names (`cursor`, `selection`), so the terminal's carry
+        /// a `terminal.` prefix and the project's a `project.` one.
+        var accessibilityID: String {
+            switch self {
+            case .foreground: return "theme.color.terminal.foreground"
+            case .background: return "theme.color.terminal.background"
+            case .cursor: return "theme.color.terminal.cursor"
+            case .selection: return "theme.color.terminal.selection"
+            case .ansi(let index): return "theme.color.terminal.ansi-\(index)"
+            case .role(let role): return "theme.color.\(AccessibilityID.slug(role.rawValue))"
+            case .paneOutline: return "theme.color.project.pane-outline"
+            case .paneBackdrop: return "theme.color.project.pane-backdrop"
+            }
+        }
     }
 
     let context: ThemeEditorContext
@@ -60,6 +77,7 @@ class ThemeTopicPanel: ComposableSettings.SettingsPanelViewController {
     /// A color well over a small caption, sized so a row of them lines up.
     func wellColumn(_ caption: String, _ slot: Slot, _ rgba: RGBAColor) -> NSView {
         let well = makeWell(slot, rgba, size: NSSize(width: 40, height: 24))
+        well.setAccessibilityLabel(caption)
 
         let label = NSTextField(labelWithString: caption)
         label.font = .systemFont(ofSize: 10)
@@ -79,6 +97,7 @@ class ThemeTopicPanel: ComposableSettings.SettingsPanelViewController {
     func ansiWell(_ index: Int, _ rgba: RGBAColor) -> NSView {
         let well = makeWell(.ansi(index), rgba, size: NSSize(width: 26, height: 22))
         well.toolTip = "ANSI \(index)"
+        well.setAccessibilityLabel("ANSI \(index)")
         return well
     }
 
@@ -88,6 +107,7 @@ class ThemeTopicPanel: ComposableSettings.SettingsPanelViewController {
         well.target = self
         well.action = #selector(colorWellChanged(_:))
         well.isEnabled = context.isEditable
+        well.accessibilityID(slot.accessibilityID)
         well.translatesAutoresizingMaskIntoConstraints = false
         NSLayoutConstraint.activate([
             well.widthAnchor.constraint(equalToConstant: size.width),

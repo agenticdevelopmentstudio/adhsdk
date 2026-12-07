@@ -14,7 +14,9 @@ final class ThemeProjectTopicPanel: ThemeTopicPanel {
 
     private let outlineCheckbox = NSButton(
         checkboxWithTitle: "Outline the active pane", target: nil, action: nil)
+        .accessibilityID("theme.project.outline-active-pane")
     private let clearButton = NSButton(title: "Use Projects Settings", target: nil, action: nil)
+        .accessibilityID("theme.project.use-projects-settings")
 
     init(context: ThemeEditorContext) {
         super.init(context: context, title: "Project", symbol: "square.split.2x2")

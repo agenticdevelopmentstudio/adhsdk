@@ -50,6 +50,108 @@ struct ThemeUITests {
         #expect(scroll?.documentView?.isFlipped == true)
     }
 
+    // MARK: - Accessibility identifiers
+
+    @Test("the Preview and Edit tabs answer theme.tab.preview and theme.tab.edit")
+    func detailTabsAreIdentified() {
+        let store = ThemeStore()
+        guard let theme = store.allThemes.first else { Issue.record("no themes"); return }
+        let panel = ThemeDetailPanelViewController(theme: theme, store: store, onRowInvalidated: {})
+        panel.loadViewIfNeeded()
+        let tabs = panel.view.subviews.compactMap { $0 as? NSTabView }.first
+        // A tab's button is the item itself, reached through AppKit's
+        // attribute protocol; `AccessibilityIDTests.tabItemAnswersItsIdentifier`
+        // pins that the item answers `AXIdentifier` with this value.
+        let ids = tabs?.tabViewItems.map { ($0 as? AccessibilityIdentifiedTabViewItem)?.accessibilityIdentifierValue }
+        #expect(ids == ["theme.tab.preview", "theme.tab.edit"])
+    }
+
+    @Test("every Edit topic's controls carry an identifier, wells and steppers included")
+    func editTopicControlsAreIdentified() {
+        let store = ThemeStore()
+        // An editable copy and a locked built-in: a locked theme hides or
+        // disables controls but must still tag them.
+        let custom = store.duplicate(BuiltInThemes.solarizedDark)
+        for theme in [custom, BuiltInThemes.solarizedDark] {
+            let context = ThemeEditorContext(theme: theme, store: store)
+            let topics: [ThemeTopicPanel] = [
+                ThemeDetailsTopicPanel(context: context, onRenamed: { _ in }),
+                ThemeColorsTopicPanel(context: context),
+                ThemeProjectTopicPanel(context: context),
+                ThemeTypographyTopicPanel(context: context),
+                ThemeTerminalTopicPanel(context: context)
+            ]
+            for topic in topics {
+                topic.loadViewIfNeeded()
+                let controls = Self.descendants(of: topic.view).filter {
+                    $0 is NSColorWell || $0 is NSStepper || $0 is NSSlider || $0 is NSPopUpButton
+                }
+                for control in controls {
+                    #expect(!control.accessibilityIdentifier().isEmpty,
+                            "\(topic.descriptor.title): \(type(of: control)) has no identifier")
+                }
+            }
+        }
+    }
+
+    @Test("the Edit topics' named controls carry their identifiers")
+    func editTopicIdentifiers() {
+        let store = ThemeStore()
+        let context = ThemeEditorContext(theme: BuiltInThemes.solarizedDark, store: store)
+        func ids(_ topic: ThemeTopicPanel) -> Set<String> {
+            topic.loadViewIfNeeded()
+            return Set(Self.descendants(of: topic.view).map { $0.accessibilityIdentifier() })
+        }
+
+        let details = ids(ThemeDetailsTopicPanel(context: context, onRenamed: { _ in }))
+        #expect(details.isSuperset(of: ["theme.details.name", "theme.details.style",
+                                        "theme.details.attribution"]))
+
+        let project = ids(ThemeProjectTopicPanel(context: context))
+        #expect(project.isSuperset(of: ["theme.project.outline-active-pane",
+                                        "theme.project.use-projects-settings",
+                                        "theme.color.project.pane-backdrop",
+                                        "theme.color.project.pane-outline"]))
+
+        let typography = ids(ThemeTypographyTopicPanel(context: context))
+        #expect(typography.contains("theme.typography.scale"))
+        for role in TextRole.allCases {
+            #expect(typography.isSuperset(of: ["theme.typography.size.\(role.rawValue)",
+                                               "theme.typography.size-stepper.\(role.rawValue)",
+                                               "theme.typography.weight.\(role.rawValue)"]))
+        }
+
+        let colors = ids(ThemeColorsTopicPanel(context: context))
+        #expect(colors.contains("theme.color.window-background"))
+        #expect(colors.contains("theme.color.accent"))
+
+        let terminal = ids(ThemeTerminalTopicPanel(context: context))
+        #expect(terminal.isSuperset(of: ["theme.color.terminal.foreground", "theme.color.terminal.ansi-0",
+                                         "theme.terminal.padding.top",
+                                         "theme.terminal.padding-stepper.top",
+                                         "theme.terminal.font-size", "theme.terminal.cursor-shape",
+                                         "theme.terminal.cursor-blink",
+                                         "theme.terminal.use-terminal-settings"]))
+    }
+
+    @Test("a stepper's arrows get their own identifiers and labels")
+    func stepperArrowsAreIdentified() {
+        let context = ThemeEditorContext(theme: BuiltInThemes.solarizedDark, store: ThemeStore())
+        let typography = ThemeTypographyTopicPanel(context: context)
+        typography.loadViewIfNeeded()
+        let stepper = Self.descendants(of: typography.view).compactMap { $0 as? NSStepper }
+            .first { $0.accessibilityIdentifier() == "theme.typography.size-stepper.body" }
+        let arrows = (stepper?.cell?.accessibilityChildren() ?? []).compactMap { $0 as? NSAccessibilityProtocol }
+        #expect(Set(arrows.map { $0.accessibilityIdentifier() }) == [
+            "theme.typography.size-stepper.body.increment", "theme.typography.size-stepper.body.decrement"
+        ])
+        #expect(Set(arrows.compactMap { $0.accessibilityLabel() }) == ["Increase body size", "Decrease body size"])
+    }
+
+    private static func descendants(of view: NSView) -> [NSView] {
+        view.subviews + view.subviews.flatMap { descendants(of: $0) }
+    }
+
     @Test("ThemeSettingsPanelViewController builds one panel per theme")
     func panel() {
         let panel = ThemeSettingsPanelViewController()

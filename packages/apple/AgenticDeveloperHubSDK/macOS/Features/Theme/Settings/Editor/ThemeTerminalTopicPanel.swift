@@ -34,10 +34,12 @@ final class ThemeTerminalTopicPanel: ThemeTopicPanel {
     private var paddingFields: [Side: NSTextField] = [:]
     private var paddingSteppers: [Side: NSStepper] = [:]
     private let fontButton = ComposableSettings.FontChooserButton(width: 200)
-    private let fontSizeField = NSTextField()
-    private let shapePopup = NSPopUpButton()
+    private let fontSizeField = NSTextField().accessibilityID("theme.terminal.font-size")
+    private let shapePopup = NSPopUpButton().accessibilityID("theme.terminal.cursor-shape")
     private let blinkCheckbox = NSButton(checkboxWithTitle: "Blink", target: nil, action: nil)
+        .accessibilityID("theme.terminal.cursor-blink")
     private let clearButton = NSButton(title: "Use Terminal Settings", target: nil, action: nil)
+        .accessibilityID("theme.terminal.use-terminal-settings")
 
     init(context: ThemeEditorContext) {
         super.init(context: context, title: "Terminal", symbol: "terminal")
@@ -141,6 +143,10 @@ final class ThemeTerminalTopicPanel: ThemeTopicPanel {
             stepper.target = self
             stepper.action = #selector(paddingStepperChanged(_:))
             stepper.isEnabled = context.isEditable
+            let sideID = AccessibilityID.slug(side.label)
+            field.accessibilityID("theme.terminal.padding.\(sideID)")
+            stepper.accessibilityID("theme.terminal.padding-stepper.\(sideID)",
+                                    arrowsFor: "\(side.label.lowercased()) padding")
             paddingSteppers[side] = stepper
 
             stack.addArrangedSubview(

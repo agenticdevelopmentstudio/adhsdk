@@ -37,6 +37,69 @@ struct AccessibilityIDTests {
         #expect(window.accessibilityIdentifier() == "project-chooser.window")
     }
 
+    @Test("a stepper's identifier reaches its cell and both arrows, which get labels")
+    func stepperArrowsAreTagged() {
+        let stepper = NSStepper().accessibilityID("padding.top", arrowsFor: "top padding")
+        #expect(stepper.accessibilityIdentifier() == "padding.top")
+        #expect(stepper.cell?.accessibilityIdentifier() == "padding.top")
+        let arrows = (stepper.cell?.accessibilityChildren() ?? []).compactMap { $0 as? NSAccessibilityProtocol }
+        #expect(Set(arrows.map { $0.accessibilityIdentifier() })
+                == ["padding.top.increment", "padding.top.decrement"])
+        #expect(Set(arrows.compactMap { $0.accessibilityLabel() })
+                == ["Increase top padding", "Decrease top padding"])
+        // AppKit's own arrows kept an identifier in process but never served
+        // it, so the arrows must be the toolkit's, on both protocols.
+        #expect(arrows.allSatisfy { $0 is AccessibilityStepperArrow })
+        let legacy = stepper.cell?.accessibilityAttributeValue(.children) as? [Any] ?? []
+        #expect(legacy.count == 2 && legacy.allSatisfy { $0 is AccessibilityStepperArrow })
+        #expect(arrows.map { $0.accessibilitySubrole() } == [.incrementArrow, .decrementArrow])
+    }
+
+    @MainActor
+    final class StepperTarget: NSObject {
+        var values: [Double] = []
+        @objc func changed(_ sender: NSStepper) { values.append(sender.doubleValue) }
+    }
+
+    @Test("tagging a configured stepper keeps its configuration, and pressing an arrow steps it")
+    func stepperArrowPressSteps() {
+        let target = StepperTarget()
+        let stepper = NSStepper()
+        stepper.minValue = 0
+        stepper.maxValue = 3
+        stepper.increment = 1
+        stepper.doubleValue = 2
+        stepper.tag = 7
+        stepper.target = target
+        stepper.action = #selector(StepperTarget.changed(_:))
+        stepper.accessibilityID("padding.top", arrowsFor: "top padding")
+        #expect(stepper.cell is AccessibilityIdentifiedStepperCell)
+        #expect(stepper.minValue == 0 && stepper.maxValue == 3 && stepper.increment == 1)
+        #expect(stepper.doubleValue == 2 && stepper.tag == 7)
+        let arrows = (stepper.cell as? AccessibilityIdentifiedStepperCell)?.arrows ?? []
+        #expect(arrows.count == 2)
+        guard arrows.count == 2 else { return }
+        #expect(arrows[0].accessibilityPerformPress())
+        #expect(arrows[0].accessibilityPerformPress())  // clamps at the maximum
+        #expect(arrows[1].accessibilityPerformPress())
+        #expect(target.values == [3, 3, 2])
+        stepper.isEnabled = false
+        #expect(!arrows[0].accessibilityPerformPress())
+    }
+
+    @Test("an identified tab item answers AXIdentifier and keeps its other attributes")
+    func tabItemAnswersItsIdentifier() {
+        let item = AccessibilityIdentifiedTabViewItem(identifier: "edit", accessibilityID: "theme.tab.edit")
+        item.label = "Edit"
+        item.view = NSView()
+        let tabs = NSTabView()
+        tabs.addTabViewItem(item)
+        #expect(item.identifier as? String == "edit")
+        #expect(item.accessibilityAttributeNames().contains(.identifier))
+        #expect(item.accessibilityAttributeValue(.identifier) as? String == "theme.tab.edit")
+        #expect(item.accessibilityAttributeValue(.title) as? String == "Edit")
+    }
+
     @Test("slug splits on whitespace, punctuation and camelCase")
     func slugSplitsOnEveryBoundary() {
         #expect(AccessibilityID.slug("aiChat") == "ai-chat")

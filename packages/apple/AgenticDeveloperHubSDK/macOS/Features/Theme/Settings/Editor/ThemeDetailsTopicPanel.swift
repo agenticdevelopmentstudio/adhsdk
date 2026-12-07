@@ -56,14 +56,14 @@ final class ThemeDetailsTopicPanel: ThemeTopicPanel {
         let editable = context.isEditable
         let theme = context.theme
 
-        let nameField = NSTextField(string: theme.name)
+        let nameField = NSTextField(string: theme.name).accessibilityID("theme.details.name")
         nameField.target = self
         nameField.action = #selector(nameChanged(_:))
         nameField.isEditable = editable
         nameField.translatesAutoresizingMaskIntoConstraints = false
         nameField.widthAnchor.constraint(greaterThanOrEqualToConstant: 240).isActive = true
 
-        let appearancePopUp = NSPopUpButton()
+        let appearancePopUp = NSPopUpButton().accessibilityID("theme.details.style")
         for appearance in ThemeAppearance.allCases {
             appearancePopUp.addItem(withTitle: appearance.rawValue.capitalized)
             appearancePopUp.lastItem?.representedObject = appearance
@@ -77,6 +77,7 @@ final class ThemeDetailsTopicPanel: ThemeTopicPanel {
         }
 
         let attributionField = NSTextField(string: theme.attribution ?? "")
+            .accessibilityID("theme.details.attribution")
         attributionField.placeholderString = "Author or source"
         attributionField.target = self
         attributionField.action = #selector(attributionChanged(_:))
