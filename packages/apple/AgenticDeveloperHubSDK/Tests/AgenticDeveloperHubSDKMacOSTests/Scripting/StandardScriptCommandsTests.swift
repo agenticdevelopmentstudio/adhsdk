@@ -161,12 +161,62 @@ struct StandardScriptCommandsTests {
         }
         #expect((copy as? RegistryTestWidget)?.uniqueID == "copy")
 
-        let moved = StandardScriptOperations.move(router: router, key: "widgets", receivers: items[0], toIndex: 2)
+        let moved = StandardScriptOperations.move(router: router, key: "widgets", receivers: items[0], toIndex: 3)
         guard case .handled = moved else {
             Issue.record("expected handled, got \(moved)")
             return
         }
         #expect(items.map(\.uniqueID) == ["b", "copy", "a"])
+    }
+
+    /// A collection of `ids` whose `move` removes and inserts at the index given.
+    private func movableWidgets(_ ids: [String]) -> (ScriptingRouter, () -> [String], [RegistryTestWidget]) {
+        let widgets = ids.map { RegistryTestWidget(id: $0, name: $0.uppercased()) }
+        var items = widgets
+        let router = ScriptingRouter()
+        router.register(ScriptableElementCollection(
+            key: "widgets", className: "widget",
+            elements: { items },
+            move: { element, index in
+                guard let widget = element as? RegistryTestWidget else { return }
+                items.removeAll { $0 === widget }
+                items.insert(widget, at: min(index, items.count))
+            }))
+        return (router, { items.map(\.uniqueID) }, widgets)
+    }
+
+    @Test("move to after a later element lands right after it, not one slot further")
+    func moveAfterALaterElement() {
+        let (router, order, widgets) = movableWidgets(["a", "b", "c", "d"])
+        // `move item 1 to after item 3`: insertion index 3.
+        _ = StandardScriptOperations.move(router: router, key: "widgets", receivers: widgets[0], toIndex: 3)
+        #expect(order() == ["b", "c", "a", "d"])
+    }
+
+    @Test("moving several elements keeps their order")
+    func moveSeveralKeepsOrder() {
+        let (router, order, widgets) = movableWidgets(["a", "b", "c", "d"])
+        _ = StandardScriptOperations.move(
+            router: router, key: "widgets", receivers: [widgets[2], widgets[3]], toIndex: 0)
+        #expect(order() == ["c", "d", "a", "b"])
+
+        let (endRouter, endOrder, endWidgets) = movableWidgets(["a", "b", "c", "d"])
+        _ = StandardScriptOperations.move(
+            router: endRouter, key: "widgets", receivers: [endWidgets[0], endWidgets[1]], toIndex: 4)
+        #expect(endOrder() == ["c", "d", "a", "b"])
+    }
+
+    @Test("move to a position in another collection is refused")
+    func moveIntoAnotherKeyRefused() {
+        let (router, order, widgets) = movableWidgets(["a", "b"])
+        let outcome = StandardScriptOperations.move(
+            router: router, key: "widgets", receivers: widgets[0], toIndex: 1, toKey: "gadgets")
+        guard case .failed(let error) = outcome else {
+            Issue.record("expected failed, got \(outcome)")
+            return
+        }
+        #expect(error == .wrongType(class: "widget", key: "to"))
+        #expect(order() == ["a", "b"])
     }
 
     @Test("a class or key no collection claims falls back to Cocoa's own command")
