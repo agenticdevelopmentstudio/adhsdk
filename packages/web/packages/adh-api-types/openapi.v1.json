@@ -20905,6 +20905,73 @@
           }
         }
       },
+      "SiteVersionMeta": {
+        "type": "object",
+        "description": "One saved version of a site design or a data document (ADH Sites storage phase 5). Every save adds one, and none is ever removed while the document lives.",
+        "required": [
+          "version",
+          "bytes",
+          "author",
+          "created"
+        ],
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The version number, from 1."
+          },
+          "bytes": {
+            "type": "integer",
+            "description": "The UTF-8 length of the value's JSON text."
+          },
+          "author": {
+            "type": "object",
+            "required": [
+              "type",
+              "id",
+              "name"
+            ],
+            "description": "Who wrote the version. `type` `system` with `id` `sites-migration` is the move that brought an older site into versioned storage.",
+            "properties": {
+              "type": {
+                "type": "string",
+                "nullable": true
+              },
+              "id": {
+                "type": "string",
+                "nullable": true
+              },
+              "name": {
+                "type": "string",
+                "nullable": true
+              }
+            }
+          },
+          "created": {
+            "type": "integer",
+            "description": "Unix timestamp, in seconds."
+          }
+        }
+      },
+      "SiteVersion": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/SiteVersionMeta"
+          },
+          {
+            "type": "object",
+            "required": [
+              "value"
+            ],
+            "properties": {
+              "value": {
+                "nullable": true,
+                "description": "The version's value: the design's document, or a data document's JSON value or markdown string."
+              }
+            }
+          }
+        ]
+      },
       "SiteDataPut": {
         "type": "object",
         "additionalProperties": false,
@@ -21127,36 +21194,11 @@
               "pending",
               "ready"
             ],
-            "description": "`pending` until completed; only `ready` files are served and listed."
+            "description": "`pending` while its upload is in progress; only `ready` files are served and listed."
           },
           "updated": {
             "type": "integer",
             "description": "Unix timestamp, in seconds."
-          }
-        }
-      },
-      "SiteFileUpload": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": [
-          "path",
-          "content_type",
-          "size_bytes"
-        ],
-        "properties": {
-          "path": {
-            "type": "string",
-            "description": "A site file path, `/files/<name>`."
-          },
-          "content_type": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 200
-          },
-          "size_bytes": {
-            "type": "integer",
-            "minimum": 1,
-            "description": "The size of the upload. At most the Hub Config `limits.siteFileMaxBytes`; the upload is held to it on complete."
           }
         }
       },
@@ -159016,6 +159058,494 @@
         ]
       }
     },
+    "/v1/sites/{id}/data/{key}/versions": {
+      "get": {
+        "tags": [
+          "sites"
+        ],
+        "summary": "A data document's versions",
+        "description": "Every saved version of the document under the key, oldest first, without values. A write of the other format starts the key over at version 1.\n\nReplaces GET /ecosystem/sites/{ecosystemId}/{site}/data/{key}/versions.",
+        "operationId": "getV1SitesByIdDataByKeyVersions",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The site's id or slug.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "description": "The data key: 1 to 128 letters, digits, `_` or `-` (422 `invalid_data_key` otherwise).",
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,128}$"
+            }
+          },
+          {
+            "name": "ecosystem",
+            "in": "query",
+            "required": true,
+            "description": "Scopes the call; the caller passes it as a parameter, not in the path.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "expand[]",
+            "in": "query",
+            "required": false,
+            "description": "Related objects to return in full instead of as an id, up to four levels deep.",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "style": "form",
+            "explode": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The document's versions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "key",
+                    "format",
+                    "versions"
+                  ],
+                  "properties": {
+                    "object": {
+                      "type": "string",
+                      "const": "version"
+                    },
+                    "key": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                    },
+                    "format": {
+                      "type": "string",
+                      "enum": [
+                        "json",
+                        "markdown"
+                      ]
+                    },
+                    "versions": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/SiteVersionMeta"
+                      },
+                      "description": "Oldest first."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          }
+        },
+        "x-adh-object": "version",
+        "x-adh-replaces": [
+          "GET /ecosystem/sites/{ecosystemId}/{site}/data/{key}/versions"
+        ]
+      }
+    },
+    "/v1/sites/{id}/data/{key}/versions/{version}": {
+      "get": {
+        "tags": [
+          "sites"
+        ],
+        "summary": "One version of a data document",
+        "description": "Replaces GET /ecosystem/sites/{ecosystemId}/{site}/data/{key}/versions/{version}.",
+        "operationId": "getV1SitesByIdDataByKeyVersionsByVersion",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The site's id or slug.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "description": "The data key: 1 to 128 letters, digits, `_` or `-` (422 `invalid_data_key` otherwise).",
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,128}$"
+            }
+          },
+          {
+            "name": "version",
+            "in": "path",
+            "required": true,
+            "description": "The version number: a positive whole number (400 `invalid_version` otherwise).",
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,8}$"
+            }
+          },
+          {
+            "name": "ecosystem",
+            "in": "query",
+            "required": true,
+            "description": "Scopes the call; the caller passes it as a parameter, not in the path.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "expand[]",
+            "in": "query",
+            "required": false,
+            "description": "Related objects to return in full instead of as an id, up to four levels deep.",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "style": "form",
+            "explode": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The version, with its value",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "key",
+                    "format",
+                    "version"
+                  ],
+                  "properties": {
+                    "object": {
+                      "type": "string",
+                      "const": "version"
+                    },
+                    "key": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                    },
+                    "format": {
+                      "type": "string",
+                      "enum": [
+                        "json",
+                        "markdown"
+                      ]
+                    },
+                    "version": {
+                      "$ref": "#/components/schemas/SiteVersion"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          }
+        },
+        "x-adh-object": "version",
+        "x-adh-replaces": [
+          "GET /ecosystem/sites/{ecosystemId}/{site}/data/{key}/versions/{version}"
+        ]
+      }
+    },
+    "/v1/sites/{id}/data/{key}/versions/{version}/restore": {
+      "post": {
+        "tags": [
+          "sites"
+        ],
+        "summary": "Restore a version of a data document",
+        "description": "No body. Writes the version's value as a new version, a push held to every check and limit of a PUT. The versions before it stay.\n\nReplaces POST /ecosystem/sites/{ecosystemId}/{site}/data/{key}/versions/{version}/restore.",
+        "operationId": "postV1SitesByIdDataByKeyVersionsByVersionRestore",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The site's id or slug.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "description": "The data key: 1 to 128 letters, digits, `_` or `-` (422 `invalid_data_key` otherwise).",
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,128}$"
+            }
+          },
+          {
+            "name": "version",
+            "in": "path",
+            "required": true,
+            "description": "The version number: a positive whole number (400 `invalid_version` otherwise).",
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,8}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "ecosystem": {
+                    "type": "string",
+                    "description": "Scopes the call; the caller passes it as a parameter, not in the path."
+                  }
+                },
+                "required": [
+                  "ecosystem"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The document, restored",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "object": {
+                          "type": "string",
+                          "const": "version"
+                        }
+                      }
+                    },
+                    {
+                      "$ref": "#/components/schemas/SiteDataDocument"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          }
+        },
+        "x-adh-object": "version",
+        "x-adh-replaces": [
+          "POST /ecosystem/sites/{ecosystemId}/{site}/data/{key}/versions/{version}/restore"
+        ]
+      }
+    },
     "/v1/sites/{id}/extend": {
       "post": {
         "tags": [
@@ -159146,7 +159676,7 @@
           "sites"
         ],
         "summary": "A site's files",
-        "description": "The ready files, by path, each with a short-lived download `url`.\n\nReplaces GET /ecosystem/sites/{ecosystemId}/{site}/files, GET /public/sites/{owner}/{site}/files, GET /sites/{owner}/{site}/files.",
+        "description": "The ready files, by path. A file's bytes are read from `…/files/{fileId}/content`; files are uploaded through `PUT …/uploads`.\n\nReplaces GET /ecosystem/sites/{ecosystemId}/{site}/files, GET /public/sites/{owner}/{site}/files, GET /sites/{owner}/{site}/files.",
         "operationId": "getV1SitesByIdFiles",
         "security": [
           {
@@ -159259,24 +159789,7 @@
                             }
                           },
                           {
-                            "allOf": [
-                              {
-                                "$ref": "#/components/schemas/SiteFile"
-                              },
-                              {
-                                "type": "object",
-                                "required": [
-                                  "url"
-                                ],
-                                "properties": {
-                                  "url": {
-                                    "type": "string",
-                                    "format": "uri",
-                                    "description": "A presigned GET, valid for 15 minutes."
-                                  }
-                                }
-                              }
-                            ]
+                            "$ref": "#/components/schemas/SiteFile"
                           }
                         ]
                       }
@@ -159341,16 +159854,6 @@
                 }
               }
             }
-          },
-          "503": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/StripeError"
-                }
-              }
-            }
           }
         },
         "x-adh-object": "file",
@@ -159358,180 +159861,6 @@
           "GET /ecosystem/sites/{ecosystemId}/{site}/files",
           "GET /public/sites/{owner}/{site}/files",
           "GET /sites/{owner}/{site}/files"
-        ]
-      },
-      "post": {
-        "tags": [
-          "sites"
-        ],
-        "summary": "Start a file upload",
-        "description": "Records a pending file and answers a presigned `uploadUrl`: PUT the bytes there with the same `Content-Type`, then call complete. A path already in use is replaced on complete. A site holds at most 200 files, pending ones included, and the upload counts against the workspace owner's storage quota. A push, as a data write.\n\nReplaces POST /ecosystem/sites/{ecosystemId}/{site}/files.",
-        "operationId": "postV1SitesByIdFiles",
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "description": "The site's id or slug.",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "allOf": [
-                  {
-                    "$ref": "#/components/schemas/SiteFileUpload"
-                  },
-                  {
-                    "type": "object",
-                    "properties": {
-                      "ecosystem": {
-                        "type": "string",
-                        "description": "Scopes the call; the caller passes it as a parameter, not in the path."
-                      }
-                    },
-                    "required": [
-                      "ecosystem"
-                    ]
-                  }
-                ]
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "The pending file and where to upload it",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "file",
-                    "upload_url"
-                  ],
-                  "properties": {
-                    "object": {
-                      "type": "string",
-                      "const": "file"
-                    },
-                    "file": {
-                      "$ref": "#/components/schemas/SiteFile"
-                    },
-                    "upload_url": {
-                      "type": "string",
-                      "format": "uri",
-                      "description": "A presigned PUT."
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/StripeError"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/StripeError"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/StripeError"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/StripeError"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/StripeError"
-                }
-              }
-            }
-          },
-          "413": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/StripeError"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/StripeError"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/StripeError"
-                }
-              }
-            }
-          },
-          "503": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/StripeError"
-                }
-              }
-            }
-          }
-        },
-        "x-adh-object": "file",
-        "x-adh-replaces": [
-          "POST /ecosystem/sites/{ecosystemId}/{site}/files"
         ]
       }
     },
@@ -159655,18 +159984,19 @@
         ]
       }
     },
-    "/v1/sites/{id}/files/{file_id}/complete": {
-      "post": {
+    "/v1/sites/{id}/files/{file_id}/content": {
+      "get": {
         "tags": [
           "sites"
         ],
-        "summary": "Complete a file upload",
-        "description": "No body. Marks the uploaded file ready, replacing a file at the same path, and sends a `file` event. A push, as a data write.\n\nReplaces POST /ecosystem/sites/{ecosystemId}/{site}/files/{fileId}/complete.",
-        "operationId": "postV1SitesByIdFilesByFileIdComplete",
+        "summary": "A site file's bytes",
+        "description": "A ready file's bytes, streamed from storage. `If-None-Match` with the file's ETag answers 304. A pending upload has no bytes to send (404 `file_not_found`).\n\nReplaces GET /ecosystem/sites/{ecosystemId}/{site}/files/{fileId}/content, GET /public/sites/{owner}/{site}/files/{fileId}/content, GET /sites/{owner}/{site}/files/{fileId}/content.",
+        "operationId": "getV1SitesByIdFilesByFileIdContent",
         "security": [
           {
             "bearerAuth": []
-          }
+          },
+          {}
         ],
         "parameters": [
           {
@@ -159686,47 +160016,53 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "ecosystem",
+            "in": "query",
+            "required": false,
+            "description": "Scopes the call; the caller passes it as a parameter, not in the path.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "owner",
+            "in": "query",
+            "required": false,
+            "description": "Scopes the call; the caller passes it as a parameter, not in the path.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "expand[]",
+            "in": "query",
+            "required": false,
+            "description": "Related objects to return in full instead of as an id, up to four levels deep.",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "style": "form",
+            "explode": true
           }
         ],
-        "requestBody": {
-          "required": false,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "ecosystem": {
-                    "type": "string",
-                    "description": "Scopes the call; the caller passes it as a parameter, not in the path."
-                  }
-                },
-                "required": [
-                  "ecosystem"
-                ]
-              }
-            }
-          }
-        },
         "responses": {
           "200": {
-            "description": "The ready file",
+            "description": "The file's bytes, streamed. `Content-Type` is the file's stored type. Only raster images (PNG, JPEG, GIF, WebP, AVIF, BMP, icons), plain text, CSV, JSON, audio, video and `application/octet-stream` may be shown inline; every other type (HTML, SVG, any XML, script, anything else) is sent with `Content-Disposition: attachment`. Every download carries `X-Content-Type-Options: nosniff` and `Content-Security-Policy: sandbox`.",
             "content": {
               "application/json": {
                 "schema": {
-                  "allOf": [
-                    {
-                      "type": "object",
-                      "properties": {
-                        "object": {
-                          "type": "string",
-                          "const": "file"
-                        }
-                      }
-                    },
-                    {
-                      "$ref": "#/components/schemas/SiteFile"
+                  "type": "object",
+                  "properties": {
+                    "object": {
+                      "type": "string",
+                      "const": "file"
                     }
-                  ]
+                  }
                 }
               }
             }
@@ -159771,26 +160107,6 @@
               }
             }
           },
-          "409": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/StripeError"
-                }
-              }
-            }
-          },
-          "413": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/StripeError"
-                }
-              }
-            }
-          },
           "429": {
             "description": "Error",
             "content": {
@@ -159814,7 +160130,9 @@
         },
         "x-adh-object": "file",
         "x-adh-replaces": [
-          "POST /ecosystem/sites/{ecosystemId}/{site}/files/{fileId}/complete"
+          "GET /ecosystem/sites/{ecosystemId}/{site}/files/{fileId}/content",
+          "GET /public/sites/{owner}/{site}/files/{fileId}/content",
+          "GET /sites/{owner}/{site}/files/{fileId}/content"
         ]
       }
     },
@@ -160626,6 +160944,623 @@
           "GET /ecosystem/sites/{ecosystemId}/{site}/stream",
           "GET /public/sites/{owner}/{site}/stream",
           "GET /sites/{owner}/{site}/stream"
+        ]
+      }
+    },
+    "/v1/sites/{id}/uploads": {
+      "post": {
+        "tags": [
+          "sites"
+        ],
+        "summary": "Upload a file's bytes",
+        "description": "The body is the file. The request's `Content-Type` is the file's type (1 to 200 characters), and `Content-Length` is required: it is the size the Hub Config `limits.siteFileMaxBytes` and the owner's storage quota hold before any byte is stored, and the body must be exactly that long. The bytes are streamed to storage, and the file is ready when the answer comes. A path already holding a ready file is replaced (200). A site holds at most 200 files, pending ones included. Sends a `file` event. A push, as a data write. Not held to the hub's global request body limit.\n\nReplaces PUT /ecosystem/sites/{ecosystemId}/{site}/uploads.",
+        "operationId": "postV1SitesByIdUploads",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The site's id or slug.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "path",
+            "in": "query",
+            "required": true,
+            "description": "The file's path, `/files/<name>`.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "ecosystem": {
+                    "type": "string",
+                    "description": "Scopes the call; the caller passes it as a parameter, not in the path."
+                  }
+                },
+                "required": [
+                  "ecosystem"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The ready file, which replaced the ready file at its path",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "object": {
+                          "type": "string",
+                          "const": "upload"
+                        }
+                      }
+                    },
+                    {
+                      "$ref": "#/components/schemas/SiteFile"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "411": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          }
+        },
+        "x-adh-object": "upload",
+        "x-adh-replaces": [
+          "PUT /ecosystem/sites/{ecosystemId}/{site}/uploads"
+        ]
+      }
+    },
+    "/v1/sites/{id}/versions": {
+      "get": {
+        "tags": [
+          "sites"
+        ],
+        "summary": "A site design's versions",
+        "description": "Every saved version of the design, oldest first, without values.\n\nReplaces GET /ecosystem/sites/{ecosystemId}/{site}/versions.",
+        "operationId": "getV1SitesByIdVersions",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The site's id or slug.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "ecosystem",
+            "in": "query",
+            "required": true,
+            "description": "Scopes the call; the caller passes it as a parameter, not in the path.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Page size, 1–100 (default 10).",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 10
+            }
+          },
+          {
+            "name": "starting_after",
+            "in": "query",
+            "required": false,
+            "description": "Cursor: an object id; returns the page after it.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "ending_before",
+            "in": "query",
+            "required": false,
+            "description": "Cursor: an object id; returns the page before it.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "expand[]",
+            "in": "query",
+            "required": false,
+            "description": "Related objects to return in full instead of as an id, up to four levels deep; each path starts at `data.`.",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "style": "form",
+            "explode": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The design's versions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "object",
+                    "data",
+                    "has_more",
+                    "url"
+                  ],
+                  "properties": {
+                    "object": {
+                      "type": "string",
+                      "const": "list"
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "allOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "object": {
+                                "type": "string",
+                                "const": "version"
+                              }
+                            }
+                          },
+                          {
+                            "$ref": "#/components/schemas/SiteVersionMeta"
+                          }
+                        ]
+                      }
+                    },
+                    "has_more": {
+                      "type": "boolean"
+                    },
+                    "url": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          }
+        },
+        "x-adh-object": "version",
+        "x-adh-replaces": [
+          "GET /ecosystem/sites/{ecosystemId}/{site}/versions"
+        ]
+      }
+    },
+    "/v1/sites/{id}/versions/{version}": {
+      "get": {
+        "tags": [
+          "sites"
+        ],
+        "summary": "One version of a site design",
+        "description": "Replaces GET /ecosystem/sites/{ecosystemId}/{site}/versions/{version}.",
+        "operationId": "getV1SitesByIdVersionsByVersion",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The site's id or slug.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "version",
+            "in": "path",
+            "required": true,
+            "description": "The version number: a positive whole number (400 `invalid_version` otherwise).",
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,8}$"
+            }
+          },
+          {
+            "name": "ecosystem",
+            "in": "query",
+            "required": true,
+            "description": "Scopes the call; the caller passes it as a parameter, not in the path.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "expand[]",
+            "in": "query",
+            "required": false,
+            "description": "Related objects to return in full instead of as an id, up to four levels deep.",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "style": "form",
+            "explode": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The version, with its document",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "object": {
+                          "type": "string",
+                          "const": "version"
+                        }
+                      }
+                    },
+                    {
+                      "$ref": "#/components/schemas/SiteVersion"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          }
+        },
+        "x-adh-object": "version",
+        "x-adh-replaces": [
+          "GET /ecosystem/sites/{ecosystemId}/{site}/versions/{version}"
+        ]
+      }
+    },
+    "/v1/sites/{id}/versions/{version}/restore": {
+      "post": {
+        "tags": [
+          "sites"
+        ],
+        "summary": "Restore a version of a site design",
+        "description": "No body. Writes the version's document as a new version, held to the checks a PATCH of `document` runs, and bumps `revision`. The versions before it stay.\n\nReplaces POST /ecosystem/sites/{ecosystemId}/{site}/versions/{version}/restore.",
+        "operationId": "postV1SitesByIdVersionsByVersionRestore",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The site's id or slug.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "version",
+            "in": "path",
+            "required": true,
+            "description": "The version number: a positive whole number (400 `invalid_version` otherwise).",
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,8}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "ecosystem": {
+                    "type": "string",
+                    "description": "Scopes the call; the caller passes it as a parameter, not in the path."
+                  }
+                },
+                "required": [
+                  "ecosystem"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The site with the restored document",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "object": {
+                          "type": "string",
+                          "const": "version"
+                        }
+                      }
+                    },
+                    {
+                      "$ref": "#/components/schemas/Site"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          }
+        },
+        "x-adh-object": "version",
+        "x-adh-replaces": [
+          "POST /ecosystem/sites/{ecosystemId}/{site}/versions/{version}/restore"
         ]
       }
     },
