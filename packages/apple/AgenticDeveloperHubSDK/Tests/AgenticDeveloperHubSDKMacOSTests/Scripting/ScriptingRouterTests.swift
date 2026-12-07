@@ -455,6 +455,7 @@ struct NotationsScriptingTests {
     private struct Fixture {
         let repository: GitTestRepository
         let store: NotationsStore
+        let project: GitRepo
         let feature: NotationsFeature
     }
 
@@ -473,7 +474,7 @@ struct NotationsScriptingTests {
             projectIDForWindow: { _ in nil }, goToProject: { _ in },
             git: NotationsGit(client: GitClient(configuration: .tests)))
         feature.unregister()
-        return Fixture(repository: repository, store: store, feature: feature)
+        return Fixture(repository: repository, store: store, project: project, feature: feature)
     }
 
     private func make(_ fixture: Fixture, content: String = "x") throws -> ScriptableNotation {
@@ -492,5 +493,28 @@ struct NotationsScriptingTests {
 
         #expect(try fixture.store.all().isEmpty)
         #expect(fixture.feature.scriptableNotation(uniqueID: made.notationID.uuidString) == nil)
+    }
+
+    @Test("make never overwrites a notation its snapshot had not yet seen")
+    func makeKeepsANotationTheSnapshotMissed() async throws {
+        let fixture = try await Self.fixture()
+        defer { fixture.repository.tearDown() }
+        _ = try make(fixture, content: "first")
+        await NotationsSaveQueue.shared.drain()
+
+        // A second feature over the same store has not read it yet.
+        let stale = NotationsFeature(
+            store: fixture.store, commandRegistry: CommandRegistry(),
+            registerTools: { _ in }, callerPlace: { _ in nil },
+            projectAtPath: { [project = fixture.project] in NotationsPlace.project(containing: $0, in: [project]) },
+            projectIDForWindow: { _ in nil }, goToProject: { _ in },
+            git: NotationsGit(client: GitClient(configuration: .tests)))
+        stale.unregister()
+        _ = try stale.makeScriptedNotation(
+            ["projectPath": fixture.repository.root.path, "branch": "feature", "content": "second"])
+        await NotationsSaveQueue.shared.drain()
+
+        let rows = try fixture.store.all()
+        #expect(rows.map(\.content) == ["first"])
     }
 }

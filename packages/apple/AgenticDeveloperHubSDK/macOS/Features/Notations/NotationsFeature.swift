@@ -190,9 +190,17 @@ public final class NotationsFeature: AppFeature {
                 let resolved = try await resolver.resolve(
                     branch: branch, projectID: place.projectID, projectName: place.projectName,
                     projectPath: place.projectPath, workingDirectory: place.workingDirectory)
+                // The snapshot `make` checked can be stale: a notation the
+                // store already holds for the branch is never overwritten.
+                if let existing = resolved.notation {
+                    Self.logger.error(
+                        "A scripted notation was not saved: branch \(branch) already has notation \(existing.id)")
+                    await MainActor.run { self?.finishMade(madeID, storedAs: nil) }
+                    return
+                }
                 // Read at write time: a script may have set the content since.
                 let latest = await MainActor.run { self?.scriptedNotation(madeID)?.content } ?? content
-                let stored = try await store.save(id: resolved.notation?.id, key: resolved.key, content: latest)
+                let stored = try await store.save(id: nil, key: resolved.key, content: latest)
                 await MainActor.run { self?.finishMade(madeID, storedAs: stored.id) }
             } catch {
                 Self.logger.error("A scripted notation could not be saved: \(error.localizedDescription)")
