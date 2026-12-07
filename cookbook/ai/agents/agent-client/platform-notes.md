@@ -1,0 +1,6 @@
+- **Swift**: `AgentTransport` is a `Sendable` protocol, `AgentClient` a `final class` with a `let transport`, so `Sendable` needs no locks. `async throws` methods and `AsyncStream` carry the live data. The files are `Agents/Client/AgentTransport.swift` and `Agents/Client/AgentClient.swift`, headless, so they build for macOS and iOS.
+- **Compose**: a Kotlin port uses an interface with `suspend fun request(...)` and `Flow<AgentEnvelope>` for the streams, and a class holding the transport. Differs: errors are a sealed class rather than a thrown `struct`.
+- **React/Web**: a TypeScript port is a class over `fetch` plus `EventSource` for the streams; the transport interface keeps the same three members. Differs: 202-without-stream does not occur, because the browser talks HTTP.
+- **AppKit / UIKit**: not applicable, no view code.
+- **WinUI 3**: a C# interface `IAgentTransport` with `Task<AgentTransportReply> RequestAsync(...)` and `IAsyncEnumerable<AgentEnvelope>` for the streams; `AgentClient` is a sealed class over it; errors are an `AgentClientException`.
+- **Transports in the repo**: Rooster's app provides one over XPC `handleRequest` plus the `agent.event` and `agent.activity` channels, and an HTTP and SSE one for an isolated instance; the CLI keeps its own synchronous transport. Neither belongs to this component.

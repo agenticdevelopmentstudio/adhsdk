@@ -1,0 +1,8 @@
+- **Group listing a tool the daemon does not know**: ignored (`resolve-reported-only`). Level: MUST.
+- **Set the daemon does not know**: `update` with no entry for a set treats every tool in it as its default (`cell-missing-set`). Level: MUST.
+- **Write fails**: the host reloads and calls `update`, which restores the cell to the stored value. Level: MUST.
+- **Group whose tools are all undo-only or unreported**: hidden. Level: MUST.
+- **Very many tools in one group**: the tool-names line wraps; the row grows. Level: SHOULD.
+- **Same title for two groups**: both are shown; identifiers use the title, so a host SHOULD give unique titles. Level: SHOULD.
+- **Set count other than two**: any count works; the layout adds columns. Level: SHOULD.
+- **Permission value from a newer daemon** outside `auto`, `ask`, `never`: refused at decode before the view sees it (`permission-values-decoded`, in Agent Host). Level: not applicable here.

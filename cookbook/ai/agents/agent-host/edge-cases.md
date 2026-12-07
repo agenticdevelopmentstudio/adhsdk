@@ -20,3 +20,7 @@
 - **Permission changed mid-session**: A change made with `setPermission` while a session is running takes effect on the next call, including a later call in the same turn; a call already waiting on an approval keeps the decision it opened with (`permission-read-per-call`).
 - **The external set is not an agent**: `external` is never listed among the agents and can never own a session, so `createSession` for it throws `agentNotFound` (`external-not-an-agent`).
 - **Late or repeated approval answers**: Answering with the same decision twice is safe and changes nothing; the opposite decision conflicts and an answer after the deadline reports `expired` (`approval-resolve-idempotent`, `approval-resolve-conflict`, `approval-resolve-expired`).
+- **Arrival model removed from the registry**: the next arrival turn fails with `turn_failed` and the notice fans out unchanged; chat turns still work. Level: MUST.
+- **Arrival turn that interrupts**: the arrival model applies only to the turn `trigger` starts; a user message sent into the same session afterwards resolves `model`. Level: MUST.
+- **Model entry with no thinking budget and a definition budget of nil**: no thinking, `maxTokens` 4096. Level: MUST.
+- **`defaultAgent` for an agent added by the user**: nil, because the defaults hold only the built-ins. Level: MUST.

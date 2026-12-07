@@ -1,0 +1,24 @@
+- **Empty path**: an empty `HandlerRequest.path` on `AgentHandlers` answers the no-route reply; on `ModelHandlers` it is the list and create route.
+- **Empty body**: see `empty-body-defaults`: for `PUT agents/<id>` and `POST tools/<name>` an empty body reads as the empty object; for `POST sessions` and `POST sessions/<id>/messages` it fails decoding with 400.
+- **Malformed JSON body**: see `malformed-json-body`; the two body readers give two different messages.
+- **Whitespace-only message**: text of spaces, tabs or newlines answers 400 and never reaches the host (`messages-empty`).
+- **Boundary id**: a session or entry id that is a valid UUID in any letter case is parsed (`uuid-case-insensitive`); a non-UUID session id answers 404, not 400.
+- **Percent-encoded segments**: see `segment-before-decode`; a tool name containing an encoded space arrives as one decoded segment.
+- **Path longer than the route**: extra segments after a recognised session sub-route are ignored (`sessions-extra-segments`); extra segments on `agents` and `tools` answer no-route.
+- **Missing caller**: see `tools-call-caller-fallback`.
+- **Invalid tool schema**: see `tools-list-invalid-schema`.
+- **Concurrent calls**: the handler sets hold no mutable state, so concurrent `handle` calls are safe at this layer. A second message to a session with a turn running answers 409. Concurrent creates of the same new model id answer one 201 and one 409, because the registry's `create` checks and inserts in one transaction (`models-create-atomic`).
+- **Check-then-act on delete**: `DELETE sessions/<id>` and `DELETE <id>` check existence and then delete as two calls; a concurrent delete can make the second call surface the host or registry error, which `unmapped-error-500` and the error maps turn into a JSON error.
+- **Stream cancellation**: the `events` reply is a plain `AsyncStream`; the handler adds no cancellation, timeout or keep-alive, and the mounting server owns client disconnects (a fact: no such code exists here).
+- **Unreachable dependency**: the host and registry are in-process; a database or plugin failure inside them surfaces as an unmapped error and answers 500 `internal` (`unexpected-error-500`). A plugin that is not installed answers 422 on the model routes (`models-error-map`).
+- **Offline or disconnected state**: the component performs no network I/O itself; provider reachability is exercised only through `POST <id>/test` and `GET <id>/models`, whose results and failures come from the registry.
+- **Encoding failure**: a reply value that cannot be encoded answers 500 `internal` (`response-encoded-failure`).
+- **Non-ASCII**: bodies are UTF-8 through `JSONSerialization` and `JSONEncoder`; non-ASCII text passes through unchanged and slashes are not escaped.
+- **Approve after expiry**: approving or denying a request that timed out answers 409 with code `expired` and changes nothing (`approvals-expired`).
+- **Approve after deny**: approving a denied request, or denying an approved one, answers 409 `conflict` and the first resolution stands (`approvals-conflict`).
+- **Repeat approve**: approving an already approved request answers 200 with the request unchanged and records nothing new; the same holds for a repeated deny (`approvals-idempotent`).
+- **Undo twice**: a second undo of the same activity entry answers 409 `already_undone` (`activity-undo-already-undone`).
+- **Undo of a changed target**: undo answers 409 `conflict` when the target moved on, 404 `target_not_found` when it is gone, and 409 `not_invertible` for an entry logged with no inverse.
+- **External call with an agent-like caller**: a `caller` naming an agent never selects that agent's permission set; `POST tools/<name>` always uses `external` (`tools-call-caller`).
+- **Approval wait versus client wait**: the gate times out an approval at 120 s and answers 408; a remote client waits up to 180 s so it receives that reply (`tools-call-wait-covers-approval`).
+- **Undo-only tool**: `restore_notices` is never listed, and `POST tools/restore_notices` and `PUT permissions/<set>/restore_notices` answer 404 (`tools-list-hides-undo-only`).

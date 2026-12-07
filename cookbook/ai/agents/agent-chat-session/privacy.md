@@ -1,0 +1,1 @@
+The session reads the user's conversation, the model's replies, tool arguments, reasons and summaries, and hands them to a chat view. It stores none of it and sends it nowhere except back to the daemon through the client (the user's own message in `send`). Thinking text is shown while it streams and is never stored or reloaded.

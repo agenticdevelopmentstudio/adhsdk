@@ -1,0 +1,9 @@
+- **Entry from an older daemon**, with no `actor`: treated as `agent` when its `agent_id` is an agent and as `external` otherwise cannot be known, so it MUST be shown under `All` only, with By text `—`. Level: MUST.
+- **Approval outcome with an inverse** (an approved call): shows the approval part and an Undo button. Level: MUST.
+- **A refused ask** has no inverse, so its trailing cell is `—`, and an Undo request for it (from another client) would answer 409 `not_invertible`. Level: MUST.
+- **Very long summary or reason**: wraps to at most two lines in the cell and shows in full in the tooltip. Level: SHOULD.
+- **Search with regex characters**: the search is a plain text match, never a pattern. Level: MUST.
+- **Clock change or midnight**: Time text is computed when the cell is made, so a row from yesterday keeps `HH:mm` until it is reloaded; the next key-window load corrects it. Level: not specified beyond that.
+- **Two undo presses**: the button is disabled while the call runs, so there is one call; a concurrent undo from another client answers `already_undone`. Level: MUST.
+- **Feed item for an entry already held**: replaces it in place; an `undone` item for an entry not held is ignored until the next load. Level: MUST.
+- **Window closed while a call runs**: the call finishes and its result is dropped. Level: MUST.

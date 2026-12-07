@@ -96,7 +96,7 @@ public struct ModelHandlers: Sendable {
         switch error {
         case .notFound:
             return HandlerError.notFound(error.localizedDescription)
-        case .invalidEntry:
+        case .invalidEntry, .invalidThinkingBudget:
             return HandlerError.badRequest(error.localizedDescription)
         case .pluginNotInstalled, .unknownTemplate, .pluginIncompatible:
             return HandlerError.unprocessable(error.localizedDescription)

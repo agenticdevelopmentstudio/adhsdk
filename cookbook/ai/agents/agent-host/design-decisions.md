@@ -46,3 +46,19 @@
 **Decision**: Approvals live in memory only, and a restart ends every suspended call without running its tool.
 **Rationale**: An approval is a short-lived decision about a call that no longer exists after a restart, so persisting it would only let a stale answer run a call nobody is waiting on; the retained resolved requests exist only to answer a late or repeated reply precisely.
 **Approved**: pending
+
+**Decision**: Thinking follows the model entry unless the definition says otherwise, and 0 turns it off.
+**Rationale**: The model entry already knows whether its model can think and how much; a per-agent nil that inherits keeps one place to set it, and an explicit 0 gives the user a way to switch it off for an agent without editing the entry.
+**Approved**: pending
+
+**Decision**: An arrival turn may use a different model, and a bad arrival model fails the turn instead of falling back.
+**Rationale**: An arrival turn blocks fan-out against a deadline, so a fast small model suits it; falling back to the slower model would silently break the deadline the user chose the fast model to meet.
+**Approved**: pending
+
+**Decision**: The host answers `defaultAgent(_:)` from the defaults it was given, not from the database.
+**Rationale**: Reset to default must give the shipped definition even after edits, and the host already holds it; no new storage and no second source for what "default" means.
+**Approved**: pending
+
+**Decision**: The host exposes the log's feed as `activityFeed()` rather than handing out the log.
+**Rationale**: Callers need to watch, not to write; handing out the stream keeps `record` and `markUndone` reachable only from the host.
+**Approved**: pending

@@ -15,6 +15,10 @@ public struct ModelEntry: Codable, Sendable, Equatable, Identifiable {
     public var fields: [String: String]
     /// The default model id; nil uses the template's default.
     public var model: String?
+    /// The most tokens the model may spend on extended thinking in one turn;
+    /// nil when extended thinking is off. `ModelRegistry.upsert` and `create`
+    /// refuse a value outside `ModelEntry.thinkingBudgetRange`.
+    public var thinkingBudgetTokens: Int?
     /// Free-form roles this entry can fill: fast, smart, local, cheap…
     public var roles: [String]
     public var enabled: Bool
@@ -33,6 +37,7 @@ public struct ModelEntry: Codable, Sendable, Equatable, Identifiable {
         configuration: AIProviderConfiguration,
         fields: [String: String] = [:],
         model: String? = nil,
+        thinkingBudgetTokens: Int? = nil,
         roles: [String] = [],
         enabled: Bool = true,
         origin: String? = nil,
@@ -43,6 +48,7 @@ public struct ModelEntry: Codable, Sendable, Equatable, Identifiable {
         self.configuration = configuration
         self.fields = fields
         self.model = model
+        self.thinkingBudgetTokens = thinkingBudgetTokens
         self.roles = roles
         self.enabled = enabled
         self.origin = origin
@@ -52,7 +58,8 @@ public struct ModelEntry: Codable, Sendable, Equatable, Identifiable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case configuration, fields, model, roles, enabled, origin, secretFields, createdAt, updatedAt
+        case configuration, fields, model, thinkingBudgetTokens, roles, enabled, origin, secretFields
+        case createdAt, updatedAt
     }
 
     /// Only `configuration` is required, so a client can POST a minimal entry;
@@ -62,6 +69,7 @@ public struct ModelEntry: Codable, Sendable, Equatable, Identifiable {
         configuration = try container.decode(AIProviderConfiguration.self, forKey: .configuration)
         fields = try container.decodeIfPresent([String: String].self, forKey: .fields) ?? [:]
         model = try container.decodeIfPresent(String.self, forKey: .model)
+        thinkingBudgetTokens = try container.decodeIfPresent(Int.self, forKey: .thinkingBudgetTokens)
         roles = try container.decodeIfPresent([String].self, forKey: .roles) ?? []
         enabled = try container.decodeIfPresent(Bool.self, forKey: .enabled) ?? true
         origin = try container.decodeIfPresent(String.self, forKey: .origin)
@@ -70,6 +78,10 @@ public struct ModelEntry: Codable, Sendable, Equatable, Identifiable {
         createdAt = try container.decodeIfPresent(Date.self, forKey: .createdAt) ?? now
         updatedAt = try container.decodeIfPresent(Date.self, forKey: .updatedAt) ?? now
     }
+
+    /// The thinking budgets an entry may hold, in tokens; 8000 is the value a
+    /// panel offers when thinking is switched on.
+    public static let thinkingBudgetRange = 1024...64000
 
     /// The model a request uses when the caller names none: the entry's own,
     /// else nil for the template's default.

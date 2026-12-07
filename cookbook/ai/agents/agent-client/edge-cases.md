@@ -1,0 +1,8 @@
+- **Reply with an empty body on a success status that expects a value**: for example 200 with no body from `agent(_:)`. It MUST throw `bad_reply`. Level: MUST.
+- **204 from a method with a result**: treated like any other success status, so it throws `bad_reply` because there is nothing to decode. Level: MUST.
+- **Non-UTF-8 or non-object error body**: gives `http_<status>` and an empty message (`error-decoding`). Level: MUST.
+- **A route the daemon does not have** (no agent host, or an older daemon): answers 404 `not_found`; the client reports it as any 404 and the caller decides what it means. Level: MUST.
+- **Stream consumer that never cancels**: the stream is the transport's; the client holds no reference to it. Level: not applicable to the client.
+- **Session id or tool name with a slash**: a segment is one path element and the transport encodes it, so it cannot add a route level. Level: MUST.
+- **Large activity list**: `limit: -1` returns every entry; the client does not page. Level: not specified.
+- **Unknown JSON keys in a reply**: ignored by decoding, so a newer daemon's extra fields do not fail an older client. Level: MUST.

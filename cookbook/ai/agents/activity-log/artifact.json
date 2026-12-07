@@ -4,7 +4,7 @@
     "id": "32d23acb-d6c7-4fd6-80bd-e826c6c31f19",
     "title": "Activity Log",
     "type": "ingredient",
-    "version": "1.0.1",
+    "version": "1.1.0",
     "status": "review",
     "language": "en",
     "created": "2026-12-06",
@@ -30,7 +30,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "4f6ccbd9383b48e3",
+  "synced": "8b895593ee512a04",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

@@ -1,0 +1,6 @@
+- **AppKit**: the source. An `NSView` holding an `NSStackView` of rows, each with an `NSTextField` pair and one `NSPopUpButton` per set, or an `NSTableView`; `AgentPermissionGroup` is AppKit-free and lives in the same folder (`macOS/Features/AgentSettings/`) so it can be tested alone.
+- **SwiftUI**: a `Grid` with `Menu` or `Picker` cells over the same resolved groups.
+- **UIKit**: a `UITableView` with a `UIButton` menu per cell.
+- **Compose**: a `LazyColumn` with a `DropdownMenu` per cell.
+- **React/Web**: a table with `<select>` cells; "Mixed" is a disabled option.
+- **WinUI 3**: a `ListView` with a `ComboBox` per cell; the disabled first item uses `IsEnabled=false`.

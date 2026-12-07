@@ -7,7 +7,7 @@ The source is a stub with no tests beside it; every vector below is derived from
 | activity-log-002 | record-from-external | The gated external path runs a mutating tool for caller "cli" with `changed: true` | One entry with actor `external` and agentId "cli" |
 | activity-log-003 | record-from-user | A host's user path calls `activityLog.record` with an entry of actor `user` | `entry(id)` returns it with actor `user` |
 | activity-log-004 | record-skip-read | A read tool (not mutating) runs and succeeds | `entries` is unchanged |
-| activity-log-005 | record-skip-blocked | A mutating tool call is refused by `never`, and another is denied | `entries` is unchanged after both |
+| activity-log-005 | record-skip-blocked | A mutating tool call is refused by `never`; another is `ask` and denied, and another `ask` and left to expire | `entries` holds no entry for the `never` call; it holds one entry each for the denied and the expired call (see activity-log-026 and activity-log-027) |
 | activity-log-006 | record-skip-failed | A mutating tool throws | `entries` is unchanged |
 | activity-log-007 | record-skip-unchanged, outcome-changed | A mutating tool returns `changed: false` | `entries` is unchanged |
 | activity-log-008 | outcome-changed, entry-optional-decode | Decode a `ToolOutcome` JSON with no `changed` key; decode an `ActivityEntry` JSON with no `actor`, `inverse`, `undoneAt`, `undoneBy` or `undoOf` | `changed` is `true`; the entry decodes with those fields nil |
@@ -26,6 +26,16 @@ The source is a stub with no tests beside it; every vector below is derived from
 | activity-log-021 | undo-conflict | The inverse tool throws an error whose `toolFailureKind` is `.conflict` with message "changed since" | `ActivityError.conflict("changed since")`; the original is not marked undone |
 | activity-log-022 | undo-target-not-found | The inverse tool throws an error whose `toolFailureKind` is `.notFound` with message "gone" | `ActivityError.targetNotFound("gone")` |
 | activity-log-023 | undo-tools-hidden | A tool supplied only as `undoTools` | It is absent from the tool list offered to a model and from `GET /agent/tools`; an entry's inverse naming it still undoes |
-| activity-log-024 | log-migration, durability | A database migrated with `agents-v1` only, then opened by the host | `agent_activity` and `agent_permission_sets` exist after `agents-v2`; an entry recorded before restart is returned after it |
+| activity-log-024 | log-migration, durability | A database migrated with `agents-v1` only, then opened by the host | `agent_activity` and `agent_permission_sets` exist after `agents-v2`, and `approval` and `trigger` columns exist after `agent-activity-v2` (see activity-log-034); an entry recorded before restart is returned after it |
 | activity-log-025 | entry-reason-display | An entry with nil `reason` | The consumer shows "(no reason given)"; the stored value stays nil |
-
+| activity-log-026 | record-refused-ask, record-refused-ask-summary, record-refused-ask-undo | An `ask` call to a mutating tool is denied by the user | One entry: actor of the call, approval `{requestId, denied, by: "user"}`, inverse nil, summary from `describe(arguments:)`; the call fails 403 `denied`; undoing the entry throws `notInvertible` |
+| activity-log-027 | record-refused-ask | An `ask` call whose approval times out | One entry with approval outcome `expired` and `by` nil; the call fails 408 `approval_timed_out` |
+| activity-log-028 | entry-approval-approved, entry-approval | An `ask` call approved, then the tool succeeds with `changed: true` | One entry with approval outcome `approved`, `by` the approver, an inverse |
+| activity-log-029 | entry-approval-approved | An `auto` call that succeeds | The entry's approval is nil |
+| activity-log-030 | entry-trigger | An agent run by the arrival trigger changes a notice; a chat turn does the same | The first entry has trigger `notice`; the second has nil |
+| activity-log-031 | entry-optional-decode, entry-wire-keys | Decode an entry JSON with no `approval` and no `trigger`; encode one with both | The first decodes with both nil; the second encodes `approval.request_id`, `approval.outcome`, `approval.by` and `trigger` |
+| activity-log-032 | feed-recorded, feed-live-only, feed-multi | Open two feeds; record an entry | Both yield one `recorded` item with the entry; a feed opened afterwards yields nothing for it |
+| activity-log-033 | feed-undone, feed-order, undo-entry-approval | Undo an entry with a feed open | The feed yields `recorded` (the undo entry, nil approval and trigger), then `undone` (the original, with `undoneAt` and `undoneBy`) |
+| activity-log-034 | log-migration | A database with `agents-v2` and rows written before `agent-activity-v2` | The migration adds `approval` and `trigger`; existing rows decode with both nil |
+| activity-log-035 | feed-terminate | Cancel a consumer of one of two open feeds, then record | The cancelled stream ends; the other still receives the item |
+| activity-log-036 | record-refused-never | A call refused by `never` | No entry and no feed item |

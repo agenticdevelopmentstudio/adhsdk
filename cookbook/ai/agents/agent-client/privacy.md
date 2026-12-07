@@ -1,0 +1,1 @@
+The client carries tool arguments, reasons, prompts and activity summaries between a screen and the daemon. It keeps none of it, logs none of it and sends it only to the transport it was given. Model secrets never appear in a reply the client decodes; the registry routes never carry one.

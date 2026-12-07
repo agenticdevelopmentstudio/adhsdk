@@ -62,3 +62,11 @@
 **Decision**: `POST` to the model routes calls the registry's atomic `create` and maps its `duplicate` error to 409.
 **Rationale**: A separate read for an existing id followed by `upsert` (an insert-or-update) let two concurrent creates of one new id both answer 201, the later write winning silently. The registry's `create` checks and inserts in one transaction, so the handler does no read of its own and the conflict answer cannot race (`models-create-atomic`).
 **Approved**: pending
+
+**Decision**: Reset to default is a read of the default followed by an ordinary `PUT`.
+**Rationale**: The daemon needs no reset verb and no extra authority; the client shows the user exactly what it will write, and a failed write leaves the stored definition untouched.
+**Approved**: pending
+
+**Decision**: The activity stream is its own route and, over XPC, its own channel.
+**Rationale**: A feed has no request to answer; the same split already exists for agent turns (`events` over HTTP, `agent.event` over XPC), so clients that know one know the other.
+**Approved**: pending

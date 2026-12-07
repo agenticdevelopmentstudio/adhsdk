@@ -2,7 +2,7 @@
 id: 32d23acb-d6c7-4fd6-80bd-e826c6c31f19
 title: "Activity Log"
 type: ingredient
-version: 1.0.1
+version: 1.1.0
 status: review
 language: en
 created: 2026-12-06
@@ -37,6 +37,7 @@ This recipe covers the log, the entry shape, what is and is not recorded, and th
 
 This recipe is written before the code (recipes-first). The source file today is a stub: `ActivityLog` holds a `BoundedDatabase` and an `init(database:)` and nothing else, and its doc comment reads "Built out in phase 2". Every requirement below traces to section 1.3 of the Phase 2 design (`docs/superpowers/specs/2026-12-06-model-support-phase-2-design.md`), to the parts of sections 1.1 and 1.5 that touch the log, or to the existing types in `Agents/Agent/AgentDefinition.swift` (`ActivityEntry`), `AgentTool.swift` (`ToolOutcome`, `ToolInvocation`, `ToolCallContext`, `AgentToolError`), `AgentStore.swift` (the `agents-v1` migrator) and `AgentHost.swift` (`activity(tool:argumentsJSON:outcome:context:)`, `reason(in:)`).
 
+Phase 4 adds three things to the log. An entry now records how a call that needed approval ended (`approval`) and what started the turn that made it (`trigger`), and a call that was asked about and then denied or left to expire is recorded too, with no inverse, so the Agent Activity view can show it. `ActivityLog.feed()` gives a live stream of what is recorded and what is undone, which the activity view and the chat window's activity cards read through the host's `activityFeed()`. The migration for the two new columns is `agent-activity-v2`. The consumers are specified in [Agent Activity View](cookbook:8306b958-44f1-45b9-858d-757bd1d4ed32) and [Agent Chat Session](cookbook:ae9812d2-a470-4d68-ae54-752277dbc05f).
 ## Behavioral Requirements
 
 ### The entry
@@ -46,8 +47,8 @@ This recipe is written before the code (recipes-first). The source file today is
 - **entry-agent-id**: For an entry from an agent turn, `agentId` MUST be the agent's id. For an external or user entry, `agentId` MUST be the caller name from the `ToolCallContext`. This matches today's rule that `agentId` is `context.agentId` when present and `context.caller` otherwise.
 - **entry-inverse**: An `ActivityEntry` MUST carry `inverse`, an optional `ToolInvocation` (tool name plus `argumentsJSON`), copied from `ToolOutcome.inverse`.
 - **entry-undo-links**: An `ActivityEntry` MUST carry `undoneAt` (optional Date), `undoneBy` (optional UUID, the entry that undid this one) and `undoOf` (optional UUID, the entry this one undid). All three MUST be nil on a newly recorded entry that is not itself an undo, except `undoOf`, which MUST be set on an undo entry.
-- **entry-optional-decode**: Every field added to `ActivityEntry` in phase 2 (`actor`, `inverse`, `undoneAt`, `undoneBy`, `undoOf`) MUST be optional on decode, so an entry encoded without them still decodes.
-- **entry-wire-keys**: An `ActivityEntry` MUST encode with the `activity` event's keys — `id`, `at` (`occurredAt`), `actor`, `agent_id`, `session_id`, `tool`, `arguments` (`argumentsJSON`), `reason`, `summary` — plus `inverse`, `undone_at`, `undone_by` and `undo_of`, so one parser reads the event, `GET activity` and an `UndoResult`. Decoding MUST also accept the camelCase keys (`occurredAt`, `agentId`, `sessionId`, `argumentsJSON`, `undoneAt`, `undoneBy`, `undoOf`) it encoded with before.
+- **entry-optional-decode**: Every field added to `ActivityEntry` after phase 1 (`actor`, `inverse`, `undoneAt`, `undoneBy`, `undoOf`, and from phase 4 `approval` and `trigger`) MUST be optional on decode, so an entry encoded without them still decodes.
+- **entry-wire-keys**: An `ActivityEntry` MUST encode with the `activity` event's keys — `id`, `at` (`occurredAt`), `actor`, `agent_id`, `session_id`, `tool`, `arguments` (`argumentsJSON`), `reason`, `summary` — plus `inverse`, `undone_at`, `undone_by`, `undo_of`, `approval` and `trigger`, so one parser reads the event, `GET activity` and an `UndoResult`. Decoding MUST also accept the camelCase keys (`occurredAt`, `agentId`, `sessionId`, `argumentsJSON`, `undoneAt`, `undoneBy`, `undoOf`) it encoded with before.
 - **entry-empty-reason**: An empty `reason` MUST be stored as nil. Today's `AgentHost.reason(in:)` already returns nil for an empty or missing `reason` string.
 - **entry-reason-display**: A nil `reason` MUST be shown by consumers as "(no reason given)". The log stores nil, not that text.
 
@@ -55,7 +56,7 @@ This recipe is written before the code (recipes-first). The source file today is
 
 - **log-type**: `ActivityLog` MUST be a `final class` and `Sendable`, constructed with `init(database: BoundedDatabase)`, using the database the host is handed.
 - **log-table**: Entries MUST be persisted in the table `agent_activity`.
-- **log-migration**: The table `agent_activity` MUST be created by migration `agents-v2`, which also creates `agent_permission_sets`. The migration identifier MUST start with `agents-`, as the `agents-v1` identifiers do, so it sits beside the owner's own migrator without colliding.
+- **log-migration**: The table `agent_activity` MUST be created by migration `agents-v2`, which also creates `agent_permission_sets`; migration `agent-activity-v2` (phase 4) adds the nullable columns `approval TEXT` and `trigger TEXT`. The migration identifier MUST start with `agents-`, as the `agents-v1` identifiers do, so it sits beside the owner's own migrator without colliding.
 - **log-record**: `record(_:)` MUST persist the given `ActivityEntry`.
 - **log-entries**: `entries(limit:agentId:sessionId:)` MUST return entries newest first.
 - **log-entries-limit**: A `limit` of `-1` MUST return all matching entries.
@@ -74,7 +75,7 @@ This recipe is written before the code (recipes-first). The source file today is
 - **record-from-external**: A qualifying run from the gated external path MUST be recorded with actor `external`.
 - **record-from-user**: A qualifying change on a host's user path MUST be recorded with actor `user`, written by the host through `activityLog.record`.
 - **record-skip-read**: A read tool's run MUST NOT be recorded.
-- **record-skip-blocked**: A refused or denied call MUST NOT be recorded.
+- **record-skip-blocked**: A call refused by a `never` permission MUST NOT be recorded. A call that was asked about and then denied or left to expire IS recorded, under `record-refused-ask`.
 - **record-skip-failed**: A failed call MUST NOT be recorded.
 - **record-skip-unchanged**: A run that reports `changed: false` MUST NOT be recorded.
 - **outcome-changed**: `ToolOutcome` MUST carry `changed: Bool`, defaulting to `true`, and optional on decode.
@@ -103,6 +104,30 @@ This recipe is written before the code (recipes-first). The source file today is
 - **concurrency-sendable**: `ActivityLog` MUST be safe to call from any thread or task, because it is `Sendable` and every call reaches the database through the `BoundedDatabase`.
 - **durability**: Recorded entries MUST survive a restart of the host, because they live in the table `agent_activity` of the host's database. An entry is ephemeral only if `prune` deletes it.
 
+### Approval and trigger (phase 4)
+
+- **entry-approval**: An `ActivityEntry` MUST carry `approval`, an optional `ActivityApproval` of `{requestId: String, outcome: approved|denied|expired, by: String?}`, where `by` is the caller name of whoever answered (`user` for the person, an XPC or CLI caller's name otherwise) and nil for `expired`. Encoded keys: `approval.request_id`, `approval.outcome`, `approval.by`.
+- **entry-approval-approved**: A recorded entry for a call whose gate was `ask` and which was approved MUST carry `approval` with outcome `approved`; a call whose gate was `auto` MUST carry nil.
+- **entry-trigger**: An `ActivityEntry` MUST carry `trigger`, an optional String naming what started the turn that made the call: `notice` for an agent run by the arrival trigger, nil for a chat turn, an external call and a user change.
+- **record-refused-ask**: When a call's gate is `ask` and the approval is denied or times out, the host MUST record an entry for the call with approval outcome `denied` or `expired`, `inverse` nil and the actor of the call, and MUST then fail the call as before (403 `denied`, 408 `approval_timed_out`).
+- **record-refused-ask-summary**: That entry's `summary` MUST come from `AgentTool.describe(arguments:)`, since the tool did not run and has no `ToolOutcome.summary`; `reason` MUST come from the call's `reason` argument as for any entry.
+- **record-refused-ask-undo**: Undoing such an entry MUST throw `ActivityError.notInvertible`, because it has no inverse.
+- **record-refused-never**: A call refused by `never` MUST NOT be recorded, because the user was never asked and nothing was decided.
+- **record-approved-once**: An approved call that then fails, or reports `changed: false`, MUST NOT be recorded, as in phase 2.
+- **undo-entry-approval**: An undo entry MUST carry nil `approval` and nil `trigger`, because undo is ungated and is the user's action.
+
+### The feed (phase 4)
+
+- **feed-signature**: `ActivityLog.feed() -> AsyncStream<ActivityFeedItem>` MUST return a new stream per call, where `ActivityFeedItem` is `{kind: recorded|undone, entry: ActivityEntry}`.
+- **feed-recorded**: Every `record(_:)` and the undo entry written by `recordUndo(_:of:at:)` MUST yield a `recorded` item carrying the entry as stored, after its write has committed.
+- **feed-undone**: A successful `markUndone` and the original entry marked in `recordUndo` MUST yield an `undone` item whose entry carries `undoneAt` and `undoneBy`.
+- **feed-order**: For `recordUndo`, the `recorded` item for the undo entry MUST precede the `undone` item for the original.
+- **feed-live-only**: The stream MUST yield only what happens after it was created and MUST NOT replay history; a consumer loads history with `entries`.
+- **feed-multi**: Any number of streams MAY be open at once, each receiving every item.
+- **feed-terminate**: Cancelling the consuming task MUST end that stream and release its continuation, with no effect on the others.
+- **feed-no-throw**: A failed write MUST yield nothing.
+- **feed-unbounded**: A slow consumer MUST NOT block `record`; the stream buffers without a limit.
+- **event-call-id**: The `activity` event a turn emits (specified in the host recipe) MUST carry `call_id`, the id of the tool call that made the change, so a chat session matches the activity to its tool row; `actor`; and `undoable`, true when the entry has an inverse and approval is not `denied` or `expired`. A consumer MUST NOT rely on `undoable` alone to know the entry is not yet undone: `undone_at` says that.
 ## Appearance
 
 Not applicable — this is a persistent log and its undo operation, not a visual component.
@@ -125,7 +150,7 @@ The source is a stub with no tests beside it; every vector below is derived from
 | activity-log-002 | record-from-external | The gated external path runs a mutating tool for caller "cli" with `changed: true` | One entry with actor `external` and agentId "cli" |
 | activity-log-003 | record-from-user | A host's user path calls `activityLog.record` with an entry of actor `user` | `entry(id)` returns it with actor `user` |
 | activity-log-004 | record-skip-read | A read tool (not mutating) runs and succeeds | `entries` is unchanged |
-| activity-log-005 | record-skip-blocked | A mutating tool call is refused by `never`, and another is denied | `entries` is unchanged after both |
+| activity-log-005 | record-skip-blocked | A mutating tool call is refused by `never`; another is `ask` and denied, and another `ask` and left to expire | `entries` holds no entry for the `never` call; it holds one entry each for the denied and the expired call (see activity-log-026 and activity-log-027) |
 | activity-log-006 | record-skip-failed | A mutating tool throws | `entries` is unchanged |
 | activity-log-007 | record-skip-unchanged, outcome-changed | A mutating tool returns `changed: false` | `entries` is unchanged |
 | activity-log-008 | outcome-changed, entry-optional-decode | Decode a `ToolOutcome` JSON with no `changed` key; decode an `ActivityEntry` JSON with no `actor`, `inverse`, `undoneAt`, `undoneBy` or `undoOf` | `changed` is `true`; the entry decodes with those fields nil |
@@ -144,9 +169,19 @@ The source is a stub with no tests beside it; every vector below is derived from
 | activity-log-021 | undo-conflict | The inverse tool throws an error whose `toolFailureKind` is `.conflict` with message "changed since" | `ActivityError.conflict("changed since")`; the original is not marked undone |
 | activity-log-022 | undo-target-not-found | The inverse tool throws an error whose `toolFailureKind` is `.notFound` with message "gone" | `ActivityError.targetNotFound("gone")` |
 | activity-log-023 | undo-tools-hidden | A tool supplied only as `undoTools` | It is absent from the tool list offered to a model and from `GET /agent/tools`; an entry's inverse naming it still undoes |
-| activity-log-024 | log-migration, durability | A database migrated with `agents-v1` only, then opened by the host | `agent_activity` and `agent_permission_sets` exist after `agents-v2`; an entry recorded before restart is returned after it |
+| activity-log-024 | log-migration, durability | A database migrated with `agents-v1` only, then opened by the host | `agent_activity` and `agent_permission_sets` exist after `agents-v2`, and `approval` and `trigger` columns exist after `agent-activity-v2` (see activity-log-034); an entry recorded before restart is returned after it |
 | activity-log-025 | entry-reason-display | An entry with nil `reason` | The consumer shows "(no reason given)"; the stored value stays nil |
-
+| activity-log-026 | record-refused-ask, record-refused-ask-summary, record-refused-ask-undo | An `ask` call to a mutating tool is denied by the user | One entry: actor of the call, approval `{requestId, denied, by: "user"}`, inverse nil, summary from `describe(arguments:)`; the call fails 403 `denied`; undoing the entry throws `notInvertible` |
+| activity-log-027 | record-refused-ask | An `ask` call whose approval times out | One entry with approval outcome `expired` and `by` nil; the call fails 408 `approval_timed_out` |
+| activity-log-028 | entry-approval-approved, entry-approval | An `ask` call approved, then the tool succeeds with `changed: true` | One entry with approval outcome `approved`, `by` the approver, an inverse |
+| activity-log-029 | entry-approval-approved | An `auto` call that succeeds | The entry's approval is nil |
+| activity-log-030 | entry-trigger | An agent run by the arrival trigger changes a notice; a chat turn does the same | The first entry has trigger `notice`; the second has nil |
+| activity-log-031 | entry-optional-decode, entry-wire-keys | Decode an entry JSON with no `approval` and no `trigger`; encode one with both | The first decodes with both nil; the second encodes `approval.request_id`, `approval.outcome`, `approval.by` and `trigger` |
+| activity-log-032 | feed-recorded, feed-live-only, feed-multi | Open two feeds; record an entry | Both yield one `recorded` item with the entry; a feed opened afterwards yields nothing for it |
+| activity-log-033 | feed-undone, feed-order, undo-entry-approval | Undo an entry with a feed open | The feed yields `recorded` (the undo entry, nil approval and trigger), then `undone` (the original, with `undoneAt` and `undoneBy`) |
+| activity-log-034 | log-migration | A database with `agents-v2` and rows written before `agent-activity-v2` | The migration adds `approval` and `trigger`; existing rows decode with both nil |
+| activity-log-035 | feed-terminate | Cancel a consumer of one of two open feeds, then record | The cancelled stream ends; the other still receives the item |
+| activity-log-036 | record-refused-never | A call refused by `never` | No entry and no feed item |
 ## Edge Cases
 
 - **Empty log**: `entries` on a log with no rows MUST return an empty list. Level: MUST.
@@ -164,7 +199,12 @@ The source is a stub with no tests beside it; every vector below is derived from
 - **Database unavailable**: `record`, `entries`, `entry`, `markUndone` and `prune` are database calls that can throw; the design does not state whether a failed `record` fails the tool call that triggered it, and the source has no code yet. Not specified.
 - **Offline or disconnected state**: not applicable, the log is local and never touches a network.
 - **Pruned entry**: an entry removed by `prune` is gone for undo, so undoing it throws `ActivityError.notFound`. Level: MUST.
-
+- **Approval answered after the call's session ended**: the entry is still recorded with the outcome and the session id of the call. Level: MUST.
+- **Approval answered by two clients**: the host's first answer wins (a second answer gets 409 `conflict`), and the entry carries the first answerer. Level: MUST.
+- **Entry from before phase 4**: no `approval` and no `trigger`; decoding MUST succeed with both nil, and the activity view shows no approval part. Level: MUST.
+- **Feed consumer slower than the log**: items buffer in memory; the consumer's reload (`entries`) is the recovery for a gap. Level: SHOULD.
+- **Feed after a restart**: a new host starts with no open feeds; consumers re-subscribe and reload. Level: MUST.
+- **Denied entry and retry**: a denied call that the agent retries and the user then approves produces two entries, one denied and one approved. Level: MUST.
 ## Configuration
 
 | Option | Type | Default | Description |
@@ -256,6 +296,21 @@ Not applicable: neither the design nor the stub makes a logging call; the log is
 **Rationale**: the repository writes the recipe before the code, so the design section 1.3 is the source of truth until the code lands, after which the recipe and the code must be checked against each other.
 **Approved**: pending
 
+**Decision**: A denied or expired ask is recorded, with no inverse; a `never` refusal is not.
+**Rationale**: A denial is something the user decided, and the activity view and the chat card need it to say what happened; a `never` refusal is a standing rule firing, with nothing decided, and recording each would bury the log.
+**Approved**: pending
+
+**Decision**: The approval is stored on the entry rather than as a separate table.
+**Rationale**: The reader of the log wants the change and how it was authorised in one row, and an approval that has no change (a denial) still has an entry, so one record carries both.
+**Approved**: pending
+
+**Decision**: `trigger` is a plain optional string, with `notice` the only value so far.
+**Rationale**: Hosts and the app turn it into display text (`on arrival`); a string lets another trigger be added without changing the entry's shape.
+**Approved**: pending
+
+**Decision**: The feed is live-only and a consumer loads history with `entries`.
+**Rationale**: One path for history and one for change keeps `feed()` free of a query and a cursor; subscribe, then load, then apply what arrived, is enough for an exact view.
+**Approved**: pending
 ## Compliance
 
 | Check | Status | Category |
@@ -271,4 +326,5 @@ The log keeps persistence, entry shape and undo bookkeeping in one class and lea
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.1.0 | 2026-12-06 | Claude Sonnet 5.5 | Phase 4: entry approval and trigger, denied and expired asks recorded, feed(), migration agent-activity-v2, activity event call_id/actor/undoable (activity-log-026 to 036) |
 | 1.0.1 | 2026-12-06 | Mike Fullerton | an undo whose inverse changed nothing is still recorded |
