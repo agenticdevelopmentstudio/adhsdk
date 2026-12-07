@@ -10,6 +10,7 @@ export default defineConfig({
     'src/index.ts',
     'src/admin.ts',
     'src/auth-config.ts',
+    'src/ecosystem-ids.ts',
     'src/hub-settings.ts',
     'src/insight.ts',
     'src/invitations.ts',

@@ -25,7 +25,6 @@ import { Disclosure } from "@adh-sdk/ui/components/disclosure";
 import { ErrorText } from "@adh-sdk/ui/components/error-text";
 import { SectionHeader } from "@adh-sdk/ui/blocks/section-header";
 import { Field } from "@adh-sdk/ui/blocks/field";
-import { railLinkVariants } from "@adh-sdk/ui/lib/nav-rail";
 import { noAutofillProps } from "@adh-sdk/ui/lib/autofill";
 import { cn } from "../lib/utils";
 import { ConfirmDialog } from "../components/ConfirmDialog";
@@ -52,6 +51,7 @@ import {
   type ProviderTemplate,
 } from "@adh-sdk/adh-admin-api/auth-config";
 import { reportUnexpectedAuthError } from "@adh-sdk/auth";
+import { OPERATOR_ECOSYSTEM_ID } from "@adh-sdk/adh-admin-api/ecosystem-ids";
 
 function SecretInput({
   id,
@@ -195,8 +195,14 @@ interface AuthSnapshot {
   providers: ProviderDraft[];
 }
 
-const TOPICS = [{ id: "oauth", label: "OAuth" }] as const;
-type TopicId = (typeof TOPICS)[number]["id"];
+/** Whether an entry point belongs to the operator realm: its default ecosystem is the Operators
+ *  ecosystem. Told by `default_ecosystem_id` and never by slug, so the console's `admin`, the
+ *  `adh-admin` client and any later operator-realm client are all caught, and a hub client whose
+ *  slug merely looks like an admin one is not. A client with no default ecosystem is the hub's.
+ *  The hub side lists none of them; the console side is unchanged and shows the console's own. */
+export function isOperatorRealmClient(c: { default_ecosystem_id?: string | null }): boolean {
+  return c.default_ecosystem_id === OPERATOR_ECOSYSTEM_ID;
+}
 
 /** Why the console's one remaining sign-in method has no working Remove; shown under the list and
  *  named by that button's `aria-describedby`. */
@@ -237,8 +243,9 @@ function loadFailure(q: { data?: unknown; error?: unknown }): string | null {
 /**
  * The authentication settings of one side (D4 of the admin-workspaces phase 2 design).
  * `side="console"` is Admin Configuration's half: the console's own entry point, read-only, and
- * the sign-in methods linked to it. `side="hub"` is Hub Configuration's half: every other entry
- * point, and the identity providers. The side narrows the entry points the snapshot holds, and
+ * the sign-in methods linked to it. `side="hub"` is Hub Configuration's half: every entry point
+ * outside the operator realm ({@link isOperatorRealmClient}), and the identity providers. Each is
+ * the OAuth part of its workspace's Settings topic: titled OAuth, with no topic list of its own. The side narrows the entry points the snapshot holds, and
  * the one save follows from the snapshot, so neither side can write the other's rows.
  */
 export function AuthenticationPane({
@@ -263,7 +270,7 @@ export function AuthenticationPane({
     const all = clientsQ.data ?? [];
     return side === "console"
       ? all.filter((c) => c.slug === ADMIN_CONSOLE_CLIENT_SLUG)
-      : all.filter((c) => !c.is_internal && c.slug !== ADMIN_CONSOLE_CLIENT_SLUG);
+      : all.filter((c) => !c.is_internal && !isOperatorRealmClient(c));
   }, [clientsQ.data, side]);
 
   // The hub side also READS the console's client, though it lists and writes none of it: deleting
@@ -348,7 +355,6 @@ export function AuthenticationPane({
   const [isDirty, setIsDirty] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-  const [activeTopic, setActiveTopic] = useState<TopicId>(TOPICS[0].id);
   const [discardOpen, setDiscardOpen] = useState(false);
 
   useEffect(() => {
@@ -675,7 +681,7 @@ export function AuthenticationPane({
   if (loadError !== null && !snapshot) {
     return (
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-        <FeatureTitle title="Authentication" help={help} />
+        <FeatureTitle title="OAuth" help={help} />
         <div className="space-y-1 px-6 pb-8 pt-2">
           <p className="text-sm text-foreground">
             Couldn&apos;t load the authentication settings
@@ -763,7 +769,7 @@ export function AuthenticationPane({
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-      <FeatureTitle title="Authentication" help={help} />
+      <FeatureTitle title="OAuth" help={help} />
       <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto px-6 pb-8 pt-2">
       <div className="mb-8">
         <p className="text-sm text-muted-foreground">
@@ -773,31 +779,8 @@ export function AuthenticationPane({
         </p>
       </div>
 
-      <div className="grid grid-cols-[200px_1fr] min-h-[calc(100vh-200px)]">
-        <aside className="border-r border-border pr-4 pt-2">
-          <nav>
-            <ul className="space-y-1">
-              {TOPICS.map((t) => (
-                <li key={t.id}>
-                  <button
-                    type="button"
-                    onClick={() => setActiveTopic(t.id)}
-                    aria-current={activeTopic === t.id ? "page" : undefined}
-                    className={cn(
-                      railLinkVariants({ active: activeTopic === t.id }),
-                      "w-full text-left",
-                    )}
-                  >
-                    {t.label}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </nav>
-        </aside>
-
-        <div className="pl-8 pr-8 pb-8">
-          {activeTopic === "oauth" && side === "console" && !consoleEntryPoint && (
+      <div className="pb-8">
+          {side === "console" && !consoleEntryPoint && (
             // No substitute: another client's settings under this heading would be edited as
             // if they were the console's.
             <p className="text-sm text-muted-foreground">
@@ -805,7 +788,7 @@ export function AuthenticationPane({
             </p>
           )}
 
-          {activeTopic === "oauth" && side === "console" && consoleEntryPoint && (
+          {side === "console" && consoleEntryPoint && (
             <>
               <section className="mb-10">
                 <SectionHeader title="Entry point" className="mb-3" />
@@ -891,7 +874,7 @@ export function AuthenticationPane({
             </>
           )}
 
-          {activeTopic === "oauth" && side === "hub" && (
+          {side === "hub" && (
             <>
               <section className="mb-10">
                 <SectionHeader
@@ -972,7 +955,6 @@ export function AuthenticationPane({
               {saveBar}
             </>
           )}
-        </div>
       </div>
 
       <UnsavedChangesGuard when={isDirty} onNavigate={(href) => router.push(href)} />
@@ -995,13 +977,14 @@ export function AuthenticationPane({
   );
 }
 
-/** Admin Configuration's Authentication: the pane pinned to the console's side. */
+/** Admin Configuration's Settings > OAuth: the pane pinned to the console's side. */
 export function AdminAuthenticationPane({ help }: { help?: ReactNode } = {}): ReactElement {
   return createElement(AuthenticationPane, { side: "console", help });
 }
 AdminAuthenticationPane.displayName = "AuthenticationPane(console)";
 
-/** Hub Configuration's Authentication: the pane pinned to the hub's side. */
+/** Hub Configuration's Settings > OAuth: the pane pinned to the hub's side, which lists no
+ *  operator-realm entry point. */
 export function HubAuthenticationPane({ help }: { help?: ReactNode } = {}): ReactElement {
   return createElement(AuthenticationPane, { side: "hub", help });
 }

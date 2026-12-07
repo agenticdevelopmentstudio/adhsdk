@@ -64,7 +64,7 @@ vi.mock("@adh-sdk/adh-admin-api/auth-config", () => {
   };
 });
 
-import { AuthenticationPane } from "./AuthenticationPane";
+import { AdminAuthenticationPane, AuthenticationPane, HubAuthenticationPane } from "./AuthenticationPane";
 
 const CORE = { subject_field: "sub", email_field: "email", name_field: "name", avatar_field: "picture" };
 
@@ -92,8 +92,13 @@ function provider(slug: string, name: string) {
   };
 }
 
+const OPERATOR_ECOSYSTEM = "00000000-0000-4000-8000-00000000a002";
+const HUB_ECOSYSTEM = "00000000-0000-4000-8000-00000000a001";
+
+// The console's client is in the operator realm, as migration 0287 left it in adhbackend.
 const ADMIN = client("admin", "Admin Console", "https://admin.agenticdeveloperhub.com", {
   origins_managed: true,
+  default_ecosystem_id: OPERATOR_ECOSYSTEM,
 });
 const ADH = client("adh", "Hub", "https://agenticdeveloperhub.com");
 const PARTNER = client("partner", "Partner App", "https://partner.example");
@@ -824,5 +829,188 @@ describe("a failed load", () => {
         cleanup();
       }
     }
+  });
+});
+
+/** Mounts a workspace's OAuth part the way the console does: through the pinned pane. */
+function mountPart(side: AuthSide) {
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const Pane = side === "console" ? AdminAuthenticationPane : HubAuthenticationPane;
+  return render(
+    <QueryClientProvider client={queryClient}>
+      <Pane />
+    </QueryClientProvider>,
+  );
+}
+
+/** The pane's title: the FeatureTitle heading, the first heading the pane renders. */
+function title(): string {
+  return screen.getAllByRole("heading")[0]?.textContent ?? "";
+}
+
+describe("the OAuth pane", () => {
+  it("2.4.1: in the admin workspace it renders no topic list", async () => {
+    mountPart("console");
+    await screen.findByRole("heading", { name: "Entry point" });
+    expect(screen.queryByRole("navigation")).toBeNull();
+    expect(screen.queryByRole("button", { name: "OAuth" })).toBeNull();
+    expect(document.querySelector("aside")).toBeNull();
+  });
+
+  it("2.4.2: in the hub workspace it renders no topic list", async () => {
+    mountPart("hub");
+    await screen.findByRole("heading", { name: "Entry points" });
+    expect(screen.queryByRole("navigation")).toBeNull();
+    expect(screen.queryByRole("button", { name: "OAuth" })).toBeNull();
+    expect(document.querySelector("aside")).toBeNull();
+  });
+
+  it("2.4.3, 2.4.5: in the admin workspace it is titled OAuth, not Authentication", async () => {
+    mountPart("console");
+    await screen.findByRole("heading", { name: "Entry point" });
+    expect(title()).toBe("OAuth");
+    expect(screen.queryByRole("heading", { name: "Authentication" })).toBeNull();
+  });
+
+  it("2.4.4, 2.4.5: in the hub workspace it is titled OAuth, not Authentication", async () => {
+    mountPart("hub");
+    await screen.findByRole("heading", { name: "Entry points" });
+    expect(title()).toBe("OAuth");
+    expect(screen.queryByRole("heading", { name: "Authentication" })).toBeNull();
+  });
+
+  it("2.4.5: a failed load is titled OAuth too", async () => {
+    state.failing = "clients";
+    mountPart("hub");
+    expect(await screen.findByText(FAILURE)).toBeTruthy();
+    expect(title()).toBe("OAuth");
+  });
+
+  it("2.4.6: opening it shows its sections at once, with nothing to select first", async () => {
+    mountPart("console");
+    expect(await screen.findByRole("heading", { name: "Entry point" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Sign-in methods" })).toBeTruthy();
+    cleanup();
+    mountPart("hub");
+    expect(await screen.findByRole("heading", { name: "Entry points" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Providers" })).toBeTruthy();
+    expect(screen.queryByRole("button", { current: "page" })).toBeNull();
+  });
+
+  it("2.4.7: with no entry points and no providers it still shows its sections, empty, and no topic list", async () => {
+    state.clients = [ADMIN];
+    state.providers = [];
+    state.links = { admin: [] };
+    mountPart("hub");
+    expect(await screen.findByText("No entry points yet.")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Providers" })).toBeTruthy();
+    expect(screen.queryByRole("navigation")).toBeNull();
+    expect(title()).toBe("OAuth");
+  });
+
+  it("2.4.8: the pinned panes are the AuthenticationPane, one per side", () => {
+    expect(AdminAuthenticationPane.displayName).toBe("AuthenticationPane(console)");
+    expect(HubAuthenticationPane.displayName).toBe("AuthenticationPane(hub)");
+  });
+});
+
+describe("the hub's OAuth list hides the operator realm", () => {
+  const ADH_ADMIN = client("adh-admin", "ADH Admin", "https://admin.example", {
+    default_ecosystem_id: OPERATOR_ECOSYSTEM,
+  });
+  const LATER = client("ops-portal", "Ops Portal", "https://ops.example", {
+    default_ecosystem_id: OPERATOR_ECOSYSTEM,
+  });
+  const HUB_CLIENT = client("adh-web", "Hub Web", "https://web.example", { default_ecosystem_id: HUB_ECOSYSTEM });
+  const ADMINISH = client("admin-tools", "Admin Tools", "https://tools.example", {
+    default_ecosystem_id: HUB_ECOSYSTEM,
+  });
+
+  /** The entry point names the hub side lists: its disclosure titles, in order. */
+  async function hubEntryPoints(): Promise<string[]> {
+    mount("hub");
+    await screen.findByRole("heading", { name: "Entry points" });
+    const names = ["Admin Console", "ADH Admin", "Ops Portal", "Hub", "Hub Web", "Partner App", "Admin Tools"];
+    return names.filter((n) => screen.queryByText(n) !== null);
+  }
+
+  it("2.5.1: with no operator-realm client it lists every client", async () => {
+    state.clients = [ADH, PARTNER, HUB_CLIENT];
+    state.links = {};
+    expect(await hubEntryPoints()).toEqual(["Hub", "Hub Web", "Partner App"]);
+  });
+
+  it("2.5.2: it leaves out the admin client", async () => {
+    state.clients = [ADMIN, ADH];
+    expect(await hubEntryPoints()).toEqual(["Hub"]);
+  });
+
+  it("2.5.3: it leaves out the adh-admin client", async () => {
+    state.clients = [ADH_ADMIN, ADH];
+    state.links = {};
+    expect(await hubEntryPoints()).toEqual(["Hub"]);
+  });
+
+  it("2.5.4: it leaves out admin and adh-admin together", async () => {
+    state.clients = [ADMIN, ADH_ADMIN, ADH];
+    expect(await hubEntryPoints()).toEqual(["Hub"]);
+  });
+
+  it("2.5.5: it leaves out a later operator-realm client under a new slug", async () => {
+    state.clients = [LATER, ADH];
+    state.links = {};
+    expect(await hubEntryPoints()).toEqual(["Hub"]);
+  });
+
+  it("2.5.6: it lists a hub client whose slug looks like an admin one", async () => {
+    state.clients = [ADMINISH, ADH];
+    state.links = {};
+    expect(await hubEntryPoints()).toEqual(["Hub", "Admin Tools"]);
+  });
+
+  it("2.5.6: the slug alone hides nothing: a hub-realm client named admin is listed", async () => {
+    state.clients = [client("admin", "Imposter Admin", "https://x.example", { default_ecosystem_id: HUB_ECOSYSTEM })];
+    state.links = {};
+    mount("hub");
+    await screen.findByRole("heading", { name: "Entry points" });
+    expect(screen.getByText("Imposter Admin")).toBeTruthy();
+  });
+
+  it("2.5.7: from a mix it lists only the clients outside the operator realm", async () => {
+    state.clients = [ADMIN, ADH, ADH_ADMIN, PARTNER, LATER, HUB_CLIENT];
+    expect(await hubEntryPoints()).toEqual(["Hub", "Hub Web", "Partner App"]);
+  });
+
+  it("2.5.8: with every client in the operator realm it lists none", async () => {
+    state.clients = [ADMIN, ADH_ADMIN, LATER];
+    mount("hub");
+    expect(await screen.findByText("No entry points yet.")).toBeTruthy();
+    expect(screen.queryByText("Admin Console")).toBeNull();
+    expect(screen.queryByText("ADH Admin")).toBeNull();
+    expect(screen.queryByText("Ops Portal")).toBeNull();
+  });
+
+  it("2.5.9: a client with no default ecosystem, absent or null, is listed", async () => {
+    state.clients = [ADH, client("nulled", "Nulled", "https://n.example", { default_ecosystem_id: null })];
+    state.links = {};
+    mount("hub");
+    await screen.findByRole("heading", { name: "Entry points" });
+    expect(screen.getByText("Hub")).toBeTruthy();
+    expect(screen.getByText("Nulled")).toBeTruthy();
+  });
+
+  it("2.5.10: the admin side is not filtered: the console's operator-realm entry point shows there", async () => {
+    state.clients = [ADMIN, ADH_ADMIN, ADH];
+    await mountLoaded("console");
+    expect(screen.getByText("Admin Console")).toBeTruthy();
+    expect(screen.queryByText("Hub")).toBeNull();
+  });
+
+  it("2.5.11: AuthenticationPane carries the filter, by default_ecosystem_id alone", async () => {
+    const { isOperatorRealmClient } = await import("./AuthenticationPane");
+    expect(isOperatorRealmClient({ default_ecosystem_id: OPERATOR_ECOSYSTEM })).toBe(true);
+    expect(isOperatorRealmClient({ default_ecosystem_id: HUB_ECOSYSTEM })).toBe(false);
+    expect(isOperatorRealmClient({ default_ecosystem_id: null })).toBe(false);
+    expect(isOperatorRealmClient({})).toBe(false);
   });
 });
