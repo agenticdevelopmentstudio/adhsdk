@@ -38,4 +38,25 @@ struct StandaloneWindowRowsKeyTests {
                                                       environment: ["APP_TEST_HOME": "/tmp/b"])
         #expect(one != two)
     }
+
+    @Test("Only the lists of scratch homes that are gone are removed")
+    func onlyGoneHomesListsAreRemoved() throws {
+        let suite = "StandaloneWindowRowsKeyTests.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        defaults.set(["/a"], forKey: "open_git_window_roots")
+        defaults.set(["/a"], forKey: "open_git_window_roots@/tmp/live")
+        defaults.set(["/a"], forKey: "open_git_window_roots@/tmp/gone")
+        defaults.set(true, forKey: "document_tabs_window_open@/tmp/gone")
+        defaults.set("x", forKey: "unrelated@/tmp/gone")
+
+        let removed = StandaloneWindowRows.removeRestoreListsOfMissingHomes(
+            in: defaults, homeExists: { $0 == "/tmp/live" })
+
+        #expect(removed == ["document_tabs_window_open@/tmp/gone", "open_git_window_roots@/tmp/gone"])
+        #expect(defaults.object(forKey: "open_git_window_roots") != nil)
+        #expect(defaults.object(forKey: "open_git_window_roots@/tmp/live") != nil)
+        #expect(defaults.object(forKey: "open_git_window_roots@/tmp/gone") == nil)
+        #expect(defaults.object(forKey: "unrelated@/tmp/gone") != nil)
+    }
 }

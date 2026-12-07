@@ -164,5 +164,5 @@ extension UserSettings {
     /// The directories whose File Browser windows were open, as absolute
     /// paths in the order they were opened; reopened at launch.
     public static let openFileBrowserDirectories =
-        UserSetting<[String]>(StandaloneWindowRows.restoreListKey("open_file_browser_directories"), default: [])
+        UserSetting<[String]>(StandaloneWindowRows.restoreListKey(StandaloneWindowRows.fileBrowserDirectoriesList), default: [])
 }

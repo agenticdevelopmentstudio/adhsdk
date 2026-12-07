@@ -105,6 +105,40 @@ public struct StandaloneWindowRows {
         return "\(base)@\(URL(fileURLWithPath: home).standardizedFileURL.path)"
     }
 
+    /// The bases of every reopen-at-launch list, the one place they are spelled.
+    public nonisolated static let fileBrowserDirectoriesList = "open_file_browser_directories"
+    public nonisolated static let documentWindowFilesList = "open_document_window_files"
+    public nonisolated static let documentTabsWindowOpenList = "document_tabs_window_open"
+    public nonisolated static let gitWindowRootsList = "open_git_window_roots"
+    nonisolated static let restoreListBases = [
+        fileBrowserDirectoriesList, documentWindowFilesList, documentTabsWindowOpenList, gitWindowRootsList,
+    ]
+
+    /// Removes the restore lists of scratch homes that no longer exist.
+    ///
+    /// Every scratch home leaves a `base@<home>` key in the app's real
+    /// preferences, and a scratch home is deleted when its run ends, so
+    /// without this the preferences grow by four keys per test run, forever.
+    /// A key whose home folder is gone can never be read again; the user's
+    /// own bare keys and a live home's keys are left alone. Returns the keys
+    /// it removed.
+    @discardableResult
+    public nonisolated static func removeRestoreListsOfMissingHomes(
+        in defaults: UserDefaults = .standard,
+        homeExists: (String) -> Bool = { FileManager.default.fileExists(atPath: $0) }
+    ) -> [String] {
+        var removed: [String] = []
+        for key in defaults.dictionaryRepresentation().keys {
+            guard let at = key.firstIndex(of: "@"),
+                  restoreListBases.contains(String(key[..<at])) else { continue }
+            let home = String(key[key.index(after: at)...])
+            guard home.hasPrefix("/"), !homeExists(home) else { continue }
+            defaults.removeObject(forKey: key)
+            removed.append(key)
+        }
+        return removed.sorted()
+    }
+
     /// The paths whose windows reopen at launch.
     public var rememberedPaths: [String] { openPaths?.currentValue ?? [] }
 

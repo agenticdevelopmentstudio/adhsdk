@@ -455,5 +455,5 @@ extension UserSettings {
     /// The canonical top levels whose Git windows were open, in the order they were
     /// opened; reopened at launch.
     public static let openGitWindowRoots =
-        UserSetting<[String]>(StandaloneWindowRows.restoreListKey("open_git_window_roots"), default: [])
+        UserSetting<[String]>(StandaloneWindowRows.restoreListKey(StandaloneWindowRows.gitWindowRootsList), default: [])
 }
