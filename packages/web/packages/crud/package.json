@@ -1,6 +1,6 @@
 {
   "name": "@adh-sdk/crud",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Generic table CRUD for agentic-web-toolkit consumers — spec-generated table metadata, an authed REST hook over the backend's generic CRUD API, and metadata-driven list/form components.",
   "license": "Apache-2.0",
   "type": "module",
