@@ -89,6 +89,38 @@ public final class BackForwardControl: NSSegmentedControl {
 
     public override func accessibilityChildren() -> [Any]? { segmentElements }
 
+    /// Where AppKit draws `segment`, in screen coordinates: the frame of its
+    /// own accessibility element for that segment, which follows the
+    /// `.separated` style's gaps and each segment's fitted width. AppKit's
+    /// first segment can report the whole control's frame, so each frame is
+    /// cut off where the next segment's begins (`clippedSegmentFrames`). An
+    /// equal share of the bounds stands in only when AppKit has none.
+    func screenFrame(ofSegment segment: Int) -> NSRect {
+        let native = (super.accessibilityChildren() ?? []).map {
+            ($0 as? NSAccessibilityElementProtocol)?.accessibilityFrame() ?? .zero
+        }
+        if native.count == segmentCount, !native.contains(where: \.isEmpty) {
+            return Self.clippedSegmentFrames(native)[segment]
+        }
+        guard let window, segmentCount > 0 else { return .zero }
+        let screen = window.convertToScreen(convert(bounds, to: nil))
+        let width = screen.width / CGFloat(segmentCount)
+        return NSRect(x: screen.minX + width * CGFloat(segment), y: screen.minY,
+                      width: width, height: screen.height)
+    }
+
+    /// `frames`, left to right, each ending no later than the next begins, so
+    /// no two segments claim the same point.
+    nonisolated static func clippedSegmentFrames(_ frames: [NSRect]) -> [NSRect] {
+        frames.enumerated().map { index, frame in
+            guard index + 1 < frames.count, frame.maxX > frames[index + 1].minX,
+                  frames[index + 1].minX > frame.minX else { return frame }
+            var clipped = frame
+            clipped.size.width = frames[index + 1].minX - frame.minX
+            return clipped
+        }
+    }
+
     /// Each segment's identifier is this control's with the segment's slug
     /// after it, so it follows the control's whenever that is set.
     public override func setAccessibilityIdentifier(_ accessibilityIdentifier: String?) {
@@ -133,11 +165,14 @@ public final class BackForwardControl: NSSegmentedControl {
         }
     }
 
-    /// Pops the trail down under the history segment. The segments are equal
-    /// widths, so a segment's left edge is its share of the control's.
+    /// Pops the trail down under the history segment, from its left edge.
     private func showHistoryMenu() {
         guard let historySegment, let menu = historyMenu?(), !menu.items.isEmpty else { return }
-        let x = bounds.width / CGFloat(segmentCount) * CGFloat(historySegment)
+        var x = bounds.width / CGFloat(segmentCount) * CGFloat(historySegment)
+        if let window {
+            let screen = screenFrame(ofSegment: historySegment)
+            x = convert(window.convertFromScreen(screen), from: nil).minX
+        }
         let y = isFlipped ? bounds.maxY + 4 : bounds.minY - 4
         menu.popUp(positioning: nil, at: NSPoint(x: x, y: y), in: self)
     }
@@ -188,14 +223,14 @@ public final class AccessibilitySegment: NSAccessibilityElement {
 
     public override func accessibilityTopLevelUIElement() -> Any? { control?.window }
 
-    /// The segment's share of the control in screen coordinates: the segments
-    /// are equal widths, as `showHistoryMenu` also takes them to be.
+    /// Where AppKit draws the segment (`BackForwardControl.screenFrame`).
+    /// Accessibility asks on the main thread; off it there is no frame to
+    /// read safely, so the answer is empty.
     public override func accessibilityFrame() -> NSRect {
-        guard let control, let window = control.window, control.segmentCount > 0 else { return .zero }
-        let screen = window.convertToScreen(control.convert(control.bounds, to: nil))
-        let width = screen.width / CGFloat(control.segmentCount)
-        return NSRect(x: screen.minX + width * CGFloat(segment), y: screen.minY,
-                      width: width, height: screen.height)
+        guard let control, Thread.isMainThread else { return .zero }
+        nonisolated(unsafe) let owner = control
+        let segment = segment
+        return MainActor.assumeIsolated { owner.screenFrame(ofSegment: segment) }
     }
 
     public override func accessibilityPerformPress() -> Bool {

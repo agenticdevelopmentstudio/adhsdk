@@ -155,6 +155,16 @@ struct AccessibilityIDTests {
         #expect(cell?.cancelButtonCell?.accessibilityLabel() == "Clear")
     }
 
+    @Test("a segment's frame ends where the next segment's begins")
+    func segmentFramesDoNotOverlap() {
+        let whole = NSRect(x: 0, y: 0, width: 75, height: 38)
+        let forward = NSRect(x: 37.5, y: 1, width: 36.5, height: 36)
+        let frames = BackForwardControl.clippedSegmentFrames([whole, forward])
+        #expect(frames == [NSRect(x: 0, y: 0, width: 37.5, height: 38), forward])
+        let apart = [NSRect(x: 0, y: 0, width: 30, height: 20), NSRect(x: 34, y: 0, width: 30, height: 20)]
+        #expect(BackForwardControl.clippedSegmentFrames(apart) == apart)
+    }
+
     @Test("an untagged back/forward control's segments carry no identifier")
     func untaggedBackForwardSegmentsHaveNoIdentifier() {
         let control = BackForwardControl(showsHistoryMenu: true)
