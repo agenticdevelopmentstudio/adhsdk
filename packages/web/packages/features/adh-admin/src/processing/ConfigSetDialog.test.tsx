@@ -8,7 +8,11 @@ const { authedJson, authedRequest } = vi.hoisted(() => ({
   authedJson: vi.fn(),
   authedRequest: vi.fn(),
 }));
-vi.mock("@adh-sdk/auth/client", () => ({ authedJson, authedRequest }));
+vi.mock("@adh-sdk/auth/client", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@adh-sdk/auth/client")>()),
+  authedJson,
+  authedRequest,
+}));
 
 const services = [
   {
