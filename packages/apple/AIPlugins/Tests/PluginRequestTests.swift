@@ -222,19 +222,30 @@ struct PluginRequestTests {
         // binary, where `buildRequest` throws `.notFound` before building args
         // and the transport test below can only exercise the absent-CLI path.
         let args = ClaudeLocalPlugin.commandArguments(model: "claude-opus-4-7", systemPrompt: "be terse")
-        #expect(Array(args.prefix(3)) == ["-p", "--output-format", "text"])
+        let base = ["-p", "--output-format", "stream-json", "--verbose", "--include-partial-messages"]
+        let noThinking = base + ["--thinking", "disabled"]
+        #expect(Array(args.prefix(base.count)) == base)
         // `--model`/`--system-prompt` each carry their value in the next slot.
         #expect(zip(args, args.dropFirst()).contains { $0 == "--model" && $1 == "claude-opus-4-7" })
         #expect(zip(args, args.dropFirst()).contains { $0 == "--system-prompt" && $1 == "be terse" })
         // Deliberately omitted: a one-shot `-p` can otherwise exit "Reached max turns".
         #expect(!args.contains("--max-turns"))
-        // No model and no system prompt → just the base flags.
-        #expect(ClaudeLocalPlugin.commandArguments(model: "", systemPrompt: nil)
-                == ["-p", "--output-format", "text"])
-        #expect(ClaudeLocalPlugin.commandArguments(model: "", systemPrompt: "") == ["-p", "--output-format", "text"])
+        // No model, no system prompt and no thinking budget → the base flags, thinking off.
+        #expect(ClaudeLocalPlugin.commandArguments(model: "", systemPrompt: nil) == noThinking)
+        #expect(ClaudeLocalPlugin.commandArguments(model: "", systemPrompt: "") == noThinking)
+        #expect(ClaudeLocalPlugin.commandArguments(model: "", systemPrompt: nil, thinkingBudgetTokens: 0) == noThinking)
         // The host supplying the tools switches the CLI's own off, and its MCP servers too.
         #expect(ClaudeLocalPlugin.commandArguments(model: "", systemPrompt: nil, disableBuiltInTools: true)
-                == ["-p", "--output-format", "text", "--tools", "", "--strict-mcp-config"])
+                == noThinking + ["--tools", "", "--strict-mcp-config"])
+    }
+
+    @Test("ClaudeLocal turns summarized thinking on with the budget it is given")
+    func claudeLocalThinkingArguments() {
+        let args = ClaudeLocalPlugin.commandArguments(model: "haiku", systemPrompt: nil, thinkingBudgetTokens: 2048)
+        #expect(args == ClaudeLocalPlugin.baseArguments + [
+            "--thinking", "enabled", "--thinking-display", "summarized", "--max-thinking-tokens", "2048",
+            "--model", "haiku"
+        ])
     }
 
     @Test("ClaudeLocal describes a claude -p subprocess, or reports the CLI is absent")

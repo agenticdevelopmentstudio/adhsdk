@@ -2,11 +2,11 @@
 id: 2067e249-4f97-4575-b8ed-8f55f6dc96df
 title: "Stream Event"
 type: ingredient
-version: 2.0.0
+version: 2.0.1
 status: review
 language: en
 created: 2026-09-23
-modified: 2026-11-25
+modified: 2026-12-07
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -292,11 +292,11 @@ data-and-role declaration with no side effects of its own.
 ## Design Decisions
 
 **Decision**: `consume(_:)` and `finish()` are both non-throwing; a frame that cannot be decoded simply yields no event, with no distinct error signal.
-**Rationale**: This keeps every conforming decoder simple — none of the five shipped decoders (`ClaudeSSEDecoder`, `OpenAIReplyDecoder`, `GeminiReplyDecoder`, `OpenAICompatibleReplyDecoder`, `PlainTextDecoder`) needs error-propagation plumbing — but it means a genuinely malformed, unrecoverable frame is indistinguishable from one that is merely incomplete and awaiting more bytes; both currently vanish silently. This is the same gap the behavior described under decode-failure-signal documents.
+**Rationale**: This keeps every conforming decoder simple — none of the five shipped decoders (`ClaudeSSEDecoder`, `OpenAIReplyDecoder`, `GeminiReplyDecoder`, `OpenAICompatibleReplyDecoder`, `ClaudeStreamJSONDecoder`) needs error-propagation plumbing — but it means a genuinely malformed, unrecoverable frame is indistinguishable from one that is merely incomplete and awaiting more bytes; both currently vanish silently. This is the same gap the behavior described under decode-failure-signal documents.
 **Approved**: pending
 
 **Decision**: `AIStreamEvent` declares five cases — `textDelta`, `thinkingDelta`, `toolUse`, `usage`, `end` — and reasoning and token usage are first-class events rather than metadata on `end`.
-**Rationale**: An agent host streams the model's thinking separately from its answer and accounts for cost per request, so both must arrive while the response is still streaming. Reporting usage as a cumulative running total (not an increment) lets a consumer keep only the last value and makes a dropped or repeated usage event harmless. `ClaudeSSEDecoder` emits all five; `OpenAIReplyDecoder` and `OpenAICompatibleReplyDecoder` emit `toolUse`, `thinkingDelta` (from `reasoning_content`), and `usage` from their buffered replies. Consumers that only want text (`DaemonAIChat`, `AIPluginChatBackend`, `AIPluginLanguageModelProvider`) ignore the two new cases.
+**Rationale**: An agent host streams the model's thinking separately from its answer and accounts for cost per request, so both must arrive while the response is still streaming. Reporting usage as a cumulative running total (not an increment) lets a consumer keep only the last value and makes a dropped or repeated usage event harmless. `ClaudeSSEDecoder` emits all five; `OpenAIReplyDecoder` and `OpenAICompatibleReplyDecoder` emit `toolUse`, `thinkingDelta` (from `reasoning_content`), and `usage` from their buffered replies; ClaudeLocal's `ClaudeStreamJSONDecoder` emits `thinkingDelta` (the CLI's summarized thinking, asked for only with a thinking budget), `textDelta` and `usage` from `claude -p --output-format stream-json`. Consumers that only want text (`DaemonAIChat`, `AIPluginChatBackend`, `AIPluginLanguageModelProvider`) ignore the two new cases.
 **Approved**: pending
 
 **Decision**: `AIStreamDecoder` deliberately omits `Sendable`, unlike the sibling `AIPlugin` protocol, which requires it. (Apple platform implementation.)
@@ -333,3 +333,4 @@ Notes: separation-of-concerns passes because the event enum (`AIStreamEvent`) is
 | 1.1.0 | 2026-09-27 | Mike Fullerton | Platform-neutral description; platform specifics in Platform Notes; moved to ai/plugins/. |
 | 1.2.0 | 2026-10-04 | Mike Fullerton | Resolved the decode-failure-signal NEEDS REVIEW marker as current behavior plus a pending Design Decision. |
 | 2.0.0 | 2026-11-25 | Mike Fullerton | Five cases: added thinkingDelta and usage (AIUsage, cumulative per request); case-set no longer says three. |
+| 2.0.1 | 2026-12-07 | Mike Fullerton | ClaudeLocal decodes claude -p stream-json (ClaudeStreamJSONDecoder), with thinking deltas when a budget is set; PlainTextDecoder is gone. |

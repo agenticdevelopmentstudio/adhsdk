@@ -5,7 +5,9 @@ import AIPluginKit
 ///
 /// Uses the user's existing Claude Code installation — no API key. Foundation-only:
 /// it describes a *command* request (the CLI invocation plus the prompt on stdin)
-/// and decodes the plain-text stdout. The host owns the subprocess transport.
+/// and decodes the CLI's `stream-json` stdout: the reply as text deltas, the
+/// model's summarized reasoning as thinking deltas when a thinking budget is
+/// set, and the request's usage. The host owns the subprocess transport.
 public final class ClaudeLocalPlugin: NSObject, AIPlugin, @unchecked Sendable {
 
     public override init() { super.init() }
@@ -26,7 +28,8 @@ public final class ClaudeLocalPlugin: NSObject, AIPlugin, @unchecked Sendable {
         return .command(
             executableURL: URL(fileURLWithPath: claudePath),
             arguments: Self.commandArguments(model: context.model, systemPrompt: context.systemPrompt,
-                                             disableBuiltInTools: context.config.builtInTools == "none"),
+                                             disableBuiltInTools: context.config.builtInTools == "none",
+                                             thinkingBudgetTokens: context.thinkingBudgetTokens),
             stdin: Data(prompt.utf8),
             environment: environment
         )
@@ -48,9 +51,23 @@ public final class ClaudeLocalPlugin: NSObject, AIPlugin, @unchecked Sendable {
     /// tools. Without the second flag the model is offered every MCP tool the
     /// user has set up (a ticket tracker, say) and calls those natively instead
     /// of the host's prompted tools.
+    ///
+    /// `stream-json` with partial messages is what carries reasoning at all:
+    /// the `text` format prints only the answer. A positive
+    /// `thinkingBudgetTokens` turns thinking on with that budget and asks for
+    /// it `summarized`, since the CLI otherwise streams thinking blocks with
+    /// their text left out; anything else turns it off, so a request for no
+    /// reasoning spends none.
     static func commandArguments(model: String, systemPrompt: String?,
-                                 disableBuiltInTools: Bool = false) -> [String] {
-        var arguments = ["-p", "--output-format", "text"]
+                                 disableBuiltInTools: Bool = false,
+                                 thinkingBudgetTokens: Int? = nil) -> [String] {
+        var arguments = baseArguments
+        if let budget = thinkingBudgetTokens, budget > 0 {
+            arguments += ["--thinking", "enabled", "--thinking-display", "summarized",
+                          "--max-thinking-tokens", String(budget)]
+        } else {
+            arguments += ["--thinking", "disabled"]
+        }
         if disableBuiltInTools { arguments += ["--tools", "", "--strict-mcp-config"] }
         if !model.isEmpty { arguments += ["--model", model] }
         if let systemPrompt, !systemPrompt.isEmpty {
@@ -59,7 +76,10 @@ public final class ClaudeLocalPlugin: NSObject, AIPlugin, @unchecked Sendable {
         return arguments
     }
 
-    public func makeDecoder() -> any AIStreamDecoder { PlainTextDecoder() }
+    /// The flags every turn starts with.
+    static let baseArguments = ["-p", "--output-format", "stream-json", "--verbose", "--include-partial-messages"]
+
+    public func makeDecoder() -> any AIStreamDecoder { ClaudeStreamJSONDecoder() }
 
     public func describeError(status: Int, body: Data) -> String? {
         let message = String(data: body, encoding: .utf8)?
@@ -106,14 +126,84 @@ public final class ClaudeLocalPlugin: NSObject, AIPlugin, @unchecked Sendable {
     }
 }
 
-/// Emits each chunk of the CLI's plain-text stdout as a text delta. The CLI's
-/// `--output-format text` mode writes the reply directly, so no parsing is needed.
-final class PlainTextDecoder: AIStreamDecoder {
+/// Decodes the CLI's `--output-format stream-json --include-partial-messages`
+/// stdout: one JSON object per line.
+///
+/// Only the `stream_event` deltas are the reply: `text_delta` becomes a text
+/// delta and a non-empty `thinking_delta` a thinking delta (the CLI sends empty
+/// ones when the thinking text is not displayed). The whole `assistant`
+/// messages repeat what the deltas already carried and are skipped, as are
+/// the CLI's own `system` lines. The `result` line ends the reply with its
+/// usage and stop reason; a failed result that streamed no text (an unknown
+/// model, say) answers its message as text, which is what the `text` format
+/// printed for it.
+final class ClaudeStreamJSONDecoder: AIStreamDecoder {
+
+    private var buffer = Data()
+    private var streamedText = false
+    private var ended = false
 
     func consume(_ data: Data) -> [AIStreamEvent] {
-        guard let text = String(data: data, encoding: .utf8), !text.isEmpty else { return [] }
-        return [.textDelta(text)]
+        buffer.append(data)
+        var events: [AIStreamEvent] = []
+        while let newline = buffer.firstIndex(of: 0x0A) {
+            let line = Data(buffer[buffer.startIndex..<newline])
+            buffer.removeSubrange(buffer.startIndex...newline)
+            events += decode(line)
+        }
+        return events
     }
 
-    func finish() -> [AIStreamEvent] { [.end(stopReason: nil)] }
+    func finish() -> [AIStreamEvent] {
+        var events = buffer.isEmpty ? [] : decode(buffer)
+        buffer.removeAll()
+        if !ended { events.append(.end(stopReason: nil)) }
+        ended = true
+        return events
+    }
+
+    private func decode(_ line: Data) -> [AIStreamEvent] {
+        guard !ended,
+              let object = try? JSONSerialization.jsonObject(with: line) as? [String: Any],
+              let type = object["type"] as? String else { return [] }
+        switch type {
+        case "stream_event": return delta(object["event"] as? [String: Any])
+        case "result": return result(object)
+        default: return []
+        }
+    }
+
+    private func delta(_ event: [String: Any]?) -> [AIStreamEvent] {
+        guard let event, event["type"] as? String == "content_block_delta",
+              let delta = event["delta"] as? [String: Any] else { return [] }
+        switch delta["type"] as? String {
+        case "text_delta":
+            guard let text = delta["text"] as? String, !text.isEmpty else { return [] }
+            streamedText = true
+            return [.textDelta(text)]
+        case "thinking_delta":
+            guard let thinking = delta["thinking"] as? String, !thinking.isEmpty else { return [] }
+            return [.thinkingDelta(thinking)]
+        default:
+            return []
+        }
+    }
+
+    private func result(_ object: [String: Any]) -> [AIStreamEvent] {
+        ended = true
+        var events: [AIStreamEvent] = []
+        if object["is_error"] as? Bool == true, !streamedText,
+           let message = object["result"] as? String, !message.isEmpty {
+            events.append(.textDelta(message))
+        }
+        if let usage = object["usage"] as? [String: Any] {
+            events.append(.usage(AIUsage(
+                inputTokens: usage["input_tokens"] as? Int ?? 0,
+                outputTokens: usage["output_tokens"] as? Int ?? 0,
+                cacheReadTokens: usage["cache_read_input_tokens"] as? Int ?? 0,
+                cacheWriteTokens: usage["cache_creation_input_tokens"] as? Int ?? 0)))
+        }
+        events.append(.end(stopReason: object["stop_reason"] as? String))
+        return events
+    }
 }

@@ -12,8 +12,9 @@ import Foundation
 ///
 /// This suite is the automated substitute for watching a multi-line reply
 /// arrive in the UI with its line breaks intact: strip the trailing newline
-/// anywhere in the framing path and `PlainTextDecoder` sees one run-on
-/// paragraph. Here it shows up as the very first payload comparing unequal.
+/// anywhere in the framing path and a line-reading decoder (ClaudeLocal's
+/// `ClaudeStreamJSONDecoder`) sees two lines run together. Here it shows up as
+/// the very first payload comparing unequal.
 @Suite("PluginTransport framing parity")
 struct PluginTransportFramingTests {
 

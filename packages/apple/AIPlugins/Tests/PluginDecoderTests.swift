@@ -6,7 +6,7 @@ import AIPluginKit
 /// `AIStreamEvent`s. Covers the two distinct shapes — Anthropic's incremental
 /// SSE stream (with partial frames split across reads) and the buffered
 /// whole-response JSON decoders shared by the OpenAI/Google/compatible plugins —
-/// plus the plain-text passthrough used by the local CLI plugin.
+/// plus the `stream-json` lines the local CLI plugin reads.
 @Suite("AI plugin stream decoding")
 struct PluginDecoderTests {
 
@@ -63,12 +63,59 @@ struct PluginDecoderTests {
         #expect(containsEnd(final))
     }
 
-    @Test("PlainTextDecoder passes stdout chunks through and ignores empty chunks")
-    func plainTextDecoder() {
-        let decoder = PlainTextDecoder()
-        #expect(textDeltas(decoder.consume(Data("partial answer".utf8))) == "partial answer")
-        #expect(decoder.consume(Data()).isEmpty)
-        #expect(containsEnd(decoder.finish()))
+    /// Lines as `claude -p --output-format stream-json --verbose
+    /// --include-partial-messages` writes them, trimmed to the fields read.
+    private var claudeStream: [String] {
+        func delta(_ type: String, _ key: String, _ value: String) -> String {
+            #"{"type":"stream_event","event":{"type":"content_block_delta","delta":"#
+                + #"{"type":"\#(type)","\#(key)":"\#(value)"}}}"#
+        }
+        let usage = #"{"input_tokens":10,"output_tokens":20,"#
+            + #""cache_read_input_tokens":3,"cache_creation_input_tokens":4}"#
+        return [
+            #"{"type":"system","subtype":"init","session_id":"s"}"#,
+            #"{"type":"stream_event","event":{"type":"content_block_start","content_block":{"type":"thinking"}}}"#,
+            delta("thinking_delta", "thinking", "Checking 17"),
+            delta("thinking_delta", "thinking", ""),
+            delta("signature_delta", "signature", "x"),
+            delta("text_delta", "text", "Not "),
+            delta("text_delta", "text", "prime."),
+            #"{"type":"assistant","message":{"content":[{"type":"text","text":"Not prime."}]}}"#,
+            #"{"type":"result","is_error":false,"stop_reason":"end_turn","result":"Not prime.","usage":"#
+                + usage + "}"
+        ]
+    }
+
+    @Test("ClaudeStreamJSONDecoder reads thinking, text and usage from the stream deltas, lines split across reads")
+    func claudeStreamJSONDecoder() {
+        let decoder = ClaudeStreamJSONDecoder()
+        let bytes = Data((claudeStream.joined(separator: "\n") + "\n").utf8)
+        // Fed in uneven chunks, so lines arrive split mid-object.
+        var events: [AIStreamEvent] = []
+        var offset = 0
+        while offset < bytes.count {
+            let end = min(offset + 37, bytes.count)
+            events += decoder.consume(bytes.subdata(in: offset..<end))
+            offset = end
+        }
+        events += decoder.finish()
+        #expect(thinking(events) == "Checking 17")
+        // The whole assistant message repeats the deltas and is not text again.
+        #expect(textDeltas(events) == "Not prime.")
+        let usage = AIUsage(inputTokens: 10, outputTokens: 20, cacheReadTokens: 3, cacheWriteTokens: 4)
+        #expect(usages(events) == [usage])
+        #expect(endReasons(events) == ["end_turn"])
+    }
+
+    @Test("ClaudeStreamJSONDecoder answers a failed result's message when nothing was streamed")
+    func claudeStreamJSONDecoderFailure() {
+        let decoder = ClaudeStreamJSONDecoder()
+        let line = #"{"type":"result","is_error":true,"result":"There's an issue with the selected model."}"#
+        let events = decoder.consume(Data((line + "\n").utf8)) + decoder.finish()
+        #expect(textDeltas(events) == "There's an issue with the selected model.")
+        #expect(endReasons(events).count == 1)
+        // With no result line at all, finish still ends the reply.
+        #expect(containsEnd(ClaudeStreamJSONDecoder().finish()))
     }
 
     // MARK: - Thinking, native tools, usage
