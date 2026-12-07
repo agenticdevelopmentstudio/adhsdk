@@ -58,6 +58,8 @@ public final class AgentChatViewController: NSViewController {
     /// Rows whose Undo, Approve or Deny request is running.
     var runningRows: Set<ChatMessage.ID> = []
     var isCreatingSession = false
+    /// Text `send(_:)` was given before a session was shown; sent once one is.
+    private var pendingSend: String?
     var modelPopover: NSPopover?
     private var settingsAccessory: NSTitlebarAccessoryViewController?
     private var openTask: Task<Void, Never>?
@@ -165,6 +167,10 @@ public final class AgentChatViewController: NSViewController {
         viewModel = model
         chatView = view
         runningRows = []
+        if let text = pendingSend {
+            pendingSend = nil
+            model.sendMessage(text)
+        }
 
         // On the main queue, after the published value has landed.
         model.$sessionStatus.combineLatest(model.$state, model.$usage)
@@ -172,6 +178,24 @@ public final class AgentChatViewController: NSViewController {
             .sink { [weak self] _ in self?.updateStatus() }
             .store(in: &viewModelObservers)
         updateStatus()
+    }
+
+    /// Shows a fresh, empty session in place of the one shown. Like a window
+    /// with no chat session yet, it creates nothing until the first send.
+    public func showNewSession() {
+        loadViewIfNeeded()
+        show(LazyAgentChatSession(client: client, agentId: agentId, sessionId: nil))
+    }
+
+    /// Sends `text` as if typed into the composer: through the session shown,
+    /// or through the first one shown when the sessions are still being listed.
+    public func send(_ text: String) {
+        loadViewIfNeeded()
+        guard let viewModel else {
+            pendingSend = text
+            return
+        }
+        viewModel.sendMessage(text)
     }
 
     /// The status row's text, as the view model stands now.

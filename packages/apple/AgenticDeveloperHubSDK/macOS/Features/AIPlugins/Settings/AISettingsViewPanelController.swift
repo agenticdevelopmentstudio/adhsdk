@@ -235,6 +235,18 @@ open class AIPanelViewController: ComposableSettings.SettingsPanelSplitViewContr
         return true
     }
 
+    /// Selects the configuration whose id is `id` (a model entry's id, over the
+    /// registry), driving the list highlight and the detail editor. Returns
+    /// false when no configuration has that id.
+    @discardableResult
+    public func selectConfiguration(id: UUID) -> Bool {
+        loadViewIfNeeded()
+        guard let index = panels.firstIndex(where: { ($0 as? ProviderConfigPanelViewController)?.config.id == id })
+        else { return false }
+        selectPanel(at: index)
+        return true
+    }
+
     /// The selected configuration's panel, or `nil` when nothing is selected.
     private var selectedProviderPanel: ProviderConfigPanelViewController? {
         guard let id = viewModel.selectedId else { return nil }

@@ -461,6 +461,20 @@ struct LLMProvidersRegistryTests {
         #expect(panel.selectedPanel === panel.rolesPanel)
     }
 
+    @Test("selectConfiguration(id:) selects that entry's row; an unknown id selects nothing")
+    func selectConfigurationByID() {
+        let first = entry("A")
+        let second = entry("B")
+        reset([first.configuration, second.configuration])
+        defer { reset() }
+        let (registryModel, _) = model(FakeRegistry([first, second]))
+        let panel = AIPanelViewController(pluginManager: pluginManager(), registryModel: registryModel)
+        #expect(panel.selectConfiguration(id: second.id))
+        #expect(panel.selectedPanel?.descriptor.title == "B")
+        #expect(!panel.selectConfiguration(id: UUID()))
+        #expect(panel.selectedPanel?.descriptor.title == "B")
+    }
+
     // MARK: - 022
 
     @Test("022: an empty registry shows the empty state; Add Model… runs the add flow")
