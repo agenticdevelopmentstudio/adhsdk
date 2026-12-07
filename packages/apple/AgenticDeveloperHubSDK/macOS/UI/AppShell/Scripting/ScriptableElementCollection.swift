@@ -56,8 +56,9 @@ public struct ScriptableElementCollection {
     /// Returns a copy of an element. `nil` when the model cannot duplicate.
     public let duplicate: ((AnyObject) throws -> AnyObject)?
 
-    /// Moves an element to an index in the collection. `nil` when the model
-    /// cannot reorder.
+    /// Moves an element so it ends at an index in the collection (its index
+    /// among the other elements, as `remove` then `insert(at:)` places it).
+    /// `nil` when the model cannot reorder.
     public let move: ((AnyObject, Int) throws -> Void)?
 
     /// Every property a script may name in `make … with properties` or `set`.

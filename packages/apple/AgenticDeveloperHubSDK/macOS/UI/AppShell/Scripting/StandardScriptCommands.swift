@@ -57,21 +57,35 @@ public enum StandardScriptOperations {
         }
     }
 
-    /// `move <receivers> to <index>`. `index` is `nil` when the destination
-    /// did not resolve to a position in the collection.
+    /// `move <receivers> to <index>`. `index` is the insertion point in the
+    /// collection as it is before the move (`NSPositionalSpecifier`'s
+    /// `insertionIndex`: `after item 3` is 3), and `nil` when the destination
+    /// did not resolve to a position. `toKey`, the destination's insertion
+    /// key, must be the collection's own when given. The collection's `move`
+    /// is handed each element's final index, so a later destination is not
+    /// off by the element's own removal, and a list keeps its order.
     public static func move(
-        router: ScriptingRouter?, key: String?, receivers: Any?, toIndex index: Int?
+        router: ScriptingRouter?, key: String?, receivers: Any?, toIndex index: Int?, toKey: String? = nil
     ) -> StandardScriptOutcome {
         guard let router, let key, let collection = router.collection(forKey: key) else { return .notClaimed }
         guard collection.move != nil else {
             return .failed(.unsupported(class: collection.className, operation: "move"))
         }
-        guard let index else {
+        guard let index, toKey == nil || toKey == key else {
             return .failed(.wrongType(class: collection.className, key: "to"))
         }
         return run {
-            for element in elements(of: receivers) {
-                try router.move(element, inKey: key, to: index)
+            let moving = elements(of: receivers)
+            let before = try router.elements(forKey: key)
+            // The element the moved ones go in front of: the first one at or
+            // after the insertion point that is not itself moving (none: the end).
+            let anchor = before[min(max(index, 0), before.count)...].first { item in
+                !moving.contains { $0 === item }
+            }
+            for element in moving {
+                let rest = try router.elements(forKey: key).filter { $0 !== element }
+                let position = anchor.flatMap { anchor in rest.firstIndex { $0 === anchor } } ?? rest.count
+                try router.move(element, inKey: key, to: position)
             }
             return nil
         }
@@ -189,22 +203,27 @@ public final class ScriptMoveCommand: NSMoveCommand, @unchecked Sendable {
         let box = StandardCommandBox(self)
         MainActor.assumeIsolated {
             let command = box.command
+            let destination = command.destination
             let outcome = StandardScriptOperations.move(
                 router: NSApp.scriptingHost?.scriptingRouter,
                 key: command.keySpecifier.key,
                 receivers: StandardScriptOperations.targets(of: command.keySpecifier),
-                toIndex: command.destinationIndex)
+                toIndex: destination?.index,
+                toKey: destination?.key)
             box.finish(outcome)
         }
         return box.claimed ? box.result : super.performDefaultImplementation()
     }
 
-    /// The `to` location as an index in the collection, when it resolves.
-    private var destinationIndex: Int? {
+    /// The `to` location as an insertion index and the key it inserts into,
+    /// when it resolves. A destination in another container is refused.
+    private var destination: (index: Int, key: String?)? {
         guard let location = arguments?["ToLocation"] as? NSPositionalSpecifier else { return nil }
         location.evaluate()
         let index = location.insertionIndex
-        return index >= 0 ? index : nil
+        guard index >= 0 else { return nil }
+        if let container = location.insertionContainer, (container as AnyObject) !== NSApp { return nil }
+        return (index, location.insertionKey)
     }
 }
 
