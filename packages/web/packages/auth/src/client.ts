@@ -3,7 +3,7 @@
 import { apiUrl } from './api-base'
 import { asEndpoint } from './asBase'
 import { refreshAccessToken } from './refresh'
-import { readAccessToken, tokensFromResponse, type BackendTokenFields } from './tokens'
+import { isTokenExpired, readAccessToken, tokensFromResponse, type BackendTokenFields } from './tokens'
 import type { AuthTokens, AuthUser } from './types'
 
 export {
@@ -279,14 +279,21 @@ export interface AuthedUploadOptions {
 /** The statuses whose Response carries no body (the Response constructor refuses one). */
 const NULL_BODY_STATUSES = new Set([204, 205, 304])
 
+/** How close to its `exp` a stored access token is refreshed before an upload starts: an upload
+ *  runs for seconds to minutes, and a token that lapses before the server reads the request costs
+ *  the whole body a second time. */
+const UPLOAD_REFRESH_MARGIN_MS = 60_000
+
 /** One XHR PUT of `body` with the bearer, answered as a {@link Response}. Rejects with a
  *  `TypeError` when the network drops (as `fetch` does, so no status reads as a lost request) and
- *  with an `AbortError` DOMException when `signal` aborts. */
+ *  with an `AbortError` DOMException when `signal` aborts. `retried` marks the request as the
+ *  post-refresh retry, as `rawFetch` marks its RequestInit. */
 function xhrPut(
   url: string,
   body: Blob,
   opts: AuthedUploadOptions,
   token: string | null,
+  retried = false,
 ): Promise<Response> {
   const { contentType, onProgress, signal } = opts
   return new Promise<Response>((resolve, reject) => {
@@ -299,10 +306,16 @@ function xhrPut(
     const onAbortSignal = () => xhr.abort()
     const settle = () => signal?.removeEventListener('abort', onAbortSignal)
 
+    // The request as a RequestInit, so the retry is marked the way every other authed helper
+    // marks it; the XHR is configured from this one object.
+    const headers: Record<string, string> = { 'Content-Type': contentType }
+    if (token) headers['Authorization'] = `Bearer ${token}`
+    const init: RequestInit = { method: 'PUT', headers, body }
+    if (retried) markRetriedRequest(init)
+
     xhr.open('PUT', url)
     xhr.responseType = 'text'
-    xhr.setRequestHeader('Content-Type', contentType)
-    if (token) xhr.setRequestHeader('Authorization', `Bearer ${token}`)
+    for (const [name, value] of Object.entries(headers)) xhr.setRequestHeader(name, value)
     if (onProgress) {
       xhr.upload.onprogress = (e: ProgressEvent) => {
         onProgress(e.loaded, e.lengthComputable ? e.total : body.size)
@@ -349,10 +362,13 @@ function xhrPut(
  * reports upload progress, and because XHR sets `Content-Length` from the Blob where a streamed
  * `fetch` body is chunked (a route that needs the length answers 411 to that).
  *
- * The path goes through `apiUrl`, as every data call's does. A 401 runs the one refresh and the one
- * retry `authedFetch` runs; a non-ok answer throws {@link AuthHttpError} through `responseError`, so
- * a caller reads the status and the backend's code as it does for any other call. Answers the ok
- * {@link Response}, its body unread.
+ * The path goes through `apiUrl`, as every data call's does. A stored token that has expired, or
+ * expires within {@link UPLOAD_REFRESH_MARGIN_MS}, is refreshed before the body is sent, so an
+ * expired session does not send the whole file twice. Otherwise a 401 runs the one refresh and the
+ * one retry `authedFetch` runs, the retry marked as `rawFetch` marks it. A refresh made before the
+ * send is that one refresh: a 401 after it is a dead session and is not retried. A non-ok answer
+ * throws {@link AuthHttpError} through `responseError`, so a caller reads the status and the
+ * backend's code as it does for any other call. Answers the ok {@link Response}, its body unread.
  */
 export async function authedUpload(
   path: string,
@@ -360,11 +376,15 @@ export async function authedUpload(
   opts: AuthedUploadOptions,
 ): Promise<Response> {
   const url = apiUrl(path)
-  let res = await xhrPut(url, body, opts, readAccessToken())
-  if (res.status === 401) {
+  let token = readAccessToken()
+  const refreshFirst = isTokenExpired(token, Date.now() + UPLOAD_REFRESH_MARGIN_MS)
+  // A failed refresh keeps the stored token: the server's 401 then says the session is dead.
+  if (refreshFirst) token = (await refreshAccessToken()) ?? token
+  let res = await xhrPut(url, body, opts, token)
+  if (res.status === 401 && !refreshFirst) {
     // One refresh + one retry, as bearerFetch: a second 401 is a dead session.
     const refreshed = await refreshAccessToken()
-    if (refreshed) res = await xhrPut(url, body, opts, refreshed)
+    if (refreshed) res = await xhrPut(url, body, opts, refreshed, true)
   }
   if (!res.ok) {
     throw await responseError(res, `HTTP ${res.status}`)

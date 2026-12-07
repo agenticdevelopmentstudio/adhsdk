@@ -5,7 +5,7 @@
 // scripted answer. The refresh goes through `fetch`, which is stubbed.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { configureApiBase } from '../api-base'
-import { AuthHttpError, authedUpload } from '../client'
+import { AuthHttpError, authedUpload, setAuthRetryMarker } from '../client'
 import { configureAuth } from '../config'
 import { invalidateRefresh } from '../refresh'
 import { writeTokens } from '../tokens'
@@ -93,6 +93,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  setAuthRetryMarker(null)
   configureApiBase(null)
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
@@ -134,6 +135,69 @@ describe('authedUpload', () => {
     expect(FakeXhr.sent).toHaveLength(2)
     expect(FakeXhr.sent[1]!.headers.Authorization).toBe('Bearer NEW')
     expect(FakeXhr.sent[1]!.body).toBe(body)
+  })
+
+  it('marks only the retry as the post-refresh retry', async () => {
+    FakeXhr.script = [{ status: 401, body: { error: { code: 'unauthorized' } } }, { status: 200, body: {} }]
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => ({ token: 'NEW' }) } as Response))
+    const marked: RequestInit[] = []
+    setAuthRetryMarker((init) => marked.push(init as RequestInit))
+
+    await authedUpload(PATH, blob(), { contentType: 'image/png' })
+
+    expect(marked).toHaveLength(1)
+    expect(marked[0]!.method).toBe('PUT')
+    expect((marked[0]!.headers as Record<string, string>).Authorization).toBe('Bearer NEW')
+  })
+
+  /** A JWT whose `exp` is `secondsFromNow` away. The signature is never checked client-side. */
+  function jwtExpiringIn(secondsFromNow: number): string {
+    const seg = (o: object) => btoa(JSON.stringify(o)).replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_')
+    return `${seg({ alg: 'none' })}.${seg({ exp: Math.floor(Date.now() / 1000) + secondsFromNow })}.sig`
+  }
+
+  it.each([
+    ['has expired', -10],
+    ['expires within the margin', 30],
+  ])('refreshes before sending when the stored token %s, sending the body once', async (_, secs) => {
+    writeTokens({ accessToken: jwtExpiringIn(secs), refreshToken: '' })
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ token: 'NEW' }) } as Response)
+    vi.stubGlobal('fetch', fetchMock)
+    const marked: object[] = []
+    setAuthRetryMarker((init) => marked.push(init))
+
+    const res = await authedUpload(PATH, blob(), { contentType: 'image/png' })
+
+    expect(res.status).toBe(200)
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(FakeXhr.sent).toHaveLength(1)
+    expect(FakeXhr.sent[0]!.headers.Authorization).toBe('Bearer NEW')
+    expect(marked).toHaveLength(0)
+  })
+
+  it('sends with the stored token and no refresh when it has time left', async () => {
+    const live = jwtExpiringIn(3600)
+    writeTokens({ accessToken: live, refreshToken: '' })
+    const fetchMock = vi.fn()
+    vi.stubGlobal('fetch', fetchMock)
+
+    await authedUpload(PATH, blob(), { contentType: 'image/png' })
+
+    expect(fetchMock).not.toHaveBeenCalled()
+    expect(FakeXhr.sent[0]!.headers.Authorization).toBe(`Bearer ${live}`)
+  })
+
+  it('does not refresh a second time when a token refreshed before the send still gets a 401', async () => {
+    writeTokens({ accessToken: jwtExpiringIn(-10), refreshToken: '' })
+    FakeXhr.script = [{ status: 401, body: { error: { code: 'unauthorized', message: 'no' } } }]
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ token: 'NEW' }) } as Response)
+    vi.stubGlobal('fetch', fetchMock)
+
+    const err = await rejection(authedUpload(PATH, blob(), { contentType: 'image/png' }))
+
+    expect((err as AuthHttpError).status).toBe(401)
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(FakeXhr.sent).toHaveLength(1)
   })
 
   it('surfaces a second 401 as AuthHttpError, with no further retry', async () => {
