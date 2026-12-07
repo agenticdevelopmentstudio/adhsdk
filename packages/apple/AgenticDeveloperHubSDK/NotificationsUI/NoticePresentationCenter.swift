@@ -199,7 +199,7 @@ public final class NoticePresentationCenter {
             return
         }
 
-        if focus.isFocused, notice.urgency.rank < Notice.Urgency.now.rank {
+        if focus.isFocused, Self.holdUrgency(of: notice).rank < Notice.Urgency.now.rank {
             held.removeAll { $0.id == notice.id }
             held.append(notice)
             return
@@ -716,6 +716,15 @@ public final class NoticePresentationCenter {
             snoozeOptions: set.snooze.options,
             archive: archive,
             close: { [weak self] in self?.close(id: id) })
+    }
+
+    /// The urgency the Focus hold weighs: a display override that names a
+    /// style is how the user (or an agent) said this notice should be drawn,
+    /// so a notice restyled to Now passes the hold and one restyled down to
+    /// FYI is held. Anything else weighs the stored urgency.
+    static func holdUrgency(of notice: Notice) -> Notice.Urgency {
+        if case .style(let target) = notice.displayOverride { return target }
+        return notice.urgency
     }
 
     // MARK: Escalation timer
