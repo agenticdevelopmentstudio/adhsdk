@@ -44,7 +44,7 @@ approved-date: ""
 - **hide-removes**: `hide(id:)` MUST take every card of the notice off screen and MUST NOT change any stored state or report a user dismissal.
 - **hide-remembers**: `hide(id:)` MUST add the id to `hiddenIDs`, even when the notice was not on screen.
 - **hidden-skipped**: While an id is in `hiddenIDs`, `receive`, `restyle` and `reconcile(active:covering:)` MUST NOT present it.
-- **hidden-cleared**: An id MUST leave `hiddenIDs` on `reshow`, on `apply` of a state change to any state other than `unread`, and when a `reconcile` no longer lists it among the active notices.
+- **hidden-cleared**: An id MUST leave `hiddenIDs` on `reshow`, on `apply` of a state change to any state other than `unread`, and when a `reconcile` no longer lists it among the active notices and its `covering` takes in the last copy of the notice the center saw (an id never seen as a notice has no copy, so any such reconcile clears it). A partial reconcile that does not cover the notice MUST leave it hidden.
 - **hidden-in-memory**: `hiddenIDs` MUST live in memory only.
 
 ### restyle
@@ -60,7 +60,7 @@ approved-date: ""
 Unchanged: the commands reuse the presenters' existing cards and windows.
 ## States
 
-Per notice id, as seen by the center: **not shown**, **on screen**, **hidden**. `reshow` moves any of them to on screen (or not shown, when the style has no items); `hide` moves any to hidden; `restyle` keeps on screen and leaves the others. A state change other than `unread` and a reconcile that drops the id move hidden back to not shown.
+Per notice id, as seen by the center: **not shown**, **on screen**, **hidden**. `reshow` moves any of them to on screen (or not shown, when the style has no items); `hide` moves any to hidden; `restyle` keeps on screen and leaves the others. A state change other than `unread` and a reconcile that covers the notice and drops it move hidden back to not shown.
 ## Accessibility
 
 Unchanged: the cards a command shows are the presenters' ordinary cards, with their existing accessibility.
