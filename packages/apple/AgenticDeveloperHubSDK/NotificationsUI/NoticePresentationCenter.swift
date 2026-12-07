@@ -29,6 +29,8 @@ public final class NoticePresentationCenter {
         /// The urgency escalation raised the card to, once it has.
         var escalatedTo: Notice.Urgency?
         var isSummary = false
+        /// The count a flood summary shows.
+        var summaryCount = 0
 
         var escalated: Bool { escalatedTo != nil }
     }
@@ -359,8 +361,8 @@ public final class NoticePresentationCenter {
             hiddenNotices[id] = known
         }
         held.removeAll { $0.id == id }
-        if foldedIDs.removeValue(forKey: id) != nil {
-            dropSpentSummaries()
+        if let folded = foldedIDs.removeValue(forKey: id) {
+            withdrawFromSummary(folded)
         }
         guard entries[id]?.isSummary != true else { return }
         dismiss(id)
@@ -639,7 +641,8 @@ public final class NoticePresentationCenter {
         let set = Self.summarySet
         let actions = cardActions(for: id, set: set, summary: true)
         let wasShown = entries[id] != nil
-        entries[id] = Entry(notice: summary, set: set, styles: [.toast], presentedAt: now, isSummary: true)
+        entries[id] = Entry(
+            notice: summary, set: set, styles: [.toast], presentedAt: now, isSummary: true, summaryCount: count)
         order.removeAll { $0 == id }
         order.append(id)
         if wasShown {
@@ -681,6 +684,19 @@ public final class NoticePresentationCenter {
             spent.forEach { foldedIDs[$0] = nil }
         }
         dismiss(id)
+    }
+
+    /// A folded notice left its summary without being shown (it was hidden):
+    /// it stops counting toward the flood, and a summary still on screen is
+    /// redrawn one lower, so it never counts a notice it no longer holds.
+    private func withdrawFromSummary(_ folded: Notice) {
+        floodFolder.withdraw(from: folded.source)
+        dropSpentSummaries()
+        let id = "flood:\(folded.source)"
+        guard let summary = entries[id], summary.isSummary else { return }
+        showSummary(
+            source: folded.source, count: max(1, summary.summaryCount - 1), like: summary.notice,
+            now: summary.presentedAt)
     }
 
     /// A flood summary goes once nothing it folded is still active.

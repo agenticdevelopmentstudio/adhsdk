@@ -54,4 +54,13 @@ public struct FloodFolder: Sendable {
             ? .fold(source: notice.source, count: run.count)
             : .show
     }
+
+    /// Takes back one notice counted from `source`, because it left the
+    /// summary that folded it (hidden, say) before it was ever shown. A source
+    /// with no run is left alone.
+    public mutating func withdraw(from source: String) {
+        guard var run = runs[source], run.count > 0 else { return }
+        run.count -= 1
+        runs[source] = run
+    }
 }
