@@ -71,8 +71,29 @@ public final class BackForwardControl: NSSegmentedControl {
             setEnabled(false, forSegment: segment)
         }
         setAccessibilityLabel("Back and forward")
+        var slugs = ["back", "forward"]
+        if showsHistoryMenu { slugs.insert("history", at: 1) }
+        segmentElements = zip(symbols, slugs).enumerated().map { segment, entry in
+            AccessibilitySegment(control: self, segment: segment, slug: entry.1, label: entry.0.1)
+        }
         target = self
         action = #selector(segmentClicked(_:))
+    }
+
+    /// The segments as accessibility sees them. AppKit's own are faux
+    /// `AXButton`s with no `AXIdentifier` and no title, so the control
+    /// answers with these instead: each labelled with its segment's name and
+    /// identified `<the control's identifier>.back`, `.history` or `.forward`,
+    /// as the stepper's arrows are (`AccessibilityStepperArrow`).
+    public private(set) var segmentElements: [AccessibilitySegment] = []
+
+    public override func accessibilityChildren() -> [Any]? { segmentElements }
+
+    /// Each segment's identifier is this control's with the segment's slug
+    /// after it, so it follows the control's whenever that is set.
+    public override func setAccessibilityIdentifier(_ accessibilityIdentifier: String?) {
+        super.setAccessibilityIdentifier(accessibilityIdentifier)
+        for element in segmentElements { element.baseIdentifier = accessibilityIdentifier ?? "" }
     }
 
     @available(*, unavailable)
@@ -80,11 +101,21 @@ public final class BackForwardControl: NSSegmentedControl {
         fatalError("init(coder:) is not supported")
     }
 
+    /// Steps as a click on `segment` would, for an accessibility press: called
+    /// directly, never through `sendAction`, which needs `NSApp` to route it.
+    /// Accessibility presses arrive on the main thread.
+    nonisolated func pressSegment(_ segment: Int) {
+        MainActor.assumeIsolated { step(segment) }
+    }
+
     @objc private func segmentClicked(_ sender: NSSegmentedControl) {
         // Named segments, not "0 or anything else": `selectedSegment` is -1
         // when the control has no selection, and a bare `else` turned that into
         // a forward step nobody asked for.
-        let segment = sender.selectedSegment
+        step(sender.selectedSegment)
+    }
+
+    private func step(_ segment: Int) {
         if segment == Self.backSegment {
             onBack?()
         } else if segment == forwardSegment {
@@ -101,5 +132,65 @@ public final class BackForwardControl: NSSegmentedControl {
         let x = bounds.width / CGFloat(segmentCount) * CGFloat(historySegment)
         let y = isFlipped ? bounds.maxY + 4 : bounds.minY - 4
         menu.popUp(positioning: nil, at: NSPoint(x: x, y: y), in: self)
+    }
+}
+
+/// One segment of a `BackForwardControl`: an `AXButton` over its share of the
+/// control, labelled with the segment's name and identified
+/// `<control identifier>.<slug>`, whose press is a click on the segment.
+public final class AccessibilitySegment: NSAccessibilityElement {
+
+    private weak var control: BackForwardControl?
+    private let segment: Int
+    private let slug: String
+    /// The control's identifier, which the control keeps current.
+    var baseIdentifier = ""
+    private let label: String
+
+    init(control: BackForwardControl, segment: Int, slug: String, label: String) {
+        self.control = control
+        self.segment = segment
+        self.slug = slug
+        self.label = label
+        super.init()
+    }
+
+    public override func accessibilityRole() -> NSAccessibility.Role? { .button }
+
+    public override func accessibilityIdentifier() -> String {
+        baseIdentifier.isEmpty ? slug : "\(baseIdentifier).\(slug)"
+    }
+
+    public override func accessibilityLabel() -> String? { label }
+
+    public override func accessibilityTitle() -> String? { label }
+
+    public override func accessibilityParent() -> Any? { control }
+
+    public override func isAccessibilityElement() -> Bool { true }
+
+    public override func isAccessibilityEnabled() -> Bool {
+        guard let control else { return false }
+        return control.isEnabled && control.isEnabled(forSegment: segment)
+    }
+
+    public override func accessibilityWindow() -> Any? { control?.window }
+
+    public override func accessibilityTopLevelUIElement() -> Any? { control?.window }
+
+    /// The segment's share of the control in screen coordinates: the segments
+    /// are equal widths, as `showHistoryMenu` also takes them to be.
+    public override func accessibilityFrame() -> NSRect {
+        guard let control, let window = control.window, control.segmentCount > 0 else { return .zero }
+        let screen = window.convertToScreen(control.convert(control.bounds, to: nil))
+        let width = screen.width / CGFloat(control.segmentCount)
+        return NSRect(x: screen.minX + width * CGFloat(segment), y: screen.minY,
+                      width: width, height: screen.height)
+    }
+
+    public override func accessibilityPerformPress() -> Bool {
+        guard isAccessibilityEnabled(), let control else { return false }
+        control.pressSegment(segment)
+        return true
     }
 }

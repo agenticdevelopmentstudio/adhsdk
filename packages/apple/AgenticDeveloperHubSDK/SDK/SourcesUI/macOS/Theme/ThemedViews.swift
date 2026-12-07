@@ -280,6 +280,18 @@ public final class ThemedSearchField: NSSearchField, Themeable {
     @available(*, unavailable)
     public required init?(coder: NSCoder) { fatalError() }
 
+    /// The field's search and clear buttons are cells inside it, so they take
+    /// identifiers from the field's: `<identifier>.search` and
+    /// `<identifier>.clear`, labelled Search and Clear.
+    public override func setAccessibilityIdentifier(_ accessibilityIdentifier: String?) {
+        super.setAccessibilityIdentifier(accessibilityIdentifier)
+        guard let cell = cell as? NSSearchFieldCell, let id = accessibilityIdentifier, !id.isEmpty else { return }
+        cell.searchButtonCell?.setAccessibilityIdentifier("\(id).search")
+        cell.searchButtonCell?.setAccessibilityLabel("Search")
+        cell.cancelButtonCell?.setAccessibilityIdentifier("\(id).clear")
+        cell.cancelButtonCell?.setAccessibilityLabel("Clear")
+    }
+
     public func applyTheme(_ palette: SemanticPalette) {
         textColor = palette.primaryTextColor
         font = palette.font(.body)

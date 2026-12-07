@@ -115,4 +115,43 @@ struct AccessibilityIDTests {
         #expect(AccessibilityID.slug("Session Window") == "session-window")
         #expect(AccessibilityID.slug("Quick Note!") == "quick-note")
     }
+
+    @Test("a back/forward control's segments take its identifier and are labelled")
+    func backForwardSegmentsAreTagged() {
+        let control = BackForwardControl()
+        control.accessibilityID("settings.navigation")
+        let segments = control.segmentElements
+        #expect(segments.map { $0.accessibilityIdentifier() } == ["settings.navigation.back", "settings.navigation.forward"])
+        #expect(segments.map { $0.accessibilityLabel() } == ["Back", "Forward"])
+        #expect((control.accessibilityChildren() ?? []).count == 2)
+
+        let history = BackForwardControl(showsHistoryMenu: true)
+        history.accessibilityID("editor.navigation")
+        #expect(history.segmentElements.map { $0.accessibilityIdentifier() }
+                == ["editor.navigation.back", "editor.navigation.history", "editor.navigation.forward"])
+    }
+
+    @Test("a segment's press steps only when the segment is enabled")
+    func backForwardSegmentPress() {
+        let control = BackForwardControl()
+        var steps: [String] = []
+        control.onBack = { steps.append("back") }
+        control.onForward = { steps.append("forward") }
+        #expect(control.segmentElements[0].accessibilityPerformPress() == false)
+        control.canGoBack = true
+        control.canGoForward = true
+        _ = control.segmentElements[1].accessibilityPerformPress()
+        _ = control.segmentElements[0].accessibilityPerformPress()
+        #expect(steps == ["forward", "back"])
+    }
+
+    @Test("a themed search field's search and clear buttons take its identifier")
+    func searchFieldButtonsAreTagged() {
+        let field = ThemedSearchField(placeholder: "Search")
+        field.accessibilityID("settings.search")
+        let cell = field.cell as? NSSearchFieldCell
+        #expect(cell?.searchButtonCell?.accessibilityIdentifier() == "settings.search.search")
+        #expect(cell?.cancelButtonCell?.accessibilityIdentifier() == "settings.search.clear")
+        #expect(cell?.cancelButtonCell?.accessibilityLabel() == "Clear")
+    }
 }
