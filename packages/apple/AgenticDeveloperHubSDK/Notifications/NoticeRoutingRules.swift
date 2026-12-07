@@ -114,10 +114,19 @@ public struct NoticeRoutingRules: Codable, Sendable, Equatable {
     )
 
     /// The set that presents `notice`. `effectiveUrgency` stands in for the
-    /// stored urgency when escalation has raised it. The first matching
-    /// override wins; `.hide` keeps the urgency set's snooze and dismiss.
+    /// stored urgency when escalation has raised it. The notice's own
+    /// `displayOverride` wins; then the first matching override; then the
+    /// urgency's set. `.hide` keeps the (effective) urgency set's snooze and
+    /// dismiss; an explicit style or item list ignores escalation.
     public func style(for notice: Notice, effectiveUrgency: Notice.Urgency? = nil) -> NoticeStyleSet {
         let urgency = effectiveUrgency ?? notice.urgency
+        if let displayOverride = notice.displayOverride {
+            switch displayOverride {
+            case .style(let target): return set(for: target)
+            case .items(let items): return items
+            case .hide: return set(for: urgency).hidden
+            }
+        }
         if let match = overrides.first(where: { $0.matches(notice, urgency: urgency) }) {
             switch match.target {
             case .hide: return set(for: urgency).hidden

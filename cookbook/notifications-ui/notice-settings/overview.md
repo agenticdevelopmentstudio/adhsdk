@@ -3,4 +3,4 @@
 
 This ingredient adds a pluggable backing store for those two keys. A host that owns the rules elsewhere (Rooster keeps them in its daemon) calls `NoticeSettings.install(backing:)` with a `SharedSettingsBackend`; the two keys are then served from a cache over that backend by a `RoutedSettingsStorageProvider` (described in `foundation/settings-storage`), and every other key stays where it was. A host that never calls it keeps reading and writing its own defaults, unchanged.
 
-`NoticeStackOffset` moves to the headless `Notifications` package, so a daemon that stores the offsets can decode and validate them without linking AppKit; `NotificationsUI` keeps a `typealias` for source compatibility.
+`NoticeStackOffset` moves to the headless `Notifications` package, so a daemon that stores the offsets can decode and validate them without linking AppKit; `NotificationsUI` imports it from there and declares no second copy of the name.

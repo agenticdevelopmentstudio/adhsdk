@@ -18,4 +18,4 @@
 
 ### NoticeStackOffset
 
-- **stack-offset-headless**: `NoticeStackOffset` (`dx`, `dy`, `zero`, `isZero`; `Codable`, `Equatable`, `Sendable`) MUST be declared in `Notifications`, and `NotificationsUI` MUST keep the name available through a `typealias`. Its coding MUST NOT change.
+- **stack-offset-headless**: `NoticeStackOffset` (`dx`, `dy`, `zero`, `isZero`; `Codable`, `Equatable`, `Sendable`) MUST be declared in `Notifications` and nowhere else; `NotificationsUI` uses it by importing `Notifications` and MUST NOT redeclare the name, not even as a `typealias`. Its coding MUST NOT change.
