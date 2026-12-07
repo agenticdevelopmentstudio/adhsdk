@@ -1000,7 +1000,7 @@ targets:
     sources:
       - path: Tests/AgenticDeveloperHubSDKAgentsTests
       # The trait that takes turns with process-wide state, shared with the Core tests.
-      - path: Tests/AgenticDeveloperHubSDKCoreTests/Support/ExclusiveAccess.swift
+      - path: Tests/SharedTestSupport
     dependencies:
       - package: SharedRuntime
         product: ADHSharedRuntime
@@ -1106,6 +1106,12 @@ targets:
     sources:
       - path: Tests/AgenticDeveloperHubSDKCoreTests
         excludes: ["Partner/Fixtures/**", "Fixtures/**"]
+      # The trait that takes turns with process-wide state, shared with the
+      # Agents and MacOS tests. A folder of its own that each of the three
+      # includes once: a single file inside the Core tests' folder, named by
+      # the Agents tests (whose target XcodeGen generates first), made its
+      # `Support` group a member of two groups, and Xcode refused the project.
+      - path: Tests/SharedTestSupport
       - path: Tests/AgenticDeveloperHubSDKCoreTests/Partner/Fixtures
         buildPhase: resources
       # The skill-rule golden set, shared with adhbackend's test/skill-validation-vectors.test.ts.
@@ -1416,7 +1422,7 @@ targets:
       # The throwaway git repository fixture, shared with the Core git tests.
       - path: Tests/AgenticDeveloperHubSDKCoreTests/Git/GitTestRepository.swift
       # The trait that takes turns with process-wide state, shared with the Core tests.
-      - path: Tests/AgenticDeveloperHubSDKCoreTests/Support/ExclusiveAccess.swift
+      - path: Tests/SharedTestSupport
       # Real claude output, shared with the Core stream-json tests.
       - path: Tests/AgenticDeveloperHubSDKCoreTests/Partner/ClaudeStreamFixtures.swift
       - path: Tests/AgenticDeveloperHubSDKCoreTests/Partner/Fixtures
