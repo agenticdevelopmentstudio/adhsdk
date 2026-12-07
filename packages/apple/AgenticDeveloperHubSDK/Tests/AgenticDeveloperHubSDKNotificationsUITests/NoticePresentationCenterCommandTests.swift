@@ -265,6 +265,22 @@ final class NoticePresentationCenterCommandTests: XCTestCase {
     }
 
     /// center-cmd-007
+    func testARefreshKeepsTheEscalationTheCardReached() {
+        let env = harness()
+        env.center.receive(notice("a", at: env.clock))
+        env.clock.now.addTimeInterval(901)
+        env.center.tick()
+        XCTAssertEqual(env.alert.shownIDs, ["a"])
+
+        env.center.reshow(notice("a", at: env.clock))
+
+        XCTAssertEqual(env.alert.shownIDs, ["a"], "still at the escalated set")
+        XCTAssertTrue(env.toast.shownIDs.isEmpty, "no drop back to the stored urgency's toast")
+        XCTAssertEqual(env.alert.notices["a"]?.urgency, .now)
+        env.center.tick()
+        XCTAssertEqual(env.alert.shown.count, 1, "not escalated a second time")
+    }
+
     func testRestyleOfANoticeNotOnScreenDoesNothing() {
         let env = harness()
 
