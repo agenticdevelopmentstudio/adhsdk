@@ -13830,9 +13830,9 @@
       "implementations": [
         {
           "conformance": {
-            "hash": "sha256:3ce6b235ab26e489567d441b22e29516db617a75264fa4ea8a37334534648d3e",
+            "hash": "sha256:5a066923eb60358de350c7b40c61867b41026d8adcb68849ca3a9210c93e67aa",
             "state": "confirmed",
-            "version": "5.0.1"
+            "version": "6.0.0"
           },
           "location": "packages/web/packages/adh-registry/src/sites/",
           "platform": "web"

@@ -2,11 +2,11 @@
 id: 9069ccf9-0357-4311-9671-91ee2793adae
 title: "Site Registry"
 type: ingredient
-version: 5.0.1
+version: 6.0.0
 status: review
 language: en
 created: 2026-09-24
-modified: 2026-12-06
+modified: 2026-12-07
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -101,7 +101,7 @@ router, and a downstream OAuth-return-origin sync process.
 - **support-routes-in-shares**: The hub's generated route shares MUST list the hosted `/support` page in the `hub` share, the console's `/admin/support` topic in the `product-sites` share, and the operator admin site's Customer Data Access page and its three parts, `/hub/customer-data`, `/hub/customer-data/emergency`, `/hub/customer-data/history` and `/hub/customer-data/requests` (its pages are under its three workspaces, `/me`, `/admin` and `/hub`), in the `admin` share (the old `/break-glass`, `/support-access` and `/support-grants` are redirects now, not pages), each in the sorted place [route-list-per-site-is-normalized](#requirements/route-list-per-site-is-normalized) gives it.
 - **ai-settings-extra-segment**: The hub-only extra segments MUST include `ai-settings`, the hub knob that holds the workspace's AI Settings (services and their models).
 - **ai-settings-hub-route-line**: The hub route share MUST carry one workspace line for `ai-settings`, `/[workspace]/ai-settings/[[...path]]`, matching its one `llm-providers` workspace line, in sorted place (after `/[workspace]/academy/[[...path]]`). The share MUST keep its `/[workspace]/llm-providers/[[...path]]` and `/[workspace]/persona-services/[[...path]]` lines, which serve the redirects (legacy-provider-segments-redirect-only).
-- **admin-share-no-ai-settings**: The admin route share MUST NOT gain an `ai-settings` line. Its `/hub/llm-providers` line is the operator console's own provider page, whose identifier stays.
+- **admin-share-no-ai-settings**: The admin route share MUST NOT gain an `ai-settings` line. Its `/hub/ai/llm-providers` line is the operator console's own provider page (AI Providers, a part of Hub Configuration's AI topic), whose identifier stays.
 - **legacy-provider-segments-redirect-only**: `llm-providers` and `persona-services` MUST stay in the hub-only extra segments as redirect-only segments, so a stored link to either still resolves as a hub workspace segment. This module MUST NOT redirect them; the hub site does the redirect to `ai-settings`, keeping the sub-path.
 - **jobs-extra-segment**: The hub-only extra segments MUST include `jobs` (phase 9), the hub knob that holds the workspace's jobs, templates and environments.
 - **jobs-sub-paths-not-segments**: `jobs/templates` and `jobs/environments` MUST be sub-paths served by the `jobs` workspace line, and MUST NOT be added to the hub-only extra segments, because a workspace segment is one path segment.
@@ -346,7 +346,7 @@ router, and a downstream OAuth-return-origin sync process.
   those modules exist to prevent.
 
 - **extra-redirect-query-match**: An `extraRedirects` entry MAY carry `has`, a list of query conditions (`{ type: 'query', key, value? }`) passed unchanged to Next's `redirects()`, so a redirect can match on the query as well as the path. The `admin` entry MUST use it to send `/customer-data?tab=<part>` (`emergency`, `history`, `requests`) permanently to `/hub/customer-data/<part>`, the part's address under the Hub Configuration workspace, so a link from when the parts were tabs lands on its part before anything renders and through no second redirect.
-- **admin-old-addresses-in-registry**: The `admin` entry's `extraRedirects` MUST also hold every address a page of the admin console had before its pages moved under the three workspaces (`/me`, `/admin`, `/hub`): one entry for each, an exact path with no `has`, permanent, to the same path under the page's workspace (`/users` to `/hub/users`, `/security` to `/me/security`, `/hub-config/chat` to `/hub/hub-config/chat`). This table MUST be the only one: the admin site's config emits these entries and the hub resolves its retired `/admin/<topic>` path through them, so neither site keeps a table or a copy of its own. They MUST follow the `/customer-data?tab=<part>` entries, since the first matching entry wins and a bare `/customer-data` entry placed first would stop a `?tab=` link at the topic. `/sync`, which is retired (the console has no sync page, the address answers not found, and it is deliberately not redirected), and `/`, whose landing the admin site chooses with a temporary redirect, MUST NOT have an entry.
+- **admin-old-addresses-in-registry**: The `admin` entry's `extraRedirects` MUST also hold every address a page of the admin console had before its pages moved under the three workspaces (`/me`, `/admin`, `/hub`), for every page whose topic is still a topic there: one entry for each, an exact path with no `has`, permanent, to the same path under the page's workspace (`/users` to `/hub/users`, `/security` to `/me/security`, `/customer-data/history` to `/hub/customer-data/history`). The topics that became parts of the Settings and AI topics (Authentication, Feature Flags, Server Bags, Backend Settings and its groups, AI Nodes, AI Providers and Processing Configs, now at `/admin/settings/<part>`, `/hub/settings/<part>` and `/hub/ai/<part>`) MUST NOT have an entry, from their root addresses (`/feature-flags`, `/hub-config/chat`, `/llm-providers`, ...) or from their workspace addresses (`/admin/feature-flags`, `/hub/hub-config/chat`, `/hub/llm-providers`, ...), and an entry's destination MUST NOT name one: the owner decided that no redirect follows them, so each of those addresses answers not found. This table MUST be the only one: the admin site's config emits these entries and the hub resolves its retired `/admin/<topic>` path through them, so neither site keeps a table or a copy of its own. They MUST follow the `/customer-data?tab=<part>` entries, since the first matching entry wins and a bare `/customer-data` entry placed first would stop a `?tab=` link at the topic. `/sync`, which is retired (the console has no sync page, the address answers not found, and it is deliberately not redirected), and `/`, whose landing the admin site chooses with a temporary redirect, MUST NOT have an entry.
 
 ### Reserved slugs
 
@@ -562,7 +562,7 @@ Not applicable: this is the site family's data registry and routing-resolution m
 | site-registry-065 | ai-settings-extra-segment | The hub-only extra segments and the hub workspace segments, for `ai-settings` (traced to `registry.test.ts`'s "lists ai-settings among the hub extra feature segments") | The extra-segments list contains `ai-settings`, and it is a hub workspace segment |
 | site-registry-066 | legacy-provider-segments-redirect-only | The hub-only extra segments, for `llm-providers` and `persona-services` (traced to "keeps llm-providers and persona-services, which redirect to it until Cleanup"; that test checks the extra-segments list only, and every extra segment is a hub workspace segment by construction) | The extra-segments list still contains both, and both are still hub workspace segments |
 | site-registry-067 | ai-settings-hub-route-line | The `hub` route share | It contains `/[workspace]/ai-settings/[[...path]]` in sorted place, still contains the `llm-providers` and `persona-services` workspace lines, and has no `/ai-settings`, and the website generator's `--check` reports no drift |
-| site-registry-068 | admin-share-no-ai-settings | The `admin` route share | It still has `/hub/llm-providers` and has no `/ai-settings` |
+| site-registry-068 | admin-share-no-ai-settings | The `admin` route share | It still has `/hub/ai/llm-providers` and has no `/ai-settings` |
 | site-registry-069 | jobs-extra-segment, jobs-sub-paths-not-segments | The hub-only extra segments and the hub workspace segments | `jobs` is in both; neither contains `jobs/templates`, `jobs/environments`, `templates` or `environments` |
 | site-registry-070 | jobs-hub-route-line | The `hub` route share | It contains `/[workspace]/jobs/[[...path]]` in sorted place, and the website generator's `--check` reports no drift |
 | site-registry-071 | product-sites-share-jobs | The `product-sites` route share (traced to `product-sites-topics.test.ts`'s "has the Jobs pages in the product-sites share, sorted, with no environments") | It contains `/admin/jobs`, `/admin/jobs/templates` and `/admin/jobs/templates/[templateId]` in sorted place and no environments page, and the console rail's test still finds every rail href in the share |
@@ -574,7 +574,7 @@ Not applicable: this is the site family's data registry and routing-resolution m
 | site-registry-077 | wildcard-site-has-no-single-url | Cross-site link construction, the cross-site URL builder and the production URL builder for `product-sites`, in every env, and `siteIdentity`, `siteMetadata` and `siteSitemap` for it, including local with `NEXT_PUBLIC_LOCAL_SITES` naming it (traced to "refuses a single URL for a wildcard site, in every env" and "still refuses a wildcard site when the local list names it") | Each throws `product-sites is a wildcard site; it has no single URL` |
 | site-registry-078 | sso-return-origins-partitioned-by-env | The return-origin list in production, staging and testing (traced to "never allows a wildcard site origin, nor any `*`, in any env") | No origin contains `*` or `product-sites.agenticdeveloperhub.com`; the production list has one origin per site that is not external, not `nativeApp` and not a wildcard site |
 | site-registry-079 | extra-redirect-query-match | The `admin` entry's `extraRedirects` (traced to `build-fields.test.ts`'s admin pin) | Three entries with source `/customer-data` and `has` `[{ type: 'query', key: 'tab', value: <part> }]`, each to `/hub/customer-data/<part>`, permanent |
-| site-registry-080 | admin-old-addresses-in-registry | The `admin` entry's `extraRedirects` after its first six entries (traced to `build-fields.test.ts`'s "admin's old page addresses") | 34 entries, each permanent with no `has`, each destination its source under `/me`, `/admin` or `/hub`; no source is `/sync` or `/`; the bare `/customer-data` entry is below the three `?tab=` entries |
+| site-registry-080 | admin-old-addresses-in-registry | The `admin` entry's `extraRedirects` after its first six entries (traced to `build-fields.test.ts`'s "admin's old page addresses") | 17 entries, each permanent with no `has`, each destination its source under `/me`, `/admin` or `/hub`; no source is `/sync` or `/`; no source is, or is under, `/authentication`, `/feature-flags`, `/server-bags`, `/hub-config`, `/ai-nodes`, `/llm-providers` or `/processing-configs`, and no destination of any `admin` entry names one of those segments; the bare `/customer-data` entry is below the three `?tab=` entries |
 ## Edge Cases
 
 - **Null and empty input** (MUST): Building the workspace link for an empty slug
@@ -778,7 +778,7 @@ an empty result, or the input path unchanged) with no side channel.
 
 | Platform | Location | Conformance |
 |----------|----------|-------------|
-| web | `packages/web/packages/adh-registry/src/sites/` | confirmed (5.0.1) |
+| web | `packages/web/packages/adh-registry/src/sites/` | confirmed (6.0.0) |
 
 ## Design Decisions
 
@@ -896,6 +896,7 @@ the page it sends the reader to.
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 6.0.0 | 2026-12-07 | Mike Fullerton | The admin console's topics that became Settings and AI parts keep no redirect; the admin share's provider page is /hub/ai/llm-providers |
 | 5.0.1 | 2026-12-06 | Mike Fullerton | /sync is retired, not served at its old address |
 | 5.0.0 | 2026-12-05 | Mike Fullerton | The admin site's older redirects go to the parts' addresses under the Hub Configuration workspace, /hub/customer-data/<part>. |
 | 4.0.0 | 2026-12-03 | Mike Fullerton | The admin share lists Customer Data Access and its three part pages; the old support pages are redirects. extraRedirects may match on the query (has), for the admin site's ?tab= links. |
