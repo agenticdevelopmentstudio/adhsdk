@@ -92,11 +92,29 @@ final class ClaudeAccountsSourceRulesTests: XCTestCase {
             Self.importedModules(in: source), ["Foundation", "AppKit", "SwiftUI", "Combine", "Darwin"])
     }
 
-    func testEngineTargetDependsOnlyOnCore() throws {
+    func testEngineTargetDependsOnlyOnTheFoundationFramework() throws {
         let dependencies = try targetBlock("AgenticDeveloperHubSDKClaudeAccounts")
             .components(separatedBy: "\n").filter { $0.contains("target:") }
             .map { $0.components(separatedBy: "target:")[1].trimmingCharacters(in: .whitespaces) }
-        XCTAssertEqual(dependencies, ["AgenticDeveloperHubSDKCore"])
+        XCTAssertEqual(dependencies, ["AgenticDeveloperHubSDK-macOS"])
+    }
+
+    func testEngineSourcesImportNoCore() throws {
+        for file in swiftFiles(under: Self.engineDirectory) {
+            let modules = Self.importedModules(in: try read(file))
+            XCTAssertFalse(
+                modules.contains("AgenticDeveloperHubSDKCore"), "\(file.lastPathComponent) imports Core")
+        }
+    }
+
+    /// The engine names no Stenographer bundle or service identifier: the only
+    /// form allowed is the team-prefixed keychain access group.
+    func testEngineNamesNoBareStenographerIdentifier() throws {
+        let identifier = "com.agenticdevelopmentstudio." + "stenographer"
+        for file in swiftFiles(under: Self.engineDirectory) {
+            let text = try read(file).replacingOccurrences(of: "K2NA732JAX." + identifier, with: "")
+            XCTAssertFalse(text.contains(identifier), "\(file.lastPathComponent) names \(identifier)")
+        }
     }
 
     // MARK: - ClaudeAuthStore

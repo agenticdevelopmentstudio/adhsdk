@@ -13,10 +13,10 @@
 | `ClaudeTokenRefresher.userAgent` | `String` constant | `Stenographer (macOS)` | Names the client so Cloudflare does not reject it (403, "error code: 1010"); `AccountQuotaProbe` reuses it. |
 | Request timeout | private constant | 15 s | Bounds each live refresh. |
 | Assumed access life | private constant | 8 h (28 800 s) | Used when the reply omits `expires_in`. |
-| `path` (on `accountName`, `publish`) | `String` | `AccountFingerprints.defaultPath` | Fingerprints file location; tests and `CredentialFence` inject their own. |
+| `path` (on `accountName`, `publish`) | `String` | none in the foundation framework; Core's overloads without `atPath` use `AccountFingerprints.defaultPath` | Fingerprints file location; tests and `CredentialFence` inject their own. |
 | `AccountFingerprints.historyPerAccount` | `Int` constant | 8 | Fingerprints kept per account. |
 | `detail` length | constant | 60 characters | `String.shortened()` default ([adhsdk.ingredient.foundation.text.short-text](cookbook:0de17653-f56d-418f-b212-33e9017972cd)). |
 | Logger subsystem / category | `Loggable` defaults | main bundle identifier / `ClaudeAuthEvaluator` | Where the evaluator's error lines go. |
 
-No environment variable or settings key is read. The fingerprints file's directory comes from `StenographerPaths` ([adhsdk.ingredient.foundation.stenographer.stenographer-identifiers](cookbook:b6d96b0b-3ca0-48ac-8e94-a25a8ee68e43)), which follows the Stenographer instance's data root.
+No environment variable or settings key is read. The default fingerprints file's directory, used only by Core's overloads, comes from `StenographerPaths` ([adhsdk.ingredient.foundation.stenographer.stenographer-identifiers](cookbook:b6d96b0b-3ca0-48ac-8e94-a25a8ee68e43)), which follows the Stenographer instance's data root.
 

@@ -2,7 +2,7 @@
 id: 3b310d80-e18d-4f45-9041-10a278f775c1
 type: ingredient
 title: "Provider Runtime"
-version: 1.2.1
+version: 1.2.2
 status: review
 language: en
 summary: "Provider metadata, HTTP request building, and network-backed catalog stores for AI chat dispatch and model discovery."
@@ -20,7 +20,7 @@ tags:
   - cli
   - security
 created: 2026-09-23
-modified: 2026-11-14
+modified: 2026-12-07
 author: Mike Fullerton
 approved-by:
 approved-date:
@@ -288,7 +288,7 @@ Not applicable: none of the 8 parts call a logger of any kind — every failure 
 
 ## Platform Notes
 
-- **Apple (SwiftUI / AppKit / UIKit)**: source of truth. All 8 types are Foundation-only (`URLSession`, `JSONSerialization`, `Process`/`Pipe`, `NSRegularExpression`), so the same code serves both AppKit (macOS) and UIKit (iOS) call sites unchanged. `AIProvider` is a `String`-backed `CaseIterable & Identifiable & Sendable` enum; `AIRequestConfig` is a plain, non-`Sendable` `struct` confined to its caller's isolation domain (current callers: `MiniChatViewModel`, `TerminalSessionSummarizer`, `WhippetSettingsViewModel`). `ArtificialAnalysisStore` and `ModelCatalogStore` are `@MainActor`-isolated for their stateful surface with `nonisolated` pure helpers; their persisted state is backed by `UserSetting`, and the model-ranking API key/cache are stored via `UserSetting` constructed WITHOUT `isSecure: true` — plain, non-Keychain storage, not the secure (Keychain-backed) provider this codebase also offers (see Security). `ClaudeCLI.run` drains `Process`/`Pipe` stdout/stderr concurrently via `async let`, waits for exit off Swift's concurrency cooperative thread pool via a background `DispatchQueue` inside a `withCheckedContinuation`, and writes to the child's `FileHandle` stdin inside a `do`/`catch`. `ModelCatalogStore`, `ArtificialAnalysisStore`, `LocalModelMetadataStore`, `OllamaModelPageStore`, and `OpenAIModelCatalog` use no `NSLocalizedString`, `Bundle` lookup, or String Catalog — every user-facing string is a hardcoded English literal. The one Apple-only surface with no cross-platform equivalent is `ClaudeCLI.findBinary()`'s hardcoded Unix install paths.
+- **Apple (SwiftUI / AppKit / UIKit)**: source of truth. All 8 types are Foundation-only (`URLSession`, `JSONSerialization`, `Process`/`Pipe`, `NSRegularExpression`), so the same code serves both AppKit (macOS) and UIKit (iOS) call sites unchanged. `AIProvider` is a `String`-backed `CaseIterable & Identifiable & Sendable` enum; `AIRequestConfig` is a plain, non-`Sendable` `struct` confined to its caller's isolation domain (current callers: `MiniChatViewModel`, `TerminalSessionSummarizer`, `WhippetSettingsViewModel`). `ArtificialAnalysisStore` and `ModelCatalogStore` are `@MainActor`-isolated for their stateful surface with `nonisolated` pure helpers; their persisted state is backed by `UserSetting`, and the model-ranking API key/cache are stored via `UserSetting` constructed WITHOUT `isSecure: true` — plain, non-Keychain storage, not the secure (Keychain-backed) provider this codebase also offers (see Security). `ClaudeCLI.run` drains `Process`/`Pipe` stdout/stderr concurrently via `async let`, waits for exit off Swift's concurrency cooperative thread pool via a background `DispatchQueue` inside a `withCheckedContinuation`, and writes to the child's `FileHandle` stdin inside a `do`/`catch`. `ModelCatalogStore`, `ArtificialAnalysisStore`, `LocalModelMetadataStore`, `OllamaModelPageStore`, and `OpenAIModelCatalog` use no `NSLocalizedString`, `Bundle` lookup, or String Catalog — every user-facing string is a hardcoded English literal. The one Apple-only surface with no cross-platform equivalent is `ClaudeCLI.findBinary()`'s hardcoded Unix install paths. `ClaudeCLI` lives in the foundation framework (`SDK/Sources/AI/ClaudeCLI.swift`, compiled only on macOS) so the account engine reaches it without Core; the other seven files are in Core's `Core/AI/`.
 - **Jetpack Compose (Android/Kotlin)**: `AIProvider` maps to a `sealed class`/`enum class` with computed properties; `AIRequestBuilder` maps to per-provider `OkHttpClient`/`Retrofit` request builders; the join-or-start cache maps to a `Mutex`-guarded nullable `Deferred<Catalog>` on a singleton `object`, `await()`ed by joiners rather than re-triggering a fetch; `ClaudeCLI` maps to `ProcessBuilder` with concurrent `InputStream` draining on `Dispatchers.IO`.
 - **React/Web (TypeScript)**: `AIProvider` maps to a string-literal union type; `fetch()` replaces `URLSession`; the join-or-start pattern maps to a module-level `Promise<Catalog> | null` that concurrent callers `await` instead of re-invoking the fetch; `ClaudeCLI` has no browser equivalent (no subprocess access) — a web host would need a server-side Node process (`child_process.spawn`) behind an API route.
 - **WinUI 3 (C#/.NET)**: `AIProvider` maps to a `sealed record`/enum with switch-expression properties; `AIRequestBuilder` maps to `HttpClient` plus `System.Text.Json.JsonSerializer`; `ArtificialAnalysisStore`'s API key SHOULD map to `Windows.Security.Credentials.PasswordVault` (`PasswordCredential`) rather than reproducing this component's non-secure storage; `ClaudeCLI` maps to `System.Diagnostics.Process` with `RedirectStandardInput/Output/Error` and concurrent `Task.Run` reads; the join-or-start cache maps to a `SemaphoreSlim`-guarded nullable `Task<T>`.
@@ -297,7 +297,8 @@ Not applicable: none of the 8 parts call a logger of any kind — every failure 
 
 | Platform | Location | Conformance |
 |----------|----------|-------------|
-| apple | `packages/apple/AgenticDeveloperHubSDK/Core/AI/` | confirmed (1.2.1) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/Core/AI/` | confirmed (1.2.2) |
+| macos | `packages/apple/AgenticDeveloperHubSDK/SDK/Sources/AI/ClaudeCLI.swift` | confirmed (1.2.2) |
 
 ## Design Decisions
 
@@ -351,3 +352,4 @@ Not applicable: none of the 8 parts call a logger of any kind — every failure 
 | 1.1.0 | 2026-09-27 | Mike Fullerton | Platform-neutral description; platform specifics in Platform Notes; moved to ai/providers/. |
 | 1.2.0 | 2026-10-04 | Mike Fullerton | Restate unimplemented CLI reply parsing and endpoint scheme validation as current behavior with pending decisions; add separation-of-concerns and unit-test-coverage. |
 | 1.2.1 | 2026-11-14 | Mike Fullerton | No new test file needed: all 23 vectors already have tests (ModelCatalogStoreTests, ArtificialAnalysisStoreTests, OllamaModelPageStoreTests, OllamaModelMetadataTests, OpenAIModelCatalogTests); unit-test-coverage now passed. |
+| 1.2.2 | 2026-12-07 | Mike Fullerton | ClaudeCLI moves to the foundation framework, macOS only |

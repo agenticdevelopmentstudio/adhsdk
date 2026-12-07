@@ -1,4 +1,4 @@
-import AgenticDeveloperHubSDKCore
+import AgenticDeveloperHubSDK
 import Foundation
 
 /// Why a request got no answer.
@@ -23,6 +23,6 @@ public enum ClaudeAccountsTransportError: Error, LocalizedError, Equatable {
 /// answer them from a table and the command logic runs without a daemon.
 public protocol ClaudeAccountsTransport: Sendable {
     func send(
-        _ request: Sessions.ClaudeAccountRequestDTO
-    ) async -> Result<Sessions.ClaudeAccountResponseDTO, ClaudeAccountsTransportError>
+        _ request: ClaudeAccountsWire.ClaudeAccountRequestDTO
+    ) async -> Result<ClaudeAccountsWire.ClaudeAccountResponseDTO, ClaudeAccountsTransportError>
 }

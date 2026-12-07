@@ -107,7 +107,7 @@
 ### Fingerprint digest and lookup (`AccountFingerprints`)
 
 - **fingerprint-digest**: `fingerprint(of:)` MUST return the SHA-256 of the token's UTF-8 bytes as 64 lowercase hex characters, the same for the same token on every call.
-- **fingerprint-default-path**: `defaultPath` MUST be `account-fingerprints.json` inside `StenographerPaths().supportDirectory`, resolved at each access.
+- **fingerprint-default-path**: `defaultPath` MUST be `account-fingerprints.json` inside `StenographerPaths().supportDirectory`, resolved at each access. It MUST be declared in Core (`AccountFingerprints+Stenographer.swift`), not in the foundation framework, together with `accountName(forToken:)` and `publish(_:now:)`, which MUST use it.
 - **lookup-empty-token**: `accountName(forToken:atPath:)` MUST return `""` for a nil or empty token without touching the filesystem.
 - **lookup-hit**: `accountName(forToken:atPath:)` MUST return the account the file maps the token's fingerprint to.
 - **lookup-miss**: `accountName(forToken:atPath:)` MUST return `""` when the file is missing, unreadable, unparseable or holds no entry for the fingerprint, and MUST NOT throw.

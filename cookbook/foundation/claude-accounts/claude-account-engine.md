@@ -2,11 +2,11 @@
 id: 50bc989e-11ef-4580-883c-364e294583db
 title: "Claude Account Engine"
 type: ingredient
-version: 1.0.1
+version: 1.1.0
 status: review
 language: en
 created: 2026-12-06
-modified: 2026-12-06
+modified: 2026-12-07
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -44,9 +44,9 @@ The code is the existing keychain files moved into the framework target, `Agenti
 ### Target and tier
 
 - **engine-target**: The engine MUST live in a framework target named `AgenticDeveloperHubSDKClaudeAccounts`, whose sources are `packages/apple/AgenticDeveloperHubSDK/ClaudeAccounts/`.
-- **engine-depends-on-core-only**: The target MUST depend only on `AgenticDeveloperHubSDKCore`.
+- **engine-depends-on-adt-only**: The target MUST depend only on `AgenticDeveloperHubSDK-macOS`, the foundation framework; its sources MUST NOT import `AgenticDeveloperHubSDKCore` and MUST NOT name the bare identifier `com.agenticdevelopmentstudio.stenographer` (only the team-prefixed keychain access group `K2NA732JAX.com.agenticdevelopmentstudio.stenographer`).
 - **engine-imports-no-ui**: No source file in the target's directory MUST import AppKit, SwiftUI or Combine, however the import is indented or attributed.
-- **engine-abstractr-tier**: The target MUST sit in a new abstractr tier, `apple-claudeaccounts`, which depends on `apple-core` and `apple-adt`; `apple-macos` and `apple-tests` MUST add it to their `depends_on`.
+- **engine-abstractr-tier**: The target MUST sit in a new abstractr tier, `apple-claudeaccounts`, which depends on `apple-adt` only; `apple-macos` and `apple-tests` MUST add it to their `depends_on`.
 - **engine-moved-files**: The keychain code (`ClaudeKeychain`, `ClaudeSavedAccount`, `ClaudeAccountsConfiguration`, `ClaudeCodeKeychainItem`, `ClaudeCredentialBlob`, `ClaudeLoginIdentity`, `ClaudeAccountRecord`, `ClaudeAuthCLI`, `ClaudeSetupTokenMinter`), `ClaudeLoginRenewal` (split out of `ClaudeAuthStoreDelegate.swift`) and `ClaudeAuthStoreError` (split out of `ClaudeAuthStore.swift`) MUST move into the target with `git mv`, so history is kept.
 - **engine-new-files**: The target MUST add `ClaudeAccountEngine.swift`, `ClaudeAccountVault.swift` (the vault and live-login protocols and their live implementations), `ClaudeCredentialLock.swift` and `ClaudeAccountEngineError.swift`.
 - **located-public-init**: `ClaudeAccountKeychainStore.Located` MUST gain a public memberwise initializer taking `account`, `location` and `itemKey`, so a fake vault can build listings.
@@ -63,7 +63,7 @@ The code is the existing keychain files moved into the framework target, `Agenti
 - **engine-init-seams**: Its `public init` MUST take, each with a default: `vault: any ClaudeAccountVault = ClaudeKeychainVault()`, `liveLogin: any ClaudeLiveLogin = ClaudeMachineLogin()`, `refresher: any ClaudeCredentialRefresher = ClaudeOAuthRefresher()`, `lock: any ClaudeCredentialLocking = ClaudeCredentialLock()`, `lockTimeout: Duration = .seconds(30)` and `now: @escaping @Sendable () -> Date = Date.init`.
 - **vault-seam**: `ClaudeAccountVault` MUST offer `all`, `save` and `delete`; its live implementation `ClaudeKeychainVault` MUST forward to `ClaudeAccountKeychainStore`.
 - **live-login-seam**: `ClaudeLiveLogin` MUST offer `identity`, `credential`, `accountBlock` and `switchLogin`; its live implementation `ClaudeMachineLogin` MUST forward to `ClaudeLoginIdentity` and `ClaudeAccountKeychainStore`. In the reference code those are `ClaudeLoginIdentity.current()`, `ClaudeAccountKeychainStore.currentLogin()`, `ClaudeLoginIdentity.currentAccountBlock()` and `ClaudeAccountKeychainStore.switchLiveLogin(from:in:to:accountBlock:)`.
-- **refresher-seam**: `ClaudeCredentialRefresher` MUST be the network seam; its live implementation `ClaudeOAuthRefresher` MUST call Core's `ClaudeTokenRefresher.refresh`.
+- **refresher-seam**: `ClaudeCredentialRefresher` MUST be the network seam; its live implementation `ClaudeOAuthRefresher` MUST call the foundation framework's `ClaudeTokenRefresher.refresh`.
 - **lock-seam**: The engine MUST take its lock as `ClaudeCredentialLocking`, whose single operation is `withLock(timeout:_:)`; the lock itself is specified by `adhsdk.ingredient.foundation.claude-accounts.claude-credential-lock`.
 - **vault-fake-can-fail**: The test fake of the vault MUST be able to be told to fail, so a vault error path can be exercised.
 
@@ -146,7 +146,7 @@ Tests are named as the design names them, under `packages/apple/AgenticDeveloper
 | engine-003 | engine-imports-no-ui | Scan for SwiftUI and Combine imports (same test) | No match |
 | engine-004 | engine-imports-no-ui | Indented and attributed imports, such as one preceded by an attribute on the same line (`testIndentedAndAttributedImportsCount`) | Counted as imports, so the scan catches them |
 | engine-005 | engine-target, engine-imports-no-ui | Every source directory of the target (`testEverySourceDirectoryOfTheEngineIsScanned`) | All are scanned, none skipped |
-| engine-006 | engine-depends-on-core-only | Read the target's dependencies (`testEngineTargetDependsOnlyOnCore`) | Only `AgenticDeveloperHubSDKCore`; `xcodebuild -scheme AgenticDeveloperHubSDKClaudeAccounts build` links no AppKit |
+| engine-006 | engine-depends-on-adt-only | Read the target's dependencies and sources (`testEngineTargetDependsOnlyOnTheFoundationFramework`, `testEngineSourcesImportNoCore`, `testEngineNamesNoBareStenographerIdentifier`) | Only `AgenticDeveloperHubSDK-macOS`; no source imports Core or names the bare identifier; `xcodebuild -scheme AgenticDeveloperHubSDKClaudeAccounts build` links no AppKit and `otool -L` on the built framework lists no `AgenticDeveloperHubSDKCore` |
 | engine-007 | vault-seam | Fake vault: save a record, read all, delete it (`ClaudeAccountEngineTests.testVaultReadWriteDelete`) | The record is read back, then gone |
 | engine-008 | listing | Fake vault with none, one, several records (`testListingNoneOneSeveral`) | An empty listing, one record, several records |
 | engine-009 | save-token | `saveToken(name: "a@x.com", token: "T")` (`testSaveTokenStoresALongLivedRecord`) | A `.longLived` record named `a@x.com` holding `T` is in the vault and returned |
@@ -238,7 +238,7 @@ Not applicable: the engine emits no events.
 
 - **Data collected**: Saved credentials: access and refresh tokens, setup tokens, the account email and uuid, and the account block from `~/.claude.json`.
 - **Storage**: In the vault (the keychain); the engine keeps nothing beyond a call.
-- **Transmission**: A refresh sends the refresh token to the token endpoint through the refresher, over Core's `ClaudeTokenRefresher`; nothing else leaves the Mac.
+- **Transmission**: A refresh sends the refresh token to the token endpoint through the refresher, over the foundation framework's `ClaudeTokenRefresher`; nothing else leaves the Mac.
 - **Retention**: A record lives until `forget` deletes it. `ClaudeAccountRecord` carries only the revealable token's length, never the secret.
 
 ## Logging
@@ -263,12 +263,12 @@ The engine logs through the SDK's logger, as `ClaudeAuthStore` does today, with 
 
 | Platform | Location | Conformance |
 |----------|----------|-------------|
-| apple | `packages/apple/AgenticDeveloperHubSDK/ClaudeAccounts/` | confirmed (1.0.1) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/ClaudeAccounts/` | confirmed (1.1.0) |
 
 ## Design Decisions
 
-**Decision**: The engine is a new target below the macOS target, depending only on Core.
-**Rationale**: A process with no UI (`stenographerd`, `steno`, `claude-accounts`) must link the logic without AppKit. The lowest tier that can hold it is a new abstractr tier, and the macOS target re-exports it so current callers compile unchanged.
+**Decision**: The engine is a new target below the macOS target, depending only on the foundation framework (`AgenticDeveloperHubSDK`), not on Core.
+**Rationale**: A process with no UI (`stenographerd`, `steno`, `claude-accounts`) must link the logic without AppKit. The lowest tier that can hold it is a new abstractr tier, and the macOS target re-exports it so current callers compile unchanged. It stays off Core so a host links it without Core's Stenographer identity: what it needs from below (`ClaudeOAuthCredential`, `ClaudeCredentialKind`, `ClaudeTokenRefresher`, `CommandRunner`, `BlockingWork` and the account wire types in `ClaudeAccountsWire`) lives in the foundation framework, which Core re-exports.
 **Approved**: pending
 
 **Decision**: Renewal stays the host's; the engine is handed a closure, and with nil it renews itself.
@@ -305,11 +305,12 @@ The engine logs through the SDK's logger, as `ClaudeAuthStore` does today, with 
 | [adc.check.reliability.timeout-handling](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/f4d73297-4002-5b4d-91c2-74a20866ab61) | partial | reliability |
 | [adc.check.internationalization.no-hardcoded-strings](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/c8f9f270-e8cb-57b9-a48f-296d6f260b3a) | failed | internationalization |
 
-The engine separates the logic from the UI and the keychain by tier and by four injected seams, and the design names a test for each behavior, so those two checks pass. Storage stays in the keychain through the vault and logs carry names but no secret. Token lifecycle passes: refresh is serialized and written before release, and neither `refresh` nor `token` spends the machine-wide login's refresh token (`refresh-machine-login`). Timeout handling is partial: the lock wait is bounded by `lockTimeout`, but the refresher's own 15 s timeout belongs to Core and the engine adds none. The error strings are hardcoded English, so the hardcoded-strings check fails.
+The engine separates the logic from the UI and the keychain by tier and by four injected seams, and the design names a test for each behavior, so those two checks pass. Storage stays in the keychain through the vault and logs carry names but no secret. Token lifecycle passes: refresh is serialized and written before release, and neither `refresh` nor `token` spends the machine-wide login's refresh token (`refresh-machine-login`). Timeout handling is partial: the lock wait is bounded by `lockTimeout`, but the refresher's own 15 s timeout belongs to the foundation framework's `ClaudeTokenRefresher` and the engine adds none. The error strings are hardcoded English, so the hardcoded-strings check fails.
 
 ## Change History
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.1.0 | 2026-12-07 | Mike Fullerton | The engine depends on the foundation framework, not Core |
 | 1.0.1 | 2026-12-06 | Mike Fullerton | Code exists: implementation claimed; refresh never spends the machine-wide login's token (throws machineLogin), settling the NEEDS REVIEW marker; token lifecycle passes |
 | 1.0.0 | 2026-12-06 | Mike Fullerton | Initial creation, written from the phase 1 design before the code exists |

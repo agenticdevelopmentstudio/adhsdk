@@ -3,5 +3,5 @@ Process Exit Watch tells a caller that a child process has exited, by the one ro
 
 The type offers three things: installing the watch (`init`), a bounded wait (`waitForExit(timeout:)`), and an ending sequence (`stop(_:)`): terminate, a grace, kill, a second grace. `CommandRunner` is the whole-output form built on it. A caller that owns the process's streams (a pty transcript it scans as it arrives, or a stdout passed straight through) uses this type directly. See [adhsdk.ingredient.foundation.processes.command-runner](cookbook:705082e9-8fad-4c20-95a3-4cf843cc6b97), the ingredient for the command runner.
 
-It is a final class, `ProcessExitWatch`, declared `@unchecked Sendable`, in the core framework.
+It is a final class, `ProcessExitWatch`, declared `@unchecked Sendable`, in the foundation framework (`AgenticDeveloperHubSDK`), compiled only on macOS.
 

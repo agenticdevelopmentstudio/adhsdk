@@ -1,4 +1,4 @@
-import AgenticDeveloperHubSDKCore
+import AgenticDeveloperHubSDK
 import Foundation
 
 /// Runs `claude setup-token` and lifts the minted long-lived token out of what

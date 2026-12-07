@@ -2,11 +2,11 @@
 id: a2cb25cc-f3d1-4b82-8a32-52e727c317e1
 title: "Claude Auth Evaluator"
 type: ingredient
-version: 1.1.2
+version: 1.2.0
 status: review
 language: en
 created: 2026-11-21
-modified: 2026-11-22
+modified: 2026-12-07
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -36,7 +36,7 @@ approved-date: ""
 
 ## Overview
 
-This ingredient is the toolkit's Claude-token judgment layer, three static namespaces (caseless Swift `enum`s) in Core's `ClaudeAuth` folder:
+This ingredient is the toolkit's Claude-token judgment layer, three static namespaces (caseless Swift `enum`s): `ClaudeAuthEvaluator` in Core's `ClaudeAuth` folder, and `ClaudeTokenRefresher` and `AccountFingerprints` in the foundation framework's `SDK/Sources/ClaudeAuth`, so code that does not link Core (the account engine and its command) reaches them:
 
 - **`ClaudeAuthEvaluator`** decides what each saved Claude credential's token is worth and mints a fresh one when it is worth nothing. It answers three questions in one place: is this access token still good, is it close enough to expiry that a probe started now would arrive after it died, and when a refresh fails, is that a dead login, a rate limit or an inconclusive answer. It also offers `renew`, which spends one login's refresh token unconditionally, for the moment a saved login is about to be installed as Claude Code's own.
 - **`ClaudeTokenRefresher`** is the one HTTP exchange: it spends a login's single-use refresh token at Claude Code's OAuth token endpoint and folds the reply into the stored login. Its failures are the typed `ClaudeOAuthRefreshError`, whose four cases tell a caller whether the login is dead, rate-limited, unknown or certainly untouched. Its source comment names `ClaudeAuthEvaluator` as its one caller.
@@ -156,7 +156,7 @@ The terms used throughout: a **credential** is one `Sessions.ClaudeCredentialDTO
 ### Fingerprint digest and lookup (`AccountFingerprints`)
 
 - **fingerprint-digest**: `fingerprint(of:)` MUST return the SHA-256 of the token's UTF-8 bytes as 64 lowercase hex characters, the same for the same token on every call.
-- **fingerprint-default-path**: `defaultPath` MUST be `account-fingerprints.json` inside `StenographerPaths().supportDirectory`, resolved at each access.
+- **fingerprint-default-path**: `defaultPath` MUST be `account-fingerprints.json` inside `StenographerPaths().supportDirectory`, resolved at each access. It MUST be declared in Core (`AccountFingerprints+Stenographer.swift`), not in the foundation framework, together with `accountName(forToken:)` and `publish(_:now:)`, which MUST use it.
 - **lookup-empty-token**: `accountName(forToken:atPath:)` MUST return `""` for a nil or empty token without touching the filesystem.
 - **lookup-hit**: `accountName(forToken:atPath:)` MUST return the account the file maps the token's fingerprint to.
 - **lookup-miss**: `accountName(forToken:atPath:)` MUST return `""` when the file is missing, unreadable, unparseable or holds no entry for the fingerprint, and MUST NOT throw.
@@ -211,7 +211,7 @@ Not applicable — this is a token-evaluation library, not a visual component.
 
 ## Conformance Test Vectors
 
-Rows 057 to 062 are tested beside the toolkit copy, in `Tests/AgenticDeveloperHubSDKCoreTests/ClaudeAuth/ClaudeAuthEvaluatorDuplicateLoginTests.swift` and `FingerprintsPublishModeTests.swift`. Other rows marked with a test name are derived from Stenographer's `Apple/Stenographer/stenographerd/Tests/ClaudeTokenEvaluatorTests.swift` (which tests `ClaudeTokenEvaluator` and `ClaudeOAuthRefresher`, the predecessors of `ClaudeAuthEvaluator` and `ClaudeTokenRefresher`, moved with only imports, access modifiers, type names, `Sessions.` qualification and a public `Outcome` initializer changed) and `AccountFingerprintsTests.swift` beside it (testing an `AccountFingerprints` whose logic is identical; only imports, access modifiers, a public `Entry` initializer and one doc paragraph differ); `AccountQuotaObserveTests` in the toolkit exercises `publish` and `accountName` through `CredentialFence`. Evaluator rows use `now` = epoch 1 700 000 000 and an injected refresher; none may use `liveRefresher`. "Login(n)" is a credential for `a@example.com` with kind `oauth`, `itemKey` `oauth:a@example.com`, token `access-0`, refresh token `refresh-0` and an access expiry `n` seconds after `now`. Fingerprint rows use a fresh temporary path per test.
+Rows 057 to 062 are tested beside the toolkit copy, in `Tests/AgenticDeveloperHubSDKCoreTests/ClaudeAuth/ClaudeAuthEvaluatorDuplicateLoginTests.swift` and `SDK/Tests/AgenticDeveloperHubSDKTests/ClaudeAuth/FingerprintsPublishModeTests.swift` (beside `AccountFingerprints`, which lives in AgenticDeveloperHubSDK). Other rows marked with a test name are derived from Stenographer's `Apple/Stenographer/stenographerd/Tests/ClaudeTokenEvaluatorTests.swift` (which tests `ClaudeTokenEvaluator` and `ClaudeOAuthRefresher`, the predecessors of `ClaudeAuthEvaluator` and `ClaudeTokenRefresher`, moved with only imports, access modifiers, type names, `Sessions.` qualification and a public `Outcome` initializer changed) and `AccountFingerprintsTests.swift` beside it (testing an `AccountFingerprints` whose logic is identical; only imports, access modifiers, a public `Entry` initializer and one doc paragraph differ); `AccountQuotaObserveTests` in the toolkit exercises `publish` and `accountName` through `CredentialFence`. Evaluator rows use `now` = epoch 1 700 000 000 and an injected refresher; none may use `liveRefresher`. "Login(n)" is a credential for `a@example.com` with kind `oauth`, `itemKey` `oauth:a@example.com`, token `access-0`, refresh token `refresh-0` and an access expiry `n` seconds after `now`. Fingerprint rows use a fresh temporary path per test.
 
 | ID | Requirements | Input | Expected |
 |----|-------------|-------|----------|
@@ -323,12 +323,12 @@ Rows 057 to 062 are tested beside the toolkit copy, in `Tests/AgenticDeveloperHu
 | `ClaudeTokenRefresher.userAgent` | `String` constant | `Stenographer (macOS)` | Names the client so Cloudflare does not reject it (403, "error code: 1010"); `AccountQuotaProbe` reuses it. |
 | Request timeout | private constant | 15 s | Bounds each live refresh. |
 | Assumed access life | private constant | 8 h (28 800 s) | Used when the reply omits `expires_in`. |
-| `path` (on `accountName`, `publish`) | `String` | `AccountFingerprints.defaultPath` | Fingerprints file location; tests and `CredentialFence` inject their own. |
+| `path` (on `accountName`, `publish`) | `String` | none in the foundation framework; Core's overloads without `atPath` use `AccountFingerprints.defaultPath` | Fingerprints file location; tests and `CredentialFence` inject their own. |
 | `AccountFingerprints.historyPerAccount` | `Int` constant | 8 | Fingerprints kept per account. |
 | `detail` length | constant | 60 characters | `String.shortened()` default ([adhsdk.ingredient.foundation.text.short-text](cookbook:0de17653-f56d-418f-b212-33e9017972cd)). |
 | Logger subsystem / category | `Loggable` defaults | main bundle identifier / `ClaudeAuthEvaluator` | Where the evaluator's error lines go. |
 
-No environment variable or settings key is read. The fingerprints file's directory comes from `StenographerPaths` ([adhsdk.ingredient.foundation.stenographer.stenographer-identifiers](cookbook:b6d96b0b-3ca0-48ac-8e94-a25a8ee68e43)), which follows the Stenographer instance's data root.
+No environment variable or settings key is read. The default fingerprints file's directory, used only by Core's overloads, comes from `StenographerPaths` ([adhsdk.ingredient.foundation.stenographer.stenographer-identifiers](cookbook:b6d96b0b-3ca0-48ac-8e94-a25a8ee68e43)), which follows the Stenographer instance's data root.
 
 ## Deep Linking
 
@@ -400,7 +400,7 @@ The account and reason are interpolated with `privacy: .public`, so the account 
 
 ## Platform Notes
 
-- **SwiftUI**: Sources are `packages/apple/AgenticDeveloperHubSDK/Core/ClaudeAuth/ClaudeAuthEvaluator.swift` (`Foundation`, `OSLog`; a `withTaskGroup` whose results are tagged with their index and sorted before folding, logging via the toolkit's `Loggable`), `ClaudeTokenRefresher.swift` (`URLSession.shared`, `JSONSerialization`, a typed `ClaudeOAuthRefreshError`) and `AccountFingerprints.swift` (`CryptoKit` `SHA256`, `DigestHex`'s `hexString`, `Data.write(options: .atomic)`, an `NSLock` around `nonisolated(unsafe)` static cache fields). A SwiftUI host never calls the evaluator directly; a daemon does, and the app talks to that daemon. The app is the fingerprints writer.
+- **SwiftUI**: Sources are `packages/apple/AgenticDeveloperHubSDK/Core/ClaudeAuth/ClaudeAuthEvaluator.swift` (`Foundation`, `OSLog`; a `withTaskGroup` whose results are tagged with their index and sorted before folding, logging via the toolkit's `Loggable`), `SDK/Sources/ClaudeAuth/ClaudeTokenRefresher.swift` in the foundation framework (`URLSession.shared`, `JSONSerialization`, a typed `ClaudeOAuthRefreshError`) and `AccountFingerprints.swift` beside it, with Core's `AccountFingerprints+Stenographer.swift` adding the default path (`CryptoKit` `SHA256`, `DigestHex`'s `hexString`, `Data.write(options: .atomic)`, an `NSLock` around `nonisolated(unsafe)` static cache fields). A SwiftUI host never calls the evaluator directly; a daemon does, and the app talks to that daemon. The app is the fingerprints writer.
 - **Compose**: Kotlin `object`s with `suspend fun evaluate(...)` using `coroutineScope { credentials.map { async { judge(it) } }.awaitAll() }`, which preserves input order. The refresher uses OkHttp or Ktor with a 15-second call timeout and maps `UnknownHostException`/`ConnectException` to `Unsent`; refusals are a sealed class. Fingerprints use `MessageDigest.getInstance("SHA-256")`, write a temp file then `Files.move(..., ATOMIC_MOVE)`, and guard the cache with a `Mutex` or `synchronized`; the app-private files directory replaces 0600.
 - **React/Web**: A server-side or worker module: `Promise.all(credentials.map(judge))` preserves order; the refresher uses `fetch` with `AbortSignal.timeout(15000)`; errors are a discriminated union checked with a type guard. Fingerprints use `crypto.createHash("sha256")` in Node (or `crypto.subtle.digest` in a worker), write-temp-then-`fs.rename` for atomicity and `fs.chmod(path, 0o600)`. Never expose refresh tokens to page script.
 - **AppKit / UIKit**: Identical to the SwiftUI note: the files are UI-framework-agnostic. The custody half (keychain reads and writes of the rotated pair, and calling `publish` with the fingerprints of the tokens just read) belongs to the AppKit or UIKit app, which must store every `Outcome.rotated` entry before anything else that can fail.
@@ -410,9 +410,10 @@ The account and reason are interpolated with `privacy: .public`, so the account 
 
 | Platform | Location | Conformance |
 |----------|----------|-------------|
-| apple | `packages/apple/AgenticDeveloperHubSDK/Core/ClaudeAuth/ClaudeAuthEvaluator.swift` | confirmed (1.1.1) |
-| apple | `packages/apple/AgenticDeveloperHubSDK/Core/ClaudeAuth/AccountFingerprints.swift` | confirmed (1.1.1) |
-| apple | `packages/apple/AgenticDeveloperHubSDK/Core/ClaudeAuth/ClaudeTokenRefresher.swift` | confirmed (1.1.1) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/Core/ClaudeAuth/ClaudeAuthEvaluator.swift` | confirmed (1.2.0) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/SDK/Sources/ClaudeAuth/AccountFingerprints.swift` | confirmed (1.2.0) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/SDK/Sources/ClaudeAuth/ClaudeTokenRefresher.swift` | confirmed (1.2.0) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/Core/ClaudeAuth/AccountFingerprints+Stenographer.swift` | confirmed (1.2.0) |
 
 ## Design Decisions
 
@@ -508,6 +509,7 @@ The account and reason are interpolated with `privacy: .public`, so the account 
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.2.0 | 2026-12-07 | Mike Fullerton | ClaudeTokenRefresher and AccountFingerprints move to the foundation framework; defaultPath stays in Core |
 | 1.1.2 | 2026-11-22 | Mike Fullerton | rotate-every-copy: a copy of a refreshed login judged usable by its own margin also gets the rotation |
 | 1.1.1 | 2026-11-21 | Mike Fullerton | Resolved duplicate-login-in-one-round (new refresh-once-per-token: one refresh per distinct refresh token per round, shared by every copy) and publish-permissions-failure (0600 is set on a temporary file before it replaces the old one, and a failure throws and publishes nothing); added vectors 057 to 062. |
 | 1.1.0 | 2026-11-21 | Mike Fullerton | Covers ClaudeTokenRefresher and AccountFingerprints alongside the evaluator; drops the authored Reference Implementations section |

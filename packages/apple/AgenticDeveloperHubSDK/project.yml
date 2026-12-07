@@ -406,7 +406,7 @@ targets:
     sources:
       - ClaudeAccounts
     dependencies:
-      - target: AgenticDeveloperHubSDKCore
+      - target: AgenticDeveloperHubSDK-macOS
     # Daemon-safe: the saved Claude accounts engine — keychain access, saved
     # accounts, list, save, switch, forget, refresh and token hand-out — and
     # the cross-process credential lock. No AppKit, SwiftUI or Combine in its
@@ -421,7 +421,7 @@ targets:
       - ClaudeAccountsCLI
     dependencies:
       - target: AgenticDeveloperHubSDKClaudeAccounts
-      - target: AgenticDeveloperHubSDKCore
+      - target: AgenticDeveloperHubSDK-macOS
     # The `claude` account command (was Stenographer's `steno claude`): takes
     # its program name, transport and terminal from the caller and returns an
     # exit code. No DaemonKit, no Stenographer type. Holds the in-process

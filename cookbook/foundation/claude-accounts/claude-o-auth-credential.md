@@ -2,11 +2,11 @@
 id: 2b552bde-d0bd-425a-9e79-fc624b52f516
 title: "Claude OAuth Credential"
 type: ingredient
-version: 1.0.1
+version: 1.0.2
 status: review
 language: en
 created: 2026-10-04
-modified: 2026-11-14
+modified: 2026-12-07
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -113,7 +113,7 @@ Not applicable: The credential type calls no logging API.
 
 ## Platform Notes
 
-- **SwiftUI**: The source file imports only `Foundation`; nothing in it is SwiftUI-specific, so a SwiftUI host uses the type unchanged from any view model or store. The type is a `struct` conforming to `Codable`, `Sendable` and `Equatable`.
+- **SwiftUI**: The source file, `packages/apple/AgenticDeveloperHubSDK/SDK/Sources/ClaudeAccounts/ClaudeOAuthCredential.swift` in the foundation framework (which Core re-exports), imports only `Foundation`; nothing in it is SwiftUI-specific, so a SwiftUI host uses the type unchanged from any view model or store. The type is a `struct` conforming to `Codable`, `Sendable` and `Equatable`.
 - **Compose**: A Kotlin `data class` with `@Serializable`, `Long?`/`Double?` expiry fields and computed `expirySeconds` properties; data-class equality gives the equality requirement for free.
 - **React/Web**: An interface with the seven fields plus pure helper functions `expirySeconds(c)` and `refreshExpirySeconds(c)`; keep expiries as numbers in milliseconds and never store them as `Date`.
 - **AppKit / UIKit**: Identical to the SwiftUI note: the file is UI-framework-agnostic, and only the embedding application differs, never this contract.
@@ -123,7 +123,7 @@ Not applicable: The credential type calls no logging API.
 
 | Platform | Location | Conformance |
 |----------|----------|-------------|
-| apple | `packages/apple/AgenticDeveloperHubSDK/Core/ClaudeAccounts/ClaudeOAuthCredential.swift` | confirmed (1.0.1) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/SDK/Sources/ClaudeAccounts/ClaudeOAuthCredential.swift` | confirmed (1.0.1) |
 
 ## Design Decisions
 
@@ -148,5 +148,6 @@ Not applicable: The credential type calls no logging API.
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.0.2 | 2026-12-07 | Mike Fullerton | ClaudeOAuthCredential moves to the foundation framework |
 | 1.0.1 | 2026-11-14 | Mike Fullerton | Conformance tests added (ClaudeOAuthCredentialConformanceTests.swift, 7 of 7 vectors); unit-test-coverage now passed. |
 | 1.0.0 | 2026-10-04 | Mike Fullerton | Initial creation |

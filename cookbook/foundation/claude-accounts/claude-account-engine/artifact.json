@@ -4,11 +4,11 @@
     "id": "50bc989e-11ef-4580-883c-364e294583db",
     "title": "Claude Account Engine",
     "type": "ingredient",
-    "version": "1.0.1",
+    "version": "1.1.0",
     "status": "review",
     "language": "en",
     "created": "2026-12-06",
-    "modified": "2026-12-06",
+    "modified": "2026-12-07",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -37,7 +37,7 @@
     "approved-date": ""
   },
   "names_hosts": "The subject is saved Claude Code account credentials; the product name is the thing being modelled.",
-  "synced": "d63961991f0726c8",
+  "synced": "dc333be85a3312a2",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

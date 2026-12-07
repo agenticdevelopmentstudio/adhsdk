@@ -1218,7 +1218,7 @@
             "state": "confirmed",
             "version": "1.0.2"
           },
-          "location": "packages/apple/AgenticDeveloperHubSDK/Core/Text/ShortText.swift",
+          "location": "packages/apple/AgenticDeveloperHubSDK/SDK/Sources/Text/ShortText.swift",
           "platform": "apple"
         },
         {
@@ -4269,7 +4269,7 @@
             "state": "confirmed",
             "version": "1.0.1"
           },
-          "location": "packages/apple/AgenticDeveloperHubSDK/Core/ClaudeAccounts/ClaudeOAuthCredential.swift",
+          "location": "packages/apple/AgenticDeveloperHubSDK/SDK/Sources/ClaudeAccounts/ClaudeOAuthCredential.swift",
           "platform": "apple"
         }
       ],
@@ -5459,12 +5459,21 @@
       "implementations": [
         {
           "conformance": {
-            "hash": "sha256:3a37c309bda8944dfb7a709148713702f3026f8d3461c827832866afbef766e7",
+            "hash": "sha256:bd2080aadbdb3996ea97fca855773c12edb7546df8660f03ec4f5b3fb1920add",
             "state": "confirmed",
-            "version": "1.2.1"
+            "version": "1.2.2"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/Core/AI/",
           "platform": "apple"
+        },
+        {
+          "conformance": {
+            "hash": "sha256:de870f031d33df9becd23a2fad21d9bb9fbc4475ae698f55774f19cc2a79ac57",
+            "state": "confirmed",
+            "version": "1.2.2"
+          },
+          "location": "packages/apple/AgenticDeveloperHubSDK/SDK/Sources/AI/ClaudeCLI.swift",
+          "platform": "macos"
         }
       ],
       "kind": "ingredient",
@@ -5973,20 +5982,47 @@
       "implementations": [
         {
           "conformance": {
-            "hash": "sha256:c84fa0f3433292a870022b07728500a5610d52201d9df213eb4a8803a8054200",
+            "hash": "sha256:df9d5a18ad83e78dbb8646c69dc2cbf04b0b06780ff7506e719fe4fa2235c4e5",
             "state": "confirmed",
-            "version": "1.2.0"
+            "version": "1.3.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/Core/Sessions/Wire/ClaudeAccountRequestDTOs.swift",
           "platform": "apple"
         },
         {
           "conformance": {
-            "hash": "sha256:13155c168994ac57623ba0b70941bbb30c2ce6b37873d28e1ec9eb28e9c27535",
+            "hash": "sha256:be6a5d0113ae4c759d5f513ebfd3a9c880668f519fdf1c8030d5abbdb30eb38b",
             "state": "confirmed",
-            "version": "1.2.0"
+            "version": "1.3.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/Core/Sessions/Wire/ClaudeAccountTokenDTOs.swift",
+          "platform": "apple"
+        },
+        {
+          "conformance": {
+            "hash": "sha256:14b13f9709845de9d648fe464c74b17b1a727ad7ac76915a5613092e45fbc477",
+            "state": "confirmed",
+            "version": "1.3.0"
+          },
+          "location": "packages/apple/AgenticDeveloperHubSDK/SDK/Sources/ClaudeAccounts/Wire/ClaudeAccountsWire.swift",
+          "platform": "apple"
+        },
+        {
+          "conformance": {
+            "hash": "sha256:b8d6609bef629523f1f5bffe05e192488ad323daea58f3c761d13859938a79db",
+            "state": "confirmed",
+            "version": "1.3.0"
+          },
+          "location": "packages/apple/AgenticDeveloperHubSDK/SDK/Sources/ClaudeAccounts/Wire/ClaudeAccountRequestDTOs.swift",
+          "platform": "apple"
+        },
+        {
+          "conformance": {
+            "hash": "sha256:3332857669cca60990d655a68b1232a094dde2eeda7c7648fd895074869fd870",
+            "state": "confirmed",
+            "version": "1.3.0"
+          },
+          "location": "packages/apple/AgenticDeveloperHubSDK/SDK/Sources/ClaudeAccounts/Wire/ClaudeAccountTokenDTOs.swift",
           "platform": "apple"
         }
       ],
@@ -7154,11 +7190,20 @@
       "implementations": [
         {
           "conformance": {
-            "hash": "sha256:5255471453db26afab05dc0965b76d25bb77ce41f94e28efb1b9e5ac141d5d3e",
+            "hash": "sha256:ba4f34b974db7e517499e6f33d5c5a91658358e2444959dff0fcfff1a713524e",
             "state": "confirmed",
-            "version": "1.1.1"
+            "version": "1.1.2"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/Core/Concurrency/",
+          "platform": "apple"
+        },
+        {
+          "conformance": {
+            "hash": "sha256:2176c2909537bacd49cb9dc96d976a9803a2ff76faaac3defa5b5a90466e40fa",
+            "state": "confirmed",
+            "version": "1.1.2"
+          },
+          "location": "packages/apple/AgenticDeveloperHubSDK/SDK/Sources/Concurrency/BlockingWork.swift",
           "platform": "apple"
         }
       ],
@@ -7297,9 +7342,9 @@
       "implementations": [
         {
           "conformance": {
-            "hash": "sha256:2fecdad81116a9a27b2ef456a713db34c659f401489d59fc6d7755705d6dceaf",
+            "hash": "sha256:6a5a54f174f606dfdb0afefc1c7cf8ce9079c75ce45d249e7907427d582d05f4",
             "state": "confirmed",
-            "version": "1.0.1"
+            "version": "1.1.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/ClaudeAccounts/",
           "platform": "apple"
@@ -10114,11 +10159,11 @@
       "implementations": [
         {
           "conformance": {
-            "hash": "sha256:ed7dd0e123ff739f56ed549859184976f7c9ae48abb58da01cc305b885234411",
+            "hash": "sha256:01935c0e5bb2a8dc600e7b57184a45edcbb21e040834b4147d83f20aa4d857b7",
             "state": "confirmed",
-            "version": "1.1.0"
+            "version": "1.1.1"
           },
-          "location": "packages/apple/AgenticDeveloperHubSDK/Core/Process/CommandRunner.swift",
+          "location": "packages/apple/AgenticDeveloperHubSDK/SDK/Sources/Process/CommandRunner.swift",
           "platform": "apple"
         }
       ],
@@ -10464,9 +10509,9 @@
       "implementations": [
         {
           "conformance": {
-            "hash": "sha256:8f4f4b04f74d75f869f2fb2ea7dd0f98dd8135e18cfffc63e00fb054db83babd",
+            "hash": "sha256:25f9656364223dc7b37804d5d75129d5b36124a43deb658689679fe3a20a5eab",
             "state": "confirmed",
-            "version": "1.0.1"
+            "version": "1.1.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/ClaudeAccountsCLI/",
           "platform": "apple"
@@ -11877,7 +11922,7 @@
             "state": "confirmed",
             "version": "1.0.2"
           },
-          "location": "packages/apple/AgenticDeveloperHubSDK/Core/Text/DigestHex.swift",
+          "location": "packages/apple/AgenticDeveloperHubSDK/SDK/Sources/Text/DigestHex.swift",
           "platform": "apple"
         },
         {
@@ -14203,11 +14248,20 @@
       "implementations": [
         {
           "conformance": {
-            "hash": "sha256:13cf50fd0dece351d113f2006cd3f3856280e6b01b4a3c98e6e2e64f09971c23",
+            "hash": "sha256:82af47c2dcdf094fc540638e8b7690553bf06a0eed4990b1d3c1f4e6bd9e3a1d",
             "state": "confirmed",
-            "version": "1.0.1"
+            "version": "1.0.2"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/Core/Sessions/Wire/StatusLineDTOs.swift",
+          "platform": "apple"
+        },
+        {
+          "conformance": {
+            "hash": "sha256:627c6f12f153afe4169c9499542c6a480cfd8e405abb6997b44bf6d1dd8e412b",
+            "state": "confirmed",
+            "version": "1.0.2"
+          },
+          "location": "packages/apple/AgenticDeveloperHubSDK/SDK/Sources/ClaudeAccounts/Wire/AccountQuotaReadingDTO.swift",
           "platform": "apple"
         }
       ],
@@ -15735,29 +15789,38 @@
       "implementations": [
         {
           "conformance": {
-            "hash": "sha256:02de33893db4fa2b64e8cd348e571fce9b5974e0a924f759044dfd581db20999",
+            "hash": "sha256:caefb0b7493d939c9b98db91c8be2b7cbb5cccbba442fb51319cea286313339d",
             "state": "confirmed",
-            "version": "1.1.1"
+            "version": "1.2.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/Core/ClaudeAuth/ClaudeAuthEvaluator.swift",
           "platform": "apple"
         },
         {
           "conformance": {
-            "hash": "sha256:dab227285e84cdb0118bccc61d1e4b58e77e02aa86560f4697c719a035527d22",
+            "hash": "sha256:e0161d51b41d10d6cf35fe656c457ff287c65dda733209b8911fd5940487a569",
             "state": "confirmed",
-            "version": "1.1.1"
+            "version": "1.2.0"
           },
-          "location": "packages/apple/AgenticDeveloperHubSDK/Core/ClaudeAuth/AccountFingerprints.swift",
+          "location": "packages/apple/AgenticDeveloperHubSDK/SDK/Sources/ClaudeAuth/AccountFingerprints.swift",
           "platform": "apple"
         },
         {
           "conformance": {
             "hash": "sha256:5767eb5e88f7b333e2163f967f404c5d5ad2417a7910b853fad5140e643d65a6",
             "state": "confirmed",
-            "version": "1.1.1"
+            "version": "1.2.0"
           },
-          "location": "packages/apple/AgenticDeveloperHubSDK/Core/ClaudeAuth/ClaudeTokenRefresher.swift",
+          "location": "packages/apple/AgenticDeveloperHubSDK/SDK/Sources/ClaudeAuth/ClaudeTokenRefresher.swift",
+          "platform": "apple"
+        },
+        {
+          "conformance": {
+            "hash": "sha256:88eaa724376ee0d3e06f9a21dd8095020dc7916b17937da26ccabb72ad0cb862",
+            "state": "confirmed",
+            "version": "1.2.0"
+          },
+          "location": "packages/apple/AgenticDeveloperHubSDK/Core/ClaudeAuth/AccountFingerprints+Stenographer.swift",
           "platform": "apple"
         }
       ],
@@ -19406,11 +19469,11 @@
       "implementations": [
         {
           "conformance": {
-            "hash": "sha256:b08dedb68a7d2a345d0b99de080f75024b45ca1bf687e065752f6464a795a4aa",
+            "hash": "sha256:5ad14d56f72be8f50274ba69c23075bf41c70c074ad2bbb3b9b03d2427aab4de",
             "state": "confirmed",
-            "version": "1.0.2"
+            "version": "1.0.3"
           },
-          "location": "packages/apple/AgenticDeveloperHubSDK/Core/Process/ProcessExitWatch.swift",
+          "location": "packages/apple/AgenticDeveloperHubSDK/SDK/Sources/Process/ProcessExitWatch.swift",
           "platform": "apple"
         },
         {
@@ -19886,7 +19949,7 @@
             "state": "confirmed",
             "version": "1.0.1"
           },
-          "location": "packages/apple/AgenticDeveloperHubSDK/Core/ClaudeAccounts/ClaudeCredentialKind.swift",
+          "location": "packages/apple/AgenticDeveloperHubSDK/SDK/Sources/ClaudeAccounts/ClaudeCredentialKind.swift",
           "platform": "apple"
         }
       ],
@@ -23323,11 +23386,11 @@
       "implementations": [
         {
           "conformance": {
-            "hash": "sha256:2a605f4f67609c7c54d8fec4cd63895c7d22a9f9284e57325d594b035a995ab5",
+            "hash": "sha256:92921d159e6cbf520969b14b0fcdc49783fb3863abf8ed4a9c254d82f0189a94",
             "state": "confirmed",
-            "version": "1.0.2"
+            "version": "1.0.3"
           },
-          "location": "packages/apple/AgenticDeveloperHubSDK/Core/Process/ProcessEnv.swift",
+          "location": "packages/apple/AgenticDeveloperHubSDK/SDK/Sources/Process/ProcessEnv.swift",
           "platform": "apple"
         },
         {

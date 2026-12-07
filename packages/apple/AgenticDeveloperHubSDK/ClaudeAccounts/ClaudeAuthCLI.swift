@@ -1,4 +1,4 @@
-import AgenticDeveloperHubSDKCore
+import AgenticDeveloperHubSDK
 import Foundation
 
 /// Runs `claude` on the app's behalf.

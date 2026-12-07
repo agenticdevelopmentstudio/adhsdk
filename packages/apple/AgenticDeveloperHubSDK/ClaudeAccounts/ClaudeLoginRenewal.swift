@@ -1,4 +1,4 @@
-import AgenticDeveloperHubSDKCore
+import AgenticDeveloperHubSDK
 import Foundation
 
 /// How an attempt to renew a saved login ended — and, for every failure, what

@@ -391,11 +391,10 @@
         "packages/apple/AgenticDeveloperHubSDK/ClaudeAccounts/"
       ],
       "depends_on": [
-        "apple-core",
         "apple-adt"
       ],
       "shared": true,
-      "holds": "AgenticDeveloperHubSDKClaudeAccounts. Daemon-safe saved Claude accounts engine: keychain access, saved accounts, switch, forget, refresh, token hand-out, and the cross-process credential lock. No AppKit, SwiftUI or Combine."
+      "holds": "AgenticDeveloperHubSDKClaudeAccounts. Daemon-safe saved Claude accounts engine: keychain access, saved accounts, switch, forget, refresh, token hand-out, and the cross-process credential lock. No AppKit, SwiftUI or Combine, and no Core: what it needs from below is in apple-adt."
     },
     {
       "name": "apple-claudeaccountscli",
@@ -404,11 +403,10 @@
       ],
       "depends_on": [
         "apple-claudeaccounts",
-        "apple-core",
         "apple-adt"
       ],
       "shared": true,
-      "holds": "AgenticDeveloperHubSDKClaudeAccountsCLI. The `claude` account command library (program name, transport and terminal from the caller) and the in-process transport. No DaemonKit, no Stenographer type."
+      "holds": "AgenticDeveloperHubSDKClaudeAccountsCLI. The `claude` account command library (program name, transport and terminal from the caller) and the in-process transport. No DaemonKit, no Stenographer type, no Core."
     },
     {
       "name": "apple-systemmonitor",

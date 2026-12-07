@@ -1,5 +1,5 @@
+import AgenticDeveloperHubSDK
 import AgenticDeveloperHubSDKClaudeAccounts
-import AgenticDeveloperHubSDKCore
 import Darwin
 import Foundation
 
@@ -73,7 +73,8 @@ public struct ProcessTerminal: ClaudeTerminal {
     public var machineLogin: String { ClaudeLoginIdentity.current().email }
 
     public func accountName(forToken token: String) -> String {
-        AccountFingerprints.accountName(forToken: token)
+        guard let path = program.accountFingerprintsPath else { return "" }
+        return AccountFingerprints.accountName(forToken: token, atPath: path)
     }
 
     public func readLine(prompt: String) -> String? {

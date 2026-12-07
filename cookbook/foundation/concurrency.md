@@ -2,11 +2,11 @@
 id: 4e06a00e-653a-4d29-81d8-ac6dccfedb6a
 title: "Concurrency"
 type: ingredient
-version: 1.1.1
+version: 1.1.2
 status: review
 language: en
 created: 2026-09-24
-modified: 2026-11-14
+modified: 2026-12-07
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -174,7 +174,7 @@ Not applicable: none of the three utilities calls any logging API. The debouncer
 
 ## Platform Notes
 
-- **SwiftUI**: The sources are `packages/apple/AgenticDeveloperHubSDK/Core/Concurrency/BlockingWork.swift`, `KeyedDebouncer.swift`, and `PendingTeardowns.swift`, part of the `AgenticDeveloperHubSDKCore` framework target, which `project.yml` declares as `platform: macOS` only (no iOS target exists for it today). Nothing in any of the three files is SwiftUI-specific — each imports only `Foundation` — so a SwiftUI or AppKit host consumes them identically; `KeyedDebouncer` and `PendingTeardowns` are consumed today from `@MainActor`-isolated AppKit controllers (`NotesManager`, `ProjectWindowManager`) rather than SwiftUI views.
+- **SwiftUI**: The sources are `packages/apple/AgenticDeveloperHubSDK/SDK/Sources/Concurrency/BlockingWork.swift`, in the foundation framework `AgenticDeveloperHubSDK` (built for every Apple platform), and `Core/Concurrency/KeyedDebouncer.swift` and `PendingTeardowns.swift`, part of the `AgenticDeveloperHubSDKCore` framework target, which `project.yml` declares as `platform: macOS` only (no iOS target exists for it today). Nothing in any of the three files is SwiftUI-specific — each imports only `Foundation` — so a SwiftUI or AppKit host consumes them identically; `KeyedDebouncer` and `PendingTeardowns` are consumed today from `@MainActor`-isolated AppKit controllers (`NotesManager`, `ProjectWindowManager`) rather than SwiftUI views.
 - **Compose**: There is no direct Kotlin equivalent to `BlockingWork` because Kotlin coroutines' default dispatchers already separate blocking work by convention — port a blocking call with `withContext(Dispatchers.IO) { ... }` rather than a bespoke type, since `Dispatchers.IO`'s elastic thread pool is the same "pool that is allowed to block" role GCD's global queue plays here. Port `KeyedDebouncer<Key>` as a class holding a `MutableStateFlow`-free `Map<Key, Entry>` guarded by confinement to a single-threaded `CoroutineDispatcher` (the direct analogue of `@MainActor`), with each `Entry` holding a `Job?` for its timer and a `Job?` for its run, `launch { delay(debounceMs) }` in place of `Task { try await Task.sleep(for:) }`, and the same generation-bump/backoff bookkeeping. Port `PendingTeardowns` as a class tracking a `MutableMap<Int, Job>` on that same confined dispatcher, with `drain()` looping `while (tasks.isNotEmpty()) { ...; job.joinAll() }`.
 - **React/Web**: There is no blocking-thread problem to solve in JavaScript's single-threaded event loop, so `BlockingWork` has no web port at all — any port of the sibling two types should simply run their work on the one thread the platform provides. Port `KeyedDebouncer<Key>` as a `Map<Key, { timer: ReturnType<typeof setTimeout> | null, running: Promise<void> | null, generation: number, failures: number }>`, using `setTimeout`/`clearTimeout` in place of the `Task`-based timer and `setTimeout` with `2 ** shift` multiplication (capped) for the retry backoff. Port `PendingTeardowns` as a `Map<number, Promise<void>>` plus a `drain()` that loops `while (tasks.size > 0) { const inFlight = [...tasks.values()]; tasks.clear(); await Promise.all(inFlight); }`, mirroring the source's re-snapshot-then-await loop exactly.
 - **AppKit / UIKit**: Identical to the SwiftUI note — all three files are UI-framework-agnostic; only the application embedding `AgenticDeveloperHubSDKCore` differs, never this contract. `PendingTeardowns`' own doc comment cites a UIKit-adjacent motivating case directly analogous to AppKit's `ProjectWindowManager`: a window-close notification handler that must not block the UI on an async teardown.
@@ -184,7 +184,8 @@ Not applicable: none of the three utilities calls any logging API. The debouncer
 
 | Platform | Location | Conformance |
 |----------|----------|-------------|
-| apple | `packages/apple/AgenticDeveloperHubSDK/Core/Concurrency/` | confirmed (1.1.1) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/Core/Concurrency/` | confirmed (1.1.2) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/SDK/Sources/Concurrency/BlockingWork.swift` | confirmed (1.1.2) |
 
 ## Design Decisions
 
@@ -230,3 +231,4 @@ Notes: `separation-of-concerns` passes because each of the three types addresses
 | 1.0.2 | 2026-09-25 | Mike Fullerton | Moved into the library cookbook; added Reference Implementations. |
 | 1.1.0 | 2026-09-27 | Mike Fullerton | Platform-neutral description; platform specifics in Platform Notes; moved to foundation/. |
 | 1.1.1 | 2026-11-14 | Mike Fullerton | Conformance tests added (BlockingWorkTests.swift, KeyedDebouncerTests.swift, PendingTeardownsTests.swift extended and vector-named, 24 of 25 vectors); unit-test-coverage now partial. |
+| 1.1.2 | 2026-12-07 | Mike Fullerton | BlockingWork moves to the foundation framework |

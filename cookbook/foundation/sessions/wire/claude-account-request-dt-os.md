@@ -2,11 +2,11 @@
 id: 3f1efb26-3dfb-4e6c-bbbc-32609151ce78
 title: "Claude Account Request DTOs"
 type: ingredient
-version: 1.2.0
+version: 1.3.0
 status: review
 language: en
 created: 2026-11-21
-modified: 2026-12-06
+modified: 2026-12-07
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -63,6 +63,11 @@ The source's doc comment states the split the request envelope serves: the daemo
 The credential kind fields carry the raw value of Claude Credential Kind ([adhsdk.ingredient.foundation.claude-accounts.claude-credential-kind](cookbook:d457c4d4-005c-4fcb-a3a6-3e1680bcb561)), and `itemKey` carries that recipe's `"<kind>:<account>"` key spelling. Rotated and renewed logins carry a Claude OAuth Credential ([adhsdk.ingredient.foundation.claude-accounts.claude-o-auth-credential](cookbook:2b552bde-d0bd-425a-9e79-fc624b52f516)). Quota readings are `AccountQuotaReadingDTO` from Status Line DTOs ([adhsdk.ingredient.foundation.sessions.wire.status-line-dt-os](cookbook:94bac7a5-3fc6-463d-86d1-7c59350cd7cb)). The bundle identifier comes from Stenographer Instance ([adhsdk.ingredient.foundation.stenographer.stenographer-instance](cookbook:fe798f91-076e-41fc-9713-907b744c5539)).
 
 ## Behavioral Requirements
+
+**Where the types live**
+
+- **wire-namespace**: `ClaudeAccountOperation`, `ClaudeAccountRequestDTO`, `ClaudeSavedAccountSummaryDTO`, `ClaudeAccountResponseDTO`, `ClaudeTokenState`, `ClaudeAccountTokenStatusDTO` and `ClaudeAccountsDTO` MUST be declared in the case-less `ClaudeAccountsWire` namespace in the foundation framework, and Core's `Sessions` MUST alias each under the same name, so `Sessions.ClaudeAccountRequestDTO` and `ClaudeAccountsWire.ClaudeAccountRequestDTO` are one type; where a type is declared MUST NOT change any JSON key or encoded shape.
+- **relay-stays-in-core**: `ClaudeAccountRelay`, `ClaudeRotatedCredentialDTO`, `ClaudeCredentialEvaluationDTO` and `ClaudeLoginRenewalDTO` MUST stay in Core's `Sessions`.
 
 **Operation enum**
 
@@ -323,7 +328,7 @@ Not applicable: the types call no logging API.
 
 ## Platform Notes
 
-- **SwiftUI**: The sources are `packages/apple/AgenticDeveloperHubSDK/Core/Sessions/Wire/ClaudeAccountRequestDTOs.swift` and `ClaudeAccountTokenDTOs.swift` beside it, extensions of the case-less `Sessions` namespace that import only `Foundation`. Every type relies on synthesized `Codable`; JSON keys are the property names, and synthesized encoding omits `nil` optionals through `encodeIfPresent`. `ClaudeOAuthCredential` comes from `Core/ClaudeAccounts/ClaudeOAuthCredential.swift` (its expiries are Unix milliseconds, unlike the epoch seconds here), `AccountQuotaReadingDTO` and `ClaudeCredentialDTO` from `StatusLineDTOs.swift` in the same folder, and `StenographerInstance.baseLabel` from `Core/Stenographer/StenographerInstance.swift`. Nothing here is SwiftUI-specific; a SwiftUI view reads `ClaudeTokenState.title` for its label.
+- **SwiftUI**: The account types are declared in the foundation framework under `packages/apple/AgenticDeveloperHubSDK/SDK/Sources/ClaudeAccounts/Wire/` (`ClaudeAccountsWire.swift`, `ClaudeAccountRequestDTOs.swift` and `ClaudeAccountTokenDTOs.swift`), extensions of the case-less `ClaudeAccountsWire` namespace that import only `Foundation`; `Core/Sessions/Wire/ClaudeAccountRequestDTOs.swift` and `ClaudeAccountTokenDTOs.swift` alias each under `Sessions` and declare the Core-only rest. Every type relies on synthesized `Codable`; JSON keys are the property names, and synthesized encoding omits `nil` optionals through `encodeIfPresent`. `ClaudeOAuthCredential` comes from `SDK/Sources/ClaudeAccounts/ClaudeOAuthCredential.swift` (its expiries are Unix milliseconds, unlike the epoch seconds here), `AccountQuotaReadingDTO` from `Wire/AccountQuotaReadingDTO.swift` beside the account types, `ClaudeCredentialDTO` from Core's `StatusLineDTOs.swift`, and `StenographerInstance.baseLabel` from `Core/Stenographer/StenographerInstance.swift`. Nothing here is SwiftUI-specific; a SwiftUI view reads `ClaudeTokenState.title` for its label.
 - **Compose**: Use Kotlin `@Serializable` data classes with nullable fields defaulting to `null` and `explicitNulls = false` in the `Json` configuration to match the omit-nil encoding. Model the operation as an enum class with `@SerialName("switch")`, `@SerialName("save_token")` and `@SerialName("save_login")`, and the token state with `@SerialName("rate_limited")`; keep `state` fields as `String` with a `tokenState` getter that maps unknown values to `UNKNOWN` (status) or `INCONCLUSIVE` (renewal). Keep `ignoreUnknownKeys = true` and give `rotated` a default of `emptyList()` while still encoding it (`encodeDefaults = true` for that class).
 - **React/Web**: TypeScript interfaces with optional properties (`account?: string`) and string-literal unions for the operation (`'usage' | 'token' | 'saved' | 'switch' | 'save_token' | 'save_login' | 'forget' | 'refresh'`) and the token state; validate the operation on parse, since a plain `JSON.parse` does not reject an unknown string the way Swift's decoder does, and type `state` as `string` with a separate narrowing function. `countingFrom(now: Date)` returns a new object with `secondsRemaining = expiresAt - now.getTime() / 1000`. Export `noCustodianReason` as a single shared constant so both ends compare the identical string.
 - **AppKit / UIKit**: Identical to the SwiftUI note: the files are UI-framework-agnostic, and the relay is carried over XPC in the Apple implementation (the response doc comment cites the `XPCReply` reason-string convention).
@@ -337,8 +342,11 @@ a compiled doc or skill shows those rows as a derived section here. -->
 
 | Platform | Location | Conformance |
 |----------|----------|-------------|
-| apple | `packages/apple/AgenticDeveloperHubSDK/Core/Sessions/Wire/ClaudeAccountRequestDTOs.swift` | confirmed (1.2.0) |
-| apple | `packages/apple/AgenticDeveloperHubSDK/Core/Sessions/Wire/ClaudeAccountTokenDTOs.swift` | confirmed (1.2.0) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/Core/Sessions/Wire/ClaudeAccountRequestDTOs.swift` | confirmed (1.3.0) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/Core/Sessions/Wire/ClaudeAccountTokenDTOs.swift` | confirmed (1.3.0) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/SDK/Sources/ClaudeAccounts/Wire/ClaudeAccountsWire.swift` | confirmed (1.3.0) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/SDK/Sources/ClaudeAccounts/Wire/ClaudeAccountRequestDTOs.swift` | confirmed (1.3.0) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/SDK/Sources/ClaudeAccounts/Wire/ClaudeAccountTokenDTOs.swift` | confirmed (1.3.0) |
 
 ## Design Decisions
 
@@ -402,5 +410,6 @@ a compiled doc or skill shows those rows as a derived section here. -->
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.3.0 | 2026-12-07 | Mike Fullerton | The account wire types are declared in the foundation framework's ClaudeAccountsWire; Sessions aliases them |
 | 1.2.0 | 2026-12-06 | Mike Fullerton | ClaudeAccountRelay also holds namedInstanceRefusal(instance:), the named-instance refusal sentence |
 | 1.1.0 | 2026-11-21 | Mike Fullerton | Cover ClaudeAccountTokenDTOs.swift: token states, secret-free status with counting(from:), rotated credentials, evaluation, login renewal and the accounts document |

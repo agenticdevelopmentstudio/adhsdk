@@ -1,5 +1,5 @@
+import AgenticDeveloperHubSDK
 import AgenticDeveloperHubSDKClaudeAccounts
-import AgenticDeveloperHubSDKCore
 import Foundation
 
 /// Answers every account request from the engine in this process: no daemon,
@@ -38,16 +38,16 @@ public struct ClaudeInProcessTransport: ClaudeAccountsTransport {
     /// A request still in its wire form, decoded with `decoder` first.
     public func send(
         encoded body: Data, using decoder: JSONDecoder
-    ) async -> Result<Sessions.ClaudeAccountResponseDTO, ClaudeAccountsTransportError> {
-        guard let request = try? decoder.decode(Sessions.ClaudeAccountRequestDTO.self, from: body) else {
+    ) async -> Result<ClaudeAccountsWire.ClaudeAccountResponseDTO, ClaudeAccountsTransportError> {
+        guard let request = try? decoder.decode(ClaudeAccountsWire.ClaudeAccountRequestDTO.self, from: body) else {
             return .failure(.refused("The request didn't decode — is the caller older or newer than this library?"))
         }
         return await send(request)
     }
 
     public func send(
-        _ request: Sessions.ClaudeAccountRequestDTO
-    ) async -> Result<Sessions.ClaudeAccountResponseDTO, ClaudeAccountsTransportError> {
+        _ request: ClaudeAccountsWire.ClaudeAccountRequestDTO
+    ) async -> Result<ClaudeAccountsWire.ClaudeAccountResponseDTO, ClaudeAccountsTransportError> {
         do {
             switch request.operation {
             case .saved: return .success(.init(saved: try await engine.listing().accounts.map(Self.summary)))
@@ -67,8 +67,8 @@ public struct ClaudeInProcessTransport: ClaudeAccountsTransport {
     // MARK: - Operations
 
     private func switchLogin(
-        _ request: Sessions.ClaudeAccountRequestDTO
-    ) async throws -> Result<Sessions.ClaudeAccountResponseDTO, ClaudeAccountsTransportError> {
+        _ request: ClaudeAccountsWire.ClaudeAccountRequestDTO
+    ) async throws -> Result<ClaudeAccountsWire.ClaudeAccountResponseDTO, ClaudeAccountsTransportError> {
         guard let name = request.account else { return .failure(.refused("No account named.")) }
         // Already current is the same success: the account asked for is the login.
         try await engine.switchTo(account: name, renew: renew)
@@ -76,8 +76,8 @@ public struct ClaudeInProcessTransport: ClaudeAccountsTransport {
     }
 
     private func saveToken(
-        _ request: Sessions.ClaudeAccountRequestDTO
-    ) async throws -> Result<Sessions.ClaudeAccountResponseDTO, ClaudeAccountsTransportError> {
+        _ request: ClaudeAccountsWire.ClaudeAccountRequestDTO
+    ) async throws -> Result<ClaudeAccountsWire.ClaudeAccountResponseDTO, ClaudeAccountsTransportError> {
         guard let name = request.account, let token = request.token, !token.isEmpty else {
             return .failure(.refused("Saving a token needs an account name and a token."))
         }
@@ -85,15 +85,16 @@ public struct ClaudeInProcessTransport: ClaudeAccountsTransport {
         return .success(.init(message: "Saved a setup token for \(name)."))
     }
 
-    private func saveLogin() async throws -> Result<Sessions.ClaudeAccountResponseDTO, ClaudeAccountsTransportError> {
+    private func saveLogin() async throws
+        -> Result<ClaudeAccountsWire.ClaudeAccountResponseDTO, ClaudeAccountsTransportError> {
         try await engine.saveLogin()
         let email = engine.liveLogin.identity().email
         return .success(.init(message: "Saved the machine-wide login\(email.isEmpty ? "" : " (\(email))")."))
     }
 
     private func forget(
-        _ request: Sessions.ClaudeAccountRequestDTO
-    ) async throws -> Result<Sessions.ClaudeAccountResponseDTO, ClaudeAccountsTransportError> {
+        _ request: ClaudeAccountsWire.ClaudeAccountRequestDTO
+    ) async throws -> Result<ClaudeAccountsWire.ClaudeAccountResponseDTO, ClaudeAccountsTransportError> {
         guard let name = request.account else { return .failure(.refused("No account named.")) }
         // One per item key: the same item in both keychain locations is one
         // account, and forgetting it deletes both copies.
@@ -116,8 +117,8 @@ public struct ClaudeInProcessTransport: ClaudeAccountsTransport {
     }
 
     private func token(
-        _ request: Sessions.ClaudeAccountRequestDTO
-    ) async -> Result<Sessions.ClaudeAccountResponseDTO, ClaudeAccountsTransportError> {
+        _ request: ClaudeAccountsWire.ClaudeAccountRequestDTO
+    ) async -> Result<ClaudeAccountsWire.ClaudeAccountResponseDTO, ClaudeAccountsTransportError> {
         guard let itemKey = request.itemKey else { return .failure(.refused("No saved credential named.")) }
         let floor = request.minimumLifetime ?? 0
         switch await engine.token(itemKey: itemKey, minimumLifetime: floor) {
@@ -139,19 +140,19 @@ public struct ClaudeInProcessTransport: ClaudeAccountsTransport {
         }
     }
 
-    private func usage() async throws -> Sessions.ClaudeAccountResponseDTO {
+    private func usage() async throws -> ClaudeAccountsWire.ClaudeAccountResponseDTO {
         let now = engine.now().timeIntervalSince1970
         let tokens = try await engine.listing().accounts.map { record in
             Self.tokenStatus(record, now: now)
         }
         return .init(
-            accounts: Sessions.ClaudeAccountsDTO(tokens: tokens, quotas: [], measuredAt: nil),
+            accounts: ClaudeAccountsWire.ClaudeAccountsDTO(tokens: tokens, quotas: [], measuredAt: nil),
             custodianConnected: true, callerTrust: Self.callerTrust)
     }
 
     private func refresh(
-        _ request: Sessions.ClaudeAccountRequestDTO
-    ) async throws -> Result<Sessions.ClaudeAccountResponseDTO, ClaudeAccountsTransportError> {
+        _ request: ClaudeAccountsWire.ClaudeAccountRequestDTO
+    ) async throws -> Result<ClaudeAccountsWire.ClaudeAccountResponseDTO, ClaudeAccountsTransportError> {
         guard let itemKey = request.itemKey else { return .failure(.refused("No saved credential named.")) }
         let result = try await engine.refreshReporting(
             itemKey: itemKey, ensuringLifetime: request.minimumLifetime ?? 0)
@@ -189,8 +190,8 @@ public struct ClaudeInProcessTransport: ClaudeAccountsTransport {
     }
 
     /// One saved record as the custodian lists it, field for field.
-    static func summary(_ record: ClaudeAccountRecord) -> Sessions.ClaudeSavedAccountSummaryDTO {
-        Sessions.ClaudeSavedAccountSummaryDTO(
+    static func summary(_ record: ClaudeAccountRecord) -> ClaudeAccountsWire.ClaudeSavedAccountSummaryDTO {
+        ClaudeAccountsWire.ClaudeSavedAccountSummaryDTO(
             name: record.name, credentialKind: record.kind.rawValue, itemKey: record.itemKey,
             addedAt: record.addedAt, expiresAt: record.expiresAt,
             refreshExpiresAt: record.refreshExpiresAt, isCurrentLogin: record.isCurrentLogin,
@@ -200,7 +201,9 @@ public struct ClaudeInProcessTransport: ClaudeAccountsTransport {
     /// A saved record's token state, judged from the record alone: a setup
     /// token or an unknown expiry is `unknown`, a past expiry `expired`, the
     /// rest `usable` with the seconds they have left.
-    static func tokenStatus(_ record: ClaudeAccountRecord, now: Double) -> Sessions.ClaudeAccountTokenStatusDTO {
+    static func tokenStatus(
+        _ record: ClaudeAccountRecord, now: Double
+    ) -> ClaudeAccountsWire.ClaudeAccountTokenStatusDTO {
         let base = (account: record.name, kind: record.kind.rawValue, itemKey: record.itemKey)
         guard record.kind == .oauth, let expiry = record.expiresAt else {
             return .init(account: base.account, credentialKind: base.kind, itemKey: base.itemKey, state: .unknown,

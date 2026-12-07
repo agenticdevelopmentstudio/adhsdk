@@ -1,5 +1,5 @@
+import AgenticDeveloperHubSDK
 import AgenticDeveloperHubSDKClaudeAccounts
-import AgenticDeveloperHubSDKCore
 import Foundation
 
 /// One saved credential the account command can address: an account name and which
@@ -63,13 +63,13 @@ public enum ClaudeAccountsPresentation {
         return .success(preferred ?? candidates[0])
     }
 
-    public static func refs(from accounts: Sessions.ClaudeAccountsDTO) -> [ClaudeCredentialRef] {
+    public static func refs(from accounts: ClaudeAccountsWire.ClaudeAccountsDTO) -> [ClaudeCredentialRef] {
         accounts.tokens.map {
             ClaudeCredentialRef(account: $0.account, credentialKind: $0.credentialKind, itemKey: $0.itemKey)
         }
     }
 
-    public static func refs(from saved: [Sessions.ClaudeSavedAccountSummaryDTO]) -> [ClaudeCredentialRef] {
+    public static func refs(from saved: [ClaudeAccountsWire.ClaudeSavedAccountSummaryDTO]) -> [ClaudeCredentialRef] {
         saved.map { ClaudeCredentialRef(account: $0.name, credentialKind: $0.credentialKind, itemKey: $0.itemKey) }
     }
 
@@ -78,7 +78,7 @@ public enum ClaudeAccountsPresentation {
     /// The usage table: one row per saved credential, its quota beside its
     /// token state. 👈 marks this terminal's account, 🔑 the machine-wide login.
     static func usageTable(
-        _ accounts: Sessions.ClaudeAccountsDTO, terminalAccount: String, machineLogin: String, now: Date,
+        _ accounts: ClaudeAccountsWire.ClaudeAccountsDTO, terminalAccount: String, machineLogin: String, now: Date,
         program: ClaudeCommandProgram
     ) -> String {
         guard !accounts.tokens.isEmpty else {
@@ -113,7 +113,8 @@ public enum ClaudeAccountsPresentation {
     // MARK: - list
 
     static func savedTable(
-        _ saved: [Sessions.ClaudeSavedAccountSummaryDTO], terminalAccount: String, machineLogin: String, now: Date
+        _ saved: [ClaudeAccountsWire.ClaudeSavedAccountSummaryDTO], terminalAccount: String, machineLogin: String,
+        now: Date
     ) -> String {
         guard !saved.isEmpty else { return "No saved accounts.\n" }
         var lines = ["   " + padRight("ACCOUNT", 34) + padRight("KIND", 11) + padRight("KEYCHAIN", 10) + "SAVED"]
@@ -147,7 +148,7 @@ public enum ClaudeAccountsPresentation {
         return left > 0 ? "\(used) ↻\(compact(left))" : used
     }
 
-    static func tokenState(_ status: Sessions.ClaudeAccountTokenStatusDTO) -> String {
+    static func tokenState(_ status: ClaudeAccountsWire.ClaudeAccountTokenStatusDTO) -> String {
         switch status.tokenState {
         case .usable, .refreshed:
             guard let left = status.secondsRemaining else { return "ok" }

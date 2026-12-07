@@ -2,11 +2,11 @@
 id: d457c4d4-005c-4fcb-a3a6-3e1680bcb561
 title: "Claude Credential Kind"
 type: ingredient
-version: 1.0.1
+version: 1.0.2
 status: review
 language: en
 created: 2026-10-04
-modified: 2026-11-14
+modified: 2026-12-07
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -116,7 +116,7 @@ Not applicable: The kind type calls no logging API.
 
 ## Platform Notes
 
-- **SwiftUI**: The source file imports only `Foundation`; nothing in it is SwiftUI-specific, so a SwiftUI host uses the type unchanged from any view model or store. The type is a `String`-backed enumeration conforming to `Codable`, `Sendable` and `CaseIterable`.
+- **SwiftUI**: The source file, `packages/apple/AgenticDeveloperHubSDK/SDK/Sources/ClaudeAccounts/ClaudeCredentialKind.swift` in the foundation framework (which Core re-exports), imports only `Foundation`; nothing in it is SwiftUI-specific, so a SwiftUI host uses the type unchanged from any view model or store. The type is a `String`-backed enumeration conforming to `Codable`, `Sendable` and `CaseIterable`.
 - **Compose**: Model it as an enum class with a `value` string (`oauth`, `long-lived`), a `title`, and companion `key(account, kindValue)` and `parse(itemKey)` functions; serialize by `value`.
 - **React/Web**: A string-literal union `'oauth' | 'long-lived'` with a title map and pure `credentialKey` / `parseCredentialKey` functions; split the key at the first colon only.
 - **AppKit / UIKit**: Identical to the SwiftUI note: the file is UI-framework-agnostic, and only the embedding application differs, never this contract.
@@ -126,7 +126,7 @@ Not applicable: The kind type calls no logging API.
 
 | Platform | Location | Conformance |
 |----------|----------|-------------|
-| apple | `packages/apple/AgenticDeveloperHubSDK/Core/ClaudeAccounts/ClaudeCredentialKind.swift` | confirmed (1.0.1) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/SDK/Sources/ClaudeAccounts/ClaudeCredentialKind.swift` | confirmed (1.0.1) |
 
 ## Design Decisions
 
@@ -150,5 +150,6 @@ Not applicable: The kind type calls no logging API.
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.0.2 | 2026-12-07 | Mike Fullerton | ClaudeCredentialKind moves to the foundation framework |
 | 1.0.1 | 2026-11-14 | Mike Fullerton | Conformance tests added (ClaudeCredentialKindConformanceTests.swift, 9 of 9 vectors); unit-test-coverage now passed. |
 | 1.0.0 | 2026-10-04 | Mike Fullerton | Initial creation |

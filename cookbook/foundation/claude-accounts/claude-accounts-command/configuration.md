@@ -1,7 +1,7 @@
 
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
-| `program` | `ClaudeCommandProgram` | none (caller builds it) | Program name, shell function, command words, shell-init and cleared variables, and the app name or nil. |
+| `program` | `ClaudeCommandProgram` | none (caller builds it) | Program name, shell function, command words, shell-init and cleared variables, the app name or nil, and the fingerprints file path or nil. |
 | `transport` | `any ClaudeAccountsTransport` | none | Where requests go: a daemon connection (Stenographer) or `ClaudeInProcessTransport(engine:)`. |
 | `terminal` | `any ClaudeTerminal` | none | The terminal the run reads from and execs from; a scripted fake in tests. |
 | `stdout`, `stderr` | `ClaudeOutput` | none | The sinks for output. |

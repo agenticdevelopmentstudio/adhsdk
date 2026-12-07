@@ -44,6 +44,15 @@ final class ClaudeCommandLibraryRulesTests: XCTestCase {
         }
     }
 
+    func testLibraryDependsOnNoCore() throws {
+        let dependencies = dependencyLines(in: try targetBlock(named: "AgenticDeveloperHubSDKClaudeAccountsCLI"))
+        XCTAssertFalse(dependencies.contains { $0.contains("AgenticDeveloperHubSDKCore") }, "\(dependencies)")
+        for file in try librarySources() {
+            let text = try String(contentsOf: file, encoding: .utf8)
+            XCTAssertFalse(text.contains("import AgenticDeveloperHubSDKCore"), "\(file.lastPathComponent) imports Core")
+        }
+    }
+
     func testNoStenoLiteralInLibrarySource() throws {
         for file in try librarySources() {
             let text = try String(contentsOf: file, encoding: .utf8)

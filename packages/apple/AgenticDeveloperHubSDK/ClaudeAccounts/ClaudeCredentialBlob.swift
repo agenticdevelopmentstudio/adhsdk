@@ -1,4 +1,4 @@
-import AgenticDeveloperHubSDKCore
+import AgenticDeveloperHubSDK
 import Foundation
 
 /// The whole `Claude Code-credentials` blob, read and written **field-preserving**.

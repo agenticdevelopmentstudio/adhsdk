@@ -1,6 +1,6 @@
 
-**Decision**: The engine is a new target below the macOS target, depending only on Core.
-**Rationale**: A process with no UI (`stenographerd`, `steno`, `claude-accounts`) must link the logic without AppKit. The lowest tier that can hold it is a new abstractr tier, and the macOS target re-exports it so current callers compile unchanged.
+**Decision**: The engine is a new target below the macOS target, depending only on the foundation framework (`AgenticDeveloperHubSDK`), not on Core.
+**Rationale**: A process with no UI (`stenographerd`, `steno`, `claude-accounts`) must link the logic without AppKit. The lowest tier that can hold it is a new abstractr tier, and the macOS target re-exports it so current callers compile unchanged. It stays off Core so a host links it without Core's Stenographer identity: what it needs from below (`ClaudeOAuthCredential`, `ClaudeCredentialKind`, `ClaudeTokenRefresher`, `CommandRunner`, `BlockingWork` and the account wire types in `ClaudeAccountsWire`) lives in the foundation framework, which Core re-exports.
 **Approved**: pending
 
 **Decision**: Renewal stays the host's; the engine is handed a closure, and with nil it renews itself.

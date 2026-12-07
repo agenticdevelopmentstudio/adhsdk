@@ -1,5 +1,5 @@
+import AgenticDeveloperHubSDK
 import AgenticDeveloperHubSDKClaudeAccounts
-import AgenticDeveloperHubSDKCore
 import Foundation
 
 /// The account command — saved Claude accounts from the terminal: quota,
@@ -92,7 +92,7 @@ public struct ClaudeCommandRun: Sendable {
         case "clear": return clear()
         case "token": return await token(rest)
         case "save": return await save(rest)
-        case "save-login": return await write(Sessions.ClaudeAccountRequestDTO(operation: .saveLogin))
+        case "save-login": return await write(ClaudeAccountsWire.ClaudeAccountRequestDTO(operation: .saveLogin))
         case "switch": return await switchLogin(rest)
         case "forget": return await forget(rest)
         case "doctor": return await doctor()
@@ -131,7 +131,7 @@ public struct ClaudeCommandRun: Sendable {
                 case .success(let hit): ref = hit
                 case .failure(let failure): return fail(failure)
                 }
-                shown = Sessions.ClaudeAccountsDTO(
+                shown = ClaudeAccountsWire.ClaudeAccountsDTO(
                     tokens: accounts.tokens.filter { $0.account == ref.account },
                     quotas: accounts.quotas.filter { $0.account == ref.account },
                     measuredAt: accounts.measuredAt)
@@ -270,7 +270,8 @@ public struct ClaudeCommandRun: Sendable {
             stderr.write("No token given.\n")
             return 1
         }
-        return await write(Sessions.ClaudeAccountRequestDTO(operation: .saveToken, account: name, token: token))
+        return await write(
+            ClaudeAccountsWire.ClaudeAccountRequestDTO(operation: .saveToken, account: name, token: token))
     }
 
     private func switchLogin(_ args: [String]) async -> Int32 {
@@ -282,7 +283,8 @@ public struct ClaudeCommandRun: Sendable {
             .filter { $0.credentialKind == ClaudeCredentialKind.oauth.rawValue }
         switch ClaudeAccountsPresentation.resolve(name, among: logins, kind: .oauth) {
         case .success(let ref):
-            return await write(Sessions.ClaudeAccountRequestDTO(operation: .switchLogin, account: ref.account))
+            return await write(
+                ClaudeAccountsWire.ClaudeAccountRequestDTO(operation: .switchLogin, account: ref.account))
         case .failure(let failure): return fail(failure)
         }
     }
@@ -304,14 +306,14 @@ public struct ClaudeCommandRun: Sendable {
             }
             // The app refuses an ambiguous forget; the kind is passed only when
             // the user named one, so "which one?" is its question, not a guess.
-            return await write(Sessions.ClaudeAccountRequestDTO(
+            return await write(ClaudeAccountsWire.ClaudeAccountRequestDTO(
                 operation: .forget, account: ref.account, credentialKind: filter.kind?.rawValue))
         case .failure(let failure):
             return fail(failure)
         }
     }
 
-    private func write(_ request: Sessions.ClaudeAccountRequestDTO) async -> Int32 {
+    private func write(_ request: ClaudeAccountsWire.ClaudeAccountRequestDTO) async -> Int32 {
         switch await transport.send(request) {
         case .success(let response):
             stdout.write((response.message ?? "Done.") + "\n")
@@ -329,7 +331,7 @@ public struct ClaudeCommandRun: Sendable {
             stdout.write("\(passed ? "✓" : "✗") \(text)\n")
             if !passed { healthy = false }
         }
-        switch await transport.send(Sessions.ClaudeAccountRequestDTO(operation: .usage)) {
+        switch await transport.send(ClaudeAccountsWire.ClaudeAccountRequestDTO(operation: .usage)) {
         case .success(let response):
             let count = response.accounts?.tokens.count ?? 0
             let credentials = "\(count) saved credential\(count == 1 ? "" : "s")"
@@ -367,8 +369,8 @@ public struct ClaudeCommandRun: Sendable {
 
     // MARK: - Fetching
 
-    private func fetchAccounts(remeasure: Bool) async -> Sessions.ClaudeAccountsDTO? {
-        switch await transport.send(Sessions.ClaudeAccountRequestDTO(operation: .usage,
+    private func fetchAccounts(remeasure: Bool) async -> ClaudeAccountsWire.ClaudeAccountsDTO? {
+        switch await transport.send(ClaudeAccountsWire.ClaudeAccountRequestDTO(operation: .usage,
             remeasure: remeasure ? true : nil)) {
         case .success(let response):
             guard let accounts = response.accounts else {
@@ -382,8 +384,8 @@ public struct ClaudeCommandRun: Sendable {
         }
     }
 
-    private func fetchSaved() async -> [Sessions.ClaudeSavedAccountSummaryDTO]? {
-        switch await transport.send(Sessions.ClaudeAccountRequestDTO(operation: .saved)) {
+    private func fetchSaved() async -> [ClaudeAccountsWire.ClaudeSavedAccountSummaryDTO]? {
+        switch await transport.send(ClaudeAccountsWire.ClaudeAccountRequestDTO(operation: .saved)) {
         case .success(let response): return response.saved ?? []
         case .failure(let failure):
             _ = fail(failure)
@@ -392,7 +394,7 @@ public struct ClaudeCommandRun: Sendable {
     }
 
     private func fetchToken(_ ref: ClaudeCredentialRef) async -> String? {
-        let request = Sessions.ClaudeAccountRequestDTO(
+        let request = ClaudeAccountsWire.ClaudeAccountRequestDTO(
             operation: .token, account: ref.account, credentialKind: ref.credentialKind, itemKey: ref.itemKey,
             minimumLifetime: ClaudeCommand.terminalTokenLifetime)
         switch await transport.send(request) {

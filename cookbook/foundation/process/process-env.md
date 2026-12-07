@@ -2,11 +2,11 @@
 id: fa0fce58-5e17-41da-b3eb-0d2de9e89b46
 title: "Process Env"
 type: ingredient
-version: 1.0.2
+version: 1.0.3
 status: review
 language: en
 created: 2026-11-14
-modified: 2026-11-14
+modified: 2026-12-07
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -35,7 +35,7 @@ Process Env reads facts about other running processes from the kernel: the argum
 2. It finds the pid of the `claude` process that ran a hook, from the hook's own parent pid, checking names rather than trusting position.
 3. It remembers recovered tokens per pid for 30 seconds, in a bounded cache, so a daemon that asks on every event does not walk the process table each time.
 
-It lives in the core framework so the daemons and the command-line tools all link one copy. It is a case-less namespace (`ProcessEnv`).
+It lives in the foundation framework (`AgenticDeveloperHubSDK`, compiled only on macOS) so the daemons, the command-line tools and the account command all link one copy. It is a case-less namespace (`ProcessEnv`).
 
 ## Behavioral Requirements
 
@@ -168,7 +168,7 @@ Not applicable: this component contains no log call, so a recovered token cannot
 
 | Platform | Location | Conformance |
 |----------|----------|-------------|
-| apple | `packages/apple/AgenticDeveloperHubSDK/Core/Process/ProcessEnv.swift` | confirmed (1.0.2) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/SDK/Sources/Process/ProcessEnv.swift` | confirmed (1.0.3) |
 | web | (planned) | planned |
 | android | (planned) | planned |
 | windows | (planned) | planned |
@@ -223,5 +223,6 @@ Not applicable: this component contains no log call, so a recovered token cannot
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.0.3 | 2026-12-07 | Mike Fullerton | ProcessEnv moves to the foundation framework, macOS only |
 | 1.0.2 | 2026-11-14 | Mike Fullerton | Conformance tests added (ProcessEnvTests.swift, ProcessEnvCacheTests.swift, 16 of 16 vectors); unit-test-coverage now passed. |
 | 1.0.1 | 2026-11-14 | Mike Fullerton | Tagged untested vectors, added a pid-reuse Design Decision, cited doc comments, fixed the stale-data and maxHops wording, added an orphan-shell vector, and cleaned the platform notes and summary. |

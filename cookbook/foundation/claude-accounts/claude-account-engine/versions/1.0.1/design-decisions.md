@@ -1,0 +1,25 @@
+
+**Decision**: The engine is a new target below the macOS target, depending only on Core.
+**Rationale**: A process with no UI (`stenographerd`, `steno`, `claude-accounts`) must link the logic without AppKit. The lowest tier that can hold it is a new abstractr tier, and the macOS target re-exports it so current callers compile unchanged.
+**Approved**: pending
+
+**Decision**: Renewal stays the host's; the engine is handed a closure, and with nil it renews itself.
+**Rationale**: The app's renewal goes to the daemon, the in-process case has no daemon. The outcome mapping moved unchanged so both paths protect the single-use refresh token the same way. The nil path expressing its result as a `ClaudeLoginRenewal` is inferred from "moved unchanged", not stated by the design.
+**Approved**: pending
+
+**Decision**: A value read before the lock is never trusted.
+**Rationale**: Another process may have refreshed the same single-use token while this one waited, so `refresh` re-reads inside the lock and skips the network when the fresh rule is already met.
+**Approved**: pending
+
+**Decision**: The `fresh` rule is `expiry - now >= lifetime`, with an unknown expiry counted as fresh.
+**Rationale**: It is the daemon's `fresh` rule in `ClaudeAccountService` (which refuses when `expiry - now < floor`); unknown expiry avoids spending a refresh token on a guess, as `ClaudeTokenRefresher.isAccessTokenUsable` does.
+**Approved**: pending
+
+**Decision**: `token` never hands out the machine-wide login and never spends its refresh token.
+**Rationale**: Its refresh token is shared with Claude Code's live login and is single use, so only Claude Code may spend it; `ClaudeAccountService.machineLoginReason` states this for the daemon.
+**Approved**: pending
+
+**Decision**: Phase 2 risk: the app's switch holds the lock, then asks the host to renew; if the daemon's renewal also takes the lock, it waits on the app.
+**Rationale**: The lock is re-entrant only within one task tree, not across processes. Phase 2 must renew inside the holder, or have the daemon renew without the lock while the app holds it for that call. Phase 1 does not resolve it.
+**Approved**: pending
+

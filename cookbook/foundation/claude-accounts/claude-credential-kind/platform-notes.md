@@ -1,5 +1,5 @@
 
-- **SwiftUI**: The source file imports only `Foundation`; nothing in it is SwiftUI-specific, so a SwiftUI host uses the type unchanged from any view model or store. The type is a `String`-backed enumeration conforming to `Codable`, `Sendable` and `CaseIterable`.
+- **SwiftUI**: The source file, `packages/apple/AgenticDeveloperHubSDK/SDK/Sources/ClaudeAccounts/ClaudeCredentialKind.swift` in the foundation framework (which Core re-exports), imports only `Foundation`; nothing in it is SwiftUI-specific, so a SwiftUI host uses the type unchanged from any view model or store. The type is a `String`-backed enumeration conforming to `Codable`, `Sendable` and `CaseIterable`.
 - **Compose**: Model it as an enum class with a `value` string (`oauth`, `long-lived`), a `title`, and companion `key(account, kindValue)` and `parse(itemKey)` functions; serialize by `value`.
 - **React/Web**: A string-literal union `'oauth' | 'long-lived'` with a title map and pure `credentialKey` / `parseCredentialKey` functions; split the key at the first colon only.
 - **AppKit / UIKit**: Identical to the SwiftUI note: the file is UI-framework-agnostic, and only the embedding application differs, never this contract.

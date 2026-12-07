@@ -2,11 +2,11 @@
 id: 705082e9-8fad-4c20-95a3-4cf843cc6b97
 title: "Command Runner"
 type: ingredient
-version: 1.1.0
+version: 1.1.1
 status: review
 language: en
 created: 2026-09-24
-modified: 2026-09-27
+modified: 2026-12-07
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -225,7 +225,7 @@ Not applicable: this component contains no logging call of any kind — a caller
 
 ## Platform Notes
 
-- **SwiftUI**: The source is `packages/apple/AgenticDeveloperHubSDK/Core/Process/CommandRunner.swift`, part of the `AgenticDeveloperHubSDKCore` framework target, which `project.yml` declares as `platform: macOS` only — `Foundation.Process` has no iOS/tvOS/watchOS counterpart, so this type does not port to those platforms at all. The file imports only `Foundation`; nothing in it is SwiftUI-specific.
+- **SwiftUI**: The source is `packages/apple/AgenticDeveloperHubSDK/SDK/Sources/Process/CommandRunner.swift`, in the foundation framework `AgenticDeveloperHubSDK`, compiled only on macOS (`#if os(macOS)`) — `Foundation.Process` has no iOS/tvOS/watchOS counterpart, so this type does not port to those platforms at all. The file imports only `Foundation`; nothing in it is SwiftUI-specific.
 - **Compose**: Port with `java.lang.ProcessBuilder`/`Process`, reading `inputStream`/`errorStream` on separate `Dispatchers.IO` coroutines (the analogue of the readability handler) into shared, mutex-guarded buffers (the collector analogue). Use `withTimeoutOrNull(timeoutMillis) { process.awaitExit() }` for the deadline and a second coroutine polling the watchdog condition on its own interval; escalate with `process.destroy()` then `process.destroyForcibly()` after a fixed grace delay, mirroring the graceful-then-forceful termination sequence.
 - **React/Web**: Port with Node's `child_process.spawn`, reading `stdout`/`stderr` via their `'data'` events into accumulator buffers — Node's own stream backpressure handling makes the 64 KB deadlock this type exists to avoid a non-issue as long as those events are subscribed to before the process starts. Use one `setTimeout` for the deadline and, when a watchdog is needed, a `setInterval` that clears itself and sends the graceful termination signal the first time its condition is true; escalate to the forceful termination signal from a second `setTimeout` armed at the same moment, mirroring the grace period.
 - **AppKit / UIKit**: Identical to the SwiftUI note above — this component is UI-framework-agnostic; only the macOS-only availability of the underlying process type applies, never the choice of UI framework above it. The source is a case-less `public enum` namespace (`CommandRunner`) holding one static entry point, `runToCompletion(_:timeout:watchdog:)`, that wraps a `Foundation.Process`. It installs a `Pipe` on `process.standardOutput` and `process.standardError` and drains each via a `readabilityHandler` closure assigned before `process.run()`; `process.terminationHandler` is likewise assigned before `run()` is called. Both streams' drained chunks feed one `Collector` type guarded by an `NSLock`, declared `@unchecked Sendable` because Foundation delivers both streams' readability callbacks on its own queue, off the calling thread — the type's own lock, not the compiler, is what makes that claim correct (**outcome-and-watchdog-thread-safe**). `Outcome` is a `Sendable`, `Equatable` struct; `Watchdog` is a `Sendable` struct whose `shouldAbort` closure is typed `@Sendable`. Waiting uses `DispatchSemaphore.wait(timeout:)` throughout — for the non-watchdog deadline, for each watchdog poll interval (`min(watchdog.interval, remaining)`), and for the post-exit drain bound — which is what makes `runToCompletion` a fully synchronous, blocking call with no `async` and no cooperative suspension point (**synchronous-blocking-call**). Escalation sends `SIGTERM` via `process.terminate()`, then, after `terminationGrace` (a fixed 2-second `let` constant) elapses without exit, sends `SIGKILL` directly to `process.processIdentifier`. `Outcome.status` reads `process.terminationStatus` only when a `didExit` flag is true, because that property raises an uncatchable `NSInvalidArgumentException` on a still-running process; when `didExit` is false, `status` is instead `CommandRunner.neverExited` (`-1`) (**status-sentinel-on-non-exit** — see also Design Decisions). It is called today from throwing, synchronous Swift call sites (an archive-expansion caller) that are themselves wrapped in a dedicated blocking-work helper (see Design Decisions) to keep the block off the Swift concurrency cooperative thread pool.
@@ -235,7 +235,7 @@ Not applicable: this component contains no logging call of any kind — a caller
 
 | Platform | Location | Conformance |
 |----------|----------|-------------|
-| apple | `packages/apple/AgenticDeveloperHubSDK/Core/Process/CommandRunner.swift` | confirmed (1.1.0) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/SDK/Sources/Process/CommandRunner.swift` | confirmed (1.1.1) |
 
 ## Design Decisions
 
@@ -275,3 +275,4 @@ Notes: `separation-of-concerns` passes because `CommandRunner` owns exactly one 
 | 1.0.1 | 2026-09-24 | Mike Fullerton | Phase 6 lint: removed source line-number citations; recipes cite files and symbols, not lines. |
 | 1.0.2 | 2026-09-25 | Mike Fullerton | Moved into the library cookbook; added Reference Implementations. |
 | 1.1.0 | 2026-09-27 | Mike Fullerton | Platform-neutral description; platform specifics in Platform Notes; moved to foundation/processes/. |
+| 1.1.1 | 2026-12-07 | Mike Fullerton | CommandRunner moves to the foundation framework, macOS only |

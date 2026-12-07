@@ -4,11 +4,11 @@
     "id": "cfe3d3d4-1149-4fb6-8d77-47554026f389",
     "title": "Process Exit Watch",
     "type": "ingredient",
-    "version": "1.0.2",
+    "version": "1.0.3",
     "status": "review",
     "language": "en",
     "created": "2026-11-14",
-    "modified": "2026-11-14",
+    "modified": "2026-12-07",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -30,7 +30,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "8bbbefb2f8248bd1",
+  "synced": "9396f956edfe5fc7",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

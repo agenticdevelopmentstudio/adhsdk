@@ -2,11 +2,11 @@
 id: cfe3d3d4-1149-4fb6-8d77-47554026f389
 title: "Process Exit Watch"
 type: ingredient
-version: 1.0.2
+version: 1.0.3
 status: review
 language: en
 created: 2026-11-14
-modified: 2026-11-14
+modified: 2026-12-07
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -34,7 +34,7 @@ Process Exit Watch tells a caller that a child process has exited, by the one ro
 
 The type offers three things: installing the watch (`init`), a bounded wait (`waitForExit(timeout:)`), and an ending sequence (`stop(_:)`): terminate, a grace, kill, a second grace. `CommandRunner` is the whole-output form built on it. A caller that owns the process's streams (a pty transcript it scans as it arrives, or a stdout passed straight through) uses this type directly. See [adhsdk.ingredient.foundation.processes.command-runner](cookbook:705082e9-8fad-4c20-95a3-4cf843cc6b97), the ingredient for the command runner.
 
-It is a final class, `ProcessExitWatch`, declared `@unchecked Sendable`, in the core framework.
+It is a final class, `ProcessExitWatch`, declared `@unchecked Sendable`, in the foundation framework (`AgenticDeveloperHubSDK`), compiled only on macOS.
 
 ## Behavioral Requirements
 
@@ -152,7 +152,7 @@ Not applicable: this component contains no log call; a false result from `stop(_
 
 | Platform | Location | Conformance |
 |----------|----------|-------------|
-| apple | `packages/apple/AgenticDeveloperHubSDK/Core/Process/ProcessExitWatch.swift` | confirmed (1.0.2) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/SDK/Sources/Process/ProcessExitWatch.swift` | confirmed (1.0.3) |
 | web | (planned) | planned |
 | android | (planned) | planned |
 | windows | (planned) | planned |
@@ -206,5 +206,6 @@ Not applicable: this component contains no log call; a false result from `stop(_
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.0.3 | 2026-12-07 | Mike Fullerton | ProcessExitWatch moves to the foundation framework, macOS only |
 | 1.0.2 | 2026-11-14 | Mike Fullerton | Conformance tests added (ProcessExitWatchConformanceTests.swift, 9 of 12 vectors; 001, 009, 012 skipped with reasons); unit-test-coverage stays partial. |
 | 1.0.1 | 2026-11-14 | Mike Fullerton | Cited the lost wake-up once in Overview, added Design Decisions for handler replacement and the stop argument, added a stop-same-process requirement, linked the command runner, settled the stop bound, and clarified vectors 001 and 009, the Configuration row and the SwiftUI note. |

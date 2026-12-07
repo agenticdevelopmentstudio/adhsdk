@@ -175,6 +175,28 @@ final class ClaudeCommandProgramNameTests: XCTestCase {
         XCTAssertFalse(script.lowercased().contains("steno"), script)
     }
 
+    // MARK: - The pinned token's account
+
+    func testProcessTerminalNamesAPinnedTokenFromTheProgramsFingerprints() throws {
+        let path = FileManager.default.temporaryDirectory
+            .appendingPathComponent("fingerprints-\(UUID().uuidString).json").path
+        defer { try? FileManager.default.removeItem(atPath: path) }
+        try AccountFingerprints.publish(
+            [AccountFingerprints.fingerprint(of: "token-a"): "alpha"], atPath: path, now: now)
+        let named = ClaudeCommandProgram(
+            name: "acct tool", shellFunction: "acct", commandWords: ["tool"],
+            shellInitVariable: "ACCT_SHELL_INIT", clearedVariable: "ACCT_CLEARED", appName: nil,
+            accountFingerprintsPath: path)
+        XCTAssertEqual(ProcessTerminal(program: named).accountName(forToken: "token-a"), "alpha")
+        XCTAssertEqual(ProcessTerminal(program: named).accountName(forToken: "token-b"), "")
+    }
+
+    func testProcessTerminalWithNoFingerprintsPathNamesNoAccount() {
+        XCTAssertNil(custom.accountFingerprintsPath)
+        XCTAssertNil(ClaudeCommandProgram.claudeAccounts.accountFingerprintsPath)
+        XCTAssertEqual(ProcessTerminal(program: custom).accountName(forToken: "token-a"), "")
+    }
+
     // MARK: - Harness
 
     private func run(

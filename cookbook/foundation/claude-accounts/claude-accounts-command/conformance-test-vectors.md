@@ -3,7 +3,7 @@ Vectors named in the design's Cases table are tests under `Tests/AgenticDevelope
 
 | ID | Requirements | Input | Expected |
 |----|-------------|-------|----------|
-| claude-accounts-command-001 | target-shape, target-dependencies, abstractr-tier | Read `project.yml` (`ClaudeCommandLibraryRulesTests.testLibraryTargetDependsOnNoDaemonKitOrStenographerTarget`, case 1.4.16). | The target depends on the engine and Core, on no DaemonKit or Stenographer target. |
+| claude-accounts-command-001 | target-shape, target-dependencies, abstractr-tier | Read `project.yml` (`ClaudeCommandLibraryRulesTests.testLibraryTargetDependsOnNoDaemonKitOrStenographerTarget`, case 1.4.16). | The target depends on the engine and the foundation framework, on no Core, DaemonKit or Stenographer target, and no source imports Core (`testLibraryDependsOnNoCore`). |
 | claude-accounts-command-002 | no-foreign-types | Scan library sources (`testLibraryNamesNoDaemonKitOrStenographerType`, cases 1.4.12 to 1.4.15). | No DaemonKit or Stenographer type is named. |
 | claude-accounts-command-003 | no-steno-literal | Scan library sources (`testNoStenoLiteralInLibrarySource`, case 1.4.17). | No `steno` literal. |
 | claude-accounts-command-004 | ported-pieces | Look for each ported file (`testLibraryHoldsEveryPortedPiece`, cases 1.4.2 to 1.4.5). | Presentation, terminal, shell-init and transport protocol are in the library. |
@@ -53,4 +53,5 @@ Vectors named in the design's Cases table are tests under `Tests/AgenticDevelope
 | claude-accounts-command-048 | write-reply | A write whose response has a message, then one without. | Prints the message; prints `Done.`; exit 0 each. |
 | claude-accounts-command-049 | usage-table-empty, saved-table | Empty accounts; empty saved list. | `No saved accounts. Save one with` the program's `save <name>` / `save-login` hint; `No saved accounts.` |
 | claude-accounts-command-050 | compact-format | `compact(45)`, `compact(7800)`, `compact(356400)`. | `1m`, `2h10m`, `4d3h`. |
+| claude-accounts-command-051 | terminal-account-name, program-fields | A program whose `accountFingerprintsPath` holds `token-a` → `alpha`; `.claudeAccounts`, and a program with no path (`ClaudeCommandProgramNameTests.testProcessTerminalNamesAPinnedTokenFromTheProgramsFingerprints`, `testProcessTerminalWithNoFingerprintsPathNamesNoAccount`). | `token-a` is named `alpha`, `token-b` is named `""`; with no path every token is named `""`. |
 

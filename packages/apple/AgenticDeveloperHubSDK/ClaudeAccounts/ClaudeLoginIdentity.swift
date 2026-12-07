@@ -1,4 +1,4 @@
-import AgenticDeveloperHubSDKCore
+import AgenticDeveloperHubSDK
 import Foundation
 
 /// Who Claude Code itself is logged in as, read from `~/.claude.json`'s

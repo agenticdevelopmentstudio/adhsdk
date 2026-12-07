@@ -1,4 +1,9 @@
 
+**Where the types live**
+
+- **wire-namespace**: `ClaudeAccountOperation`, `ClaudeAccountRequestDTO`, `ClaudeSavedAccountSummaryDTO`, `ClaudeAccountResponseDTO`, `ClaudeTokenState`, `ClaudeAccountTokenStatusDTO` and `ClaudeAccountsDTO` MUST be declared in the case-less `ClaudeAccountsWire` namespace in the foundation framework, and Core's `Sessions` MUST alias each under the same name, so `Sessions.ClaudeAccountRequestDTO` and `ClaudeAccountsWire.ClaudeAccountRequestDTO` are one type; where a type is declared MUST NOT change any JSON key or encoded shape.
+- **relay-stays-in-core**: `ClaudeAccountRelay`, `ClaudeRotatedCredentialDTO`, `ClaudeCredentialEvaluationDTO` and `ClaudeLoginRenewalDTO` MUST stay in Core's `Sessions`.
+
 **Operation enum**
 
 - **operation-cases**: `ClaudeAccountOperation` MUST have exactly eight cases: `usage`, `token`, `saved`, `switchLogin`, `saveToken`, `saveLogin`, `forget` and `refresh`.

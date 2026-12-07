@@ -2,15 +2,15 @@
 ### Target and independence
 
 - **target-shape**: The library MUST be a framework target named `AgenticDeveloperHubSDKClaudeAccountsCLI` whose sources are `packages/apple/AgenticDeveloperHubSDK/ClaudeAccountsCLI/`.
-- **target-dependencies**: The target MUST depend on the engine target `AgenticDeveloperHubSDKClaudeAccounts` and on `AgenticDeveloperHubSDKCore`, and on no DaemonKit target and no Stenographer target.
-- **abstractr-tier**: The library MUST sit in the abstractr tier `apple-claudeaccountscli`, which depends on `apple-claudeaccounts`, `apple-core` and `apple-adt`.
+- **target-dependencies**: The target MUST depend on the engine target `AgenticDeveloperHubSDKClaudeAccounts` and on the foundation framework `AgenticDeveloperHubSDK-macOS`, and on no Core, DaemonKit or Stenographer target; its sources MUST NOT import `AgenticDeveloperHubSDKCore`.
+- **abstractr-tier**: The library MUST sit in the abstractr tier `apple-claudeaccountscli`, which depends on `apple-claudeaccounts` and `apple-adt`.
 - **no-foreign-types**: The library source MUST NOT name `CLICommand`, `CLIContext`, `CLIWriter`, `StenoDaemonError` or any other DaemonKit or Stenographer type.
 - **no-steno-literal**: The library source MUST NOT contain the literal `steno`; every place the reference code spelled it comes from a `ClaudeCommandProgram` field.
 - **ported-pieces**: The library MUST hold the command (`ClaudeCommand.swift`), the presentation (`ClaudeAccountsPresentation.swift`), the terminal (`ClaudeTerminal.swift`), the shell-init (`ClaudeShellInit.swift`), the transport protocol (`ClaudeAccountsTransport.swift`), the output helpers (`ClaudeCLIOutput.swift`) and the in-process transport (`ClaudeInProcessTransport.swift`).
 
 ### Program parameters and entry point
 
-- **program-fields**: `ClaudeCommandProgram` MUST carry six fields: `name`, `shellFunction`, `commandWords`, `shellInitVariable`, `clearedVariable` and `appName`.
+- **program-fields**: `ClaudeCommandProgram` MUST carry seven fields: `name`, `shellFunction`, `commandWords`, `shellInitVariable`, `clearedVariable`, `appName` and `accountFingerprintsPath` (nil by default).
 - **program-steno-values**: The `steno claude` program MUST have `name` `steno claude`, `shellFunction` `steno`, `commandWords` `["claude"]`, `shellInitVariable` `STENO_SHELL_INIT`, `clearedVariable` `STENO_CLAUDE_CLEARED` and `appName` `Stenographer`.
 - **program-standalone-values**: The `claude-accounts` program MUST have `name` `claude-accounts`, `shellFunction` `claude-accounts`, `commandWords` `[]`, and `appName` nil.
 - **program-built-by-caller**: The library MUST NOT define the `steno claude` program value; the caller builds it.
@@ -89,6 +89,7 @@
 ### Terminal
 
 - **terminal-protocol**: `ClaudeTerminal` MUST expose `stdinIsTTY`, `stdoutIsTTY`, `hasControllingTerminal`, `pinnedToken`, `hasShellWrapper`, `machineLogin`, `accountName(forToken:)`, `readLine`, `confirm`, `readSecret`, `readStdin` and `execClaude`.
+- **terminal-account-name**: `ProcessTerminal.accountName(forToken:)` MUST look the token up in the fingerprints file at the program's `accountFingerprintsPath`, and MUST return the empty string when that path is nil; the library names no default path.
 - **terminal-tty-reads**: `readLine` MUST read from `/dev/tty` after writing its prompt to stderr, so a picker works while stdout is captured by the shell function.
 - **terminal-confirm**: `confirm` MUST return true only for `y` or `yes` (any case) typed at a controlling terminal.
 - **terminal-secret**: `readSecret` MUST read with echo off and clear its buffer afterwards.
@@ -106,7 +107,7 @@
 
 ### Transport
 
-- **transport-protocol**: `ClaudeAccountsTransport` MUST be a `Sendable` protocol with one method that takes a `Sessions.ClaudeAccountRequestDTO` and returns `Result<Sessions.ClaudeAccountResponseDTO, ClaudeAccountsTransportError>`, asynchronously.
+- **transport-protocol**: `ClaudeAccountsTransport` MUST be a `Sendable` protocol with one method that takes a `ClaudeAccountsWire.ClaudeAccountRequestDTO` and returns `Result<ClaudeAccountsWire.ClaudeAccountResponseDTO, ClaudeAccountsTransportError>` (Core's `Sessions` aliases name the same types), asynchronously.
 - **transport-error-unreachable**: `ClaudeAccountsTransportError.unreachable(reason, service:)` MUST read `cannot reach <service>: <reason>`.
 - **transport-error-refused**: `ClaudeAccountsTransportError.refused(reason)` MUST read as its reason.
 - **transport-error-exit**: A transport failure MUST write its message and a newline to stderr and return 1.

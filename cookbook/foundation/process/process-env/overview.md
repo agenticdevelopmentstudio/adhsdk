@@ -5,5 +5,5 @@ Process Env reads facts about other running processes from the kernel: the argum
 2. It finds the pid of the `claude` process that ran a hook, from the hook's own parent pid, checking names rather than trusting position.
 3. It remembers recovered tokens per pid for 30 seconds, in a bounded cache, so a daemon that asks on every event does not walk the process table each time.
 
-It lives in the core framework so the daemons and the command-line tools all link one copy. It is a case-less namespace (`ProcessEnv`).
+It lives in the foundation framework (`AgenticDeveloperHubSDK`, compiled only on macOS) so the daemons, the command-line tools and the account command all link one copy. It is a case-less namespace (`ProcessEnv`).
 

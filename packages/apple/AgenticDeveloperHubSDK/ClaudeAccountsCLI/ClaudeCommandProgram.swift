@@ -25,10 +25,15 @@ public struct ClaudeCommandProgram: Sendable, Equatable {
     /// launches and `doctor` checks; nil when the command reaches the accounts
     /// in-process, with no daemon or app.
     public let appName: String?
+    /// The file where the host publishes its saved credentials' token
+    /// fingerprints (``AccountFingerprints``), which names the account a pinned
+    /// `CLAUDE_CODE_OAUTH_TOKEN` belongs to. Nil when the host publishes none:
+    /// a pinned token is then named by no file.
+    public let accountFingerprintsPath: String?
 
     public init(
         name: String, shellFunction: String, commandWords: [String], shellInitVariable: String,
-        clearedVariable: String, appName: String?
+        clearedVariable: String, appName: String?, accountFingerprintsPath: String? = nil
     ) {
         self.name = name
         self.shellFunction = shellFunction
@@ -36,6 +41,7 @@ public struct ClaudeCommandProgram: Sendable, Equatable {
         self.shellInitVariable = shellInitVariable
         self.clearedVariable = clearedVariable
         self.appName = appName
+        self.accountFingerprintsPath = accountFingerprintsPath
     }
 
     /// The standalone command: the accounts in-process, no daemon, no app.

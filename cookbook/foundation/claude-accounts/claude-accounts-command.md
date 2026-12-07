@@ -2,11 +2,11 @@
 id: 762008bf-160b-4b64-abc5-c317a382ce90
 title: "Claude Accounts Command"
 type: ingredient
-version: 1.0.1
+version: 1.1.0
 status: review
 language: en
 created: 2026-12-06
-modified: 2026-12-06
+modified: 2026-12-07
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -35,7 +35,7 @@ approved-date: ""
 
 The command library `AgenticDeveloperHubSDKClaudeAccountsCLI`: one implementation of the saved-Claude-accounts command line, run under two program names. Stenographer's `steno claude` runs it with a daemon-and-app transport; the standalone `claude-accounts` tool runs it with an in-process transport that answers from the account engine. The library parses arguments, resolves account names, prints tables, gates secret-bearing commands to a person at a terminal, pins a terminal to an account through a shell function, and returns an exit code. It never calls `exit`, never names a DaemonKit or Stenographer type, and holds no `steno` literal: everything that used to be one is a field of `ClaudeCommandProgram`, supplied by the caller. The `steno claude` value of that program is built by Stenographer (phase 2 of the account-manager contract) and, until then, by the library's tests.
 
-The code is ported from Stenographer's `stenographer-cli/Sources/Claude/` with its wording kept byte for byte, with the program name substituted. The library depends on the engine target and on Core. The engine is specified by `adhsdk.ingredient.foundation.claude-accounts.claude-account-engine` and its cross-process lock by `adhsdk.ingredient.foundation.claude-accounts.claude-credential-lock`. The request and response shapes it sends are specified by [adhsdk.ingredient.foundation.sessions.wire.claude-account-request-dt-os](cookbook:3f1efb26-3dfb-4e6c-bbbc-32609151ce78); the credential kinds and item-key spelling it addresses by [adhsdk.ingredient.foundation.claude-accounts.claude-credential-kind](cookbook:d457c4d4-005c-4fcb-a3a6-3e1680bcb561); and the named instance Stenographer's transport refuses for by [adhsdk.ingredient.foundation.stenographer.stenographer-instance](cookbook:fe798f91-076e-41fc-9713-907b744c5539).
+The code is ported from Stenographer's `stenographer-cli/Sources/Claude/` with its wording kept byte for byte, with the program name substituted. The library depends on the engine target and on the foundation framework, not on Core. The engine is specified by `adhsdk.ingredient.foundation.claude-accounts.claude-account-engine` and its cross-process lock by `adhsdk.ingredient.foundation.claude-accounts.claude-credential-lock`. The request and response shapes it sends are specified by [adhsdk.ingredient.foundation.sessions.wire.claude-account-request-dt-os](cookbook:3f1efb26-3dfb-4e6c-bbbc-32609151ce78); the credential kinds and item-key spelling it addresses by [adhsdk.ingredient.foundation.claude-accounts.claude-credential-kind](cookbook:d457c4d4-005c-4fcb-a3a6-3e1680bcb561); and the named instance Stenographer's transport refuses for by [adhsdk.ingredient.foundation.stenographer.stenographer-instance](cookbook:fe798f91-076e-41fc-9713-907b744c5539).
 
 This recipe is written from the phase 1 design (sections 4, 5 and 6, cases 1.4 to 1.7) and the reference code; the library's files are `ClaudeCommand.swift`, `ClaudeCommandProgram.swift`, `ClaudeAccountsPresentation.swift`, `ClaudeTerminal.swift`, `ClaudeShellInit.swift`, `ClaudeAccountsTransport.swift`, `ClaudeCLIOutput.swift` and `ClaudeInProcessTransport.swift`.
 
@@ -44,15 +44,15 @@ This recipe is written from the phase 1 design (sections 4, 5 and 6, cases 1.4 t
 ### Target and independence
 
 - **target-shape**: The library MUST be a framework target named `AgenticDeveloperHubSDKClaudeAccountsCLI` whose sources are `packages/apple/AgenticDeveloperHubSDK/ClaudeAccountsCLI/`.
-- **target-dependencies**: The target MUST depend on the engine target `AgenticDeveloperHubSDKClaudeAccounts` and on `AgenticDeveloperHubSDKCore`, and on no DaemonKit target and no Stenographer target.
-- **abstractr-tier**: The library MUST sit in the abstractr tier `apple-claudeaccountscli`, which depends on `apple-claudeaccounts`, `apple-core` and `apple-adt`.
+- **target-dependencies**: The target MUST depend on the engine target `AgenticDeveloperHubSDKClaudeAccounts` and on the foundation framework `AgenticDeveloperHubSDK-macOS`, and on no Core, DaemonKit or Stenographer target; its sources MUST NOT import `AgenticDeveloperHubSDKCore`.
+- **abstractr-tier**: The library MUST sit in the abstractr tier `apple-claudeaccountscli`, which depends on `apple-claudeaccounts` and `apple-adt`.
 - **no-foreign-types**: The library source MUST NOT name `CLICommand`, `CLIContext`, `CLIWriter`, `StenoDaemonError` or any other DaemonKit or Stenographer type.
 - **no-steno-literal**: The library source MUST NOT contain the literal `steno`; every place the reference code spelled it comes from a `ClaudeCommandProgram` field.
 - **ported-pieces**: The library MUST hold the command (`ClaudeCommand.swift`), the presentation (`ClaudeAccountsPresentation.swift`), the terminal (`ClaudeTerminal.swift`), the shell-init (`ClaudeShellInit.swift`), the transport protocol (`ClaudeAccountsTransport.swift`), the output helpers (`ClaudeCLIOutput.swift`) and the in-process transport (`ClaudeInProcessTransport.swift`).
 
 ### Program parameters and entry point
 
-- **program-fields**: `ClaudeCommandProgram` MUST carry six fields: `name`, `shellFunction`, `commandWords`, `shellInitVariable`, `clearedVariable` and `appName`.
+- **program-fields**: `ClaudeCommandProgram` MUST carry seven fields: `name`, `shellFunction`, `commandWords`, `shellInitVariable`, `clearedVariable`, `appName` and `accountFingerprintsPath` (nil by default).
 - **program-steno-values**: The `steno claude` program MUST have `name` `steno claude`, `shellFunction` `steno`, `commandWords` `["claude"]`, `shellInitVariable` `STENO_SHELL_INIT`, `clearedVariable` `STENO_CLAUDE_CLEARED` and `appName` `Stenographer`.
 - **program-standalone-values**: The `claude-accounts` program MUST have `name` `claude-accounts`, `shellFunction` `claude-accounts`, `commandWords` `[]`, and `appName` nil.
 - **program-built-by-caller**: The library MUST NOT define the `steno claude` program value; the caller builds it.
@@ -131,6 +131,7 @@ This recipe is written from the phase 1 design (sections 4, 5 and 6, cases 1.4 t
 ### Terminal
 
 - **terminal-protocol**: `ClaudeTerminal` MUST expose `stdinIsTTY`, `stdoutIsTTY`, `hasControllingTerminal`, `pinnedToken`, `hasShellWrapper`, `machineLogin`, `accountName(forToken:)`, `readLine`, `confirm`, `readSecret`, `readStdin` and `execClaude`.
+- **terminal-account-name**: `ProcessTerminal.accountName(forToken:)` MUST look the token up in the fingerprints file at the program's `accountFingerprintsPath`, and MUST return the empty string when that path is nil; the library names no default path.
 - **terminal-tty-reads**: `readLine` MUST read from `/dev/tty` after writing its prompt to stderr, so a picker works while stdout is captured by the shell function.
 - **terminal-confirm**: `confirm` MUST return true only for `y` or `yes` (any case) typed at a controlling terminal.
 - **terminal-secret**: `readSecret` MUST read with echo off and clear its buffer afterwards.
@@ -148,7 +149,7 @@ This recipe is written from the phase 1 design (sections 4, 5 and 6, cases 1.4 t
 
 ### Transport
 
-- **transport-protocol**: `ClaudeAccountsTransport` MUST be a `Sendable` protocol with one method that takes a `Sessions.ClaudeAccountRequestDTO` and returns `Result<Sessions.ClaudeAccountResponseDTO, ClaudeAccountsTransportError>`, asynchronously.
+- **transport-protocol**: `ClaudeAccountsTransport` MUST be a `Sendable` protocol with one method that takes a `ClaudeAccountsWire.ClaudeAccountRequestDTO` and returns `Result<ClaudeAccountsWire.ClaudeAccountResponseDTO, ClaudeAccountsTransportError>` (Core's `Sessions` aliases name the same types), asynchronously.
 - **transport-error-unreachable**: `ClaudeAccountsTransportError.unreachable(reason, service:)` MUST read `cannot reach <service>: <reason>`.
 - **transport-error-refused**: `ClaudeAccountsTransportError.refused(reason)` MUST read as its reason.
 - **transport-error-exit**: A transport failure MUST write its message and a newline to stderr and return 1.
@@ -201,7 +202,7 @@ Vectors named in the design's Cases table are tests under `Tests/AgenticDevelope
 
 | ID | Requirements | Input | Expected |
 |----|-------------|-------|----------|
-| claude-accounts-command-001 | target-shape, target-dependencies, abstractr-tier | Read `project.yml` (`ClaudeCommandLibraryRulesTests.testLibraryTargetDependsOnNoDaemonKitOrStenographerTarget`, case 1.4.16). | The target depends on the engine and Core, on no DaemonKit or Stenographer target. |
+| claude-accounts-command-001 | target-shape, target-dependencies, abstractr-tier | Read `project.yml` (`ClaudeCommandLibraryRulesTests.testLibraryTargetDependsOnNoDaemonKitOrStenographerTarget`, case 1.4.16). | The target depends on the engine and the foundation framework, on no Core, DaemonKit or Stenographer target, and no source imports Core (`testLibraryDependsOnNoCore`). |
 | claude-accounts-command-002 | no-foreign-types | Scan library sources (`testLibraryNamesNoDaemonKitOrStenographerType`, cases 1.4.12 to 1.4.15). | No DaemonKit or Stenographer type is named. |
 | claude-accounts-command-003 | no-steno-literal | Scan library sources (`testNoStenoLiteralInLibrarySource`, case 1.4.17). | No `steno` literal. |
 | claude-accounts-command-004 | ported-pieces | Look for each ported file (`testLibraryHoldsEveryPortedPiece`, cases 1.4.2 to 1.4.5). | Presentation, terminal, shell-init and transport protocol are in the library. |
@@ -251,6 +252,7 @@ Vectors named in the design's Cases table are tests under `Tests/AgenticDevelope
 | claude-accounts-command-048 | write-reply | A write whose response has a message, then one without. | Prints the message; prints `Done.`; exit 0 each. |
 | claude-accounts-command-049 | usage-table-empty, saved-table | Empty accounts; empty saved list. | `No saved accounts. Save one with` the program's `save <name>` / `save-login` hint; `No saved accounts.` |
 | claude-accounts-command-050 | compact-format | `compact(45)`, `compact(7800)`, `compact(356400)`. | `1m`, `2h10m`, `4d3h`. |
+| claude-accounts-command-051 | terminal-account-name, program-fields | A program whose `accountFingerprintsPath` holds `token-a` → `alpha`; `.claudeAccounts`, and a program with no path (`ClaudeCommandProgramNameTests.testProcessTerminalNamesAPinnedTokenFromTheProgramsFingerprints`, `testProcessTerminalWithNoFingerprintsPathNamesNoAccount`). | `token-a` is named `alpha`, `token-b` is named `""`; with no path every token is named `""`. |
 
 ## Edge Cases
 
@@ -268,7 +270,7 @@ Vectors named in the design's Cases table are tests under `Tests/AgenticDevelope
 
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
-| `program` | `ClaudeCommandProgram` | none (caller builds it) | Program name, shell function, command words, shell-init and cleared variables, and the app name or nil. |
+| `program` | `ClaudeCommandProgram` | none (caller builds it) | Program name, shell function, command words, shell-init and cleared variables, the app name or nil, and the fingerprints file path or nil. |
 | `transport` | `any ClaudeAccountsTransport` | none | Where requests go: a daemon connection (Stenographer) or `ClaudeInProcessTransport(engine:)`. |
 | `terminal` | `any ClaudeTerminal` | none | The terminal the run reads from and execs from; a scripted fake in tests. |
 | `stdout`, `stderr` | `ClaudeOutput` | none | The sinks for output. |
@@ -337,7 +339,7 @@ Not applicable: the library makes no logging call; its only output is the two `C
 
 | Platform | Location | Conformance |
 |----------|----------|-------------|
-| apple | `packages/apple/AgenticDeveloperHubSDK/ClaudeAccountsCLI/` | confirmed (1.0.1) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/ClaudeAccountsCLI/` | confirmed (1.1.0) |
 
 ## Design Decisions
 
@@ -389,5 +391,6 @@ Not applicable: the library makes no logging call; its only output is the two `C
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.1.0 | 2026-12-07 | Mike Fullerton | The library depends on the foundation framework, not Core; the program names the fingerprints file |
 | 1.0.1 | 2026-12-06 | Mike Fullerton | Code exists: implementation claimed; adds ClaudeCommandProgram.swift to the library's file list |
 | 1.0.0 | 2026-12-06 | Mike Fullerton | Initial creation, written from the phase 1 design before the code exists |

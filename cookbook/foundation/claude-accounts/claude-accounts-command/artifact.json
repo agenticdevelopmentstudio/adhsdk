@@ -4,11 +4,11 @@
     "id": "762008bf-160b-4b64-abc5-c317a382ce90",
     "title": "Claude Accounts Command",
     "type": "ingredient",
-    "version": "1.0.1",
+    "version": "1.1.0",
     "status": "review",
     "language": "en",
     "created": "2026-12-06",
-    "modified": "2026-12-06",
+    "modified": "2026-12-07",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -34,7 +34,7 @@
     "approved-date": ""
   },
   "names_hosts": "The subject is the command that manages saved Claude Code accounts; the product name is the thing being modelled.",
-  "synced": "6accb0cfd49a354d",
+  "synced": "4fa30ddc7a93edb0",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},
