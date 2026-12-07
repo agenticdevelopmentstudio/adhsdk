@@ -278,7 +278,7 @@ describe('LiveSite — site files', () => {
 
     const { container, unmount } = render(<LiveSite target={target} />);
 
-    const base = `${API}/api/public/sites/acme/run-site`;
+    const base = `${API}/public/sites/acme/run-site`;
     expect(container.querySelector('img')).toHaveAttribute('src', `${base}/files/file_shot/content`);
     expect(screen.getByText('Download').closest('a')).toHaveAttribute('href', `${base}/files/file_brief/content`);
     expect(fetchSiteFileContent).not.toHaveBeenCalled();
@@ -291,7 +291,7 @@ describe('LiveSite — site files', () => {
     const { container, unmount } = render(<LiveSite target={TARGET} />);
     expect(container.querySelector('img')).toHaveAttribute(
       'src',
-      `${API}/api/public/sites/mike/run/files/file_shot/content`,
+      `${API}/public/sites/mike/run/files/file_shot/content`,
     );
     unmount();
   });
