@@ -131,6 +131,7 @@ final class ThemeTypographyTopicPanel: ThemeTopicPanel {
         weightPopup.action = #selector(typographyChanged(_:))
         weightPopup.isEnabled = editable
         weightPopup.accessibilityID("theme.typography.weight.\(role.rawValue)")
+        weightPopup.setAccessibilityLabel("\(role.rawValue.capitalized) weight")
         if let index = FontWeight.allCases.firstIndex(of: style.weight) {
             weightPopup.selectItem(at: index)
         }

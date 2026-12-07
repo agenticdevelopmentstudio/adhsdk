@@ -134,6 +134,33 @@ struct ThemeUITests {
                                          "theme.terminal.use-terminal-settings"]))
     }
 
+    @Test("the Edit topics' pop-ups carry labels, locked theme or not")
+    func editTopicPopUpLabels() {
+        // A built-in theme is locked, so its pop-ups are disabled: the case
+        // where a pop-up shows no value to be read by.
+        let context = ThemeEditorContext(theme: BuiltInThemes.solarizedDark, store: ThemeStore())
+        func labels(_ topic: ThemeTopicPanel) -> [String: String] {
+            topic.loadViewIfNeeded()
+            var byID: [String: String] = [:]
+            for view in Self.descendants(of: topic.view) where view is NSPopUpButton {
+                byID[view.accessibilityIdentifier()] = view.accessibilityLabel() ?? ""
+            }
+            return byID
+        }
+
+        let details = labels(ThemeDetailsTopicPanel(context: context, onRenamed: { _ in }))
+        #expect(details["theme.details.style"] == "Style")
+
+        let typography = labels(ThemeTypographyTopicPanel(context: context))
+        for role in TextRole.allCases {
+            #expect(typography["theme.typography.weight.\(role.rawValue)"]
+                    == "\(role.rawValue.capitalized) weight")
+        }
+
+        let terminal = labels(ThemeTerminalTopicPanel(context: context))
+        #expect(terminal["theme.terminal.cursor-shape"] == "Cursor shape")
+    }
+
     @Test("a stepper's arrows get their own identifiers and labels")
     func stepperArrowsAreIdentified() {
         let context = ThemeEditorContext(theme: BuiltInThemes.solarizedDark, store: ThemeStore())

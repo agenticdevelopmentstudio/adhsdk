@@ -200,6 +200,8 @@ final class ThemeTerminalTopicPanel: ThemeTopicPanel {
         shapePopup.target = self
         shapePopup.action = #selector(cursorChanged(_:))
         shapePopup.isEnabled = context.isEditable
+        // The "Shape" caption beside it is a separate label.
+        shapePopup.setAccessibilityLabel("Cursor shape")
 
         blinkCheckbox.state = cursor.blinks ? .on : .off
         blinkCheckbox.target = self

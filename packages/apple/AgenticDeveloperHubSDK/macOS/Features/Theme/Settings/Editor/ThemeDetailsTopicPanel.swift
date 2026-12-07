@@ -64,6 +64,9 @@ final class ThemeDetailsTopicPanel: ThemeTopicPanel {
         nameField.widthAnchor.constraint(greaterThanOrEqualToConstant: 240).isActive = true
 
         let appearancePopUp = NSPopUpButton().accessibilityID("theme.details.style")
+        // The grid's "Style" caption is a separate label, so VoiceOver would
+        // read the pop-up by its value alone, and by nothing once disabled.
+        appearancePopUp.setAccessibilityLabel("Style")
         for appearance in ThemeAppearance.allCases {
             appearancePopUp.addItem(withTitle: appearance.rawValue.capitalized)
             appearancePopUp.lastItem?.representedObject = appearance
