@@ -364,4 +364,13 @@ struct AgentHostTests {
         #expect(AgentHost.maxTokens(thinking: nil) == 4096)
         #expect(AgentHost.maxTokens(thinking: 2048) == 6144)
     }
+
+    @Test("maxTokens never passes the model's known output limit")
+    func maxTokensStaysWithinTheOutputLimit() {
+        #expect(AgentHost.maxTokens(thinking: 64000, outputLimit: 16384) == 16384)
+        #expect(AgentHost.maxTokens(thinking: 64000, outputLimit: 64000) == 64000)
+        #expect(AgentHost.maxTokens(thinking: 2048, outputLimit: 64000) == 6144)
+        #expect(AgentHost.maxTokens(thinking: 64000, outputLimit: nil) == 68096)
+        #expect(AgentHost.maxTokens(thinking: nil, outputLimit: 0) == 4096)
+    }
 }

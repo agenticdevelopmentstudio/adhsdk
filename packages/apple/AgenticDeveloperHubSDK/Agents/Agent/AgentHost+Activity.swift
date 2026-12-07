@@ -28,10 +28,15 @@ extension AgentHost {
         return agent > 0 ? agent : nil
     }
 
-    /// Room for the answer on top of any thinking budget.
-    static func maxTokens(thinking: Int?) -> Int {
+    /// Room for the answer on top of any thinking budget, never above the
+    /// model's output limit when the catalog knows it: a provider refuses a
+    /// `max_tokens` past that limit, and a budget is set per entry without
+    /// regard to the model (only the Claude API plugin thinks at all).
+    static func maxTokens(thinking: Int?, outputLimit: Int? = nil) -> Int {
         let answer = 4096
-        return answer + (thinking ?? 0)
+        let wanted = answer + max(thinking ?? 0, 0)
+        guard let outputLimit, outputLimit > 0 else { return wanted }
+        return min(wanted, outputLimit)
     }
 
     /// A selector as a turn failure names it.

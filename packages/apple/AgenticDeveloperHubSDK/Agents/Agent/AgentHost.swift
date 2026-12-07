@@ -290,6 +290,9 @@ public actor AgentHost {
         let config = resolved.entry.configuration
         let (loaded, descriptor) = try await runtime.load(config.pluginIdentifier, registry.searchPaths)
         let request = resolved.request(descriptor: descriptor)
+        let outputLimit = descriptor.template(id: config.templateId).flatMap {
+            registry.catalog.resolve(model: request.model, template: $0).maxOutput
+        }
         let specs = tools.map {
             AIToolSpec(name: $0.name, description: $0.description, parametersJSONSchema: Data($0.inputSchemaJSON.utf8))
         }
@@ -303,7 +306,7 @@ public actor AgentHost {
                 messages: history,
                 model: request.model,
                 systemPrompt: agent.prompt.isEmpty ? nil : agent.prompt,
-                maxTokens: Self.maxTokens(thinking: thinking),
+                maxTokens: Self.maxTokens(thinking: thinking, outputLimit: outputLimit),
                 tools: specs,
                 thinkingBudgetTokens: thinking,
                 config: request.config)
