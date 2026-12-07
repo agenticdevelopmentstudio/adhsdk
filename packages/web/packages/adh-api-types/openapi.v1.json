@@ -25029,6 +25029,14 @@
               "null"
             ]
           },
+          "owner_kind": {
+            "type": "string",
+            "maxLength": 16
+          },
+          "owner_id": {
+            "type": "string",
+            "maxLength": 36
+          },
           "sync_version": {
             "type": "integer",
             "minimum": -9007199254740991,
@@ -25058,6 +25066,8 @@
           "created",
           "updated",
           "deleted_at",
+          "owner_kind",
+          "owner_id",
           "sync_version",
           "sync_stamped_at",
           "sync_txid"
@@ -45929,6 +45939,14 @@
                               "null"
                             ]
                           },
+                          "owner_kind": {
+                            "type": "string",
+                            "maxLength": 16
+                          },
+                          "owner_id": {
+                            "type": "string",
+                            "maxLength": 36
+                          },
                           "sync_version": {
                             "type": "integer",
                             "minimum": -9007199254740991,
@@ -45958,6 +45976,8 @@
                           "created",
                           "updated",
                           "deleted_at",
+                          "owner_kind",
+                          "owner_id",
                           "sync_version",
                           "sync_stamped_at",
                           "sync_txid"
@@ -46175,6 +46195,14 @@
                         "null"
                       ]
                     },
+                    "owner_kind": {
+                      "type": "string",
+                      "maxLength": 16
+                    },
+                    "owner_id": {
+                      "type": "string",
+                      "maxLength": 36
+                    },
                     "sync_version": {
                       "type": "integer",
                       "minimum": -9007199254740991,
@@ -46204,6 +46232,8 @@
                     "created",
                     "updated",
                     "deleted_at",
+                    "owner_kind",
+                    "owner_id",
                     "sync_version",
                     "sync_stamped_at",
                     "sync_txid"
@@ -46431,6 +46461,14 @@
                         "null"
                       ]
                     },
+                    "owner_kind": {
+                      "type": "string",
+                      "maxLength": 16
+                    },
+                    "owner_id": {
+                      "type": "string",
+                      "maxLength": 36
+                    },
                     "sync_version": {
                       "type": "integer",
                       "minimum": -9007199254740991,
@@ -46460,6 +46498,8 @@
                     "created",
                     "updated",
                     "deleted_at",
+                    "owner_kind",
+                    "owner_id",
                     "sync_version",
                     "sync_stamped_at",
                     "sync_txid"
@@ -46680,6 +46720,14 @@
                         "null"
                       ]
                     },
+                    "owner_kind": {
+                      "type": "string",
+                      "maxLength": 16
+                    },
+                    "owner_id": {
+                      "type": "string",
+                      "maxLength": 36
+                    },
                     "sync_version": {
                       "type": "integer",
                       "minimum": -9007199254740991,
@@ -46709,6 +46757,8 @@
                     "created",
                     "updated",
                     "deleted_at",
+                    "owner_kind",
+                    "owner_id",
                     "sync_version",
                     "sync_stamped_at",
                     "sync_txid"
@@ -46752,6 +46802,140 @@
         "x-adh-object": "bucket",
         "x-adh-replaces": [
           "PUT /bucket/buckets/{id}"
+        ]
+      }
+    },
+    "/v1/buckets/{id}/owner": {
+      "post": {
+        "tags": [
+          "bucket"
+        ],
+        "summary": "Change a bucket's owner",
+        "description": "Takes a developer JWT, a personal or application API token, or a storage token. Needs admin access to the bucket (lib/bucket-admin.ts): a caller who can reach it with less is refused 403, one who cannot reach it at all gets 404. `ownerKind` is customer, organization, application, persona or ecosystem; `ecosystem` with an empty `ownerId` gives the bucket back to its own ecosystem. Any other owner must exist and be one the caller may name, or it is a 400.\n\nReplaces PUT /bucket/buckets/{id}/owner.",
+        "operationId": "postV1BucketsByIdOwner",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "owner_kind",
+                  "owner_id"
+                ],
+                "properties": {
+                  "owner_kind": {
+                    "type": "string",
+                    "enum": [
+                      "customer",
+                      "organization",
+                      "application",
+                      "persona",
+                      "ecosystem"
+                    ]
+                  },
+                  "owner_id": {
+                    "type": "string",
+                    "maxLength": 36
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The bucket's new owner pair",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "owner_kind",
+                    "owner_id"
+                  ],
+                  "properties": {
+                    "object": {
+                      "type": "string",
+                      "const": "bucket_owner"
+                    },
+                    "owner_kind": {
+                      "type": "string",
+                      "enum": [
+                        "customer",
+                        "organization",
+                        "application",
+                        "persona",
+                        "ecosystem"
+                      ]
+                    },
+                    "owner_id": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripeError"
+                }
+              }
+            }
+          }
+        },
+        "x-adh-object": "bucket_owner",
+        "x-adh-replaces": [
+          "PUT /bucket/buckets/{id}/owner"
         ]
       }
     },
