@@ -1954,15 +1954,16 @@ class AssembleTest(unittest.TestCase):
     def test_no_build_extras_leave_the_keys_out(self) -> None:
         self.assert_ok(self.assemble())
         text = (self.app / "src/site/next.ts").read_text()
-        for key in ("themeFonts", "buildIdentity", "staleTimes"):
+        for key in ("themeFonts", "buildIdentity", "staleTimes", "proxyClientMaxBodySize"):
             self.assertNotIn(key, text)
         config = (self.app / "next.config.ts").read_text()
         self.assertIn("frameThemeFonts(nextSite, APP_DIR)", config)
         self.assertIn("...frameBuildIdentity(nextSite, APP_DIR)", config)
         self.assertIn(
-            "...(nextSite.staleTimes === undefined ? {} : { experimental: { staleTimes: { ...nextSite.staleTimes } } }),",
+            "...(nextSite.staleTimes === undefined ? {} : { staleTimes: { ...nextSite.staleTimes } }),",
             config,
         )
+        self.assertIn("...(Object.keys(experimental).length === 0 ? {} : { experimental }),", config)
 
     def test_build_extras_reach_the_next_site(self) -> None:
         self.config.update({"themeFonts": True, "buildIdentity": True, "staleTimes": {"dynamic": 30}})
@@ -1971,6 +1972,29 @@ class AssembleTest(unittest.TestCase):
         self.assertIn("themeFonts: true,", text)
         self.assertIn("buildIdentity: true,", text)
         self.assertIn('"dynamic": 30', text)
+
+    # adh-sites-storage phase 7 (case 7.4.2): the hub raises Next's 10 MB proxy body limit.
+    def test_proxy_client_max_body_size_reaches_next_experimental(self) -> None:
+        self.config["proxyClientMaxBodySize"] = "100mb"
+        self.assert_ok(self.assemble())
+        text = (self.app / "src/site/next.ts").read_text()
+        self.assertIn('proxyClientMaxBodySize: "100mb",', text)
+        config = (self.app / "next.config.ts").read_text()
+        self.assertIn("{ proxyClientMaxBodySize: nextSite.proxyClientMaxBodySize }", config)
+
+    def test_proxy_client_max_body_size_is_absent_when_unset(self) -> None:
+        self.assert_ok(self.assemble())
+        self.assertNotIn("proxyClientMaxBodySize", (self.app / "src/site/next.ts").read_text())
+
+    def test_proxy_client_max_body_size_takes_bytes_or_a_size_with_a_unit(self) -> None:
+        for good in (104857600, "100mb", "1.5GB"):
+            with self.subTest(good=good):
+                self.config["proxyClientMaxBodySize"] = good
+                self.assert_ok(self.assemble())
+        for bad in ("100", "100 mb", "lots", 0, True):
+            with self.subTest(bad=bad):
+                self.config["proxyClientMaxBodySize"] = bad
+                self.assert_refused(self.assemble(), "proxyClientMaxBodySize")
 
     def test_stale_times_take_only_nexts_two_keys_as_whole_seconds(self) -> None:
         for bad, where in (

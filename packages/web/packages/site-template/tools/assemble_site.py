@@ -130,7 +130,7 @@ ROUTE_FILE = re.compile(r"^(page|route)\.(tsx|ts|jsx|js|mdx)$")
 
 # The `site.json` keys `src/site/next.ts` carries only when the site sets them, so a site that
 # sets none keeps the next.ts it was assembled with before the key existed.
-NEXT_OPTIONAL = ("redirects", "themeFonts", "buildIdentity", "staleTimes")
+NEXT_OPTIONAL = ("redirects", "themeFonts", "buildIdentity", "staleTimes", "proxyClientMaxBodySize")
 
 # The skeleton's ESLint config, which the site's `eslint` entries are appended to. Any other
 # `eslint.config.*` at the app root is refused: ESLint 9 loads `.js` (then `.mjs`, `.cjs`, the

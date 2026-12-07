@@ -41,6 +41,15 @@ const site = frameNext(nextSite, process.env)
 // The theme's font files, when the site asks: on disk before Next collects `public/`.
 frameThemeFonts(nextSite, APP_DIR)
 
+// Next's experimental options the site sets (`staleTimes`, `proxyClientMaxBodySize`); none when it
+// sets neither.
+const experimental = {
+  ...(nextSite.staleTimes === undefined ? {} : { staleTimes: { ...nextSite.staleTimes } }),
+  ...(nextSite.proxyClientMaxBodySize === undefined
+    ? {}
+    : { proxyClientMaxBodySize: nextSite.proxyClientMaxBodySize }),
+}
+
 /**
  * Two cross-cutting concerns, carried over from the fleet's `with<Site>Config` wrappers.
  *
@@ -80,7 +89,7 @@ export default frameConfig({
   ...(site.rewrites.length === 0 ? {} : { rewrites: async () => site.rewrites }),
   ...(site.headers.length === 0 ? {} : { headers: async () => site.headers }),
   ...(site.redirects.length === 0 ? {} : { redirects: async () => site.redirects }),
-  ...(nextSite.staleTimes === undefined ? {} : { experimental: { staleTimes: { ...nextSite.staleTimes } } }),
+  ...(Object.keys(experimental).length === 0 ? {} : { experimental }),
   // The suite serves `next dev` at `https://<id>.<name>.dev.local` behind Caddy, and a walk may
   // reach it at 127.0.0.1; Next refuses its dev assets (HMR, the RSC fetches) to any origin not
   // listed, which leaves the page hydrating against nothing.
