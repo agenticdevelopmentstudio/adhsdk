@@ -4,11 +4,11 @@
     "id": "45b6d470-4e58-4035-b1c7-e65dbe7716b9",
     "title": "Panel Scroll View",
     "type": "ingredient",
-    "version": "1.3.1",
+    "version": "1.3.2",
     "status": "review",
     "language": "en",
     "created": "2026-09-23",
-    "modified": "2026-11-23",
+    "modified": "2026-12-07",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -30,7 +30,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "a94168d0e5fd3206",
+  "synced": "2b9deada6cc286d3",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

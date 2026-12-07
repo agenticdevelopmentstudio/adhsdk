@@ -15,6 +15,7 @@
 | panel-scroll-view-013 | confines-to-ui-thread | Attempt to construct or call the set-content operation on the component from off the UI thread | Rejected by the platform's UI-thread confinement enforcement (compile-time on platforms with static isolation checking, runtime-checked otherwise) |
 | panel-scroll-view-014 | programmatic-instantiation-only | Attempt to construct the component via a deserializing/decoding-based construction path | Rejected (compile-time when the construction path is marked unavailable; otherwise a trap); no instance is produced |
 | panel-scroll-view-015 | content-width-matches-viewport | Host the component as one pane of a split view, record the split view's divider position, then install content whose intrinsic width is wider than the pane | The divider's position is unchanged after installation; the content's width still equals the viewport's width, never exceeding the pane's allotted width |
+| panel-scroll-view-016 | content-width-matches-viewport | Install content, then narrow the viewport alone (its frame changes, the scroll view is not re-tiled) | The content's width follows the new viewport width; no horizontal scroller appears |
 
 Test vector for the disabled-legacy-frame-system requirement
 (**autoresizing-mask-disabled** in the source's own construction) moved to

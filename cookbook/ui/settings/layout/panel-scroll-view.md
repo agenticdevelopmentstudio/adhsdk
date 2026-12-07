@@ -2,11 +2,11 @@
 id: 45b6d470-4e58-4035-b1c7-e65dbe7716b9
 title: "Panel Scroll View"
 type: ingredient
-version: 1.3.1
+version: 1.3.2
 status: review
 language: en
 created: 2026-09-23
-modified: 2026-11-23
+modified: 2026-12-07
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -56,7 +56,9 @@ divider.
 - **content-width-matches-viewport**: Content installed via the
   set-content operation MUST be at least the viewport's width and SHOULD
   equal it, at a strength wrapping text yields to. The width MUST be fed
-  in as a value taken from the viewport whenever it is laid out, never as
+  in as a value taken from the viewport whenever it is laid out and
+  whenever the viewport's own size changes (a pane narrowed by a
+  neighbouring split column changes the viewport without a re-tile), never as
   a constraint tied to the viewport itself: content that needs more width
   than the viewport has MUST scroll horizontally rather than widen the
   viewport, so the content's own fitting width never drives the size of
@@ -185,6 +187,7 @@ component has no loading or progress state anywhere in source.
 | panel-scroll-view-013 | confines-to-ui-thread | Attempt to construct or call the set-content operation on the component from off the UI thread | Rejected by the platform's UI-thread confinement enforcement (compile-time on platforms with static isolation checking, runtime-checked otherwise) |
 | panel-scroll-view-014 | programmatic-instantiation-only | Attempt to construct the component via a deserializing/decoding-based construction path | Rejected (compile-time when the construction path is marked unavailable; otherwise a trap); no instance is produced |
 | panel-scroll-view-015 | content-width-matches-viewport | Host the component as one pane of a split view, record the split view's divider position, then install content whose intrinsic width is wider than the pane | The divider's position is unchanged after installation; the content's width still equals the viewport's width, never exceeding the pane's allotted width |
+| panel-scroll-view-016 | content-width-matches-viewport | Install content, then narrow the viewport alone (its frame changes, the scroll view is not re-tiled) | The content's width follows the new viewport width; no horizontal scroller appears |
 
 Test vector for the disabled-legacy-frame-system requirement
 (**autoresizing-mask-disabled** in the source's own construction) moved to
@@ -444,6 +447,7 @@ Separation-of-concerns is passed: `PanelScrollView` is only the scroll host, pin
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.3.2 | 2026-12-07 | Claude Opus 5.5 | content-width-matches-viewport: the width also follows the viewport's own size changes, not only a re-tile (a narrowed pane scrolled sideways in Rooster's LLM Providers and Agent panels) |
 | 1.3.1 | 2026-11-23 | Mike Fullerton | Repoint the Platform Design Languages guideline link to its surviving adc artifact after adc folded the duplicate copy. |
 | 1.3.0 | 2026-11-18 | Mike Fullerton | Content width is a value fed from the viewport at layout, preferred at just below the default-high strength, never a constraint to the viewport: a required equal-width constraint let a wide row (a popup beside two buttons) widen the viewport and move the split's divider. Wider content now scrolls sideways. |
 | 1.2.2 | 2026-10-04 | Mike Fullerton | UI-thread confinement restated as the shared confines-to-ui-thread requirement, with a test vector; the @MainActor mechanism is in Platform Notes. |

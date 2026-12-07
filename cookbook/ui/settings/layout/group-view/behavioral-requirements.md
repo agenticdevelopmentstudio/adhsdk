@@ -37,6 +37,11 @@
   hides itself, adding that row MUST subscribe to that report so that the
   content hiding re-syncs the row's own visibility and then recomputes
   every row's separators.
+- **revealable-row**: The component SHOULD provide a ready-made row view
+  that reports its own hiding (a revealable row holding any content edge to
+  edge), so a panel that shows and hides a row by state hides that row view
+  and the card closes up, rather than hiding plain content and leaving its
+  padded band behind.
 - **separator-recompute-on-add**: Adding a row MUST recompute every row's
   separator visibility immediately after the row is appended.
 - **separator-visibility**: Component MUST show a divider above a row only

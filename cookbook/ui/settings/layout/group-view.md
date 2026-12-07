@@ -2,11 +2,11 @@
 id: 775f1761-f757-41d0-b51b-354a410a11f4
 title: "Group View"
 type: ingredient
-version: 1.3.1
+version: 1.4.0
 status: review
 language: en
 created: 2026-09-23
-modified: 2026-11-23
+modified: 2026-12-07
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -88,6 +88,11 @@ recipes fulfill for that reason.
   hides itself, adding that row MUST subscribe to that report so that the
   content hiding re-syncs the row's own visibility and then recomputes
   every row's separators.
+- **revealable-row**: The component SHOULD provide a ready-made row view
+  that reports its own hiding (a revealable row holding any content edge to
+  edge), so a panel that shows and hides a row by state hides that row view
+  and the card closes up, rather than hiding plain content and leaving its
+  padded band behind.
 - **separator-recompute-on-add**: Adding a row MUST recompute every row's
   separator visibility immediately after the row is appended.
 - **separator-visibility**: Component MUST show a divider above a row only
@@ -245,6 +250,7 @@ recipes fulfill for that reason.
 | group-view-034 | row-control-identifiers | Add the same row with the button already identified `custom.refresh` | The pop-up is `settings.read-mail-from`; the button keeps `custom.refresh` |
 | group-view-035 | row-control-identifiers | Add a checkbox row titled "Start at Login" | The checkbox's identifier is `settings.start-at-login` |
 | group-view-036 | row-control-identifiers | Add a text-area row titled "Instructions sent to the model", its editor inside a scroll view | The editor's identifier is `settings.instructions-sent-to-the-model`; the scroll bars have none |
+| group-view-037 | revealable-row | Add a revealable row holding a label, then hide the revealable row | The wrapping row's hidden state becomes `true`; showing it again makes it `false` |
 
 Two implementation-only construction-rule checks (autoresizing-mask
 disabling and the rejection of a coder-based/decoding constructor on the
@@ -556,6 +562,7 @@ Separation-of-concerns is passed: `GroupView` owns only the card layout (a title
 
 | Version | Date | Author | Summary |
 |---|---|---|---|
+| 1.4.0 | 2026-12-07 | Claude Opus 5.5 | revealable-row: a ready-made self-hiding row (ComposableSettings.RevealableRow), so a row hidden by state collapses its card band |
 | 1.3.1 | 2026-11-23 | Mike Fullerton | Repoint the Platform Design Languages guideline link to its surviving adc artifact after adc folded the duplicate copy. |
 | 1.3.0 | 2026-11-15 | Mike Fullerton | Rows name their interactive controls settings.<slug of title>, then .2, .3; a control's own identifier is kept |
 | 1.2.2 | 2026-10-04 | Mike Fullerton | UI-thread confinement restated as the shared confines-to-ui-thread requirement, with a test vector; the @MainActor mechanism is in Platform Notes. |

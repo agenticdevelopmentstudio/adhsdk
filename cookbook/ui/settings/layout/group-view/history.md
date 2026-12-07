@@ -1,6 +1,7 @@
 
 | Version | Date | Author | Summary |
 |---|---|---|---|
+| 1.4.0 | 2026-12-07 | Claude Opus 5.5 | revealable-row: a ready-made self-hiding row (ComposableSettings.RevealableRow), so a row hidden by state collapses its card band |
 | 1.3.1 | 2026-11-23 | Mike Fullerton | Repoint the Platform Design Languages guideline link to its surviving adc artifact after adc folded the duplicate copy. |
 | 1.3.0 | 2026-11-15 | Mike Fullerton | Rows name their interactive controls settings.<slug of title>, then .2, .3; a control's own identifier is kept |
 | 1.2.2 | 2026-10-04 | Mike Fullerton | UI-thread confinement restated as the shared confines-to-ui-thread requirement, with a test vector; the @MainActor mechanism is in Platform Notes. |

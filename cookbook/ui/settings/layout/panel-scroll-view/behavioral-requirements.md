@@ -9,7 +9,9 @@
 - **content-width-matches-viewport**: Content installed via the
   set-content operation MUST be at least the viewport's width and SHOULD
   equal it, at a strength wrapping text yields to. The width MUST be fed
-  in as a value taken from the viewport whenever it is laid out, never as
+  in as a value taken from the viewport whenever it is laid out and
+  whenever the viewport's own size changes (a pane narrowed by a
+  neighbouring split column changes the viewport without a re-tile), never as
   a constraint tied to the viewport itself: content that needs more width
   than the viewport has MUST scroll horizontally rather than widen the
   viewport, so the content's own fitting width never drives the size of

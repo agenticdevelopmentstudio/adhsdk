@@ -28,7 +28,7 @@ final class NotificationStyleSetPanel: ComposableSettings.SettingsPanelViewContr
 
     private var dismissPopup = NSPopUpButton()
     private let secondsField = NSTextField()
-    private let secondsRow = RevealableRow()
+    private let secondsRow = ComposableSettings.RevealableRow()
     /// The seconds the field shows when Custom… is chosen and nothing is stored yet.
     private var customSeconds: TimeInterval = 30
     private var snoozeBox = NSButton()
@@ -266,27 +266,5 @@ final class NotificationStyleSetPanel: ComposableSettings.SettingsPanelViewContr
             onCancel: { [weak self] in self?.activeEditor = nil })
         activeEditor = editor
         editor.present(on: window)
-    }
-}
-
-/// A settings row that hides itself, and tells its card to close up.
-@MainActor
-final class RevealableRow: NSView, ComposableSettings.SelfHidingSettingsView {
-
-    var onVisibilityChange: (() -> Void)?
-
-    override var isHidden: Bool {
-        didSet { if isHidden != oldValue { onVisibilityChange?() } }
-    }
-
-    func setContent(_ content: NSView) {
-        content.translatesAutoresizingMaskIntoConstraints = false
-        addSubview(content)
-        NSLayoutConstraint.activate([
-            content.topAnchor.constraint(equalTo: topAnchor),
-            content.bottomAnchor.constraint(equalTo: bottomAnchor),
-            content.leadingAnchor.constraint(equalTo: leadingAnchor),
-            content.trailingAnchor.constraint(equalTo: trailingAnchor)
-        ])
     }
 }

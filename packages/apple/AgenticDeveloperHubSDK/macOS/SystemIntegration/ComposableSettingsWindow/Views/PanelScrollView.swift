@@ -28,19 +28,43 @@ extension ComposableSettings {
                 document.topAnchor.constraint(equalTo: contentView.topAnchor),
                 document.leadingAnchor.constraint(equalTo: contentView.leadingAnchor)
             ])
+            // `tile()` alone misses a pane that narrows because a neighbouring
+            // split column widened (a model list growing to fit a longer name):
+            // the content kept the old, wider floor and the pane scrolled
+            // sideways with its right edge cut off. The clip view's frame is the
+            // visible width itself, so every change to it is followed here.
+            contentView.postsFrameChangedNotifications = true
+            frameObserver = NotificationCenter.default.addObserver(
+                forName: NSView.frameDidChangeNotification, object: contentView, queue: nil
+            ) { [weak self] _ in
+                MainActor.assumeIsolated { self?.followVisibleWidth() }
+            }
         }
 
         @available(*, unavailable)
         public required init?(coder: NSCoder) { fatalError() }
 
+        isolated deinit {
+            if let frameObserver { NotificationCenter.default.removeObserver(frameObserver) }
+        }
+
         /// The hosted content's width floor and its fill-the-pane preference,
-        /// both constants kept at the visible width by `tile()`.
+        /// both constants kept at the visible width by ``followVisibleWidth()``.
         private var contentWidthConstraints: [NSLayoutConstraint] = []
+        private var frameObserver: (any NSObjectProtocol)?
 
         private var visibleWidth: CGFloat { max(contentView.bounds.width, 0) }
 
+        /// The visible width the content is held to, for tests.
+        var contentWidthConstant: CGFloat? { contentWidthConstraints.first?.constant }
+
         public override func tile() {
             super.tile()
+            followVisibleWidth()
+        }
+
+        /// Holds the content to the visible width, whatever changed it.
+        func followVisibleWidth() {
             let width = visibleWidth
             for constraint in contentWidthConstraints where constraint.constant != width {
                 constraint.constant = width
