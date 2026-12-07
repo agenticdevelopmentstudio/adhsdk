@@ -72,12 +72,15 @@ export default defineConfig([
       'lib/getEndpoint': 'src/lib/getEndpoint.ts',
       'lib/highlight': 'src/lib/highlight.ts',
     },
-    clean: true,
+    // No config in this array cleans: tsup builds them concurrently, so one config's clean
+    // could delete a sibling's freshly written entry. The package's build script empties
+    // dist once, before tsup starts (../../tools/clean_dist.py says why).
+    clean: false,
   },
   {
     ...shared,
     // The server-only reference (ApiReferenceShell / ApiEndpointReference / StaticCodeBlock + slug
-    // helpers). clean:false so it adds to — rather than wipes — the client build above.
+    // helpers).
     entry: { server: 'src/server.ts' },
     clean: false,
   },

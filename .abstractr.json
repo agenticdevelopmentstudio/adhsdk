@@ -1223,7 +1223,7 @@
       ],
       "depends_on": [],
       "shared": false,
-      "holds": "Python maintenance scripts run against the workspace by hand \u2014 content extraction and validation, and the chat-types copy verifier. They read the tree; nothing in the tree imports them."
+      "holds": "Python maintenance scripts run against the workspace by hand \u2014 content extraction and validation, and the chat-types copy verifier. They read the tree; nothing in the tree imports them. One is run by package build scripts: clean_dist.py, which empties a package's dist once before tsup."
     },
     {
       "name": "repo-docs",

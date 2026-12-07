@@ -36,11 +36,13 @@ export default defineConfig([
   {
     ...shared,
     entry: { index: 'src/index.ts' },
-    clean: true,
+    // No config in this array cleans: tsup builds them concurrently, so one config's clean
+    // could delete a sibling's freshly written entry. The package's build script empties
+    // dist once, before tsup starts (../../tools/clean_dist.py says why).
+    clean: false,
   },
   {
     ...shared,
-    // clean:false so it adds to, rather than wipes, the build above.
     entry: { client: 'src/client-barrel.ts' },
     clean: false,
   },

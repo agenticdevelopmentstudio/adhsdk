@@ -43,11 +43,11 @@
     "./themes.json": "./themes.json"
   },
   "scripts": {
-    "build": "tsup && pnpm run build:types && pnpm run build:css && pnpm run check:directives",
+    "build": "python3 ../../tools/clean_dist.py && tsup && pnpm run build:types && pnpm run build:css && pnpm run check:directives",
     "build:types": "tsc --emitDeclarationOnly -p tsconfig.build.json",
     "build:css": "node ../../copy-css.mjs",
     "check:directives": "python3 tools/check_template_directives.py",
-    "dev": "tsup --watch",
+    "dev": "python3 ../../tools/clean_dist.py && tsup --watch",
     "clean": "rm -rf dist .turbo",
     "lint": "tsc --noEmit && python3 tools/check_template_directives_test.py && python3 tools/assemble_site_test.py && python3 tools/screens_test.py && python3 tools/text_parity_test.py && python3 tools/build-site_test.py && python3 tools/new_feature_site_test.py",
     "test": "vitest run"

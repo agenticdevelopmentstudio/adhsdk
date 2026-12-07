@@ -46,9 +46,9 @@
   },
   "scripts": {
     "generate": "python3 ../adh-api-types/tools/gen_endpoints.py ../adh-api-types/openapi.v1.json",
-    "build": "pnpm run generate && tsup && pnpm run build:types",
+    "build": "pnpm run generate && python3 ../../tools/clean_dist.py && tsup && pnpm run build:types",
     "build:types": "tsc --emitDeclarationOnly -p tsconfig.build.json",
-    "dev": "pnpm run generate && tsup --watch",
+    "dev": "pnpm run generate && python3 ../../tools/clean_dist.py && tsup --watch",
     "clean": "rm -rf dist .turbo",
     "lint": "pnpm run generate && tsc --noEmit",
     "test": "pnpm run generate && vitest run"

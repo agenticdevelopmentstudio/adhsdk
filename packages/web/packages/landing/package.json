@@ -31,11 +31,11 @@
     "./css/flow.css": "./dist/css/flow.css"
   },
   "scripts": {
-    "build": "tsup && pnpm run build:types && pnpm run build:css && pnpm run check:directives",
+    "build": "python3 ../../tools/clean_dist.py && tsup && pnpm run build:types && pnpm run build:css && pnpm run check:directives",
     "build:types": "tsc --emitDeclarationOnly -p tsconfig.build.json",
     "build:css": "node ../../copy-css.mjs",
     "check:directives": "python3 tools/check-directives.py",
-    "dev": "tsup --watch",
+    "dev": "python3 ../../tools/clean_dist.py && tsup --watch",
     "clean": "rm -rf dist .turbo",
     "lint": "tsc --noEmit",
     "test": "vitest run"

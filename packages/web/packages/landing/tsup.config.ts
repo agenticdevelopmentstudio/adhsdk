@@ -40,19 +40,18 @@ export default defineConfig([
   {
     ...shared,
     entry: { index: 'src/index.ts' },
-    // Everything in dist EXCEPT the CSS. `build:css` writes dist/**/*.css a build step AFTER
-  // tsup, so a plain `clean: true` leaves a window in which dist holds the JS and none of the
-  // styles — and anything resolving this package's `./css/*` exports during it (a running dev
-  // server, a site building in parallel) gets "no valid target file was found" and caches the
-  // failure. Negating them costs nothing in staleness: copy-css.mjs prunes the orphans.
-  clean: ['!**/*.css'],
+    // No config in this array cleans: tsup builds them concurrently, so one config's clean
+    // could delete a sibling's freshly written entry. The package's build script empties
+    // dist once, before tsup starts, and keeps the CSS: `build:css` writes dist/**/*.css a
+    // build step AFTER tsup, so deleting it leaves a window in which this package's `./css/*`
+    // exports point at nothing — and anything resolving them during it (a running dev
+    // server, a site building in parallel) gets "no valid target file was found" and caches
+    // the failure. Keeping them costs nothing in staleness: copy-css.mjs prunes the orphans.
+    // ../../tools/clean_dist.py carries both reasons.
+    clean: false,
   },
   {
     ...shared,
-    // clean:false so it adds to — rather than wipes — the build above. tsup runs
-    // the two concurrently, so in principle the clean above could land after this
-    // one's write; api-explorer has shipped the same shape without seeing it, and
-    // check-directives.py fails on a missing entry, so the race is loud, not silent.
     entry: { client: 'src/client.ts' },
     clean: false,
   },

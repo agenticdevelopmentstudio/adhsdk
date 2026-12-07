@@ -46,11 +46,13 @@ export default defineConfig([
   {
     ...shared,
     entry: { index: 'src/index.ts' },
-    clean: true,
+    // No config in this array cleans: tsup builds them concurrently, so one config's clean
+    // could delete a sibling's freshly written entry. The package's build script empties
+    // dist once, before tsup starts (../../tools/clean_dist.py says why).
+    clean: false,
   },
   {
-    // The declarative half — descriptors and sections, no React. clean:false so it
-    // adds to the client build above rather than wiping it.
+    // The declarative half — descriptors and sections, no React.
     ...shared,
     entry: { server: 'src/server.ts' },
     clean: false,
