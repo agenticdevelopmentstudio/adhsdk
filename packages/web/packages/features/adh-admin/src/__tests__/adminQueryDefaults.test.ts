@@ -10,6 +10,9 @@ import {
 } from "../AdminQueryProvider";
 
 const SRC = join(__dirname, "..");
+// The panes' reads live in the admin API client now: its hooks own the query keys the panes read
+// under, so the scan covers that package's sources too.
+const ADMIN_API_SRC = join(__dirname, "..", "..", "..", "..", "adh-admin-api", "src");
 
 function sourceFiles(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
@@ -25,7 +28,7 @@ function sourceFiles(dir: string): string[] {
 function literalKeyHeads(): string[][] {
   const heads: string[][] = [];
   const keyLine = /(?:queryKey:|\bkey:|=>|\breturn|^\s*\w+:|^\s*)\s*\[\s*("[^"]+"(?:\s*,\s*"[^"]+")?)/;
-  for (const file of sourceFiles(SRC)) {
+  for (const file of [...sourceFiles(SRC), ...sourceFiles(ADMIN_API_SRC)]) {
     for (const line of readFileSync(file, "utf8").split("\n")) {
       if (!/queryKey:|\bkey: \[|as const/.test(line)) continue;
       const match = keyLine.exec(line);
