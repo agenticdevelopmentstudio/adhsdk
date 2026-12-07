@@ -338,7 +338,11 @@ struct AgentGateTests {
         let events = await turn.events.value
 
         #expect(events.last == .turnFinished(stopReason: "interrupted"))
-        #expect(approvalEvents(events).resolved.isEmpty)
+        // gate-wait-cancel: the cancelled wait still tells the session its
+        // request resolved, as expired, so no client keeps a stale card.
+        let resolved = approvalEvents(events).resolved
+        #expect(resolved.map(\.id) == [pending.id])
+        #expect(resolved.map(\.status) == [.expired])
         #expect(tool.runs.count == 0)
         let closed = try await eventually {
             await host.approval(pending.id).flatMap { $0.status == .expired ? $0 : nil }
