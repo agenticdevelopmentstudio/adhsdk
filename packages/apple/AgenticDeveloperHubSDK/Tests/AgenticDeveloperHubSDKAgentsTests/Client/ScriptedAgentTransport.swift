@@ -35,6 +35,8 @@ final class ScriptedAgentTransport: AgentTransport {
         var requests: [RecordedRequest] = []
         var routes: [String: Answer] = [:]
         var queue: [Answer] = []
+        var holds: [String: (gate: AsyncStream<Void>, open: AsyncStream<Void>.Continuation)] = [:]
+        var arrived: Set<String> = []
     }
 
     private let state = Mutex(State())
@@ -69,11 +71,40 @@ final class ScriptedAgentTransport: AgentTransport {
         enqueue(.reply(AgentTransportReply(status: status, body: Data(body.utf8))))
     }
 
+    /// Holds the next request to `method` on `path` until `release` is called
+    /// for it; `arrived` says when that request has come in.
+    func holdNext(_ method: String, _ path: [String]) {
+        let key = "\(method) \(path.joined(separator: "/"))"
+        let (gate, open) = AsyncStream<Void>.makeStream()
+        state.withLock {
+            $0.holds[key] = (gate, open)
+            $0.arrived.remove(key)
+        }
+    }
+
+    func arrived(_ method: String, _ path: [String]) -> Bool {
+        state.withLock { $0.arrived.contains("\(method) \(path.joined(separator: "/"))") }
+    }
+
+    func release(_ method: String, _ path: [String]) {
+        let key = "\(method) \(path.joined(separator: "/"))"
+        state.withLock { $0.holds[key]?.open.finish() }
+    }
+
     func push(_ envelope: AgentEnvelope) { envelopeSink.yield(envelope) }
     func push(_ item: ActivityFeedItem) { feedSink.yield(item) }
 
     func request(method: String, path: [String], query: [String: String], body: Data?) async throws
         -> AgentTransportReply {
+        let key = "\(method) \(path.joined(separator: "/"))"
+        let hold = state.withLock { state -> AsyncStream<Void>? in
+            guard let hold = state.holds.removeValue(forKey: key) else { return nil }
+            state.arrived.insert(key)
+            return hold.gate
+        }
+        if let hold {
+            for await _ in hold {}
+        }
         let answer = state.withLock { state -> Answer in
             state.requests.append(RecordedRequest(method: method, path: path, query: query, body: body))
             if let routed = state.routes["\(method) \(path.joined(separator: "/"))"] { return routed }

@@ -111,10 +111,12 @@ public final class AgentChatSession: ChatSession {
     }
 
     /// Reads the history again and emits `transcriptLoaded` again, for a host
-    /// whose transport reconnected and may have missed envelopes.
+    /// whose transport reconnected and may have missed envelopes. Envelopes
+    /// and feed items that arrive during the read are held and applied after
+    /// it, as on the first load, so the older snapshot never overwrites them.
     public func reload() async {
-        guard let inputs = core.withLock({ $0.closed ? nil : $0.inputs }) else { return }
-        inputs.yield(.history(await Self.loadHistory(client: client, sessionId: sessionId)))
+        guard let inputs = core.withLock({ $0.beginReload() }) else { return }
+        inputs.yield(.history(await Self.loadHistory(client: client, sessionId: sessionId), reload: true))
     }
 
     // MARK: - The pump
@@ -122,7 +124,8 @@ public final class AgentChatSession: ChatSession {
     private enum Input: Sendable {
         case envelope(AgentEnvelope)
         case feed(ActivityFeedItem)
-        case history(AgentChatHistory)
+        /// `reload` is true for a read `beginReload` started.
+        case history(AgentChatHistory, reload: Bool)
     }
 
     /// Subscribes to both live streams first, then reads the history, and
@@ -139,7 +142,7 @@ public final class AgentChatSession: ChatSession {
                 for await item in feed { sink.yield(.feed(item)) }
             },
             Task { [client, sessionId] in
-                sink.yield(.history(await Self.loadHistory(client: client, sessionId: sessionId)))
+                sink.yield(.history(await Self.loadHistory(client: client, sessionId: sessionId), reload: false))
             },
             Task { [weak self] in
                 for await input in inputs {
@@ -164,19 +167,22 @@ public final class AgentChatSession: ChatSession {
         core.withLock { core in
             guard !core.closed else { return }
             switch input {
-            case .history(let history):
+            case .history(let history, let reload):
                 let firstLoad = !core.loaded
                 core.loaded = true
+                if reload { core.reloading = max(0, core.reloading - 1) }
                 core.emit(core.fold.load(history, sessionId: sessionId, now: time), forceStatus: true)
                 if firstLoad { core.emit([.stateChanged(core.fold.state)]) }
+                // Another read still running holds on until its own history.
+                guard !core.holdsInput else { return }
                 let held = core.held
                 core.held = []
                 for item in held { apply(item, to: &core, now: time) }
             case .envelope, .feed:
-                if core.loaded {
-                    apply(input, to: &core, now: time)
-                } else {
+                if core.holdsInput {
                     core.held.append(input)
+                } else {
+                    apply(input, to: &core, now: time)
                 }
             }
         }
@@ -252,11 +258,24 @@ public final class AgentChatSession: ChatSession {
         var generation = 0
         var started = false
         var loaded = false
+        /// Reloads whose history has not come in yet.
+        var reloading = 0
         var closed = false
         var held: [Input] = []
         var inputs: AsyncStream<Input>.Continuation?
         var tasks: [Task<Void, Never>] = []
         var lastStatus: ChatSessionStatus?
+
+        /// Live input waits while the first load or a reload is reading.
+        var holdsInput: Bool { !loaded || reloading > 0 }
+
+        /// Starts holding live input for one more history read, and answers
+        /// where to send its history; nil once closed.
+        mutating func beginReload() -> AsyncStream<Input>.Continuation? {
+            guard !closed, let inputs else { return nil }
+            reloading += 1
+            return inputs
+        }
 
         /// Yields `events`, then the status when it changed (or always, when forced).
         mutating func emit(_ events: [ChatEvent], forceStatus: Bool = false) {
