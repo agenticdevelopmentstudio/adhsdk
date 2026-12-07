@@ -103,9 +103,17 @@ public final class BackForwardControl: NSSegmentedControl {
 
     /// Steps as a click on `segment` would, for an accessibility press: called
     /// directly, never through `sendAction`, which needs `NSApp` to route it.
-    /// Accessibility presses arrive on the main thread.
+    /// Back and forward step at once when the press arrives on the main
+    /// thread, as AppKit's do; the history segment's menu, whose tracking loop
+    /// would hold the press until the menu closed, and a press from any other
+    /// thread are left to the main queue's next turn.
     nonisolated func pressSegment(_ segment: Int) {
-        MainActor.assumeIsolated { step(segment) }
+        nonisolated(unsafe) let control = self
+        if Thread.isMainThread, MainActor.assumeIsolated({ segment != control.historySegment }) {
+            MainActor.assumeIsolated { control.step(segment) }
+        } else {
+            DispatchQueue.main.async { MainActor.assumeIsolated { control.step(segment) } }
+        }
     }
 
     @objc private func segmentClicked(_ sender: NSSegmentedControl) {
