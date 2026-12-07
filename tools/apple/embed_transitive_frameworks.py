@@ -38,7 +38,10 @@ and copied into the app's Frameworks folder: `Contents/Frameworks` for a
 macOS app, `Frameworks` at the bundle root for an iOS-family app (see
 `bundle_layout`). When Xcode supplies a signing identity, every framework in
 that folder without a valid signature is signed with it (see
-`signing_identity`). Idempotent: existing copies are replaced.
+`signing_identity`). Idempotent: a copy already in the bundle is kept only
+while its binary's LC_UUIDs are the products' (`is_stale`); one an earlier
+build copied from a framework rebuilt since is replaced, or the app would load
+the old binary beside the new frameworks that call into it.
 
 Exits non-zero -- copying everything it *could* find along the way, never
 partway silently declaring success -- if the app binary or the products
@@ -127,6 +130,32 @@ def framework_binary(framework: Path) -> Path | None:
         return candidate
     versions = framework / "Versions" / "A" / framework.stem
     return versions if versions.exists() else None
+
+
+def binary_uuids(binary: Path) -> frozenset[str]:
+    """The LC_UUIDs of a Mach-O binary, one per architecture; empty when they
+    cannot be read. Signing does not change them, so a signed copy of a build
+    has the same ones as the build."""
+    result = subprocess.run(["xcrun", "dwarfdump", "--uuid", str(binary)], capture_output=True, text=True)
+    if result.returncode != 0:
+        return frozenset()
+    return frozenset(line.split()[1] for line in result.stdout.splitlines() if line.startswith("UUID:"))
+
+
+def is_stale(copy: Path, source: Path, *,
+             uuids: Callable[[Path], frozenset[str]] = binary_uuids) -> bool:
+    """Whether the framework `copy` in the bundle is not the one the build
+    produced at `source`: their binaries' LC_UUIDs differ, or the copy's
+    cannot be read. A source with no readable binary leaves the copy alone;
+    the walk reports it if it is wanted."""
+    source_binary = framework_binary(source)
+    if source_binary is None:
+        return False
+    copy_binary = framework_binary(copy)
+    if copy_binary is None:
+        return True
+    copy_ids = uuids(copy_binary)
+    return not copy_ids or copy_ids != uuids(source_binary)
 
 
 def inside(path: Path, app: Path) -> bool:
@@ -360,6 +389,11 @@ def main(argv: list[str]) -> int:
     search_dirs = [products, products / "PackageFrameworks"]
     available = {p.stem: p for d in search_dirs for p in d.glob("*.framework")}
     embedded = {p.stem for p in frameworks_dir.glob("*.framework")}
+    # An earlier build's copy of a framework rebuilt since is copied again when
+    # the walk wants it, and not walked: the new copy is.
+    stale = {name for name in embedded
+             if name in available and is_stale(frameworks_dir / f"{name}.framework", available[name])}
+    embedded -= stale
     executable_dir = real_dir(app_binary)
 
     visited: set[Path] = set()
@@ -384,7 +418,8 @@ def main(argv: list[str]) -> int:
             unreadable.add(framework.name)
 
     for existing in frameworks_dir.glob("*.framework"):
-        enqueue_framework_binary(existing, required=False)
+        if existing.stem not in stale:
+            enqueue_framework_binary(existing, required=False)
 
     wanted: set[str] = set()
     unresolved: set[str] = set()

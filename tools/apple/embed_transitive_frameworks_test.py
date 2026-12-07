@@ -99,3 +99,57 @@ def test_a_copy_made_this_run_is_always_signed_even_when_it_verifies():
 def test_a_framework_already_in_place_is_signed_only_when_it_does_not_verify():
     assert not etf.needs_signing(Path("X.framework"), False, verify=lambda _: True)
     assert etf.needs_signing(Path("X.framework"), False, verify=lambda _: False)
+
+
+def make_framework(parent: Path, name: str, body: bytes) -> Path:
+    framework = parent / f"{name}.framework"
+    binary = framework / "Versions" / "A" / name
+    binary.parent.mkdir(parents=True)
+    binary.write_bytes(body)
+    return framework
+
+
+def uuids_of_body(binary: Path) -> frozenset[str]:
+    return frozenset({binary.read_bytes().decode()})
+
+
+def test_a_copy_of_the_same_build_is_not_stale(tmp_path: Path):
+    copy = make_framework(tmp_path / "app", "X", b"build-2")
+    source = make_framework(tmp_path / "products", "X", b"build-2")
+    assert not etf.is_stale(copy, source, uuids=uuids_of_body)
+
+
+def test_a_copy_of_an_earlier_build_is_stale(tmp_path: Path):
+    copy = make_framework(tmp_path / "app", "X", b"build-1")
+    source = make_framework(tmp_path / "products", "X", b"build-2")
+    assert etf.is_stale(copy, source, uuids=uuids_of_body)
+
+
+def test_a_copy_whose_uuids_cannot_be_read_is_stale(tmp_path: Path):
+    copy = make_framework(tmp_path / "app", "X", b"build-2")
+    source = make_framework(tmp_path / "products", "X", b"build-2")
+    assert etf.is_stale(copy, source, uuids=lambda path: frozenset() if "app" in path.parts else frozenset({"u"}))
+
+
+def test_a_source_with_no_binary_leaves_the_copy_alone(tmp_path: Path):
+    copy = make_framework(tmp_path / "app", "X", b"build-1")
+    (tmp_path / "products" / "X.framework").mkdir(parents=True)
+    assert not etf.is_stale(copy, tmp_path / "products" / "X.framework", uuids=uuids_of_body)
+
+
+def test_an_earlier_builds_copy_is_replaced_by_the_rebuilt_framework(tmp_path: Path, monkeypatch):
+    app = tmp_path / "Hub.app"
+    write_plist(app / "Contents" / "Info.plist", {"CFBundleExecutable": "Hub"})
+    binary = app / "Contents" / "MacOS" / "Hub"
+    binary.parent.mkdir(parents=True)
+    binary.write_bytes(b"app")
+    frameworks = app / "Contents" / "Frameworks"
+    make_framework(frameworks, "X", b"build-1")
+    products = tmp_path / "products"
+    make_framework(products, "X", b"build-2")
+    monkeypatch.setattr(etf, "binary_uuids", uuids_of_body)
+    monkeypatch.setattr(etf.is_stale, "__kwdefaults__", {"uuids": uuids_of_body})
+    monkeypatch.setattr(etf, "signing_identity", lambda env: None)
+    monkeypatch.setattr(etf, "discover", lambda found, *_: ({"X"} if found == binary else set(), [], set(), set()))
+    assert etf.main(["embed", str(app), str(products)]) == 0
+    assert (frameworks / "X.framework" / "Versions" / "A" / "X").read_bytes() == b"build-2"
