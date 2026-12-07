@@ -9,8 +9,11 @@ final class ADHSyncCatalogTests: XCTestCase {
     /// update these by hand. They already drifted once (79/27 -> 97/44) across three
     /// regenerations before anyone noticed.
     func testCatalogShape() {
-        XCTAssertEqual(ADHSyncCatalog.all.count, 103)
-        XCTAssertEqual(ADHSyncCatalog.pullOnly.count, 50)
+        XCTAssertEqual(ADHSyncCatalog.all.count, 104)
+        XCTAssertEqual(ADHSyncCatalog.pullOnly.count, 51)
+        // content.json (ADH Sites storage, pull-only: its writes stay on the JSON document
+        // routes) took them from 103/50.
+        XCTAssertTrue(ADHSyncCatalog.pullOnly.contains("content.json"))
         // content.markdown_chunks (pull-only) took them from 100/49.
         XCTAssertTrue(ADHSyncCatalog.pullOnly.contains("content.markdown_chunks"))
         // pullOnly ⊆ all
