@@ -1,6 +1,6 @@
 {
   "name": "@adh-sdk/editing",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "The editing container: one owner of the draft, the Save button and the unsaved-changes guard for every editable surface.",
   "license": "Apache-2.0",
   "type": "module",

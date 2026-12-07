@@ -1,6 +1,6 @@
 {
   "name": "@adh-sdk/landing",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Snap-scrolling long-form landing page kit — Deck, Screen, NavChrome and a block vocabulary, themed by CSS custom properties.",
   "license": "Apache-2.0",
   "type": "module",
