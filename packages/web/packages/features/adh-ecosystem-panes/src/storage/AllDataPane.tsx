@@ -24,7 +24,7 @@ export const HOUSE_ROWS_NOTICE =
  *
  * SCOPE — read this before mounting it on a new host. It passes no `tables` prop, so the browser
  * falls back to its own default: the WHOLE of CRUD_TABLES. That is every schema in
- * allowed-schemas.json — access, billing, monitoring, system, team, usage and the rest — not just
+ * allowed-schemas.json — billing, monitoring, settings, team and the rest — not just
  * the bucket-backed ones the Storage rail is named after. The only narrowing is the browser's own
  * admin-tier filter for a non-admin viewer. `CRUD_TABLES` is bounded at GENERATION time, not per
  * host, so nothing at a mount site trims it: a host that wants a subset has to pass `tables`

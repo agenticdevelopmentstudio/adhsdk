@@ -1,5 +1,4 @@
 [
-  "access",
   "audience",
   "billing",
   "bucket",
@@ -14,7 +13,5 @@
   "personal",
   "project",
   "settings",
-  "system",
-  "team",
-  "usage"
+  "team"
 ]

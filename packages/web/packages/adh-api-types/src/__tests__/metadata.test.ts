@@ -224,12 +224,25 @@ describe.skipIf(!ADH_SPEC_PATH)('generated table metadata ↔ openapi.v1.json dr
     }
   })
 
-  // Spot-check one table per tier, so a wholesale mis-classification (e.g. everything emitted as
-  // 'owner') can't pass the drift test above by being wrong identically on both sides.
-  it('spot-checks a table of each exposure tier', () => {
-    expect(CRUD_TABLES['system/audit-events']?.exposure).toBe('admin')
-    expect(CRUD_TABLES['usage/rate-limit-tiers']?.exposure).toBe('catalog')
+  // Spot-check the tiers, so a wholesale mis-classification can't pass the drift test above by
+  // being wrong identically on both sides. Since phase 6 openapi.v1.json is the backend's PUBLIC
+  // document: every admin-manifest operation is gone from it, so the admin-tier tables
+  // (system/audit-events, the access schema) and the catalog tables the console edits
+  // (usage/rate-limit-tiers) are not generic CRUD here — the admin console reaches them through
+  // @adh-sdk/adh-admin-api. What the public document keeps of the catalog tier is read-only
+  // (GET /v1/usage/rate_limit_tiers, /v1/models, /v1/tool_templates), which is not the CRUD
+  // signature. So the only tier left in the generated tables is 'owner'. A catalog or admin
+  // table reappearing here means the public document started exposing a write it must not.
+  it('spot-checks the exposure tiers the public document keeps', () => {
     expect(CRUD_TABLES['persona/personas']?.exposure).toBe('owner')
+    expect(new Set(Object.values(CRUD_TABLES).map((t) => t.exposure))).toEqual(new Set(['owner']))
+    for (const key of ['system/audit-events', 'usage/rate-limit-tiers']) {
+      expect(CRUD_TABLES[key], `${key} is admin-console only since phase 6`).toBeUndefined()
+    }
+    // The catalog tier survives in the public document as a read route, still tagged.
+    const tiers = spec.paths['/v1/usage/rate_limit_tiers']
+    expect(dig(tiers, 'x-exposure')).toBe('catalog')
+    expect(tiers && 'post' in tiers, 'the public rate-limit tiers route is read-only').toBe(false)
   })
 
   it('spot-checks persona/personas: id is client-supplied on create only', () => {
@@ -238,19 +251,21 @@ describe.skipIf(!ADH_SPEC_PATH)('generated table metadata ↔ openapi.v1.json dr
     expect(id?.serverManaged).toBe(false)
   })
 
-  // The legacy billing subscription tables left generic CRUD in phase 5 (sets replace them), so the
-  // shape spot-check reads the rate-limit tiers, the catalog table that took their place here.
-  it('spot-checks usage/rate-limit-tiers shapes (snake_case, unix-second created)', () => {
-    const tiers = CRUD_TABLES['usage/rate-limit-tiers']!
-    const byName = new Map(tiers.columns.map((c) => [c.name, c]))
-    expect(byName.get('slug')?.required).toBe(true)
-    expect(byName.get('name')?.required).toBe(true)
+  // The legacy billing subscription tables left generic CRUD in phase 5, and the rate-limit tiers
+  // that replaced them here left the public document in phase 6, so the shape spot-check reads
+  // monitoring/endpoints: a public owner table with every column kind the check covers.
+  it('spot-checks monitoring/endpoints shapes (snake_case, unix-second created)', () => {
+    const endpoints = CRUD_TABLES['monitoring/endpoints']!
+    expect(endpoints, 'monitoring/endpoints missing from the public document').toBeDefined()
+    const byName = new Map(endpoints.columns.map((c) => [c.name, c]))
+    expect(byName.get('url')?.required).toBe(true)
+    expect(byName.get('site_id')?.required).toBe(true)
     expect(byName.get('id')?.serverManaged).toBe(true)
     expect(byName.get('created')?.serverManaged).toBe(true)
     expect(byName.get('created')?.type).toBe('integer')
     expect(byName.get('is_active')?.type).toBe('boolean')
-    expect(byName.get('rate_capacity')?.type).toBe('integer')
-    expect(byName.get('quota_requests')?.nullable).toBe(true)
+    expect(byName.get('expected_status')?.type).toBe('integer')
+    expect(byName.get('expected_body_contains')?.nullable).toBe(true)
   })
 
   it('keeps the legacy subscription tables out (phase 5: sets replace them)', () => {
@@ -285,14 +300,20 @@ describe.skipIf(!ADH_SPEC_PATH)('generated table metadata ↔ openapi.v1.json dr
     }
   })
 
-  // Composite-PK tables (usage/principal-tiers keys on scope+principal_id,
-  // usage/usage-counters on scope+principal_id+period_start). The param-match test
-  // above already proves every pkParam is a real row column whatever the arity, and
-  // the client handles both (buildItemPath/rowKey walk pkParams in order — only
-  // CrudDataView's cross-ecosystem move is single-pk gated, by design).
-  it('composite-PK tables key on real row columns', () => {
+  // Composite-PK tables. The only ones were usage/principal-tiers (scope+principal_id) and
+  // usage/usage-counters (scope+principal_id+period_start), and both are admin tables that left
+  // the public document in phase 6 — so today it has none, and this says so rather than passing
+  // over an empty list. The client still handles any arity (buildItemPath/rowKey walk pkParams in
+  // order — only CrudDataView's cross-ecosystem move is single-pk gated, by design), and the
+  // param-match test above proves every pkParam is a real row column whatever the arity. When a
+  // composite-key table reaches the public document, update the expected list and the loop below
+  // checks it.
+  it('composite-PK tables key on real row columns (none in the public document)', () => {
     const composite = Object.values(CRUD_TABLES).filter((t) => t.pkParams.length > 1)
-    expect(composite.length, 'expected the usage.* composite-key tables').toBeGreaterThan(0)
+    expect(
+      composite.map((t) => t.key),
+      'a composite-key table reached the public document — list it here',
+    ).toEqual([])
     for (const table of composite) {
       const names = new Set(table.columns.map((c) => c.name))
       for (const param of table.pkParams) {
