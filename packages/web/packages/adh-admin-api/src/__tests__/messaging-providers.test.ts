@@ -20,6 +20,7 @@ vi.mock("../http", async (importOriginal) => ({
   listAllV1,
 }));
 
+const { AuthHttpError } = await import("@adh-sdk/auth/client");
 const {
   MESSAGING_PROVIDERS_KEY,
   messagingProviderRows,
@@ -224,7 +225,11 @@ describe("the provider mutations", () => {
       method: "POST",
       body: JSON.stringify({}),
     });
-    authedJson.mockResolvedValue({ status: "failed", error: "bad number" });
+    // A refused send answers 422 with the result body, and authedJson throws on any non-ok status.
+    authedJson.mockRejectedValue(
+      new AuthHttpError(422, "bad number", undefined, { status: "failed", error: "bad number" }),
+    );
+    invalidate.mockClear();
     const failed = await result.current.mutateAsync({ providerId: "twilio", to: "+15550001111" });
     expect(failed).toEqual({ status: "failed", error: "bad number" });
     expect(authedJson).toHaveBeenLastCalledWith("/api/messaging/providers/twilio/test", {
@@ -232,6 +237,21 @@ describe("the provider mutations", () => {
       body: JSON.stringify({ to: "+15550001111" }),
     });
     await waitFor(() => expect(invalidatedProviders(invalidate)).toBe(true));
+    // The failed send is logged too, so the message log refreshes.
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ["admin", "messaging", "log"] });
+  });
+
+  it("a test send's other errors still reject", async () => {
+    const { wrapper } = harness();
+    const { result } = renderHook(() => useTestMessagingProvider(), { wrapper });
+    authedJson.mockRejectedValue(new AuthHttpError(404, "no such provider", undefined, { error: "x" }));
+    await expect(result.current.mutateAsync({ providerId: "nope" })).rejects.toThrow(
+      "no such provider",
+    );
+    authedJson.mockRejectedValue(new AuthHttpError(422, "invalid", undefined, { error: "bad to" }));
+    await expect(result.current.mutateAsync({ providerId: "twilio", to: "x" })).rejects.toThrow(
+      "invalid",
+    );
   });
 
   it("rotates the webhook secret with a POST to /rotate-webhook-secret, hands back the new secret, and refreshes the list", async () => {

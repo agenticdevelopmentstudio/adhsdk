@@ -10,7 +10,7 @@ import {
   type UseQueryResult,
 } from "@tanstack/react-query";
 import type { RequestBody, SuccessBody } from "@adh-sdk/adh-api-types";
-import { isoToUnix } from "@adh-sdk/auth/client";
+import { AuthHttpError, isoToUnix } from "@adh-sdk/auth/client";
 import {
   authedJson,
   authedRequest,
@@ -1543,6 +1543,23 @@ export interface TestMessagingProviderVars {
   to?: string;
 }
 
+/** The `{ status: "failed", ... }` body of a test send's 422, or null for any other error. */
+function failedSendBody(
+  err: unknown,
+): AdminSuccessBody<"/messaging/providers/{providerId}/test", "post"> | null {
+  if (!(err instanceof AuthHttpError) || err.status !== 422) return null;
+  const b = err.body;
+  if (typeof b !== "object" || b === null || (b as { status?: unknown }).status !== "failed") {
+    return null;
+  }
+  const { error, providerId } = b as { error?: unknown; providerId?: unknown };
+  return {
+    status: "failed",
+    ...(typeof error === "string" ? { error } : {}),
+    ...(typeof providerId === "string" ? { providerId } : {}),
+  };
+}
+
 export function useTestMessagingProvider(): UseMutationResult<
   MessagingProviderTestResult,
   Error,
@@ -1557,19 +1574,29 @@ export function useTestMessagingProvider(): UseMutationResult<
       const body: AdminRequestBody<"/messaging/providers/{providerId}/test", "post"> = to
         ? { to }
         : {};
-      const res = await authedJson<
-        AdminSuccessBody<"/messaging/providers/{providerId}/test", "post">
-      >(`/api/messaging/providers/${encodeURIComponent(providerId)}/test`, {
-        method: "POST",
-        body: JSON.stringify(body),
-      });
+      let res: AdminSuccessBody<"/messaging/providers/{providerId}/test", "post">;
+      try {
+        res = await authedJson<
+          AdminSuccessBody<"/messaging/providers/{providerId}/test", "post">
+        >(`/api/messaging/providers/${encodeURIComponent(providerId)}/test`, {
+          method: "POST",
+          body: JSON.stringify(body),
+        });
+      } catch (err) {
+        // A send the provider refused answers 422 with the same result body ({ status: "failed",
+        // error }), and it is logged. That is the test's answer, not a broken call, so it comes
+        // back as a result; any other error is a real failure and is rethrown.
+        const failed = failedSendBody(err);
+        if (!failed) throw err;
+        res = failed;
+      }
       return {
         status: res.status,
         ...(res.providerId !== undefined ? { provider_id: res.providerId } : {}),
         ...(res.error !== undefined ? { error: res.error } : {}),
       };
     },
-    // A test send is logged, so the message log refreshes along with the providers.
+    // A test send is logged, sent or failed, so the message log refreshes along with the providers.
     onSuccess: () =>
       Promise.all([
         invalidateMessagingProviders(qc),
