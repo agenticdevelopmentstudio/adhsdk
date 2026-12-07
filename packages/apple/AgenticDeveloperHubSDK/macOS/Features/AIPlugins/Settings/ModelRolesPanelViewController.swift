@@ -134,11 +134,15 @@ final class ModelRolesPanelViewController: ComposableSettings.SettingsPanelViewC
             let choices = row.choices.map {
                 ComposableSettings.ChoiceViewModel<String>.Choice(label: $0.name, value: $0.id.uuidString)
             } + [.init(label: ModelRegistryPanelText.noRoles, value: Self.noneValue)]
-            let selected = row.selected?.uuidString ?? Self.noneValue
+            // Read live, never captured: a refused choice changes no row, so
+            // nothing rebuilds, and the popup re-reads this after each write.
             let choiceModel = ComposableSettings.ChoiceViewModel<String>(
                 title: row.name,
                 choices: choices,
-                get: { selected },
+                get: { [weak self] in
+                    let live = self?.model.roleRows.first { $0.id == roleID }?.selected ?? row.selected
+                    return live?.uuidString ?? Self.noneValue
+                },
                 set: { [weak self] value in
                     self?.model.assign(role: roleID, to: UUID(uuidString: value))
                 })
