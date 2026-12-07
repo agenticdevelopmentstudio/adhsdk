@@ -24,13 +24,18 @@ function sourceFiles(dir: string): string[] {
 
 // The leading string segments of every literal query key in the sources: an array literal right
 // after `queryKey:` / `key:`, or one declared `as const` in a key factory (`KEYS.requests`, …) —
-// including a factory's `return [...]` and a literal wrapped onto its own line after the `=>`.
+// including a factory's `return [...]` and a literal wrapped onto its own line after the `=>` —
+// or a root key assigned to a `*_KEY` constant (`export const SUPPORT_OPERATOR_KEY = ["support",
+// "operator"] as const`, `const USERS_KEY = ["admin", "users"]`) that the reads then spread. The
+// assignment form is held to the `_KEY` naming so a const array of ids or statuses is not read as
+// a key.
 function literalKeyHeads(): string[][] {
   const heads: string[][] = [];
-  const keyLine = /(?:queryKey:|\bkey:|=>|\breturn|^\s*\w+:|^\s*)\s*\[\s*("[^"]+"(?:\s*,\s*"[^"]+")?)/;
+  const keyLine =
+    /(?:queryKey:|\bkey:|=>|\b[A-Z][A-Z0-9_]*_KEY\s*=|\breturn|^\s*\w+:|^\s*)\s*\[\s*("[^"]+"(?:\s*,\s*"[^"]+")?)/;
   for (const file of [...sourceFiles(SRC), ...sourceFiles(ADMIN_API_SRC)]) {
     for (const line of readFileSync(file, "utf8").split("\n")) {
-      if (!/queryKey:|\bkey: \[|as const/.test(line)) continue;
+      if (!/queryKey:|\bkey: \[|as const|\b[A-Z][A-Z0-9_]*_KEY\s*=\s*\[/.test(line)) continue;
       const match = keyLine.exec(line);
       if (!match) continue;
       heads.push(match[1]!.split(",").map((s) => JSON.parse(s.trim()) as string));
@@ -89,5 +94,6 @@ describe("admin query freshness", () => {
     const client = applyAdminQueryDefaults(new QueryClient());
     expect(client.getQueryDefaults(["auth", "session"]).staleTime).toBeUndefined();
     expect(client.getQueryDefaults(["system", "status"]).staleTime).toBeUndefined();
+    expect(client.getQueryDefaults(["support", "customer", "grants"]).staleTime).toBeUndefined();
   });
 });

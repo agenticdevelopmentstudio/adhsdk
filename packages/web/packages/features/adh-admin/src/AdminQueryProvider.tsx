@@ -32,6 +32,10 @@ export const ADMIN_QUERY_KEY_PREFIXES: readonly (readonly string[])[] = [
   ["system", "admin-notes"],
   ["system", "entity-history"],
   ["system", "reserved-identifiers"],
+  // The operator's support grants and their read logs, which customers change by granting and
+  // revoking. Two segments: the customer and account sides key under `support` too, and the hub
+  // reads those on the toolkit default.
+  ["support", "operator"],
   ["llm-sync-status"],
   ["llm-sync-keys"],
 ];
