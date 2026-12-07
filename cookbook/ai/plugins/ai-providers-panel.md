@@ -206,6 +206,10 @@ requirement above holds unchanged and none below applies, so
   catalog order and then the other held roles in the order met, or read "none
   assigned" when no entry holds a role. It MUST update when the registry
   changes. Selecting it MUST show the Roles page.
+- **providers-select-by-id**: `selectConfiguration(id:)` MUST select the row and
+  editor of the configuration with that id (a model entry's id over the
+  registry) and return true, loading the panel first when needed; for an id no
+  configuration has it MUST change nothing and return false.
 - **providers-roles-page**: The Roles page MUST show the heading "Agents ask for
   a role, not a model. Changing a role here changes it for every app on this
   Mac." and then one row for each catalog role, followed by one for each other
@@ -583,6 +587,6 @@ English literals.
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
-| 1.1.0 | 2026-12-06 | Mike Fullerton | Registry mode: ModelRegistryPanelOptions, Models header, Roles row and page, status dots, shared-with caption, Thinking and Connection groups, editor Roles row, empty state, and the ModelRegistryAIProviderConfigBacking requirements |
+| 1.1.0 | 2026-12-06 | Mike Fullerton | Registry mode: ModelRegistryPanelOptions, Models header, Roles row and page, status dots, shared-with caption, Thinking and Connection groups, editor Roles row, empty state, the ModelRegistryAIProviderConfigBacking requirements, and selectConfiguration(id:) |
 | 1.0.1 | 2026-11-20 | Mike Fullerton | The default model row rebuilds its chooser context when a connection field changes. |
 | 1.0.0 | 2026-11-19 | Mike Fullerton | Initial creation: the AI Providers panel, moved out of the plugin runtime, with its list, add, rename and remove behavior |

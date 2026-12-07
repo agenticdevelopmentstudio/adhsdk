@@ -4,7 +4,7 @@
     "id": "05d645fd-9767-4689-ad96-f27ae8cdafe4",
     "title": "Agent Chat Window",
     "type": "ingredient",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "status": "draft",
     "language": "en",
     "created": "2026-12-06",
@@ -36,7 +36,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "e7517cc4c7ca2673",
+  "synced": "f04408bc8260a426",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

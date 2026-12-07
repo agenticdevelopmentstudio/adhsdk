@@ -2,7 +2,7 @@
 id: 05d645fd-9767-4689-ad96-f27ae8cdafe4
 title: "Agent Chat Window"
 type: ingredient
-version: 1.0.1
+version: 1.0.2
 status: draft
 language: en
 created: 2026-12-06
@@ -42,7 +42,7 @@ The routes are [Agent Handlers](cookbook:f9f7ae23-0da9-41fb-a065-968a028d059e) t
 ## Behavioral Requirements
 ### Construction
 
-- **init-signature**: `AgentChatViewController` MUST be created with `init(client: AgentClient, agentId: String, title: String, emptyState: ChatEmptyState, caller: String, onOpenSettings: @escaping () -> Void)`, where `caller` defaults to `Agent Chat`, and MUST own no data and no action beyond these.
+- **init-signature**: `AgentChatViewController` MUST be created with `init(client: AgentClient, agentId: String, title: String, emptyState: ChatEmptyState, caller: String, onOpenSettings: @escaping () -> Void)`, where `caller` defaults to `Agent Chat`, and MUST own no data and no action beyond these and the two host calls `showNewSession()` and `send(_:)`.
 - **window-title**: The controller's `title` MUST be `<title> — <model name>` once the agent's model resolves to a registry entry, and `<title>` alone before that or when it resolves to none. A window whose content view controller it is shows that title.
 - **settings-accessory**: When the view joins a window, the controller MUST add one trailing title-bar accessory holding a ⚙ button (SF Symbol `gearshape`, accessibility label `Agent Settings`) that calls `onOpenSettings`; joining again MUST NOT add a second.
 
@@ -57,6 +57,8 @@ The routes are [Agent Handlers](cookbook:f9f7ae23-0da9-41fb-a065-968a028d059e) t
 ### New Session and Choose Model
 
 - **new-session**: `New Session` MUST create a session for `agentId` titled `Chat` with `createSession(agent:title:)`, close the session shown, and show the new one with an empty transcript; usage starts again from zero. While the request runs, the button MUST be disabled. A failure MUST leave the shown session in place and add an error row with the error's description.
+- **host-new-session**: `showNewSession()` MUST close the session shown and show a lazy session with no id (the empty state), creating no session until the first send, exactly as `no-session-on-open`.
+- **host-send**: `send(_:)` MUST send the text through the shown session's view model as if typed into the composer; called before any session is shown, it MUST keep the text (the latest call wins) and send it once the first session is shown.
 - **choose-model-popover**: `Choose Model…` MUST open a popover, anchored below the button, holding an `AgentModelChoiceControl` without `Same as Model role`, listing the registry's items and selecting the agent's current selector.
 - **choose-model-save**: Choosing an item MUST close the popover, read the agent again, replace only its `model` with the chosen selector, save it with `saveAgent(_:)`, read the registry again, and update the bar and the title. Choosing the selector already saved MUST make no request.
 - **choose-model-notice**: After a save, the transcript MUST get the notice `Model changed to <model text>` (the config bar's text without `Model: `), shown only when the transcript already holds messages.
@@ -246,5 +248,6 @@ The texts, the session choice and the lazy session are tested; the controller's 
 ## Change History
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.0.2 | 2026-12-06 | Mike Fullerton | Host calls showNewSession() and send(_:) (requirements host-new-session, host-send), for a host's deep links |
 | 1.0.1 | 2026-12-06 | Claude Opus 5.5 | Implemented: `macOS/Features/AgentChat/` and `Agents/Client/LazyAgentChatSession.swift`; vectors 001–010 in AgentChatStatusTextTests, 011–017 in LazyAgentChatSessionTests |
 | 1.0.0 | 2026-12-06 | Claude Opus 5.5 | Initial creation from the Phase 4 design (section 4.3) and mockup 3; code planned, not yet written |

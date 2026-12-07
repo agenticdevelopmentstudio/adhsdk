@@ -135,6 +135,10 @@ requirement above holds unchanged and none below applies, so
   catalog order and then the other held roles in the order met, or read "none
   assigned" when no entry holds a role. It MUST update when the registry
   changes. Selecting it MUST show the Roles page.
+- **providers-select-by-id**: `selectConfiguration(id:)` MUST select the row and
+  editor of the configuration with that id (a model entry's id over the
+  registry) and return true, loading the panel first when needed; for an id no
+  configuration has it MUST change nothing and return false.
 - **providers-roles-page**: The Roles page MUST show the heading "Agents ask for
   a role, not a model. Changing a role here changes it for every app on this
   Mac." and then one row for each catalog role, followed by one for each other
