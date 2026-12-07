@@ -200,6 +200,34 @@ struct RegistryProviderBackingTests {
         #expect(stored.model == nil)
     }
 
+    @Test("a write starts from the stored row, so another writer's role and thinking budget survive it")
+    func writesKeepAnotherWritersChanges() throws {
+        let fixture = try Fixture()
+        defer { fixture.tearDown() }
+        let entry = makeEntry(name: "Shared")
+        try fixture.registry.upsert(entry, secrets: nil)
+        let backing = fixture.backing()
+
+        // Another writer changes the row; the backing has not seen its signal yet.
+        try fixture.other.assignRole("smart", to: entry.id)
+        var budgeted = try #require(try fixture.other.get(entry.id))
+        budgeted.thinkingBudgetTokens = 2048
+        try fixture.other.upsert(budgeted, secrets: nil)
+
+        backing.setFieldValue("https://example.invalid", config: entry.id, field: "baseURL", secure: false)
+        backing.setModel(FakePluginConstants.promptedModel, config: entry.id)
+        var renamed = entry.configuration
+        renamed.name = "Shared 2"
+        backing.configurations = [renamed]
+
+        let stored = try #require(try fixture.registry.get(entry.id))
+        #expect(stored.roles == ["smart"])
+        #expect(stored.thinkingBudgetTokens == 2048)
+        #expect(stored.fields["baseURL"] == "https://example.invalid")
+        #expect(stored.model == FakePluginConstants.promptedModel)
+        #expect(stored.configuration.name == "Shared 2")
+    }
+
     @Test("listModels asks the registry for the entry's models, nil for an unknown configuration")
     func listsModelsThroughTheRegistry() async throws {
         let fixture = try Fixture()

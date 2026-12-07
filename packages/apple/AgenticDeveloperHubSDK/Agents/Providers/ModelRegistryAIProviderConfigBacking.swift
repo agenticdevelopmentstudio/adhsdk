@@ -83,8 +83,8 @@ public final class ModelRegistryAIProviderConfigBacking: AIProviderConfigBacking
         let stored = Dictionary(snapshot.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         let kept = Set(newValue.map(\.id))
         for config in newValue {
-            if var entry = stored[config.id] {
-                guard entry.configuration != config else { continue }
+            if let cached = stored[config.id] {
+                guard cached.configuration != config, var entry = current(config.id) else { continue }
                 entry.configuration = config
                 write("rename", config.id) { try registry.upsert(entry, secrets: nil) }
             } else {
@@ -134,7 +134,7 @@ public final class ModelRegistryAIProviderConfigBacking: AIProviderConfigBacking
     }
 
     public func setFieldValue(_ value: String, config id: UUID, field key: String, secure: Bool) {
-        guard var entry = entry(id) else {
+        guard entry(id) != nil else {
             if secure {
                 pending[id, default: PendingValues()].secrets[key] = value
             } else {
@@ -142,6 +142,7 @@ public final class ModelRegistryAIProviderConfigBacking: AIProviderConfigBacking
             }
             return
         }
+        guard var entry = current(id) else { return reloadAnnouncing(.configurations) }
         if secure {
             guard var secrets = readableSecrets(of: entry, except: [key], action: "write a secret") else { return }
             secrets[key] = value
@@ -161,10 +162,11 @@ public final class ModelRegistryAIProviderConfigBacking: AIProviderConfigBacking
 
     public func setModel(_ model: String, config id: UUID) {
         let stored = model.isEmpty ? nil : model
-        guard var entry = entry(id) else {
+        guard entry(id) != nil else {
             pending[id, default: PendingValues()].model = stored
             return
         }
+        guard var entry = current(id) else { return reloadAnnouncing(.configurations) }
         guard entry.model != stored else { return }
         entry.model = stored
         write("write the model", id) { try registry.upsert(entry, secrets: nil) }
@@ -175,7 +177,8 @@ public final class ModelRegistryAIProviderConfigBacking: AIProviderConfigBacking
     /// still in the registry, and drops any values held for one that is not.
     public func clear(config id: UUID, fields: [AIPluginDescriptor.Field]) {
         pending[id] = nil
-        guard var entry = entry(id) else { return }
+        guard entry(id) != nil else { return }
+        guard var entry = current(id) else { return reloadAnnouncing(.configurations) }
         let secretKeys = Set(fields.filter(\.isSecret).map(\.key))
         for field in fields where !field.isSecret { entry.fields[field.key] = nil }
         entry.model = nil
@@ -236,6 +239,22 @@ public final class ModelRegistryAIProviderConfigBacking: AIProviderConfigBacking
 
     private func entry(_ id: UUID) -> ModelEntry? {
         snapshot.first { $0.id == id }
+    }
+
+    /// The entry as the registry holds it now, for a write that replaces the
+    /// whole row: the snapshot can lag another writer (a role assignment, a
+    /// thinking budget) whose change a write from it would undo. Nil when the
+    /// entry is gone or the read fails, and the write is skipped.
+    private func current(_ id: UUID) -> ModelEntry? {
+        do {
+            return try registry.get(id)
+        } catch {
+            Self.logger.error("""
+                Could not read model entry \(id.uuidString, privacy: .public): \
+                \(error.localizedDescription, privacy: .public)
+                """)
+            return nil
+        }
     }
 
     /// One secret of the entry, read alone; nil when it is not stored or
