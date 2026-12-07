@@ -292,9 +292,10 @@ export function siteImageRefs(document: SiteDocument, data: Readonly<Record<stri
     typeof document.elements === 'object' && document.elements !== null ? document.elements : {};
   const refs = new Set<string>();
   const seen = new Set<string>();
-  const queue: unknown[] = Array.isArray(document.root) ? [...document.root] : [];
-  while (queue.length > 0) {
-    const id = queue.shift();
+  // Depth first, a container's children before its next sibling: the order the page draws them.
+  const stack: unknown[] = Array.isArray(document.root) ? [...document.root].reverse() : [];
+  while (stack.length > 0) {
+    const id = stack.pop();
     if (typeof id !== 'string' || seen.has(id) || !Object.hasOwn(elements, id)) continue;
     seen.add(id);
     const element = elements[id];
@@ -304,7 +305,7 @@ export function siteImageRefs(document: SiteDocument, data: Readonly<Record<stri
       const src = resolveProps(element as SiteElement, data).src;
       if (typeof src === 'string') refs.add(src);
     }
-    if (Array.isArray(children)) queue.push(...children);
+    if (Array.isArray(children)) stack.push(...[...children].reverse());
   }
   return [...refs];
 }
