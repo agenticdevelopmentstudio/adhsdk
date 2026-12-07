@@ -3,9 +3,11 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   ADMIN_PANES,
+  ADMIN_SETTINGS_PANES,
   ADMIN_SPLIT_PANES,
   adminPaneOf,
-  HUB_CONFIG_PANES,
+  HUB_AI_PANES,
+  HUB_SETTINGS_PANES,
   type AdminPaneTopicId,
 } from "../adminPanes";
 import * as adminTopics from "../adminTopics";
@@ -17,8 +19,13 @@ import {
   adminTopicOfPath,
   adminTopicsIn,
   adminWorkspaceOfPath,
-  HUB_CONFIG_OVERVIEW,
+  ADMIN_SETTINGS_OVERVIEW,
+  ADMIN_SETTINGS_SUBTOPICS,
+  HUB_AI_OVERVIEW,
+  HUB_AI_SUBTOPICS,
   HUB_CONFIG_SUBTOPICS,
+  HUB_SETTINGS_OVERVIEW,
+  HUB_SETTINGS_SUBTOPICS,
   type AdminTopic,
   type AdminWorkspaceId,
 } from "../adminTopics";
@@ -47,29 +54,17 @@ const everyTopicNamesAWorkspace = (topics: readonly object[]): boolean =>
 
 // The mockup's placement, written out: the labels each workspace lists, in order.
 const USER_LABELS = ["Security", "Settings"];
-const ADMIN_LABELS = [
-  "Authentication",
-  "Feature Flags",
-  "Operator Access",
-  "Operators",
-  "Reserved Identifiers",
-  "Server Bags",
-];
+const ADMIN_LABELS = ["Operator Access", "Operators", "Reserved Identifiers", "Settings"];
 const HUB_LABELS = [
-  "AI Nodes",
-  "AI Providers",
+  "AI",
   "Audit",
-  "Authentication",
-  "Backend Settings",
   "Breakdown",
   "Costs",
   "Customer Data Access",
-  "Feature Flags",
   "Feedback",
   "Invitations",
   "Messaging",
-  "Processing Configs",
-  "Server Bags",
+  "Settings",
   "Usage Limits",
   "Usage Overview",
   "Users",
@@ -79,26 +74,19 @@ const HUB_LABELS = [
 const MOCKUP_ROWS = [
   "user/security",
   "user/settings",
-  "admin/authentication",
-  "admin/feature-flags",
   "admin/operator-access",
   "admin/operators",
   "admin/reserved-identifiers",
-  "admin/server-bags",
-  "hub/ai-nodes",
-  "hub/llm-providers",
+  "admin/settings",
+  "hub/ai",
   "hub/audit",
-  "hub/authentication",
-  "hub/hub-config",
   "hub/breakdown",
   "hub/costs",
   "hub/customer-data",
-  "hub/feature-flags",
   "hub/feedback",
   "hub/invitations",
   "hub/messaging",
-  "hub/processing-configs",
-  "hub/server-bags",
+  "hub/settings",
   "hub/usage",
   "hub/usage-overview",
   "hub/users",
@@ -127,7 +115,7 @@ describe("ADMIN_WORKSPACES", () => {
     expect(adminWorkspaceOfPath("/admin/operators")?.id).toBe("admin");
     expect(adminWorkspaceOfPath("/hub")?.id).toBe("hub");
     expect(adminWorkspaceOfPath("/hub/users")?.id).toBe("hub");
-    expect(adminWorkspaceOfPath("/hub/hub-config/jobs")?.id).toBe("hub");
+    expect(adminWorkspaceOfPath("/hub/settings/jobs")?.id).toBe("hub");
   });
 
   it("gives no workspace to a path under none", () => {
@@ -142,9 +130,10 @@ describe("ADMIN_WORKSPACES", () => {
     expect(hrefs).toContain("/me/security");
     expect(hrefs).toContain("/admin/operators");
     expect(hrefs).toContain("/hub/users");
-    // The split topics: the same id, an address per workspace.
-    expect(hrefs).toContain("/admin/authentication");
-    expect(hrefs).toContain("/hub/authentication");
+    // The split topic: the same id, an address per workspace.
+    expect(hrefs).toContain("/me/settings");
+    expect(hrefs).toContain("/admin/settings");
+    expect(hrefs).toContain("/hub/settings");
     // No two rows share an address, and none of them is /me/sign-out.
     expect(new Set(hrefs).size).toBe(ADMIN_TOPICS.length);
     expect(hrefs).not.toContain("/me/sign-out");
@@ -202,20 +191,20 @@ describe("adminTopicOfPath", () => {
     expect(topic?.label).toBe("Settings");
   });
 
-  it("tells apart the two rows that share an id, by the path's workspace", () => {
-    for (const id of ["authentication", "feature-flags", "server-bags"]) {
-      const admin = adminTopicOfPath(`/admin/${id}`);
-      const hub = adminTopicOfPath(`/hub/${id}`);
-      expect(admin?.id, id).toBe(id);
-      expect(hub?.id, id).toBe(id);
-      expect(admin?.workspace, id).toBe("admin");
-      expect(hub?.workspace, id).toBe("hub");
-      expect(admin, id).not.toBe(hub);
-    }
+  it("tells apart the three rows that share an id, by the path's workspace", () => {
+    const user = adminTopicOfPath("/me/settings");
+    const admin = adminTopicOfPath("/admin/settings");
+    const hub = adminTopicOfPath("/hub/settings");
+    expect([user?.workspace, admin?.workspace, hub?.workspace]).toEqual(["user", "admin", "hub"]);
+    for (const row of [user, admin, hub]) expect(row?.id).toBe("settings");
+    expect(new Set([user, admin, hub]).size).toBe(3);
   });
 
   it("finds a topic from the address of one of its parts", () => {
-    expect(adminTopicOfPath("/hub/hub-config/jobs")?.id).toBe("hub-config");
+    expect(adminTopicOfPath("/hub/settings/jobs")?.id).toBe("settings");
+    expect(adminTopicOfPath("/hub/settings/oauth")?.workspace).toBe("hub");
+    expect(adminTopicOfPath("/admin/settings/oauth")?.workspace).toBe("admin");
+    expect(adminTopicOfPath("/hub/ai/ai-nodes")?.id).toBe("ai");
     expect(adminTopicOfPath("/hub/customer-data/requests")?.id).toBe("customer-data");
   });
 
@@ -291,78 +280,48 @@ describe("the topic table's workspaces", () => {
     expect(idsIn("user")).toEqual(["security", "settings"]);
   });
 
-  // 1.1.8
+  // 1.1.8 (2.1: Authentication, Feature Flags and Server Bags are Settings' parts now)
   it("the admin workspace's topics", () => {
     expect(labelsIn("admin")).toEqual(ADMIN_LABELS);
-    expect(idsIn("admin")).toEqual([
-      "authentication",
-      "feature-flags",
-      "operator-access",
-      "operators",
-      "reserved-identifiers",
-      "server-bags",
-    ]);
+    expect(idsIn("admin")).toEqual(["operator-access", "operators", "reserved-identifiers", "settings"]);
   });
 
-  // 1.1.9
+  // 1.1.9 (2.2, 2.3)
   it("the hub workspace's topics", () => {
     expect(labelsIn("hub")).toEqual(HUB_LABELS);
     expect(idsIn("hub")).toEqual([
-      "ai-nodes",
-      "llm-providers",
+      "ai",
       "audit",
-      "authentication",
-      "hub-config",
       "breakdown",
       "costs",
       "customer-data",
-      "feature-flags",
       "feedback",
       "invitations",
       "messaging",
-      "processing-configs",
-      "server-bags",
+      "settings",
       "usage",
       "usage-overview",
       "users",
     ]);
   });
 
-  // 1.1.10
-  it("Authentication, Feature Flags and Server Bags are in admin and hub", () => {
-    for (const id of ["authentication", "feature-flags", "server-bags"]) {
-      const rows = ADMIN_TOPICS.filter((t) => t.id === id);
-      // Two rows, one workspace each: never one row naming both.
-      expect(rows.map((t) => t.workspace).sort(), id).toEqual(["admin", "hub"]);
-      expect(new Set(rows.map((t) => t.label)).size, id).toBe(1);
+  // 1.1.10 (2.1.10, 2.2.13): Settings is the one id in more than one workspace, once in each.
+  it("Settings is in all three workspaces, once each, and is the only id in more than one", () => {
+    const rows = ADMIN_TOPICS.filter((t) => t.id === "settings");
+    expect(rows.map((t) => t.workspace)).toEqual(["user", "admin", "hub"]);
+    for (const w of ["user", "admin", "hub"] as const) {
+      expect(labelsIn(w).filter((l) => l === "Settings"), w).toHaveLength(1);
     }
-    // And only those three are in more than one workspace.
     const counts = new Map<string, number>();
     for (const t of ADMIN_TOPICS) counts.set(t.id, (counts.get(t.id) ?? 0) + 1);
-    expect([...counts].filter(([, n]) => n > 1).map(([id]) => id).sort()).toEqual([
-      "authentication",
-      "feature-flags",
-      "server-bags",
-    ]);
+    expect([...counts].filter(([, n]) => n > 1).map(([id]) => id)).toEqual(["settings"]);
   });
 
   // 1.1.11
-  it("Backend Settings carries its ten groups", () => {
-    const topic = adminTopicsIn("hub").find((t) => t.label === "Backend Settings");
-    expect(topic?.subtopics).toBe(HUB_CONFIG_SUBTOPICS);
-    expect(topic?.subtopics?.map((p) => p.id)).toEqual([
-      "jobs",
-      "chat",
-      "games",
-      "general",
-      "integrations",
-      "catalog",
-      "limits",
-      "usage",
-      "visitor",
-      "web-search",
-    ]);
-    expect(topic?.overviewHelp).toBe(HUB_CONFIG_OVERVIEW);
+  it("the hub's Settings carries its ten backend settings groups", () => {
+    const topic = adminTopicOfPath("/hub/settings");
+    for (const group of HUB_CONFIG_SUBTOPICS) expect(topic?.subtopics).toContain(group);
+    expect(topic?.overviewHelp).toBe(HUB_SETTINGS_OVERVIEW);
   });
 
   // 1.1.12
@@ -373,17 +332,18 @@ describe("the topic table's workspaces", () => {
     expect(topic?.overviewHelp).toBeTruthy();
   });
 
-  // 1.1.13
-  // Phase 5 took the Sign out row out of the user workspace, so the table is one row shorter.
-  it("the table is exactly the mockup's 25 rows", () => {
-    expect(MOCKUP_ROWS).toHaveLength(25);
-    expect(ADMIN_TOPICS).toHaveLength(25);
+  // 1.1.13 (2.1-2.3: seven topic rows became parts, three topics took them)
+  it("the table is exactly the 18 rows", () => {
+    expect(MOCKUP_ROWS).toHaveLength(18);
+    expect(ADMIN_TOPICS).toHaveLength(18);
     expect(ADMIN_TOPICS.map((t) => `${t.workspace}/${t.id}`).sort()).toEqual([...MOCKUP_ROWS].sort());
-    // Nothing outside the three lists, and no parts on any topic but the two that have them.
-    expect(labelsIn("user").length + labelsIn("admin").length + labelsIn("hub").length).toBe(25);
-    expect(ADMIN_TOPICS.filter((t) => t.subtopics).map((t) => t.id).sort()).toEqual([
-      "customer-data",
-      "hub-config",
+    // Nothing outside the three lists, and no parts on any topic but the four that have them.
+    expect(labelsIn("user").length + labelsIn("admin").length + labelsIn("hub").length).toBe(18);
+    expect(ADMIN_TOPICS.filter((t) => t.subtopics).map(adminTopicKey).sort()).toEqual([
+      "/admin/settings",
+      "/hub/ai",
+      "/hub/customer-data",
+      "/hub/settings",
     ]);
   });
 
@@ -437,7 +397,7 @@ describe("the topic table's workspaces", () => {
   });
 
   it("the written-order check sees a row written out of place, which the sorted view hides", () => {
-    // A hub row dropped between "AI Nodes" and "AI Providers".
+    // A hub row dropped between "AI" and "Audit".
     const hub = ADMIN_TOPICS.filter((t) => t.workspace === "hub");
     const drifted = [hub[0]!, { ...hub[0]!, label: "Zebra" }, ...hub.slice(1)];
     expect(isAlphabetical(drifted.map((t) => t.label))).toBe(false);
@@ -467,31 +427,137 @@ describe("the topic table's workspaces", () => {
   });
 });
 
-describe("Backend Settings (the hub-config topic)", () => {
-  // 1.5.1
-  it("hub-config is labelled Backend Settings", () => {
-    const rows = ADMIN_TOPICS.filter((t) => t.id === "hub-config");
-    expect(rows).toHaveLength(1);
-    expect(rows[0]!.label).toBe("Backend Settings");
+/** Whether a topic's parts are exactly these labels, in this order: the check the Settings and AI
+ *  cases rest on, as a function, so a test can hand it a wrong list and see it say no. */
+const partsAre = (topic: AdminTopic | null, labels: readonly string[]): boolean =>
+  JSON.stringify(topic?.subtopics?.map((p) => p.label) ?? null) === JSON.stringify(labels);
+
+/** The parts an overview text leaves out, by label, case-insensitive. */
+const partsMissingFrom = (overview: string, topic: AdminTopic | null): string[] =>
+  (topic?.subtopics ?? []).map((p) => p.label).filter((l) => !overview.toLowerCase().includes(l.toLowerCase()));
+
+const MOVED_TO_SETTINGS = ["authentication", "feature-flags", "server-bags"];
+const ADMIN_SETTINGS_LABELS = ["Feature Flags", "OAuth", "Server Bags"];
+
+describe("Admin Configuration's Settings topic (2.1)", () => {
+  const topic = adminTopicOfPath("/admin/settings");
+
+  it("2.1.1: the admin workspace lists a Settings topic", () => {
+    expect(topic?.workspace).toBe("admin");
+    expect(topic?.label).toBe("Settings");
+    expect(labelsIn("admin")).toContain("Settings");
   });
 
-  // 1.5.2
-  it("no topic is labelled Hub Config", () => {
-    for (const t of ADMIN_TOPICS) {
-      expect(t.label).not.toMatch(/hub config/i);
-      expect(t.description).not.toMatch(/hub config/i);
-      expect(t.overviewHelp ?? "").not.toMatch(/hub config/i);
-      for (const p of t.subtopics ?? []) expect(p.label).not.toMatch(/hub config/i);
+  it("2.1.2, 2.1.3: its parts are exactly Feature Flags, OAuth and Server Bags, in that order", () => {
+    expect(partsAre(topic, ADMIN_SETTINGS_LABELS)).toBe(true);
+    expect(topic?.subtopics?.map((p) => p.id)).toEqual(["feature-flags", "oauth", "server-bags"]);
+    expect(isAlphabetical(ADMIN_SETTINGS_LABELS)).toBe(true);
+    // The check says no to a part added, dropped or moved.
+    expect(partsAre(topic, [...ADMIN_SETTINGS_LABELS, "AI"])).toBe(false);
+    expect(partsAre(topic, ["Feature Flags", "OAuth"])).toBe(false);
+    expect(partsAre(topic, ["OAuth", "Feature Flags", "Server Bags"])).toBe(false);
+  });
+
+  it("2.1.4-2.1.6: Authentication, Feature Flags and Server Bags are no admin topics of their own", () => {
+    for (const id of MOVED_TO_SETTINGS) {
+      expect(idsIn("admin"), id).not.toContain(id);
+      expect(adminTopicOfPath(`/admin/${id}`), id).toBeNull();
     }
-    expect(HUB_CONFIG_OVERVIEW).not.toMatch(/hub config/i);
+    for (const label of ["Authentication", "Feature Flags", "Server Bags", "OAuth"]) {
+      expect(labelsIn("admin"), label).not.toContain(label);
+    }
   });
 
-  // 1.5.3
-  it("Backend Settings keeps the hub-config segment", () => {
-    const topic = ADMIN_TOPICS.find((t) => t.label === "Backend Settings");
-    expect(topic?.id).toBe("hub-config");
+  it("2.1.7-2.1.9: each part opens its pane", async () => {
+    const { AdminAuthenticationPane } = await import("../panes/AuthenticationPane");
+    const { AdminFeatureFlagsPane } = await import("../panes/FeatureFlagsPane");
+    const { AdminServerBagsPane } = await import("../panes/ServerBagsPane");
+    expect(ADMIN_SETTINGS_PANES.oauth).toBe(AdminAuthenticationPane);
+    expect(ADMIN_SETTINGS_PANES["feature-flags"]).toBe(AdminFeatureFlagsPane);
+    expect(ADMIN_SETTINGS_PANES["server-bags"]).toBe(AdminServerBagsPane);
+    expect(Object.keys(ADMIN_SETTINGS_PANES).sort()).toEqual(ADMIN_SETTINGS_SUBTOPICS.map((p) => p.id).sort());
+  });
+
+  it("2.1.10: Settings is listed once in the admin workspace", () => {
+    expect(ADMIN_TOPICS.filter((t) => t.workspace === "admin" && t.id === "settings")).toHaveLength(1);
+  });
+
+  it("2.1.11: adminTopics.ts defines the topic, its parts and its overview", () => {
+    expect(topic?.subtopics).toBe(ADMIN_SETTINGS_SUBTOPICS);
+    expect(topic?.overviewHelp).toBe(ADMIN_SETTINGS_OVERVIEW);
+    expect(adminTopicHref(topic!)).toBe("/admin/settings");
+  });
+});
+
+const HUB_SETTINGS_LABELS = [
+  "Background jobs",
+  "Chat",
+  "Feature Flags",
+  "Games",
+  "General",
+  "Integrations",
+  "Model catalog",
+  "OAuth",
+  "Request limits",
+  "Server Bags",
+  "Usage",
+  "Visitors",
+  "Web search",
+];
+
+describe("Hub Configuration's Settings topic (2.2)", () => {
+  const topic = adminTopicOfPath("/hub/settings");
+
+  it("2.2.1, 2.2.2: the former Backend Settings is labelled Settings, and nothing is labelled Backend Settings", () => {
     expect(topic?.workspace).toBe("hub");
-    expect(adminTopicHref(topic!)).toBe("/hub/hub-config");
+    expect(topic?.label).toBe("Settings");
+    for (const t of ADMIN_TOPICS) {
+      expect(t.label).not.toMatch(/backend settings|hub config/i);
+      expect(t.overviewHelp ?? "").not.toMatch(/backend settings|hub config/i);
+    }
+    expect(idsIn("hub")).not.toContain("hub-config");
+    expect(adminTopicOfPath("/hub/hub-config")).toBeNull();
+  });
+
+  it("2.2.3: its parts include all ten settings groups", () => {
+    const ids = topic?.subtopics?.map((p) => p.id) ?? [];
+    for (const group of HUB_CONFIG_SUBTOPICS) expect(ids, group.id).toContain(group.id);
+  });
+
+  it("2.2.4: its parts include Feature Flags, OAuth and Server Bags", () => {
+    const labels = topic?.subtopics?.map((p) => p.label) ?? [];
+    for (const label of ["Feature Flags", "OAuth", "Server Bags"]) expect(labels).toContain(label);
+  });
+
+  it("2.2.5, 2.2.6: it has exactly thirteen parts, alphabetical across groups and the three", () => {
+    expect(topic?.subtopics).toHaveLength(13);
+    expect(partsAre(topic, HUB_SETTINGS_LABELS)).toBe(true);
+    expect(isAlphabetical(HUB_SETTINGS_LABELS)).toBe(true);
+    // The three put after the groups, as a merge without a sort would leave them, is refused.
+    const unsorted = [...HUB_CONFIG_SUBTOPICS.map((p) => p.label), "Feature Flags", "OAuth", "Server Bags"];
+    expect(isAlphabetical(unsorted)).toBe(false);
+    expect(partsAre(topic, unsorted)).toBe(false);
+  });
+
+  it("2.2.7-2.2.9: Authentication, Feature Flags and Server Bags are no hub topics of their own", () => {
+    for (const id of MOVED_TO_SETTINGS) {
+      expect(idsIn("hub"), id).not.toContain(id);
+      expect(adminTopicOfPath(`/hub/${id}`), id).toBeNull();
+    }
+    for (const label of ["Authentication", "Feature Flags", "Server Bags", "OAuth"]) {
+      expect(labelsIn("hub"), label).not.toContain(label);
+    }
+  });
+
+  it("2.2.10: the overview names every one of the thirteen parts", () => {
+    expect(topic?.overviewHelp).toBe(HUB_SETTINGS_OVERVIEW);
+    expect(partsMissingFrom(HUB_SETTINGS_OVERVIEW, topic)).toEqual([]);
+  });
+
+  it("2.2.11: the overview check names a part the text leaves out", () => {
+    const withoutOAuth = HUB_SETTINGS_OVERVIEW.replace(/oauth/gi, "sign-in");
+    expect(partsMissingFrom(withoutOAuth, topic)).toEqual(["OAuth"]);
+    expect(partsMissingFrom("", topic)).toEqual(HUB_SETTINGS_LABELS);
   });
 
   // A hand copy of the backend registry's HUB_SETTING_GROUPS ids (adhbackend
@@ -510,37 +576,86 @@ describe("Backend Settings (the hub-config topic)", () => {
     "webSearch",
   ];
 
-  it("opens every settings group as a topic list, with an overview while none is chosen", () => {
-    const topic = adminTopicOfPath("/hub/hub-config");
-    expect(topic?.subtopics).toBe(HUB_CONFIG_SUBTOPICS);
+  it("2.2.12: each settings group still opens its own group's settings", () => {
     expect(HUB_CONFIG_SUBTOPICS.map((p) => p.group).sort()).toEqual([...REGISTRY_GROUPS].sort());
-    expect(topic?.overviewHelp).toBe(HUB_CONFIG_OVERVIEW);
+    for (const p of HUB_CONFIG_SUBTOPICS) {
+      const Pane = HUB_SETTINGS_PANES[p.id];
+      expect(Pane, p.id).toBeDefined();
+      expect((Pane as { displayName?: string }).displayName, p.id).toBe(`HubConfigGroupPane(${p.id})`);
+    }
   });
 
-  it("names each page with a kebab-case URL segment", () => {
-    for (const p of HUB_CONFIG_SUBTOPICS) expect(p.id).toMatch(/^[a-z]+(-[a-z]+)*$/);
+  it("2.2.12: gives every part a pane, and no pane to a part it does not list", async () => {
+    const { HubAuthenticationPane } = await import("../panes/AuthenticationPane");
+    const { HubFeatureFlagsPane } = await import("../panes/FeatureFlagsPane");
+    const { HubServerBagsPane } = await import("../panes/ServerBagsPane");
+    expect(HUB_SETTINGS_PANES.oauth).toBe(HubAuthenticationPane);
+    expect(HUB_SETTINGS_PANES["feature-flags"]).toBe(HubFeatureFlagsPane);
+    expect(HUB_SETTINGS_PANES["server-bags"]).toBe(HubServerBagsPane);
+    expect(Object.keys(HUB_SETTINGS_PANES).sort()).toEqual(HUB_SETTINGS_SUBTOPICS.map((p) => p.id).sort());
+  });
+
+  it("names each part with a kebab-case URL segment", () => {
+    for (const p of HUB_SETTINGS_SUBTOPICS) expect(p.id).toMatch(/^[a-z]+(-[a-z]+)*$/);
     expect(HUB_CONFIG_SUBTOPICS.find((p) => p.group === "webSearch")?.id).toBe("web-search");
   });
 
-  it("lists the groups by label, in alphabetical order", () => {
-    expect(HUB_CONFIG_SUBTOPICS.map((p) => p.label)).toEqual([
-      "Background jobs",
-      "Chat",
-      "Games",
-      "General",
-      "Integrations",
-      "Model catalog",
-      "Request limits",
-      "Usage",
-      "Visitors",
-      "Web search",
-    ]);
+  it("2.2.13: Settings is listed once in the hub workspace", () => {
+    expect(ADMIN_TOPICS.filter((t) => t.workspace === "hub" && t.id === "settings")).toHaveLength(1);
   });
 
-  it("gives every group a pane, and no pane to a group it does not list", () => {
-    const ids = HUB_CONFIG_SUBTOPICS.map((p) => p.id);
-    for (const id of ids) expect(HUB_CONFIG_PANES[id]).toBeDefined();
-    expect(Object.keys(HUB_CONFIG_PANES).sort()).toEqual([...ids].sort());
+  it("2.2.14: adminTopics.ts defines the topic, its parts and its overview", () => {
+    expect(topic?.subtopics).toBe(HUB_SETTINGS_SUBTOPICS);
+    expect(topic?.overviewHelp).toBe(HUB_SETTINGS_OVERVIEW);
+    expect(adminTopicHref(topic!)).toBe("/hub/settings");
+  });
+});
+
+const AI_LABELS = ["AI Nodes", "AI Providers", "Processing Configs"];
+
+describe("Hub Configuration's AI topic (2.3)", () => {
+  const topic = adminTopicOfPath("/hub/ai");
+
+  it("2.3.1: the hub workspace lists an AI topic", () => {
+    expect(topic?.workspace).toBe("hub");
+    expect(topic?.label).toBe("AI");
+  });
+
+  it("2.3.2, 2.3.3: its parts are exactly AI Nodes, AI Providers and Processing Configs, in that order", () => {
+    expect(partsAre(topic, AI_LABELS)).toBe(true);
+    expect(topic?.subtopics?.map((p) => p.id)).toEqual(["ai-nodes", "llm-providers", "processing-configs"]);
+    expect(isAlphabetical(AI_LABELS)).toBe(true);
+    expect(partsAre(topic, ["AI Providers", "AI Nodes", "Processing Configs"])).toBe(false);
+  });
+
+  it("2.3.4-2.3.6: AI Nodes, AI Providers and Processing Configs are no topics of their own", () => {
+    for (const id of ["ai-nodes", "llm-providers", "processing-configs"]) {
+      expect(ADMIN_TOPICS.map((t) => t.id as string), id).not.toContain(id);
+      expect(adminTopicOfPath(`/hub/${id}`), id).toBeNull();
+    }
+    for (const label of AI_LABELS) expect(labelsIn("hub"), label).not.toContain(label);
+  });
+
+  it("2.3.7: each part opens its existing pane", async () => {
+    const { AiNodesPane } = await import("../panes/AiNodesPane");
+    const { LlmProvidersPane } = await import("../panes/LlmProvidersPane");
+    const { ProcessingConfigsPane } = await import("../panes/ProcessingConfigsPane");
+    expect(HUB_AI_PANES["ai-nodes"]).toBe(AiNodesPane);
+    expect(HUB_AI_PANES["llm-providers"]).toBe(LlmProvidersPane);
+    expect(HUB_AI_PANES["processing-configs"]).toBe(ProcessingConfigsPane);
+    expect(Object.keys(HUB_AI_PANES).sort()).toEqual(HUB_AI_SUBTOPICS.map((p) => p.id).sort());
+  });
+
+  it("2.3.8: the admin workspace has no AI topic", () => {
+    expect(idsIn("admin")).not.toContain("ai");
+    expect(labelsIn("admin")).not.toContain("AI");
+    expect(adminTopicOfPath("/admin/ai")).toBeNull();
+  });
+
+  it("2.3.9: adminTopics.ts defines the topic, its parts and its overview", () => {
+    expect(topic?.subtopics).toBe(HUB_AI_SUBTOPICS);
+    expect(topic?.overviewHelp).toBe(HUB_AI_OVERVIEW);
+    expect(partsMissingFrom(HUB_AI_OVERVIEW.replace("AI providers", "AI Providers"), topic)).toEqual([]);
   });
 });
 
@@ -666,19 +781,15 @@ describe("the user workspace's rows (phase 5)", () => {
 });
 
 describe("ADMIN_TOPICS / ADMIN_PANES", () => {
-  // Phase 5, D1: with Sign out gone, every row outside the user workspace's split ids has a pane.
+  // Phase 5, D1: with Sign out gone, every row has a pane.
   it("every row has a pane", () => {
-    const splitIds = new Set<string>(Object.keys(ADMIN_SPLIT_PANES));
-    const rows: AdminTopic[] = ADMIN_TOPICS.filter(
-      (t) => !(t.workspace === "user" && splitIds.has(t.id)),
-    );
-    expect(rows).toHaveLength(ADMIN_TOPICS.length);
+    const rows: AdminTopic[] = ADMIN_TOPICS;
     for (const topic of rows) {
       expect(adminPaneOf(topic), adminTopicKey(topic)).not.toBeNull();
       expect(adminPaneOf(topic), adminTopicKey(topic)).toBeDefined();
     }
     expect(Object.keys(ADMIN_PANES)).not.toContain("sign-out");
-    expect(adminPaneOf(adminTopicOfPath("/me/settings")!)).toBe(ADMIN_PANES.settings);
+    expect(adminPaneOf(adminTopicOfPath("/me/settings")!)).toBe(ADMIN_SPLIT_PANES.settings.user);
   });
 
   // 4.1.9. Removing the sync pane left no topic without a pane and no pane without a topic.
@@ -727,51 +838,32 @@ describe("ADMIN_TOPICS / ADMIN_PANES", () => {
     }
   });
 
-  // Cases 2.1.21, 2.2.17 and 2.3.21: each split topic is one pane behind both workspaces' rows,
-  // mounted as a different component in each, and a workspace's row never gets the other's.
-  it("gives a topic in two workspaces a pane for each, and they differ", () => {
-    expect(Object.keys(ADMIN_SPLIT_PANES).sort()).toEqual(["authentication", "feature-flags", "server-bags"]);
-    // One id cannot key two panes, so the one-pane map holds none of the three.
-    for (const id of Object.keys(ADMIN_SPLIT_PANES)) expect(Object.keys(ADMIN_PANES)).not.toContain(id);
-    expect(Object.keys(ADMIN_PANES)).toHaveLength(
-      new Set(ADMIN_TOPICS.map((t) => t.id)).size - Object.keys(ADMIN_SPLIT_PANES).length,
-    );
-    for (const [id, panes] of Object.entries(ADMIN_SPLIT_PANES)) {
-      expect(Object.keys(panes).sort(), id).toEqual(["admin", "hub"]);
-      expect(panes.admin, id).not.toBe(panes.hub);
-      expect(adminPaneOf(adminTopicOfPath(`/admin/${id}`)!), id).toBe(panes.admin);
-      expect(adminPaneOf(adminTopicOfPath(`/hub/${id}`)!), id).toBe(panes.hub);
-    }
-    // The six are six components: no pane is mounted for two topics either.
-    const all = Object.values(ADMIN_SPLIT_PANES).flatMap((p) => [p.admin, p.hub]);
-    expect(new Set(all).size).toBe(6);
+  // Settings is one id behind three rows, mounted as a different component in each, and a
+  // workspace's row never gets another's: the console's own settings under You, the Settings
+  // topics' overviews in Admin Configuration and Hub Configuration.
+  it("gives the topic in three workspaces a pane for each, and they differ", () => {
+    expect(Object.keys(ADMIN_SPLIT_PANES)).toEqual(["settings"]);
+    expect(Object.keys(ADMIN_PANES)).not.toContain("settings");
+    expect(Object.keys(ADMIN_PANES)).toHaveLength(new Set(ADMIN_TOPICS.map((t) => t.id)).size - 1);
+    const panes = ADMIN_SPLIT_PANES.settings;
+    expect(Object.keys(panes).sort()).toEqual(["admin", "hub", "user"]);
+    expect(adminPaneOf(adminTopicOfPath("/me/settings")!)).toBe(panes.user);
+    expect(adminPaneOf(adminTopicOfPath("/admin/settings")!)).toBe(panes.admin);
+    expect(adminPaneOf(adminTopicOfPath("/hub/settings")!)).toBe(panes.hub);
+    expect(new Set([panes.user, panes.admin, panes.hub]).size).toBe(3);
   });
 
-  it("a split topic's two rows describe different things", () => {
-    for (const id of Object.keys(ADMIN_SPLIT_PANES)) {
-      const admin = adminTopicOfPath(`/admin/${id}`)!;
-      const hub = adminTopicOfPath(`/hub/${id}`)!;
-      expect(admin.label, id).toBe(hub.label);
-      expect(admin.description, id).not.toBe(hub.description);
-    }
-  });
-});
-
-describe("AI processing topics", () => {
-  it("registers ai-nodes and processing-configs, each with a pane", () => {
-    for (const id of ["ai-nodes", "processing-configs"]) {
-      const topic = adminTopicOfPath(`/hub/${id}`);
-      expect(topic?.label).toBeTruthy();
-      expect(adminPaneOf(topic!)).not.toBeNull();
-    }
+  it("the split topic's rows describe different things", () => {
+    const rows = ADMIN_TOPICS.filter((t) => t.id === "settings");
+    expect(new Set(rows.map((t) => t.label))).toEqual(new Set(["Settings"]));
+    expect(new Set(rows.map((t) => t.description)).size).toBe(rows.length);
   });
 });
 
 describe("the operator's provider catalog (phase 8)", () => {
-  it("keeps the llm-providers id with the label AI Providers", () => {
-    const topic = adminTopicOfPath("/hub/llm-providers");
-    expect(topic?.label).toBe("AI Providers");
-    expect(topic?.workspace).toBe("hub");
-    expect(ADMIN_PANES["llm-providers"]).toBeDefined();
+  it("keeps the llm-providers id with the label AI Providers, as a part of AI", () => {
+    const part = HUB_AI_SUBTOPICS.find((p) => p.id === "llm-providers");
+    expect(part?.label).toBe("AI Providers");
+    expect(HUB_AI_PANES["llm-providers"]).toBeDefined();
   });
 });

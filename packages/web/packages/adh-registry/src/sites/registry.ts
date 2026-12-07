@@ -524,47 +524,27 @@ export const SITE_BUILD: Partial<Record<SiteId, SiteBuildConfig>> = {
         destination: `/hub/customer-data/${part}`,
         permanent: true,
       })),
-      // Admin Configuration. `/feature-flags` and `/server-bags` are here though each topic is in
-      // two workspaces: the old pages were the site-wide ones (the flags page said "every app reads
-      // the same value" and its New made a system flag; the bags page was the global store), and
-      // that is Admin Configuration's half of each split. Hub Configuration's Feature Flags lists
-      // only the hub's own flags, so an old `/feature-flags` link sent there would find none of
-      // the flags it used to show.
-      { source: '/feature-flags', destination: '/admin/feature-flags', permanent: true },
+      // Admin Configuration. The pre-workspace `/feature-flags`, `/server-bags` and `/authentication`
+      // have no row: those topics became parts of the Settings topics (`/admin/settings/<part>`,
+      // `/hub/settings/<part>`), and the owner chose not to redirect any old topic address, so a
+      // row would only send a link to a page that no longer exists. The same goes for Backend
+      // Settings (`/hub-config` and its groups) and the AI topics, now parts of `/hub/ai`.
       { source: '/operator-access', destination: '/admin/operator-access', permanent: true },
       { source: '/operators', destination: '/admin/operators', permanent: true },
       { source: '/reserved-identifiers', destination: '/admin/reserved-identifiers', permanent: true },
-      { source: '/server-bags', destination: '/admin/server-bags', permanent: true },
       // The user workspace.
       { source: '/security', destination: '/me/security', permanent: true },
-      // Hub Configuration. Authentication is in two workspaces; its old address goes to this one,
-      // which kept most of the old page (every entry point but the console's and the providers).
-      { source: '/ai-nodes', destination: '/hub/ai-nodes', permanent: true },
+      // Hub Configuration.
       { source: '/audit', destination: '/hub/audit', permanent: true },
-      { source: '/authentication', destination: '/hub/authentication', permanent: true },
       { source: '/breakdown', destination: '/hub/breakdown', permanent: true },
       { source: '/costs', destination: '/hub/costs', permanent: true },
       { source: '/customer-data', destination: '/hub/customer-data', permanent: true },
       { source: '/feedback', destination: '/hub/feedback', permanent: true },
-      { source: '/hub-config', destination: '/hub/hub-config', permanent: true },
       { source: '/invitations', destination: '/hub/invitations', permanent: true },
-      { source: '/llm-providers', destination: '/hub/llm-providers', permanent: true },
       { source: '/messaging', destination: '/hub/messaging', permanent: true },
-      { source: '/processing-configs', destination: '/hub/processing-configs', permanent: true },
       { source: '/usage', destination: '/hub/usage', permanent: true },
       { source: '/usage-overview', destination: '/hub/usage-overview', permanent: true },
       { source: '/users', destination: '/hub/users', permanent: true },
-      // Backend Settings' groups.
-      { source: '/hub-config/catalog', destination: '/hub/hub-config/catalog', permanent: true },
-      { source: '/hub-config/chat', destination: '/hub/hub-config/chat', permanent: true },
-      { source: '/hub-config/games', destination: '/hub/hub-config/games', permanent: true },
-      { source: '/hub-config/general', destination: '/hub/hub-config/general', permanent: true },
-      { source: '/hub-config/integrations', destination: '/hub/hub-config/integrations', permanent: true },
-      { source: '/hub-config/jobs', destination: '/hub/hub-config/jobs', permanent: true },
-      { source: '/hub-config/limits', destination: '/hub/hub-config/limits', permanent: true },
-      { source: '/hub-config/usage', destination: '/hub/hub-config/usage', permanent: true },
-      { source: '/hub-config/visitor', destination: '/hub/hub-config/visitor', permanent: true },
-      { source: '/hub-config/web-search', destination: '/hub/hub-config/web-search', permanent: true },
       // Customer Data Access's parts.
       { source: '/customer-data/emergency', destination: '/hub/customer-data/emergency', permanent: true },
       { source: '/customer-data/history', destination: '/hub/customer-data/history', permanent: true },

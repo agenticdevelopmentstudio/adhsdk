@@ -3,6 +3,7 @@ import {
   Mail,
   Flag,
   Boxes,
+  BrainCircuit,
   ScrollText,
   MessageSquare,
   MessageCircle,
@@ -71,41 +72,35 @@ export const ADMIN_WORKSPACES: readonly AdminWorkspace[] = [
 
 /** The stable ids the admin console's topics use as route segments under their workspace's base
  *  (`/hub/users`, `/admin/operators`, `/me/security`, …). An id is not unique in
- *  {@link ADMIN_TOPICS}: Authentication, Feature Flags and Server Bags each have a row in the
- *  admin workspace and a row in the hub workspace. */
+ *  {@link ADMIN_TOPICS}: `settings` has a row in each of the three workspaces. */
 export type AdminTopicId =
   | "users"
   | "invitations"
-  | "feature-flags"
-  | "hub-config"
-  | "server-bags"
   | "audit"
   | "messaging"
   | "feedback"
-  | "authentication"
-  | "llm-providers"
   | "usage"
   | "costs"
   | "usage-overview"
   | "breakdown"
   | "reserved-identifiers"
-  | "ai-nodes"
-  | "processing-configs"
+  | "ai"
   | "operator-access"
   | "operators"
   | "security"
   | "settings"
   | "customer-data";
 
-/** The topics split between two workspaces: each has a row in Admin Configuration and a row in
- *  Hub Configuration, and the two rows show different settings (the console's own or the system's
- *  in one, the hub's in the other), so each has two panes. See ADMIN_SPLIT_PANES in adminPanes.ts. */
-export type AdminSplitTopicId = Extract<AdminTopicId, "authentication" | "feature-flags" | "server-bags">;
+/** The topics with a row in more than one workspace, each row showing something different, so
+ *  each has a pane per workspace: Settings is the operator's own console settings under You, the
+ *  console's and the system's under Admin Configuration, the hub's under Hub Configuration. See
+ *  ADMIN_SPLIT_PANES in adminPanes.ts. */
+export type AdminSplitTopicId = Extract<AdminTopicId, "settings">;
 
 /** The workspaces a split topic has a row in. */
-export type AdminSplitWorkspaceId = Exclude<AdminWorkspaceId, "user">;
+export type AdminSplitWorkspaceId = AdminWorkspaceId;
 
-/** One part of a topic that has parts of its own (Backend Settings, Customer Data Access), shown
+/** One part of a topic that has parts of its own (Settings, AI, Customer Data Access), shown
  *  as the rail's second level beside the topic's row. `id` is the route segment under the topic
  *  (`<topic address>/<id>`, one page file each on the admin site). */
 export type AdminSubtopic = {
@@ -119,11 +114,10 @@ export type AdminSubtopic = {
  *  workspace's base ({@link adminTopicHref}). `workspace` is the one workspace this row is listed
  *  in: a single id, never a list, so a topic shown in two workspaces is two rows.
  *
- *  `id` alone does not name a row: it names up to two, one in the admin workspace and one in the
- *  hub workspace (Authentication, Feature Flags, Server Bags). A row is named by its workspace
- *  and its id together, which is what its address spells, so find one with
+ *  `id` alone does not name a row: `settings` names one in each of the three workspaces. A row is
+ *  named by its workspace and its id together, which is what its address spells, so find one with
  *  {@link adminTopicOfPath}, or among one workspace's rows ({@link adminTopicsIn}); never with
- *  `ADMIN_TOPICS.find((t) => t.id === id)`, which answers with the admin row for all three. A
+ *  `ADMIN_TOPICS.find((t) => t.id === id)`, which answers with the first row of that id. A
  *  list drawn across workspaces keys its rows by {@link adminTopicKey}, not by `id`.
  *
  *  Every row is a page: it has an address ({@link adminTopicHref}) and a pane. A topic with
@@ -176,27 +170,27 @@ export const CUSTOMER_DATA_SUBTOPICS = [
 
 export type CustomerDataSubtopicId = (typeof CUSTOMER_DATA_SUBTOPICS)[number]["id"];
 
-/** What Backend Settings (the `hub-config` topic) is for: the topic's overview while no group is
- *  chosen, and the intro at the top of each group's page, since a link lands straight on a group. */
+/** What the hub's backend settings groups are for: the intro at the top of each group's page under
+ *  the hub's Settings topic, since a link lands straight on a group. */
 export const HUB_CONFIG_OVERVIEW =
   "How the hub's backend behaves: how often its background jobs run, its limits, and its providers. Click a setting to change it or put it back to its default. A change takes effect within 30 seconds, with no deploy. A setting nobody has changed uses its default.";
 
-/** One Backend Settings part: a subtopic plus `group`, the backend's id for the settings group it
+/** One backend settings group's part of the hub's Settings topic: a subtopic plus `group`, the backend's id for the settings group it
  *  shows (the `group` the API sends on each setting). */
 export type HubConfigSubtopic = AdminSubtopic & { group: string };
 
 /**
- * Backend Settings' parts: one per settings group, each its own page at `/hub/hub-config/<id>`,
- * in rail (alphabetical) order. The topic was labelled Hub Config until 2026-12-05; its id, these
- * parts' ids and the `HUB_CONFIG_*` export names kept the old name. `group` is the backend's
+ * The hub's backend settings groups: ten of the hub's Settings parts, each its own page at
+ * `/hub/settings/<id>`, in alphabetical order. They were the parts of a Backend Settings topic
+ * (`hub-config`, labelled Hub Config until 2026-12-05) until that topic became the hub's Settings
+ * on 2026-12-07; the `HUB_CONFIG_*` export names kept the old name. `group` is the backend's
  * group id verbatim (the registry's `HUB_SETTING_GROUPS` in adhbackend's
  * `lib/hubSettings/registry.ts`), which the pane filters on. `id` is the page's URL segment,
  * always kebab-case, so it matches `group` only where the backend id is already a single
- * lower-case word (`webSearch` is the page `/hub/hub-config/web-search`).
+ * lower-case word (`webSearch` is the page `/hub/settings/web-search`).
  *
- * Static, not derived from the settings the API returns: each part is an
- * app/(admin)/hub/hub-config/<id>/page.tsx file (the admin site's admin-pages test holds the two
- * in step), and the rail lists the parts before the settings have loaded. The API sends group ids
+ * Static, not derived from the settings the API returns: each part is a page file on the admin
+ * site, and the rail lists the parts before the settings have loaded. The API sends group ids
  * only, so the labels have to live here anyway. A group the backend adds before this list learns
  * it is not lost: its settings show on the General page (see HubConfigGroupPane).
  */
@@ -275,6 +269,91 @@ export const HUB_CONFIG_SUBTOPICS = [
 
 export type HubConfigSubtopicId = (typeof HUB_CONFIG_SUBTOPICS)[number]["id"];
 
+/** The three parts a Settings topic holds besides the hub's backend settings groups: the same
+ *  three in Admin Configuration (the console's and the system's) and Hub Configuration (the
+ *  hub's). Each was a topic of its own in both workspaces until 2026-12-07. */
+const FEATURE_FLAGS_PART = {
+  id: "feature-flags",
+  label: "Feature Flags",
+  description: "On/off switches the sites read",
+  icon: Flag,
+} as const satisfies AdminSubtopic;
+const OAUTH_PART = {
+  id: "oauth",
+  label: "OAuth",
+  description: "Entry points and identity providers",
+  icon: Shield,
+} as const satisfies AdminSubtopic;
+const SERVER_BAGS_PART = {
+  id: "server-bags",
+  label: "Server Bags",
+  description: "Key → JSON config values",
+  icon: Boxes,
+} as const satisfies AdminSubtopic;
+
+/** What Admin Configuration's Settings is for: the topic's overview while no part is chosen. */
+export const ADMIN_SETTINGS_OVERVIEW =
+  "The console's and the system's settings: the feature flags (the system flags every site reads, and the admin site's own, which decide how operators sign in), the console's OAuth entry point and identity providers, and the system's server bags.";
+
+/** Admin Configuration's Settings parts, each a page at `/admin/settings/<id>`, in rail
+ *  (alphabetical) order. */
+export const ADMIN_SETTINGS_SUBTOPICS = [
+  { ...FEATURE_FLAGS_PART, description: "System flags, and the admin site's own sign-in flags" },
+  { ...OAUTH_PART, description: "How operators sign in to this console" },
+  { ...SERVER_BAGS_PART, description: "Global key → JSON config values" },
+] as const satisfies readonly AdminSubtopic[];
+
+export type AdminSettingsSubtopicId = (typeof ADMIN_SETTINGS_SUBTOPICS)[number]["id"];
+
+/** What Hub Configuration's Settings is for: the topic's overview while no part is chosen. It
+ *  names every one of the topic's thirteen parts, so an operator reading it knows where each is. */
+export const HUB_SETTINGS_OVERVIEW =
+  "The hub's settings: its feature flags, its OAuth entry points and identity providers, its server bags, and how its backend behaves, group by group: background jobs, chat, games, general, integrations, model catalog, request limits, usage, visitors and web search. A backend setting takes effect within 30 seconds of a change, with no deploy.";
+
+/** One of the hub's Settings parts: a backend settings group, or one of the three shared parts. */
+export type HubSettingsSubtopic = AdminSubtopic & { group?: string };
+
+/** Hub Configuration's Settings parts: the ten backend settings groups and Feature Flags, OAuth and
+ *  Server Bags, each a page at `/hub/settings/<id>`, alphabetical by label across all thirteen.
+ *  Written out, not merged and sorted at load, so the order is read here and checked by the test. */
+export const HUB_SETTINGS_SUBTOPICS = [
+  HUB_CONFIG_SUBTOPICS[0], // Background jobs
+  HUB_CONFIG_SUBTOPICS[1], // Chat
+  { ...FEATURE_FLAGS_PART, description: "The hub's own flags" },
+  HUB_CONFIG_SUBTOPICS[2], // Games
+  HUB_CONFIG_SUBTOPICS[3], // General
+  HUB_CONFIG_SUBTOPICS[4], // Integrations
+  HUB_CONFIG_SUBTOPICS[5], // Model catalog
+  { ...OAUTH_PART, description: "The hub's entry points and identity providers" },
+  HUB_CONFIG_SUBTOPICS[6], // Request limits
+  { ...SERVER_BAGS_PART, description: "The hub's key → JSON config values" },
+  HUB_CONFIG_SUBTOPICS[7], // Usage
+  HUB_CONFIG_SUBTOPICS[8], // Visitors
+  HUB_CONFIG_SUBTOPICS[9], // Web search
+] as const satisfies readonly HubSettingsSubtopic[];
+
+export type HubSettingsSubtopicId = (typeof HUB_SETTINGS_SUBTOPICS)[number]["id"];
+
+/** What Hub Configuration's AI topic is for: the topic's overview while no part is chosen. */
+export const HUB_AI_OVERVIEW =
+  "The hub's AI: the processing nodes it runs on, the AI providers personas connect to, and the processing configs its jobs run with.";
+
+/** Hub Configuration's AI parts, each a page at `/hub/ai/<id>`, in rail (alphabetical) order.
+ *  Each was a topic of its own until 2026-12-07. `llm-providers` keeps its id with the label AI
+ *  Providers (phase 8 of the provider catalog work). */
+export const HUB_AI_SUBTOPICS = [
+  { id: "ai-nodes", label: "AI Nodes", description: "Deployed processing nodes, their config and logs", icon: Cpu },
+  { id: "llm-providers", label: "AI Providers", description: "Provider-template catalog personas connect to", icon: Cable },
+  {
+    id: "processing-configs",
+    label: "Processing Configs",
+    description: "LLM config sets that processing jobs run on",
+    icon: SlidersHorizontal,
+  },
+] as const satisfies readonly AdminSubtopic[];
+
+export type HubAiSubtopicId = (typeof HUB_AI_SUBTOPICS)[number]["id"];
+
 // The admin console's topics: one row per topic per workspace, written workspace by workspace and
 // alphabetical by label within each. Two things hold that, separately. adminTopics.test.ts reads
 // this list's written order, workspace by workspace, and fails on a row written out of place, so
@@ -283,8 +362,8 @@ export type HubConfigSubtopicId = (typeof HUB_CONFIG_SUBTOPICS)[number]["id"];
 // deliberately no "Dashboard" row: a workspace's bare address IS the rail's topic overview, so a
 // Dashboard topic would only point back at the overview it lives on.
 //
-// Authentication, Feature Flags and Server Bags are in both the admin and the hub workspace: the
-// same id, one row each. Every topic is in a workspace: nothing in the console lives outside one.
+// Settings is in all three workspaces: the same id, one row each. Every topic is in a workspace:
+// nothing in the console lives outside one.
 export const ADMIN_TOPICS: AdminTopic[] = [
   // The user workspace: the signed-in operator's own pages.
   {
@@ -303,20 +382,6 @@ export const ADMIN_TOPICS: AdminTopic[] = [
   },
 
   // The admin workspace: the console itself and who operates it.
-  {
-    id: "authentication",
-    workspace: "admin",
-    label: "Authentication",
-    description: "How operators sign in to this console",
-    icon: Shield,
-  },
-  {
-    id: "feature-flags",
-    workspace: "admin",
-    label: "Feature Flags",
-    description: "System flags, read by every site",
-    icon: Flag,
-  },
   {
     id: "operator-access",
     workspace: "admin",
@@ -339,29 +404,24 @@ export const ADMIN_TOPICS: AdminTopic[] = [
     icon: KeyRound,
   },
   {
-    id: "server-bags",
+    id: "settings",
     workspace: "admin",
-    label: "Server Bags",
-    description: "Global key → JSON config values",
-    icon: Boxes,
+    label: "Settings",
+    description: "Feature flags, OAuth and server bags",
+    icon: Settings,
+    subtopics: ADMIN_SETTINGS_SUBTOPICS,
+    overviewHelp: ADMIN_SETTINGS_OVERVIEW,
   },
 
   // The hub workspace: the hub the console administers.
   {
-    id: "ai-nodes",
+    id: "ai",
     workspace: "hub",
-    label: "AI Nodes",
-    description: "Deployed processing nodes, their config and logs",
-    icon: Cpu,
-  },
-  {
-    // The id stays `llm-providers` (its pane, route and saved links key on it); only the label
-    // changed in phase 8, so the operator's catalog reads apart from the workspace's AI Settings.
-    id: "llm-providers",
-    workspace: "hub",
-    label: "AI Providers",
-    description: "Provider-template catalog personas connect to",
-    icon: Cable,
+    label: "AI",
+    description: "AI nodes, AI providers and processing configs",
+    icon: BrainCircuit,
+    subtopics: HUB_AI_SUBTOPICS,
+    overviewHelp: HUB_AI_OVERVIEW,
   },
   {
     id: "audit",
@@ -369,24 +429,6 @@ export const ADMIN_TOPICS: AdminTopic[] = [
     label: "Audit",
     description: "Access & role change history",
     icon: ScrollText,
-  },
-  {
-    id: "authentication",
-    workspace: "hub",
-    label: "Authentication",
-    description: "Entry points and identity providers",
-    icon: Shield,
-  },
-  {
-    // The id stays `hub-config` (its pages, its parts and the HUB_CONFIG_* exports key on it);
-    // only the label changed, from Hub Config, on 2026-12-05.
-    id: "hub-config",
-    workspace: "hub",
-    label: "Backend Settings",
-    description: "How the hub's backend behaves: job intervals, limits and providers",
-    icon: ServerCog,
-    subtopics: HUB_CONFIG_SUBTOPICS,
-    overviewHelp: HUB_CONFIG_OVERVIEW,
   },
   {
     id: "breakdown",
@@ -411,13 +453,7 @@ export const ADMIN_TOPICS: AdminTopic[] = [
     subtopics: CUSTOMER_DATA_SUBTOPICS,
     overviewHelp: CUSTOMER_DATA_OVERVIEW,
   },
-  {
-    id: "feature-flags",
-    workspace: "hub",
-    label: "Feature Flags",
-    description: "The hub's own flags",
-    icon: Flag,
-  },
+
   {
     id: "feedback",
     workspace: "hub",
@@ -439,19 +475,16 @@ export const ADMIN_TOPICS: AdminTopic[] = [
     description: "Send and track messages",
     icon: MessageSquare,
   },
+
+
   {
-    id: "processing-configs",
+    id: "settings",
     workspace: "hub",
-    label: "Processing Configs",
-    description: "LLM config sets that processing jobs run on",
-    icon: SlidersHorizontal,
-  },
-  {
-    id: "server-bags",
-    workspace: "hub",
-    label: "Server Bags",
-    description: "The hub's key → JSON config values",
-    icon: Boxes,
+    label: "Settings",
+    description: "Feature flags, OAuth, server bags and how the hub's backend behaves",
+    icon: ServerCog,
+    subtopics: HUB_SETTINGS_SUBTOPICS,
+    overviewHelp: HUB_SETTINGS_OVERVIEW,
   },
   {
     id: "usage",
@@ -489,8 +522,8 @@ export function adminWorkspaceOfPath(pathname: string): AdminWorkspace | null {
 }
 
 /** The topic row an address is on or under: the row of the path's workspace whose id is the
- *  path's next segment (`/hub/authentication` and `/hub/hub-config/jobs` are hub rows,
- *  `/admin/authentication` the admin one). The unambiguous lookup: an id alone names up to two
+ *  path's next segment (`/hub/settings` and `/hub/settings/jobs` are hub rows,
+ *  `/admin/settings` the admin one). The unambiguous lookup: an id alone names up to three
  *  rows (see {@link AdminTopic}), and the workspace in the path settles which. Null for a path
  *  under no workspace (`/`), a workspace's bare address (`/hub`), and a segment that is no
  *  topic of that workspace (`/admin/users`, `/me/sign-out`). The inverse of
@@ -518,7 +551,7 @@ export function adminTopicHref(topic: AdminTopic): string {
 }
 
 /** A row's key where rows of more than one workspace meet: no two rows share one, while an `id`
- *  names up to two. A key is not an address, even though today it spells the same string: a link
+ *  names up to three. A key is not an address, even though today it spells the same string: a link
  *  is built with {@link adminTopicHref}, never from this. */
 export function adminTopicKey(topic: AdminTopic): string {
   return topicPath(topic, "adminTopicKey");
