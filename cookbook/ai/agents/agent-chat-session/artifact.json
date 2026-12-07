@@ -4,7 +4,7 @@
     "id": "ae9812d2-a470-4d68-ae54-752277dbc05f",
     "title": "Agent Chat Session",
     "type": "ingredient",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "status": "draft",
     "language": "en",
     "created": "2026-12-06",
@@ -40,7 +40,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "afe52bb2a9ccb0b1",
+  "synced": "4f180da3812c70fd",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

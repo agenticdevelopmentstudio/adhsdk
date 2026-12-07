@@ -508,6 +508,48 @@
       "path": "adh/hub/support/support-client",
       "rdid": "adhsdk.ingredient.adh.hub.support.support-client"
     },
+    "05d645fd-9767-4689-ad96-f27ae8cdafe4": {
+      "implementations": [
+        {
+          "conformance": {
+            "state": "unverified"
+          },
+          "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/AgentChat/AgentChatViewController.swift",
+          "platform": "apple"
+        },
+        {
+          "conformance": {
+            "state": "unverified"
+          },
+          "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/AgentChat/AgentChatViewController+Actions.swift",
+          "platform": "apple"
+        },
+        {
+          "conformance": {
+            "state": "unverified"
+          },
+          "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/AgentChat/AgentChatConfigBarView.swift",
+          "platform": "apple"
+        },
+        {
+          "conformance": {
+            "state": "unverified"
+          },
+          "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/AgentChat/AgentChatStatusText.swift",
+          "platform": "apple"
+        },
+        {
+          "conformance": {
+            "state": "unverified"
+          },
+          "location": "packages/apple/AgenticDeveloperHubSDK/Agents/Client/LazyAgentChatSession.swift",
+          "platform": "apple"
+        }
+      ],
+      "kind": "ingredient",
+      "path": "ai/agents/agent-chat-window",
+      "rdid": "adhsdk.ingredient.ai.agents.agent-chat-window"
+    },
     "0640ca96-95c5-4234-925e-386425cc4435": {
       "implementations": [
         {

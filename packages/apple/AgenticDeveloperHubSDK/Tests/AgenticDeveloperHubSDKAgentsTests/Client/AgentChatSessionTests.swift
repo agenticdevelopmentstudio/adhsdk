@@ -1,6 +1,6 @@
 // Tests/AgenticDeveloperHubSDKAgentsTests/Client/AgentChatSessionTests.swift
 //
-// The agent-chat-session recipe's vectors (agent-chat-session-001…027). The
+// The agent-chat-session recipe's vectors (agent-chat-session-001…029). The
 // fold rules run synchronously against `AgentChatFold`; loading, sending,
 // reloading and closing run through an `AgentChatSession` on a scripted
 // transport.
@@ -552,5 +552,42 @@ struct AgentChatSessionObjectTests {
         session.close()
         #expect(await reader.take(10) == [.stateChanged(.closed)])
         #expect(await reader.next() == nil)
+    }
+}
+
+// MARK: - Row updates from the host
+
+@Suite("AgentChatSession row updates")
+struct AgentChatSessionRowUpdateTests {
+
+    // agent-chat-session-028
+    @Test func upsertReplacesTheRowAndRecountsChanges() {
+        var fold = AgentChatFold()
+        let history = Fixture.history(activity: [Fixture.entry(inverse: true)])
+        _ = fold.load(history, sessionId: Fixture.sessionId, now: Fixture.base)
+        #expect(fold.status.changes == 1)
+        guard var row = AgentChatFold.transcript(history, sessionId: Fixture.sessionId).first,
+              var activity = row.activity else {
+            Issue.record("no activity row")
+            return
+        }
+        activity.state = .undone
+        row.detail = .activity(activity)
+        #expect(fold.upsert(row) == [.rowUpserted(row)])
+        #expect(fold.status.changes == 0)
+    }
+
+    // agent-chat-session-029
+    @Test func applyingAnApprovedRequestResolvesTheCard() {
+        var fold = AgentChatFold()
+        let request = Fixture.request()
+        _ = fold.load(Fixture.history(approvals: [request]), sessionId: Fixture.sessionId, now: Fixture.base)
+        #expect(fold.status.waitingForApproval == 1)
+        var approved = request
+        approved.status = .approved
+        approved.resolvedBy = ChatApprovalRow.localApprover
+        let events = fold.upsert(AgentChatFold.approvalRow(approved))
+        #expect(events.first?.upserted?.approval?.state == .approved(by: "user"))
+        #expect(fold.status.waitingForApproval == 0)
     }
 }

@@ -1,0 +1,62 @@
+{
+  "format": 2,
+  "meta": {
+    "id": "05d645fd-9767-4689-ad96-f27ae8cdafe4",
+    "title": "Agent Chat Window",
+    "type": "ingredient",
+    "version": "1.0.1",
+    "status": "draft",
+    "language": "en",
+    "created": "2026-12-06",
+    "modified": "2026-12-06",
+    "author": "Mike Fullerton",
+    "copyright": "2026 Mike Fullerton",
+    "license": "MIT",
+    "summary": "An AppKit view controller for chatting with one agent: a config bar with the model, New Session and Choose Model…, a settings button, the chat transcript with Undo, Approve, Deny and Retry, and a status row with changes, approvals and tokens.",
+    "platforms": [
+      "swift",
+      "macos"
+    ],
+    "tags": [
+      "ai",
+      "agents",
+      "chat",
+      "ui-component"
+    ],
+    "depends-on": [
+      "2d091eee-b20e-458f-b889-ed958406a9cc",
+      "ae9812d2-a470-4d68-ae54-752277dbc05f",
+      "4d0c6859-ed34-46ca-bfe4-ca87234ad684"
+    ],
+    "related": [
+      "8306b958-44f1-45b9-858d-757bd1d4ed32",
+      "f9f7ae23-0da9-41fb-a065-968a028d059e"
+    ],
+    "references": [],
+    "approved-by": "",
+    "approved-date": ""
+  },
+  "synced": "e7517cc4c7ca2673",
+  "parts": [
+    {"part": "intro"},
+    {"part": "overview", "heading": "Overview"},
+    {"part": "behavioral-requirements", "heading": "Behavioral Requirements"},
+    {"part": "appearance", "heading": "Appearance"},
+    {"part": "states", "heading": "States"},
+    {"part": "accessibility", "heading": "Accessibility"},
+    {"part": "conformance-test-vectors", "heading": "Conformance Test Vectors"},
+    {"part": "edge-cases", "heading": "Edge Cases"},
+    {"part": "configuration", "heading": "Configuration"},
+    {"part": "deep-linking", "heading": "Deep Linking"},
+    {"part": "localization", "heading": "Localization"},
+    {"part": "accessibility-options", "heading": "Accessibility Options"},
+    {"part": "feature-flags", "heading": "Feature Flags"},
+    {"part": "analytics", "heading": "Analytics"},
+    {"part": "privacy", "heading": "Privacy"},
+    {"part": "logging", "heading": "Logging"},
+    {"part": "platform-notes", "heading": "Platform Notes"},
+    {"part": "design-decisions", "heading": "Design Decisions"},
+    {"part": "compliance", "heading": "Compliance"},
+    {"part": "history", "heading": "Change History"}
+  ]
+}

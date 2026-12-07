@@ -1,0 +1,5 @@
+- **Labels**: the ⚙ button is labeled `Agent Settings`; `New Session` and `Choose Model…` are labeled by their titles; the bar's model text is a static text whose value is the whole `Model: …` line.
+- **Status row**: exposed as static text; a change of it is not announced (it changes with every usage event).
+- **Keyboard path**: Tab reaches `New Session`, `Choose Model…`, then the chat view's own path; in the popover the popup takes focus and Escape closes it.
+- **Identifiers**: `agent-chat.model`, `agent-chat.new-session`, `agent-chat.choose-model`, `agent-chat.settings`.
+- **Rows**: the activity, approval and error rows are the chat view's and carry their own labels.

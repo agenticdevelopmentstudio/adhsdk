@@ -1,0 +1,6 @@
+- **AppKit**: the source. An `NSViewController` whose view stacks `AgentChatConfigBarView` over a `ChatView`; the ⚙ button is an `NSTitlebarAccessoryViewController`; Choose Model… is an `NSPopover`. The texts are the AppKit-free `AgentChatStatusText` and `AgentChatModelText`, and the lazy session is the headless `LazyAgentChatSession` in `AgenticDeveloperHubSDKAgents`.
+- **SwiftUI**: a view with a toolbar item for ⚙, an `HStack` bar and a `.popover`, over the same session and texts.
+- **UIKit**: a navigation bar item for ⚙ and a `UIMenu` for Choose Model…, over the same session.
+- **Compose**: a `TopAppBar` with the gear action, a `Row` bar and a `DropdownMenu`, over a `Flow<ChatEvent>` session.
+- **React/Web**: a header with a gear button and a popover menu, over the same client and event stream.
+- **WinUI 3**: a `CommandBar` with the gear and a `MenuFlyout`, over the same session.

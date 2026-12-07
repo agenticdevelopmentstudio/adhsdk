@@ -95,6 +95,21 @@ public final class AgentChatSession: ChatSession {
         }
     }
 
+    /// Puts `row` into the transcript in place of the row of its id: how a
+    /// host shows the reply of Undo, Approve or Deny at once, without waiting
+    /// for the envelope or feed item that says the same.
+    public func upsert(_ row: ChatMessage) {
+        core.withLock { core in
+            guard !core.closed else { return }
+            core.emit(core.fold.upsert(row))
+        }
+    }
+
+    /// Shows `request`'s card as an `approval_resolved` envelope would.
+    public func apply(_ request: ApprovalRequest) {
+        upsert(AgentChatFold.approvalRow(request))
+    }
+
     /// Reads the history again and emits `transcriptLoaded` again, for a host
     /// whose transport reconnected and may have missed envelopes.
     public func reload() async {
