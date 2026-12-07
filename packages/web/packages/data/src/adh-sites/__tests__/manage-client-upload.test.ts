@@ -129,7 +129,8 @@ describe('uploadManagedSiteFile (7.1.1)', () => {
     await uploadManagedSiteFile('eco_1', 'status', file())
 
     expect(new URL(sent().url).origin).toBe('https://api.example')
-    expect(sent().url).toBe(`https://api.example${UPLOAD}`)
+    // apiUrl maps `/api/<rest>` to `<base>/<rest>`.
+    expect(sent().url).toBe(`https://api.example${UPLOAD.slice('/api'.length)}`)
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
