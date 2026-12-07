@@ -294,6 +294,16 @@ final class NoticePresentationCenterCommandTests: XCTestCase {
         XCTAssertTrue(env.alert.shown.isEmpty)
     }
 
+    func testTheFocusHoldWeighsAStyleOverride() {
+        let env = harness(focus: AlwaysFocused())
+
+        env.center.receive(notice("raised", urgency: .soon, displayOverride: .style(.now), at: env.clock))
+        env.center.receive(notice("lowered", urgency: .now, displayOverride: .style(.fyi), at: env.clock))
+
+        XCTAssertEqual(env.alert.shownIDs, ["raised"], "restyled to Now passes the hold")
+        XCTAssertTrue(env.toast.shownIDs.isEmpty, "restyled to FYI is held")
+    }
+
     func testRestyleOfANoticeNotOnScreenDoesNothing() {
         let env = harness()
 
