@@ -1,3 +1,6 @@
+// @vitest-environment node
+// These gates read files from disk through import.meta.url, which is a file: URL only
+// under node; the package's jsdom default would make fileURLToPath throw.
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import {
