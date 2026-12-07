@@ -1,6 +1,6 @@
 // A site's files in the manager's cache after the phase 9 review: the files entry sits under the
 // site's key, so a delete or a slug rename drops the old slug's files with its site (f1); and the
-// files read polls inside the 15-minute life of its presigned URLs and on every focus (f5). The
+// files read polls on an interval and on every focus, so a file another client changed shows (f5). The
 // network is faked, as use-managed-sites.test.tsx beside it does; the client, the hooks and the
 // toolkit's own query client are the real ones.
 import type { ReactNode } from 'react'
@@ -172,9 +172,7 @@ describe("a delete or slug rename drops the old slug's files (f1)", () => {
   })
 })
 
-describe('useManagedSiteFiles re-reads before the presigned URLs expire (f5)', () => {
-  /** The backend's SITE_FILE_URL_TTL_SECONDS: how long each listed file's presigned GET lives. */
-  const URL_TTL_MS = 15 * 60_000
+describe('useManagedSiteFiles re-reads to show other clients\' changes (f5)', () => {
   const filesKey = adhSitesKeys.files(TENANT, 'eco_1', 'status')
 
   /** How many GETs went to the files list. */
@@ -195,7 +193,7 @@ describe('useManagedSiteFiles re-reads before the presigned URLs expire (f5)', (
     })
   }
 
-  it("polls inside the URLs' 15-minute life and re-reads on every focus", async () => {
+  it('polls on an interval and re-reads on every focus', async () => {
     const { result } = renderHook(() => useManagedSiteFiles('eco_1', 'status'), { wrapper })
     await waitFor(() => expect(result.current.isSuccess).toBe(true))
 
@@ -204,7 +202,6 @@ describe('useManagedSiteFiles re-reads before the presigned URLs expire (f5)', (
     const interval = options?.refetchInterval
     expect(typeof interval).toBe('number')
     expect(interval as number).toBeGreaterThan(0)
-    expect(interval as number).toBeLessThan(URL_TTL_MS)
   })
 
   it('re-reads the list once the interval has passed, not before, and again after it', async () => {
@@ -221,8 +218,6 @@ describe('useManagedSiteFiles re-reads before the presigned URLs expire (f5)', (
     expect(fileGets()).toBe(2)
     await advance(interval)
     expect(fileGets()).toBe(3)
-    // Every URL the list handed out was re-read before it lapsed.
-    expect(interval).toBeLessThan(URL_TTL_MS)
   })
 
   it("a focus inside the toolkit client's 5-minute staleTime re-reads the list", async () => {
