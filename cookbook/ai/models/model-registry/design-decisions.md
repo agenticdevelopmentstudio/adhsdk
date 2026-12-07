@@ -31,6 +31,18 @@
 **Rationale**: One corrupt row must not take every picker and every role resolution down with it. The skipped row is logged at error level with its id, so the corruption is visible in the log and the id names the row to repair or remove; rows hold only secret names, and the log omits the JSON anyway. `get` of that id still throws, so a caller asking for that entry by id learns it is unreadable.
 **Approved**: pending
 
+**Decision**: Status and usage live in their own tables (`models-v2`), not in the entry JSON.
+**Rationale**: A test result or a usage stamp changes without the user editing the entry. Keeping them out of `model_entries` leaves that row, its `updated_at` and the `models-v1` readers in other apps untouched, and writing them signals nobody, so an hourly usage stamp never makes every process re-read the list. Removing an entry deletes its rows with it.
+**Approved**: pending
+
+**Decision**: `reachability` is a separate, token-free probe, apart from `test`.
+**Rationale**: The panel probes every enabled entry whenever the list changes; a model round trip per entry would cost tokens and time. Listing the provider's models proves the connection and the key at no cost, and writes nothing, so a status dot never replaces the last real test result.
+**Approved**: pending
+
+**Decision**: `assignRole` clears a role from every entry in the one transaction that sets it.
+**Rationale**: `resolve(role:)` takes the first enabled holder, so a role held by two entries resolves by list order, which the user cannot see. The Roles page shows one entry per role; the registry makes that true on disk and signals once, so other processes never observe the role on neither or both.
+**Approved**: pending
+
 **Decision**: `create` is a separate, atomic insert-if-absent, and a duplicate id throws `duplicate`.
 **Rationale**: A check with `get` followed by `upsert` lets two concurrent creates of one id both succeed, the later silently replacing the earlier. `create` checks and inserts in one `IMMEDIATE` transaction, which takes SQLite's write lock before the check, so the check holds across processes as well as threads. The duplicate check runs before any secret is written, so a refused create cannot overwrite the existing entry's secrets; the secrets are written inside the transaction and rolled back if the insert or commit fails (`create-atomic`, `secret-write-rollback`).
 **Approved**: pending

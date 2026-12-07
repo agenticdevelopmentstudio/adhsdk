@@ -1,0 +1,22 @@
+- **layout-columns**: The component MUST lay out three columns: an 18pt glyph column, a flexible text column, and a trailing action column, with 8pt between columns and 2pt between lines.
+- **glyph-gear**: In every state except running, the glyph column MUST show `⚙` in the palette's accent color.
+- **glyph-running**: In the running state, the glyph column MUST show `◌` rotating continuously, one revolution per second.
+- **title-line**: The text column's first line MUST be the tool name in bold in the primary text color, a space, then the summary in the regular weight.
+- **reason-line**: When the row has a non-empty reason, the component MUST show it beneath the title line, in the text column only, in the secondary text color, wrapped in typographic double quotes (`“…”`). With no reason, or an empty one, it MUST show no reason line.
+- **undo-shown-when-undoable**: The component MUST show an Undo button in the action column only in the undoable state.
+- **undo-invokes-host**: A click on Undo MUST invoke the host's undo callback with the row's message, and MUST NOT change the row's state itself.
+- **undo-single-shot**: After a click, the Undo button MUST be disabled until the host replaces the row, so one undo cannot be sent twice.
+- **undo-needs-callback**: Without an undo callback, the Undo button MUST be shown disabled.
+- **undoable-needs-entry**: A row whose state is undoable but which has no entry id MUST be shown as done, with no Undo.
+- **done-no-action**: In the done state, the action column MUST be empty.
+- **running-no-action**: In the running state, the action column MUST be empty.
+- **undone-presentation**: In the undone state, the summary MUST be struck through and drawn in the tertiary text color, the tool name keeps its bold weight in the tertiary color, the whole row MUST be drawn at reduced emphasis, and the action column MUST show the word `Undone` in the terminal font at 11pt, tertiary color.
+- **failed-presentation**: In the failed state, the action column MUST show the failure text in the palette's danger color in place of Undo, wrapping within the column, and the row MUST keep its normal border.
+- **card-chrome**: The row MUST be drawn as a card with a 1pt border in the palette's border color, the `surface` fill, an 8pt corner radius and padding of 8pt vertical and 10pt horizontal.
+- **terminal-font**: All text in the row MUST use the terminal font at 12pt (line height 1.45), except the `Undone` label.
+- **width-cap**: The row MUST be 85% of the width it is offered and sit at the leading edge.
+- **no-timestamp**: The row MUST draw no timestamp.
+- **state-from-message-only**: The component MUST derive every part of its appearance from the message it is given; two equal messages MUST render identically.
+- **text-selectable**: The summary and reason text MUST be selectable and copyable.
+- **theme-responsive**: The component MUST re-derive all colors and fonts from the active theme palette whenever it changes, without being re-created.
+- **accessibility-identifier**: The Undo button MUST carry the accessibility identifier `chat-activity.undo`.

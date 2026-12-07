@@ -18,4 +18,18 @@
 | chat-tool-types-015 | cross-domain-safety | Capture a list of tool definitions in a background task's closure, built on one thread of execution, then read it from a separate concurrent context. | Compiles/runs under strict concurrency checking with no safety violation. |
 | chat-tool-types-016 | no-persistence-no-side-effects | Inspect the stream event, tool definition, and tool result shapes in full. | No file, database, secure-storage, or network access is referenced in any of the three. |
 | chat-tool-types-017 | tool-use-payload, definition-schema-opaque | A tool definition constructed with name `"n"`, description `"d"`, and parameter-schema bytes containing the literal text `"not valid json"`. | Constructs without error — no JSON validation is performed on the parameter-schema bytes. |
-
+| chat-tool-types-018 | transcript-event-new-cases | Inspect the transcript event | The five new cases exist beside the existing ones |
+| chat-tool-types-019 | thinking-delta-semantics | Thinking delta `"ab"` for an id with no row | A row with role thinking, text `ab`, and a thinking detail with no duration |
+| chat-tool-types-020 | thinking-delta-semantics | Thinking deltas `"ab"` then `"c"` | The row's text is `abc` |
+| chat-tool-types-021 | thinking-finished-semantics | Thinking finished 3.0 for an existing thinking row | The detail's duration is 3.0 |
+| chat-tool-types-022 | thinking-finished-semantics | Thinking finished for an id with no row | The message list is unchanged |
+| chat-tool-types-023 | row-upserted-semantics | Row upserted for a new id | Appended at the end |
+| chat-tool-types-024 | row-upserted-semantics | Row upserted for the id of the middle of three messages | Replaced in the middle; order and count unchanged |
+| chat-tool-types-025 | usage-and-status-not-in-messages | A usage, then a session status | The message list is unchanged |
+| chat-tool-types-026 | message-role-new-cases, message-detail-optional | Make a message with the old initializer | Detail is absent; the roles thinking, activity and approval exist |
+| chat-tool-types-027 | row-detail-case-set | Inspect the row detail | Exactly thinking, activity, approval and retry |
+| chat-tool-types-028 | activity-row-fields, activity-state-case-set | Build an activity row for each of the five states | All five construct; failed keeps its message; two rows differing only in state are unequal |
+| chat-tool-types-029 | approval-row-fields, approval-state-case-set | Build an approval row for each of the four states | All four construct; approved and denied keep the approver; two rows differing only in expiry are unequal |
+| chat-tool-types-030 | usage-fields | Make a usage count with no arguments | Zero input and zero output |
+| chat-tool-types-031 | session-status-fields | Make a session status with no start date | Start date is absent; the counts and flag are as given |
+| chat-tool-types-032 | new-shapes-value-semantics | Compare two shapes built from equal fields | They are equal |

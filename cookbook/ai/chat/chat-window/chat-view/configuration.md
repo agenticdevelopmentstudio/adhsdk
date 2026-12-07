@@ -9,4 +9,5 @@
 | `bubbleLineLimit` | `Int?` | `nil` | Lines a transcript row shows before truncating and offering the rest; `nil` shows the whole message. Not applied to plain (non-row) bubbles |
 | `bubbleStyle` | bubble style | `.speaker` | The shape every bubble/row in the transcript is drawn in |
 | `drawsBackground` | `Bool` | `true` | Whether the view paints the theme's chat-surface fill behind the transcript |
-
+| `rowActions.onUndo`, `.onApprove`, `.onDeny`, `.onRetry` | callbacks, each receiving the row's message | `nil` | Undo on an activity row, Approve and Deny on an approval card, Retry on an error row |
+| `emptyState` | empty state (`message`, `suggestions`) | `nil` | What an empty transcript shows: a one-line prompt and a list of suggestion texts drawn as chips |

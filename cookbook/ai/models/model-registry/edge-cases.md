@@ -46,4 +46,8 @@
   not visible to other processes' secret reads (`secret-store-keychain-choice`). A
   plugin removed after an entry was created MUST make `listModels` throw
   `pluginNotInstalled` and `test` return a failed result.
-
+- **Thinking budget on an old row**: an entry stored before `models-v2` has no `thinkingBudgetTokens` and decodes with extended thinking off (`entry-thinking-budget`); a `models-v1` reader in another app ignores the key.
+- **Role held outside the catalog**: an entry holding `cheap` keeps it; `displayName(for:)` returns `cheap`, and `assignRole("cheap", to:)` moves it like any role (`role-display-name`, `role-assign`).
+- **`assignRole` and a disabled entry**: the registry does not check `enabled`; the panel offers only enabled entries, and resolution skips a disabled one (`resolve-role`).
+- **Usage from many processes**: the hourly throttle reads the stored `last_used_at`, so two processes with one consumer name write at most once an hour between them (`usage-throttle`); a failed usage write never fails a resolve (`usage-record`).
+- **A status for a removed plugin**: a test of an entry whose plugin is gone stores a failed status with the `pluginNotInstalled` description, which the panel shows until the next test (`test-never-throws`, `test-status-write`).

@@ -11,4 +11,9 @@
 - **Rapid message arrival**: Several deltas to the message list arriving within one run-loop tick collapse into a single rebuild (see **rebuild-coalesced-per-tick**); a rebuild already deferred for an active text selection accumulates no further work beyond "rebuild once, the next time the selection clears." MUST.
 - **Reader mid-selection when a message arrives**: The reader keeps their selection, but does not see the new message until they release it (deselect, or click elsewhere) — see **rebuild-deferred-during-text-selection** and the corresponding Design Decision. SHOULD — a deliberate trade-off favoring an uninterrupted text selection over immediacy of the newest message.
 - **Window resize mid-scroll**: A resize wide enough to change the clip width by more than 1pt rebuilds the transcript and reflows bubble widths; if the reader was not at the bottom when it happened, the anchor-preservation path (see **preserve-scroll-position-otherwise**) keeps the same message on screen through the reflow. MUST.
-
+- **Empty state with no suggestions**: Only the message is drawn.
+- **Empty state with a message that is empty**: Only the chips are drawn.
+- **A thinking, activity or approval row in a non-merged one-to-one chat**: Drawn exactly as in a merged feed; the roles, not the feed kind, choose the component.
+- **A row replaced between the reader pressing a button and the click landing**: The click goes to the row that was drawn when the press began; the host's replacement row wins afterwards.
+- **A retry detail on a message that is not an error**: Ignored; Retry belongs to `.error` rows only.
+- **A very long suggestion**: The chip wraps to at most two lines and then truncates with an ellipsis.

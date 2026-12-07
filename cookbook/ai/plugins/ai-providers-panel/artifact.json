@@ -4,15 +4,15 @@
     "id": "d3863175-a089-426d-982c-d489965593ac",
     "title": "AI Providers Panel",
     "type": "ingredient",
-    "version": "1.0.1",
+    "version": "1.1.0",
     "status": "review",
     "language": "en",
     "created": "2026-11-19",
-    "modified": "2026-11-20",
+    "modified": "2026-12-06",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
-    "summary": "The settings panel where a person adds, edits and removes AI provider configurations: one sidebar row per configuration, its editor, and a Test Chat pinned to it.",
+    "summary": "The settings panel where a person adds, edits and removes AI provider configurations: one sidebar row per configuration, its editor, and a Test Chat pinned to it; with the model registry, also Roles, status dots, thinking and connection tests.",
     "platforms": [
       "swift",
       "macos"
@@ -25,17 +25,19 @@
     "depends-on": [
       "b3059939-21f5-414b-82e4-edd11b192ae8",
       "2e0bf51e-905d-476d-9c0c-48465174ba59",
-      "e886e448-6aa5-4359-979d-49fba713ab2a"
+      "e886e448-6aa5-4359-979d-49fba713ab2a",
+      "12d36a57-8d7d-454e-a2ee-44effbd9e93b"
     ],
     "related": [
       "e886e448-6aa5-4359-979d-49fba713ab2a",
-      "c9385bf6-3abc-486b-82b5-d57a62d86735"
+      "c9385bf6-3abc-486b-82b5-d57a62d86735",
+      "12d36a57-8d7d-454e-a2ee-44effbd9e93b"
     ],
     "references": [],
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "1e7fb64661168fda",
+  "synced": "ef437175e00194fe",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

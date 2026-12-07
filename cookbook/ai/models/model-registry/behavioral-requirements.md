@@ -9,8 +9,9 @@
   is absent, and MUST throw the file system's error when the directory cannot be created.
 - **store-migration**: Opening the registry MUST run the migration `models-v1`,
   which creates the table `model_entries` with columns `id` (text primary key,
-  not null), `json` (text, not null) and `updated_at` (real); a registry opened
-  on an already-migrated file MUST NOT recreate or alter the table.
+  not null), `json` (text, not null) and `updated_at` (real), and then the
+  migration `models-v2` (`store-migration-v2`); a registry opened on an
+  already-migrated file MUST NOT recreate or alter either migration's tables.
 - **entry-row-shape**: The registry MUST store each entry as one row keyed by
   the entry's `id` string, whose `json` column holds the whole `ModelEntry` and
   whose `updated_at` column holds `updatedAt` as seconds since 1970.
@@ -34,6 +35,11 @@
   `configuration`; a missing `fields` MUST decode to an empty dictionary,
   `model` and `origin` to absent, `roles` and `secretFields` to empty lists,
   `enabled` to `true`, and `createdAt` and `updatedAt` to the decode time.
+- **entry-thinking-budget**: A `ModelEntry` MUST carry `thinkingBudgetTokens`,
+  the most tokens the model may spend on extended thinking in one turn, or
+  absent when extended thinking is off. Encoding MUST leave the key out when it
+  is absent, and decoding MUST treat a missing key as absent, so an entry stored
+  before `models-v2` still decodes.
 - **entry-effective-model**: `ModelEntry.effectiveModel` MUST be the entry's
   `model` when it is non-empty, and absent when `model` is absent or the empty
   string, which means "use the template's default".
@@ -44,7 +50,10 @@
   corrupted decoding error whose description is `Unknown model selector type '<type>'`
   when `type` is neither `role` nor `config`.
 - **test-result-wire**: A `ModelTestResult` MUST encode its `isOK` property under
-  the JSON key `ok`, and `latencyMs` and `message` under their own names.
+  the JSON key `ok`, and `latencyMs`, `message`, `tools` and `thinking` under
+  their own names, leaving `tools` and `thinking` out when they are unknown
+  (`test-capability-flags`). Decoding MUST treat a missing `tools` or `thinking`
+  as unknown.
 - **resolved-model-not-serialized**: `ResolvedModel` MUST be an in-memory value
   (entry, model, secrets) and MUST NOT be encoded or stored.
 
@@ -80,6 +89,12 @@
   their sorted names; with `secrets` absent it MUST keep the entry's own
   `secretFields`. It MUST set `updatedAt` to now, keep the entry's `createdAt`,
   post the change signal once after the commit, and return the stored entry.
+- **upsert-thinking-budget-range**: `upsert` and `create` MUST throw
+  `ModelRegistryError.invalidThinkingBudget`, described as `A thinking budget
+  must be between 1024 and 64000 tokens`, when the entry's
+  `thinkingBudgetTokens` is present and outside 1024 to 64000 inclusive, and
+  MUST write nothing (no row, no secret, no signal) in that case; an absent
+  value is valid.
 - **upsert-replaces-row**: `upsert` MUST insert the entry when no row has its id
   and MUST replace the stored JSON and `updated_at` of the row when one does.
 - **upsert-timestamps**: `upsert` MUST keep `createdAt` from the stored entry
@@ -132,8 +147,31 @@
   named in the stored entry's `secretFields`, and then delete the row.
 - **remove-absent-ok**: `remove(_:)` MUST NOT throw for an id that has no row,
   and MUST still post the change signal.
+- **remove-clears-status-usage**: `remove(_:)` MUST delete the entry's rows in
+  `model_status` and `model_usage` in the same write transaction that deletes
+  the entry's row, and `remove` of an id with no row MUST leave both tables
+  alone.
 - **remove-signals**: `remove(_:)` MUST post the change signal once, after the
   row is deleted and the secrets are removed.
+
+### Roles
+
+- **role-catalog**: The registry MUST publish `ModelRole.catalog`, the ordered
+  list of the roles the suite names, each with an `id`, a `displayName` and a
+  `summary`: `smart` "Default" ("Chat and most agent work."), `fast` "Fast"
+  ("Quick, cheap decisions, such as triaging a notice when it arrives."),
+  `local` "Local" ("Work that must never leave this Mac.") and `embedding`
+  "Embedding" ("Embeddings for search."). Stored role ids MUST NOT change, and
+  `ModelEntry.roles` MUST stay a list of free-form strings.
+- **role-display-name**: `ModelRole.displayName(for:)` MUST return the catalog
+  display name for a catalog id, and the raw id for any other role, so a role
+  outside the catalog that an entry holds is still shown.
+- **role-assign**: `assignRole(_:to:)` MUST, in one write transaction, remove
+  the role from every entry that holds it and then, when an entry id is given,
+  add it to that entry. It MUST rewrite only the rows it changes, MUST post the
+  change signal once after the commit (and `changes` MUST yield once), and MUST
+  throw `ModelRegistryError.notFound` and change nothing when an id is given
+  that names no entry. With no entry id the role ends up on no entry.
 
 ### Resolution
 
@@ -205,7 +243,51 @@
 - **test-ignores-other-events**: `test(_:)` MUST ignore thinking deltas, tool
   uses and usage events, and MUST stop reading the stream at its end event.
 
+- **test-capability-flags**: `test(_:)` MUST set `tools` and `thinking` on its
+  result from what the plugin reports for the entry's effective model (the
+  `tools` and `reasoning` axes of the
+  [adhsdk.ingredient.ai.models.model-capability](cookbook:4ebd01d4-1326-42fa-83ba-58b0aebb31c7)),
+  and MUST leave a flag absent when the plugin does not know the model. It
+  MUST make no model call beyond the one in `test-round-trip`.
+- **test-status-write**: `test(_:)` MUST write its result to the entry's row in
+  `model_status` (`ok`, `latency_ms`, `message`, `tools`, `thinking`,
+  `tested_at`), replacing the earlier row, whether the test succeeded or
+  failed. A failure to write the row MUST be logged at error level with the
+  entry id and MUST NOT change the returned result. A test of an id with no
+  entry MUST write nothing. The write MUST NOT post the change signal.
+- **status-read**: `status(for:)` MUST return the entry's last `ModelStatus`
+  (`isOK`, `latencyMs`, `message`, `tools`, `thinking`, `testedAt`) or no value
+  when it was never tested, and `statuses()` MUST return every stored status
+  keyed by entry id. Neither throws for an absent row.
+- **reachability-probe**: `reachability(_:)` MUST return `.reachable` when
+  `listModels(_:)` for the entry succeeds and `.unreachable(message)` with the
+  error's localized description when it throws. It MUST send no tokens, write
+  nothing and post nothing; skipping a disabled entry is the caller's job.
 - **plugins-refused**: `plugins()` MUST also list each plugin the runtime's `refused` reports and `discover` does not (a plugin with a loadable copy is listed once, accepted), as a summary with its identifier and name, an empty version and no templates, and `loadError` set to the refusal message; an installed, accepted plugin's `loadError` MUST be absent. `listModels` and `test` of an entry whose plugin was refused MUST fail with `pluginIncompatible`, described as the refusal message, rather than `pluginNotInstalled`.
+
+### Status and usage
+
+- **store-migration-v2**: The migration `models-v2` MUST create `model_status`
+  (`entry_id` text primary key, `ok` integer, `latency_ms` integer, `message`
+  text, `tools` integer, `thinking` integer, `tested_at` real) and
+  `model_usage` (`entry_id` text, `consumer` text, `last_used_at` real, primary
+  key `entry_id` and `consumer`). It MUST NOT change `model_entries`, so a reader
+  that knows only `models-v1` is unaffected, and a `tools` or `thinking` of NULL
+  MUST mean unknown.
+- **usage-consumer**: The registry's initializer MUST accept `consumer`, the
+  name the host app shows for itself (for example "Rooster"), default none.
+- **usage-record**: When a registry has a consumer, `resolve(role:)` and
+  `resolve(_:)` MUST upsert the `model_usage` row for the entry they return and
+  that consumer, setting `last_used_at` to now. A registry with no consumer, and
+  a resolve that returns no entry, MUST write nothing. A failed write MUST be
+  logged at error level with the entry id and MUST NOT fail or change the
+  resolve, and the write MUST NOT post the change signal.
+- **usage-throttle**: The registry MUST write a given entry and consumer at most
+  once an hour: a resolve within an hour of that pair's stored `last_used_at`
+  (written by this process or another) MUST write nothing.
+- **usage-consumers**: `consumers(of:)` MUST return the consumer names of the
+  entry's `model_usage` rows, newest `last_used_at` first with ties broken by
+  name, and an empty list for an entry with none or no row.
 
 ### Change notification
 

@@ -1,0 +1,7 @@
+- **Card**: `surface` fill, 1pt `border` stroke, 8pt radius, 8pt vertical and 10pt horizontal padding, no shadow, 85% of the offered width.
+- **Glyph**: `⚙` in the accent color, or `◌` rotating at one revolution per second while running.
+- **Title**: tool name bold, summary regular; primary text color.
+- **Reason**: secondary text color, in curly double quotes, under the title in the text column.
+- **Undo**: the platform's small push button, labelled `Undo`.
+- **Undone**: `Undone` in 11pt terminal font, tertiary color; the title struck through in tertiary color.
+- **Failed**: failure text in the danger color in the action column.

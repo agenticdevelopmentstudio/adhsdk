@@ -1,0 +1,6 @@
+- **Role**: The disclosure control is exposed as a disclosure button.
+- **Label**: The control's accessibility label is its visible label (`Thinking…` or `Thought for N s`); its value is `expanded` or `collapsed`.
+- **State announcement**: A toggle changes the control's value, which assistive technology reads on its next visit; the component posts no explicit announcement. Arrival of new streamed text is not announced.
+- **Keyboard path**: The disclosure control takes keyboard focus in the window's key-view loop and toggles on Space or Return.
+- **Color dependence**: The row is distinguished from assistant text by position in the transcript, italic style and the leading rule as well as by its color, so it does not depend on color alone.
+- **Minimum tap target**: Pointer-driven control on a platform with no minimum; the click target is the whole disclosure line.
