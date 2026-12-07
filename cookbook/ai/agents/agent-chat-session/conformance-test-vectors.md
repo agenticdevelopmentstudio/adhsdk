@@ -20,7 +20,7 @@ Every vector is derived from the design (sections 4.2 and 5.1) and runs against 
 | agent-chat-session-016 | fold-approval | `approval_requested`, then `approval_resolved` with status approved by `user` | One card id upserted `.pending`, then `.approved("user")` |
 | agent-chat-session-017 | fold-usage, status-usage | `usage` 100 in 20 out, then 50 in 10 out | `usage` events with totals 100/20, then 150/30 |
 | agent-chat-session-018 | fold-turn-finished, status-working | A send, then `turn_finished` | `isWorking` true from the send; after the envelope `responseFinished`, `stateChanged(.ready)` and `isWorking` false |
-| agent-chat-session-019 | fold-turn-failed | After `send("snooze it")`, `turn_failed` "529 overloaded" | `turnFailed`, `stateChanged(.ready)`, an error row whose detail is `.retry("snooze it")` |
+| agent-chat-session-019 | fold-turn-failed | After `send("snooze it")`, `turn_failed` "529 overloaded" | an error row whose detail is `.retry("snooze it")`, then `turnFailed`, then `stateChanged(.ready)` |
 | agent-chat-session-020 | fold-turn-failed | `turn_failed` before this session sent anything | An error row with no retry detail |
 | agent-chat-session-021 | fold-turn-start-state | `tool_started` while `.ready`, with no send | `stateChanged(.responding)` first |
 | agent-chat-session-022 | feed-undone, feed-recorded-ignored, feed-other-sessions | Feed items: `undone` for entry E of this session; `recorded` for another entry; `undone` for another session | Only E's row is upserted, `.undone`; the others change nothing |

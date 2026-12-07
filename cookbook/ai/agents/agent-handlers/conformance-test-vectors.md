@@ -81,3 +81,4 @@ SHOULD requirements: the component states none, so no SHOULD vectors are owed.
 | agent-handlers-074 | route-activity-stream-xpc | `handleRequest` over XPC for `GET activity/stream` | 400 `use_activity_channel` |
 | agent-handlers-075 | route-agent-wire-arrival-model | `PUT` a definition with `arrival_model`; `PUT` again without it | The first stores it and `GET` returns it; the second clears it |
 | agent-handlers-076 | route-no-host-activity-stream | A daemon with no host | 404 for both new routes |
+| agent-handlers-077 | models-status | `GET <id>/status` for an untested entry; `GET <random uuid>/status` (from source; no test) | 200 `{"status":null,"consumers":[]}`; 404 `not_found` |

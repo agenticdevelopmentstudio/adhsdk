@@ -29,7 +29,8 @@ extension AgentHost {
         let session: UUID
         let stream: AsyncStream<AgentEnvelope>
         do {
-            session = try createSession(agentId: agent.id, title: "Arrival: \(input.title)").id
+            let title = AgentSessionInfo.arrivalTitlePrefix + input.title
+            session = try createSession(agentId: agent.id, title: title).id
             stream = try send(Self.arrivalMessage(input), to: session, trigger: input.kind)
         } catch {
             return .failed(error.localizedDescription)

@@ -9,6 +9,7 @@ import Foundation
 /// | `POST {entry, secrets?}` → 201 | `ModelEntry`; 409 when the id exists |
 /// | `GET <id>` · `PUT <id> {entry, secrets?}` · `DELETE <id>` → 204 | `ModelEntry` |
 /// | `POST <id>/test` | `ModelTestResult` |
+/// | `GET <id>/status` | `ModelStatusReport` (last test result, consumers) |
 /// | `GET <id>/models` | `[String]` |
 /// | `GET plugins` | `[PluginSummary]` |
 /// | `GET resolve?role=` | `ModelEntry`; 404 when no enabled entry holds the role |
@@ -87,6 +88,11 @@ public struct ModelHandlers: Sendable {
             return .encoded(await registry.test(id))
         case ("GET", "models", 2):
             return .encoded(try await registry.listModels(id))
+        case ("GET", "status", 2):
+            guard try registry.get(id) != nil else { throw ModelRegistryError.notFound(id) }
+            let report = ModelStatusReport(
+                status: try registry.status(for: id), consumers: try registry.consumers(of: id))
+            return .encoded(report)
         default:
             return HandlerError.noRoute
         }

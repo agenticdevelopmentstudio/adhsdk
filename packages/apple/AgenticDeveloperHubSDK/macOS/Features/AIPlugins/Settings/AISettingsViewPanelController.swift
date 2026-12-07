@@ -4,6 +4,7 @@ import SwiftUI
 import AgenticDeveloperHubSDKCore
 import AgenticDeveloperHubSDKCoreMacOS
 import AIPluginKit
+import AgenticDeveloperHubSDKAgents
 
 /// The "AI Connections" settings panel — a topic/detail split (like "Theme") with
 /// one sub-panel per configured provider, each a Connection card over a Test
@@ -11,6 +12,12 @@ import AIPluginKit
 /// (titled "Connections" and themed by the framework); selecting one shows its
 /// editor in the detail, whose title is the configuration's name. A footer under
 /// the list carries add (`+`, opens the provider picker) / remove (`−`).
+///
+/// Given `ModelRegistryPanelOptions` it is the model registry's panel: the
+/// sidebar is headed "Models", its first row is "⇆ Roles" (the Roles page, or
+/// the empty state when the registry has no entries), each model row carries
+/// a reachability dot, and each editor adds the shared/used-by caption, the
+/// Thinking and Connection groups and a read-only Roles row.
 @MainActor
 open class AIPanelViewController: ComposableSettings.SettingsPanelSplitViewController {
 
@@ -23,16 +30,39 @@ open class AIPanelViewController: ComposableSettings.SettingsPanelSplitViewContr
     /// Plugin binaries that failed to load, surfaced as a trailing panel so a bad
     /// signature / ABI mismatch isn't silently invisible until a chat send fails.
     private var loadFailures: [PluginLoadFailure] = []
+    /// The registry's half of the panel; nil without `ModelRegistryPanelOptions`.
+    let registryModel: ModelRegistryPanelModel?
+    /// The "⇆ Roles" row, first in the list; nil without options.
+    private(set) var rolesPanel: ModelRolesPanelViewController?
+    private var configurationsObserver: AnyCancellable?
 
-    public init(pluginManager: AIPluginManager) {
+    /// - Parameter registryOptions: makes this the model registry's panel; read
+    ///   once, here. Without them the panel is the plain connections list.
+    public convenience init(pluginManager: AIPluginManager, registryOptions: ModelRegistryPanelOptions? = nil) {
+        self.init(
+            pluginManager: pluginManager,
+            registryModel: registryOptions.map(ModelRegistryPanelModel.init(options:)))
+    }
+
+    /// A panel over a registry model the caller made: the tests' way in.
+    init(pluginManager: AIPluginManager, registryModel: ModelRegistryPanelModel?) {
         self.pluginManager = pluginManager
         self.viewModel = LLMProvidersListViewModel(pluginManager: pluginManager)
+        self.registryModel = registryModel
         super.init(with: ComposableSettings.SettingsPanelDescriptor(
             title: "AI Connections",
             icon: NSImage(systemSymbolName: "cpu", accessibilityDescription: nil)
         ))
-        // The sidebar lists multiple connections, so title it in plural.
-        sidebarTitle = "Connections"
+        // The sidebar lists multiple connections, so title it in plural;
+        // over the registry they are models.
+        sidebarTitle = registryModel == nil ? "Connections" : ModelRegistryPanelText.sidebarTitle
+        if let registryModel {
+            rolesPanel = ModelRolesPanelViewController(
+                model: registryModel,
+                onAddModel: { [weak self] in self?.viewModel.onRequestAddProvider?() },
+                // The Roles page edits no configuration: nothing for − to remove.
+                onAppear: { [weak self] in self?.viewModel.selectedId = nil })
+        }
     }
 
     public required init?(coder: NSCoder) {
@@ -98,7 +128,17 @@ open class AIPanelViewController: ComposableSettings.SettingsPanelSplitViewContr
                 guard let self else { return }
                 self.viewModel.add(available)            // sets selectedId to the new config
                 self.rebuildPanels(selecting: self.viewModel.selectedId)
+                self.registryChanged()
             }
+        }
+
+        if let registryModel {
+            registryModel.startObserving()
+            // Another app's add, remove or rename reaches the list through the backing.
+            configurationsObserver = AIProviderConfigStore.detailedChanges
+                .filter(\.mayChangeList)
+                .receive(on: DispatchQueue.main)
+                .sink { [weak self] _ in self?.configurationsChanged() }
         }
 
         rebuildPanels(selecting: viewModel.selectedId ?? viewModel.configurations.first?.id)
@@ -106,6 +146,36 @@ open class AIPanelViewController: ComposableSettings.SettingsPanelSplitViewContr
         // Enable remove (−) only when a configuration is selected.
         selectionObserver = viewModel.$selectedId.sink { [weak self] id in
             self?.footer.isRemoveEnabled = id != nil
+        }
+    }
+
+    open override func viewWillAppear() {
+        super.viewWillAppear()
+        registryModel?.probeAll()
+    }
+
+    /// The rows before the first configuration: the Roles row, with options.
+    private var rowOffset: Int { rolesPanel == nil ? 0 : 1 }
+
+    /// Selects the list's Roles row. False without options.
+    @discardableResult
+    public func selectRoles() -> Bool {
+        guard rolesPanel != nil else { return false }
+        selectPanel(at: 0)
+        return true
+    }
+
+    /// The registry was written from here: read it now rather than at its signal.
+    private func registryChanged() {
+        guard let registryModel else { return }
+        registryModel.reload()
+        registryModel.probeAll()
+    }
+
+    /// The backing's list changed under the panel.
+    func configurationsChanged() {
+        if viewModel.reloadConfigurations() {
+            rebuildPanels(selecting: viewModel.selectedId)
         }
     }
 
@@ -121,11 +191,14 @@ open class AIPanelViewController: ComposableSettings.SettingsPanelSplitViewContr
             panels.compactMap { ($0 as? ProviderConfigPanelViewController).map { ($0.config.id, $0) } },
             uniquingKeysWith: { first, _ in first }
         )
-        var rebuilt: [any ComposableSettingsPanel] = configs.map { config in
+        var rebuilt: [any ComposableSettingsPanel] = rolesPanel.map { [$0] } ?? []
+        rebuilt += configs.map { config -> any ComposableSettingsPanel in
             existing[config.id] ?? ProviderConfigPanelViewController(
                 config: config,
                 viewModel: viewModel,
                 pluginManager: pluginManager,
+                registryModel: registryModel,
+                onSelectRoles: { [weak self] in self?.selectRoles() },
                 onRenamed: { [weak self] in self?.refreshRows() }
             )
         }
@@ -133,8 +206,10 @@ open class AIPanelViewController: ComposableSettings.SettingsPanelSplitViewContr
             rebuilt.append(PluginLoadFailuresPanel(failures: loadFailures))
         }
         setPanels(rebuilt)
+        // With options and no entries this lands on the Roles row, which then
+        // shows the empty state.
         if let index = configs.firstIndex(where: { $0.id == selectID }) {
-            selectPanel(at: index)
+            selectPanel(at: index + rowOffset)
         } else if !rebuilt.isEmpty {
             selectPanel(at: 0)
         }
@@ -224,6 +299,7 @@ open class AIPanelViewController: ComposableSettings.SettingsPanelSplitViewContr
             let previous = ids.firstIndex(of: id).flatMap { $0 > 0 ? ids[$0 - 1] : nil }
             self.viewModel.remove(id)
             self.rebuildPanels(selecting: previous ?? self.viewModel.configurations.first?.id)
+            self.registryChanged()
         }
 
         if let window = view.window {
@@ -263,6 +339,8 @@ private final class ProviderConfigPanelViewController: ComposableSettings.Settin
     let config: AIProviderConfiguration
     private let viewModel: LLMProvidersListViewModel
     private let onRenamed: () -> Void
+    private let registryModel: ModelRegistryPanelModel?
+    private let onSelectRoles: () -> Void
     private var nameObserver: AnyCancellable?
     private var subtitleObserver: AnyCancellable?
     private let chat: AIChatViewController
@@ -270,10 +348,14 @@ private final class ProviderConfigPanelViewController: ComposableSettings.Settin
     init(config: AIProviderConfiguration,
          viewModel: LLMProvidersListViewModel,
          pluginManager: AIPluginManager,
+         registryModel: ModelRegistryPanelModel?,
+         onSelectRoles: @escaping () -> Void,
          onRenamed: @escaping () -> Void) {
         self.config = config
         self.viewModel = viewModel
         self.onRenamed = onRenamed
+        self.registryModel = registryModel
+        self.onSelectRoles = onSelectRoles
         self.chat = AIChatViewController(
             pluginManager: pluginManager, configuration: config, pinsConfiguration: true)
         let subtitle: (AIProviderConfiguration) -> String? = { [weak pluginManager] config in
@@ -282,13 +364,28 @@ private final class ProviderConfigPanelViewController: ComposableSettings.Settin
         }
         super.init(with: ComposableSettings.SettingsPanelDescriptor(
             title: config.name,
-            subtitle: subtitle(config),
+            subtitle: registryModel?.rowSubtitle(for: config.id, base: subtitle(config)) ?? subtitle(config),
             icon: NSImage(systemSymbolName: "cpu", accessibilityDescription: nil)
         ))
         // The sidebar list follows the descriptor's subtitle itself.
-        subtitleObserver = viewModel.$configurations
+        let templateSubtitle = viewModel.$configurations
             .compactMap { configs in configs.first(where: { $0.id == config.id }) }
             .map(subtitle)
+            .removeDuplicates()
+        let shown: AnyPublisher<String?, Never>
+        if let registryModel {
+            // The dot. Entries and probes publish in willSet, so their new
+            // values are combined here rather than read back from the model.
+            shown = Publishers.CombineLatest3(templateSubtitle, registryModel.$entries, registryModel.$probes)
+                .map { base, entries, probes in
+                    let enabled = entries.first { $0.id == config.id }?.enabled ?? false
+                    return ModelRegistryPanelText.rowSubtitle(base: base, probe: probes[config.id], enabled: enabled)
+                }
+                .eraseToAnyPublisher()
+        } else {
+            shown = templateSubtitle.eraseToAnyPublisher()
+        }
+        subtitleObserver = shown
             .removeDuplicates()
             .sink { [weak self] text in
                 guard let self, self.descriptor.subtitle != text else { return }
@@ -329,7 +426,8 @@ private final class ProviderConfigPanelViewController: ComposableSettings.Settin
         let inset = layout[.panelInset]
         let root = NSView()
 
-        let editor = LLMProviderEditorView(configuration: config, viewModel: viewModel)
+        let editor = LLMProviderEditorView(
+            configuration: config, viewModel: viewModel, registry: registryModel, onSelectRoles: onSelectRoles)
         let caption = ComposableSettings.HeaderView(title: "Test Chat")
         let card = ThemedBox(fill: .card, stroke: .outline, cornerRadius: layout[.cardCornerRadius])
         card.translatesAutoresizingMaskIntoConstraints = false

@@ -35,7 +35,7 @@
 - **fold-approval**: `approval_requested` MUST upsert an approval card, `.pending`, with the request's id, tool, summary, reason and expiry; `approval_resolved` MUST upsert the same card (the same message id) in `.approved(by)`, `.denied(by)` or `.expired` according to the request's status.
 - **fold-usage**: A `usage` envelope MUST add its input and output counts to the session's running total and emit `usage` with the total.
 - **fold-turn-finished**: `turn_finished` MUST emit `responseFinished` for the open assistant message, if any, and `stateChanged(.ready)`.
-- **fold-turn-failed**: `turn_failed` MUST emit `turnFailed` with the message and `stateChanged(.ready)`, and an `error` row; the row MUST carry `.retry(<the last text this session sent>)` when the session has sent text, and no retry detail otherwise.
+- **fold-turn-failed**: `turn_failed` MUST emit an `error` row, then `turnFailed` with the message, then `stateChanged(.ready)` (the row first, so the transcript reducer adds no second, plain error row); the row MUST carry `.retry(<the last text this session sent>)` when the session has sent text, and no retry detail otherwise.
 - **fold-turn-start-state**: A `thinking_delta`, `text_delta` or `tool_started` that arrives while the state is `.ready` (a turn another client started) MUST first emit `stateChanged(.responding)`.
 - **fold-unknown-ignored**: An envelope whose event this build does not know MUST be ignored.
 

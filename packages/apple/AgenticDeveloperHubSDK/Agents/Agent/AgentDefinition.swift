@@ -241,6 +241,15 @@ public struct AgentSessionInfo: Codable, Sendable, Equatable, Identifiable {
         self.createdAt = createdAt
         self.updatedAt = updatedAt
     }
+
+    /// The title prefix of a session an arrival turn opened (`Arrival: <notice title>`).
+    public static let arrivalTitlePrefix = "Arrival: "
+
+    /// Whether an arrival turn opened the session, so a chat window or
+    /// `rooster agent chat` never resumes it.
+    public var isArrival: Bool {
+        title?.hasPrefix(Self.arrivalTitlePrefix) ?? false
+    }
 }
 
 /// A session and every message in it, oldest first.

@@ -35,6 +35,9 @@ public enum ChatTranscriptReducer {
             mutate(id, in: &messages) { $0.isStreaming = false }
 
         case .turnFailed(let error):
+            // A session that posts its own error row (one offering Retry, say)
+            // posts it just before; a second plain row would show the failure twice.
+            if let last = messages.last, last.role == .error, last.text == error.message { break }
             messages.append(ChatMessage(role: .error, text: error.message))
 
         case .thinkingDelta(let id, let text):

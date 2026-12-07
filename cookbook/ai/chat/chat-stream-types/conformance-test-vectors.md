@@ -33,3 +33,4 @@
 | chat-tool-types-030 | usage-fields | Make a usage count with no arguments | Zero input and zero output |
 | chat-tool-types-031 | session-status-fields | Make a session status with no start date | Start date is absent; the counts and flag are as given |
 | chat-tool-types-032 | new-shapes-value-semantics | Compare two shapes built from equal fields | They are equal |
+| chat-tool-types-033 | turn-failed-row | Upsert an error row "boom", then a turn failed "boom", then a turn failed "other" | After the first turn failed the list is just the row; the second adds a plain error row |

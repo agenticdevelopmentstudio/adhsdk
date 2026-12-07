@@ -87,6 +87,7 @@
 - **transcript-event-new-cases**: In addition to its existing cases, the transcript event MUST have exactly these five more: a thinking delta carrying a message id and a string chunk; a thinking finished carrying a message id and a duration in seconds; a row upserted carrying a whole chat message; a usage carrying a usage count; and a session status carrying a session status.
 - **thinking-delta-semantics**: A thinking delta MUST append its chunk to the text of the thinking row with that message id, creating a row with role thinking, empty text and a thinking detail with no duration if none exists yet.
 - **thinking-finished-semantics**: A thinking finished MUST set the thinking detail's duration on the row with that message id, and MUST do nothing when there is no such row.
+- **turn-failed-row**: A turn failed MUST append an error row with the error's message, unless the last message is already an error row with that same text, in which case it MUST add nothing: a session that posts its own error row (one offering Retry, say) posts it just before the turn failed.
 - **row-upserted-semantics**: A row upserted MUST replace the message with the same id in place, keeping its position, or append the message when no message has that id.
 - **usage-and-status-not-in-messages**: A usage and a session status MUST NOT change the message list; they are published beside it.
 - **message-role-new-cases**: The message role MUST have three more cases, thinking, activity and approval, in addition to user, assistant, error and notice.

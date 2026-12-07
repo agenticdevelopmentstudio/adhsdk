@@ -94,10 +94,25 @@ final class LLMProviderEditorView: NSView {
     /// built from.
     private var contextFieldValues: [String] = []
     private var configurationsObserver: AnyCancellable?
+    /// The caption, Thinking and Connection groups, when the panel is the
+    /// model registry's; nil otherwise.
+    let registrySections: ModelRegistryEditorSections?
 
-    init(configuration: AIProviderConfiguration, viewModel: LLMProvidersListViewModel) {
+    /// - Parameters:
+    ///   - registry: the registry panel's model, which adds the caption, the
+    ///     Thinking and Connection groups and the Roles row; nil for the plain editor.
+    ///   - onSelectRoles: what clicking the Roles row does: select the list's Roles row.
+    init(
+        configuration: AIProviderConfiguration,
+        viewModel: LLMProvidersListViewModel,
+        registry: ModelRegistryPanelModel? = nil,
+        onSelectRoles: @escaping () -> Void = {}
+    ) {
         self.configuration = configuration
         self.viewModel = viewModel
+        self.registrySections = registry.map {
+            ModelRegistryEditorSections(entryID: configuration.id, model: $0, onSelectRoles: onSelectRoles)
+        }
         let template = viewModel.pluginManager.template(
             pluginIdentifier: configuration.pluginIdentifier, templateId: configuration.templateId)
         self.template = template
@@ -223,12 +238,26 @@ final class LLMProviderEditorView: NSView {
         titleLabel.translatesAutoresizingMaskIntoConstraints = false
         titleLabel.setAccessibilityIdentifier("providers.editor.title")
 
-        let stack = NSStackView(views: [titleLabel, group])
+        var views: [NSView] = [titleLabel]
+        if let caption = registrySections?.caption { views.append(caption) }
+        views.append(group)
+        let groups = registrySections?.groups ?? []
+        views += groups
+
+        let stack = NSStackView(views: views)
         stack.orientation = .vertical
         stack.alignment = .leading
         stack.spacing = layout[.captionSpacing]
         stack.translatesAutoresizingMaskIntoConstraints = false
+        // Each group after the connection card stands apart from the one above.
+        let spacedAfter: [NSView] = groups.isEmpty ? [] : [group] + Array(groups.dropLast())
+        for view in spacedAfter {
+            stack.setCustomSpacing(layout[.groupSpacing], after: view)
+        }
         addSubview(stack)
+        if let caption = registrySections?.caption {
+            caption.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true
+        }
         NSLayoutConstraint.activate([
             stack.topAnchor.constraint(equalTo: topAnchor, constant: inset),
             stack.leadingAnchor.constraint(equalTo: leadingAnchor, constant: inset),

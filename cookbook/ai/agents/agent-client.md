@@ -184,8 +184,8 @@ Not applicable: the client performs no logging.
 
 | Platform | Location | Conformance |
 |----------|----------|-------------|
-| apple | `packages/apple/AgenticDeveloperHubSDK/Agents/Client/AgentClient.swift` | planned |
-| apple | `packages/apple/AgenticDeveloperHubSDK/Agents/Client/AgentTransport.swift` | planned |
+| apple | `packages/apple/AgenticDeveloperHubSDK/Agents/Client/AgentClient.swift` | unverified |
+| apple | `packages/apple/AgenticDeveloperHubSDK/Agents/Client/AgentTransport.swift` | unverified |
 
 ## Design Decisions
 **Decision**: The client takes a transport protocol with three members instead of a URL or an HTTP session.

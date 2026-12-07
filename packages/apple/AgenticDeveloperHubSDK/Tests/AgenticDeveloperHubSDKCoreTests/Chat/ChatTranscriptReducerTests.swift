@@ -243,4 +243,19 @@ struct ChatTranscriptReducerTests {
         #expect(ChatEvent.usage(ChatUsage(outputTokens: 1)) == ChatEvent.usage(ChatUsage(outputTokens: 1)))
         #expect(ChatRowDetail.retry(text: "x") == ChatRowDetail.retry(text: "x"))
     }
+
+    // chat-tool-types-033
+    @Test("turnFailed adds no row when the session already posted that error row")
+    func turnFailedAfterOwnErrorRowAddsNothing() {
+        var messages: [ChatMessage] = []
+        var state = ChatSessionState.responding
+        let row = ChatMessage(id: "e1", role: .error, text: "boom", detail: .retry(text: "hi"))
+        ChatTranscriptReducer.apply(.rowUpserted(row), to: &messages, state: &state)
+        ChatTranscriptReducer.apply(.turnFailed(ChatError(message: "boom", isRetryable: true)),
+                                    to: &messages, state: &state)
+        #expect(messages == [row])
+        ChatTranscriptReducer.apply(.turnFailed(ChatError(message: "other", isRetryable: false)),
+                                    to: &messages, state: &state)
+        #expect(messages.count == 2)
+    }
 }

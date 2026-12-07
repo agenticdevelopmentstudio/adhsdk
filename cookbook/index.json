@@ -4409,14 +4409,14 @@
       "implementations": [
         {
           "conformance": {
-            "state": "planned"
+            "state": "unverified"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/Agents/Client/AgentClient.swift",
           "platform": "apple"
         },
         {
           "conformance": {
-            "state": "planned"
+            "state": "unverified"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/Agents/Client/AgentTransport.swift",
           "platform": "apple"
@@ -16789,9 +16789,16 @@
       "implementations": [
         {
           "conformance": {
-            "state": "planned"
+            "state": "unverified"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/Agents/Client/AgentChatSession.swift",
+          "platform": "apple"
+        },
+        {
+          "conformance": {
+            "state": "unverified"
+          },
+          "location": "packages/apple/AgenticDeveloperHubSDK/Agents/Client/AgentChatFold.swift",
           "platform": "apple"
         }
       ],
