@@ -1,0 +1,1 @@
+The window shows the user's conversation with the agent, the agent's changes to their notices, and the model registry's entry names (never a secret: no route answers one). It keeps them in memory only and writes none to disk or a log. Undo carries the entry id and the caller label; Approve and Deny carry the request id and `user`.

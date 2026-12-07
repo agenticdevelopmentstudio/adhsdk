@@ -53,6 +53,11 @@
 - **interrupt-call**: `interrupt()` MUST call `client.interrupt(session:)` and ignore a failure; the turn's end arrives as an envelope.
 - **close**: `close()` MUST cancel the live stream and the feed subscription and finish the `events()` stream; calling `close()` twice MUST be safe.
 
+### Row updates from the host
+
+- **row-upsert**: `upsert(_:)` MUST emit `rowUpserted` with the given row and, for an activity row or an approval card, keep it as the row of its id, so the status counts it; a host uses it for the replies of Undo, Approve and Deny. After `close()` it MUST do nothing.
+- **approval-apply**: `apply(_ request: ApprovalRequest)` MUST upsert the request's card exactly as an `approval_resolved` envelope would.
+
 ### Session status
 
 - **status-fields**: The session MUST publish `sessionStatus` after every change to its rows, its state or its usage, with `startedAt` (the session's `createdAt` from the detail), `changes`, `waitingForApproval`, `isWorking` and `usage`.

@@ -29,3 +29,5 @@ Every vector is derived from the design (sections 4.2 and 5.1) and runs against 
 | agent-chat-session-025 | status-fields, status-changes, status-waiting | Two undoable rows, one undone, one pending card | `changes` 2, `waitingForApproval` 1, `startedAt` the session's `createdAt` |
 | agent-chat-session-026 | reload | A reconnect with `reload()` while a row is `.running` | A new `transcriptLoaded`; the stored history replaces the running row |
 | agent-chat-session-027 | close | `close()` twice | The stream finishes once; no error |
+| agent-chat-session-028 | row-upsert, status-changes | A loaded session with one undoable row; `upsert` of that row set `.undone` | `rowUpserted` with the `.undone` row; `changes` drops to 0 |
+| agent-chat-session-029 | approval-apply, status-waiting | A pending card; `apply` of the request approved by `user` | `rowUpserted` with the card `.approved(by: "user")`; `waitingForApproval` 0 |

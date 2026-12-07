@@ -181,14 +181,17 @@ public enum AgentModelChoiceStrings {
             comment: "Arrival model item that uses the agent's own model")
     }
 
+    /// What a role no enabled entry holds resolves to: `none`.
+    public static var none: String {
+        NSLocalizedString("agent.model.none", bundle: bundle, value: "none", comment: "A role no enabled entry holds")
+    }
+
     /// `<Role> (<entry name>)`, or `<Role> (none)` when nothing holds the role.
     public static func roleTitle(_ role: String, resolved: String?) -> String {
-        let none = NSLocalizedString(
-            "agent.model.none", bundle: bundle, value: "none", comment: "A role no enabled entry holds")
         let format = NSLocalizedString(
             "agent.model.role", bundle: bundle, value: "%1$@ (%2$@)",
             comment: "A role item: the role's name, then the entry it resolves to")
-        return String(format: format, role, resolved ?? none)
+        return String(format: format, role, resolved ?? Self.none)
     }
 
     /// `<name> (disabled)` for a disabled entry, `Removed model` for one that is gone.

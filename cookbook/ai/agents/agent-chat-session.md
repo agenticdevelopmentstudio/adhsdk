@@ -2,7 +2,7 @@
 id: ae9812d2-a470-4d68-ae54-752277dbc05f
 title: "Agent Chat Session"
 type: ingredient
-version: 1.0.0
+version: 1.1.0
 status: draft
 language: en
 created: 2026-12-06
@@ -97,6 +97,11 @@ The view that shows these rows is [Chat View](cookbook:4d0c6859-ed34-46ca-bfe4-c
 - **interrupt-call**: `interrupt()` MUST call `client.interrupt(session:)` and ignore a failure; the turn's end arrives as an envelope.
 - **close**: `close()` MUST cancel the live stream and the feed subscription and finish the `events()` stream; calling `close()` twice MUST be safe.
 
+### Row updates from the host
+
+- **row-upsert**: `upsert(_:)` MUST emit `rowUpserted` with the given row and, for an activity row or an approval card, keep it as the row of its id, so the status counts it; a host uses it for the replies of Undo, Approve and Deny. After `close()` it MUST do nothing.
+- **approval-apply**: `apply(_ request: ApprovalRequest)` MUST upsert the request's card exactly as an `approval_resolved` envelope would.
+
 ### Session status
 
 - **status-fields**: The session MUST publish `sessionStatus` after every change to its rows, its state or its usage, with `startedAt` (the session's `createdAt` from the detail), `changes`, `waitingForApproval`, `isWorking` and `usage`.
@@ -153,6 +158,8 @@ Every vector is derived from the design (sections 4.2 and 5.1) and runs against 
 | agent-chat-session-025 | status-fields, status-changes, status-waiting | Two undoable rows, one undone, one pending card | `changes` 2, `waitingForApproval` 1, `startedAt` the session's `createdAt` |
 | agent-chat-session-026 | reload | A reconnect with `reload()` while a row is `.running` | A new `transcriptLoaded`; the stored history replaces the running row |
 | agent-chat-session-027 | close | `close()` twice | The stream finishes once; no error |
+| agent-chat-session-028 | row-upsert, status-changes | A loaded session with one undoable row; `upsert` of that row set `.undone` | `rowUpserted` with the `.undone` row; `changes` drops to 0 |
+| agent-chat-session-029 | approval-apply, status-waiting | A pending card; `apply` of the request approved by `user` | `rowUpserted` with the card `.approved(by: "user")`; `waitingForApproval` 0 |
 ## Edge Cases
 - **Envelope during the history read**: held and applied after the transcript, never lost and never applied first (`fold-from-live`). Level: MUST.
 - **Tool row with no activity envelope** (a read tool, a refused call, a failed call): ends `.done` or `.failed` with no entry id and no Undo (`fold-read-tool`). Level: MUST.
@@ -241,4 +248,5 @@ The session turns daemon data into chat events and leaves routes to the client a
 ## Change History
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.1.0 | 2026-12-06 | Claude Opus 5.5 | Row updates from the host (`upsert`, `apply(_:)`) for the chat window's Undo, Approve and Deny; vectors 028 and 029 |
 | 1.0.0 | 2026-12-06 | Claude Sonnet 5.5 | Initial creation from the Phase 4 design (sections 4.2 and 5.1); code planned, not yet written |

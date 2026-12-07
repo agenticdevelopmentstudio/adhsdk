@@ -214,6 +214,16 @@ struct AgentChatFold: Sendable {
         (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
     }
 
+    // MARK: - Row updates from the host
+
+    /// A row the host built from a route's reply (Undo, Approve, Deny): kept
+    /// as the row of its id when it is an activity row or a card, so the
+    /// status counts it, and emitted.
+    mutating func upsert(_ row: ChatMessage) -> [ChatEvent] {
+        if row.role == .activity || row.role == .approval { rows[row.id] = row }
+        return [.rowUpserted(row)]
+    }
+
     // MARK: - The activity feed
 
     /// An `undone` item for this session marks its row undone; anything else
