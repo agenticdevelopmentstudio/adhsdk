@@ -4,11 +4,11 @@
     "id": "0f0539e6-bc57-4eab-a3ff-ce3e8b35bdaf",
     "title": "Site Renderer",
     "type": "ingredient",
-    "version": "1.4.0",
+    "version": "1.4.1",
     "status": "review",
     "language": "en",
     "created": "2026-12-01",
-    "modified": "2026-12-03",
+    "modified": "2026-12-07",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -28,7 +28,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "7b63a770ae59328c",
+  "synced": "b6616bab896b3549",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

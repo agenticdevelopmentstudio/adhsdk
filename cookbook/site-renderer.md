@@ -2,11 +2,11 @@
 id: 0f0539e6-bc57-4eab-a3ff-ce3e8b35bdaf
 title: "Site Renderer"
 type: ingredient
-version: 1.4.0
+version: 1.4.1
 status: review
 language: en
 created: 2026-12-01
-modified: 2026-12-03
+modified: 2026-12-07
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -318,7 +318,10 @@ SiteRenderer props:
 | `document` | `SiteDocument` | required | The site document as stored: `schemaVersion`, `root` (ids) and `elements` (by id). Never changed. |
 | `data` | `Readonly<Record<string, unknown>>` | `{}` | Each data key's value, as `GET .../data` answers. Bindings resolve against it. |
 | `logs` | `Readonly<Record<string, readonly LogTailLine[]>>` | `{}` | Each log stream's lines, by stream name. |
-| `files` | `Readonly<Record<string, string>>` | `{}` | Site file paths to presigned URLs. |
+| `fileIds` | `Readonly<Record<string, string>>` | `{}` | Site file paths (`/files/<name>`) to their file ids. Named `files`, path to URL, before file bytes went through the hub; renamed so a host still passing URLs fails to compile. |
+| `fileBase` | `string \| null` | `null` | Where the site's file content addresses start, through the host's API base: a file's URL is `<fileBase>/files/<id>/content`. Null: a file has a URL only when `fileUrls` holds one. |
+| `fileUrls` | `Readonly<Record<string, string>>` | `{}` | Blob URLs by file id, for files whose bytes the host fetched itself. They win over `fileBase`. |
+| `onFileOpen` | `(fileId: string) => void \| null` | `null` | Opens a site file by id when a file link is clicked, for a host that fetches the bytes itself. Not given, a file link is a plain link to the file's URL. |
 | `themeKey` | `string \| null` | undefined | A key of `themes` from `@adh-sdk/themes`. Null, omitted or unknown: the host page's theme. |
 | `colorMode` | `'system' \| 'light' \| 'dark' \| null` | `'system'` | Forces the theme's light or dark variant inside the page; `system` follows the host. |
 | `site` | `{ title: string; slug?: string; description?: string \| null }` | undefined | The site's own text: a `title` element with no text draws `title`, or `slug` when the title is blank, a `subtitle` with no text draws `description` (nothing when there is none). |
@@ -338,7 +341,7 @@ LiveSite props:
 
 Package facts: entries `.` (`./src/index.ts` in the `development` condition, `./dist/index.js` otherwise) `./live` (`./src/live-site.tsx`, `./dist/live-site.js`) and `./skeleton` (`./src/live-skeleton.tsx`, `./dist/live-skeleton.js`). React 19 and the `@adh-sdk/data`, `markdown`, `themes` and `ui` packages are peer dependencies; `lucide-react` is the one dependency.
 
-Adapter contract (`ElementAdapter`): a plain function `(props, ctx)` returning a node, no hooks. `props` are already resolved. `ctx` holds `files`, `logs`, `children` (this element's ids), `renderChildren(ids, options)`, `childProps(id)` and `panel`. An adapter checks the shape of each value it reads and throws `ElementShapeError` with a short reason.
+Adapter contract (`ElementAdapter`): a plain function `(props, ctx)` returning a node, no hooks. `props` are already resolved. `ctx` holds `fileIds`, `fileBase`, `fileUrls`, `onFileOpen`, `logs`, `children` (this element's ids), `renderChildren(ids, options)`, `childProps(id)` and `panel`. An adapter checks the shape of each value it reads and throws `ElementShapeError` with a short reason.
 
 Sync tool: `python3 tools/sync_site_catalog.py <adhbackend checkout> [--ref <git ref>] [--check]`. The ref defaults to `origin/main`. Exit codes: 0 up to date or written, 1 drift found with `--check`, 2 failure.
 
@@ -508,6 +511,7 @@ The renderer separates concerns cleanly: the catalog, the sinks, the walk, the a
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.4.1 | 2026-12-07 | Mike Fullerton | SiteRenderer takes file ids as fileIds (renamed from files) |
 | 1.4.0 | 2026-12-03 | Mike Fullerton | LiveSite noPage slot (also for a root naming no element); the unfed slot waits for logs and files; siteDocumentOf and siteReadsData exported; the planned empty-part vectors built |
 | 1.3.2 | 2026-12-03 | Mike Fullerton | No requirement changed: safety.ts's header comment now names origin/main as the adhbackend ref the link and markdown rules were synced from. Recorded and re-confirmed. |
 | 1.3.1 | 2026-12-03 | Mike Fullerton | Phase 3: vectors 074-076 and 078's site half point at their tests |
