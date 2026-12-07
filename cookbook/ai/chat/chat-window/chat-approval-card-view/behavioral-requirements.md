@@ -20,5 +20,6 @@
 - **width-cap**: The card MUST be 85% of the width it is offered and sit at the leading edge.
 - **no-timestamp**: The card MUST draw no timestamp.
 - **text-selectable**: The summary and reason text MUST be selectable and copyable.
+- **wrap-width-after-layout**: The component MUST set its wrapping labels' maximum layout width to their laid-out width only after a layout pass, never inside one, so layout converges at any width with no recursive pass and no AppKit exception. On AppKit it does this through `WrappingLabelWidths` (CoreMacOS).
 - **theme-responsive**: The component MUST re-derive all colors and fonts from the active theme palette whenever it changes, without being re-created.
 - **accessibility-identifiers**: The buttons MUST carry the identifiers `chat-approval.approve` and `chat-approval.deny`.

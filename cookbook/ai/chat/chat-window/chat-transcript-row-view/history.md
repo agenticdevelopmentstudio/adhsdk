@@ -1,6 +1,7 @@
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.3.3 | 2026-12-06 | Claude Opus 5.5 | remeasure-failure-label-width: re-set after the layout pass through WrappingLabelWidths (CoreMacOS), never inside it |
 | 1.0.0 | 2026-09-23 | Claude Sonnet 5 | Initial creation from the macOS/AppKit source (ChatTranscriptRowView.swift) |
 | 1.1.0 | 2026-09-23 | Mike Fullerton | Lint pass: corrected the WinUI 3 double-click note and added a select-then-open vector; gave the showsInlineTimestamp decision a real rationale; retargeted the bubble/typing-indicator links to this repo's own recipes and populated depends-on; fixed the bubble-width floor boundary from 88pt to 168pt with new vectors; corrected the user-facing-string count and vector 037's wording; reworded hover-fill-when-pressable to name the actual hit-test check; settled the keyboard-path-for-open accessibility question from ChatView.swift's Return handler and corrected the touch-target open question's false SessionHeaderView-padding claim; reclassified keyboard-navigable and reduced-motion as partial and dropped touch-target-size from Compliance |
 | 1.1.1 | 2026-09-23 | Mike Fullerton | Recorded the unlocalized jump-control literals as an open question; replaced proposed localization keys with n/a (literal) |

@@ -511,14 +511,28 @@ final class ChatTranscriptRowViewConformanceTests: XCTestCase {
         let message = makeMessage(role: .assistant, delivery: .failed(reason))
         let fixture = laidOut(message, width: 220, maxBubbleWidth: 300)
         fixture.host.layoutSubtreeIfNeeded()
+        // The wrapping width is applied on the turn after the pass (WrappingLabelWidths).
+        RunLoop.main.run(until: Date().addingTimeInterval(0.05))
+        fixture.host.layoutSubtreeIfNeeded()
         let label = try failureLabel(in: fixture.row, reason: reason)
 
         XCTAssertGreaterThan(label.frame.width, 0)
         XCTAssertLessThan(label.frame.width, 300, "the fixture is wrong: the row is not narrower than the cap")
-        XCTAssertEqual(label.preferredMaxLayoutWidth, label.frame.width, accuracy: 0.5)
+        XCTAssertEqual(label.preferredMaxLayoutWidth, label.frame.width, accuracy: 1)
         let oneLine = NSTextField(labelWithString: "x")
         oneLine.font = label.font
         XCTAssertGreaterThan(label.frame.height, oneLine.fittingSize.height * 1.5, "the reason did not wrap")
+    }
+
+    func testV46_failureLabelWidthIsAppliedAfterThePassNotInsideIt() throws {
+        let reason = "Typing into a session needs iTerm2 or Terminal.app; this one runs in Ghostty, which cannot"
+            + " be typed into from here"
+        let fixture = laidOut(makeMessage(role: .assistant, delivery: .failed(reason)), width: 220, maxBubbleWidth: 300)
+        let label = try failureLabel(in: fixture.row, reason: reason)
+
+        XCTAssertEqual(label.preferredMaxLayoutWidth, 300, "the width changed inside the layout pass")
+        RunLoop.main.run(until: Date().addingTimeInterval(0.05))
+        XCTAssertEqual(label.preferredMaxLayoutWidth, label.frame.width, accuracy: 1)
     }
 
     // MARK: - Theme

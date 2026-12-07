@@ -2,7 +2,7 @@
 id: c375f3e3-aa14-49d3-a325-8b00eab62713
 title: "Agent Permissions Table"
 type: ingredient
-version: 1.0.2
+version: 1.0.3
 status: draft
 language: en
 created: 2026-12-06
@@ -68,7 +68,7 @@ The permission model it edits (`auto`, `ask`, `never`, overrides, defaults, the 
 ### Rows
 
 - **row-title**: A group row MUST show its title, then its tool names joined with `, ` in the secondary text color, wrapping rather than truncating.
-- **row-wrap-width**: The tool names MUST take their wrapping width from the row's column, never from their own text, so the table's layout settles in one pass at any width.
+- **row-wrap-width**: The tool names MUST take their wrapping width from the row's column, never from their own text, and MUST receive it only after a layout pass, never inside one, so the table's layout converges at any width with no recursive pass and no AppKit exception.
 - **row-order**: Rows MUST follow the group order, then `Other`.
 - **column-heading**: The first column heading MUST be `What it may do`, followed by the set titles in order.
 - **no-selection**: Rows MUST NOT be selectable.
@@ -120,6 +120,7 @@ Vectors are derived from the design (section 3) and mockup 2. Logic vectors test
 | agent-permissions-table-012 | update | Choose `Never`, then call `update` with permissions unchanged | The cell shows what the update says, not the user's pending choice |
 | agent-permissions-table-013 | enabled | `isEnabled = false` | Every popup is disabled and the rows are dimmed |
 | agent-permissions-table-014 | row-title, column-heading | The mockup's groups | Headings `What it may do`, `Agent`, `External (MCP)`; row `Read notices` with its tool names in a second line |
+| agent-permissions-table-015 | row-wrap-width | The table in a window, laid out at a narrow and then a wide width | Layout settles at each width without raising; the tool names' wrapping width is within a point of their column width |
 ## Edge Cases
 - **Group listing a tool the daemon does not know**: ignored (`resolve-reported-only`). Level: MUST.
 - **Set the daemon does not know**: `update` with no entry for a set treats every tool in it as its default (`cell-missing-set`). Level: MUST.
@@ -167,7 +168,7 @@ The view shows tool names and the user's permission choices. It keeps them in me
 ## Logging
 Not applicable: the view performs no logging.
 ## Platform Notes
-- **AppKit**: the source. An `NSView` holding an `NSStackView` of rows, each with an `NSTextField` pair and one `NSPopUpButton` per set, or an `NSTableView`; `AgentPermissionGroup` is AppKit-free and lives in the same folder (`macOS/Features/AgentSettings/`) so it can be tested alone.
+- **AppKit**: the source. An `NSView` holding an `NSStackView` of rows, each with an `NSTextField` pair and one `NSPopUpButton` per set, or an `NSTableView`; `AgentPermissionGroup` is AppKit-free and lives in the same folder (`macOS/Features/AgentSettings/`) so it can be tested alone. The tool names' wrapping widths go through `WrappingLabelWidths` (`CoreMacOS/WrappingLabelWidths.swift`), which applies them on the run-loop turn after each layout pass (**row-wrap-width**).
 - **SwiftUI**: a `Grid` with `Menu` or `Picker` cells over the same resolved groups.
 - **UIKit**: a `UITableView` with a `UIButton` menu per cell.
 - **Compose**: a `LazyColumn` with a `DropdownMenu` per cell.
@@ -218,6 +219,7 @@ Every vector has a test. Every string the view draws comes from `AgentPermission
 ## Change History
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.0.3 | 2026-12-06 | Claude Opus 5.5 | row-wrap-width: the tool names' widths go through WrappingLabelWidths (CoreMacOS), applied after the layout pass; the in-pass update still crashed live |
 | 1.0.2 | 2026-12-06 | Claude Opus 5.5 | row-wrap-width: the tool names fill their column; a label sized by its own text looped layout until AppKit raised (seen live in Rooster's Agent panel) |
 | 1.0.1 | 2026-12-06 | Claude Opus 5.5 | Implemented in AgentPermissionsTableView.swift and AgentPermissionGroup.swift; every vector has a test; compliance updated |
 | 1.0.0 | 2026-12-06 | Claude Sonnet 5.5 | Initial creation from the Phase 4 design (section 3); code planned, not yet written |

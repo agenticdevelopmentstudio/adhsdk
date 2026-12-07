@@ -4,7 +4,7 @@
     "id": "c375f3e3-aa14-49d3-a325-8b00eab62713",
     "title": "Agent Permissions Table",
     "type": "ingredient",
-    "version": "1.0.2",
+    "version": "1.0.3",
     "status": "draft",
     "language": "en",
     "created": "2026-12-06",
@@ -36,7 +36,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "9e394eb6bb08666b",
+  "synced": "b956f2949d0f33d0",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

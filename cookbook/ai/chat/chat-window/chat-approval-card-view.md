@@ -2,7 +2,7 @@
 id: a69ff03b-1786-427a-9572-ef4c2f6a7af4
 title: "Chat Approval Card View"
 type: ingredient
-version: 1.0.0
+version: 1.0.1
 status: draft
 language: en
 created: 2026-12-06
@@ -55,6 +55,7 @@ The component renders one approval request the agent has raised, as a highlighte
 - **width-cap**: The card MUST be 85% of the width it is offered and sit at the leading edge.
 - **no-timestamp**: The card MUST draw no timestamp.
 - **text-selectable**: The summary and reason text MUST be selectable and copyable.
+- **wrap-width-after-layout**: The component MUST set its wrapping labels' maximum layout width to their laid-out width only after a layout pass, never inside one, so layout converges at any width with no recursive pass and no AppKit exception. On AppKit it does this through `WrappingLabelWidths` (CoreMacOS).
 - **theme-responsive**: The component MUST re-derive all colors and fonts from the active theme palette whenever it changes, without being re-created.
 - **accessibility-identifiers**: The buttons MUST carry the identifiers `chat-approval.approve` and `chat-approval.deny`.
 ## Appearance
@@ -192,4 +193,5 @@ The code does not exist yet, so these statuses record what the design commits to
 ## Change History
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.0.1 | 2026-12-06 | Claude Opus 5.5 | wrapping widths go through WrappingLabelWidths (CoreMacOS), applied after the layout pass, never inside it |
 | 1.0.0 | 2026-12-06 | Claude Sonnet 5.5 | Initial creation from the Phase 4 design (section 4.1); code planned, not yet written |

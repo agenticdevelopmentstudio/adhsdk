@@ -2,7 +2,7 @@
 id: 59e0c0ad-239b-4c55-a0ef-5b97eb8b7f2c
 title: "Chat Thinking Row View"
 type: ingredient
-version: 1.0.0
+version: 1.0.1
 status: draft
 language: en
 created: 2026-12-06
@@ -49,6 +49,7 @@ The component renders one model-reasoning row in a chat transcript: a disclosure
 - **no-bubble-chrome**: The component MUST draw no fill, no border, no corner radius and no timestamp.
 - **width-cap**: The component MUST cap its width at 85% of the width it is offered, and MUST sit at the leading edge, with no leading spacer.
 - **text-selectable**: The body text MUST be selectable and copyable while expanded.
+- **wrap-width-after-layout**: The component MUST set its wrapping labels' maximum layout width to their laid-out width only after a layout pass, never inside one, so layout converges at any width with no recursive pass and no AppKit exception. On AppKit it does this through `WrappingLabelWidths` (CoreMacOS).
 - **disclosure-colors**: The disclosure line MUST use the palette's tertiary text color, with no accent color.
 - **theme-responsive**: The component MUST re-derive every color and the font from the active theme palette whenever it changes, without being re-created.
 - **accessibility-identifier**: The disclosure control MUST carry the accessibility identifier `chat-thinking.toggle`.
@@ -175,4 +176,5 @@ The code does not exist yet, so these statuses record what the design commits to
 ## Change History
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.0.1 | 2026-12-06 | Claude Opus 5.5 | wrapping width goes through WrappingLabelWidths (CoreMacOS), applied after the layout pass, never inside it |
 | 1.0.0 | 2026-12-06 | Claude Sonnet 5.5 | Initial creation from the Phase 4 design (section 4.1); code planned, not yet written |

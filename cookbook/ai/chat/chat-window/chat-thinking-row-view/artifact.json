@@ -4,7 +4,7 @@
     "id": "59e0c0ad-239b-4c55-a0ef-5b97eb8b7f2c",
     "title": "Chat Thinking Row View",
     "type": "ingredient",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "status": "draft",
     "language": "en",
     "created": "2026-12-06",
@@ -34,7 +34,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "8fd86d66a1df6542",
+  "synced": "b0c353126d49df33",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

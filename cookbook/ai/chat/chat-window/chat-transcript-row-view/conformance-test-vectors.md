@@ -46,4 +46,5 @@
 | chat-transcript-row-043 | select-on-mouse-down, open-on-double-click | `actions.onSelect` and `actions.onOpen` both non-nil; user double-clicks inside the row bounds | `actions.onSelect` is invoked on the first press (and again on the second press, per **select-on-mouse-down**), then `actions.onOpen` is invoked once when the second click's release completes — select fires before open, never the reverse |
 | chat-transcript-row-044 | caps-bubble-width | Row width = 168pt | The max-bubble-width calculation for a 168pt row width returns 80 (`max(168 − 88, 80)` = `max(80, 80)`) — the floor first applies at this width |
 | chat-transcript-row-045 | caps-bubble-width | Row width = 169pt | The max-bubble-width calculation for a 169pt row width returns 81 (`max(169 − 88, 80)` = `max(81, 80)`) — one point above 168pt, the floor no longer applies |
+| chat-transcript-row-046 | remeasure-failure-label-width | As vector 037; read the failure label's maximum layout width straight after the row's layout pass, then after the next run-loop turn | Unchanged straight after the pass; equal to the label's frame width (within a point) after the next turn |
 

@@ -4,7 +4,7 @@
     "id": "64f55cfa-9a46-47a2-8228-5aca3de87509",
     "title": "Chat Activity Row View",
     "type": "ingredient",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "status": "draft",
     "language": "en",
     "created": "2026-12-06",
@@ -35,7 +35,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "4db34ed13f0a93ee",
+  "synced": "731822c06c5869f8",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},
