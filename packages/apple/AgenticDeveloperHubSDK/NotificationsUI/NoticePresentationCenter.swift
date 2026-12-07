@@ -321,6 +321,9 @@ public final class NoticePresentationCenter {
         foldedIDs[id] = nil
         evaluatedIDs.remove(id)
         actedIDs.remove(id)
+        // Back on screen, so the archive that follows its replacement must
+        // take this card down rather than be swallowed as already handled.
+        replacedIDs.remove(id)
         let set = rules().style(for: notice)
         if let existing = entries[id], !existing.isSummary {
             replace(oldID: id, existing: existing, with: notice, set: set)
