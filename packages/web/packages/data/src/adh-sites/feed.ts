@@ -14,14 +14,14 @@
 //             the feed read them after this ready arrived (they carry no cursor)
 //   data     sets or deletes a key
 //   log       appends lines, drops any seq already held, keeps the newest 1000 a stream
-//   file      refetches the file list (a file's URL is presigned, so the event cannot carry it)
+//   file      refetches the file list (the event names the path, not the file's new id)
 //   site      refetches the site when its revision moved
 //   resync    refetches the data and every tail
 //   deleted / unavailable   the site is gone (or no longer visible): the feed says so and closes
 //
 // With no stream (no EventSource, a backend with no notification hub, a CLOSED stream) it polls:
-// the site, the data, and each tail after the last seq held. File URLs live 15 minutes, so the
-// file list is refetched every 10 while there are files.
+// the site, the data, and each tail after the last seq held. The file list is refetched every 10
+// minutes while there are files, the only read that picks up a file added in poll mode.
 //
 // The first load reads the site and its data, and the feed is `ready` as soon as both are in, so
 // the page paints; the log tails and the file list load after it (`logsLoaded`, `filesLoaded`),
@@ -71,7 +71,11 @@ export const SITE_FEED_COALESCE_MS = 150
 export const SITE_FEED_TAIL_LINES = 500
 /** Lines kept per stream; older lines fall off the front. */
 export const SITE_FEED_MAX_LINES = 1000
-/** File URLs are presigned for 15 minutes; the list is refetched well inside that. */
+/**
+ * How often the file list is read again while the site has files. A file's content address does
+ * not expire, but without a stream (poll mode) this read is the only thing that picks up a file
+ * someone else added or replaced.
+ */
 export const SITE_FEED_FILE_REFRESH_MS = 10 * 60_000
 /** The wait before retrying a first load that failed; each further retry waits twice as long. */
 export const SITE_FEED_RETRY_MS = 2_000
@@ -79,6 +83,16 @@ export const SITE_FEED_RETRY_MS = 2_000
 export const SITE_FEED_RETRY_MAX_MS = 60_000
 
 export type AdhSiteFeedStatus = 'loading' | 'ready' | 'gone' | 'error'
+
+/**
+ * A file as the feed holds it: enough to address its bytes, `…/files/<id>/content`, and to say what
+ * they are. A file replaced at the same path gets a new `id`.
+ */
+export interface AdhSiteFeedFile {
+  id: string
+  contentType: string
+  sizeBytes: number
+}
 
 /** What `useSiteFeed` returns. */
 export interface AdhSiteFeed {
@@ -88,8 +102,8 @@ export interface AdhSiteFeed {
   data: Record<string, unknown>
   /** Each log stream's lines, oldest first, at most {@link SITE_FEED_MAX_LINES}. */
   logs: Record<string, AdhSiteLogLine[]>
-  /** Each file's path → its presigned URL. */
-  files: Record<string, string>
+  /** Each file's path → its id, type and size. */
+  files: Record<string, AdhSiteFeedFile>
   /** The failure's message when `status` is `error`. */
   error: string | null
   /** Whether the first read of the log tails has finished (or failed): until then `logs` may be
@@ -124,7 +138,7 @@ const IDLE: AdhSiteFeed = Object.freeze({
   site: null,
   data: Object.freeze({}) as Record<string, unknown>,
   logs: Object.freeze({}) as Record<string, AdhSiteLogLine[]>,
-  files: Object.freeze({}) as Record<string, string>,
+  files: Object.freeze({}) as Record<string, AdhSiteFeedFile>,
   error: null,
   logsLoaded: false,
   filesLoaded: false,
@@ -351,8 +365,8 @@ async function loadFiles(entry: SiteFeedEntry): Promise<void> {
   }
   if (entry.closed) return
   entry.filesSince = startedAt
-  const map: Record<string, string> = {}
-  for (const f of files) map[f.path] = f.url
+  const map: Record<string, AdhSiteFeedFile> = {}
+  for (const f of files) map[f.path] = { id: f.id, contentType: f.contentType, sizeBytes: f.sizeBytes }
   update(entry, (s) => ({ ...s, files: map }))
   if (files.length > 0) startFileRefresh(entry)
   else stopFileRefresh(entry)

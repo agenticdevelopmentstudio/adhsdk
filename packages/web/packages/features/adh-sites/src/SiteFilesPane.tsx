@@ -6,10 +6,12 @@
 // dropped files; the browser refuses a file over 25 MB or of a type outside images, PDF and text
 // (./site-file-accept.ts) before it starts, and each upload is a row at the top of the table with
 // its progress until it joins the list. Uploading needs an active site; Delete works in any
-// state. The upload itself (start, PUT, complete) is the data tier's. Managers only; a member at
-// this path sees the site's page.
+// state. The upload itself (one PUT of the bytes) is the data tier's. A thumbnail and Open read the
+// file's bytes as the site's page does (`useSiteFileUrls`): from the public route on an active
+// public site, else fetched with the bearer as a blob URL. Managers only; a member at this path sees
+// the site's page.
 
-import { useEffect, useRef, useState, type DragEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type DragEvent } from "react";
 import { Copy, ExternalLink, FileText, Trash2, Upload } from "lucide-react";
 import { isNotFound } from "@adh-sdk/data";
 import {
@@ -20,6 +22,7 @@ import {
   type AdhManagedSite,
   type AdhSiteFile,
 } from "@adh-sdk/data/adh-sites";
+import { saveSiteFile, siteFileContentUrl, useSiteFileUrls } from "@adh-sdk/site-renderer/live";
 import { ButtonBar, TableSkeleton } from "@adh-sdk/ui/blocks";
 import { AlertModal } from "@adh-sdk/ui/components/alert-modal";
 import { Button } from "@adh-sdk/ui/components/button";
@@ -161,6 +164,40 @@ function SiteFilesTopic({ site }: { site: AdhManagedSite }) {
   ];
   const current = rows.find((row) => selected.has(row.id)) ?? null;
 
+  // The thumbnails' bytes: the public route's address, or a blob URL fetched with the bearer.
+  const imageIds = useMemo(
+    () => list.filter((file) => file.contentType.startsWith("image/")).map((file) => file.id),
+    [list],
+  );
+  const target = useMemo(() => ({ kind: "manager" as const, ecosystemId, slug: site.slug }), [ecosystemId, site.slug]);
+  const { fileBase, fileUrls, load } = useSiteFileUrls(target, site, imageIds);
+  const thumbnail = (file: AdhSiteFile): string | undefined =>
+    fileUrls[file.id] ?? (fileBase !== null ? siteFileContentUrl(fileBase, file.id) : undefined);
+
+  /**
+   * Open a file in a new tab. On a public site that is its address. Otherwise the tab opens now,
+   * inside the click (a tab opened after the fetch is a popup the browser blocks), and is sent to
+   * the blob URL once it loads; a blocked tab saves the file instead.
+   */
+  function openFile(file: AdhSiteFile) {
+    if (fileBase !== null) {
+      window.open(siteFileContentUrl(fileBase, file.id), "_blank", "noopener");
+      return;
+    }
+    const tab = window.open("", "_blank");
+    if (tab) tab.opener = null;
+    load(file.id).then(
+      (url) => {
+        if (tab && !tab.closed) tab.location.href = url;
+        else saveSiteFile(url, fileName(file));
+      },
+      (err: unknown) => {
+        tab?.close();
+        console.error(`Couldn't open ${file.path}`, err);
+      },
+    );
+  }
+
   const patchRow = (key: number, next: Partial<UploadRow>) =>
     setUploads((all) => all.map((row) => (row.key === key ? { ...row, ...next } : row)));
   const dropRow = (key: number) => setUploads((all) => all.filter((row) => row.key !== key));
@@ -209,9 +246,9 @@ function SiteFilesTopic({ site }: { site: AdhManagedSite }) {
       width: "minmax(12rem, 3fr)",
       render: (row) => (
         <span className="flex min-w-0 items-center gap-3">
-          {row.kind === "file" && row.file.contentType.startsWith("image/") && row.file.url ? (
+          {row.kind === "file" && row.file.contentType.startsWith("image/") && thumbnail(row.file) ? (
             <img
-              src={row.file.url}
+              src={thumbnail(row.file)}
               alt=""
               className="size-8 shrink-0 rounded-md border border-apt-border bg-apt-surface-2 object-cover"
             />
@@ -298,9 +335,9 @@ function SiteFilesTopic({ site }: { site: AdhManagedSite }) {
       <Button
         variant="outline"
         size="sm"
-        disabled={!storedFile?.url}
+        disabled={!storedFile}
         onClick={() => {
-          if (storedFile?.url) window.open(storedFile.url, "_blank", "noopener");
+          if (storedFile) openFile(storedFile);
         }}
       >
         <ExternalLink data-icon="inline-start" aria-hidden />

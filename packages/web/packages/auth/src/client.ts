@@ -266,6 +266,101 @@ async function bearerFetch(url: string, init: RequestInit, resolve: ResolveUrl):
   return res
 }
 
+/** What {@link authedUpload} sends with the body. */
+export interface AuthedUploadOptions {
+  /** The request's Content-Type: the uploaded file's type. */
+  contentType: string
+  /** Follows the upload: `(loaded, total)`. */
+  onProgress?: (loaded: number, total: number) => void
+  /** Aborts the request; the promise then rejects with an `AbortError` DOMException. */
+  signal?: AbortSignal
+}
+
+/** The statuses whose Response carries no body (the Response constructor refuses one). */
+const NULL_BODY_STATUSES = new Set([204, 205, 304])
+
+/** One XHR PUT of `body` with the bearer, answered as a {@link Response}. Rejects with a
+ *  `TypeError` when the network drops (as `fetch` does, so no status reads as a lost request) and
+ *  with an `AbortError` DOMException when `signal` aborts. */
+function xhrPut(
+  url: string,
+  body: Blob,
+  opts: AuthedUploadOptions,
+  token: string | null,
+): Promise<Response> {
+  const { contentType, onProgress, signal } = opts
+  return new Promise<Response>((resolve, reject) => {
+    const aborted = () => new DOMException('The upload was aborted', 'AbortError')
+    if (signal?.aborted) {
+      reject(aborted())
+      return
+    }
+    const xhr = new XMLHttpRequest()
+    const onAbortSignal = () => xhr.abort()
+    const settle = () => signal?.removeEventListener('abort', onAbortSignal)
+
+    xhr.open('PUT', url)
+    xhr.responseType = 'text'
+    xhr.setRequestHeader('Content-Type', contentType)
+    if (token) xhr.setRequestHeader('Authorization', `Bearer ${token}`)
+    if (onProgress) {
+      xhr.upload.onprogress = (e: ProgressEvent) => {
+        onProgress(e.loaded, e.lengthComputable ? e.total : body.size)
+      }
+    }
+    xhr.onload = () => {
+      settle()
+      const status = xhr.status
+      const type = xhr.getResponseHeader('Content-Type')
+      resolve(
+        new Response(NULL_BODY_STATUSES.has(status) ? null : (xhr.responseText ?? ''), {
+          status,
+          headers: type ? { 'Content-Type': type } : {},
+        }),
+      )
+    }
+    xhr.onerror = () => {
+      settle()
+      reject(new TypeError('The upload failed: the server could not be reached'))
+    }
+    xhr.onabort = () => {
+      settle()
+      reject(aborted())
+    }
+    signal?.addEventListener('abort', onAbortSignal, { once: true })
+    xhr.send(body)
+  })
+}
+
+/**
+ * PUT a file's bytes to a data route with the bearer and upload progress: {@link authedFetch}'s
+ * contract for a body `fetch` cannot follow. It goes through `XMLHttpRequest`, because only XHR
+ * reports upload progress, and because XHR sets `Content-Length` from the Blob where a streamed
+ * `fetch` body is chunked (a route that needs the length answers 411 to that).
+ *
+ * The path goes through `apiUrl`, as every data call's does. A 401 runs the one refresh and the one
+ * retry `authedFetch` runs; a non-ok answer throws {@link AuthHttpError} through `responseError`, so
+ * a caller reads the status and the backend's code as it does for any other call. Answers the ok
+ * {@link Response}, its body unread.
+ */
+export async function authedUpload(
+  path: string,
+  body: Blob,
+  opts: AuthedUploadOptions,
+): Promise<Response> {
+  const url = apiUrl(path)
+  let res = await xhrPut(url, body, opts, readAccessToken())
+  if (res.status === 401) {
+    // One refresh + one retry, as bearerFetch: a second 401 is a dead session.
+    const refreshed = await refreshAccessToken()
+    if (refreshed) res = await xhrPut(url, body, opts, refreshed)
+  }
+  if (!res.ok) {
+    throw await responseError(res, `HTTP ${res.status}`)
+  }
+  return res
+}
+
 export async function authedJson<T>(url: string, init: RequestInit = {}): Promise<T> {
   const res = await authedFetch(url, init)
   if (res.status === 204) throw new Error('Unexpected empty response (204 No Content); use authedRequest for endpoints with no body')

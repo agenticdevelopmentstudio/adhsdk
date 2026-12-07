@@ -1,7 +1,6 @@
-// The manager's phase 9 calls: create's path and body, validate's two answers, an upload's three
-// calls in order (and the pending file deleted when its PUT fails), a file's delete, and the
-// refusal code read off an error. The network is faked as manage-client.test.ts beside it does;
-// the presigned PUT is mocked, since it is not `fetch` (presigned-put.test.ts covers it).
+// The manager's phase 9 calls: create's path and body, validate's two answers, a file's delete, and
+// the refusal code read off an error. The network is faked as manage-client.test.ts beside it does.
+// The upload is one XHR PUT since adh-sites-storage phase 7; manage-client-upload.test.ts covers it.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const token = vi.hoisted(() => ({ read: vi.fn(() => 'tok') }))
@@ -10,15 +9,11 @@ vi.mock('@adh-sdk/auth/client', async (importOriginal) => ({
   readAccessToken: token.read,
 }))
 
-const put = vi.hoisted(() => ({ fn: vi.fn(async (..._args: unknown[]) => undefined) }))
-vi.mock('../../presigned-put', () => ({ putPresigned: put.fn }))
-
 import {
   createManagedSite,
   deleteManagedSiteFile,
   fetchManagedSite,
   siteRefusalCode,
-  uploadManagedSiteFile,
   validateManagedSiteDocument,
 } from '../index'
 
@@ -46,19 +41,8 @@ function call(i: number): { method: string; path: string; body: unknown } {
   }
 }
 
-const pending = {
-  id: 'file_1',
-  path: '/files/logo.png',
-  contentType: 'image/png',
-  sizeBytes: 5,
-  status: 'pending',
-  updatedAt: null,
-}
-
 beforeEach(() => {
   fetchMock.mockClear()
-  put.fn.mockReset()
-  put.fn.mockImplementation(async () => undefined)
   answer = () => json({})
   vi.stubGlobal('fetch', fetchMock)
 })
@@ -126,87 +110,6 @@ describe('deleteManagedSiteFile', () => {
       path: '/api/ecosystem/sites/eco_1/status/files/file_1',
       body: undefined,
     })
-  })
-})
-
-describe('uploadManagedSiteFile', () => {
-  const file = () => new File(['12345'], 'logo.png', { type: 'image/png' })
-
-  it('starts, PUTs the bytes, then completes, in that order', async () => {
-    answer = (url) =>
-      url.pathname.endsWith('/complete')
-        ? json({ file: { ...pending, status: 'ready' } })
-        : json({ file: pending, uploadUrl: 'https://store.example/obj?sig=1' }, 201)
-    const onProgress = vi.fn()
-    const f = file()
-    const done = await uploadManagedSiteFile('eco_1', 'status', f, { onProgress })
-
-    expect(done.status).toBe('ready')
-    expect(fetchMock).toHaveBeenCalledTimes(2)
-    expect(call(0)).toEqual({
-      method: 'POST',
-      path: '/api/ecosystem/sites/eco_1/status/files',
-      body: { path: '/files/logo.png', contentType: 'image/png', sizeBytes: 5 },
-    })
-    expect(put.fn).toHaveBeenCalledTimes(1)
-    expect(put.fn).toHaveBeenCalledWith('https://store.example/obj?sig=1', f, {
-      contentType: 'image/png',
-      onProgress,
-      signal: undefined,
-    })
-    expect(call(1)).toEqual({
-      method: 'POST',
-      path: '/api/ecosystem/sites/eco_1/status/files/file_1/complete',
-      body: undefined,
-    })
-    // The PUT ran between the start and the complete.
-    expect(put.fn.mock.invocationCallOrder[0]!).toBeGreaterThan(
-      fetchMock.mock.invocationCallOrder[0]!,
-    )
-    expect(put.fn.mock.invocationCallOrder[0]!).toBeLessThan(
-      fetchMock.mock.invocationCallOrder[1]!,
-    )
-  })
-
-  it('names the file by `name`, and sends octet-stream for a file with no type', async () => {
-    answer = (url) =>
-      url.pathname.endsWith('/complete')
-        ? json({ file: pending })
-        : json({ file: pending, uploadUrl: 'https://store.example/obj' }, 201)
-    await uploadManagedSiteFile('eco_1', 'status', new File(['12345'], 'raw'), { name: 'notes.bin' })
-    expect(call(0).body).toEqual({
-      path: '/files/notes.bin',
-      contentType: 'application/octet-stream',
-      sizeBytes: 5,
-    })
-  })
-
-  it('deletes the pending file and rethrows when the PUT fails', async () => {
-    answer = (url, init) =>
-      init.method === 'DELETE'
-        ? json({ ok: true })
-        : json({ file: pending, uploadUrl: 'https://store.example/obj' }, 201)
-    const failure = Object.assign(new Error('The upload failed (HTTP 403)'), { status: 403 })
-    put.fn.mockRejectedValueOnce(failure)
-
-    await expect(uploadManagedSiteFile('eco_1', 'status', file())).rejects.toBe(failure)
-    expect(fetchMock).toHaveBeenCalledTimes(2)
-    expect(call(1)).toEqual({
-      method: 'DELETE',
-      path: '/api/ecosystem/sites/eco_1/status/files/file_1',
-      body: undefined,
-    })
-  })
-
-  it("rethrows the PUT's error even when the clean-up delete fails too", async () => {
-    answer = (url, init) =>
-      init.method === 'DELETE'
-        ? json({ error: { code: 'internal', message: 'boom' } }, 500)
-        : json({ file: pending, uploadUrl: 'https://store.example/obj' }, 201)
-    const failure = new DOMException('The upload was aborted', 'AbortError')
-    put.fn.mockRejectedValueOnce(failure)
-
-    await expect(uploadManagedSiteFile('eco_1', 'status', file())).rejects.toBe(failure)
   })
 })
 

@@ -30,10 +30,6 @@ export {
 // session's sign-in routes stay same-origin (the full contract is in @adh-sdk/auth's api-base.ts).
 export { apiBase, apiUrl, configureApiBase } from "./http";
 
-// A PUT of bytes to a presigned storage URL with upload progress (no credentials: the storage
-// origin, not the API). Generic; a site's file upload is the first caller.
-export { putPresigned } from "./presigned-put";
-
 // Request/response shaping shared by the CRUD clients.
 export { compact, enc, narrow, scopeByOwner, sortByText } from "./client-helpers";
 

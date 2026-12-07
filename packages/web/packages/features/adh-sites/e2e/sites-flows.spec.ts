@@ -6,7 +6,8 @@
  * bar on the selected row, the confirm, the write, and the list redrawn from the refetch.
  *
  *   Data:     view a key's value, view a log stream's lines, clear a key after the confirm.
- *   Files:    upload a file (start, PUT, complete), see it listed, delete it after the confirm;
+ *   Files:    upload a file (one PUT of the bytes), see it listed with its thumbnail read from
+ *             the content route, delete it after the confirm;
  *             a refused file is never sent.
  *   Archived: activate a site, permanently delete one after the confirm, change the retention.
  *   Settings: edit and save, the guard on a dirty Cancel, a Danger zone confirm that Escape closes
@@ -53,7 +54,6 @@ interface StoredFile {
   sizeBytes: number;
   status: string;
   updatedAt: string | null;
-  url: string;
 }
 
 /** The backend the panes talk to: one ecosystem's sites, one site's data, logs and files. */
@@ -72,12 +72,12 @@ class FakeBackend {
       sizeBytes: 184 * 1024,
       status: "ready",
       updatedAt: null,
-      url: "/storage/run-diagram.png",
     },
   ];
-  pendingUploads = new Map<string, StoredFile>();
-  /** Every bytes PUT to storage, by file id. */
+  /** Every bytes PUT to the upload route, by file id. */
   uploaded = new Map<string, number>();
+  /** Every file whose bytes were read from the content route, by id. */
+  read: string[] = [];
   settings = { archivedDeleteAfterDays: 7 };
   /** Every write, as "<METHOD> <path>", in order. */
   writes: string[] = [];
@@ -85,21 +85,15 @@ class FakeBackend {
 
   async install(page: Page) {
     await page.route(/\/api\/ecosystem\/sites\//, (route) => this.handle(route));
-    await page.route(/\/storage\//, (route) => this.storage(route));
   }
 
   private json(route: Route, body: unknown, status = 200) {
     return route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
   }
 
-  private storage(route: Route) {
-    const request = route.request();
-    if (request.method() === "PUT") {
-      const id = new URL(request.url()).pathname.split("/").pop()!;
-      this.uploaded.set(id, request.postDataBuffer()?.length ?? 0);
-      return route.fulfill({ status: 200, body: "" });
-    }
-    // A thumbnail: a 1x1 PNG.
+  /** A file's bytes from the content route: a 1x1 PNG. */
+  private content(route: Route, id: string) {
+    this.read.push(id);
     return route.fulfill({
       status: 200,
       contentType: "image/png",
@@ -172,21 +166,17 @@ class FakeBackend {
     if (rest === "/logs/build" && method === "GET") return this.json(route, { stream: "build", lines: this.logs });
 
     if (rest === "/files" && method === "GET") return this.json(route, { files: this.files });
-    if (rest === "/files" && method === "POST") {
-      const { path: filePath, contentType, sizeBytes } = body();
+    if (rest === "/uploads" && method === "PUT") {
       const id = `f${this.nextId++}`;
-      const file = { id, path: filePath, contentType, sizeBytes, status: "pending", updatedAt: null, url: "" };
-      this.pendingUploads.set(id, file);
-      return this.json(route, { file, uploadUrl: `${url.origin}/storage/upload/${id}` }, 201);
+      const sizeBytes = request.postDataBuffer()?.length ?? 0;
+      const contentType = request.headers()["content-type"] ?? "application/octet-stream";
+      const file = { id, path: url.searchParams.get("path")!, contentType, sizeBytes, status: "ready", updatedAt: null };
+      this.uploaded.set(id, sizeBytes);
+      this.files = [...this.files, file];
+      return this.json(route, { file }, 201);
     }
-    const complete = rest.match(/^\/files\/([^/]+)\/complete$/);
-    if (complete && method === "POST") {
-      const file = this.pendingUploads.get(complete[1]!)!;
-      this.pendingUploads.delete(file.id);
-      const ready = { ...file, status: "ready", url: `/storage/${file.id}` };
-      this.files = [...this.files, ready];
-      return this.json(route, { file: ready });
-    }
+    const content = rest.match(/^\/files\/([^/]+)\/content$/);
+    if (content && method === "GET") return this.content(route, content[1]!);
     const fileDelete = rest.match(/^\/files\/([^/]+)$/);
     if (fileDelete && method === "DELETE") {
       this.files = this.files.filter((f) => f.id !== fileDelete[1]);
@@ -253,6 +243,8 @@ test.describe("Files", () => {
     const backend = await open(page, "files");
     await expect(page.getByRole("heading", { name: "Files (Narratives run)" })).toBeVisible();
     await expect(page.getByText(/1 file/)).toBeVisible();
+    await expect(page.locator("img")).toHaveAttribute("src", /^blob:/);
+    expect(backend.read).toEqual(["f1"]);
 
     await page.getByLabel("Choose files").setInputFiles({
       name: "notes.md",
@@ -262,7 +254,7 @@ test.describe("Files", () => {
 
     await expect(page.getByText("/files/notes.md")).toBeVisible();
     await expect(page.getByText(/2 files/)).toBeVisible();
-    expect(backend.writes).toEqual([`POST ${SITE}/files`, `POST ${SITE}/files/f2/complete`]);
+    expect(backend.writes).toEqual([`PUT ${SITE}/uploads`]);
     expect(backend.uploaded.get("f2")).toBe(8);
     expect(backend.files.find((f) => f.id === "f2")?.contentType).toBe("text/markdown");
   });

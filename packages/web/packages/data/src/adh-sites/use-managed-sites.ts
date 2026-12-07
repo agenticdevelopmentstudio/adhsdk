@@ -49,9 +49,9 @@ import type {
 const SITES_LIST_REFETCH_MS = 30_000
 
 /**
- * How often an open files list re-reads. Each file's `url` is a presigned GET that lives 15
- * minutes (the backend's SITE_FILE_URL_TTL_SECONDS), so the list re-reads well inside that, and
- * on every focus, before a thumbnail's URL expires and answers 403.
+ * How often an open files list re-reads, and it re-reads on every focus too. A file's content
+ * address does not expire; the re-read is what shows a file another client (the CLI, an agent, a
+ * second tab) uploaded, replaced or deleted while the list was open.
  */
 const SITE_FILES_REFETCH_MS = 10 * 60_000
 
@@ -315,9 +315,8 @@ export function useOwnerSites(owner: string | undefined) {
 }
 
 /**
- * A site's ready files, as its manager reads them (each with a presigned GET that lives 15
- * minutes, so the list re-reads every 10 minutes and on every focus). Off until both arguments
- * are given.
+ * A site's ready files, as its manager reads them (the list re-reads every 10 minutes and on every
+ * focus, to show what another client changed). Off until both arguments are given.
  */
 export function useManagedSiteFiles(
   ecosystemId: string | undefined,
@@ -350,7 +349,7 @@ export interface AdhSiteMutations {
   /** Change the ecosystem's address handle; every site's `address` moves with it. */
   saveAddress: UseMutationResult<AdhSiteEcosystemAddress, Error, { handle: string }>
   clearData: UseMutationResult<void, Error, { slug: string; key: string }>
-  uploadFile: UseMutationResult<Omit<AdhSiteFile, 'url'>, Error, UploadFileVars>
+  uploadFile: UseMutationResult<AdhSiteFile, Error, UploadFileVars>
   deleteFile: UseMutationResult<void, Error, { slug: string; fileId: string }>
 }
 

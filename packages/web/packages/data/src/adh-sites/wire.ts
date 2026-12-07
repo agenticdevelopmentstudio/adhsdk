@@ -117,7 +117,12 @@ export interface AdhSiteLogLinesResponse {
   lines: AdhSiteLogLine[]
 }
 
-/** One site file. `url` is a presigned GET that lives 15 minutes. */
+/**
+ * One site file. Its bytes are read by `id` from the hub's content route,
+ * `…/<site>/files/<id>/content` (the owner's, the signed-in visitor's or the public one); a file
+ * replaced at the same path gets a new `id`. The backend still sends a presigned `url` until
+ * adh-sites-storage phase 8 removes it; nothing reads it, so it is not typed.
+ */
 export interface AdhSiteFile {
   id: string
   path: string
@@ -125,7 +130,6 @@ export interface AdhSiteFile {
   sizeBytes: number
   status: string
   updatedAt: string | null
-  url: string
 }
 
 /** `GET .../files`. */
@@ -243,15 +247,6 @@ export interface AdhSiteValidation {
   valid: boolean
   errors?: AdhSiteValidationError[]
   truncated?: boolean
-}
-
-/**
- * `POST …/<slug>/files`, 201: the pending file and the presigned PUT URL its bytes go to. The
- * pending file carries no `url` (only the files list presigns a GET).
- */
-export interface AdhSiteUploadStart {
-  file: Omit<AdhSiteFile, 'url'>
-  uploadUrl: string
 }
 
 /** A row of the visitor's list, `GET /api/sites/<owner>` (adhbackend `VisitorSiteJson`). */

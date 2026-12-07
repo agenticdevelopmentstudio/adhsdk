@@ -11,9 +11,10 @@ import { cn } from '@adh-sdk/ui/lib/utils';
 import { resolveFileRef, siteSafeHref } from '../sinks';
 import { linkValue, optionalString, requireArray, requireString, type ElementAdapter } from './types';
 
-// A refused or unknown file has no URL: ImageFigure then draws its "image unavailable" box.
+// A refused or unknown file has no URL, nor has a site file whose bytes are not loaded yet:
+// ImageFigure then draws its "image unavailable" box.
 const image: ElementAdapter = (props, ctx) => {
-  const source = resolveFileRef(requireString(props, 'src'), ctx.files);
+  const source = resolveFileRef(requireString(props, 'src'), ctx.files, ctx.fileBase, ctx.fileUrls);
   return (
     <ImageFigure
       src={source.url}
@@ -34,7 +35,13 @@ const fileLink: ElementAdapter = (props, ctx) => {
   const file = requireString(props, 'file');
   const label = optionalString(props, 'label') ?? fileName(file);
   const detail = optionalString(props, 'detail');
-  const resolved = resolveFileRef(file, ctx.files);
+  const resolved = resolveFileRef(file, ctx.files, ctx.fileBase, ctx.fileUrls);
+  // A site file the host opens itself (its bytes need the bearer): Download asks the host, which
+  // fetches the file when it is clicked. Otherwise it is a plain link to the URL.
+  const { fileId } = resolved;
+  const open = fileId !== undefined && ctx.onFileOpen ? ctx.onFileOpen : null;
+  const available = resolved.url !== undefined || open !== null;
+  const buttonClass = cn(buttonVariants({ variant: 'outline', size: 'xs' }), 'shrink-0');
   return (
     <div className="flex items-center gap-3 rounded-lg border border-apt-border px-3 py-2 text-sm">
       <span className="inline-flex size-[38px] shrink-0 items-center justify-center rounded-md border border-apt-border bg-apt-surface-2 text-apt-text-muted">
@@ -43,20 +50,19 @@ const fileLink: ElementAdapter = (props, ctx) => {
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="truncate text-apt-text">{label}</span>
         {detail ? <span className="text-xs text-apt-text-dim">{detail}</span> : null}
-        {resolved.url ? null : (
+        {available ? null : (
           <span className="text-xs text-apt-text-dim">
             {resolved.refused ? 'This file link is not allowed.' : 'This file is not available.'}
           </span>
         )}
       </span>
-      {resolved.url ? (
-        <a
-          href={resolved.url}
-          download
-          target="_blank"
-          rel="noopener noreferrer"
-          className={cn(buttonVariants({ variant: 'outline', size: 'xs' }), 'shrink-0')}
-        >
+      {open !== null && fileId !== undefined ? (
+        <button type="button" onClick={() => open(fileId)} className={buttonClass}>
+          <ArrowDown aria-hidden />
+          Download
+        </button>
+      ) : resolved.url ? (
+        <a href={resolved.url} download target="_blank" rel="noopener noreferrer" className={buttonClass}>
           <ArrowDown aria-hidden />
           Download
         </a>

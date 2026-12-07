@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { LogTailLine } from '@adh-sdk/ui/blocks/log-tail';
 import { propDefaults, siteCatalog } from '../catalog';
@@ -16,17 +16,23 @@ const LOG_LINES: LogTailLine[] = [
   { seq: 411, kind: 'ok', text: 'extract b.md · 14 facts', at: '2026-12-01T14:02:19Z' },
 ];
 
-function makeContext(children: readonly string[] = []): ElementContext {
+const FILE_BASE = 'https://api.example/api/public/sites/acme/status';
+
+function makeContext(children: readonly string[] = [], more: Partial<ElementContext> = {}): ElementContext {
   return {
     files: {
-      '/files/narratives-brief.pdf': 'https://bucket.example/narratives-brief.pdf?sig=1',
-      '/files/run-diagram.png': 'https://bucket.example/run-diagram.png?sig=1',
+      '/files/narratives-brief.pdf': 'file_brief',
+      '/files/run-diagram.png': 'file_diagram',
     },
+    fileBase: FILE_BASE,
+    fileUrls: {},
+    onFileOpen: null,
     logs: { main: LOG_LINES },
     children,
     renderChildren: (ids) => ids.map((id) => <div key={id} data-testid={`child-${id}`} />),
     childProps: (id) => ({ title: `Panel ${id}` }),
     panel: false,
+    ...more,
   };
 }
 
@@ -123,6 +129,45 @@ describe('the sinks at the adapters', () => {
     render(<>{ELEMENT_ADAPTERS['file-link']!({ file: '/files/gone.pdf' }, makeContext())}</>);
     expect(screen.getByText('gone.pdf')).toBeInTheDocument();
     expect(screen.queryByText('Download')).toBeNull();
+  });
+
+  it("draws an image and a file-link from the file's content address under fileBase", () => {
+    const { container } = render(
+      <>
+        {ELEMENT_ADAPTERS.image!({ src: '/files/run-diagram.png', alt: 'Run diagram' }, makeContext())}
+        {ELEMENT_ADAPTERS['file-link']!({ file: '/files/narratives-brief.pdf' }, makeContext())}
+      </>,
+    );
+    expect(container.querySelector('img')).toHaveAttribute('src', `${FILE_BASE}/files/file_diagram/content`);
+    expect(screen.getByText('Download').closest('a')).toHaveAttribute(
+      'href',
+      `${FILE_BASE}/files/file_brief/content`,
+    );
+  });
+
+  it('hands a file-link click to onFileOpen with the file id when the host gives one', () => {
+    const onFileOpen = vi.fn();
+    const ctx = makeContext([], { fileBase: null, onFileOpen });
+    const { container } = render(<>{ELEMENT_ADAPTERS['file-link']!({ file: '/files/narratives-brief.pdf' }, ctx)}</>);
+
+    expect(container.querySelector('a')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Download' }));
+    expect(onFileOpen).toHaveBeenCalledWith('file_brief');
+    expect(screen.queryByText('This file is not available.')).toBeNull();
+  });
+
+  it('draws an image from its blob URL in fileUrls, and the unavailable box before it loads', () => {
+    const blobCtx = makeContext([], { fileBase: null, fileUrls: { file_diagram: 'blob:hub/1' } });
+    const { container, rerender } = render(
+      <>{ELEMENT_ADAPTERS.image!({ src: '/files/run-diagram.png', alt: 'Run diagram' }, blobCtx)}</>,
+    );
+    expect(container.querySelector('img')).toHaveAttribute('src', 'blob:hub/1');
+
+    rerender(
+      <>{ELEMENT_ADAPTERS.image!({ src: '/files/run-diagram.png', alt: 'Run diagram' }, makeContext([], { fileBase: null }))}</>,
+    );
+    expect(container.querySelector('img')).toBeNull();
+    expect(container.querySelector('[data-slot="image-figure-unavailable"]')).not.toBeNull();
   });
 });
 

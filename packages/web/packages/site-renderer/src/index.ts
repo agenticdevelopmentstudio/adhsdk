@@ -29,7 +29,7 @@ export {
 export { SITE_TONE_TO_FAMILY, siteStatusTone } from './tones';
 
 export type { SiteFileRefResolution } from './sinks';
-export { markdownIsSafe, resolveFileRef, siteSafeHref } from './sinks';
+export { markdownIsSafe, resolveFileRef, siteFileContentUrl, siteSafeHref } from './sinks';
 
 export type { ElementAdapter, ElementContext, RenderChildrenOptions, SiteLinkValue } from './elements';
 export { ELEMENT_ADAPTERS, ElementShapeError, SiteMarkdownText } from './elements';
@@ -44,4 +44,11 @@ export type {
   SiteRendererProps,
   SiteRendererSite,
 } from './renderer';
-export { SiteRenderer, siteDataKeyOf, siteDataReads, siteLogStreamOf, siteReadsData } from './renderer';
+export {
+  SiteRenderer,
+  siteDataKeyOf,
+  siteDataReads,
+  siteImageRefs,
+  siteLogStreamOf,
+  siteReadsData,
+} from './renderer';

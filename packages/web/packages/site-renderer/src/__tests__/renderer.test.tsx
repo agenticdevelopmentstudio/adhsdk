@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { themes } from '@adh-sdk/themes';
-import { SiteRenderer, siteDataReads, siteReadsData, type SiteEmptyPart } from '../renderer';
+import { SiteRenderer, siteDataReads, siteImageRefs, siteReadsData, type SiteEmptyPart } from '../renderer';
 import type { SiteDocument, SiteElement } from '../site-document';
 
 // The real renderer runs shiki asynchronously; these tests only need to know what was drawn.
@@ -217,6 +217,56 @@ describe('SiteRenderer', () => {
     );
     expect(screen.getByText('Run it')).toBeInTheDocument();
     expect(container.querySelector('[href]')).toBeNull();
+  });
+});
+
+describe('SiteRenderer — site files by id (7.2.2)', () => {
+  const API = 'https://api.example';
+  const BASE = `${API}/api/public/sites/acme/status`;
+  const page = doc(['img', 'link'], {
+    img: { type: 'image', props: { src: { $data: '/shot' }, alt: 'Shot' } },
+    link: { type: 'file-link', props: { file: '/files/brief.pdf' } },
+  });
+  const files = { '/files/shot.png': 'file_shot', '/files/brief.pdf': 'file_brief' };
+
+  it("draws an image and a file link from the file's content address under fileBase, and no other host", () => {
+    const { container } = render(
+      <SiteRenderer document={page} data={{ shot: '/files/shot.png' }} files={files} fileBase={BASE} />,
+    );
+    const img = container.querySelector('img');
+    const link = screen.getByText('Download').closest('a');
+    expect(img).toHaveAttribute('src', `${BASE}/files/file_shot/content`);
+    expect(link).toHaveAttribute('href', `${BASE}/files/file_brief/content`);
+    for (const url of [img!.getAttribute('src')!, link!.getAttribute('href')!]) {
+      expect(new URL(url).origin).toBe(API);
+    }
+  });
+
+  it('draws blob URLs from fileUrls, and hands a file link to onFileOpen', () => {
+    const onFileOpen = vi.fn();
+    const { container } = render(
+      <SiteRenderer
+        document={page}
+        data={{ shot: '/files/shot.png' }}
+        files={files}
+        fileBase={null}
+        fileUrls={{ file_shot: 'blob:hub/shot' }}
+        onFileOpen={onFileOpen}
+      />,
+    );
+    expect(container.querySelector('img')).toHaveAttribute('src', 'blob:hub/shot');
+    fireEvent.click(screen.getByRole('button', { name: 'Download' }));
+    expect(onFileOpen).toHaveBeenCalledWith('file_brief');
+  });
+
+  it("lists the file references the page's images show, bindings resolved, through containers", () => {
+    const nested = doc(['card', 'img'], {
+      card: { type: 'card', props: { title: 'Run' }, children: ['inner'] },
+      inner: { type: 'image', props: { src: '/files/inner.png', alt: 'Inner' } },
+      img: { type: 'image', props: { src: { $data: '/shot' }, alt: 'Shot' } },
+      link: { type: 'file-link', props: { file: '/files/brief.pdf' } },
+    });
+    expect(siteImageRefs(nested, { shot: '/files/shot.png' })).toEqual(['/files/inner.png', '/files/shot.png']);
   });
 });
 

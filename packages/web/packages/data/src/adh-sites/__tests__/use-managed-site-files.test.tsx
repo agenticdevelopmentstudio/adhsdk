@@ -237,3 +237,82 @@ describe('useManagedSiteFiles re-reads before the presigned URLs expire (f5)', (
     await waitFor(() => expect(fileGets()).toBe(2))
   })
 })
+
+describe('uploadFile sends one PUT and re-reads the files list (7.1.5)', () => {
+  /** An XMLHttpRequest that answers each send with the stored file, as the upload route does. */
+  class FakeXhr {
+    static sent: FakeXhr[] = []
+    method = ''
+    url = ''
+    headers: Record<string, string> = {}
+    responseType = ''
+    responseText = ''
+    status = 0
+    body: unknown
+    upload: { onprogress: ((e: ProgressEvent) => void) | null } = { onprogress: null }
+    onload: (() => void) | null = null
+    onerror: (() => void) | null = null
+    onabort: (() => void) | null = null
+    open(method: string, url: string) {
+      this.method = method
+      this.url = url
+    }
+    setRequestHeader(name: string, value: string) {
+      this.headers[name] = value
+    }
+    getResponseHeader(name: string): string | null {
+      return name.toLowerCase() === 'content-type' ? 'application/json' : null
+    }
+    send(body: unknown) {
+      this.body = body
+      FakeXhr.sent.push(this)
+      queueMicrotask(() => {
+        this.upload.onprogress?.({ loaded: 5, total: 5, lengthComputable: true } as ProgressEvent)
+        this.status = 201
+        this.responseText = JSON.stringify({ file: { ...fileRow('logo.png'), id: 'file_new' } })
+        this.onload?.()
+      })
+    }
+    abort() {
+      this.onabort?.()
+    }
+  }
+
+  const filesKey = adhSitesKeys.files(TENANT, 'eco_1', 'status')
+
+  beforeEach(() => {
+    FakeXhr.sent = []
+    vi.stubGlobal('XMLHttpRequest', FakeXhr)
+  })
+
+  it('PUTs the file to the upload route, reports progress, and invalidates the files list', async () => {
+    const { result } = renderHook(
+      () => ({ files: useManagedSiteFiles('eco_1', 'status'), m: useAdhSiteMutations('eco_1') }),
+      { wrapper },
+    )
+    await waitFor(() => expect(result.current.files.isSuccess).toBe(true))
+    const listReads = () =>
+      fetchMock.mock.calls.filter(([input]) => new URL(String(input), 'http://x').pathname === FILES).length
+    const before = listReads()
+    const f = new File(['12345'], 'logo.png', { type: 'image/png' })
+    const onProgress = vi.fn()
+
+    let stored: unknown
+    await act(async () => {
+      stored = await result.current.m.uploadFile.mutateAsync({ slug: 'status', file: f, onProgress })
+    })
+
+    expect(stored).toMatchObject({ id: 'file_new' })
+    expect(FakeXhr.sent).toHaveLength(1)
+    expect(FakeXhr.sent[0]!.method).toBe('PUT')
+    expect(FakeXhr.sent[0]!.url).toBe('/api/ecosystem/sites/eco_1/status/uploads?path=%2Ffiles%2Flogo.png')
+    expect(FakeXhr.sent[0]!.body).toBe(f)
+    expect(onProgress).toHaveBeenCalledWith(5, 5)
+    // No start, complete or clean-up call went through fetch: only the list re-read.
+    expect(
+      fetchMock.mock.calls.filter(([, init]) => ((init as RequestInit | undefined)?.method ?? 'GET') !== 'GET'),
+    ).toEqual([])
+    await waitFor(() => expect(listReads()).toBe(before + 1))
+    expect(qc.getQueryCache().find({ queryKey: filesKey, exact: true })).toBeDefined()
+  })
+})
