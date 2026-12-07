@@ -41,8 +41,12 @@ public final class AgentChatSession: ChatSession {
 
     // MARK: - ChatSession
 
+    /// A later call replaces the earlier subscriber. Once the history is in,
+    /// it reads the history again, as `reload()` does, so the new subscriber
+    /// starts from the whole transcript rather than from the next envelope.
     public func events() -> AsyncStream<ChatEvent> {
         let (stream, continuation) = AsyncStream<ChatEvent>.makeStream()
+        var replay: AsyncStream<Input>.Continuation?
         let start = core.withLock { core -> Bool in
             guard !core.closed else {
                 continuation.finish()
@@ -56,11 +60,20 @@ public final class AgentChatSession: ChatSession {
             continuation.onTermination = { [weak self] _ in
                 Task { self?.subscriberEnded(generation) }
             }
-            guard !core.started else { return false }
+            guard !core.started else {
+                // Before the first load the new subscriber gets that load.
+                if core.loaded { replay = core.beginReload() }
+                return false
+            }
             core.started = true
             return true
         }
         if start { startPump() }
+        if let replay {
+            Task { [client, sessionId] in
+                replay.yield(.history(await Self.loadHistory(client: client, sessionId: sessionId), reload: true))
+            }
+        }
         return stream
     }
 
