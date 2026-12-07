@@ -36,7 +36,43 @@ public enum ChatTranscriptReducer {
 
         case .turnFailed(let error):
             messages.append(ChatMessage(role: .error, text: error.message))
+
+        case .thinkingDelta(let id, let text):
+            appendThinking(text, to: id, in: &messages)
+
+        case .thinkingFinished(let id, let duration):
+            mutate(id, in: &messages) {
+                $0.isStreaming = false
+                $0.detail = .thinking(durationSeconds: duration)
+            }
+
+        case .rowUpserted(let row):
+            if let index = messages.firstIndex(where: { $0.id == row.id }) {
+                messages[index] = row
+            } else {
+                messages.append(row)
+            }
+
+        case .usage, .sessionStatus:
+            // Published beside the transcript by the view model; the message
+            // list never changes for them.
+            break
         }
+    }
+
+    /// Grows the thinking row with this id, creating it on the first chunk.
+    private static func appendThinking(
+        _ text: String,
+        to id: ChatMessage.ID,
+        in messages: inout [ChatMessage]
+    ) {
+        if let index = messages.firstIndex(where: { $0.id == id }) {
+            messages[index].text += text
+            return
+        }
+        messages.append(ChatMessage(
+            id: id, role: .thinking, text: text, isStreaming: true,
+            isWorkOutput: true, detail: .thinking(durationSeconds: nil)))
     }
 
     private static func mutate(

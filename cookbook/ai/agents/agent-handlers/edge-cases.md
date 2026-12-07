@@ -22,3 +22,6 @@
 - **External call with an agent-like caller**: a `caller` naming an agent never selects that agent's permission set; `POST tools/<name>` always uses `external` (`tools-call-caller`).
 - **Approval wait versus client wait**: the gate times out an approval at 120 s and answers 408; a remote client waits up to 180 s so it receives that reply (`tools-call-wait-covers-approval`).
 - **Undo-only tool**: `restore_notices` is never listed, and `POST tools/restore_notices` and `PUT permissions/<set>/restore_notices` answer 404 (`tools-list-hides-undo-only`).
+- **Stream client that never reads**: the connection is closed after the daemon's write buffer limit, as for `events/stream`; the client reconnects and reloads. Level: SHOULD.
+- **Default of an agent whose stored definition was deleted**: the default route still answers, so a client can restore it with `PUT`. Level: MUST.
+- **`agents/default/default`**: the agent id `default` is matched by `agents/<id>`, and its default is asked for with the second path; the one ambiguous shape is `agents/default`, which is the agent. Level: MUST.

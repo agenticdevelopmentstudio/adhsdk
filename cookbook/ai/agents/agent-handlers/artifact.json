@@ -4,7 +4,7 @@
     "id": "f9f7ae23-0da9-41fb-a065-968a028d059e",
     "title": "Agent Handlers",
     "type": "ingredient",
-    "version": "1.3.0",
+    "version": "1.4.0",
     "status": "review",
     "language": "en",
     "created": "2026-11-25",
@@ -33,7 +33,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "4ee554f6f18ab7e6",
+  "synced": "95960a1295bc5acf",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

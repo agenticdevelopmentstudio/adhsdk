@@ -34,6 +34,10 @@ public struct ChatMessage: Identifiable, Equatable, Sendable {
     /// with reads the newest of them.
     public let isWorkOutput: Bool
 
+    /// What a thinking, activity, approval or retry row carries beyond its
+    /// text. Nil for an ordinary message.
+    public var detail: ChatRowDetail?
+
     /// Where a message is between "typed" and "seen coming back".
     public enum Delivery: Sendable, Equatable {
         /// It is part of the record. Everything read from a source is this.
@@ -114,6 +118,15 @@ public struct ChatMessage: Identifiable, Equatable, Sendable {
         /// A centered, muted status line (e.g. "Model changed to …"). Rendered
         /// inline but never sent back to the model as conversation history.
         case notice
+        /// The model's reasoning, shown collapsible and secondary. Never sent
+        /// back to the model as conversation history.
+        case thinking
+        /// One tool call an agent made; its ``ChatRowDetail/activity(_:)``
+        /// detail says which and how it went.
+        case activity
+        /// A tool call held for approval; its ``ChatRowDetail/approval(_:)``
+        /// detail carries the request.
+        case approval
     }
 
     public init(
@@ -124,7 +137,8 @@ public struct ChatMessage: Identifiable, Equatable, Sendable {
         timestamp: Date = Date(),
         attribution: Attribution? = nil,
         delivery: Delivery = .settled,
-        isWorkOutput: Bool = false
+        isWorkOutput: Bool = false,
+        detail: ChatRowDetail? = nil
     ) {
         self.id = id
         self.role = role
@@ -134,6 +148,7 @@ public struct ChatMessage: Identifiable, Equatable, Sendable {
         self.attribution = attribution
         self.delivery = delivery
         self.isWorkOutput = isWorkOutput
+        self.detail = detail
     }
 }
 
@@ -146,6 +161,9 @@ extension ChatMessage.Role {
         case .assistant: return "assistant"
         case .error: return "error"
         case .notice: return "notice"
+        case .thinking: return "thinking"
+        case .activity: return "activity"
+        case .approval: return "approval"
         }
     }
 }

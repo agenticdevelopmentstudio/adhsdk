@@ -276,6 +276,11 @@ public actor ChatSessionBackend: Backend {
 
         case .turnFailed(let error):
             failTurn(error)
+
+        case .thinkingDelta, .thinkingFinished, .rowUpserted, .usage, .sessionStatus:
+            // The bridged chat contract has no row for reasoning, tool
+            // activity, approvals or usage; nothing to relay.
+            break
         }
     }
 

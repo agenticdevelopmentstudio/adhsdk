@@ -4405,6 +4405,27 @@
       "path": "ui/controls/badge",
       "rdid": "adhsdk.ingredient.ui.controls.badge"
     },
+    "2d091eee-b20e-458f-b889-ed958406a9cc": {
+      "implementations": [
+        {
+          "conformance": {
+            "state": "planned"
+          },
+          "location": "packages/apple/AgenticDeveloperHubSDK/Agents/Client/AgentClient.swift",
+          "platform": "apple"
+        },
+        {
+          "conformance": {
+            "state": "planned"
+          },
+          "location": "packages/apple/AgenticDeveloperHubSDK/Agents/Client/AgentTransport.swift",
+          "platform": "apple"
+        }
+      ],
+      "kind": "ingredient",
+      "path": "ai/agents/agent-client",
+      "rdid": "adhsdk.ingredient.ai.agents.agent-client"
+    },
     "2d18fdbd-b2c5-46c0-8e6f-ceb7467fafa6": {
       "implementations": [
         {
@@ -12095,6 +12116,34 @@
       "path": "data/sync/sync-triggers",
       "rdid": "adhsdk.ingredient.data.sync.sync-triggers"
     },
+    "8306b958-44f1-45b9-858d-757bd1d4ed32": {
+      "implementations": [
+        {
+          "conformance": {
+            "state": "planned"
+          },
+          "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/AgentActivity/AgentActivityViewController.swift",
+          "platform": "macos"
+        },
+        {
+          "conformance": {
+            "state": "planned"
+          },
+          "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/AgentActivity/AgentActivityLabels.swift",
+          "platform": "macos"
+        },
+        {
+          "conformance": {
+            "state": "planned"
+          },
+          "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/AgentActivity/AgentActivityRowModel.swift",
+          "platform": "macos"
+        }
+      ],
+      "kind": "ingredient",
+      "path": "ai/agents/agent-activity-view",
+      "rdid": "adhsdk.ingredient.ai.agents.agent-activity-view"
+    },
     "839f5416-d1e3-43fb-91a0-4829abdff427": {
       "implementations": [
         {
@@ -16675,6 +16724,20 @@
       "path": "status/dashboard/logic/retired-storage",
       "rdid": "adhsdk.ingredient.status.dashboard.logic.retired-storage"
     },
+    "ae9812d2-a470-4d68-ae54-752277dbc05f": {
+      "implementations": [
+        {
+          "conformance": {
+            "state": "planned"
+          },
+          "location": "packages/apple/AgenticDeveloperHubSDK/Agents/Client/AgentChatSession.swift",
+          "platform": "apple"
+        }
+      ],
+      "kind": "ingredient",
+      "path": "ai/agents/agent-chat-session",
+      "rdid": "adhsdk.ingredient.ai.agents.agent-chat-session"
+    },
     "ae9a73de-80c8-4deb-82ab-89c7c5854c54": {
       "implementations": [
         {
@@ -18410,6 +18473,27 @@
       "kind": "ingredient",
       "path": "system/permissions/permission-row-view",
       "rdid": "adhsdk.ingredient.system.permissions.permission-row-view"
+    },
+    "c375f3e3-aa14-49d3-a325-8b00eab62713": {
+      "implementations": [
+        {
+          "conformance": {
+            "state": "planned"
+          },
+          "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/AgentSettings/AgentPermissionsTableView.swift",
+          "platform": "macos"
+        },
+        {
+          "conformance": {
+            "state": "planned"
+          },
+          "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/AgentSettings/AgentPermissionGroup.swift",
+          "platform": "macos"
+        }
+      ],
+      "kind": "ingredient",
+      "path": "ai/agents/agent-permissions-table",
+      "rdid": "adhsdk.ingredient.ai.agents.agent-permissions-table"
     },
     "c4375e0e-091f-4627-b3c9-e7d36221802f": {
       "implementations": [

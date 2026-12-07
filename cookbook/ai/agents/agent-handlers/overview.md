@@ -14,3 +14,4 @@ The source is Swift in `AgenticDeveloperHubSDK`: `Agents/Handlers/HandlerRequest
 
 Boundary: the handlers only route, map and serialise. They also expose the governance routes (permissions, approvals, activity and undo) and pass `POST tools/<name>` through the host's gate with the `external` set. They do not authenticate, decide who may approve, implement the gate, validate an agent beyond the id check, log, or touch files, the network or processes; each of those belongs to the mounting server, the host or the registry.
 
+Phase 4 adds two routes: `GET /agent/agents/<id>/default`, which returns the agent's shipped default definition so a settings window can reset to it, and `GET /agent/activity/stream`, an SSE feed of the activity log. [Agent Client](cookbook:2d091eee-b20e-458f-b889-ed958406a9cc) calls both, and `AgentDefinition` now carries `arrival_model`.

@@ -154,3 +154,15 @@
 - **no-transport-auth**: The handlers MUST NOT authenticate a request or decide who may approve or undo; that is the mounting server's concern, and the optional `by` and `caller` strings label the record only (the example host, roosterd, binds loopback only). Because of that, the `external` permission set restrains a cooperating caller only: a caller that reaches `tools` over the same transport as `approvals` and `activity` can approve its own `ask` request and undo any entry without the gate. `AgentHandlers` and `RemoteAgentTools` MUST say so in their documentation, and a mounting server that needs the gate to hold MUST keep the governance routes off the external caller's transport or check the caller itself.
 - **no-logging**: The handlers MUST NOT log; failures are returned in the reply only.
 
+### Phase 4 routes
+
+- **route-agent-default**: `GET agents/<id>/default` MUST answer 200 with the agent's default `AgentDefinition` (`AgentHost.defaultAgent(_:)`), and 404 with code `no_default` when the host has no default for that id (including an agent the user added).
+- **route-agent-default-unaffected**: The route MUST return the shipped default even when the stored definition was edited, and MUST NOT change the stored definition; resetting is a `PUT agents/<id>` of what this returned.
+- **route-agent-default-order**: `agents/<id>/default` MUST be matched before `agents/<id>`, and an agent whose id is `default` is reached only through `agents/default`.
+- **route-activity-stream**: `GET activity/stream` MUST answer 200 as an SSE stream of the activity log's feed (`AgentHost.activityFeed()`): the event name is `recorded` or `undone`, the data is the entry's JSON (the same as `GET activity/<id>`), and an `undone` entry carries `undone_at` and `undone_by`.
+- **route-activity-stream-live**: The stream MUST carry only what happens after the connection opened, MUST NOT replay history and MUST end when the client disconnects.
+- **route-activity-stream-heartbeat**: The stream MUST send a comment line (`: keep-alive`) at least every 30 seconds so an idle connection is not dropped.
+- **route-activity-stream-order**: `activity/stream` MUST be matched before `activity/<id>`, so `stream` is never read as an entry id.
+- **route-activity-stream-xpc**: Over XPC `activity/stream` MUST answer 400 with code `use_activity_channel`; the live feed over XPC is the daemon's `agent.activity` channel (`RoosterIdentity.activityChannel`), carrying each item as `{kind, entry}`.
+- **route-agent-wire-arrival-model**: `GET` and `PUT agents/<id>` MUST read and write `arrival_model` with the same encoding as `model`; a `PUT` without it clears the field.
+- **route-no-host-activity-stream**: With no agent host every `/agent` route, including these two, MUST answer 404.

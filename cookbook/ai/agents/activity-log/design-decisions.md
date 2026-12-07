@@ -27,3 +27,18 @@
 **Rationale**: the repository writes the recipe before the code, so the design section 1.3 is the source of truth until the code lands, after which the recipe and the code must be checked against each other.
 **Approved**: pending
 
+**Decision**: A denied or expired ask is recorded, with no inverse; a `never` refusal is not.
+**Rationale**: A denial is something the user decided, and the activity view and the chat card need it to say what happened; a `never` refusal is a standing rule firing, with nothing decided, and recording each would bury the log.
+**Approved**: pending
+
+**Decision**: The approval is stored on the entry rather than as a separate table.
+**Rationale**: The reader of the log wants the change and how it was authorised in one row, and an approval that has no change (a denial) still has an entry, so one record carries both.
+**Approved**: pending
+
+**Decision**: `trigger` is a plain optional string, with `notice` the only value so far.
+**Rationale**: Hosts and the app turn it into display text (`on arrival`); a string lets another trigger be added without changing the entry's shape.
+**Approved**: pending
+
+**Decision**: The feed is live-only and a consumer loads history with `entries`.
+**Rationale**: One path for history and one for change keeps `feed()` free of a query and a cursor; subscribe, then load, then apply what arrived, is enough for an exact view.
+**Approved**: pending

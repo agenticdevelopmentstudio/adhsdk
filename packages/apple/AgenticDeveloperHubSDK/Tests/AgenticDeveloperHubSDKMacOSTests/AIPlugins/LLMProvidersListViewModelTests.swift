@@ -2,6 +2,7 @@ import Foundation
 import Testing
 @testable import AIPluginKit
 @testable import AgenticDeveloperHubSDKCore
+@testable import AgenticDeveloperHubSDKAgents
 @testable import AgenticDeveloperHubSDKMacOS
 
 @Suite("LLMProvidersListViewModel", .exclusiveAccess(to: .userSettings))

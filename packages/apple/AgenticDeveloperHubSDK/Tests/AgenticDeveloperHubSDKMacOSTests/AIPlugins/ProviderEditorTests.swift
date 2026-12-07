@@ -3,6 +3,7 @@ import Foundation
 import Testing
 @testable import AIPluginKit
 @testable import AgenticDeveloperHubSDKCore
+@testable import AgenticDeveloperHubSDKAgents
 @testable import AgenticDeveloperHubSDKMacOS
 
 /// The AI Providers panel's names for a configuration and its editor's rows

@@ -1,0 +1,10 @@
+- **Envelope during the history read**: held and applied after the transcript, never lost and never applied first (`fold-from-live`). Level: MUST.
+- **Tool row with no activity envelope** (a read tool, a refused call, a failed call): ends `.done` or `.failed` with no entry id and no Undo (`fold-read-tool`). Level: MUST.
+- **Approval resolved before the card was seen** (an `approval_resolved` for an unknown request): creates the card in its resolved state. Level: MUST.
+- **Turn started by another client** (the CLI continues the same session): the live events arrive with no local send, the state moves to responding on the first one, and a failed turn has no retry text. Level: MUST.
+- **Very long thinking**: the row holds the whole text, but a `thinking_delta` merged by the host (`first_seq`) is one delta here. Level: MUST.
+- **Duplicate `activity` for one call** (a replay after a reconnect): upserts the same row again, idempotently. Level: MUST.
+- **Undo of an entry whose row is not in this transcript**: the `undone` feed item changes nothing (`feed-undone`). Level: MUST.
+- **Missing `call_id` from an older daemon**: the row cannot be matched, so the tool row stays running until `tool_finished` and a second row appears for the entry; this is tolerated rather than guessed. Level: MUST NOT match by tool name.
+- **Session deleted while open**: the next call answers 404; `send` reports it as an error row. Level: MUST.
+- **Close during a turn**: `close()` stops the folding; the daemon's turn is not interrupted. Level: MUST.

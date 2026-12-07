@@ -17,6 +17,11 @@ public final class AIChatViewModel: ObservableObject {
 
     @Published public private(set) var messages: [ChatMessage] = []
     @Published public private(set) var state: ChatSessionState = .connecting
+    /// The session's token usage so far, from its latest `.usage` event.
+    @Published public private(set) var usage = ChatUsage()
+    /// The status line's inputs, from the session's latest `.sessionStatus`
+    /// event; nil until a session reports one.
+    @Published public private(set) var sessionStatus: ChatSessionStatus?
 
     /// True while a turn is in flight — kept for the existing view bindings that
     /// referenced `isTyping`.
@@ -79,6 +84,17 @@ public final class AIChatViewModel: ObservableObject {
     // MARK: - Reducer pump
 
     private func apply(_ event: ChatEvent) {
+        switch event {
+        case .usage(let newUsage):
+            usage = newUsage
+            return
+        case .sessionStatus(let status):
+            sessionStatus = status
+            usage = status.usage
+            return
+        default:
+            break
+        }
         ChatTranscriptReducer.apply(event, to: &messages, state: &state)
     }
 }

@@ -71,4 +71,13 @@ Vectors are derived from `AgentHandlersTests.swift` (suites `HandlerRequest`, `A
 | agent-handlers-066 | xpc-carrier-unchanged | `GET /agent/approvals` as a `HandlerWireRequest` over `handleRequest` (from source; no test) | the same reply as over HTTP; `roosterXPCProtocolVersion` unchanged |
 
 SHOULD requirements: the component states none, so no SHOULD vectors are owed.
-
+| agent-handlers-067 | route-agent-default, route-agent-default-unaffected | `PUT` an edited `notifications`, then `GET agents/notifications/default` | 200 with the shipped definition, including `arrival_model` `{"role":"fast"}`; the stored definition is unchanged |
+| agent-handlers-068 | route-agent-default | `GET agents/<a user-made id>/default` | 404 with code `no_default` |
+| agent-handlers-069 | route-agent-default-order | `GET agents/notifications/default` and `GET agents/notifications` | The first the default, the second the stored definition |
+| agent-handlers-070 | route-activity-stream, route-activity-stream-live | Open the stream, then run a mutating tool | One `recorded` event whose data is the entry JSON; nothing for entries recorded before |
+| agent-handlers-071 | route-activity-stream | Undo an entry with the stream open | A `recorded` event for the undo entry, then an `undone` event for the original with `undone_at` and `undone_by` |
+| agent-handlers-072 | route-activity-stream-heartbeat | An idle open stream for 31 seconds | At least one `: keep-alive` comment line |
+| agent-handlers-073 | route-activity-stream-order | `GET activity/stream` | 200 stream, not 404 for an entry named `stream` |
+| agent-handlers-074 | route-activity-stream-xpc | `handleRequest` over XPC for `GET activity/stream` | 400 `use_activity_channel` |
+| agent-handlers-075 | route-agent-wire-arrival-model | `PUT` a definition with `arrival_model`; `PUT` again without it | The first stores it and `GET` returns it; the second clears it |
+| agent-handlers-076 | route-no-host-activity-stream | A daemon with no host | 404 for both new routes |

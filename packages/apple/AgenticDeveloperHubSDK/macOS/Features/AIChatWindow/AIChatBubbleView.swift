@@ -359,7 +359,9 @@ public final class AIChatBubbleView: NSView {
         case .error:
             return (palette.nsColor(.danger).withAlphaComponent(0.08),
                     palette.nsColor(.danger), palette.nsColor(.danger))
-        case .notice:
+        case .notice, .thinking, .activity, .approval:
+            // Thinking, activity and approval rows read as muted status lines
+            // here; the chat view gives them dedicated rows.
             return (palette.nsColor(.secondaryText).withAlphaComponent(0.10),
                     palette.nsColor(.secondaryText), nil)
         }

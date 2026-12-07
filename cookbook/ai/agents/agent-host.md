@@ -2,7 +2,7 @@
 id: d711486e-1195-417b-9baf-7315354dae8d
 title: "Agent Host"
 type: ingredient
-version: 1.6.0
+version: 1.7.0
 status: review
 language: en
 created: 2026-11-25
@@ -39,6 +39,7 @@ approved-date: ""
 
 The host is an `actor`. It covers six concerns that this ingredient specifies together because they share one in-memory state: agent and session management, the turn loop, the event streams (a per-turn stream and a per-session live tail), direct tool runs, the permission gate that every tool call passes through, and the approvals that an `ask` permission opens. The approval broker (`ApprovalBroker`, in its own file) is part of this ingredient, not a separate one. The host also owns an activity log and exposes `trigger(agentId:input:mode:)` and `arrivalAgents()`; their details are in the separate [Activity Log](cookbook:32d23acb-d6c7-4fd6-80bd-e826c6c31f19) and [Agent Triggers](cookbook:52eb068b-e4d0-428d-89c9-57bc5bb7f3af) ingredients and are not repeated here. It reads three companion types: `AgentDefinition`, `AgentEvent`/`AgentEnvelope` and the private `AgentStore`. Their contracts are specified in full here, in Data shapes and Persistence, because the host is their only producer and consumer in the SDK; a design decision records why they are not split into their own ingredients. The `AgentTool` protocol and the HTTP handlers have their own ingredients, [Agent Tool](cookbook:86788f50-7b85-4659-b7df-8c560e082f76) and [Agent Handlers](cookbook:f9f7ae23-0da9-41fb-a065-968a028d059e), and are referenced, not specified, here.
 
+Phase 4 adds an optional second model for arrival turns (`arrivalModel`), an inheritance rule for the thinking budget (a missing value follows the model entry, 0 turns thinking off), a lookup of an agent's shipped default (`defaultAgent(_:)`) so a settings window can reset to it, and `activityFeed()`, the host's window onto the activity log's live feed. Their consumers are [Agent Client](cookbook:2d091eee-b20e-458f-b889-ed958406a9cc) and [Agent Chat Session](cookbook:ae9812d2-a470-4d68-ae54-752277dbc05f).
 ## Behavioral Requirements
 
 ### Identity and isolation
@@ -118,10 +119,10 @@ The host is an `actor`. It covers six concerns that this ingredient specifies to
 - **model-config-no-fallback**: A `config` selector that does not resolve (absent or disabled entry) MUST NOT fall back to another entry.
 - **model-none-available**: When no model resolves, the turn MUST end with `turn_failed("No model is available: add and enable one in the model registry")` without starting a model round.
 - **plugin-load-per-turn**: A turn MUST load the entry's plugin once through `runtime.load(pluginIdentifier, searchPaths)`, and MUST end with `turn_failed` carrying the error's description when loading throws.
-- **context-contents**: Each round MUST build an `AIChatContext` from the session's stored messages (those whose role this build knows, oldest first), the resolved model name, the system prompt, the max tokens, the tool specs, the agent's `thinkingBudgetTokens` and the resolved plugin config.
+- **context-contents**: Each round MUST build an `AIChatContext` from the session's stored messages (those whose role this build knows, oldest first), the resolved model name, the system prompt, the max tokens, the tool specs, the thinking budget resolved by `thinking-inheritance` and the resolved plugin config.
 - **context-tools**: The tool specs MUST list every host tool in order as its `name`, `description` and `inputSchemaJSON` encoded as UTF-8 data.
 - **system-prompt-omitted-when-empty**: The context's system prompt MUST be nil when the agent's `prompt` is empty, otherwise the prompt itself.
-- **max-tokens-formula**: `AgentHost.maxTokens(thinking:)` MUST return 4096 plus the thinking budget, with a nil budget counting as 0, and the context's `maxTokens` MUST be that value for the agent's `thinkingBudgetTokens`.
+- **max-tokens-formula**: `AgentHost.maxTokens(thinking:)` MUST return 4096 plus the thinking budget, with a nil budget counting as 0, and the context's `maxTokens` MUST be that value for the thinking budget resolved by `thinking-inheritance` (so a budget of 0 or nil adds nothing).
 - **plugin-choice**: With no tools the loaded plugin MUST be used as is. With tools, the loaded plugin MUST be used as is only when its descriptor declares native tool support for the model and template and its built request is HTTP; otherwise it MUST be wrapped in `PromptedToolCallingPlugin`, so a subprocess provider never receives native tool definitions.
 - **plugin-choice-once**: A turn MUST choose its plugin on the first round and reuse that choice for every later round.
 - **round-stream-handling**: For each event of the round's stream the turn MUST emit `text_delta` and `thinking_delta` as they arrive, collect `toolUse` events in order, keep only the latest `usage`, and keep the `end` stop reason.
@@ -140,7 +141,7 @@ The host is an `actor`. It covers six concerns that this ingredient specifies to
 - **tool-context**: A tool run by a turn MUST receive a `ToolCallContext` with caller `"agent"`, the agent's id and the session id.
 - **tool-success**: When a tool returns an outcome, the turn MUST emit `tool_finished` with the outcome's summary and no error, and append a `tool_result` message with the outcome's `resultJSON` and `toolIsError` false.
 - **tool-activity**: After a successful run of a tool whose `isMutating` is true and whose outcome reports `changed`, the turn MUST emit an `activity` event after its `tool_finished`; a non-mutating tool, and a run that changed nothing, MUST NOT produce one.
-- **turn-records-activity**: After such a run the turn MUST also record the entry in the host's activity log with actor `agent`; a read tool, a refused, denied, timed-out or failed call, and a run that changed nothing MUST NOT be recorded (the log's own rules are in the activity-log ingredient).
+- **turn-records-activity**: After such a run the turn MUST also record the entry in the host's activity log with actor `agent`; a read tool, a call refused by `never`, a failed call, and a run that changed nothing MUST NOT be recorded, while a call that was asked about and then denied or timed out MUST be recorded with no inverse (the log's own rules are in the activity-log ingredient).
 - **tool-failure-to-model**: When the gate refuses the call (`refused`, `denied` or `approvalTimedOut`), or a tool throws any error other than cancellation while its task is not cancelled (an error a tool throws because it was cancelled, such as `URLError.cancelled`, MUST be treated as cancellation and store and emit nothing), or the named tool does not exist (`AgentToolError.unknownTool`), the turn MUST emit `tool_finished` with summary `<name> failed` and the error's localized description, append a `tool_result` with `{"error":"<description>"}` (sorted keys) and `toolIsError` true, and continue the turn.
 - **tool-cancel-ends-turn**: When cancellation reaches a tool call, the turn MUST rethrow it so the turn ends as interrupted; the stored `tool_use` is then left with no matching `tool_result`.
 - **context-answers-unanswered-calls**: When building a round's context, every `tool_use` message with no `tool_result` of the same call id anywhere in the history MUST be followed, in the context only, by a `tool_result` for that id with content `{"error":"The tool call was interrupted before it finished."}` and `toolIsError` true, because providers reject a tool call left unanswered; the stored history MUST NOT be changed.
@@ -218,9 +219,9 @@ The host is an `actor`. It covers six concerns that this ingredient specifies to
 
 ### Data shapes
 
-- **definition-decoding**: `AgentDefinition` MUST decode from `id`, `name`, `prompt` and `model` alone, defaulting `toolPermissions` to empty, `arrival` to `off`, `deadlineSeconds` to 2, `thinkingBudgetTokens` to nil and `enabled` to true, and MUST fail to decode when one of the four required fields is missing.
+- **definition-decoding**: `AgentDefinition` MUST decode from `id`, `name`, `prompt` and `model` alone, defaulting `toolPermissions` to empty, `arrival` to `off`, `deadlineSeconds` to 2, `thinkingBudgetTokens` to nil, `arrivalModel` to nil and `enabled` to true, and MUST fail to decode when one of the four required fields is missing.
 - **event-cases**: `AgentEvent` MUST have the cases `textDelta`, `thinkingDelta`, `toolStarted`, `toolFinished`, `activity`, `usage`, `approvalRequested`, `approvalResolved`, `turnFinished` and `turnFailed`; `isTerminal` MUST be true only for `turnFinished` and `turnFailed`.
-- **event-wire-format**: An event MUST encode as flat JSON with snake_case keys and its case in `type` (`text_delta`, `thinking_delta`, `tool_started`, `tool_finished`, `activity`, `usage`, `approval_requested`, `approval_resolved`, `turn_finished`, `turn_failed`): `text` for both delta cases, `call_id`/`tool`/`arguments` for `tool_started`, `call_id`/`tool`/`summary`/`error` for `tool_finished`, `id`/`at`/`agent_id`/`session_id`/`tool`/`arguments`/`reason`/`summary` for `activity`, the four `*_tokens` counts for `usage`, the request's fields in snake_case for both approval types, `stop_reason` for `turn_finished` and `message` for `turn_failed`; nil optional values MUST be omitted.
+- **event-wire-format**: An event MUST encode as flat JSON with snake_case keys and its case in `type` (`text_delta`, `thinking_delta`, `tool_started`, `tool_finished`, `activity`, `usage`, `approval_requested`, `approval_resolved`, `turn_finished`, `turn_failed`): `text` for both delta cases, `call_id`/`tool`/`arguments` for `tool_started`, `call_id`/`tool`/`summary`/`error` for `tool_finished`, `id`/`at`/`agent_id`/`session_id`/`tool`/`arguments`/`reason`/`summary` plus `call_id`, `actor` and `undoable` for `activity`, the four `*_tokens` counts for `usage`, the request's fields in snake_case for both approval types, `stop_reason` for `turn_finished` and `message` for `turn_failed`; nil optional values MUST be omitted.
 - **event-unknown-type**: Decoding an event whose `type` is not one of the ten MUST throw a `DecodingError`; a missing `usage` count decodes as 0.
 - **envelope-wire-format**: An `AgentEnvelope` MUST encode as `session_id`, `seq` and `event`, plus `first_seq` only when it is set (a merged envelope); an envelope without it MUST NOT carry the key.
 - **message-storage**: A stored `AgentMessage` MUST carry its position `seq` from 0, the role's raw value, content, optional tool id, name, arguments (as a UTF-8 string, empty when not UTF-8) and error flag, and creation time; `chatMessage` MUST be nil for a role this build does not know, so history building skips it.
@@ -235,6 +236,23 @@ The host is an `actor`. It covers six concerns that this ingredient specifies to
 - **persistence-durability**: Definitions, sessions and messages MUST survive a host restart because they live in the handed database; permission sets and activity entries MUST survive it too; the running-turn map, the per-turn streams, the tails, the `seq` counters and the approvals MUST NOT survive it.
 - **envelope-merge**: `AgentEnvelope.merging(_:_:)` MUST return one envelope when both are `text_delta`, or both `thinking_delta`, of the same session: the texts joined in order, with the later envelope's `seq` and, as `firstSeq`, the earlier envelope's `firstSeq` or else its `seq`, so a merged envelope stands for the range `firstSeq...seq` and a client that checks `firstSeq ?? seq` against its last `seq` sees no false gap. It MUST return nil for any other pair, including a text and a thinking delta, a delta and any other event, and two envelopes of different sessions.
 
+### Phase 4: arrival model, thinking, default agent, activity feed
+
+- **arrival-model-field**: `AgentDefinition` MUST carry `arrivalModel: ModelSelector?`, encoded as `arrival_model` when set and omitted when nil, with the same selector encoding as `model`.
+- **arrival-model-decode**: A definition stored without `arrivalModel` MUST decode with it nil, so every stored definition from before phase 4 keeps working.
+- **arrival-model-use**: A turn started by `trigger` MUST resolve `arrivalModel` when it is set and `model` otherwise; every other turn (a chat, an external send) MUST resolve `model`.
+- **arrival-model-resolved-per-turn**: The selector MUST be resolved when the turn starts, so an edit to the model registry or to the definition applies to the next arrival.
+- **arrival-model-unresolvable**: When the arrival selector cannot be resolved, the turn MUST fail with `turn_failed` and the notice MUST fan out unchanged, as for any failed arrival turn; the host MUST NOT fall back to `model`, because the user chose a different model on purpose.
+- **thinking-inheritance**: A turn MUST resolve its thinking budget as follows: when the definition's `thinkingBudgetTokens` is nil, the budget is the resolved model entry's `thinkingBudgetTokens` (nil when the entry has none); when it is 0, thinking is off and the context's budget is nil; when it is N above 0, the budget is N.
+- **thinking-inheritance-negative**: A negative `thinkingBudgetTokens` MUST be treated as 0.
+- **thinking-inheritance-arrival**: The rule MUST apply to the entry the turn resolved, so an arrival turn on `arrivalModel` inherits from that entry.
+- **default-agent-lookup**: `defaultAgent(_ id: String) -> AgentDefinition?` MUST return the definition among the `defaults` the host was built with that has that id, exactly as given, and nil when there is none, whether or not the user has edited the stored one.
+- **default-agent-no-side-effect**: `defaultAgent(_:)` MUST NOT read or write the database.
+- **default-agent-arrival-model**: The default `notifications` agent MUST carry `arrivalModel` `.role("fast")`.
+- **default-insert-only-absent**: A default MUST be inserted only when its id is absent, so an installation that already has `notifications` keeps its definition without `arrivalModel` until the user sets one, and a default added by a later version arrives with its own `arrivalModel`.
+- **activity-feed**: `activityFeed() -> AsyncStream<ActivityFeedItem>` MUST return the activity log's `feed()`; it is `nonisolated` so a consumer subscribes without waiting for the actor.
+- **activity-event-call-id**: The `activity` event a turn emits MUST carry the `call_id` of the tool call that made the change, `actor` and `undoable` as the activity-log ingredient specifies.
+- **refused-ask-recorded**: A turn's call that was asked about and then denied or timed out MUST be recorded in the activity log before the turn emits its `tool_finished` for that call.
 ## Appearance
 
 Not applicable — this is a headless agent host, not a visual component.
@@ -317,6 +335,18 @@ Not applicable — this is a headless agent host, not a visual component.
 | agent-host-063 | undo-tools-hidden, tools-exposed (derived from the initializer; no test asserts it) | A host built with `undoTools` holding `revert`; a turn's context; `runTool("revert")` | `tools` and the context's tool specs omit `revert`; `runTool` throws `unknownTool("revert")` |
 | agent-host-064 | init-migrates-store (derived from the migrator; no test asserts it) | A database holding only the `agents-v1` tables and rows; create the host | `agent_permission_sets` and `agent_activity` exist; the earlier rows are intact |
 | agent-host-065 | turn-records-activity, run-tool-activity, host-activity-log (derived from the host; no test asserts it) | A mutating tool that changed something, run once in a turn and once through `runTool`; a read tool run in each | The log holds one entry with actor `agent` and one with actor `external`; the read runs add none |
+| agent-host-066 | arrival-model-field, arrival-model-decode | Encode a definition with `arrivalModel` `.role("fast")`; decode a stored definition with no `arrival_model` | The first has `arrival_model` in its JSON; the second decodes with nil |
+| agent-host-067 | arrival-model-use, arrival-model-resolved-per-turn | A definition with model `.role("smart")` and arrival model `.role("fast")`; run `trigger`, then a chat turn | The trigger turn's context names the `fast` entry; the chat turn's names the `smart` entry |
+| agent-host-068 | arrival-model-unresolvable | An arrival selector no entry satisfies | The turn fails with `turn_failed` and no fallback model is called |
+| agent-host-069 | thinking-inheritance | Definition thinking nil, model entry budget 2000 | The context's budget is 2000 and `maxTokens` is 6096 |
+| agent-host-070 | thinking-inheritance | Definition thinking 0, entry budget 2000 | The context's budget is nil and `maxTokens` is 4096 |
+| agent-host-071 | thinking-inheritance, thinking-inheritance-negative | Definition thinking 1500; then -5 | 1500 with `maxTokens` 5596; then nil with 4096 |
+| agent-host-072 | thinking-inheritance-arrival | Arrival model entry has budget 800 and the main model's has 3000; definition thinking nil | An arrival turn's budget is 800 |
+| agent-host-073 | default-agent-lookup, default-agent-no-side-effect | A host built with `notifications` among its defaults whose stored definition the user edited | `defaultAgent("notifications")` returns the built-in definition, not the edited one; `defaultAgent("nope")` is nil |
+| agent-host-074 | default-agent-arrival-model, default-insert-only-absent | An empty store, and a store that already has `notifications` with no `arrival_model` | The first has arrival model `.role("fast")`; the second keeps its stored definition with nil |
+| agent-host-075 | activity-feed | Open `activityFeed()`, run a mutating tool in a turn | One `recorded` item whose entry is the one the turn emitted in its `activity` event |
+| agent-host-076 | activity-event-call-id, event-wire-format | A turn's tool call `call-7` changes a notice | The `activity` event carries `call_id` `call-7`, `actor` `agent` and `undoable` true |
+| agent-host-077 | refused-ask-recorded, tool-failure-to-model | An `ask` call denied | The log holds a denied entry before the turn's `tool_finished`; the model receives the error result as before |
 ## Edge Cases
 
 - **Null and empty input**: `send` with empty or whitespace-only text MUST throw `emptyMessage` and store nothing (`send-rejects-empty`). A nil `title` MUST be stored as no title. An empty agent `prompt` MUST give a nil system prompt. A tool-argument string that is not a JSON object MUST give a nil `reason` and MUST NOT fail the run. A round with no text MUST store no assistant message.
@@ -340,6 +370,10 @@ Not applicable — this is a headless agent host, not a visual component.
 - **Permission changed mid-session**: A change made with `setPermission` while a session is running takes effect on the next call, including a later call in the same turn; a call already waiting on an approval keeps the decision it opened with (`permission-read-per-call`).
 - **The external set is not an agent**: `external` is never listed among the agents and can never own a session, so `createSession` for it throws `agentNotFound` (`external-not-an-agent`).
 - **Late or repeated approval answers**: Answering with the same decision twice is safe and changes nothing; the opposite decision conflicts and an answer after the deadline reports `expired` (`approval-resolve-idempotent`, `approval-resolve-conflict`, `approval-resolve-expired`).
+- **Arrival model removed from the registry**: the next arrival turn fails with `turn_failed` and the notice fans out unchanged; chat turns still work. Level: MUST.
+- **Arrival turn that interrupts**: the arrival model applies only to the turn `trigger` starts; a user message sent into the same session afterwards resolves `model`. Level: MUST.
+- **Model entry with no thinking budget and a definition budget of nil**: no thinking, `maxTokens` 4096. Level: MUST.
+- **`defaultAgent` for an agent added by the user**: nil, because the defaults hold only the built-ins. Level: MUST.
 ## Configuration
 
 | Option | Type | Default | Description |
@@ -470,6 +504,22 @@ Not applicable: the source contains no logging call; failures are reported throu
 **Decision**: Approvals live in memory only, and a restart ends every suspended call without running its tool.
 **Rationale**: An approval is a short-lived decision about a call that no longer exists after a restart, so persisting it would only let a stale answer run a call nobody is waiting on; the retained resolved requests exist only to answer a late or repeated reply precisely.
 **Approved**: pending
+
+**Decision**: Thinking follows the model entry unless the definition says otherwise, and 0 turns it off.
+**Rationale**: The model entry already knows whether its model can think and how much; a per-agent nil that inherits keeps one place to set it, and an explicit 0 gives the user a way to switch it off for an agent without editing the entry.
+**Approved**: pending
+
+**Decision**: An arrival turn may use a different model, and a bad arrival model fails the turn instead of falling back.
+**Rationale**: An arrival turn blocks fan-out against a deadline, so a fast small model suits it; falling back to the slower model would silently break the deadline the user chose the fast model to meet.
+**Approved**: pending
+
+**Decision**: The host answers `defaultAgent(_:)` from the defaults it was given, not from the database.
+**Rationale**: Reset to default must give the shipped definition even after edits, and the host already holds it; no new storage and no second source for what "default" means.
+**Approved**: pending
+
+**Decision**: The host exposes the log's feed as `activityFeed()` rather than handing out the log.
+**Rationale**: Callers need to watch, not to write; handing out the stream keeps `record` and `markUndone` reachable only from the host.
+**Approved**: pending
 ## Compliance
 
 | Check | Status | Category |
@@ -487,6 +537,7 @@ Separation-of-concerns passes: the host owns turn orchestration and event fan-ou
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.7.0 | 2026-12-06 | Claude Sonnet 5.5 | Phase 4: arrivalModel, thinking inheritance (nil, 0, N), defaultAgent(_:), activityFeed(), activity event call_id/actor/undoable, refused asks recorded (agent-host-066 to 077) |
 | 1.6.0 | 2026-12-06 | Mike Fullerton | Phase 2: per-tool permission gate (auto/ask/never, the external set), approvals broker and events, activity log and undo hooks, triggers hooks, agents-v2 migration |
 | 1.5.0 | 2026-12-06 | Mike Fullerton | A merged envelope carries first_seq, so seq stays gapless for gap-checking clients |
 | 1.4.0 | 2026-12-06 | Mike Fullerton | send refuses empty or whitespace-only text with emptyMessage |

@@ -2,7 +2,7 @@
 id: f9f7ae23-0da9-41fb-a065-968a028d059e
 title: "Agent Handlers"
 type: ingredient
-version: 1.3.0
+version: 1.4.0
 status: review
 language: en
 created: 2026-11-25
@@ -48,6 +48,7 @@ The source is Swift in `AgenticDeveloperHubSDK`: `Agents/Handlers/HandlerRequest
 
 Boundary: the handlers only route, map and serialise. They also expose the governance routes (permissions, approvals, activity and undo) and pass `POST tools/<name>` through the host's gate with the `external` set. They do not authenticate, decide who may approve, implement the gate, validate an agent beyond the id check, log, or touch files, the network or processes; each of those belongs to the mounting server, the host or the registry.
 
+Phase 4 adds two routes: `GET /agent/agents/<id>/default`, which returns the agent's shipped default definition so a settings window can reset to it, and `GET /agent/activity/stream`, an SSE feed of the activity log. [Agent Client](cookbook:2d091eee-b20e-458f-b889-ed958406a9cc) calls both, and `AgentDefinition` now carries `arrival_model`.
 ## Behavioral Requirements
 
 ### Request and response types
@@ -205,6 +206,18 @@ Boundary: the handlers only route, map and serialise. They also expose the gover
 - **no-transport-auth**: The handlers MUST NOT authenticate a request or decide who may approve or undo; that is the mounting server's concern, and the optional `by` and `caller` strings label the record only (the example host, roosterd, binds loopback only). Because of that, the `external` permission set restrains a cooperating caller only: a caller that reaches `tools` over the same transport as `approvals` and `activity` can approve its own `ask` request and undo any entry without the gate. `AgentHandlers` and `RemoteAgentTools` MUST say so in their documentation, and a mounting server that needs the gate to hold MUST keep the governance routes off the external caller's transport or check the caller itself.
 - **no-logging**: The handlers MUST NOT log; failures are returned in the reply only.
 
+### Phase 4 routes
+
+- **route-agent-default**: `GET agents/<id>/default` MUST answer 200 with the agent's default `AgentDefinition` (`AgentHost.defaultAgent(_:)`), and 404 with code `no_default` when the host has no default for that id (including an agent the user added).
+- **route-agent-default-unaffected**: The route MUST return the shipped default even when the stored definition was edited, and MUST NOT change the stored definition; resetting is a `PUT agents/<id>` of what this returned.
+- **route-agent-default-order**: `agents/<id>/default` MUST be matched before `agents/<id>`, and an agent whose id is `default` is reached only through `agents/default`.
+- **route-activity-stream**: `GET activity/stream` MUST answer 200 as an SSE stream of the activity log's feed (`AgentHost.activityFeed()`): the event name is `recorded` or `undone`, the data is the entry's JSON (the same as `GET activity/<id>`), and an `undone` entry carries `undone_at` and `undone_by`.
+- **route-activity-stream-live**: The stream MUST carry only what happens after the connection opened, MUST NOT replay history and MUST end when the client disconnects.
+- **route-activity-stream-heartbeat**: The stream MUST send a comment line (`: keep-alive`) at least every 30 seconds so an idle connection is not dropped.
+- **route-activity-stream-order**: `activity/stream` MUST be matched before `activity/<id>`, so `stream` is never read as an entry id.
+- **route-activity-stream-xpc**: Over XPC `activity/stream` MUST answer 400 with code `use_activity_channel`; the live feed over XPC is the daemon's `agent.activity` channel (`RoosterIdentity.activityChannel`), carrying each item as `{kind, entry}`.
+- **route-agent-wire-arrival-model**: `GET` and `PUT agents/<id>` MUST read and write `arrival_model` with the same encoding as `model`; a `PUT` without it clears the field.
+- **route-no-host-activity-stream**: With no agent host every `/agent` route, including these two, MUST answer 404.
 ## Appearance
 
 Not applicable — this is a request-routing and serialisation component, not a visual component.
@@ -291,7 +304,16 @@ Vectors are derived from `AgentHandlersTests.swift` (suites `HandlerRequest`, `A
 | agent-handlers-066 | xpc-carrier-unchanged | `GET /agent/approvals` as a `HandlerWireRequest` over `handleRequest` (from source; no test) | the same reply as over HTTP; `roosterXPCProtocolVersion` unchanged |
 
 SHOULD requirements: the component states none, so no SHOULD vectors are owed.
-
+| agent-handlers-067 | route-agent-default, route-agent-default-unaffected | `PUT` an edited `notifications`, then `GET agents/notifications/default` | 200 with the shipped definition, including `arrival_model` `{"role":"fast"}`; the stored definition is unchanged |
+| agent-handlers-068 | route-agent-default | `GET agents/<a user-made id>/default` | 404 with code `no_default` |
+| agent-handlers-069 | route-agent-default-order | `GET agents/notifications/default` and `GET agents/notifications` | The first the default, the second the stored definition |
+| agent-handlers-070 | route-activity-stream, route-activity-stream-live | Open the stream, then run a mutating tool | One `recorded` event whose data is the entry JSON; nothing for entries recorded before |
+| agent-handlers-071 | route-activity-stream | Undo an entry with the stream open | A `recorded` event for the undo entry, then an `undone` event for the original with `undone_at` and `undone_by` |
+| agent-handlers-072 | route-activity-stream-heartbeat | An idle open stream for 31 seconds | At least one `: keep-alive` comment line |
+| agent-handlers-073 | route-activity-stream-order | `GET activity/stream` | 200 stream, not 404 for an entry named `stream` |
+| agent-handlers-074 | route-activity-stream-xpc | `handleRequest` over XPC for `GET activity/stream` | 400 `use_activity_channel` |
+| agent-handlers-075 | route-agent-wire-arrival-model | `PUT` a definition with `arrival_model`; `PUT` again without it | The first stores it and `GET` returns it; the second clears it |
+| agent-handlers-076 | route-no-host-activity-stream | A daemon with no host | 404 for both new routes |
 ## Edge Cases
 - **Empty path**: an empty `HandlerRequest.path` on `AgentHandlers` answers the no-route reply; on `ModelHandlers` it is the list and create route.
 - **Empty body**: see `empty-body-defaults`: for `PUT agents/<id>` and `POST tools/<name>` an empty body reads as the empty object; for `POST sessions` and `POST sessions/<id>/messages` it fails decoding with 400.
@@ -317,6 +339,9 @@ SHOULD requirements: the component states none, so no SHOULD vectors are owed.
 - **External call with an agent-like caller**: a `caller` naming an agent never selects that agent's permission set; `POST tools/<name>` always uses `external` (`tools-call-caller`).
 - **Approval wait versus client wait**: the gate times out an approval at 120 s and answers 408; a remote client waits up to 180 s so it receives that reply (`tools-call-wait-covers-approval`).
 - **Undo-only tool**: `restore_notices` is never listed, and `POST tools/restore_notices` and `PUT permissions/<set>/restore_notices` answer 404 (`tools-list-hides-undo-only`).
+- **Stream client that never reads**: the connection is closed after the daemon's write buffer limit, as for `events/stream`; the client reconnects and reloads. Level: SHOULD.
+- **Default of an agent whose stored definition was deleted**: the default route still answers, so a client can restore it with `PUT`. Level: MUST.
+- **`agents/default/default`**: the agent id `default` is matched by `agents/<id>`, and its default is asked for with the second path; the one ambiguous shape is `agents/default`, which is the agent. Level: MUST.
 ## Configuration
 
 | Option | Type | Default | Description |
@@ -445,6 +470,14 @@ Not applicable: the source contains no log call. Errors are returned in the repl
 **Decision**: `POST` to the model routes calls the registry's atomic `create` and maps its `duplicate` error to 409.
 **Rationale**: A separate read for an existing id followed by `upsert` (an insert-or-update) let two concurrent creates of one new id both answer 201, the later write winning silently. The registry's `create` checks and inserts in one transaction, so the handler does no read of its own and the conflict answer cannot race (`models-create-atomic`).
 **Approved**: pending
+
+**Decision**: Reset to default is a read of the default followed by an ordinary `PUT`.
+**Rationale**: The daemon needs no reset verb and no extra authority; the client shows the user exactly what it will write, and a failed write leaves the stored definition untouched.
+**Approved**: pending
+
+**Decision**: The activity stream is its own route and, over XPC, its own channel.
+**Rationale**: A feed has no request to answer; the same split already exists for agent turns (`events` over HTTP, `agent.event` over XPC), so clients that know one know the other.
+**Approved**: pending
 ## Compliance
 
 | Check | Status | Category |
@@ -462,6 +495,7 @@ The handlers keep routing, status mapping and serialisation apart from the host,
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.4.0 | 2026-12-06 | Claude Sonnet 5.5 | Phase 4: GET agents/<id>/default (404 no_default), GET activity/stream (SSE recorded/undone, 400 use_activity_channel over XPC), arrival_model on the wire (agent-handlers-067 to 076) |
 | 1.3.0 | 2026-12-06 | Mike Fullerton | Phase 2: permissions, approvals, activity and undo routes; POST tools gated with the external set (403/408); RemoteAgentTools waits 180 s |
 | 1.2.0 | 2026-12-06 | Mike Fullerton | emptyMessage maps to 400 bad_request |
 | 1.1.0 | 2026-11-25 | Mike Fullerton | POST models calls the registry's atomic create (duplicate maps to 409); the decoding-error description is the shared HandlerError.describe. |

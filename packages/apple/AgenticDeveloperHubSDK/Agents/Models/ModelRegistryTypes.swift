@@ -96,17 +96,68 @@ public struct ModelTestResult: Codable, Sendable, Equatable {
     public var latencyMs: Int
     /// The model's reply on success, else what went wrong.
     public var message: String
+    /// Whether the plugin reports the tested model can call tools; nil when
+    /// it does not know the model (left out of the JSON).
+    public var tools: Bool?
+    /// Whether the plugin reports the tested model can reason (extended
+    /// thinking); nil when it does not know the model (left out of the JSON).
+    public var thinking: Bool?
 
-    public init(isOK: Bool, latencyMs: Int, message: String) {
+    public init(isOK: Bool, latencyMs: Int, message: String, tools: Bool? = nil, thinking: Bool? = nil) {
         self.isOK = isOK
         self.latencyMs = latencyMs
         self.message = message
+        self.tools = tools
+        self.thinking = thinking
     }
 
     private enum CodingKeys: String, CodingKey {
         case isOK = "ok"
-        case latencyMs, message
+        case latencyMs, message, tools, thinking
     }
+}
+
+/// An entry's last `ModelRegistry.test` result, as stored in `model_status`.
+public struct ModelStatus: Codable, Sendable, Equatable {
+    /// Whether the model answered (`ok` on the wire).
+    public var isOK: Bool
+    public var latencyMs: Int
+    public var message: String
+    /// nil: unknown.
+    public var tools: Bool?
+    /// nil: unknown.
+    public var thinking: Bool?
+    public var testedAt: Date
+
+    public init(
+        isOK: Bool, latencyMs: Int, message: String, tools: Bool? = nil, thinking: Bool? = nil, testedAt: Date
+    ) {
+        self.isOK = isOK
+        self.latencyMs = latencyMs
+        self.message = message
+        self.tools = tools
+        self.thinking = thinking
+        self.testedAt = testedAt
+    }
+
+    public init(_ result: ModelTestResult, testedAt: Date) {
+        self.init(
+            isOK: result.isOK, latencyMs: result.latencyMs, message: result.message,
+            tools: result.tools, thinking: result.thinking, testedAt: testedAt)
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case isOK = "ok"
+        case latencyMs, message, tools, thinking, testedAt
+    }
+}
+
+/// The outcome of `ModelRegistry.reachability`: whether listing the entry's
+/// models succeeded. No tokens are spent finding out.
+public enum ModelReachability: Sendable, Equatable {
+    case reachable
+    /// Listing failed; the error's description.
+    case unreachable(String)
 }
 
 public enum ModelRegistryError: Error, LocalizedError, Equatable {
@@ -119,6 +170,8 @@ public enum ModelRegistryError: Error, LocalizedError, Equatable {
     /// The entry's plugin is installed but was refused (an AIPluginKit ABI
     /// mismatch); the message says why.
     case pluginIncompatible(plugin: String, message: String)
+    /// The entry's `thinkingBudgetTokens` is outside `ModelEntry.thinkingBudgetRange`.
+    case invalidThinkingBudget(Int)
 
     public var errorDescription: String? {
         switch self {
@@ -129,6 +182,9 @@ public enum ModelRegistryError: Error, LocalizedError, Equatable {
             return "AI plugin \(plugin) has no template '\(template)'"
         case .duplicate(let id): return "A model entry with id \(id.uuidString) exists"
         case .pluginIncompatible(_, let message): return message
+        case .invalidThinkingBudget:
+            let range = ModelEntry.thinkingBudgetRange
+            return "A thinking budget must be between \(range.lowerBound) and \(range.upperBound) tokens"
         }
     }
 }

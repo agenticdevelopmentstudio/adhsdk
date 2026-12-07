@@ -14,4 +14,9 @@
 - **Database unavailable**: `record`, `entries`, `entry`, `markUndone` and `prune` are database calls that can throw; the design does not state whether a failed `record` fails the tool call that triggered it, and the source has no code yet. Not specified.
 - **Offline or disconnected state**: not applicable, the log is local and never touches a network.
 - **Pruned entry**: an entry removed by `prune` is gone for undo, so undoing it throws `ActivityError.notFound`. Level: MUST.
-
+- **Approval answered after the call's session ended**: the entry is still recorded with the outcome and the session id of the call. Level: MUST.
+- **Approval answered by two clients**: the host's first answer wins (a second answer gets 409 `conflict`), and the entry carries the first answerer. Level: MUST.
+- **Entry from before phase 4**: no `approval` and no `trigger`; decoding MUST succeed with both nil, and the activity view shows no approval part. Level: MUST.
+- **Feed consumer slower than the log**: items buffer in memory; the consumer's reload (`entries`) is the recovery for a gap. Level: SHOULD.
+- **Feed after a restart**: a new host starts with no open feeds; consumers re-subscribe and reload. Level: MUST.
+- **Denied entry and retry**: a denied call that the agent retries and the user then approves produces two entries, one denied and one approved. Level: MUST.

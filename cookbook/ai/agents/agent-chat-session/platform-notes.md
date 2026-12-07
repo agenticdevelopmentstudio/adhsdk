@@ -1,0 +1,5 @@
+- **Swift**: a `final class` with its mutable state (open rows, thinking start, usage total, last user text) behind a lock or an actor-isolated helper, to stay `Sendable`; two `Task`s fold the envelope stream and the feed into one `AsyncStream<ChatEvent>`. The file is `Agents/Client/AgentChatSession.swift`, headless, for macOS and iOS.
+- **Compose**: a Kotlin port is a class producing a `Flow<ChatEvent>` with a `channelFlow` merging the history load, the envelope flow and the feed flow.
+- **React/Web**: a TypeScript port is an async generator or an event emitter over the same client; rows are keyed by the derived message ids so a reducer can upsert.
+- **AppKit / UIKit**: not applicable, no view code; the chat window's view controller consumes the stream.
+- **WinUI 3**: a C# class exposing `IAsyncEnumerable<ChatEvent>` built with `Channel<ChatEvent>`, with a `SemaphoreSlim` guarding the state.
