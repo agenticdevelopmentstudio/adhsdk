@@ -1,3 +1,4 @@
+@testable import AgenticDeveloperHubSDKClaudeAccounts
 @testable import AgenticDeveloperHubSDKClaudeAccountsCLI
 import AgenticDeveloperHubSDKCore
 import Foundation
@@ -230,6 +231,69 @@ final class ClaudeCommandTests: XCTestCase {
         XCTAssertTrue(script.contains("ANTHROPIC_AUTH_TOKEN"))
     }
 
+    // MARK: - Whose account a pinned terminal bills
+
+    /// `steno claude` with no name from the fingerprints file: the file was
+    /// read and holds no such token, so the token is unrecognized.
+    func testWhichWithAFingerprintsFileThatMissesSaysUnrecognized() async {
+        let result = await run(["which"], terminal: FakeTerminal(pinnedToken: "stranger"))
+        XCTAssertEqual(result.stdout, "👈 this terminal: a token no saved account recognizes\n")
+    }
+
+    func testWhichStandaloneNamesThePinnedAccountFromTheSavedTokens() async {
+        let transport = ClaudeInProcessTransport(
+            engine: FakeAccounts.engine(vault: FakeVault([FakeAccounts.login("me@work.example")])),
+            program: .claudeAccounts)
+        let result = await runStandalone(["which"], transport: transport, pinned: "access-me@work.example")
+        XCTAssertEqual(result.code, 0)
+        XCTAssertEqual(result.stdout, "👈 this terminal: me@work.example\n")
+    }
+
+    func testWhichStandaloneWithATokenNoSavedAccountHoldsSaysUnrecognized() async {
+        let transport = ClaudeInProcessTransport(
+            engine: FakeAccounts.engine(vault: FakeVault([FakeAccounts.login("me@work.example")])),
+            program: .claudeAccounts)
+        let result = await runStandalone(["which"], transport: transport, pinned: "access-someone-else")
+        XCTAssertEqual(result.stdout, "👈 this terminal: a token no saved account recognizes\n")
+    }
+
+    /// The saved accounts could not be read: nobody checked the token, so
+    /// `which` says its account is unknown rather than unrecognized.
+    func testWhichStandaloneWhenTheSavedAccountsCannotBeReadSaysUnknown() async {
+        let vault = FakeVault([FakeAccounts.login("me@work.example")])
+        vault.failure = CommandVaultError()
+        let transport = ClaudeInProcessTransport(engine: FakeAccounts.engine(vault: vault), program: .claudeAccounts)
+        let result = await runStandalone(["which"], transport: transport, pinned: "access-me@work.example")
+        XCTAssertEqual(result.code, 0)
+        XCTAssertEqual(result.stdout, "👈 this terminal: a token whose account is unknown\n")
+    }
+
+    /// No fingerprints file and a transport that cannot see the saved tokens.
+    func testWhichWithNoFileAndNoLookupSaysUnknown() async {
+        let result = await runStandalone(
+            ["which"], transport: FakeTransport(accounts: accounts), pinned: "access-me@work.example")
+        XCTAssertEqual(result.stdout, "👈 this terminal: a token whose account is unknown\n")
+    }
+
+    func testUsageStandaloneMarksThePinnedAccountFromTheSavedTokens() async {
+        let transport = ClaudeInProcessTransport(
+            engine: FakeAccounts.engine(vault: FakeVault([FakeAccounts.login("me@work.example")])),
+            program: .claudeAccounts)
+        let result = await runStandalone(["usage"], transport: transport, pinned: "access-me@work.example")
+        XCTAssertEqual(result.code, 0)
+        XCTAssertTrue(result.stdout.contains("👈 me@work.example"), result.stdout)
+    }
+
+    /// The headless CLI's program carries nothing of Stenographer's.
+    func testTheStandaloneProgramNamesNothingOfStenographers() {
+        let program = ClaudeCommandProgram.claudeAccounts
+        let fields = Mirror(reflecting: program).children.map { String(describing: $0.value) }
+        let text = fields.joined(separator: "\n") + ClaudeCommand.helpText(for: program)
+            + ClaudeShellInit.script(for: program)
+        XCTAssertFalse(text.contains("com.agenticdevelopmentstudio.stenographer"))
+        XCTAssertFalse(text.lowercased().contains("stenographer"), text)
+    }
+
     // MARK: - Harness
 
     private func run(
@@ -239,6 +303,22 @@ final class ClaudeCommandTests: XCTestCase {
         await Self.execute(
             args, transport: transport ?? FakeTransport(accounts: accounts), terminal: terminal, now: now,
             loopInterval: loopInterval)
+    }
+
+    /// `claude-accounts`: the standalone program, any transport, a terminal
+    /// pinned to `pinned` that has no fingerprints file to name it from.
+    private func runStandalone(
+        _ args: [String], transport: any ClaudeAccountsTransport, pinned: String
+    ) async -> (code: Int32, stdout: String, stderr: String) {
+        let out = ClaudeCaptured()
+        let err = ClaudeCaptured()
+        let fixed = now
+        let code = await ClaudeCommandRun.run(
+            arguments: args, program: .claudeAccounts, transport: transport,
+            terminal: FakeTerminal(pinnedToken: pinned),
+            stdout: ClaudeOutput { out.append($0) }, stderr: ClaudeOutput { err.append($0) },
+            now: { fixed }, loopInterval: .seconds(60))
+        return (code, out.text, err.text)
     }
 
     /// `run` without `self`, for a call made from a `Task`.
@@ -273,6 +353,10 @@ final class ClaudeCommandTests: XCTestCase {
         XCTAssertTrue(reason.contains("'dev'"))
         XCTAssertNotEqual(reason, Sessions.ClaudeAccountRelay.noCustodianReason)
     }
+}
+
+private struct CommandVaultError: LocalizedError {
+    var errorDescription: String? { "The keychain is locked." }
 }
 
 private final class ClaudeCaptured: @unchecked Sendable {

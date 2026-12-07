@@ -483,6 +483,46 @@ final class ClaudeInProcessTransportTests: XCTestCase {
         XCTAssertNil(accounts.tokens[3].secondsRemaining)
     }
 
+    // MARK: - owner(ofToken:)
+
+    /// The standalone CLI has no fingerprints file: the transport names the
+    /// pinned token's account from the saved tokens themselves.
+    func testOwnerNamesTheLoginWhoseAccessTokenItIs() async {
+        let sut = transport(vault: FakeVault([FakeAccounts.login("a@x.com"), FakeAccounts.login("b@x.com")]))
+        let owner = await sut.owner(ofToken: "access-b@x.com")
+        XCTAssertEqual(owner, .account("b@x.com"))
+    }
+
+    func testOwnerNamesTheSetupTokensAccount() async {
+        let sut = transport(vault: FakeVault([FakeAccounts.login("a@x.com"), FakeAccounts.setupToken("t@x.com")]))
+        let owner = await sut.owner(ofToken: "setup-t@x.com")
+        XCTAssertEqual(owner, .account("t@x.com"))
+    }
+
+    func testOwnerOfATokenNoSavedAccountHoldsIsUnrecognized() async {
+        let sut = transport(vault: FakeVault([FakeAccounts.login("a@x.com")]))
+        let stranger = await sut.owner(ofToken: "access-nobody")
+        let refreshToken = await sut.owner(ofToken: "refresh-a@x.com")
+        let empty = await sut.owner(ofToken: "")
+        XCTAssertEqual(stranger, .unrecognized)
+        XCTAssertEqual(refreshToken, .unrecognized, "only the token a terminal is handed names it")
+        XCTAssertEqual(empty, .unrecognized)
+    }
+
+    func testOwnerWhenTheVaultFailsIsUnknownNotUnrecognized() async {
+        let vault = FakeVault([FakeAccounts.login("a@x.com")])
+        vault.failure = TransportVaultError()
+        let owner = await transport(vault: vault).owner(ofToken: "access-a@x.com")
+        XCTAssertEqual(owner, .unknown)
+    }
+
+    func testOwnerReadsTheVaultUnderTheLock() async {
+        let lock = FakeLock()
+        let sut = transport(vault: FakeVault([FakeAccounts.login("a@x.com")]), lock: lock)
+        _ = await sut.owner(ofToken: "access-a@x.com")
+        XCTAssertEqual(lock.timesTaken, 1)
+    }
+
     // MARK: - failures
 
     func testKeychainFailureIsARefusalNotACrash() async throws {

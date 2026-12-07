@@ -40,7 +40,7 @@
 - **usage-loop**: `usage --loop` MUST clear the screen with `ESC[H ESC[2J` before each table (not before JSON output), sleep for `loopInterval` after each pass, and repeat until the task is cancelled.
 - **usage-loop-survives-failure**: In a loop a failed fetch MUST print its reason, wait `loopInterval` and ask again; without `--loop` a failed fetch MUST return 1.
 - **list**: `list` MUST send a `saved` request, print the saved table (or JSON with `--json`) and return 0; a failed fetch MUST return 1.
-- **which-pinned**: `which` with a pinned token MUST print `👈 this terminal: <name>` or, when no saved account recognizes the token, `👈 this terminal: a token no saved account recognizes`.
+- **which-pinned**: `which` with a pinned token MUST print `👈 this terminal: <name>`; when a lookup ran and no saved account holds the token, `👈 this terminal: a token no saved account recognizes`; and when no lookup could run, `👈 this terminal: a token whose account is unknown`.
 - **which-unpinned**: `which` with no pinned token MUST print `🔑 the machine-wide login: <email>`, or `Not logged in — no terminal token and no machine-wide login.` when the login is empty.
 
 ### Secret-bearing commands
@@ -84,12 +84,13 @@
 - **doctor-checks**: `doctor` MUST print one `✓` or `✗` line per check and return 0 only when every check passed, else 1.
 - **doctor-daemon-lines**: When `appName` is not nil, `doctor` MUST send `usage` and, on success, print `✓ daemon answers`; the trust line `the daemon trusts this steno (<trust>)` (`<trust>` is `callerTrust`, `unknown` when absent; a `✗` only when it is `rejected`); the app line, `the <appName> app is connected to switch, save and forget` (`✓`) when `custodianConnected` is true and `the <appName> app isn't connected — switch, save and forget will launch it` (`✗`) otherwise; and `<N> saved credential` (plural `s` unless N is 1) ` held by the daemon` (`✓` only when N is above 0). On failure it MUST print the failure's message as the only daemon line, marked `✗`. The reference trust line holds the word `steno`, which the library may not hold; the design names no field for it (see Edge Cases).
 - **doctor-in-process**: When `appName` is nil, `doctor` MUST print no daemon line and no app line.
-- **doctor-shell**: `doctor` MUST report whether shell-init is loaded (``shell-init is loaded — `use` and `clear` work here`` as a `✓` line, or `shell-init isn't loaded — open a new terminal, or run eval` followed by the program's shell-init command as a `✗` line), then print `  this terminal: <account|an unrecognized token|not pinned>` and `  machine-wide login: <email|none>`.
+- **doctor-shell**: `doctor` MUST report whether shell-init is loaded (``shell-init is loaded — `use` and `clear` work here`` as a `✓` line, or `shell-init isn't loaded — open a new terminal, or run eval` followed by the program's shell-init command as a `✗` line), then print `  this terminal: <account|an unrecognized token|a token whose account is unknown|not pinned>` and `  machine-wide login: <email|none>`.
 
 ### Terminal
 
 - **terminal-protocol**: `ClaudeTerminal` MUST expose `stdinIsTTY`, `stdoutIsTTY`, `hasControllingTerminal`, `pinnedToken`, `hasShellWrapper`, `machineLogin`, `accountName(forToken:)`, `readLine`, `confirm`, `readSecret`, `readStdin` and `execClaude`.
 - **terminal-account-name**: `ProcessTerminal.accountName(forToken:)` MUST look the token up in the fingerprints file at the program's `accountFingerprintsPath`, and MUST return the empty string when that path is nil; the library names no default path.
+- **pinned-owner**: The command MUST name a pinned token's account from the terminal's `accountName(forToken:)` first, then from the transport's `owner(ofToken:)`. A miss MUST be unrecognized when the program names a fingerprints file or the transport looked, and unknown only when the program has no fingerprints path and the transport answers `.unknown`. `which`, `doctor` and the 👈 marker in `usage` and `list` MUST all use this one lookup, so the standalone `claude-accounts`, which has no fingerprints file, names the pinned account.
 - **terminal-tty-reads**: `readLine` MUST read from `/dev/tty` after writing its prompt to stderr, so a picker works while stdout is captured by the shell function.
 - **terminal-confirm**: `confirm` MUST return true only for `y` or `yes` (any case) typed at a controlling terminal.
 - **terminal-secret**: `readSecret` MUST read with echo off and clear its buffer afterwards.
@@ -107,7 +108,8 @@
 
 ### Transport
 
-- **transport-protocol**: `ClaudeAccountsTransport` MUST be a `Sendable` protocol with one method that takes a `ClaudeAccountsWire.ClaudeAccountRequestDTO` and returns `Result<ClaudeAccountsWire.ClaudeAccountResponseDTO, ClaudeAccountsTransportError>` (Core's `Sessions` aliases name the same types), asynchronously.
+- **transport-protocol**: `ClaudeAccountsTransport` MUST be a `Sendable` protocol whose `send` takes a `ClaudeAccountsWire.ClaudeAccountRequestDTO` and returns `Result<ClaudeAccountsWire.ClaudeAccountResponseDTO, ClaudeAccountsTransportError>` (Core's `Sessions` aliases name the same types), asynchronously, and whose `owner(ofToken:) async -> ClaudeTokenOwner` says which saved account holds a token.
+- **transport-owner-default**: `owner(ofToken:)` MUST default to `.unknown`, so a transport that never sees the saved tokens (a daemon relay) needs no change. `ClaudeTokenOwner` MUST be `.account(name)`, `.unrecognized` (a lookup ran and no saved account holds the token) or `.unknown` (no lookup could run).
 - **transport-error-unreachable**: `ClaudeAccountsTransportError.unreachable(reason, service:)` MUST read `cannot reach <service>: <reason>`.
 - **transport-error-refused**: `ClaudeAccountsTransportError.refused(reason)` MUST read as its reason.
 - **transport-error-exit**: A transport failure MUST write its message and a newline to stderr and return 1.
@@ -139,6 +141,7 @@
 - **inproc-usage**: `usage` MUST answer `accounts` with one token status per saved record, `quotas: []`, `measuredAt: nil`, `custodianConnected: true` and `callerTrust: "in-process"`.
 - **inproc-usage-states**: A token status MUST be `unknown` for a setup token or a record with no expiry, `expired` when the expiry is past, and otherwise `usable` with `secondsRemaining`.
 - **inproc-usage-error**: A vault failure in `usage` MUST be a refusal with its description.
+- **inproc-owner**: `ClaudeInProcessTransport.owner(ofToken:)` MUST answer from `engine.accountName(holdingToken:)`: `.account(name)` when a saved record's revealable token is the token, `.unrecognized` when none is, and `.unknown` when the engine throws (the lock or the vault refused). It reads no fingerprints file.
 - **inproc-refresh**: `refresh` MUST refresh the item under the lock and answer `Refreshed <itemKey>.`
 - **inproc-undecodable**: A request that fails to decode in `send(encoded:)` MUST be refused `The request didn't decode — is the caller older or newer than this library?`
 

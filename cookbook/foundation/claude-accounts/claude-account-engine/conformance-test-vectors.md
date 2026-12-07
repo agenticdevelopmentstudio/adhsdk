@@ -40,4 +40,5 @@ Tests are named as the design names them, under `packages/apple/AgenticDeveloper
 | engine-035 | renewal-failed-untouched, renewal-failed-uncertain | `.failed` with `leftTokenUntouched` true, then false | True installs the saved credential; false throws `renewalUncertain` |
 | engine-036 | renewal-refreshed-empty | `.refreshed(nil)` | `renewalUncertain(name, "the renewal came back with no login")` thrown |
 | engine-037 | switch-needs-profile, switch-target | A target with no `configAccount`, and a name with only a setup token | `noSavedProfile(name)` and `noSavedLogin(name)`, with no write |
+| engine-038 | account-holding-token | A vault with logins `a@x.com`, `b@x.com` and setup token `t@x.com`, asked for `access-b@x.com`, `setup-t@x.com`, a stranger and `""`; a failing vault (through `ClaudeInProcessTransportTests.testOwner*`) | `b@x.com`, `t@x.com`, nil, nil; the failing vault's error propagates; the lock is taken once per lookup |
 

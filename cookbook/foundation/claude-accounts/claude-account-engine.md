@@ -72,6 +72,7 @@ The code is the existing keychain files moved into the framework target, `Agenti
 - **listing**: `listing() async throws -> ClaudeAccountListing` MUST read every record through the vault and the live identity through the live login, and return one `ClaudeAccountRecord` per saved credential with `isCurrentLogin` true exactly when `account.isLogin(of:)` the live identity, and `currentLogin` carrying that identity's email and uuid. A vault error MUST propagate.
 - **listing-reads-no-secret-source**: `listing()` MUST NOT read Claude Code's own keychain item: drawing a list has no use for a credential.
 - **reveal-token**: `revealToken(itemKey:) async throws -> String?` MUST return the `revealableToken` of the record whose `itemKey` matches, and nil when none matches. A vault error MUST propagate.
+- **account-holding-token**: `accountName(holdingToken:) async throws -> String?` MUST read the vault under the lock and return the name of the first record whose `revealableToken` equals the token, nil when none does or the token is empty; a vault or lock error MUST propagate.
 - **save-token**: `saveToken(name:token:) async throws -> ClaudeSavedAccount` MUST find the existing `.longLived` record for `name` (or start a new `.longLived` record), set its `longLivedToken`, save it through the vault and return it. A setup token already saved under that name MUST be replaced, and a login saved under the same name MUST be left as it was, because the two bill against different rate-limit buckets.
 - **save-token-identity**: When the record has no identity and the live identity's `displayName` equals `name`, `saveToken` MUST copy that identity's email into `identity` and its uuid into `accountUUID`.
 - **save-login**: `saveLogin() async throws -> ClaudeSavedAccount` MUST read the live login's credential and throw `ClaudeCredentialBlobError.noLogin` when there is none.
@@ -178,6 +179,7 @@ Tests are named as the design names them, under `packages/apple/AgenticDeveloper
 | engine-035 | renewal-failed-untouched, renewal-failed-uncertain | `.failed` with `leftTokenUntouched` true, then false | True installs the saved credential; false throws `renewalUncertain` |
 | engine-036 | renewal-refreshed-empty | `.refreshed(nil)` | `renewalUncertain(name, "the renewal came back with no login")` thrown |
 | engine-037 | switch-needs-profile, switch-target | A target with no `configAccount`, and a name with only a setup token | `noSavedProfile(name)` and `noSavedLogin(name)`, with no write |
+| engine-038 | account-holding-token | A vault with logins `a@x.com`, `b@x.com` and setup token `t@x.com`, asked for `access-b@x.com`, `setup-t@x.com`, a stranger and `""`; a failing vault (through `ClaudeInProcessTransportTests.testOwner*`) | `b@x.com`, `t@x.com`, nil, nil; the failing vault's error propagates; the lock is taken once per lookup |
 
 ## Edge Cases
 
@@ -185,7 +187,7 @@ Tests are named as the design names them, under `packages/apple/AgenticDeveloper
 - **Unknown item** (reveal, MUST): `revealToken` returns nil and `refresh` throws `noSuchItem`; `token` answers `.unavailable`.
 - **Empty name or token** (SHOULD): the engine does no check of its own on `name` or `token`; the in-process transport validates them before calling, per the design's `save_token` row. The sibling command recipe owns that wording.
 - **Boundary lifetime** (MUST): expiry exactly `now + ensuringLifetime` is fresh; one second less refreshes.
-- **Vault failure** (MUST): `listing`, `revealToken`, `saveToken`, `saveLogin` and `forget` propagate the vault's error; `ClaudeAuthStore` catches it, sets `lastError` and, for a reveal, returns nil, as it does today.
+- **Vault failure** (MUST): `listing`, `revealToken`, `accountName(holdingToken:)`, `saveToken`, `saveLogin` and `forget` propagate the vault's error; `ClaudeAuthStore` catches it, sets `lastError` and, for a reveal, returns nil, as it does today.
 - **Refresher failure** (MUST): the record is unchanged and the error propagates; the refresh token's state is the refresher error's `leftTokenUntouched`.
 - **Renewal store fails** (MUST): a renewed credential that cannot be saved is logged and still installed, because the renewer already voided the saved one.
 - **Lock timeout or unopenable lock** (MUST): the lock's error reaches the caller and nothing is written; a nil renewal and a closure renewal behave the same.
@@ -311,6 +313,6 @@ The engine separates the logic from the UI and the keychain by tier and by four 
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
-| 1.1.0 | 2026-12-07 | Mike Fullerton | The engine depends on the foundation framework, not Core |
+| 1.1.0 | 2026-12-07 | Mike Fullerton | The engine depends on the foundation framework, not Core; accountName(holdingToken:) names the saved account a token belongs to, under the lock |
 | 1.0.1 | 2026-12-06 | Mike Fullerton | Code exists: implementation claimed; refresh never spends the machine-wide login's token (throws machineLogin), settling the NEEDS REVIEW marker; token lifecycle passes |
 | 1.0.0 | 2026-12-06 | Mike Fullerton | Initial creation, written from the phase 1 design before the code exists |

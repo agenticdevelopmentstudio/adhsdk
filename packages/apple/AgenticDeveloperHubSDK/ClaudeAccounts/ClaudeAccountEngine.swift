@@ -133,6 +133,20 @@ public struct ClaudeAccountEngine: Sendable {
         }
     }
 
+    /// The name of the saved account whose own token is `token`, or nil when
+    /// none holds it: a login's current access token or a setup token. A
+    /// login's earlier access tokens are not kept, so one handed out before
+    /// its last refresh is no longer recognized.
+    ///
+    /// Compares the tokens themselves, in this process: a fingerprints file
+    /// exists only so a process that cannot read the keychain can ask.
+    public func accountName(holdingToken token: String) async throws -> String? {
+        guard !token.isEmpty else { return nil }
+        return try await lock.withLock(timeout: lockTimeout) {
+            try await vault.all().first { $0.account.revealableToken == token }?.account.name
+        }
+    }
+
     // MARK: - Writing
 
     /// Stores a `claude setup-token` token under `name`, replacing a setup token

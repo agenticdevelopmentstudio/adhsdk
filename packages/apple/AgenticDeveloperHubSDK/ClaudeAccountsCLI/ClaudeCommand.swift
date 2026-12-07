@@ -87,7 +87,7 @@ public struct ClaudeCommandRun: Sendable {
         switch sub {
         case "usage": return await usage(rest)
         case "list": return await list(rest)
-        case "which": return which()
+        case "which": return await which()
         case "use": return await use(rest)
         case "clear": return clear()
         case "token": return await token(rest)
@@ -141,7 +141,7 @@ public struct ClaudeCommandRun: Sendable {
             } else {
                 if loop { stdout.write("\u{1B}[H\u{1B}[2J") }
                 stdout.write(ClaudeAccountsPresentation.usageTable(
-                    shown, terminalAccount: terminalAccount(), machineLogin: terminal.machineLogin, now: now(),
+                    shown, terminalAccount: await terminalAccount(), machineLogin: terminal.machineLogin, now: now(),
                     program: program))
             }
             if loop { try? await Task.sleep(for: loopInterval) }
@@ -155,17 +155,18 @@ public struct ClaudeCommandRun: Sendable {
             printJSONData(saved, to: stdout)
         } else {
             stdout.write(ClaudeAccountsPresentation.savedTable(
-                saved, terminalAccount: terminalAccount(), machineLogin: terminal.machineLogin, now: now()))
+                saved, terminalAccount: await terminalAccount(), machineLogin: terminal.machineLogin, now: now()))
         }
         return 0
     }
 
-    private func which() -> Int32 {
-        if let token = terminal.pinnedToken {
-            let name = terminal.accountName(forToken: token)
-            stdout.write(name.isEmpty
-                ? "👈 this terminal: a token no saved account recognizes\n"
-                : "👈 this terminal: \(name)\n")
+    private func which() async -> Int32 {
+        if let owner = await pinnedOwner() {
+            switch owner {
+            case .account(let name): stdout.write("👈 this terminal: \(name)\n")
+            case .unrecognized: stdout.write("👈 this terminal: a token no saved account recognizes\n")
+            case .unknown: stdout.write("👈 this terminal: a token whose account is unknown\n")
+            }
             return 0
         }
         let login = terminal.machineLogin
@@ -358,10 +359,13 @@ public struct ClaudeCommandRun: Sendable {
                 ? "shell-init is loaded — `use` and `clear` work here"
                 : "shell-init isn't loaded — open a new terminal, or run "
                     + "eval \"$(\(program.invocation("shell-init")))\"")
-        let account = terminalAccount()
-        let pinned = terminal.pinnedToken != nil
-        let pinnedTo = account.isEmpty ? "an unrecognized token" : account
-        stdout.write("  this terminal: \(pinned ? pinnedTo : "not pinned")\n")
+        let pinnedTo = switch await pinnedOwner() {
+        case nil: "not pinned"
+        case .account(let name): name
+        case .unrecognized: "an unrecognized token"
+        case .unknown: "a token whose account is unknown"
+        }
+        stdout.write("  this terminal: \(pinnedTo)\n")
         let login = terminal.machineLogin
         stdout.write("  machine-wide login: \(login.isEmpty ? "none" : login)\n")
         return healthy ? 0 : 1
@@ -441,8 +445,24 @@ public struct ClaudeCommandRun: Sendable {
 
     // MARK: - Helpers
 
-    private func terminalAccount() -> String {
-        terminal.pinnedToken.map(terminal.accountName(forToken:)) ?? ""
+    /// Whose account this terminal's pinned token is; nil when it is not
+    /// pinned. The terminal's fingerprints file answers first, then the store
+    /// the transport reaches. A miss is `.unrecognized` only when one of them
+    /// actually looked: with no file and a transport that cannot see the
+    /// saved tokens, nobody checked, and the account is `.unknown`.
+    private func pinnedOwner() async -> ClaudeTokenOwner? {
+        guard let token = terminal.pinnedToken else { return nil }
+        let named = terminal.accountName(forToken: token)
+        if !named.isEmpty { return .account(named) }
+        let fromStore = await transport.owner(ofToken: token)
+        if fromStore == .unknown, program.accountFingerprintsPath != nil { return .unrecognized }
+        return fromStore
+    }
+
+    /// The pinned token's account name, or "" when it is not pinned or not named.
+    private func terminalAccount() async -> String {
+        if case .account(let name) = await pinnedOwner() { return name }
+        return ""
     }
 
     /// The first argument that isn't a flag.

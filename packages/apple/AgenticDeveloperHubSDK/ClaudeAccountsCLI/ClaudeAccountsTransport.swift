@@ -19,10 +19,32 @@ public enum ClaudeAccountsTransportError: Error, LocalizedError, Equatable {
     public var errorDescription: String? { message }
 }
 
-/// Where the account command sends its requests. One method, so a test can
-/// answer them from a table and the command logic runs without a daemon.
+/// Whose saved credential a token is, as far as a lookup could tell.
+public enum ClaudeTokenOwner: Sendable, Equatable {
+    /// A saved account holds this token.
+    case account(String)
+    /// A lookup ran over the saved accounts and none holds it.
+    case unrecognized
+    /// No lookup could run: nothing to look in, or the store didn't answer.
+    /// Saying the token is unrecognized then would be a claim nobody checked.
+    case unknown
+}
+
+/// Where the account command sends its requests. A test answers them from a
+/// table, so the command logic runs without a daemon.
 public protocol ClaudeAccountsTransport: Sendable {
     func send(
         _ request: ClaudeAccountsWire.ClaudeAccountRequestDTO
     ) async -> Result<ClaudeAccountsWire.ClaudeAccountResponseDTO, ClaudeAccountsTransportError>
+
+    /// Which saved account holds `token`, asked of the store this transport
+    /// reaches. A transport that reads the saved tokens answers `.account` or
+    /// `.unrecognized`; one that never sees them (a daemon that relays to an
+    /// app) answers `.unknown`, the default, and the command names the token
+    /// from the terminal's fingerprints file alone.
+    func owner(ofToken token: String) async -> ClaudeTokenOwner
+}
+
+extension ClaudeAccountsTransport {
+    public func owner(ofToken token: String) async -> ClaudeTokenOwner { .unknown }
 }
