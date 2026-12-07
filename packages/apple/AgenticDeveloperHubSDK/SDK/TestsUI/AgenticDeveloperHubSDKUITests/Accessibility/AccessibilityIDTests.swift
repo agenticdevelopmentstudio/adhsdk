@@ -154,4 +154,13 @@ struct AccessibilityIDTests {
         #expect(cell?.cancelButtonCell?.accessibilityIdentifier() == "settings.search.clear")
         #expect(cell?.cancelButtonCell?.accessibilityLabel() == "Clear")
     }
+
+    @Test("an untagged back/forward control's segments carry no identifier")
+    func untaggedBackForwardSegmentsHaveNoIdentifier() {
+        let control = BackForwardControl(showsHistoryMenu: true)
+        #expect(control.segmentElements.map { $0.accessibilityIdentifier() } == ["", "", ""])
+        control.accessibilityID("editor.navigation")
+        control.setAccessibilityIdentifier(nil)
+        #expect(control.segmentElements.map { $0.accessibilityIdentifier() } == ["", "", ""])
+    }
 }

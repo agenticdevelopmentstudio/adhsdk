@@ -157,8 +157,10 @@ public final class AccessibilitySegment: NSAccessibilityElement {
 
     public override func accessibilityRole() -> NSAccessibility.Role? { .button }
 
+    /// Empty while the control has none, so an untagged control's segments
+    /// stay visibly untagged rather than all answering `back` and `forward`.
     public override func accessibilityIdentifier() -> String {
-        baseIdentifier.isEmpty ? slug : "\(baseIdentifier).\(slug)"
+        baseIdentifier.isEmpty ? "" : "\(baseIdentifier).\(slug)"
     }
 
     public override func accessibilityLabel() -> String? { label }
