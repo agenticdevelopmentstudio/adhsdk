@@ -16,10 +16,9 @@ import type { Ladder, Tuning } from "./types";
 export function useBlink(enabled: boolean, tuning: Tuning): boolean {
   const [blinking, setBlinking] = useState(false);
   useEffect(() => {
-    if (!enabled) {
-      setBlinking(false);
-      return;
-    }
+    // Every (re)start opens the eyes: a cleanup mid-blink cancels the reopen.
+    setBlinking(false);
+    if (!enabled) return;
     let cancel: () => void;
     const schedule = () => {
       const delay =

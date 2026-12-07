@@ -1048,6 +1048,20 @@ describe("paused clock", () => {
     advance(1); // 10ms before the pause + 40ms after it
     expect(result.current).toBe(false);
   });
+
+  it("avatar-behavior-067 new tuning mid-blink opens the eyes and starts a fresh gap", () => {
+    randomIs(0);
+    const make = (): Tuning => ({ ...DEFAULT_TUNING, minBlinkMs: 100, maxBlinkMs: 200, blinkDurationMs: 50 });
+    const { result, rerender } = renderHook((t: Tuning) => useBlink(true, t), { initialProps: make() });
+    advance(110);
+    expect(result.current).toBe(true);
+    rerender(make()); // a host's inline tuning: a new object on a render
+    expect(result.current).toBe(false);
+    advance(99);
+    expect(result.current).toBe(false);
+    advance(1);
+    expect(result.current).toBe(true);
+  });
 });
 
 // ── pose application ────────────────────────────────────────────────────────
