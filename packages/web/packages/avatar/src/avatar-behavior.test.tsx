@@ -80,33 +80,51 @@ const g = vi.hoisted(() => {
     quick: [] as QuickEntry[],
     timelines: [] as FakeTimeline[],
     killedTargets: [] as unknown[],
-    // GSAP's clock: a delayed call due while it is paused waits for resume.
+    // GSAP's clock. Pausing it freezes each pending delayed call's remaining
+    // delay; resuming counts that remainder down again, as GSAP does.
     paused: false,
-    parked: [] as (() => void)[],
+    pending: [] as DelayedCall[],
+  };
+  interface DelayedCall {
+    fn: () => void;
+    remaining: number;
+    startedAt: number;
+    id?: ReturnType<typeof setTimeout>;
+  }
+  const run = (call: DelayedCall): void => {
+    call.startedAt = Date.now();
+    call.id = setTimeout(() => {
+      state.pending.splice(state.pending.indexOf(call), 1);
+      call.fn();
+    }, call.remaining);
   };
   const gsap = {
     // On the fake timers, so a test's advance() drives it like the real ticker.
     delayedCall: vi.fn((seconds: number, fn: () => void) => {
-      const fire = (): void => {
-        if (state.paused) state.parked.push(fire);
-        else fn();
-      };
-      const id = setTimeout(fire, seconds * 1000);
+      const call: DelayedCall = { fn, remaining: seconds * 1000, startedAt: 0 };
+      state.pending.push(call);
+      if (!state.paused) run(call);
       return {
         kill() {
-          clearTimeout(id);
-          const i = state.parked.indexOf(fire);
-          if (i >= 0) state.parked.splice(i, 1);
+          clearTimeout(call.id);
+          const i = state.pending.indexOf(call);
+          if (i >= 0) state.pending.splice(i, 1);
         },
       };
     }),
     globalTimeline: {
       pause: vi.fn(() => {
+        if (state.paused) return;
         state.paused = true;
+        for (const call of state.pending) {
+          clearTimeout(call.id);
+          call.remaining -= Date.now() - call.startedAt;
+        }
       }),
       resume: vi.fn(() => {
+        if (!state.paused) return;
         state.paused = false;
-        for (const fire of state.parked.splice(0)) fire();
+        for (const call of state.pending) run(call);
       }),
     },
     registerPlugin: vi.fn(),
@@ -299,7 +317,7 @@ beforeEach(() => {
   g.state.timelines.length = 0;
   g.state.killedTargets.length = 0;
   g.state.paused = false;
-  g.state.parked.length = 0;
+  g.state.pending.length = 0;
   for (const fn of [g.gsap.registerPlugin, g.gsap.to, g.gsap.set, g.gsap.killTweensOf, g.gsap.quickTo, g.gsap.timeline, g.gsap.delayedCall]) {
     fn.mockClear();
   }
@@ -962,48 +980,53 @@ describe("idle fidget", () => {
 
 // ── GSAP's clock paused (a host pausing the page while its window is inactive) ─
 describe("paused clock", () => {
-  it("avatar-behavior-064 while gsap.globalTimeline is paused, blink, fidget and wander start nothing, and resume picks up", () => {
+  it("avatar-behavior-064 an hour with gsap.globalTimeline paused starts no tween, look, speech or mood change", () => {
     const r = makeRig();
-    // Held on the idle mood (a deliberate expression overrides the ladder), so blink,
-    // fidget and wander all run and the hour below changes no mood.
-    const { result } = engine(r, { expression: "calm" });
+    // No pinned expression: blink, fidget, wander and the idle ladder all run.
+    const { result } = engine(r);
     advance(5_000);
-    const blinkAt = (): number => tweensOn(r.blinkL).length;
-    expect(blinkAt()).toBeGreaterThan(0);
+    expect(tweensOn(r.blinkL).length).toBeGreaterThan(0);
 
     act(() => {
       g.gsap.globalTimeline.pause();
     });
     const tweens = g.state.tweens.length;
+    const timelines = g.state.timelines.length;
     const looks = quickFor(r.irisL, "x").mock.calls.length;
-    const speech = result.current.speech;
+    const { effective, speech } = result.current;
     advance(60 * 60 * 1000); // an hour with the window inactive
     expect(g.state.tweens.length).toBe(tweens);
+    expect(g.state.timelines.length).toBe(timelines);
     expect(quickFor(r.irisL, "x").mock.calls.length).toBe(looks);
+    expect(result.current.effective).toBe(effective);
     expect(result.current.speech).toBe(speech);
 
+    // Resuming picks up where it left off: the ladder sees the hour of stillness
+    // on its next poll, and the loops run again.
     act(() => {
       g.gsap.globalTimeline.resume();
     });
     advance(5_000);
+    expect(result.current.effective).toBe("sleepy");
     expect(g.state.tweens.length).toBeGreaterThan(tweens);
-    // What waited is a handful of loops re-arming once each, never an hour's backlog.
-    expect(g.state.tweens.length - tweens).toBeLessThan(100);
   });
 
-  it("avatar-behavior-065 a looping mutter is on GSAP's clock, so pausing it holds the line", () => {
+  it("avatar-behavior-065 a paused clock holds a looping mutter, and resume counts down only what was left", () => {
     const { result } = renderHook(() => useSpeech<E>("sleepy", (e) => POSES[e].sayings, true, 1_000));
-    const first = result.current;
+    const first = result.current!.id;
+    advance(400);
     act(() => {
       g.gsap.globalTimeline.pause();
     });
     advance(10_000);
-    expect(result.current).toBe(first);
+    expect(result.current!.id).toBe(first);
     act(() => {
       g.gsap.globalTimeline.resume();
     });
-    advance(1_000);
-    expect(result.current!.id).toBeGreaterThan(first!.id);
+    advance(599);
+    expect(result.current!.id).toBe(first);
+    advance(1); // 400 before the pause + 600 after it
+    expect(result.current!.id).toBe(first + 1);
   });
 });
 
