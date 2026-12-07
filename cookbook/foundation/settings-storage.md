@@ -2,11 +2,11 @@
 id: 6363b5ff-f511-4e21-9ba7-6850787dba62
 title: "Settings Storage"
 type: ingredient
-version: 1.4.1
+version: 1.5.0
 status: review
 language: en
 created: 2026-09-24
-modified: 2026-11-25
+modified: 2026-12-06
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -36,7 +36,7 @@ approved-date: ""
 
 `settings-storage` is the toolkit's typed key/value persistence layer for user preferences and secrets. A setting key is a typed descriptor: a stable name, a default value, and an is-secure flag. A storage provider is the pluggable backend contract — get/set/remove/contains plus a change stream that names which key changed, with a per-key live view and a per-key value stream derived from it. Six concrete backends implement the contract: an in-memory backend and its secure variant (for tests and previews), a plain persistent backend, a secure persistent backend, an embedded-database backend (SQLite), and a cloud-synced backend. A settings store — and its process-wide shared instance — routes each key to a secure or plain backend by the key's is-secure flag and merges both backends' change streams into one. Call sites almost never touch a provider directly: they declare a static observable setting (a live mirror of the store's value for that key) and read/write it through a value accessor, or wrap it in a setting-observer/observed-setting wrapper for a plain callback outside the reactive UI layer. A color setting is an observable setting whose value type is a color value.
 
-Settings the apps of a suite share (the theme, the terminal's look, the AI provider registry) are kept outside any one app. A shared-settings key set names them, by exact name or name prefix. A routed provider wraps the provider it replaces, sends the shared keys to a shared-settings backend (a daemon's store, reached through its client) through a cache of their JSON values, and sends every other key to the provider it wraps; a host installs it into the shared settings store instance without replacing that instance. The daemon's side is a shared-settings store: one SQLite table of key, JSON value and version. Secret AI provider fields stay in the secure store, in a Keychain access group every app of the suite shares, copied forward from the app's own service on first read and never deleted from it.
+Settings the apps of a suite share (the theme, the terminal's look, the AI provider registry) are kept outside any one app. A shared-settings key set names them, by exact name or name prefix. A routed provider wraps the provider it replaces, sends the shared keys to a shared-settings backend (a daemon's store, reached through its client) through a cache of their JSON values, and sends every other key to the provider it wraps; a host installs it into the shared settings store instance without replacing that instance. The suite's shared settings (`SharedAppSettings`) are one installer; `NoticeSettings.install(backing:)` (`notifications-ui/notice-settings`) is a second, routing only the notification styles to a host's own backend, and a later install wraps the earlier one. The daemon's side is a shared-settings store: one SQLite table of key, JSON value and version. Secret AI provider fields stay in the secure store, in a Keychain access group every app of the suite shares, copied forward from the app's own service on first read and never deleted from it.
 ## Behavioral Requirements
 
 ### Setting keys
@@ -134,6 +134,7 @@ Shared settings
 - **routed-backend-change**: A backend change for a routed key MUST refetch that key; the cache MUST be updated and the key published only when the value differs, and a change for a key with a write still unanswered MUST NOT be applied, so the echo of the app's own write is silent.
 - **routed-load-failure**: A failed load MUST throw and leave the wrapped provider answering; calling start again retries it.
 - **routed-install-keeps-instance**: Installing a routed provider MUST replace the shared settings store instance's plain provider without replacing the instance, so observable settings constructed earlier keep reading through it and keep hearing its changes.
+- **routed-install-stacks**: Installing a second routed provider (for example `NoticeSettings.install(backing:)` after the suite's shared settings) MUST wrap the provider installed before it, so each routes its own key set and every other key still reaches the original plain provider.
 - **shared-store-versions**: The shared-settings store MUST give a key version 1 on its first write and one more on each later write; a key with no row is at version 0.
 - **shared-store-optimistic**: A write or remove that names an expected version MUST be refused with a version-conflict error when the key is at any other version, leaving the value as it was; a write that names none always succeeds.
 - **shared-store-json-only**: The shared-settings store MUST refuse a value that is not one JSON value (a fragment such as `13` or `"Menlo"` counts as one).
@@ -395,6 +396,7 @@ The `SettingsStorageProvider` contract cleanly separates the key/value contract 
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.5.0 | 2026-12-06 | Mike Fullerton | NoticeSettings.install(backing:) as a second routed-provider installer; routed-install-stacks. |
 | 1.4.1 | 2026-11-25 | Mike Fullerton | LocalChatSession and AIProviderSharedSecretsProvider moved to AgenticDeveloperHubSDKAgents (Agents/Providers/); changeNotificationName is nonisolated. No behavior change. |
 | 1.4.0 | 2026-11-23 | Mike Fullerton | Apps suite Phase 4: shared settings: SharedSettingKeys, RoutedSettingsStorageProvider, SharedSettingsStore and AI provider secrets in the shared Keychain group. |
 | 1.3.0 | 2026-11-14 | Mike Fullerton | Storage base moved to the foundation SDK for every Apple platform |

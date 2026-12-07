@@ -1374,6 +1374,18 @@
       "platform": "apple",
       "kind": "logic",
       "group": "foundation/claude-accounts"
+    },
+    {
+      "path": "packages/apple/AgenticDeveloperHubSDK/Notifications",
+      "platform": "apple",
+      "kind": "logic",
+      "group": "notifications"
+    },
+    {
+      "path": "packages/apple/AgenticDeveloperHubSDK/NotificationsUI",
+      "platform": "apple",
+      "kind": "logic",
+      "group": "notifications-ui"
     }
   ],
   "ignore": [

@@ -94,6 +94,7 @@ Shared settings
 - **routed-backend-change**: A backend change for a routed key MUST refetch that key; the cache MUST be updated and the key published only when the value differs, and a change for a key with a write still unanswered MUST NOT be applied, so the echo of the app's own write is silent.
 - **routed-load-failure**: A failed load MUST throw and leave the wrapped provider answering; calling start again retries it.
 - **routed-install-keeps-instance**: Installing a routed provider MUST replace the shared settings store instance's plain provider without replacing the instance, so observable settings constructed earlier keep reading through it and keep hearing its changes.
+- **routed-install-stacks**: Installing a second routed provider (for example `NoticeSettings.install(backing:)` after the suite's shared settings) MUST wrap the provider installed before it, so each routes its own key set and every other key still reaches the original plain provider.
 - **shared-store-versions**: The shared-settings store MUST give a key version 1 on its first write and one more on each later write; a key with no row is at version 0.
 - **shared-store-optimistic**: A write or remove that names an expected version MUST be refused with a version-conflict error when the key is at any other version, leaving the value as it was; a write that names none always succeeds.
 - **shared-store-json-only**: The shared-settings store MUST refuse a value that is not one JSON value (a fragment such as `13` or `"Menlo"` counts as one).

@@ -8496,6 +8496,27 @@
       "path": "ui/components/display/line-viewer",
       "rdid": "adhsdk.ingredient.ui.components.display.line-viewer"
     },
+    "5fca8279-8029-45ed-99ea-a62885fdd574": {
+      "implementations": [
+        {
+          "conformance": {
+            "state": "planned"
+          },
+          "location": "packages/apple/AgenticDeveloperHubSDK/NotificationsUI/NoticeSettings.swift",
+          "platform": "apple"
+        },
+        {
+          "conformance": {
+            "state": "planned"
+          },
+          "location": "packages/apple/AgenticDeveloperHubSDK/Notifications/NoticeStackOffset.swift",
+          "platform": "apple"
+        }
+      ],
+      "kind": "ingredient",
+      "path": "notifications-ui/notice-settings",
+      "rdid": "adhsdk.ingredient.notifications-ui.notice-settings"
+    },
     "5fdf4ce9-cb7e-4490-a6d6-066690ef07ca": {
       "implementations": [
         {
@@ -8543,6 +8564,20 @@
       "kind": "ingredient",
       "path": "workspace/extensions/vscode-api/webviews/webview-panel-view",
       "rdid": "adhsdk.ingredient.workspace.extensions.vscode-api.webviews.webview-panel-view"
+    },
+    "60c78e98-6078-4935-860b-c9fe9527b291": {
+      "implementations": [
+        {
+          "conformance": {
+            "state": "planned"
+          },
+          "location": "packages/apple/AgenticDeveloperHubSDK/NotificationsUI/NoticePresentationCenter.swift",
+          "platform": "apple"
+        }
+      ],
+      "kind": "ingredient",
+      "path": "notifications-ui/notice-presentation-center",
+      "rdid": "adhsdk.ingredient.notifications-ui.notice-presentation-center"
     },
     "60ff967b-b041-4723-913e-016fba7bae6d": {
       "implementations": [
@@ -14066,6 +14101,27 @@
       "kind": "ingredient",
       "path": "agentic-developer-hub-sdk/sdk/theme/color-theme",
       "rdid": "adhsdk.ingredient.agentic-developer-hub-sdk.sdk.theme.color-theme"
+    },
+    "9370e517-b633-4c33-bee2-56dd9690869d": {
+      "implementations": [
+        {
+          "conformance": {
+            "state": "planned"
+          },
+          "location": "packages/apple/AgenticDeveloperHubSDK/Notifications/NoticeRoutingRules.swift",
+          "platform": "apple"
+        },
+        {
+          "conformance": {
+            "state": "planned"
+          },
+          "location": "packages/apple/AgenticDeveloperHubSDK/Notifications/NoticeDisplayOverride.swift",
+          "platform": "apple"
+        }
+      ],
+      "kind": "ingredient",
+      "path": "notifications/notice-routing-rules",
+      "rdid": "adhsdk.ingredient.notifications.notice-routing-rules"
     },
     "937650ae-ac85-43f4-8aa4-708207e0d745": {
       "implementations": [
