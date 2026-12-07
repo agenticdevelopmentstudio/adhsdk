@@ -75,8 +75,8 @@
   **Rationale**: A dialog that resized per step moved its buttons under the pointer and wrapped its step track; one size, with the body scrolling, keeps every control where it was, and a track that lists Arrange for a template counted a step the reader never sees.
   **Approved**: pending
 
-- **Decision**: The Files topic checks size and type in the browser, uploads straight to storage, and names each backend refusal in a sentence.
-  **Rationale**: A file that would be refused never costs an upload; presigned uploads keep the bytes off the API; and the reader is told what to do, not a code.
+- **Decision**: The Files topic checks size and type in the browser, uploads through the hub's upload route, and names each backend refusal in a sentence.
+  **Rationale**: A file that would be refused never costs an upload; one PUT through the hub keeps storage private, with no link to hand out or expire; and the reader is told what to do, not a code.
   **Approved**: pending
 
 - **Decision**: Access and Lifespan are shared fields (`SiteVisibilityField`, `SiteLifespanFields`) used by the settings dialog and the wizard.
