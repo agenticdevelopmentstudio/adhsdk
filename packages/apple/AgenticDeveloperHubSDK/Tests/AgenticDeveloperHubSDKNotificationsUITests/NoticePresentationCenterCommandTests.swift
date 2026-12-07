@@ -41,9 +41,10 @@ final class NoticePresentationCenterCommandTests: XCTestCase {
         urgency: Notice.Urgency = .soon,
         state: Notice.Lifecycle = .unread,
         displayOverride: NoticeDisplayOverride? = nil,
+        key: String? = nil,
         at clock: Clock
     ) -> Notice {
-        Notice(id: id, timestamp: clock.now, source: source, title: id, urgency: urgency, state: state,
+        Notice(id: id, timestamp: clock.now, source: source, title: id, urgency: urgency, key: key, state: state,
                displayOverride: displayOverride)
     }
 
@@ -109,6 +110,18 @@ final class NoticePresentationCenterCommandTests: XCTestCase {
         XCTAssertTrue(env.toast.shown.isEmpty)
         XCTAssertTrue(env.alert.shown.isEmpty)
         XCTAssertEqual(env.center.presentedStyles(of: "a"), [])
+    }
+
+    func testAReshownReplacedNoticeIsTakenDownByItsArchive() {
+        let env = harness()
+        env.center.receive(notice("a", key: "build", at: env.clock))
+        env.center.receive(notice("b", key: "build", at: env.clock))
+
+        env.center.reshow(notice("a", key: "build", at: env.clock))
+        XCTAssertTrue(env.toast.shownIDs.contains("a"))
+
+        env.center.apply(NoticeStateChange(id: "a", state: .archived, stateAt: env.clock.now))
+        XCTAssertFalse(env.toast.shownIDs.contains("a"))
     }
 
     // MARK: hide
