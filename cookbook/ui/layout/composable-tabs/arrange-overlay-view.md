@@ -117,12 +117,18 @@ refreshing availability whenever the tab layout changes.
   availability once during initialization.
 - **root-and-controls-carry-accessibility-identifiers**: The root view and
   the Add, Remove, Move, and Done controls, and the pane-name label, each
-  MUST carry a fixed accessibility identifier (`composable-tabs.arrange.scrim`,
-  `.add`, `.remove`, `.move`, `.done`, and `.pane-name`, respectively).
+  MUST carry the accessibility identifier `composable-tabs.arrange.<scope>.scrim`,
+  `.add`, `.remove`, `.move`, `.done`, and `.pane-name`, respectively, where
+  `<scope>` is the accessibility scope the component was constructed with: the
+  pane's persisted name (a project window pane's layout node id, a fixed
+  pane's slug). So each pane's toolbar in a window of several answers to its
+  own identifiers, and to the same ones after a relaunch. Constructed without
+  a scope, the identifiers are `composable-tabs.arrange.scrim`, `.add`, and so on.
 - **move-items-carry-prefixed-identifiers**: Each Move menu item's
-  accessibility identifier MUST be the fixed prefix
-  `composable-tabs.arrange.move` followed by a period and that item's
-  lowercased movement name (e.g. `composable-tabs.arrange.move.left`).
+  accessibility identifier MUST be the Move control's identifier followed by
+  a period and that item's lowercased movement name (e.g.
+  `composable-tabs.arrange.<scope>.move.left`, or
+  `composable-tabs.arrange.move.left` without a scope).
 - **done-button-has-no-key-equivalent**: The Done button MUST NOT be
   assigned a key equivalent.
 - **scrim-blocks-clicks-to-content**: Component MUST cover the pane's content
@@ -175,7 +181,7 @@ refreshing availability whenever the tab layout changes.
   buttons, the Move menu, and the pane-name label all use the platform's
   default roles for a button, a pop-up menu, and a text field respectively.
 - **Label requirements**: The root view and every control carry an explicit
-  accessibility identifier for automation (`composable-tabs.arrange.scrim`,
+  accessibility identifier for automation, scoped by the pane (`composable-tabs.arrange.<scope>.scrim`,
   `.add`, `.remove`, `.move`, `.done`, and one `.move.<direction>` per Move
   item). Each button's image is given an accessibility description equal to
   its title (`Add`, `Remove`, `Done`, and each Move item's movement name),
@@ -231,6 +237,7 @@ refreshing availability whenever the tab layout changes.
 | composable-tabs-arrange-overlay-027 | computes-initial-availability-at-construction | Construct the view with default callbacks and never refresh | The Add and Remove buttons are enabled, the Move button is disabled and the Move menu holds a title item plus 4 items |
 | composable-tabs-arrange-overlay-028 | root-and-controls-carry-accessibility-identifiers | Inspect the accessibility identifier on the root view and each control after construction | Equal `composable-tabs.arrange.scrim`, `.add`, `.remove`, `.move`, `.done`, and `.pane-name` respectively |
 | composable-tabs-arrange-overlay-029 | move-items-carry-prefixed-identifiers | Refresh availability after construction | The "Left" item's identifier is `composable-tabs.arrange.move.left` |
+| composable-tabs-arrange-overlay-028b | root-and-controls-carry-accessibility-identifiers | Construct with scope `N`, then refresh availability | The root is `composable-tabs.arrange.N.scrim`; the controls are `composable-tabs.arrange.N.add`, `.remove`, `.move`, `.done`, `.pane-name`; the "Left" item is `composable-tabs.arrange.N.move.left`; no bare `composable-tabs.arrange.add` remains |
 | composable-tabs-arrange-overlay-030 | done-button-has-no-key-equivalent | Inspect the Done button's key equivalent after construction | Equals none (empty) |
 | composable-tabs-arrange-overlay-031 | scrim-blocks-clicks-to-content | With the overlay installed over a pane's content, click a point over the scrim but off any button | The content underneath receives no pointer or key event for that click |
 | composable-tabs-arrange-overlay-032 | scrim-click-still-reaches-pane-selection | With the overlay installed over an unselected pane, click a point over the scrim but off any button | The pane becomes the selected pane, via the click reaching the pane's background view's selection handling through the event-handling chain |

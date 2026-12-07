@@ -7,9 +7,17 @@ import AgenticDeveloperHubSDKCoreUI
 /// `TerminalSessionWindowController` instances, the lifecycle delegate that
 /// removes them when they close, and the AppleScript `new terminal`
 /// command target. Contributes the File-menu and status-item terminal
-/// items + the `terminalSessions` scripting key set.
+/// items + the `terminalSessions` element collection.
 @MainActor
 public final class TerminalCoordinator: AppFeature, TerminalSessionWindowLifecycleDelegate {
+
+    /// The windows scripts name (`open window`, `close window`, `list windows`):
+    /// every terminal window, as `terminal`.
+    public override var scriptWindows: [ScriptWindow] {
+        [.kind("terminal",
+               windows: { [weak self] in self?.windowControllers.compactMap(\.window) ?? [] },
+               open: { [weak self] in self?.openNewTerminalWindow() })]
+    }
 
     public private(set) var windowControllers: [TerminalSessionWindowController] = []
 
@@ -28,8 +36,6 @@ public final class TerminalCoordinator: AppFeature, TerminalSessionWindowLifecyc
     ///   silently lost this feature.
     public init(commandRegistry registry: CommandRegistry) {
         super.init()
-
-        self.scriptingKeys.insert("terminalSessions")
 
         registry.register(AppCommand(
             id: CommandID.newWindow,
@@ -127,18 +133,28 @@ public final class TerminalCoordinator: AppFeature, TerminalSessionWindowLifecyc
         Self.logger.info("Removed terminal window controller, remaining: \(self.windowControllers.count, privacy: .public)")
     }
 
-    public override func value(forScriptingKey key: String) -> Any? {
-        switch key {
-        case "terminalSessions":
-            return windowControllers.flatMap { controller in
-                controller.sessionManager.sessions.map(ScriptableTerminalSession.init(terminalSession:))
-            }
-        default:
-            return nil
+    /// The application's `terminal session` elements: every session in every
+    /// terminal window, found by id without wrapping the others.
+    public override func registerScripting(with router: ScriptingRouter) {
+        router.register(ScriptableElementCollection(
+            key: Self.scriptingKey,
+            className: "terminal session",
+            elements: { [weak self] in self?.scriptableTerminalSessions ?? [] },
+            lookup: { [weak self] in self?.terminalSession(uniqueID: $0) },
+            properties: ["uniqueID", "name", "title", "workingDirectory", "termGitBranch",
+                         "foregroundProcess", "termSummary"].map { ScriptableProperty.readOnly($0) }))
+    }
+
+    /// The application element key the `.sdef` declares for `terminal session`.
+    public static let scriptingKey = "terminalSessions"
+
+    public var scriptableTerminalSessions: [ScriptableTerminalSession] {
+        windowControllers.flatMap { controller in
+            controller.sessionManager.sessions.map(ScriptableTerminalSession.init(terminalSession:))
         }
     }
 
-    /// Cocoa Scripting indexed accessor: `tell application "Whippet" to get terminal session "X"`.
+    /// One session by id: `terminal session id "X"`.
     public func terminalSession(uniqueID: String) -> ScriptableTerminalSession? {
         for controller in windowControllers {
             if let session = controller.sessionManager.sessions.first(where: { $0.id.uuidString == uniqueID }) {

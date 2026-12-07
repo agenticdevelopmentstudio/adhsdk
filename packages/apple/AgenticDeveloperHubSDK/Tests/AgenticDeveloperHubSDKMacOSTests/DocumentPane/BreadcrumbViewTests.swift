@@ -83,4 +83,56 @@ final class BreadcrumbViewTests: XCTestCase {
         NSApp.sendAction(try XCTUnwrap(file.action), to: file.target, from: file)
         XCTAssertEqual(chosen?.lastPathComponent, "Main.swift")
     }
+
+    // MARK: - Crumb identifiers
+
+    private func crumbIdentifiers(in view: NSView) -> [String] {
+        var out: [String] = []
+        func visit(_ node: NSView) {
+            if let button = node as? NSButton, !button.accessibilityIdentifier().isEmpty {
+                out.append(button.accessibilityIdentifier())
+            }
+            node.subviews.forEach(visit)
+        }
+        visit(view)
+        return out
+    }
+
+    func testUnscopedCrumbsKeepThePlainIdentifier() {
+        let view = BreadcrumbView(rootURL: root)
+        view.fileURL = URL(fileURLWithPath: "/tmp/project/Sources/Main.swift")
+        XCTAssertEqual(crumbIdentifiers(in: view), ["breadcrumb.crumb.0", "breadcrumb.crumb.1"])
+    }
+
+    func testAScopedStripQualifiesEveryCrumb() {
+        let view = BreadcrumbView(rootURL: root)
+        view.accessibilityScope = "file-browser"
+        view.fileURL = URL(fileURLWithPath: "/tmp/project/Sources/Main.swift")
+        XCTAssertEqual(crumbIdentifiers(in: view),
+                       ["breadcrumb.file-browser.crumb.0", "breadcrumb.file-browser.crumb.1"])
+    }
+
+    func testScopingAfterTheCrumbsExistRenamesThem() {
+        let view = BreadcrumbView(rootURL: root)
+        view.fileURL = URL(fileURLWithPath: "/tmp/project/Sources/Main.swift")
+        view.accessibilityScope = "project"
+        XCTAssertEqual(crumbIdentifiers(in: view), ["breadcrumb.project.crumb.0", "breadcrumb.project.crumb.1"])
+    }
+
+    func testTwoStripsWithDifferentScopesShareNoIdentifier() {
+        let pane = BreadcrumbView(rootURL: root)
+        pane.accessibilityScope = "file-browser"
+        let footer = BreadcrumbView(rootURL: root)
+        footer.accessibilityScope = "project"
+        let file = URL(fileURLWithPath: "/tmp/project/Sources/Main.swift")
+        pane.fileURL = file
+        footer.fileURL = file
+        XCTAssertTrue(Set(crumbIdentifiers(in: pane)).isDisjoint(with: crumbIdentifiers(in: footer)))
+    }
+
+    func testAnEmptyScopeIsNoScope() {
+        XCTAssertEqual(BreadcrumbView.crumbIdentifier(index: 2, scope: ""), "breadcrumb.crumb.2")
+        XCTAssertEqual(BreadcrumbView.crumbIdentifier(index: 2, scope: nil), "breadcrumb.crumb.2")
+        XCTAssertEqual(BreadcrumbView.crumbIdentifier(index: 2, scope: "editor"), "breadcrumb.editor.crumb.2")
+    }
 }

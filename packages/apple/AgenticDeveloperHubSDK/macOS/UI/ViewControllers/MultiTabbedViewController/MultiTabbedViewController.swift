@@ -41,6 +41,17 @@ open class MultiTabbedViewController: NSViewController {
         public let groupID: UUID
         public var item: TabItem
         public var viewController: NSViewController
+        /// What the tab's button is addressed by: `tab-bar.select.<key>` and
+        /// `tab-bar.close.<key>`. A tab whose `id` is made fresh each time it is
+        /// built (the Markdown pane's Markdown and Preview tabs) gives a fixed
+        /// key here (`notations-pane.markdown`), so its identifiers are the same
+        /// on every launch; `nil` uses the id, which is stable for a tab whose id
+        /// is persisted (a project window's tab record, a document tab's root
+        /// node). Applescript-read-write 1.9.
+        public var accessibilityKey: String?
+
+        /// The key the tab's identifiers carry: `accessibilityKey`, or the id.
+        public var accessibilityScope: String { accessibilityKey ?? id.uuidString }
 
         @MainActor
         public var title: String { item.title }
@@ -49,21 +60,25 @@ open class MultiTabbedViewController: NSViewController {
             id: UUID = UUID(),
             groupID: UUID? = nil,
             item: TabItem,
-            viewController: NSViewController
+            viewController: NSViewController,
+            accessibilityKey: String? = nil
         ) {
             self.id = id
             self.groupID = groupID ?? id
             self.item = item
             self.viewController = viewController
+            self.accessibilityKey = accessibilityKey
         }
 
         public init(
             id: UUID = UUID(),
             groupID: UUID? = nil,
             title: String,
-            viewController: NSViewController
+            viewController: NSViewController,
+            accessibilityKey: String? = nil
         ) {
-            self.init(id: id, groupID: groupID, item: .title(title), viewController: viewController)
+            self.init(id: id, groupID: groupID, item: .title(title), viewController: viewController,
+                      accessibilityKey: accessibilityKey)
         }
     }
 
@@ -838,7 +853,9 @@ open class MultiTabbedViewController: NSViewController {
 
     private func syncTabBar(for edge: Edge) {
         guard let state = edgeStates[edge], let bar = tabBars[edge] else { return }
-        let items = state.tabs.map { TabBarView.ItemModel(id: $0.id, item: $0.item) }
+        let items = state.tabs.map {
+            TabBarView.ItemModel(id: $0.id, item: $0.item, accessibilityScope: $0.accessibilityScope)
+        }
         bar.setItems(items, selectedID: selectedID(on: edge))
     }
 

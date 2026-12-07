@@ -2,11 +2,11 @@
 id: d5812249-f235-43df-9cd7-504220da1a7d
 title: "Scripting Support"
 type: ingredient
-version: 1.2.0
+version: 1.3.0
 status: review
 language: en
 created: 2026-09-24
-modified: 2026-11-18
+modified: 2026-12-06
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -51,6 +51,46 @@ existing call sites keep working. The script-running operation depends only
 on the platform's foundational, UI-free layer; the command base and the
 element-locator helper additionally depend on the platform's UI framework.
 
+Above those primitives sits the machinery that makes a feature scriptable
+once, for every app that composes it, with no scripting code in any app
+target. A feature's dictionary fragment, its scriptable classes, its commands
+and its element registrations live in the toolkit beside the feature; an app
+gets a feature's scripting by composing the feature.
+
+- **A composed dictionary.** Each feature ships one dictionary fragment
+  (`<Feature>.sdef-fragment`, root `<fragment feature="<AppFeature subclass>">`)
+  in its own scripting folder; a fragment with no `feature` attribute is a base
+  fragment and goes into every app (the Standard Suite, the app commands and
+  the window commands). A discovery step finds every feature subclass in the
+  toolkit and every one an app's composition sources construct, so an app's
+  dictionary is the base fragments plus the fragment of each feature it
+  constructs, and nothing lists an app's features a second time. A composer
+  merges the fragments deterministically (suites by code, application
+  class-extensions into one, sorted output) and refuses clashes; a build-phase
+  template writes the result into the bundle before signing.
+- **Application-level routing.** A scripting application delegate is the base
+  class of every app's delegate and owns the app's scripting router: a key on
+  the application object, and the scripting key-value entry points for lookup
+  by unique ID or name and for insert and remove, reach the router, and an
+  unknown key gets the scripting bridge's ordinary unknown-key error. An app's
+  whole scripting code is registering its features with the router once.
+- **An element registry.** A feature registers each element collection it
+  serves on the application object; the router then serves the collection,
+  lookup by unique ID and by name, and make, delete, duplicate, move and
+  property set, refusing what the model does not support with an
+  operation-not-supported error that names the class.
+- **Standard Suite commands** (make, delete, duplicate, move) that resolve to
+  the registered collections and fall back to the scripting bridge's own
+  commands for anything no collection claims.
+- **A coverage check** that reports, per app, the features it composes, the
+  features missing a fragment or a registration, and any app-target file that
+  carries scripting code, and fails while anything is missing.
+- **An accessibility audit** that walks a running app's windows, menu bar and
+  status-item menu by process id and reports interactive elements missing a
+  role, label, identifier, readable value or action, and identifiers repeated
+  within a window, under the identifier rule `<feature>.<element>[.<id>]`;
+  menu items get identifiers from their menu path.
+
 ## Behavioral Requirements
 
 - **script-compilation-and-execution**: The script-running operation MUST compile the given AppleScript source string and, when compilation succeeds, MUST execute it.
@@ -72,6 +112,35 @@ element-locator helper additionally depend on the platform's UI framework.
 - **element-specifier-runs-on-serialized-context**: The element-locator helper MUST perform the application's-class-description read, the unique-id call, and the locator construction from inside a bridge onto the platform's serialized main execution context.
 - **element-specifier-no-container-specifier**: The element-locator helper MUST pass an absent container locator, since every element it addresses hangs directly off the application.
 - **screenshot-respects-capture-exclusion**: `screenshot window` MUST refuse, with `NSOperationNotSupportedForKeyScriptError` and no file, a window whose `sharingType` is `.none`, so a window that keeps itself out of screen capture (the Secrets window, a revealed private terminal) is never photographed for a script.
+- **fragment-per-feature**: Each scriptable feature MUST declare its dictionary terms in exactly one fragment file beside the feature's code, whose root element names the feature subclass that owns it; a fragment with no feature attribute MUST be treated as a base fragment.
+- **composed-dictionary-membership**: An app's composed dictionary MUST contain every base fragment plus the fragment of each feature the app's composition sources construct, and MUST NOT contain the fragment of a feature the app does not construct.
+- **feature-discovery-from-composition**: The discovery step MUST derive an app's feature list from the app's composition sources (the feature subclasses they construct) and MUST NOT read a second, hand-written list of the app's features.
+- **compose-merge-rules**: The composer MUST merge suites that share a four-character code into one suite (one name per code) and MUST merge every `application` class-extension into one.
+- **compose-deterministic**: The composer MUST produce byte-identical output when given the same fragments, whatever order they are given in.
+- **compose-refuses-clashes**: The composer MUST fail, naming both places, when a class or command is defined twice, or when a term's name and four-character code disagree with another use of either.
+- **compose-refuses-bad-fragment**: The composer MUST fail, naming the file, on a missing or malformed fragment, and MUST write no output when it fails.
+- **compose-validates-output**: The composer SHOULD validate its output with the platform's scripting-definition checker when that checker is installed.
+- **composed-dictionary-in-bundle**: The build MUST write the composed dictionary into the app bundle's resources before the bundle is signed, and the app's information property list MUST enable AppleScript and name that dictionary.
+- **dictionary-compatibility**: A composed dictionary MUST keep the name and code of every class, property, element and command an earlier shipped dictionary declared, and the suite's name and code MUST be the same in every app, so one script runs against any app that composes the feature.
+- **scripting-delegate-base**: Every app's application delegate MUST inherit from the scripting application delegate, which owns the app's scripting router.
+- **delegate-routes-keys**: The scripting application delegate MUST claim, read and write every key its router handles, and MUST route the scripting key-value entry points (lookup by unique ID, lookup by name, insert, insert at index, remove at index) to the router's element registry.
+- **unknown-key-default-error**: A key the router does not handle MUST fall through to the platform's default undefined-key behaviour, which a script sees as an unknown-key error, and MUST NOT crash the app.
+- **feature-registers-elements**: A feature MUST register each element collection it serves on the application object from its scripting-registration hook, giving the collection's key, its class name, the element source, and the make, delete, duplicate, move and property declarations it supports.
+- **registry-serves-collection**: The router MUST serve a registered collection's elements for its key with no collection-specific accessor written by the feature or the app.
+- **registry-unique-id-lookup**: The router MUST resolve a unique-ID specifier on a registered key to the element whose unique ID equals the given value, accepting any specifier value type, and MUST answer no match when the value's type differs from the elements' unique-ID type.
+- **registry-name-lookup**: The router MUST resolve a name specifier on a registered key to the first element, in the collection's order, whose name equals the given value.
+- **registry-make**: The router MUST create an element through the collection's make operation with the given properties, and MUST refuse, before anything is made, a property the collection does not declare or declares read-only.
+- **registry-delete-duplicate-move**: The router MUST delete, duplicate or move an element through the collection's matching operation when the collection supplies it.
+- **registry-set-property**: The router MUST set a declared read-write property to a value of its declared type, and MUST refuse a read-only property or a value of the wrong type.
+- **registry-refusal-error**: Every operation the collection does not support MUST be refused with the operation-not-supported-for-key scripting error and a message naming the class, and MUST NOT be silently ignored.
+- **standard-suite-commands**: The make, delete, duplicate and move commands MUST resolve the class or the receivers, find the registered collection and call it, and MUST fall back to the scripting bridge's own create, delete, clone and move commands for anything no collection claims.
+- **coverage-report**: The coverage check MUST print, per app, the features it composes, the features missing a fragment, the features that register no scripting (each missing feature named once with all of its gaps), and the app-target files that carry scripting code, and MUST exit non-zero while anything is missing.
+- **ax-identifier-rule**: Every accessibility identifier MUST follow `<feature>.<element>[.<id>]` and MUST NOT be renamed once shipped.
+- **ax-menu-identifiers**: Every item of the main menu and the status-item menu MUST carry an identifier derived from its menu path (`menu.<top>.<item>`, kebab-case English titles), including items the platform adds to a menu after it is built.
+- **ax-audit-findings**: The accessibility audit MUST walk every window of a running app by process id, with the menu bar and the status-item menu, and MUST report each interactive element with no role, no label, no identifier, no readable value or no action, and each identifier repeated within one window.
+- **ax-audit-by-pid**: The accessibility audit MUST address the app by process id and MUST NOT resolve it by name or bring it to the foreground.
+- **ax-audit-secure-value**: The accessibility audit MUST NOT read or print the value of a secure text field.
+- **ax-audit-system-items**: The accessibility audit MUST leave out the system's own menu and the window server's own items, which belong to the system, not the app.
 ## Appearance
 
 Not applicable — this is a scripting-bridge utility, not a visual component.
@@ -82,8 +151,27 @@ Not applicable — this is a scripting-bridge utility, not a visual component.
 
 ## Accessibility
 
-Not applicable — this is a scripting-bridge utility, not a visual component.
+The scripting primitives draw nothing, but the same contract makes every app
+drivable through the accessibility API, and this recipe owns its rules:
 
+- **Identifiers** follow `<feature>.<element>[.<id>]`, the optional `<id>`
+  telling apart repeated elements (one per row or per pane), are unique within
+  a window, and are never renamed once shipped, because scripts and UI tests
+  address them.
+- **Menus.** The menu-accessibility helper gives every item of the main menu
+  and the status-item menu an identifier from its path (`menu.<top>.<item>`,
+  kebab-case English titles, so the identifier does not change with the
+  language), and keeps doing so for items the platform adds after the menu is
+  built by watching the menu's item-added notification.
+- **The audit.** The accessibility audit walks a running app by process id
+  (`AXUIElementCreateApplication`, never System Events) and prints JSON
+  findings: an interactive element with no role, label, identifier, readable
+  value or action, and an identifier repeated within one window. A secure
+  field's value is never read or printed. The system's own menu and the
+  window server's own items are left out.
+- **Privacy UI** keeps full accessibility (labels, roles, identifiers,
+  keyboard); only scripting excludes it, and a secret's value stays hidden
+  from accessibility as a secure field hides it.
 ## Conformance Test Vectors
 
 | ID | Requirements | Input | Expected |
@@ -104,6 +192,31 @@ Not applicable — this is a scripting-bridge utility, not a visual component.
 | scripting-014 | command-runs-on-serialized-context, command-default-implementation-bridges-context | A subclass override that records whether it observed the main thread, invoked through the default-implementation operation from the main thread | The override observes the main thread as true |
 | scripting-016 | element-specifier-result, element-specifier-no-container-specifier, element-specifier-runs-on-serialized-context | The element-locator helper called with key "panes" and a unique-id closure returning "some-uuid", while the application's own class description resolves to a scripting class description | Returns a locator whose key is "panes", whose unique id is "some-uuid", and whose container locator is absent |
 | scripting-017 | element-specifier-nil-fallback | The element-locator helper called while the application's own class description does not resolve to a scripting class description | Returns an absent value |
+| scripting-018 | compose-merge-rules | Two fragments that each declare a suite with code `Whpt` and each extend the `application` class | One suite with code `Whpt` and one `application` class-extension holding both fragments' terms |
+| scripting-019 | compose-deterministic | The same set of fragments composed twice, the second time given in reverse order | Byte-identical output both times |
+| scripting-020 | compose-refuses-clashes | Two fragments that each define a class named `notation` | Fails, naming both fragment files and the class; writes no output |
+| scripting-021 | compose-refuses-clashes | Two fragments that each define a command with the same name | Fails, naming both fragment files and the command; writes no output |
+| scripting-022 | compose-refuses-clashes | Two fragments that give one four-character code to two different property names | Fails, naming both places and the code; writes no output |
+| scripting-023 | compose-refuses-clashes | Two fragments that give one property name two different four-character codes | Fails, naming both places and the name; writes no output |
+| scripting-024 | compose-refuses-bad-fragment | A fragment list naming a file that does not exist, and separately a fragment whose XML does not parse | Fails, naming the file; writes no output |
+| scripting-025 | composed-dictionary-membership, feature-discovery-from-composition | An app whose composition sources construct one feature that has a fragment, beside a toolkit feature the app does not construct | The composed dictionary holds the base fragments and that feature's fragment, and not the unconstructed feature's |
+| scripting-026 | composed-dictionary-membership | A fragment with no `feature` attribute | Included in every app's composed dictionary |
+| scripting-027 | registry-serves-collection, delegate-routes-keys | A collection registered for key `notations` holding two elements, read as the application's `notations` | Both elements, in the collection's order |
+| scripting-028 | registry-unique-id-lookup | A unique-ID specifier on a registered key whose value equals one element's unique ID | That element |
+| scripting-029 | registry-unique-id-lookup | A unique-ID specifier on a registered key whose value is a number while the elements' unique IDs are text | No match; nothing raised |
+| scripting-030 | registry-name-lookup | A name specifier on a registered key where two elements share that name | The first of them in the collection's order |
+| scripting-031 | registry-make | `make new notation with properties {content:"x"}` on a collection with a make operation and a read-write `content` property | A new element whose content is "x" |
+| scripting-032 | registry-make, registry-refusal-error | `make` with a property the collection does not declare, and separately with a read-only property | Refused with the operation-not-supported-for-key error naming the class; nothing is made |
+| scripting-033 | registry-refusal-error | `delete`, `duplicate` or `move` on a collection that supplies no such operation | Refused with the operation-not-supported-for-key error and a message naming the class |
+| scripting-034 | registry-set-property, registry-refusal-error | Set a read-only property, and separately set a read-write text property to a number | Each refused with the operation-not-supported-for-key error naming the class; the value is unchanged |
+| scripting-035 | registry-set-property | Set a declared read-write text property to text | The element's property holds the new value |
+| scripting-036 | unknown-key-default-error | The application object asked for a key no feature registered | The platform's default unknown-key error reaches the script; the app keeps running |
+| scripting-037 | standard-suite-commands | `make new` for a class no registered collection claims | Handled by the scripting bridge's own create command |
+| scripting-038 | coverage-report | An app that composes a feature with no fragment and no scripting registration, and an app-target file declaring a script-command subclass | JSON naming the feature once with both gaps and naming the file; exit status non-zero |
+| scripting-039 | ax-audit-findings | A window holding a button with no label and no identifier, and two elements sharing one identifier | Findings for the missing label, the missing identifier and the repeated identifier, each naming the window |
+| scripting-040 | ax-audit-secure-value | A window holding a secure text field with a value typed into it | The field is audited for role, label and identifier; its value is neither read nor present anywhere in the output |
+| scripting-041 | ax-audit-system-items | An app whose menu bar includes the system's own menu | No findings for the system's menu or its items |
+| scripting-042 | ax-menu-identifiers | A main menu item "New Window" under the "File" menu, and an item added to that menu after it was built | Identifiers `menu.file.new-window` and the added item's path identifier |
 
 A prior vector verified that a command-base instance handed to the scripting
 bridge's arbitrary-thread event dispatch compiles with no concurrency-safety
@@ -122,6 +235,11 @@ here.
 - **Default-implementation operation invoked off the main thread** (error state, outside the stated contract): the bridge onto the serialized execution context MUST trap — a fatal runtime error, not a catchable error or a returned value — because the safety of that call rests on the documented assumption that the scripting bridge always invokes command handlers on the main thread when the script suite is registered with the host application, not on a runtime-checked precondition.
 - **The application's own class description is not a scripting class description** (error/unavailable-dependency state): the element-locator helper MUST return an absent value rather than trapping or constructing a malformed locator.
 - **Compile failure path** (error state): a source string for which compilation itself fails MUST route to a compile-failed result; the reference test suite's own comment documents this path as unreachable in practice, since the underlying scripting engine accepts any string and defers all parse/tokenizer errors to execution — the case exists purely as a defensive catch against a documented-nullable construction step, not because any known input currently exercises it.
+- **Duplicate element names** (boundary of registry-name-lookup): when two elements of a registered collection share a name, a name specifier MUST resolve to the first of them in the collection's order, never to an error or to both; a script that must tell them apart uses the unique ID.
+- **Unique ID of the wrong type** (invalid input): a unique-ID specifier whose value's type differs from the elements' unique-ID type (a number where the IDs are text) MUST answer no match, as a script sees any missing element, and MUST NOT trap or coerce the value.
+- **Unregistered key** (invalid input): a key on the application object that no feature registered MUST fall through to the platform's default undefined-key handling, an unknown-key error for the script, and MUST NOT crash the app.
+- **A composition that constructs a feature with no fragment** (missing input): the composed dictionary simply lacks that feature's terms and the coverage check reports the feature as missing a fragment; the composer itself fails only on a fragment it was asked to read and could not.
+- **A secure text field in the audit** (privacy boundary): the audit MUST still check the field's role, label and identifier, and MUST NOT read its value, even to report the value as missing.
 - **Offline / disconnected state**: Not applicable — none of the three primitives perform network I/O. An AppleScript run through the script-running operation may itself address another application or a network resource, but any such failure surfaces through that script's own error/return value and is reported through the ordinary runtime-failed/success path, not through a distinct offline case in this component.
 
 ## Configuration
@@ -183,6 +301,13 @@ Not applicable: none of the three given primitives call a logger or any other di
 | Platform | Location | Conformance |
 |----------|----------|-------------|
 | apple | `packages/apple/AgenticDeveloperHubSDK/macOS/Scripting/` | confirmed (1.2.0) |
+| macos | `tools/apple/compose_sdef.py` | planned |
+| macos | `tools/apple/scripting_features.py` | unverified |
+| macos | `tools/apple/scripting_coverage.py` | planned |
+| macos | `tools/apple/ax_audit.py` | unverified |
+| macos | `packages/apple/AgenticDeveloperHubSDK/macOS/UI/AppShell/Scripting/ScriptingAppDelegate.swift` | planned |
+| macos | `packages/apple/AgenticDeveloperHubSDK/macOS/UI/AppShell/Scripting/ScriptableElementCollection.swift` | planned |
+| macos | `packages/apple/AgenticDeveloperHubSDK/macOS/UI/AppShell/Scripting/StandardScriptCommands.swift` | planned |
 
 ## Design Decisions
 
@@ -223,6 +348,38 @@ Not applicable: none of the three given primitives call a logger or any other di
 **Decision**: `AppleScriptRunner.run(_:)` substitutes the literal English string "unknown error" for a missing `NSAppleScript.errorMessage` value rather than a localized string, a nil message, or a different fallback.
 
 **Rationale**: `runtimeFailed(message:number:)`'s `message` is typed as a non-optional `String`, so some literal value is required when the dictionary entry is absent; no localization layer exists anywhere in this component's three files for this or any other string (see Localization), so the fallback is plain, hardcoded English by default rather than by a deliberate localization decision.
+
+**Approved**: pending
+
+### The dictionary is composed from per-feature fragments, not written per app
+
+**Decision**: each feature ships one `<Feature>.sdef-fragment` beside its code; `tools/apple/compose_sdef.py` merges the base fragments with the fragments of the features an app constructs, found by `tools/apple/scripting_features.py`, and the XcodeGen template `ComposedScriptingDictionary` runs it as a post-build phase that writes `Contents/Resources/Scripting.sdef` before signing.
+
+**Rationale**: a hand-written dictionary per app is five copies of the same terms that drift; one fragment per feature keeps a feature's terms beside its code, and deriving the list from the composition sources means nothing lists an app's features twice. Deterministic output and refused clashes make a composed dictionary reviewable and keep one script working against every app that composes the feature.
+
+**Approved**: pending
+
+### One application delegate base routes every scripting key
+
+**Decision**: `ScriptingAppDelegate` is the base class of every AppDelegate and owns the app's `ScriptingRouter`; `value(forUndefinedKey:)`, `setValue(_:forUndefinedKey:)`, `forwardingTarget(for:)`, `application(_:delegateHandlesKey:)` and the scripting KVC entry points (`value(withUniqueID:inPropertyWithKey:)`, `value(withName:inPropertyWithKey:)`, `insertValue(_:inPropertyWithKey:)`, `insertValue(_:at:inPropertyWithKey:)`, `removeValue(at:fromPropertyWithKey:)`) route to the router.
+
+**Rationale**: Cocoa Scripting resolves a key on `application` by asking `NSApp`, which hands any key its delegate claims to the delegate; putting the routing in one base class means no app writes a scripting accessor and no collection needs a `valueIn<Key>WithUniqueID:` method, and an unknown key still reaches `NSObject`'s default, an unknown-key error rather than a crash.
+
+**Approved**: pending
+
+### A generic element registry instead of per-collection accessors
+
+**Decision**: a feature registers a `ScriptableElementCollection` (key, class name, elements, optional make/delete/duplicate/move, declared properties) in `AppFeature.registerScripting(with:)`; the router answers lookups and the Standard Suite commands `ScriptMakeCommand`, `ScriptDeleteCommand`, `ScriptDuplicateCommand` and `ScriptMoveCommand` call it, falling back to `NSCreateCommand`, `NSDeleteCommand`, `NSCloneCommand` and `NSMoveCommand` for anything no collection claims.
+
+**Rationale**: the lookup, validation and refusal logic is the same for every collection, so writing it once removes a class of per-feature bugs; refusing with `NSOperationNotSupportedForKeyScriptError` naming the class tells the script author what the model does not support instead of silently doing nothing.
+
+**Approved**: pending
+
+### Coverage and accessibility are checked by scripts, not by review
+
+**Decision**: `tools/apple/scripting_coverage.py` reports per app the features missing a fragment or a registration and the app-target files carrying scripting code, and exits 1 while anything is missing; `tools/apple/ax_audit.py --pid N` audits a running app's accessibility by pid and prints JSON findings, never reading a secure field's value.
+
+**Rationale**: both properties are mechanical and easy to lose in review; a deterministic script that emits structured output can gate each phase and shrink to empty when the work is done. The audit goes by pid because several identically named copies of an app can run and because resolving by name brings the app forward.
 
 **Approved**: pending
 
@@ -269,6 +426,7 @@ deliberate fail-fast choice (see Design Decisions) that satisfies
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.3.0 | 2026-12-06 | Mike Fullerton | Composed dictionary from per-feature fragments (compose_sdef.py, scripting_features.py, ComposedScriptingDictionary), ScriptingAppDelegate routing, the element registry and Standard Suite commands, the coverage check and the AX audit with the identifier and menu-identifier rules; vectors scripting-018..042 and new edge cases |
 | 1.2.0 | 2026-11-18 | Mike Fullerton | screenshot window refuses a window excluded from screen capture |
 | 1.1.1 | 2026-11-15 | Mike Fullerton | Conformance tests added (AppleScriptRunnerTests.swift extended, ApplicationElementSpecifierTests.swift, 12 of 16 vectors); unit-test-coverage now partial. |
 | 1.1.0 | 2026-09-27 | Mike Fullerton | Platform-neutral description; platform specifics in Platform Notes; moved to system/. |

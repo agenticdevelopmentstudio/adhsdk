@@ -83,6 +83,29 @@ open class TopicListViewController: NSViewController {
     /// Fired when the user changes the selection. Nil when nothing is selected.
     public var onSelect: (((any TopicListItemProtocol)?) -> Void)?
 
+    /// The default start of every row label's identifier, `topic-list.item.`.
+    public static let defaultItemAccessibilityPrefix = "topic-list.item."
+
+    /// What every row label's identifier starts with; the row's slug follows
+    /// (`topic-list.item.general`). Identifiers are unique within one list,
+    /// so a window that shows two lists (Settings' sidebar and a topic's own
+    /// list of themes or Coding Partner pages) gives the inner one a prefix
+    /// of its own, `topic-list.<scope>.item.` (`itemAccessibilityPrefix(scope:)`),
+    /// or a row both lists call Terminal has one address for two rows.
+    public var itemAccessibilityPrefix: String = TopicListViewController.defaultItemAccessibilityPrefix {
+        didSet {
+            guard oldValue != itemAccessibilityPrefix else { return }
+            setSections(sections)
+        }
+    }
+
+    /// The prefix for a list scoped under `scope`: `topic-list.<scope>.item.`.
+    /// A scope with nothing to slug leaves the default prefix.
+    public static func itemAccessibilityPrefix(scope: String) -> String {
+        let slug = AccessibilityID.slug(scope)
+        return slug.isEmpty ? defaultItemAccessibilityPrefix : "topic-list.\(slug).item."
+    }
+
     /// The context menu for a right-clicked item row; nil, or a nil menu, shows none.
     public var itemMenuProvider: (((any TopicListItemProtocol)) -> NSMenu?)?
 
@@ -413,7 +436,7 @@ open class TopicListViewController: NSViewController {
         // detail pane goes blank behind a list that still looks selected.
         let selectedId = isViewLoaded ? selectedItem?.id : pendingSelectionID
         self.sections = sections
-        self.rootNodesCache = Self.buildRootNodes(from: sections)
+        self.rootNodesCache = Self.buildRootNodes(from: sections, prefix: itemAccessibilityPrefix)
         suppressingSelectionCallbacks {
             outlineView.reloadData()
             outlineView.expandItem(nil, expandChildren: true)
@@ -631,17 +654,63 @@ open class TopicListViewController: NSViewController {
         doubleClick(row: outlineView.clickedRow)
     }
 
-    private static func buildRootNodes(from sections: [TopicListSection]) -> [TopicListNode] {
+    private static func buildRootNodes(from sections: [TopicListSection], prefix: String) -> [TopicListNode] {
         var nodes: [TopicListNode] = []
+        let ids = itemAccessibilityIDs(for: sections, prefix: prefix)
+        var index = 0
         for section in sections {
             if let title = section.title, !title.isEmpty {
                 nodes.append(.header(title, accessibilityIdentifier: section.accessibilityIdentifier))
             }
             for item in section.items {
-                nodes.append(.item(item))
+                let node = TopicListNode.item(item)
+                node.itemAccessibilityID = ids[index]
+                index += 1
+                nodes.append(node)
             }
         }
         return nodes
+    }
+
+    /// Each row's label identifier, in row order: `topic-list.item.<title>`,
+    /// slugged from what the row is called on screen. A title the list shows
+    /// more than once (Settings has a General topic and a Coding Partner >
+    /// General) is qualified by its section's title,
+    /// `topic-list.item.<section>.<title>`, and whatever still collides takes
+    /// `-2`, `-3`, … in row order, so no two rows of one list share an id.
+    /// `prefix` replaces `topic-list.item.` for a scoped list
+    /// (`itemAccessibilityPrefix`).
+    static func itemAccessibilityIDs(
+        for sections: [TopicListSection],
+        prefix: String = TopicListViewController.defaultItemAccessibilityPrefix
+    ) -> [String] {
+        var titleCounts: [String: Int] = [:]
+        for section in sections {
+            for item in section.items {
+                titleCounts[AccessibilityID.slug(item.title), default: 0] += 1
+            }
+        }
+        var taken: Set<String> = []
+        var ids: [String] = []
+        for section in sections {
+            let sectionSlug = section.title.map(AccessibilityID.slug) ?? ""
+            for item in section.items {
+                let slug = AccessibilityID.slug(item.title)
+                var base = prefix + slug
+                if titleCounts[slug, default: 0] > 1, !sectionSlug.isEmpty {
+                    base = prefix + sectionSlug + "." + slug
+                }
+                var id = base
+                var suffix = 2
+                while taken.contains(id) {
+                    id = "\(base)-\(suffix)"
+                    suffix += 1
+                }
+                taken.insert(id)
+                ids.append(id)
+            }
+        }
+        return ids
     }
 
     private func findItem(withId id: String) -> TopicListItemProtocol? {
@@ -764,6 +833,9 @@ private final class TopicListNode: NSObject {
     let kind: Kind
     /// A header's accessibility identifier, from its section.
     var headerAccessibilityID: String?
+    /// An item's label identifier, unique within its list
+    /// (`TopicListViewController.itemAccessibilityIDs(for:)`).
+    var itemAccessibilityID: String?
     init(kind: Kind) { self.kind = kind }
 
     static func header(_ title: String, accessibilityIdentifier: String? = nil) -> TopicListNode {
@@ -882,7 +954,7 @@ extension TopicListViewController: NSOutlineViewDelegate {
             // Set here and not in `makeItemCell`, alongside the title it is
             // derived from: cells are pooled, so an identifier baked in at
             // creation names whichever row the cell was first used for, forever.
-            let labelID = "topic-list.item.\(AccessibilityID.slug(item.title))"
+            let labelID = node.itemAccessibilityID ?? itemAccessibilityPrefix + AccessibilityID.slug(item.title)
             cell.textField?.accessibilityID(labelID)
             cell.textField?.stringValue = item.title
             // Cells are pooled, so the font is reapplied here alongside the color

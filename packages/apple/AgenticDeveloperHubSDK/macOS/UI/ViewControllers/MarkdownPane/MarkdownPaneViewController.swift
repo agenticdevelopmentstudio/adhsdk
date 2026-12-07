@@ -85,6 +85,48 @@ public final class MarkdownPaneViewController: NSViewController {
 
     private let markdownTabID = UUID()
     private let previewTabID = UUID()
+    /// What the two tabs' buttons are addressed by, `tab-bar.select.<key>`:
+    /// never the per-instance ids above, so a script finds the Preview tab
+    /// under the same name on every launch (applescript-read-write 1.9).
+    /// Fixed per surface where a window holds one of it
+    /// (`notations-pane.markdown`, `notations-pane.preview`); per editor where
+    /// it can hold several, from the `tabKeyPrefix` the host passes — a
+    /// Document editor's layout node id (`document.<node id>.markdown`,
+    /// `document.<node id>.preview`), so two Markdown documents side by side
+    /// carry four different keys.
+    public let markdownTabKey: String
+    public let previewTabKey: String
+
+    /// The prefix both tab keys start with, which the two text areas carry
+    /// too: `<prefix>.markdown.text` (the source) and `<prefix>.preview.text`
+    /// (the rendering), so each editor's text is its own in a window that
+    /// shows several (`MarkdownTextAccessibility`, applescript-read-write 1.9).
+    public let accessibilityPrefix: String
+
+    /// What the two text areas' labels say they show: the document's name
+    /// (`Markdown source of alpha.md`), or nil for `Markdown source`.
+    public var accessibilitySubject: String? {
+        didSet {
+            guard accessibilitySubject != oldValue else { return }
+            applyTextAccessibility()
+        }
+    }
+
+    /// The source's identifier, `<prefix>.markdown.text`.
+    public var sourceTextIdentifier: String? { source.pane.textAccessibilityIdentifier }
+    /// The rendering's identifier, `<prefix>.preview.text`.
+    public var previewTextIdentifier: String? { preview.textAccessibilityIdentifier }
+
+    /// The surface's name the tab keys start with when the host names none:
+    /// the layout control's identifier without its `.layout` / `-layout` tail
+    /// (`notations-pane.layout` → `notations-pane`,
+    /// `document.markdown-layout` → `document.markdown`).
+    public static func tabKeyPrefix(forLayoutID layoutID: String) -> String {
+        for tail in [".layout", "-layout"] where layoutID.hasSuffix(tail) && layoutID.count > tail.count {
+            return String(layoutID.dropLast(tail.count))
+        }
+        return layoutID
+    }
 
     private var layout: MarkdownPaneLayout = UserSettings.markdownPaneLayout.value
     private var shownContent: MarkdownPaneContent = UserSettings.markdownPaneContent.value
@@ -100,9 +142,19 @@ public final class MarkdownPaneViewController: NSViewController {
     /// `opensOn` picks the pane a single-pane editor starts on, for a surface
     /// that wants one regardless of the last choice (the file browser's `.md`
     /// documents open on Preview); nil starts on the remembered one.
+    ///
+    /// `tabKeyPrefix` is what the two tab keys start with
+    /// (`<prefix>.markdown`, `<prefix>.preview`); nil derives it from
+    /// `accessibilityID` (`tabKeyPrefix(forLayoutID:)`), which is right only
+    /// for a surface a window holds one of.
     public init(accessibilityID: String = "markdown-pane.layout",
+                tabKeyPrefix: String? = nil,
                 opensOn initialContent: MarkdownPaneContent? = nil) {
         if let initialContent { shownContent = initialContent }
+        let prefix = tabKeyPrefix ?? Self.tabKeyPrefix(forLayoutID: accessibilityID)
+        markdownTabKey = "\(prefix).markdown"
+        previewTabKey = "\(prefix).preview"
+        accessibilityPrefix = prefix
         layoutControl = IconTabBar(
             items: [
                 .init(id: MarkdownPaneLayout.singlePane.rawValue, symbol: "square", title: "Single Pane"),
@@ -110,6 +162,14 @@ public final class MarkdownPaneViewController: NSViewController {
             ],
             accessibilityID: accessibilityID)
         super.init(nibName: nil, bundle: nil)
+        applyTextAccessibility()
+    }
+
+    private func applyTextAccessibility() {
+        source.pane.setTextAccessibility(
+            identifier: MarkdownTextAccessibility.sourceIdentifier(prefix: accessibilityPrefix),
+            label: MarkdownTextAccessibility.sourceLabel(subject: accessibilitySubject))
+        preview.setTextAccessibility(prefix: accessibilityPrefix, subject: accessibilitySubject)
     }
 
     @available(*, unavailable)
@@ -225,9 +285,11 @@ public final class MarkdownPaneViewController: NSViewController {
             for tab in frame.tabs(on: frame.primaryEdge) { frame.removeTab(id: tab.id) }
         }
         let markdownTab = MultiTabbedViewController.Tab(
-            id: markdownTabID, title: MarkdownPaneContent.markdown.title, viewController: source)
+            id: markdownTabID, title: MarkdownPaneContent.markdown.title, viewController: source,
+            accessibilityKey: markdownTabKey)
         let previewTab = MultiTabbedViewController.Tab(
-            id: previewTabID, title: MarkdownPaneContent.preview.title, viewController: preview)
+            id: previewTabID, title: MarkdownPaneContent.preview.title, viewController: preview,
+            accessibilityKey: previewTabKey)
         switch layout {
         case .singlePane:
             singleFrame.addTab(markdownTab, on: singleFrame.primaryEdge)

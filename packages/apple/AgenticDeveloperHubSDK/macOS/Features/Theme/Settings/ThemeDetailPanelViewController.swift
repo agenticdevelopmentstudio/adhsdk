@@ -33,6 +33,28 @@ final class ThemeDetailPanelViewController: ComposableSettings.SettingsPanelView
 
     private let preview = ComposableSettings.ThemePreviewView()
     private let tabView = NSTabView()
+
+    /// The Preview / Edit switch: a segmented control over a tabless tab view,
+    /// as every other tabbed settings panel draws its tabs
+    /// (`PanelView.addTabs`). An `NSTabView`'s own tab buttons are AppKit's
+    /// private elements, which no public API gives an identifier, so an
+    /// accessibility client could see them but not address them
+    /// (applescript-read-write 1.9). The control is `settings.theme.tabs`, and
+    /// its segments are named by their labels.
+    private lazy var tabControl: NSSegmentedControl = {
+        let control = NSSegmentedControl(
+            labels: [Self.previewLabel, Self.editLabel], trackingMode: .selectOne,
+            target: self, action: #selector(tabControlChanged(_:)))
+        control.selectedSegment = 0
+        control.translatesAutoresizingMaskIntoConstraints = false
+        control.setAccessibilityIdentifier(Self.tabControlIdentifier)
+        control.setAccessibilityLabel("Theme View")
+        return control
+    }()
+
+    static let tabControlIdentifier = "settings.theme.tabs"
+    static let previewLabel = "Preview"
+    static let editLabel = "Edit"
     private lazy var editor = ThemeEditorSplitViewController(
         context: context,
         onRenamed: { [weak self] name in self?.themeWasRenamed(to: name) }
@@ -96,23 +118,27 @@ final class ThemeDetailPanelViewController: ComposableSettings.SettingsPanelView
 
         let previewItem = AccessibilityIdentifiedTabViewItem(
             identifier: Tab.preview.rawValue, accessibilityID: "theme.tab.preview")
-        previewItem.label = "Preview"
+        previewItem.label = Self.previewLabel
         previewItem.view = makePreviewTab()
 
         let editItem = AccessibilityIdentifiedTabViewItem(
             identifier: Tab.edit.rawValue, accessibilityID: "theme.tab.edit")
-        editItem.label = "Edit"
+        editItem.label = Self.editLabel
         editItem.view = editor.view
 
         tabView.translatesAutoresizingMaskIntoConstraints = false
+        tabView.tabViewType = .noTabsNoBorder
         tabView.addTabViewItem(previewItem)
         tabView.addTabViewItem(editItem)
         tabView.delegate = self
 
         let container = ThemedBackgroundView(role: .windowBackground)
+        container.addSubview(tabControl)
         container.addSubview(tabView)
         NSLayoutConstraint.activate([
-            tabView.topAnchor.constraint(equalTo: container.topAnchor, constant: 12),
+            tabControl.topAnchor.constraint(equalTo: container.topAnchor, constant: 12),
+            tabControl.centerXAnchor.constraint(equalTo: container.centerXAnchor),
+            tabView.topAnchor.constraint(equalTo: tabControl.bottomAnchor, constant: 8),
             tabView.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: 12),
             tabView.trailingAnchor.constraint(equalTo: container.trailingAnchor, constant: -12),
             tabView.bottomAnchor.constraint(equalTo: container.bottomAnchor, constant: -12)
@@ -166,7 +192,16 @@ final class ThemeDetailPanelViewController: ComposableSettings.SettingsPanelView
 
     // MARK: - NSTabViewDelegate
 
+    @objc private func tabControlChanged(_ sender: NSSegmentedControl) {
+        guard tabView.tabViewItems.indices.contains(sender.selectedSegment) else { return }
+        tabView.selectTabViewItem(at: sender.selectedSegment)
+    }
+
     func tabView(_ tabView: NSTabView, didSelect tabViewItem: NSTabViewItem?) {
+        if let tabViewItem {
+            let index = tabView.indexOfTabViewItem(tabViewItem)
+            if index != NSNotFound, tabControl.selectedSegment != index { tabControl.selectedSegment = index }
+        }
         // Preview and Edit describe different things, so the drawer has to follow
         // the tab; only the outermost split has a presenter to tell.
         enclosingSettingsSplit?.refreshHelp()

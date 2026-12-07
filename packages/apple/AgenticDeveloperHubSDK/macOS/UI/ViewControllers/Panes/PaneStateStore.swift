@@ -15,6 +15,15 @@ import Foundation
 public protocol PaneStateStore: AnyObject {
     func paneStateValue(forKey key: String) -> String?
     func setPaneStateValue(_ value: String?, forKey key: String)
+    /// Whether what the pane writes is there again on the next launch. A pane
+    /// whose store keeps nothing has no stored identity to name its parts by,
+    /// so it names them by something deterministic instead (a browser pane's
+    /// tabs by their order of opening, `WebBrowserPaneViewController`).
+    var keepsStateAcrossLaunches: Bool { get }
+}
+
+public extension PaneStateStore {
+    var keepsStateAcrossLaunches: Bool { true }
 }
 
 /// A store that forgets when the pane goes away.
@@ -29,6 +38,8 @@ public final class EphemeralPaneStateStore: PaneStateStore {
     private var values: [String: String] = [:]
 
     public init() {}
+
+    public var keepsStateAcrossLaunches: Bool { false }
 
     public func paneStateValue(forKey key: String) -> String? {
         values[key]

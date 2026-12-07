@@ -31,6 +31,15 @@ public struct FileEditorView: View {
     /// (`explicit-over-implicit` about who owns the open file).
     @StateObject private var editorState: FileEditorState
 
+    /// The identifier every text view this editor mounts carries, so a script
+    /// finds the text as `<surface>.text` (applescript-read-write 1.9). The
+    /// host scopes it as it scopes its other controls: a Document editor
+    /// passes `document.<node id>.text`, from the editor's persisted layout
+    /// node, unique in its window and the same after a relaunch. Only the
+    /// shown document's text view is exposed (the cached ones are hidden), so
+    /// one name serves them all.
+    let textAccessibilityID: String
+
     /// - Parameters:
     ///   - documentStore: The app-wide open-document registry. Injected, never
     ///     constructed here — a `TextDocumentStore`'s refcounted `open`/`close`
@@ -52,9 +61,11 @@ public struct FileEditorView: View {
         saveScheduler: TextDocumentSaveScheduler,
         languageServices: ProjectLanguageServices?,
         options: EditorOptionsOverride,
-        openFile: (@MainActor (URL) -> Void)?
+        openFile: (@MainActor (URL) -> Void)?,
+        textAccessibilityID: String
     ) {
         self.selectedNode = selectedNode
+        self.textAccessibilityID = textAccessibilityID
         self._editorState = StateObject(
             wrappedValue: FileEditorState(
                 documentStore: documentStore,
@@ -85,7 +96,7 @@ public struct FileEditorView: View {
     /// `FileEditorState.display`, drawn inside the one always-mounted content
     /// view.
     public var body: some View {
-        FileEditorContentView(editorState: editorState)
+        FileEditorContentView(editorState: editorState, textAccessibilityID: textAccessibilityID)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .onAppear { showSelection() }
             .onChange(of: selectedNode) { showSelection() }
@@ -116,6 +127,11 @@ private struct EditorPlaceholderView: View {
             Image(systemName: "doc.text")
                 .font(.system(size: 48))
                 .foregroundStyle(theme.tertiaryText)
+                // Decoration: the message under it says it all. Exposed, it
+                // carries its symbol's name as an identifier, `doc.text`, once
+                // per empty editor, so two empty editors side by side
+                // duplicated it (applescript-read-write 1.9).
+                .accessibilityHidden(true)
 
             Text(message)
                 .font(theme.font(.heading))
@@ -152,6 +168,9 @@ private struct FileEditorContentView: View {
     /// Observed, not owned: the state outlives this view (see `FileEditorView`).
     @ObservedObject var editorState: FileEditorState
 
+    /// What each mounted text view is identified as (`FileEditorView`).
+    let textAccessibilityID: String
+
     @Environment(\.themePalette) private var appPalette
 
     public var body: some View {
@@ -186,6 +205,17 @@ private struct FileEditorContentView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
+    /// The language server's annotations, when there are any, and the text
+    /// view's identifier.
+    private func coordinators(for uri: DocumentUri) -> [any TextViewCoordinator] {
+        var coordinators: [any TextViewCoordinator] = []
+        if let annotations = editorState.annotationCoordinator(for: uri) {
+            coordinators.append(annotations)
+        }
+        coordinators.append(EditorTextAccessibilityCoordinator(identifier: textAccessibilityID))
+        return coordinators
+    }
+
     /// Builds the SwiftUI editor for one cached document. Called again on every
     /// update so a theme switch reaches an already-mounted editor: assigning a
     /// new `rootView` to an existing `NSHostingView` re-runs SwiftUI's update
@@ -214,12 +244,53 @@ private struct FileEditorContentView: View {
                 // them by `ObjectIdentifier` — which is why they come from the
                 // slot rather than being built in this expression.
                 highlightProviders: editorState.highlightProviders(for: uri),
-                coordinators: editorState.annotationCoordinator(for: uri).map { [$0] } ?? [],
+                // The accessibility coordinator runs once, when the
+                // controller is made, and keeps nothing: `SourceEditor` hands
+                // coordinators to the controller only then.
+                coordinators: coordinators(for: uri),
                 completionDelegate: editorState.completionDelegate(for: uri),
                 jumpToDefinitionDelegate: editorState.jumpToDefinitionDelegate(for: uri)
             )
             .environment(\.themePalette, appPalette)
         )
+    }
+}
+
+// MARK: - Text accessibility
+
+/// Gives the source editor's text view its identifier when the editor is made.
+///
+/// The text view is CodeEditTextView's and is reached only through its
+/// `TextViewController`, which a coordinator is handed once, before the view is
+/// in a window. Its role (`AXTextArea`) and label (`Text Editor`) are the
+/// package's own, fixed by overrides; the identifier is the one thing it leaves
+/// unset, so without this every source editor answered to no name
+/// (applescript-read-write 1.9).
+///
+/// It also gives the text view an accessibility action. CodeEditTextView builds
+/// its context menu only in `menu(for:)` for a right mouse down and leaves the
+/// view's `menu` unset, so accessibility offered no action at all, not even
+/// `AXShowMenu`. The coordinator sets `menu` to the menu the package itself
+/// builds, which AppKit then offers as `AXShowMenu`; a right click still goes
+/// through the package's `menu(for:)`.
+@MainActor
+final class EditorTextAccessibilityCoordinator: TextViewCoordinator {
+    let identifier: String
+
+    init(identifier: String) {
+        self.identifier = identifier
+    }
+
+    nonisolated func prepareCoordinator(controller: TextViewController) {
+        MainActor.assumeIsolated {
+            guard let textView = controller.textView else { return }
+            textView.setAccessibilityIdentifier(identifier)
+            if textView.menu == nil, let click = NSEvent.mouseEvent(
+                with: .rightMouseDown, location: .zero, modifierFlags: [], timestamp: 0,
+                windowNumber: 0, context: nil, eventNumber: 0, clickCount: 1, pressure: 1) {
+                textView.menu = textView.menu(for: click)
+            }
+        }
     }
 }
 

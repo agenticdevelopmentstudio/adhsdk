@@ -118,7 +118,19 @@ public final class FileBrowserViewController: NSViewController {
 
     /// The path of the selected node, under the pane's title bar, spelled
     /// from `~` so it says where the file is on disk, not only in the project.
-    private lazy var breadcrumb = BreadcrumbView(rootURL: directories.primary, style: .homeRelative)
+    private lazy var breadcrumb: BreadcrumbView = {
+        let crumbs = BreadcrumbView(rootURL: directories.primary, style: .homeRelative)
+        crumbs.accessibilityScope = "file-browser"
+        return crumbs
+    }()
+
+    /// The scope of the breadcrumb's crumb identifiers
+    /// (`breadcrumb.<scope>.crumb.<index>`): `file-browser` by default; an
+    /// owner that can put two browsers in one window gives each its own.
+    public var breadcrumbAccessibilityScope: String? {
+        get { breadcrumb.accessibilityScope }
+        set { breadcrumb.accessibilityScope = newValue }
+    }
 
     /// Asked to show a different directory, chosen from the breadcrumb's
     /// "Browse" item. Set by a File Browser window, which reopens on it; nil

@@ -178,6 +178,9 @@ final class PartnerPaneViewController: PaneViewController {
         self.sessionID = sessionID
         self.menuItems = menuItems
         super.init(stateStore: EphemeralPaneStateStore())
+        // A session's pane is named by its session; a fixed pane by its title (`partner`, `notifications`,
+        // `final-screen`), so its chrome identifiers (`pane.partner.title`) are the same every launch.
+        paneChromeRole = sessionID?.uuidString ?? AccessibilityID.slug(title)
     }
 
     @available(*, unavailable)
@@ -227,7 +230,7 @@ final class PartnerPaneViewController: PaneViewController {
     /// Arrange mode as a Projects window pane has it. Neither pane here can be added beside or removed: the
     /// Partner and Notifications panes are fixed, and a session's pane closes with its session.
     private func makeArrangeController() -> PaneArrangeOverlayController {
-        let arrange = PaneArrangeOverlayController(nodeID: nodeID)
+        let arrange = PaneArrangeOverlayController(nodeID: nodeID, accessibilityScope: paneChromeID)
         arrange.paneName = { [weak self] in self?.paneTitle ?? "" }
         // Both panes are fixed: they move, but nothing is added beside them and neither is removed.
         arrange.offersAddRemove = false

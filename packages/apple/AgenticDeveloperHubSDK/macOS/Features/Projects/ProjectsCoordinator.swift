@@ -36,6 +36,20 @@ public protocol ProjectOpening: AnyObject {
 @MainActor
 public final class ProjectsCoordinator: AppFeature {
 
+    /// The windows scripts name (`open window`, `close window`, `list windows`):
+    /// every project window, empty ones included, as `project`. Opening one
+    /// when none is on screen is File ▸ New Project Window.
+    public override var scriptWindows: [ScriptWindow] {
+        [.kind("project",
+               windows: { [weak self] in
+                   guard let self else { return [] }
+                   let windows = self.scriptingWindows
+                   return windows.projectWindowControllers.compactMap(\.window)
+                       + windows.emptyWindowControllers.compactMap(\.window)
+               },
+               open: { [weak self] in self?.openNewWindow() })]
+    }
+
     /// Posted after any change to the repository list — a scan finishing, a
     /// rename, a project being opened. Carries no payload: readers ask for
     /// `repos`, which is the one representation of that knowledge (`dry`).
@@ -161,6 +175,7 @@ public final class ProjectsCoordinator: AppFeature {
         self.injectedScanner = scanner
         self.opener = opener
         super.init()
+        scriptingKeys = [Self.documentTabEdgesKey]
 
         // The local copy answers at once; the registry's own list replaces it
         // in `start()`.
@@ -291,6 +306,74 @@ public final class ProjectsCoordinator: AppFeature {
     public override func terminate() async {
         guard let windows = opener as? ProjectWindowManager else { return }
         await windows.shutdownAllLanguageServices()
+    }
+
+    // MARK: - Scripting
+
+    /// The application property `document tab edges`.
+    public static let documentTabEdgesKey = "documentTabEdges"
+
+    /// The scripting keys of the four collections this feature registers.
+    public enum ScriptingKey {
+        public static let projects = "projects"
+        public static let projectWindows = "projectWindows"
+        public static let projectTabs = "projectTabs"
+        public static let panes = "panes"
+    }
+
+    /// The window layer scripting reads: the host's manager when it attached
+    /// one, otherwise the shared one, which is what every host attaches.
+    private var scriptingWindows: ProjectWindowManager {
+        (opener as? ProjectWindowManager) ?? .shared
+    }
+
+    /// The application's `project`, `project window`, `project tab` and
+    /// `pane` elements. Each is computed on read (they change whenever a
+    /// window opens or a pane splits), and each `… id "…"` lookup stops at the
+    /// match rather than wrapping every element first.
+    public override func registerScripting(with router: ScriptingRouter) {
+        router.register(ScriptableElementCollection(
+            key: ScriptingKey.projects, className: "project",
+            elements: { [weak self] in self?.scriptingWindows.scriptableProjects ?? [] },
+            lookup: { [weak self] in self?.scriptingWindows.scriptableProject(uniqueID: $0) },
+            properties: ["uniqueID", "name", "path", "remote", "lastOpened", "isOpen"]
+                .map { ScriptableProperty.readOnly($0) }))
+        router.register(ScriptableElementCollection(
+            key: ScriptingKey.projectWindows, className: "project window",
+            elements: { [weak self] in self?.scriptingWindows.scriptableProjectWindows ?? [] },
+            lookup: { [weak self] in self?.scriptingWindows.scriptableProjectWindow(uniqueID: $0) },
+            properties: ["uniqueID", "name", "drawerTab"].map { ScriptableProperty.readOnly($0) } + [
+                .readWrite("helpVisible", as: Bool.self),
+                .readWrite("searchQuery", as: String.self),
+                .readWrite("selectedTab", as: String.self)
+            ]))
+        router.register(ScriptableElementCollection(
+            key: ScriptingKey.projectTabs, className: "project tab",
+            elements: { [weak self] in self?.scriptingWindows.scriptableProjectTabs ?? [] },
+            lookup: { [weak self] in self?.scriptingWindows.scriptableProjectTab(uniqueID: $0) },
+            properties: ["uniqueID", "name", "tabEdges", "tabProject", "tabWorkingDirectory", "tabBranch"]
+                .map { ScriptableProperty.readOnly($0) }))
+        router.register(ScriptableElementCollection(
+            key: ScriptingKey.panes, className: "pane",
+            elements: { [weak self] in self?.scriptingWindows.scriptablePanes ?? [] },
+            lookup: { [weak self] in self?.scriptingWindows.scriptablePane(uniqueID: $0) },
+            properties: ["uniqueID", "name", "paneMinimized", "paneZoomed", "paneSelection", "paneProject", "paneTab"]
+                .map { ScriptableProperty.readOnly($0) }))
+    }
+
+    /// `document tab edges`: the enabled tab edges of the front project
+    /// window (`"top"`, `"right"`, `"bottom"`, `"left"`), empty when no
+    /// project window is open.
+    public override func value(forScriptingKey key: String) -> Any? {
+        guard key == Self.documentTabEdgesKey else { return nil }
+        return scriptingWindows.frontWindowController?.enabledTabEdgeNames ?? []
+    }
+
+    /// Setting `document tab edges` enables the named edges of the front
+    /// project window and disables the rest; with none open it does nothing.
+    public override func setValue(_ value: Any?, forScriptingKey key: String) {
+        guard key == Self.documentTabEdgesKey, let names = value as? [String] else { return }
+        scriptingWindows.frontWindowController?.enabledTabEdgeNames = names
     }
 
     // MARK: - Registry

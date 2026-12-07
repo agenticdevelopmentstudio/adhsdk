@@ -228,8 +228,14 @@ public final class DocumentTabsViewController: MultiTabbedViewController {
     }
 
     @discardableResult
-    private func addTab(root: ComposableTabsViewController, title: String) -> UUID {
-        let tab = Tab(title: title, viewController: root)
+    private func addTab(root: ComposableTabsViewController, title: String, id: UUID? = nil) -> UUID {
+        // The tab's id is what its button's identifiers carry
+        // (`tab-bar.select.<id>`), so it is a persisted one: the id the tab
+        // list wrote down for it, or for a new tab its root's layout node id,
+        // which is written down with the tab (applescript-read-write 1.9). A
+        // fresh `UUID()` here made the Untitled tab's identifiers new on
+        // every launch.
+        let tab = Tab(id: id ?? root.snapshotNode().id, title: title, viewController: root)
         splitsByTabID[tab.id] = root
         addTab(tab, on: primaryEdge)
         wireTitles(in: root, tabID: tab.id)
@@ -470,8 +476,11 @@ public final class DocumentTabsViewController: MultiTabbedViewController {
     /// stores nothing itself, and the project's own tab tables belong to the
     /// window, not to a pane inside it.
     public func persistTabs() {
-        let snapshots = tabs(on: primaryEdge).compactMap { splitsByTabID[$0.id]?.snapshotNode() }
-        let records = snapshots.map { StoredTab(root: LayoutNodeCodable($0)) }
+        let pairs = tabs(on: primaryEdge).compactMap { tab in
+            splitsByTabID[tab.id].map { (id: tab.id, node: $0.snapshotNode()) }
+        }
+        let snapshots = pairs.map(\.node)
+        let records = pairs.map { StoredTab(root: LayoutNodeCodable($0.node), id: $0.id) }
         let stored = StoredTabs(
             tabs: records,
             selectedIndex: tabs(on: primaryEdge).firstIndex { $0.id == selectedTabID(on: primaryEdge) } ?? 0
@@ -520,7 +529,7 @@ public final class DocumentTabsViewController: MultiTabbedViewController {
             // `retitle` walks the panes, which loads them, which is what asks
             // each editor for the file it remembers. Until that happens there
             // is nothing to name the tab after.
-            let tabID = addTab(root: makeTabRoot(from: record.root.node), title: "Untitled")
+            let tabID = addTab(root: makeTabRoot(from: record.root.node), title: "Untitled", id: record.id)
             retitle(tabID)
         }
         let all = tabs(on: primaryEdge)
@@ -675,6 +684,11 @@ private final class Box<Value: Codable>: Codable {
 /// still carry a `title`; `JSONDecoder` ignores it.)
 struct StoredTab: Codable {
     let root: LayoutNodeCodable
+    /// The tab's own id, which its button's accessibility identifiers carry,
+    /// so they are the same on every launch. Absent from a list written before
+    /// it was stored; such a tab takes its root's node id, and keeps it from
+    /// the next write on.
+    var id: UUID?
 }
 
 struct StoredTabs: Codable {

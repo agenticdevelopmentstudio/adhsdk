@@ -98,6 +98,18 @@ struct ThemedControlsTests {
         #expect(copy.palette(in: NSTableHeaderView()) == nil)
     }
 
+    @Test("the themed header cell keeps the accessibility identifier and label of the cell it replaces")
+    func themedHeaderCellKeepsAccessibility() {
+        let plain = NSTableHeaderCell(textCell: "")
+        plain.setAccessibilityIdentifier("billing.repos.table.header.icon")
+        plain.setAccessibilityLabel("Icon")
+
+        let themed = ThemedTableHeaderView.themedCell(replacing: plain, title: "")
+
+        #expect(themed.accessibilityIdentifier() == "billing.repos.table.header.icon")
+        #expect(themed.accessibilityLabel() == "Icon")
+    }
+
     @Test("ThemedSeparatorView is an auto layout view, hairline height and all")
     func separator() {
         let separator = ThemedSeparatorView(role: .divider)

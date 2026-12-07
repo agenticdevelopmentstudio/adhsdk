@@ -22,4 +22,5 @@
 | markdown-editor-019 | preview-availability-flag | Mount with the preview-availability flag true and in Preview mode, then set the flag to false | Only Edit mode is available; the layout switches to Edit and the toolbar no longer offers Preview or Split. Setting the flag back to true restores the previous mode preference. |
 | markdown-editor-020 | debounce-preview-render | Type 10 characters in quick succession | The debounce timer resets on every keystroke; the preview renders once, 300ms after the last keystroke, not once per character. |
 | markdown-editor-021 | skip-redundant-content-update | Set the content prop to the exact string it already holds | No re-render and no debounce restart occurs. |
+| markdown-editor-022 | text-areas-named | Construct an editor, then name it with prefix `quick-note` and subject `Quick Note` | Before: `markdown-editor.markdown.text` labelled `Markdown source`, and `markdown-editor.preview.text`. After: `quick-note.markdown.text` labelled `Markdown source of Quick Note`, and `quick-note.preview.text` |
 

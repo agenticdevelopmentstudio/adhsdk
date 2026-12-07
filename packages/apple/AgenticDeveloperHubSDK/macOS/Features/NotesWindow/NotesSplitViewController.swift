@@ -130,6 +130,9 @@ public final class NotesSplitViewController: ThemedSplitViewController {
         // waiting for the observer below to correct it.
         let helpVC = MarkdownViewerController(palette: view.resolvedThemeScope.palette)
         helpVC.content = MarkdownSyntaxReference.markdown
+        // notes.help.preview.text, apart from the editor's own preview
+        // (applescript-read-write 1.9).
+        helpVC.setTextAccessibility(prefix: "notes.help", subject: "Markdown syntax help")
         let helpItem = NSSplitViewItem(viewController: helpVC)
         helpItem.minimumThickness = 260
         helpItem.maximumThickness = 360

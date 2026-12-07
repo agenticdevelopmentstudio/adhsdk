@@ -175,6 +175,57 @@ open class PaneViewController: NSViewController {
     /// pane among several.
     open var paneAccessibilityIdentifier: String { "pane" }
 
+    /// The id that qualifies this pane's chrome identifiers —
+    /// `pane.<id>.close`, `pane.<id>.title`, `pane.<id>.options` and the rest
+    /// (`PaneChromeID`) — so a window of several panes carries each of them
+    /// once. Unique among the panes of a window, and the same on every launch:
+    /// an identifier that changes when the app restarts is one no script or
+    /// test can be written against (applescript-read-write 1.9).
+    ///
+    /// Answered, in order, from:
+    /// 1. a persisted id the subclass has — a layout pane answers its node id,
+    ///    which is written down with the layout (`ComposableTabsPaneViewController`);
+    /// 2. `paneChromeRole`, a fixed name the owning feature gives a pane it
+    ///    builds by hand (`terminal`, `commit`);
+    /// 3. the content's type, slugged (`MarkdownPaneViewController` answers
+    ///    `markdown-pane`), or the fallback title's slug with no content.
+    ///
+    /// Never a per-instance random id: that is unique and changes on every
+    /// launch, which is the one thing this id must not do. Two panes of one
+    /// window that would answer the same are told apart by their owner giving
+    /// each a `paneChromeRole`; the accessibility audit reports a pair it
+    /// missed as a duplicate identifier, and its `--compare` mode reports an id
+    /// that changed between two launches.
+    open var paneChromeID: String {
+        if let paneChromeRole, !paneChromeRole.isEmpty { return paneChromeRole }
+        return Self.contentChromeID(for: contentViewController, fallbackTitle: fallbackTitle)
+    }
+
+    /// A fixed name for this pane's chrome, given by the feature that builds
+    /// it, for a pane with no persisted id of its own. Set it before the view
+    /// loads: the chrome reads `paneChromeID` once, when it is built.
+    public var paneChromeRole: String?
+
+    /// The deterministic default for `paneChromeID`: the content's type name
+    /// without its `ViewController` / `Controller` suffix, slugged, or the
+    /// fallback title's slug when there is no content. Static so a test can
+    /// pin it without building a pane.
+    public static func contentChromeID(for content: NSViewController?, fallbackTitle: String) -> String {
+        if let content {
+            var name = String(describing: type(of: content))
+            // A generic type prints its parameters; they are not part of the role.
+            if let angle = name.firstIndex(of: "<") { name = String(name[..<angle]) }
+            for suffix in ["ViewController", "Controller"] where name.hasSuffix(suffix) && name.count > suffix.count {
+                name = String(name.dropLast(suffix.count))
+                break
+            }
+            let slug = AccessibilityID.slug(name)
+            if !slug.isEmpty { return slug }
+        }
+        let title = AccessibilityID.slug(fallbackTitle)
+        return title.isEmpty ? "pane" : title
+    }
+
     /// How far this pane holds its content off its edges: the app-wide pane
     /// content spacing (Settings > Appearance > Spacing). No pane has spacing
     /// of its own, so every pane in every window is spaced alike.
@@ -260,6 +311,13 @@ open class PaneViewController: NSViewController {
 
     open override func viewDidLoad() {
         super.viewDidLoad()
+        // The id is read twice and must answer the same both times: a computed
+        // `paneChromeID` that makes a fresh id per read (a `UUID()` in the
+        // getter) is the regression this catches in a debug build, before an
+        // audit has to notice the identifiers moving between launches.
+        assert(paneChromeID == paneChromeID,
+               "paneChromeID must be deterministic; \(type(of: self)) answers a new id on each read")
+        titleBar.chromeID = paneChromeID
         wireControls()
         wireContentCallbacks()
         spacingObservation = UserSettings.shared.changes
@@ -323,7 +381,7 @@ open class PaneViewController: NSViewController {
     private func installGear() {
         gearButton.target = self
         gearButton.action = #selector(showOptionsMenu)
-        gearButton.accessibilityID("pane.options")
+        gearButton.accessibilityID(PaneChromeID.identifier(.options, pane: paneChromeID))
         gearButton.setAccessibilityLabel("Pane Options")
         titleBar.gearView = gearButton
     }
@@ -673,6 +731,7 @@ open class PaneViewController: NSViewController {
                 symbolName: representing?.paneMinimizedSymbolName ?? PaneMinimizedStripView.defaultSymbolName,
                 tooltip: representing?.paneMinimizedTooltip ?? resolvedTitle
             )
+            strip.chromeID = paneChromeID
             strip.onRestore = { [weak self] in
                 guard let self else { return }
                 host?.paneDidRequestRestore(self)

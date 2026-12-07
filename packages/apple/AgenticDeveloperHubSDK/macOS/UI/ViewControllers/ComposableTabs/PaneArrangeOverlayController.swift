@@ -23,6 +23,8 @@ final class PaneArrangeOverlayController {
     /// The layout node naming this pane to the active-pane tracker; only the
     /// selected pane moves on an arrow key.
     private let nodeID: UUID
+    /// What the overlay's identifiers are scoped by (`ComposableTabsArrangeOverlayView.accessibilityScope`).
+    private let accessibilityScope: String
 
     var paneName: () -> String = { "" }
     var canAdd: () -> Bool = { false }
@@ -38,8 +40,12 @@ final class PaneArrangeOverlayController {
     private var keyMonitor: Any?
     private var cancellables = Set<AnyCancellable>()
 
-    init(nodeID: UUID) {
+    /// `accessibilityScope` is the pane's persisted name, its `paneChromeID`:
+    /// never `nodeID` alone, which a pane with no layout node makes fresh each
+    /// launch.
+    init(nodeID: UUID, accessibilityScope: String) {
         self.nodeID = nodeID
+        self.accessibilityScope = accessibilityScope
     }
 
     /// Starts following the mode for `view`'s window. Call from `viewDidLoad`.
@@ -92,7 +98,7 @@ final class PaneArrangeOverlayController {
             return
         }
 
-        let overlay = ComposableTabsArrangeOverlayView(frame: view.bounds)
+        let overlay = ComposableTabsArrangeOverlayView(frame: view.bounds, accessibilityScope: accessibilityScope)
         overlay.translatesAutoresizingMaskIntoConstraints = false
         overlay.paneName = paneName()
         overlay.offersAddRemove = offersAddRemove

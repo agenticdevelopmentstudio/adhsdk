@@ -344,6 +344,50 @@ final class DocumentTabsViewControllerTests: XCTestCase {
         )
     }
 
+    // MARK: - Stable tab ids (applescript-read-write 1.9)
+
+    /// A tab's id is what its button's identifiers carry
+    /// (`tab-bar.select.<id>`): a new tab takes its root's persisted node id,
+    /// and the restored tab — the next launch — comes back under the same id,
+    /// even after its root changed shape.
+    func testATabKeepsItsIDAcrossASaveRestoreCycle() throws {
+        let project = ProjectWindowTestSupport.makeProject(label: "DocumentTabsViewControllerTests")
+        let layout = try ProjectWindowTestSupport.makeDocumentLayout()
+        let paneNodeID = UUID()
+        func make() -> DocumentTabsViewController {
+            let controller = DocumentTabsViewController(
+                project: project,
+                workingDirectory: project.directoryURL,
+                documentLayout: layout,
+                documentViewID: ComposableTabsViewID("document.editor"),
+                paneNodeID: paneNodeID
+            )
+            controller.loadViewIfNeeded()
+            return controller
+        }
+
+        let first = make()
+        let untitled = try XCTUnwrap(first.tabs(on: .top).first)
+        let root = try XCTUnwrap(untitled.viewController as? ComposableTabsViewController)
+        XCTAssertEqual(untitled.id, root.snapshotNode().id, "a new tab is named by its root's node")
+
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("DocumentTabsViewControllerTests-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let fileA = directory.appendingPathComponent("A.swift")
+        let fileB = directory.appendingPathComponent("B.swift")
+        for file in [fileA, fileB] { try Data().write(to: file) }
+        first.openInSelectedPane(fileA)
+        first.openToTheSide(fileB)
+        first.persistTabs()
+        let before = first.tabs(on: .top).map(\.id)
+
+        let restored = make()
+        XCTAssertEqual(restored.tabs(on: .top).map(\.id), before,
+                       "the restored tabs carry the ids, and so the identifiers, they had")
+    }
+
     func testTabsAndDocumentsSurviveASaveRestoreCycle() throws {
         let project = ProjectWindowTestSupport.makeProject(label: "DocumentTabsViewControllerTests")
         let layout = try ProjectWindowTestSupport.makeDocumentLayout()

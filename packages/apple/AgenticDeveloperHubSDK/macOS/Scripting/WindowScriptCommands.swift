@@ -208,8 +208,7 @@ public final class ScriptOpenWindowCommand: ScriptWindowCommand, @unchecked Send
 public final class ScriptCloseWindowCommand: ScriptWindowCommand, @unchecked Sendable {
     public override func performMain() -> Any? {
         guard let entry = requireWindow() else { return nil }
-        guard let window = entry.window() else { return true }
-        window.close()
-        return !window.isVisible
+        entry.close()
+        return !(entry.window()?.isVisible ?? false)
     }
 }

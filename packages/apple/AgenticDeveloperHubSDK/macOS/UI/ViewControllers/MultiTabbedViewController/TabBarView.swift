@@ -95,6 +95,15 @@ final class TabBarView: NSView {
     struct ItemModel {
         let id: UUID
         var item: TabItem
+        /// What the tab's button identifiers carry (`Tab.accessibilityScope`):
+        /// a fixed key, or the id's string.
+        var accessibilityScope: String
+
+        init(id: UUID, item: TabItem, accessibilityScope: String? = nil) {
+            self.id = id
+            self.item = item
+            self.accessibilityScope = accessibilityScope ?? id.uuidString
+        }
     }
 
     // MARK: - Callbacks (set by MultiTabbedViewController)
@@ -324,7 +333,8 @@ final class TabBarView: NSView {
             let view: NSView
             switch item.item {
             case let .title(title):
-                let button = TabButton(id: item.id, title: title, showsCloseButton: showsCloseButtons)
+                let button = TabButton(id: item.id, title: title, showsCloseButton: showsCloseButtons,
+                                       accessibilityScope: item.accessibilityScope)
                 button.isHighlighted = (item.id == selectedID)
                 button.onSelect = { [weak self] id in self?.onSelect?(id) }
                 button.onClose = { [weak self] id in self?.onClose?(id) }
@@ -571,7 +581,10 @@ private final class TabButton: NSView {
         CornerStyle.prefersRounded ? CornerStyle.tabRadius : 4
     }
 
-    init(id: UUID, title: String, showsCloseButton: Bool = true) {
+    /// `accessibilityScope` is what the identifiers carry
+    /// (`tab-bar.select.<scope>`); the id's string when the caller has no
+    /// fixed key.
+    init(id: UUID, title: String, showsCloseButton: Bool = true, accessibilityScope: String? = nil) {
         self.id = id
         self.showsCloseButton = showsCloseButton
         self.title = title
@@ -607,7 +620,7 @@ private final class TabButton: NSView {
         // `isHighlighted`'s didSet cannot fire for its own initial value, so an
         // unselected tab would report no value rather than `false`.
         setAccessibilityValue(isHighlighted)
-        accessibilityID("tab-bar.select.\(id.uuidString)")
+        accessibilityID("tab-bar.select.\(accessibilityScope ?? id.uuidString)")
 
         closeButton.bezelStyle = .inline
         closeButton.isBordered = false
@@ -615,7 +628,7 @@ private final class TabButton: NSView {
         closeButton.toolTip = "Close Tab"
         // Per tab: several bars can be on screen at once, so "the close button"
         // is only an address if it names which tab it closes.
-        closeButton.accessibilityID("tab-bar.close.\(id.uuidString)")
+        closeButton.accessibilityID("tab-bar.close.\(accessibilityScope ?? id.uuidString)")
         closeButton.imagePosition = .imageOnly
         closeButton.symbolConfiguration = .init(pointSize: 10, weight: .regular)
         closeButton.target = self
@@ -675,8 +688,13 @@ private final class TabButton: NSView {
     /// The close button, which would otherwise vanish from the tree the moment
     /// this view became an element of its own. `tab-bar.close.<id>` is an
     /// address other code already uses; becoming addressable must not cost it.
+    ///
+    /// Through `unignoredChildren`, not the button view itself: a button's
+    /// element is its cell, so publishing the view put an `AXUnknown` with the
+    /// button's identifier above the real `AXButton` carrying it again, two
+    /// elements with one address.
     override func accessibilityChildren() -> [Any]? {
-        showsCloseButton ? [closeButton] : []
+        showsCloseButton ? NSAccessibility.unignoredChildren(from: [closeButton]) : []
     }
 
     @objc private func closeAction(_ sender: NSButton) {

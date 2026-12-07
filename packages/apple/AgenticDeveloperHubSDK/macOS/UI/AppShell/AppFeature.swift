@@ -84,6 +84,22 @@ open class AppFeature {
 
     }
 
+    /// Registers the element collections this feature serves on
+    /// `application` (`router.register(ScriptableElementCollection(…))`).
+    /// Called by `ScriptingRouter.register(_:)` for this feature. Default
+    /// no-op.
+    open func registerScripting(with router: ScriptingRouter) {
+    }
+
+    /// The windows this feature owns, by the names scripts use for them
+    /// (`open window "notes"`, `close window "chat"`). `ScriptingRouter.register(_:)`
+    /// adds each to `ScriptWindows`, so an app that composes the feature
+    /// names its windows with no code of its own. Read once, at that
+    /// registration; each entry's closures are what reach the live windows.
+    /// Build them with `ScriptWindow.single` or `ScriptWindow.kind`. Default
+    /// none.
+    open var scriptWindows: [ScriptWindow] { [] }
+
 }
 
 @MainActor

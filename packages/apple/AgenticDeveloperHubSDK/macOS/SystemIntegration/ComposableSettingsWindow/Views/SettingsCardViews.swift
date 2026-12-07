@@ -128,15 +128,23 @@ extension ComposableSettings {
     struct SettingsSearchField: NSViewRepresentable {
 
         private let placeholder: String
+        private let accessibilityIdentifier: String?
         @Binding private var text: String
 
-        init(_ placeholder: String, text: Binding<String>) {
+        /// - Parameter accessibilityIdentifier: set on the AppKit field
+        ///   itself, which a SwiftUI `.accessibilityIdentifier` on the
+        ///   representable does not reach.
+        init(_ placeholder: String, text: Binding<String>, accessibilityIdentifier: String? = nil) {
             self.placeholder = placeholder
+            self.accessibilityIdentifier = accessibilityIdentifier
             self._text = text
         }
 
         func makeNSView(context: Context) -> ThemedSearchField {
             let field = ThemedSearchField(placeholder: placeholder)
+            if let accessibilityIdentifier {
+                field.setAccessibilityIdentifier(accessibilityIdentifier)
+            }
             // Filter as the reader types rather than on Return — the narrowing
             // *is* the feedback, exactly as in the sidebar's search.
             field.sendsWholeSearchString = false

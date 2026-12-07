@@ -126,7 +126,13 @@
 - **close-button-carries-per-tab-identifier**: Creating a tab button MUST
   give its close button the accessibility identifier `tab-bar.close.<id>`
   and MUST give the tab button itself `tab-bar.select.<id>`, both keyed by
-  the tab's own id.
+  the tab's accessibility key when its owner gives one, else the tab's own
+  id. The owner MUST make that key the same on every launch: a persisted id,
+  or a fixed key (a surface a window holds one of: `<surface>.preview`;
+  one it can hold several of: its persisted node id, as a Document editor's
+  `document.<node id>.preview`; a window that keeps
+  nothing numbering its tabs `browser-tab.<n>` by order of opening), never an
+  id minted per launch.
 - **close-button-has-tooltip**: Creating a tab button MUST give its close
   button the tooltip "Close Tab", naming the action rather than the icon.
 - **selecting-a-tab-restyles-its-button**: Selecting a tab MUST fill its

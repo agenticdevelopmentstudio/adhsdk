@@ -345,6 +345,30 @@ final class ArrangeOverlayViewConformanceTests: XCTestCase {
         XCTAssertEqual(left.accessibilityIdentifier(), "composable-tabs.arrange.move.left")
     }
 
+    /// A pane's overlay carries the pane's persisted name in every identifier, so
+    /// two panes in one window answer to different ids, and the same ones after
+    /// a relaunch (applescript-read-write 1.9).
+    func testOverlay028b_scopedOverlayCarriesThePaneInEveryIdentifier() throws {
+        let node = "5B1C7E2A-0000-4000-8000-000000000001"
+        let overlay = Overlay(frame: NSRect(x: 0, y: 0, width: 400, height: 300), accessibilityScope: node)
+        overlay.refreshAvailability()
+        let ids = Set(descendants(of: overlay).map { $0.accessibilityIdentifier() }.filter { !$0.isEmpty })
+        XCTAssertEqual(overlay.accessibilityIdentifier(), "composable-tabs.arrange.\(node).scrim")
+        for part in ["add", "remove", "move", "done", "pane-name"] {
+            XCTAssertTrue(ids.contains("composable-tabs.arrange.\(node).\(part)"), "missing \(part)")
+        }
+        XCTAssertFalse(ids.contains("composable-tabs.arrange.add"), "a scoped overlay keeps no bare id")
+        let popUp = try XCTUnwrap(descendants(of: overlay).compactMap { $0 as? NSPopUpButton }.first)
+        let left = try XCTUnwrap(popUp.menu?.items.first { $0.title == "Left" })
+        XCTAssertEqual(left.accessibilityIdentifier(), "composable-tabs.arrange.\(node).move.left")
+    }
+
+    func testOverlay028c_identifierHelperScopesOrLeavesBare() {
+        XCTAssertEqual(Overlay.accessibilityID("done", scope: "partner"), "composable-tabs.arrange.partner.done")
+        XCTAssertEqual(Overlay.accessibilityID("done", scope: nil), "composable-tabs.arrange.done")
+        XCTAssertEqual(Overlay.accessibilityID("done", scope: ""), "composable-tabs.arrange.done")
+    }
+
     func testOverlay030_doneButtonHasNoKeyEquivalent() throws {
         let overlay = makeOverlay()
         XCTAssertEqual(try button("done", in: overlay).keyEquivalent, "")

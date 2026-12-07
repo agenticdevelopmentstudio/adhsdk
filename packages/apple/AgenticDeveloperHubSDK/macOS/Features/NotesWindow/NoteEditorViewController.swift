@@ -64,6 +64,9 @@ public final class NoteEditorViewController: NSViewController {
         // its own left to compete with either.
         editorController.showsHelpButton = false
         editorController.showsImportButton = false
+        // notes.editor.markdown.text and notes.editor.preview.text
+        // (applescript-read-write 1.9): a Notes window holds one editor.
+        editorController.setTextAccessibility(prefix: "notes.editor", subject: "note")
 
         addChild(editorController)
         editorController.view.translatesAutoresizingMaskIntoConstraints = false

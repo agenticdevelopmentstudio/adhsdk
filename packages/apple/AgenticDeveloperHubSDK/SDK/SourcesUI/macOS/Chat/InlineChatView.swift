@@ -271,6 +271,9 @@ public final class InlineChatView: NSView, ChatStateObserver, Themeable, NSTextF
         sendButton.isBordered = false
         sendButton.target = self
         sendButton.action = #selector(sendTapped)
+        // Its title is sometimes a theme's glyph, so the label is spelled.
+        sendButton.setAccessibilityLabel("Send")
+        sendButton.accessibilityID("chat.send")
         sendButton.translatesAutoresizingMaskIntoConstraints = false
 
         promptLabel.translatesAutoresizingMaskIntoConstraints = false

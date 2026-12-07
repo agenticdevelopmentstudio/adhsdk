@@ -69,6 +69,24 @@ public final class BreadcrumbView: NSView {
     /// folder in a project's tree.
     public var directoryActionTitle = "Browse"
 
+    /// What qualifies this strip's crumb identifiers, `breadcrumb.<scope>.crumb.<index>`,
+    /// so a window holding two strips (a file browser pane's and the project
+    /// window's footer) carries each crumb identifier once. Set by the owner;
+    /// nil keeps the unqualified `breadcrumb.crumb.<index>`.
+    public var accessibilityScope: String? {
+        didSet {
+            for (index, button) in crumbButtons.enumerated() {
+                _ = button.accessibilityID(Self.crumbIdentifier(index: index, scope: accessibilityScope))
+            }
+        }
+    }
+
+    /// The identifier of crumb `index` in a strip scoped by `scope`.
+    public static func crumbIdentifier(index: Int, scope: String?) -> String {
+        guard let scope, !scope.isEmpty else { return "breadcrumb.crumb.\(index)" }
+        return "breadcrumb.\(scope).crumb.\(index)"
+    }
+
     /// The crumb labels, first to last. Empty when there is no file.
     public private(set) var crumbTitles: [String] = []
 
@@ -235,6 +253,7 @@ public final class BreadcrumbView: NSView {
         copy.confiningRoots = confiningRoots
         copy.onSelectDirectory = onSelectDirectory
         copy.directoryActionTitle = directoryActionTitle
+        copy.accessibilityScope = accessibilityScope.map { "\($0).expansion" } ?? "expansion"
         copy.onSelect = { [weak self] url in
             self?.dismissExpansion()
             self?.onSelect?(url)
@@ -305,7 +324,7 @@ public final class BreadcrumbView: NSView {
         button.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         button.lineBreakMode = .byTruncatingMiddle
         button.toolTip = url.path
-        button.accessibilityID("breadcrumb.crumb.\(index)")
+        _ = button.accessibilityID(Self.crumbIdentifier(index: index, scope: accessibilityScope))
         return button
     }
 

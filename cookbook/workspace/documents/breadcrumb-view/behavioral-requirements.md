@@ -11,7 +11,7 @@
 - **crumb-yields-width-before-container**: The component MUST prioritize shrinking a crumb's text over growing the containing view when space is constrained, so a crumb's title compresses first (see Platform Notes for the exact layout-priority value used on the source platform).
 - **crumb-borderless-inline-style**: The component MUST render every crumb as a borderless, inline-styled button.
 - **crumb-small-system-font**: The component MUST render crumb title text in the system font at the small system font size.
-- **crumb-accessibility-identifier**: The component MUST assign each crumb button the accessibility identifier `breadcrumb.crumb.<index>`, where `<index>` is the crumb's zero-based position in the strip.
+- **crumb-accessibility-identifier**: The component MUST assign each crumb button the accessibility identifier `breadcrumb.<scope>.crumb.<index>`, where `<scope>` is the owner's `accessibilityScope` and `<index>` is the crumb's zero-based position in the strip; with no scope (nil or empty) the identifier is `breadcrumb.crumb.<index>`.
 - **chevron-decorative**: The component MUST render each chevron separator with no accessibility description, so it is not announced as a distinct element.
 - **chevron-fallback-image**: The component MUST substitute an empty image for a chevron when the chevron icon cannot be resolved, rather than leaving the image view without an image (see Platform Notes for the specific icon name used on the source platform).
 - **click-opens-popover**: The component MUST open a popover, anchored to the clicked crumb button, listing the contents of that crumb's directory, when a crumb button is clicked.

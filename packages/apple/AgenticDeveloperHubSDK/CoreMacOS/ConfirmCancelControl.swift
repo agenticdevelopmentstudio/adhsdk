@@ -40,6 +40,13 @@ public final class ConfirmCancelControl: NSView {
 
     private let confirmButton = PointingHandButton()
     private let cancelButton = PointingHandButton()
+
+    /// The buttons are `<prefix>.confirm` and `<prefix>.cancel`. A host with
+    /// more than one of these in a window gives each its own prefix, because
+    /// identifiers must not repeat inside a window.
+    public var accessibilityIDPrefix = "confirm-cancel" {
+        didSet { applyAccessibilityIDs() }
+    }
     private let divider = NSView()
 
     /// The last palette seen, kept so ``isConfirmEnabled`` can repaint without
@@ -55,6 +62,7 @@ public final class ConfirmCancelControl: NSView {
 
         configure(confirmButton, symbol: "checkmark", title: "Save", action: #selector(confirmClicked))
         configure(cancelButton, symbol: "xmark", title: "Cancel", action: #selector(cancelClicked))
+        applyAccessibilityIDs()
         confirmButton.keyEquivalent = "\r"
         cancelButton.keyEquivalent = "\u{1b}"
 
@@ -114,6 +122,11 @@ public final class ConfirmCancelControl: NSView {
         button.action = action
         button.toolTip = title
         button.setAccessibilityLabel(title)
+    }
+
+    private func applyAccessibilityIDs() {
+        confirmButton.accessibilityID("\(accessibilityIDPrefix).confirm")
+        cancelButton.accessibilityID("\(accessibilityIDPrefix).cancel")
     }
 
     private func applyTint() {

@@ -625,4 +625,120 @@ final class ProjectScriptingTests: XCTestCase {
         XCTAssertNil(ProjectWindowManager.shared.scriptableProjectTab(uniqueID: UUID().uuidString))
         XCTAssertNil(ProjectWindowManager.shared.scriptableProjectWindow(uniqueID: UUID().uuidString))
     }
+
+    // MARK: - The feature's registrations (spec item 4, case 1.3.17)
+
+    /// A router with the projects feature registered, as an app's delegate
+    /// holds it. The coordinator has no opener, so it reads the shared
+    /// manager, which is where `adoptForScripting` puts a test's window.
+    private func makeRouter(for project: ProjectWorkspace) throws -> (ScriptingRouter, ProjectsCoordinator) {
+        let coordinator = try ProjectsCoordinator(database: project.database, commandRegistry: CommandRegistry())
+        let router = ScriptingRouter()
+        router.register(coordinator)
+        return (router, coordinator)
+    }
+
+    private let collectionKeys = [
+        ProjectsCoordinator.ScriptingKey.projects: "project",
+        ProjectsCoordinator.ScriptingKey.projectWindows: "project window",
+        ProjectsCoordinator.ScriptingKey.projectTabs: "project tab",
+        ProjectsCoordinator.ScriptingKey.panes: "pane"
+    ]
+
+    /// The four collections the deleted Kitchen `ScriptingBridge` served on
+    /// `NSApp` are the projects feature's registrations now, under the
+    /// dictionary's class names, and an `… id "…"` lookup finds one element.
+    func testProjectsFeatureRegistersCollections() throws {
+        let project = makeProject()
+        let controller = makeController(for: project)
+        ProjectWindowManager.shared.adoptForScripting(controller)
+        defer { ProjectWindowManager.shared.forgetForScripting(controller) }
+        let (router, coordinator) = try makeRouter(for: project)
+        defer { withExtendedLifetime(coordinator) {} }
+
+        for (key, className) in collectionKeys {
+            let collection = try XCTUnwrap(router.collection(forKey: key), "\(key) is registered")
+            XCTAssertEqual(collection.className, className)
+            XCTAssertEqual(router.collection(forClassName: className)?.key, collection.key)
+            XCTAssertTrue(router.handles(key: key))
+        }
+
+        let windows = try router.elements(forKey: ProjectsCoordinator.ScriptingKey.projectWindows)
+        XCTAssertTrue(windows.contains { ($0 as? ScriptableProjectWindow)?.uniqueID == project.id.uuidString })
+        XCTAssertEqual(
+            (router.element(forKey: ProjectsCoordinator.ScriptingKey.projectWindows,
+                            uniqueID: project.id.uuidString) as? ScriptableProjectWindow)?.name,
+            "api-server")
+
+        let tab = try XCTUnwrap(controller.scriptingTabs(branch: { _ in nil }).first)
+        XCTAssertEqual(
+            (router.element(forKey: ProjectsCoordinator.ScriptingKey.projectTabs,
+                            uniqueID: tab.uniqueID) as? ScriptableProjectTab)?.uniqueID,
+            tab.uniqueID)
+
+        let pane = try XCTUnwrap(
+            try router.elements(forKey: ProjectsCoordinator.ScriptingKey.panes)
+                .compactMap { $0 as? ScriptablePane }
+                .first { $0.paneProject == "api-server" })
+        XCTAssertEqual(
+            (router.element(forKey: ProjectsCoordinator.ScriptingKey.panes,
+                            uniqueID: pane.uniqueID) as? ScriptablePane)?.uniqueID,
+            pane.uniqueID)
+
+        XCTAssertNil(router.element(forKey: ProjectsCoordinator.ScriptingKey.panes, uniqueID: UUID().uuidString))
+    }
+
+    /// A script can write any type for an id; each lookup answers a number,
+    /// a list, a record or `missing value` with nothing rather than trapping
+    /// (the guard `ScriptingBridgeTests` pinned on the old selectors).
+    func testAnIDOfTheWrongTypeFindsNothing() throws {
+        let project = makeProject()
+        let (router, coordinator) = try makeRouter(for: project)
+        defer { withExtendedLifetime(coordinator) {} }
+        let wrong: [Any] = [NSNumber(value: 7), [1, 2] as NSArray, ["a": 1] as NSDictionary, NSNull()]
+        for key in collectionKeys.keys {
+            for id in wrong {
+                XCTAssertNil(router.element(forKey: key, uniqueID: id), "\(key) answers \(id) with nothing")
+            }
+        }
+    }
+
+    /// A project window's writable properties are set through the router;
+    /// a read-only one, or a value of the wrong type, is refused.
+    func testOnlyAProjectWindowsDeclaredPropertiesAreWritable() throws {
+        let project = makeProject()
+        let controller = makeController(for: project)
+        ProjectWindowManager.shared.adoptForScripting(controller)
+        defer { ProjectWindowManager.shared.forgetForScripting(controller) }
+        let (router, coordinator) = try makeRouter(for: project)
+        defer { withExtendedLifetime(coordinator) {} }
+        let key = ProjectsCoordinator.ScriptingKey.projectWindows
+        let window = try XCTUnwrap(router.element(forKey: key, uniqueID: project.id.uuidString))
+
+        try router.setValue(true, forProperty: "helpVisible", of: window, inKey: key)
+        XCTAssertEqual((window as? ScriptableProjectWindow)?.helpVisible, true)
+        XCTAssertThrowsError(try router.setValue("x", forProperty: "name", of: window, inKey: key))
+        XCTAssertThrowsError(try router.setValue("yes", forProperty: "helpVisible", of: window, inKey: key))
+    }
+
+    /// `document tab edges` is the projects feature's scripting key: read
+    /// and written through the router, it is the front project window's
+    /// enabled edges.
+    func testDocumentTabEdgesRoutes() throws {
+        let project = makeProject()
+        let controller = makeController(for: project)
+        ProjectWindowManager.shared.adoptForScripting(controller)
+        defer { ProjectWindowManager.shared.forgetForScripting(controller) }
+        let (router, coordinator) = try makeRouter(for: project)
+        defer { withExtendedLifetime(coordinator) {} }
+        let key = ProjectsCoordinator.documentTabEdgesKey
+        XCTAssertTrue(router.handles(key: key))
+        try XCTSkipUnless(ProjectWindowManager.shared.frontWindowController === controller,
+                          "another window is in front, so the property names that one")
+
+        XCTAssertEqual(router.value(forScriptingKey: key) as? [String], ["top"])
+        XCTAssertTrue(router.setValue(["bottom"], forScriptingKey: key))
+        XCTAssertEqual(controller.enabledTabEdgeNames, ["bottom"])
+        XCTAssertEqual(router.value(forScriptingKey: key) as? [String], ["bottom"])
+    }
 }

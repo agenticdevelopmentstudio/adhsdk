@@ -26,8 +26,15 @@ public final class PartnerSplitViewController: ThemedSplitViewController {
     let tabbed = MultiTabbedViewController()
     /// Start/Stop, Restart and New Conversation, shared by the toolbar and the Partner pane's gear menu.
     let commands: PartnerCommands
-    /// The partner's tab. Fixed, so a selection can name it.
-    let partnerTabID = UUID()
+    /// The partner's tab. Fixed, so a selection can name it. Nothing persists it: it is the model's id only,
+    /// and the card's accessibility identifiers carry `partnerAccessibilityKey` instead.
+    let partnerTabID = PartnerSplitViewController.fixedPartnerTabID
+    /// The one value `partnerTabID` ever has.
+    static let fixedPartnerTabID = UUID(uuidString: "5A57E7A6-0000-4000-8000-000000000001")!
+    /// What the partner's card is addressed by: `tab-pane.partner`, `tab-pane.close.partner` and the rest. A
+    /// name, never a UUID, and the same on every launch (applescript-read-write 1.9); a session's card keeps
+    /// its session's id.
+    static let partnerAccessibilityKey = "partner"
     /// The tabs that are always there, first, and never close.
     private var fixedTabIDs: Set<UUID> { [partnerTabID] }
     /// The partner's tab content: the Partner and Notifications panes side by side. Internal for tests.
@@ -151,7 +158,9 @@ public final class PartnerSplitViewController: ThemedSplitViewController {
 
     /// A session card drawn for the edge the tabs are on, kept with its source in `cards`.
     private func makeCard(id: UUID, source: TabPaneDataSource, closable: Bool) -> TabPaneViewController {
-        let card = TabPaneViewController(edge: tabbed.primaryEdge, tabID: id)
+        let card = TabPaneViewController(
+            edge: tabbed.primaryEdge, tabID: id,
+            accessibilityKey: id == partnerTabID ? Self.partnerAccessibilityKey : nil)
         card.dataSource = source
         card.showsCloseButton = closable
         card.reload()

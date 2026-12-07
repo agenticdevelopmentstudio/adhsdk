@@ -303,7 +303,10 @@ component always disables. A section's optional title renders as a
   platform's default roles, with group header rows marked as group rows.
 - **Label requirements**: Each item row's label carries an explicit
   accessibility identifier (a slugified form of the item's title,
-  prefixed for this component - see **item-accessibility-id-from-title**),
+  prefixed for this component - see **item-accessibility-id-from-title**;
+  the prefix is `topic-list.item.` unless the owner gives the list its own,
+  `topic-list.<scope>.item.`, which a list sharing a window with another
+  list does so that a title both show is not one identifier for two rows),
   and its accessible name is its own displayed text (the item's title) -
   no separate accessibility-label override is set. A group header's
   label carries the identifier its section supplies (see

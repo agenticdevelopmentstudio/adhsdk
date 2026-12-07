@@ -107,6 +107,29 @@ final class SettingsPanelAutomationTests: XCTestCase {
         XCTAssertEqual(row.toggle.accessibilityIdentifier(), "settings.start-at-login")
     }
 
+    /// 1.9: a slider has no title, and the row's title beside it is a plain
+    /// label linked to nothing, so the audit found `settings.size` and
+    /// `settings.transparency` unlabelled. The row's title becomes its label.
+    func testASliderRowsSliderIsLabelledWithItsTitle() {
+        let group = ComposableSettings.GroupView(withTitle: "Appearance")
+        let row = ComposableSettings.SliderView(viewModel: ComposableSettings.RangeViewModel<Double>(
+            title: "Size", minValue: 0, maxValue: 1, get: { 0.5 }, set: { _ in }))
+        group.addSettingSubview(row)
+        XCTAssertEqual(row.slider.accessibilityIdentifier(), "settings.size")
+        XCTAssertEqual(row.slider.accessibilityLabel(), "Size")
+    }
+
+    func testARowControlsOwnLabelAndButtonTitleAreKept() {
+        let group = ComposableSettings.GroupView(withTitle: "Mail Source")
+        let row = TwoControlRow()
+        row.first.setAccessibilityLabel("Own label")
+        group.addSettingSubview(row)
+        XCTAssertEqual(row.first.accessibilityLabel(), "Own label")
+        let checkbox = NSButton(checkboxWithTitle: "Start at Login", target: nil, action: nil)
+        XCTAssertTrue(ComposableSettings.GroupView.hasAccessibilityLabel(checkbox))
+        XCTAssertFalse(ComposableSettings.GroupView.hasAccessibilityLabel(NSSlider()))
+    }
+
     // group-view-036
     func testATextAreaRowsEditorIsNamedNotItsScroller() {
         let group = ComposableSettings.GroupView(withTitle: "AI Summaries")

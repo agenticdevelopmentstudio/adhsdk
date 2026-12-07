@@ -131,19 +131,22 @@ final class TabPaneView: NSView {
     /// and which side of that slot faces the workspace. `place` moves them.
     private var cardSides: CardSides?
 
-    init(edge: Edge, tabID: UUID) {
+    /// `key` is what the card's identifiers end with (`tab-pane.<key>`,
+    /// `tab-pane.close.<key>`); nil uses the tab's id.
+    init(edge: Edge, tabID: UUID, accessibilityKey key: String? = nil) {
         self.edge = edge
         self.background = TabCardBackgroundView(edge: edge)
         super.init(frame: .zero)
         translatesAutoresizingMaskIntoConstraints = false
-        accessibilityID("tab-pane.\(tabID.uuidString)")
-        agentLabel.accessibilityID("tab-pane.agent.\(tabID.uuidString)")
-        sessionLabel.accessibilityID("tab-pane.session.\(tabID.uuidString)")
-        directoryLabel.accessibilityID("tab-pane.directory.\(tabID.uuidString)")
-        branchLabel.accessibilityID("tab-pane.branch.\(tabID.uuidString)")
-        summaryLabel.accessibilityID("tab-pane.summary.\(tabID.uuidString)")
-        activityView.accessibilityID("tab-pane.activity.\(tabID.uuidString)")
-        closeButton.accessibilityID("tab-pane.close.\(tabID.uuidString)")
+        let key = key ?? tabID.uuidString
+        accessibilityID("tab-pane.\(key)")
+        agentLabel.accessibilityID("tab-pane.agent.\(key)")
+        sessionLabel.accessibilityID("tab-pane.session.\(key)")
+        directoryLabel.accessibilityID("tab-pane.directory.\(key)")
+        branchLabel.accessibilityID("tab-pane.branch.\(key)")
+        summaryLabel.accessibilityID("tab-pane.summary.\(key)")
+        activityView.accessibilityID("tab-pane.activity.\(key)")
+        closeButton.accessibilityID("tab-pane.close.\(key)")
         setUp()
     }
 

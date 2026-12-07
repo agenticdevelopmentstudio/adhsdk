@@ -8,6 +8,12 @@ extension ComposableSettings {
     @MainActor
     open class AppCoordinator: AppFeature {
 
+        /// The windows scripts name (`open window`, `close window`, `list windows`).
+        open override var scriptWindows: [ScriptWindow] {
+            [.single("settings", controller: { [weak self] in self?.settingsWindow },
+                     present: { [weak self] in self?.showWindow() })]
+        }
+
         public let settingsWindow: ComposableSettings.SettingsWindow
 
         /// The sidebar's section titles, top to bottom. See `sortedForSidebar`.

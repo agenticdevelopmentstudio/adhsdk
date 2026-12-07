@@ -1,9 +1,12 @@
 
 - **accessibility-ids-assigned-per-instance**: On construction, the component
-  MUST assign a distinct accessibility identifier to itself (`tab-pane.<uuid>`)
+  MUST assign a distinct accessibility identifier to itself (`tab-pane.<key>`)
   and to the agent label, session label, directory label, branch label,
-  summary label, and close control (each `tab-pane.<field>.<uuid>`), using
-  the tab ID passed to it, so two tabs never share an identifier.
+  summary label, and close control (each `tab-pane.<field>.<key>`), using
+  the accessibility key its host passes, else the tab ID passed to it, so two
+  tabs never share an identifier. A host whose card stands for one fixed thing
+  passes a name (the Coding Partner's card is `tab-pane.partner`), so a script
+  finds it by that name on every launch; the tab ID stays the model's.
 - **labels-truncate-by-middle-default**: The agent label, session label, and
   branch label MUST truncate overflowing text in their middle (the other two
   text labels start there too, before **directory-label-truncates-head** and

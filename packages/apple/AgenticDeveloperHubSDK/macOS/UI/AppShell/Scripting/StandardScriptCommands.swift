@@ -1,0 +1,226 @@
+import AppKit
+
+/// What a Standard Suite command came to, once its class or key is resolved.
+public enum StandardScriptOutcome {
+    /// No registered collection claims the class or key: the command falls
+    /// back to Cocoa's own implementation.
+    case notClaimed
+    /// The registry did it; the value is what the script gets back.
+    case handled(Any?)
+    /// The registry refused; the script gets this error.
+    case failed(ScriptingError)
+}
+
+/// The logic of `make`, `delete`, `duplicate` and `move` against a router,
+/// apart from the Apple Event that carries them, so it is testable without
+/// one. The `NSScriptCommand` subclasses below resolve the class, the key and
+/// the receivers and call these.
+@MainActor
+public enum StandardScriptOperations {
+
+    /// `make new <className> with properties {…}`.
+    public static func make(
+        router: ScriptingRouter?, className: String, properties: [String: Any]
+    ) -> StandardScriptOutcome {
+        guard let router, router.collection(forClassName: className) != nil else { return .notClaimed }
+        return run {
+            let element = try router.make(className: className, properties: properties)
+            return specifierOrElement(element)
+        }
+    }
+
+    /// `delete <receivers>`: one element or a list.
+    public static func delete(
+        router: ScriptingRouter?, key: String?, receivers: Any?
+    ) -> StandardScriptOutcome {
+        guard let router, let key, router.collection(forKey: key) != nil else { return .notClaimed }
+        return run {
+            for element in elements(of: receivers) {
+                try router.delete(element, fromKey: key)
+            }
+            return nil
+        }
+    }
+
+    /// `duplicate <receivers>`: the copy, or a list of copies for a list.
+    public static func duplicate(
+        router: ScriptingRouter?, key: String?, receivers: Any?
+    ) -> StandardScriptOutcome {
+        guard let router, let key, let collection = router.collection(forKey: key) else { return .notClaimed }
+        guard collection.duplicate != nil else {
+            return .failed(.unsupported(class: collection.className, operation: "duplicate"))
+        }
+        return run {
+            let copies = try elements(of: receivers).map { try router.duplicate($0, inKey: key) }
+            let answers = copies.map(specifierOrElement)
+            return receivers is [Any] ? answers : answers.first ?? nil
+        }
+    }
+
+    /// `move <receivers> to <index>`. `index` is `nil` when the destination
+    /// did not resolve to a position in the collection.
+    public static func move(
+        router: ScriptingRouter?, key: String?, receivers: Any?, toIndex index: Int?
+    ) -> StandardScriptOutcome {
+        guard let router, let key, let collection = router.collection(forKey: key) else { return .notClaimed }
+        guard collection.move != nil else {
+            return .failed(.unsupported(class: collection.className, operation: "move"))
+        }
+        guard let index else {
+            return .failed(.wrongType(class: collection.className, key: "to"))
+        }
+        return run {
+            for element in elements(of: receivers) {
+                try router.move(element, inKey: key, to: index)
+            }
+            return nil
+        }
+    }
+
+    /// The elements a `delete`, `duplicate` or `move` names: what its key
+    /// specifier resolves to. Never the command's `evaluatedReceivers`: Cocoa
+    /// sets those commands' receivers to the *container* of what the script
+    /// named (for `delete notation id "…"`, the application), and keeps the
+    /// specifier of the elements themselves as `keySpecifier`. Reading the
+    /// receivers sent the application to the router, which refused it as
+    /// "No notation with id “<NSApplication …>”".
+    public static func targets(of keySpecifier: NSScriptObjectSpecifier?) -> Any? {
+        keySpecifier?.objectsByEvaluatingSpecifier
+    }
+
+    /// Reports a refusal to the command and answers what the command returns.
+    /// `nil` for `.notClaimed` too; the commands check for it first.
+    public static func finish(_ outcome: StandardScriptOutcome, on command: NSScriptCommand) -> Any? {
+        switch outcome {
+        case .notClaimed:
+            return nil
+        case .handled(let value):
+            return value
+        case .failed(let error):
+            error.report(to: command)
+            return nil
+        }
+    }
+
+    private static func run(_ body: () throws -> Any?) -> StandardScriptOutcome {
+        do {
+            return .handled(try body())
+        } catch let error as ScriptingError {
+            return .failed(error)
+        } catch {
+            return .failed(.unsupported(class: "element", operation: String(describing: error)))
+        }
+    }
+
+    private static func elements(of receivers: Any?) -> [AnyObject] {
+        switch receivers {
+        case let list as [Any]: return list.map { $0 as AnyObject }
+        case .some(let one): return [one as AnyObject]
+        case .none: return []
+        }
+    }
+
+    /// A made element's object specifier when it has one, so the script gets a
+    /// reference it can use; otherwise the element itself.
+    private static func specifierOrElement(_ element: AnyObject) -> Any {
+        (element as? NSObject)?.objectSpecifier ?? element
+    }
+}
+
+// MARK: - The commands
+
+/// `make` (the Standard Suite's `core/crel`), through the element registry for
+/// a registered class, Cocoa's `NSCreateCommand` otherwise.
+@objc(ScriptMakeCommand)
+public final class ScriptMakeCommand: NSCreateCommand, @unchecked Sendable {
+    public override func performDefaultImplementation() -> Any? {
+        let box = StandardCommandBox(self)
+        MainActor.assumeIsolated {
+            let command = box.command
+            guard let className = command.createClassDescription.className else { return }
+            let outcome = StandardScriptOperations.make(
+                router: NSApp.scriptingHost?.scriptingRouter,
+                className: className,
+                properties: command.resolvedKeyDictionary)
+            box.finish(outcome)
+        }
+        return box.claimed ? box.result : super.performDefaultImplementation()
+    }
+}
+
+/// `delete` (`core/delo`).
+@objc(ScriptDeleteCommand)
+public final class ScriptDeleteCommand: NSDeleteCommand, @unchecked Sendable {
+    public override func performDefaultImplementation() -> Any? {
+        let box = StandardCommandBox(self)
+        MainActor.assumeIsolated {
+            let command = box.command
+            let outcome = StandardScriptOperations.delete(
+                router: NSApp.scriptingHost?.scriptingRouter,
+                key: command.keySpecifier.key,
+                receivers: StandardScriptOperations.targets(of: command.keySpecifier))
+            box.finish(outcome)
+        }
+        return box.claimed ? box.result : super.performDefaultImplementation()
+    }
+}
+
+/// `duplicate` (`core/clon`).
+@objc(ScriptDuplicateCommand)
+public final class ScriptDuplicateCommand: NSCloneCommand, @unchecked Sendable {
+    public override func performDefaultImplementation() -> Any? {
+        let box = StandardCommandBox(self)
+        MainActor.assumeIsolated {
+            let command = box.command
+            let outcome = StandardScriptOperations.duplicate(
+                router: NSApp.scriptingHost?.scriptingRouter,
+                key: command.keySpecifier.key,
+                receivers: StandardScriptOperations.targets(of: command.keySpecifier))
+            box.finish(outcome)
+        }
+        return box.claimed ? box.result : super.performDefaultImplementation()
+    }
+}
+
+/// `move` (`core/move`).
+@objc(ScriptMoveCommand)
+public final class ScriptMoveCommand: NSMoveCommand, @unchecked Sendable {
+    public override func performDefaultImplementation() -> Any? {
+        let box = StandardCommandBox(self)
+        MainActor.assumeIsolated {
+            let command = box.command
+            let outcome = StandardScriptOperations.move(
+                router: NSApp.scriptingHost?.scriptingRouter,
+                key: command.keySpecifier.key,
+                receivers: StandardScriptOperations.targets(of: command.keySpecifier),
+                toIndex: command.destinationIndex)
+            box.finish(outcome)
+        }
+        return box.claimed ? box.result : super.performDefaultImplementation()
+    }
+
+    /// The `to` location as an index in the collection, when it resolves.
+    private var destinationIndex: Int? {
+        guard let location = arguments?["ToLocation"] as? NSPositionalSpecifier else { return nil }
+        location.evaluate()
+        let index = location.insertionIndex
+        return index >= 0 ? index : nil
+    }
+}
+
+/// Carries a command into `MainActor.assumeIsolated` and its answer back out
+/// (see `MainActorScriptCommand` for why a box).
+private final class StandardCommandBox<Command: NSScriptCommand>: @unchecked Sendable {
+    let command: Command
+    var claimed = false
+    var result: Any?
+
+    init(_ command: Command) { self.command = command }
+
+    @MainActor
+    func finish(_ outcome: StandardScriptOutcome) {
+        if case .notClaimed = outcome { return }
+        claimed = true
+        result = StandardScriptOperations.finish(outcome, on: command)
+    }
+}

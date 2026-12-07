@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    Scripting dictionary fragment (feature="WindowDiscoveryFeature"). The Window Discovery window (its show/hide wiring lands in a later phase).
+    Composed into each app's Scripting.sdef by
+    external/adhsdk/tools/apple/compose_sdef.py; never copied by a target.
+
+    The suite's code is still "Whpt", from when the app was called Whippet,
+    and the class codes still start "Wp"/"Wt"/"Wpt" for the same reason.
+    That mismatch with the name is deliberate and must stay: a four-character
+    code is the wire format every saved script was compiled against. Every
+    fragment of this suite uses the same suite name, code and description, and
+    every application class-extension the same description and cocoa class,
+    so they compose into one suite.
+-->
+<fragment feature="WindowDiscoveryFeature">
+    <suite name="Agentic Developer Kitchen Suite" code="Whpt" description="Classes and commands for Agentic Developer Kitchen.">
+        <class-extension extends="application" description="Agentic Developer Kitchen application properties and elements.">
+            <cocoa class="NSApplication" />
+            <property name="window discovery visible" code="WpDV" type="boolean" access="rw" description="Is the Window Discovery window visible?">
+                <cocoa key="scriptingWindowDiscoveryVisible" />
+            </property>
+        </class-extension>
+        <command name="show window discovery" code="WptShWDv" description="Open the Window Discovery window for the frontmost session.">
+            <cocoa class="ShowWindowDiscoveryCommand" />
+        </command>
+        <command name="hide window discovery" code="WptHdWDv" description="Close the Window Discovery window.">
+            <cocoa class="HideWindowDiscoveryCommand" />
+        </command>
+    </suite>
+</fragment>

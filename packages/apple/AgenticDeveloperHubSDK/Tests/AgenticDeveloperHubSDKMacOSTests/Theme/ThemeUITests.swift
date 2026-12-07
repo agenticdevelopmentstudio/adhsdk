@@ -179,6 +179,34 @@ struct ThemeUITests {
         view.subviews + view.subviews.flatMap { descendants(of: $0) }
     }
 
+    /// applescript-read-write 1.9: the tab view's own tab buttons are AppKit's
+    /// private elements, with no identifier to give them, so Preview / Edit is
+    /// a segmented control an accessibility client can address.
+    @Test("Preview and Edit are an identified segmented control that drives the tabs")
+    func detailPanelTabsAreAddressable() throws {
+        let store = ThemeStore()
+        let theme = try #require(store.allThemes.first)
+        let panel = ThemeDetailPanelViewController(theme: theme, store: store, onRowInvalidated: {})
+        panel.loadViewIfNeeded()
+
+        let control = try #require(panel.view.subviews.compactMap { $0 as? NSSegmentedControl }.first)
+        let tabs = try #require(panel.view.subviews.compactMap { $0 as? NSTabView }.first)
+        #expect(control.accessibilityIdentifier() == "settings.theme.tabs")
+        #expect(control.segmentCount == 2)
+        #expect(control.label(forSegment: 0) == "Preview")
+        #expect(control.label(forSegment: 1) == "Edit")
+        #expect(tabs.tabViewType == .noTabsNoBorder)
+
+        // `sendAction` goes through `NSApp`, nil until something asks for it.
+        _ = NSApplication.shared
+        control.selectedSegment = 1
+        _ = control.sendAction(control.action, to: control.target)
+        #expect(tabs.selectedTabViewItem?.label == "Edit")
+
+        tabs.selectTabViewItem(at: 0)
+        #expect(control.selectedSegment == 0)
+    }
+
     @Test("ThemeSettingsPanelViewController builds one panel per theme")
     func panel() {
         let panel = ThemeSettingsPanelViewController()

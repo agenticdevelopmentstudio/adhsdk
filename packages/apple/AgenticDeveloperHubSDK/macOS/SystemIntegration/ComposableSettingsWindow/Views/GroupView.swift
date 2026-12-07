@@ -258,9 +258,25 @@ extension ComposableSettings {
             var index = 0
             for control in interactiveControls(in: view) {
                 index += 1
+                if !hasAccessibilityLabel(control) {
+                    control.setAccessibilityLabel(title)
+                }
                 guard control.accessibilityIdentifier().isEmpty else { continue }
                 control.setAccessibilityIdentifier(index == 1 ? base : "\(base).\(index)")
             }
+        }
+
+        /// Whether a row's control already says what it is: an accessibility
+        /// label of its own, or a button's title. A slider or a stepper has
+        /// neither, and the row's title, drawn beside it as a plain label, is
+        /// linked to nothing, so a screen reader or a script reached a bare
+        /// "slider" (`settings.size`, `settings.transparency`). Such a control
+        /// is given the row's title as its label.
+        static func hasAccessibilityLabel(_ control: NSView) -> Bool {
+            if let label = control.accessibilityLabel(), !label.isEmpty { return true }
+            if control.accessibilityTitleUIElement() != nil { return true }
+            if !(control is NSPopUpButton), let button = control as? NSButton, !button.title.isEmpty { return true }
+            return false
         }
 
         private static func interactiveControls(in view: NSView) -> [NSView] {

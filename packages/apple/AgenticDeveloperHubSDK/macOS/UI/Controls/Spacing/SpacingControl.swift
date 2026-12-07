@@ -210,6 +210,41 @@ public final class SpacingControl: NSView, NSTextFieldDelegate {
         NSSize(width: Self.controlSize.width, height: Self.controlSize.height)
     }
 
+    // MARK: - Part identifiers
+
+    /// Every part's identifier as built (`spacing.top`, `spacing.reset`), so it
+    /// can be scoped again whenever the control's own identifier changes.
+    private var partIdentifiers: [(part: NSView, name: String)] = []
+
+    /// A part's identifier under this control's: `spacing.top` stays as it is
+    /// on a control with no identifier, and becomes `<identifier>.top` on one
+    /// that has one (`settings.spacing.frame.top`).
+    ///
+    /// A panel can show more than one of these (Frame Spacing and Pane Content
+    /// Spacing are both four edges and a Reset), and an identifier is an
+    /// address within a window, so the parts are named under the control that
+    /// holds them rather than once for every control (`pane.options.spacing`
+    /// already reads `pane.options.spacing.reset` this way).
+    static func scopedPartIdentifier(_ name: String, under scope: String?) -> String {
+        guard let scope, !scope.isEmpty else { return name }
+        let prefix = "spacing."
+        let local = name.hasPrefix(prefix) ? String(name.dropFirst(prefix.count)) : name
+        return "\(scope).\(local)"
+    }
+
+    private func named<View: NSView>(_ part: View, _ name: String) -> View {
+        partIdentifiers.append((part, name))
+        part.setAccessibilityIdentifier(Self.scopedPartIdentifier(name, under: accessibilityIdentifier()))
+        return part
+    }
+
+    public override func setAccessibilityIdentifier(_ accessibilityIdentifier: String?) {
+        super.setAccessibilityIdentifier(accessibilityIdentifier)
+        for (part, name) in partIdentifiers {
+            part.setAccessibilityIdentifier(Self.scopedPartIdentifier(name, under: accessibilityIdentifier))
+        }
+    }
+
     // MARK: - Building
 
     private func buildEdgeControls() {
@@ -319,7 +354,7 @@ public final class SpacingControl: NSView, NSTextFieldDelegate {
         let handle = SpacingHandle(axis: axis)
         for arrow in arrows { handle.addSubview(arrow) }
         addSubview(handle)
-        return handle.accessibilityID(accessibility)
+        return named(handle, accessibility)
     }
 
     /// One of a divider's two pairs, dragging the gap open and shut.
@@ -365,7 +400,7 @@ public final class SpacingControl: NSView, NSTextFieldDelegate {
         button.observeTheme { button, palette in
             button.font = palette.font(.body)
         }
-        resetButton = button.accessibilityID("spacing.reset")
+        resetButton = named(button, "spacing.reset")
         addSubview(button)
     }
 
@@ -415,7 +450,7 @@ public final class SpacingControl: NSView, NSTextFieldDelegate {
             field.font = palette.font(.code)
             field.textColor = palette.nsColor(.primaryText)
         }
-        return field.accessibilityID(accessibility)
+        return named(field, accessibility)
     }
 
     /// A stepper is the plain way to say "one more" on a number field, and it
@@ -436,7 +471,7 @@ public final class SpacingControl: NSView, NSTextFieldDelegate {
         stepper.translatesAutoresizingMaskIntoConstraints = true
         // Tab is for the numbers. A stepper in the loop would double every stop.
         stepper.refusesFirstResponder = true
-        return stepper.accessibilityID(accessibility)
+        return named(stepper, accessibility)
     }
 
     /// The button is placed in `layout()`, so the caller passes only what the
@@ -469,7 +504,7 @@ public final class SpacingControl: NSView, NSTextFieldDelegate {
             button.contentTintColor = palette.nsColor(.accent)
         }
         arrowDirections[ObjectIdentifier(button)] = arrow
-        return button.accessibilityID(accessibility)
+        return named(button, accessibility)
     }
 
     /// The box an arrow is drawn in: shaped like the glyph on it, so a row of

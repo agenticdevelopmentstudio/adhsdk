@@ -218,7 +218,11 @@ began, per `drags-gutter-two-to-one-outward`).
   belonging to nothing. Every field, stepper, arrow button, reset button,
   and drag handle also carries a test identifier (e.g. `spacing.top`,
   `spacing.edge.top.more`, `spacing.gutter.betweenColumns.narrower.handle`)
-  — these are UI-test identifiers, not screen-reader labels.
+  — these are UI-test identifiers, not screen-reader labels. Once the
+  control itself is given an identifier, every part is named under it,
+  `spacing.` replaced by that identifier (`settings.spacing.frame.top`,
+  `pane.options.spacing.reset`), so two controls in one window share no
+  identifier.
 - **Label requirements**: The four or two number fields and their steppers
   carry no accessibility label anywhere in source — only a numeric value
   and a test identifier — so a screen-reader user landing on one hears its

@@ -81,6 +81,9 @@ final class NotationsDetailViewController: NSViewController {
 
         editorController.showsHelpButton = false
         editorController.showsImportButton = false
+        // notations.detail.markdown.text and .preview.text, beside the
+        // detail's other notations.detail.<field> ids (applescript-read-write 1.9).
+        editorController.setTextAccessibility(prefix: "notations.detail", subject: "notation")
         addChild(editorController)
         let editorView = editorController.view
         editorView.translatesAutoresizingMaskIntoConstraints = false

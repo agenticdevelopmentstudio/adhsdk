@@ -117,6 +117,10 @@ public enum StandardMainMenu {
         NSApp.servicesMenu = built.services
         NSApp.windowsMenu = built.windows
         NSApp.helpMenu = built.help
+        // Items AppKit adds once it has been handed these menus (the window
+        // list, the services, Edit's and Window's system commands) get their
+        // identifiers as they arrive.
+        MenuAccessibility.track(mainMenu: built.menu)
         return built.menu
     }
 
@@ -136,30 +140,42 @@ public enum StandardMainMenu {
     private static func build(_ configuration: Configuration) -> Built {
         let menu = NSMenu()
         let app = appMenu(configuration)
-        menu.addItem(container(app.item))
-        menu.addItem(container(fileMenu(configuration)))
-        menu.addItem(container(editMenu(configuration)))
-        menu.addItem(container(viewMenu(configuration)))
+        menu.addItem(container(app.item, identifier: MenuAccessibility.appMenuSegment))
+        menu.addItem(container(fileMenu(configuration), identifier: "file"))
+        menu.addItem(container(editMenu(configuration), identifier: "edit"))
+        menu.addItem(container(viewMenu(configuration), identifier: "view"))
 
         for section in configuration.sections {
             let identifier = section.identifier ?? AccessibilityID.slug(section.title)
             menu.addItem(container(submenu(title: section.title,
                                            prefix: identifier,
-                                           commands: section.commands)))
+                                           commands: section.commands),
+                                   identifier: identifier))
         }
 
         let windows = windowMenu(configuration)
-        menu.addItem(container(windows))
+        menu.addItem(container(windows, identifier: "window"))
         let help = helpMenu(configuration)
-        menu.addItem(container(help))
+        menu.addItem(container(help, identifier: "help"))
+
+        // Anything a builder above left unnamed (Services' own submenu
+        // items, a command a host passed without an identifier) is named
+        // from its path, so the bar is fully identified even before
+        // `install` starts tracking it.
+        MenuAccessibility.identify(menu, prefix: MenuAccessibility.mainMenuPrefix, isMainMenu: true)
 
         return Built(menu: menu, services: app.services, windows: windows, help: help)
     }
 
     /// AppKit wants each top-level menu hung off an otherwise empty item.
-    private static func container(_ submenu: NSMenu) -> NSMenuItem {
+    /// The item carries the menu's title too, so its menu bar element has a
+    /// label of its own, and `menu.<identifier>`, the prefix of every item
+    /// beneath it.
+    private static func container(_ submenu: NSMenu, identifier: String) -> NSMenuItem {
         let item = NSMenuItem()
+        item.title = submenu.title
         item.submenu = submenu
+        item.accessibilityID("\(MenuAccessibility.mainMenuPrefix).\(identifier)")
         return item
     }
 

@@ -63,6 +63,23 @@ public final class PaneTitleBarView: NSView {
         didSet { applyTitlePlacement() }
     }
 
+    /// The id of the pane this bar belongs to. It qualifies the title's, the
+    /// icon's and the controls' identifiers (`pane.<id>.title`,
+    /// `PaneChromeID`), so a window of several panes carries each once. `nil`
+    /// — a bar on its own — keeps the bare `pane.title`.
+    public var chromeID: String? {
+        didSet {
+            guard chromeID != oldValue else { return }
+            applyIdentifiers()
+        }
+    }
+
+    private func applyIdentifiers() {
+        titleLabel.accessibilityID(PaneChromeID.identifier(.title, pane: chromeID))
+        iconView.accessibilityID(PaneChromeID.identifier(.icon, pane: chromeID))
+        controls.chromeID = chromeID
+    }
+
     /// The icon's side, small enough to sit on the title's baseline row.
     public static let iconSize: CGFloat = 14
 
@@ -196,12 +213,12 @@ public final class PaneTitleBarView: NSView {
         titleLabel.cell?.lineBreakMode = .byTruncatingMiddle
         titleLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         titleLabel.setContentHuggingPriority(.defaultHigh, for: .horizontal)
-        titleLabel.accessibilityID("pane.title")
 
         iconView.imageScaling = .scaleProportionallyUpOrDown
         iconView.isHidden = true
         iconView.setAccessibilityElement(false)
-        iconView.accessibilityID("pane.icon")
+
+        applyIdentifiers()
 
         accessoryStack.orientation = .horizontal
         accessoryStack.spacing = 4

@@ -69,12 +69,18 @@
   availability once during initialization.
 - **root-and-controls-carry-accessibility-identifiers**: The root view and
   the Add, Remove, Move, and Done controls, and the pane-name label, each
-  MUST carry a fixed accessibility identifier (`composable-tabs.arrange.scrim`,
-  `.add`, `.remove`, `.move`, `.done`, and `.pane-name`, respectively).
+  MUST carry the accessibility identifier `composable-tabs.arrange.<scope>.scrim`,
+  `.add`, `.remove`, `.move`, `.done`, and `.pane-name`, respectively, where
+  `<scope>` is the accessibility scope the component was constructed with: the
+  pane's persisted name (a project window pane's layout node id, a fixed
+  pane's slug). So each pane's toolbar in a window of several answers to its
+  own identifiers, and to the same ones after a relaunch. Constructed without
+  a scope, the identifiers are `composable-tabs.arrange.scrim`, `.add`, and so on.
 - **move-items-carry-prefixed-identifiers**: Each Move menu item's
-  accessibility identifier MUST be the fixed prefix
-  `composable-tabs.arrange.move` followed by a period and that item's
-  lowercased movement name (e.g. `composable-tabs.arrange.move.left`).
+  accessibility identifier MUST be the Move control's identifier followed by
+  a period and that item's lowercased movement name (e.g.
+  `composable-tabs.arrange.<scope>.move.left`, or
+  `composable-tabs.arrange.move.left` without a scope).
 - **done-button-has-no-key-equivalent**: The Done button MUST NOT be
   assigned a key equivalent.
 - **scrim-blocks-clicks-to-content**: Component MUST cover the pane's content

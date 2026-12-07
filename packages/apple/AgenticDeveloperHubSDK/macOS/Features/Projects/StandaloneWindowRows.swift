@@ -4,6 +4,7 @@
 //
 
 import AgenticDeveloperHubSDKCore
+import AgenticDeveloperHubSDKDatabase
 import Foundation
 
 /// The bookkeeping every standalone window kind shares (File Browser and
@@ -86,6 +87,23 @@ public struct StandaloneWindowRows {
     }
 
     // MARK: - Restore list
+
+    /// The key a reopen-at-launch setting is stored under: `base` for the
+    /// user's own home, `base@<scratch home>` under `APP_TEST_HOME`.
+    ///
+    /// The lists are preferences, and `APP_TEST_HOME` moves the database, not
+    /// the preferences. Keyed by `base` alone, a scratch-home launch would
+    /// reopen the user's real windows against fixture rows, and its own
+    /// windows would overwrite the user's list; blanked for the launch
+    /// instead, a scratch home's windows would never reopen, so each relaunch
+    /// would discard their rows and every id built from them. Keyed by home,
+    /// each home keeps its own list and the user's is never touched.
+    public nonisolated static func restoreListKey(
+        _ base: String, environment: [String: String] = ProcessInfo.processInfo.environment
+    ) -> String {
+        guard let home = environment[AppStorageLocation.testHomeVariable], !home.isEmpty else { return base }
+        return "\(base)@\(URL(fileURLWithPath: home).standardizedFileURL.path)"
+    }
 
     /// The paths whose windows reopen at launch.
     public var rememberedPaths: [String] { openPaths?.currentValue ?? [] }

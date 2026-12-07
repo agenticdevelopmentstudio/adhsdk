@@ -106,6 +106,42 @@ final class BrowserPaneTabTests: XCTestCase {
             selectedIndex: 0)
     }
 
+    // MARK: - A tab keeps its id across launches
+
+    /// The tab strip's `tab-bar.select.<id>` and `tab-bar.close.<id>` carry the
+    /// tab's id, so a restored tab must come back with the id it was stored under.
+    func testARestoredTabKeepsTheIdItWasStoredUnder() throws {
+        let idA = UUID(), idB = UUID()
+        let pane = try makePane(storedTabs: StoredBrowserTabs(
+            tabs: [StoredBrowserTab(url: pageA.absoluteString, title: "A", id: idA),
+                   StoredBrowserTab(url: pageB.absoluteString, title: "B", id: idB)],
+            selectedIndex: 0))
+        XCTAssertEqual(pane.tabStrip.tabs(on: pane.tabStrip.primaryEdge).map(\.id), [idA, idB])
+    }
+
+    func testTheStoredListRecordsEachTabsId() throws {
+        let pane = try makePane(storedTabs: twoStoredTabs)
+        engines[0].show(pageA, titled: "Ay")
+        let ids = pane.tabStrip.tabs(on: pane.tabStrip.primaryEdge).map(\.id)
+        XCTAssertEqual(storedTabs.tabs.map(\.id), ids)
+        XCTAssertEqual(Set(ids).count, 2)
+    }
+
+    /// A pane whose store keeps nothing (a web browser window's) names its tabs
+    /// by their order of opening, so its strip's identifiers are the same on
+    /// every launch; a closed tab's number is never given out again.
+    func testAPaneThatKeepsNothingKeysItsTabsByOrderOfOpening() throws {
+        let pane = try makePane(storedTabs: twoStoredTabs)
+        XCTAssertEqual(pane.tabStrip.tabs(on: pane.tabStrip.primaryEdge).map(\.accessibilityScope),
+                       ["browser-tab.1", "browser-tab.2"])
+    }
+
+    func testAPaneWhoseStoreKeepsItsTabsKeysThemByTheirStoredId() {
+        XCTAssertNil(WebBrowserPaneViewController.tabKey(ordinal: 1, in: KeepingPaneStateStore()))
+        XCTAssertEqual(WebBrowserPaneViewController.tabKey(ordinal: 3, in: EphemeralPaneStateStore()),
+                       "browser-tab.3")
+    }
+
     // MARK: - A rebuild keeps every tab's name
 
     func testARebuildKeepsTheNameOfATabBehindTheFrontOne() throws {
@@ -173,4 +209,12 @@ final class BrowserPaneTabTests: XCTestCase {
         XCTAssertTrue(pane.engine === opener)
         XCTAssertEqual(storedTabs.tabs.map(\.url), [pageA.absoluteString])
     }
+}
+
+/// A store that says it keeps what it is given, as a project window's does.
+@MainActor
+private final class KeepingPaneStateStore: PaneStateStore {
+    private var values: [String: String] = [:]
+    func paneStateValue(forKey key: String) -> String? { values[key] }
+    func setPaneStateValue(_ value: String?, forKey key: String) { values[key] = value }
 }

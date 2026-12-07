@@ -400,10 +400,58 @@ final class SpacingControlAccessibilityTests: XCTestCase {
     func testTheGroupStillOffersTheNumbersInsideIt() {
         let control = makeControl()
 
-        XCTAssertTrue(identifiers(under: control).contains("spacing.top"),
+        XCTAssertTrue(identifiers(under: control).contains("pane.options.spacing.top"),
                       "the top inset's field should still be reachable through the group")
-        XCTAssertTrue(identifiers(under: control).contains("spacing.reset"),
+        XCTAssertTrue(identifiers(under: control).contains("pane.options.spacing.reset"),
                       "and so should the control's own reset")
+    }
+
+    /// A control nobody named keeps the plain part names every unit test
+    /// reaches for.
+    func testAnUnnamedControlKeepsThePlainPartNames() {
+        let control = SpacingControl(style: .frame, range: 0...40)
+
+        XCTAssertTrue(identifiers(under: control).contains("spacing.top"))
+        XCTAssertTrue(identifiers(under: control).contains("spacing.edge.top.more"))
+        XCTAssertTrue(identifiers(under: control).contains("spacing.reset"))
+    }
+
+    /// The Spacing settings panel shows two frame controls (Frame Spacing and
+    /// Pane Content Spacing), so their parts must not share an address in the
+    /// window: each is named under its own control.
+    func testTwoNamedControlsShareNoPartIdentifier() {
+        let frame = SpacingControl(style: .frame, range: 0...40)
+        frame.accessibilityID("settings.spacing.frame")
+        let content = SpacingControl(style: .frame, range: 0...40)
+        content.accessibilityID("settings.spacing.content")
+
+        let frameIDs = identifiers(under: frame)
+        let contentIDs = identifiers(under: content)
+        XCTAssertTrue(frameIDs.isDisjoint(with: contentIDs),
+                      "shared: \(frameIDs.intersection(contentIDs).sorted())")
+        XCTAssertTrue(frameIDs.contains("settings.spacing.frame.top"))
+        XCTAssertTrue(frameIDs.contains("settings.spacing.frame.edge.top.more"))
+        XCTAssertTrue(contentIDs.contains("settings.spacing.content.reset"))
+    }
+
+    /// Renaming the control renames its parts with it, so the parts follow
+    /// whichever identifier the control carries last.
+    func testRenamingTheControlRenamesItsParts() {
+        let control = SpacingControl(style: .paneDividers, range: 0...40)
+        control.accessibilityID("first")
+        control.accessibilityID("second")
+
+        let found = identifiers(under: control)
+        XCTAssertTrue(found.contains("second.reset"))
+        XCTAssertFalse(found.contains { $0.hasPrefix("first.") })
+        XCTAssertFalse(found.contains { $0.hasPrefix("spacing.") })
+    }
+
+    func testScopedPartIdentifier() {
+        XCTAssertEqual(SpacingControl.scopedPartIdentifier("spacing.top", under: nil), "spacing.top")
+        XCTAssertEqual(SpacingControl.scopedPartIdentifier("spacing.top", under: ""), "spacing.top")
+        XCTAssertEqual(SpacingControl.scopedPartIdentifier("spacing.gutter.betweenRows.wider.handle", under: "x"),
+                       "x.gutter.betweenRows.wider.handle")
     }
 
     /// Every accessibility identifier at or below `view`, ignoring nothing:

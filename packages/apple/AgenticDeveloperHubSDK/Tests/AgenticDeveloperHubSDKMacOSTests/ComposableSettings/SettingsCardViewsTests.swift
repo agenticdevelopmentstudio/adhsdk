@@ -32,7 +32,8 @@ struct SettingsCardViewsTests {
                 }
                 ComposableSettings.SettingsGroup {
                     ComposableSettings.SettingsCardRow {
-                        ComposableSettings.SettingsSearchField("Search file types", text: $search)
+                        ComposableSettings.SettingsSearchField(
+                            "Search file types", text: $search, accessibilityIdentifier: "sample.search")
                     }
                 }
             }
@@ -70,6 +71,12 @@ struct SettingsCardViewsTests {
     func searchFieldIsNative() {
         let view = hosted()
         #expect(firstSearchField(in: view) != nil)
+    }
+
+    @Test("the search field carries the accessibility identifier it was given")
+    func searchFieldIsIdentified() {
+        let view = hosted()
+        #expect(firstSearchField(in: view)?.accessibilityIdentifier() == "sample.search")
     }
 
     private func firstSearchField(in view: NSView) -> NSSearchField? {

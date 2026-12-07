@@ -72,6 +72,8 @@ public final class QuickNoteWindowController: NSWindowController {
         containerController.view = NSView(frame: contentRect)
         window.contentViewController = containerController
         containerController.addChild(editorController)
+        // quick-note.markdown.text and quick-note.preview.text (applescript-read-write 1.9).
+        editorController.setTextAccessibility(prefix: "quick-note", subject: "Quick Note")
 
         setupContentView()
     }

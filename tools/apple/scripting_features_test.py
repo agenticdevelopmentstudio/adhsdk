@@ -1,0 +1,210 @@
+#!/usr/bin/env python3
+"""Tests for scripting_features.py: feature discovery, an app's features, the
+fragment index and the suite's apps.
+
+Run: python3 -m unittest tools/apple/scripting_features_test.py
+"""
+from __future__ import annotations
+
+import json
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import scripting_features as sf  # noqa: E402
+
+REAL_SDK = sf.default_sdk_dir()
+
+
+def write(path: Path, text: str) -> Path:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding="utf-8")
+    return path
+
+
+class Fixture(unittest.TestCase):
+    def setUp(self):
+        self._temp = tempfile.TemporaryDirectory(prefix="scripting_features_test_")
+        self.root = Path(self._temp.name)
+        self.sdk = self.root / "SDK"
+        write(self.sdk / "macOS/UI/AppShell/AppFeature.swift", "@MainActor\nopen class AppFeature {\n}\n")
+
+    def tearDown(self):
+        self._temp.cleanup()
+
+
+class ToolkitFeaturesTests(Fixture):
+    def test_direct_and_transitive_subclasses(self):
+        write(self.sdk / "macOS/Features/Notes/NotesCoordinator.swift",
+              "@MainActor\npublic final class NotesCoordinator: AppFeature {\n}\n")
+        write(self.sdk / "macOS/Settings/Settings.swift",
+              "public enum ComposableSettings {\n    open class AppCoordinator: AppFeature, Sendable {\n    }\n}\n")
+        write(self.sdk / "macOS/Settings/Sub.swift", "final class SubCoordinator: ComposableSettings.AppCoordinator {}\n")
+        features = sf.toolkit_features(self.sdk)
+        self.assertEqual(sorted(features), ["AppCoordinator", "NotesCoordinator", "SubCoordinator"])
+        self.assertTrue(features["NotesCoordinator"].endswith("NotesCoordinator.swift"))
+
+    def test_generics_attributes_and_line_breaks(self):
+        write(self.sdk / "macOS/A.swift",
+              "@MainActor @objc(Foo)\npublic final class GenericFeature<Model: Codable>\n    : AppFeature,\n"
+              "      SomeProtocol where Model: Sendable\n{\n}\n")
+        write(self.sdk / "macOS/B.swift", "open class Base<T>: AppFeature {}\nclass Derived: Base<Int>, P {}\n")
+        self.assertEqual(sorted(sf.toolkit_features(self.sdk)), ["Base", "Derived", "GenericFeature"])
+
+    def test_comments_strings_tests_and_non_features_ignored(self):
+        write(self.sdk / "macOS/C.swift",
+              "// class Commented: AppFeature {}\n/* class Blocked: AppFeature { } */\n"
+              "let s = \"class Quoted: AppFeature {\"\nclass Plain: NSObject {}\n"
+              "class Owner { class func make() -> Int { 1 } }\n")
+        write(self.sdk / "macOS/Tests/Fake.swift", "class FakeFeature: AppFeature {}\n")
+        write(self.sdk / "Core/Outside.swift", "class OutsideFeature: AppFeature {}\n")
+        self.assertEqual(sf.toolkit_features(self.sdk), {})
+
+    def test_missing_macos_folder_is_an_error(self):
+        with self.assertRaises(sf.ScriptingFeaturesError):
+            sf.toolkit_features(self.root / "nowhere")
+
+    def test_real_toolkit_features(self):
+        features = sf.toolkit_features(REAL_SDK)
+        for name in ("NotesCoordinator", "AppCoordinator", "TerminalCoordinator", "ProjectsCoordinator",
+                     "FileBrowserWindowsFeature", "DocumentWindowsFeature", "NotationsFeature", "AIChatCoordinator"):
+            self.assertIn(name, features)
+        self.assertNotIn("AppFeature", features)
+        self.assertGreaterEqual(len(features), 24)
+
+
+class AppFeaturesTests(Fixture):
+    def test_constructor_calls_only(self):
+        app = self.root / "App"
+        write(app / "Features.swift",
+              "let notes = NotesCoordinator(store: s)\n"
+              "let settings = ComposableSettings.AppCoordinator(panels: [])\n"
+              "let t = TerminalCoordinator.init(x: 1)\n"
+              "let x: ProjectsCoordinator? = nil\n"
+              "let y = MyFileBrowserWindowsFeature()\n"
+              "// DocumentWindowsFeature()\n"
+              "let z = \"AIChatCoordinator()\"\n")
+        features = ["NotesCoordinator", "AppCoordinator", "TerminalCoordinator", "ProjectsCoordinator",
+                    "FileBrowserWindowsFeature", "DocumentWindowsFeature", "AIChatCoordinator"]
+        self.assertEqual(sf.app_features([app], features), ["AppCoordinator", "NotesCoordinator", "TerminalCoordinator"])
+
+    def test_several_folders(self):
+        write(self.root / "A/a.swift", "_ = NotesCoordinator()\n")
+        write(self.root / "B/sub/b.swift", "_ = TerminalCoordinator ()\n")
+        self.assertEqual(sf.app_features([self.root / "A", self.root / "B"], ["NotesCoordinator", "TerminalCoordinator"]),
+                         ["NotesCoordinator", "TerminalCoordinator"])
+
+    def test_missing_folder_is_an_error(self):
+        with self.assertRaises(sf.ScriptingFeaturesError):
+            sf.app_features([self.root / "nowhere"], ["NotesCoordinator"])
+
+
+class FragmentsTests(Fixture):
+    def setUp(self):
+        super().setUp()
+        write(self.sdk / "macOS/Features/Notes/NotesCoordinator.swift", "final class NotesCoordinator: AppFeature {}\n")
+
+    def test_base_and_feature_fragments(self):
+        base = write(self.sdk / "macOS/UI/AppShell/Scripting/StandardSuite.sdef-fragment", "<fragment/>\n")
+        notes = write(self.sdk / "macOS/Features/Notes/Scripting/NotesCoordinator.sdef-fragment",
+                      '<fragment feature="NotesCoordinator"/>\n')
+        result = sf.fragments(self.sdk)
+        self.assertEqual(result, {"base": [str(base)], "by_feature": {"NotesCoordinator": str(notes)}})
+
+    def test_unknown_feature_names_the_file(self):
+        ghost = write(self.sdk / "macOS/X/Ghost.sdef-fragment", '<fragment feature="Ghost"/>\n')
+        with self.assertRaises(sf.ScriptingFeaturesError) as caught:
+            sf.fragments(self.sdk)
+        self.assertIn(str(ghost), str(caught.exception))
+        self.assertIn("Ghost", str(caught.exception))
+
+    def test_two_fragments_for_one_feature_name_both(self):
+        a = write(self.sdk / "macOS/A/NotesCoordinator.sdef-fragment", '<fragment feature="NotesCoordinator"/>\n')
+        b = write(self.sdk / "macOS/B/NotesCoordinator.sdef-fragment", '<fragment feature="NotesCoordinator"/>\n')
+        with self.assertRaises(sf.ScriptingFeaturesError) as caught:
+            sf.fragments(self.sdk)
+        self.assertIn(str(a), str(caught.exception))
+        self.assertIn(str(b), str(caught.exception))
+
+    def test_malformed_fragment_names_the_file(self):
+        bad = write(self.sdk / "macOS/A/Bad.sdef-fragment", "<fragment>\n<suite>\n</fragment>\n")
+        with self.assertRaises(sf.ScriptingFeaturesError) as caught:
+            sf.fragments(self.sdk)
+        self.assertIn(str(bad), str(caught.exception))
+
+    def test_real_toolkit_fragments_index(self):
+        features = sf.toolkit_features(REAL_SDK)
+        result = sf.fragments(REAL_SDK, features)
+        self.assertTrue(set(result["by_feature"]) <= set(features))
+
+
+class SuiteAppsTests(unittest.TestCase):
+    PINNED = {
+        "kitchen": ["App/Sources/App"],
+        "notes": ["ADNotes"],
+        "terminal": ["ADTerminal"],
+        "git": ["AD" "Git"],
+        "browser": ["ADBrowser"],
+    }
+
+    def test_mapping_pinned(self):
+        with tempfile.TemporaryDirectory() as temp:
+            apps = sf.suite_apps(Path(temp))
+            self.assertEqual({k: [str(p.relative_to(temp)) for p in v] for k, v in apps.items()}, self.PINNED)
+            self.assertEqual(list(apps), list(self.PINNED))
+
+    def test_keys_follow_the_kitchen_table(self):
+        with tempfile.TemporaryDirectory() as temp:
+            write(Path(temp) / "Scripts/suite_apps.py",
+                  "APPS = (\n" + "".join(f'    SuiteApp("{k}", "S", "P", "id", "cli"),\n'
+                                        for k in ("notes", "kitchen", "terminal", "git", "browser")) + ")\n")
+            self.assertEqual(list(sf.suite_apps(Path(temp))), ["notes", "kitchen", "terminal", "git", "browser"])
+            write(Path(temp) / "Scripts/suite_apps.py", 'APPS = (SuiteApp("kitchen", "S", "P", "id", "cli"),\n'
+                                                       '        SuiteApp("mail", "S", "P", "id", "cli"))\n')
+            with self.assertRaises(sf.ScriptingFeaturesError):
+                sf.suite_apps(Path(temp))
+
+    def test_real_kitchen_table_matches(self):
+        kitchen = sf.default_kitchen_root()
+        if kitchen is None:
+            self.skipTest("this toolkit is not inside a Kitchen checkout")
+        self.assertEqual(set(sf.suite_apps(kitchen)), set(self.PINNED))
+        for dirs in sf.suite_apps(kitchen).values():
+            for d in dirs:
+                self.assertTrue(d.is_dir(), d)
+
+    def test_unknown_key_is_an_error(self):
+        with tempfile.TemporaryDirectory() as temp:
+            with self.assertRaises(sf.ScriptingFeaturesError) as caught:
+                sf.app_source_dirs(Path(temp), "mail")
+            self.assertIn("kitchen", str(caught.exception))
+
+
+class CLITests(Fixture):
+    def test_json(self):
+        write(self.sdk / "macOS/N.swift", "final class NotesCoordinator: AppFeature {}\n")
+        kitchen = self.root / "Kitchen"
+        write(kitchen / "ADNotes/F.swift", "_ = NotesCoordinator()\n")
+        result = subprocess.run([sys.executable, str(HERE / "scripting_features.py"), "--toolkit", str(self.sdk),
+                                 "--kitchen", str(kitchen), "--app", "notes", "--json"],
+                                capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        data = json.loads(result.stdout)
+        self.assertEqual(list(data["features"]), ["NotesCoordinator"])
+        self.assertEqual(data["apps"]["notes"]["features"], ["NotesCoordinator"])
+        self.assertEqual(data["apps"]["notes"]["features_without_fragment"], ["NotesCoordinator"])
+
+    def test_unknown_app_exits_1(self):
+        result = subprocess.run([sys.executable, str(HERE / "scripting_features.py"), "--toolkit", str(self.sdk),
+                                 "--kitchen", str(self.root), "--app", "mail", "--json"],
+                                capture_output=True, text=True)
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("mail", result.stderr)
+
+
+if __name__ == "__main__":
+    unittest.main()
