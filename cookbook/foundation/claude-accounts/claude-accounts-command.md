@@ -2,7 +2,7 @@
 id: 762008bf-160b-4b64-abc5-c317a382ce90
 title: "Claude Accounts Command"
 type: ingredient
-version: 1.1.0
+version: 2.0.0
 status: review
 language: en
 created: 2026-12-06
@@ -52,7 +52,7 @@ This recipe is written from the phase 1 design (sections 4, 5 and 6, cases 1.4 t
 
 ### Program parameters and entry point
 
-- **program-fields**: `ClaudeCommandProgram` MUST carry seven fields: `name`, `shellFunction`, `commandWords`, `shellInitVariable`, `clearedVariable`, `appName` and `accountFingerprintsPath` (nil by default).
+- **program-fields**: `ClaudeCommandProgram` MUST carry seven fields: `name`, `shellFunction`, `commandWords`, `shellInitVariable`, `clearedVariable`, `appName` and `accountFingerprintsPath`. `accountFingerprintsPath` MUST be a required initializer parameter with no default, so every host names its fingerprints file or nil where it builds its program: a host that publishes a file and forgot to pass it would otherwise lose the pinned token's account without a compile error.
 - **program-steno-values**: The `steno claude` program MUST have `name` `steno claude`, `shellFunction` `steno`, `commandWords` `["claude"]`, `shellInitVariable` `STENO_SHELL_INIT`, `clearedVariable` `STENO_CLAUDE_CLEARED` and `appName` `Stenographer`.
 - **program-standalone-values**: The `claude-accounts` program MUST have `name` `claude-accounts`, `shellFunction` `claude-accounts`, `commandWords` `[]`, and `appName` nil.
 - **program-built-by-caller**: The library MUST NOT define the `steno claude` program value; the caller builds it.
@@ -253,6 +253,7 @@ Vectors named in the design's Cases table are tests under `Tests/AgenticDevelope
 | claude-accounts-command-049 | usage-table-empty, saved-table | Empty accounts; empty saved list. | `No saved accounts. Save one with` the program's `save <name>` / `save-login` hint; `No saved accounts.` |
 | claude-accounts-command-050 | compact-format | `compact(45)`, `compact(7800)`, `compact(356400)`. | `1m`, `2h10m`, `4d3h`. |
 | claude-accounts-command-051 | terminal-account-name, program-fields | A program whose `accountFingerprintsPath` holds `token-a` → `alpha`; `.claudeAccounts`, and a program with no path (`ClaudeCommandProgramNameTests.testProcessTerminalNamesAPinnedTokenFromTheProgramsFingerprints`, `testProcessTerminalWithNoFingerprintsPathNamesNoAccount`). | `token-a` is named `alpha`, `token-b` is named `""`; with no path every token is named `""`. |
+| claude-accounts-command-052 | program-fields, terminal-account-name | The `steno claude`-shaped program (name, shell function, words, variables, app `Stenographer`) built with a fingerprints path holding `pinned-token` → `me@work.example` (`ClaudeCommandProgramNameTests.testStenoShapedProgramWithAPathNamesThePinnedTokensAccount`, `testStenoFixtureNamesTheFileStenographerPublishes`). | `pinned-token` is named `me@work.example`, `another-token` `""`; the steno fixture's path is `AccountFingerprints.defaultPath`. |
 
 ## Edge Cases
 
@@ -391,6 +392,6 @@ Not applicable: the library makes no logging call; its only output is the two `C
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
-| 1.1.0 | 2026-12-07 | Mike Fullerton | The library depends on the foundation framework, not Core; the program names the fingerprints file |
+| 2.0.0 | 2026-12-07 | Mike Fullerton | The library depends on the foundation framework, not Core; the program names the fingerprints file, a required initializer parameter with no default |
 | 1.0.1 | 2026-12-06 | Mike Fullerton | Code exists: implementation claimed; adds ClaudeCommandProgram.swift to the library's file list |
 | 1.0.0 | 2026-12-06 | Mike Fullerton | Initial creation, written from the phase 1 design before the code exists |

@@ -10,7 +10,7 @@
 
 ### Program parameters and entry point
 
-- **program-fields**: `ClaudeCommandProgram` MUST carry seven fields: `name`, `shellFunction`, `commandWords`, `shellInitVariable`, `clearedVariable`, `appName` and `accountFingerprintsPath` (nil by default).
+- **program-fields**: `ClaudeCommandProgram` MUST carry seven fields: `name`, `shellFunction`, `commandWords`, `shellInitVariable`, `clearedVariable`, `appName` and `accountFingerprintsPath`. `accountFingerprintsPath` MUST be a required initializer parameter with no default, so every host names its fingerprints file or nil where it builds its program: a host that publishes a file and forgot to pass it would otherwise lose the pinned token's account without a compile error.
 - **program-steno-values**: The `steno claude` program MUST have `name` `steno claude`, `shellFunction` `steno`, `commandWords` `["claude"]`, `shellInitVariable` `STENO_SHELL_INIT`, `clearedVariable` `STENO_CLAUDE_CLEARED` and `appName` `Stenographer`.
 - **program-standalone-values**: The `claude-accounts` program MUST have `name` `claude-accounts`, `shellFunction` `claude-accounts`, `commandWords` `[]`, and `appName` nil.
 - **program-built-by-caller**: The library MUST NOT define the `steno claude` program value; the caller builds it.

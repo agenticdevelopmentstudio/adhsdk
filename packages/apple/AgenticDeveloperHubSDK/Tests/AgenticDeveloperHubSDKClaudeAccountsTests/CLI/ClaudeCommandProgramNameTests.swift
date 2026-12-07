@@ -8,14 +8,22 @@ import XCTest
 /// always printed, and `claude-accounts` names no Stenographer anything.
 final class ClaudeCommandProgramNameTests: XCTestCase {
 
-    private let steno = ClaudeCommandProgram(
-        name: "steno claude", shellFunction: "steno", commandWords: ["claude"],
-        shellInitVariable: "STENO_SHELL_INIT", clearedVariable: "STENO_CLAUDE_CLEARED",
-        appName: "Stenographer")
+    /// The program Stenographer's `steno claude` passes, its fingerprints file
+    /// the one the app publishes.
+    private let steno = ClaudeCommandProgramNameTests.stenoShaped(fingerprintsAt: AccountFingerprints.defaultPath)
 
     private let custom = ClaudeCommandProgram(
         name: "acct tool", shellFunction: "acct", commandWords: ["tool"],
-        shellInitVariable: "ACCT_SHELL_INIT", clearedVariable: "ACCT_CLEARED", appName: nil)
+        shellInitVariable: "ACCT_SHELL_INIT", clearedVariable: "ACCT_CLEARED", appName: nil,
+        accountFingerprintsPath: nil)
+
+    /// `steno claude`'s program, its fingerprints file at `path`.
+    private static func stenoShaped(fingerprintsAt path: String) -> ClaudeCommandProgram {
+        ClaudeCommandProgram(
+            name: "steno claude", shellFunction: "steno", commandWords: ["claude"],
+            shellInitVariable: "STENO_SHELL_INIT", clearedVariable: "STENO_CLAUDE_CLEARED",
+            appName: "Stenographer", accountFingerprintsPath: path)
+    }
 
     private let now = Date(timeIntervalSince1970: 1_800_000_000)
 
@@ -189,6 +197,22 @@ final class ClaudeCommandProgramNameTests: XCTestCase {
             accountFingerprintsPath: path)
         XCTAssertEqual(ProcessTerminal(program: named).accountName(forToken: "token-a"), "alpha")
         XCTAssertEqual(ProcessTerminal(program: named).accountName(forToken: "token-b"), "")
+    }
+
+    func testStenoShapedProgramWithAPathNamesThePinnedTokensAccount() throws {
+        let path = FileManager.default.temporaryDirectory
+            .appendingPathComponent("fingerprints-\(UUID().uuidString).json").path
+        defer { try? FileManager.default.removeItem(atPath: path) }
+        try AccountFingerprints.publish(
+            [AccountFingerprints.fingerprint(of: "pinned-token"): "me@work.example"], atPath: path, now: now)
+        let program = Self.stenoShaped(fingerprintsAt: path)
+        XCTAssertEqual(program.accountFingerprintsPath, path)
+        XCTAssertEqual(ProcessTerminal(program: program).accountName(forToken: "pinned-token"), "me@work.example")
+        XCTAssertEqual(ProcessTerminal(program: program).accountName(forToken: "another-token"), "")
+    }
+
+    func testStenoFixtureNamesTheFileStenographerPublishes() {
+        XCTAssertEqual(steno.accountFingerprintsPath, AccountFingerprints.defaultPath)
     }
 
     func testProcessTerminalWithNoFingerprintsPathNamesNoAccount() {

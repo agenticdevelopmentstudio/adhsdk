@@ -29,11 +29,15 @@ public struct ClaudeCommandProgram: Sendable, Equatable {
     /// fingerprints (``AccountFingerprints``), which names the account a pinned
     /// `CLAUDE_CODE_OAUTH_TOKEN` belongs to. Nil when the host publishes none:
     /// a pinned token is then named by no file.
+    ///
+    /// Required, with no default: a host that publishes a file and forgot to
+    /// say where would lose the pinned token's account without a word, so
+    /// every host names its file, or nil, where it builds its program.
     public let accountFingerprintsPath: String?
 
     public init(
         name: String, shellFunction: String, commandWords: [String], shellInitVariable: String,
-        clearedVariable: String, appName: String?, accountFingerprintsPath: String? = nil
+        clearedVariable: String, appName: String?, accountFingerprintsPath: String?
     ) {
         self.name = name
         self.shellFunction = shellFunction
@@ -48,7 +52,7 @@ public struct ClaudeCommandProgram: Sendable, Equatable {
     public static let claudeAccounts = ClaudeCommandProgram(
         name: "claude-accounts", shellFunction: "claude-accounts", commandWords: [],
         shellInitVariable: "CLAUDE_ACCOUNTS_SHELL_INIT", clearedVariable: "CLAUDE_ACCOUNTS_CLEARED",
-        appName: nil)
+        appName: nil, accountFingerprintsPath: nil)
 
     /// `<name> <subcommand>`, as a message tells someone to type it.
     func invocation(_ subcommand: String) -> String { "\(name) \(subcommand)" }

@@ -12,7 +12,7 @@ final class ClaudeCommandTests: XCTestCase {
     private static let steno = ClaudeCommandProgram(
         name: "steno claude", shellFunction: "steno", commandWords: ["claude"],
         shellInitVariable: "STENO_SHELL_INIT", clearedVariable: "STENO_CLAUDE_CLEARED",
-        appName: "Stenographer")
+        appName: "Stenographer", accountFingerprintsPath: AccountFingerprints.defaultPath)
 
     private let now = Date(timeIntervalSince1970: 1_800_000_000)
 
