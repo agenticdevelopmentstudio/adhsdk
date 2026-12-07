@@ -295,6 +295,27 @@ struct AgentChatSessionFoldTests {
         #expect(row.activity?.entryId == entry.id)
     }
 
+    @Test func aRefusedAskIsItsCardAndNeverADoneRow() throws {
+        var fold = Self.loaded()
+        let running = try #require(Self.started(&fold))
+        let request = Fixture.request()
+        _ = fold.apply(.approvalRequested(request), now: Fixture.base)
+        let entry = Fixture.entry(approval: ActivityApproval(
+            requestId: request.id.uuidString, outcome: .denied, answeredBy: "user"), callId: "c1")
+        let events = fold.apply(.activity(entry), now: Fixture.base)
+        let rows = events.compactMap(\.upserted)
+        #expect(rows.first { $0.id == running.id }?.activity?.state == .failed("Denied"))
+        #expect(rows.compactMap(\.activity).allSatisfy { $0.state != .done && $0.entryId == nil })
+        let card = try #require(rows.compactMap(\.approval).first)
+        #expect(card.requestId == request.id)
+        #expect(card.state == .denied(by: "user"))
+        #expect(fold.status.changes == 0)
+        #expect(fold.status.waitingForApproval == 0)
+        // The history of the same entry shows the same card.
+        let history = AgentChatFold.transcript(Fixture.history(activity: [entry]), sessionId: Fixture.sessionId)
+        #expect(history.compactMap(\.approval).map(\.state) == [card.state])
+    }
+
     // agent-chat-session-013
     @Test func toolFinishedWithAnErrorFails() {
         var fold = Self.loaded()

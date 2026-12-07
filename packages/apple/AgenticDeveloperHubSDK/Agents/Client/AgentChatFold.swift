@@ -282,7 +282,7 @@ struct AgentChatFold: Sendable {
             events.append(upsertActivity(row, id: Self.liveActivityRowID(callId: callId), at: now))
 
         case .activity(let entry):
-            events.append(applyActivity(entry, now: now))
+            events.append(contentsOf: applyActivity(entry, now: now))
 
         case let .toolFinished(callId, _, _, error):
             let id = Self.liveActivityRowID(callId: callId)
@@ -323,7 +323,12 @@ struct AgentChatFold: Sendable {
     }
 
     /// An `activity` envelope settles the row of its call, or adds its own.
-    private mutating func applyActivity(_ entry: ActivityEntry, now: Date) -> ChatEvent {
+    /// A refused ask (denied or expired) changed nothing: it shows as the
+    /// refused card the history builds for it, and its call's row fails.
+    private mutating func applyActivity(_ entry: ActivityEntry, now: Date) -> [ChatEvent] {
+        if let approval = entry.approval, approval.outcome != .approved {
+            return applyRefusal(entry, approval: approval)
+        }
         var id = Self.entryActivityRowID(entry.id)
         var time = entry.occurredAt
         if let callId = entry.callId, let row = rows[Self.liveActivityRowID(callId: callId)] {
@@ -335,7 +340,27 @@ struct AgentChatFold: Sendable {
         let activity = ChatActivityRow(
             callId: entry.callId ?? entry.id.uuidString, tool: entry.tool, summary: entry.summary,
             reason: entry.reason, entryId: entry.id, state: entry.isUndoable ? .undoable : .done)
-        return upsertActivity(activity, id: id, at: time)
+        return [upsertActivity(activity, id: id, at: time)]
+    }
+
+    private mutating func applyRefusal(_ entry: ActivityEntry, approval: ActivityApproval) -> [ChatEvent] {
+        var events: [ChatEvent] = []
+        if let callId = entry.callId {
+            let id = Self.liveActivityRowID(callId: callId)
+            if let row = rows[id], case .activity(var activity) = row.detail, activity.state == .running {
+                activity.state = .failed(approval.outcome == .expired ? "The approval expired" : "Denied")
+                events.append(upsertActivity(activity, id: id, at: row.timestamp))
+            }
+        }
+        let requestId = UUID(uuidString: approval.requestId) ?? entry.id
+        let card = Self.refusedCard(entry, approval: approval, requestId: requestId)
+        // The card of the request, kept at the time it was asked.
+        let shown = rows[card.id].map {
+            ChatMessage(id: card.id, role: card.role, text: card.text, timestamp: $0.timestamp, detail: card.detail)
+        } ?? card
+        rows[shown.id] = shown
+        events.append(.rowUpserted(shown))
+        return events
     }
 
     private mutating func upsertActivity(_ row: ChatActivityRow, id: ChatMessage.ID, at time: Date) -> ChatEvent {
