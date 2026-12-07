@@ -79,7 +79,7 @@ The view that shows these rows is [Chat View](cookbook:4d0c6859-ed34-46ca-bfe4-c
 - **fold-approval**: `approval_requested` MUST upsert an approval card, `.pending`, with the request's id, tool, summary, reason and expiry; `approval_resolved` MUST upsert the same card (the same message id) in `.approved(by)`, `.denied(by)` or `.expired` according to the request's status.
 - **fold-usage**: A `usage` envelope MUST add its input and output counts to the session's running total and emit `usage` with the total.
 - **fold-turn-finished**: `turn_finished` MUST emit `responseFinished` for the open assistant message, if any, and `stateChanged(.ready)`.
-- **fold-turn-failed**: `turn_failed` MUST emit `turnFailed` with the message and `stateChanged(.ready)`, and an `error` row; the row MUST carry `.retry(<the last text this session sent>)` when the session has sent text, and no retry detail otherwise.
+- **fold-turn-failed**: `turn_failed` MUST emit an `error` row, then `turnFailed` with the message, then `stateChanged(.ready)` (the row first, so the transcript reducer adds no second, plain error row); the row MUST carry `.retry(<the last text this session sent>)` when the session has sent text, and no retry detail otherwise.
 - **fold-turn-start-state**: A `thinking_delta`, `text_delta` or `tool_started` that arrives while the state is `.ready` (a turn another client started) MUST first emit `stateChanged(.responding)`.
 - **fold-unknown-ignored**: An envelope whose event this build does not know MUST be ignored.
 
@@ -144,7 +144,7 @@ Every vector is derived from the design (sections 4.2 and 5.1) and runs against 
 | agent-chat-session-016 | fold-approval | `approval_requested`, then `approval_resolved` with status approved by `user` | One card id upserted `.pending`, then `.approved("user")` |
 | agent-chat-session-017 | fold-usage, status-usage | `usage` 100 in 20 out, then 50 in 10 out | `usage` events with totals 100/20, then 150/30 |
 | agent-chat-session-018 | fold-turn-finished, status-working | A send, then `turn_finished` | `isWorking` true from the send; after the envelope `responseFinished`, `stateChanged(.ready)` and `isWorking` false |
-| agent-chat-session-019 | fold-turn-failed | After `send("snooze it")`, `turn_failed` "529 overloaded" | `turnFailed`, `stateChanged(.ready)`, an error row whose detail is `.retry("snooze it")` |
+| agent-chat-session-019 | fold-turn-failed | After `send("snooze it")`, `turn_failed` "529 overloaded" | an error row whose detail is `.retry("snooze it")`, then `turnFailed`, then `stateChanged(.ready)` |
 | agent-chat-session-020 | fold-turn-failed | `turn_failed` before this session sent anything | An error row with no retry detail |
 | agent-chat-session-021 | fold-turn-start-state | `tool_started` while `.ready`, with no send | `stateChanged(.responding)` first |
 | agent-chat-session-022 | feed-undone, feed-recorded-ignored, feed-other-sessions | Feed items: `undone` for entry E of this session; `recorded` for another entry; `undone` for another session | Only E's row is upserted, `.undone`; the others change nothing |
@@ -200,7 +200,8 @@ Not applicable: the session performs no logging.
 
 | Platform | Location | Conformance |
 |----------|----------|-------------|
-| apple | `packages/apple/AgenticDeveloperHubSDK/Agents/Client/AgentChatSession.swift` | planned |
+| apple | `packages/apple/AgenticDeveloperHubSDK/Agents/Client/AgentChatSession.swift` | unverified |
+| apple | `packages/apple/AgenticDeveloperHubSDK/Agents/Client/AgentChatFold.swift` | unverified |
 
 ## Design Decisions
 **Decision**: The session subscribes to the live stream before it reads the history and applies held envelopes after the transcript.

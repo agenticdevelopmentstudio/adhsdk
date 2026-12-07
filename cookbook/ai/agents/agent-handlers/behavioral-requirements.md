@@ -136,6 +136,7 @@
 - **models-put-check-order**: `PUT <id>` MUST check the id mismatch before checking existence.
 - **models-delete**: `DELETE <id>` MUST remove the entry and answer 204 empty, or 404 when none exists; a second delete MUST answer 404.
 - **models-test**: `POST <id>/test` MUST answer 200 with the registry's `ModelTestResult` for the entry, or 404 when none exists.
+- **models-status**: `GET <id>/status` MUST answer 200 with a `ModelStatusReport`: `status`, the entry's last stored test result (`null` when it was never tested), and `consumers`, the consumers that resolved the entry, most recent first; or 404 when no entry has the id.
 - **models-list-models**: `GET <id>/models` MUST answer 200 with the registry's list of model names for the entry.
 - **models-plugins**: `GET plugins` MUST answer 200 with the registry's `PluginSummary` list; it is matched before UUID parsing.
 - **models-resolve-role**: `GET resolve` MUST answer 400 `` `role` is required `` when the `role` query value is absent or empty.

@@ -152,6 +152,18 @@ public struct ModelStatus: Codable, Sendable, Equatable {
     }
 }
 
+/// `GET /models/<id>/status`'s reply: the entry's last test result (nil when
+/// it was never tested) and the consumers that resolved it, most recent first.
+public struct ModelStatusReport: Codable, Sendable, Equatable {
+    public var status: ModelStatus?
+    public var consumers: [String]
+
+    public init(status: ModelStatus?, consumers: [String]) {
+        self.status = status
+        self.consumers = consumers
+    }
+}
+
 /// The outcome of `ModelRegistry.reachability`: whether listing the entry's
 /// models succeeded. No tokens are spent finding out.
 public enum ModelReachability: Sendable, Equatable {

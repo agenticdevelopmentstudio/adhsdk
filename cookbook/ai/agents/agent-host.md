@@ -454,6 +454,7 @@ Not applicable: the source contains no logging call; failures are reported throu
 | apple | `packages/apple/AgenticDeveloperHubSDK/Agents/Agent/AgentHost+Gate.swift` | unverified |
 | apple | `packages/apple/AgenticDeveloperHubSDK/Agents/Agent/AgentHost+Undo.swift` | unverified |
 | apple | `packages/apple/AgenticDeveloperHubSDK/Agents/Agent/AgentHost+Triggers.swift` | unverified |
+| apple | `packages/apple/AgenticDeveloperHubSDK/Agents/Agent/AgentHost+Activity.swift` | unverified |
 
 ## Design Decisions
 

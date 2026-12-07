@@ -188,6 +188,7 @@ Phase 4 adds two routes: `GET /agent/agents/<id>/default`, which returns the age
 - **models-put-check-order**: `PUT <id>` MUST check the id mismatch before checking existence.
 - **models-delete**: `DELETE <id>` MUST remove the entry and answer 204 empty, or 404 when none exists; a second delete MUST answer 404.
 - **models-test**: `POST <id>/test` MUST answer 200 with the registry's `ModelTestResult` for the entry, or 404 when none exists.
+- **models-status**: `GET <id>/status` MUST answer 200 with a `ModelStatusReport`: `status`, the entry's last stored test result (`null` when it was never tested), and `consumers`, the consumers that resolved the entry, most recent first; or 404 when no entry has the id.
 - **models-list-models**: `GET <id>/models` MUST answer 200 with the registry's list of model names for the entry.
 - **models-plugins**: `GET plugins` MUST answer 200 with the registry's `PluginSummary` list; it is matched before UUID parsing.
 - **models-resolve-role**: `GET resolve` MUST answer 400 `` `role` is required `` when the `role` query value is absent or empty.
@@ -314,6 +315,7 @@ SHOULD requirements: the component states none, so no SHOULD vectors are owed.
 | agent-handlers-074 | route-activity-stream-xpc | `handleRequest` over XPC for `GET activity/stream` | 400 `use_activity_channel` |
 | agent-handlers-075 | route-agent-wire-arrival-model | `PUT` a definition with `arrival_model`; `PUT` again without it | The first stores it and `GET` returns it; the second clears it |
 | agent-handlers-076 | route-no-host-activity-stream | A daemon with no host | 404 for both new routes |
+| agent-handlers-077 | models-status | `GET <id>/status` for an untested entry; `GET <random uuid>/status` (from source; no test) | 200 `{"status":null,"consumers":[]}`; 404 `not_found` |
 ## Edge Cases
 - **Empty path**: an empty `HandlerRequest.path` on `AgentHandlers` answers the no-route reply; on `ModelHandlers` it is the list and create route.
 - **Empty body**: see `empty-body-defaults`: for `PUT agents/<id>` and `POST tools/<name>` an empty body reads as the empty object; for `POST sessions` and `POST sessions/<id>/messages` it fails decoding with 400.
@@ -495,7 +497,7 @@ The handlers keep routing, status mapping and serialisation apart from the host,
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
-| 1.4.0 | 2026-12-06 | Claude Sonnet 5.5 | Phase 4: GET agents/<id>/default (404 no_default), GET activity/stream (SSE recorded/undone, 400 use_activity_channel over XPC), arrival_model on the wire (agent-handlers-067 to 076) |
+| 1.4.0 | 2026-12-06 | Claude Sonnet 5.5 | Phase 4: GET agents/<id>/default (404 no_default), GET activity/stream (SSE recorded/undone, 400 use_activity_channel over XPC), arrival_model on the wire (agent-handlers-067 to 076); GET models/<id>/status (models-status) |
 | 1.3.0 | 2026-12-06 | Mike Fullerton | Phase 2: permissions, approvals, activity and undo routes; POST tools gated with the external set (403/408); RemoteAgentTools waits 180 s |
 | 1.2.0 | 2026-12-06 | Mike Fullerton | emptyMessage maps to 400 bad_request |
 | 1.1.0 | 2026-11-25 | Mike Fullerton | POST models calls the registry's atomic create (duplicate maps to 409); the decoding-error description is the shared HandlerError.describe. |
