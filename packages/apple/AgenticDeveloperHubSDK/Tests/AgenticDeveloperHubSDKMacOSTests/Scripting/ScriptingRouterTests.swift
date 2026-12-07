@@ -491,7 +491,7 @@ struct NotationsScriptingTests {
         fixture.feature.deleteScriptedNotation(made.notationID)
         await NotationsSaveQueue.shared.drain()
 
-        #expect(try fixture.store.all().isEmpty)
+        #expect(try await fixture.store.all().isEmpty)
         #expect(fixture.feature.scriptableNotation(uniqueID: made.notationID.uuidString) == nil)
     }
 
@@ -543,7 +543,7 @@ struct NotationsScriptingTests {
             ["projectPath": fixture.repository.root.path, "branch": "feature", "content": "second"])
         await NotationsSaveQueue.shared.drain()
 
-        let rows = try fixture.store.all()
+        let rows = try await fixture.store.all()
         #expect(rows.map(\.content) == ["first"])
     }
 }
