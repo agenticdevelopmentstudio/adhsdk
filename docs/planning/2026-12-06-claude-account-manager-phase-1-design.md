@@ -3,6 +3,11 @@
 Contract: `claude-account-manager` (project `stenographer`), phase 1.
 Base: adhsdk `0be4f50dc`, Stenographer `28c87fc` (reference only, not edited).
 
+> Written before the code. What shipped, and where it differs (engine on `apple-adt`
+> only, extra engine methods, reads and saves under the lock), is in
+> `../architecture/claude-accounts.md` and
+> `2026-12-07-claude-account-manager-decisions.md`.
+
 ## Goal
 
 adhsdk holds everything a caller needs to manage saved Claude accounts from a
