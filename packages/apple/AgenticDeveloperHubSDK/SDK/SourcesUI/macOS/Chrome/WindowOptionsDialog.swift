@@ -76,6 +76,7 @@ public final class WindowOptionsDialog: NSObject {
 
         gearButton.target = self
         gearButton.action = #selector(gearTapped)
+        gearButton.accessibilityID("window-options.gear")
     }
 
     /// The gear, drawn the way this chrome draws every gear: borderless, the
@@ -365,6 +366,8 @@ public final class WindowOptionsSlider: NSView {
         slider.isContinuous = true
         slider.target = self
         slider.action = #selector(sliderMoved)
+        slider.setAccessibilityLabel(title)
+        slider.setAccessibilityIdentifier("window-options.\(AccessibilityID.slug(title))")
 
         let header = NSStackView(views: [titleLabel, captionLabel])
         header.orientation = .horizontal
@@ -390,6 +393,15 @@ public final class WindowOptionsSlider: NSView {
 
     @available(*, unavailable)
     public required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
+
+    /// Names the slider, not the box it sits in (see
+    /// `WindowOptionsToggle.checkboxAccessibilityID(_:)`). The default is
+    /// `window-options.<title>`.
+    @discardableResult
+    public func sliderAccessibilityID(_ identifier: String) -> Self {
+        slider.setAccessibilityIdentifier(identifier)
+        return self
+    }
 
     @objc private func sliderMoved() {
         captionLabel.stringValue = caption(slider.doubleValue)
@@ -424,6 +436,8 @@ public final class WindowOptionsToggle: NSView {
         checkbox.font = NSFont.systemFont(ofSize: NSFont.systemFontSize)
         checkbox.target = self
         checkbox.action = #selector(toggled)
+        // A default a host may replace with `checkboxAccessibilityID(_:)`.
+        checkbox.setAccessibilityIdentifier("window-options.\(AccessibilityID.slug(title))")
         checkbox.translatesAutoresizingMaskIntoConstraints = false
         addSubview(checkbox)
         NSLayoutConstraint.activate([
@@ -480,6 +494,7 @@ public final class WindowOptionsResetButton: NSView {
         button.bezelStyle = .rounded
         button.target = self
         button.action = #selector(pressed)
+        button.setAccessibilityIdentifier("window-options.reset")
         button.translatesAutoresizingMaskIntoConstraints = false
         addSubview(button)
         // Centered rather than stretched to the dialog width: every row above

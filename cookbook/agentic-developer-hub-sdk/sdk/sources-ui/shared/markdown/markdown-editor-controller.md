@@ -64,6 +64,7 @@ A markdown document editing component that pairs a source editor with a live pre
 - **forward-editor-props**: The component MUST consume `header`, `defaultLayout`, `defaultTab`, `subject`, `overlay`, `previewClassName`, `fill`, and `themeId` itself, and MUST forward every other prop of the underlying markdown editor component — including `value`, `onChange`, `label`, `onUpload`, and `toolbarExtras` — unmodified to the editor pane. `value` is also read internally to drive the debounced preview render, and `fill` is both consumed (to size the panes row) and passed through to the editor pane; neither is filtered out of the forwarded set.
 - **fill-by-default**: The component MUST fill its container by default (fill defaults to true), accepting content height from its container; the component SHOULD accept a fill-false option to size the editor by row count instead.
 - **touch-target-minimum**: Every layout-mode and tab-toggle button in the toolbar MUST have a touch target of at least 44×44pt on iOS, 48×48dp on Android, or 44×44px on the web.
+- **text-areas-named**: The editor's source text and its rendering MUST each carry an accessibility identifier and label: `<prefix>.markdown.text` labelled `Markdown source` and `<prefix>.preview.text` labelled `Markdown preview`, the labels ending ` of <subject>` when the host names what is edited. The prefix is the host's (`notes.editor`, `quick-note`, `notations.detail`), `markdown-editor` until it gives one, so two editors in one window never share an identifier and each keeps its own after a relaunch.
 
 ## Appearance
 
@@ -125,6 +126,7 @@ A markdown document editing component that pairs a source editor with a live pre
 | markdown-editor-019 | preview-availability-flag | Mount with the preview-availability flag true and in Preview mode, then set the flag to false | Only Edit mode is available; the layout switches to Edit and the toolbar no longer offers Preview or Split. Setting the flag back to true restores the previous mode preference. |
 | markdown-editor-020 | debounce-preview-render | Type 10 characters in quick succession | The debounce timer resets on every keystroke; the preview renders once, 300ms after the last keystroke, not once per character. |
 | markdown-editor-021 | skip-redundant-content-update | Set the content prop to the exact string it already holds | No re-render and no debounce restart occurs. |
+| markdown-editor-022 | text-areas-named | Construct an editor, then name it with prefix `quick-note` and subject `Quick Note` | Before: `markdown-editor.markdown.text` labelled `Markdown source`, and `markdown-editor.preview.text`. After: `quick-note.markdown.text` labelled `Markdown source of Quick Note`, and `quick-note.preview.text` |
 
 ## Edge Cases
 

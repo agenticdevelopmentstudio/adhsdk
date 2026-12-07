@@ -72,6 +72,21 @@ public final class MarkdownEditorController: PlatformViewController {
     @discardableResult
     public func focusEditor() -> Bool { editorPane.focus() }
 
+    /// Names the source `<prefix>.markdown.text` and the preview
+    /// `<prefix>.preview.text`, labelled for `subject`
+    /// (`MarkdownTextAccessibility`). The host passes its surface's key
+    /// (`notes.editor`, `quick-note`); until it does, the names are
+    /// `markdown-editor.…`, right only for a window that holds one editor.
+    public func setTextAccessibility(prefix: String, subject: String?) {
+        editorPane.setTextAccessibility(
+            identifier: MarkdownTextAccessibility.sourceIdentifier(prefix: prefix),
+            label: MarkdownTextAccessibility.sourceLabel(subject: subject))
+        viewer.setTextAccessibility(prefix: prefix, subject: subject)
+    }
+
+    /// The source's identifier, for a host's tests.
+    public var textAccessibilityIdentifier: String? { editorPane.textAccessibilityIdentifier }
+
     /// Forwarded to the editor pane, which is internal. See
     /// `MarkdownTextPane.isEditable`. False leaves the text readable and
     /// selectable but refuses edits — the Notations pane on a detached HEAD.
@@ -137,6 +152,7 @@ public final class MarkdownEditorController: PlatformViewController {
         self.viewer = MarkdownViewerController(palette: palette, highlighter: highlighter)
         self.toolbar = MarkdownEditorToolbar()
         super.init(nibName: nil, bundle: nil)
+        setTextAccessibility(prefix: "markdown-editor", subject: nil)
 
         // The same guard the `content` setter applies, applied here too: an
         // edit that leaves the string identical is not a change, and must not

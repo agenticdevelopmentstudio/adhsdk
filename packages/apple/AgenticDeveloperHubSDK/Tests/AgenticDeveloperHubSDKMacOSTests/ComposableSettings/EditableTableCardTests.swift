@@ -47,6 +47,26 @@ struct EditableTableCardTests {
         #expect(card.tableView.tableColumns[0].title == "Path")
     }
 
+    @Test("each column header has its own identifier, scoped under the table's")
+    func headersAreIdentified() {
+        let card = makeCard()
+
+        let ids = card.tableView.tableColumns.map { $0.headerCell.accessibilityIdentifier() }
+        #expect(ids == ["billing.repos.table.header.path", "billing.repos.table.header.rate",
+                        "billing.repos.table.header.on"])
+        #expect(card.tableView.tableColumns[0].headerCell.accessibilityLabel() == "Path")
+    }
+
+    @Test("a header with no title is labelled by its tooltip, button label or id")
+    func untitledHeadersAreLabelled() {
+        let label = Card.headerAccessibilityLabel(for:)
+        #expect(label(Column(id: "on", title: "", width: 22, kind: .toggle, headerToolTip: "On")) == "On")
+        #expect(label(Column(id: "gear", title: "", width: 28,
+                             kind: .button(symbol: "gearshape", label: "Details"))) == "Details")
+        #expect(label(Column(id: "icon", title: "", width: 24, kind: .image)) == "Icon")
+        #expect(label(Column(id: "name", title: "Name", width: 160, headerToolTip: "The name")) == "Name")
+    }
+
     @Test("only a sortable column carries a sort descriptor")
     func onlySortableColumnsSort() {
         let card = makeCard()
@@ -325,6 +345,25 @@ struct EditableTableCardTests {
         #expect(image(at: 0) != nil)
         #expect(image(at: 1) == nil)
         #expect(image(at: 2) == nil)
+    }
+
+    // MARK: - Accessibility of cells
+
+    @Test("each cell is addressed by its row and column, and a text cell reads as its column")
+    func cellsAreIdentifiedByRowAndColumn() throws {
+        let card = makeCard()
+        card.setRows(rows())
+        let path = try #require(card.tableView.tableColumns.first { $0.identifier.rawValue == "path" })
+        let billing = try #require(card.tableView.tableColumns.first { $0.identifier.rawValue == "on" })
+
+        let first = try #require(card.tableView(card.tableView, viewFor: path, row: 0))
+        let second = try #require(card.tableView(card.tableView, viewFor: path, row: 1))
+        #expect(first.accessibilityIdentifier() == "billing.repos.table.row-0.path")
+        #expect(second.accessibilityIdentifier() == "billing.repos.table.row-1.path")
+        #expect(first.accessibilityLabel() == "Path")
+        let toggle = try #require(card.tableView(card.tableView, viewFor: billing, row: 1))
+        #expect(toggle.accessibilityIdentifier() == "billing.repos.table.row-1.on")
+        #expect(toggle.accessibilityLabel() == "Billing")
     }
 
     // MARK: - Review V17-e: recycling

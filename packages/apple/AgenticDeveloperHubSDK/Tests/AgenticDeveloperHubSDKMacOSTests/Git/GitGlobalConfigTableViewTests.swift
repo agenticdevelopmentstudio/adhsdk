@@ -154,6 +154,35 @@ final class GitGlobalConfigTableViewTests: XCTestCase {
         XCTAssertEqual(view.tableView.accessibilityIdentifier(), "settings.git.config-table")
     }
 
+    /// 1.9: every cell shared the reuse key `config-cell` as its accessibility
+    /// identifier, 38 of them in one window. Each cell now has its own.
+    func testEachCellHasItsOwnAccessibilityIdentifier() throws {
+        let view = GitGlobalConfigTableView()
+        view.setEntries([
+            GitConfigEntry(key: "user.name", value: "Mike"),
+            GitConfigEntry(key: "user.email", value: "m@x.com")
+        ])
+        var found: [String] = []
+        for row in 0..<2 {
+            for column in view.tableView.tableColumns {
+                let cell = try XCTUnwrap(view.tableView(view.tableView, viewFor: column, row: row))
+                found.append(cell.accessibilityIdentifier())
+            }
+        }
+        XCTAssertEqual(found, [
+            "settings.git.config-table.row-0.key", "settings.git.config-table.row-0.value",
+            "settings.git.config-table.row-1.key", "settings.git.config-table.row-1.value"
+        ])
+    }
+
+    /// The column headers are sort buttons in the accessibility tree, so they
+    /// carry identifiers too.
+    func testColumnHeadersHaveAccessibilityIdentifiers() {
+        let view = GitGlobalConfigTableView()
+        XCTAssertEqual(view.tableView.tableColumns.map { $0.headerCell.accessibilityIdentifier() },
+                       ["settings.git.config-table.header.key", "settings.git.config-table.header.value"])
+    }
+
     func testRemoveButtonDisabledAfterPlaceholderDiscarded() {
         let view = GitGlobalConfigTableView()
         view.setEntries([])

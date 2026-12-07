@@ -20229,6 +20229,55 @@
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Scripting/",
           "platform": "apple"
+        },
+        {
+          "conformance": {
+            "state": "planned"
+          },
+          "location": "tools/apple/compose_sdef.py",
+          "platform": "macos"
+        },
+        {
+          "conformance": {
+            "state": "unverified"
+          },
+          "location": "tools/apple/scripting_features.py",
+          "platform": "macos"
+        },
+        {
+          "conformance": {
+            "state": "planned"
+          },
+          "location": "tools/apple/scripting_coverage.py",
+          "platform": "macos"
+        },
+        {
+          "conformance": {
+            "state": "unverified"
+          },
+          "location": "tools/apple/ax_audit.py",
+          "platform": "macos"
+        },
+        {
+          "conformance": {
+            "state": "planned"
+          },
+          "location": "packages/apple/AgenticDeveloperHubSDK/macOS/UI/AppShell/Scripting/ScriptingAppDelegate.swift",
+          "platform": "macos"
+        },
+        {
+          "conformance": {
+            "state": "planned"
+          },
+          "location": "packages/apple/AgenticDeveloperHubSDK/macOS/UI/AppShell/Scripting/ScriptableElementCollection.swift",
+          "platform": "macos"
+        },
+        {
+          "conformance": {
+            "state": "planned"
+          },
+          "location": "packages/apple/AgenticDeveloperHubSDK/macOS/UI/AppShell/Scripting/StandardScriptCommands.swift",
+          "platform": "macos"
         }
       ],
       "kind": "ingredient",

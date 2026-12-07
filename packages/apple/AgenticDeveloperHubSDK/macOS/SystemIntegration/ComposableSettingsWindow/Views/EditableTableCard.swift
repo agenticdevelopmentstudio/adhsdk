@@ -384,6 +384,10 @@ extension ComposableSettings {
         private var footerActions: [ObjectIdentifier: () -> Void] = [:]
         private weak var observedWindow: NSWindow?
 
+        /// What the table's, its headers' and its cells' accessibility
+        /// identifiers are scoped under.
+        private let accessibilityPrefix: String
+
         private static let cellIdentifier = NSUserInterfaceItemIdentifier("editable-table-cell")
         private static let toggleIdentifier = NSUserInterfaceItemIdentifier("editable-table-toggle")
         private static let popUpIdentifier = NSUserInterfaceItemIdentifier("editable-table-popup")
@@ -407,6 +411,7 @@ extension ComposableSettings {
             accessibilityPrefix: String
         ) {
             self.columns = columns
+            self.accessibilityPrefix = accessibilityPrefix
             self.footer = AddRemoveFooterView(accessibilityPrefix: accessibilityPrefix)
             self.hasEmptyMessage = emptyMessage != nil
             super.init(withHeaderView: HeaderView(title: title))
@@ -723,6 +728,16 @@ extension ComposableSettings {
 
         // MARK: - Setup
 
+        /// What VoiceOver and a script read for a column's header: its title,
+        /// else its header tooltip, else a button column's label, else its id
+        /// (an icon column with no text reads "Icon").
+        static func headerAccessibilityLabel(for column: EditableTableColumn) -> String {
+            if !column.title.isEmpty { return column.title }
+            if let tip = column.headerToolTip, !tip.isEmpty { return tip }
+            if case .button(_, let label) = column.kind, !label.isEmpty { return label }
+            return column.id.prefix(1).uppercased() + column.id.dropFirst()
+        }
+
         private func setUpTable(visibleRows: Int, accessibilityPrefix: String) {
             for column in columns {
                 let tableColumn = NSTableColumn(identifier: NSUserInterfaceItemIdentifier(column.id))
@@ -738,6 +753,12 @@ extension ComposableSettings {
                     tableColumn.maxWidth = column.width
                 }
                 tableColumn.headerToolTip = column.headerToolTip
+                // Each header is its own AX element (a sort button), so it gets
+                // an identifier scoped under the table's, and a header with no
+                // text gets a label from what the column means.
+                tableColumn.headerCell.setAccessibilityIdentifier(
+                    "\(accessibilityPrefix).table.header.\(column.id)")
+                tableColumn.headerCell.setAccessibilityLabel(Self.headerAccessibilityLabel(for: column))
                 if column.isSortable {
                     tableColumn.sortDescriptorPrototype =
                         NSSortDescriptor(key: column.id, ascending: true)
@@ -859,14 +880,39 @@ extension ComposableSettings.EditableTableCard: NSTableViewDataSource {
 
 extension ComposableSettings.EditableTableCard: NSTableViewDelegate {
 
-    /// `NSTableViewDelegate`: a recycled cell for the column's kind, filled from the row.
+    /// `NSTableViewDelegate`: a recycled cell for the column's kind, filled
+    /// from the row, and addressed by its row and column.
     public func tableView(
         _ tableView: NSTableView, viewFor tableColumn: NSTableColumn?, row: Int
     ) -> NSView? {
         guard let tableColumn, row >= 0, row < rows.count else { return nil }
         let columnID = tableColumn.identifier.rawValue
         guard let column = columns.first(where: { $0.id == columnID }) else { return nil }
-        let value = rows[row].cells[columnID]
+        let view = cellView(for: column, row: row, value: rows[row].cells[columnID])
+        // The view's own `identifier` is its reuse identifier, which every row
+        // shares, and AppKit would report it as the AX identifier; the control
+        // a script reaches gets one of its own, and a text cell, which has no
+        // title, reads as its column.
+        let control = (view as? ComposableSettings.EditableTablePopUpHost)?.popUp ?? view
+        control.setAccessibilityIdentifier(Self.cellAccessibilityIdentifier(
+            prefix: accessibilityPrefix, row: row, columnID: columnID))
+        if control is ComposableSettings.EditableTableCellField {
+            control.setAccessibilityLabel(Self.headerAccessibilityLabel(for: column))
+        }
+        return view
+    }
+
+    /// A cell's accessibility identifier: `<prefix>.table.row-<n>.<column id>`.
+    static func cellAccessibilityIdentifier(prefix: String, row: Int, columnID: String) -> String {
+        "\(prefix).table.row-\(row).\(columnID)"
+    }
+
+    /// A recycled cell for the column's kind, filled from the row's value.
+    private func cellView(
+        for column: ComposableSettings.EditableTableColumn, row: Int,
+        value: ComposableSettings.EditableTableCellValue?
+    ) -> NSView {
+        let columnID = column.id
 
         // Every kind is dequeued by identifier, so scrolling a long table
         // recycles cells instead of building (and theming) one per row.

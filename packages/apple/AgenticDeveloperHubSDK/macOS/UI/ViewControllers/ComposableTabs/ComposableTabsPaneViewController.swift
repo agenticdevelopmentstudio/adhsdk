@@ -145,6 +145,11 @@ public final class ComposableTabsPaneViewController: PaneViewController {
         paneIndex.map { "\(paneTypeIdentifier).\($0)" } ?? paneTypeIdentifier
     }
 
+    /// The layout node's id: persisted with the layout, so a pane's chrome
+    /// identifiers (`pane.<node>.close`) survive a relaunch, and unique in the
+    /// window because every leaf is its own node.
+    public override var paneChromeID: String { nodeID.uuidString }
+
     /// `pane.terminal` from `whippet.terminal` — the identifier is about the
     /// kind of pane, so the vendor prefix that keeps registry keys unique
     /// between apps is not part of it.
@@ -245,7 +250,7 @@ public final class ComposableTabsPaneViewController: PaneViewController {
     }
 
     private func makeArrangeController() -> PaneArrangeOverlayController {
-        let arrange = PaneArrangeOverlayController(nodeID: nodeID)
+        let arrange = PaneArrangeOverlayController(nodeID: nodeID, accessibilityScope: paneChromeID)
         arrange.paneName = { [weak self] in self?.paneName ?? "" }
         arrange.canAdd = { [weak self] in self?.addChoices().isEmpty == false }
         arrange.canRemove = { [weak self] in

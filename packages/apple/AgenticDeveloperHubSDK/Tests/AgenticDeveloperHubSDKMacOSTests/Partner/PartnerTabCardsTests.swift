@@ -139,6 +139,17 @@ final class PartnerTabCardsTests: XCTestCase {
         XCTAssertEqual(split.tabbed.selectedTabID(on: edge), split.partnerTabID)
     }
 
+    /// The partner's card is addressed by name, never by its fixed UUID (applescript-read-write 1.9).
+    func testThePartnerCardIsAddressedByName() throws {
+        let split = PartnerSplitViewController(controller: controller)
+        split.loadViewIfNeeded()
+        let card = try XCTUnwrap(split.cards[split.partnerTabID]?.card)
+        card.loadViewIfNeeded()
+        XCTAssertEqual(card.accessibilityKey, "partner")
+        XCTAssertEqual(card.view.accessibilityIdentifier(), "tab-pane.partner")
+        XCTAssertEqual(card.paneView.closeButton.accessibilityIdentifier(), "tab-pane.close.partner")
+    }
+
     func testThePartnerTabCannotClose() {
         let split = PartnerSplitViewController(controller: controller)
         split.loadViewIfNeeded()

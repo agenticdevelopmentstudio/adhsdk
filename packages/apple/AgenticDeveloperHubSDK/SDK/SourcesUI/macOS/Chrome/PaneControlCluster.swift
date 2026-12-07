@@ -78,6 +78,18 @@ public final class PaneControlCluster: NSStackView {
     /// reachable whatever changed underneath.
     public var canZoom: Bool = true { didSet { applyState() } }
 
+    /// The id of the pane this cluster belongs to, which qualifies every
+    /// button's identifier (`pane.<id>.close`, `PaneChromeID`) so each names
+    /// one button in a window of several panes. `nil` — a cluster on its own —
+    /// keeps the bare `pane.close`.
+    public var chromeID: String? {
+        didSet {
+            guard chromeID != oldValue else { return }
+            applyIdentifiers()
+            applyState()
+        }
+    }
+
     public init() {
         super.init(frame: .zero)
         translatesAutoresizingMaskIntoConstraints = false
@@ -92,12 +104,10 @@ public final class PaneControlCluster: NSStackView {
         configure(moveButton, action: #selector(moveTapped))
         configure(fitButton, action: #selector(fitTapped))
 
-        closeButton.accessibilityID("pane.close")
         closeButton.setAccessibilityLabel("Close Pane")
         closeButton.toolTip = "Close Pane"
         closeButton.image = NSImage(systemSymbolName: "xmark", accessibilityDescription: "Close Pane")
 
-        moveButton.accessibilityID("pane.move")
         moveButton.setAccessibilityLabel("Move Pane")
         moveButton.toolTip = "Move Pane"
         moveButton.image = NSImage(
@@ -105,7 +115,6 @@ public final class PaneControlCluster: NSStackView {
             accessibilityDescription: "Move Pane")
         moveButton.isHidden = true
 
-        fitButton.accessibilityID("pane.fit")
         fitButton.setAccessibilityLabel("Fit Width")
         fitButton.toolTip = "Fit Width"
         fitButton.image = NSImage(
@@ -119,6 +128,7 @@ public final class PaneControlCluster: NSStackView {
             addArrangedSubview(button)
         }
 
+        applyIdentifiers()
         applyState()
     }
 
@@ -135,6 +145,14 @@ public final class PaneControlCluster: NSStackView {
         button.observeTheme { button, palette in
             button.contentTintColor = Self.tint(for: button, in: palette)
         }
+    }
+
+    /// The identifiers that do not change with state. The middle button's
+    /// (minimize or restore) and zoom's are stamped in `applyState()`.
+    private func applyIdentifiers() {
+        closeButton.accessibilityID(PaneChromeID.identifier(.close, pane: chromeID))
+        moveButton.accessibilityID(PaneChromeID.identifier(.move, pane: chromeID))
+        fitButton.accessibilityID(PaneChromeID.identifier(.fit, pane: chromeID))
     }
 
     /// A disabled button has to *look* disabled. `isBordered = false` above
@@ -159,13 +177,13 @@ public final class PaneControlCluster: NSStackView {
             for: closeButton, in: resolvedThemeScope.palette)
 
         if isMinimized {
-            minimizeButton.accessibilityID("pane.restore")
+            minimizeButton.accessibilityID(PaneChromeID.identifier(.restore, pane: chromeID))
             minimizeButton.setAccessibilityLabel("Restore Pane")
             minimizeButton.toolTip = "Restore Pane"
             minimizeButton.image = NSImage(systemSymbolName: "plus", accessibilityDescription: "Restore Pane")
             minimizeButton.isEnabled = true
         } else {
-            minimizeButton.accessibilityID("pane.minimize")
+            minimizeButton.accessibilityID(PaneChromeID.identifier(.minimize, pane: chromeID))
             minimizeButton.setAccessibilityLabel("Minimize Pane")
             minimizeButton.toolTip = "Minimize Pane"
             minimizeButton.image = NSImage(systemSymbolName: "minus", accessibilityDescription: "Minimize Pane")
@@ -183,7 +201,7 @@ public final class PaneControlCluster: NSStackView {
         zoomButton.setAccessibilityLabel(zoomTitle)
         zoomButton.toolTip = zoomTitle
         zoomButton.image = NSImage(systemSymbolName: zoomSymbol, accessibilityDescription: zoomTitle)
-        zoomButton.accessibilityID("pane.zoom")
+        zoomButton.accessibilityID(PaneChromeID.identifier(.zoom, pane: chromeID))
         zoomButton.isEnabled = canZoom || isZoomed
         zoomButton.contentTintColor = Self.tint(
             for: zoomButton, in: resolvedThemeScope.palette)

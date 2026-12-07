@@ -17,6 +17,17 @@ public protocol ScriptingHost: AnyObject {
     /// Returns the registered feature of the requested type, or `nil` if no
     /// feature of that type was registered.
     func feature<F: AnyObject>(_ type: F.Type) -> F?
+
+    /// The host's scripting router, which the Standard Suite commands
+    /// (`ScriptMakeCommand`, …) resolve their element collections through.
+    /// `ScriptingAppDelegate` answers its own.
+    ///
+    /// Required, with no default: a protocol-extension default of `nil` once
+    /// shadowed `ScriptingAppDelegate`'s implicitly unwrapped property (an
+    /// `R!` does not witness an `R?` requirement when a default exists), so
+    /// every `make`, `duplicate` and `move` fell through to Cocoa's own
+    /// command, and `make new notation` crashed in `init()`.
+    var scriptingRouter: ScriptingRouter { get }
 }
 
 extension NSApplication {

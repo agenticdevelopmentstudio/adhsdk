@@ -785,6 +785,21 @@ public final class ThemedTableHeaderView: NSTableHeaderView, Themeable {
         needsDisplay = true
     }
 
+    /// The themed cell that takes a column's plain header cell's place. It
+    /// keeps the accessibility identifier and label the table gave the old
+    /// cell, which is what a script and VoiceOver address the header by.
+    static func themedCell(replacing old: NSTableHeaderCell, title: String) -> ThemedTableHeaderCell {
+        let cell = ThemedTableHeaderCell(textCell: title)
+        let identifier = old.accessibilityIdentifier()
+        if !identifier.isEmpty {
+            cell.setAccessibilityIdentifier(identifier)
+        }
+        if let label = old.accessibilityLabel(), !label.isEmpty {
+            cell.setAccessibilityLabel(label)
+        }
+        return cell
+    }
+
     public override func draw(_ dirtyRect: NSRect) {
         palette.nsColor(role).setFill()
         dirtyRect.fill()
@@ -797,7 +812,7 @@ public final class ThemedTableHeaderView: NSTableHeaderView, Themeable {
             if let themed = column.headerCell as? ThemedTableHeaderCell {
                 cell = themed
             } else {
-                cell = ThemedTableHeaderCell(textCell: column.title)
+                cell = Self.themedCell(replacing: column.headerCell, title: column.title)
                 column.headerCell = cell
             }
             cell.draw(withFrame: rect, in: self)

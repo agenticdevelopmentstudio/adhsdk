@@ -34,6 +34,22 @@ public final class PaneMinimizedStripView: NSView {
 
     public var onRestore: (() -> Void)?
 
+    /// The id of the pane this strip stands in for. It qualifies the restore
+    /// button's and the glyph's identifiers (`pane.<id>.restore`,
+    /// `PaneChromeID`), so two panes minimized in one window carry each once.
+    /// `nil` keeps the bare `pane.restore`.
+    public var chromeID: String? {
+        didSet {
+            guard chromeID != oldValue else { return }
+            applyIdentifiers()
+        }
+    }
+
+    private func applyIdentifiers() {
+        restoreButton.accessibilityID(PaneChromeID.identifier(.restore, pane: chromeID))
+        glyphView.accessibilityID(PaneChromeID.identifier(.minimizedGlyph, pane: chromeID))
+    }
+
     public var symbolName: String {
         didSet { applyGlyph() }
     }
@@ -64,7 +80,6 @@ public final class PaneMinimizedStripView: NSView {
         restoreButton.image = NSImage(systemSymbolName: "plus", accessibilityDescription: "Restore Pane")
         restoreButton.toolTip = "Restore Pane"
         restoreButton.setAccessibilityLabel("Restore Pane")
-        restoreButton.accessibilityID("pane.restore")
         restoreButton.target = self
         restoreButton.action = #selector(restoreTapped)
         restoreButton.observeTheme { button, palette in
@@ -72,7 +87,7 @@ public final class PaneMinimizedStripView: NSView {
         }
 
         glyphView.imageScaling = .scaleProportionallyDown
-        glyphView.accessibilityID("pane.minimized.glyph")
+        applyIdentifiers()
         glyphView.observeTheme { view, palette in
             view.contentTintColor = palette.nsColor(.secondaryText)
         }

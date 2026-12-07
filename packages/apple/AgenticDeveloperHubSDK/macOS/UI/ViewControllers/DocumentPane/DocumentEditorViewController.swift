@@ -106,6 +106,33 @@ public final class DocumentEditorViewController: NSViewController {
         set { show(newValue, persist: true) }
     }
 
+    /// What this editor's accessibility identifiers carry, so that two editors
+    /// in one window — two documents side by side — never answer to the same
+    /// name, and each answers to the same name after a relaunch
+    /// (applescript-read-write 1.9). The host passes the editor's persisted
+    /// layout node id; nil keeps the unscoped names, for an editor a window
+    /// can hold only one of.
+    public let accessibilityScope: String?
+
+    /// `document.<scope>.<part>`, or `document.<part>` without a scope:
+    /// `document.<node id>.back-forward`, `document.<node id>.markdown-layout`.
+    public static func accessibilityID(_ part: String, scope: String?) -> String {
+        scope.map { "document.\($0).\(part)" } ?? "document.\(part)"
+    }
+
+    /// The Markdown editor's tab keys start with this: `document.<scope>`, so
+    /// its tabs are `tab-bar.select.document.<scope>.markdown` and
+    /// `.preview`; nil without a scope (`document.markdown.markdown`).
+    public static func markdownTabKeyPrefix(scope: String?) -> String? {
+        scope.map { "document.\($0)" }
+    }
+
+    /// The breadcrumb's scope: `editor.<scope>`, so its crumbs are
+    /// `breadcrumb.editor.<scope>.crumb.<n>`; `editor` without a scope.
+    public static func breadcrumbScope(scope: String?) -> String {
+        scope.map { "editor.\($0)" } ?? "editor"
+    }
+
     /// Keeps the breadcrumb inside `rootURL`, as a project's editor does.
     public var confinesBreadcrumbToRoot = false {
         didSet { breadcrumb.confiningRoots = confinesBreadcrumbToRoot ? [rootURL] : [] }
@@ -116,8 +143,10 @@ public final class DocumentEditorViewController: NSViewController {
         documentStore: TextDocumentStore,
         saveScheduler: TextDocumentSaveScheduler,
         languageServices: ProjectLanguageServices?,
-        rootURL: URL
+        rootURL: URL,
+        accessibilityScope: String? = nil
     ) {
+        self.accessibilityScope = accessibilityScope
         self.store = store
         self.options = EditorOptionsOverride(store: store)
         self.documentStore = documentStore
@@ -126,9 +155,10 @@ public final class DocumentEditorViewController: NSViewController {
         self.rootURL = rootURL
         self.breadcrumb = BreadcrumbView(rootURL: rootURL, style: .homeRelative)
         super.init(nibName: nil, bundle: nil)
+        breadcrumb.accessibilityScope = Self.breadcrumbScope(scope: accessibilityScope)
         breadcrumb.onSelect = { [weak self] url in self?.onOpenRequest?(url) }
         backForward.controlSize = .small
-        backForward.accessibilityID("document.back-forward")
+        backForward.accessibilityID(Self.accessibilityID("back-forward", scope: accessibilityScope))
         backForward.onBack = { [weak self] in self?.goBack() }
         backForward.onForward = { [weak self] in self?.goForward() }
         backForward.historyMenu = { [weak self] in self?.makeHistoryMenu() }
@@ -268,6 +298,7 @@ public final class DocumentEditorViewController: NSViewController {
             return
         }
         let editor = ensureMarkdownEditor()
+        editor.accessibilitySubject = url.lastPathComponent
         editor.view.isHidden = false
         editor.layoutControl.isHidden = false
         editor.text = ""
@@ -287,8 +318,10 @@ public final class DocumentEditorViewController: NSViewController {
 
     private func ensureMarkdownEditor() -> MarkdownPaneViewController {
         if let markdownEditor { return markdownEditor }
-        let editor = MarkdownPaneViewController(accessibilityID: "document.markdown-layout",
-                                                opensOn: .preview)
+        let editor = MarkdownPaneViewController(
+            accessibilityID: Self.accessibilityID("markdown-layout", scope: accessibilityScope),
+            tabKeyPrefix: Self.markdownTabKeyPrefix(scope: accessibilityScope),
+            opensOn: .preview)
         if opensMarkdownOnSinglePreview { editor.open(in: .singlePane, on: .preview) }
         editor.onTextChange = { [weak self] text in
             guard let self, let document = self.markdownDocument, document.text != text else { return }
@@ -347,7 +380,8 @@ public final class DocumentEditorViewController: NSViewController {
                 documentStore: documentStore,
                 saveScheduler: saveScheduler,
                 languageServices: languageServices,
-                openFile: { [weak self] url in self?.onOpenRequest?(url) }
+                openFile: { [weak self] url in self?.onOpenRequest?(url) },
+                textAccessibilityID: Self.accessibilityID("text", scope: accessibilityScope)
             ).themedRoot()
         )
 
@@ -523,6 +557,7 @@ private struct DocumentEditorPaneView: View {
     let saveScheduler: TextDocumentSaveScheduler
     let languageServices: ProjectLanguageServices?
     let openFile: @MainActor (URL) -> Void
+    let textAccessibilityID: String
 
     var body: some View {
         FileEditorView(
@@ -531,7 +566,8 @@ private struct DocumentEditorPaneView: View {
             saveScheduler: saveScheduler,
             languageServices: languageServices,
             options: options,
-            openFile: openFile
+            openFile: openFile,
+            textAccessibilityID: textAccessibilityID
         )
     }
 }

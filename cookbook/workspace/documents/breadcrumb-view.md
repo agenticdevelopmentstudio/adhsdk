@@ -47,7 +47,7 @@ This component is a VS Code-style breadcrumb strip shown above a document editor
 - **crumb-yields-width-before-container**: The component MUST prioritize shrinking a crumb's text over growing the containing view when space is constrained, so a crumb's title compresses first (see Platform Notes for the exact layout-priority value used on the source platform).
 - **crumb-borderless-inline-style**: The component MUST render every crumb as a borderless, inline-styled button.
 - **crumb-small-system-font**: The component MUST render crumb title text in the system font at the small system font size.
-- **crumb-accessibility-identifier**: The component MUST assign each crumb button the accessibility identifier `breadcrumb.crumb.<index>`, where `<index>` is the crumb's zero-based position in the strip.
+- **crumb-accessibility-identifier**: The component MUST assign each crumb button the accessibility identifier `breadcrumb.<scope>.crumb.<index>`, where `<scope>` is the owner's `accessibilityScope` and `<index>` is the crumb's zero-based position in the strip; with no scope (nil or empty) the identifier is `breadcrumb.crumb.<index>`.
 - **chevron-decorative**: The component MUST render each chevron separator with no accessibility description, so it is not announced as a distinct element.
 - **chevron-fallback-image**: The component MUST substitute an empty image for a chevron when the chevron icon cannot be resolved, rather than leaving the image view without an image (see Platform Notes for the specific icon name used on the source platform).
 - **click-opens-popover**: The component MUST open a popover, anchored to the clicked crumb button, listing the contents of that crumb's directory, when a crumb button is clicked.
@@ -88,7 +88,7 @@ This component is a VS Code-style breadcrumb strip shown above a document editor
 
 ## Accessibility
 
-- **Identifier**: Each crumb button carries the accessibility identifier `breadcrumb.crumb.<index>`, set from the crumb's zero-based position in the strip — an identifier for automation, not the label a screen reader announces.
+- **Identifier**: Each crumb button carries the accessibility identifier `breadcrumb.<scope>.crumb.<index>`, set from the strip's owner-given scope (`file-browser`, `editor`, `project`; a file browser pane in a project window adds its node id) and the crumb's zero-based position, so two strips in one window never share an identifier; a strip with no scope uses `breadcrumb.crumb.<index>` — an identifier for automation, not the label a screen reader announces.
 - **Label**: The crumb button's accessibility label derives from its full title text. Middle-truncation changes only the rendered glyphs, not the underlying title, so a screen reader announces the complete crumb title even when the visible text is truncated.
 - **Role**: Crumb buttons keep the platform's default "button" accessibility role; no custom role or trait is set. The chevron separators are images created with no accessibility description — a deliberate decorative marking, so a screen reader does not present them as a separate stop.
 - **Assistive technology**: Rebuilding the strip replaces every crumb view whenever the open file changes, without posting an accessibility notification (such as a layout-changed or announcement notification) around that replacement. A screen-reader user tracking the strip is told the path changed only if the platform's own automatic detection of the view-tree change surfaces it; the source itself makes no explicit announcement.

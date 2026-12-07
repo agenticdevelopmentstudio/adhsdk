@@ -126,7 +126,9 @@ recipes fulfill for that reason.
   that content (every control except a non-editable text label or a scroll
   bar, plus every editable multi-line text editor), in subview order, the automation identifier `settings.<slug of the title>` for the
   first and `settings.<slug>.<n>` for the n-th from 2 on. A control that
-  already has an identifier MUST keep it.
+  already has an identifier MUST keep it. Each such control that has no
+  accessibility label, no title element and no visible title of its own (a
+  slider, a stepper) MUST take the row's title as its accessibility label.
 - **confines-to-ui-thread**: The component MUST be usable only on the UI thread.
 
 ## Appearance
@@ -201,7 +203,8 @@ recipes fulfill for that reason.
   own caller-supplied content and that content's own recipe.
 - **automation-identifiers**: Each interactive control in a titled row is
   identified `settings.<slug of the row's title>` (then `.2`, `.3`), so a UI
-  driver can find a setting by the words a user sees; see
+  driver can find a setting by the words a user sees, and one with no name
+  of its own (a slider) is labelled with the row's title; see
   row-control-identifiers.
 
 ## Conformance Test Vectors

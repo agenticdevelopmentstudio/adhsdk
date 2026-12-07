@@ -63,6 +63,24 @@ public final class MarkdownTextPane: NSView {
         set { textView.isEditable = newValue }
     }
 
+    /// What assistive technology and scripts call the text itself, the
+    /// `AXTextArea` inside the pane: its identifier and its label. The text
+    /// view is private, so a host names it through here
+    /// (`MarkdownTextAccessibility` builds both; applescript-read-write 1.9).
+    public func setTextAccessibility(identifier: String, label: String) {
+        textView.setAccessibilityIdentifier(identifier)
+        textView.setAccessibilityLabel(label)
+    }
+
+    /// The text view's identifier, as `setTextAccessibility` set it.
+    public var textAccessibilityIdentifier: String? {
+        let identifier = textView.accessibilityIdentifier()
+        return identifier.isEmpty ? nil : identifier
+    }
+
+    /// The text view's label, as `setTextAccessibility` set it.
+    public var textAccessibilityLabel: String? { textView.accessibilityLabel() }
+
     /// Moves the keyboard focus into the text view itself.
     ///
     /// The text view is private, and a caller that makes *the pane* first

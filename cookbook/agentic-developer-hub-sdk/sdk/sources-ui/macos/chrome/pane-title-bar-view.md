@@ -73,7 +73,7 @@ The Pane Title Bar View is a reusable chrome component that renders the title ba
 
 ## Accessibility
 
-- **Identifier**: The title label carries the accessibility identifier `pane.title` (via `accessibilityID`), used to locate the view in UI tests and automation — it is an identifier, not the announced label.
+- **Identifier**: The title label carries the accessibility identifier `pane.title`, the icon `pane.icon`, or `pane.<chromeID>.title` and `pane.<chromeID>.icon` once `chromeID` is set, which it also hands to `controls` (`PaneChromeID`) (via `accessibilityID`), used to locate the view in UI tests and automation — it is an identifier, not the announced label. The scoped form supersedes the bare names wherever a pane owns the bar: the bare `pane.<part>` survives only as an alias that `dev.py ax find`/`press` and the UI tests' `paneChrome(_:)` resolve to every pane's control of that part. `chromeID` must be the same on every launch of the same pane (`paneChromeID`: the persisted layout node id, else the owner's fixed `paneChromeRole`, else the content's type name slugged), never a per-instance `UUID()`.
 - **Label**: `NSTextField`'s accessibility label derives from `stringValue`, which always holds the full, untruncated title text. Visual middle-truncation (`lineBreakMode = .byTruncatingMiddle`) affects only the rendered glyphs, not `stringValue`, so VoiceOver announces the complete title even when the on-screen text is truncated.
 - **Role**: The component itself is a container; child elements (title label, controls, gear) provide their own accessibility semantics.
 - **Assistive technology**: The component does not announce state changes; it is a static chrome element.

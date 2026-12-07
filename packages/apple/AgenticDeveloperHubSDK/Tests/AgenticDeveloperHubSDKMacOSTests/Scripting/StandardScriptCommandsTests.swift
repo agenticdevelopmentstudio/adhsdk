@@ -1,0 +1,213 @@
+import Testing
+import AppKit
+import Foundation
+@testable import AgenticDeveloperHubSDKMacOS
+
+/// Cases 1.5.6–1.5.10 (unit part): `make`, `delete`, `duplicate` and `move`
+/// go through the element registry, and what the model does not support is
+/// refused with an error naming the class. The command classes resolve the
+/// class, key and receivers from the Apple Event and call
+/// `StandardScriptOperations`; these tests call it directly, so no event is
+/// needed.
+@Suite("Standard Suite commands")
+@MainActor
+struct StandardScriptCommandsTests {
+
+    private func routerWithWidgets(_ widgets: [RegistryTestWidget] = []) -> (ScriptingRouter, RegistryTestStore) {
+        let store = RegistryTestStore(widgets)
+        let router = ScriptingRouter()
+        router.register(store.collection())
+        return (router, store)
+    }
+
+    // 1.5.6
+    @Test("1.5.6: make goes through the registry and answers the new element")
+    func makeGoesThroughRegistry() throws {
+        let (router, store) = routerWithWidgets()
+
+        let outcome = StandardScriptOperations.make(
+            router: router, className: "widget", properties: ["content": "from a script"])
+
+        guard case .handled(let value) = outcome else {
+            Issue.record("expected handled, got \(outcome)")
+            return
+        }
+        let made = try #require(value as? RegistryTestWidget)
+        #expect(made.content == "from a script")
+        #expect(store.widgets.count == 1)
+        #expect(store.widgets.first === made)
+    }
+
+    // 1.5.6 (a refusal from the registry)
+    @Test("1.5.6: make with a read-only property is refused through the command, nothing made")
+    func makeRefusalReachesTheCommand() {
+        let (router, store) = routerWithWidgets()
+
+        let outcome = StandardScriptOperations.make(
+            router: router, className: "widget", properties: ["kind": "fancy"])
+
+        guard case .failed(let error) = outcome else {
+            Issue.record("expected failed, got \(outcome)")
+            return
+        }
+        #expect(error == .readOnlyProperty(class: "widget", key: "kind"))
+        #expect(store.widgets.isEmpty)
+    }
+
+    // 1.5.7 (live: `delete notation id "…"` answered "No notation with id
+    // “<NSApplication …>”" because the command read its receivers, which Cocoa
+    // sets to the container, rather than its key specifier)
+    @Test("1.5.7: delete acts on what the key specifier names, never the container")
+    func deleteActsOnTheKeySpecifiersElement() {
+        let widget = RegistryTestWidget(id: "a", name: "a")
+        let (router, store) = routerWithWidgets([widget])
+        let specifier = ResolvedTestSpecifier(resolvingTo: widget)
+
+        let targets = StandardScriptOperations.targets(of: specifier)
+        let outcome = StandardScriptOperations.delete(router: router, key: "widgets", receivers: targets)
+
+        guard case .handled = outcome else {
+            Issue.record("expected handled, got \(outcome)")
+            return
+        }
+        #expect((targets as? RegistryTestWidget) === widget)
+        #expect(store.widgets.isEmpty)
+        #expect(StandardScriptOperations.targets(of: nil) == nil)
+    }
+
+    // 1.5.7
+    @Test("1.5.7: delete goes through the registry, for one element and for a list")
+    func deleteGoesThroughRegistry() {
+        let widgets = ["a", "b", "c"].map { RegistryTestWidget(id: $0, name: $0) }
+        let (router, store) = routerWithWidgets(widgets)
+
+        let one = StandardScriptOperations.delete(router: router, key: "widgets", receivers: widgets[0])
+        let list = StandardScriptOperations.delete(
+            router: router, key: "widgets", receivers: [widgets[1], widgets[2]])
+
+        guard case .handled = one, case .handled = list else {
+            Issue.record("expected both handled, got \(one) and \(list)")
+            return
+        }
+        #expect(store.widgets.isEmpty)
+        #expect(store.deleted.count == 3)
+
+        let again = StandardScriptOperations.delete(router: router, key: "widgets", receivers: widgets[0])
+        guard case .failed(let error) = again else {
+            Issue.record("expected the second delete to fail, got \(again)")
+            return
+        }
+        #expect(error == .noSuchElement(class: "widget", id: "a"))
+    }
+
+    // 1.5.8, 1.5.10
+    @Test("1.5.8/1.5.10: duplicate on a collection whose model cannot duplicate is refused, naming the class")
+    func duplicateUnsupportedRefused() {
+        let widget = RegistryTestWidget(id: "a", name: "A")
+        let (router, store) = routerWithWidgets([widget])
+
+        let outcome = StandardScriptOperations.duplicate(router: router, key: "widgets", receivers: widget)
+
+        guard case .failed(let error) = outcome else {
+            Issue.record("expected failed, got \(outcome)")
+            return
+        }
+        #expect(error == .unsupported(class: "widget", operation: "duplicate"))
+        #expect(error.scriptErrorNumber == NSOperationNotSupportedForKeyScriptError)
+        #expect(error.message.contains("widget"))
+        #expect(store.widgets.count == 1)
+    }
+
+    // 1.5.9, 1.5.10
+    @Test("1.5.9/1.5.10: move on a collection whose model cannot move is refused, naming the class")
+    func moveUnsupportedRefused() {
+        let widgets = [RegistryTestWidget(id: "a", name: "A"), RegistryTestWidget(id: "b", name: "B")]
+        let (router, store) = routerWithWidgets(widgets)
+
+        let outcome = StandardScriptOperations.move(
+            router: router, key: "widgets", receivers: widgets[0], toIndex: 1)
+
+        guard case .failed(let error) = outcome else {
+            Issue.record("expected failed, got \(outcome)")
+            return
+        }
+        #expect(error == .unsupported(class: "widget", operation: "move"))
+        #expect(error.scriptErrorNumber == NSOperationNotSupportedForKeyScriptError)
+        #expect(store.widgets.map(\.uniqueID) == ["a", "b"])
+    }
+
+    @Test("duplicate and move go through the registry where the model supports them")
+    func duplicateAndMoveWhenSupported() throws {
+        var items = [RegistryTestWidget(id: "a", name: "A"), RegistryTestWidget(id: "b", name: "B")]
+        let router = ScriptingRouter()
+        router.register(ScriptableElementCollection(
+            key: "widgets", className: "widget",
+            elements: { items },
+            duplicate: { element in
+                let copy = RegistryTestWidget(id: "copy", name: (element as? RegistryTestWidget)?.name ?? "")
+                items.append(copy)
+                return copy
+            },
+            move: { element, index in
+                guard let widget = element as? RegistryTestWidget else { return }
+                items.removeAll { $0 === widget }
+                items.insert(widget, at: min(index, items.count))
+            }))
+
+        let duplicated = StandardScriptOperations.duplicate(router: router, key: "widgets", receivers: items[0])
+        guard case .handled(let copy) = duplicated else {
+            Issue.record("expected handled, got \(duplicated)")
+            return
+        }
+        #expect((copy as? RegistryTestWidget)?.uniqueID == "copy")
+
+        let moved = StandardScriptOperations.move(router: router, key: "widgets", receivers: items[0], toIndex: 2)
+        guard case .handled = moved else {
+            Issue.record("expected handled, got \(moved)")
+            return
+        }
+        #expect(items.map(\.uniqueID) == ["b", "copy", "a"])
+    }
+
+    @Test("a class or key no collection claims falls back to Cocoa's own command")
+    func unclaimedFallsBack() {
+        let (router, _) = routerWithWidgets()
+
+        let outcomes: [StandardScriptOutcome] = [
+            StandardScriptOperations.make(router: router, className: "ghost", properties: [:]),
+            StandardScriptOperations.delete(router: router, key: "ghosts", receivers: nil),
+            StandardScriptOperations.duplicate(router: router, key: nil, receivers: nil),
+            StandardScriptOperations.move(router: nil, key: "widgets", receivers: nil, toIndex: 0)
+        ]
+
+        for outcome in outcomes {
+            guard case .notClaimed = outcome else {
+                Issue.record("expected notClaimed, got \(outcome)")
+                continue
+            }
+        }
+    }
+
+    @Test("the command classes are registered under the names the sdef uses")
+    func commandClassNames() {
+        #expect(NSClassFromString("ScriptMakeCommand") === ScriptMakeCommand.self)
+        #expect(NSClassFromString("ScriptDeleteCommand") === ScriptDeleteCommand.self)
+        #expect(NSClassFromString("ScriptDuplicateCommand") === ScriptDuplicateCommand.self)
+        #expect(NSClassFromString("ScriptMoveCommand") === ScriptMoveCommand.self)
+        #expect(ScriptMakeCommand.superclass() === NSCreateCommand.self)
+        #expect(ScriptMoveCommand.superclass() === NSMoveCommand.self)
+    }
+}
+
+/// A specifier that resolves to a fixed object, standing in for the one Cocoa
+/// builds from `notation id "…"`, so no scripting dictionary is needed.
+private final class ResolvedTestSpecifier: NSScriptObjectSpecifier, @unchecked Sendable {
+    private var resolved: AnyObject?
+
+    convenience init(resolvingTo object: AnyObject) {
+        self.init(containerSpecifier: NSScriptObjectSpecifier(), key: "widgets")
+        resolved = object
+    }
+
+    override var objectsByEvaluatingSpecifier: Any? { resolved }
+}

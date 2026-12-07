@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    Scripting dictionary fragment (feature="NotesCoordinator"). The Notes window and Quick Note.
+    Composed into each app's Scripting.sdef by
+    external/adhsdk/tools/apple/compose_sdef.py; never copied by a target.
+
+    The suite's code is still "Whpt", from when the app was called Whippet,
+    and the class codes still start "Wp"/"Wt"/"Wpt" for the same reason.
+    That mismatch with the name is deliberate and must stay: a four-character
+    code is the wire format every saved script was compiled against. Every
+    fragment of this suite uses the same suite name, code and description, and
+    every application class-extension the same description and cocoa class,
+    so they compose into one suite.
+-->
+<fragment feature="NotesCoordinator">
+    <suite name="Agentic Developer Kitchen Suite" code="Whpt" description="Classes and commands for Agentic Developer Kitchen.">
+        <class-extension extends="application" description="Agentic Developer Kitchen application properties and elements.">
+            <cocoa class="NSApplication" />
+            <property name="notes visible" code="WpNV" type="boolean" access="rw" description="Is the Notes window visible?">
+                <cocoa key="scriptingNotesVisible" />
+            </property>
+        </class-extension>
+        <command name="show notes" code="WptShNts" description="Open the Notes window.">
+            <cocoa class="ShowNotesCommand" />
+        </command>
+        <command name="hide notes" code="WptHdNts" description="Close the Notes window.">
+            <cocoa class="HideNotesCommand" />
+        </command>
+        <command name="show quick note" code="WptShQkn" description="Show the Quick Note popover near the menu bar icon.">
+            <cocoa class="ShowQuickNoteCommand" />
+        </command>
+    </suite>
+</fragment>

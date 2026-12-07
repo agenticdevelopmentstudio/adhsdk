@@ -28,6 +28,23 @@ import AgenticDeveloperHubSDKDatabase
 @MainActor
 public final class WebBrowserWindowsFeature: AppFeature {
 
+    /// The windows scripts name (`open window`, `close window`, `list windows`):
+    /// every web browser window, as `web-browser`, and the History window, as
+    /// `web-history`, when the host gave it a history.
+    public override var scriptWindows: [ScriptWindow] {
+        var entries: [ScriptWindow] = [
+            .kind("web-browser",
+                  windows: { WebBrowserWindowController.openWindows.compactMap(\.window) },
+                  open: { WebBrowserWindowController.openNew() })
+        ]
+        if BrowserHistoryWindowController.canShow {
+            entries.append(.single("web-history",
+                                   controller: { BrowserHistoryWindowController.existing },
+                                   present: { BrowserHistoryWindowController.show() }))
+        }
+        return entries
+    }
+
     public enum CommandID {
         public static let newWindow = "browser.action.newWindow"
         public static let newPrivateWindow = "browser.action.newPrivateWindow"

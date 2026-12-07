@@ -45,6 +45,20 @@ public final class MarkdownTextPane: UIView {
         set { textView.isEditable = newValue }
     }
 
+    /// What assistive technology and scripts call the text itself: its
+    /// identifier and its label. The text view is private, so a host names it
+    /// through here (`MarkdownTextAccessibility` builds both).
+    public func setTextAccessibility(identifier: String, label: String) {
+        textView.accessibilityIdentifier = identifier
+        textView.accessibilityLabel = label
+    }
+
+    /// The text view's identifier, as `setTextAccessibility` set it.
+    public var textAccessibilityIdentifier: String? { textView.accessibilityIdentifier }
+
+    /// The text view's label, as `setTextAccessibility` set it.
+    public var textAccessibilityLabel: String? { textView.accessibilityLabel }
+
     /// Moves the keyboard focus into the text view itself.
     ///
     /// The text view is private, and a caller that makes *the pane* first

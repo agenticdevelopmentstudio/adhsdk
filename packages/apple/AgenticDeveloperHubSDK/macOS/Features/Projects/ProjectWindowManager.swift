@@ -294,6 +294,31 @@ public final class ProjectWindowManager: ProjectOpening, ObservableObject {
         openOrder.compactMap { controllers[$0] }
     }
 
+    /// The open windows that are a project's — `openWindowControllers` with
+    /// the File Browser, Document and Git windows left out — in the order
+    /// their projects were opened. A group's other active projects are among
+    /// them, built and ordered out.
+    public var projectWindowControllers: [ComposableTabsWindowController] {
+        openOrder.filter { standaloneWindowKinds[$0] == nil }.compactMap { controllers[$0] }
+    }
+
+    /// The open standalone windows whose row kind `matches`, in the order
+    /// they were opened: `{ $0 == .gitWindow }` for the Git windows.
+    public func standaloneWindowControllers(
+        where matches: (GitRepo.Kind) -> Bool
+    ) -> [ComposableTabsWindowController] {
+        openOrder.compactMap { id in
+            guard let kind = standaloneWindowKinds[id], matches(kind) else { return nil }
+            return controllers[id]
+        }
+    }
+
+    /// The empty project windows: one for each group still choosing its
+    /// first project (File ▸ New Project Window).
+    public var emptyWindowControllers: [EmptyProjectWindowController] {
+        Array(emptyWindows.values)
+    }
+
     /// Republishes `openWorkspaceIDs` from the one ordering this type keeps.
     ///
     /// Every site that adds to or removes from `controllers` calls this, so

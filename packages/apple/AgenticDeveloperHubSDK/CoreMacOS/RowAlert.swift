@@ -1,4 +1,5 @@
 import AppKit
+import AgenticDeveloperHubSDKUI
 
 /// Runs an `NSAlert` with its buttons in one horizontal row, as macOS alerts
 /// lay them out.
@@ -44,6 +45,16 @@ public final class RowAlertPanel: NSObject {
 
     public init(_ alert: NSAlert) {
         buttons = alert.buttons.map { NSButton(title: $0.title, target: nil, action: nil) }
+        // `row-alert.<title>`, `-2`… for a title that repeats: one alert is
+        // one window, and identifiers must not repeat inside a window.
+        var seen: [String: Int] = [:]
+        for button in buttons {
+            let slug = AccessibilityID.slug(button.title)
+            let base = "row-alert.\(slug.isEmpty ? "button" : slug)"
+            let count = (seen[base] ?? 0) + 1
+            seen[base] = count
+            button.accessibilityID(count == 1 ? base : "\(base)-\(count)")
+        }
         window = NSPanel(contentRect: NSRect(x: 0, y: 0, width: 460, height: 160),
                          styleMask: [.titled, .fullSizeContentView], backing: .buffered, defer: false)
         super.init()

@@ -30,11 +30,18 @@ public final class TabPaneViewController: NSViewController, TabBarStackedItem {
         didSet { paneView.closeButton.isHidden = !showsCloseButton }
     }
 
-    private(set) lazy var paneView = TabPaneView(edge: edge, tabID: tabID)
+    /// What the card's accessibility identifiers end with: `tab-pane.<key>`,
+    /// `tab-pane.close.<key>` and the rest. The tab's id unless the host names
+    /// one, which a card that stands for one fixed thing does, so a script
+    /// finds it by a name rather than a UUID (the Coding Partner's `partner`).
+    public let accessibilityKey: String
 
-    public init(edge: Edge, tabID: UUID) {
+    private(set) lazy var paneView = TabPaneView(edge: edge, tabID: tabID, accessibilityKey: accessibilityKey)
+
+    public init(edge: Edge, tabID: UUID, accessibilityKey: String? = nil) {
         self.edge = edge
         self.tabID = tabID
+        self.accessibilityKey = accessibilityKey ?? tabID.uuidString
         super.init(nibName: nil, bundle: nil)
     }
 

@@ -101,6 +101,71 @@ final class TopicListViewControllerTests: XCTestCase {
         XCTAssertFalse(isBold(dev.textField))
     }
 
+    /// 1.9: no two rows of one list share an identifier. A repeated title is
+    /// qualified by its section; a unique one keeps its plain id.
+    func testRepeatedTitlesGetDistinctIdentifiers() throws {
+        let sections = [
+            TopicListSection(title: nil, items: [
+                TopicListItem(id: "1", title: "General"),
+                TopicListItem(id: "2", title: "Appearance")]),
+            TopicListSection(title: "Coding Partner", items: [
+                TopicListItem(id: "3", title: "General")]),
+            TopicListSection(title: nil, items: [
+                TopicListItem(id: "4", title: "General")])
+        ]
+        XCTAssertEqual(TopicListViewController.itemAccessibilityIDs(for: sections), [
+            "topic-list.item.general",
+            "topic-list.item.appearance",
+            "topic-list.item.coding-partner.general",
+            "topic-list.item.general-2"
+        ])
+
+        let controller = makeLoaded()
+        controller.setSections(sections)
+        let partnerGeneral = try cell(controller, row: 3)
+        XCTAssertEqual(partnerGeneral.textField?.accessibilityIdentifier(),
+                       "topic-list.item.coding-partner.general")
+    }
+
+    /// 1.9: two lists in one window (the Settings sidebar and the Themes
+    /// topic's list of themes) both had a Terminal row, and both called it
+    /// `topic-list.item.terminal`. A scoped list names its rows under its
+    /// own prefix, so the two no longer share an address.
+    func testAScopedListNamesItsRowsUnderItsPrefix() throws {
+        let sections = [TopicListSection(title: nil, items: [
+            TopicListItem(id: "1", title: "Terminal"),
+            TopicListItem(id: "2", title: "Dark")])]
+        XCTAssertEqual(
+            TopicListViewController.itemAccessibilityIDs(
+                for: sections, prefix: TopicListViewController.itemAccessibilityPrefix(scope: "Themes")),
+            ["topic-list.themes.item.terminal", "topic-list.themes.item.dark"])
+
+        let controller = makeLoaded()
+        controller.setSections(sections)
+        controller.itemAccessibilityPrefix = TopicListViewController.itemAccessibilityPrefix(scope: "Themes")
+        let terminal = try cell(controller, row: 0)
+        XCTAssertEqual(terminal.textField?.accessibilityIdentifier(), "topic-list.themes.item.terminal",
+                       "changing the prefix renames rows already on screen")
+    }
+
+    func testItemAccessibilityPrefixForAScope() {
+        XCTAssertEqual(TopicListViewController.itemAccessibilityPrefix(scope: "AI Coding Partner"),
+                       "topic-list.ai-coding-partner.item.")
+        XCTAssertEqual(TopicListViewController.itemAccessibilityPrefix(scope: ""),
+                       TopicListViewController.defaultItemAccessibilityPrefix,
+                       "a scope with nothing to slug keeps the default")
+    }
+
+    /// A nested settings panel scopes its own list by its title, so its rows
+    /// never collide with the settings window's sidebar.
+    func testANestedSettingsPanelScopesItsList() {
+        let panel = ComposableSettings.SettingsPanelSplitViewController(
+            with: ComposableSettings.SettingsPanelDescriptor(title: "Themes"))
+        XCTAssertEqual(panel.listViewController.itemAccessibilityPrefix, "topic-list.themes.item.")
+        XCTAssertEqual(ComposableSettings.SplitViewController().listViewController.itemAccessibilityPrefix,
+                       "topic-list.item.", "the window's own sidebar keeps the plain prefix")
+    }
+
     /// topic-list-031: the preferred width makes room for a badge.
     func testPreferredWidthIncludesTheBadge() {
         let controller = makeLoaded()

@@ -36,6 +36,29 @@ import os
 @MainActor
 public final class DocumentWindowsFeature: AppFeature {
 
+    /// The windows scripts name (`open window`, `close window`, `list windows`):
+    /// every Document window, of either sort, as `document`. One needs a file,
+    /// so opening one when none is on screen reopens the file closed last this
+    /// session, else a remembered one, and otherwise opens nothing.
+    public override var scriptWindows: [ScriptWindow] {
+        [.kind("document",
+               windows: { [weak self] in
+                   self?.windows.standaloneWindowControllers { $0.isDocument }.compactMap(\.window) ?? []
+               },
+               open: { [weak self] in self?.reopenForScripting() })]
+    }
+
+    /// The file of the Document window closed last, for `open window "document"`.
+    private var lastClosedFile: String?
+
+    private func reopenForScripting() {
+        let candidates = [lastClosedFile].compactMap { $0 } + rows.rememberedPaths
+        for path in candidates where FileManager.default.fileExists(atPath: path) {
+            if open(file: URL(fileURLWithPath: path), activates: false) != nil { return }
+        }
+        Self.logger.info("open window document: no file to reopen")
+    }
+
     /// The per-file `.document` rows and the files whose windows reopen.
     private let rows: StandaloneWindowRows
     /// The one `.documentTabs` row, whose window reopens by its own flag.
@@ -167,6 +190,7 @@ public final class DocumentWindowsFeature: AppFeature {
         panes.removeObject(forKey: repo.id as NSUUID)
         switch repo.kind {
         case .document:
+            lastClosedFile = repo.path
             rows.forget(repo.path)
             // A closed file's window is gone for good: its row and frame go
             // too, a turn later, once its panes have written what they write
@@ -292,9 +316,9 @@ extension UserSettings {
     /// The files whose own Document windows were open, as absolute paths in
     /// the order they were opened; reopened at launch.
     public static let openDocumentWindowFiles =
-        UserSetting<[String]>("open_document_window_files", default: [])
+        UserSetting<[String]>(StandaloneWindowRows.restoreListKey("open_document_window_files"), default: [])
 
     /// Whether the shared Document window was open; reopened at launch.
     public static let documentTabsWindowOpen =
-        UserSetting<Bool>("document_tabs_window_open", default: false)
+        UserSetting<Bool>(StandaloneWindowRows.restoreListKey("document_tabs_window_open"), default: false)
 }

@@ -19,6 +19,22 @@ import os
 @MainActor
 public final class TerminalWorkspaceCoordinator: AppFeature {
 
+    /// The windows scripts name (`open window`, `close window`, `list windows`):
+    /// the workspace window, as `terminal`.
+    public override var scriptWindows: [ScriptWindow] {
+        [ScriptWindow(
+            name: "terminal",
+            window: { [weak self] in self?.workspaceWindowController?.window },
+            present: { [weak self] in self?.showWindow() },
+            close: { [weak self] in self?.workspaceWindowController?.close() })]
+    }
+
+    /// The workspace window's controller while it is open.
+    private var workspaceWindowController: ComposableTabsWindowController? {
+        guard let repo = try? database.repo(path: directory.path) else { return nil }
+        return windowManager.windowController(for: repo.id)
+    }
+
     public enum CommandID {
         public static let showWindow = "terminalWorkspace.action.showWindow"
         public static let newTerminal = "terminalWorkspace.action.newTerminal"

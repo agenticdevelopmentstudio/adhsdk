@@ -9,6 +9,12 @@ import AIPluginKit
 @MainActor
 public final class SessionsCoordinator: AppFeature {
 
+    /// The windows scripts name (`open window`, `close window`, `list windows`).
+    public override var scriptWindows: [ScriptWindow] {
+        [.single("sessions", controller: { SessionsWindowController.current },
+                 present: { [weak self] in self?.showWindow() })]
+    }
+
     public enum CommandID {
         public static let showWindow = "stenographer.sessions.showWindow"
     }

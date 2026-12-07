@@ -7,7 +7,8 @@ import AgenticDeveloperHubSDKCore
 @MainActor
 final class DocumentEditorViewControllerTests: XCTestCase {
 
-    private func makeController(store: PaneStateStore = EphemeralPaneStateStore())
+    private func makeController(store: PaneStateStore = EphemeralPaneStateStore(),
+                                accessibilityScope: String? = nil)
         -> DocumentEditorViewController {
         // Opening a `.md` file starts a load task that runs `LanguageDetection`
         // on a later main-queue turn — inside whichever test spins the run loop
@@ -18,7 +19,8 @@ final class DocumentEditorViewControllerTests: XCTestCase {
             documentStore: TextDocumentStore(),
             saveScheduler: TextDocumentSaveScheduler(write: { _ in }),
             languageServices: nil,
-            rootURL: URL(fileURLWithPath: "/tmp")
+            rootURL: URL(fileURLWithPath: "/tmp"),
+            accessibilityScope: accessibilityScope
         )
     }
 
@@ -214,5 +216,53 @@ final class DocumentEditorViewControllerTests: XCTestCase {
         let enabled = try XCTUnwrap(
             controller.makePaneOptionRows().compactMap { $0 as? NSButton }.first)
         XCTAssertTrue(enabled.isEnabled)
+    }
+
+    // MARK: - Accessibility scope (applescript-read-write 1.9)
+
+    /// Two editors side by side carry different names, each from its own
+    /// scope (the host passes the editor's persisted layout node id).
+    func testAScopedEditorCarriesItsScopeInEveryIdentifier() {
+        XCTAssertEqual(DocumentEditorViewController.accessibilityID("back-forward", scope: "N"),
+                       "document.N.back-forward")
+        XCTAssertEqual(DocumentEditorViewController.accessibilityID("markdown-layout", scope: "N"),
+                       "document.N.markdown-layout")
+        XCTAssertEqual(DocumentEditorViewController.markdownTabKeyPrefix(scope: "N"), "document.N")
+        XCTAssertEqual(DocumentEditorViewController.breadcrumbScope(scope: "N"), "editor.N")
+        let first = makeController(accessibilityScope: "A")
+        let second = makeController(accessibilityScope: "B")
+        XCTAssertEqual(first.backForward.accessibilityIdentifier(), "document.A.back-forward")
+        XCTAssertNotEqual(first.backForward.accessibilityIdentifier(), second.backForward.accessibilityIdentifier())
+    }
+
+    /// Without a scope the names are the unscoped ones, as before.
+    func testAnUnscopedEditorKeepsTheSurfaceNames() {
+        XCTAssertEqual(DocumentEditorViewController.accessibilityID("back-forward", scope: nil),
+                       "document.back-forward")
+        XCTAssertNil(DocumentEditorViewController.markdownTabKeyPrefix(scope: nil))
+        XCTAssertEqual(DocumentEditorViewController.breadcrumbScope(scope: nil), "editor")
+        XCTAssertEqual(makeController().backForward.accessibilityIdentifier(), "document.back-forward")
+    }
+
+    /// The source editor's text view and a Markdown file's two text areas are
+    /// named by the same scope as the rest of the editor, so two editors in one
+    /// window never share a text id (applescript-read-write 1.9).
+    func testTheTextIdentifiersCarryTheScope() {
+        XCTAssertEqual(DocumentEditorViewController.accessibilityID("text", scope: "N"), "document.N.text")
+        XCTAssertEqual(DocumentEditorViewController.accessibilityID("text", scope: nil), "document.text")
+        let prefix = DocumentEditorViewController.markdownTabKeyPrefix(scope: "N")
+        let pane = MarkdownPaneViewController(accessibilityID: "document.N.markdown-layout", tabKeyPrefix: prefix)
+        XCTAssertEqual(pane.sourceTextIdentifier, "document.N.markdown.text")
+        XCTAssertEqual(pane.previewTextIdentifier, "document.N.preview.text")
+    }
+
+    /// The Notations pane's fixed surface keeps its fixed text names, and a
+    /// subject changes the label, never the identifier.
+    func testAMarkdownPaneNamesItsTextAreas() {
+        let pane = MarkdownPaneViewController(accessibilityID: "notations-pane.layout")
+        XCTAssertEqual(pane.sourceTextIdentifier, "notations-pane.markdown.text")
+        XCTAssertEqual(pane.previewTextIdentifier, "notations-pane.preview.text")
+        pane.accessibilitySubject = "alpha.md"
+        XCTAssertEqual(pane.sourceTextIdentifier, "notations-pane.markdown.text")
     }
 }

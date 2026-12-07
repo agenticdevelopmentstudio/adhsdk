@@ -2,6 +2,7 @@
 | ID | Requirements | Input | Expected |
 |----|-------------|-------|----------|
 | tab-pane-001 | accessibility-ids-assigned-per-instance | Construct the card for a given edge and tab ID | The card's own accessibility identifier is `tab-pane.<id>`; the agent label's is `tab-pane.agent.<id>` (and likewise for the other four fields and the close control) |
+| tab-pane-001a | accessibility-ids-assigned-per-instance | Construct the card with the accessibility key `partner` | The card's identifier is `tab-pane.partner`, its close control's `tab-pane.close.partner`; its tab ID is unchanged |
 | tab-pane-002 | labels-truncate-by-middle-default | Construct the card | The agent, session, and branch labels all truncate overflowing text in the middle |
 | tab-pane-003 | labels-resist-compression-at-low-priority | Construct the card | The agent label is the first to shrink under horizontal space pressure, at the lowest resistance priority |
 | tab-pane-004 | directory-label-truncates-head | Construct the card | The directory label truncates overflowing text at its head |

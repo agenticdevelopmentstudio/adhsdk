@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    Base fragment: in every app's composed Scripting.sdef (no `feature`
+    attribute). The window introspection commands of the toolkit's Scripting
+    framework (WindowScriptCommands.swift): they list the process's own
+    windows, open and close a registered window by name, report a window's
+    accessibility identifiers and write a screenshot of it, so any app can be
+    driven and photographed by script without being brought forward.
+    These codes are new in this dictionary; they never change once shipped.
+    Composed by external/adhsdk/tools/apple/compose_sdef.py.
+-->
+<fragment>
+    <suite name="Agentic Developer Kitchen Suite" code="Whpt" description="Classes and commands for Agentic Developer Kitchen.">
+
+        <command name="list windows" code="WptLsWin" description="Every window this app owns, as JSON: title, identifier, frame, level, and whether it is visible, key or sunk behind the desktop.">
+            <cocoa class="ScriptWindowListCommand"/>
+            <result type="text" description="A JSON object listing the windows."/>
+        </command>
+
+        <command name="open window" code="WptOpWin" description="Open a registered window by its scripting name, without bringing the app forward.">
+            <cocoa class="ScriptOpenWindowCommand"/>
+            <direct-parameter type="text" description="The window's scripting name."/>
+            <result type="boolean" description="Is the window visible now?"/>
+        </command>
+
+        <command name="close window" code="WptClWin" description="Close a registered window by its scripting name.">
+            <cocoa class="ScriptCloseWindowCommand"/>
+            <direct-parameter type="text" description="The window's scripting name."/>
+            <result type="boolean" description="Is the window closed now?"/>
+        </command>
+
+        <command name="accessibility ids" code="WptAXIds" description="The accessibility identifiers of a registered window's controls and of the main menu, as JSON.">
+            <cocoa class="ScriptAccessibilityIDsCommand"/>
+            <direct-parameter type="text" optional="yes" description="The window's scripting name; the first registered window when omitted."/>
+            <result type="text" description="A JSON object of identifiers, roles and values."/>
+        </command>
+
+        <command name="screenshot window" code="WptScWin" description="Write a PNG of a registered window, captured by window so nothing is brought forward.">
+            <cocoa class="ScriptScreenshotWindowCommand"/>
+            <direct-parameter type="text" description="The window's scripting name."/>
+            <result type="text" description="The PNG's POSIX path, or empty when the window is not visible."/>
+        </command>
+
+    </suite>
+</fragment>

@@ -13,6 +13,17 @@ import AgenticDeveloperHubSDKCore
 @MainActor
 public final class CommandPaletteCoordinator: AppFeature {
 
+    /// The windows scripts name (`open window`, `close window`, `list windows`):
+    /// the palette's panel, as `palette`. Its `palette visible` property is
+    /// Phase 5's; this is the window alone.
+    public override var scriptWindows: [ScriptWindow] {
+        [ScriptWindow(
+            name: "palette",
+            window: { [weak self] in self?.windowController?.window },
+            present: { [weak self] in self?.showPalette() },
+            close: { [weak self] in self?.windowController?.close() })]
+    }
+
     // MARK: - Public API
 
     /// The ids this feature's actions answer to.

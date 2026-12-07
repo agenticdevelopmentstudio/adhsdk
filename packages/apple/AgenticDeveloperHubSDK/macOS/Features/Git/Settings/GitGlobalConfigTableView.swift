@@ -46,6 +46,12 @@ public final class GitGlobalConfigTableView: NSView {
     private static let valueColumn = NSUserInterfaceItemIdentifier("value")
     private static let cellIdentifier = NSUserInterfaceItemIdentifier("config-cell")
 
+    /// One cell's accessibility identifier:
+    /// `settings.git.config-table.row-<row>.<key|value>`.
+    static func cellAccessibilityIdentifier(row: Int, column: NSUserInterfaceItemIdentifier) -> String {
+        "settings.git.config-table.row-\(row).\(column.rawValue)"
+    }
+
     public init() {
         super.init(frame: .zero)
         setUp()
@@ -196,6 +202,10 @@ public final class GitGlobalConfigTableView: NSView {
             let column = NSTableColumn(identifier: identifier)
             column.title = title
             column.width = width
+            // The header is a button in the accessibility tree (it sorts), so it
+            // is addressed like every other control on the panel.
+            column.headerCell.setAccessibilityIdentifier(
+                "settings.git.config-table.header.\(identifier.rawValue)")
             tableView.addTableColumn(column)
         }
         tableView.dataSource = self
@@ -273,6 +283,10 @@ extension GitGlobalConfigTableView: NSTableViewDelegate {
         let entry = entries[row]
         field.stringValue = tableColumn.identifier == Self.keyColumn ? entry.key : entry.value
         field.tag = row
+        // `identifier` is the reuse key every cell shares, and AppKit reports it
+        // as the accessibility identifier unless one is set, so every cell of
+        // the table answered `config-cell`. Each cell gets its own address.
+        field.setAccessibilityIdentifier(Self.cellAccessibilityIdentifier(row: row, column: tableColumn.identifier))
         field.placeholderString = tableColumn.identifier == Self.keyColumn ? "section.key" : "value"
         return field
     }

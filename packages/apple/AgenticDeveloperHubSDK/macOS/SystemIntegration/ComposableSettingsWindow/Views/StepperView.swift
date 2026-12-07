@@ -35,6 +35,10 @@ extension ComposableSettings {
             self.stepper.integerValue = viewModel.value
             self.stepper.target = self
             self.stepper.action = #selector(stepperChanged(_:))
+            // The row's label names the stepper, as `PopupMenuChoiceView`'s
+            // names its pop-up: without it VoiceOver and an accessibility
+            // client read an anonymous "stepper" (applescript-read-write 1.9).
+            self.stepper.setAccessibilityTitleUIElement(self.label)
 
             self.valueLabel.stringValue = "\(viewModel.value)"
 
@@ -48,6 +52,7 @@ extension ComposableSettings {
 
         private func sync() {
             self.label.stringValue = viewModel.title
+            self.stepper.setAccessibilityLabel(Self.accessibilityLabel(for: viewModel.title))
             self.stepper.minValue = Double(viewModel.minValue)
             self.stepper.maxValue = Double(viewModel.maxValue)
             self.stepper.integerValue = viewModel.value
@@ -72,6 +77,15 @@ extension ComposableSettings {
 
         static func createLabel(title: String) -> NSTextField {
             ComposableSettings.makeRowLabel(title)
+        }
+
+        /// The row title without the trailing colon a settings row label
+        /// carries: "Number of recent documents:" reads as "Number of recent
+        /// documents".
+        static func accessibilityLabel(for title: String) -> String {
+            title.trimmingCharacters(in: .whitespaces)
+                .trimmingCharacters(in: CharacterSet(charactersIn: ":"))
+                .trimmingCharacters(in: .whitespaces)
         }
 
         static func createValueLabel() -> NSTextField {

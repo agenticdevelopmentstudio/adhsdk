@@ -3,7 +3,7 @@
   buttons, the Move menu, and the pane-name label all use the platform's
   default roles for a button, a pop-up menu, and a text field respectively.
 - **Label requirements**: The root view and every control carry an explicit
-  accessibility identifier for automation (`composable-tabs.arrange.scrim`,
+  accessibility identifier for automation, scoped by the pane (`composable-tabs.arrange.<scope>.scrim`,
   `.add`, `.remove`, `.move`, `.done`, and one `.move.<direction>` per Move
   item). Each button's image is given an accessibility description equal to
   its title (`Add`, `Remove`, `Done`, and each Move item's movement name),

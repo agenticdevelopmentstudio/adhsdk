@@ -10,6 +10,12 @@ import AIPluginKit
 @MainActor
 public final class OversightCoordinator: AppFeature {
 
+    /// The windows scripts name (`open window`, `close window`, `list windows`).
+    public override var scriptWindows: [ScriptWindow] {
+        [.single("ai-oversight", controller: { OversightFindingsWindowController.current },
+                 present: { [weak self] in self?.showWindow() })]
+    }
+
     public enum CommandID {
         public static let showWindow = "stenographer.oversight.showWindow"
     }

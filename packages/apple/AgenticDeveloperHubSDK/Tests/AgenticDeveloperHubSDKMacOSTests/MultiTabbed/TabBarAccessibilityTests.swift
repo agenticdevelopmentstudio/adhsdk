@@ -138,13 +138,17 @@ final class TabBarAccessibilityTests: XCTestCase {
         let id = addTitleTab("One", to: controller)
 
         let tab = try tabElement(id, in: controller)
-        let children = (tab.accessibilityChildren() as? [NSView]) ?? []
+        let children = tab.accessibilityChildren() ?? []
 
+        // One element, the button's own (its cell when the view is ignored),
+        // never the ignored view above it carrying the same identifier again.
         XCTAssertEqual(
-            children.map { $0.accessibilityIdentifier() },
+            children.map { ($0 as? NSAccessibilityProtocol)?.accessibilityIdentifier() },
             ["tab-bar.close.\(id.uuidString)"])
+        let button = (children.first as? NSButton)
+            ?? ((children.first as? NSCell)?.controlView as? NSButton)
         // tab-bar-view-044: the tooltip names the action.
-        XCTAssertEqual((children.first as? NSButton)?.toolTip, "Close Tab")
+        XCTAssertEqual(button?.toolTip, "Close Tab")
     }
 
     /// A hosted tab's bar content is a view controller the host supplied, with
@@ -168,5 +172,69 @@ final class TabBarAccessibilityTests: XCTestCase {
         // The wrapper's own `mouseDown` is what selects a hosted tab; there is
         // nothing for a press to land on, and that is the trade being pinned.
         XCTAssertFalse(try XCTUnwrap(content.superview).isAccessibilityElement())
+    }
+    // MARK: - Stable across launches (applescript-read-write 1.9)
+
+    /// A tab given a fixed key is addressed by it, not by its id, so a tab whose
+    /// id is made fresh each time it is built keeps its identifiers on the next
+    /// launch.
+    func testATabWithAKeyIsAddressedByTheKey() throws {
+        let controller = makeController()
+        let id = UUID()
+        controller.addTab(.init(id: id, item: .title("Preview"), viewController: makeContent(),
+                                accessibilityKey: "notations-pane.preview"), on: .top)
+        let ids = Set(identified(in: controller).keys)
+        XCTAssertTrue(ids.contains("tab-bar.select.notations-pane.preview"))
+        XCTAssertTrue(ids.contains("tab-bar.close.notations-pane.preview"))
+        XCTAssertFalse(ids.contains("tab-bar.select.\(id.uuidString)"), "the key replaces the id")
+    }
+
+    /// The same keyed tab built in a second controller — the next launch —
+    /// carries the same identifiers, although its id is new.
+    func testAKeyedTabKeepsItsIdentifiersAcrossTwoBuilds() {
+        func build() -> Set<String> {
+            let controller = makeController()
+            controller.addTab(.init(item: .title("Markdown"), viewController: makeContent(),
+                                    accessibilityKey: "markdown-pane.markdown"), on: .top)
+            return Set(identified(in: controller).keys.filter { $0.hasPrefix("tab-bar.") })
+        }
+        XCTAssertEqual(build(), build())
+    }
+
+    /// No key: the id, as before, which is stable for a tab whose id is persisted.
+    func testATabWithoutAKeyIsAddressedByItsID() {
+        let tab = MultiTabbedViewController.Tab(title: "One", viewController: makeContent())
+        XCTAssertEqual(tab.accessibilityScope, tab.id.uuidString)
+        let keyed = MultiTabbedViewController.Tab(title: "One", viewController: makeContent(),
+                                                  accessibilityKey: "k")
+        XCTAssertEqual(keyed.accessibilityScope, "k")
+    }
+
+    /// The Markdown pane's two tabs are keyed by surface, never by their
+    /// per-instance ids.
+    func testTheMarkdownPaneKeysItsTabsBySurface() {
+        XCTAssertEqual(MarkdownPaneViewController.tabKeyPrefix(forLayoutID: "notations-pane.layout"), "notations-pane")
+        XCTAssertEqual(MarkdownPaneViewController.tabKeyPrefix(forLayoutID: "document.markdown-layout"),
+                       "document.markdown")
+        XCTAssertEqual(MarkdownPaneViewController.tabKeyPrefix(forLayoutID: "custom"), "custom")
+        let first = MarkdownPaneViewController(accessibilityID: "notations-pane.layout")
+        let second = MarkdownPaneViewController(accessibilityID: "notations-pane.layout")
+        XCTAssertEqual(first.markdownTabKey, "notations-pane.markdown")
+        XCTAssertEqual(first.previewTabKey, "notations-pane.preview")
+        XCTAssertEqual(first.markdownTabKey, second.markdownTabKey)
+        XCTAssertEqual(MarkdownPaneViewController().previewTabKey, "markdown-pane.preview")
+    }
+
+    /// A host that can show several Markdown editors in one window passes its
+    /// own prefix, so each editor's tabs carry their own keys.
+    func testAHostNamedPrefixKeysTheTabsPerEditor() {
+        let first = MarkdownPaneViewController(accessibilityID: "document.A.markdown-layout",
+                                               tabKeyPrefix: "document.A")
+        let second = MarkdownPaneViewController(accessibilityID: "document.B.markdown-layout",
+                                                tabKeyPrefix: "document.B")
+        XCTAssertEqual(first.markdownTabKey, "document.A.markdown")
+        XCTAssertEqual(first.previewTabKey, "document.A.preview")
+        XCTAssertEqual(second.markdownTabKey, "document.B.markdown")
+        XCTAssertNotEqual(first.previewTabKey, second.previewTabKey)
     }
 }

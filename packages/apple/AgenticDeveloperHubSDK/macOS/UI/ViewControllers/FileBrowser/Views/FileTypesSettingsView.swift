@@ -223,6 +223,19 @@ public struct FileTypesSettingsView: View {
 
     public init() {}
 
+    /// Accessibility identifiers of the panel's controls, so a script or a UI
+    /// test addresses them by name rather than by an SF Symbol's.
+    public enum AccessibilityID {
+        public static let search = "settings.file-types.search"
+        public static let addCustomType = "settings.file-types.add"
+        /// A row's icon: `settings.file-types.<row id>.icon`.
+        public static func icon(rowID: String) -> String { "settings.file-types.\(rowID).icon" }
+        /// A custom row's remove button: `settings.file-types.<row id>.remove`.
+        public static func remove(rowID: String) -> String { "settings.file-types.\(rowID).remove" }
+        /// A custom mapping's row id; a built-in row's is its entry's id.
+        public static func customRowID(fileExtension: String) -> String { "custom-\(fileExtension)" }
+    }
+
     // MARK: - Body
 
     public var body: some View {
@@ -230,7 +243,8 @@ public struct FileTypesSettingsView: View {
             // Above the scroll, so it stays put while a few hundred extensions
             // go by, and leading-aligned so it clears the help button in the
             // panel's top-right corner.
-            ComposableSettings.SettingsSearchField("Search file types", text: $searchText)
+            ComposableSettings.SettingsSearchField(
+                "Search file types", text: $searchText, accessibilityIdentifier: AccessibilityID.search)
                 .frame(maxWidth: 240)
                 .padding(.horizontal, ComposableSettings.SettingsLayout.default[.panelInset])
                 .padding(.top, ComposableSettings.SettingsLayout.default[.panelInset])
@@ -280,6 +294,7 @@ public struct FileTypesSettingsView: View {
                     }
                     ComposableSettings.SettingsCardRow {
                         FileTypeRow(
+                            rowID: AccessibilityID.customRowID(fileExtension: mapping.fileExtension),
                             fileExtension: mapping.fileExtension,
                             languageName: mapping.languageName,
                             iconName: mapping.iconName,
@@ -299,6 +314,7 @@ public struct FileTypesSettingsView: View {
                     Label("Add Custom Type", systemImage: "plus")
                 }
                 .buttonStyle(.borderless)
+                .accessibilityIdentifier(AccessibilityID.addCustomType)
             }
         }
     }
@@ -323,6 +339,7 @@ public struct FileTypesSettingsView: View {
                         }
                         ComposableSettings.SettingsCardRow {
                             FileTypeRow(
+                                rowID: entry.id,
                                 fileExtension: entry.fileExtension,
                                 languageName: entry.languageName,
                                 iconName: entry.iconName,
@@ -379,6 +396,8 @@ public struct FileTypesSettingsView: View {
 /// insets, so every row in the window lines up whether it was built here or in
 /// an AppKit panel.
 private struct FileTypeRow: View {
+    /// What the row's controls' accessibility identifiers are scoped under.
+    public let rowID: String
     public let fileExtension: String
     public let languageName: String
     public let iconName: String
@@ -394,6 +413,9 @@ private struct FileTypeRow: View {
             Image(systemName: iconName)
                 .frame(width: 20)
                 .foregroundStyle(isCustom ? theme.accent : theme.secondaryText)
+                // SwiftUI names a symbol image after the symbol, which every
+                // row of the same kind shares.
+                .accessibilityIdentifier(FileTypesSettingsView.AccessibilityID.icon(rowID: rowID))
 
             Text(".\(fileExtension)")
                 .font(theme.font(.code))
@@ -411,6 +433,8 @@ private struct FileTypeRow: View {
                 }
                 .buttonStyle(.borderless)
                 .help("Remove the custom mapping for .\(fileExtension)")
+                .accessibilityLabel("Remove .\(fileExtension)")
+                .accessibilityIdentifier(FileTypesSettingsView.AccessibilityID.remove(rowID: rowID))
             }
         }
     }

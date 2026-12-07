@@ -50,6 +50,20 @@ final class TabPaneViewControllerTests: XCTestCase {
         return pane
     }
 
+    /// A named key replaces the tab's id in every identifier; the id is still the model's.
+    func testANamedKeyAddressesTheCardByName() {
+        let id = UUID()
+        let pane = TabPaneViewController(edge: .left, tabID: id, accessibilityKey: "partner")
+        pane.loadViewIfNeeded()
+        XCTAssertEqual(pane.tabID, id)
+        XCTAssertEqual(pane.accessibilityKey, "partner")
+        XCTAssertEqual(pane.view.accessibilityIdentifier(), "tab-pane.partner")
+        XCTAssertEqual(pane.paneView.agentLabel.accessibilityIdentifier(), "tab-pane.agent.partner")
+        XCTAssertEqual(pane.paneView.summaryLabel.accessibilityIdentifier(), "tab-pane.summary.partner")
+        XCTAssertEqual(pane.paneView.closeButton.accessibilityIdentifier(), "tab-pane.close.partner")
+        XCTAssertEqual(TabPaneViewController(edge: .left, tabID: id).accessibilityKey, id.uuidString)
+    }
+
     func testReloadFillsTheLabelsFromTheDataSource() {
         let source = StubSource()
         let pane = makePane(edge: .left, source: source)

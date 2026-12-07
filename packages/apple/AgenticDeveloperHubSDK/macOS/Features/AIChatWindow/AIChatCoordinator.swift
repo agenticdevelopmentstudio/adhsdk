@@ -12,6 +12,14 @@ import AgenticDeveloperHubSDKCore
 @MainActor
 public final class AIChatCoordinator: AppFeature {
 
+    /// The windows scripts name (`open window`, `close window`, `list windows`):
+    /// every chat window, as `chat`.
+    public override var scriptWindows: [ScriptWindow] {
+        [.kind("chat",
+               windows: { [weak self] in self?.windows.compactMap(\.window) ?? [] },
+               open: { [weak self] in self?.newChat() })]
+    }
+
     private let pluginManager: AIPluginManager
     private let toolSource: (any ChatToolSource)?
     /// Every chat window still open, oldest first.

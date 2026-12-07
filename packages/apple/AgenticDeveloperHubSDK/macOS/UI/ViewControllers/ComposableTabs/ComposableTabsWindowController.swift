@@ -211,6 +211,7 @@ public final class ComposableTabsWindowController: WindowController<NSViewContro
         crumbs.translatesAutoresizingMaskIntoConstraints = false
         crumbs.heightAnchor.constraint(equalToConstant: 18).isActive = true
         crumbs.setAccessibilityIdentifier("project.title.breadcrumb")
+        crumbs.accessibilityScope = "project"
         crumbs.onSelect = { [weak self] url in self?.openFromTitleBreadcrumb(url) }
         return crumbs
     }()
@@ -1717,6 +1718,12 @@ public final class ComposableTabsWindowController: WindowController<NSViewContro
     // MARK: - Tab installation
 
     private func installInitialTabs() {
+        // Whether the tabs about to be built were read back or made fresh: a
+        // fresh set is written down below, or its node ids — and with them
+        // every pane's accessibility identifiers (`paneChromeID`) — would be
+        // new on every launch of a window nothing else persists (ADGit's
+        // standalone Git window; applescript-read-write 1.9).
+        let wasStored = project.storedTabs() != nil
         let initial = project.initialTabs()
         // The project's own Tab Bars choice, or the app-wide tab positions
         // when it never made one. Enable edges before adding tabs so members
@@ -1794,7 +1801,11 @@ public final class ComposableTabsWindowController: WindowController<NSViewContro
         // restore that followed would put the right tab on screen without ever
         // writing it down. The window looked correct and the *next* launch
         // opened on the wrong tab.
-        if toppedUp { persistAllTabs() }
+        //
+        // A fresh set is saved for the same reason as a top-up: a window opened
+        // for the first time that nothing else writes down would be rebuilt in
+        // new ids next launch.
+        if toppedUp || !wasStored { persistAllTabs() }
     }
 
     /// Tears down every tab and re-installs from the workspace's stored tabs.

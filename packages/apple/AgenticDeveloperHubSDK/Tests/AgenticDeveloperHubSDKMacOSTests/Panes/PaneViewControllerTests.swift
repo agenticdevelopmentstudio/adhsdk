@@ -561,4 +561,96 @@ final class PaneViewControllerTests: XCTestCase {
         let (pane, _) = loadedPane(content: BareContent())
         XCTAssertNil(pane.selectionDescription)
     }
+
+    // MARK: - Chrome identifiers (applescript-read-write 1.9)
+
+    /// Every piece of a pane's chrome is qualified with the pane's id, so two
+    /// panes in one window never carry the same identifier.
+    func testChromeIdentifiersAreQualifiedWithThePaneID() {
+        let (pane, _) = loadedPane(content: RichContent())
+        let id = pane.paneChromeID
+        XCTAssertEqual(pane.titleBar.titleLabel.accessibilityIdentifier(), "pane.\(id).title")
+        XCTAssertEqual(pane.titleBar.iconView.accessibilityIdentifier(), "pane.\(id).icon")
+        XCTAssertEqual(pane.titleBar.controls.closeButton.accessibilityIdentifier(), "pane.\(id).close")
+        XCTAssertEqual(pane.titleBar.controls.minimizeButton.accessibilityIdentifier(), "pane.\(id).minimize")
+        XCTAssertEqual(pane.titleBar.controls.zoomButton.accessibilityIdentifier(), "pane.\(id).zoom")
+        XCTAssertEqual(pane.titleBar.controls.moveButton.accessibilityIdentifier(), "pane.\(id).move")
+        XCTAssertEqual(pane.titleBar.gearView?.accessibilityIdentifier(), "pane.\(id).options")
+    }
+
+    /// The same pane built twice — the same pane on the next launch — carries
+    /// the same chrome identifiers. A per-instance `UUID()` default made every
+    /// one new on every launch, so nothing could be scripted against them
+    /// (applescript-read-write 1.9).
+    func testTheChromeIDIsTheSameForTheSamePaneBuiltTwice() {
+        let (first, _) = loadedPane(content: RichContent())
+        let (second, _) = loadedPane(content: RichContent())
+        XCTAssertEqual(first.paneChromeID, second.paneChromeID)
+        XCTAssertEqual(first.paneChromeID, "rich-content", "the content's type, slugged")
+        XCTAssertNil(UUID(uuidString: first.paneChromeID), "never a random id")
+        XCTAssertEqual(first.titleBar.controls.closeButton.accessibilityIdentifier(),
+                       second.titleBar.controls.closeButton.accessibilityIdentifier())
+    }
+
+    /// The owner names a pane it builds by hand, and that fixed role wins over
+    /// the content's type.
+    func testARoleTheOwnerGivesQualifiesTheChrome() {
+        let pane = TestPane(content: RichContent())
+        pane.paneChromeRole = "terminal"
+        pane.loadViewIfNeeded()
+        XCTAssertEqual(pane.paneChromeID, "terminal")
+        XCTAssertEqual(pane.titleBar.controls.closeButton.accessibilityIdentifier(), "pane.terminal.close")
+        XCTAssertEqual(pane.titleBar.titleLabel.accessibilityIdentifier(), "pane.terminal.title")
+        XCTAssertEqual(pane.titleBar.gearView?.accessibilityIdentifier(), "pane.terminal.options")
+    }
+
+    /// Two panes of one window given different roles never share an identifier.
+    func testTwoPanesWithDifferentRolesNeverShareAChromeIdentifier() {
+        func pane(_ role: String) -> TestPane {
+            let pane = TestPane(content: RichContent())
+            pane.paneChromeRole = role
+            pane.loadViewIfNeeded()
+            return pane
+        }
+        let first = pane("overview"), second = pane("history")
+        XCTAssertNotEqual(first.paneChromeID, second.paneChromeID)
+        func identifiers(_ pane: TestPane) -> Set<String> {
+            let bar = pane.titleBar
+            let views: [NSView?] = [bar.titleLabel, bar.iconView, bar.controls.closeButton,
+                                    bar.controls.minimizeButton, bar.controls.zoomButton,
+                                    bar.controls.moveButton, bar.controls.fitButton, bar.gearView]
+            return Set(views.compactMap { $0?.accessibilityIdentifier() })
+        }
+        XCTAssertEqual(identifiers(first).count, 8)
+        XCTAssertTrue(identifiers(first).isDisjoint(with: identifiers(second)))
+    }
+
+    /// The deterministic default: the content's type without its controller
+    /// suffix, or the fallback title with no content; an empty role is no role.
+    func testTheContentDefaultIsDerivedFromTheTypeName() {
+        final class MarkdownPaneViewController: NSViewController {}
+        final class GitHistoryController: NSViewController {}
+        XCTAssertEqual(PaneViewController.contentChromeID(for: MarkdownPaneViewController(), fallbackTitle: "x"),
+                       "markdown-pane")
+        XCTAssertEqual(PaneViewController.contentChromeID(for: GitHistoryController(), fallbackTitle: "x"),
+                       "git-history")
+        XCTAssertEqual(PaneViewController.contentChromeID(for: nil, fallbackTitle: "Untitled Pane"),
+                       "untitled-pane")
+        XCTAssertEqual(PaneViewController.contentChromeID(for: nil, fallbackTitle: ""), "pane")
+        let pane = TestPane(content: RichContent())
+        pane.paneChromeRole = ""
+        XCTAssertEqual(pane.paneChromeID, "rich-content")
+    }
+
+    /// A subclass with an id of its own (a layout pane's node) names its chrome by it.
+    func testASubclassIDQualifiesTheChrome() {
+        let pane = NamedChromePane()
+        pane.loadViewIfNeeded()
+        XCTAssertEqual(pane.titleBar.controls.closeButton.accessibilityIdentifier(), "pane.named.close")
+        XCTAssertEqual(pane.titleBar.gearView?.accessibilityIdentifier(), "pane.named.options")
+    }
+
+    private final class NamedChromePane: PaneViewController {
+        override var paneChromeID: String { "named" }
+    }
 }

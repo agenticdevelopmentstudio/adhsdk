@@ -39,3 +39,35 @@
 
 **Approved**: pending
 
+### The dictionary is composed from per-feature fragments, not written per app
+
+**Decision**: each feature ships one `<Feature>.sdef-fragment` beside its code; `tools/apple/compose_sdef.py` merges the base fragments with the fragments of the features an app constructs, found by `tools/apple/scripting_features.py`, and the XcodeGen template `ComposedScriptingDictionary` runs it as a post-build phase that writes `Contents/Resources/Scripting.sdef` before signing.
+
+**Rationale**: a hand-written dictionary per app is five copies of the same terms that drift; one fragment per feature keeps a feature's terms beside its code, and deriving the list from the composition sources means nothing lists an app's features twice. Deterministic output and refused clashes make a composed dictionary reviewable and keep one script working against every app that composes the feature.
+
+**Approved**: pending
+
+### One application delegate base routes every scripting key
+
+**Decision**: `ScriptingAppDelegate` is the base class of every AppDelegate and owns the app's `ScriptingRouter`; `value(forUndefinedKey:)`, `setValue(_:forUndefinedKey:)`, `forwardingTarget(for:)`, `application(_:delegateHandlesKey:)` and the scripting KVC entry points (`value(withUniqueID:inPropertyWithKey:)`, `value(withName:inPropertyWithKey:)`, `insertValue(_:inPropertyWithKey:)`, `insertValue(_:at:inPropertyWithKey:)`, `removeValue(at:fromPropertyWithKey:)`) route to the router.
+
+**Rationale**: Cocoa Scripting resolves a key on `application` by asking `NSApp`, which hands any key its delegate claims to the delegate; putting the routing in one base class means no app writes a scripting accessor and no collection needs a `valueIn<Key>WithUniqueID:` method, and an unknown key still reaches `NSObject`'s default, an unknown-key error rather than a crash.
+
+**Approved**: pending
+
+### A generic element registry instead of per-collection accessors
+
+**Decision**: a feature registers a `ScriptableElementCollection` (key, class name, elements, optional make/delete/duplicate/move, declared properties) in `AppFeature.registerScripting(with:)`; the router answers lookups and the Standard Suite commands `ScriptMakeCommand`, `ScriptDeleteCommand`, `ScriptDuplicateCommand` and `ScriptMoveCommand` call it, falling back to `NSCreateCommand`, `NSDeleteCommand`, `NSCloneCommand` and `NSMoveCommand` for anything no collection claims.
+
+**Rationale**: the lookup, validation and refusal logic is the same for every collection, so writing it once removes a class of per-feature bugs; refusing with `NSOperationNotSupportedForKeyScriptError` naming the class tells the script author what the model does not support instead of silently doing nothing.
+
+**Approved**: pending
+
+### Coverage and accessibility are checked by scripts, not by review
+
+**Decision**: `tools/apple/scripting_coverage.py` reports per app the features missing a fragment or a registration and the app-target files carrying scripting code, and exits 1 while anything is missing; `tools/apple/ax_audit.py --pid N` audits a running app's accessibility by pid and prints JSON findings, never reading a secure field's value.
+
+**Rationale**: both properties are mechanical and easy to lose in review; a deterministic script that emits structured output can gate each phase and shrink to empty when the work is done. The audit goes by pid because several identically named copies of an app can run and because resolving by name brings the app forward.
+
+**Approved**: pending
+

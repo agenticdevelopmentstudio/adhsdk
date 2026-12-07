@@ -23,6 +23,29 @@ import os
 @MainActor
 public final class GitWindowFeature: AppFeature {
 
+    /// The windows scripts name (`open window`, `close window`, `list windows`):
+    /// every Git window, as `git`. A Git window needs a repository, so opening
+    /// one when none is on screen reopens the last closed this session, else
+    /// a remembered one, and otherwise opens nothing.
+    public override var scriptWindows: [ScriptWindow] {
+        [.kind("git",
+               windows: { [weak self] in
+                   self?.windows.standaloneWindowControllers { $0 == .gitWindow }.compactMap(\.window) ?? []
+               },
+               open: { [weak self] in self?.reopenForScripting() })]
+    }
+
+    /// The root of the Git window closed last, for `open window "git"`.
+    private var lastClosedRoot: String?
+
+    private func reopenForScripting() {
+        let candidates = [lastClosedRoot].compactMap { $0 } + rows.rememberedPaths
+        for path in candidates where Self.isRepositoryRoot(path) {
+            if openWindow(at: URL(fileURLWithPath: path), activates: false) != nil { return }
+        }
+        Self.logger.info("open window git: no repository to reopen")
+    }
+
     public enum CommandID {
         /// Asks for a folder and opens its repository's window.
         public static let open = "git.action.openWindow"
@@ -321,6 +344,7 @@ public final class GitWindowFeature: AppFeature {
     private func windowClosed(_ repo: GitRepo) {
         sessions.removeValue(forKey: repo.id)?.stop()
         toolbars.removeValue(forKey: repo.id)
+        lastClosedRoot = repo.path
         rows.forget(repo.path)
         let rows = rows
         DispatchQueue.main.async { rows.discard(repo) }
@@ -430,5 +454,6 @@ extension GitWindowFeature: Loggable {
 extension UserSettings {
     /// The canonical top levels whose Git windows were open, in the order they were
     /// opened; reopened at launch.
-    public static let openGitWindowRoots = UserSetting<[String]>("open_git_window_roots", default: [])
+    public static let openGitWindowRoots =
+        UserSetting<[String]>(StandaloneWindowRows.restoreListKey("open_git_window_roots"), default: [])
 }

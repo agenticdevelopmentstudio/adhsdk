@@ -27,8 +27,9 @@ final class ComposableTabsMoveMenu: NSObject {
     /// if the move is currently legal.
     ///
     /// `accessibilityPrefix` is the caller's, because the two menus are two
-    /// different surfaces to a UI test: the overlay's items have always been
-    /// `composable-tabs.arrange.move.<name>` and stay that way.
+    /// different surfaces to a UI test: the overlay's items are
+    /// `composable-tabs.arrange.<pane>.move.<name>`, scoped by the pane as the
+    /// overlay's other controls are.
     func makeItems(accessibilityPrefix: String) -> [NSMenuItem] {
         let available = availableDirections()
         return Direction.allCases.map { direction in

@@ -23,6 +23,29 @@ import os
 @MainActor
 public final class FileBrowserWindowsFeature: AppFeature {
 
+    /// The windows scripts name (`open window`, `close window`, `list windows`):
+    /// every File Browser window, as `file-browser`. One needs a folder, so
+    /// opening one when none is on screen reopens the last closed this
+    /// session, else a remembered one, and otherwise opens nothing.
+    public override var scriptWindows: [ScriptWindow] {
+        [.kind("file-browser",
+               windows: { [weak self] in
+                   self?.windows.standaloneWindowControllers { $0 == .fileBrowser }.compactMap(\.window) ?? []
+               },
+               open: { [weak self] in self?.reopenForScripting() })]
+    }
+
+    /// The folder of the File Browser window closed last, for `open window "file-browser"`.
+    private var lastClosedDirectory: String?
+
+    private func reopenForScripting() {
+        let candidates = [lastClosedDirectory].compactMap { $0 } + rows.rememberedPaths
+        for path in candidates where open(directory: URL(fileURLWithPath: path), activates: false) != nil {
+            return
+        }
+        Self.logger.info("open window file-browser: no folder to reopen")
+    }
+
     public enum CommandID {
         public static let newWindow = "fileBrowser.action.newWindow"
     }
@@ -102,7 +125,10 @@ public final class FileBrowserWindowsFeature: AppFeature {
             repo,
             layout: layout,
             activates: activates,
-            onClose: { [weak self] closed in self?.rows.forget(closed.path) }
+            onClose: { [weak self] closed in
+                self?.lastClosedDirectory = closed.path
+                self?.rows.forget(closed.path)
+            }
         )
         if controller != nil { rows.remember(url.path) }
         return controller
@@ -138,5 +164,5 @@ extension UserSettings {
     /// The directories whose File Browser windows were open, as absolute
     /// paths in the order they were opened; reopened at launch.
     public static let openFileBrowserDirectories =
-        UserSetting<[String]>("open_file_browser_directories", default: [])
+        UserSetting<[String]>(StandaloneWindowRows.restoreListKey("open_file_browser_directories"), default: [])
 }

@@ -127,6 +127,9 @@ open class WebBrowserPaneViewController: NSViewController {
     /// The tab bar and the page area under the address bar. Internal, not
     /// private, so tests can read the edge its tabs are on.
     let tabStrip = MultiTabbedViewController()
+    /// How many tabs the pane has opened, restored ones included: the next
+    /// tab's number in `tabKey`.
+    private var tabsOpened = 0
     /// The tab list last written to the store, so an unchanged list is not
     /// written again.
     private var lastStoredTabs: String?
@@ -482,10 +485,14 @@ open class WebBrowserPaneViewController: NSViewController {
             // (`restorationURL`, below); a tab behind it was on a blank page.
             let url = entry.url.flatMap { URL(string: $0, encodingInvalidCharacters: false) }
             restored.append(BrowserTab(
-                engine: tabEngine, pendingURL: url ?? (index == selected ? nil : Self.blankPage),
-                storedTitle: entry.title))
+                id: entry.id ?? UUID(), accessibilityKey: Self.tabKey(ordinal: index + 1, in: store), engine: tabEngine,
+                pendingURL: url ?? (index == selected ? nil : Self.blankPage), storedTitle: entry.title))
         }
-        if restored.isEmpty { restored = [BrowserTab(engine: first, pendingURL: nil, storedTitle: nil)] }
+        if restored.isEmpty {
+            restored = [BrowserTab(accessibilityKey: Self.tabKey(ordinal: 1, in: store),
+                                   engine: first, pendingURL: nil, storedTitle: nil)]
+        }
+        self.tabsOpened = restored.count
         self.tabs = restored
         self.activeTab = restored[min(selected, restored.count - 1)]
         super.init(nibName: nil, bundle: nil)
@@ -1476,7 +1483,8 @@ open class WebBrowserPaneViewController: NSViewController {
         let front = activeTab
         isInstallingTabs = true
         for tab in tabs {
-            tabStrip.addTab(.init(id: tab.id, title: tabTitle(for: tab), viewController: tab.content),
+            tabStrip.addTab(.init(id: tab.id, title: tabTitle(for: tab), viewController: tab.content,
+                                  accessibilityKey: tab.accessibilityKey),
                             on: tabStrip.primaryEdge)
         }
         tabStrip.selectTab(id: front.id, on: tabStrip.primaryEdge)
@@ -1852,7 +1860,9 @@ open class WebBrowserPaneViewController: NSViewController {
         engine tabEngine: BrowserEngine, after opener: BrowserTab?, pendingURL: URL?,
         inBackground: Bool = false, openedByPage: Bool = false
     ) -> BrowserTab {
-        let tab = BrowserTab(engine: tabEngine, pendingURL: pendingURL, storedTitle: nil)
+        tabsOpened += 1
+        let tab = BrowserTab(accessibilityKey: Self.tabKey(ordinal: tabsOpened, in: store),
+                             engine: tabEngine, pendingURL: pendingURL, storedTitle: nil)
         wireEngine(tabEngine)
         tabEngine.applyCookiePolicy(
             acceptsCookies: Self.acceptsCookies(settings: settings, ownsDataStore: resolvedJar.isOwnedByPane))
@@ -1862,7 +1872,8 @@ open class WebBrowserPaneViewController: NSViewController {
         tabObserver?.pane(self, didAddTab: tabEngine)
         // The strip's tab order is the pane's: insert at the same place.
         tabStrip.insertTab(
-            .init(id: tab.id, title: tabTitle(for: tab), viewController: tab.content),
+            .init(id: tab.id, title: tabTitle(for: tab), viewController: tab.content,
+                  accessibilityKey: tab.accessibilityKey),
             at: index, on: tabStrip.primaryEdge)
         if inBackground {
             persistTabs()
@@ -2018,6 +2029,17 @@ open class WebBrowserPaneViewController: NSViewController {
         }
     }
 
+    /// What a tab's strip button is addressed by (`tab-bar.select.<key>`,
+    /// applescript-read-write 1.9). A pane whose store keeps its tabs names
+    /// each by the id stored with it (`nil` here: the strip uses the id); a
+    /// pane whose store keeps nothing (a web browser window's) has no stored
+    /// identity, so its tabs are named by their order of opening,
+    /// `browser-tab.1`, `browser-tab.2`, which a closed tab's number never
+    /// returns to, so the keys stay unique in the pane.
+    static func tabKey(ordinal: Int, in store: PaneStateStore) -> String? {
+        store.keepsStateAcrossLaunches ? nil : "browser-tab.\(ordinal)"
+    }
+
     /// Writes the tab list, when it differs from what was last written.
     private func persistTabs() {
         let stored = StoredBrowserTabs(
@@ -2025,7 +2047,7 @@ open class WebBrowserPaneViewController: NSViewController {
                 let url = [tab.engine.url, tab.requestedURL, tab.pendingURL].lazy
                     .compactMap { $0 }.first { $0 != Self.blankPage }?.absoluteString
                 let title = storedTitle(of: tab.engine).flatMap { $0.isEmpty ? nil : $0 } ?? tab.storedTitle
-                return StoredBrowserTab(url: url, title: title)
+                return StoredBrowserTab(url: url, title: title, id: tab.id)
             },
             selectedIndex: tabs.firstIndex { $0 === activeTab } ?? 0
         )
@@ -2717,7 +2739,12 @@ extension WebBrowserPaneViewController {
 /// reference to the tab still names it.
 @MainActor
 private final class BrowserTab {
-    let id = UUID()
+    /// Stored with the tab and restored with it, so the tab strip's
+    /// `tab-bar.select.<id>` and `tab-bar.close.<id>` name the same tab on
+    /// every launch.
+    let id: UUID
+    /// The strip's key for the tab when it is not the id (`tabKey`).
+    let accessibilityKey: String?
     var engine: BrowserEngine
     /// What the tab shows under the bar; holds whichever engine is current.
     let content = BrowserTabContentViewController()
@@ -2746,7 +2773,10 @@ private final class BrowserTab {
     /// the tab has moved on to the next page is not filed as the current one.
     var visitGeneration = 0
 
-    init(engine: BrowserEngine, pendingURL: URL?, storedTitle: String?) {
+    init(id: UUID = UUID(), accessibilityKey: String?, engine: BrowserEngine, pendingURL: URL?,
+         storedTitle: String?) {
+        self.id = id
+        self.accessibilityKey = accessibilityKey
         self.engine = engine
         self.pendingURL = pendingURL
         self.storedTitle = storedTitle
@@ -2833,6 +2863,9 @@ struct StoredBrowserTab: Codable, Equatable {
     /// `nil` for a blank page.
     var url: String?
     var title: String?
+    /// The tab's id, which its accessibility identifiers carry; `nil` in a
+    /// list stored before tabs kept theirs, and such a tab gets a new one.
+    var id: UUID?
 }
 
 /// What `WebBrowserPaneViewController.tabObserver` is told: each change to

@@ -55,6 +55,21 @@ final class TopicDialogWindowTests: XCTestCase {
         XCTAssertEqual(dialog.toolbarTitle(forPanel: "Zebra"), "Edit — Zebra")
     }
 
+    /// The settings toolbar's back and forward control carries a fixed
+    /// identifier, so it is one address in every app's settings window.
+    func testTheBackForwardControlIsIdentified() {
+        let dialog = make()
+        guard let window = dialog.prepare(), let toolbar = window.toolbar else {
+            return XCTFail("no toolbar")
+        }
+        let item = dialog.toolbar(
+            toolbar,
+            itemForItemIdentifier: NSToolbarItem.Identifier("ComposableSettings.navigation"),
+            willBeInsertedIntoToolbar: false)
+        XCTAssertEqual(item?.view?.accessibilityIdentifier(),
+                       ComposableSettings.SettingsWindow.navigationAccessibilityIdentifier)
+    }
+
     func testAnOwnerCanGiveTheFirstSize() {
         let dialog = make()
         dialog.windowSpec = WindowSpec(defaultSize: NSSize(width: 1000, height: 640),

@@ -1,4 +1,5 @@
 import AppKit
+import AgenticDeveloperHubSDKUI
 
 /// Remembers which of a window's cards are folded, and builds every card wired
 /// to that memory.
@@ -107,5 +108,6 @@ public final class CardFoldMemory {
         ) { [weak self] collapsed in
             self?.setCollapsed(collapsed, key: key)
         }
+        .disclosureAccessibilityID("card.disclosure.\(AccessibilityID.slug(key))")
     }
 }

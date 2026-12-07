@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    Base fragment: in every app's composed Scripting.sdef (no `feature`
+    attribute). The app shell's vocabulary: the registered app commands (the
+    `command` class, served on `application` as `appCommands` by every
+    ScriptingRouter), `perform command`, `perform menu item` and `activate`.
+
+    The suite's code is still "Whpt", from when the app was called Whippet,
+    and the class codes still start "Wp"/"Wt"/"Wpt" for the same reason.
+    That mismatch with the name is deliberate and must stay. A four-character
+    code is the wire format: every saved script and every compiled .scpt on a
+    user's disk was built against these, and there is no migration path; a
+    renamed code breaks those scripts silently. Prose renames freely; codes
+    never do. Every app's suite keeps this name and code, so one script runs
+    against any app that composes the feature.
+-->
+<fragment>
+    <suite name="Agentic Developer Kitchen Suite" code="Whpt" description="Classes and commands for Agentic Developer Kitchen.">
+
+        <class-extension extends="application" description="Agentic Developer Kitchen application properties and elements.">
+            <cocoa class="NSApplication"/>
+            <element type="command" access="r">
+                <cocoa key="appCommands"/>
+            </element>
+        </class-extension>
+
+        <class name="command" code="WpCm" plural="commands" description="An action the app's menus, command palette and keyboard shortcuts dispatch. Every feature registers its actions here, so each is scriptable by id.">
+            <cocoa class="ScriptableAppCommand"/>
+            <property name="id" code="ID  " type="text" access="r" description="The command's stable identifier, e.g. terminal.action.newWindow.">
+                <cocoa key="uniqueID"/>
+            </property>
+            <property name="name" code="pnam" type="text" access="r" description="The title the command palette shows.">
+                <cocoa key="name"/>
+            </property>
+            <property name="category" code="WpCt" type="text" access="r" description="The palette group the command is listed under; empty when ungrouped.">
+                <cocoa key="category"/>
+            </property>
+            <property name="enabled" code="enbl" type="boolean" access="r" description="Whether running the command means anything right now.">
+                <cocoa key="isEnabled"/>
+            </property>
+        </class>
+
+        <command name="perform command" code="WptPfCmd" description="Run a registered command, exactly as its menu item, palette row or shortcut does.">
+            <cocoa class="PerformAppCommandCommand"/>
+            <direct-parameter type="any" description="The command, or its id or title."/>
+            <parameter name="with arguments" code="WptA" type="any" optional="yes" description="The arguments to pass to the command, e.g. a path for &quot;git.action.openWindowForPath&quot;.">
+                <cocoa key="Arguments"/>
+            </parameter>
+        </command>
+
+        <command name="perform menu item" code="WptPfMnu" description="Choose a main-menu item by its path, e.g. &quot;File &gt; New Window&quot;. Case and a trailing ellipsis are ignored; a disabled item is an error.">
+            <cocoa class="PerformMenuItemCommand"/>
+            <direct-parameter type="text" description="The menu path, titles separated by &gt;."/>
+        </command>
+
+        <command name="activate" code="WptActvt" description="Bring Agentic Developer Kitchen to the foreground.">
+            <cocoa class="ActivateAppCommand"/>
+        </command>
+
+    </suite>
+</fragment>

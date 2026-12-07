@@ -22,6 +22,7 @@
   own caller-supplied content and that content's own recipe.
 - **automation-identifiers**: Each interactive control in a titled row is
   identified `settings.<slug of the row's title>` (then `.2`, `.3`), so a UI
-  driver can find a setting by the words a user sees; see
+  driver can find a setting by the words a user sees, and one with no name
+  of its own (a slider) is labelled with the row's title; see
   row-control-identifiers.
 

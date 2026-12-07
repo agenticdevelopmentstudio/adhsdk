@@ -222,6 +222,9 @@ targets:
           # TEMP_ UUID churn in project.pbxproj on every regeneration.
           - "UI/Settings"
           - "Scripting"
+          # Scripting dictionary fragments are composed into each app's
+          # Scripting.sdef by tools/apple/compose_sdef.py; no framework copies one.
+          - "**/*.sdef-fragment"
           - "Features/BrowserPane/Automation/BrowserSnapshot.js"
           - "Features/BrowserPane/Automation/AgentPage/AgentPageWalker.js"
           - "Features/BrowserPane/BrowserActivationShield.js"

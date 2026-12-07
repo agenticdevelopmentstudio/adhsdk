@@ -59,26 +59,46 @@ final class ComposableTabsArrangeOverlayView: NSView {
     private let moveMenu = ComposableTabsMoveMenu()
     private let doneButton: NSButton
 
-    override init(frame frameRect: NSRect) {
+    /// What every identifier here carries after `composable-tabs.arrange.`:
+    /// the pane's own persisted name (`PaneViewController.paneChromeID`, a
+    /// Projects window pane's layout node id), so each pane's toolbar in a
+    /// window of several answers to its own ids, and the same ids after a
+    /// relaunch (applescript-read-write 1.9). Nil leaves them unscoped.
+    let accessibilityScope: String?
+
+    /// `composable-tabs.arrange.<scope>.<part>`, or `composable-tabs.arrange.<part>`
+    /// without a scope. Static so a test or a script's lookup can build one
+    /// without an overlay.
+    static func accessibilityID(_ part: String, scope: String?) -> String {
+        guard let scope, !scope.isEmpty else { return "composable-tabs.arrange.\(part)" }
+        return "composable-tabs.arrange.\(scope).\(part)"
+    }
+
+    override convenience init(frame frameRect: NSRect) {
+        self.init(frame: frameRect, accessibilityScope: nil)
+    }
+
+    init(frame frameRect: NSRect, accessibilityScope: String?) {
+        self.accessibilityScope = accessibilityScope
         addButton = Self.makeButton(title: "Add", symbolName: "plus")
         removeButton = Self.makeButton(title: "Remove", symbolName: "minus")
         doneButton = Self.makeButton(title: "Done", symbolName: "checkmark")
         super.init(frame: frameRect)
         wantsLayer = true
-        accessibilityID("composable-tabs.arrange.scrim")
+        accessibilityID(Self.accessibilityID("scrim", scope: accessibilityScope))
 
         addButton.target = self
         addButton.action = #selector(addTapped(_:))
-        addButton.accessibilityID("composable-tabs.arrange.add")
+        addButton.accessibilityID(Self.accessibilityID("add", scope: accessibilityScope))
 
         removeButton.target = self
         removeButton.action = #selector(removeTapped(_:))
-        removeButton.accessibilityID("composable-tabs.arrange.remove")
+        removeButton.accessibilityID(Self.accessibilityID("remove", scope: accessibilityScope))
 
         moveButton.bezelStyle = .rounded
         moveButton.addItem(withTitle: "Move")
         moveButton.menu?.autoenablesItems = false
-        moveButton.accessibilityID("composable-tabs.arrange.move")
+        moveButton.accessibilityID(Self.accessibilityID("move", scope: accessibilityScope))
         moveMenu.availableDirections = { [weak self] in self?.availableDirections() ?? [] }
         moveMenu.onMove = { [weak self] direction in self?.onMove?(direction) }
 
@@ -89,7 +109,7 @@ final class ComposableTabsArrangeOverlayView: NSView {
         // window with four default buttons has none.
         doneButton.target = self
         doneButton.action = #selector(doneTapped(_:))
-        doneButton.accessibilityID("composable-tabs.arrange.done")
+        doneButton.accessibilityID(Self.accessibilityID("done", scope: accessibilityScope))
 
         buildToolbar()
         observeTheme { view, palette in view.applyPalette(palette) }
@@ -121,7 +141,7 @@ final class ComposableTabsArrangeOverlayView: NSView {
 
         nameLabel.alignment = .center
         nameLabel.lineBreakMode = .byTruncatingTail
-        nameLabel.accessibilityID("composable-tabs.arrange.pane-name")
+        nameLabel.accessibilityID(Self.accessibilityID("pane-name", scope: accessibilityScope))
 
         let column = NSStackView(views: [nameLabel, toolbar])
         column.orientation = .vertical
@@ -166,7 +186,7 @@ final class ComposableTabsArrangeOverlayView: NSView {
         moveButton.menu?.removeAllItems()
         if let title { moveButton.menu?.addItem(title) }
 
-        let items = moveMenu.makeItems(accessibilityPrefix: "composable-tabs.arrange.move")
+        let items = moveMenu.makeItems(accessibilityPrefix: Self.accessibilityID("move", scope: accessibilityScope))
         for item in items { moveButton.menu?.addItem(item) }
         moveButton.isEnabled = items.contains { $0.isEnabled }
     }

@@ -13,6 +13,12 @@ import AgenticDeveloperHubSDKDatabase
 @MainActor
 public final class NotationsFeature: AppFeature {
 
+    /// The windows scripts name (`open window`, `close window`, `list windows`).
+    public override var scriptWindows: [ScriptWindow] {
+        [.single("notations", controller: { NotationsWindowController.current },
+                 present: { [weak self] in self?.showWindow() })]
+    }
+
     public enum CommandID {
         public static let showWindow = "notations.showWindow"
     }
@@ -32,6 +38,18 @@ public final class NotationsFeature: AppFeature {
     private let registerTools: @MainActor (any ChatToolSource) -> Void
     private let goToProject: @MainActor (Notation) -> Void
     private let projectIDForWindow: @MainActor (NSWindow) -> UUID?
+    private let projectAtPath: @MainActor @Sendable (String) -> NotationsPlace?
+    private let resolver: NotationResolver
+    /// One wrapper per notation id, so the object a script's specifier
+    /// resolves to is the one `elements()` lists (the router's `delete`
+    /// checks membership by identity).
+    private var scriptables: [UUID: ScriptableNotation] = [:]
+    /// Notations a script made whose row the store has not written yet, kept
+    /// in `scriptingSnapshot` across a refresh until it has.
+    private var pendingMade: [UUID: Notation] = [:]
+    /// A made notation's id as the script saw it, to the id the store gave
+    /// the row (the store chooses a new row's id).
+    private var madeIDs: [UUID: UUID] = [:]
     private var timer: Timer?
     private var keyObserver: NSObjectProtocol?
     private var toolsRegistered = false
@@ -64,6 +82,8 @@ public final class NotationsFeature: AppFeature {
         self.registerTools = registerTools
         self.goToProject = goToProject
         self.projectIDForWindow = projectIDForWindow
+        self.projectAtPath = projectAtPath
+        resolver = NotationResolver(git: git, store: store)
         reconciler = NotationsReconciler(store: store, git: git)
         toolSource = NotationsToolSource(store: store, git: git, callerPlace: callerPlace,
                                          projectAtPath: projectAtPath)
@@ -76,21 +96,143 @@ public final class NotationsFeature: AppFeature {
             MenuContribution(slot: .notes, title: "Notations", commandID: CommandID.showWindow,
                              registry: commandRegistry, order: 50, key: "")
         ]
-        scriptingKeys = [Self.scriptingKey]
     }
 
     /// The application element key the `.sdef` declares for `notation`.
     public static let scriptingKey = "notations"
 
-    public override func value(forScriptingKey key: String) -> Any? {
-        guard key == Self.scriptingKey else { return nil }
-        return scriptingSnapshot.map { scriptable($0.id) }
+    /// The application's `notation` elements, with `make` and `delete`.
+    public override func registerScripting(with router: ScriptingRouter) {
+        router.register(ScriptableElementCollection(
+            key: Self.scriptingKey,
+            className: "notation",
+            elements: { [weak self] in self?.scriptableNotations ?? [] },
+            lookup: { [weak self] in self?.scriptableNotation(uniqueID: $0) },
+            make: { [weak self] properties in
+                guard let self else { throw ScriptingError.unsupported(class: "notation", operation: "make") }
+                return try self.makeScriptedNotation(properties)
+            },
+            delete: { [weak self] element in
+                guard let notation = element as? ScriptableNotation else {
+                    throw ScriptingError.unsupported(class: "notation", operation: "delete")
+                }
+                self?.deleteScriptedNotation(notation.notationID)
+            },
+            properties: Self.scriptingProperties))
     }
 
-    /// For the host's unique-id lookup (`notation id "…"`).
+    /// `content` is a notation's one writable property. `project path` and
+    /// `branch` are accepted by `make` alone, which needs them to place the
+    /// new notation; `set` refuses them, as the dictionary declares them
+    /// read-only.
+    private static var scriptingProperties: [ScriptableProperty] {
+        ["uniqueID", "projectName", "notationState", "createdAt", "modifiedAt", "archivedAt"]
+            .map { ScriptableProperty.readOnly($0) }
+        + [
+            .readWrite("content", as: String.self),
+            .readWrite("projectPath", as: String.self) { _, _ in
+                throw ScriptingError.readOnlyProperty(class: "notation", key: "projectPath")
+            },
+            .readWrite("branch", as: String.self) { _, _ in
+                throw ScriptingError.readOnlyProperty(class: "notation", key: "branch")
+            }
+        ]
+    }
+
+    /// Every notation as last read, one wrapper per id.
+    public var scriptableNotations: [ScriptableNotation] {
+        scriptingSnapshot.map { scriptable($0.id) }
+    }
+
+    /// `notation id "…"`, by the id the store gave it or, for one a script
+    /// made, the id `make` answered.
     public func scriptableNotation(uniqueID: String) -> ScriptableNotation? {
-        guard let id = UUID(uuidString: uniqueID), scriptedNotation(id) != nil else { return nil }
+        guard let given = UUID(uuidString: uniqueID) else { return nil }
+        let id = madeIDs[given] ?? given
+        guard scriptedNotation(id) != nil else { return nil }
         return scriptable(id)
+    }
+
+    /// `make new notation with properties {project path: "…", branch: "…",
+    /// content: "…"}`. The project is the registered one holding the path;
+    /// a branch that already has an active notation is refused, as the store
+    /// keeps one per branch. The notation is in the snapshot at once and
+    /// written through the save queue, so a script can read it, set it and
+    /// delete it straight away.
+    func makeScriptedNotation(_ properties: [String: Any]) throws -> ScriptableNotation {
+        guard let path = properties["projectPath"] as? String, !path.isEmpty else {
+            throw ScriptingError.unsupported(class: "notation", operation: "make without a project path")
+        }
+        guard let branch = properties["branch"] as? String, !branch.isEmpty else {
+            throw ScriptingError.unsupported(class: "notation", operation: "make without a branch")
+        }
+        guard let place = projectAtPath(path) else {
+            throw ScriptingError.noSuchElement(class: "project", id: path)
+        }
+        if scriptingSnapshot.contains(where: {
+            $0.projectID == place.projectID && $0.branch == branch && $0.state == .active
+        }) {
+            throw ScriptingError.unsupported(
+                class: "notation", operation: "make: branch \(branch) already has an active notation")
+        }
+        let content = properties["content"] as? String ?? ""
+        let now = Date()
+        let made = Notation(
+            projectID: place.projectID, projectName: place.projectName, projectPath: place.projectPath,
+            branch: branch, forkPoint: "", content: content, createdAt: now, modifiedAt: now)
+        snapshotGeneration += 1
+        pendingMade[made.id] = made
+        scriptingSnapshot.append(made)
+
+        let resolver = resolver, store = store, madeID = made.id
+        NotationsSaveQueue.shared.enqueue { [weak self] in
+            do {
+                let resolved = try await resolver.resolve(
+                    branch: branch, projectID: place.projectID, projectName: place.projectName,
+                    projectPath: place.projectPath, workingDirectory: place.workingDirectory)
+                // Read at write time: a script may have set the content since.
+                let latest = await MainActor.run { self?.scriptedNotation(madeID)?.content } ?? content
+                let stored = try await store.save(id: resolved.notation?.id, key: resolved.key, content: latest)
+                await MainActor.run { self?.finishMade(madeID, storedAs: stored.id) }
+            } catch {
+                Self.logger.error("A scripted notation could not be saved: \(error.localizedDescription)")
+                await MainActor.run { self?.finishMade(madeID, storedAs: nil) }
+            }
+        }
+        return scriptable(made.id)
+    }
+
+    /// The store has written a made notation (`storedAs`), or failed to
+    /// (`nil`, and the notation is gone).
+    private func finishMade(_ madeID: UUID, storedAs storedID: UUID?) {
+        guard pendingMade.removeValue(forKey: madeID) != nil else { return }
+        scriptingSnapshot.removeAll { $0.id == madeID }
+        scriptables[madeID] = nil
+        if let storedID { madeIDs[madeID] = storedID }
+        Task { await self.refreshScriptingSnapshot() }
+    }
+
+    /// `delete notation id "…"`: archives the notation if it is active, then
+    /// deletes it. Gone from the snapshot at once; the store's writes go
+    /// through the save queue, after any save still pending for it.
+    func deleteScriptedNotation(_ id: UUID) {
+        snapshotGeneration += 1
+        scriptingSnapshot.removeAll { $0.id == id }
+        scriptables[id] = nil
+        let wasPending = pendingMade.removeValue(forKey: id) != nil
+        let store = store
+        NotationsSaveQueue.shared.enqueue { [weak self] in
+            // A made notation's row has the id the store gave it, known once
+            // its save (earlier in this queue) has run.
+            let target = await MainActor.run { self?.madeIDs[id] } ?? id
+            if wasPending, target == id { return }
+            do {
+                _ = try await store.archive(id: target)
+                _ = try await store.deleteArchived(id: target)
+            } catch {
+                Self.logger.error("A scripted notation could not be deleted: \(error.localizedDescription)")
+            }
+        }
     }
 
     /// The notation as last read, for a script.
@@ -99,10 +241,13 @@ public final class NotationsFeature: AppFeature {
     }
 
     private func scriptable(_ id: UUID) -> ScriptableNotation {
-        ScriptableNotation(
+        if let existing = scriptables[id] { return existing }
+        let made = ScriptableNotation(
             notationID: id, store: store,
             lookup: { [weak self] in self?.scriptedNotation($0) },
             contentWritten: { [weak self] in self?.noteScriptedContent($1, of: $0) })
+        scriptables[id] = made
+        return made
     }
 
     /// Puts a script's write into `scriptingSnapshot` before the store has
@@ -113,6 +258,16 @@ public final class NotationsFeature: AppFeature {
         guard let index = scriptingSnapshot.firstIndex(where: { $0.id == id }) else { return }
         snapshotGeneration += 1
         scriptingSnapshot[index].content = content
+        guard pendingMade[id] != nil else { return }
+        // A made notation's row has the store's id, not this one, so the
+        // wrapper's own save misses it; write it again by the stored id once
+        // the make's save (earlier in the queue) has given it.
+        pendingMade[id]?.content = content
+        let store = store
+        NotationsSaveQueue.shared.enqueue { [weak self] in
+            guard let target = await MainActor.run(body: { self?.madeIDs[id] }) else { return }
+            _ = try? await store.updateContent(id: target, content: content)
+        }
     }
 
     /// Re-reads every notation into `scriptingSnapshot`; a newer read
@@ -129,7 +284,9 @@ public final class NotationsFeature: AppFeature {
             return
         }
         guard generation == snapshotGeneration else { return }
-        scriptingSnapshot = notations
+        scriptingSnapshot = notations + pendingMade.values.sorted { $0.createdAt < $1.createdAt }
+        let current = Set(scriptingSnapshot.map(\.id))
+        scriptables = scriptables.filter { current.contains($0.key) }
     }
 
     public func showWindow() {

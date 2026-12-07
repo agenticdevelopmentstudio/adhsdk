@@ -35,6 +35,9 @@ public final class BrowserHistoryWindowController: SingleWindowController {
     private static let logger = Logger(subsystem: "AgenticDeveloperHubSDK", category: "BrowserHistory")
     private static var current: BrowserHistoryWindowController?
 
+    /// The one controller when it has been built; never builds it.
+    static var existing: BrowserHistoryWindowController? { current }
+
     /// Shows the History window, bringing it up when it is already open.
     public static func show() {
         guard let controller = shared() else {

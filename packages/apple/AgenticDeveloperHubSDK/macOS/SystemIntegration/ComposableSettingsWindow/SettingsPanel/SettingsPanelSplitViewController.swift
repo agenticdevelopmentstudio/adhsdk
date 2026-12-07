@@ -50,6 +50,18 @@ extension ComposableSettings {
             // A nested topic/detail panel titles its own sidebar with its panel
             // name by default (subclasses may override, e.g. Theme → "Themes").
             self.sidebarTitle = self.descriptor.title
+            // The settings window's sidebar is a topic list too, and this list
+            // sits beside it in the same window, so its rows are addressed under
+            // the panel (`topic-list.themes.item.terminal`) rather than sharing
+            // `topic-list.item.terminal` with the sidebar's Terminal topic.
+            listViewController.itemAccessibilityPrefix = Self.listItemAccessibilityPrefix(for: self.descriptor)
+        }
+
+        /// The row identifier prefix of a nested panel's own topic list:
+        /// `topic-list.<slug of the panel's title>.item.`, the same slug the
+        /// panel's view carries in `settings.panel.<slug>`.
+        public static func listItemAccessibilityPrefix(for descriptor: SettingsPanelDescriptor) -> String {
+            TopicListViewController.itemAccessibilityPrefix(scope: descriptor.title)
         }
 
         public required init?(coder: NSCoder) {

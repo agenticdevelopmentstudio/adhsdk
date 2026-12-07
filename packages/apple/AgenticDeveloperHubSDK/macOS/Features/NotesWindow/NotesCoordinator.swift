@@ -12,6 +12,20 @@ import AgenticDeveloperHubSDKUI
 @MainActor
 public final class NotesCoordinator: AppFeature {
 
+    /// The windows scripts name (`open window`, `close window`, `list windows`):
+    /// the notes window, and Quick Note.
+    public override var scriptWindows: [ScriptWindow] {
+        [
+            .single("notes", controller: { [weak self] in self?.notesWindowController },
+                    present: { [weak self] in self?.showNotesWindow() }),
+            ScriptWindow(
+                name: "quick-note",
+                window: { [weak self] in self?.quickNoteWindowController.window },
+                present: { [weak self] in self?.showQuickNoteWindow() },
+                close: { [weak self] in self?.quickNoteWindowController.window?.orderOut(nil) })
+        ]
+    }
+
     public let notesManager: NotesManager
     public let notesWindowController: NotesWindowController
     public let quickNoteWindowController: QuickNoteWindowController

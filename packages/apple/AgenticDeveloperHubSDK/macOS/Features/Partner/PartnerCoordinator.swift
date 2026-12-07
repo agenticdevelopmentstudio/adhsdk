@@ -17,6 +17,12 @@ import AIPluginKit
 @MainActor
 public final class PartnerCoordinator: AppFeature {
 
+    /// The windows scripts name (`open window`, `close window`, `list windows`).
+    public override var scriptWindows: [ScriptWindow] {
+        [.single("coding-partner", controller: { PartnerWindowController.current },
+                 present: { [weak self] in self?.showWindow() })]
+    }
+
     public static let windowID = PartnerWindowController.windowID
 
     public enum CommandID {

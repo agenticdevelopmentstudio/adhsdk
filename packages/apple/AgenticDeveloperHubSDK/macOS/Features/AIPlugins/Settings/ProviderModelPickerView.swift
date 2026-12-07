@@ -116,6 +116,9 @@ public final class ProviderModelPickerView: NSView, SettingsViewProtocol {
     /// The model row.
     public var modelPicker: AIModelPickerControl { modelControl }
 
+    /// The provider popup's accessibility identifier.
+    public static let providerPopupAccessibilityIdentifier = "ai-model-picker.provider"
+
     /// The entry for a stored provider the list does not hold.
     public static let unavailableProviderText = "Unavailable Provider"
 
@@ -256,6 +259,9 @@ public final class ProviderModelPickerView: NSView, SettingsViewProtocol {
             view.textColor = palette.primaryTextColor
         }
         providerPopup.setAccessibilityTitleUIElement(providerLabel)
+        // Named beside the model row's own parts (`ai-model-picker.name`,
+        // `.caret`), so a script reaches the provider the same way.
+        providerPopup.setAccessibilityIdentifier(Self.providerPopupAccessibilityIdentifier)
         providerPopup.setContentHuggingPriority(.defaultHigh, for: .horizontal)
 
         let providerRow = NSStackView(views: [providerLabel, providerPopup])

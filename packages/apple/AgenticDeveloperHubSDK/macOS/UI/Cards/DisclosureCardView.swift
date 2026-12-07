@@ -394,6 +394,7 @@ public final class DisclosureCardView: NSView, Themeable {
         configureSummary(isCollapsed: isCollapsed)
         configureStatusBadge()
         configureDisclosure(isCollapsed: isCollapsed)
+        disclosure.accessibilityID("card.disclosure.\(AccessibilityID.slug(title))")
         configureTitleLine(accessory: titleAccessory)
         configureTrailingLine(accessory: titlebarAccessory)
         configureTitlebar()
@@ -676,6 +677,17 @@ public final class DisclosureCardView: NSView, Themeable {
         disclosure.action = #selector(disclosureTapped)
         disclosure.toolTip = isCollapsed ? "Show details" : "Hide details"
         disclosure.setAccessibilityLabel(isCollapsed ? "Show details" : "Hide details")
+    }
+
+    /// Names the disclosure triangle, the card's one control. The card names
+    /// it `card.disclosure.<title>` itself; a host that builds several cards
+    /// with one title in a window names each by something unique instead
+    /// (`CardFoldMemory` uses the card's key), because identifiers must not
+    /// repeat inside a window.
+    @discardableResult
+    public func disclosureAccessibilityID(_ identifier: String) -> Self {
+        disclosure.setAccessibilityIdentifier(identifier)
+        return self
     }
 
     @objc private func disclosureTapped() {

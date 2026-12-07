@@ -231,4 +231,36 @@ struct MarkdownEditorControllerTests {
         #expect(!editor.showsHelpButton)
         #expect(!editor.showsImportButton)
     }
+
+    // MARK: - Text accessibility (applescript-read-write 1.9)
+
+    @Test("the identifiers are <prefix>.markdown.text and <prefix>.preview.text")
+    func textIdentifiersFollowThePrefix() {
+        #expect(MarkdownTextAccessibility.sourceIdentifier(prefix: "notes.editor") == "notes.editor.markdown.text")
+        #expect(MarkdownTextAccessibility.previewIdentifier(prefix: "notes.editor") == "notes.editor.preview.text")
+    }
+
+    @Test("the labels name what is edited, when the host says")
+    func textLabelsNameTheSubject() {
+        #expect(MarkdownTextAccessibility.sourceLabel(subject: nil) == "Markdown source")
+        #expect(MarkdownTextAccessibility.sourceLabel(subject: "alpha.md") == "Markdown source of alpha.md")
+        #expect(MarkdownTextAccessibility.previewLabel(subject: "alpha.md") == "Markdown preview of alpha.md")
+    }
+
+    @Test("an editor's two text views carry an identifier and a label from the start")
+    func aFreshEditorIsNamed() {
+        let editor = MarkdownEditorController(palette: palette)
+        #expect(editor.textAccessibilityIdentifier == "markdown-editor.markdown.text")
+        #expect(editor.editorPane.textAccessibilityLabel == "Markdown source")
+        #expect(editor.viewer.textAccessibilityIdentifier == "markdown-editor.preview.text")
+    }
+
+    @Test("the host's prefix and subject replace the defaults")
+    func theHostNamesTheEditor() {
+        let editor = MarkdownEditorController(palette: palette)
+        editor.setTextAccessibility(prefix: "quick-note", subject: "Quick Note")
+        #expect(editor.textAccessibilityIdentifier == "quick-note.markdown.text")
+        #expect(editor.editorPane.textAccessibilityLabel == "Markdown source of Quick Note")
+        #expect(editor.viewer.textAccessibilityIdentifier == "quick-note.preview.text")
+    }
 }

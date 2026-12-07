@@ -93,7 +93,8 @@
 - **subviews-carry-tab-scoped-accessibility-identifiers**: The card and each
   of its agent, session, directory, branch, summary, and close-button
   subviews MUST expose an accessibility identifier of the form
-  `tab-pane.<part>.<tabID>`, scoped to the pane's own tab ID.
+  `tab-pane.<part>.<key>`, scoped to the accessibility key its host passes,
+  else the pane's own tab ID (the Coding Partner's card: `partner`).
 - **context-menu-is-delegated**: A right-click (or other menu-triggering
   event) on the card MUST show the menu the delegate supplies when it is
   non-nil, and MUST fall back to the platform's standard context menu when

@@ -24,6 +24,21 @@ final class ProviderModelPickerViewTests: XCTestCase {
         XCTAssertEqual(choices[2].value, anthropic.id.uuidString)
     }
 
+    /// 1.9: the provider popup had a title element but no identifier, so the
+    /// audit flagged it in AI Coding Partner > General.
+    @MainActor
+    func testTheProviderPopupHasAnAccessibilityIdentifier() {
+        let setting = UserSetting<String>("test.providerPicker.\(UUID().uuidString)", default: "")
+        defer { setting.remove() }
+        let picker = ProviderModelPickerView(
+            source: DaemonProviderRegistrySource(service: StubDaemonService(configs: [])),
+            selectedSetting: setting,
+            leadingChoices: [.init(label: "Default (Claude CLI)", value: "")],
+            modelSetting: { _ in nil })
+        XCTAssertEqual(picker.providerPopUpButton.accessibilityIdentifier(), "ai-model-picker.provider")
+        XCTAssertEqual(ProviderModelPickerView.providerPopupAccessibilityIdentifier, "ai-model-picker.provider")
+    }
+
     @MainActor
     func testSelectionWritesSettingAndClearsModel() async {
         let setting = UserSetting<String>("test.providerPicker.\(UUID().uuidString)", default: "")

@@ -14,15 +14,23 @@ public struct ScriptWindow {
     public let window: @MainActor () -> NSWindow?
     /// Builds the window if need be and brings it on screen.
     public let present: @MainActor () -> Void
+    /// Takes the window off screen. A name that stands for a kind of window
+    /// (every project window, every chat) closes all of them, so `close
+    /// window` leaves none of that kind visible.
+    public let close: @MainActor () -> Void
 
+    /// - Parameter close: How to take the window away; `nil` closes
+    ///   `window()`, when there is one.
     public init(
         name: String,
         window: @escaping @MainActor () -> NSWindow?,
-        present: @escaping @MainActor () -> Void
+        present: @escaping @MainActor () -> Void,
+        close: (@MainActor () -> Void)? = nil
     ) {
         self.name = name
         self.window = window
         self.present = present
+        self.close = close ?? { window()?.close() }
     }
 }
 

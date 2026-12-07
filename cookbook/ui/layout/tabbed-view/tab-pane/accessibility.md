@@ -23,6 +23,6 @@
   inline-text exemption does not apply.
 - **Identifiers**: The card and each of its agent, session, directory,
   branch, summary, and close-button subviews carry a stable
-  `tab-pane.<part>.<tabID>` accessibility identifier, keyed to the pane's
-  own tab ID.
+  `tab-pane.<part>.<key>` accessibility identifier, keyed to the
+  accessibility key its host passes, else the pane's own tab ID.
 
