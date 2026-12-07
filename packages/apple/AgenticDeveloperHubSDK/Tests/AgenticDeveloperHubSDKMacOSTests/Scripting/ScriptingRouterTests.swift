@@ -509,6 +509,21 @@ struct NotationsScriptingTests {
         await NotationsSaveQueue.shared.drain()
     }
 
+    @Test("a made notation is readable by the id make answered as soon as its save finishes")
+    func madeNotationReadableOnceSaved() async throws {
+        let fixture = try await Self.fixture()
+        defer { fixture.repository.tearDown() }
+
+        let made = try make(fixture, content: "saved")
+        await NotationsSaveQueue.shared.drain()
+
+        // No refresh awaited: the save's own finish put the row in the snapshot.
+        let found = fixture.feature.scriptableNotation(uniqueID: made.notationID.uuidString)
+        #expect(found?.content == "saved")
+        #expect(found?.branch == "feature")
+        #expect(fixture.feature.scriptingSnapshot.count == 1)
+    }
+
     @Test("make never overwrites a notation its snapshot had not yet seen")
     func makeKeepsANotationTheSnapshotMissed() async throws {
         let fixture = try await Self.fixture()
