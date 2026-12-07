@@ -16,6 +16,8 @@ vi.mock("@adh-sdk/adh-admin-api/auth-config", () => {
   const loaded = (data: unknown) => ({ data, isLoading: false, error: null });
   return {
     ADMIN_CONSOLE_CLIENT_SLUG: "admin",
+    // The per-client detail read: the pane calls it for each client card it can open.
+    getClient: vi.fn(async () => ({ providers: [] })),
     useProviders: () => loaded(state.providers),
     useClients: () => loaded(state.clients),
     useProviderTemplates: () => loaded({ templates: state.templates }),
