@@ -199,37 +199,42 @@ interface AuthSnapshot {
  *  ecosystem. Told by `default_ecosystem_id` and never by slug, so the console's `admin`, the
  *  `adh-admin` client and any later operator-realm client are all caught, and a hub client whose
  *  slug merely looks like an admin one is not. A client with no default ecosystem is the hub's.
- *  The hub side lists none of them; the console side is unchanged and shows the console's own. */
+ *  The two sides partition the clients on it: the hub side lists none of them, and the console
+ *  side lists every one of them and nothing else. */
 export function isOperatorRealmClient(c: { default_ecosystem_id?: string | null }): boolean {
   return c.default_ecosystem_id === OPERATOR_ECOSYSTEM_ID;
 }
 
-/** Why the console's one remaining sign-in method has no working Remove; shown under the list and
- *  named by that button's `aria-describedby`. */
+/** Why an operator entry point's one remaining sign-in method has no working Remove; shown under
+ *  that entry point's list and named by that button's `aria-describedby`. */
 const LAST_METHOD_REASON =
-  "The console needs at least one sign-in method. Add another before removing this one.";
-const LAST_METHOD_REASON_ID = "console-last-sign-in-method-reason";
+  "This entry point needs at least one sign-in method. Add another before removing this one.";
+/** The reason's element id, one per operator entry point, since each has its own list. */
+const lastMethodReasonId = (ep: EntryPointDraft): string => `operator-last-sign-in-method-${ep.localId}`;
 /** The same, when several are linked but only one of them is on globally. */
 const LAST_WAY_IN_REASON =
-  "The console needs at least one sign-in method that is on. Add another before removing the only one that is.";
-/** Hub side: marks a provider the console is linked to, shown in its card's header. */
-const USED_BY_CONSOLE_NOTE = "The admin console signs in with this";
+  "This entry point needs at least one sign-in method that is on. Add another before removing the only one that is.";
+/** Hub side: marks a provider an operator-realm client is linked to, shown in its card's header. */
+const USED_BY_CONSOLE_NOTE = "Operators sign in with this";
 /** Hub side: why such a provider cannot be deleted or switched off globally just now. */
 const CONSOLE_LAST_WAY_IN_REASON =
-  "This is the admin console's only working sign-in method, so it cannot be deleted or turned off. Give the console another in Admin Configuration first.";
+  "This is the only working sign-in method of an operator entry point, so it cannot be deleted or turned off. Give that entry point another in Admin Configuration first.";
+
+/** The name an operator entry point is shown and labelled by. */
+const entryPointLabel = (ep: EntryPointDraft): string => ep.name || ep.slug;
 
 /**
- * The providers an operator could sign in to the console with, as the draft stands: linked to the
- * console, on globally, and not marked for deletion. Both sides guard this one count, each
- * supplying its own reading of "linked" (the console side's is the draft, the hub side's the
- * links as loaded).
+ * The providers an operator could sign in to one operator-realm entry point with, as the draft
+ * stands: linked to it, on globally, and not marked for deletion. Both sides guard this one count
+ * for every operator-realm entry point, each supplying its own reading of "linked" (the console
+ * side's is the draft, the hub side's the links as loaded).
  */
 function consoleWaysIn(
   providers: readonly ProviderDraft[],
-  linkedToConsole: (p: ProviderDraft) => boolean,
+  linked: (p: ProviderDraft) => boolean,
 ): ProviderDraft[] {
   return providers.filter(
-    (p) => linkedToConsole(p) && p.globallyEnabled && p.status !== "deleted",
+    (p) => linked(p) && p.globallyEnabled && p.status !== "deleted",
   );
 }
 
@@ -242,8 +247,9 @@ function loadFailure(q: { data?: unknown; error?: unknown }): string | null {
 
 /**
  * The authentication settings of one side (D4 of the admin-workspaces phase 2 design).
- * `side="console"` is Admin Configuration's half: the console's own entry point, read-only, and
- * the sign-in methods linked to it. `side="hub"` is Hub Configuration's half: every entry point
+ * `side="console"` is Admin Configuration's half: every operator-realm entry point
+ * ({@link isOperatorRealmClient}; the console's own `admin` first, then `adh-admin` and any
+ * other), each read-only, with the sign-in methods linked to it. `side="hub"` is Hub Configuration's half: every entry point
  * outside the operator realm ({@link isOperatorRealmClient}), and the identity providers. Each is
  * the OAuth part of its workspace's Settings topic: titled OAuth, with no topic list of its own. The side narrows the entry points the snapshot holds, and
  * the one save follows from the snapshot, so neither side can write the other's rows.
@@ -264,28 +270,40 @@ export function AuthenticationPane({
 
   // The entry points this side holds. Everything below — the detail queries (indexed parallel
   // to this list), the snapshot, the provider cards' checkboxes and the save — is built from it.
-  // The console's client is looked up in the UNFILTERED list: whether its live row is marked
-  // internal is not something code settles, and that filter must not be able to empty this topic.
-  const listedClients = useMemo(() => {
-    const all = clientsQ.data ?? [];
-    return side === "console"
-      ? all.filter((c) => c.slug === ADMIN_CONSOLE_CLIENT_SLUG)
-      : all.filter((c) => !c.is_internal && !isOperatorRealmClient(c));
-  }, [clientsQ.data, side]);
+  // The operator-realm clients, looked up in the UNFILTERED list: whether a live row is marked
+  // internal is not something code settles, and that filter must not be able to empty the console
+  // side. The console's own `admin` first, the rest by name, as every list an operator sees is.
+  const operatorClients = useMemo(
+    () =>
+      (clientsQ.data ?? [])
+        .filter(isOperatorRealmClient)
+        .sort((a, b) =>
+          a.slug === ADMIN_CONSOLE_CLIENT_SLUG
+            ? -1
+            : b.slug === ADMIN_CONSOLE_CLIENT_SLUG
+              ? 1
+              : a.name.localeCompare(b.name),
+        ),
+    [clientsQ.data],
+  );
+  const listedClients = useMemo(
+    () =>
+      side === "console"
+        ? operatorClients
+        : (clientsQ.data ?? []).filter((c) => !c.is_internal && !isOperatorRealmClient(c)),
+    [clientsQ.data, operatorClients, side],
+  );
 
-  // The hub side also READS the console's client, though it lists and writes none of it: deleting
-  // a provider or switching it off globally reaches the console's sign-in, and only this detail
-  // says which providers the console is linked to. It is appended, so the indexes of
-  // `listedClients` still line up with the queries below. Same query key as the console side's.
-  const consoleLinksIndex = useMemo(() => {
-    if (side !== "hub") return -1;
-    const known = (clientsQ.data ?? []).some((c) => c.slug === ADMIN_CONSOLE_CLIENT_SLUG);
-    return known ? listedClients.length : -1;
-  }, [clientsQ.data, listedClients, side]);
+  // The hub side also READS every operator-realm client, though it lists and writes none of them:
+  // deleting a provider or switching it off globally reaches their sign-in, and only these details
+  // say which providers each is linked to. They are appended, so the indexes of `listedClients`
+  // still line up with the queries below, and operator client `j` is query
+  // `listedClients.length + j`. Same query keys as the console side's.
+  const operatorLinksFrom = side === "hub" ? listedClients.length : -1;
   const detailSlugs = useMemo(() => {
     const slugs = listedClients.map((c) => c.slug);
-    return consoleLinksIndex === -1 ? slugs : [...slugs, ADMIN_CONSOLE_CLIENT_SLUG];
-  }, [listedClients, consoleLinksIndex]);
+    return side === "hub" ? [...slugs, ...operatorClients.map((c) => c.slug)] : slugs;
+  }, [listedClients, operatorClients, side]);
 
   const clientDetailsQueries = useQueries({
     queries: detailSlugs.map((slug) => ({
@@ -700,44 +718,59 @@ export function AuthenticationPane({
     (ep) => ep.status !== "deleted" || ep.originalSlug,
   );
 
-  const consoleEntryPoint = side === "console" ? snapshot.entryPoints[0] : undefined;
   // Every list an operator sees is alphabetical by label; the hub side's cards keep the order
   // the draft holds, since a new provider is appended while it is being filled in.
   const byName = [...snapshot.providers].sort((a, b) => a.name.localeCompare(b.name));
-  // Whether the console is linked to a provider. The console side edits that link, so it reads the
-  // draft; the hub side cannot change it, so it reads the links the console's client came with.
-  const consoleLinkedSlugs = new Set(
-    (clientDetailsQueries[consoleLinksIndex]?.data?.providers ?? []).map((lp) => lp.slug),
-  );
-  const linkedToConsole = (p: ProviderDraft): boolean =>
+  // Whether one operator-realm entry point is linked to a provider, as a predicate per entry
+  // point. The console side edits those links, so it reads the draft (its entry points ARE the
+  // operator-realm clients); the hub side cannot change them, so it reads the links each
+  // operator-realm client came with, from the details appended after its own.
+  const operatorLinkSets: ReadonlySet<string>[] =
+    side === "hub"
+      ? operatorClients.map(
+          (_, j) =>
+            new Set(
+              (clientDetailsQueries[operatorLinksFrom + j]?.data?.providers ?? []).map((lp) => lp.slug),
+            ),
+        )
+      : [];
+  const consoleEntryPoints = side === "console" ? snapshot.entryPoints : [];
+  const linkedTo: ((p: ProviderDraft) => boolean)[] =
     side === "console"
-      ? consoleEntryPoint !== undefined &&
-        (p.enabledForEntryPoint[consoleEntryPoint.localId] ?? false)
-      : p.originalSlug !== null && consoleLinkedSlugs.has(p.originalSlug);
-  // The one count both sides guard: the methods an operator could sign in with if the draft were
-  // saved. Whichever is the only one left cannot be unlinked (console side), deleted or switched
-  // off globally (hub side).
-  const waysIn = consoleWaysIn(snapshot.providers, linkedToConsole);
-  const lastWayIn = (p: ProviderDraft): boolean => waysIn.length <= 1 && waysIn.includes(p);
-  // The console's sign-in methods are the providers linked to its entry point, and ONLY those: a
-  // provider linked to another entry point, or to none, is not one of this console's methods and
-  // is not in the list. Those are offered apart, in the add control, which is how one is linked.
-  const signInMethods = byName.filter(linkedToConsole);
-  const addableMethods = byName.filter((p) => !linkedToConsole(p));
-  // The console's last sign-in method cannot be removed: with none linked no operator can sign in,
-  // which is the same harm the read-only entry point card prevents. The count is of the draft, so
-  // it is what Save would leave linked: removing two of two stops at the second, and adding one
-  // frees the other. Nor can the last one that works: a linked method that is off for every entry
-  // point signs nobody in, so with several linked the only one still on stays too.
-  const lastSignInMethod = signInMethods.length <= 1;
-  const removeRefused = (p: ProviderDraft): boolean => lastSignInMethod || lastWayIn(p);
-  /** Link or unlink one provider and the console's entry point, in the draft; Save writes it.
-   *  The one place a link to the console changes, so the one place the last unlink is refused. */
-  const setLinkedToConsole = (p: ProviderDraft, linked: boolean): void => {
-    if (!consoleEntryPoint) return;
-    if (!linked && linkedToConsole(p) && removeRefused(p)) return;
+      ? consoleEntryPoints.map((ep) => (p: ProviderDraft) => p.enabledForEntryPoint[ep.localId] ?? false)
+      : operatorLinkSets.map((links) => (p: ProviderDraft) => p.originalSlug !== null && links.has(p.originalSlug));
+  // The one count both sides guard, once per operator-realm entry point: the methods an operator
+  // could sign in to it with if the draft were saved. Whichever is the only one left for ANY of
+  // them cannot be unlinked from it (console side), deleted or switched off globally (hub side).
+  const waysIn = linkedTo.map((linked) => consoleWaysIn(snapshot.providers, linked));
+  const lastWayInFor = (i: number, p: ProviderDraft): boolean =>
+    (waysIn[i]?.length ?? 0) <= 1 && (waysIn[i]?.includes(p) ?? false);
+  /** Hub side: some operator-realm entry point is linked to this provider. */
+  const usedByOperators = (p: ProviderDraft): boolean => linkedTo.some((linked) => linked(p));
+  /** Hub side: deleting this provider or switching it off would leave some operator-realm entry
+   *  point with no way in. */
+  const lastWayIn = (p: ProviderDraft): boolean => waysIn.some((_, i) => lastWayInFor(i, p));
+  // One operator entry point's sign-in methods are the providers linked to it, and ONLY those: a
+  // provider linked to another entry point, or to none, is not one of its methods and is not in
+  // its list. Those are offered apart, in its add control, which is how one is linked.
+  const signInMethods = (i: number): ProviderDraft[] => byName.filter(linkedTo[i] ?? (() => false));
+  // An operator entry point's last sign-in method cannot be removed: with none linked no operator
+  // can sign in there, which is the same harm the read-only entry point card prevents. The count
+  // is of the draft, so it is what Save would leave linked: removing two of two stops at the
+  // second, and adding one frees the other. Nor can the last one that works: a linked method that
+  // is off for every entry point signs nobody in, so with several linked the only one still on
+  // stays too.
+  const lastSignInMethod = (i: number): boolean => signInMethods(i).length <= 1;
+  const removeRefused = (i: number, p: ProviderDraft): boolean =>
+    lastSignInMethod(i) || lastWayInFor(i, p);
+  /** Link or unlink one provider and one operator entry point, in the draft; Save writes it.
+   *  The one place such a link changes, so the one place the last unlink is refused. */
+  const setLinkedToConsole = (i: number, p: ProviderDraft, linked: boolean): void => {
+    const ep = consoleEntryPoints[i];
+    if (!ep) return;
+    if (!linked && (linkedTo[i]?.(p) ?? false) && removeRefused(i, p)) return;
     updateProvider(p.localId, {
-      enabledForEntryPoint: { ...p.enabledForEntryPoint, [consoleEntryPoint.localId]: linked },
+      enabledForEntryPoint: { ...p.enabledForEntryPoint, [ep.localId]: linked },
     });
   };
 
@@ -774,101 +807,114 @@ export function AuthenticationPane({
       <div className="mb-8">
         <p className="text-sm text-muted-foreground">
           {side === "console"
-            ? "How operators sign in to this console: its entry point, and the sign-in methods enabled for it. Identity providers and every other entry point are in Hub Configuration."
-            : "Configure entry points (apps that sign users in here) and identity providers. This console's own entry point is in Admin Configuration."}
+            ? "How operators sign in: the operator entry points, this console's first, and the sign-in methods enabled for each. Identity providers and every other entry point are in Hub Configuration."
+            : "Configure entry points (apps that sign users in here) and identity providers. The operator entry points, this console's among them, are in Admin Configuration."}
         </p>
       </div>
 
       <div className="pb-8">
-          {side === "console" && !consoleEntryPoint && (
+          {side === "console" && consoleEntryPoints.length === 0 && (
             // No substitute: another client's settings under this heading would be edited as
-            // if they were the console's.
+            // if they were an operator entry point's.
             <p className="text-sm text-muted-foreground">
-              This console&apos;s entry point was not found
+              No operator entry point was found
             </p>
           )}
 
-          {side === "console" && consoleEntryPoint && (
+          {side === "console" && consoleEntryPoints.length > 0 && (
             <>
-              <section className="mb-10">
-                <SectionHeader title="Entry point" className="mb-3" />
-                <ConsoleEntryPointCard ep={consoleEntryPoint} />
-              </section>
+              {consoleEntryPoints.map((ep, i) => {
+                const label = entryPointLabel(ep);
+                const methods = signInMethods(i);
+                const addable = byName.filter((p) => !(linkedTo[i]?.(p) ?? false));
+                const reasonId = lastMethodReasonId(ep);
+                return (
+                  // One block per operator-realm entry point, named by it, so each one's list,
+                  // add control and Remove buttons are told apart from the others'.
+                  <section key={ep.localId} aria-label={label}>
+                    {i > 0 && <Separator className="my-8" />}
 
-              <Separator className="my-8" />
+                    <section className="mb-10">
+                      <SectionHeader title="Entry point" className="mb-3" />
+                      <ConsoleEntryPointCard ep={ep} />
+                    </section>
 
-              <section className="mb-10">
-                <SectionHeader title="Sign-in methods" className="mb-3" />
+                    <section className="mb-10">
+                      <SectionHeader title="Sign-in methods" className="mb-3" />
 
-                {signInMethods.length === 0 && (
-                  <p className="text-sm text-muted-foreground">
-                    No sign-in method is enabled for this console.
-                  </p>
-                )}
+                      {methods.length === 0 && (
+                        <p className="text-sm text-muted-foreground">
+                          No sign-in method is enabled for this entry point.
+                        </p>
+                      )}
 
-                {signInMethods.length > 0 && (
-                  <ul aria-label="Sign-in methods enabled for this console" className="space-y-2">
-                    {signInMethods.map((p) => (
-                      <li
-                        key={p.localId}
-                        className="flex items-center justify-between gap-4 rounded-lg border border-border px-3 py-2"
-                      >
-                        <span className="flex min-w-0 items-baseline gap-2">
-                          <span className="truncate text-sm font-medium">{p.name}</span>
-                          {/* The switch itself is Hub Configuration's; here it is only the
-                              reason an enabled method still signs nobody in. */}
-                          {!p.globallyEnabled && (
-                            <span className="text-xs text-muted-foreground">
-                              Off for every entry point
-                            </span>
-                          )}
-                        </span>
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon-sm"
-                          aria-label={`Remove ${p.name}`}
-                          aria-describedby={removeRefused(p) ? LAST_METHOD_REASON_ID : undefined}
-                          disabled={removeRefused(p)}
-                          onClick={() => setLinkedToConsole(p, false)}
-                          className="shrink-0 text-muted-foreground"
-                        >
-                          <Trash2 className="size-4" />
-                        </Button>
-                      </li>
-                    ))}
-                  </ul>
-                )}
+                      {methods.length > 0 && (
+                        <ul aria-label={`Sign-in methods enabled for ${label}`} className="space-y-2">
+                          {methods.map((p) => (
+                            <li
+                              key={p.localId}
+                              className="flex items-center justify-between gap-4 rounded-lg border border-border px-3 py-2"
+                            >
+                              <span className="flex min-w-0 items-baseline gap-2">
+                                <span className="truncate text-sm font-medium">{p.name}</span>
+                                {/* The switch itself is Hub Configuration's; here it is only the
+                                    reason an enabled method still signs nobody in. */}
+                                {!p.globallyEnabled && (
+                                  <span className="text-xs text-muted-foreground">
+                                    Off for every entry point
+                                  </span>
+                                )}
+                              </span>
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon-sm"
+                                aria-label={`Remove ${p.name}`}
+                                aria-describedby={removeRefused(i, p) ? reasonId : undefined}
+                                disabled={removeRefused(i, p)}
+                                onClick={() => setLinkedToConsole(i, p, false)}
+                                className="shrink-0 text-muted-foreground"
+                              >
+                                <Trash2 className="size-4" />
+                              </Button>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
 
-                {signInMethods.some(removeRefused) && (
-                  <p id={LAST_METHOD_REASON_ID} className="mt-2 text-xs text-muted-foreground">
-                    {lastSignInMethod ? LAST_METHOD_REASON : LAST_WAY_IN_REASON}
-                  </p>
-                )}
+                      {methods.some((p) => removeRefused(i, p)) && (
+                        <p id={reasonId} className="mt-2 text-xs text-muted-foreground">
+                          {lastSignInMethod(i) ? LAST_METHOD_REASON : LAST_WAY_IN_REASON}
+                        </p>
+                      )}
 
-                {/* Apart from the list above, which holds only what is enabled: this is the one
-                    way a provider not yet linked to the console is named on this page. It always
-                    shows its placeholder, since picking a provider moves it into the list. */}
-                {addableMethods.length > 0 && (
-                  <div className="mt-4 max-w-xs">
-                    <Select
-                      aria-label="Add sign-in method"
-                      value=""
-                      onChange={(e) => {
-                        const picked = addableMethods.find((p) => p.localId === e.target.value);
-                        if (picked) setLinkedToConsole(picked, true);
-                      }}
-                    >
-                      <option value="">Add sign-in method…</option>
-                      {addableMethods.map((p) => (
-                        <option key={p.localId} value={p.localId}>
-                          {p.name}
-                        </option>
-                      ))}
-                    </Select>
-                  </div>
-                )}
-              </section>
+                      {/* Apart from the list above, which holds only what is enabled: this is the
+                          one way a provider not yet linked to this entry point is named on this
+                          page. It always shows its placeholder, since picking a provider moves it
+                          into the list. */}
+                      {addable.length > 0 && (
+                        <div className="mt-4 max-w-xs">
+                          <Select
+                            aria-label={`Add sign-in method for ${label}`}
+                            value=""
+                            onChange={(e) => {
+                              const picked = addable.find((p) => p.localId === e.target.value);
+                              if (picked) setLinkedToConsole(i, picked, true);
+                            }}
+                          >
+                            <option value="">Add sign-in method…</option>
+                            {addable.map((p) => (
+                              <option key={p.localId} value={p.localId}>
+                                {p.name}
+                              </option>
+                            ))}
+                          </Select>
+                        </div>
+                      )}
+                    </section>
+                  </section>
+                );
+              })}
 
               {saveBar}
             </>
@@ -938,11 +984,11 @@ export function AuthenticationPane({
                         (ep) => ep.status !== "deleted",
                       )}
                       templates={templatesList}
-                      usedByConsole={linkedToConsole(p)}
+                      usedByConsole={usedByOperators(p)}
                       consoleLastWayIn={lastWayIn(p)}
                       onChange={(patch) => {
                         // The one place a hub-side edit reaches a provider, so the one place
-                        // switching off the console's last way in is refused.
+                        // switching off an operator entry point's last way in is refused.
                         if (patch.globallyEnabled === false && lastWayIn(p)) return;
                         updateProvider(p.localId, patch);
                       }}
@@ -977,7 +1023,8 @@ export function AuthenticationPane({
   );
 }
 
-/** Admin Configuration's Settings > OAuth: the pane pinned to the console's side. */
+/** Admin Configuration's Settings > OAuth: the pane pinned to the console's side, which lists
+ *  every operator-realm entry point. */
 export function AdminAuthenticationPane({ help }: { help?: ReactNode } = {}): ReactElement {
   return createElement(AuthenticationPane, { side: "console", help });
 }
@@ -1072,9 +1119,10 @@ function ReadOnlyOrigins({ origins }: { origins: readonly string[] }) {
 }
 
 /**
- * The console's own entry point, read-only. No editor and no delete, whatever the row's
- * `origins_managed` says: the deployment owns the slug and the origins (the backend refuses a
- * change to either), and deleting this client would end every operator's sign-in.
+ * An operator-realm entry point (the console's own `admin`, `adh-admin`, ...), read-only. No editor
+ * and no delete, whatever the row's `origins_managed` says: the deployment owns the slug and the
+ * origins (the backend refuses a change to either), and deleting such a client would end the
+ * operators' sign-in through it.
  */
 function ConsoleEntryPointCard({ ep }: { ep: EntryPointDraft }) {
   return (
@@ -1208,10 +1256,12 @@ function ProviderCard({
   provider: ProviderDraft;
   entryPoints: EntryPointDraft[];
   templates: ProviderTemplate[];
-  /** The admin console is linked to this provider. Its entry point is not among `entryPoints`
-   *  (that is Admin Configuration's), so this note is the only place the hub side says so. */
+  /** An operator-realm entry point (the console's `admin`, `adh-admin`, ...) is linked to this
+   *  provider. None of those is among `entryPoints` (they are Admin Configuration's), so this note
+   *  is the only place the hub side says so. */
   usedByConsole: boolean;
-  /** Deleting this provider or switching it off globally would leave the console no way in. */
+  /** Deleting this provider or switching it off globally would leave some operator-realm entry
+   *  point no way in. */
   consoleLastWayIn: boolean;
   onChange: (patch: Partial<ProviderDraft>) => void;
   onToggleDelete: () => void;

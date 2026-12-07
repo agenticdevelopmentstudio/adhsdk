@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 // Authentication split by entry point (admin-workspaces phase 2, criterion 2.3): the console side
-// holds the console's own client and ONLY the sign-in methods linked to it; the hub side holds every
-// other entry point and the providers. The hooks of `@adh-sdk/adh-admin-api/auth-config` are replaced, as in
+// holds every operator-realm client (the console's own `admin` first, then `adh-admin` and any other)
+// and ONLY the sign-in methods linked to each; the hub side holds every other entry point and the
+// providers. The hooks of `@adh-sdk/adh-admin-api/auth-config` are replaced, as in
 // AuthenticationPane.config.test.tsx, and the per-client detail read (`getClient`) answers from
 // `state.links`, so each test states its own clients, providers and links.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -107,7 +108,7 @@ const GOOGLE = provider("google", "Google");
 const OKTA = provider("okta", "Okta");
 
 const FAILURE = "Couldn't load the authentication settings";
-const NOT_FOUND = "This console's entry point was not found";
+const NOT_FOUND = "No operator entry point was found";
 
 function mount(side: AuthSide) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -129,15 +130,16 @@ function detailsRead(): string[] {
   return getClient.mock.calls.map(([slug]) => String(slug)).sort();
 }
 
-const METHOD_LIST = "Sign-in methods enabled for this console";
-const ADD_METHOD = "Add sign-in method";
-const NO_METHOD = "No sign-in method is enabled for this console.";
-const LAST_METHOD = "The console needs at least one sign-in method. Add another before removing this one.";
+// The console's own list and add control; every operator entry point has its own, named for it.
+const METHOD_LIST = "Sign-in methods enabled for Admin Console";
+const ADD_METHOD = "Add sign-in method for Admin Console";
+const NO_METHOD = "No sign-in method is enabled for this entry point.";
+const LAST_METHOD = "This entry point needs at least one sign-in method. Add another before removing this one.";
 const LAST_WAY_IN =
-  "The console needs at least one sign-in method that is on. Add another before removing the only one that is.";
-const USED_BY_CONSOLE = "The admin console signs in with this";
+  "This entry point needs at least one sign-in method that is on. Add another before removing the only one that is.";
+const USED_BY_CONSOLE = "Operators sign in with this";
 const CONSOLE_LAST_WAY_IN =
-  "This is the admin console's only working sign-in method, so it cannot be deleted or turned off. Give the console another in Admin Configuration first.";
+  "This is the only working sign-in method of an operator entry point, so it cannot be deleted or turned off. Give that entry point another in Admin Configuration first.";
 
 /** The names in the console side's list of sign-in methods, in the order shown. No list (none
  *  enabled) reads as no names. */
@@ -999,10 +1001,12 @@ describe("the hub's OAuth list hides the operator realm", () => {
     expect(screen.getByText("Nulled")).toBeTruthy();
   });
 
-  it("2.5.10: the admin side is not filtered: the console's operator-realm entry point shows there", async () => {
+  it("2.5.10: the admin side lists the operator realm: admin and adh-admin show there, and no hub client", async () => {
     state.clients = [ADMIN, ADH_ADMIN, ADH];
-    await mountLoaded("console");
+    mount("console");
+    await waitFor(() => expect(screen.getAllByRole("heading", { name: "Entry point" })).toHaveLength(2));
     expect(screen.getByText("Admin Console")).toBeTruthy();
+    expect(screen.getByText("ADH Admin")).toBeTruthy();
     expect(screen.queryByText("Hub")).toBeNull();
   });
 
@@ -1012,5 +1016,114 @@ describe("the hub's OAuth list hides the operator realm", () => {
     expect(isOperatorRealmClient({ default_ecosystem_id: HUB_ECOSYSTEM })).toBe(false);
     expect(isOperatorRealmClient({ default_ecosystem_id: null })).toBe(false);
     expect(isOperatorRealmClient({})).toBe(false);
+  });
+});
+
+// Finding f3 of the phase 2 review: the two sides partition the clients on the operator realm, so
+// `adh-admin` (the operator CLI's client, its links copied from `admin`'s) is on the console side
+// and off the hub side, and the last-way-in guard holds for it as for the console's own client.
+describe("every operator-realm client is the console side's", () => {
+  const ADH_ADMIN = client("adh-admin", "ADH Admin", "https://admin.example", {
+    default_ecosystem_id: OPERATOR_ECOSYSTEM,
+  });
+
+  /** One operator entry point's block on the console side. */
+  function block(name: string): HTMLElement {
+    return screen.getByRole("region", { name });
+  }
+
+  /** The names in one operator entry point's list of sign-in methods. */
+  function methodsOf(name: string): string[] {
+    const list = within(block(name)).queryByRole("list", { name: `Sign-in methods enabled for ${name}` });
+    if (!list) return [];
+    return within(list)
+      .getAllByRole("listitem")
+      .map((row) => within(row).getByRole("button").getAttribute("aria-label")?.replace(/^Remove /, "") ?? "");
+  }
+
+  beforeEach(() => {
+    state.clients = [ADH_ADMIN, ADH, ADMIN];
+    state.providers = [GITHUB, GOOGLE, OKTA];
+    state.methods = [
+      { method: "oauth-github", enabled: true },
+      { method: "oauth-google", enabled: true },
+      { method: "oauth-okta", enabled: true },
+    ];
+    state.links = { admin: ["github", "google"], "adh-admin": ["google"], adh: [] };
+  });
+
+  it("the console side shows adh-admin with its own sign-in methods, after admin", async () => {
+    mount("console");
+    await waitFor(() => expect(screen.getAllByRole("heading", { name: "Entry point" })).toHaveLength(2));
+
+    const admin = block("Admin Console");
+    const adhAdmin = block("ADH Admin");
+    expect(within(adhAdmin).getByText("adh-admin")).toBeTruthy();
+    // `admin` first, though the data lists `adh-admin` before it.
+    expect(admin.compareDocumentPosition(adhAdmin) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    await waitFor(() => expect(methodsOf("ADH Admin")).toEqual(["Google"]));
+    expect(methodsOf("Admin Console")).toEqual(["GitHub", "Google"]);
+    expect(screen.queryByText("Hub")).toBeNull();
+    expect(detailsRead()).toEqual(["adh-admin", "admin"]);
+  });
+
+  it("adh-admin's only method cannot be removed, and a link added to it is saved to it alone", async () => {
+    mount("console");
+    await waitFor(() => expect(methodsOf("ADH Admin")).toEqual(["Google"]));
+
+    const adhAdmin = block("ADH Admin");
+    const remove = within(adhAdmin).getByRole("button", { name: "Remove Google" }) as HTMLButtonElement;
+    expect(remove.disabled).toBe(true);
+    expect(remove.getAttribute("aria-describedby")).toBe(within(adhAdmin).getByText(LAST_METHOD).id);
+    // The console's Google is not its last, so it can go.
+    const adminRemove = within(block("Admin Console")).getByRole("button", { name: "Remove Google" }) as HTMLButtonElement;
+    expect(adminRemove.disabled).toBe(false);
+
+    fireEvent.change(within(adhAdmin).getByRole("combobox", { name: "Add sign-in method for ADH Admin" }), {
+      target: { value: "okta" },
+    });
+    await waitFor(() => expect(methodsOf("ADH Admin")).toEqual(["Google", "Okta"]));
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() => expect(mutations.linkProvider).toHaveBeenCalledTimes(1));
+    expect(mutations.linkProvider).toHaveBeenCalledWith({ clientSlug: "adh-admin", providerSlug: "okta" });
+    expect(mutations.unlinkProvider).not.toHaveBeenCalled();
+  });
+
+  it("the hub side leaves adh-admin out, though it reads adh-admin's links", async () => {
+    await mountLoaded("hub");
+
+    expect(screen.getByText("Hub")).toBeTruthy();
+    expect(screen.queryByText("ADH Admin")).toBeNull();
+    expect(screen.queryByText("Admin Console")).toBeNull();
+    await waitFor(() => expect(detailsRead()).toEqual(["adh", "adh-admin", "admin"]));
+  });
+
+  it("a hub delete is refused when adh-admin would lose its last method, though admin has another", async () => {
+    // Google is admin's second way in but adh-admin's only one.
+    await mountLoaded("hub");
+    await waitFor(() => expect(within(providerCard("Google")).getByText(USED_BY_CONSOLE)).toBeTruthy());
+
+    await openCard("Google");
+    await screen.findByText(CONSOLE_LAST_WAY_IN);
+    expect(deleteButton().disabled).toBe(true);
+    const toggle = screen.getByRole("switch");
+    expect(toggle.hasAttribute("disabled") || toggle.getAttribute("aria-disabled") === "true").toBe(true);
+
+    fireEvent.click(deleteButton());
+    fireEvent.click(toggle);
+
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.getByText("All changes saved.")).toBeTruthy();
+    expect(mutations.deleteProvider).not.toHaveBeenCalled();
+    expect(mutations.updateAuthMethod).not.toHaveBeenCalled();
+  });
+
+  it("a provider only adh-admin uses is marked on the hub side", async () => {
+    state.links = { admin: ["github"], "adh-admin": ["okta", "google"], adh: [] };
+    await mountLoaded("hub");
+
+    await waitFor(() => expect(within(providerCard("Okta")).getByText(USED_BY_CONSOLE)).toBeTruthy());
+    expect(screen.getAllByText(USED_BY_CONSOLE)).toHaveLength(3);
   });
 });
