@@ -8500,14 +8500,18 @@
       "implementations": [
         {
           "conformance": {
-            "state": "planned"
+            "hash": "sha256:9ded830a99e2566d4861732ca410a2eac5dcdc45825ce223b8f91a7587cc4534",
+            "state": "confirmed",
+            "version": "1.0.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/NotificationsUI/NoticeSettings.swift",
           "platform": "apple"
         },
         {
           "conformance": {
-            "state": "planned"
+            "hash": "sha256:b9cd7780c7539df5a60e8d7e5a1216d1b9b73fab6def9b9602b68652fbfbcd76",
+            "state": "confirmed",
+            "version": "1.0.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/Notifications/NoticeStackOffset.swift",
           "platform": "apple"
@@ -8569,7 +8573,9 @@
       "implementations": [
         {
           "conformance": {
-            "state": "planned"
+            "hash": "sha256:4e98d2e837c9bd17ada45b0cda7c51d1878d78bcff3f4a62d7fd4eb2104c63c7",
+            "state": "confirmed",
+            "version": "1.0.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/NotificationsUI/NoticePresentationCenter.swift",
           "platform": "apple"
@@ -14106,16 +14112,38 @@
       "implementations": [
         {
           "conformance": {
-            "state": "planned"
+            "hash": "sha256:f957f3ba4a4e56edb32cc5089179d46adfcd532f237af6f274f67ea73112d9ad",
+            "state": "confirmed",
+            "version": "1.0.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/Notifications/NoticeRoutingRules.swift",
           "platform": "apple"
         },
         {
           "conformance": {
-            "state": "planned"
+            "hash": "sha256:7672b283703896a60c07ad1a54f0a8950375af51af8d880d7df05eb7e316a736",
+            "state": "confirmed",
+            "version": "1.0.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/Notifications/NoticeDisplayOverride.swift",
+          "platform": "apple"
+        },
+        {
+          "conformance": {
+            "hash": "sha256:82082cb85b518c2c333a9e3f9de450dc1d9aa5cbb0d6e434e30c349273cf3991",
+            "state": "confirmed",
+            "version": "1.0.0"
+          },
+          "location": "packages/apple/AgenticDeveloperHubSDK/Notifications/Notice.swift",
+          "platform": "apple"
+        },
+        {
+          "conformance": {
+            "hash": "sha256:a764ff63ff60e380700768faf0577b37a6f10fe9fc70999c5440f37a2c24af3e",
+            "state": "confirmed",
+            "version": "1.0.0"
+          },
+          "location": "packages/apple/AgenticDeveloperHubSDK/Notifications/Notice+Coding.swift",
           "platform": "apple"
         }
       ],

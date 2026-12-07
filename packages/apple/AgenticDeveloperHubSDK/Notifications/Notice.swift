@@ -109,6 +109,9 @@ public struct Notice: Codable, Sendable, Equatable, Identifiable {
     public var snoozedUntil: Date?
     /// How the user answered. Daemon-owned; set when the user acts.
     public var response: NoticeResponse?
+    /// How this one notice is displayed, ahead of the routing rules. `nil`
+    /// lets the rules decide.
+    public var displayOverride: NoticeDisplayOverride?
 
     public init(
         id: String = UUID().uuidString,
@@ -128,7 +131,8 @@ public struct Notice: Codable, Sendable, Equatable, Identifiable {
         state: Lifecycle = .unread,
         stateAt: Date? = nil,
         snoozedUntil: Date? = nil,
-        response: NoticeResponse? = nil
+        response: NoticeResponse? = nil,
+        displayOverride: NoticeDisplayOverride? = nil
     ) {
         self.id = id
         self.timestamp = timestamp
@@ -148,6 +152,7 @@ public struct Notice: Codable, Sendable, Equatable, Identifiable {
         self.stateAt = stateAt
         self.snoozedUntil = snoozedUntil
         self.response = response
+        self.displayOverride = displayOverride
     }
 
     /// The action a one-click presentation runs.

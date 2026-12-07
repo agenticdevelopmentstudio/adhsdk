@@ -71,6 +71,11 @@ public final class NoticePresentationCenter {
     /// `archived` change; that change is for a card already gone and must
     /// not take down the replacement now standing where it was.
     private var replacedIDs: Set<String> = []
+    /// Ids the host told to stay off screen (`hide(id:)`). `receive`,
+    /// `restyle` and `reconcile` skip them until a `reshow`, a state change
+    /// other than `unread`, or a reconcile that no longer lists them. Kept in
+    /// memory only: a relaunch forgets them.
+    private var hiddenIDs: Set<String> = []
     private var escalationTimer: Timer?
     /// Ids snoozed "until I'm back", with when that snooze ends on its own:
     /// woken early, as `unread`, the first time the user returns from being
@@ -164,7 +169,7 @@ public final class NoticePresentationCenter {
 
     public func receive(_ notice: Notice) {
         let now = clock()
-        guard notice.state.isActive else { return }
+        guard notice.state.isActive, !hiddenIDs.contains(notice.id) else { return }
         // Back before the user returned (it was unsnoozed some other way).
         forgetUntilBack(notice.id)
         if let expiresAt = notice.expiresAt, expiresAt <= now { return }
@@ -216,6 +221,8 @@ public final class NoticePresentationCenter {
     /// notice off screen; it is not echoed back to the handler.
     public func apply(_ change: NoticeStateChange) {
         guard change.state != .unread else { return }
+        // The notice left; its next return is a fresh arrival.
+        hiddenIDs.remove(change.id)
         if change.state != .snoozed {
             forgetUntilBack(change.id)
         }
@@ -252,6 +259,7 @@ public final class NoticePresentationCenter {
         // it still in flight would only tell presenters to drop a card they
         // no longer have.
         replacedIDs.formIntersection(activeIDs)
+        hiddenIDs.formIntersection(activeIDs)
         dropSpentSummaries()
         let heldIDs = Set(held.map(\.id))
         for notice in active.sorted(by: { $0.timestamp < $1.timestamp })
@@ -297,6 +305,53 @@ public final class NoticePresentationCenter {
         for notice in released {
             receive(notice)
         }
+    }
+
+    // MARK: Host commands
+
+    /// Presents `notice` now with its current style (its display override
+    /// included), whatever its state or expiry: no evaluated-id check, no
+    /// flood folding, no focus hold. A notice already on screen is replaced,
+    /// not duplicated. Clears a `hide(id:)`. A style set with no items still
+    /// presents nothing, because reshow honours the style.
+    public func reshow(_ notice: Notice) {
+        let id = notice.id
+        hiddenIDs.remove(id)
+        held.removeAll { $0.id == id }
+        foldedIDs[id] = nil
+        evaluatedIDs.remove(id)
+        actedIDs.remove(id)
+        let set = rules().style(for: notice)
+        if let existing = entries[id], !existing.isSummary {
+            replace(oldID: id, existing: existing, with: notice, set: set)
+        } else {
+            present(notice, set: set)
+        }
+        dropSpentSummaries()
+    }
+
+    /// Takes every card of the notice off screen and keeps it off until a
+    /// `reshow`, a state change other than `unread`, or a reconcile that no
+    /// longer lists it. Not a user dismissal: the handler hears nothing and no
+    /// stored state changes. An id not on screen (or never seen) is only
+    /// remembered.
+    public func hide(id: String) {
+        hiddenIDs.insert(id)
+        held.removeAll { $0.id == id }
+        if foldedIDs.removeValue(forKey: id) != nil {
+            dropSpentSummaries()
+        }
+        guard entries[id]?.isSummary != true else { return }
+        dismiss(id)
+    }
+
+    /// Routes a notice on screen again (its display override changed, say)
+    /// and replaces its cards in place. A notice not on screen, or hidden, is
+    /// left alone.
+    public func restyle(_ notice: Notice) {
+        guard !hiddenIDs.contains(notice.id),
+              let existing = entries[notice.id], !existing.isSummary else { return }
+        replace(oldID: notice.id, existing: existing, with: notice, set: rules().style(for: notice))
     }
 
     // MARK: User actions

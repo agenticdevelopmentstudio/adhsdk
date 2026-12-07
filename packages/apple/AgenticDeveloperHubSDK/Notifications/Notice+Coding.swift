@@ -5,6 +5,7 @@ public extension Notice {
     private enum CodingKeys: String, CodingKey {
         case id, timestamp, source, title, subtitle, body, details, app, level, urgency, category
         case metadata, actions, expiresAt, ttl, key, state, stateAt, snoozedUntil, response
+        case displayOverride
     }
 
     /// Lenient on the way in, exact on the way out. A client posting
@@ -15,7 +16,8 @@ public extension Notice {
     /// fails too, rather than silently becoming something else.
     ///
     /// `details` is accepted when `body` is absent. `ttl` (seconds) is
-    /// resolved against `timestamp` unless `expiresAt` is given.
+    /// resolved against `timestamp` unless `expiresAt` is given. A
+    /// `displayOverride` of an unknown shape decodes as nil.
     init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         let timestamp = try container.decodeIfPresent(Date.self, forKey: .timestamp) ?? Date()
@@ -48,7 +50,9 @@ public extension Notice {
             state: try container.decodeIfPresent(Lifecycle.self, forKey: .state) ?? .unread,
             stateAt: try container.decodeIfPresent(Date.self, forKey: .stateAt),
             snoozedUntil: try container.decodeIfPresent(Date.self, forKey: .snoozedUntil),
-            response: try container.decodeIfPresent(NoticeResponse.self, forKey: .response)
+            response: try container.decodeIfPresent(NoticeResponse.self, forKey: .response),
+            // Lenient: an override this build can't read leaves the rules in charge.
+            displayOverride: try? container.decodeIfPresent(NoticeDisplayOverride.self, forKey: .displayOverride)
         )
     }
 
@@ -73,5 +77,6 @@ public extension Notice {
         try container.encodeIfPresent(stateAt, forKey: .stateAt)
         try container.encodeIfPresent(snoozedUntil, forKey: .snoozedUntil)
         try container.encodeIfPresent(response, forKey: .response)
+        try container.encodeIfPresent(displayOverride, forKey: .displayOverride)
     }
 }

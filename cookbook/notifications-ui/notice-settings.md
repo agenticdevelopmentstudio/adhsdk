@@ -34,7 +34,7 @@ approved-date: ""
 
 This ingredient adds a pluggable backing store for those two keys. A host that owns the rules elsewhere (Rooster keeps them in its daemon) calls `NoticeSettings.install(backing:)` with a `SharedSettingsBackend`; the two keys are then served from a cache over that backend by a `RoutedSettingsStorageProvider` (described in `foundation/settings-storage`), and every other key stays where it was. A host that never calls it keeps reading and writing its own defaults, unchanged.
 
-`NoticeStackOffset` moves to the headless `Notifications` package, so a daemon that stores the offsets can decode and validate them without linking AppKit; `NotificationsUI` keeps a `typealias` for source compatibility.
+`NoticeStackOffset` moves to the headless `Notifications` package, so a daemon that stores the offsets can decode and validate them without linking AppKit; `NotificationsUI` imports it from there and declares no second copy of the name.
 ## Behavioral Requirements
 
 ### Keys
@@ -56,7 +56,7 @@ This ingredient adds a pluggable backing store for those two keys. A host that o
 
 ### NoticeStackOffset
 
-- **stack-offset-headless**: `NoticeStackOffset` (`dx`, `dy`, `zero`, `isZero`; `Codable`, `Equatable`, `Sendable`) MUST be declared in `Notifications`, and `NotificationsUI` MUST keep the name available through a `typealias`. Its coding MUST NOT change.
+- **stack-offset-headless**: `NoticeStackOffset` (`dx`, `dy`, `zero`, `isZero`; `Codable`, `Equatable`, `Sendable`) MUST be declared in `Notifications` and nowhere else; `NotificationsUI` uses it by importing `Notifications` and MUST NOT redeclare the name, not even as a `typealias`. Its coding MUST NOT change.
 ## Appearance
 
 Not applicable: this is a data contract, not a visual component.
@@ -134,8 +134,8 @@ Not applicable beyond the routed provider's own log of a failed write (`foundati
 **Rationale**: The SDK already routes a key set to a backend with a cache, ordered writes, change echo suppression and a fallback; a second mechanism would duplicate it.
 **Approved**: 2026-12-06
 
-**Decision**: `NoticeStackOffset` moves to `Notifications` with a `typealias` left behind.
-**Rationale**: A daemon storing the offsets must validate them and links only the headless package.
+**Decision**: `NoticeStackOffset` moves to `Notifications`, with no `typealias` left behind.
+**Rationale**: A daemon storing the offsets must validate them and links only the headless package. A `typealias` in `NotificationsUI` would declare the name a second time in a higher tier, which the repo's tier check refuses; no caller outside the SDK names the type, and `NotificationsUI` already imports `Notifications`.
 **Approved**: 2026-12-06
 ## Compliance
 

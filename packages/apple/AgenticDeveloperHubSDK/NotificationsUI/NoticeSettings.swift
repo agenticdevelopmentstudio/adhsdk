@@ -17,6 +17,28 @@ public enum NoticeSettings {
     public static let toastStackOffsets = UserSetting<[String: NoticeStackOffset]>(
         "notice_toast_stack_offsets", default: [:])
 
+    /// The two keys a host may route to its own store with `install(backing:)`.
+    public static let keys = SharedSettingKeys(names: [routingRules.name, toastStackOffsets.name])
+
+    /// Routes `keys` to `backend`, cached, and every other key to the
+    /// provider the shared store uses now. Until the provider's first load
+    /// succeeds, the two keys read that provider's values, so a host whose
+    /// backend is unreachable still shows its last rules. The settings made
+    /// before the install read through it and hear its changes.
+    ///
+    /// Returns the installed provider unstarted: the host calls `start()`
+    /// and `stop()`. A host that never calls this keeps its own storage.
+    @discardableResult
+    public static func install(backing backend: any SharedSettingsBackend) -> RoutedSettingsStorageProvider {
+        let provider = RoutedSettingsStorageProvider(
+            routed: keys,
+            backend: backend,
+            fallback: UserSettings.shared.settingsStorageProvider
+        )
+        UserSettings.install(routedProvider: provider)
+        return provider
+    }
+
     /// Set once the legacy migration has run, so it never runs twice.
     static let migratedMarkerKey = "notice_routing_migrated_v1"
 
