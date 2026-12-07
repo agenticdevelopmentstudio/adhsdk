@@ -141,8 +141,8 @@ extension ComposableSettings {
         public func show() {
             guard !isFinished, sheetParent == nil, let window = prepare() else { return }
             presentedSelf = self
-            window.makeKeyAndOrderFront(nil)
-            NSApp.activate(ignoringOtherApps: true)
+            window.makeKeyAndOrderFrontQuietly()
+            NSApp.activateUnlessQuiet()
         }
 
         /// Shows the dialog as a sheet on `parent`, holding up only that window.
