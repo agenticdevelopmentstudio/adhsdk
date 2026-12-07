@@ -11,8 +11,9 @@ import AIPluginKit
 /// {"type":"thinking_delta","text":"…"}
 /// {"type":"tool_started","call_id":"…","tool":"…","arguments":"{…}"}
 /// {"type":"tool_finished","call_id":"…","tool":"…","summary":"…","error":"…"}
-/// {"type":"activity","id":"…","at":"…","agent_id":"…","session_id":"…","tool":"…",
-///  "arguments":"{…}","reason":"…","summary":"…"}
+/// {"type":"activity","id":"…","at":"…","actor":"agent","agent_id":"…","session_id":"…",
+///  "call_id":"…","tool":"…","arguments":"{…}","reason":"…","summary":"…","undoable":true,
+///  …the rest of the entry's keys (`inverse`, `approval`, `trigger`, …)}
 /// {"type":"usage","input_tokens":1,"output_tokens":2,"cache_read_tokens":0,"cache_write_tokens":0}
 /// {"type":"approval_requested","id":"…","created_at":"…","expires_at":"…","actor":"agent",
 ///  "agent_id":"…","caller":"…","session_id":"…","tool":"…","arguments":"{…}","reason":"…",
@@ -23,13 +24,17 @@ import AIPluginKit
 /// ```
 ///
 /// `arguments` is the tool's arguments as a JSON string. Optional values are
-/// omitted when nil.
+/// omitted when nil. An `activity` event is its `ActivityEntry`'s own JSON,
+/// flat beside `type`, plus `undoable` (`ActivityEntry.isUndoable`), which is
+/// written for a consumer and ignored on decode, where the entry's `inverse`
+/// and `approval` give it back.
 public enum AgentEvent: Codable, Sendable, Equatable {
     case textDelta(String)
     case thinkingDelta(String)
     case toolStarted(callId: String, tool: String, argumentsJSON: String)
     case toolFinished(callId: String, tool: String, summary: String, error: String?)
-    /// A mutating tool ran.
+    /// A mutating tool ran, or a gated call was denied or timed out. A turn's
+    /// entry carries the tool call's `callId`.
     case activity(ActivityEntry)
     case usage(AIUsage)
     /// A tool call is waiting for a person's approval.
@@ -74,6 +79,7 @@ public enum AgentEvent: Codable, Sendable, Equatable {
         case cacheReadTokens = "cache_read_tokens"
         case cacheWriteTokens = "cache_write_tokens"
         case stopReason = "stop_reason"
+        case undoable
     }
 
     public init(from decoder: any Decoder) throws {
@@ -96,15 +102,7 @@ public enum AgentEvent: Codable, Sendable, Equatable {
                 summary: try container.decode(String.self, forKey: .summary),
                 error: try container.decodeIfPresent(String.self, forKey: .error))
         case "activity":
-            self = .activity(ActivityEntry(
-                id: try container.decode(UUID.self, forKey: .id),
-                occurredAt: try container.decode(Date.self, forKey: .occurredAt),
-                agentId: try container.decode(String.self, forKey: .agentId),
-                sessionId: try container.decodeIfPresent(UUID.self, forKey: .sessionId),
-                tool: try container.decode(String.self, forKey: .tool),
-                argumentsJSON: try container.decode(String.self, forKey: .arguments),
-                reason: try container.decodeIfPresent(String.self, forKey: .reason),
-                summary: try container.decode(String.self, forKey: .summary)))
+            self = .activity(try ActivityEntry(from: decoder))
         case "usage":
             self = .usage(AIUsage(
                 inputTokens: try container.decodeIfPresent(Int.self, forKey: .inputTokens) ?? 0,
@@ -141,14 +139,9 @@ public enum AgentEvent: Codable, Sendable, Equatable {
             try container.encode(summary, forKey: .summary)
             try container.encodeIfPresent(error, forKey: .error)
         case .activity(let entry):
-            try container.encode(entry.id, forKey: .id)
-            try container.encode(entry.occurredAt, forKey: .occurredAt)
-            try container.encode(entry.agentId, forKey: .agentId)
-            try container.encodeIfPresent(entry.sessionId, forKey: .sessionId)
-            try container.encode(entry.tool, forKey: .tool)
-            try container.encode(entry.argumentsJSON, forKey: .arguments)
-            try container.encodeIfPresent(entry.reason, forKey: .reason)
-            try container.encode(entry.summary, forKey: .summary)
+            // The entry's own keys, flat beside `type`.
+            try container.encode(entry.isUndoable, forKey: .undoable)
+            try entry.encode(to: encoder)
         case .usage(let usage):
             try container.encode(usage.inputTokens, forKey: .inputTokens)
             try container.encode(usage.outputTokens, forKey: .outputTokens)

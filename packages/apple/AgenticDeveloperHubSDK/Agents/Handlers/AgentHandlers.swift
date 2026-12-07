@@ -5,6 +5,7 @@ import Foundation
 /// | Route | Reply |
 /// |---|---|
 /// | `GET agents` · `GET agents/<id>` · `PUT agents/<id>` | `AgentDefinition` (list, one, saved) |
+/// | `GET agents/<id>/default` | the host's shipped `AgentDefinition`; 404 `no_default` |
 /// | `GET sessions[?agent=]` · `POST sessions {agent, title?}` → 201 | `AgentSessionInfo` |
 /// | `GET sessions/<id>` · `DELETE sessions/<id>` → 204 | `AgentSessionDetail` |
 /// | `POST sessions/<id>/messages {text}` | `.events` for the turn |
@@ -16,6 +17,7 @@ import Foundation
 /// | `GET approvals` · `GET approvals/<id>` | `ApprovalRequest` (pending, one) |
 /// | `POST approvals/<id>/approve` · `POST approvals/<id>/deny` `{by?}` | `ApprovalRequest`; 404, 409 |
 /// | `GET activity[?limit=&agent=&session=]` · `GET activity/<id>` | `ActivityEntry` (newest first, one) |
+/// | `GET activity/stream` | `.activity`, the log's live feed |
 /// | `POST activity/<id>/undo {caller?}` | `UndoResult`; 404, 409 |
 ///
 /// `POST tools/<name>` always passes the host's gate with the `external`
@@ -79,6 +81,13 @@ public struct AgentHandlers: Sendable {
         switch (request.method, path.count) {
         case ("GET", 1):
             return .encoded(try await host.agents())
+        case ("GET", 3) where path[2] == "default":
+            // The shipped definition, whatever the store holds now; reading
+            // it changes nothing, and a reset is a `PUT` of what it answers.
+            guard let agent = host.defaultAgent(path[1]) else {
+                return .error(404, HandlerError.noDefaultCode, "No default for agent '\(path[1])'")
+            }
+            return .encoded(agent)
         case ("GET", 2):
             guard let agent = try await host.agent(path[1]) else {
                 return HandlerError.notFound("No agent with id '\(path[1])'")

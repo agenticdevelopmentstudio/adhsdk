@@ -68,17 +68,38 @@ public final class ChatTranscriptRowView: NSView {
         /// It does not take the press — the text under it still starts its
         /// selection drag.
         public var onSelect: ((ChatMessage) -> Void)?
+        /// An activity row's Undo was clicked: take back what that row did.
+        /// ``ChatView`` hands it to ``ChatActivityRowView``; without it, Undo is
+        /// drawn disabled.
+        public var onUndo: ((ChatMessage) -> Void)?
+        /// An approval card's Approve was clicked. Without it, Approve is drawn
+        /// disabled.
+        public var onApprove: ((ChatMessage) -> Void)?
+        /// An approval card's Deny was clicked. Without it, Deny is drawn
+        /// disabled.
+        public var onDeny: ((ChatMessage) -> Void)?
+        /// A failed turn's Retry was clicked; the message's retry detail holds
+        /// the text to send again. Without it, Retry is drawn disabled.
+        public var onRetry: ((ChatMessage) -> Void)?
 
         public init(
             onOpen: ((ChatMessage) -> Void)? = nil,
             onJump: ((ChatMessage) -> Void)? = nil,
             onToggleExpanded: ((ChatMessage) -> Void)? = nil,
-            onSelect: ((ChatMessage) -> Void)? = nil
+            onSelect: ((ChatMessage) -> Void)? = nil,
+            onUndo: ((ChatMessage) -> Void)? = nil,
+            onApprove: ((ChatMessage) -> Void)? = nil,
+            onDeny: ((ChatMessage) -> Void)? = nil,
+            onRetry: ((ChatMessage) -> Void)? = nil
         ) {
             self.onOpen = onOpen
             self.onJump = onJump
             self.onToggleExpanded = onToggleExpanded
             self.onSelect = onSelect
+            self.onUndo = onUndo
+            self.onApprove = onApprove
+            self.onDeny = onDeny
+            self.onRetry = onRetry
         }
     }
 
@@ -355,6 +376,14 @@ public final class ChatTranscriptRowView: NSView {
         bubble.onToggleExpanded = { [weak self] in
             guard let self else { return }
             self.actions.onToggleExpanded?(self.message)
+        }
+        // Only a settled error with a retry detail draws the control, and only
+        // a wired action lights it.
+        if bubble.showsRetry, actions.onRetry != nil {
+            bubble.onRetry = { [weak self] in
+                guard let self else { return }
+                self.actions.onRetry?(self.message)
+            }
         }
         // A click anywhere in the row picks it, the bubble's own text included:
         // hit-testing hands presses on the text to the bubble, so a row that

@@ -37,7 +37,7 @@ This recipe covers the log, the entry shape, what is and is not recorded, and th
 
 This recipe is written before the code (recipes-first). The source file today is a stub: `ActivityLog` holds a `BoundedDatabase` and an `init(database:)` and nothing else, and its doc comment reads "Built out in phase 2". Every requirement below traces to section 1.3 of the Phase 2 design (`docs/superpowers/specs/2026-12-06-model-support-phase-2-design.md`), to the parts of sections 1.1 and 1.5 that touch the log, or to the existing types in `Agents/Agent/AgentDefinition.swift` (`ActivityEntry`), `AgentTool.swift` (`ToolOutcome`, `ToolInvocation`, `ToolCallContext`, `AgentToolError`), `AgentStore.swift` (the `agents-v1` migrator) and `AgentHost.swift` (`activity(tool:argumentsJSON:outcome:context:)`, `reason(in:)`).
 
-Phase 4 adds three things to the log. An entry now records how a call that needed approval ended (`approval`) and what started the turn that made it (`trigger`), and a call that was asked about and then denied or left to expire is recorded too, with no inverse, so the Agent Activity view can show it. `ActivityLog.feed()` gives a live stream of what is recorded and what is undone, which the activity view and the chat window's activity cards read through the host's `activityFeed()`. The migration for the two new columns is `agent-activity-v2`. The consumers are specified in [Agent Activity View](cookbook:8306b958-44f1-45b9-858d-757bd1d4ed32) and [Agent Chat Session](cookbook:ae9812d2-a470-4d68-ae54-752277dbc05f).
+Phase 4 adds three things to the log. An entry now records how a call that needed approval ended (`approval`) and what started the turn that made it (`trigger`), and a call that was asked about and then denied or left to expire is recorded too, with no inverse, so the Agent Activity view can show it. `ActivityLog.feed()` gives a live stream of what is recorded and what is undone, which the activity view and the chat window's activity cards read through the host's `activityFeed()`. The migration for the two new columns is `agents-v3`. The consumers are specified in [Agent Activity View](cookbook:8306b958-44f1-45b9-858d-757bd1d4ed32) and [Agent Chat Session](cookbook:ae9812d2-a470-4d68-ae54-752277dbc05f).
 ## Behavioral Requirements
 
 ### The entry
@@ -56,7 +56,7 @@ Phase 4 adds three things to the log. An entry now records how a call that neede
 
 - **log-type**: `ActivityLog` MUST be a `final class` and `Sendable`, constructed with `init(database: BoundedDatabase)`, using the database the host is handed.
 - **log-table**: Entries MUST be persisted in the table `agent_activity`.
-- **log-migration**: The table `agent_activity` MUST be created by migration `agents-v2`, which also creates `agent_permission_sets`; migration `agent-activity-v2` (phase 4) adds the nullable columns `approval TEXT` and `trigger TEXT`. The migration identifier MUST start with `agents-`, as the `agents-v1` identifiers do, so it sits beside the owner's own migrator without colliding.
+- **log-migration**: The table `agent_activity` MUST be created by migration `agents-v2`, which also creates `agent_permission_sets`; migration `agents-v3` (phase 4) adds the nullable columns `approval TEXT` and `trigger TEXT`. The migration identifier MUST start with `agents-`, as the `agents-v1` identifiers do, so it sits beside the owner's own migrator without colliding.
 - **log-record**: `record(_:)` MUST persist the given `ActivityEntry`.
 - **log-entries**: `entries(limit:agentId:sessionId:)` MUST return entries newest first.
 - **log-entries-limit**: A `limit` of `-1` MUST return all matching entries.
@@ -169,7 +169,7 @@ The source is a stub with no tests beside it; every vector below is derived from
 | activity-log-021 | undo-conflict | The inverse tool throws an error whose `toolFailureKind` is `.conflict` with message "changed since" | `ActivityError.conflict("changed since")`; the original is not marked undone |
 | activity-log-022 | undo-target-not-found | The inverse tool throws an error whose `toolFailureKind` is `.notFound` with message "gone" | `ActivityError.targetNotFound("gone")` |
 | activity-log-023 | undo-tools-hidden | A tool supplied only as `undoTools` | It is absent from the tool list offered to a model and from `GET /agent/tools`; an entry's inverse naming it still undoes |
-| activity-log-024 | log-migration, durability | A database migrated with `agents-v1` only, then opened by the host | `agent_activity` and `agent_permission_sets` exist after `agents-v2`, and `approval` and `trigger` columns exist after `agent-activity-v2` (see activity-log-034); an entry recorded before restart is returned after it |
+| activity-log-024 | log-migration, durability | A database migrated with `agents-v1` only, then opened by the host | `agent_activity` and `agent_permission_sets` exist after `agents-v2`, and `approval` and `trigger` columns exist after `agents-v3` (see activity-log-034); an entry recorded before restart is returned after it |
 | activity-log-025 | entry-reason-display | An entry with nil `reason` | The consumer shows "(no reason given)"; the stored value stays nil |
 | activity-log-026 | record-refused-ask, record-refused-ask-summary, record-refused-ask-undo | An `ask` call to a mutating tool is denied by the user | One entry: actor of the call, approval `{requestId, denied, by: "user"}`, inverse nil, summary from `describe(arguments:)`; the call fails 403 `denied`; undoing the entry throws `notInvertible` |
 | activity-log-027 | record-refused-ask | An `ask` call whose approval times out | One entry with approval outcome `expired` and `by` nil; the call fails 408 `approval_timed_out` |
@@ -179,7 +179,7 @@ The source is a stub with no tests beside it; every vector below is derived from
 | activity-log-031 | entry-optional-decode, entry-wire-keys | Decode an entry JSON with no `approval` and no `trigger`; encode one with both | The first decodes with both nil; the second encodes `approval.request_id`, `approval.outcome`, `approval.by` and `trigger` |
 | activity-log-032 | feed-recorded, feed-live-only, feed-multi | Open two feeds; record an entry | Both yield one `recorded` item with the entry; a feed opened afterwards yields nothing for it |
 | activity-log-033 | feed-undone, feed-order, undo-entry-approval | Undo an entry with a feed open | The feed yields `recorded` (the undo entry, nil approval and trigger), then `undone` (the original, with `undoneAt` and `undoneBy`) |
-| activity-log-034 | log-migration | A database with `agents-v2` and rows written before `agent-activity-v2` | The migration adds `approval` and `trigger`; existing rows decode with both nil |
+| activity-log-034 | log-migration | A database with `agents-v2` and rows written before `agents-v3` | The migration adds `approval` and `trigger`; existing rows decode with both nil |
 | activity-log-035 | feed-terminate | Cancel a consumer of one of two open feeds, then record | The cancelled stream ends; the other still receives the item |
 | activity-log-036 | record-refused-never | A call refused by `never` | No entry and no feed item |
 ## Edge Cases
@@ -326,5 +326,5 @@ The log keeps persistence, entry shape and undo bookkeeping in one class and lea
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
-| 1.1.0 | 2026-12-06 | Claude Sonnet 5.5 | Phase 4: entry approval and trigger, denied and expired asks recorded, feed(), migration agent-activity-v2, activity event call_id/actor/undoable (activity-log-026 to 036) |
+| 1.1.0 | 2026-12-06 | Claude Sonnet 5.5 | Phase 4: entry approval and trigger, denied and expired asks recorded, feed(), migration agents-v3, activity event call_id/actor/undoable (activity-log-026 to 036) |
 | 1.0.1 | 2026-12-06 | Mike Fullerton | an undo whose inverse changed nothing is still recorded |

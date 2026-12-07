@@ -28,6 +28,14 @@ public final class ChatView: NSView, NSTextFieldDelegate {
     /// answer back to the row it builds.
     private var expandedMessageIDs: Set<String> = []
 
+    /// The thinking rows the reader has opened or closed, by message id, so a
+    /// rebuild hands each its reader's choice back. Ids that leave the
+    /// transcript are forgotten.
+    private var thinkingExpansion: [String: Bool] = [:]
+
+    /// The empty state on screen, when it is — its chips follow the composer.
+    private var emptyStateView: ChatEmptyStateView?
+
     /// Watches the text the reader is selecting while a rebuild waits for them
     /// to finish — see ``holdsForTextSelection()``.
     private var heldSelectionObserver: NSObjectProtocol?
@@ -222,6 +230,14 @@ public final class ChatView: NSView, NSTextFieldDelegate {
     /// very thing the blur exists to show.
     public var drawsBackground = true {
         didSet { applySurfaceFill(resolvedThemeScope.palette) }
+    }
+
+    /// What the transcript says while it holds nothing: a message and a few
+    /// suggestions, each a chip that sends itself. Nil draws an empty
+    /// transcript, as it always did. Shown only while there are no messages and
+    /// no turn is in flight.
+    public var emptyState: ChatEmptyState? {
+        didSet { scheduleRender() }
     }
 
     public init(viewModel: AIChatViewModel) {
@@ -492,6 +508,7 @@ public final class ChatView: NSView, NSTextFieldDelegate {
         var state: ChatSessionState
         var messages: [ChatMessage]
         var bubbleStyle: AIChatBubbleView.Style
+        var emptyState: ChatEmptyState?
     }
 
     /// What the transcript on screen was last built from, or nil before the
@@ -508,11 +525,16 @@ public final class ChatView: NSView, NSTextFieldDelegate {
             actionsGeneration: actionsGeneration,
             state: viewModel.state,
             messages: viewModel.messages,
-            bubbleStyle: bubbleStyle
+            bubbleStyle: bubbleStyle,
+            emptyState: emptyState
         )
         guard inputs != rendered else { return }
         guard !holdsForTextSelection() else { return }
         carryExpansion(from: rendered?.messages ?? [], to: inputs.messages)
+        let present = Set(inputs.messages.map(\.id))
+        thinkingExpansion = thinkingExpansion.filter { present.contains($0.key) }
+        let resolvedApprovals = Self.newlyResolvedApprovals(
+            from: rendered?.messages ?? [], to: inputs.messages)
         rendered = inputs
 
         // Where the reader is, by message, so a transcript rebuilt under them
@@ -524,6 +546,7 @@ public final class ChatView: NSView, NSTextFieldDelegate {
         isRebuilding = true
         transcriptStack.arrangedSubviews.forEach { $0.removeFromSuperview() }
         selectableRows.removeAll()
+        emptyStateView = nil
 
         let maxBubbleWidth = max(scrollWidth * Self.maxBubbleWidthFraction, 200)
         // An attributed row spans the transcript rather than a fraction of it,
@@ -532,6 +555,9 @@ public final class ChatView: NSView, NSTextFieldDelegate {
         // facts, not this view's.
         let rowBubbleWidth = ChatTranscriptRowView.maxBubbleWidth(
             forRowWidth: max(scrollWidth - Self.rowWidthInset, 0))
+        // What an agent row is offered: the transcript's visible width inside
+        // its insets. Each row takes its own share of it.
+        let agentRowWidth = max(scrollWidth - Self.rowWidthInset, 0)
 
         let topSpacer = NSView()
         topSpacer.translatesAutoresizingMaskIntoConstraints = false
@@ -559,6 +585,17 @@ public final class ChatView: NSView, NSTextFieldDelegate {
                     constant: -Self.rowWidthInset).isActive = true
             }
 
+            // Thinking, activity and approval rows are the agent's own, drawn by
+            // their own components at the leading edge — before the attribution
+            // check, so a merged feed draws them the same way. One without its
+            // detail falls through to the notice bubble below.
+            let isAgentRole = Self.agentRoles.contains(message.role)
+            if isAgentRole, let agentRow = agentRow(for: message, offeredWidth: agentRowWidth) {
+                agentRow.identifier = NSUserInterfaceItemIdentifier(message.id)
+                transcriptStack.addArrangedSubview(agentRow)
+                continue
+            }
+
             // A message that names its own speaker gets the fuller row: icon,
             // header line, timestamp underneath. Only a merged transcript
             // produces those, so an ordinary chat is untouched by this.
@@ -568,7 +605,7 @@ public final class ChatView: NSView, NSTextFieldDelegate {
             // drawn by that row and by nothing else, and a line written before
             // the first read has nothing to borrow an attribution from — which
             // is exactly the moment the reader most needs to see it in flight.
-            if message.attribution != nil || message.delivery != .settled {
+            if !isAgentRole, message.attribution != nil || message.delivery != .settled {
                 var actions = rowActions
                 actions.onToggleExpanded = { [weak self] message in
                     self?.toggleExpanded(message.id)
@@ -603,6 +640,9 @@ public final class ChatView: NSView, NSTextFieldDelegate {
             let bubble = AIChatBubbleView(
                 message: message, maxWidth: maxBubbleWidth, style: bubbleStyle)
             bubble.setContentHuggingPriority(.required, for: .horizontal)
+            if bubble.showsRetry, let onRetry = rowActions.onRetry {
+                bubble.onRetry = { onRetry(message) }
+            }
             let messageID = NSUserInterfaceItemIdentifier(message.id)
 
             if message.role == .user {
@@ -618,7 +658,7 @@ public final class ChatView: NSView, NSTextFieldDelegate {
                 hStack.widthAnchor.constraint(
                     equalTo: transcriptStack.widthAnchor,
                     constant: -Self.rowWidthInset).isActive = true
-            } else if message.role == .notice {
+            } else if message.role == .notice || isAgentRole {
                 // Center status lines (e.g. "Model changed to …") between the two
                 // conversational columns.
                 let leading = NSView()
@@ -648,9 +688,12 @@ public final class ChatView: NSView, NSTextFieldDelegate {
             let indicator = TypingIndicatorView()
             transcriptStack.addArrangedSubview(indicator)
             indicator.startAnimating()
+        } else if viewModel.messages.isEmpty, let emptyState {
+            addEmptyState(emptyState, below: topSpacer, visibleWidth: max(scrollWidth - Self.rowWidthInset, 0))
         }
 
         applyComposerEnablement()
+        resolvedApprovals.forEach(ChatApprovalCardView.announce)
 
         // The scroll waits a turn because the rows were only just added: their
         // heights come out of the next layout pass, not this one.
@@ -664,6 +707,80 @@ public final class ChatView: NSView, NSTextFieldDelegate {
             }
             self.isRebuilding = false
         }
+    }
+
+    // MARK: - Agent rows
+
+    private static let agentRoles: [ChatMessage.Role] = [.thinking, .activity, .approval]
+
+    /// The component for a thinking, activity or approval message, or nil when
+    /// its detail is missing or of another kind.
+    private func agentRow(for message: ChatMessage, offeredWidth: CGFloat) -> NSView? {
+        switch (message.role, message.detail) {
+        case (.thinking, .thinking?):
+            return ChatThinkingRowView(
+                message: message, offeredWidth: offeredWidth,
+                initialExpanded: thinkingExpansion[message.id],
+                onToggle: { [weak self] id, isExpanded in
+                    // The row has already redrawn itself; the choice is kept
+                    // only for the next rebuild.
+                    self?.thinkingExpansion[id] = isExpanded
+                })
+        case (.activity, .activity?):
+            return ChatActivityRowView(
+                message: message, offeredWidth: offeredWidth, onUndo: rowActions.onUndo)
+        case (.approval, .approval?):
+            return ChatApprovalCardView(
+                message: message, offeredWidth: offeredWidth,
+                onApprove: rowActions.onApprove, onDeny: rowActions.onDeny)
+        default:
+            return nil
+        }
+    }
+
+    /// The resolved lines of approval cards that were pending in the last
+    /// transcript and are answered in this one. A rebuild replaces the card the
+    /// reader was on, buttons and all, so the outcome is announced.
+    private static func newlyResolvedApprovals(
+        from old: [ChatMessage], to new: [ChatMessage]
+    ) -> [String] {
+        let pending = Set(old.compactMap { message -> String? in
+            guard case .approval(let row)? = message.detail, row.state == .pending else { return nil }
+            return message.id
+        })
+        guard !pending.isEmpty else { return [] }
+        return new.compactMap { message in
+            guard pending.contains(message.id), case .approval(let row)? = message.detail else { return nil }
+            return ChatApprovalCardView.resolvedLine(for: row.state)
+        }
+    }
+
+    // MARK: - Empty state
+
+    /// Centers the empty state in the transcript: the top spacer above it and
+    /// one of equal height below share whatever height is left over.
+    private func addEmptyState(_ state: ChatEmptyState, below topSpacer: NSView, visibleWidth: CGFloat) {
+        let view = ChatEmptyStateView(state: state, visibleWidth: visibleWidth) { [weak self] text in
+            self?.sendSuggestion(text)
+        }
+        transcriptStack.addArrangedSubview(view)
+        view.widthAnchor.constraint(
+            equalTo: transcriptStack.widthAnchor, constant: -Self.rowWidthInset).isActive = true
+
+        let bottomSpacer = NSView()
+        bottomSpacer.translatesAutoresizingMaskIntoConstraints = false
+        bottomSpacer.setContentHuggingPriority(.init(1), for: .vertical)
+        bottomSpacer.setContentCompressionResistancePriority(.init(1), for: .vertical)
+        transcriptStack.addArrangedSubview(bottomSpacer)
+        bottomSpacer.heightAnchor.constraint(equalTo: topSpacer.heightAnchor).isActive = true
+        emptyStateView = view
+    }
+
+    /// A chip's text, sent as if typed — the composer's own text stays where
+    /// it is.
+    private func sendSuggestion(_ text: String) {
+        guard isComposerEnabled, viewModel.state != .responding else { return }
+        viewModel.sendMessage(text)
     }
 
     // MARK: - Surviving a rebuild
@@ -931,6 +1048,8 @@ public final class ChatView: NSView, NSTextFieldDelegate {
         // Not gated on a turn being in flight: that is exactly when there is
         // something to interrupt.
         interruptButton.isEnabled = isComposerEnabled
+        // A chip is a send, so it is live exactly when the composer could send.
+        emptyStateView?.setChipsEnabled(enabled)
         applyPromptTint(resolvedThemeScope.palette)
         applySendButtonTint(resolvedThemeScope.palette)
         onComposerEnablementChanged?()

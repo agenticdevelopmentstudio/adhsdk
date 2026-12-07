@@ -34,12 +34,16 @@ public struct HandlerRequest: Sendable, Equatable {
 public enum HandlerResponse: Sendable {
     case json(status: Int, body: Data)
     case events(AsyncStream<AgentEnvelope>)
+    /// The activity log's live feed (`GET /agent/activity/stream`): a
+    /// transport sends each item as an SSE event named by its kind
+    /// (`recorded`, `undone`) carrying the entry.
+    case activity(AsyncStream<ActivityFeedItem>)
 
     /// The status a JSON reply carries; a stream is 200.
     public var status: Int {
         switch self {
         case .json(let status, _): return status
-        case .events: return 200
+        case .events, .activity: return 200
         }
     }
 

@@ -16,6 +16,11 @@ extension HandlerError {
     public static let notInvertibleCode = "not_invertible"
     /// 404: the thing an undo acts on no longer exists.
     public static let targetNotFoundCode = "target_not_found"
+    /// 404: the host ships no default definition for the agent.
+    public static let noDefaultCode = "no_default"
+    /// 400: the activity feed was asked for on a transport that cannot
+    /// stream it (XPC, whose feed is a push channel).
+    public static let useActivityChannelCode = "use_activity_channel"
 }
 
 // MARK: - Governance routes
@@ -90,6 +95,9 @@ extension AgentHandlers {
         switch (request.method, path.count) {
         case ("GET", 1):
             return try activityList(request.query)
+        case ("GET", 2) where path[1] == "stream":
+            // Before `activity/<id>`, so `stream` is never read as an id.
+            return .activity(host.activityFeed())
         case ("GET", 2):
             guard let id = UUID(uuidString: path[1]), let entry = try host.activityLog.entry(id) else {
                 return HandlerError.notFound("No activity entry with id '\(path[1])'")
