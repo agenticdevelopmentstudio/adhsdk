@@ -203,12 +203,14 @@ public final class NotationsFeature: AppFeature {
     }
 
     /// The store has written a made notation (`storedAs`), or failed to
-    /// (`nil`, and the notation is gone).
-    private func finishMade(_ madeID: UUID, storedAs storedID: UUID?) {
+    /// (`nil`, and the notation is gone). The stored id is recorded even when
+    /// a script deleted the notation while its save was pending: that
+    /// delete, later in the save queue, needs it to remove the written row.
+    func finishMade(_ madeID: UUID, storedAs storedID: UUID?) {
+        if let storedID { madeIDs[madeID] = storedID }
         guard pendingMade.removeValue(forKey: madeID) != nil else { return }
         scriptingSnapshot.removeAll { $0.id == madeID }
         scriptables[madeID] = nil
-        if let storedID { madeIDs[madeID] = storedID }
         Task { await self.refreshScriptingSnapshot() }
     }
 
