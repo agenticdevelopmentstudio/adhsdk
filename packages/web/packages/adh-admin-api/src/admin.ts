@@ -20,6 +20,7 @@ import {
   withV1Query,
 } from "./http";
 import type { AdminRequestBody, AdminSuccessBody } from "./types";
+import { HUB_ECOSYSTEM_ID, OPERATOR_ECOSYSTEM_ID } from "./ecosystem-ids";
 import { v1Id } from "@adh-sdk/data";
 import {
   adminEcosystemFeatureFlagsKey,
@@ -112,12 +113,9 @@ export interface CapabilityGrant {
   capability: string;
 }
 
-// Ecosystem zero — the hub's own ecosystem (`com.agenticdeveloperhub`). Its
-// well-known UUID is fixed infra (backend src/lib/ecosystem.ts HUB_ECOSYSTEM_ID);
-// hardcoded here because that backend constant isn't importable from the frontend.
-// Exported for the panes that name the hub ecosystem in an API reference (the hub Feature Flags
-// pane's API button reads `ecosystem=<this id>`).
-export const HUB_ECOSYSTEM_ID = "00000000-0000-4000-8000-00000000a001";
+// The fixed ecosystem ids live in ./ecosystem-ids (no imports, so cheap to import alone); they are
+// re-exported here for the panes that already import them from this module.
+export { HUB_ECOSYSTEM_ID, OPERATOR_ECOSYSTEM_ID };
 
 /** One row of `GET /api/registry/identifiers`, in the camelCase shape the pages consume. */
 export interface RdidMapping {

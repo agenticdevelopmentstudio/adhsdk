@@ -30,6 +30,11 @@
       "development": "./src/auth-config.ts",
       "import": "./dist/auth-config.js"
     },
+    "./ecosystem-ids": {
+      "types": "./dist/ecosystem-ids.d.ts",
+      "development": "./src/ecosystem-ids.ts",
+      "import": "./dist/ecosystem-ids.js"
+    },
     "./hub-settings": {
       "types": "./dist/hub-settings.d.ts",
       "development": "./src/hub-settings.ts",
