@@ -110,6 +110,18 @@ struct ScriptingAppDelegateTests {
         #expect(windows.map(ObjectIdentifier.init) == [ObjectIdentifier(shown)])
     }
 
+    @Test("while the app is hidden its windows are still counted")
+    func windowsOfAHiddenAppAreCounted() {
+        let first = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 10, height: 10),
+                             styleMask: [.titled], backing: .buffered, defer: true)
+        let second = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 10, height: 10),
+                              styleMask: [.titled], backing: .buffered, defer: true)
+        // Neither is visible, as AppKit reports every window of a hidden app.
+        let windows = ScriptingAppDelegate.scriptableWindows([first, second], appIsHidden: true)
+        #expect(windows.map(ObjectIdentifier.init) == [ObjectIdentifier(first), ObjectIdentifier(second)])
+        #expect(ScriptingAppDelegate.scriptableWindows([first, second], appIsHidden: false).isEmpty)
+    }
+
     // 1.3.6
     @Test("1.3.6: the delegate is the toolkit's ScriptingHost and answers its router")
     func isScriptingHost() {
