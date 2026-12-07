@@ -78,8 +78,8 @@ describe("site build fields", () => {
   describe("admin's old page addresses", () => {
     const moved = (SITE_BUILD.admin?.extraRedirects ?? []).slice(6);
 
-    it("has one permanent, exact-path row for each of the 34 old addresses", () => {
-      expect(moved).toHaveLength(34);
+    it("has one permanent, exact-path row for each of the 17 old addresses still served", () => {
+      expect(moved).toHaveLength(17);
       for (const row of moved) {
         expect(row.permanent, row.source).toBe(true);
         expect(row.has, row.source).toBeUndefined();
@@ -97,20 +97,21 @@ describe("site build fields", () => {
       expect(destinationOf("/security")).toBe("/me/security");
       expect(destinationOf("/operators")).toBe("/admin/operators");
       expect(destinationOf("/users")).toBe("/hub/users");
-      expect(destinationOf("/hub-config/chat")).toBe("/hub/hub-config/chat");
       expect(destinationOf("/customer-data/history")).toBe("/hub/customer-data/history");
     });
 
-    // Three topics are in two workspaces, so the old address of each has to pick one. The old
-    // Feature Flags and Server Bags pages were the site-wide ones (the flags page said "every
-    // app reads the same value" and its New made a system flag), and those lists are now Admin
-    // Configuration's; Hub Configuration's Feature Flags shows none of them. Authentication
-    // stays with Hub Configuration, which kept most of the old page.
-    it("sends the old address of each split topic to the workspace that kept the old page", () => {
-      const destinationOf = (source: string) => moved.find((row) => row.source === source)?.destination;
-      expect(destinationOf("/feature-flags")).toBe("/admin/feature-flags");
-      expect(destinationOf("/server-bags")).toBe("/admin/server-bags");
-      expect(destinationOf("/authentication")).toBe("/hub/authentication");
+    // The topics that became parts of Settings and AI keep no row: the owner chose not to
+    // redirect any old topic address, and each row would point at a page that is gone.
+    it("has no row for a topic that became a part of Settings or AI", () => {
+      const sources = moved.map((row) => row.source);
+      for (const old of ["/feature-flags", "/server-bags", "/authentication", "/hub-config", "/ai-nodes",
+        "/llm-providers", "/processing-configs"]) {
+        expect(sources, old).not.toContain(old);
+      }
+      expect(sources.filter((s) => s.startsWith("/hub-config/"))).toEqual([]);
+      for (const row of SITE_BUILD.admin?.extraRedirects ?? []) {
+        expect(row.destination, row.source).not.toMatch(/\/(hub-config|authentication|feature-flags|server-bags|ai-nodes|llm-providers|processing-configs)(\/|$)/);
+      }
     });
 
     // `/sync` is still served at its old address, and `/` is the admin site's own temporary

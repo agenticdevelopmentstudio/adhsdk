@@ -60,11 +60,11 @@ import {
 } from "../components/editable-list";
 
 /**
- * Backend Settings (the `hub-config` topic, labelled Hub Config until 2026-12-05): every tunable
- * backend setting the hub reads from the database instead of an env var. Its settings groups are
- * the admin rail's second level under the topic (HUB_CONFIG_SUBTOPICS), so each group is its own
- * page at `/hub/hub-config/<page>` listing only that group's settings, and the bare
- * `/hub/hub-config` is the rail's overview.
+ * The hub's backend settings (once the `hub-config` topic, Backend Settings; part of the hub's
+ * Settings topic since 2026-12-07): every tunable backend setting the hub reads from the database
+ * instead of an env var. Each settings group (HUB_CONFIG_SUBTOPICS) is one of the Settings topic's
+ * parts on the admin rail's second level, so each is its own page at `/hub/settings/<page>`
+ * listing only that group's settings.
  *
  * A click on a setting (or Enter on it) opens it in a dialog whose control follows the setting's
  * type, and the dialog is where it is changed or reset to its default. There is no selection:
@@ -176,15 +176,7 @@ function loadFailureDetail(error: unknown): string {
 }
 
 /**
- * Backend Settings itself, the page at /hub/hub-config. Its groups are the admin rail's second level under it,
- * so with none chosen the rail shows the section's overview in the detail and this renders nothing.
- */
-export function HubConfigPane(): null {
-  return null;
-}
-
-/**
- * One group of Backend Settings, the page at `/hub/hub-config/<page>`: that group's settings in registry
+ * One backend settings group, a part of the hub's Settings topic at `/hub/settings/<page>`: that group's settings in registry
  * order, searchable and filterable by State, each opening the edit dialog. The whole list is one
  * query shared by every group's page: moving between groups reads it from the cache, and fetches
  * it again only once it is older than the admin query's stale time.

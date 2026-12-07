@@ -14,7 +14,8 @@ vi.mock("@adh-sdk/auth/client", async (importOriginal) => ({
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 
-import { HubConfigGroupPane, HubConfigPane } from "./HubConfigPane";
+import { HubConfigGroupPane } from "./HubConfigPane";
+import { HubSettingsPane } from "./TopicOverviewPanes";
 import { HUB_CONFIG_OVERVIEW, HUB_CONFIG_SUBTOPICS, type HubConfigSubtopicId } from "../adminTopics";
 
 const LIST = "/api/admin/hub-settings";
@@ -176,9 +177,9 @@ function shownKeys(): string[] {
     );
 }
 
-describe("Backend Settings itself", () => {
-  it("renders nothing at /hub/hub-config: the rail's overview fills the detail there", () => {
-    const { container } = render(<HubConfigPane />);
+describe("the hub's Settings topic itself", () => {
+  it("renders nothing at /hub/settings: the rail's overview fills the detail there", () => {
+    const { container } = render(<HubSettingsPane />);
     expect(container.innerHTML).toBe("");
   });
 });

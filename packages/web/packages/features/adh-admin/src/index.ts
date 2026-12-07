@@ -4,24 +4,36 @@
 
 // The topic list. Also published on its own as `./topics`, which is what a caller that needs only
 // the names should import — this barrel carries every pane.
-// A topic's `id` names up to two rows of ADMIN_TOPICS (one per workspace), so a row is found by its
-// address with adminTopicOfPath, never by id alone.
-export { ADMIN_TOPICS, HUB_CONFIG_SUBTOPICS, adminTopicOfPath } from "./adminTopics";
+// A topic's `id` names up to three rows of ADMIN_TOPICS (one per workspace), so a row is found by
+// its address with adminTopicOfPath, never by id alone.
+export {
+  ADMIN_SETTINGS_SUBTOPICS,
+  ADMIN_TOPICS,
+  HUB_AI_SUBTOPICS,
+  HUB_CONFIG_SUBTOPICS,
+  HUB_SETTINGS_SUBTOPICS,
+  adminTopicOfPath,
+} from "./adminTopics";
 export type {
   AdminPageTopic,
+  AdminSettingsSubtopicId,
   AdminSplitTopicId,
   AdminTopic,
   AdminTopicId,
+  HubAiSubtopicId,
   HubConfigSubtopicId,
+  HubSettingsSubtopicId,
 } from "./adminTopics";
-// ADMIN_PANES has no entry for the three topics split between two workspaces (ADMIN_SPLIT_PANES
-// holds a pane per workspace for each), so a row's pane is read with adminPaneOf, which answers
+// ADMIN_PANES has no entry for Settings, the topic in all three workspaces (ADMIN_SPLIT_PANES
+// holds a pane per workspace for it), so a row's pane is read with adminPaneOf, which answers
 // for every row.
 export {
   ADMIN_PANES,
+  ADMIN_SETTINGS_PANES,
   ADMIN_SPLIT_PANES,
   CUSTOMER_DATA_PANES,
-  HUB_CONFIG_PANES,
+  HUB_AI_PANES,
+  HUB_SETTINGS_PANES,
   adminPaneOf,
 } from "./adminPanes";
 export type { AdminPaneTopicId } from "./adminPanes";
@@ -60,7 +72,7 @@ export {
   HubFeatureFlagsPane,
 } from "./panes/FeatureFlagsPane";
 export { FeedbackPane, FeedbackDialog } from "./panes/FeedbackPane";
-export { HubConfigGroupPane, HubConfigPane, HubSettingDialog } from "./panes/HubConfigPane";
+export { HubConfigGroupPane, HubSettingDialog } from "./panes/HubConfigPane";
 export { InvitationsPane } from "./panes/InvitationsPane";
 export { LlmProvidersPane } from "./panes/LlmProvidersPane";
 export { MessagingPane } from "./panes/MessagingPane";
@@ -76,6 +88,7 @@ export {
   ServerBagsPane,
 } from "./panes/ServerBagsPane";
 export { SettingsPane } from "./panes/SettingsPane";
+export { AdminSettingsPane, HubAiPane, HubSettingsPane } from "./panes/TopicOverviewPanes";
 export { UsageOverviewPane } from "./panes/UsageOverviewPane";
 export { UsagePane, TierDialog } from "./panes/UsagePane";
 export { UsersPane } from "./panes/UsersPane";
