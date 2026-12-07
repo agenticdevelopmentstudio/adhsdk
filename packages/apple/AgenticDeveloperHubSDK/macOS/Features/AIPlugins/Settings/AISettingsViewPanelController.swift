@@ -22,7 +22,7 @@ import AgenticDeveloperHubSDKAgents
 open class AIPanelViewController: ComposableSettings.SettingsPanelSplitViewController {
 
     public let pluginManager: AIPluginManager
-    private let viewModel: LLMProvidersListViewModel
+    let viewModel: LLMProvidersListViewModel
     /// The +/− bar under the list; "remove" is live while a configuration is selected.
     let footer = ComposableSettings.AddRemoveFooterView(
         accessibilityPrefix: "providers.add-remove", separatorAbove: true)
@@ -281,9 +281,14 @@ open class AIPanelViewController: ComposableSettings.SettingsPanelSplitViewContr
 
     /// Re-reads the sidebar row titles from the existing panels after an in-place
     /// rename, without recreating them, then keeps the selected row highlighted.
+    ///
+    /// The row is looked up in `panels`, not `configurations`: with options the
+    /// Roles row comes first, so a configuration's index is not its row.
     private func refreshRows() {
         listViewController.setPanels(panels)
-        if let index = viewModel.configurations.firstIndex(where: { $0.id == viewModel.selectedId }) {
+        if let index = panels.firstIndex(where: {
+            ($0 as? ProviderConfigPanelViewController)?.config.id == viewModel.selectedId
+        }) {
             listViewController.selectPanel(at: index)
         }
     }
