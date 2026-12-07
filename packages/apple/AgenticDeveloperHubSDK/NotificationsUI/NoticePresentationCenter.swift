@@ -26,8 +26,11 @@ public final class NoticePresentationCenter {
         /// When the card first went on screen; escalation counts from here,
         /// so a backlog notice gets its full threshold once drawn.
         var presentedAt: Date
-        var escalated = false
+        /// The urgency escalation raised the card to, once it has.
+        var escalatedTo: Notice.Urgency?
         var isSummary = false
+
+        var escalated: Bool { escalatedTo != nil }
     }
 
     private let handler: NoticeActionHandler
@@ -297,7 +300,7 @@ public final class NoticePresentationCenter {
             var escalated = entry
             escalated.set = set
             escalated.styles = styles
-            escalated.escalated = true
+            escalated.escalatedTo = urgency
             entries[id] = escalated
         }
         rearmEscalation()
@@ -550,7 +553,19 @@ public final class NoticePresentationCenter {
         if oldID != notice.id {
             replacedIDs.insert(oldID)
         }
-        let styles = hand(notice, set: set, replacing: oldID, from: existing.styles)
+        // A new copy of the same notice (a restyle, a reshow, a refresh)
+        // keeps the escalation its card already reached, so the card does not
+        // drop back to the stored urgency's set and wait to escalate again. A
+        // key replacement is a new notice and starts over.
+        var set = set
+        var shown = notice
+        var escalatedTo: Notice.Urgency?
+        if oldID == notice.id, let raised = existing.escalatedTo, raised.rank > notice.urgency.rank {
+            set = rules().style(for: notice, effectiveUrgency: raised)
+            shown.urgency = raised
+            escalatedTo = raised
+        }
+        let styles = hand(shown, set: set, replacing: oldID, from: existing.styles)
         if styles.isEmpty {
             evaluatedIDs.insert(notice.id)
         } else {
@@ -560,7 +575,9 @@ public final class NoticePresentationCenter {
             // clock from the replacement's timestamp; a refresh with an
             // unchanged timestamp keeps the clock running from when the slot
             // was filled.
-            entries[notice.id] = Entry(notice: notice, set: set, styles: styles, presentedAt: existing.presentedAt)
+            entries[notice.id] = Entry(
+                notice: notice, set: set, styles: styles, presentedAt: existing.presentedAt,
+                escalatedTo: escalatedTo)
             order.append(notice.id)
         }
         rearmEscalation()
