@@ -182,9 +182,16 @@ public final class AgentPermissionsTableView: NSView {
         for cell in cells {
             cell.widthAnchor.constraint(equalToConstant: Self.setColumnWidth).isActive = true
         }
+        // The leading column takes every point the set columns leave, so each
+        // set's cells line up at the trailing edge under its heading, whatever
+        // the length of a group's title or tool names. A stack's default
+        // gravity packed each row from the leading edge instead, so every row's
+        // popups started wherever its own text ended.
+        leading.setContentHuggingPriority(.init(1), for: .horizontal)
         let row = NSStackView(views: [leading] + cells)
         row.orientation = .horizontal
         row.alignment = .centerY
+        row.distribution = .fill
         row.spacing = 8
         return row
     }

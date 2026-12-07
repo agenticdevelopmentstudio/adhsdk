@@ -163,6 +163,36 @@ struct AgentPermissionsTableViewTests {
         #expect(abs(names.preferredMaxLayoutWidth - width.rounded(.down)) < 1)
     }
 
+    @Test("016: each set's popups line up in one column under its heading, whatever the row's text")
+    func columnsAlign() throws {
+        let view = table()
+        view.translatesAutoresizingMaskIntoConstraints = false
+        let window = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 720, height: 400),
+            styleMask: [.titled], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        let content = try #require(window.contentView)
+        content.addSubview(view)
+        NSLayoutConstraint.activate([
+            view.leadingAnchor.constraint(equalTo: content.leadingAnchor),
+            view.trailingAnchor.constraint(equalTo: content.trailingAnchor),
+            view.topAnchor.constraint(equalTo: content.topAnchor)
+        ])
+        window.layoutIfNeeded()
+        RunLoop.main.run(until: Date().addingTimeInterval(0.05))
+        window.layoutIfNeeded()
+        for set in sets {
+            let read = try #require(view.popUp(set: set.id, group: readNotices.title))
+            let rules = try #require(view.popUp(set: set.id, group: globalRules.title))
+            let readX = read.convert(read.bounds, to: view).minX
+            let rulesX = rules.convert(rules.bounds, to: view).minX
+            #expect(abs(readX - rulesX) < 0.5)
+        }
+        let external = try #require(view.popUp(set: "external", group: readNotices.title))
+        // The last column sits at the trailing edge (inset 14), not after the text.
+        #expect(abs(external.convert(external.bounds, to: view).maxX - (view.bounds.width - 14)) < 0.5)
+    }
+
     private func firstWrappingLabel(in view: NSView) -> NSTextField? {
         for sub in view.subviews {
             if let field = sub as? NSTextField, field.stringValue == "list_notices, get_notice, notice_stats" {

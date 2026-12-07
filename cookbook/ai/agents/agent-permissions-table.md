@@ -2,11 +2,11 @@
 id: c375f3e3-aa14-49d3-a325-8b00eab62713
 title: "Agent Permissions Table"
 type: ingredient
-version: 1.0.3
+version: 1.0.4
 status: draft
 language: en
 created: 2026-12-06
-modified: 2026-12-06
+modified: 2026-12-07
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -69,6 +69,7 @@ The permission model it edits (`auto`, `ask`, `never`, overrides, defaults, the 
 
 - **row-title**: A group row MUST show its title, then its tool names joined with `, ` in the secondary text color, wrapping rather than truncating.
 - **row-wrap-width**: The tool names MUST take their wrapping width from the row's column, never from their own text, and MUST receive it only after a layout pass, never inside one, so the table's layout converges at any width with no recursive pass and no AppKit exception.
+- **column-align**: Each set's cells MUST line up in one column under its heading in every row, whatever the length of the row's title or tool names: the first column takes every point the set columns leave.
 - **row-order**: Rows MUST follow the group order, then `Other`.
 - **column-heading**: The first column heading MUST be `What it may do`, followed by the set titles in order.
 - **no-selection**: Rows MUST NOT be selectable.
@@ -121,6 +122,7 @@ Vectors are derived from the design (section 3) and mockup 2. Logic vectors test
 | agent-permissions-table-013 | enabled | `isEnabled = false` | Every popup is disabled and the rows are dimmed |
 | agent-permissions-table-014 | row-title, column-heading | The mockup's groups | Headings `What it may do`, `Agent`, `External (MCP)`; row `Read notices` with its tool names in a second line |
 | agent-permissions-table-015 | row-wrap-width | The table in a window, laid out at a narrow and then a wide width | Layout settles at each width without raising; the tool names' wrapping width is within a point of their column width |
+| agent-permissions-table-016 | column-align | The mockup's groups in a window | Each set's popups share one leading x in every row; the last column ends at the trailing inset |
 ## Edge Cases
 - **Group listing a tool the daemon does not know**: ignored (`resolve-reported-only`). Level: MUST.
 - **Set the daemon does not know**: `update` with no entry for a set treats every tool in it as its default (`cell-missing-set`). Level: MUST.
@@ -219,6 +221,7 @@ Every vector has a test. Every string the view draws comes from `AgentPermission
 ## Change History
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.0.4 | 2026-12-07 | Claude Opus 5.5 | column-align: rows fill their width, so each set's popups line up under its heading (seen live in Rooster's Agent panel, where each row's popups started where its own text ended) |
 | 1.0.3 | 2026-12-06 | Claude Opus 5.5 | row-wrap-width: the tool names' widths go through WrappingLabelWidths (CoreMacOS), applied after the layout pass; the in-pass update still crashed live |
 | 1.0.2 | 2026-12-06 | Claude Opus 5.5 | row-wrap-width: the tool names fill their column; a label sized by its own text looped layout until AppKit raised (seen live in Rooster's Agent panel) |
 | 1.0.1 | 2026-12-06 | Claude Opus 5.5 | Implemented in AgentPermissionsTableView.swift and AgentPermissionGroup.swift; every vector has a test; compliance updated |

@@ -4,11 +4,11 @@
     "id": "c375f3e3-aa14-49d3-a325-8b00eab62713",
     "title": "Agent Permissions Table",
     "type": "ingredient",
-    "version": "1.0.3",
+    "version": "1.0.4",
     "status": "draft",
     "language": "en",
     "created": "2026-12-06",
-    "modified": "2026-12-06",
+    "modified": "2026-12-07",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -36,7 +36,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "b956f2949d0f33d0",
+  "synced": "353186b8a2f36461",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},
