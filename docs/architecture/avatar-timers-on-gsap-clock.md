@@ -44,5 +44,8 @@ remainder, so a test can pause, advance time, and assert nothing fired.
 
 adhsdk PR #114, commits `4a1bee1` (loops), `f59e749` (idle ladder and
 arbitration), `5479f36` (clock.ts comment), `43d96eb` (test fake), `9ba9a0e`
-(blink reopen), `0391b2a` (avatar 0.1.1). Changed: `clock.ts`, `reflexes.ts`,
-`gaze.ts`, `idleLife.ts`, `arbitration.ts`, `avatar-behavior.test.tsx`.
+(blink reopen on a browser timer, superseded), `0391b2a` (avatar 0.1.1). Then the
+live-page-history Test phase: `e3047d3` (the reopen back on GSAP's clock), `851774f`
+(test: a blink under way reopens only after resume), `3a96578` (an effect restarted
+mid-blink opens the eyes). Changed: `clock.ts`, `reflexes.ts`, `gaze.ts`,
+`idleLife.ts`, `arbitration.ts`, `avatar-behavior.test.tsx`.
