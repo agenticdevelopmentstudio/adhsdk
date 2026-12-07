@@ -35,8 +35,10 @@ extension ModelRegistry {
         return statuses
     }
 
-    /// Replaces the entry's `model_status` row with `result`. A failure is
-    /// logged and never changes the result a caller sees.
+    /// Replaces the entry's `model_status` row with `result`, only while the
+    /// entry is still in `model_entries`: a test outlives its probe, and an
+    /// entry removed meanwhile must not leave a status row behind. A failure
+    /// is logged and never changes the result a caller sees.
     func writeStatus(_ result: ModelTestResult, for id: UUID) {
         let testedAt = now()
         do {
@@ -44,13 +46,13 @@ extension ModelRegistry {
                 try conn.execute(
                     sql: """
                         INSERT INTO model_status (entry_id, ok, latency_ms, message, tools, thinking, tested_at)
-                        VALUES (?, ?, ?, ?, ?, ?, ?)
+                        SELECT ?, ?, ?, ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM model_entries WHERE id = ?)
                         ON CONFLICT(entry_id) DO UPDATE SET
                             ok = excluded.ok, latency_ms = excluded.latency_ms, message = excluded.message,
                             tools = excluded.tools, thinking = excluded.thinking, tested_at = excluded.tested_at
                         """,
                     arguments: [id.uuidString, result.isOK, result.latencyMs, result.message,
-                                result.tools, result.thinking, testedAt.timeIntervalSince1970])
+                                result.tools, result.thinking, testedAt.timeIntervalSince1970, id.uuidString])
             }
         } catch {
             logger.error("""

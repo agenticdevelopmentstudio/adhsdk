@@ -250,6 +250,26 @@ struct ModelRegistryPhase4Tests {
         #expect(try registry.status(for: unknown) == nil)
     }
 
+    @Test("a test that answers after its entry was removed stores no status row")
+    func statusOfARemovedEntryIsNotStored() throws {
+        let database = try BoundedDatabase(path: ":memory:")
+        let registry = try makePhase4Registry(database: database)
+        let entry = makeEntry()
+        try registry.upsert(entry, secrets: nil)
+        try registry.remove(entry.id)
+
+        // What `test` does once its probe returns.
+        registry.writeStatus(ModelTestResult(isOK: true, latencyMs: 5, message: "OK"), for: entry.id)
+        #expect(try registry.status(for: entry.id) == nil)
+        let rows = try database.read { conn in try Int.fetchOne(conn, sql: "SELECT COUNT(*) FROM model_status") }
+        #expect(rows == 0)
+
+        let kept = makeEntry(name: "Kept")
+        try registry.upsert(kept, secrets: nil)
+        registry.writeStatus(ModelTestResult(isOK: true, latencyMs: 5, message: "OK"), for: kept.id)
+        #expect(try registry.status(for: kept.id)?.isOK == true)
+    }
+
     @Test("an unknown model leaves the flags out and sends one request (MR-073)")
     func unknownCapabilities() async throws {
         let script = ScriptedRuntime(rounds: [[.textDelta("OK"), .end(stopReason: "end_turn")]])
