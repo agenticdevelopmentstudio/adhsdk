@@ -1,0 +1,47 @@
+# Avatar timers run on GSAP's clock
+
+The avatar package (`packages/web/packages/avatar`) schedules every timer it
+keeps through one helper, `after(ms, fn)` in `src/clock.ts`, which wraps
+`gsap.delayedCall` and returns a cancel function. It does not use `setTimeout`
+or `setInterval` for its loops.
+
+## Why
+
+A host page can pause `gsap.globalTimeline` while its window is inactive
+(statussite's `PauseWhenInactive` does). With browser timers the avatar's loops
+kept firing during the pause. Each firing queued tweens that the paused clock
+never started, thousands an hour, and all of them rendered in one frame on
+resume. That froze the page for seconds on focus.
+
+On GSAP's clock, pausing the global timeline freezes the avatar's whole life and
+resuming picks up where it left off. GSAP's ticker runs on
+`requestAnimationFrame`, so in a hidden tab the avatar stops too (mutter and
+`onSpeak` included) until the tab shows again. That is intended: nobody is
+watching and the frames would be wasted.
+
+## What runs on `after()`
+
+Blink, idle fidget, gaze wander (`gaze.ts`), the asleep mutter (`useSpeech`),
+the idle ladder's 400 ms poll (`useIdleLadder`), the click reaction and the
+waking beat (`arbitration.ts`). The interval loops became self-rescheduling
+`after()` chains.
+
+## The one exception: a blink's reopen
+
+A blink's 120 ms reopen (`tuning.blinkDurationMs`) stays on `setTimeout`. If a
+host paused GSAP mid-blink, a GSAP-clock reopen would hold the eyes shut for the
+whole pause. It is one call per blink, so it cannot pile up; the next blink's
+wait goes back onto GSAP's clock. The effect cleanup clears both the pending
+`after()` and the reopen timer.
+
+## Tests
+
+`avatar-behavior.test.tsx` uses a GSAP fake that freezes a paused delayed call's
+remainder, so a test can pause, advance time, and assert nothing fired.
+
+## Provenance
+
+adhsdk PR #114, commits `4a1bee1` (loops), `f59e749` (idle ladder and
+arbitration), `5479f36` (clock.ts comment), `43d96eb` (test fake), `9ba9a0e`
+(blink reopen), `0391b2a` (avatar 0.1.1). Changed: `clock.ts`, `reflexes.ts`,
+`gaze.ts`, `idleLife.ts`, `arbitration.ts`, `avatar-behavior.test.tsx`.
