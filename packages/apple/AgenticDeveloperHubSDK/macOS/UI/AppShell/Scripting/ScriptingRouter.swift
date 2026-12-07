@@ -146,7 +146,8 @@ public final class ScriptingRouter: NSObject {
     }
 
     /// `set <property> of <element> to <value>`. Refused when the property is
-    /// unknown, read-only or given a value of the wrong type.
+    /// unknown, read-only or given a value of the wrong type. `ScriptSetCommand`
+    /// (the Standard Suite's `set`) calls it for every registered collection.
     public func setValue(
         _ value: Any, forProperty key: String, of element: AnyObject, inKey collectionKey: String
     ) throws {

@@ -238,12 +238,70 @@ struct StandardScriptCommandsTests {
         }
     }
 
+    @Test("set writes a declared writable property through the registry")
+    func setWritableProperty() {
+        let widgets = [RegistryTestWidget(id: "a", name: "A")]
+        let (router, _) = routerWithWidgets(widgets)
+
+        let outcome = StandardScriptOperations.set(
+            router: router, key: "widgets", receivers: widgets[0], property: "content", value: "hello")
+
+        guard case .handled = outcome else {
+            Issue.record("expected handled, got \(outcome)")
+            return
+        }
+        #expect(widgets[0].content == "hello")
+    }
+
+    @Test("set refuses a read-only property, a wrong type and an unknown key, writing nothing")
+    func setRefusals() {
+        let widgets = [RegistryTestWidget(id: "a", name: "A")]
+        let (router, _) = routerWithWidgets(widgets)
+        let cases: [(String, Any, ScriptingError)] = [
+            ("kind", "fancy", .readOnlyProperty(class: "widget", key: "kind")),
+            ("content", 5, .wrongType(class: "widget", key: "content")),
+            ("colour", "red", .unknownProperty(class: "widget", key: "colour"))
+        ]
+        for (property, value, expected) in cases {
+            let outcome = StandardScriptOperations.set(
+                router: router, key: "widgets", receivers: widgets[0], property: property, value: value)
+            guard case .failed(let error) = outcome else {
+                Issue.record("expected failed for \(property), got \(outcome)")
+                continue
+            }
+            #expect(error == expected)
+        }
+        #expect(widgets[0].kind == "plain")
+        #expect(widgets[0].content == "")
+    }
+
+    @Test("set leaves an unregistered key, or an element the collection does not hold, to Cocoa")
+    func setUnclaimed() {
+        let widgets = [RegistryTestWidget(id: "a", name: "A")]
+        let (router, _) = routerWithWidgets(widgets)
+        let stranger = RegistryTestWidget(id: "z", name: "Z")
+        let outcomes = [
+            StandardScriptOperations.set(router: router, key: "gadgets", receivers: widgets[0], property: "content", value: "x"),
+            StandardScriptOperations.set(router: router, key: "widgets", receivers: stranger, property: "kind", value: "x"),
+            StandardScriptOperations.set(router: nil, key: "widgets", receivers: widgets[0], property: "content", value: "x")
+        ]
+        for outcome in outcomes {
+            guard case .notClaimed = outcome else {
+                Issue.record("expected notClaimed, got \(outcome)")
+                continue
+            }
+        }
+        #expect(widgets[0].content == "")
+    }
+
     @Test("the command classes are registered under the names the sdef uses")
     func commandClassNames() {
         #expect(NSClassFromString("ScriptMakeCommand") === ScriptMakeCommand.self)
         #expect(NSClassFromString("ScriptDeleteCommand") === ScriptDeleteCommand.self)
         #expect(NSClassFromString("ScriptDuplicateCommand") === ScriptDuplicateCommand.self)
         #expect(NSClassFromString("ScriptMoveCommand") === ScriptMoveCommand.self)
+        #expect(NSClassFromString("ScriptSetCommand") === ScriptSetCommand.self)
+        #expect(ScriptSetCommand.superclass() === NSSetCommand.self)
         #expect(ScriptMakeCommand.superclass() === NSCreateCommand.self)
         #expect(ScriptMoveCommand.superclass() === NSMoveCommand.self)
     }

@@ -2,11 +2,11 @@
 <!--
     Base fragment: in every app's composed Scripting.sdef (no `feature`
     attribute). The Standard Suite: the `application` and `window` classes and
-    the common commands. `make`, `delete`, `duplicate` and `move` are the
-    toolkit's ScriptMakeCommand, ScriptDeleteCommand, ScriptDuplicateCommand
-    and ScriptMoveCommand (StandardScriptCommands.swift), which go through the
-    element registry and fall back to Cocoa's own commands for anything no
-    collection claims. Composed by external/adhsdk/tools/apple/compose_sdef.py.
+    the common commands. `make`, `delete`, `duplicate`, `move` and `set` are
+    the toolkit's ScriptMakeCommand, ScriptDeleteCommand,
+    ScriptDuplicateCommand, ScriptMoveCommand and ScriptSetCommand
+    (StandardScriptCommands.swift), which go through the element registry and
+    fall back to Cocoa's own commands for anything no collection claims. Composed by external/adhsdk/tools/apple/compose_sdef.py.
 
     The `window` class leaves out Cocoa's `zoomed` (pzum): the Kitchen's
     `pane` class has shipped `zoomed` as WpZm, and one term may carry only
@@ -46,7 +46,7 @@
         </command>
 
         <command name="set" code="coresetd" description="Set an object's data.">
-            <cocoa class="NSSetCommand"/>
+            <cocoa class="ScriptSetCommand"/>
             <direct-parameter type="specifier"/>
             <parameter name="to" code="data" type="any" description="The new value.">
                 <cocoa key="Value"/>
