@@ -316,9 +316,9 @@ extension UserSettings {
     /// The files whose own Document windows were open, as absolute paths in
     /// the order they were opened; reopened at launch.
     public static let openDocumentWindowFiles =
-        UserSetting<[String]>(StandaloneWindowRows.restoreListKey("open_document_window_files"), default: [])
+        UserSetting<[String]>(StandaloneWindowRows.restoreListKey(StandaloneWindowRows.documentWindowFilesList), default: [])
 
     /// Whether the shared Document window was open; reopened at launch.
     public static let documentTabsWindowOpen =
-        UserSetting<Bool>(StandaloneWindowRows.restoreListKey("document_tabs_window_open"), default: false)
+        UserSetting<Bool>(StandaloneWindowRows.restoreListKey(StandaloneWindowRows.documentTabsWindowOpenList), default: false)
 }

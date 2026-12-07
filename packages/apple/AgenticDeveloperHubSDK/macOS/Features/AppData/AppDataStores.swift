@@ -41,6 +41,13 @@ public struct AppDataStores: Sendable, Loggable {
     public static func open(home: URL) throws -> AppDataStores {
         let support = AppStorageLocation.supportDirectory(inHome: home)
         let url = AppStorageLocation.databaseURL(inSupportDirectory: support)
+        // Every app opens its stores once at launch, so this is where the
+        // restore lists of deleted scratch homes are swept out of the
+        // preferences, before any window kind reads its own.
+        let swept = StandaloneWindowRows.removeRestoreListsOfMissingHomes()
+        if !swept.isEmpty {
+            logger.info("Removed \(swept.count) restore lists of scratch homes that no longer exist")
+        }
         return AppDataStores(database: try AppDatabase(url: url))
     }
 
