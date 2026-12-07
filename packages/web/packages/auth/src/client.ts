@@ -311,13 +311,24 @@ function xhrPut(
     xhr.onload = () => {
       settle()
       const status = xhr.status
-      const type = xhr.getResponseHeader('Content-Type')
-      resolve(
-        new Response(NULL_BODY_STATUSES.has(status) ? null : (xhr.responseText ?? ''), {
-          status,
-          headers: type ? { 'Content-Type': type } : {},
-        }),
-      )
+      // The Response constructor throws a RangeError for a status outside 200–599 (0 included),
+      // and a throw in this handler would leave the promise pending forever. Such a status is no
+      // HTTP answer this client can read, so it rejects as a lost request does.
+      if (!(status >= 200 && status <= 599)) {
+        reject(new TypeError(`The upload failed: the server answered with no usable status (${status})`))
+        return
+      }
+      try {
+        const type = xhr.getResponseHeader('Content-Type')
+        resolve(
+          new Response(NULL_BODY_STATUSES.has(status) ? null : (xhr.responseText ?? ''), {
+            status,
+            headers: type ? { 'Content-Type': type } : {},
+          }),
+        )
+      } catch (err) {
+        reject(err)
+      }
     }
     xhr.onerror = () => {
       settle()
