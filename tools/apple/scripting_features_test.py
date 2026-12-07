@@ -92,6 +92,17 @@ class AppFeaturesTests(Fixture):
                     "FileBrowserWindowsFeature", "DocumentWindowsFeature", "AIChatCoordinator"]
         self.assertEqual(sf.app_features([app], features), ["AppCoordinator", "NotesCoordinator", "TerminalCoordinator"])
 
+    def test_app_subclass_of_a_feature_composes_it(self):
+        app = self.root / "App"
+        write(app / "Settings.swift",
+              "final class MySettings: ComposableSettings.AppCoordinator {}\n"
+              "class BaseTerminal: TerminalCoordinator, Sendable {}\n"
+              "final class MyTerminal: BaseTerminal {}\n"
+              "final class Unused: NotesCoordinator {}\n")
+        write(app / "Features.swift", "let s = MySettings(panels: [])\nlet t = MyTerminal.init()\n")
+        features = ["AppCoordinator", "TerminalCoordinator", "NotesCoordinator"]
+        self.assertEqual(sf.app_features([app], features), ["AppCoordinator", "TerminalCoordinator"])
+
     def test_several_folders(self):
         write(self.root / "A/a.swift", "_ = NotesCoordinator()\n")
         write(self.root / "B/sub/b.swift", "_ = TerminalCoordinator ()\n")
