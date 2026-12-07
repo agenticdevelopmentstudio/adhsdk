@@ -1,6 +1,8 @@
 import Testing
 import AppKit
 import Foundation
+import AgenticDeveloperHubSDKCore
+import AgenticDeveloperHubSDKDatabase
 @testable import AgenticDeveloperHubSDKMacOS
 
 // MARK: - Fixtures shared by the scripting registry tests
@@ -438,5 +440,57 @@ struct ScriptingRouterTests {
         #expect(router.setValue(7, forScriptingKey: "answer"))
         #expect(feature.written as? Int == 7)
         #expect(!router.setValue(7, forScriptingKey: "widgets"))
+    }
+}
+
+// MARK: - Notations made and deleted by script
+
+/// `NotationsFeature`'s scripted `make` and `delete` over a real
+/// `NotationsStore` and a real git repository: the save resolves the branch's
+/// fork point with git, so a fake would test nothing that matters.
+@MainActor
+@Suite("Notations made and deleted by script")
+struct NotationsScriptingTests {
+
+    private struct Fixture {
+        let repository: GitTestRepository
+        let store: NotationsStore
+        let feature: NotationsFeature
+    }
+
+    private static func fixture() async throws -> Fixture {
+        let repository = try await GitTestRepository.make(prefix: "notations-scripting")
+        try repository.write("seed\n", to: "README.md")
+        try await repository.run(["add", "README.md"])
+        try await repository.commit("seed", at: 1_700_000_000)
+        try await repository.run(["branch", "feature"])
+        let store = try NotationsStore(path: repository.url(".git/Notations.db").path)
+        let project = GitRepo(path: repository.root.path, name: "repo")
+        let feature = NotationsFeature(
+            store: store, commandRegistry: CommandRegistry(),
+            registerTools: { _ in }, callerPlace: { _ in nil },
+            projectAtPath: { NotationsPlace.project(containing: $0, in: [project]) },
+            projectIDForWindow: { _ in nil }, goToProject: { _ in },
+            git: NotationsGit(client: GitClient(configuration: .tests)))
+        feature.unregister()
+        return Fixture(repository: repository, store: store, feature: feature)
+    }
+
+    private func make(_ fixture: Fixture, content: String = "x") throws -> ScriptableNotation {
+        try fixture.feature.makeScriptedNotation(
+            ["projectPath": fixture.repository.root.path, "branch": "feature", "content": content])
+    }
+
+    @Test("a notation deleted while its save is pending leaves no row behind")
+    func deleteWhileSavePending() async throws {
+        let fixture = try await Self.fixture()
+        defer { fixture.repository.tearDown() }
+
+        let made = try make(fixture)
+        fixture.feature.deleteScriptedNotation(made.notationID)
+        await NotationsSaveQueue.shared.drain()
+
+        #expect(try fixture.store.all().isEmpty)
+        #expect(fixture.feature.scriptableNotation(uniqueID: made.notationID.uuidString) == nil)
     }
 }
