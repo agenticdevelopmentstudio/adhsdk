@@ -115,10 +115,10 @@ describe('authedUpload', () => {
     await expect(res.json()).resolves.toEqual({ file: { id: 'file_1' } })
   })
 
-  it('sends the path to the configured API base', async () => {
+  it('sends the path to the configured API base, its /api prefix dropped as apiUrl does', async () => {
     configureApiBase('https://api.example')
     await authedUpload(PATH, blob(), { contentType: 'image/png' })
-    expect(FakeXhr.sent[0]!.url).toBe(`https://api.example${PATH}`)
+    expect(FakeXhr.sent[0]!.url).toBe(`https://api.example${PATH.slice('/api'.length)}`)
   })
 
   it('on a 401 refreshes once and retries once with the new token', async () => {
