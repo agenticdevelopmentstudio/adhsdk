@@ -43,7 +43,7 @@ function descriptionField() {
 }
 
 /** Render in CREATE mode (no flag), as the pane of `scope` mounts it. */
-function create(existingKeys: string[] = [], scope: FlagScope = "system") {
+function create(existingKeys: string[] = [], scope: Exclude<FlagScope, "admin"> = "system") {
   render(
     <FlagDialog
       open

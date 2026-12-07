@@ -121,8 +121,9 @@ export function adminEcosystemFeatureFlagsKey(ecosystemId: string): AdminEcosyst
 
 /**
  * Refresh every cached read of one ecosystem's flags after a write to them: the per-ecosystem
- * pane's, and the admin console's list for that ecosystem (cached for the hub ecosystem only, so
- * for any other id the second invalidation matches nothing).
+ * pane's, and the admin console's list for that ecosystem (cached for the hub ecosystem and for the
+ * Operators ecosystem, whose flags are the admin site's own; for any other id the second
+ * invalidation matches nothing).
  */
 export async function invalidateEcosystemFeatureFlags(
   client: QueryClient,

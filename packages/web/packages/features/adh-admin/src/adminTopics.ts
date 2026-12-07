@@ -336,7 +336,7 @@ export type HubSettingsSubtopicId = (typeof HUB_SETTINGS_SUBTOPICS)[number]["id"
 
 /** What Hub Configuration's AI topic is for: the topic's overview while no part is chosen. */
 export const HUB_AI_OVERVIEW =
-  "The hub's AI: the processing nodes it runs on, the AI providers personas connect to, and the processing configs its jobs run with.";
+  "The hub's AI: its AI nodes, the processing nodes it runs on; the AI providers personas connect to; and the processing configs its jobs run with.";
 
 /** Hub Configuration's AI parts, each a page at `/hub/ai/<id>`, in rail (alphabetical) order.
  *  Each was a topic of its own until 2026-12-07. `llm-providers` keeps its id with the label AI

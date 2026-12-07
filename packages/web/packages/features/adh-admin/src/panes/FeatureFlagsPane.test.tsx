@@ -3,8 +3,9 @@
 // with `id: 0` — toggled one write at a time, filtered by key or description, sorted per column.
 // The pane is mounted once per workspace: `scope="system"` (Admin Configuration) lists and creates
 // system flags, `scope="hub"` (Hub Configuration) the hub ecosystem's own.
-// Only the network is replaced: the system route (`@adh-sdk/auth/client`) and the hub ecosystem's flag
-// client (`@adh-sdk/data/ecosystem-config`).
+// Admin Configuration's page also lists the admin site's own flags (the Operators ecosystem's).
+// Only the network is replaced: the system route (`@adh-sdk/auth/client`) and the ecosystem flag
+// client (`@adh-sdk/data/ecosystem-config`), which reads and writes the hub's and the admin site's.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -29,14 +30,15 @@ vi.mock("@adh-sdk/auth/client", async (importOriginal) => ({
   authedRequest,
   listAllV1,
 }));
-const { ecoCreate, ecoUpdate, ecoDelete } = vi.hoisted(() => ({
+const { ecoGet, ecoCreate, ecoUpdate, ecoDelete } = vi.hoisted(() => ({
+  ecoGet: vi.fn(),
   ecoCreate: vi.fn(),
   ecoUpdate: vi.fn(),
   ecoDelete: vi.fn(),
 }));
 vi.mock("@adh-sdk/data/ecosystem-config", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@adh-sdk/data/ecosystem-config")>()),
-  ecosystemFeatureFlagsApi: { get: vi.fn(), create: ecoCreate, update: ecoUpdate, delete: ecoDelete },
+  ecosystemFeatureFlagsApi: { get: ecoGet, create: ecoCreate, update: ecoUpdate, delete: ecoDelete },
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 
@@ -45,9 +47,12 @@ import {
   ecosystemFeatureFlagsKey,
   invalidateEcosystemFeatureFlags,
 } from "@adh-sdk/data/ecosystem-config";
+import { AuthHttpError } from "@adh-sdk/auth/client";
 import { FeatureFlagsPane } from "./FeatureFlagsPane";
 import {
   ADMIN_FLAGS_URL,
+  OPERATOR_ECOSYSTEM_ID,
+  useOperatorFlags,
   useAdminFlags,
   useCreateHubFlag,
   useDeleteFlag,
@@ -56,6 +61,10 @@ import {
 } from "@adh-sdk/adh-admin-api/admin";
 
 const HUB = "00000000-0000-4000-8000-00000000a001";
+const OPERATORS = "00000000-0000-4000-8000-00000000a002";
+
+/** The pages the pane is mounted on: Admin Configuration's and Hub Configuration's. */
+type PaneScope = Exclude<FlagScope, "admin">;
 
 const wire = (id: number, key: string, description: string, enabled: boolean) => ({
   id,
@@ -81,8 +90,8 @@ const SYSTEM_KEYS = ["auth_beta", "ui-dark-mode"];
 const HUB_KEYS = ["magic_link", "signup_open", "sso_login"];
 
 /** The empty-list sentence of each scope: what a mount waits for when its side has no row. */
-const EMPTY: Record<FlagScope, string> = {
-  system: "No system flags yet.",
+const EMPTY: Record<PaneScope, string> = {
+  system: "No system or admin site flags yet.",
   hub: "No hub flags yet.",
 };
 
@@ -91,7 +100,25 @@ function serve(rows: () => unknown[]) {
   listAllV1.mockImplementation(async (url: string) => (url === ADMIN_FLAGS_URL ? rows() : []));
 }
 
+/** An admin site flag as the ecosystem client returns it. */
+const adminFlag = (key: string, enabled: boolean, description = "") => ({
+  key,
+  description,
+  enabled,
+  createdAt: "2026-12-01T00:00:00.000Z",
+  updatedAt: "2026-12-01T00:00:00.000Z",
+});
+type AdminWire = ReturnType<typeof adminFlag>;
+
+/** Make the ecosystem client's read return `rows` for the Operators ecosystem (and nothing for any
+ *  other), read again on every refetch. */
+function serveAdmin(rows: () => AdminWire[]) {
+  ecoGet.mockImplementation(async (ecosystemId: string) => (ecosystemId === OPERATORS ? rows() : []));
+}
+
 beforeEach(() => {
+  ecoGet.mockReset();
+  serveAdmin(() => []);
   authedJson.mockReset();
   authedRequest.mockReset();
   listAllV1.mockReset();
@@ -109,7 +136,7 @@ afterEach(cleanup);
  * Mount one workspace's pane and wait for `settled` to show: by default the last key of that
  * scope in the five-flag fixture. A test whose list is cut down names what it waits for.
  */
-async function mount(scope: FlagScope, settled: string = scope === "hub" ? "sso_login" : "ui-dark-mode") {
+async function mount(scope: PaneScope, settled: string = scope === "hub" ? "sso_login" : "ui-dark-mode") {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={client}>
@@ -581,5 +608,206 @@ describe("the flag hooks — the per-ecosystem pane's key", () => {
     const client = seeded();
     await invalidateEcosystemFeatureFlags(client, "11111111-1111-4111-8111-111111111111");
     expect(isInvalidated(client, adminEcosystemFeatureFlagsKey(HUB))).toBe(false);
+  });
+});
+
+// Admin Configuration's Feature Flags lists the admin site's own flags beside the system flags,
+// each written through its own table's route; Hub Configuration's never lists them.
+describe("FeatureFlagsPane — the admin site's flags (2.6)", () => {
+  // `auth-email` is a system flag AND an admin site flag: the case the row id and label exist for.
+  const ADMIN_FLAGS = [
+    adminFlag("auth-email", true, "Email sign-in"),
+    adminFlag("auth-github", true, "GitHub sign-in"),
+  ];
+  const WITH_SHARED_KEY = [...FLAGS, wire(3, "auth-email", "System email auth", true)];
+  const REFUSAL =
+    "operators would be locked out of the admin console: at least one admin sign-in method must stay on";
+
+  /** The Table cell of each visible row, top to bottom, beside its key. */
+  function tableAndKey(): string[] {
+    const grid = screen.getByRole("grid", { name: "Feature flags" });
+    return within(grid)
+      .getAllByRole("row")
+      .slice(1)
+      .map((row) => {
+        const key = row.querySelector(".font-mono")?.textContent ?? "";
+        const table = within(row).queryByText(/^(System|Admin site)$/)?.textContent ?? "";
+        return `${table}:${key}`;
+      });
+  }
+
+  // Case 2.6.1, 2.6.2, 2.6.3
+  it("Admin Configuration lists the system flags and the admin site's flags in one list", async () => {
+    serveAdmin(() => ADMIN_FLAGS);
+    await mount("system", "auth-github");
+    // One list, sorted by key across both tables: "-" sorts before "_".
+    expect(tableAndKey()).toEqual([
+      "Admin site:auth-email",
+      "Admin site:auth-github",
+      "System:auth_beta",
+      "System:ui-dark-mode",
+    ]);
+    expect(ecoGet).toHaveBeenCalledWith(OPERATORS);
+    expect(ecoGet).not.toHaveBeenCalledWith(HUB);
+  });
+
+  it("a key held by a system flag and an admin site flag is two rows, each selectable alone", async () => {
+    serve(() => WITH_SHARED_KEY);
+    serveAdmin(() => ADMIN_FLAGS);
+    await mount("system", "auth-github");
+    expect(screen.getAllByText("auth-email")).toHaveLength(2);
+    select("auth-email (admin site)");
+    expect(isChecked("auth-email (admin site)")).toBe(true);
+    expect(isChecked("auth-email")).toBe(false);
+  });
+
+  // Case 2.6.4
+  it("with no admin site flags, the system flags are still listed", async () => {
+    await mount("system");
+    expect(keysInOrder()).toEqual(SYSTEM_KEYS);
+  });
+
+  // Case 2.6.5
+  it("with no system flags, the admin site's flags are still listed", async () => {
+    serve(() => HUB_FLAGS);
+    serveAdmin(() => ADMIN_FLAGS);
+    await mount("system", "auth-github");
+    expect(keysInOrder()).toEqual(["auth-email", "auth-github"]);
+  });
+
+  // Case 2.6.6, 2.6.8
+  it("toggling a system flag writes the system route and never the admin site's", async () => {
+    serve(() => WITH_SHARED_KEY);
+    serveAdmin(() => ADMIN_FLAGS);
+    await mount("system", "auth-github");
+    select("auth-email");
+    fireEvent.click(screen.getByRole("button", { name: "Disable" }));
+    await waitFor(() => expect(authedJson).toHaveBeenCalledTimes(1));
+    expect(authedJson).toHaveBeenCalledWith("/api/system/feature-flags/3", {
+      method: "PUT",
+      body: JSON.stringify({ enabled: false }),
+    });
+    expect(ecoUpdate).not.toHaveBeenCalled();
+  });
+
+  // Case 2.6.7, 2.6.8, 2.6.11
+  it("toggling an admin site flag writes the Operators ecosystem's route and never the system's", async () => {
+    serve(() => WITH_SHARED_KEY);
+    serveAdmin(() => ADMIN_FLAGS);
+    await mount("system", "auth-github");
+    select("auth-email (admin site)");
+    fireEvent.click(screen.getByRole("button", { name: "Disable" }));
+    await waitFor(() => expect(ecoUpdate).toHaveBeenCalledTimes(1));
+    expect(ecoUpdate).toHaveBeenCalledWith(
+      OPERATORS,
+      "auth-email",
+      expect.objectContaining({ enabled: false }),
+    );
+    expect(authedJson).not.toHaveBeenCalled();
+    // Another sign-in method stays on, so the backend takes it: the run finishes, its log row
+    // reading "auth-email — saved".
+    expect(await screen.findByText("— saved")).toBeTruthy();
+    expect(await screen.findByText("Finished")).toBeTruthy();
+  });
+
+  // Case 2.6.9, 2.6.10
+  it("Hub Configuration never lists or reads the admin site's flags", async () => {
+    serveAdmin(() => ADMIN_FLAGS);
+    await mount("hub");
+    expect(keysInOrder()).toEqual(HUB_KEYS);
+    for (const flag of ADMIN_FLAGS) expect(screen.queryByText(flag.key)).toBeNull();
+    expect(screen.queryByText("Admin site")).toBeNull();
+    expect(ecoGet).not.toHaveBeenCalled();
+  });
+
+  // Case 2.6.12, 2.6.13
+  it("turning off the last sign-in method shows the backend's refusal, and the row stays on", async () => {
+    serveAdmin(() => [adminFlag("auth-email", true, "Email sign-in")]);
+    ecoUpdate.mockRejectedValue(new AuthHttpError(409, REFUSAL));
+    serve(() => HUB_FLAGS);
+    await mount("system", "auth-email");
+    const reads = ecoGet.mock.calls.length;
+    select("auth-email (admin site)");
+    fireEvent.click(screen.getByRole("button", { name: "Disable" }));
+    expect((await screen.findAllByText(REFUSAL)).length).toBeGreaterThan(0);
+    expect(ecoUpdate).toHaveBeenCalledWith(OPERATORS, "auth-email", expect.objectContaining({ enabled: false }));
+    // Stop ends the run; its re-read of the table brings the row back as the backend holds it.
+    // The modal stays open on Close (it never closes itself), so close it to read the list.
+    fireEvent.click(screen.getByRole("button", { name: "Stop" }));
+    await waitFor(() => expect(ecoGet.mock.calls.length).toBeGreaterThan(reads));
+    // The footer's Close and the dialog's own × are both named "Close"; either ends it.
+    fireEvent.click((await screen.findAllByRole("button", { name: "Close" }))[0]!);
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    const grid = screen.getByRole("grid", { name: "Feature flags" });
+    const row = within(grid)
+      .getAllByRole("row")
+      .find((r) => r.querySelector(".font-mono")?.textContent === "auth-email")!;
+    expect(within(row).getByText("Enabled")).toBeTruthy();
+  });
+
+  // Case 2.6.14
+  it("a write that fails for another reason shows that failure", async () => {
+    serveAdmin(() => ADMIN_FLAGS);
+    ecoUpdate.mockRejectedValue(new Error("the network is down"));
+    await mount("system", "auth-github");
+    select("auth-github (admin site)");
+    fireEvent.click(screen.getByRole("button", { name: "Disable" }));
+    expect((await screen.findAllByText("the network is down")).length).toBeGreaterThan(0);
+  });
+
+  it("a failed read of the admin site's flags shows the failure", async () => {
+    ecoGet.mockRejectedValue(new Error("the operators table is down"));
+    await mount("system", "Couldn't load feature flags");
+    expect(screen.getByText(/the operators table is down/)).toBeTruthy();
+  });
+
+  it("an admin site flag's key is locked in the edit dialog", async () => {
+    serveAdmin(() => ADMIN_FLAGS);
+    await mount("system", "auth-github");
+    select("auth-github (admin site)");
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+    const keyInput = screen.getByPlaceholderText("e.g. ui-dark-mode") as HTMLInputElement;
+    expect(keyInput.disabled).toBe(true);
+    expect(screen.getByText(/the last sign-in method cannot be turned off/)).toBeTruthy();
+  });
+});
+
+describe("the flag hooks — the admin site's flags", () => {
+  it("useOperatorFlags reads the Operators ecosystem under the data tier's key for it", async () => {
+    serveAdmin(() => [adminFlag("auth-email", true)]);
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const { result } = renderHook(() => useOperatorFlags(), {
+      wrapper: ({ children }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>,
+    });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(OPERATOR_ECOSYSTEM_ID).toBe(OPERATORS);
+    expect(result.current.data).toEqual([
+      expect.objectContaining({ id: 0, key: "auth-email", enabled: true, scope: "admin" }),
+    ]);
+    expect(client.getQueryData(adminEcosystemFeatureFlagsKey(OPERATORS))).toHaveLength(1);
+  });
+
+  it("an admin site flag write invalidates that ecosystem's lists and not the hub's", async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    client.setQueryData(adminEcosystemFeatureFlagsKey(OPERATORS), []);
+    client.setQueryData(adminEcosystemFeatureFlagsKey(HUB), []);
+    const { result } = renderHook(() => useUpdateFlag(), {
+      wrapper: ({ children }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>,
+    });
+    await result.current.mutateAsync({ ref: { scope: "admin", key: "auth-email" }, changes: { enabled: false } });
+    expect(ecoUpdate).toHaveBeenCalledWith(OPERATORS, "auth-email", expect.objectContaining({ enabled: false }));
+    expect(client.getQueryState(adminEcosystemFeatureFlagsKey(OPERATORS))?.isInvalidated).toBe(true);
+    expect(client.getQueryState(adminEcosystemFeatureFlagsKey(HUB))?.isInvalidated).toBe(false);
+  });
+
+  it("an admin site flag's key can't be renamed", async () => {
+    const client = new QueryClient();
+    const { result } = renderHook(() => useUpdateFlag(), {
+      wrapper: ({ children }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>,
+    });
+    await expect(
+      result.current.mutateAsync({ ref: { scope: "admin", key: "auth-email" }, changes: { key: "x" } }),
+    ).rejects.toThrow(/admin site flag/);
+    expect(ecoUpdate).not.toHaveBeenCalled();
   });
 });
