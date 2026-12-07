@@ -68,7 +68,16 @@ export function useIdleLadder(expressionActive: boolean, tuning: Tuning): Ladder
     window.addEventListener("pointermove", move);
     window.addEventListener("keydown", typed);
     window.addEventListener("pointerdown", wake);
-    const poll = setInterval(() => {
+    // On GSAP's clock like every other loop, so a host that pauses GSAP freezes
+    // the ladder too: no mood changes (and no tweens or speech) while it waits.
+    let cancelPoll: () => void;
+    const poll = (): void => {
+      cancelPoll = after(400, () => {
+        step();
+        poll();
+      });
+    };
+    const step = (): void => {
       const now = Date.now();
       // During the post-typing grace, hold him alert and keep resetting the idle
       // clock, so when it lapses he resumes looking-around (not straight to sleep).
@@ -81,9 +90,10 @@ export function useIdleLadder(expressionActive: boolean, tuning: Tuning): Ladder
             ? "bored"
             : "active";
       setLadder((prev) => (prev === next ? prev : next));
-    }, 400);
+    };
+    poll();
     return () => {
-      clearInterval(poll);
+      cancelPoll();
       window.removeEventListener("pointermove", move);
       window.removeEventListener("keydown", typed);
       window.removeEventListener("pointerdown", wake);

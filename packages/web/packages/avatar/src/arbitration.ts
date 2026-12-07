@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { after } from "./clock";
 import type { Ladder } from "./types";
 
 /** Maps the inactivity ladder rungs to this avatar's expressions. */
@@ -67,22 +68,20 @@ export function useArbitration<E extends string>(config: ArbitrationConfig<E>): 
 
   // Click reaction: a transient mood that briefly outranks everything.
   const [reaction, setReaction] = useState<E | null>(null);
-  const reactionTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const cancelReaction = useRef<(() => void) | undefined>(undefined);
   const poke = (): void => {
     const r = config.poke?.(resting);
     if (!r) return;
     setReaction(r.expression);
-    if (reactionTimer.current) clearTimeout(reactionTimer.current);
-    reactionTimer.current = setTimeout(() => setReaction(null), r.ms);
+    cancelReaction.current?.();
+    cancelReaction.current = after(r.ms, () => setReaction(null));
   };
-  useEffect(() => () => {
-    if (reactionTimer.current) clearTimeout(reactionTimer.current);
-  }, []);
+  useEffect(() => () => cancelReaction.current?.(), []);
 
   // Waking one-shot: when the avatar rouses on its own (the configured resting
   // transition) and wasn't jolted by a click, play the waking mood for a beat.
   const [wakingMood, setWakingMood] = useState<E | null>(null);
-  const wakeTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const cancelWake = useRef<(() => void) | undefined>(undefined);
   const prevResting = useRef(resting);
   useEffect(() => {
     if (
@@ -92,12 +91,12 @@ export function useArbitration<E extends string>(config: ArbitrationConfig<E>): 
       reaction == null // not jolted awake by a click
     ) {
       setWakingMood(waking.play);
-      if (wakeTimer.current) clearTimeout(wakeTimer.current);
-      wakeTimer.current = setTimeout(() => setWakingMood(null), waking.ms);
+      cancelWake.current?.();
+      cancelWake.current = after(waking.ms, () => setWakingMood(null));
     }
     prevResting.current = resting;
   }, [resting, reaction, waking]);
-  useEffect(() => () => clearTimeout(wakeTimer.current), []);
+  useEffect(() => () => cancelWake.current?.(), []);
 
   const effective: E = reaction ?? wakingMood ?? resting;
   return { effective, resting, poke };
