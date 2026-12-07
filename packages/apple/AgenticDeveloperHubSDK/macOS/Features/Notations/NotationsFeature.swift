@@ -195,30 +195,41 @@ public final class NotationsFeature: AppFeature {
                 if let existing = resolved.notation {
                     Self.logger.error(
                         "A scripted notation was not saved: branch \(branch) already has notation \(existing.id)")
-                    await MainActor.run { self?.finishMade(madeID, storedAs: nil) }
+                    await MainActor.run { self?.finishMade(madeID, stored: nil) }
                     return
                 }
                 // Read at write time: a script may have set the content since.
                 let latest = await MainActor.run { self?.scriptedNotation(madeID)?.content } ?? content
                 let stored = try await store.save(id: nil, key: resolved.key, content: latest)
-                await MainActor.run { self?.finishMade(madeID, storedAs: stored.id) }
+                await MainActor.run { self?.finishMade(madeID, stored: stored) }
             } catch {
                 Self.logger.error("A scripted notation could not be saved: \(error.localizedDescription)")
-                await MainActor.run { self?.finishMade(madeID, storedAs: nil) }
+                await MainActor.run { self?.finishMade(madeID, stored: nil) }
             }
         }
         return scriptable(made.id)
     }
 
-    /// The store has written a made notation (`storedAs`), or failed to
+    /// The store has written a made notation (`stored`), or failed to
     /// (`nil`, and the notation is gone). The stored id is recorded even when
     /// a script deleted the notation while its save was pending: that
     /// delete, later in the save queue, needs it to remove the written row.
-    func finishMade(_ madeID: UUID, storedAs storedID: UUID?) {
-        if let storedID { madeIDs[madeID] = storedID }
-        guard pendingMade.removeValue(forKey: madeID) != nil else { return }
-        scriptingSnapshot.removeAll { $0.id == madeID }
+    /// The stored notation takes the made one's place in the snapshot at
+    /// once, and a read already in flight is dropped, so a script reading it
+    /// by the id `make` answered finds it before the next refresh lands.
+    func finishMade(_ madeID: UUID, stored: Notation?) {
+        if let stored { madeIDs[madeID] = stored.id }
+        guard let pending = pendingMade.removeValue(forKey: madeID) else { return }
+        snapshotGeneration += 1
         scriptables[madeID] = nil
+        let index = scriptingSnapshot.firstIndex { $0.id == madeID }
+        scriptingSnapshot.removeAll { $0.id == madeID }
+        if var stored, !scriptingSnapshot.contains(where: { $0.id == stored.id }) {
+            // A script's write since the save read the content is queued
+            // behind it (`noteScriptedContent`); show what the script set.
+            stored.content = pending.content
+            scriptingSnapshot.insert(stored, at: min(index ?? scriptingSnapshot.count, scriptingSnapshot.count))
+        }
         Task { await self.refreshScriptingSnapshot() }
     }
 
