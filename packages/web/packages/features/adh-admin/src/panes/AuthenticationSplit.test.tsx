@@ -515,15 +515,21 @@ describe("linking and unlinking on the console side", () => {
     await waitFor(() => expect(listedMethods()).toEqual(["GitHub", "Google"]));
     removeMethod("GitHub");
     await waitFor(() => expect(listedMethods()).toEqual(["Google"]));
+    // Before the save the console's detail is read once, and no other client's.
+    expect(detailsRead()).toEqual(["admin"]);
+    const readsBeforeSave = getClient.mock.calls.length;
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
     await waitFor(() => expect(mutations.unlinkProvider).toHaveBeenCalledTimes(1));
     expect(mutations.linkProvider).toHaveBeenCalledTimes(1);
     expect(everyWrite()).not.toContain('"partner"');
     expect(everyWrite()).not.toContain('"adh"');
-    // The save invalidates the oauth reads, so the console's detail is read again after it: the
-    // claim is which clients are read, not how often.
-    expect([...new Set(detailsRead())]).toEqual(["admin"]);
+    // The save invalidates the oauth reads, so the console's detail is read again after it; every
+    // read the save causes is of the console's detail.
+    const readsAfterSave = () =>
+      getClient.mock.calls.slice(readsBeforeSave).map(([slug]) => String(slug));
+    await waitFor(() => expect(readsAfterSave().length).toBeGreaterThan(0));
+    expect(readsAfterSave().filter((slug) => slug !== "admin")).toEqual([]);
   });
 });
 
