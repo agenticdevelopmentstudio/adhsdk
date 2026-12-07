@@ -57,9 +57,12 @@
             <cocoa class="ArchiveNotationCommand" />
             <direct-parameter type="text" description="The notation's id." />
         </command>
-        <command name="delete notation" code="WptDlNtn" description="Delete an archived notation.">
+        <command name="delete notation" code="WptDlNtn" description="Delete an archived notation by its id, or a notation named as an object (archived first if active), as the Standard Suite's delete does.">
             <cocoa class="DeleteNotationCommand" />
-            <direct-parameter type="text" description="The notation's id." />
+            <direct-parameter description="The archived notation's id, or a notation.">
+                <type type="text" />
+                <type type="notation" />
+            </direct-parameter>
         </command>
     </suite>
 </fragment>

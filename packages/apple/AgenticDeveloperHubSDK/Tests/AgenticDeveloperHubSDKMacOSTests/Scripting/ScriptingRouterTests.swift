@@ -495,6 +495,20 @@ struct NotationsScriptingTests {
         #expect(fixture.feature.scriptableNotation(uniqueID: made.notationID.uuidString) == nil)
     }
 
+    @Test("delete notation takes a notation named as an object, and leaves text to the archived-only path")
+    func deleteNotationCommandNamesObjects() async throws {
+        let fixture = try await Self.fixture()
+        defer { fixture.repository.tearDown() }
+        let made = try make(fixture)
+
+        let named = DeleteNotationCommand.notations(named: made, in: fixture.feature)
+        #expect(named?.map(ObjectIdentifier.init) == [ObjectIdentifier(made)])
+        #expect(DeleteNotationCommand.notations(named: made.notationID.uuidString, in: fixture.feature) == nil)
+        #expect(DeleteNotationCommand.notations(named: nil, in: fixture.feature) == nil)
+        fixture.feature.deleteScriptedNotation(made.notationID)
+        await NotationsSaveQueue.shared.drain()
+    }
+
     @Test("make never overwrites a notation its snapshot had not yet seen")
     func makeKeepsANotationTheSnapshotMissed() async throws {
         let fixture = try await Self.fixture()

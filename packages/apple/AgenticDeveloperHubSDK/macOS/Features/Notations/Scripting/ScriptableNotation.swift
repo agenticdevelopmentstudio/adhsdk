@@ -81,9 +81,25 @@ public final class ArchiveNotationCommand: MainActorScriptCommand, @unchecked Se
 
 /// `delete notation "<id>"`: deletes an archived notation. An active one is
 /// refused, as the Notations window refuses it.
+///
+/// AppleScript compiles a bare `delete notation id "<id>"` (no parentheses)
+/// to this command rather than the Standard Suite's `delete`, with the
+/// notation's specifier as the direct parameter. A notation named as an
+/// object therefore gets the Standard Suite's meaning, as `delete (notation
+/// id "<id>")` does: archived if active, then deleted. Only text keeps the
+/// archived-only meaning saved scripts were written against.
 @objc(DeleteNotationCommand)
 public final class DeleteNotationCommand: MainActorScriptCommand, @unchecked Sendable {
     public override func performMain() -> Any? {
+        if let feature = NSApp.scriptingHost?.feature(NotationsFeature.self),
+           let named = Self.notations(named: directParameter ?? receiversSpecifier, in: feature) {
+            guard !named.isEmpty else {
+                fail("No such notation.")
+                return nil
+            }
+            for notation in named { feature.deleteScriptedNotation(notation.notationID) }
+            return nil
+        }
         guard let (feature, id) = resolve() else { return nil }
         let store = feature.store
         runSuspended {
@@ -97,6 +113,33 @@ public final class DeleteNotationCommand: MainActorScriptCommand, @unchecked Sen
             }
         }
         return nil
+    }
+
+    /// The notations a direct parameter names as objects, or `nil` when it
+    /// is not an object (text, the id of an archived notation). A
+    /// specifier no notation answers is an empty list.
+    @MainActor
+    static func notations(named parameter: Any?, in feature: NotationsFeature) -> [ScriptableNotation]? {
+        switch parameter {
+        case let notation as ScriptableNotation:
+            return [notation]
+        case let specifier as NSScriptObjectSpecifier:
+            switch specifier.objectsByEvaluatingSpecifier {
+            case let notation as ScriptableNotation:
+                return [notation]
+            case let list as [Any]:
+                return list.compactMap { $0 as? ScriptableNotation }
+            default:
+                guard let unique = specifier as? NSUniqueIDSpecifier,
+                      let raw = unique.uniqueID as? String,
+                      let notation = feature.scriptableNotation(
+                        uniqueID: raw.trimmingCharacters(in: .whitespacesAndNewlines))
+                else { return [] }
+                return [notation]
+            }
+        default:
+            return nil
+        }
     }
 }
 
