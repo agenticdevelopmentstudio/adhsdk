@@ -1,6 +1,6 @@
 {
   "name": "@adh-sdk/adh-admin",
-  "version": "0.1.15",
+  "version": "0.1.16",
   "description": "The Admin console feature: users, invitations, feature flags, server bags, audit, messaging, feedback, authentication, LLM providers, usage limits, and reserved identifiers.",
   "license": "Apache-2.0",
   "type": "module",
