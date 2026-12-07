@@ -136,7 +136,7 @@ export function LiveSite({ target, className, gone, unfed, noPage, renderEmptyPa
       document={document}
       data={feed.data}
       logs={feed.logs}
-      files={fileIds}
+      fileIds={fileIds}
       fileBase={fileBase}
       fileUrls={fileUrls}
       onFileOpen={onFileOpen}
