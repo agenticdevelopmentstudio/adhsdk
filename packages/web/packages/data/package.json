@@ -1,6 +1,6 @@
 {
   "name": "@adh-sdk/data",
-  "version": "0.1.21",
+  "version": "0.1.22",
   "description": "Unified headless data model: authed HTTP, tenant, resource-list cache, feature domains.",
   "license": "Apache-2.0",
   "type": "module",
