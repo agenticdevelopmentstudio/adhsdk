@@ -68,6 +68,8 @@ struct AccessibilityIDTests {
         stepper.minValue = 0
         stepper.maxValue = 3
         stepper.increment = 1
+        // NSStepper wraps by default; this one clamps, so the swap must keep it.
+        stepper.valueWraps = false
         stepper.doubleValue = 2
         stepper.tag = 7
         stepper.target = target
@@ -75,6 +77,7 @@ struct AccessibilityIDTests {
         stepper.accessibilityID("padding.top", arrowsFor: "top padding")
         #expect(stepper.cell is AccessibilityIdentifiedStepperCell)
         #expect(stepper.minValue == 0 && stepper.maxValue == 3 && stepper.increment == 1)
+        #expect(!stepper.valueWraps)
         #expect(stepper.doubleValue == 2 && stepper.tag == 7)
         let arrows = (stepper.cell as? AccessibilityIdentifiedStepperCell)?.arrows ?? []
         #expect(arrows.count == 2)
@@ -83,6 +86,12 @@ struct AccessibilityIDTests {
         #expect(arrows[0].accessibilityPerformPress())  // clamps at the maximum
         #expect(arrows[1].accessibilityPerformPress())
         #expect(target.values == [3, 3, 2])
+        // A wrapping stepper goes round past either end, as AppKit's arrows do.
+        stepper.valueWraps = true
+        stepper.doubleValue = 3
+        #expect(arrows[0].accessibilityPerformPress())
+        #expect(arrows[1].accessibilityPerformPress())
+        #expect(target.values == [3, 3, 2, 0, 3])
         stepper.isEnabled = false
         #expect(!arrows[0].accessibilityPerformPress())
     }
