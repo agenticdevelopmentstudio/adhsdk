@@ -124,6 +124,18 @@ final class NoticePresentationCenterCommandTests: XCTestCase {
         XCTAssertFalse(env.toast.shownIDs.contains("a"))
     }
 
+    func testReshowTakesThePlaceOfACardWithTheSameKey() {
+        let env = harness()
+        env.center.receive(notice("a", key: "build", at: env.clock))
+        env.center.receive(notice("b", key: "build", at: env.clock))
+        XCTAssertEqual(env.toast.shownIDs, ["b"])
+
+        env.center.reshow(notice("a", key: "build", at: env.clock))
+
+        XCTAssertEqual(env.toast.shownIDs, ["a"])
+        XCTAssertEqual(env.toast.replaced.last?.old, "b")
+    }
+
     // MARK: hide
 
     /// center-cmd-003

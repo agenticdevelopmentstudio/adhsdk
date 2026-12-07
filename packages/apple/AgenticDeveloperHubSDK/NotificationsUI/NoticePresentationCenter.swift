@@ -183,12 +183,7 @@ public final class NoticePresentationCenter {
             return
         }
 
-        if let key = notice.key,
-           let oldID = order.first(where: { id in
-               guard let entry = entries[id], !entry.isSummary else { return false }
-               return entry.notice.source == notice.source && entry.notice.key == key
-           }),
-           let existing = entries[oldID] {
+        if let oldID = keyedCardID(for: notice), let existing = entries[oldID] {
             replace(oldID: oldID, existing: existing, with: notice, set: rules.style(for: notice))
             return
         }
@@ -313,7 +308,9 @@ public final class NoticePresentationCenter {
     /// included), whatever its state or expiry: no evaluated-id check, no
     /// flood folding, no focus hold. A notice already on screen is replaced,
     /// not duplicated. Clears a `hide(id:)`. A style set with no items still
-    /// presents nothing, because reshow honours the style.
+    /// presents nothing, because reshow honours the style. Like `receive`, it
+    /// takes the place of a card with the same `source` + `key`, so a notice
+    /// reshown beside its successor does not stand next to it.
     public func reshow(_ notice: Notice) {
         let id = notice.id
         hiddenIDs.remove(id)
@@ -327,6 +324,8 @@ public final class NoticePresentationCenter {
         let set = rules().style(for: notice)
         if let existing = entries[id], !existing.isSummary {
             replace(oldID: id, existing: existing, with: notice, set: set)
+        } else if let oldID = keyedCardID(for: notice), let existing = entries[oldID] {
+            replace(oldID: oldID, existing: existing, with: notice, set: set)
         } else {
             present(notice, set: set)
         }
@@ -499,6 +498,16 @@ public final class NoticePresentationCenter {
     }
 
     // MARK: Presenting
+
+    /// The card on screen for another notice with the same `source` + `key`,
+    /// which a keyed notice takes the place of.
+    private func keyedCardID(for notice: Notice) -> String? {
+        guard let key = notice.key else { return nil }
+        return order.first { id in
+            guard id != notice.id, let entry = entries[id], !entry.isSummary else { return false }
+            return entry.notice.source == notice.source && entry.notice.key == key
+        }
+    }
 
     private func present(_ notice: Notice, set: NoticeStyleSet) {
         let styles = hand(notice, set: set, replacing: nil, from: [])
