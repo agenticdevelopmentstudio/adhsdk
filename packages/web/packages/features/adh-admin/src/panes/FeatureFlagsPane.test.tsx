@@ -124,11 +124,14 @@ function unmount() {
   cleanup();
 }
 
-/** The keys of the visible rows, top to bottom. */
-function keysInOrder(): string[] {
-  const grid = screen.getByRole("grid", { name: "Feature flags" });
+/**
+ * The keys of the visible rows, top to bottom. `hidden` reads the list through the aria-hidden a
+ * modal dialog puts on the page behind it, so a test can check the list while the dialog is open.
+ */
+function keysInOrder({ hidden = false }: { hidden?: boolean } = {}): string[] {
+  const grid = screen.getByRole("grid", { name: "Feature flags", hidden });
   return within(grid)
-    .getAllByRole("row")
+    .getAllByRole("row", { hidden })
     .slice(1) // the header row
     .map((row) => row.querySelector(".font-mono")?.textContent ?? "")
     .filter(Boolean);
@@ -310,8 +313,9 @@ describe("FeatureFlagsPane — a flag is created in its workspace's scope", () =
     expect(screen.getByRole("dialog")).toBeTruthy();
     expect(authedJson).toHaveBeenCalledTimes(1);
     expect(ecoCreate).not.toHaveBeenCalled();
-    // The open dialog is modal and hides the page from the accessibility tree: close it to read
-    // the list behind it.
+    // The open dialog is modal and hides the page from the accessibility tree, so the list behind
+    // it is read through that: no row was added while the error shows, nor after the dialog closes.
+    expect(keysInOrder({ hidden: true })).toEqual(SYSTEM_KEYS);
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(keysInOrder()).toEqual(SYSTEM_KEYS);
@@ -325,6 +329,7 @@ describe("FeatureFlagsPane — a flag is created in its workspace's scope", () =
     expect(screen.getByRole("dialog")).toBeTruthy();
     expect(ecoCreate).toHaveBeenCalledTimes(1);
     expect(authedJson).not.toHaveBeenCalled();
+    expect(keysInOrder({ hidden: true })).toEqual(HUB_KEYS);
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(keysInOrder()).toEqual(HUB_KEYS);
