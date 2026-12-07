@@ -197,13 +197,19 @@ extension WKWebView {
     /// — for every web view sharing the process — and the next load starts a
     /// fresh process.
     ///
-    /// SPI: `_killWebContentProcess` is not API — it is what Safari uses on a
-    /// hung tab — so it is asked for by name. Returns false, having done
-    /// nothing, where this WebKit has no such selector.
+    /// SPI, asked for by name. `_killWebContentProcessAndResetState` comes
+    /// first: on macOS 26's WebKit `_killWebContentProcess` leaves a process
+    /// spinning in JavaScript alive and never reports a termination (a hung
+    /// page probed for 15 s stayed up; the reset-state form ended it and the
+    /// delegate heard once). `_killWebContentProcess` is the fallback for a
+    /// WebKit without the newer selector. Returns false, having done nothing,
+    /// where this WebKit has neither.
     @discardableResult
     public func terminateWebContentProcess() -> Bool {
-        let selector = NSSelectorFromString("_killWebContentProcess")
-        guard responds(to: selector) else { return false }
+        let candidates = ["_killWebContentProcessAndResetState", "_killWebContentProcess"]
+        guard let selector = candidates.map(NSSelectorFromString).first(where: { responds(to: $0) }) else {
+            return false
+        }
         perform(selector)
         return true
     }
