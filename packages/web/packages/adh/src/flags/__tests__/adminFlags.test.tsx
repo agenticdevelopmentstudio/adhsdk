@@ -9,6 +9,7 @@ import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { FeatureFlagsProvider, FlagState, readAdminFlags, useFeatureFlag } from '@adh-sdk/adh/flags'
+import { AdminFlagsShapeError } from '../adminFlags'
 
 const AUTH_HOST = 'https://auth.example.test'
 const OTHER_HOST = 'https://other-auth.example.test/'
@@ -96,6 +97,21 @@ describe('readAdminFlags: the admin site flag read', () => {
     vi.stubGlobal('fetch', vi.fn(async () => Promise.reject(new TypeError('Failed to fetch'))))
     await expect(readAdminFlags(AUTH_HOST)).rejects.toThrow('Failed to fetch')
   })
+
+  it('a body that is not the array of flag rows rejects, never reads as an empty table', async () => {
+    stubFetch({ data: [row('auth-email', true)] })
+    await expect(readAdminFlags(AUTH_HOST)).rejects.toThrow(AdminFlagsShapeError)
+    stubFetch({ data: [row('auth-email', true)] })
+    await expect(readAdminFlags(AUTH_HOST)).rejects.toThrow(/expected an array of flag rows, got object/)
+    stubFetch(null)
+    await expect(readAdminFlags(AUTH_HOST)).rejects.toThrow(/got null/)
+    stubFetch([row('auth-email', true), 'auth-github'])
+    await expect(readAdminFlags(AUTH_HOST)).rejects.toThrow(/row 1 is not an object/)
+    stubFetch([{ key: 'auth-email', description: 'x', enabled: 'true' }])
+    await expect(readAdminFlags(AUTH_HOST)).rejects.toThrow(/row 0 \(auth-email\) has no boolean `enabled`/)
+    stubFetch([{ description: 'x', enabled: true }])
+    await expect(readAdminFlags(AUTH_HOST)).rejects.toThrow(/row 0 has no string `key`/)
+  })
 })
 
 describe('FeatureFlagsProvider with adminApiBase', () => {
@@ -122,6 +138,58 @@ describe('FeatureFlagsProvider with adminApiBase', () => {
       </FeatureFlagsProvider>,
     )
     await waitFor(() => expect(screen.getByTestId('auth-email')).toHaveTextContent('no'))
+  })
+
+  it('a malformed admin body settles to no flags, as a failed read does', async () => {
+    stubFetch({ data: [row('auth-email', true)] })
+    render(
+      <FeatureFlagsProvider adminApiBase={AUTH_HOST}>
+        <Probe flag="auth-email" />
+      </FeatureFlagsProvider>,
+    )
+    await waitFor(() => expect(screen.getByTestId('auth-email')).toHaveTextContent('no'))
+  })
+
+  it("a new base drops the old base's answer and reads Fetching until the new one lands", async () => {
+    let answerOther: (rows: unknown) => void = () => {}
+    const otherAnswered = new Promise<unknown>((resolve) => {
+      answerOther = resolve
+    })
+    const fetchMock = vi.fn(async (url: string, _init?: RequestInit) => {
+      const body = String(url).startsWith(AUTH_HOST) ? [row('auth-email', true)] : await otherAnswered
+      return new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } })
+    })
+    vi.stubGlobal('fetch', fetchMock)
+    const { rerender } = render(
+      <FeatureFlagsProvider adminApiBase={AUTH_HOST}>
+        <Probe flag="auth-email" />
+      </FeatureFlagsProvider>,
+    )
+    await waitFor(() => expect(screen.getByTestId('auth-email')).toHaveTextContent('yes'))
+
+    rerender(
+      <FeatureFlagsProvider adminApiBase={OTHER_HOST}>
+        <Probe flag="auth-email" />
+      </FeatureFlagsProvider>,
+    )
+    // The old base's Yes is not served for the new base while its read is in flight.
+    expect(screen.getByTestId('auth-email')).toHaveTextContent('fetching')
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2))
+    expect(String(fetchMock.mock.calls[1]![0])).toBe(`https://other-auth.example.test${ADMIN_PATH}`)
+
+    answerOther([row('auth-email', false)])
+    await waitFor(() => expect(screen.getByTestId('auth-email')).toHaveTextContent('no'))
+  })
+
+  it('backendFlags={false} outranks adminApiBase: no read is made, and the set settles at once', async () => {
+    const fetchMock = stubFetch([row('auth-email', true)])
+    render(
+      <FeatureFlagsProvider adminApiBase={AUTH_HOST} backendFlags={false}>
+        <Probe flag="auth-email" />
+      </FeatureFlagsProvider>,
+    )
+    await waitFor(() => expect(screen.getByTestId('auth-email')).toHaveTextContent('no'))
+    expect(fetchMock).not.toHaveBeenCalled()
   })
 })
 

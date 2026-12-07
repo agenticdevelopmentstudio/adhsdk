@@ -25,6 +25,16 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
  * The admin site passes `adminApiBase` instead, and source 1 becomes the admin site's own flag
  * table (the Operators ecosystem's), read from that base by {@link readAdminFlags}: its login is
  * signed out and reads it from the public auth host. Every other site's read is unchanged.
+ *
+ * `backendFlags={false}` outranks `adminApiBase`: with it, source 1 is skipped entirely, so no
+ * read is made from `adminApiBase` either, and the set is the build-time and cookie overrides
+ * alone, settled at once. `adminApiBase` only chooses WHICH backend table source 1 reads, and only
+ * while `backendFlags` is true (its default).
+ *
+ * The answer belongs to the source it was read from. When the source changes (`adminApiBase`
+ * moves to another base, or `backendFlags` flips), the previous answer is dropped at once: the set
+ * goes back to the build-time flags and unseen keys read `Fetching` until the new source answers.
+ * A read still in flight from the old source is discarded when it lands.
  */
 
 /**
@@ -125,7 +135,8 @@ export function FeatureFlagsProvider({
    * Read the ADMIN SITE's flags (the Operators ecosystem's table) from this backend origin, in
    * place of the hub's `/api/v1/feature_flags`. Only the admin console passes it; its signed-out
    * login reads its sign-in methods from the public auth host, with no token and no proxy. Errors
-   * read as "no flags on", as the hub read's do.
+   * read as "no flags on", as the hub read's do. Ignored when `backendFlags` is false. Changing it
+   * re-reads from the new base, and until that read lands the set is unsettled (see above).
    */
   adminApiBase?: string
   /**
@@ -139,20 +150,25 @@ export function FeatureFlagsProvider({
    */
   backendFlags?: boolean
 }) {
-  // Seeded with the build-time flags (identical on server + client — see `buildFlags`), so an
-  // env-driven flag is already Yes at first paint.
-  const [flags, setFlags] = useState<ReadonlySet<string>>(buildFlags)
+  // Which source answers source 1: none, the hub's table, or the admin table at one base. The
+  // settled answer is stamped with it, so an answer from another source is never served.
+  const source = !backendFlags ? 'none' : adminApiBase !== undefined ? `admin:${adminApiBase}` : 'hub'
+  // The settled answer, and the source it is for. Null until the first one lands.
+  const [answer, setAnswer] = useState<{ source: string; flags: ReadonlySet<string> } | null>(null)
+  const current = answer?.source === source ? answer : null
+  // Until an answer for THIS source lands, the set is the build-time flags (identical on server +
+  // client — see `buildFlags`), so an env-driven flag is already Yes at first paint.
+  const flags = current?.flags ?? buildFlags
   // Whether the answer is SETTLED. Until it is, a key we haven't seen is `Fetching`, not `No` —
   // that distinction is the whole point of FlagState.
-  const [settled, setSettled] = useState(false)
+  const settled = current !== null
 
   useEffect(() => {
     let live = true
     if (!backendFlags) {
       // Nothing to wait for: the client-only sources are readable right now, so the set is settled
       // as soon as we've merged the cookie in.
-      setFlags(new Set(clientFlags()))
-      setSettled(true)
+      setAnswer({ source, flags: new Set(clientFlags()) })
       return
     }
     // `no-store`: the flag set is the live switchboard — a cached answer is a stale gate.
@@ -168,13 +184,12 @@ export function FeatureFlagsProvider({
       .catch(() => [] as string[]) // backend down ⇒ no flags ⇒ everything gated stays off
       .then((backendKeys) => {
         if (!live) return
-        setFlags(new Set([...backendKeys, ...clientFlags()]))
-        setSettled(true)
+        setAnswer({ source, flags: new Set([...backendKeys, ...clientFlags()]) })
       })
     return () => {
       live = false
     }
-  }, [backendFlags, adminApiBase])
+  }, [source, backendFlags, adminApiBase])
 
   // Memoised: this context sits above the WHOLE shell (header, main, footer) on every site, so a
   // fresh value object each render would re-render every flag consumer on the page.

@@ -614,7 +614,7 @@ export function useAdminFlags() {
  * refreshes it through {@link invalidateFlags}. `enabled` is false on the pages that do not list
  * them (Hub Configuration's Feature Flags), which then make no request for them.
  */
-export function useOperatorFlags(enabled = true) {
+export function useOperatorFlags(enabled = true): UseQueryResult<FeatureFlag[]> {
   return useQuery({
     queryKey: adminEcosystemFeatureFlagsKey(OPERATOR_ECOSYSTEM_ID),
     enabled,
