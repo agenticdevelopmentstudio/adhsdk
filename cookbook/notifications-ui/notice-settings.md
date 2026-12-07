@@ -49,6 +49,7 @@ This ingredient adds a pluggable backing store for those two keys. A host that o
 - **install-keeps-readers**: After `install(backing:)`, `UserSetting`s constructed earlier (`routingRules`, `toastStackOffsets`) MUST read through the routed provider and MUST hear its changes, so a host's observer of `routingRules` fires when the backend changes (`routed-install-keeps-instance`).
 - **install-other-keys-untouched**: A key outside `NoticeSettings.keys` MUST keep going to the fallback provider (`routed-unrouted-to-fallback`).
 - **install-before-load**: Until the routed provider has loaded, the two keys MUST read the fallback's value, so a host whose backend is unreachable still shows its last rules (`routed-reads-before-load`).
+- **install-seeds-backend**: The first load that succeeds MUST write to the backend each of the two keys it lacks but the fallback held when `install(backing:)` ran, and read it as loaded, so installing a backend never replaces the user's settings with the defaults. A key the backend holds MUST win, a seed that fails to write MUST be tried again at the next load, and once seeded a key MUST NOT be seeded again.
 
 ### Hosts that do not install
 
@@ -78,6 +79,8 @@ The tests live in `NoticeSettingsBackingTests` under the NotificationsUI tests. 
 | notice-settings-004 | install-before-load | Install over a backend whose load fails | `routingRules` reads the fallback's stored value. |
 | notice-settings-005 | no-install-unchanged | No install; set `routingRules` | The value is in the plain provider under `notice_routing_rules`, as before. |
 | notice-settings-006 | stack-offset-headless | Encode `NoticeStackOffset(dx: 3, dy: -4)` | `{"dx":3,"dy":-4}`, decoded back equal. |
+| notice-settings-007 | install-seeds-backend | Local custom rules and offsets; install over an empty backend and start | Both read the local values and both are stored in the backend. |
+| notice-settings-008 | install-seeds-backend | Local rules, backend rules; start, remove the rules, start again | The backend's rules are read; after the remove nothing is reseeded and the defaults are read. |
 ## Edge Cases
 
 - **Installed twice**: a second `install(backing:)` wraps the first routed provider; the newest backend answers the two keys. A host installs once.

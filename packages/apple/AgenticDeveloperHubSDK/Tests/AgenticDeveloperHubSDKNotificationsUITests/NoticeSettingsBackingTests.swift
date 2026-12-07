@@ -5,7 +5,7 @@ import AgenticDeveloperHubSDKNotifications
 @testable import AgenticDeveloperHubSDKNotificationsUI
 
 /// `cookbook/notifications-ui/notice-settings` conformance vectors
-/// `notice-settings-001` through `notice-settings-006`. Each test runs
+/// `notice-settings-001` through `notice-settings-008`. Each test runs
 /// against its own `UserSettings.shared` over a private defaults suite, and
 /// puts the process's shared store back afterwards.
 @MainActor
@@ -180,6 +180,43 @@ final class NoticeSettingsBackingTests: XCTestCase {
 
         XCTAssertFalse(provider.isLoaded)
         XCTAssertEqual(NoticeSettings.routingRules.value, customRules)
+    }
+
+    /// notice-settings-007
+    func testTheFirstLoadSeedsAnEmptyBackendWithTheLocalSettings() async throws {
+        let offsets = ["bottomRight": NoticeStackOffset(dx: 2, dy: 5)]
+        plain.set(customRules, for: NoticeSettings.routingRules)
+        plain.set(offsets, for: NoticeSettings.toastStackOffsets)
+        let backend = Backend()
+        let provider = NoticeSettings.install(backing: backend)
+
+        try await provider.start()
+        defer { provider.stop() }
+
+        XCTAssertEqual(NoticeSettings.routingRules.value, customRules)
+        XCTAssertEqual(NoticeSettings.toastStackOffsets.value, offsets)
+        let stored = try XCTUnwrap(backend.stored("notice_routing_rules"))
+        XCTAssertEqual(try JSONDecoder().decode(NoticeRoutingRules.self, from: stored), customRules)
+        XCTAssertNotNil(backend.stored("notice_toast_stack_offsets"))
+    }
+
+    /// notice-settings-008
+    func testABackendValueWinsOverTheLocalSeedAndARemoveIsNotReseeded() async throws {
+        plain.set(customRules, for: NoticeSettings.routingRules)
+        var shared = NoticeRoutingRules.defaults
+        shared.toastStackLimit = 3
+        let backend = Backend(values: ["notice_routing_rules": try json(shared)])
+        let provider = NoticeSettings.install(backing: backend)
+
+        try await provider.start()
+        defer { provider.stop() }
+        XCTAssertEqual(NoticeSettings.routingRules.value, shared)
+
+        NoticeSettings.routingRules.remove()
+        await provider.waitForPendingWrites()
+        try await provider.start()
+        XCTAssertNil(backend.stored("notice_routing_rules"), "a later load never seeds")
+        XCTAssertEqual(NoticeSettings.routingRules.value, .defaults)
     }
 
     /// notice-settings-005

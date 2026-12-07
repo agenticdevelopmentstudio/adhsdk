@@ -9,3 +9,5 @@ The tests live in `NoticeSettingsBackingTests` under the NotificationsUI tests. 
 | notice-settings-004 | install-before-load | Install over a backend whose load fails | `routingRules` reads the fallback's stored value. |
 | notice-settings-005 | no-install-unchanged | No install; set `routingRules` | The value is in the plain provider under `notice_routing_rules`, as before. |
 | notice-settings-006 | stack-offset-headless | Encode `NoticeStackOffset(dx: 3, dy: -4)` | `{"dx":3,"dy":-4}`, decoded back equal. |
+| notice-settings-007 | install-seeds-backend | Local custom rules and offsets; install over an empty backend and start | Both read the local values and both are stored in the backend. |
+| notice-settings-008 | install-seeds-backend | Local rules, backend rules; start, remove the rules, start again | The backend's rules are read; after the remove nothing is reseeded and the defaults are read. |

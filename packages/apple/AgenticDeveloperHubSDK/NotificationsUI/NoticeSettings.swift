@@ -26,17 +26,37 @@ public enum NoticeSettings {
     /// backend is unreachable still shows its last rules. The settings made
     /// before the install read through it and hear its changes.
     ///
+    /// The first load that succeeds seeds the backend: a key it lacks but
+    /// the provider in use now holds (the user's settings from before the
+    /// install) is written to it, once, so installing a backend never trades
+    /// the user's settings for the defaults. A key the backend holds wins.
+    ///
     /// Returns the installed provider unstarted: the host calls `start()`
     /// and `stop()`. A host that never calls this keeps its own storage.
     @discardableResult
     public static func install(backing backend: any SharedSettingsBackend) -> RoutedSettingsStorageProvider {
+        let fallback = UserSettings.shared.settingsStorageProvider
+        var seeds: [String: Data] = [:]
+        seeds[routingRules.name] = seed(routingRules, from: fallback)
+        seeds[toastStackOffsets.name] = seed(toastStackOffsets, from: fallback)
         let provider = RoutedSettingsStorageProvider(
             routed: keys,
-            backend: backend,
-            fallback: UserSettings.shared.settingsStorageProvider
+            backend: SeedingSharedSettingsBackend(backend, seeds: seeds),
+            fallback: fallback
         )
         UserSettings.install(routedProvider: provider)
         return provider
+    }
+
+    /// The JSON of the value `provider` holds for `setting`, or nil when it
+    /// holds none (a default is never seeded).
+    private static func seed<Value: Codable & Sendable>(
+        _ setting: UserSetting<Value>, from provider: SettingsStorageProvider
+    ) -> Data? {
+        guard provider.contains(setting) else { return nil }
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = .sortedKeys
+        return try? encoder.encode(provider.get(setting))
     }
 
     /// Set once the legacy migration has run, so it never runs twice.
@@ -62,4 +82,46 @@ public enum NoticeSettings {
         defaults.removeObject(forKey: legacyKey)
         defaults.set(true, forKey: migratedMarkerKey)
     }
+}
+
+/// A shared backend whose first successful load writes the `seeds` it lacks
+/// to it and answers them as loaded. A seed that fails to write is left out
+/// and tried again at the next load; a seed the backend already holds, or
+/// has taken, is dropped, so once seeded it never seeds again.
+final class SeedingSharedSettingsBackend: SharedSettingsBackend, @unchecked Sendable {
+
+    private let backend: any SharedSettingsBackend
+    private let lock = NSLock()
+    private var seeds: [String: Data]
+
+    init(_ backend: any SharedSettingsBackend, seeds: [String: Data]) {
+        self.backend = backend
+        self.seeds = seeds
+    }
+
+    func load() async throws -> [String: Data] {
+        var loaded = try await backend.load()
+        let pending = lock.withLock { seeds }
+        var settled: Set<String> = []
+        for (key, value) in pending.sorted(by: { $0.key < $1.key }) {
+            guard loaded[key] == nil else {
+                settled.insert(key)
+                continue
+            }
+            do {
+                try await backend.set(value, forKey: key)
+                loaded[key] = value
+                settled.insert(key)
+            } catch {
+                continue
+            }
+        }
+        lock.withLock { settled.forEach { seeds[$0] = nil } }
+        return loaded
+    }
+
+    func value(forKey key: String) async throws -> Data? { try await backend.value(forKey: key) }
+    func set(_ value: Data, forKey key: String) async throws { try await backend.set(value, forKey: key) }
+    func remove(forKey key: String) async throws { try await backend.remove(forKey: key) }
+    var changes: AsyncStream<String> { backend.changes }
 }
