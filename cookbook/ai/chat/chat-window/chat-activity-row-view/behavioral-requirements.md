@@ -18,5 +18,6 @@
 - **no-timestamp**: The row MUST draw no timestamp.
 - **state-from-message-only**: The component MUST derive every part of its appearance from the message it is given; two equal messages MUST render identically.
 - **text-selectable**: The summary and reason text MUST be selectable and copyable.
+- **wrap-width-after-layout**: The component MUST set its wrapping labels' maximum layout width to their laid-out width only after a layout pass, never inside one, so layout converges at any width with no recursive pass and no AppKit exception. On AppKit it does this through `WrappingLabelWidths` (CoreMacOS).
 - **theme-responsive**: The component MUST re-derive all colors and fonts from the active theme palette whenever it changes, without being re-created.
 - **accessibility-identifier**: The Undo button MUST carry the accessibility identifier `chat-activity.undo`.

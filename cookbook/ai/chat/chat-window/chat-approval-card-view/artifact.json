@@ -4,7 +4,7 @@
     "id": "a69ff03b-1786-427a-9572-ef4c2f6a7af4",
     "title": "Chat Approval Card View",
     "type": "ingredient",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "status": "draft",
     "language": "en",
     "created": "2026-12-06",
@@ -35,7 +35,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "9c4646698add82a1",
+  "synced": "f304bb8895fdc874",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

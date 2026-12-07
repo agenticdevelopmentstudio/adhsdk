@@ -16,3 +16,4 @@ Vectors are derived from the design (section 3) and mockup 2. Logic vectors test
 | agent-permissions-table-012 | update | Choose `Never`, then call `update` with permissions unchanged | The cell shows what the update says, not the user's pending choice |
 | agent-permissions-table-013 | enabled | `isEnabled = false` | Every popup is disabled and the rows are dimmed |
 | agent-permissions-table-014 | row-title, column-heading | The mockup's groups | Headings `What it may do`, `Agent`, `External (MCP)`; row `Read notices` with its tool names in a second line |
+| agent-permissions-table-015 | row-wrap-width | The table in a window, laid out at a narrow and then a wide width | Layout settles at each width without raising; the tool names' wrapping width is within a point of their column width |

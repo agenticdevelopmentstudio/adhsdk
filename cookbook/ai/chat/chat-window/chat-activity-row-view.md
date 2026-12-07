@@ -2,7 +2,7 @@
 id: 64f55cfa-9a46-47a2-8228-5aca3de87509
 title: "Chat Activity Row View"
 type: ingredient
-version: 1.0.0
+version: 1.0.1
 status: draft
 language: en
 created: 2026-12-06
@@ -53,6 +53,7 @@ The component renders one tool call the agent made, as a single card in the chat
 - **no-timestamp**: The row MUST draw no timestamp.
 - **state-from-message-only**: The component MUST derive every part of its appearance from the message it is given; two equal messages MUST render identically.
 - **text-selectable**: The summary and reason text MUST be selectable and copyable.
+- **wrap-width-after-layout**: The component MUST set its wrapping labels' maximum layout width to their laid-out width only after a layout pass, never inside one, so layout converges at any width with no recursive pass and no AppKit exception. On AppKit it does this through `WrappingLabelWidths` (CoreMacOS).
 - **theme-responsive**: The component MUST re-derive all colors and fonts from the active theme palette whenever it changes, without being re-created.
 - **accessibility-identifier**: The Undo button MUST carry the accessibility identifier `chat-activity.undo`.
 ## Appearance
@@ -181,4 +182,5 @@ The code does not exist yet, so these statuses record what the design commits to
 ## Change History
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.0.1 | 2026-12-06 | Claude Opus 5.5 | wrapping widths go through WrappingLabelWidths (CoreMacOS), applied after the layout pass; setting them inside layout() looped until AppKit raised (seen live in Rooster's chat window) |
 | 1.0.0 | 2026-12-06 | Claude Sonnet 5.5 | Initial creation from the Phase 4 design (section 4.1); code planned, not yet written |

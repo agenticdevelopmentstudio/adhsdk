@@ -1,4 +1,4 @@
-- **AppKit**: the source. An `NSView` holding an `NSStackView` of rows, each with an `NSTextField` pair and one `NSPopUpButton` per set, or an `NSTableView`; `AgentPermissionGroup` is AppKit-free and lives in the same folder (`macOS/Features/AgentSettings/`) so it can be tested alone.
+- **AppKit**: the source. An `NSView` holding an `NSStackView` of rows, each with an `NSTextField` pair and one `NSPopUpButton` per set, or an `NSTableView`; `AgentPermissionGroup` is AppKit-free and lives in the same folder (`macOS/Features/AgentSettings/`) so it can be tested alone. The tool names' wrapping widths go through `WrappingLabelWidths` (`CoreMacOS/WrappingLabelWidths.swift`), which applies them on the run-loop turn after each layout pass (**row-wrap-width**).
 - **SwiftUI**: a `Grid` with `Menu` or `Picker` cells over the same resolved groups.
 - **UIKit**: a `UITableView` with a `UIButton` menu per cell.
 - **Compose**: a `LazyColumn` with a `DropdownMenu` per cell.

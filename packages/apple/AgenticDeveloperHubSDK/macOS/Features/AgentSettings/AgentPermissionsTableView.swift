@@ -277,28 +277,11 @@ public final class AgentPermissionsTableView: NSView {
         }
     }
 
-    /// The table width the tool names' wrapping widths were last applied for.
-    private var wrapWidthsAppliedFor: CGFloat = -1
+    /// Wrapping widths, applied after each layout pass (never inside one).
+    private let wrapWidths = WrappingLabelWidths()
 
-    /// Wrapping widths are applied after the layout pass, never inside it: a
-    /// label whose wrapped height moves its row can move its own width (a
-    /// scroller appears, a stack redistributes), and invalidating its size inside
-    /// `layout()` then loops until AppKit raises "more Update Constraints in
-    /// Window passes than views". Applying them on the next turn, and only when
-    /// the table's own width changed, lets each pass finish.
     public override func layout() {
         super.layout()
-        let width = bounds.width.rounded()
-        guard width > 0, width != wrapWidthsAppliedFor else { return }
-        wrapWidthsAppliedFor = width
-        DispatchQueue.main.async { [weak self] in self?.applyWrapWidths() }
-    }
-
-    private func applyWrapWidths() {
-        for label in toolLabels {
-            let width = label.frame.width.rounded(.down)
-            guard width > 0, abs(label.preferredMaxLayoutWidth - width) >= 1 else { continue }
-            label.preferredMaxLayoutWidth = width
-        }
+        wrapWidths.hostDidLayout(self, labels: toolLabels)
     }
 }

@@ -268,17 +268,12 @@ public final class ChatApprovalCardView: NSView {
     private var footerHeight: NSLayoutConstraint?
 
     /// Re-measures the wrapping labels against the widths they were given.
+    /// Wrapping widths, applied after each layout pass (never inside one).
+    private let wrapWidths = WrappingLabelWidths()
+
     public override func layout() {
         super.layout()
-        var changed = false
-        for label in [summaryLabel, reasonLabel] where !label.isHidden {
-            let width = label.frame.width
-            guard width > 0, label.preferredMaxLayoutWidth != width else { continue }
-            label.preferredMaxLayoutWidth = width
-            label.invalidateIntrinsicContentSize()
-            changed = true
-        }
-        if changed { needsLayout = true }
+        wrapWidths.hostDidLayout(self, labels: [summaryLabel, reasonLabel])
     }
 
     private var reason: String? {

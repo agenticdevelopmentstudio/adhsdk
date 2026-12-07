@@ -180,12 +180,12 @@ public final class ChatThinkingRowView: NSView {
 
     /// Re-measures the body against the width it was actually given — the
     /// same recipe ``ChatTranscriptRowView`` uses for its failure reason.
+    /// Wrapping widths, applied after each layout pass (never inside one).
+    private let wrapWidths = WrappingLabelWidths()
+
     public override func layout() {
         super.layout()
-        let width = bodyLabel.frame.width
-        guard width > 0, bodyLabel.preferredMaxLayoutWidth != width else { return }
-        bodyLabel.preferredMaxLayoutWidth = width
-        bodyLabel.invalidateIntrinsicContentSize()
+        wrapWidths.hostDidLayout(self, labels: [bodyLabel])
     }
 
     /// The parts of the row that follow from its state rather than its theme.

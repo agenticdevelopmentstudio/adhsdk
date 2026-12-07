@@ -322,13 +322,12 @@ public final class ChatTranscriptRowView: NSView {
     /// asking for a fresh intrinsic size is the AppKit recipe for a wrapping
     /// label that has to be as tall as its text — and it settles, because the
     /// width is then the one the constraints already produced.
+    /// Wrapping widths, applied after each layout pass (never inside one).
+    private let wrapWidths = WrappingLabelWidths()
+
     public override func layout() {
         super.layout()
-        guard let failureLabel, failureLabel.frame.width > 0,
-              failureLabel.preferredMaxLayoutWidth != failureLabel.frame.width
-        else { return }
-        failureLabel.preferredMaxLayoutWidth = failureLabel.frame.width
-        failureLabel.invalidateIntrinsicContentSize()
+        if let failureLabel { wrapWidths.hostDidLayout(self, labels: [failureLabel]) }
     }
 
     /// Which column the row lives in. A merged transcript still keeps the two
