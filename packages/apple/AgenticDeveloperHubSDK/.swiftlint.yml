@@ -18,5 +18,46 @@ excluded:
   - graphify-out
   # The persona sources, which were a project of their own until Phase 5
   # folded them in here. That project was never linted; they moved
-  # byte-for-byte rather than being restyled as part of the move.
-  - SDK
+  # byte-for-byte rather than being restyled as part of the move. Listed by
+  # folder, not as all of SDK: the code that moved into SDK/Sources from Core
+  # (AI/ClaudeCLI, ClaudeAccounts, ClaudeAuth, Concurrency/BlockingWork,
+  # Process, Text/DigestHex and ShortText, and their tests) was always linted
+  # and stays linted. A new folder under SDK is linted unless listed here.
+  - SDK/Sources/Accounts
+  - SDK/Sources/Attachments
+  - SDK/Sources/Backend
+  - SDK/Sources/Chat
+  - SDK/Sources/Commands
+  - SDK/Sources/Configuration
+  - SDK/Sources/Coordinator
+  - SDK/Sources/Hooks
+  - SDK/Sources/Keychain
+  - SDK/Sources/Logging
+  - SDK/Sources/Markdown
+  - SDK/Sources/Media
+  - SDK/Sources/Messages
+  - SDK/Sources/Navigation
+  - SDK/Sources/Orchestrator
+  - SDK/Sources/Participants
+  - SDK/Sources/Permissions
+  - SDK/Sources/Settings
+  - SDK/Sources/Theme
+  - SDK/Sources/Concurrency/Deadline.swift
+  - SDK/Sources/Text/HTMLText.swift
+  - SDK/SourcesUI
+  - SDK/TestsUI
+  - SDK/Tests/AgenticDeveloperHubSDKTests/Accounts
+  - SDK/Tests/AgenticDeveloperHubSDKTests/Chat
+  - SDK/Tests/AgenticDeveloperHubSDKTests/Commands
+  - SDK/Tests/AgenticDeveloperHubSDKTests/Concurrency
+  - SDK/Tests/AgenticDeveloperHubSDKTests/HTMLTextTests.swift
+  - SDK/Tests/AgenticDeveloperHubSDKTests/KeychainHelperTests.swift
+  - SDK/Tests/AgenticDeveloperHubSDKTests/LoggableConformanceTests.swift
+  - SDK/Tests/AgenticDeveloperHubSDKTests/Markdown
+  - SDK/Tests/AgenticDeveloperHubSDKTests/Navigation
+  - SDK/Tests/AgenticDeveloperHubSDKTests/PersonaChatCoordinatorConformanceTests.swift
+  - SDK/Tests/AgenticDeveloperHubSDKTests/PersonaChatCoordinatorTests.swift
+  - SDK/Tests/AgenticDeveloperHubSDKTests/PersonaChatDeviceDelegateTests.swift
+  - SDK/Tests/AgenticDeveloperHubSDKTests/PersonaChatDeviceToolTests.swift
+  - SDK/Tests/AgenticDeveloperHubSDKTests/TestSupport.swift
+  - SDK/Tests/AgenticDeveloperHubSDKTests/Theme

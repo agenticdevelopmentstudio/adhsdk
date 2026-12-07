@@ -111,7 +111,11 @@ packages:
 settingGroups:
   # The targets that were the AgenticDeveloperHubSDK project until Phase 5
   # folded it in. They build in Swift 6 language mode with complete
-  # concurrency checking like everything else; warnings stay warnings.
+  # concurrency checking like everything else; warnings stay warnings for
+  # the UI and test targets. The AgenticDeveloperHubSDK-<platform> framework
+  # targets turn them back into errors in their own settings: the Claude
+  # accounts foundation code moved into them from Core, which always built
+  # with warnings as errors, and they compile warning-free on every platform.
   PersonaSettings:
     SWIFT_VERSION: "6.4"
     SWIFT_STRICT_CONCURRENCY: complete
@@ -1920,6 +1924,8 @@ targets:
 
   AgenticDeveloperHubSDK-macOS:
     type: framework
+    templates:
+      - SwiftLint
     platform: macOS
     deploymentTarget: "14.0"
     sources:
@@ -1927,6 +1933,8 @@ targets:
     settings:
       groups: [PersonaSettings]
       base:
+        SWIFT_TREAT_WARNINGS_AS_ERRORS: YES
+        GCC_TREAT_WARNINGS_AS_ERRORS: YES
         PRODUCT_BUNDLE_IDENTIFIER: com.mikefullerton.AgenticDeveloperHubSDK.lib.macos
         PRODUCT_NAME: AgenticDeveloperHubSDK
 
@@ -2018,6 +2026,8 @@ targets:
 
   AgenticDeveloperHubSDK-iOS:
     type: framework
+    templates:
+      - SwiftLint
     platform: iOS
     deploymentTarget: "17.0"
     sources:
@@ -2025,12 +2035,16 @@ targets:
     settings:
       groups: [PersonaSettings]
       base:
+        SWIFT_TREAT_WARNINGS_AS_ERRORS: YES
+        GCC_TREAT_WARNINGS_AS_ERRORS: YES
         PRODUCT_BUNDLE_IDENTIFIER: com.mikefullerton.AgenticDeveloperHubSDK.lib.ios
         PRODUCT_NAME: AgenticDeveloperHubSDK
         TARGETED_DEVICE_FAMILY: "1,2"
 
   AgenticDeveloperHubSDK-watchOS:
     type: framework
+    templates:
+      - SwiftLint
     platform: watchOS
     deploymentTarget: "10.0"
     sources:
@@ -2038,11 +2052,15 @@ targets:
     settings:
       groups: [PersonaSettings]
       base:
+        SWIFT_TREAT_WARNINGS_AS_ERRORS: YES
+        GCC_TREAT_WARNINGS_AS_ERRORS: YES
         PRODUCT_BUNDLE_IDENTIFIER: com.mikefullerton.AgenticDeveloperHubSDK.lib.watchos
         PRODUCT_NAME: AgenticDeveloperHubSDK
 
   AgenticDeveloperHubSDK-tvOS:
     type: framework
+    templates:
+      - SwiftLint
     platform: tvOS
     deploymentTarget: "17.0"
     sources:
@@ -2050,11 +2068,15 @@ targets:
     settings:
       groups: [PersonaSettings]
       base:
+        SWIFT_TREAT_WARNINGS_AS_ERRORS: YES
+        GCC_TREAT_WARNINGS_AS_ERRORS: YES
         PRODUCT_BUNDLE_IDENTIFIER: com.mikefullerton.AgenticDeveloperHubSDK.lib.tvos
         PRODUCT_NAME: AgenticDeveloperHubSDK
 
   AgenticDeveloperHubSDK-visionOS:
     type: framework
+    templates:
+      - SwiftLint
     platform: visionOS
     deploymentTarget: "1.0"
     sources:
@@ -2062,6 +2084,8 @@ targets:
     settings:
       groups: [PersonaSettings]
       base:
+        SWIFT_TREAT_WARNINGS_AS_ERRORS: YES
+        GCC_TREAT_WARNINGS_AS_ERRORS: YES
         PRODUCT_BUNDLE_IDENTIFIER: com.mikefullerton.AgenticDeveloperHubSDK.lib.visionos
         PRODUCT_NAME: AgenticDeveloperHubSDK
         TARGETED_DEVICE_FAMILY: "7"
