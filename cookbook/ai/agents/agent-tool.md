@@ -2,7 +2,7 @@
 id: 86788f50-7b85-4659-b7df-8c560e082f76
 title: "Agent Tool"
 type: ingredient
-version: 1.1.0
+version: 1.2.0
 status: review
 language: en
 created: 2026-11-25
@@ -96,6 +96,7 @@ An agent tool is one capability a host offers its agents and, through the MCP br
 - **remote-run-result**: A loaded tool's `run` MUST decode a 2xx reply body as a `ToolOutcome` and return it, including `inverse` when present.
 - **remote-reply-must-be-json**: Both `load()` and `run` MUST throw `RemoteAgentToolError.malformedReply("Expected JSON, got an event stream")` when the transport answers with an event stream rather than a JSON reply.
 - **remote-status-failure**: Both `load()` and `run` MUST throw `RemoteAgentToolError.failed(status:message:)` for a JSON reply whose status is outside 200 to 299, with `message` taken from the decoded `HandlerError` body's `message`, else the body as UTF-8 text, else an empty string.
+- **tool-describe**: `AgentTool` MUST offer `describe(arguments:) -> String`, a one-line label for a call shown in an activity row. Its default MUST be `AgentTool.defaultDescription(tool:argumentsJSON:)`: the tool's name followed by the arguments in parentheses as `key: value`, keys sorted, each value as compact JSON with sorted keys and unescaped slashes, a value longer than `describedValueLimit` (40) characters cut to that many and followed by `…`; arguments that are not a JSON object yield the bare name. A tool MAY override it.
 - **remote-status-meaning**: A `failed` status of 404 means the host does not know the tool and 422 means the tool ran and threw (as the host's handler defines them); this code passes both through unchanged, with no retry.
 - **remote-error-description**: `RemoteAgentToolError.failed` and `.malformedReply` MUST both use their message string as `errorDescription`.
 - **remote-transport-errors**: An error thrown by the transport MUST propagate out of `load()` and `run` unchanged.
@@ -143,6 +144,8 @@ Not applicable — this is a tool contract and a transport client, not a visual 
 | agent-tool-024 | tool-classified-error, tool-failure-kind | A test error type conforming to `ClassifiedToolError` with `toolFailureKind` returning `.conflict`, and another returning `.notFound`; read `toolFailureKind` through the protocol | `.conflict` and `.notFound` |
 | agent-tool-025 | tool-permission-decode-strict, tool-permission-values | Decode the JSON string `"sometimes"` as a `ToolPermission`, then `"ask"` | The first throws a `DecodingError`; the second yields `.ask` |
 | agent-tool-026 | remote-run-result, outcome-changed-decode | Host reply to a mutating tool is `{"resultJSON":"{}","summary":"Nothing to do","changed":false}`; `bump.run` | Returned `ToolOutcome.changed` is false and `inverse` is nil |
+| agent-tool-027 | tool-describe | `AgentTool.defaultDescription(tool: "bump", argumentsJSON: "{\"reason\":\"tidy\",\"id\":3}")` | `bump(id: 3, reason: "tidy")` |
+| agent-tool-028 | tool-describe | `defaultDescription(tool: "bump", argumentsJSON: "[1]")`, then a `reason` of 50 `x` characters | `bump`; then `bump(reason: "` + 39 `x` + `…)` |
 
 Vectors agent-tool-001 to agent-tool-005 and agent-tool-016 cite existing tests; agent-tool-006 to agent-tool-015, agent-tool-017 and agent-tool-018 to agent-tool-026 derive from the source rather than from an existing test; the SHOULD requirements `tool-reason-convention`, `tool-mutating-report` and `tool-inverse-errors-classified`, the MAY requirement `tool-inverse-hidden-tool` and the host-checked `tool-no-change-report` and `tool-error-gate-cases` have no vector because the convention is placed on host implementers and is not checked by this code (the fixture `CounterTool` in the test support file follows it).
 ## Edge Cases
@@ -276,5 +279,6 @@ The contract types, the error type and the remote client are separate, and the t
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.2.0 | 2026-12-06 | Mike Fullerton | tool-describe: describe(arguments:) and its default label for activity rows (phase 4) |
 | 1.1.0 | 2026-12-06 | Mike Fullerton | Phase 2: ToolOutcome.changed, inverse capture, gate errors refused/denied/approvalTimedOut, ToolFailureKind and ClassifiedToolError |
 | 1.0.0 | 2026-11-25 | Mike Fullerton | Initial creation |

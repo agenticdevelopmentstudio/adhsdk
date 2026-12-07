@@ -7042,6 +7042,13 @@
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/AIChatWindow/ChatView.swift",
           "platform": "apple"
+        },
+        {
+          "conformance": {
+            "state": "unverified"
+          },
+          "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/AIChatWindow/ChatEmptyStateView.swift",
+          "platform": "apple"
         }
       ],
       "kind": "ingredient",
@@ -20450,6 +20457,13 @@
             "state": "unverified"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/Agents/Agent/AgentHost+Triggers.swift",
+          "platform": "apple"
+        },
+        {
+          "conformance": {
+            "state": "unverified"
+          },
+          "location": "packages/apple/AgenticDeveloperHubSDK/Agents/Agent/AgentHost+Activity.swift",
           "platform": "apple"
         }
       ],
