@@ -283,7 +283,7 @@ public final class NoticePresentationCenter {
         let now = clock()
         let rules = rules()
         for id in order {
-            guard let entry = entries[id], !entry.escalated, !entry.isSummary,
+            guard let entry = entries[id], !entry.escalated, !entry.isSummary, Self.escalates(entry.notice),
                   let urgency = rules.escalation.escalated(entry.notice, since: entry.presentedAt, now: now)
             else { continue }
             var shown = entry.notice
@@ -560,7 +560,8 @@ public final class NoticePresentationCenter {
         var set = set
         var shown = notice
         var escalatedTo: Notice.Urgency?
-        if oldID == notice.id, let raised = existing.escalatedTo, raised.rank > notice.urgency.rank {
+        if oldID == notice.id, Self.escalates(notice),
+           let raised = existing.escalatedTo, raised.rank > notice.urgency.rank {
             set = rules().style(for: notice, effectiveUrgency: raised)
             shown.urgency = raised
             escalatedTo = raised
@@ -719,12 +720,24 @@ public final class NoticePresentationCenter {
 
     // MARK: Escalation timer
 
+    /// Whether escalation applies to the notice at all. A display override
+    /// that names a style or lists items fixes how it is drawn, and the
+    /// routing ignores escalation for it, so raising its urgency would
+    /// redraw the same cards for nothing; `.hide` keeps escalating, because
+    /// its set follows the effective urgency.
+    static func escalates(_ notice: Notice) -> Bool {
+        switch notice.displayOverride {
+        case .style, .items: false
+        case .hide, nil: true
+        }
+    }
+
     private func rearmEscalation() {
         escalationTimer?.invalidate()
         escalationTimer = nil
         let policy = rules().escalation
         let next = entries.values
-            .filter { !$0.escalated && !$0.isSummary }
+            .filter { !$0.escalated && !$0.isSummary && Self.escalates($0.notice) }
             .compactMap { policy.nextCheck(for: $0.notice, since: $0.presentedAt) }
             .min()
         guard let next else { return }

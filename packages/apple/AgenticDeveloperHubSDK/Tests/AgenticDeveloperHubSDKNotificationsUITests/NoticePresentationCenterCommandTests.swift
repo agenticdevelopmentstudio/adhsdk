@@ -281,6 +281,19 @@ final class NoticePresentationCenterCommandTests: XCTestCase {
         XCTAssertEqual(env.alert.shown.count, 1, "not escalated a second time")
     }
 
+    func testANoticeWithAStyleOverrideNeverEscalates() {
+        let env = harness()
+        env.center.receive(notice("a", displayOverride: .style(.soon), at: env.clock))
+        env.clock.now.addTimeInterval(3600)
+
+        env.center.tick()
+
+        XCTAssertEqual(env.toast.shownIDs, ["a"])
+        XCTAssertEqual(env.toast.shown.count, 1)
+        XCTAssertTrue(env.toast.replaced.isEmpty, "the card is not redrawn")
+        XCTAssertTrue(env.alert.shown.isEmpty)
+    }
+
     func testRestyleOfANoticeNotOnScreenDoesNothing() {
         let env = harness()
 
