@@ -190,8 +190,6 @@ public struct ScriptableProperty {
     }
 }
 
-/// Why the router refused a scripting request. Each case carries the class or
-/// key it is about, so the message a script sees names it.
 /// An element `make` answers before its model has stored it. The `make`
 /// command waits for `whenStored()` and reports its error, so a script never
 /// gets a reference to an element the store then refused.
@@ -202,6 +200,8 @@ public protocol ScriptPendingElement: AnyObject {
     func whenStored() async -> ScriptingError?
 }
 
+/// Why the router refused a scripting request. Each case carries the class or
+/// key it is about, so the message a script sees names it.
 public enum ScriptingError: Error, Equatable, CustomStringConvertible {
     /// No collection is registered for this key or class name.
     case unknownCollection(String)

@@ -279,8 +279,6 @@ public final class ScriptMoveCommand: NSMoveCommand, @unchecked Sendable {
         return box.claimed ? box.result : super.performDefaultImplementation()
     }
 
-    /// The `to` location as an insertion index and the key it inserts into,
-    /// when it resolves. A destination in another container is refused.
     /// The object a `move … to <object>` names when it is not the
     /// application: the object itself for `to folder "Work"`, its container
     /// for `to end of notes of folder "Work"` or `to before note 1 of …`.
@@ -302,6 +300,8 @@ public final class ScriptMoveCommand: NSMoveCommand, @unchecked Sendable {
         return object as AnyObject
     }
 
+    /// The `to` location as an insertion index and the key it inserts into,
+    /// when it resolves. A destination in another container is refused.
     /// `to <object>` arrives as a `.replace` location whose container is the
     /// application; it names the object (`destinationObject`), never an index
     /// in the object's own collection.
