@@ -320,14 +320,26 @@ public enum ClaudeKeychain {
         return (try? await off { moveLoginItems(service: service) }) ?? []
     }
 
-    private static func moveLoginItems(service: String) -> [String] {
-        // The file keychain: no `kSecUseDataProtectionKeychain`. Attributes
-        // only, which never prompts.
-        let fileItems: [String: Any] = [
+    /// The file-based login keychain's items under `service`, and nothing
+    /// else.
+    ///
+    /// `kSecUseDataProtectionKeychain` is `false`, never absent: a query that
+    /// leaves it out matches data-protection items as well, so the move
+    /// listed the logins it had already moved, found each one "already in the
+    /// data-protection keychain", and deleted it — every saved login, on the
+    /// first listing of every launch.
+    static func fileKeychainQuery(service: String) -> [String: Any] {
+        [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,
-            kSecAttrSynchronizable as String: kCFBooleanFalse as Any
+            kSecAttrSynchronizable as String: kCFBooleanFalse as Any,
+            kSecUseDataProtectionKeychain as String: kCFBooleanFalse as Any
         ]
+    }
+
+    private static func moveLoginItems(service: String) -> [String] {
+        // Attributes only, which never prompts.
+        let fileItems = fileKeychainQuery(service: service)
         var listing = fileItems
         listing[kSecReturnAttributes as String] = kCFBooleanTrue
         listing[kSecMatchLimit as String] = kSecMatchLimitAll
