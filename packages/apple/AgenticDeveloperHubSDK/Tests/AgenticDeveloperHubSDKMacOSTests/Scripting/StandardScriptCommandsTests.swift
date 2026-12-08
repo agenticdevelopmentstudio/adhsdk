@@ -206,6 +206,18 @@ struct StandardScriptCommandsTests {
         #expect(endOrder() == ["c", "d", "a", "b"])
     }
 
+    @Test("move to a sibling (`move tab 3 to tab 1`) goes in front of it, on a collection with no moveInto")
+    func moveToASibling() {
+        let (router, order, widgets) = movableWidgets(["a", "b", "c"])
+        let outcome = StandardScriptOperations.move(
+            router: router, key: "widgets", receivers: widgets[2], toIndex: nil, into: widgets[0])
+        guard case .handled = outcome else {
+            Issue.record("expected handled, got \(outcome)")
+            return
+        }
+        #expect(order() == ["c", "a", "b"])
+    }
+
     @Test("move to a position in another collection is refused")
     func moveIntoAnotherKeyRefused() {
         let (router, order, widgets) = movableWidgets(["a", "b"])

@@ -68,7 +68,8 @@ public enum StandardScriptOperations {
         }
     }
 
-    /// `move <receivers> to <index>`. `index` is the insertion point in the
+    /// `move <receivers> to <index>`, or `to <sibling>`, which goes in front
+    /// of that sibling. `index` is the insertion point in the
     /// collection as it is before the move (`NSPositionalSpecifier`'s
     /// `insertionIndex`: `after item 3` is 3), and `nil` when the destination
     /// did not resolve to a position. `toKey`, the destination's insertion
@@ -80,7 +81,15 @@ public enum StandardScriptOperations {
         into destination: AnyObject? = nil
     ) -> StandardScriptOutcome {
         guard let router, let key, let collection = router.collection(forKey: key) else { return .notClaimed }
-        if let destination {
+        var index = index
+        if let destination, collection.contains(destination) {
+            // `move tab 3 to tab 1` names a sibling in the same collection:
+            // a position (the sibling's), not a container to move into.
+            guard let position = try? router.elements(forKey: key).firstIndex(where: { $0 === destination }) else {
+                return .failed(.wrongType(class: collection.className, key: "to"))
+            }
+            index = position
+        } else if let destination {
             guard collection.moveInto != nil else {
                 return .failed(.unsupported(class: collection.className, operation: "move"))
             }
