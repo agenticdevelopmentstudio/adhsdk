@@ -180,7 +180,7 @@ final class ChatApprovalCardViewTests: XCTestCase {
 
     func test021ButtonIdentifiers() {
         let view = card(message())
-        XCTAssertEqual(view.approveControl.identifier?.rawValue, "chat-approval.approve")
-        XCTAssertEqual(view.denyControl.identifier?.rawValue, "chat-approval.deny")
+        XCTAssertEqual(view.approveControl.accessibilityIdentifier(), "chat-approval.approve")
+        XCTAssertEqual(view.denyControl.accessibilityIdentifier(), "chat-approval.deny")
     }
 }
