@@ -53,6 +53,10 @@ extension ComposableSettings {
         private var contentWidthConstraints: [NSLayoutConstraint] = []
         private var frameObserver: (any NSObjectProtocol)?
 
+        /// Marks the content width pair, so the next scroll view to host the
+        /// same content finds and drops it.
+        static let contentWidthIdentifier = "PanelScrollView.contentWidth"
+
         private var visibleWidth: CGFloat { max(contentView.bounds.width, 0) }
 
         /// The visible width the content is held to, for tests.
@@ -75,6 +79,15 @@ extension ComposableSettings {
         /// (and thereby resetting the scroll position to the top).
         public func setContent(_ view: NSView) {
             document.subviews.forEach { $0.removeFromSuperview() }
+            // The width constraints name the content alone, so they live on
+            // the content and survive its removal from a document. A panel
+            // shown again gets a new scroll view (`SplitViewController.show`):
+            // left in place, the old scroll view's floor (the wider pane it
+            // last saw) kept the panel past the right edge of the new, narrower
+            // one, which then scrolled sideways. Every scroll view's pair is
+            // dropped before this one installs its own.
+            let earlier = view.constraints.filter { $0.identifier == Self.contentWidthIdentifier }
+            NSLayoutConstraint.deactivate(contentWidthConstraints + earlier)
             contentWidthConstraints = []
             view.translatesAutoresizingMaskIntoConstraints = false
             document.addSubview(view)
@@ -89,6 +102,8 @@ extension ComposableSettings {
             let minimum = view.widthAnchor.constraint(greaterThanOrEqualToConstant: visibleWidth)
             let fill = view.widthAnchor.constraint(equalToConstant: visibleWidth)
             fill.priority = .defaultHigh - 1
+            minimum.identifier = Self.contentWidthIdentifier
+            fill.identifier = Self.contentWidthIdentifier
             contentWidthConstraints = [minimum, fill]
             NSLayoutConstraint.activate([
                 view.topAnchor.constraint(equalTo: document.topAnchor),
