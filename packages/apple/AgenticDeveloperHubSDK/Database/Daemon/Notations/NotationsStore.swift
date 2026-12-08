@@ -270,8 +270,11 @@ public final class NotationsStore: @unchecked Sendable {
     /// Makes the archived notation `id` active again. False when it is not
     /// archived (already active, or gone); throws when its branch already
     /// has an active notation, which the store keeps to one.
+    /// Named apart from the protocol's `restore(id:at:)`, which forwards to
+    /// it, so no reader has to work out whether this or the protocol
+    /// extension's refusing default witnesses the requirement.
     @discardableResult
-    public func restore(id: UUID, at now: Date = Date()) throws -> Bool {
+    public func restoreArchived(id: UUID, at now: Date = Date()) throws -> Bool {
         try write {
             try run("UPDATE notations SET state = 'active', archived_at = NULL, modified_at = ? "
                     + "WHERE id = ? AND state = 'archived'",
@@ -566,7 +569,14 @@ public final class NotationsStore: @unchecked Sendable {
 }
 
 /// The local store is the `NotationsStoring` an app uses on its own file: its
-/// synchronous methods witness the protocol's `async` requirements.
-extension NotationsStore: NotationsStoring {}
+/// synchronous methods witness the protocol's `async` requirements, except
+/// `restore`, which the protocol extension also defines (refusing, for adhd's
+/// client) and which is therefore implemented here explicitly.
+extension NotationsStore: NotationsStoring {
+    @discardableResult
+    public func restore(id: UUID, at now: Date) async throws -> Bool {
+        try restoreArchived(id: id, at: now)
+    }
+}
 
 #endif

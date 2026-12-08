@@ -110,6 +110,21 @@ final class NotationsStoringConformanceTests: XCTestCase {
         XCTAssertEqual(found?.archivedAt, archivedAt)
     }
 
+    /// Restore through the protocol reaches the store's own restore, never the
+    /// protocol extension's refusing default.
+    func testRestoreMakesAnArchivedNotationActiveAgain() async throws {
+        let saved = try await store.save(id: nil, key: makeKey(branch: "feature"), content: "x", at: created)
+        try await store.archive(id: saved.id, at: archivedAt)
+        let restored = try await store.restore(id: saved.id, at: edited)
+        let again = try await store.restore(id: saved.id, at: edited)
+        XCTAssertTrue(restored)
+        XCTAssertFalse(again)
+
+        let found = try await store.notation(id: saved.id)
+        XCTAssertEqual(found?.state, .active)
+        XCTAssertNil(found?.archivedAt)
+    }
+
     /// Archiving frees the branch: the next save for the same key is a new
     /// notation, and the archived one stays as it was.
     func testASaveAfterArchivingStartsANewNotation() async throws {
