@@ -96,7 +96,7 @@
             <property name="name" code="pnam" type="text" access="r" description="The pane's title.">
                 <cocoa key="name" />
             </property>
-            <property name="minimized" code="WpMz" type="text" access="rw" description="Which edge of the split this pane sits in it is minimized to: 'top', 'leading', 'bottom', 'trailing', or 'no'. Set it to minimize the pane, or to 'no' to restore it. Not the same edges as a tab's 'edges' — those are the window's tab-bar edges.">
+            <property name="minimized" code="WpMz" type="text" access="rw" description="Which edge of the split this pane sits in it is minimized to: 'top', 'leading', 'bottom', 'trailing', or 'no'. Set it to minimize the pane, or to 'no' to restore it. A pane minimizes only along its split, to the side of its own slot (the first pane of a side-by-side split to 'leading', the second to 'trailing'; of a stacked split, 'top' and 'bottom'); any other edge is an error and nothing moves. Not the same edges as a tab's 'edges' — those are the window's tab-bar edges.">
                 <cocoa key="paneMinimized" />
             </property>
             <property name="zoomed" code="WpZm" type="boolean" access="rw" description="Does the pane fill its whole tab? Set it to zoom or unzoom.">

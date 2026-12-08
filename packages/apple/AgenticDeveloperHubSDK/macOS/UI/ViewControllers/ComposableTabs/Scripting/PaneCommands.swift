@@ -95,7 +95,10 @@ public final class MinimizePaneCommand: MainActorScriptCommandBase {
         // restoring is the safe reading of a request that named no edge, since
         // the alternative is picking a side on the script's behalf.
         let edge = (self.evaluatedArguments?["Edge"] as? String) ?? "none"
-        pane.minimizePane(to: edge)
+        if let reason = pane.minimizePane(to: edge) {
+            self.scriptErrorNumber = Int(errAEEventFailed)
+            self.scriptErrorString = "The pane was not minimized: \(reason)"
+        }
         return pane.paneMinimized
     }
 }

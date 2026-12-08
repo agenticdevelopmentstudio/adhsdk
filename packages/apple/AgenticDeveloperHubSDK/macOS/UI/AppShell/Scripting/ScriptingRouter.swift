@@ -98,10 +98,19 @@ public final class ScriptingRouter: NSObject {
 
     // MARK: - Standard Suite operations
 
+    /// The key under which `make` hands a collection the container its `at`
+    /// location named, when that is not the application.
+    public static let makeContainerKey = "__makeContainer"
+
     /// `make new <className> with properties {…}`. Refused, before anything is
     /// made, when the class is unregistered or cannot be made, or when any
-    /// property is unknown, read-only or of the wrong type.
-    public func make(className: String, properties: [String: Any] = [:]) throws -> AnyObject {
+    /// property is unknown, read-only or of the wrong type. `container` is the
+    /// object an `at` location names (`at end of project tabs of project
+    /// window 2` names that window); it reaches the collection's `make` under
+    /// `Self.makeContainerKey`, after the script's properties are checked.
+    public func make(
+        className: String, properties: [String: Any] = [:], container: AnyObject? = nil
+    ) throws -> AnyObject {
         guard let collection = collection(forClassName: className) else {
             throw ScriptingError.unknownCollection(className)
         }
@@ -111,7 +120,9 @@ public final class ScriptingRouter: NSObject {
         for (key, value) in properties.sorted(by: { $0.key < $1.key }) {
             _ = try validatedProperty(key, value: value, in: collection)
         }
-        return try make(properties)
+        var handed = properties
+        if let container { handed[Self.makeContainerKey] = container }
+        return try make(handed)
     }
 
     /// `delete <element>`. Refused when the collection cannot delete, or when

@@ -134,6 +134,32 @@ public final class TerminalWorkspaceCoordinator: AppFeature {
         return windowManager.windowController(for: repo.id) != nil
     }
 
+    /// What `make new project window with properties {project: "<folder>"}`
+    /// opens: a workspace window of its own over that folder, its shells
+    /// starting there, kept as window state like the home one.
+    public func scriptWindowOpener() -> ProjectWindowOpener {
+        ProjectWindowsScripting.repoOpener(windows: windowManager) { [weak self] reference in
+            let path = (reference as NSString).expandingTildeInPath
+            var isDirectory: ObjCBool = false
+            guard let self, path.hasPrefix("/"),
+                  FileManager.default.fileExists(atPath: path, isDirectory: &isDirectory),
+                  isDirectory.boolValue else {
+                return .failure(.failed(
+                    class: "project window", operation: "made",
+                    reason: "“project” is the full path of a folder to open a terminal window in, not “\(reference)”."))
+            }
+            let folder = URL(fileURLWithPath: path).standardizedFileURL
+            do {
+                return .success(try self.workspaceRepo(
+                    at: folder, name: folder == self.directory.standardizedFileURL
+                        ? self.name : folder.lastPathComponent))
+            } catch {
+                return .failure(.failed(
+                    class: "project window", operation: "made", reason: error.localizedDescription))
+            }
+        }
+    }
+
     /// The row the window is keyed on. Found by path rather than by a stored
     /// id, so the database is the only place that knows it (`dry`).
     ///
@@ -141,10 +167,14 @@ public final class TerminalWorkspaceCoordinator: AppFeature {
     /// the row is written with `insertRow` and never announced — a terminal
     /// over the home directory is not a project any other app should list.
     private func workspaceRepo() throws -> GitRepo {
-        if let existing = try database.repo(path: directory.path) {
+        try workspaceRepo(at: directory, name: name)
+    }
+
+    private func workspaceRepo(at folder: URL, name: String) throws -> GitRepo {
+        if let existing = try database.repo(path: folder.path) {
             return existing
         }
-        let repo = GitRepo(path: directory.path, name: name)
+        let repo = GitRepo(path: folder.path, name: name)
         try database.insertRow(repo)
         return repo
     }

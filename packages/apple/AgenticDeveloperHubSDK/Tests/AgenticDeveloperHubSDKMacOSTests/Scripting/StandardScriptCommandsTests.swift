@@ -218,6 +218,24 @@ struct StandardScriptCommandsTests {
         #expect(order() == ["c", "a", "b"])
     }
 
+    @Test("move to before/after an element named through another container is a position next to it")
+    func moveBesideAnElementNamedElsewhere() {
+        let (router, order, widgets) = movableWidgets(["a", "b", "c", "d"])
+        // `move tab "d" to before project tab 1 of project window id "…"`.
+        let before = StandardScriptOperations.move(
+            router: router, key: "widgets", receivers: widgets[3], toIndex: nil,
+            into: NSObject(), beside: (widgets[0], false))
+        guard case .handled = before else {
+            Issue.record("expected handled, got \(before)")
+            return
+        }
+        #expect(order() == ["d", "a", "b", "c"])
+        _ = StandardScriptOperations.move(
+            router: router, key: "widgets", receivers: widgets[3], toIndex: nil,
+            into: NSObject(), beside: (widgets[1], true))
+        #expect(order() == ["a", "b", "d", "c"])
+    }
+
     @Test("move to a position in another collection is refused")
     func moveIntoAnotherKeyRefused() {
         let (router, order, widgets) = movableWidgets(["a", "b"])

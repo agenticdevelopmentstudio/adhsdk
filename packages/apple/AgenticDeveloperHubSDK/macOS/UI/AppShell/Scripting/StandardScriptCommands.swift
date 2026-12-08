@@ -20,20 +20,20 @@ public enum StandardScriptOperations {
 
     /// `make new <className> with properties {…}`.
     public static func make(
-        router: ScriptingRouter?, className: String, properties: [String: Any]
+        router: ScriptingRouter?, className: String, properties: [String: Any], container: AnyObject? = nil
     ) -> StandardScriptOutcome {
-        makePending(router: router, className: className, properties: properties).outcome
+        makePending(router: router, className: className, properties: properties, container: container).outcome
     }
 
     /// `make`, and the made element when it is a `ScriptPendingElement`
     /// still to be stored, which the command waits for before answering.
     public static func makePending(
-        router: ScriptingRouter?, className: String, properties: [String: Any]
+        router: ScriptingRouter?, className: String, properties: [String: Any], container: AnyObject? = nil
     ) -> (outcome: StandardScriptOutcome, pending: ScriptPendingElement?) {
         guard let router, router.collection(forClassName: className) != nil else { return (.notClaimed, nil) }
         var pending: ScriptPendingElement?
         let outcome = run {
-            let element = try router.make(className: className, properties: properties)
+            let element = try router.make(className: className, properties: properties, container: container)
             pending = element as? ScriptPendingElement
             return specifierOrElement(element)
         }
@@ -76,12 +76,29 @@ public enum StandardScriptOperations {
     /// key, must be the collection's own when given. The collection's `move`
     /// is handed each element's final index, so a later destination is not
     /// off by the element's own removal, and a list keeps its order.
+    ///
+    /// `beside` is a `before`/`after` location's anchor, however the script
+    /// named it (`before project tab 1 of project window id "…"` arrives with
+    /// the window as its container, not the application). When the anchor is
+    /// an element of this collection, the location is a position next to it,
+    /// never a move into the anchor's container.
     public static func move(
         router: ScriptingRouter?, key: String?, receivers: Any?, toIndex index: Int?, toKey: String? = nil,
-        into destination: AnyObject? = nil
+        into destination: AnyObject? = nil, beside: (anchor: AnyObject, after: Bool)? = nil
     ) -> StandardScriptOutcome {
         guard let router, let key, let collection = router.collection(forKey: key) else { return .notClaimed }
         var index = index
+        var toKey = toKey
+        var destination = destination
+        if let beside, collection.contains(beside.anchor) {
+            let same = { (item: AnyObject) in ScriptableElementCollection.isSame(item, beside.anchor) }
+            guard let position = try? router.elements(forKey: key).firstIndex(where: same) else {
+                return .failed(.wrongType(class: collection.className, key: "to"))
+            }
+            index = position + (beside.after ? 1 : 0)
+            toKey = nil
+            destination = nil
+        }
         if let destination, collection.contains(destination) {
             // `move tab 3 to tab 1` names a sibling in the same collection:
             // a position (the sibling's), not a container to move into.
@@ -219,7 +236,8 @@ public final class ScriptMakeCommand: NSCreateCommand {
             let (outcome, pending) = StandardScriptOperations.makePending(
                 router: NSApp.scriptingHost?.scriptingRouter,
                 className: className,
-                properties: command.resolvedKeyDictionary)
+                properties: command.resolvedKeyDictionary,
+                container: Self.container(of: command))
             box.finish(outcome)
             guard let pending, case .handled = outcome else { return }
             // Answer only once the model has stored it, with its refusal if
@@ -236,6 +254,15 @@ public final class ScriptMakeCommand: NSCreateCommand {
             }
         }
         return box.claimed ? box.result : super.performDefaultImplementation()
+    }
+
+    /// The object the `at` location names, nil for none or the application:
+    /// `at end of project tabs of project window id 3` is that window.
+    private static func container(of command: NSCreateCommand) -> AnyObject? {
+        guard let location = command.arguments?["Location"] as? NSPositionalSpecifier else { return nil }
+        location.evaluate()
+        guard let container = location.insertionContainer, !(container is NSApplication) else { return nil }
+        return container as AnyObject
     }
 }
 
@@ -287,7 +314,8 @@ public final class ScriptMoveCommand: NSMoveCommand {
                 receivers: StandardScriptOperations.targets(of: command.keySpecifier),
                 toIndex: destination?.index,
                 toKey: destination?.key,
-                into: destination == nil ? command.destinationObject : nil)
+                into: destination == nil ? command.destinationObject : nil,
+                beside: command.besideAnchor)
             box.finish(outcome)
         }
         return box.claimed ? box.result : super.performDefaultImplementation()
@@ -312,6 +340,16 @@ public final class ScriptMoveCommand: NSMoveCommand {
               !(object is NSApplication),
               !(object is [Any]) else { return nil }
         return object as AnyObject
+    }
+
+    /// The element a `before`/`after` location names, and which side of it,
+    /// whatever container the script reached it through.
+    var besideAnchor: (anchor: AnyObject, after: Bool)? {
+        guard let location = arguments?["ToLocation"] as? NSPositionalSpecifier,
+              location.position == .before || location.position == .after,
+              let object = location.objectSpecifier.objectsByEvaluatingSpecifier,
+              !(object is [Any]), !(object is NSApplication) else { return nil }
+        return (object as AnyObject, location.position == .after)
     }
 
     /// The `to` location as an insertion index and the key it inserts into,

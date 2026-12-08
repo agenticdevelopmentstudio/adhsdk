@@ -91,7 +91,15 @@ public final class ReopenClosedTabCommand: MainActorScriptCommandBase {
             fail(errOSACantAssign, "This window has no closed tab to reopen.")
             return nil
         }
-        return ProjectWindowManager.shared.scriptableProjectTab(uniqueID: id.uuidString)?.objectSpecifier
+        // The object, never its specifier: the sdef's result type is
+        // `project tab`, and Cocoa packs a result of a class type by asking
+        // the object for its specifier — handed a specifier instead, it has
+        // nothing to ask and the script gets -1708 after the tab came back.
+        guard let tab = ProjectWindowManager.shared.scriptableProjectTab(uniqueID: id.uuidString) else {
+            fail(Int(errAENoSuchObject), "The tab was reopened but cannot be found.")
+            return nil
+        }
+        return tab
     }
 }
 
@@ -107,6 +115,10 @@ public final class ToggleShelfPanelCommand: MainActorScriptCommandBase {
         let name = self.directParameter as? String ?? ""
         guard let named = ScriptableProjectWindow.shelfPanel(named: name), let panel = named else {
             fail(errOSACantAssign, "The shelf panel is “browser” or “active projects”.")
+            return nil
+        }
+        guard window.hasShelf else {
+            fail(errAEEventNotHandled, "This project window has no shelf.")
             return nil
         }
         window.showShelfPanel(window.shownShelfPanel == panel ? nil : panel)

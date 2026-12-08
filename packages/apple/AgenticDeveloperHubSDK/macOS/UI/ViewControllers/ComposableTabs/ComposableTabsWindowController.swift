@@ -630,6 +630,9 @@ public final class ComposableTabsWindowController: WindowController<NSViewContro
 
     public var isShelfVisible: Bool { windowContent.isShelfVisible }
 
+    /// Whether this window has a project shelf at all (ADTerminal's do not).
+    public var hasShelf: Bool { shelf != nil }
+
     @objc public func toggleShelf() {
         windowContent.toggleShelf()
     }

@@ -104,6 +104,17 @@ extension ComposableTabsViewController: PaneHost {
         return PaneMinimizeGeometry.availableEdges(forNode: leaf.nodeID, in: root.snapshotNode())
     }
 
+    /// The edge a request for `requested` would dock `pane` to, or `nil` when
+    /// it would be refused: what `paneDidRequestMinimize` will do, asked
+    /// before it is done, so a script can be told rather than surprised.
+    public func resolvedMinimizeEdge(for pane: PaneViewController, requested: PaneEdge) -> PaneEdge? {
+        guard availableMinimizeEdges(for: pane).contains(requested),
+              let leaf = pane as? ComposableTabsPaneViewController,
+              let root = rootSplit() else { return nil }
+        return PaneMinimizeGeometry.resolvedEdge(
+            forNode: leaf.nodeID, in: root.snapshotNode(), requested: requested)
+    }
+
     /// The split holding `leaf`, on screen or not.
     ///
     /// Deliberately not `leaf.parent`: a pane only becomes a child view

@@ -267,6 +267,30 @@ struct ScriptingRouterTests {
         #expect(store.madeWith.first?.isEmpty == true)
     }
 
+    @Test("make hands the collection the container its location named, after checking the properties")
+    func makeHandsTheContainer() throws {
+        let store = RegistryTestStore()
+        let router = ScriptingRouter()
+        router.register(store.collection())
+        let container = NSObject()
+
+        _ = try router.make(className: "widget", properties: ["content": "x"], container: container)
+
+        #expect(store.madeWith.first?[ScriptingRouter.makeContainerKey] as AnyObject? === container)
+        #expect(store.madeWith.first?["content"] as? String == "x")
+    }
+
+    @Test("make with no container hands the collection no container key")
+    func makeWithoutContainer() throws {
+        let store = RegistryTestStore()
+        let router = ScriptingRouter()
+        router.register(store.collection())
+
+        _ = try router.make(className: "widget", properties: ["content": "x"])
+
+        #expect(store.madeWith.first?[ScriptingRouter.makeContainerKey] == nil)
+    }
+
     // 1.4.13
     @Test("1.4.13: make with an unknown property is refused before anything is made")
     func makeUnknownPropertyRefused() {

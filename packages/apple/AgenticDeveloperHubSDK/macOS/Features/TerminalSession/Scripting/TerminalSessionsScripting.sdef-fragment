@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    Scripting dictionary fragment (feature="TerminalSessionsScripting"). Terminal sessions, read and write:
+    the sessions of every terminal window and every terminal pane.
+    Composed into each app's Scripting.sdef by
+    external/adhsdk/tools/apple/compose_sdef.py; never copied by a target.
+
+    The suite's code is still "Whpt", from when the app was called Whippet,
+    and the class codes still start "Wp"/"Wt"/"Wpt" for the same reason.
+    That mismatch with the name is deliberate and must stay: a four-character
+    code is the wire format every saved script was compiled against. Every
+    fragment of this suite uses the same suite name, code and description, and
+    every application class-extension the same description and cocoa class,
+    so they compose into one suite.
+-->
+<fragment feature="TerminalSessionsScripting">
+    <suite name="Agentic Developer Kitchen Suite" code="Whpt" description="Classes and commands for Agentic Developer Kitchen.">
+        <class-extension extends="application" description="Agentic Developer Kitchen application properties and elements.">
+            <cocoa class="NSApplication" />
+            <element type="terminal session" access="rw">
+                <cocoa key="terminalSessions" />
+            </element>
+        </class-extension>
+        <class-extension extends="project window" description="A project window's terminal sessions.">
+            <element type="terminal session" access="r" description="The sessions of the window's terminal panes, in every tab.">
+                <cocoa key="terminalSessions" />
+            </element>
+        </class-extension>
+        <class-extension extends="pane" description="A terminal pane's sessions.">
+            <element type="terminal session" access="r" description="The pane's sessions; none for a pane that is not a terminal.">
+                <cocoa key="terminalSessions" />
+            </element>
+        </class-extension>
+        <class name="terminal session" code="WpTS" plural="terminal sessions" description="A shell session in a terminal window or a terminal pane. Make one (in the pane 'pane id' names, or the front terminal) and delete one to close it. Private terminals are never listed.">
+            <cocoa class="ScriptableTerminalSession" />
+            <property name="id" code="ID  " type="text" access="r" description="The unique session identifier.">
+                <cocoa key="uniqueID" />
+            </property>
+            <property name="name" code="pnam" type="text" access="rw" description="The session name, as the sidebar shows it. Set it to rename the session.">
+                <cocoa key="name" />
+            </property>
+            <property name="title" code="WtTl" type="text" access="r" description="The terminal title (set via OSC 2).">
+                <cocoa key="title" />
+            </property>
+            <property name="current directory" code="WtWD" type="text" access="r" description="The current working directory.">
+                <cocoa key="workingDirectory" />
+            </property>
+            <property name="current branch" code="WtGB" type="text" access="r" description="The current git branch.">
+                <cocoa key="termGitBranch" />
+            </property>
+            <property name="foreground process" code="WtFP" type="text" access="r" description="The foreground process name.">
+                <cocoa key="foregroundProcess" />
+            </property>
+            <property name="terminal summary" code="WtSm" type="text" access="r" description="The AI-generated summary.">
+                <cocoa key="termSummary" />
+            </property>
+            <property name="running" code="WtRn" type="boolean" access="r" description="Is the session's shell running, so text can be sent to it?">
+                <cocoa key="sessionRunning" />
+            </property>
+            <property name="selected" code="WtSL" type="boolean" access="rw" description="Is this the session its window or pane shows? Set it to true to show it.">
+                <cocoa key="sessionSelected" />
+            </property>
+            <property name="pane id" code="WtPN" type="text" access="rw" description="The id of the terminal pane the session runs in; empty in a terminal window. Set only by make, to choose the pane a new session opens in.">
+                <cocoa key="sessionPane" />
+            </property>
+            <property name="output" code="WtCt" type="text" access="r" description="The most recent output, scrollback included (up to 200 lines).">
+                <cocoa key="sessionScrollback" />
+            </property>
+            <property name="screen" code="WtSc" type="text" access="r" description="The lines on the terminal's screen now, top to bottom.">
+                <cocoa key="sessionScreen" />
+            </property>
+        </class>
+        <command name="send text" code="WptSnTxt" description="Type text into a terminal session, exactly as if it had been typed (include a return to run a command). Never brings the app forward.">
+            <cocoa class="SendTerminalTextCommand" />
+            <direct-parameter type="text" description="The text to type." />
+            <parameter name="to session" code="WtTo" type="any" optional="yes" description="The session, or its id. Without it, the session the front terminal shows.">
+                <cocoa key="Target" />
+            </parameter>
+            <result type="boolean" description="Was the text sent?" />
+        </command>
+    </suite>
+</fragment>

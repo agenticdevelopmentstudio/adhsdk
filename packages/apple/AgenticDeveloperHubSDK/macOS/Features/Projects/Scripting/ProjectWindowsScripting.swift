@@ -53,9 +53,26 @@ public final class ProjectWindowsScripting: AppFeature {
     public static func listedProjectOpener(
         windows: ProjectWindowManager = .shared, timeout: Duration = .seconds(15)
     ) -> ProjectWindowOpener {
-        { reference in
+        repoOpener(windows: windows, timeout: timeout) { reference in
             guard let repo = windows.listedProject(matching: reference) else {
                 return .failure(.noSuchElement(class: "project", id: reference))
+            }
+            return .success(repo)
+        }
+    }
+
+    /// An opener over any row the window manager can open: `resolve` turns
+    /// the script's reference into the row (or the error to report), and the
+    /// window is opened quietly, in a window of its own, and waited for.
+    public static func repoOpener(
+        windows: ProjectWindowManager = .shared, timeout: Duration = .seconds(15),
+        resolve: @escaping @MainActor (String) -> Result<GitRepo, ScriptingError>
+    ) -> ProjectWindowOpener {
+        { reference in
+            let repo: GitRepo
+            switch resolve(reference) {
+            case .success(let found): repo = found
+            case .failure(let error): return .failure(error)
             }
             windows.openProjectInNewWindowForScripting(repo)
             let clock = ContinuousClock()
@@ -140,6 +157,10 @@ public final class ProjectWindowsScripting: AppFeature {
                             class: className, operation: "changed",
                             reason: "the shelf panel is “browser”, “active projects” or “none”.")
                     }
+                    guard panel == nil || window.hasShelf else {
+                        throw ScriptingError.failed(
+                            class: className, operation: "changed", reason: "this window has no shelf.")
+                    }
                     window.showShelfPanel(panel)
                 }),
                 Self.makeOnly("windowProject", className: className)
@@ -158,6 +179,8 @@ public final class ProjectWindowsScripting: AppFeature {
                 if let id = properties["tabWindow"] as? String {
                     window = self.window(uniqueID: id)
                     if window == nil { throw ScriptingError.noSuchElement(class: "project window", id: id) }
+                } else if let named = properties[ScriptingRouter.makeContainerKey] as? ScriptableProjectWindow {
+                    window = named.controller
                 } else {
                     window = self.windows.frontWindowController
                 }
@@ -263,7 +286,10 @@ public final class ProjectWindowsScripting: AppFeature {
             properties: ["uniqueID", "name", "paneSelection", "paneProject", "paneTab"]
                 .map { ScriptableProperty.readOnly($0) } + [
                 .readWrite("paneMinimized", as: String.self, apply: { element, value in
-                    (element as? ScriptablePane)?.minimizePane(to: value as? String ?? "no")
+                    guard let pane = element as? ScriptablePane else { return }
+                    if let reason = pane.minimizePane(to: value as? String ?? "no") {
+                        throw ScriptingError.failed(class: className, operation: "changed", reason: reason)
+                    }
                 }),
                 .readWrite("paneZoomed", as: Bool.self, apply: { element, value in
                     guard let pane = element as? ScriptablePane, let wanted = value as? Bool,

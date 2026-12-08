@@ -132,37 +132,6 @@ public final class TerminalCoordinator: AppFeature, TerminalSessionWindowLifecyc
         // swiftlint:disable:next line_length
         Self.logger.info("Removed terminal window controller, remaining: \(self.windowControllers.count, privacy: .public)")
     }
-
-    /// The application's `terminal session` elements: every session in every
-    /// terminal window, found by id without wrapping the others.
-    public override func registerScripting(with router: ScriptingRouter) {
-        router.register(ScriptableElementCollection(
-            key: Self.scriptingKey,
-            className: "terminal session",
-            elements: { [weak self] in self?.scriptableTerminalSessions ?? [] },
-            lookup: { [weak self] in self?.terminalSession(uniqueID: $0) },
-            properties: ["uniqueID", "name", "title", "workingDirectory", "termGitBranch",
-                         "foregroundProcess", "termSummary"].map { ScriptableProperty.readOnly($0) }))
-    }
-
-    /// The application element key the `.sdef` declares for `terminal session`.
-    public static let scriptingKey = "terminalSessions"
-
-    public var scriptableTerminalSessions: [ScriptableTerminalSession] {
-        windowControllers.flatMap { controller in
-            controller.sessionManager.sessions.map(ScriptableTerminalSession.init(terminalSession:))
-        }
-    }
-
-    /// One session by id: `terminal session id "X"`.
-    public func terminalSession(uniqueID: String) -> ScriptableTerminalSession? {
-        for controller in windowControllers {
-            if let session = controller.sessionManager.sessions.first(where: { $0.id.uuidString == uniqueID }) {
-                return ScriptableTerminalSession(terminalSession: session)
-            }
-        }
-        return nil
-    }
 }
 
 extension TerminalCoordinator: Loggable {

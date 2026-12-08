@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-    Scripting dictionary fragment (feature="TerminalCoordinator"). Terminal sessions and the terminal window commands.
+    Scripting dictionary fragment (feature="TerminalCoordinator"). The terminal window commands; the terminal session element is TerminalSessionsScripting's.
     Composed into each app's Scripting.sdef by
     external/adhsdk/tools/apple/compose_sdef.py; never copied by a target.
 
@@ -14,36 +14,6 @@
 -->
 <fragment feature="TerminalCoordinator">
     <suite name="Agentic Developer Kitchen Suite" code="Whpt" description="Classes and commands for Agentic Developer Kitchen.">
-        <class-extension extends="application" description="Agentic Developer Kitchen application properties and elements.">
-            <cocoa class="NSApplication" />
-            <element type="terminal session" access="r">
-                <cocoa key="terminalSessions" />
-            </element>
-        </class-extension>
-        <class name="terminal session" code="WpTS" plural="terminal sessions" description="A terminal session running in an Agentic Developer Kitchen terminal window.">
-            <cocoa class="ScriptableTerminalSession" />
-            <property name="id" code="ID  " type="text" access="r" description="The unique session identifier.">
-                <cocoa key="uniqueID" />
-            </property>
-            <property name="name" code="pnam" type="text" access="r" description="The session name.">
-                <cocoa key="name" />
-            </property>
-            <property name="title" code="WtTl" type="text" access="r" description="The terminal title (set via OSC 2).">
-                <cocoa key="title" />
-            </property>
-            <property name="current directory" code="WtWD" type="text" access="r" description="The current working directory.">
-                <cocoa key="workingDirectory" />
-            </property>
-            <property name="current branch" code="WtGB" type="text" access="r" description="The current git branch.">
-                <cocoa key="termGitBranch" />
-            </property>
-            <property name="foreground process" code="WtFP" type="text" access="r" description="The foreground process name.">
-                <cocoa key="foregroundProcess" />
-            </property>
-            <property name="terminal summary" code="WtSm" type="text" access="r" description="The AI-generated summary.">
-                <cocoa key="termSummary" />
-            </property>
-        </class>
         <command name="new terminal" code="WptNwTrm" description="Open a new terminal window.">
             <cocoa class="NewTerminalCommand" />
         </command>

@@ -152,12 +152,39 @@ public final class ScriptablePane: NSObject {
         self.window?.movePane(self.pane, direction: direction) ?? false
     }
 
-    public func minimizePane(to edgeName: String) {
-        guard let edge = PaneEdge(rawValue: edgeName) else {
-            self.pane.host?.paneDidRequestRestore(self.pane)
-            return
+    /// Minimizes the pane to the edge named, or restores it for "no".
+    /// Returns `nil` once the pane is where the script asked, otherwise why
+    /// not: an unknown name, an edge off the pane's split axis, or the other
+    /// side of it (a pane docks to the side of its own slot, so the second
+    /// pane of a stacked split goes to the bottom however it is asked).
+    /// Nothing moves when the answer is a refusal.
+    @discardableResult
+    public func minimizePane(to edgeName: String) -> String? {
+        let name = edgeName.lowercased()
+        if name == "no" || name == "none" {
+            restorePane()
+            return self.pane.minimizedEdge == nil ? nil : "the pane could not be restored."
         }
-        self.pane.host?.paneDidRequestMinimize(self.pane, to: edge)
+        guard let edge = PaneEdge(rawValue: name) else {
+            return "minimized is “top”, “leading”, “bottom”, “trailing” or “no”, not “\(edgeName)”."
+        }
+        guard let host = self.pane.host as? ComposableTabsViewController else {
+            return "the pane is not in a window."
+        }
+        let offered = host.availableMinimizeEdges(for: self.pane)
+        guard let resolved = host.resolvedMinimizeEdge(for: self.pane, requested: edge) else {
+            if offered.isEmpty {
+                return "this pane cannot be minimized: it has no neighbour to give its space to."
+            }
+            let side = offered.compactMap { host.resolvedMinimizeEdge(for: self.pane, requested: $0) }.first
+            return "this pane can be minimized only along its split, to “\(side?.rawValue ?? "")”."
+        }
+        guard resolved == edge else {
+            let side = resolved.rawValue
+            return "this pane sits on the \(side) side of its split, so it minimizes to “\(side)”."
+        }
+        host.paneDidRequestMinimize(self.pane, to: edge)
+        return self.pane.minimizedEdge == edge ? nil : "the pane could not be minimized to “\(name)”."
     }
 
     // MARK: - Object specifier
