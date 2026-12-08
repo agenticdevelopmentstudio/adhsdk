@@ -309,7 +309,7 @@ public final class ScriptMoveCommand: NSMoveCommand {
         guard let specifier else { return nil }
         let target = wholeObject ? specifier : specifier.container
         guard let object = target?.objectsByEvaluatingSpecifier,
-              (object as AnyObject) !== NSApp,
+              !(object is NSApplication),
               !(object is [Any]) else { return nil }
         return object as AnyObject
     }
@@ -325,7 +325,7 @@ public final class ScriptMoveCommand: NSMoveCommand {
         location.evaluate()
         let index = location.insertionIndex
         guard index >= 0 else { return nil }
-        if let container = location.insertionContainer, (container as AnyObject) !== NSApp { return nil }
+        if let container = location.insertionContainer, !(container is NSApplication) { return nil }
         return (index, location.insertionKey)
     }
 }

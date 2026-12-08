@@ -92,7 +92,9 @@ public final class BackForwardControl: NSSegmentedControl {
     /// A point over a segment is that segment, so a hit test agrees with the
     /// children rather than reaching AppKit's own untagged ones.
     public override func accessibilityHitTest(_ point: NSPoint) -> Any? {
-        segmentElements.first { $0.accessibilityFrame().contains(point) } ?? self
+        accessibilityAnswer(else: self) {
+            self.segmentElements.first { $0.accessibilityFrame().contains(point) } ?? self
+        }
     }
 
     /// Where AppKit draws `segment`, in screen coordinates: the frame of its
@@ -146,7 +148,7 @@ public final class BackForwardControl: NSSegmentedControl {
     /// would hold the press until the menu closed, and a press from any other
     /// thread are left to the main queue's next turn.
     nonisolated func pressSegment(_ segment: Int) {
-        nonisolated(unsafe) let control = self
+        let control = self
         if Thread.isMainThread, MainActor.assumeIsolated({ segment != control.historySegment }) {
             MainActor.assumeIsolated { control.step(segment) }
         } else {
@@ -222,19 +224,23 @@ public final class AccessibilitySegment: NSAccessibilityElement {
 
     public override func isAccessibilityEnabled() -> Bool {
         guard let control else { return false }
-        return control.isEnabled && control.isEnabled(forSegment: segment)
+        let segment = segment
+        return accessibilityAnswer(else: false) { control.isEnabled && control.isEnabled(forSegment: segment) }
     }
 
-    public override func accessibilityWindow() -> Any? { control?.window }
+    public override func accessibilityWindow() -> Any? {
+        let control = control
+        return accessibilityAnswer(else: nil) { control?.window }
+    }
 
-    public override func accessibilityTopLevelUIElement() -> Any? { control?.window }
+    public override func accessibilityTopLevelUIElement() -> Any? { accessibilityWindow() }
 
     /// Where AppKit draws the segment (`BackForwardControl.screenFrame`).
     /// Accessibility asks on the main thread; off it there is no frame to
     /// read safely, so the answer is empty.
     public override func accessibilityFrame() -> NSRect {
         guard let control, Thread.isMainThread else { return .zero }
-        nonisolated(unsafe) let owner = control
+        let owner = control
         let segment = segment
         return MainActor.assumeIsolated { owner.screenFrame(ofSegment: segment) }
     }

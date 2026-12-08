@@ -106,7 +106,9 @@ open class AccessibilityIdentifiedStepperCell: NSStepperCell {
 
     // AppKit may ask the cell through the older attribute protocol, which
     // NSStepperCell answers itself, so the arrows are given there too.
+    @available(macOS, deprecated: 10.10, message: "AppKit's attribute-based accessibility protocol")
     open override func accessibilityAttributeValue(_ attribute: NSAccessibility.Attribute) -> Any? {
+        let arrows = accessibilityAnswer(else: [AccessibilityStepperArrow]()) { self.arrows }
         guard !arrows.isEmpty else { return super.accessibilityAttributeValue(attribute) }
         switch attribute {
         case .children, NSAccessibility.Attribute(rawValue: "AXChildrenInNavigationOrder"): return arrows
@@ -152,31 +154,46 @@ public final class AccessibilityStepperArrow: NSAccessibilityElement {
 
     public override func isAccessibilityElement() -> Bool { true }
 
-    public override func isAccessibilityEnabled() -> Bool { stepper?.isEnabled ?? false }
+    public override func isAccessibilityEnabled() -> Bool {
+        let stepper = stepper
+        return accessibilityAnswer(else: false) { stepper?.isEnabled ?? false }
+    }
 
-    public override func accessibilityWindow() -> Any? { stepper?.window }
+    public override func accessibilityWindow() -> Any? {
+        let stepper = stepper
+        return accessibilityAnswer(else: nil) { stepper?.window }
+    }
 
-    public override func accessibilityTopLevelUIElement() -> Any? { stepper?.window }
+    public override func accessibilityTopLevelUIElement() -> Any? { accessibilityWindow() }
 
     /// The arrow's half of the stepper in screen coordinates (y up): the
     /// increment arrow is the top half.
     public override func accessibilityFrame() -> NSRect {
-        guard let stepper, let window = stepper.window else { return .zero }
-        let screen = window.convertToScreen(stepper.convert(stepper.bounds, to: nil))
-        let half = screen.height / 2
-        return NSRect(x: screen.minX, y: increments ? screen.minY + half : screen.minY,
-                      width: screen.width, height: half)
+        guard let stepper else { return .zero }
+        let increments = increments
+        return accessibilityAnswer(else: .zero) {
+            guard let window = stepper.window else { return .zero }
+            let screen = window.convertToScreen(stepper.convert(stepper.bounds, to: nil))
+            let half = screen.height / 2
+            return NSRect(x: screen.minX, y: increments ? screen.minY + half : screen.minY,
+                          width: screen.width, height: half)
+        }
     }
 
     public override func accessibilityPerformPress() -> Bool {
-        guard let stepper, stepper.isEnabled else { return false }
-        var value = stepper.doubleValue + (increments ? stepper.increment : -stepper.increment)
-        if value > stepper.maxValue { value = stepper.valueWraps ? stepper.minValue : stepper.maxValue }
-        if value < stepper.minValue { value = stepper.valueWraps ? stepper.maxValue : stepper.minValue }
-        stepper.doubleValue = value
-        stepper.sendAction(stepper.action, to: stepper.target)
-        if let cell { NSAccessibility.post(element: cell, notification: .valueChanged) }
-        return true
+        guard let stepper else { return false }
+        let increments = increments
+        let stepped = accessibilityAnswer(else: false) {
+            guard stepper.isEnabled else { return false }
+            var value = stepper.doubleValue + (increments ? stepper.increment : -stepper.increment)
+            if value > stepper.maxValue { value = stepper.valueWraps ? stepper.minValue : stepper.maxValue }
+            if value < stepper.minValue { value = stepper.valueWraps ? stepper.maxValue : stepper.minValue }
+            stepper.doubleValue = value
+            stepper.sendAction(stepper.action, to: stepper.target)
+            return true
+        }
+        if stepped, let cell { NSAccessibility.post(element: cell, notification: .valueChanged) }
+        return stepped
     }
 }
 
@@ -198,15 +215,44 @@ open class AccessibilityIdentifiedTabViewItem: NSTabViewItem {
         accessibilityIdentifierValue = accessibilityID
     }
 
+    // AppKit's attribute protocol is deprecated, and it is the only way to give
+    // a tab item's button an identifier (above): the overrides are marked
+    // deprecated too, so their `super` calls raise no warning.
+    @available(macOS, deprecated: 10.10, message: "AppKit's attribute-based accessibility protocol")
     open override func accessibilityAttributeNames() -> [NSAccessibility.Attribute] {
         let names = super.accessibilityAttributeNames()
         return names.contains(.identifier) ? names : names + [.identifier]
     }
 
+    @available(macOS, deprecated: 10.10, message: "AppKit's attribute-based accessibility protocol")
     open override func accessibilityAttributeValue(_ attribute: NSAccessibility.Attribute) -> Any? {
         if attribute == .identifier, let accessibilityIdentifierValue { return accessibilityIdentifierValue }
         return super.accessibilityAttributeValue(attribute)
     }
+}
+
+/// Answers an accessibility request from AppKit state, which is the main
+/// actor's: `body` runs on the main actor when the request arrives on the main
+/// thread, as AppKit's do, and `fallback` answers one from any other thread,
+/// where that state cannot be read safely.
+///
+/// Under the macOS 27 SDK the accessibility overrides of
+/// `NSAccessibilityElement`, and of `NSCell`'s and `NSControl`'s older
+/// attribute protocol, are not main-actor isolated, while the controls they
+/// describe are. The Box carries `body` and its answer across
+/// `MainActor.assumeIsolated`, whose closure may capture only Sendable values.
+func accessibilityAnswer<T>(else fallback: @autoclosure () -> T, _ body: @escaping @MainActor () -> T) -> T {
+    guard Thread.isMainThread else { return fallback() }
+    let box = AccessibilityAnswerBox(body)
+    MainActor.assumeIsolated { box.answer = box.body() }
+    return box.answer ?? fallback()
+}
+
+private final class AccessibilityAnswerBox<T>: @unchecked Sendable {
+    let body: @MainActor () -> T
+    var answer: T?
+
+    init(_ body: @escaping @MainActor () -> T) { self.body = body }
 }
 
 public enum AccessibilityID {
