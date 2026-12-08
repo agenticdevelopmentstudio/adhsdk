@@ -55,7 +55,6 @@
 		BF948098BFC4C6FCC07EA40F /* HTTPTypes in Frameworks */ = {isa = PBXBuildFile; productRef = D6A9B5CD3F6D3822511F7FA6 /* HTTPTypes */; };
 		C0D48F3F3187BEDD7ECEE97B /* AuthenticationMiddleware.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7020A566136D8672403CA5EF /* AuthenticationMiddleware.swift */; };
 		C33CDFD37C8032D5632B4E1F /* APITransport.swift in Sources */ = {isa = PBXBuildFile; fileRef = F6D3D6E675189FD173B0FDE5 /* APITransport.swift */; };
-		C3864A4F7CBD81E98147AE5F /* .inputs.sha256 in Resources */ = {isa = PBXBuildFile; fileRef = 4263AD13BFD69A4983B3F54E /* .inputs.sha256 */; };
 		C63D9DE6AAA0853CCD2A9713 /* HTTPTypes in Frameworks */ = {isa = PBXBuildFile; productRef = 28F218F9F38DB212E9CADCE6 /* HTTPTypes */; };
 		C749E832A54C4B37033E72AC /* HubKeychainHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = 81A44D0FC69A1B7A9ACE6010 /* HubKeychainHelper.swift */; };
 		CED904180B253A057FAC5742 /* OpenAPIURLSession in Frameworks */ = {isa = PBXBuildFile; productRef = F99B02FE30E4784D77B598CC /* OpenAPIURLSession */; };
@@ -114,7 +113,6 @@
 		25CA159FFF3A86B2812F7375 /* ADHSyncAPITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ADHSyncAPITests.swift; sourceTree = "<group>"; };
 		3486583181953EF91A29C3C8 /* ADHClient+Auth.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ADHClient+Auth.swift"; sourceTree = "<group>"; };
 		41A978FD31C260EB81C1FF9B /* ADHClient+API.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ADHClient+API.swift"; sourceTree = "<group>"; };
-		4263AD13BFD69A4983B3F54E /* .inputs.sha256 */ = {isa = PBXFileReference; path = .inputs.sha256; sourceTree = "<group>"; };
 		46C670FB950CC7482CEDBB17 /* Credentials.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Credentials.swift; sourceTree = "<group>"; };
 		4CA54998D2FFFA0A1DBCBA24 /* SessionWrappersTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionWrappersTests.swift; sourceTree = "<group>"; };
 		514A8105D6504F1265EF12F1 /* TransportResolver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TransportResolver.swift; sourceTree = "<group>"; };
@@ -237,7 +235,6 @@
 		5026657CD24D3470388D189A /* Generated */ = {
 			isa = PBXGroup;
 			children = (
-				4263AD13BFD69A4983B3F54E /* .inputs.sha256 */,
 				55F00E40E373DA5C00F4F6E6 /* Client.swift */,
 				1A3A66E7F3B7A73E902F8618 /* Types.swift */,
 			);
@@ -396,7 +393,6 @@
 			buildConfigurationList = F4AB55242E08AB8F028A22D7 /* Build configuration list for PBXNativeTarget "AgenticDeveloperHubClient" */;
 			buildPhases = (
 				9341BB5A65901B099188CCA0 /* Sources */,
-				10CAB95F5A3F299CB514720B /* Resources */,
 				590D8C08514A39A95A67EC08 /* Frameworks */,
 			);
 			buildRules = (
@@ -452,14 +448,6 @@
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
-		10CAB95F5A3F299CB514720B /* Resources */ = {
-			isa = PBXResourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-				C3864A4F7CBD81E98147AE5F /* .inputs.sha256 in Resources */,
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
 		AE54904F160F653133925726 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
