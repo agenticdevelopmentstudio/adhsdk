@@ -75,7 +75,11 @@ final class NoticeDisplayOverrideTests: XCTestCase {
         let plain = Notice(source: "ci", title: "t")
         XCTAssertFalse(try encodedString(plain).contains("displayOverride"))
 
-        let styled = Notice(source: "ci", title: "t", displayOverride: .items(alertSet))
+        // A whole-second timestamp, as the other round trips use: the wire's
+        // ISO-8601 dates carry no fraction, so a `Date()` default never compares equal.
+        let styled = Notice(
+            timestamp: Date(timeIntervalSince1970: 1_757_000_000), source: "ci", title: "t",
+            displayOverride: .items(alertSet))
         let data = try NoticeCoding.encoder.encode(styled)
         XCTAssertEqual(try NoticeCoding.decoder.decode(Notice.self, from: data), styled)
     }
