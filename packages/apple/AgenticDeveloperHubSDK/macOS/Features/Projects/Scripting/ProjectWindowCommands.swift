@@ -47,7 +47,7 @@ private extension NSScriptCommand {
 /// `move pane "<id>" to left|right|above|below`: one step in the tab's split
 /// tree, the layout's own move. Answers whether the pane moved.
 @objc(MovePaneCommand)
-public final class MovePaneCommand: MainActorScriptCommand, @unchecked Sendable {
+public final class MovePaneCommand: MainActorScriptCommandBase {
 
     public override func performMain() -> Any? {
         guard let pane = scriptedPane() else { return false }
@@ -67,7 +67,7 @@ public final class MovePaneCommand: MainActorScriptCommand, @unchecked Sendable 
 /// `restore pane "<id>"`: puts a minimized or zoomed pane back in its place.
 /// Answers whether the pane is now neither.
 @objc(RestorePaneCommand)
-public final class RestorePaneCommand: MainActorScriptCommand, @unchecked Sendable {
+public final class RestorePaneCommand: MainActorScriptCommandBase {
 
     public override func performMain() -> Any? {
         guard let pane = scriptedPane() else { return false }
@@ -83,7 +83,7 @@ public final class RestorePaneCommand: MainActorScriptCommand, @unchecked Sendab
 /// `reopen closed tab [in <project window>]`: brings back the tab the window
 /// closed last. Answers the reopened tab, or fails when nothing was closed.
 @objc(ReopenClosedTabCommand)
-public final class ReopenClosedTabCommand: MainActorScriptCommand, @unchecked Sendable {
+public final class ReopenClosedTabCommand: MainActorScriptCommandBase {
 
     public override func performMain() -> Any? {
         guard let window = scriptedWindow() else { return nil }
@@ -100,7 +100,7 @@ public final class ReopenClosedTabCommand: MainActorScriptCommand, @unchecked Se
 /// shows it, as the toolbar's buttons do. Answers the panel now shown
 /// (`"none"` when the shelf is away).
 @objc(ToggleShelfPanelCommand)
-public final class ToggleShelfPanelCommand: MainActorScriptCommand, @unchecked Sendable {
+public final class ToggleShelfPanelCommand: MainActorScriptCommandBase {
 
     public override func performMain() -> Any? {
         guard let window = scriptedWindow() else { return nil }

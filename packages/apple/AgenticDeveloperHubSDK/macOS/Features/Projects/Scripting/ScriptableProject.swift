@@ -86,7 +86,7 @@ public final class OpenProjectCommand: MainActorScriptCommandBase {
 /// project's window, as the window's close button does. The project stays
 /// listed. Answers whether a window was open.
 @objc(CloseProjectCommand)
-public final class CloseProjectCommand: MainActorScriptCommand, @unchecked Sendable {
+public final class CloseProjectCommand: MainActorScriptCommandBase {
     public override func performMain() -> Any? {
         let reference = (directParameter as? String) ?? (directParameter as? URL)?.path ?? ""
         guard let repo = ProjectWindowManager.shared.listedProject(matching: reference) else {
@@ -108,7 +108,7 @@ public final class CloseProjectCommand: MainActorScriptCommand, @unchecked Senda
 /// without the progress window. Answers whether a scan started (false when
 /// one is already running).
 @objc(ScanProjectsCommand)
-public final class ScanProjectsCommand: MainActorScriptCommand, @unchecked Sendable {
+public final class ScanProjectsCommand: MainActorScriptCommandBase {
     public override func performMain() -> Any? {
         guard let coordinator = ProjectWindowManager.shared.coordinator else {
             scriptErrorNumber = errOSACantAssign
