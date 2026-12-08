@@ -1,6 +1,7 @@
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.7.0 | 2026-12-08 | Mike Fullerton | Notations store: one active per branch, archive, restore, delete archived only, changes |
 | 1.6.0 | 2026-12-01 | Mike Fullerton | Read-only open: a `readOnly` flag opens every connection read-only, writes nothing at open, and both write operations raise the new read-only error; vectors sed-044 to sed-046 |
 | 1.5.0 | 2026-11-24 | Mike Fullerton | Pipeline quarantine heal: the drainer requeues transient quarantine after a clean drain, at most once per 15 minutes |
 | 1.4.0 | 2026-11-23 | Mike Fullerton | Project registry follower (keeps a local Projects.db in step with adhd's registry) moved in from the Kitchen. |

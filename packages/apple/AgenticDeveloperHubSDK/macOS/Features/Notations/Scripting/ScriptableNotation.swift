@@ -24,14 +24,18 @@ public final class ScriptableNotation: NSObject {
         notationID: UUID,
         store: any NotationsStoring,
         lookup: @escaping @MainActor (UUID) -> Notation?,
-        contentWritten: @escaping @MainActor (UUID, String) -> Void = { _, _ in }
+        contentWritten: @escaping @MainActor (UUID, String) -> Void = { _, _ in },
+        whenStored: @escaping @MainActor (UUID) async -> ScriptingError? = { _ in nil }
     ) {
         self.notationID = notationID
         self.store = store
         self.lookup = lookup
         self.contentWritten = contentWritten
+        self.storedHook = whenStored
         super.init()
     }
+
+    private let storedHook: @MainActor (UUID) async -> ScriptingError?
 
     private var notation: Notation? { lookup(notationID) }
 
@@ -65,9 +69,9 @@ public final class ArchiveNotationCommand: MainActorScriptCommand, @unchecked Se
     public override func performMain() -> Any? {
         guard let (feature, id) = resolve() else { return nil }
         let store = feature.store
-        runSuspended {
+        runQueued(feature: feature, id: id) { id in
             do {
-                guard try await store.archive(id: id) else {
+                guard try await store.archive(id: id, at: Date()) else {
                     return "No active notation has id \(id.uuidString)."
                 }
                 return nil
@@ -102,7 +106,7 @@ public final class DeleteNotationCommand: MainActorScriptCommand, @unchecked Sen
         }
         guard let (feature, id) = resolve() else { return nil }
         let store = feature.store
-        runSuspended {
+        runQueued(feature: feature, id: id) { id in
             do {
                 guard try await store.deleteArchived(id: id) else {
                     return "No archived notation has id \(id.uuidString)."
@@ -186,11 +190,24 @@ extension MainActorScriptCommand {
     /// Suspends the script while `body` runs against the store, then
     /// resumes it, failing with the message `body` answers, if any. Cocoa
     /// Scripting waits for the result without blocking the main thread.
+    ///
+    /// `body` runs on the notations' save queue, after every write a script
+    /// queued before it, and is given the id the store knows the notation
+    /// by: for one `make` answered, the row its save wrote, so the id `make`
+    /// returned works here as it does everywhere else.
     @MainActor
-    fileprivate func runSuspended(_ body: @escaping @Sendable () async -> String?) {
+    fileprivate func runQueued(
+        feature: NotationsFeature, id: UUID, _ body: @escaping @Sendable (UUID) async -> String?
+    ) {
         suspendExecution()
         Task { @MainActor in
-            if let message = await body() { self.fail(message) }
+            let message: String? = await withCheckedContinuation { continuation in
+                NotationsSaveQueue.shared.enqueue {
+                    let target = await MainActor.run { feature.storedID(forScripted: id) }
+                    continuation.resume(returning: await body(target))
+                }
+            }
+            if let message { self.fail(message) }
             self.resumeExecution(withResult: nil)
         }
     }
@@ -200,4 +217,10 @@ extension MainActorScriptCommand {
         scriptErrorNumber = errOSACantAssign
         scriptErrorString = message
     }
+}
+
+extension ScriptableNotation: ScriptPendingElement {
+    /// A made notation answers its `make` only once the store has written
+    /// it, or with why it could not.
+    public func whenStored() async -> ScriptingError? { await storedHook(notationID) }
 }

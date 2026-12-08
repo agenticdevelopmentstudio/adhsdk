@@ -39,6 +39,7 @@ final class NotationsHostViewController: NSViewController {
         segmented.action = #selector(segmentChanged)
         segmented.selectedSegment = 0
         segmented.setAccessibilityIdentifier("notations.state")
+        segmented.setAccessibilityLabel("Show notations")
 
         let listItem = NSSplitViewItem(sidebarWithViewController: listVC)
         listItem.minimumThickness = 220

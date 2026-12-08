@@ -66,8 +66,31 @@ public final class NotesListViewController: NSViewController {
     /// note now occupies it — the note Delete, Pin, Duplicate and Move to…
     /// would then act on.
     public func setSearchQuery(_ query: String) {
+        searchText = query
         searchQuery = query.trimmingCharacters(in: .whitespaces).lowercased()
         applySearch(keeping: selectedNoteID)
+    }
+
+    /// The search text as it was given, before normalising: what the
+    /// toolbar field shows and what a script reads back.
+    public private(set) var searchText = ""
+
+    /// The notes the list shows now, in its order: the folder's notes the
+    /// search leaves.
+    public var shownNotes: [Note] { filteredNotes }
+
+    /// Selects the note with `id` (or nothing, for `nil`) as a click would,
+    /// reporting the change to the delegate. `false` when the list does not
+    /// hold that note.
+    @discardableResult
+    public func selectNote(id: UUID?) -> Bool {
+        guard let id else {
+            applySearch(keeping: nil)
+            return true
+        }
+        guard allNotes.contains(where: { $0.id == id }) else { return false }
+        applySearch(keeping: id)
+        return selectedNoteID == id
     }
 
     // MARK: - Properties
@@ -99,6 +122,8 @@ public final class NotesListViewController: NSViewController {
     private lazy var tableView: NSTableView = {
         let table = ThemedTableView(role: .surface)
         table.headerView = nil
+        table.setAccessibilityIdentifier("notes.list")
+        table.setAccessibilityLabel("Notes")
         table.rowHeight = 60
         table.style = .inset
         table.selectionHighlightStyle = .regular

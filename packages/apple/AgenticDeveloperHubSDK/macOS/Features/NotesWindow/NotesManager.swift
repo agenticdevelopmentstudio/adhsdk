@@ -374,6 +374,7 @@ public final class NotesManager {
 
     /// Writes `note`, and resolves a stale refusal without losing text.
     private func persist(_ note: Note) async throws {
+        await pendingInserts[note.id]?.value
         do {
             let written = try await write(note, version: nil)
             markSaved(note, version: written)
@@ -668,7 +669,9 @@ public final class NotesManager {
     }
 
     public func deleteNote(id: UUID) async {
+        let pendingInsert = pendingInserts[id]
         forget(id)
+        await pendingInsert?.value
         do {
             try await performStorage { try await $0.deleteNote(id: id) }
         } catch {
@@ -702,7 +705,116 @@ public final class NotesManager {
     /// not do, having already cleared the note from its pending map.
     @discardableResult
     public func flushPendingSaves() async -> [UUID] {
-        await saveDebouncer.flushAll()
+        for pending in Array(pendingInserts.values) { await pending.value }
+        return await saveDebouncer.flushAll()
+    }
+
+    // MARK: - Writes that show at once (scripting)
+
+    /// Inserts not yet stored, by note: `persist` and `deleteNote` wait for
+    /// a note's insert, so a write a script sends straight after `make`
+    /// never reaches storage before the row it changes.
+    private var pendingInserts: [UUID: Task<Void, Never>] = [:]
+
+    /// Whether the note's insert has not reached storage yet: a write keyed
+    /// by the stored row (its category) must wait for `whenStored(_:)`.
+    public func isInsertPending(_ id: UUID) -> Bool { pendingInserts[id] != nil }
+
+    /// Returns once the note's pending insert has finished, stored or failed;
+    /// at once when none is pending.
+    public func whenStored(_ id: UUID) async { await pendingInserts[id]?.value }
+
+    /// A new note, in `notes` before this returns and stored in the
+    /// background, so the Apple Event that made it, and the next one, read
+    /// it. Dirty until stored, so a reload meanwhile keeps it. A failed
+    /// insert takes it out again and is reported like any create.
+    @discardableResult
+    public func insertNoteNow(content: String, isPinned: Bool = false) -> Note {
+        var note = Note.new(content: content)
+        note.isPinned = isPinned
+        notes.append(note)
+        notes.sort(by: Note.defaultSort)
+        dirty.insert(note.id)
+        baseContent[note.id] = note.content
+        basePinned[note.id] = note.isPinned
+        let stored = note
+        pendingInserts[note.id] = Task { @MainActor [weak self] in
+            guard let self else { return }
+            defer { self.pendingInserts[stored.id] = nil }
+            do {
+                let version = try await self.insert(stored)
+                if let idx = self.notes.firstIndex(where: { $0.id == stored.id }) {
+                    self.notes[idx].version = version
+                    if self.notes[idx].content == stored.content,
+                       self.notes[idx].isPinned == stored.isPinned {
+                        self.dirty.remove(stored.id)
+                    }
+                }
+            } catch {
+                self.notes.removeAll { $0.id == stored.id }
+                self.forget(stored.id)
+                self.record(.create, error)
+                self.postNotesDidChange()
+            }
+        }
+        postNotesDidChange()
+        return note
+    }
+
+    /// Sets a note's text now and saves it as typing does (debounced).
+    /// `false` when no note has the id.
+    @discardableResult
+    public func setContentNow(id: UUID, content: String) -> Bool {
+        guard let idx = notes.firstIndex(where: { $0.id == id }) else { return false }
+        guard notes[idx].content != content else { return true }
+        var updated = notes[idx]
+        updated.content = content
+        updated.modifiedDate = Date()
+        notes[idx] = updated
+        dirty.insert(id)
+        notes.sort(by: Note.defaultSort)
+        postNotesDidChange()
+        postNoteReplaced(id)
+        scheduleSave(updated)
+        return true
+    }
+
+    /// Pins or unpins a note now and saves it at once, as the pin button
+    /// does. `false` when no note has the id.
+    @discardableResult
+    public func setPinnedNow(id: UUID, pinned: Bool) -> Bool {
+        guard let note = notes.first(where: { $0.id == id }) else { return false }
+        guard note.isPinned != pinned,
+              let idx = notes.firstIndex(where: { $0.id == id }) else { return true }
+        notes[idx].isPinned = pinned
+        notes[idx].modifiedDate = Date()
+        dirty.insert(id)
+        let toSave = notes[idx]
+        notes.sort(by: Note.defaultSort)
+        postNotesDidChange()
+        Task { @MainActor [weak self] in
+            guard let self else { return }
+            do {
+                try await self.persist(toSave)
+            } catch {
+                if self.notes.first(where: { $0.id == id })?.content == self.baseContent[id] {
+                    self.dirty.remove(id)
+                }
+                self.record(.save, error)
+            }
+        }
+        return true
+    }
+
+    /// Takes a note out now and deletes it from storage in the background.
+    /// `false` when no note has the id.
+    @discardableResult
+    public func deleteNoteNow(id: UUID) -> Bool {
+        guard notes.contains(where: { $0.id == id }) else { return false }
+        notes.removeAll { $0.id == id }
+        postNotesDidChange()
+        Task { @MainActor [weak self] in await self?.deleteNote(id: id) }
+        return true
     }
 }
 

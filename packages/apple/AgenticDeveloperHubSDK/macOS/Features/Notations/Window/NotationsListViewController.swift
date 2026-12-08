@@ -107,6 +107,7 @@ final class NotationsListViewController: NSViewController {
         outline.doubleAction = #selector(rowDoubleClicked(_:))
         outline.autoresizesOutlineColumn = false
         outline.accessibilityID("notations.list")
+        outline.setAccessibilityLabel("Notations")
 
         scrollView.documentView = outline
         scrollView.hasVerticalScroller = true
@@ -408,7 +409,8 @@ extension NotationsListViewController: NSOutlineViewDataSource, NSOutlineViewDel
 
     func outlineView(_ outlineView: NSOutlineView, viewFor tableColumn: NSTableColumn?, item: Any) -> NSView? {
         if let group = item as? NotationsProjectItem {
-            return NotationsRowView(title: group.name, symbol: "shippingbox.fill", isSection: true, goAction: nil)
+            return NotationsRowView(title: group.name, symbol: "shippingbox.fill", isSection: true,
+                                    rowID: nil, goAction: nil)
         }
         guard let row = item as? NotationsNotationItem else { return nil }
         let notation = row.notation
@@ -416,7 +418,7 @@ extension NotationsListViewController: NSOutlineViewDataSource, NSOutlineViewDel
             ? { [weak self] in self?.onGoToProject?(notation) }
             : nil
         return NotationsRowView(title: notation.branch, symbol: "arrow.triangle.branch", isSection: false,
-                                goAction: goToProject)
+                                rowID: notation.id.uuidString, goAction: goToProject)
     }
 
     func outlineView(_ outlineView: NSOutlineView, shouldSelectItem item: Any) -> Bool {
@@ -434,13 +436,15 @@ extension NotationsListViewController: Loggable {
 }
 
 /// A row: an icon and a name, and on an active notation a right-justified
-/// go-to-project button.
+/// go-to-project button. A notation's row names its label
+/// `notations.row.<id>` and its button `notations.row.<id>.go`, so no two
+/// controls share an identifier.
 @MainActor
 private final class NotationsRowView: NSView {
 
     private let goAction: (() -> Void)?
 
-    init(title: String, symbol: String, isSection: Bool, goAction: (() -> Void)?) {
+    init(title: String, symbol: String, isSection: Bool, rowID: String?, goAction: (() -> Void)?) {
         self.goAction = goAction
         super.init(frame: .zero)
 
@@ -453,6 +457,7 @@ private final class NotationsRowView: NSView {
         label.lineBreakMode = .byTruncatingMiddle
         label.cell?.usesSingleLineMode = true
         label.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        if let rowID { label.accessibilityID("notations.row.\(rowID)") }
 
         var views: [NSView] = [icon, label]
         if goAction != nil {
@@ -468,11 +473,22 @@ private final class NotationsRowView: NSView {
             button.bezelStyle = .accessoryBarAction
             button.toolTip = "Go to Project"
             button.setContentHuggingPriority(.required, for: .horizontal)
-            button.accessibilityID("notations.row.go")
+            button.accessibilityID("notations.row.\(rowID ?? "project").go")
+            // Tab never enters a list's cells, so the button stays out of the
+            // key loop: from the keyboard, Return on the selected row goes to
+            // the project, and VoiceOver offers the row's "Go to Project"
+            // action below. A click and AXPress still reach the button.
+            button.refusesFirstResponder = true
             button.observeTheme { button, palette in
                 button.contentTintColor = palette.nsColor(.accent)
             }
             views.append(contentsOf: [spacer, button])
+            label.setAccessibilityCustomActions([
+                NSAccessibilityCustomAction(name: "Go to Project") { [weak self] in
+                    self?.goAction?()
+                    return self?.goAction != nil
+                }
+            ])
         }
 
         let stack = NSStackView(views: views)

@@ -922,6 +922,17 @@ open class ThemedTableRowView: NSTableRowView, Themeable {
         needsDisplay = true
     }
 
+    /// NSOutlineView adds its disclosure triangle to the row view with an
+    /// identifier but no accessibility label, so VoiceOver and an AX client
+    /// see an unnamed button. Every themed outline names it here.
+    open override func didAddSubview(_ subview: NSView) {
+        super.didAddSubview(subview)
+        if subview.identifier == NSOutlineView.disclosureButtonIdentifier,
+           subview.accessibilityLabel()?.isEmpty ?? true {
+            subview.setAccessibilityLabel("Show or hide contents")
+        }
+    }
+
     public override func drawSelection(in dirtyRect: NSRect) {
         guard selectionHighlightStyle != .none else { return }
         let rect = bounds.insetBy(dx: 2, dy: 1)

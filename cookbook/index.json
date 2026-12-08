@@ -20169,9 +20169,9 @@
       "implementations": [
         {
           "conformance": {
-            "hash": "sha256:01beaaac1dbfeeb60e8eedd1f73809fa24a54a1948dd01e31baffb5f7cb58727",
+            "hash": "sha256:1b6c18eb5d32a7d4050184361cb7e7caf2cc9c400870fc6191b8c5737acb5394",
             "state": "confirmed",
-            "version": "2.0.0"
+            "version": "2.1.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/NotesWindow/",
           "platform": "apple"
@@ -20180,7 +20180,7 @@
           "conformance": {
             "hash": "sha256:db5d894239e9215fe63ec94d06cfc9fbfd5e957919ef2f781ec06438c2f6dfbc",
             "state": "confirmed",
-            "version": "2.0.0"
+            "version": "2.1.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/Markdown/Note.swift",
           "platform": "apple"
@@ -20189,7 +20189,7 @@
           "conformance": {
             "hash": "sha256:fd8e23b47034dce1a8ba22e5b531e3f85223c0e86265d07131f9a8191e7a369b",
             "state": "confirmed",
-            "version": "2.0.0"
+            "version": "2.1.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/Markdown/MarkdownNoteMapping.swift",
           "platform": "apple"
@@ -22328,9 +22328,9 @@
       "implementations": [
         {
           "conformance": {
-            "hash": "sha256:3ee0b1cba516274454e3d169e50b9b02f58f3883e7956c8d2c201b2ae38b15e3",
+            "hash": "sha256:7b660c566fa139be575448da1495a9051b4ccda50bbf93fc554c8dffed412f84",
             "state": "confirmed",
-            "version": "1.5.0"
+            "version": "1.7.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/Database/",
           "platform": "apple"
@@ -22339,7 +22339,7 @@
           "conformance": {
             "hash": "sha256:c38d20daae31c41df1f011981a987a138327d824196e31d1e32457b0807c192e",
             "state": "confirmed",
-            "version": "1.5.0"
+            "version": "1.7.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/Database/Daemon/Projects/ProjectRegistryFollower.swift",
           "platform": "apple"

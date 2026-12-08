@@ -19,7 +19,92 @@
             <property name="notes visible" code="WpNV" type="boolean" access="rw" description="Is the Notes window visible?">
                 <cocoa key="scriptingNotesVisible" />
             </property>
+            <property name="notes search query" code="WNsq" type="text" access="rw" description="The notes list's search text. Setting it filters the list in the notes view in front (the Notes window's own when none is) and shows the text in its search field.">
+                <cocoa key="notesSearchQuery" />
+            </property>
+            <property name="selected note" code="WNsn" type="note" access="rw" description="The note selected in the notes view in front (the Notes window's own when none is), or missing value. Setting it selects that note as a click would; a note outside the shown folder selects All Notes first.">
+                <cocoa key="selectedNote" />
+            </property>
+            <element type="note" access="rw">
+                <cocoa key="notes" />
+            </element>
+            <element type="note folder" access="rw">
+                <cocoa key="noteFolders" />
+            </element>
+            <element type="note category" access="rw">
+                <cocoa key="noteCategories" />
+            </element>
         </class-extension>
+        <class name="note" code="WNot" plural="notes" description="A note. Make, delete, duplicate and move (to a note folder) work on it.">
+            <cocoa class="ScriptableNote" />
+            <property name="id" code="ID  " type="text" access="r" description="The note's unique identifier.">
+                <cocoa key="uniqueID" />
+            </property>
+            <property name="title" code="WtTl" type="text" access="r" description="The note's title: its first line.">
+                <cocoa key="title" />
+            </property>
+            <property name="content" code="WNct" type="text" access="rw" description="The note's text, as markdown.">
+                <cocoa key="content" />
+            </property>
+            <property name="pinned" code="WNpd" type="boolean" access="rw" description="Is the note pinned to the top of the list?">
+                <cocoa key="isPinned" />
+            </property>
+            <property name="category" code="WpCt" type="text" access="rw" description="The name of the note's category (its folder in the sidebar), or empty for none. Setting it files the note under that category alone; empty clears it; an unknown name is an error.">
+                <cocoa key="categoryName" />
+            </property>
+            <property name="creation date" code="WNcr" type="date" access="r" description="When the note was created.">
+                <cocoa key="createdDate" />
+            </property>
+            <property name="modification date" code="WNmd" type="date" access="r" description="When the note last changed.">
+                <cocoa key="modifiedDate" />
+            </property>
+        </class>
+        <class name="note folder" code="WNfd" plural="note folders" description="A folder in the Notes sidebar. Make, delete and rename work on it; move a note to one to file it there.">
+            <cocoa class="ScriptableNoteFolder" />
+            <property name="id" code="ID  " type="text" access="r" description="The folder's unique identifier.">
+                <cocoa key="uniqueID" />
+            </property>
+            <property name="name" code="pnam" type="text" access="rw" description="The folder's name.">
+                <cocoa key="name" />
+            </property>
+            <property name="note count" code="WNnc" type="integer" access="r" description="How many notes the folder holds.">
+                <cocoa key="noteCount" />
+            </property>
+            <property name="parent folder" code="WNpa" type="note folder" access="r" description="The folder this one is nested in, or missing value at the top.">
+                <cocoa key="parentFolder" />
+            </property>
+            <property name="parent folder id" code="WNpf" type="text" access="rw" description="The id of the folder this one is nested in, or empty. Given to make to nest the new folder; read-only afterwards.">
+                <cocoa key="parentFolderID" />
+            </property>
+            <element type="note folder" access="r">
+                <cocoa key="folders" />
+            </element>
+            <element type="note" access="r">
+                <cocoa key="notes" />
+            </element>
+        </class>
+        <class name="note category" code="WNcg" plural="note categories" description="A category notes are filed under: the same thing as a note folder, as a flat list.">
+            <cocoa class="ScriptableNoteCategory" />
+            <property name="id" code="ID  " type="text" access="r" description="The category's unique identifier.">
+                <cocoa key="uniqueID" />
+            </property>
+            <property name="name" code="pnam" type="text" access="rw" description="The category's name.">
+                <cocoa key="name" />
+            </property>
+            <property name="note count" code="WNnc" type="integer" access="r" description="How many notes are filed under it.">
+                <cocoa key="noteCount" />
+            </property>
+            <element type="note" access="r">
+                <cocoa key="notes" />
+            </element>
+        </class>
+        <command name="search notes" code="WptSrNts" description="The notes whose title or text holds the given text, case ignored. Does not change the notes list.">
+            <cocoa class="SearchNotesCommand" />
+            <direct-parameter type="text" description="The text to look for." />
+            <result description="The matching notes.">
+                <type type="note" list="yes" />
+            </result>
+        </command>
         <command name="show notes" code="WptShNts" description="Open the Notes window.">
             <cocoa class="ShowNotesCommand" />
         </command>

@@ -162,3 +162,11 @@
 - **heal-after-stop**: The worker MUST NOT heal once a stop has been asked for, including a stop asked for while it compacted the spool, so no record moves into the spool after its owner stopped it.
 - **heal-report**: The drainer MUST keep the last heal that requeued records or failed in `lastQuarantineHeal` (when, how many, the error), and MUST log it; a failed heal MUST NOT stop draining.
 - **heal-report-served**: `GET /ingestion/errors/count` MUST carry the provider drainer's last heal as `last_heal_requeued`, `last_heal_at` (ISO 8601) and `last_heal_error`, and MUST omit those keys until a heal has requeued records or failed, so a heal that keeps failing is visible without reading the log.
+
+### Notations Store
+
+- **notations-one-active**: `NotationsStore` MUST hold at most one active notation per `(project_id, branch, fork_point)`, enforced by a partial unique index so it holds against every writer of the file, not only this class.
+- **notations-archive**: `archive(id:)` MUST move an active notation to `archived`, setting `archived_at`, and MUST return false, changing nothing, when the notation is already archived or does not exist.
+- **notations-restore**: `restore(id:)` MUST move an archived notation back to `active`, clearing `archived_at` and setting `modified_at`, and MUST return false, changing nothing, when the notation is already active or does not exist. When its branch already has an active notation the write MUST fail with the unique index's error rather than leave two active notations.
+- **notations-delete-archived-only**: `deleteArchived(id:)` MUST throw `NotationsStoreError.notArchived` for an active notation, MUST delete an archived one, and MUST return false when there is no such notation.
+- **notations-changes**: Every write call that returns without throwing (save, archive, restore, delete and the rest), including one that changed nothing, MUST send one change after the store's lock is released; `changes` MUST coalesce them to the newest, so a consumer that falls behind re-reads once.

@@ -332,6 +332,7 @@ import AgenticDeveloperHubSDKMarkdown
         outline.delegate = self
         outline.menu = contextMenu
         outline.accessibilityID("notes.folders.tree")
+        outline.setAccessibilityLabel("Folders")
         contextMenu.delegate = self
 
         let scrollView = ThemedScrollView(frame: .zero)
@@ -535,6 +536,10 @@ private final class NoteFolderRowView: NSView, NSTextFieldDelegate {
     /// Rebinds this row — fresh or reused — to `folder`.
     func configure(with folder: NoteFolder) {
         nameField.stringValue = folder.name
+        nameField.setAccessibilityIdentifier("notes.folder.\(folder.id)")
+        nameField.setAccessibilityLabel("Folder name")
+        countLabel.setAccessibilityIdentifier("notes.folder.\(folder.id).count")
+        countLabel.setAccessibilityLabel("Notes in folder")
         nameField.isEditable = !folder.isAllNotes
         nameField.isSelectable = !folder.isAllNotes
         countLabel.stringValue = "\(folder.noteCount)"

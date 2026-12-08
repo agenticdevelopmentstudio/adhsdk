@@ -61,6 +61,12 @@ public struct ScriptableElementCollection {
     /// `nil` when the model cannot reorder.
     public let move: ((AnyObject, Int) throws -> Void)?
 
+    /// `move <element> to <container>`: puts the element in another object
+    /// (a note into a note folder, a tab into a window). Given the element
+    /// and the object the script named as the destination; throws
+    /// `ScriptingError.wrongType` for a destination it cannot hold it.
+    public let moveInto: ((AnyObject, AnyObject) throws -> Void)?
+
     /// Every property a script may name in `make … with properties` or `set`.
     /// A key not listed here is refused as unknown.
     public let properties: [ScriptableProperty]
@@ -74,6 +80,7 @@ public struct ScriptableElementCollection {
         delete: ((AnyObject) throws -> Void)? = nil,
         duplicate: ((AnyObject) throws -> AnyObject)? = nil,
         move: ((AnyObject, Int) throws -> Void)? = nil,
+        moveInto: ((AnyObject, AnyObject) throws -> Void)? = nil,
         properties: [ScriptableProperty] = []
     ) {
         self.key = key
@@ -84,6 +91,7 @@ public struct ScriptableElementCollection {
         self.delete = delete
         self.duplicate = duplicate
         self.move = move
+        self.moveInto = moveInto
         self.properties = properties
     }
 
@@ -184,6 +192,16 @@ public struct ScriptableProperty {
 
 /// Why the router refused a scripting request. Each case carries the class or
 /// key it is about, so the message a script sees names it.
+/// An element `make` answers before its model has stored it. The `make`
+/// command waits for `whenStored()` and reports its error, so a script never
+/// gets a reference to an element the store then refused.
+@MainActor
+public protocol ScriptPendingElement: AnyObject {
+    /// `nil` once the element is stored (at once when it already was), or
+    /// the error that kept it from being stored.
+    func whenStored() async -> ScriptingError?
+}
+
 public enum ScriptingError: Error, Equatable, CustomStringConvertible {
     /// No collection is registered for this key or class name.
     case unknownCollection(String)
@@ -198,6 +216,9 @@ public enum ScriptingError: Error, Equatable, CustomStringConvertible {
     case unsupported(class: String, operation: String)
     /// No element of the class has this id (or it was already deleted).
     case noSuchElement(class: String, id: String)
+    /// The model tried and could not: the store refused the write, or the
+    /// element could not be placed. `reason` says why, for the script.
+    case failed(class: String, operation: String, reason: String)
 
     /// The number a script's `on error number n` sees.
     ///
@@ -220,6 +241,8 @@ public enum ScriptingError: Error, Equatable, CustomStringConvertible {
             return NSOperationNotSupportedForKeyScriptError
         case .noSuchElement:
             return Int(errAENoSuchObject)
+        case .failed:
+            return Int(errAEEventFailed)
         }
     }
 
@@ -238,6 +261,8 @@ public enum ScriptingError: Error, Equatable, CustomStringConvertible {
             return "The \(className) class does not support \(operation)."
         case .noSuchElement(let className, let id):
             return "No \(className) with id “\(id)”."
+        case .failed(let className, let operation, let reason):
+            return "The \(className) could not be \(operation): \(reason)"
         }
     }
 

@@ -29,6 +29,7 @@ public final class QuickNoteWindowController: NSWindowController {
         let btn = ThemedButton(title: "Save", target: self, action: #selector(saveAction))
         btn.keyEquivalent = "\r"
         btn.keyEquivalentModifierMask = [.command]
+        btn.setAccessibilityIdentifier("quick-note.save")
         btn.translatesAutoresizingMaskIntoConstraints = false
         return btn
     }()
@@ -36,6 +37,7 @@ public final class QuickNoteWindowController: NSWindowController {
     private lazy var cancelButton: NSButton = {
         let btn = NSButton(title: "Cancel", target: self, action: #selector(cancelAction))
         btn.keyEquivalent = "\u{1b}"
+        btn.setAccessibilityIdentifier("quick-note.cancel")
         btn.translatesAutoresizingMaskIntoConstraints = false
         // The same explicit Cancel styling used elsewhere in the app, so this
         // dialog agrees with the others — AppKit's stock bezel does not (see
@@ -59,6 +61,7 @@ public final class QuickNoteWindowController: NSWindowController {
             defer: false
         )
         window.title = "Quick Note"
+        window.identifier = NSUserInterfaceItemIdentifier("quick-note.window")
         window.level = .floating
         window.isReleasedWhenClosed = false
         window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]

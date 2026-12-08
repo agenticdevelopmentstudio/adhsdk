@@ -2,11 +2,11 @@
 id: d46b3e1c-9cd9-41b6-bdd2-524ece5e294b
 title: "Notes Model"
 type: ingredient
-version: 2.0.0
+version: 2.1.0
 status: review
 language: en
 created: 2026-09-24
-modified: 2026-11-21
+modified: 2026-12-08
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -424,6 +424,36 @@ is a coincidence, not a shared contract.
   an error, including the operation's name and the error's description,
   and MUST log a successful load as informational, including the count of
   notes loaded.
+- **notes-scripting-elements**: The notes feature MUST register three
+  scriptable collections on the application: `note` (id, title, creation and
+  modification date read-only; content, pinned and category read-write),
+  `note folder` (id, note count and parent folder read-only; name read-write;
+  its own folders and notes as elements) and `note category` (the same
+  folders as a flat list; id and note count read-only, name read-write). The
+  Kitchen and ADNotes MUST compose the same fragment and the same code, so
+  one script gives both apps the same answers.
+- **notes-scripting-make-delete**: `make new note` MUST create a note with
+  the given properties and return it; `delete` MUST delete it as the
+  window's own delete does; `duplicate` MUST store a new note with the
+  original's content, pin and category. `make new note folder` (or
+  `note category`) MUST create a folder, nested under `parent folder id`
+  when one is given, and `delete` MUST remove it, its notes left unfiled.
+  A write to `name` MUST rename the folder; an empty name is an error.
+- **notes-scripting-move**: `move <note> to <note folder>` MUST file the
+  note under that folder alone, as setting its category to the folder's
+  name does; an unknown category name is an error and changes nothing.
+- **notes-scripting-search**: `search notes "<text>"` MUST return the
+  notes whose title or content holds the text, case ignored, without
+  changing the notes list. The application's `notes search query` MUST read
+  the search field of the notes view in front (the Notes window's own when
+  none is) and setting it MUST filter that list as typing would.
+- **notes-scripting-selection**: The application's `selected note` MUST
+  read the note selected in the notes view in front, or missing value, and
+  setting it MUST select that note as a click would, showing All Notes
+  first when the note is outside the shown folder.
+- **notes-scripting-no-activation**: No notes script command or property
+  MUST bring the app forward; showing the Notes window is the `notes
+  visible` property's and `show notes` command's alone.
 
 ## Appearance
 
@@ -731,9 +761,9 @@ factory) | Category: the manager's name
 
 | Platform | Location | Conformance |
 |----------|----------|-------------|
-| apple | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/NotesWindow/` | confirmed (2.0.0) |
-| apple | `packages/apple/AgenticDeveloperHubSDK/Markdown/Note.swift` | confirmed (2.0.0) |
-| apple | `packages/apple/AgenticDeveloperHubSDK/Markdown/MarkdownNoteMapping.swift` | confirmed (2.0.0) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/NotesWindow/` | confirmed (2.1.0) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/Markdown/Note.swift` | confirmed (2.1.0) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/Markdown/MarkdownNoteMapping.swift` | confirmed (2.1.0) |
 
 ## Design Decisions
 
@@ -794,6 +824,7 @@ Separation of concerns holds structurally: `NoteStorage` is a narrow, five-metho
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 2.1.0 | 2026-12-08 | Mike Fullerton | Notes scripting: note, note folder and category elements; make, delete, duplicate, move, search and selection. |
 | 2.0.0 | 2026-11-21 | Mike Fullerton | Note and MarkdownNoteMapping move to the Markdown tier; Note carries a version; NoteStorage is async with fetchNote(id:), a stale(current:) error and an ObservableNoteStorage change stream; NotesManager applies other writers' changes live and turns a stale save into a (conflicted copy) note. Folders go through the synchronous NoteTaxonomy: NoteTaxonomyProviding.taxonomy and NotesManager.taxonomy replace the MarkdownStore accessors (notesmanager-markdown-store-accessor becomes notesmanager-taxonomy-accessor), and NoteChange.taxonomyChanged and a resync post taxonomyDidChangeNotification (notesmanager-taxonomy-notification). |
 | 1.1.4 | 2026-11-13 | Mike Fullerton | The notes list shows modified dates through the shared relative-date formatter. |
 | 1.1.3 | 2026-10-04 | Mike Fullerton | Dropped the stray reference to the hub's notes client from the overview. |

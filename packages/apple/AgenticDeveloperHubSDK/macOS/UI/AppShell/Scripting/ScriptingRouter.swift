@@ -145,6 +145,17 @@ public final class ScriptingRouter: NSObject {
         try move(element, index)
     }
 
+    /// `move <element> to <container>`. Refused when the collection cannot
+    /// move its elements into another object.
+    public func move(_ element: AnyObject, inKey key: String, into destination: AnyObject) throws {
+        let collection = try requireCollection(forKey: key)
+        guard let moveInto = collection.moveInto else {
+            throw ScriptingError.unsupported(class: collection.className, operation: "move")
+        }
+        try requireMember(element, of: collection)
+        try moveInto(element, destination)
+    }
+
     /// `set <property> of <element> to <value>`. Refused when the property is
     /// unknown, read-only or given a value of the wrong type. `ScriptSetCommand`
     /// (the Standard Suite's `set`) calls it for every registered collection.

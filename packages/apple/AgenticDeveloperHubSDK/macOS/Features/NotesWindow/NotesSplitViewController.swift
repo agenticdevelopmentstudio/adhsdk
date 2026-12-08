@@ -369,6 +369,52 @@ public final class NotesSplitViewController: ThemedSplitViewController {
         listVC.setSearchQuery(query)
     }
 
+    /// The list's search text, as typed or as a script set it.
+    public var searchText: String { listVC.searchText }
+
+    /// Told when the search text changes other than by typing in the
+    /// toolbar field (a script), so the field can show it.
+    var onSearchTextSetElsewhere: ((String) -> Void)?
+
+    /// Sets the search text from outside the toolbar field: filters the
+    /// list and puts the text in the field.
+    public func setSearchTextFromScript(_ query: String) {
+        setSearchQuery(query)
+        onSearchTextSetElsewhere?(query)
+    }
+
+    /// The notes the list shows now: the selected folder's, narrowed by the
+    /// search.
+    public var shownNotes: [Note] { listVC.shownNotes }
+
+    /// Selects a note as a click on its row would, showing it in the editor.
+    /// A note outside the selected folder selects All Notes first, and one
+    /// the search hides stays shown while it is selected. `nil` clears the
+    /// selection. `false` when no note has the id.
+    @discardableResult
+    public func selectNote(id: UUID?) -> Bool {
+        guard let id else { return listVC.selectNote(id: nil) }
+        guard notesManager.notes.contains(where: { $0.id == id }) else { return false }
+        if !notesForCurrentFolder().contains(where: { $0.id == id }) {
+            selectedFolderID = ""
+            folderMembership = nil
+            folderVC.selectFolder(id: "")
+            listVC.reload(notes: notesForCurrentFolder(), keepingSelectedID: nil)
+        }
+        return listVC.selectNote(id: id)
+    }
+
+    /// The folder the sidebar shows, `""` for All Notes.
+    public var shownFolderID: String { selectedFolderID }
+
+    /// Rebuilds the sidebar and the list after the folders changed from
+    /// outside the sidebar (a script), keeping the selections.
+    public func folderTreeChanged() {
+        folderVC.reload()
+        folderMembership = nil
+        reload()
+    }
+
     public func selectedNote() -> Note? {
         guard let id = listVC.selectedNoteID else { return nil }
         return notesManager.notes.first { $0.id == id }

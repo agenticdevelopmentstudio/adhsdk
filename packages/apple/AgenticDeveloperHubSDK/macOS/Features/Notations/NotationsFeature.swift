@@ -50,6 +50,11 @@ public final class NotationsFeature: AppFeature {
     /// A made notation's id as the script saw it, to the id the store gave
     /// the row (the store chooses a new row's id).
     private var madeIDs: [UUID: UUID] = [:]
+    /// Why a made notation was not stored, by the id the script saw, for a
+    /// `make` that asks after its save has already finished.
+    private var madeFailures: [UUID: String] = [:]
+    /// `make` commands waiting for a made notation's save (`whenStored`).
+    private var madeWaiters: [UUID: [CheckedContinuation<ScriptingError?, Never>]] = [:]
     private var timer: Timer?
     private var keyObserver: NSObjectProtocol?
     private var toolsRegistered = false
@@ -121,15 +126,28 @@ public final class NotationsFeature: AppFeature {
             properties: Self.scriptingProperties))
     }
 
-    /// `content` is a notation's one writable property. `project path` and
+    /// `content` and `state` are a notation's writable properties: setting
+    /// `state` to "archived" archives it, to "active" restores it (refused
+    /// when its branch already has an active notation). `project path` and
     /// `branch` are accepted by `make` alone, which needs them to place the
     /// new notation; `set` refuses them, as the dictionary declares them
     /// read-only.
     private static var scriptingProperties: [ScriptableProperty] {
-        ["uniqueID", "projectName", "notationState", "createdAt", "modifiedAt", "archivedAt"]
+        ["uniqueID", "projectName", "createdAt", "modifiedAt", "archivedAt"]
             .map { ScriptableProperty.readOnly($0) }
         + [
             .readWrite("content", as: String.self),
+            .readWrite("notationState", as: String.self) { element, value in
+                guard let notation = element as? ScriptableNotation,
+                      let raw = (value as? String)?.trimmingCharacters(in: .whitespaces).lowercased(),
+                      let state = Notation.State(rawValue: raw) else {
+                    throw ScriptingError.wrongType(class: "notation", key: "notationState")
+                }
+                guard let feature = NSApp.scriptingHost?.feature(NotationsFeature.self) else {
+                    throw ScriptingError.unsupported(class: "notation", operation: "set state")
+                }
+                try feature.setScriptedState(state, of: notation.notationID)
+            },
             .readWrite("projectPath", as: String.self) { _, _ in
                 throw ScriptingError.readOnlyProperty(class: "notation", key: "projectPath")
             },
@@ -193,9 +211,9 @@ public final class NotationsFeature: AppFeature {
                 // The snapshot `make` checked can be stale: a notation the
                 // store already holds for the branch is never overwritten.
                 if let existing = resolved.notation {
-                    Self.logger.error(
-                        "A scripted notation was not saved: branch \(branch) already has notation \(existing.id)")
-                    await MainActor.run { self?.finishMade(madeID, stored: nil) }
+                    let reason = "branch \(branch) already has an active notation (\(existing.id.uuidString))"
+                    Self.logger.error("A scripted notation was not saved: \(reason, privacy: .public)")
+                    await MainActor.run { self?.finishMade(madeID, stored: nil, failure: reason) }
                     return
                 }
                 // Read at write time: a script may have set the content since.
@@ -203,8 +221,9 @@ public final class NotationsFeature: AppFeature {
                 let stored = try await store.save(id: nil, key: resolved.key, content: latest)
                 await MainActor.run { self?.finishMade(madeID, stored: stored) }
             } catch {
-                Self.logger.error("A scripted notation could not be saved: \(error.localizedDescription)")
-                await MainActor.run { self?.finishMade(madeID, stored: nil) }
+                let reason = error.localizedDescription
+                Self.logger.error("A scripted notation could not be saved: \(reason, privacy: .public)")
+                await MainActor.run { self?.finishMade(madeID, stored: nil, failure: reason) }
             }
         }
         return scriptable(made.id)
@@ -217,8 +236,14 @@ public final class NotationsFeature: AppFeature {
     /// The stored notation takes the made one's place in the snapshot at
     /// once, and a read already in flight is dropped, so a script reading it
     /// by the id `make` answered finds it before the next refresh lands.
-    func finishMade(_ madeID: UUID, stored: Notation?) {
+    /// `failure` says why it was not stored; a `make` waiting on it
+    /// (`whenStored`) gets it as its error.
+    func finishMade(_ madeID: UUID, stored: Notation?, failure: String? = nil) {
         if let stored { madeIDs[madeID] = stored.id }
+        if stored == nil { madeFailures[madeID] = failure ?? "the store did not write it" }
+        for waiter in madeWaiters.removeValue(forKey: madeID) ?? [] {
+            waiter.resume(returning: Self.madeError(stored == nil ? madeFailures[madeID] : nil))
+        }
         guard let pending = pendingMade.removeValue(forKey: madeID) else { return }
         snapshotGeneration += 1
         scriptables[madeID] = nil
@@ -256,6 +281,61 @@ public final class NotationsFeature: AppFeature {
         }
     }
 
+    /// `set state of notation id "…" to "archived"` (or `"active"`). The
+    /// snapshot changes at once; the store's write goes through the save
+    /// queue, after any save still pending for it. Restoring is refused at
+    /// once when the snapshot already holds an active notation for the
+    /// branch, and logged if the store refuses it later.
+    func setScriptedState(_ state: Notation.State, of id: UUID) throws {
+        guard let index = scriptingSnapshot.firstIndex(where: { $0.id == id }) else {
+            throw ScriptingError.noSuchElement(class: "notation", id: id.uuidString)
+        }
+        let current = scriptingSnapshot[index]
+        guard current.state != state else { return }
+        if state == .active, scriptingSnapshot.contains(where: {
+            $0.id != id && $0.projectID == current.projectID && $0.branch == current.branch && $0.state == .active
+        }) {
+            throw ScriptingError.unsupported(
+                class: "notation", operation: "restore: branch \(current.branch) already has an active notation")
+        }
+        snapshotGeneration += 1
+        let now = Date()
+        scriptingSnapshot[index].state = state
+        scriptingSnapshot[index].archivedAt = state == .archived ? now : nil
+        let store = store
+        NotationsSaveQueue.shared.enqueue { [weak self] in
+            let target = await MainActor.run { self?.madeIDs[id] } ?? id
+            do {
+                switch state {
+                case .archived: _ = try await store.archive(id: target, at: now)
+                case .active: _ = try await store.restore(id: target, at: now)
+                }
+            } catch {
+                Self.logger.error("A scripted notation state could not be set: \(error.localizedDescription)")
+            }
+            await self?.refreshScriptingSnapshot()
+        }
+    }
+
+    /// The id the store knows a scripted notation by: the row a made
+    /// notation's save wrote, or `id` itself. Read on the save queue, after
+    /// that save has run.
+    func storedID(forScripted id: UUID) -> UUID {
+        madeIDs[id] ?? id
+    }
+
+    /// `nil` once a made notation is stored, or the error that kept it out
+    /// of the store; `nil` at once for a notation the script did not make
+    /// or whose save has already succeeded.
+    func whenStored(madeID: UUID) async -> ScriptingError? {
+        guard pendingMade[madeID] != nil else { return Self.madeError(madeFailures[madeID]) }
+        return await withCheckedContinuation { madeWaiters[madeID, default: []].append($0) }
+    }
+
+    private static func madeError(_ failure: String?) -> ScriptingError? {
+        failure.map { .failed(class: "notation", operation: "made", reason: $0) }
+    }
+
     /// The notation as last read, for a script.
     public func scriptedNotation(_ id: UUID) -> Notation? {
         scriptingSnapshot.first { $0.id == id }
@@ -266,7 +346,8 @@ public final class NotationsFeature: AppFeature {
         let made = ScriptableNotation(
             notationID: id, store: store,
             lookup: { [weak self] in self?.scriptedNotation($0) },
-            contentWritten: { [weak self] in self?.noteScriptedContent($1, of: $0) })
+            contentWritten: { [weak self] in self?.noteScriptedContent($1, of: $0) },
+            whenStored: { [weak self] in await self?.whenStored(madeID: $0) })
         scriptables[id] = made
         return made
     }

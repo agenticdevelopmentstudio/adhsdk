@@ -267,6 +267,18 @@ public final class NotationsStore: @unchecked Sendable {
         }
     }
 
+    /// Makes the archived notation `id` active again. False when it is not
+    /// archived (already active, or gone); throws when its branch already
+    /// has an active notation, which the store keeps to one.
+    @discardableResult
+    public func restore(id: UUID, at now: Date = Date()) throws -> Bool {
+        try write {
+            try run("UPDATE notations SET state = 'active', archived_at = NULL, modified_at = ? "
+                    + "WHERE id = ? AND state = 'archived'",
+                    [.date(now), .text(id.uuidString)]) > 0
+        }
+    }
+
     /// Deletes the archived notation `id`. Throws `.notArchived` for an
     /// active one; false when there is no such notation.
     @discardableResult

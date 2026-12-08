@@ -206,7 +206,27 @@ public final class NotesCoordinator: AppFeature {
             )
         ]
 
-        self.scriptingKeys.insert("scriptingNotesVisible")
+        self.scriptingKeys.formUnion(["scriptingNotesVisible", "notesSearchQuery", "selectedNote"])
+    }
+
+    // MARK: - Scripting
+
+    /// The notes, note folders and note categories a script reads and
+    /// writes.
+    public private(set) lazy var scripting = NotesScriptingModel(coordinator: self)
+
+    /// The notes view a script's `notes search query` and `selected note`
+    /// act on: the one in front, else the Notes window's own, its view
+    /// loaded so it can take a search or a selection before it is shown.
+    var scriptTargetNotesView: NotesSplitViewController? {
+        if let active = activeNotesViewController { return active }
+        guard let own = notesWindowController.viewController else { return nil }
+        own.loadViewIfNeeded()
+        return own
+    }
+
+    public override func registerScripting(with router: ScriptingRouter) {
+        scripting.register(with: router)
     }
 
     // MARK: - Where the notes commands act
@@ -292,6 +312,8 @@ public final class NotesCoordinator: AppFeature {
     public override func value(forScriptingKey key: String) -> Any? {
         switch key {
         case "scriptingNotesVisible": return notesWindowController.isVisible
+        case "notesSearchQuery": return scripting.searchQuery
+        case "selectedNote": return scripting.selectedNote
         default: return nil
         }
     }
@@ -303,6 +325,16 @@ public final class NotesCoordinator: AppFeature {
                 notesWindowController.showNotes()
             } else {
                 notesWindowController.dismiss()
+            }
+        case "notesSearchQuery":
+            scripting.setSearchQuery(value as? String ?? "")
+        case "selectedNote":
+            do {
+                try scripting.select(value)
+            } catch {
+                Self.logger.error("Script could not select a note: \(error.localizedDescription)")
+                NSScriptCommand.current()?.scriptErrorNumber = errAEEventFailed
+                NSScriptCommand.current()?.scriptErrorString = error.localizedDescription
             }
         default:
             break

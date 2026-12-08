@@ -34,7 +34,7 @@
             <property name="branch" code="WpBr" type="text" access="r" description="The git branch the notes are for.">
                 <cocoa key="branch" />
             </property>
-            <property name="state" code="WNst" type="text" access="r" description="active or archived.">
+            <property name="state" code="WNst" type="text" access="rw" description="active or archived. Set it to archived to archive the notation, or to active to restore it (refused when its branch already has an active notation).">
                 <cocoa key="notationState" />
             </property>
             <property name="content" code="WNct" type="text" access="rw" description="The notes, as markdown.">

@@ -70,7 +70,14 @@ public final class NotesWindowToolbar: NSObject, NSToolbarDelegate {
         splitViewController.onToolbarRelevantStateChange = { [weak self] in
             self?.refreshDynamicState()
         }
+        splitViewController.onSearchTextSetElsewhere = { [weak self] text in
+            self?.searchItem?.searchField.stringValue = text
+        }
     }
+
+    /// The search item once the toolbar has made it, so text a script set
+    /// shows in its field.
+    private weak var searchItem: NSSearchToolbarItem?
 
     private static let itemIdentifiers: [NSToolbarItem.Identifier] = [
         .notesToggleFolders,
@@ -186,10 +193,13 @@ public final class NotesWindowToolbar: NSObject, NSToolbarDelegate {
     }
 
     private func makeSearchItem() -> NSSearchToolbarItem {
-        WindowToolbarBuilder.searchItem(
+        let item = WindowToolbarBuilder.searchItem(
             identifier: .notesSearch,
             placeholder: "Search",
             delegate: self)
+        item.searchField.stringValue = splitViewController?.searchText ?? ""
+        searchItem = item
+        return item
     }
 
     // MARK: - Actions

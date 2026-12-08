@@ -22,11 +22,22 @@ public enum StandardScriptOperations {
     public static func make(
         router: ScriptingRouter?, className: String, properties: [String: Any]
     ) -> StandardScriptOutcome {
-        guard let router, router.collection(forClassName: className) != nil else { return .notClaimed }
-        return run {
+        makePending(router: router, className: className, properties: properties).outcome
+    }
+
+    /// `make`, and the made element when it is a `ScriptPendingElement`
+    /// still to be stored, which the command waits for before answering.
+    public static func makePending(
+        router: ScriptingRouter?, className: String, properties: [String: Any]
+    ) -> (outcome: StandardScriptOutcome, pending: ScriptPendingElement?) {
+        guard let router, router.collection(forClassName: className) != nil else { return (.notClaimed, nil) }
+        var pending: ScriptPendingElement?
+        let outcome = run {
             let element = try router.make(className: className, properties: properties)
+            pending = element as? ScriptPendingElement
             return specifierOrElement(element)
         }
+        return (outcome, pending)
     }
 
     /// `delete <receivers>`: one element or a list.
@@ -65,9 +76,21 @@ public enum StandardScriptOperations {
     /// is handed each element's final index, so a later destination is not
     /// off by the element's own removal, and a list keeps its order.
     public static func move(
-        router: ScriptingRouter?, key: String?, receivers: Any?, toIndex index: Int?, toKey: String? = nil
+        router: ScriptingRouter?, key: String?, receivers: Any?, toIndex index: Int?, toKey: String? = nil,
+        into destination: AnyObject? = nil
     ) -> StandardScriptOutcome {
         guard let router, let key, let collection = router.collection(forKey: key) else { return .notClaimed }
+        if let destination {
+            guard collection.moveInto != nil else {
+                return .failed(.unsupported(class: collection.className, operation: "move"))
+            }
+            return run {
+                for element in elements(of: receivers) {
+                    try router.move(element, inKey: key, into: destination)
+                }
+                return nil
+            }
+        }
         guard collection.move != nil else {
             return .failed(.unsupported(class: collection.className, operation: "move"))
         }
@@ -174,11 +197,20 @@ public final class ScriptMakeCommand: NSCreateCommand, @unchecked Sendable {
         MainActor.assumeIsolated {
             let command = box.command
             guard let className = command.createClassDescription.className else { return }
-            let outcome = StandardScriptOperations.make(
+            let (outcome, pending) = StandardScriptOperations.makePending(
                 router: NSApp.scriptingHost?.scriptingRouter,
                 className: className,
                 properties: command.resolvedKeyDictionary)
             box.finish(outcome)
+            guard let pending, case .handled = outcome else { return }
+            // Answer only once the model has stored it, with its refusal if
+            // it could not.
+            command.suspendExecution()
+            Task { @MainActor in
+                let error = await pending.whenStored()
+                error?.report(to: box.command)
+                box.command.resumeExecution(withResult: error == nil ? box.result : nil)
+            }
         }
         return box.claimed ? box.result : super.performDefaultImplementation()
     }
@@ -231,7 +263,8 @@ public final class ScriptMoveCommand: NSMoveCommand, @unchecked Sendable {
                 key: command.keySpecifier.key,
                 receivers: StandardScriptOperations.targets(of: command.keySpecifier),
                 toIndex: destination?.index,
-                toKey: destination?.key)
+                toKey: destination?.key,
+                into: destination == nil ? command.destinationObject : nil)
             box.finish(outcome)
         }
         return box.claimed ? box.result : super.performDefaultImplementation()
@@ -239,8 +272,33 @@ public final class ScriptMoveCommand: NSMoveCommand, @unchecked Sendable {
 
     /// The `to` location as an insertion index and the key it inserts into,
     /// when it resolves. A destination in another container is refused.
+    /// The object a `move … to <object>` names when it is not the
+    /// application: the object itself for `to folder "Work"`, its container
+    /// for `to end of notes of folder "Work"` or `to before note 1 of …`.
+    var destinationObject: AnyObject? {
+        let raw = arguments?["ToLocation"]
+        let specifier: NSScriptObjectSpecifier?
+        var wholeObject = true
+        if let location = raw as? NSPositionalSpecifier {
+            specifier = location.objectSpecifier
+            wholeObject = location.position == .replace
+        } else {
+            specifier = raw as? NSScriptObjectSpecifier
+        }
+        guard let specifier else { return nil }
+        let target = wholeObject ? specifier : specifier.container
+        guard let object = target?.objectsByEvaluatingSpecifier,
+              (object as AnyObject) !== NSApp,
+              !(object is [Any]) else { return nil }
+        return object as AnyObject
+    }
+
+    /// `to <object>` arrives as a `.replace` location whose container is the
+    /// application; it names the object (`destinationObject`), never an index
+    /// in the object's own collection.
     private var destination: (index: Int, key: String?)? {
-        guard let location = arguments?["ToLocation"] as? NSPositionalSpecifier else { return nil }
+        guard let location = arguments?["ToLocation"] as? NSPositionalSpecifier,
+              location.position != .replace else { return nil }
         location.evaluate()
         let index = location.insertionIndex
         guard index >= 0 else { return nil }
@@ -260,8 +318,12 @@ public final class ScriptSetCommand: NSSetCommand, @unchecked Sendable {
         MainActor.assumeIsolated {
             let command = box.command
             let property = command.keySpecifier
-            guard let container = property.container,
-                  let value = command.evaluatedArguments?["Value"] else { return }
+            // NSSetCommand keeps the object being set as its receivers
+            // specifier, leaving the key specifier without a container, and a
+            // `to` of type `any` arrives as an undecoded descriptor.
+            guard let container = property.container ?? command.receiversSpecifier,
+                  let raw = command.evaluatedArguments?["Value"],
+                  let value = ScriptDescriptorValue.decode(raw) else { return }
             let outcome = StandardScriptOperations.set(
                 router: NSApp.scriptingHost?.scriptingRouter,
                 key: container.key,

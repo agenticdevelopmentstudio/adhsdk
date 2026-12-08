@@ -105,6 +105,9 @@ public enum WindowToolbarBuilder {
         item.searchField.placeholderString = placeholder
         item.searchField.delegate = delegate
         item.searchField.accessibilityID(identifier.rawValue)
+        // The placeholder is not an accessibility label, so VoiceOver would
+        // read an unnamed field.
+        item.searchField.setAccessibilityLabel(placeholder)
         return item
     }
 

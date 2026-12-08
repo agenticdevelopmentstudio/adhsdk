@@ -2,11 +2,11 @@
 id: ea580796-8b16-4832-b11d-ad3cae991ecd
 title: "Database"
 type: ingredient
-version: 1.6.0
+version: 1.7.0
 status: review
 language: en
 created: 2026-09-24
-modified: 2026-12-01
+modified: 2026-12-08
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -247,6 +247,14 @@ account router, moved out of stenographerd so any daemon can host it:
 - **heal-after-stop**: The worker MUST NOT heal once a stop has been asked for, including a stop asked for while it compacted the spool, so no record moves into the spool after its owner stopped it.
 - **heal-report**: The drainer MUST keep the last heal that requeued records or failed in `lastQuarantineHeal` (when, how many, the error), and MUST log it; a failed heal MUST NOT stop draining.
 - **heal-report-served**: `GET /ingestion/errors/count` MUST carry the provider drainer's last heal as `last_heal_requeued`, `last_heal_at` (ISO 8601) and `last_heal_error`, and MUST omit those keys until a heal has requeued records or failed, so a heal that keeps failing is visible without reading the log.
+
+### Notations Store
+
+- **notations-one-active**: `NotationsStore` MUST hold at most one active notation per `(project_id, branch, fork_point)`, enforced by a partial unique index so it holds against every writer of the file, not only this class.
+- **notations-archive**: `archive(id:)` MUST move an active notation to `archived`, setting `archived_at`, and MUST return false, changing nothing, when the notation is already archived or does not exist.
+- **notations-restore**: `restore(id:)` MUST move an archived notation back to `active`, clearing `archived_at` and setting `modified_at`, and MUST return false, changing nothing, when the notation is already active or does not exist. When its branch already has an active notation the write MUST fail with the unique index's error rather than leave two active notations.
+- **notations-delete-archived-only**: `deleteArchived(id:)` MUST throw `NotationsStoreError.notArchived` for an active notation, MUST delete an archived one, and MUST return false when there is no such notation.
+- **notations-changes**: Every write call that returns without throwing (save, archive, restore, delete and the rest), including one that changed nothing, MUST send one change after the store's lock is released; `changes` MUST coalesce them to the newest, so a consumer that falls behind re-reads once.
 ## Appearance
 
 Not applicable — this is a database access layer and storage-path helper, not a visual component.
@@ -411,8 +419,8 @@ The bounded database and the storage-location helper do not log; ejections surfa
 
 | Platform | Location | Conformance |
 |----------|----------|-------------|
-| apple | `packages/apple/AgenticDeveloperHubSDK/Database/` | confirmed (1.5.0) |
-| apple | `packages/apple/AgenticDeveloperHubSDK/Database/Daemon/Projects/ProjectRegistryFollower.swift` | confirmed (1.5.0) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/Database/` | confirmed (1.7.0) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/Database/Daemon/Projects/ProjectRegistryFollower.swift` | confirmed (1.7.0) |
 
 ## Design Decisions
 
@@ -522,6 +530,7 @@ The module keeps storage mechanics (pool, deadlines, metrics) and storage naming
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.7.0 | 2026-12-08 | Mike Fullerton | Notations store: one active per branch, archive, restore, delete archived only, changes |
 | 1.6.0 | 2026-12-01 | Mike Fullerton | Read-only open: a `readOnly` flag opens every connection read-only, writes nothing at open, and both write operations raise the new read-only error; vectors sed-044 to sed-046 |
 | 1.5.0 | 2026-11-24 | Mike Fullerton | Pipeline quarantine heal: the drainer requeues transient quarantine after a clean drain, at most once per 15 minutes |
 | 1.4.0 | 2026-11-23 | Mike Fullerton | Project registry follower (keeps a local Projects.db in step with adhd's registry) moved in from the Kitchen. |

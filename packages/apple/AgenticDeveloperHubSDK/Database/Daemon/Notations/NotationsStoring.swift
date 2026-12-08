@@ -45,6 +45,11 @@ public protocol NotationsStoring: Sendable {
     @discardableResult
     func archive(id: UUID, at now: Date) async throws -> Bool
 
+    /// Makes an archived notation active again. False when it is not
+    /// archived; throws when its branch already has an active notation.
+    @discardableResult
+    func restore(id: UUID, at now: Date) async throws -> Bool
+
     /// False when there is no such notation; throws `.notArchived` for an
     /// active one.
     @discardableResult
@@ -72,6 +77,19 @@ extension NotationsStoring {
     @discardableResult
     public func updateContent(id: UUID, content: String) async throws -> Bool {
         try await updateContent(id: id, content: content, at: Date())
+    }
+
+    /// A store that cannot restore (adhd's client, whose daemon has no
+    /// restore) refuses it; the local store implements it.
+    @discardableResult
+    public func restore(id: UUID, at now: Date) async throws -> Bool {
+        throw NotationsStoreError.executionFailed("This notations store cannot restore an archived notation.")
+    }
+
+    /// `restore(id:at:)` as of now.
+    @discardableResult
+    public func restore(id: UUID) async throws -> Bool {
+        try await restore(id: id, at: Date())
     }
 
     /// `archive(id:at:)` as of now.
