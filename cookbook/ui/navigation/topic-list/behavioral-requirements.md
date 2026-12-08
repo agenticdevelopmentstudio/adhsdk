@@ -91,6 +91,12 @@
   label accessibility identifier to a value derived from the item's
   **title** (slugified, and prefixed to namespace it to this component),
   not its id.
+- **list-accessibility-id-scope**: Component MUST identify the list
+  itself `topic-list` by default, and, when its item identifier prefix is
+  scoped (`topic-list.<scope>.item.`), `topic-list.<scope>`, so two lists
+  in one window (a settings sidebar and a settings topic's own list)
+  never share an identifier. Changing the prefix after loading MUST
+  re-identify the list.
 - **accessibility-press-selection**: An item row's label MUST respond to
   an accessibility press action by locating its row in the enclosing list
   and selecting it, and MUST first run the selection-gating check for that

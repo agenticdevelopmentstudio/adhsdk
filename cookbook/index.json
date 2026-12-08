@@ -19299,6 +19299,48 @@
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/Projects/Scripting/ProjectWindowManager+Scripting.swift",
           "platform": "apple"
+        },
+        {
+          "conformance": {
+            "state": "unverified"
+          },
+          "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/Projects/Scripting/ProjectWindowCommands.swift",
+          "platform": "macos"
+        },
+        {
+          "conformance": {
+            "state": "unverified"
+          },
+          "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/Projects/Scripting/ProjectWindowsScripting.sdef-fragment",
+          "platform": "macos"
+        },
+        {
+          "conformance": {
+            "state": "unverified"
+          },
+          "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/Projects/Scripting/ProjectWindowsScripting.swift",
+          "platform": "macos"
+        },
+        {
+          "conformance": {
+            "state": "unverified"
+          },
+          "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/Projects/Scripting/ProjectsCoordinator.sdef-fragment",
+          "platform": "macos"
+        },
+        {
+          "conformance": {
+            "state": "unverified"
+          },
+          "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/Projects/Scripting/ScriptableProject.swift",
+          "platform": "macos"
+        },
+        {
+          "conformance": {
+            "state": "unverified"
+          },
+          "location": "packages/apple/AgenticDeveloperHubSDK/macOS/UI/ViewControllers/ComposableTabs/ProjectWindowSplitViewController.swift",
+          "platform": "macos"
         }
       ],
       "kind": "ingredient",

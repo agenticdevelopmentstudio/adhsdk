@@ -44,4 +44,4 @@
 | topic-list-040 | item-subtitle | An item whose subtitle is "" | The row is a single title line at the list's standard row height with its subtitle label hidden |
 | topic-list-041 | preferred-width-subtitle | One item, title "A", subtitle wider than the title | The preferred width is computed from the subtitle's width |
 | topic-list-042 | section-accessibility-id | Sections `Branches` (accessibility identifier `refs.branches`) and `Tags` (none), each with one item; render both header rows, then re-render the reused header cell for `Tags` | The `Branches` header label's accessibility identifier is `refs.branches`; the `Tags` header label has no accessibility identifier |
-
+| topic-list-043 | list-accessibility-id-scope | Load a list; scope its item prefix to `AI Connections`; then reset the prefix to the default; then ask for the list identifier of prefix `custom.` | The list is `topic-list.ai-connections` once scoped, `topic-list` once reset, and `topic-list` for the unscoped custom prefix |

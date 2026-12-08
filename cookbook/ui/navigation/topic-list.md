@@ -2,11 +2,11 @@
 id: ce223be3-818a-4310-b136-9e1e84e9af54
 title: "Topic List"
 type: ingredient
-version: 1.5.0
+version: 1.6.0
 status: review
 language: en
 created: 2026-09-23
-modified: 2026-11-19
+modified: 2026-12-08
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -157,6 +157,12 @@ component always disables. A section's optional title renders as a
   label accessibility identifier to a value derived from the item's
   **title** (slugified, and prefixed to namespace it to this component),
   not its id.
+- **list-accessibility-id-scope**: Component MUST identify the list
+  itself `topic-list` by default, and, when its item identifier prefix is
+  scoped (`topic-list.<scope>.item.`), `topic-list.<scope>`, so two lists
+  in one window (a settings sidebar and a settings topic's own list)
+  never share an identifier. Changing the prefix after loading MUST
+  re-identify the list.
 - **accessibility-press-selection**: An item row's label MUST respond to
   an accessibility press action by locating its row in the enclosing list
   and selecting it, and MUST first run the selection-gating check for that
@@ -390,7 +396,7 @@ component always disables. A section's optional title renders as a
 | topic-list-040 | item-subtitle | An item whose subtitle is "" | The row is a single title line at the list's standard row height with its subtitle label hidden |
 | topic-list-041 | preferred-width-subtitle | One item, title "A", subtitle wider than the title | The preferred width is computed from the subtitle's width |
 | topic-list-042 | section-accessibility-id | Sections `Branches` (accessibility identifier `refs.branches`) and `Tags` (none), each with one item; render both header rows, then re-render the reused header cell for `Tags` | The `Branches` header label's accessibility identifier is `refs.branches`; the `Tags` header label has no accessibility identifier |
-
+| topic-list-043 | list-accessibility-id-scope | Load a list; scope its item prefix to `AI Connections`; then reset the prefix to the default; then ask for the list identifier of prefix `custom.` | The list is `topic-list.ai-connections` once scoped, `topic-list` once reset, and `topic-list` for the unscoped custom prefix |
 ## Edge Cases
 
 - Null/empty input (MUST): An empty grouped setter call yields an empty
@@ -833,3 +839,4 @@ Separation-of-concerns is passed: `TopicListViewController` renders sections and
 | 1.4.0 | 2026-11-15 | Mike Fullerton | Drag and drop: items drag a client payload of the item pasteboard type, drops onto an item row are validated and delivered to the client (vectors 036-038). |
 | 1.4.1 | 2026-11-16 | Mike Fullerton | Sections carry an optional accessibility identifier |
 | 1.5.0 | 2026-11-19 | Mike Fullerton | Item subtitle drawn under the title in the caption font and secondary color |
+| 1.6.0 | 2026-12-08 | Mike Fullerton | The list's own accessibility identifier follows a scoped item prefix (topic-list.<scope>), so two lists in one window never share one (vector 043) |
