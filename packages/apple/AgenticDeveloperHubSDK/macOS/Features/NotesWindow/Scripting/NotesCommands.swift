@@ -1,30 +1,32 @@
 import AppKit
 
-@MainActor
-private var coordinator: NotesCoordinator? {
-    NSApp.scriptingHost?.feature(NotesCoordinator.self)
+extension MainActorScriptCommandBase {
+    @MainActor
+    fileprivate var notes: NotesCoordinator? {
+        requireFeature(NotesCoordinator.self, unavailable: "Notes are not available.")
+    }
 }
 
 @objc(ShowNotesCommand)
-public final class ShowNotesCommand: MainActorScriptCommand {
+public final class ShowNotesCommand: MainActorScriptCommandBase {
     public override func performMain() -> Any? {
-        coordinator?.showNotesWindow()
+        notes?.showNotesWindow()
         return nil
     }
 }
 
 @objc(HideNotesCommand)
-public final class HideNotesCommand: MainActorScriptCommand {
+public final class HideNotesCommand: MainActorScriptCommandBase {
     public override func performMain() -> Any? {
-        coordinator?.notesWindowController.dismiss()
+        notes?.notesWindowController.dismiss()
         return nil
     }
 }
 
 @objc(ShowQuickNoteCommand)
-public final class ShowQuickNoteCommand: MainActorScriptCommand {
+public final class ShowQuickNoteCommand: MainActorScriptCommandBase {
     public override func performMain() -> Any? {
-        coordinator?.showQuickNoteWindow()
+        notes?.showQuickNoteWindow()
         return nil
     }
 }

@@ -6,10 +6,11 @@ import Foundation
 /// state (windows, view controllers, etc.).
 ///
 /// AppleScript dispatches commands on an arbitrary thread, so subclasses
-/// would otherwise need `MainActor.assumeIsolated { ... }` on every command.
-/// This base absorbs that boilerplate: subclasses override the `@MainActor`
-/// `performMain()` method and return the same type they'd return from
-/// `performDefaultImplementation()`.
+/// would otherwise need to paper over the Sendable gap manually with
+/// `@unchecked Sendable` + `MainActor.assumeIsolated { ... }` on every
+/// command. This base absorbs that boilerplate: subclasses override the
+/// `@MainActor` `performMain()` method and return the same type they'd
+/// return from `performDefaultImplementation()`.
 ///
 /// Example:
 /// ```swift
@@ -25,19 +26,9 @@ import Foundation
 /// The assumption-of-isolation is safe because Cocoa Scripting always
 /// invokes command handlers via `NSScriptCommand.performDefaultImplementation`
 /// on the main thread when the script suite is registered in a `.app`'s
-/// `Info.plist`.
-///
-/// Neither this class nor its subclasses declare `Sendable`. A command never
-/// leaves the main thread: the hop below carries it in a Box, so nothing
-/// needs it to be `Sendable`. Declaring it was worse than useless: every
-/// subclass then had to restate `@unchecked Sendable`, and in a whole-module
-/// (Release) build the compiler's answer to "what does the subclass inherit"
-/// depended on file order. Type-checked after a file that resolves AppKit's
-/// own non-Sendable `NSScriptCommand` conformance (`StandardScriptCommands`),
-/// the restatement failed with "inherits an unavailable 'Sendable'
-/// conformance"; before it, leaving the restatement out failed with "must
-/// restate inherited '@unchecked Sendable' conformance".
-open class MainActorScriptCommand: NSScriptCommand {
+/// `Info.plist`. The `@unchecked Sendable` is required because
+/// `NSScriptCommand` itself carries mutable state and isn't marked Sendable.
+open class MainActorScriptCommand: NSScriptCommand, @unchecked Sendable {
 
     /// Override this to implement the command. Runs on the main actor.
     /// Default implementation returns `nil`.
@@ -48,10 +39,10 @@ open class MainActorScriptCommand: NSScriptCommand {
         // Cocoa Scripting invokes this on the main thread, so hopping onto
         // the main actor here is a no-op at runtime. The Box pattern is
         // the codebase's standard escape hatch for `MainActor.assumeIsolated`
-        // bridging — its `sending` closure rejects captures of a
-        // non-Sendable self under Swift 6 region analysis, but capturing a
-        // `final class @unchecked Sendable` Box that holds self is fine.
-        // The Box also carries the result back, since `Any?`
+        // bridging — its `sending` closure rejects captures of a non-final
+        // `@unchecked Sendable` self under Swift 6 region analysis, but
+        // capturing a `final class @unchecked Sendable` Box that holds self
+        // is fine. The Box also carries the result back, since `Any?`
         // doesn't satisfy `assumeIsolated`'s `T: Sendable` requirement.
         final class Box: @unchecked Sendable {
             let cmd: MainActorScriptCommand

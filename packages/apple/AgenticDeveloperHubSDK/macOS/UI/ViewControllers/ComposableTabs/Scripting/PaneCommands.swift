@@ -38,7 +38,7 @@ private extension NSScriptCommand {
 /// stays reserved for a pane that does not exist. `zoom pane` and
 /// `minimize pane` already read their post-state back the same way.
 @objc(ClosePaneCommand)
-public final class ClosePaneCommand: MainActorScriptCommand {
+public final class ClosePaneCommand: MainActorScriptCommandBase {
 
     public override func performMain() -> Any? {
         let identifier = self.directParameter as? String
@@ -59,7 +59,7 @@ public final class ClosePaneCommand: MainActorScriptCommand {
 /// `zoom pane "<id>"` — returns the zoom state afterwards, so a script can
 /// toggle and check in one step.
 @objc(ZoomPaneCommand)
-public final class ZoomPaneCommand: MainActorScriptCommand {
+public final class ZoomPaneCommand: MainActorScriptCommandBase {
 
     public override func performMain() -> Any? {
         let identifier = self.directParameter as? String
@@ -79,7 +79,7 @@ public final class ZoomPaneCommand: MainActorScriptCommand {
 /// script asked: a pane whose split has no such edge is refused by its host,
 /// and the honest answer to "did that work" is the pane's own state.
 @objc(MinimizePaneCommand)
-public final class MinimizePaneCommand: MainActorScriptCommand {
+public final class MinimizePaneCommand: MainActorScriptCommandBase {
 
     public override func performMain() -> Any? {
         let identifier = self.directParameter as? String
