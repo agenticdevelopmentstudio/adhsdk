@@ -60,7 +60,7 @@ final class ChatViewAgentRowsTests: XCTestCase {
         let (view, session) = try await chat([thinking("t1", duration: 2)])
         let first = try XCTUnwrap(try row("t1", in: view) as? ChatThinkingRowView)
         XCTAssertFalse(first.isExpanded)
-        try XCTUnwrap(findButton(in: first) { $0.identifier?.rawValue == "chat-thinking.toggle" })
+        try XCTUnwrap(findButton(in: first) { $0.accessibilityIdentifier() == "chat-thinking.toggle" })
             .performClick(nil)
 
         session.emit(.rowUpserted(ChatMessage(id: "m1", role: .assistant, text: "done")))
@@ -86,6 +86,31 @@ final class ChatViewAgentRowsTests: XCTestCase {
                                   as? NSColor)
         let danger = view.resolvedThemeScope.palette.nsColor(.danger)
         XCTAssertEqual(drawn.usingColorSpace(.sRGB), danger.usingColorSpace(.sRGB), "Retry is not in the danger color")
+    }
+
+    /// The button existing is not the same as it being seen: Retry has to be
+    /// laid out with a real size, inside the error bubble, under its text, and
+    /// the bubble has to have grown to hold it.
+    func test065bRetryIsDrawnInsideTheBubbleBelowTheText() async throws {
+        let (view, _) = try await chat([failure("e1", retry: "try this")]) { view in
+            view.rowActions = ChatTranscriptRowView.Actions(onRetry: { _ in })
+        }
+        let container = try row("e1", in: view)
+        let bubble = try XCTUnwrap(firstView(in: container) { $0 is AIChatBubbleView })
+        let retry = try XCTUnwrap(retryButton(in: bubble))
+        let text = try XCTUnwrap(firstView(in: bubble) { $0 is NSTextView })
+
+        XCTAssertGreaterThan(retry.frame.width, 0, "Retry has no width")
+        XCTAssertGreaterThanOrEqual(retry.frame.height, ceil(retry.intrinsicContentSize.height) - 0.5,
+                                    "Retry was squeezed below its own height: \(retry.frame)")
+        XCTAssertTrue(bubble.bounds.contains(retry.frame),
+                      "Retry \(retry.frame) lies outside the bubble \(bubble.bounds)")
+        let textBottom = bubble.isFlipped ? text.frame.maxY : text.frame.minY
+        let retryTop = bubble.isFlipped ? retry.frame.minY : retry.frame.maxY
+        XCTAssertTrue(bubble.isFlipped ? retryTop >= textBottom : retryTop <= textBottom,
+                      "Retry \(retry.frame) overlaps the text \(text.frame)")
+        XCTAssertGreaterThanOrEqual(bubble.bounds.height, text.frame.height + retry.frame.height,
+                                    "the bubble is too short to hold the text and Retry")
     }
 
     func test066ErrorWithoutRetryDetailDrawsNone() async throws {
@@ -217,13 +242,13 @@ final class ChatViewAgentRowsTests: XCTestCase {
     func test077Identifiers() async throws {
         let twoChips = ChatEmptyState(message: "Hello", suggestions: ["one", "two"])
         let (view, session) = try await chat([]) { $0.emptyState = twoChips }
-        XCTAssertNotNil(firstView(in: view) { $0.identifier?.rawValue == "ai-chat.empty-state" })
-        XCTAssertNotNil(firstView(in: view) { $0.identifier?.rawValue == "ai-chat.suggestion.0" })
-        XCTAssertNotNil(firstView(in: view) { $0.identifier?.rawValue == "ai-chat.suggestion.1" })
+        XCTAssertNotNil(firstView(in: view) { $0.accessibilityIdentifier() == "ai-chat.empty-state" })
+        XCTAssertNotNil(firstView(in: view) { $0.accessibilityIdentifier() == "ai-chat.suggestion.0" })
+        XCTAssertNotNil(firstView(in: view) { $0.accessibilityIdentifier() == "ai-chat.suggestion.1" })
 
         session.emit(.transcriptLoaded([failure("e1", retry: "again")]))
         await waitUntil { self.existingRow("e1", in: view) != nil }
-        XCTAssertNotNil(firstView(in: view) { $0.identifier?.rawValue == "ai-chat.retry" })
+        XCTAssertNotNil(firstView(in: view) { $0.accessibilityIdentifier() == "ai-chat.retry" })
     }
 
     func test078ADetailChangeAloneRebuilds() async throws {
@@ -349,7 +374,7 @@ final class ChatViewAgentRowsTests: XCTestCase {
     }
 
     private func retryButton(in view: NSView) -> NSButton? {
-        findButton(in: view) { $0.identifier?.rawValue == "ai-chat.retry" }
+        findButton(in: view) { $0.accessibilityIdentifier() == "ai-chat.retry" }
     }
 
     /// The composer: the one editable text field in the chat view.

@@ -369,6 +369,13 @@ public final class AIChatBubbleView: NSView {
         retry.isEnabled = false
         retry.accessibilityID("ai-chat.retry")
         retry.translatesAutoresizingMaskIntoConstraints = false
+        // The bubble's bottom also follows the collapsed toggle at 999, which
+        // outranks a button's default compression resistance (750): left at
+        // that, Retry was squeezed to zero height inside a text-high bubble,
+        // present to accessibility and invisible on screen. Required here, the
+        // bubble grows to hold it instead.
+        retry.setContentCompressionResistancePriority(.required, for: .vertical)
+        retry.setContentHuggingPriority(.required, for: .vertical)
         addSubview(retry)
         NSLayoutConstraint.activate([
             retry.topAnchor.constraint(equalTo: textView.bottomAnchor, constant: Self.toggleGap),

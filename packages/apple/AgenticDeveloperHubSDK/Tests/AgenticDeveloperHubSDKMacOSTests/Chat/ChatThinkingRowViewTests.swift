@@ -24,7 +24,7 @@ final class ChatThinkingRowViewTests: XCTestCase {
     }
 
     private func toggle(of view: NSView) throws -> NSButton {
-        try XCTUnwrap(findButton(in: view) { $0.identifier?.rawValue == "chat-thinking.toggle" })
+        try XCTUnwrap(findButton(in: view) { $0.accessibilityIdentifier() == "chat-thinking.toggle" })
     }
 
     // MARK: - Labels
