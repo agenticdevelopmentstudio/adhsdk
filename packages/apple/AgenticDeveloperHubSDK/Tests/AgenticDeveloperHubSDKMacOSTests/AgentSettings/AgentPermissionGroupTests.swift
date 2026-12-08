@@ -136,7 +136,7 @@ struct AgentPermissionsTableViewTests {
     }
 
     @Test("A table in a window settles its layout with the tool names filling their column")
-    func layoutSettles() throws {
+    func layoutSettles() async throws {
         let view = table()
         view.translatesAutoresizingMaskIntoConstraints = false
         let window = NSWindow(
@@ -157,14 +157,16 @@ struct AgentPermissionsTableViewTests {
         let width = names.frame.width
         #expect(width > 100)
         // The wrapping widths are applied on the next turn, after the pass.
-        RunLoop.main.run(until: Date().addingTimeInterval(0.05))
+        // Suspend, so the main queue drains the widths' next-turn block
+        // (a run loop spun inside this main-queue job would not).
+        try await Task.sleep(for: .milliseconds(50))
         window.layoutIfNeeded()
         #expect(names.frame.width == width)
         #expect(abs(names.preferredMaxLayoutWidth - width.rounded(.down)) < 1)
     }
 
     @Test("016: each set's popups line up in one column under its heading, whatever the row's text")
-    func columnsAlign() throws {
+    func columnsAlign() async throws {
         let view = table()
         view.translatesAutoresizingMaskIntoConstraints = false
         let window = NSWindow(
@@ -179,7 +181,9 @@ struct AgentPermissionsTableViewTests {
             view.topAnchor.constraint(equalTo: content.topAnchor)
         ])
         window.layoutIfNeeded()
-        RunLoop.main.run(until: Date().addingTimeInterval(0.05))
+        // Suspend, so the main queue drains the widths' next-turn block
+        // (a run loop spun inside this main-queue job would not).
+        try await Task.sleep(for: .milliseconds(50))
         window.layoutIfNeeded()
         for set in sets {
             let read = try #require(view.popUp(set: set.id, group: readNotices.title))
