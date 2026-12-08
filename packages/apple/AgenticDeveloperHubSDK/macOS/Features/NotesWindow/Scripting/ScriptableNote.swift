@@ -57,7 +57,9 @@ public final class NotesScriptingModel {
 
     func makeNote(_ properties: [String: Any]) throws -> ScriptableNote {
         guard let manager else { throw ScriptingError.unsupported(class: "note", operation: "make") }
-        let category = try (properties["categoryName"] as? String).map(requireCategoryID(named:))
+        // An empty name is no category, as `set category … to ""` reads it.
+        let named = (properties["categoryName"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let category = try named.flatMap { $0.isEmpty ? nil : try requireCategoryID(named: $0) }
         let note = manager.insertNoteNow(
             content: properties["content"] as? String ?? "",
             isPinned: properties["isPinned"] as? Bool ?? false)
