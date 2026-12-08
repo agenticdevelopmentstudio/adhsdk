@@ -230,11 +230,18 @@ public final class NotesScriptingModel {
         let name = (properties["name"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         let made = try taxonomy.createCategory(name: name.isEmpty ? "New Folder" : name)
         if let parent = properties["parentFolderID"] as? String, !parent.isEmpty {
+            // A make that fails leaves nothing behind: the category made
+            // above goes again whichever way the nesting fails.
             guard category(parent) != nil else {
                 try? taxonomy.deleteCategory(made.id)
                 throw ScriptingError.noSuchElement(class: "note folder", id: parent)
             }
-            try taxonomy.addCategoryEdge(parent: parent, child: made.id)
+            do {
+                try taxonomy.addCategoryEdge(parent: parent, child: made.id)
+            } catch {
+                try? taxonomy.deleteCategory(made.id)
+                throw error
+            }
         }
         taxonomyChanged()
         return made.id
