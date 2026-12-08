@@ -179,7 +179,8 @@ public final class NotationsFeature: AppFeature {
     }
 
     /// `make new notation with properties {project path: "…", branch: "…",
-    /// content: "…"}`. The project is the registered one holding the path;
+    /// content: "…"}`; a `state` is refused, as a new notation is active.
+    /// The project is the registered one holding the path;
     /// a branch that already has an active notation is refused, as the store
     /// keeps one per branch. The notation is in the snapshot at once and
     /// written through the save queue, so a script can read it, set it and
@@ -190,6 +191,11 @@ public final class NotationsFeature: AppFeature {
         }
         guard let branch = properties["branch"] as? String, !branch.isEmpty else {
             throw ScriptingError.unsupported(class: "notation", operation: "make without a branch")
+        }
+        // A new notation is always active; a state given here would be
+        // silently dropped, so it is refused. Set it once the notation exists.
+        if properties["notationState"] != nil {
+            throw ScriptingError.unsupported(class: "notation", operation: "make with a state")
         }
         guard let place = projectAtPath(path) else {
             throw ScriptingError.noSuchElement(class: "project", id: path)
