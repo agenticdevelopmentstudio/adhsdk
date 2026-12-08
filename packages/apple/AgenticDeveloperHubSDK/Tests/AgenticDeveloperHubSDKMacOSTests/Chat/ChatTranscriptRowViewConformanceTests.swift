@@ -505,14 +505,16 @@ final class ChatTranscriptRowViewConformanceTests: XCTestCase {
         XCTAssertTrue((-0.5...6).contains(gap), "the timestamp is not attached to the bubble: gap \(gap)")
     }
 
-    func testV37_failureLabelIsRemeasuredToItsActualWidth() throws {
+    func testV37_failureLabelIsRemeasuredToItsActualWidth() async throws {
         let reason = "Typing into a session needs iTerm2 or Terminal.app; this one runs in Ghostty, which cannot"
             + " be typed into from here"
         let message = makeMessage(role: .assistant, delivery: .failed(reason))
         let fixture = laidOut(message, width: 220, maxBubbleWidth: 300)
         fixture.host.layoutSubtreeIfNeeded()
         // The wrapping width is applied on the turn after the pass (WrappingLabelWidths).
-        RunLoop.main.run(until: Date().addingTimeInterval(0.05))
+        // Suspend, so the main queue drains the next-turn block: a run loop spun
+        // while this test runs inside a main-queue job would not drain it.
+        try await Task.sleep(for: .milliseconds(50))
         fixture.host.layoutSubtreeIfNeeded()
         let label = try failureLabel(in: fixture.row, reason: reason)
 
@@ -524,14 +526,16 @@ final class ChatTranscriptRowViewConformanceTests: XCTestCase {
         XCTAssertGreaterThan(label.frame.height, oneLine.fittingSize.height * 1.5, "the reason did not wrap")
     }
 
-    func testV46_failureLabelWidthIsAppliedAfterThePassNotInsideIt() throws {
+    func testV46_failureLabelWidthIsAppliedAfterThePassNotInsideIt() async throws {
         let reason = "Typing into a session needs iTerm2 or Terminal.app; this one runs in Ghostty, which cannot"
             + " be typed into from here"
         let fixture = laidOut(makeMessage(role: .assistant, delivery: .failed(reason)), width: 220, maxBubbleWidth: 300)
         let label = try failureLabel(in: fixture.row, reason: reason)
 
         XCTAssertEqual(label.preferredMaxLayoutWidth, 300, "the width changed inside the layout pass")
-        RunLoop.main.run(until: Date().addingTimeInterval(0.05))
+        // Suspend, so the main queue drains the next-turn block: a run loop spun
+        // while this test runs inside a main-queue job would not drain it.
+        try await Task.sleep(for: .milliseconds(50))
         XCTAssertEqual(label.preferredMaxLayoutWidth, label.frame.width, accuracy: 1)
     }
 
