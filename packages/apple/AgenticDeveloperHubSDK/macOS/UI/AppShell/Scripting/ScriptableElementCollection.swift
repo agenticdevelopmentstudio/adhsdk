@@ -190,13 +190,14 @@ public struct ScriptableProperty {
     }
 }
 
-/// An element `make` answers before its model has stored it. The `make`
-/// command waits for `whenStored()` and reports its error, so a script never
-/// gets a reference to an element the store then refused.
+/// An element whose model stores it, or a write to it, after the command
+/// that made or set it has run. `make` and `set` wait for `whenStored()` and
+/// report its error, so a script never gets a reference to an element, or a
+/// success for a write, the store then refused.
 @MainActor
 public protocol ScriptPendingElement: AnyObject {
-    /// `nil` once the element is stored (at once when it already was), or
-    /// the error that kept it from being stored.
+    /// `nil` once the element and every write to it so far are stored (at
+    /// once when they already were), or the error that kept one out.
     func whenStored() async -> ScriptingError?
 }
 

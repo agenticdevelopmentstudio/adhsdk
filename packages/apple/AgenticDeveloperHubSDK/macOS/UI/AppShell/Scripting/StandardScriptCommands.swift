@@ -180,6 +180,12 @@ public enum StandardScriptOperations {
         }
     }
 
+    /// The receivers that may still have a write to store, which `set` waits
+    /// for (`ScriptPendingElement.whenStored`) before it answers.
+    public static func pendingElements(of receivers: Any?) -> [ScriptPendingElement] {
+        elements(of: receivers).compactMap { $0 as? ScriptPendingElement }
+    }
+
     private static func elements(of receivers: Any?) -> [AnyObject] {
         switch receivers {
         case let list as [Any]: return list.map { $0 as AnyObject }
@@ -336,13 +342,27 @@ public final class ScriptSetCommand: NSSetCommand, @unchecked Sendable {
             guard let container = property.container ?? command.receiversSpecifier,
                   let raw = command.evaluatedArguments?["Value"] else { return }
             let value = ScriptDescriptorValue.decode(raw) ?? NSNull()
+            let receivers = StandardScriptOperations.targets(of: container)
             let outcome = StandardScriptOperations.set(
                 router: NSApp.scriptingHost?.scriptingRouter,
                 key: container.key,
-                receivers: StandardScriptOperations.targets(of: container),
+                receivers: receivers,
                 property: property.key,
                 value: Self.coerced(value, toTypeOf: property.key, in: container.keyClassDescription))
             box.finish(outcome)
+            let pending = StandardScriptOperations.pendingElements(of: receivers)
+            guard !pending.isEmpty, case .handled = outcome else { return }
+            // A model that writes its store later (a notation's state) answers
+            // once the write is done, with the store's refusal if it refused.
+            command.suspendExecution()
+            Task { @MainActor in
+                var failure: ScriptingError?
+                for element in pending {
+                    if let error = await element.whenStored(), failure == nil { failure = error }
+                }
+                failure?.report(to: box.command)
+                box.command.resumeExecution(withResult: failure == nil ? box.result : nil)
+            }
         }
         return box.claimed ? box.result : super.performDefaultImplementation()
     }

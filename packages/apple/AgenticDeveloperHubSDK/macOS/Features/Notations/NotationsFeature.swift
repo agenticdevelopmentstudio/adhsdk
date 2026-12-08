@@ -55,6 +55,13 @@ public final class NotationsFeature: AppFeature {
     private var madeFailures: [UUID: String] = [:]
     /// `make` commands waiting for a made notation's save (`whenStored`).
     private var madeWaiters: [UUID: [CheckedContinuation<ScriptingError?, Never>]] = [:]
+    /// State writes a script set that the save queue has not run yet, by the
+    /// id the script saw, and the `set` commands waiting for them.
+    private var pendingStateWrites: [UUID: Int] = [:]
+    private var stateWaiters: [UUID: [CheckedContinuation<ScriptingError?, Never>]] = [:]
+    /// Why the last of a notation's pending state writes failed, for the
+    /// `set` waiting on it; cleared once nothing is pending.
+    private var stateFailures: [UUID: ScriptingError] = [:]
     private var timer: Timer?
     private var keyObserver: NSObjectProtocol?
     private var toolsRegistered = false
@@ -283,9 +290,13 @@ public final class NotationsFeature: AppFeature {
 
     /// `set state of notation id "…" to "archived"` (or `"active"`). The
     /// snapshot changes at once; the store's write goes through the save
-    /// queue, after any save still pending for it. Restoring is refused at
-    /// once when the snapshot already holds an active notation for the
-    /// branch, and logged if the store refuses it later.
+    /// queue, after any save still pending for it, and the `set` command
+    /// waits for it (`whenStored`), so a store that refuses (one that cannot
+    /// restore, or a branch that already has an active notation for the same
+    /// fork point) is the script's error, and the refresh puts the snapshot
+    /// back. Restoring is refused at once when the snapshot already holds an
+    /// active notation for the same project, branch and fork point, the
+    /// store's own rule.
     func setScriptedState(_ state: Notation.State, of id: UUID) throws {
         guard let index = scriptingSnapshot.firstIndex(where: { $0.id == id }) else {
             throw ScriptingError.noSuchElement(class: "notation", id: id.uuidString)
@@ -293,7 +304,8 @@ public final class NotationsFeature: AppFeature {
         let current = scriptingSnapshot[index]
         guard current.state != state else { return }
         if state == .active, scriptingSnapshot.contains(where: {
-            $0.id != id && $0.projectID == current.projectID && $0.branch == current.branch && $0.state == .active
+            $0.id != id && $0.projectID == current.projectID && $0.branch == current.branch
+                && $0.forkPoint == current.forkPoint && $0.state == .active
         }) {
             throw ScriptingError.unsupported(
                 class: "notation", operation: "restore: branch \(current.branch) already has an active notation")
@@ -302,18 +314,44 @@ public final class NotationsFeature: AppFeature {
         let now = Date()
         scriptingSnapshot[index].state = state
         scriptingSnapshot[index].archivedAt = state == .archived ? now : nil
+        pendingStateWrites[id, default: 0] += 1
         let store = store
         NotationsSaveQueue.shared.enqueue { [weak self] in
             let target = await MainActor.run { self?.madeIDs[id] } ?? id
+            var failure: ScriptingError?
             do {
+                let changed: Bool
                 switch state {
-                case .archived: _ = try await store.archive(id: target, at: now)
-                case .active: _ = try await store.restore(id: target, at: now)
+                case .archived: changed = try await store.archive(id: target, at: now)
+                case .active: changed = try await store.restore(id: target, at: now)
+                }
+                if !changed {
+                    failure = .failed(class: "notation", operation: "set to \(state.rawValue)",
+                                      reason: "the store holds it in another state, or no longer holds it")
                 }
             } catch {
                 Self.logger.error("A scripted notation state could not be set: \(error.localizedDescription)")
+                failure = .failed(class: "notation", operation: "set to \(state.rawValue)",
+                                  reason: error.localizedDescription)
             }
             await self?.refreshScriptingSnapshot()
+            await MainActor.run { self?.finishStateWrite(id, failure: failure) }
+        }
+    }
+
+    /// One of `id`'s state writes has run; once none is left, every `set`
+    /// waiting on it is answered with the last failure, if there was one.
+    func finishStateWrite(_ id: UUID, failure: ScriptingError?) {
+        if let failure { stateFailures[id] = failure }
+        let left = (pendingStateWrites[id] ?? 1) - 1
+        guard left <= 0 else {
+            pendingStateWrites[id] = left
+            return
+        }
+        pendingStateWrites[id] = nil
+        let outcome = stateFailures.removeValue(forKey: id)
+        for waiter in stateWaiters.removeValue(forKey: id) ?? [] {
+            waiter.resume(returning: outcome)
         }
     }
 
@@ -324,12 +362,18 @@ public final class NotationsFeature: AppFeature {
         madeIDs[id] ?? id
     }
 
-    /// `nil` once a made notation is stored, or the error that kept it out
-    /// of the store; `nil` at once for a notation the script did not make
-    /// or whose save has already succeeded.
+    /// `nil` once a made notation is stored and every state write a script
+    /// set on it has run, or the error that kept one out of the store; `nil`
+    /// at once for a notation with nothing pending.
     func whenStored(madeID: UUID) async -> ScriptingError? {
-        guard pendingMade[madeID] != nil else { return Self.madeError(madeFailures[madeID]) }
-        return await withCheckedContinuation { madeWaiters[madeID, default: []].append($0) }
+        if pendingMade[madeID] != nil {
+            let made = await withCheckedContinuation { madeWaiters[madeID, default: []].append($0) }
+            if let made { return made }
+        } else if let failure = Self.madeError(madeFailures[madeID]) {
+            return failure
+        }
+        guard pendingStateWrites[madeID] != nil else { return nil }
+        return await withCheckedContinuation { stateWaiters[madeID, default: []].append($0) }
     }
 
     private static func madeError(_ failure: String?) -> ScriptingError? {
