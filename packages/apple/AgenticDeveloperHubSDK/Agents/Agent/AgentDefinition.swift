@@ -154,9 +154,17 @@ public struct ActivityEntry: Codable, Sendable, Equatable {
         }
     }
 
+    /// Now, to the whole second: the precision of the wire's ISO-8601 `at`.
+    /// A whole number of seconds is also exact through the store's
+    /// `timeIntervalSince1970`, so the entry the host emits, the row the log
+    /// reads back and the entry a client decodes are equal.
+    public static func now() -> Date {
+        Date(timeIntervalSince1970: Date().timeIntervalSince1970.rounded(.down))
+    }
+
     /// An empty `reason` is kept as nil.
     public init(
-        id: UUID = UUID(), occurredAt: Date = Date(), actor: ActivityActor? = nil, agentId: String,
+        id: UUID = UUID(), occurredAt: Date = ActivityEntry.now(), actor: ActivityActor? = nil, agentId: String,
         sessionId: UUID?, tool: String, argumentsJSON: String, reason: String?, summary: String,
         inverse: ToolInvocation? = nil, undoneAt: Date? = nil, undoneBy: UUID? = nil, undoOf: UUID? = nil,
         approval: ActivityApproval? = nil, trigger: String? = nil, callId: String? = nil
