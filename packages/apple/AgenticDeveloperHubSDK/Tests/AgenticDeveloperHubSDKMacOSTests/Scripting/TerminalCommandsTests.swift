@@ -27,7 +27,6 @@ struct TerminalCommandsTests {
     }
 
     private func commands() -> [(String, MainActorScriptCommand)] {
-        _ = NSApplication.shared
         let description = makeDescription()
         return [
             ("new terminal", NewTerminalCommand(commandDescription: description)),
@@ -38,6 +37,7 @@ struct TerminalCommandsTests {
 
     @Test("with no terminal feature, each command reports an error and returns nil")
     func reportsMissingFeature() {
+        _ = NSApplication.shared
         #expect(NSApp.scriptingHost == nil, "the fixture assumes no scripting host")
         for (name, command) in commands() {
             #expect(command.performDefaultImplementation() == nil, "\(name)")
