@@ -128,9 +128,12 @@ public enum ClaudeKeychain {
             // BOTH kinds, and a delete that matched both would take the iCloud
             // copy with it.
             query[kSecAttrSynchronizable as String] = kCFBooleanFalse
-            if ClaudeAccounts.configuration.keepsLoginsInDataProtectionKeychain {
-                query[kSecUseDataProtectionKeychain as String] = kCFBooleanTrue
-            }
+            // Named either way, never absent: an absent key matches the
+            // data-protection keychain too, so a file-keychain build would
+            // read, update and delete logins an earlier build moved there.
+            query[kSecUseDataProtectionKeychain as String] =
+                ClaudeAccounts.configuration.keepsLoginsInDataProtectionKeychain
+                ? kCFBooleanTrue : kCFBooleanFalse
         case .shared:
             query[kSecUseDataProtectionKeychain as String] = kCFBooleanTrue
             query[kSecAttrSynchronizable as String] = kCFBooleanTrue
@@ -297,6 +300,10 @@ public enum ClaudeKeychain {
     /// Whether this launch already moved the login-keychain items.
     private static let movedLoginItems = OSAllocatedUnfairLock(initialState: false)
 
+    /// Held for the whole move, so a second caller waits for the first move
+    /// to finish instead of listing logins that are still mid-move.
+    private static let moveInProgress = NSLock()
+
     /// Moves every item under `service` from the file-based login keychain into
     /// the data-protection keychain, once per launch, when the app keeps its
     /// logins there (`keepsLoginsInDataProtectionKeychain`).
@@ -311,13 +318,19 @@ public enum ClaudeKeychain {
     /// login is ever lost. Returns the names it could not move.
     @discardableResult
     public static func moveLoginItemsToDataProtection(service: String) async -> [String] {
-        guard ClaudeAccounts.configuration.keepsLoginsInDataProtectionKeychain else { return [] }
-        let first = movedLoginItems.withLock { moved -> Bool in
-            defer { moved = true }
-            return !moved
-        }
-        guard first else { return [] }
-        return (try? await off { moveLoginItems(service: service) }) ?? []
+        guard ClaudeAccounts.configuration.keepsLoginsInDataProtectionKeychain,
+              !movedLoginItems.withLock({ $0 }) else { return [] }
+        return (try? await off {
+            moveInProgress.withLock { () -> [String] in
+                guard !movedLoginItems.withLock({ $0 }) else { return [] }
+                // A listing that failed (a locked keychain) moved nothing:
+                // the next call tries again rather than the rest of the launch
+                // going without the move.
+                guard let unmoved = moveLoginItems(service: service) else { return [] }
+                movedLoginItems.withLock { $0 = true }
+                return unmoved
+            }
+        }) ?? []
     }
 
     /// The file-based login keychain's items under `service`, and nothing
@@ -337,14 +350,19 @@ public enum ClaudeKeychain {
         ]
     }
 
-    private static func moveLoginItems(service: String) -> [String] {
-        // Attributes only, which never prompts.
+    /// The names it could not move, or nil when the file keychain could not
+    /// be listed at all.
+    private static func moveLoginItems(service: String) -> [String]? {
+        // Attributes and persistent refs only, which never prompts.
         let fileItems = fileKeychainQuery(service: service)
         var listing = fileItems
         listing[kSecReturnAttributes as String] = kCFBooleanTrue
+        listing[kSecReturnPersistentRef as String] = kCFBooleanTrue
         listing[kSecMatchLimit as String] = kSecMatchLimitAll
         var items: CFTypeRef?
-        guard SecItemCopyMatching(listing as CFDictionary, &items) == errSecSuccess else { return [] }
+        let listed = SecItemCopyMatching(listing as CFDictionary, &items)
+        if listed == errSecItemNotFound { return [] }
+        guard listed == errSecSuccess else { return nil }
 
         var unmoved: [String] = []
         for attributes in items as? [[String: Any]] ?? [] {
@@ -353,7 +371,19 @@ public enum ClaudeKeychain {
             old[kSecAttrAccount as String] = account
 
             let current = query(service: service, account: account, location: .login)
-            if SecItemCopyMatching(current as CFDictionary, nil) != errSecSuccess {
+            var currentLookup = current
+            currentLookup[kSecReturnPersistentRef as String] = kCFBooleanTrue
+            var currentRef: CFTypeRef?
+            let found = SecItemCopyMatching(currentLookup as CFDictionary, &currentRef)
+            // The backstop: an item the listing found that IS the
+            // data-protection copy is never deleted, whatever the listing's
+            // query matched.
+            if found == errSecSuccess,
+               let listedRef = attributes[kSecValuePersistentRef as String] as? Data,
+               listedRef == currentRef as? Data {
+                continue
+            }
+            if found != errSecSuccess {
                 var read = old
                 read[kSecReturnData as String] = kCFBooleanTrue
                 read[kSecMatchLimit as String] = kSecMatchLimitOne
