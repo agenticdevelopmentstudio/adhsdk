@@ -36,24 +36,48 @@ open class MainActorScriptCommand: NSScriptCommand, @unchecked Sendable {
     open func performMain() -> Any? { nil }
 
     public override func performDefaultImplementation() -> Any? {
-        // Cocoa Scripting invokes this on the main thread, so hopping onto
-        // the main actor here is a no-op at runtime. The Box pattern is
-        // the codebase's standard escape hatch for `MainActor.assumeIsolated`
-        // bridging — its `sending` closure rejects captures of a non-final
-        // `@unchecked Sendable` self under Swift 6 region analysis, but
-        // capturing a `final class @unchecked Sendable` Box that holds self
-        // is fine. The Box also carries the result back, since `Any?`
-        // doesn't satisfy `assumeIsolated`'s `T: Sendable` requirement.
-        final class Box: @unchecked Sendable {
-            let cmd: MainActorScriptCommand
-            var result: Any?
-            init(_ cmd: MainActorScriptCommand) { self.cmd = cmd }
-        }
-        let box = Box(self)
-        MainActor.assumeIsolated {
-            box.result = box.cmd.performMain()
-        }
-        return box.result
+        performScriptCommandOnMainActor(self) { $0.performMain() }
+    }
+}
+
+/// Runs `body` on the main actor for a command Cocoa Scripting invoked, and
+/// returns its result: the bridge `MainActorScriptCommand` and
+/// AgenticDeveloperHubSDKMacOS's `MainActorScriptCommandBase` share.
+///
+/// Cocoa Scripting invokes this on the main thread, so hopping onto the main
+/// actor here is a no-op at runtime. The Box pattern is the codebase's
+/// standard escape hatch for `MainActor.assumeIsolated` bridging — its
+/// `sending` closure rejects captures of the command (non-Sendable, or a
+/// non-final `@unchecked Sendable`) under Swift 6 region analysis, but
+/// capturing a `final class @unchecked Sendable` Box that holds it is fine.
+/// The Box also carries the result back, since `Any?` doesn't satisfy
+/// `assumeIsolated`'s `T: Sendable` requirement.
+///
+/// A function, not a shared superclass, and generic over `AnyObject`, not
+/// `NSScriptCommand`: a base that declared no `Sendable` in this module, or
+/// even a generic constrained to `NSScriptCommand`, makes the whole-module
+/// (Release) build resolve AppKit's unavailable `Sendable` conformance, and
+/// every `@unchecked Sendable` restatement after it then fails (see
+/// `MainActorScriptCommandBase`).
+public func performScriptCommandOnMainActor<Command: AnyObject>(
+    _ command: Command,
+    _ body: @escaping @MainActor (Command) -> Any?
+) -> Any? {
+    let box = MainActorScriptCommandBox(command, body)
+    MainActor.assumeIsolated {
+        box.result = box.body(box.command)
+    }
+    return box.result
+}
+
+private final class MainActorScriptCommandBox<Command: AnyObject>: @unchecked Sendable {
+    let command: Command
+    let body: @MainActor (Command) -> Any?
+    var result: Any?
+
+    init(_ command: Command, _ body: @escaping @MainActor (Command) -> Any?) {
+        self.command = command
+        self.body = body
     }
 }
 

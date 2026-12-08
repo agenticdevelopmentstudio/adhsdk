@@ -12,9 +12,8 @@ public final class OpenDocumentCommand: MainActorScriptCommandBase {
             scriptErrorString = "A file path is required."
             return nil
         }
-        guard let feature = NSApp.scriptingHost?.feature(DocumentWindowsFeature.self) else {
-            scriptErrorNumber = errOSACantAssign
-            scriptErrorString = "Document windows are not available."
+        guard let feature = requireFeature(
+            DocumentWindowsFeature.self, unavailable: "Document windows are not available.") else {
             return nil
         }
         let url = URL(fileURLWithPath: (path as NSString).expandingTildeInPath)

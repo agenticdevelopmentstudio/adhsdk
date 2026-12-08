@@ -5,8 +5,9 @@ import AppKit
 ///
 /// Subclasses override the `@MainActor` `performMain()` and return what
 /// they'd return from `performDefaultImplementation()`, as with
-/// `MainActorScriptCommand`. A command never leaves the main thread — the hop
-/// below carries it in a Box — so nothing needs it to be `Sendable`.
+/// `MainActorScriptCommand`, and both run it through the same bridge,
+/// `performScriptCommandOnMainActor`. A command never leaves the main thread,
+/// so nothing needs it to be `Sendable`.
 ///
 /// Why not `MainActorScriptCommand` here: it declares `@unchecked Sendable`,
 /// which every subclass must restate, and this module's whole-module
@@ -26,20 +27,7 @@ open class MainActorScriptCommandBase: NSScriptCommand {
     open func performMain() -> Any? { nil }
 
     public override func performDefaultImplementation() -> Any? {
-        // Cocoa Scripting invokes this on the main thread, so the hop is a
-        // no-op at runtime. `assumeIsolated`'s `sending` closure rejects a
-        // captured non-Sendable self; a `final class @unchecked Sendable` Box
-        // holding it is fine, and carries the `Any?` result back out.
-        final class Box: @unchecked Sendable {
-            let cmd: MainActorScriptCommandBase
-            var result: Any?
-            init(_ cmd: MainActorScriptCommandBase) { self.cmd = cmd }
-        }
-        let box = Box(self)
-        MainActor.assumeIsolated {
-            box.result = box.cmd.performMain()
-        }
-        return box.result
+        performScriptCommandOnMainActor(self) { $0.performMain() }
     }
 
     /// The host's registered feature of `type`, or nil after setting this
