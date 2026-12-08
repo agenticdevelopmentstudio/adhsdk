@@ -7,7 +7,12 @@ import Testing
 @MainActor
 struct WindowScriptCommandsTests {
 
-    init() { ScriptWindows.reset() }
+    /// `reply()` reads `NSApp.windows`, and `NSApp` is nil in a test process
+    /// until something creates the shared application.
+    init() {
+        _ = NSApplication.shared
+        ScriptWindows.reset()
+    }
 
     private func windowList() throws -> [String: Any] {
         let reply = ScriptWindowListCommand.reply()
