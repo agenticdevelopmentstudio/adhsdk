@@ -38,19 +38,25 @@ final class RegistryTestStore {
 
     /// The `widgets` collection (class `widget`): make and delete supported,
     /// duplicate and move not, `content` writable, `kind` read-only.
+    ///
+    /// The closures hold the store strongly: tests register
+    /// `RegistryTestStore().collection()` with no other reference to the
+    /// store, and an `unowned` capture crashed on the first lookup once that
+    /// temporary was freed. The store never holds its collection, so there is
+    /// no cycle.
     func collection(key: String = "widgets", className: String = "widget") -> ScriptableElementCollection {
         ScriptableElementCollection(
             key: key,
             className: className,
-            elements: { [unowned self] in self.widgets },
-            make: { [unowned self] properties in
+            elements: { self.widgets },
+            make: { properties in
                 self.madeWith.append(properties)
                 let widget = RegistryTestWidget(id: "new-\(self.widgets.count)", name: "New")
                 if let content = properties["content"] as? String { widget.content = content }
                 self.widgets.append(widget)
                 return widget
             },
-            delete: { [unowned self] element in
+            delete: { element in
                 guard let widget = element as? RegistryTestWidget else { return }
                 self.deleted.append(widget)
                 self.widgets.removeAll { $0 === widget }
