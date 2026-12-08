@@ -30,6 +30,8 @@ final class ModelRolesPanelViewController: ComposableSettings.SettingsPanelViewC
     private var entriesObserver: AnyCancellable?
 
     private let stack = NSStackView()
+    /// How wide the empty state's body runs before it wraps.
+    static let emptyMessageWidth: CGFloat = 360
     /// The rows the page was last built from; the same rows are not rebuilt,
     /// so a registry change never closes a popup under the pointer.
     private var shownRows: [ModelRoleRow]?
@@ -158,10 +160,13 @@ final class ModelRolesPanelViewController: ComposableSettings.SettingsPanelViewC
     private func buildEmptyState() {
         let icon = ThemedLabel(string: "▣", role: .secondaryText, textRole: .title)
         let title = ThemedLabel(string: ModelRegistryPanelText.emptyTitle, role: .primaryText, textRole: .heading)
-        let message = ThemedLabel(string: model.emptyMessage, role: .secondaryText, textRole: .body)
-        message.lineBreakMode = .byWordWrapping
+        // A plain ThemedLabel is a single-line cell. Given a word-wrapping
+        // break mode it measured its wrapped height, but it drew only the first
+        // line, cut off mid-word. `wrapping` turns single-line mode off, so
+        // every line it is measured for is drawn.
+        let message = ThemedLabel.wrapping(
+            model.emptyMessage, width: Self.emptyMessageWidth, role: .secondaryText, textRole: .body)
         message.alignment = .center
-        message.preferredMaxLayoutWidth = 360
         let button = NSButton(title: ModelRegistryPanelText.addModel, target: self, action: #selector(addModel(_:)))
         button.bezelStyle = .push
         button.keyEquivalent = "\r"

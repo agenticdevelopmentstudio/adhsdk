@@ -553,4 +553,58 @@ struct LLMProvidersRegistryTests {
         #expect(page.showsEmptyState == false)
         #expect(page.popups.count == 4)
     }
+
+    @Test("022: the empty state's message wraps onto more lines rather than clipping")
+    func emptyStateMessageWraps() throws {
+        reset()
+        defer { reset() }
+        let message = "Add one so the agents on this Mac can talk to it. Rooster's notifications agent, "
+            + "and every other app that reads this registry, picks its model from here."
+        let (registryModel, _) = model(FakeRegistry([]), empty: message)
+        let page = ModelRolesPanelViewController(model: registryModel, onAddModel: {}, onAppear: {})
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 700, height: 500),
+                              styleMask: [.titled], backing: .buffered, defer: false)
+        defer { window.orderOut(nil) }
+        window.contentView = page.view
+        window.contentView?.layoutSubtreeIfNeeded()
+
+        let label = try #require(textField(in: page.view) { $0.stringValue == message })
+        let oneLine = label.attributedStringValue.size()
+        // The message is longer than the column it wraps in, so one line cannot hold it.
+        #expect(oneLine.width > ModelRolesPanelViewController.emptyMessageWidth)
+        #expect(label.frame.width > 0)
+        // The text wraps at the preferred width; the field adds its cell's
+        // 2-point inset on each side around it.
+        #expect(label.frame.width <= ModelRolesPanelViewController.emptyMessageWidth + 4.5)
+        #expect(label.frame.height >= oneLine.height * 1.8, "the message is laid out on one clipped line")
+        let needed = label.cell?.cellSize(forBounds: NSRect(
+            x: 0, y: 0, width: label.frame.width, height: .greatestFiniteMagnitude)).height ?? 0
+        #expect(label.frame.height >= needed - 0.5, "the label is shorter than its wrapped text")
+        // The frame alone does not prove it: a single-line cell measures its
+        // wrapped height but draws only the first line, clipped, in a frame
+        // tall enough for all of them. So the lower half must carry ink.
+        #expect(inkPixels(inLowerHalfOf: label) > 0, "only the first line is drawn")
+    }
+
+    /// How many pixels of `field`'s lower half its text draws on.
+    private func inkPixels(inLowerHalfOf field: NSTextField) -> Int {
+        guard let rep = field.bitmapImageRepForCachingDisplay(in: field.bounds) else { return 0 }
+        field.cacheDisplay(in: field.bounds, to: rep)
+        var count = 0
+        // Bitmap rows run top to bottom.
+        for row in (rep.pixelsHigh / 2)..<rep.pixelsHigh {
+            for column in 0..<rep.pixelsWide where (rep.colorAt(x: column, y: row)?.alphaComponent ?? 0) > 0.3 {
+                count += 1
+            }
+        }
+        return count
+    }
+
+    private func textField(in view: NSView, where matches: (NSTextField) -> Bool) -> NSTextField? {
+        if let field = view as? NSTextField, matches(field) { return field }
+        for sub in view.subviews {
+            if let found = textField(in: sub, where: matches) { return found }
+        }
+        return nil
+    }
 }
