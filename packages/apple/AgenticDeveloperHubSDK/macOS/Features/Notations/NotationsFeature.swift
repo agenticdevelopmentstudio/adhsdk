@@ -59,6 +59,10 @@ public final class NotationsFeature: AppFeature {
     /// id the script saw, and the `set` commands waiting for them.
     private var pendingStateWrites: [UUID: Int] = [:]
     private var stateWaiters: [UUID: [CheckedContinuation<ScriptingError?, Never>]] = [:]
+    /// Between `stop()` and the next `start()`: every waiter is answered
+    /// `quitting` and none is parked, since nothing would answer it.
+    private var isStopped = false
+    private static let quitting = ScriptingError.failed(class: "notation", operation: "save", reason: "quitting")
     /// Why the last of a notation's pending state writes failed, for the
     /// `set` waiting on it; cleared once nothing is pending.
     private var stateFailures: [UUID: ScriptingError] = [:]
@@ -253,9 +257,13 @@ public final class NotationsFeature: AppFeature {
     /// (`whenStored`) gets it as its error.
     func finishMade(_ madeID: UUID, stored: Notation?, failure: String? = nil) {
         if let stored { madeIDs[madeID] = stored.id }
-        if stored == nil { madeFailures[madeID] = failure ?? "the store did not write it" }
-        for waiter in madeWaiters.removeValue(forKey: madeID) ?? [] {
-            waiter.resume(returning: Self.madeError(stored == nil ? madeFailures[madeID] : nil))
+        let failure = stored == nil ? (failure ?? "the store did not write it") : nil
+        if let waiters = madeWaiters.removeValue(forKey: madeID) {
+            // The make that asked is answered, so nothing needs the reason
+            // kept for a later ask.
+            for waiter in waiters { waiter.resume(returning: Self.madeError(failure)) }
+        } else if let failure {
+            madeFailures[madeID] = failure
         }
         guard let pending = pendingMade.removeValue(forKey: madeID) else { return }
         snapshotGeneration += 1
@@ -372,10 +380,11 @@ public final class NotationsFeature: AppFeature {
     /// set on it has run, or the error that kept one out of the store; `nil`
     /// at once for a notation with nothing pending.
     func whenStored(madeID: UUID) async -> ScriptingError? {
+        guard !isStopped else { return Self.quitting }
         if pendingMade[madeID] != nil {
             let made = await withCheckedContinuation { madeWaiters[madeID, default: []].append($0) }
             if let made { return made }
-        } else if let failure = Self.madeError(madeFailures[madeID]) {
+        } else if let failure = Self.madeError(madeFailures.removeValue(forKey: madeID)) {
             return failure
         }
         guard pendingStateWrites[madeID] != nil else { return nil }
@@ -446,6 +455,7 @@ public final class NotationsFeature: AppFeature {
     }
 
     public override func start() throws {
+        isStopped = false
         // Registered unopened so the toolkit's restore-on-launch can reopen it.
         NotationsWindowController.ensureCurrent(store: store) { [weak self] in self?.goToProject($0) }
         if !toolsRegistered {
@@ -494,6 +504,15 @@ public final class NotationsFeature: AppFeature {
         timer = nil
         if let keyObserver { NotificationCenter.default.removeObserver(keyObserver) }
         keyObserver = nil
+        // A script still waiting on a save is answered now rather than left
+        // to its Apple Event's timeout: once the feature has stopped, no one
+        // is left to answer it when the save lands.
+        isStopped = true
+        for waiter in madeWaiters.values.joined() { waiter.resume(returning: Self.quitting) }
+        for waiter in stateWaiters.values.joined() { waiter.resume(returning: Self.quitting) }
+        madeWaiters = [:]
+        stateWaiters = [:]
+        madeFailures = [:]
     }
 
     /// One pass, off the main actor. `projectID` limits it to one project.
