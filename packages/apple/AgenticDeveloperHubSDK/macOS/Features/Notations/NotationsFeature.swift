@@ -269,11 +269,17 @@ public final class NotationsFeature: AppFeature {
         snapshotGeneration += 1
         scriptables[madeID] = nil
         let index = scriptingSnapshot.firstIndex { $0.id == madeID }
+        let shown = index.map { scriptingSnapshot[$0] }
         scriptingSnapshot.removeAll { $0.id == madeID }
         if var stored, !scriptingSnapshot.contains(where: { $0.id == stored.id }) {
             // A script's write since the save read the content is queued
-            // behind it (`noteScriptedContent`); show what the script set.
+            // behind it (`noteScriptedContent`), as is a state it set
+            // (`setScriptedState`); show what the script set.
             stored.content = pending.content
+            if let shown {
+                stored.state = shown.state
+                stored.archivedAt = shown.archivedAt
+            }
             scriptingSnapshot.insert(stored, at: min(index ?? scriptingSnapshot.count, scriptingSnapshot.count))
         }
         Task { await self.refreshScriptingSnapshot() }
