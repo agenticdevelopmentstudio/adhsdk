@@ -28,13 +28,20 @@ struct MissingFeatureScriptCommandsTests {
     }
 
     /// Every command that reaches its feature through `requireFeature`, with
-    /// the error it must report. `send chat message` takes text first.
+    /// the error it must report. Those that read a direct parameter
+    /// before the feature are given one, so the feature check is what fails.
     private func cases() -> [(name: String, command: MainActorScriptCommandBase, error: String)] {
         let description = makeDescription()
         let send = SendChatMessageCommand(commandDescription: description)
         send.directParameter = "hello"
         let browse = OpenFileBrowserCommand(commandDescription: description)
         browse.directParameter = "/tmp"
+        let document = OpenDocumentCommand(commandDescription: description)
+        document.directParameter = "/tmp"
+        let archive = ArchiveNotationCommand(commandDescription: description)
+        archive.directParameter = UUID().uuidString
+        let delete = DeleteNotationCommand(commandDescription: description)
+        delete.directParameter = UUID().uuidString
         return [
             ("new terminal", NewTerminalCommand(commandDescription: description),
              "Terminal sessions are not available."),
@@ -50,7 +57,11 @@ struct MissingFeatureScriptCommandsTests {
             ("show notes", ShowNotesCommand(commandDescription: description), "Notes are not available."),
             ("hide notes", HideNotesCommand(commandDescription: description), "Notes are not available."),
             ("show quick note", ShowQuickNoteCommand(commandDescription: description), "Notes are not available."),
-            ("open file browser", browse, "File Browser windows are not available.")
+            ("open file browser", browse, "File Browser windows are not available."),
+            ("open document", document, "Document windows are not available."),
+            ("show notations", ShowNotationsCommand(commandDescription: description), "Notations are not available."),
+            ("archive notation", archive, "Notations are not available."),
+            ("delete notation", delete, "Notations are not available.")
         ]
     }
 

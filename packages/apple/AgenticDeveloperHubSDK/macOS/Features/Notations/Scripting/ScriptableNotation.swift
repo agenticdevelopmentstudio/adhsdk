@@ -91,8 +91,10 @@ public final class ArchiveNotationCommand: MainActorScriptCommandBase {
 @objc(DeleteNotationCommand)
 public final class DeleteNotationCommand: MainActorScriptCommandBase {
     public override func performMain() -> Any? {
-        if let feature = NSApp.scriptingHost?.feature(NotationsFeature.self),
-           let named = Self.notations(named: directParameter ?? receiversSpecifier, in: feature) {
+        guard let feature = requireFeature(NotationsFeature.self, unavailable: "Notations are not available.") else {
+            return nil
+        }
+        if let named = Self.notations(named: directParameter ?? receiversSpecifier, in: feature) {
             guard !named.isEmpty else {
                 fail("No such notation.")
                 return nil
@@ -100,7 +102,7 @@ public final class DeleteNotationCommand: MainActorScriptCommandBase {
             for notation in named { feature.deleteScriptedNotation(notation.notationID) }
             return nil
         }
-        guard let (feature, id) = resolve() else { return nil }
+        guard let (_, id) = resolve() else { return nil }
         let store = feature.store
         runSuspended {
             do {
@@ -147,9 +149,7 @@ public final class DeleteNotationCommand: MainActorScriptCommandBase {
 @objc(ShowNotationsCommand)
 public final class ShowNotationsCommand: MainActorScriptCommandBase {
     public override func performMain() -> Any? {
-        guard let feature = NSApp.scriptingHost?.feature(NotationsFeature.self) else {
-            scriptErrorNumber = errOSACantAssign
-            scriptErrorString = "Notations are not available."
+        guard let feature = requireFeature(NotationsFeature.self, unavailable: "Notations are not available.") else {
             return nil
         }
         feature.showWindow()
@@ -162,8 +162,7 @@ extension MainActorScriptCommandBase {
     /// is either the id's text or a `notation` specifier.
     @MainActor
     fileprivate func resolve() -> (NotationsFeature, UUID)? {
-        guard let feature = NSApp.scriptingHost?.feature(NotationsFeature.self) else {
-            fail("Notations are not available.")
+        guard let feature = requireFeature(NotationsFeature.self, unavailable: "Notations are not available.") else {
             return nil
         }
         let raw: String?
