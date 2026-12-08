@@ -321,9 +321,12 @@ public final class ScriptSetCommand: NSSetCommand, @unchecked Sendable {
             // NSSetCommand keeps the object being set as its receivers
             // specifier, leaving the key specifier without a container, and a
             // `to` of type `any` arrives as an undecoded descriptor.
+            // `missing value` decodes to nil and goes on as NSNull, so the
+            // property's type check refuses it; left unclaimed, Cocoa would
+            // write nil by KVC into a property that cannot hold it.
             guard let container = property.container ?? command.receiversSpecifier,
-                  let raw = command.evaluatedArguments?["Value"],
-                  let value = ScriptDescriptorValue.decode(raw) else { return }
+                  let raw = command.evaluatedArguments?["Value"] else { return }
+            let value = ScriptDescriptorValue.decode(raw) ?? NSNull()
             let outcome = StandardScriptOperations.set(
                 router: NSApp.scriptingHost?.scriptingRouter,
                 key: container.key,
@@ -340,7 +343,7 @@ public final class ScriptSetCommand: NSSetCommand, @unchecked Sendable {
     /// when the dictionary names no type or the coercion fails, and then the
     /// property's own type check decides.
     static func coerced(_ value: Any, toTypeOf key: String, in description: NSScriptClassDescription?) -> Any {
-        guard let typeName = description?.type(forKey: key),
+        guard !(value is NSNull), let typeName = description?.type(forKey: key),
               let className = typeName.split(separator: "<").first,
               let type = NSClassFromString(String(className)) else { return value }
         return NSScriptCoercionHandler.shared().coerceValue(value, to: type) ?? value

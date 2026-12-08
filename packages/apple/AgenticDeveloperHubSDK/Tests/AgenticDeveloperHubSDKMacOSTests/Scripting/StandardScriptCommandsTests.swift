@@ -260,6 +260,9 @@ struct StandardScriptCommandsTests {
         let cases: [(String, Any, ScriptingError)] = [
             ("kind", "fancy", .readOnlyProperty(class: "widget", key: "kind")),
             ("content", 5, .wrongType(class: "widget", key: "content")),
+            // `set … to missing value`: ScriptSetCommand passes NSNull, so
+            // the type check refuses it rather than Cocoa writing nil.
+            ("content", NSNull(), .wrongType(class: "widget", key: "content")),
             ("colour", "red", .unknownProperty(class: "widget", key: "colour"))
         ]
         for (property, value, expected) in cases {
@@ -273,6 +276,12 @@ struct StandardScriptCommandsTests {
         }
         #expect(widgets[0].kind == "plain")
         #expect(widgets[0].content == "")
+    }
+
+    @Test("missing value is never coerced, so the property's type check sees it")
+    func missingValueIsNotCoerced() {
+        let coerced = ScriptSetCommand.coerced(NSNull(), toTypeOf: "content", in: nil)
+        #expect(coerced is NSNull)
     }
 
     @Test("set leaves an unregistered key, or an element the collection does not hold, to Cocoa")
