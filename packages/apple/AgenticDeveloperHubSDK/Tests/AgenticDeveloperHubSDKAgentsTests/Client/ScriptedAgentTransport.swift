@@ -36,6 +36,8 @@ final class ScriptedAgentTransport: AgentTransport {
         var routes: [String: Answer] = [:]
         var queue: [Answer] = []
         var holds: [String: (gate: AsyncStream<Void>, open: AsyncStream<Void>.Continuation)] = [:]
+        /// The gates of held requests that came in, until `release` opens them.
+        var waiting: [String: AsyncStream<Void>.Continuation] = [:]
         var arrived: Set<String> = []
     }
 
@@ -88,7 +90,11 @@ final class ScriptedAgentTransport: AgentTransport {
 
     func release(_ method: String, _ path: [String]) {
         let key = "\(method) \(path.joined(separator: "/"))"
-        state.withLock { $0.holds[key]?.open.finish() }
+        // Before the request came in its hold is still in `holds`; after, in `waiting`.
+        state.withLock {
+            $0.holds.removeValue(forKey: key)?.open.finish()
+            $0.waiting.removeValue(forKey: key)?.finish()
+        }
     }
 
     func push(_ envelope: AgentEnvelope) { envelopeSink.yield(envelope) }
@@ -99,6 +105,7 @@ final class ScriptedAgentTransport: AgentTransport {
         let key = "\(method) \(path.joined(separator: "/"))"
         let hold = state.withLock { state -> AsyncStream<Void>? in
             guard let hold = state.holds.removeValue(forKey: key) else { return nil }
+            state.waiting[key] = hold.open
             state.arrived.insert(key)
             return hold.gate
         }
