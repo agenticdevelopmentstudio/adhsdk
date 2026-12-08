@@ -57,6 +57,7 @@ struct MissingFeatureScriptCommandsTests {
             ("show notes", ShowNotesCommand(commandDescription: description), "Notes are not available."),
             ("hide notes", HideNotesCommand(commandDescription: description), "Notes are not available."),
             ("show quick note", ShowQuickNoteCommand(commandDescription: description), "Notes are not available."),
+            ("search notes", SearchNotesCommand(commandDescription: description), "Notes are not available."),
             ("open file browser", browse, "File Browser windows are not available."),
             ("open document", document, "Document windows are not available."),
             ("show notations", ShowNotationsCommand(commandDescription: description), "Notations are not available."),

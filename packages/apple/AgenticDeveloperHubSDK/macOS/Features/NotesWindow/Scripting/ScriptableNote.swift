@@ -580,13 +580,12 @@ public final class ScriptableNoteCategory: NSObject {
 // MARK: - search notes
 
 @objc(SearchNotesCommand)
-public final class SearchNotesCommand: MainActorScriptCommand, @unchecked Sendable {
+public final class SearchNotesCommand: MainActorScriptCommandBase {
     public override func performMain() -> Any? {
-        guard let model = NSApp.scriptingHost?.feature(NotesCoordinator.self)?.scripting else {
-            scriptErrorNumber = errAEEventFailed
-            scriptErrorString = "Notes are not available."
+        guard let notes = requireFeature(NotesCoordinator.self, unavailable: "Notes are not available.") else {
             return nil
         }
+        let model = notes.scripting
         let query = (directParameter as? String) ?? ""
         // The objects, never their specifiers: the reply's type is `list of
         // note`, and Cocoa converts each note through its own
