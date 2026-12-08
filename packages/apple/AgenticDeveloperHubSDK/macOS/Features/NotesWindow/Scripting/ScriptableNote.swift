@@ -19,6 +19,10 @@ public final class NotesScriptingModel {
     /// (`nil` clears), applied once it has: the taxonomy refuses a document
     /// it does not hold. Reads answer from here meanwhile.
     private var heldCategories: [UUID: String?] = [:]
+    /// The work that assigns a held category once its note is stored,
+    /// answering the error that kept it out; `whenStored(noteID:)` waits on
+    /// it and takes it out.
+    private var heldCategoryWrites: [UUID: Task<ScriptingError?, Never>] = [:]
 
     init(coordinator: NotesCoordinator) {
         self.coordinator = coordinator
@@ -82,6 +86,7 @@ public final class NotesScriptingModel {
         }
         manager.deleteNoteNow(id: note.noteID)
         notes[note.noteID] = nil
+        heldCategoryWrites[note.noteID] = nil
     }
 
     /// `move <note> to <note folder>` puts the note in that folder alone;
@@ -140,18 +145,37 @@ public final class NotesScriptingModel {
     /// Assigns the held category once the note's insert has landed. A
     /// failed insert took the note out, so its held category goes with it.
     private func applyHeldCategory(ofNote id: UUID, after manager: NotesManager) {
-        Task { @MainActor [weak self] in
+        heldCategoryWrites[id] = Task { @MainActor [weak self] in
             await manager.whenStored(id)
-            guard let self, let held = self.heldCategories.removeValue(forKey: id) else { return }
-            guard self.note(id) != nil else { return }
+            guard let self, let held = self.heldCategories.removeValue(forKey: id) else { return nil }
+            guard self.note(id) != nil else { return nil }
             do {
                 try self.setCategory(held, ofNote: id)
+                return nil
             } catch {
                 let reason = String(describing: error)
                 NotesManager.logger.error(
                     "scripted category for note \(id.uuidString, privacy: .public): \(reason, privacy: .public)")
+                return error as? ScriptingError
+                    ?? .failed(class: "note", operation: "set category", reason: reason)
             }
         }
+    }
+
+    /// `nil` once the note's insert and its held category are stored (at
+    /// once when neither is pending), or why one was not: a refused insert
+    /// takes the note out again, so a script that made it hears so instead
+    /// of a reference to a note that is gone.
+    func whenStored(noteID id: UUID) async -> ScriptingError? {
+        guard let manager else { return nil }
+        let wasPending = manager.isInsertPending(id)
+        await manager.whenStored(id)
+        if wasPending, note(id) == nil {
+            heldCategoryWrites[id] = nil
+            return .failed(class: "note", operation: "make", reason: "storage refused the new note")
+        }
+        guard let write = heldCategoryWrites.removeValue(forKey: id) else { return nil }
+        return await write.value
     }
 
     /// Sets a note's category by name: an empty name clears it, an unknown one
@@ -432,12 +456,34 @@ public final class ScriptableNote: NSObject {
     /// The note's category (its folder in the sidebar), `""` for none.
     @objc var categoryName: String {
         get { model?.categoryName(ofNote: noteID) ?? "" }
-        set { try? model?.setCategory(named: newValue, ofNote: noteID) }
+        set {
+            do { try model?.setCategory(named: newValue, ofNote: noteID) } catch {
+                reportScriptSetterError(error, class: "note", key: "categoryName")
+            }
+        }
     }
 
     public override nonisolated var objectSpecifier: NSScriptObjectSpecifier? {
         applicationElementSpecifier(key: NotesScriptingModel.notesKey) { self.uniqueID }
     }
+}
+
+extension ScriptableNote: ScriptPendingElement {
+    /// A made note answers its `make`, and a `set` to it, only once its
+    /// insert and any category held for it are stored, or with why not.
+    public func whenStored() async -> ScriptingError? {
+        await model?.whenStored(noteID: noteID)
+    }
+}
+
+/// A KVC setter cannot throw, so its error goes to the running command, as
+/// the router's own refusals do: the dictionary promises an error for an
+/// unknown name, never a silent no-op.
+@MainActor
+private func reportScriptSetterError(_ error: Error, class className: String, key: String) {
+    let scripting = error as? ScriptingError
+        ?? .failed(class: className, operation: "set \(key)", reason: String(describing: error))
+    scripting.report(to: NSScriptCommand.current())
 }
 
 // MARK: - note folder
@@ -458,7 +504,11 @@ public final class ScriptableNoteFolder: NSObject {
     @objc var uniqueID: String { folderID }
     @objc var name: String {
         get { model?.category(folderID)?.name ?? "" }
-        set { try? model?.renameCategory(folderID, to: newValue) }
+        set {
+            do { try model?.renameCategory(folderID, to: newValue) } catch {
+                reportScriptSetterError(error, class: "note folder", key: "name")
+            }
+        }
     }
     @objc var noteCount: Int { model?.noteCount(inCategory: folderID) ?? 0 }
 
@@ -506,7 +556,11 @@ public final class ScriptableNoteCategory: NSObject {
     @objc var uniqueID: String { categoryID }
     @objc var name: String {
         get { model?.category(categoryID)?.name ?? "" }
-        set { try? model?.renameCategory(categoryID, to: newValue) }
+        set {
+            do { try model?.renameCategory(categoryID, to: newValue) } catch {
+                reportScriptSetterError(error, class: "note category", key: "name")
+            }
+        }
     }
     @objc var noteCount: Int { model?.noteCount(inCategory: categoryID) ?? 0 }
 
