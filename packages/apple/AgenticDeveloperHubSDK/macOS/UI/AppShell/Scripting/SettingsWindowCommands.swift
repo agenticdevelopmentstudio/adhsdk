@@ -6,7 +6,7 @@ import AppKit
 /// controller is looked up via `WindowManager.shared.registry`, which
 /// every `SingleWindowController` populates at init.
 @objc(ShowSettingsCommand)
-public final class ShowSettingsCommand: MainActorScriptCommand {
+public final class ShowSettingsCommand: MainActorScriptCommandBase {
     public override func performMain() -> Any? {
         WindowManager.shared.registry.controller(forID: "settings")?.showWindow()
         return nil
@@ -16,7 +16,7 @@ public final class ShowSettingsCommand: MainActorScriptCommand {
 /// AppleScript command: `hide settings` — counterpart to
 /// `ShowSettingsCommand`.
 @objc(HideSettingsCommand)
-public final class HideSettingsCommand: MainActorScriptCommand {
+public final class HideSettingsCommand: MainActorScriptCommandBase {
     public override func performMain() -> Any? {
         WindowManager.shared.registry.controller(forID: "settings")?.dismiss()
         return nil

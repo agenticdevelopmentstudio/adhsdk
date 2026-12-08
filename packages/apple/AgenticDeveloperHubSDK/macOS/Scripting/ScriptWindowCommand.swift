@@ -6,7 +6,7 @@ import Foundation
 /// Every refusal sets a real `NSScriptCommand` error rather than returning a
 /// quiet `false`: a script that misspelled a window name and got `false` back
 /// would read it as "that window is closed" and carry on.
-open class ScriptWindowCommand: MainActorScriptCommand {
+open class ScriptWindowCommand: MainActorScriptCommand, @unchecked Sendable {
 
     /// The direct parameter as a trimmed, non-empty string.
     public func requireText() -> String? {

@@ -61,7 +61,7 @@ public final class ScriptableNotation: NSObject {
 /// `archive notation "<id>"`: archives an active notation now, without
 /// waiting for its branch to merge.
 @objc(ArchiveNotationCommand)
-public final class ArchiveNotationCommand: MainActorScriptCommand {
+public final class ArchiveNotationCommand: MainActorScriptCommandBase {
     public override func performMain() -> Any? {
         guard let (feature, id) = resolve() else { return nil }
         let store = feature.store
@@ -89,7 +89,7 @@ public final class ArchiveNotationCommand: MainActorScriptCommand {
 /// id "<id>")` does: archived if active, then deleted. Only text keeps the
 /// archived-only meaning saved scripts were written against.
 @objc(DeleteNotationCommand)
-public final class DeleteNotationCommand: MainActorScriptCommand {
+public final class DeleteNotationCommand: MainActorScriptCommandBase {
     public override func performMain() -> Any? {
         if let feature = NSApp.scriptingHost?.feature(NotationsFeature.self),
            let named = Self.notations(named: directParameter ?? receiversSpecifier, in: feature) {
@@ -145,7 +145,7 @@ public final class DeleteNotationCommand: MainActorScriptCommand {
 
 /// `show notations`: opens the Notations window.
 @objc(ShowNotationsCommand)
-public final class ShowNotationsCommand: MainActorScriptCommand {
+public final class ShowNotationsCommand: MainActorScriptCommandBase {
     public override func performMain() -> Any? {
         guard let feature = NSApp.scriptingHost?.feature(NotationsFeature.self) else {
             scriptErrorNumber = errOSACantAssign
@@ -157,7 +157,7 @@ public final class ShowNotationsCommand: MainActorScriptCommand {
     }
 }
 
-extension MainActorScriptCommand {
+extension MainActorScriptCommandBase {
     /// The feature and the notation id named by the direct parameter, which
     /// is either the id's text or a `notation` specifier.
     @MainActor

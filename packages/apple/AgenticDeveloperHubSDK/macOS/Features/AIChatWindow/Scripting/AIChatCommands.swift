@@ -1,31 +1,33 @@
 import AppKit
 import AgenticDeveloperHubSDKCore
 
-@MainActor
-private var coordinator: AIChatCoordinator? {
-    NSApp.scriptingHost?.feature(AIChatCoordinator.self)
+extension MainActorScriptCommandBase {
+    @MainActor
+    fileprivate var aiChat: AIChatCoordinator? {
+        requireFeature(AIChatCoordinator.self, unavailable: "AI Chat is not available.")
+    }
 }
 
 @objc(ShowAIChatCommand)
-public final class ShowAIChatCommand: MainActorScriptCommand {
+public final class ShowAIChatCommand: MainActorScriptCommandBase {
     public override func performMain() -> Any? {
-        coordinator?.showWindow()
+        aiChat?.showWindow()
         return nil
     }
 }
 
 @objc(HideAIChatCommand)
-public final class HideAIChatCommand: MainActorScriptCommand {
+public final class HideAIChatCommand: MainActorScriptCommandBase {
     public override func performMain() -> Any? {
         // Close, not order out: a chat that is only hidden keeps its session and
         // its ai-chat-N slot, and no command or menu can reach it again.
-        coordinator?.windowController?.close()
+        aiChat?.windowController?.close()
         return nil
     }
 }
 
 @objc(SendChatMessageCommand)
-public final class SendChatMessageCommand: MainActorScriptCommand {
+public final class SendChatMessageCommand: MainActorScriptCommandBase {
     public override func performMain() -> Any? {
         guard let text = directParameter as? String,
               !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
@@ -33,11 +35,7 @@ public final class SendChatMessageCommand: MainActorScriptCommand {
             scriptErrorString = "Message text is required."
             return nil
         }
-        guard let aiChat = coordinator else {
-            scriptErrorNumber = errOSACantAssign
-            scriptErrorString = "AI Chat is not available."
-            return nil
-        }
+        guard let aiChat else { return nil }
         // Say what the fix is rather than build a chat that has nothing to talk to.
         guard !AIProviderConfigStore.backing.configurations.isEmpty else {
             scriptErrorNumber = errOSACantAssign
@@ -59,17 +57,18 @@ public final class SendChatMessageCommand: MainActorScriptCommand {
 }
 
 @objc(GetChatMessagesCommand)
-public final class GetChatMessagesCommand: MainActorScriptCommand {
+public final class GetChatMessagesCommand: MainActorScriptCommandBase {
     public override func performMain() -> Any? {
-        guard let viewModel = coordinator?.viewModel else { return [] }
+        guard let aiChat else { return nil }
+        guard let viewModel = aiChat.viewModel else { return [] }
         return viewModel.messages.map { "\($0.role.scriptingLabel): \($0.text)" }
     }
 }
 
 @objc(ClearChatCommand)
-public final class ClearChatCommand: MainActorScriptCommand {
+public final class ClearChatCommand: MainActorScriptCommandBase {
     public override func performMain() -> Any? {
-        coordinator?.viewModel?.clearHistory()
+        aiChat?.viewModel?.clearHistory()
         return nil
     }
 }

@@ -57,7 +57,7 @@ extension ProjectWindowManager {
 /// AppleScript command: `open project "<id, path or name>"` — what clicking
 /// the project in the front window's Project Browser does.
 @objc(OpenProjectCommand)
-public final class OpenProjectCommand: MainActorScriptCommand {
+public final class OpenProjectCommand: MainActorScriptCommandBase {
     public override func performMain() -> Any? {
         let reference: String?
         if let text = directParameter as? String {

@@ -168,7 +168,7 @@ public enum StandardScriptOperations {
 /// `make` (the Standard Suite's `core/crel`), through the element registry for
 /// a registered class, Cocoa's `NSCreateCommand` otherwise.
 @objc(ScriptMakeCommand)
-public final class ScriptMakeCommand: NSCreateCommand, @unchecked Sendable {
+public final class ScriptMakeCommand: NSCreateCommand {
     public override func performDefaultImplementation() -> Any? {
         let box = StandardCommandBox(self)
         MainActor.assumeIsolated {
@@ -186,7 +186,7 @@ public final class ScriptMakeCommand: NSCreateCommand, @unchecked Sendable {
 
 /// `delete` (`core/delo`).
 @objc(ScriptDeleteCommand)
-public final class ScriptDeleteCommand: NSDeleteCommand, @unchecked Sendable {
+public final class ScriptDeleteCommand: NSDeleteCommand {
     public override func performDefaultImplementation() -> Any? {
         let box = StandardCommandBox(self)
         MainActor.assumeIsolated {
@@ -203,7 +203,7 @@ public final class ScriptDeleteCommand: NSDeleteCommand, @unchecked Sendable {
 
 /// `duplicate` (`core/clon`).
 @objc(ScriptDuplicateCommand)
-public final class ScriptDuplicateCommand: NSCloneCommand, @unchecked Sendable {
+public final class ScriptDuplicateCommand: NSCloneCommand {
     public override func performDefaultImplementation() -> Any? {
         let box = StandardCommandBox(self)
         MainActor.assumeIsolated {
@@ -220,7 +220,7 @@ public final class ScriptDuplicateCommand: NSCloneCommand, @unchecked Sendable {
 
 /// `move` (`core/move`).
 @objc(ScriptMoveCommand)
-public final class ScriptMoveCommand: NSMoveCommand, @unchecked Sendable {
+public final class ScriptMoveCommand: NSMoveCommand {
     public override func performDefaultImplementation() -> Any? {
         let box = StandardCommandBox(self)
         MainActor.assumeIsolated {
@@ -254,7 +254,7 @@ public final class ScriptMoveCommand: NSMoveCommand, @unchecked Sendable {
 /// the collection's read-only and type rules apply; anything else is Cocoa's
 /// `NSSetCommand`.
 @objc(ScriptSetCommand)
-public final class ScriptSetCommand: NSSetCommand, @unchecked Sendable {
+public final class ScriptSetCommand: NSSetCommand {
     public override func performDefaultImplementation() -> Any? {
         let box = StandardCommandBox(self)
         MainActor.assumeIsolated {
