@@ -67,10 +67,11 @@ public final class NotesScriptingModel {
         }
         let copy = manager.insertNoteNow(content: note.content, isPinned: note.isPinned)
         // The copy's insert is still pending, so its category goes through
-        // `setCategory`, which holds it until the insert lands.
-        if let taxonomy,
-           let category = ((try? taxonomy.categories(forDocument: Self.documentID(note.id))) ?? []).first {
-            try setCategory(category.id, ofNote: copy.id)
+        // `setCategory`, which holds it until the insert lands. The source's
+        // is read as `category name` reads it, so a category still held for
+        // the source's own pending insert is copied too.
+        if let category = categoryID(ofNote: note.id) {
+            try setCategory(category, ofNote: copy.id)
         }
         return scriptable(copy.id)
     }
@@ -103,10 +104,16 @@ public final class NotesScriptingModel {
 
     static func documentID(_ id: UUID) -> String { id.uuidString.lowercased() }
 
+    /// The note's category id, `nil` for none: the one held for a pending
+    /// insert when there is one, else the taxonomy's.
+    func categoryID(ofNote id: UUID) -> String? {
+        if let held = heldCategories[id] { return held }
+        guard let taxonomy else { return nil }
+        return ((try? taxonomy.categories(forDocument: Self.documentID(id))) ?? []).first?.id
+    }
+
     func categoryName(ofNote id: UUID) -> String {
-        if let held = heldCategories[id] { return held.flatMap { category($0)?.name } ?? "" }
-        guard let taxonomy else { return "" }
-        return ((try? taxonomy.categories(forDocument: Self.documentID(id))) ?? []).first?.name ?? ""
+        categoryID(ofNote: id).flatMap { category($0)?.name } ?? ""
     }
 
     /// Replaces the note's categories with `categoryID`, or clears them for
