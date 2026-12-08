@@ -2,11 +2,11 @@
 id: 7f1b8bef-e78e-4cac-be55-c948fe9062e5
 title: "Project Window Manager"
 type: ingredient
-version: 1.4.1
+version: 1.4.2
 status: review
 language: en
 created: 2026-09-24
-modified: 2026-11-23
+modified: 2026-12-08
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -164,6 +164,11 @@ property and method is confined there by that declaration alone.
   that existing project's stored data, show its window, order it to the
   front, and offer the app the foreground, and MUST return without
   building a new workspace or controller.
+- **open-in-new-window-for-scripting**: Opening a project in a new window
+  for scripting MUST load a project that is in no window into a window
+  group of its own, never into the window in front, and MUST NOT offer the
+  app the foreground; a project already in a window MUST stay in it and be
+  put on screen there, quietly.
 - **no-database-open-failure-signal**: Opening a project MUST have no
   return value and MUST NOT throw or await; when no database is attached,
   its only response MUST be one error-level log call — no return value,
@@ -693,6 +698,7 @@ anywhere in this file.
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.4.2 | 2026-12-08 | Mike Fullerton | open-in-new-window-for-scripting: make new project window gets a window of its own |
 | 1.4.1 | 2026-11-23 | Mike Fullerton | Source paths follow GitRepo, ProjectCheckout and ProjectDatabase into the Database tier. |
 | 1.4.0 | 2026-11-17 | Mike Fullerton | Tab edges are an explicit per-project Tab Bars choice: no stored edges means follow the app-wide tab positions live, an empty enabled_edges value means no choice, and the shared tab configuration carries only the pane arrangement. |
 | 1.3.0 | 2026-11-16 | Mike Fullerton | Standalone windows take toolbar items and pass them to the window they make (vector 017) |

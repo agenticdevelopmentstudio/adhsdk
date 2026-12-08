@@ -103,6 +103,11 @@
   that existing project's stored data, show its window, order it to the
   front, and offer the app the foreground, and MUST return without
   building a new workspace or controller.
+- **open-in-new-window-for-scripting**: Opening a project in a new window
+  for scripting MUST load a project that is in no window into a window
+  group of its own, never into the window in front, and MUST NOT offer the
+  app the foreground; a project already in a window MUST stay in it and be
+  put on screen there, quietly.
 - **no-database-open-failure-signal**: Opening a project MUST have no
   return value and MUST NOT throw or await; when no database is attached,
   its only response MUST be one error-level log call — no return value,
