@@ -15,6 +15,11 @@ import AppKit
 public final class ScriptableProjectTab: NSObject {
 
     private let id: UUID
+
+    /// The window the tab was read from. Weak: a script holding a tab does
+    /// not keep its window open.
+    public private(set) weak var window: ComposableTabsWindowController?
+
     private let title: String
     private let edges: [String]
     private let project: String
@@ -27,9 +32,11 @@ public final class ScriptableProjectTab: NSObject {
         edges: [String],
         project: String,
         workingDirectory: String,
-        branch: String
+        branch: String,
+        window: ComposableTabsWindowController? = nil
     ) {
         self.id = id
+        self.window = window
         self.title = title
         self.edges = edges
         self.project = project
@@ -43,6 +50,13 @@ public final class ScriptableProjectTab: NSObject {
     /// one per edge the group is drawn on, and a script handed one of those
     /// would be holding an edge rather than the tab it can see.
     @objc var uniqueID: String { self.id.uuidString }
+
+    /// The tab's group id, for the window's by-id tab operations.
+    public var groupID: UUID { self.id }
+
+    /// The id of the project window the tab is in (`window` in the
+    /// dictionary), which `make new project tab` reads to choose a window.
+    @objc var tabWindow: String { self.window?.project.id.uuidString ?? "" }
 
     @objc var name: String { self.title }
 

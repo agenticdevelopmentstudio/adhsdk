@@ -399,6 +399,12 @@ final class ProjectWindowSplitViewController: NSSplitViewController {
         if runsCompletion { slide.completion?() }
     }
 
+    /// The panel the shelf is showing, nil while it is put away.
+    var shownShelfPanel: ProjectShelfPanel? {
+        guard isShelfVisible, let shelf else { return nil }
+        return shelf.group.panel
+    }
+
     /// ⌘0 and ⌘1: show the shelf on `panel` with the keyboard in its filter,
     /// or — when it is already showing that panel — put the shelf away.
     func toggleShelfPanel(_ panel: ProjectShelfPanel) {

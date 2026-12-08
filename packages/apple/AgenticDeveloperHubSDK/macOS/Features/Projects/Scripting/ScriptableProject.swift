@@ -81,3 +81,39 @@ public final class OpenProjectCommand: MainActorScriptCommandBase {
         return ScriptableProject(repo: repo)
     }
 }
+
+/// AppleScript command: `close project "<id, path or name>"` — closes the
+/// project's window, as the window's close button does. The project stays
+/// listed. Answers whether a window was open.
+@objc(CloseProjectCommand)
+public final class CloseProjectCommand: MainActorScriptCommand, @unchecked Sendable {
+    public override func performMain() -> Any? {
+        let reference = (directParameter as? String) ?? (directParameter as? URL)?.path ?? ""
+        guard let repo = ProjectWindowManager.shared.listedProject(matching: reference) else {
+            scriptErrorNumber = errOSACantAssign
+            scriptErrorString = "No listed project matches “\(reference)”."
+            return false
+        }
+        let wasOpen = ProjectWindowManager.shared.group(containing: repo.id) != nil
+        ProjectWindowManager.shared.closeProject(repoID: repo.id)
+        return wasOpen
+    }
+}
+
+/// AppleScript command: `scan projects` — looks for git repositories again
+/// under the scan folders in Settings, as the Project Browser's scan does, but
+/// without the progress window. Answers whether a scan started (false when
+/// one is already running).
+@objc(ScanProjectsCommand)
+public final class ScanProjectsCommand: MainActorScriptCommand, @unchecked Sendable {
+    public override func performMain() -> Any? {
+        guard let coordinator = ProjectWindowManager.shared.coordinator else {
+            scriptErrorNumber = errOSACantAssign
+            scriptErrorString = "This app keeps no project list."
+            return false
+        }
+        guard !coordinator.isScanning else { return false }
+        coordinator.scan(showingProgress: false)
+        return true
+    }
+}

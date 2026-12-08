@@ -639,6 +639,23 @@ public final class ComposableTabsWindowController: WindowController<NSViewContro
         windowContent.toggleShelfPanel(panel)
     }
 
+    /// The panel the shelf is showing, nil while it is put away or in a
+    /// window with no shelf.
+    public var shownShelfPanel: ProjectShelfPanel? { windowContent.shownShelfPanel }
+
+    /// Shows the shelf on `panel`, or puts it away for nil — what a script
+    /// setting `shelf panel` asks. Unlike ⌘0/⌘1 it never toggles: asking for
+    /// the panel already showing leaves it showing.
+    public func showShelfPanel(_ panel: ProjectShelfPanel?) {
+        let current = shownShelfPanel
+        guard current != panel else { return }
+        if let panel {
+            windowContent.toggleShelfPanel(panel)
+        } else if let current {
+            windowContent.toggleShelfPanel(current)
+        }
+    }
+
     public func setProjectAreaBusy(_ busy: Bool) {
         windowContent.setContentBusy(busy)
     }
@@ -795,9 +812,102 @@ public final class ComposableTabsWindowController: WindowController<NSViewContro
 
     /// File ▸ Reopen Tab: a new tab with the closed one's title and working
     /// directory, wearing the window's current arrangement like every tab.
-    public func reopenClosedTab() {
-        guard let closed = Self.lastClosedTabByProject.removeValue(forKey: project.id) else { return }
-        addTabGroup(title: closed.title, workingDirectory: closed.workingDirectory)
+    /// Returns the reopened tab's group id, or `nil` when there was nothing to
+    /// reopen.
+    @discardableResult
+    public func reopenClosedTab() -> UUID? {
+        guard let closed = Self.lastClosedTabByProject.removeValue(forKey: project.id) else { return nil }
+        return addTabGroup(title: closed.title, workingDirectory: closed.workingDirectory)
+    }
+
+    // MARK: - Project tabs by id (Cocoa Scripting)
+
+    /// A new project-level tab, exactly as the tab bar's "+" makes one, with
+    /// an optional title and working directory. Returns its group id, the id
+    /// scripting names a project tab by.
+    @discardableResult
+    public func makeTab(title: String? = nil, workingDirectory: URL? = nil) -> UUID {
+        addTabGroup(title: title, workingDirectory: workingDirectory)
+    }
+
+    /// Whether this window has the project tab `id` (a group id).
+    public func hasTabGroup(id: UUID) -> Bool {
+        tabGroups.contains { $0.id == id }
+    }
+
+    /// Whether the bar draws the tab `id` from its stored title. A tab whose
+    /// bar hosts its checkout's branch pane shows the branch, which a rename
+    /// cannot change.
+    public func tabGroupShowsStoredTitle(id: UUID) -> Bool {
+        guard let group = tabGroups.first(where: { $0.id == id }) else { return false }
+        return group.members.allSatisfy { edge, memberID in
+            guard let tab = tabbed.tabs(on: edge).first(where: { $0.id == memberID }) else { return true }
+            if case .title = tab.item { return true }
+            return false
+        }
+    }
+
+    /// Renames the project tab `id` on every edge and saves it. Refused
+    /// (`false`) for an unknown tab, an empty title, and a tab whose bar
+    /// shows its branch (`tabGroupShowsStoredTitle(id:)`).
+    @discardableResult
+    public func renameTabGroup(id: UUID, to title: String) -> Bool {
+        let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, tabGroupShowsStoredTitle(id: id),
+              let index = tabGroups.firstIndex(where: { $0.id == id }) else { return false }
+        tabGroups[index].title = trimmed
+        for memberID in tabGroups[index].members.values {
+            tabbed.renameTab(id: memberID, title: trimmed)
+        }
+        persistAllTabs()
+        return true
+    }
+
+    /// Moves the project tab `id` to `index` (0-based, clamped) in the tab
+    /// bar of every edge it is drawn on, so the edges keep one order, and
+    /// saves it. Scripting's tab order follows the bar afterwards.
+    @discardableResult
+    public func moveTabGroup(id: UUID, to index: Int) -> Bool {
+        guard let group = tabGroups.first(where: { $0.id == id }) else { return false }
+        let clamped = max(0, min(index, tabGroups.count - 1))
+        for (edge, memberID) in group.members {
+            tabbed.moveTab(id: memberID, to: clamped, on: edge)
+        }
+        // `tabGroups` is the order scripting reads; make it the bar's.
+        if let edge = Edge.allCases.first(where: { tabbed.isEdgeEnabled($0) }) {
+            let order = tabbed.tabs(on: edge).map(\.id)
+            tabGroups.sort { lhs, rhs in
+                let left = lhs.members[edge].flatMap { order.firstIndex(of: $0) } ?? Int.max
+                let right = rhs.members[edge].flatMap { order.firstIndex(of: $0) } ?? Int.max
+                return left < right
+            }
+        }
+        persistAllTabs()
+        return true
+    }
+
+    /// Closes the project tab `id`, as its close button does. Refused
+    /// (`false`) for an unknown tab and for the window's last tab.
+    @discardableResult
+    public func closeTabGroup(id: UUID) -> Bool {
+        guard tabGroups.count > 1,
+              let group = tabGroups.first(where: { $0.id == id }),
+              let member = Edge.allCases.compactMap({ group.members[$0] }).first else { return false }
+        closeTabGroup(containing: member)
+        return true
+    }
+
+    /// Moves `pane` one step toward `direction` in its tab's layout, as the
+    /// pane's own Move menu does. `false` when the pane is not in this window
+    /// or the layout has no such move.
+    @discardableResult
+    public func movePane(
+        _ pane: ComposableTabsPaneViewController, direction: ComposableTabsViewController.Direction
+    ) -> Bool {
+        guard let root = splitControllersByTabID.values.first(where: { controller in
+            controller.allLeaves().contains { $0 === pane }
+        }) else { return false }
+        return root.move(pane, direction)
     }
 
     // MARK: - Arrange mode and project settings
@@ -919,7 +1029,8 @@ public final class ComposableTabsWindowController: WindowController<NSViewContro
 
     /// Creates a project-level tab: one member per enabled edge, all
     /// sharing a title, and activates the member on the primary edge.
-    private func addTabGroup(title: String? = nil, workingDirectory: URL? = nil) {
+    @discardableResult
+    private func addTabGroup(title: String? = nil, workingDirectory: URL? = nil) -> UUID {
         let title = title ?? "Tab \(tabGroups.count + 1)"
         var group = TabGroup(
             id: UUID(), title: title, members: [:],
@@ -962,6 +1073,7 @@ public final class ComposableTabsWindowController: WindowController<NSViewContro
         // recompute racing those posts can name either pane. Guarded and
         // idempotent, so keeping it costs one comparison.
         refreshActivePaneChrome()
+        return group.id
     }
 
     /// What `record` should show in the edge bar. Falls back to a plain title
@@ -1103,7 +1215,8 @@ public final class ComposableTabsWindowController: WindowController<NSViewContro
                 edges: group.edges.map(\.rawValue),
                 project: project.displayName,
                 workingDirectory: directory.path,
-                branch: branch(directory) ?? ""
+                branch: branch(directory) ?? "",
+                window: self
             )
         }
     }

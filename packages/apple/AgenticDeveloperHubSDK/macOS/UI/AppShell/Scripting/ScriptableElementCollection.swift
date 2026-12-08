@@ -117,9 +117,21 @@ public struct ScriptableElementCollection {
         return elements().first { Self.string(forKey: "name", of: $0) == wanted }
     }
 
-    /// Whether the element is one of the collection's, by identity.
+    /// Whether the element is one of the collection's (`isSame`).
     public func contains(_ element: AnyObject) -> Bool {
-        elements().contains { $0 === element }
+        elements().contains { Self.isSame($0, element) }
+    }
+
+    /// Whether two references name one element: the same object, or two
+    /// objects of one class with the same non-empty KVC `uniqueID`. A
+    /// collection may hand out a fresh wrapper on every read (a project
+    /// tab, a pane), so the object a script's specifier resolved to is
+    /// never the one `elements()` returns a moment later.
+    public static func isSame(_ lhs: AnyObject, _ rhs: AnyObject) -> Bool {
+        if lhs === rhs { return true }
+        guard type(of: lhs) == type(of: rhs),
+              let left = string(forKey: "uniqueID", of: lhs), !left.isEmpty else { return false }
+        return left == string(forKey: "uniqueID", of: rhs)
     }
 
     /// A string KVC value, read only when the object answers the getter, so

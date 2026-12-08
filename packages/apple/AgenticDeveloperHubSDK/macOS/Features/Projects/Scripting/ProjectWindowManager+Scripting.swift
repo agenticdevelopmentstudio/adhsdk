@@ -14,7 +14,17 @@ extension ProjectWindowManager {
     // MARK: - Windows
 
     public var scriptableProjectWindows: [ScriptableProjectWindow] {
-        self.openWindowControllers.map(ScriptableProjectWindow.init(controller:))
+        self.openWindowControllers.map(self.scriptingWindow(of:))
+    }
+
+    /// The window's wrapper, told how to find its tabs' branches.
+    private func scriptingWindow(of controller: ComposableTabsWindowController) -> ScriptableProjectWindow {
+        let window = ScriptableProjectWindow(controller: controller)
+        let projectController = self.projectController(for: controller.project.id)
+        window.branchOfDirectory = { directory in
+            projectController?.branchController(forDirectory: directory)?.currentBranch
+        }
+        return window
     }
 
     /// Stops at the match rather than building `scriptableProjectWindows`
@@ -23,7 +33,7 @@ extension ProjectWindowManager {
     /// project. Same reason for the tab and pane lookups below.
     public func scriptableProjectWindow(uniqueID: String) -> ScriptableProjectWindow? {
         self.openWindowControllers.lazy
-            .map(ScriptableProjectWindow.init(controller:))
+            .map(self.scriptingWindow(of:))
             .first { $0.uniqueID == uniqueID }
     }
 

@@ -52,6 +52,19 @@ final class TopicListViewControllerTests: XCTestCase {
         XCTAssertEqual(outline.accessibilityIdentifier(), "topic-list")
     }
 
+    /// A scoped list (a settings topic's own list inside Settings' sidebar)
+    /// takes its scope on the outline too, so a window that shows both lists
+    /// has two addresses rather than one id twice.
+    func testAScopedListsOutlineCarriesItsScope() throws {
+        let controller = makeLoaded()
+        controller.itemAccessibilityPrefix = TopicListViewController.itemAccessibilityPrefix(scope: "AI Connections")
+        let outline = try XCTUnwrap(findOutline(in: controller.view))
+        XCTAssertEqual(outline.accessibilityIdentifier(), "topic-list.ai-connections")
+        controller.itemAccessibilityPrefix = TopicListViewController.defaultItemAccessibilityPrefix
+        XCTAssertEqual(outline.accessibilityIdentifier(), "topic-list")
+        XCTAssertEqual(TopicListViewController.outlineIdentifier(forItemPrefix: "custom."), "topic-list")
+    }
+
     func testPreferredWidthIsPositiveWhenEmpty() {
         let controller = makeLoaded()
         controller.setItems([])

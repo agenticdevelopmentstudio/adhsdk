@@ -76,9 +76,29 @@ public struct TopicListSection: Sendable {
 @MainActor
 open class TopicListViewController: NSViewController {
 
-    /// The outline's accessibility identifier, the same on every topic list;
-    /// its rows are `topic-list.item.<slug>` on their labels.
+    /// The outline's accessibility identifier on an unscoped topic list; its
+    /// rows are `topic-list.item.<slug>` on their labels. A scoped list (see
+    /// `itemAccessibilityPrefix`) is `topic-list.<scope>`, so Settings' sidebar
+    /// and a topic's own list are two addresses, not one id twice.
     public static let outlineAccessibilityIdentifier = "topic-list"
+
+    /// This list's outline identifier: `topic-list`, or `topic-list.<scope>`
+    /// when `itemAccessibilityPrefix` is a scoped `topic-list.<scope>.item.`.
+    public var outlineAccessibilityIdentifierForList: String {
+        Self.outlineIdentifier(forItemPrefix: itemAccessibilityPrefix)
+    }
+
+    /// The outline identifier that goes with an item prefix: a prefix ending
+    /// in `.item.` drops it (`topic-list.themes.item.` -> `topic-list.themes`);
+    /// any other prefix leaves the plain `topic-list`.
+    public static func outlineIdentifier(forItemPrefix prefix: String) -> String {
+        let suffix = ".item."
+        guard prefix != defaultItemAccessibilityPrefix, prefix.hasSuffix(suffix) else {
+            return outlineAccessibilityIdentifier
+        }
+        let stem = String(prefix.dropLast(suffix.count))
+        return stem.isEmpty ? outlineAccessibilityIdentifier : stem
+    }
 
     /// Fired when the user changes the selection. Nil when nothing is selected.
     public var onSelect: (((any TopicListItemProtocol)?) -> Void)?
@@ -95,6 +115,7 @@ open class TopicListViewController: NSViewController {
     public var itemAccessibilityPrefix: String = TopicListViewController.defaultItemAccessibilityPrefix {
         didSet {
             guard oldValue != itemAccessibilityPrefix else { return }
+            outlineView.accessibilityID(outlineAccessibilityIdentifierForList)
             setSections(sections)
         }
     }
@@ -196,7 +217,7 @@ open class TopicListViewController: NSViewController {
         // The outline itself, as well as each row's label below: a list nothing
         // names is a gap in every accessibility coverage walk, and every topic
         // list is the same kind of control wherever it is placed.
-        outlineView.accessibilityID(Self.outlineAccessibilityIdentifier)
+        outlineView.accessibilityID(outlineAccessibilityIdentifierForList)
         // Use .automatic (not .sourceList) so no internal NSVisualEffectView
         // forces a dark sidebar material regardless of NSApp.appearance.
         outlineView.style = .automatic

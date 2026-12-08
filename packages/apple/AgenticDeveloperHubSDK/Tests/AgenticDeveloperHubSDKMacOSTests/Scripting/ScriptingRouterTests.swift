@@ -447,6 +447,25 @@ struct ScriptingRouterTests {
         #expect(feature.written as? Int == 7)
         #expect(!router.setValue(7, forScriptingKey: "widgets"))
     }
+
+    /// A collection that wraps each element afresh on every read (a project
+    /// tab, a pane) still claims the element a script resolved a moment
+    /// earlier: one class and one `uniqueID` are one element.
+    @Test func aFreshWrapperWithTheSameIDIsTheSameElement() throws {
+        let collection = ScriptableElementCollection(
+            key: "widgets", className: "widget",
+            elements: { [RegistryTestWidget(id: "w1", name: "One")] },
+            properties: [.readWrite("name", as: String.self, apply: { _, _ in })])
+        let router = ScriptingRouter()
+        router.register(collection)
+
+        let resolved = RegistryTestWidget(id: "w1", name: "One")
+        #expect(collection.contains(resolved))
+        #expect(!collection.contains(RegistryTestWidget(id: "w2", name: "One")))
+        #expect(!collection.contains(RegistryTestWidget(id: "", name: "One")))
+        #expect(!ScriptableElementCollection.isSame(resolved, RegistryTestBareElement()))
+        try router.setValue("Renamed", forProperty: "name", of: resolved, inKey: "widgets")
+    }
 }
 
 // MARK: - Notations made and deleted by script

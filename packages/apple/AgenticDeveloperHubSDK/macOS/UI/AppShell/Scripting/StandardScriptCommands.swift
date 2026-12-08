@@ -85,7 +85,8 @@ public enum StandardScriptOperations {
         if let destination, collection.contains(destination) {
             // `move tab 3 to tab 1` names a sibling in the same collection:
             // a position (the sibling's), not a container to move into.
-            guard let position = try? router.elements(forKey: key).firstIndex(where: { $0 === destination }) else {
+            let same = { (item: AnyObject) in ScriptableElementCollection.isSame(item, destination) }
+            guard let position = try? router.elements(forKey: key).firstIndex(where: same) else {
                 return .failed(.wrongType(class: collection.className, key: "to"))
             }
             index = position
@@ -112,11 +113,14 @@ public enum StandardScriptOperations {
             // The element the moved ones go in front of: the first one at or
             // after the insertion point that is not itself moving (none: the end).
             let anchor = before[min(max(index, 0), before.count)...].first { item in
-                !moving.contains { $0 === item }
+                !moving.contains { ScriptableElementCollection.isSame($0, item) }
             }
             for element in moving {
-                let rest = try router.elements(forKey: key).filter { $0 !== element }
-                let position = anchor.flatMap { anchor in rest.firstIndex { $0 === anchor } } ?? rest.count
+                let rest = try router.elements(forKey: key)
+                    .filter { !ScriptableElementCollection.isSame($0, element) }
+                let position = anchor.flatMap { anchor in
+                    rest.firstIndex { ScriptableElementCollection.isSame($0, anchor) }
+                } ?? rest.count
                 try router.move(element, inKey: key, to: position)
             }
             return nil
@@ -224,7 +228,11 @@ public final class ScriptMakeCommand: NSCreateCommand {
             Task { @MainActor in
                 let error = await pending.whenStored()
                 error?.report(to: box.command)
-                box.command.resumeExecution(withResult: error == nil ? box.result : nil)
+                // Asked again: an element whose id is only known once it is
+                // stored (a window opened on a background load) had none to
+                // put in the specifier `make` built first.
+                let stored = (pending as? NSObject)?.objectSpecifier ?? box.result
+                box.command.resumeExecution(withResult: error == nil ? stored : nil)
             }
         }
         return box.claimed ? box.result : super.performDefaultImplementation()

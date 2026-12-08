@@ -2,11 +2,11 @@
 id: ccb08e0d-f505-4195-adf8-d8ac9208b24c
 title: "Project Scripting"
 type: ingredient
-version: 1.1.1
+version: 1.2.0
 status: review
 language: en
 created: 2026-09-24
-modified: 2026-10-04
+modified: 2026-12-08
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -220,6 +220,68 @@ interface and are used throughout as such.
   MUST be built under the `panes` collection key, addressed by its
   `uniqueID`.
 
+### Read and write (applescript-read-write phase 3)
+
+The window, tab and pane collections are one shared feature,
+`ProjectWindowsScripting`, with its own dictionary fragment, constructed by
+every app whose windows are composable-tabs project windows (the Kitchen,
+ADTerminal, ADGit), so all three answer one dictionary. The project
+collection stays with the projects coordinator.
+
+- **rw-window-make-through-opener**: `make new project window with
+  properties {project: "<reference>"}` MUST open that project's window
+  quietly through the host's opener and answer with the window once it is on
+  screen; a host with no opener MUST refuse `make` by name, and a missing or
+  blank `project` MUST be refused before anything opens.
+- **rw-window-delete-closes**: deleting a project window MUST close it as
+  its close button does; the project stays listed.
+- **rw-window-tab-edges**: a window's `tab edges` MUST be read-write, any of
+  `top`, `right`, `bottom`, `left`; any other name MUST be refused with the
+  legal names and nothing changed.
+- **rw-window-shelf-panel**: a window's `shelf panel` MUST be read-write,
+  `browser`, `active projects` or `none`; any other name MUST be refused.
+- **rw-tab-make**: `make new project tab` MUST add a tab as the tab bar's
+  `+` does, in the window its `window` property names (the front window
+  when none is named), with the optional `name` and `working directory`; an
+  unknown window id MUST be refused naming it.
+- **rw-tab-rename**: a tab's `name` MUST be read-write on every edge it is
+  drawn on and saved; an empty name, or a tab whose bar shows its branch,
+  MUST be refused.
+- **rw-tab-move-and-delete**: `move` with an index MUST reorder a tab
+  inside its own window on every edge; `delete` MUST close it, refusing the
+  window's last tab.
+- **rw-tab-edges-are-the-windows**: a tab's `edges` MUST read and write its
+  window's tab edges, since a tab is drawn on every enabled edge.
+- **rw-window-elements**: a window's tabs and panes MUST be reachable
+  through the window (`project tabs of project window 1`), and an element
+  reached that way MUST accept the same writes, moves and deletes as one
+  reached through the application.
+- **rw-element-identity**: an element MUST be recognised by its class and
+  unique ID, not by object identity, so that a write to a tab or pane a
+  script resolved a moment earlier is applied, never rejected as unknown.
+- **rw-pane-make-split**: `make new pane` MUST split the pane its `split of`
+  names, showing `kind`, on its `direction` side (`right` by default); a
+  missing source or kind, an unknown source pane, an unknown direction, or a
+  tab with no room for the kind MUST be refused, the refusal listing the
+  kinds the window offers.
+- **rw-pane-minimized-and-zoomed**: a pane's `minimized` (an edge name or
+  `no`) and `zoomed` MUST be read-write; `kind` MUST be read-only once made.
+- **rw-make-only-properties**: a property only `make` reads (`project` of a
+  window, `working directory` and `window` of a tab, `kind`, `split of` and
+  `direction` of a pane) MUST be refused as read-only when set on an element
+  that already exists.
+- **rw-project-name-and-active**: a project's `name` MUST be read-write,
+  renaming it (a scan never overwrites it; an empty name is refused), and
+  its `active` MUST be read-write, opening the project quietly or closing
+  its window.
+- **rw-project-delete**: deleting a project MUST close its window and
+  remove it from the list, leaving its directory untouched.
+- **rw-project-commands**: `close project <reference>` MUST close that
+  project's window and answer whether it was open; `scan projects` MUST
+  scan without the progress window and answer whether a scan started.
+- **rw-no-activation**: every script command and property of this surface
+  MUST NOT bring the app forward.
+
 ## Appearance
 
 Not applicable — this is a scripting surface and three data wrapper types,
@@ -254,6 +316,13 @@ neither of which this surface draws.
 | git-client-scripting-008 | pane-unrecognized-edge-restores-rather-than-guesses | Minimize a pane to the leading edge, confirm `paneMinimized` reads `leading`, then request minimizing to an unrecognized edge name. | After the unrecognized edge name, `paneMinimized` reads `no` — the pane is restored, not left minimized to a guessed edge — ProjectScriptingTests.swift › testAnUnknownEdgeNameRestoresRatherThanGuessing |
 | git-client-scripting-009 | pane-actions-delegate-to-host-and-may-be-declined | On a controller whose single tab has exactly one pane (the layout's last-pane veto applies), request that the pane close. | The pane count is unchanged — the host declined the close, and the close request itself raises no error for the decline — ProjectScriptingTests.swift › testAHostThatRefusesLeavesThePaneWhereItWas (adapted for a single-pane tab's close request) |
 | git-client-scripting-010 | window-degrades-when-controller-is-gone | Construct a scriptable window, then release every reference to its underlying window so the weak reference resolves to nothing, then read `uniqueID`, `name`, `helpVisible`, `drawerTab`, `searchQuery` and `selectedTab`. | Every property returns its documented fallback (the empty string for the five string properties, `false` for `helpVisible`) with no crash; ProjectScriptingTests.swift exercises every other scriptable-window property but not this deallocated-window path (see Compliance, unit-test-coverage). |
+| project-scripting-rw-001 | rw-tab-make, rw-tab-rename, rw-tab-move-and-delete, rw-make-only-properties | Adopt a controller; `make` a tab named `Logs` in its window; rename it `Server`, then to blank; set its `working directory`; move it to index 0; delete it. | The tab is added and named `Logs`, renamed `Server`; the blank name and the working-directory set are refused; after the move it is first; after the delete the count is back — ProjectScriptingTests.swift › testATabIsMadeRenamedMovedAndDeleted |
+| project-scripting-rw-002 | rw-tab-make | `make` a tab whose `window` is a random id. | Refused — ProjectScriptingTests.swift › testATabForAnUnknownWindowIsRefused |
+| project-scripting-rw-003 | rw-window-make-through-opener | `make` a project window with no opener; with an opener, with no `project` and with a blank one. | All three refused — ProjectScriptingTests.swift › testMakingAProjectWindowNeedsAnOpenerAndAProject |
+| project-scripting-rw-004 | rw-window-tab-edges, rw-window-shelf-panel, rw-make-only-properties | Set a window's `tab edges` to `top`, `left`; then to `middle`; set `shelf panel` to `sideways`; set its `project`. | The edges become top and left; the other three are refused — ProjectScriptingTests.swift › testAWindowsShelfPanelAndEdgesAreWritable |
+| project-scripting-rw-005 | rw-pane-make-split | `make` a pane with no `split of`, with no `kind`, with direction `inside`, and splitting a random pane id. | All four refused — ProjectScriptingTests.swift › testAPaneNeedsASourceAndAKind |
+| project-scripting-rw-006 | rw-project-name-and-active, rw-project-delete | Rename a project `renamed`, then to blank; set its `path`; delete it. | Renamed; the blank name and the path are refused; after the delete it is neither listed nor found — ProjectScriptingTests.swift › testAProjectIsRenamedAndDeleted |
+| project-scripting-rw-007 | rw-window-elements, rw-element-identity | Adopt a controller; read the window's `project tabs` and `panes`; `make` a tab, reach it through the window, rename it `Server` and delete it. | The window lists the controller's tabs and panes; the tab reached through the window is renamed and deleted — ProjectScriptingTests.swift › testAWindowsTabsAndPanesAreReachableThroughIt |
 
 ## Edge Cases
 
@@ -539,6 +608,7 @@ error.
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.2.0 | 2026-12-08 | Mike Fullerton | Read and write (applescript-read-write phase 3): windows, tabs, panes and projects writable; `ProjectWindowsScripting` shared by the Kitchen, ADTerminal and ADGit. |
 | 1.1.1 | 2026-10-04 | Mike Fullerton | Inverted prohibitions (none/neither/no X MUST) restated as MUST NOT. |
 | 1.1.0 | 2026-09-27 | Mike Fullerton | Platform-neutral description; platform specifics in Platform Notes; moved to workspace/projects/. |
 | 1.0.1 | 2026-09-25 | Mike Fullerton | Moved into the library cookbook; added Reference Implementations. |

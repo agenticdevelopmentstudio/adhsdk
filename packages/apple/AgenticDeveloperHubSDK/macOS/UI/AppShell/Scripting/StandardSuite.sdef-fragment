@@ -11,7 +11,12 @@
     The `window` class leaves out Cocoa's `zoomed` (pzum): the Kitchen's
     `pane` class has shipped `zoomed` as WpZm, and one term may carry only
     one code across a dictionary. The pane's code is the one saved scripts
-    were compiled against, so it stays.
+    were compiled against, so it stays. Setting `bounds` resizes a window,
+    which covers what zooming would.
+
+    `bounds`, `miniaturized` and `visible` are writable. `bounds` is the
+    toolkit's own key (NSWindow+ScriptingBounds.swift), because AppKit's
+    `boundsAsQDRect` has no public setter.
 -->
 <fragment>
     <suite name="Standard Suite" code="????" description="Common classes and commands for all applications.">
@@ -119,8 +124,8 @@
             <property name="index" code="pidx" type="integer" access="r" description="The index of the window, ordered front to back.">
                 <cocoa key="orderedIndex"/>
             </property>
-            <property name="bounds" code="pbnd" type="rectangle" access="r" description="The bounding rectangle of the window.">
-                <cocoa key="boundsAsQDRect"/>
+            <property name="bounds" code="pbnd" type="rectangle" description="The bounding rectangle of the window. Setting it moves and resizes the window without bringing it forward.">
+                <cocoa key="scriptingBounds"/>
             </property>
             <property name="closeable" code="hclb" type="boolean" access="r" description="Does the window have a close button?">
                 <cocoa key="hasCloseBox"/>
@@ -128,13 +133,13 @@
             <property name="miniaturizable" code="ismn" type="boolean" access="r" description="Does the window have a minimize button?">
                 <cocoa key="isMiniaturizable"/>
             </property>
-            <property name="miniaturized" code="pmnd" type="boolean" access="r" description="Is the window minimized right now?">
+            <property name="miniaturized" code="pmnd" type="boolean" description="Is the window minimized right now? Setting it minimizes or restores the window.">
                 <cocoa key="isMiniaturized"/>
             </property>
             <property name="resizable" code="prsz" type="boolean" access="r" description="Can the window be resized?">
                 <cocoa key="isResizable"/>
             </property>
-            <property name="visible" code="pvis" type="boolean" access="r" description="Is the window visible right now?">
+            <property name="visible" code="pvis" type="boolean" description="Is the window visible right now? Setting it to false hides the window; true orders it in without activating the application.">
                 <cocoa key="isVisible"/>
             </property>
             <property name="zoomable" code="iszm" type="boolean" access="r" description="Does the window have a zoom button?">

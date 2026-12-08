@@ -313,12 +313,10 @@ public final class ProjectsCoordinator: AppFeature {
     /// The application property `document tab edges`.
     public static let documentTabEdgesKey = "documentTabEdges"
 
-    /// The scripting keys of the four collections this feature registers.
+    /// The scripting key of the `project` elements this feature registers.
+    /// Project windows, their tabs and panes are `ProjectWindowsScripting`'s.
     public enum ScriptingKey {
         public static let projects = "projects"
-        public static let projectWindows = "projectWindows"
-        public static let projectTabs = "projectTabs"
-        public static let panes = "panes"
     }
 
     /// The window layer scripting reads: the host's manager when it attached
@@ -327,38 +325,43 @@ public final class ProjectsCoordinator: AppFeature {
         (opener as? ProjectWindowManager) ?? .shared
     }
 
-    /// The application's `project`, `project window`, `project tab` and
-    /// `pane` elements. Each is computed on read (they change whenever a
-    /// window opens or a pane splits), and each `… id "…"` lookup stops at the
-    /// match rather than wrapping every element first.
+    /// The application's `project` elements, read and write: `name` renames
+    /// the project, `active` opens or closes its window, `delete` removes it
+    /// from the list (nothing on disk). A project is found by a scan, never
+    /// made by a script, so the collection has no `make`.
     public override func registerScripting(with router: ScriptingRouter) {
+        let className = "project"
         router.register(ScriptableElementCollection(
-            key: ScriptingKey.projects, className: "project",
+            key: ScriptingKey.projects, className: className,
             elements: { [weak self] in self?.scriptingWindows.scriptableProjects ?? [] },
             lookup: { [weak self] in self?.scriptingWindows.scriptableProject(uniqueID: $0) },
-            properties: ["uniqueID", "name", "path", "remote", "lastOpened", "isOpen"]
-                .map { ScriptableProperty.readOnly($0) }))
-        router.register(ScriptableElementCollection(
-            key: ScriptingKey.projectWindows, className: "project window",
-            elements: { [weak self] in self?.scriptingWindows.scriptableProjectWindows ?? [] },
-            lookup: { [weak self] in self?.scriptingWindows.scriptableProjectWindow(uniqueID: $0) },
-            properties: ["uniqueID", "name", "drawerTab"].map { ScriptableProperty.readOnly($0) } + [
-                .readWrite("helpVisible", as: Bool.self),
-                .readWrite("searchQuery", as: String.self),
-                .readWrite("selectedTab", as: String.self)
+            delete: { [weak self] element in
+                guard let project = element as? ScriptableProject,
+                      self?.removeProject(repoID: project.repo.id) == true else {
+                    let id = (element as? ScriptableProject)?.uniqueID ?? ""
+                    throw ScriptingError.noSuchElement(class: className, id: id)
+                }
+            },
+            properties: ["uniqueID", "path", "remote", "lastOpened"].map { ScriptableProperty.readOnly($0) } + [
+                .readWrite("name", as: String.self) { [weak self] object, value in
+                    guard let project = object as? ScriptableProject, let name = value as? String else { return }
+                    let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+                    guard !trimmed.isEmpty else {
+                        throw ScriptingError.failed(
+                            class: className, operation: "rename", reason: "A project's name cannot be empty.")
+                    }
+                    self?.rename(repoID: project.repo.id, to: trimmed)
+                },
+                .readWrite("isOpen", as: Bool.self) { [weak self] object, value in
+                    guard let self, let project = object as? ScriptableProject, let open = value as? Bool,
+                          open != project.isOpen else { return }
+                    if open {
+                        self.scriptingWindows.openProjectForScripting(project.repo)
+                    } else {
+                        self.opener?.closeProject(repoID: project.repo.id)
+                    }
+                }
             ]))
-        router.register(ScriptableElementCollection(
-            key: ScriptingKey.projectTabs, className: "project tab",
-            elements: { [weak self] in self?.scriptingWindows.scriptableProjectTabs ?? [] },
-            lookup: { [weak self] in self?.scriptingWindows.scriptableProjectTab(uniqueID: $0) },
-            properties: ["uniqueID", "name", "tabEdges", "tabProject", "tabWorkingDirectory", "tabBranch"]
-                .map { ScriptableProperty.readOnly($0) }))
-        router.register(ScriptableElementCollection(
-            key: ScriptingKey.panes, className: "pane",
-            elements: { [weak self] in self?.scriptingWindows.scriptablePanes ?? [] },
-            lookup: { [weak self] in self?.scriptingWindows.scriptablePane(uniqueID: $0) },
-            properties: ["uniqueID", "name", "paneMinimized", "paneZoomed", "paneSelection", "paneProject", "paneTab"]
-                .map { ScriptableProperty.readOnly($0) }))
     }
 
     /// `document tab edges`: the enabled tab edges of the front project
@@ -423,6 +426,32 @@ public final class ProjectsCoordinator: AppFeature {
                 self?.reload()
             }
         }
+    }
+
+    /// Removes a project from the list, as a scan does when its directory is
+    /// gone: its window closes first, then the row (and everything keyed by
+    /// it) is deleted and its saved window frame forgotten. Nothing on disk is
+    /// touched. Answers whether there was such a project.
+    @discardableResult
+    public func removeProject(repoID: UUID) -> Bool {
+        guard let original = repo(id: repoID) else { return false }
+        // The window closes first: closing it writes to the row it belongs to.
+        opener?.closeProject(repoID: repoID)
+        applyLocally(.deleted(repoID))
+        reload()
+        Task { [weak self, registry] in
+            do {
+                try await registry.delete(id: repoID)
+                let windowID = ComposableTabsWindowController.windowID(for: repoID)
+                WindowManager.shared.frames.clearSavedState(for: windowID)
+                WindowManager.shared.frames.clearVisibility(for: windowID)
+            } catch {
+                Self.logger.error("Remove failed for \(repoID.uuidString, privacy: .public): \(error)")
+                self?.applyLocally(.upserted(original))
+                self?.reload()
+            }
+        }
+        return true
     }
 
     public func openProject(_ repo: GitRepo) {

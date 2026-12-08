@@ -628,21 +628,23 @@ final class ProjectScriptingTests: XCTestCase {
 
     // MARK: - The feature's registrations (spec item 4, case 1.3.17)
 
-    /// A router with the projects feature registered, as an app's delegate
+    /// A router with the projects and project-window features registered, as an app's delegate
     /// holds it. The coordinator has no opener, so it reads the shared
     /// manager, which is where `adoptForScripting` puts a test's window.
-    private func makeRouter(for project: ProjectWorkspace) throws -> (ScriptingRouter, ProjectsCoordinator) {
+    private func makeRouter(for project: ProjectWorkspace) throws -> (ScriptingRouter, [AppFeature]) {
         let coordinator = try ProjectsCoordinator(database: project.database, commandRegistry: CommandRegistry())
+        let windows = ProjectWindowsScripting()
         let router = ScriptingRouter()
         router.register(coordinator)
-        return (router, coordinator)
+        router.register(windows)
+        return (router, [coordinator, windows])
     }
 
     private let collectionKeys = [
         ProjectsCoordinator.ScriptingKey.projects: "project",
-        ProjectsCoordinator.ScriptingKey.projectWindows: "project window",
-        ProjectsCoordinator.ScriptingKey.projectTabs: "project tab",
-        ProjectsCoordinator.ScriptingKey.panes: "pane"
+        ProjectWindowsScripting.ScriptingKey.projectWindows: "project window",
+        ProjectWindowsScripting.ScriptingKey.projectTabs: "project tab",
+        ProjectWindowsScripting.ScriptingKey.panes: "pane"
     ]
 
     /// The four collections the deleted Kitchen `ScriptingBridge` served on
@@ -663,29 +665,29 @@ final class ProjectScriptingTests: XCTestCase {
             XCTAssertTrue(router.handles(key: key))
         }
 
-        let windows = try router.elements(forKey: ProjectsCoordinator.ScriptingKey.projectWindows)
+        let windows = try router.elements(forKey: ProjectWindowsScripting.ScriptingKey.projectWindows)
         XCTAssertTrue(windows.contains { ($0 as? ScriptableProjectWindow)?.uniqueID == project.id.uuidString })
         XCTAssertEqual(
-            (router.element(forKey: ProjectsCoordinator.ScriptingKey.projectWindows,
+            (router.element(forKey: ProjectWindowsScripting.ScriptingKey.projectWindows,
                             uniqueID: project.id.uuidString) as? ScriptableProjectWindow)?.name,
             "api-server")
 
         let tab = try XCTUnwrap(controller.scriptingTabs(branch: { _ in nil }).first)
         XCTAssertEqual(
-            (router.element(forKey: ProjectsCoordinator.ScriptingKey.projectTabs,
+            (router.element(forKey: ProjectWindowsScripting.ScriptingKey.projectTabs,
                             uniqueID: tab.uniqueID) as? ScriptableProjectTab)?.uniqueID,
             tab.uniqueID)
 
         let pane = try XCTUnwrap(
-            try router.elements(forKey: ProjectsCoordinator.ScriptingKey.panes)
+            try router.elements(forKey: ProjectWindowsScripting.ScriptingKey.panes)
                 .compactMap { $0 as? ScriptablePane }
                 .first { $0.paneProject == "api-server" })
         XCTAssertEqual(
-            (router.element(forKey: ProjectsCoordinator.ScriptingKey.panes,
+            (router.element(forKey: ProjectWindowsScripting.ScriptingKey.panes,
                             uniqueID: pane.uniqueID) as? ScriptablePane)?.uniqueID,
             pane.uniqueID)
 
-        XCTAssertNil(router.element(forKey: ProjectsCoordinator.ScriptingKey.panes, uniqueID: UUID().uuidString))
+        XCTAssertNil(router.element(forKey: ProjectWindowsScripting.ScriptingKey.panes, uniqueID: UUID().uuidString))
     }
 
     /// A script can write any type for an id; each lookup answers a number,
@@ -712,7 +714,7 @@ final class ProjectScriptingTests: XCTestCase {
         defer { ProjectWindowManager.shared.forgetForScripting(controller) }
         let (router, coordinator) = try makeRouter(for: project)
         defer { withExtendedLifetime(coordinator) {} }
-        let key = ProjectsCoordinator.ScriptingKey.projectWindows
+        let key = ProjectWindowsScripting.ScriptingKey.projectWindows
         let window = try XCTUnwrap(router.element(forKey: key, uniqueID: project.id.uuidString))
 
         try router.setValue(true, forProperty: "helpVisible", of: window, inKey: key)
@@ -740,5 +742,178 @@ final class ProjectScriptingTests: XCTestCase {
         XCTAssertTrue(router.setValue(["bottom"], forScriptingKey: key))
         XCTAssertEqual(controller.enabledTabEdgeNames, ["bottom"])
         XCTAssertEqual(router.value(forScriptingKey: key) as? [String], ["bottom"])
+    }
+
+    // MARK: - Phase 3: read-write windows, tabs, panes and projects
+
+    /// `make new project tab` adds a tab to the window it names, a script
+    /// renames and moves it, and `delete` closes it, refusing the last tab.
+    func testATabIsMadeRenamedMovedAndDeleted() throws {
+        let project = makeProject()
+        let controller = makeController(for: project)
+        ProjectWindowManager.shared.adoptForScripting(controller)
+        defer { ProjectWindowManager.shared.forgetForScripting(controller) }
+        let (router, features) = try makeRouter(for: project)
+        defer { withExtendedLifetime(features) {} }
+        let key = ProjectWindowsScripting.ScriptingKey.projectTabs
+        let before = controller.scriptingTabs(branch: { _ in nil }).count
+
+        let made = try XCTUnwrap(
+            try router.make(className: "project tab",
+                            properties: ["name": "Logs", "tabWindow": project.id.uuidString])
+                as? ScriptableProjectTab)
+        XCTAssertEqual(controller.scriptingTabs(branch: { _ in nil }).count, before + 1)
+        XCTAssertEqual(made.name, "Logs")
+
+        try router.setValue("Server", forProperty: "name", of: made, inKey: key)
+        XCTAssertEqual(
+            (router.element(forKey: key, uniqueID: made.uniqueID) as? ScriptableProjectTab)?.name, "Server")
+        XCTAssertThrowsError(try router.setValue("  ", forProperty: "name", of: made, inKey: key),
+                             "an empty name is refused")
+        XCTAssertThrowsError(
+            try router.setValue("/tmp", forProperty: "tabWorkingDirectory", of: made, inKey: key),
+            "a make-only property cannot be set on a tab that exists")
+
+        try router.move(made, inKey: key, to: 0)
+        XCTAssertEqual(controller.scriptingTabs(branch: { _ in nil }).first?.uniqueID, made.uniqueID)
+
+        try router.delete(made, fromKey: key)
+        let remaining = controller.scriptingTabs(branch: { _ in nil })
+        XCTAssertEqual(remaining.count, before)
+        if remaining.count == 1, let last = remaining.first,
+           let element = router.element(forKey: key, uniqueID: last.uniqueID) {
+            XCTAssertThrowsError(try router.delete(element, fromKey: key), "a window keeps its last tab")
+        }
+    }
+
+    /// A window's tabs and panes are its elements too, and a tab reached
+    /// through the window takes the same writes as one reached through the
+    /// application.
+    func testAWindowsTabsAndPanesAreReachableThroughIt() throws {
+        let project = makeProject()
+        let controller = makeController(for: project)
+        ProjectWindowManager.shared.adoptForScripting(controller)
+        defer { ProjectWindowManager.shared.forgetForScripting(controller) }
+        let (router, features) = try makeRouter(for: project)
+        defer { withExtendedLifetime(features) {} }
+        let window = try XCTUnwrap(
+            router.element(forKey: ProjectWindowsScripting.ScriptingKey.projectWindows,
+                           uniqueID: project.id.uuidString) as? ScriptableProjectWindow)
+
+        let tabs = try XCTUnwrap(window.value(forKey: "projectTabs") as? [ScriptableProjectTab])
+        XCTAssertEqual(tabs.map(\.uniqueID),
+                       controller.scriptingTabs(branch: { _ in nil }).map(\.uniqueID))
+        let panes = try XCTUnwrap(window.value(forKey: "panes") as? [ScriptablePane])
+        XCTAssertEqual(panes.count, controller.allPanes().count)
+
+        let made = try XCTUnwrap(
+            try router.make(className: "project tab",
+                            properties: ["name": "Logs", "tabWindow": project.id.uuidString])
+                as? ScriptableProjectTab)
+        let reached = try XCTUnwrap(
+            (window.value(forKey: "projectTabs") as? [ScriptableProjectTab])?
+                .first { $0.uniqueID == made.uniqueID })
+        let key = ProjectWindowsScripting.ScriptingKey.projectTabs
+        try router.setValue("Server", forProperty: "name", of: reached, inKey: key)
+        XCTAssertEqual(
+            (router.element(forKey: key, uniqueID: made.uniqueID) as? ScriptableProjectTab)?.name, "Server")
+        try router.delete(reached, fromKey: key)
+        XCTAssertEqual(controller.scriptingTabs(branch: { _ in nil }).count, tabs.count)
+    }
+
+    /// A tab named for a window that is not open is refused.
+    func testATabForAnUnknownWindowIsRefused() throws {
+        let project = makeProject()
+        let (router, features) = try makeRouter(for: project)
+        defer { withExtendedLifetime(features) {} }
+        XCTAssertThrowsError(
+            try router.make(className: "project tab", properties: ["tabWindow": UUID().uuidString]))
+    }
+
+    /// Without an opener `make new project window` is refused; with one it
+    /// still needs the project named.
+    func testMakingAProjectWindowNeedsAnOpenerAndAProject() throws {
+        let project = makeProject()
+        let (router, features) = try makeRouter(for: project)
+        defer { withExtendedLifetime(features) {} }
+        XCTAssertThrowsError(try router.make(className: "project window", properties: ["windowProject": "x"]))
+
+        let opening = ProjectWindowsScripting(opener: { _ in .failure(.unsupported(class: "t", operation: "t")) })
+        defer { withExtendedLifetime(opening) {} }
+        let withOpener = ScriptingRouter()
+        withOpener.register(opening)
+        XCTAssertThrowsError(try withOpener.make(className: "project window", properties: [:]),
+                             "no project named")
+        XCTAssertThrowsError(
+            try withOpener.make(className: "project window", properties: ["windowProject": " "]),
+            "a blank project name")
+    }
+
+    /// A window's tab edges are written through the router; a name that is
+    /// not an edge, or a shelf panel that is not one, is refused.
+    func testAWindowsShelfPanelAndEdgesAreWritable() throws {
+        let project = makeProject()
+        let controller = makeController(for: project)
+        ProjectWindowManager.shared.adoptForScripting(controller)
+        defer { ProjectWindowManager.shared.forgetForScripting(controller) }
+        let (router, features) = try makeRouter(for: project)
+        defer { withExtendedLifetime(features) {} }
+        let key = ProjectWindowsScripting.ScriptingKey.projectWindows
+        let window = try XCTUnwrap(router.element(forKey: key, uniqueID: project.id.uuidString))
+
+        try router.setValue(["top", "left"], forProperty: "tabEdges", of: window, inKey: key)
+        XCTAssertEqual(Set(controller.enabledTabEdgeNames), ["top", "left"])
+        XCTAssertThrowsError(try router.setValue(["middle"], forProperty: "tabEdges", of: window, inKey: key))
+        XCTAssertThrowsError(try router.setValue("sideways", forProperty: "shelfPanel", of: window, inKey: key))
+        XCTAssertThrowsError(try router.setValue("x", forProperty: "windowProject", of: window, inKey: key),
+                             "the project a window opened is make-only")
+    }
+
+    /// A pane is split off another by `make`, needing a pane to split and a
+    /// kind; an unknown direction or source pane is refused.
+    func testAPaneNeedsASourceAndAKind() throws {
+        let project = makeProject()
+        let controller = makeController(for: project)
+        ProjectWindowManager.shared.adoptForScripting(controller)
+        defer { ProjectWindowManager.shared.forgetForScripting(controller) }
+        let (router, features) = try makeRouter(for: project)
+        defer { withExtendedLifetime(features) {} }
+        let pane = try XCTUnwrap(
+            try router.elements(forKey: ProjectWindowsScripting.ScriptingKey.panes)
+                .compactMap { $0 as? ScriptablePane }
+                .first { $0.containingWindow === controller })
+
+        XCTAssertThrowsError(try router.make(className: "pane", properties: ["paneKind": alpha.rawValue]),
+                             "no pane to split")
+        XCTAssertThrowsError(try router.make(className: "pane", properties: ["paneSplitOf": pane.uniqueID]),
+                             "no kind")
+        XCTAssertThrowsError(try router.make(
+            className: "pane",
+            properties: ["paneSplitOf": pane.uniqueID, "paneKind": alpha.rawValue, "paneDirection": "inside"]),
+            "no such direction")
+        XCTAssertThrowsError(try router.make(
+            className: "pane", properties: ["paneSplitOf": UUID().uuidString, "paneKind": alpha.rawValue]),
+            "an unknown pane")
+    }
+
+    /// A project is renamed through its `name`, an empty name is refused,
+    /// and `delete` takes it off the list.
+    func testAProjectIsRenamedAndDeleted() throws {
+        let project = makeProject()
+        let (router, features) = try makeRouter(for: project)
+        defer { withExtendedLifetime(features) {} }
+        let coordinator = try XCTUnwrap(features.first as? ProjectsCoordinator)
+        let key = ProjectsCoordinator.ScriptingKey.projects
+        let element = try XCTUnwrap(router.element(forKey: key, uniqueID: project.id.uuidString))
+
+        try router.setValue("renamed", forProperty: "name", of: element, inKey: key)
+        XCTAssertEqual(coordinator.repo(id: project.id)?.name, "renamed")
+        XCTAssertThrowsError(try router.setValue("   ", forProperty: "name", of: element, inKey: key))
+        XCTAssertThrowsError(try router.setValue("/elsewhere", forProperty: "path", of: element, inKey: key),
+                             "a project's path is read-only")
+
+        try router.delete(element, fromKey: key)
+        XCTAssertNil(coordinator.repo(id: project.id))
+        XCTAssertNil(router.element(forKey: key, uniqueID: project.id.uuidString))
     }
 }

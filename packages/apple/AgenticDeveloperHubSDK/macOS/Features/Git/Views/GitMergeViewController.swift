@@ -53,9 +53,9 @@ public final class GitMergeViewController: NSViewController {
     let oursLabel = ThemedLabel(role: .secondaryText, textRole: .caption, weight: .semibold)
     let theirsLabel = ThemedLabel(role: .secondaryText, textRole: .caption, weight: .semibold)
     let resultLabel = ThemedLabel(string: "Result", role: .secondaryText, textRole: .caption, weight: .semibold)
-    let oursViewer = LineViewerViewController(identifier: "git.merge.ours")
-    let theirsViewer = LineViewerViewController(identifier: "git.merge.theirs")
-    let resultViewer = LineViewerViewController(identifier: "git.merge.result")
+    let oursViewer = LineViewerViewController(identifier: "git.merge.ours", label: "Ours")
+    let theirsViewer = LineViewerViewController(identifier: "git.merge.theirs", label: "Theirs")
+    let resultViewer = LineViewerViewController(identifier: "git.merge.result", label: "Result")
     let splitView = ThemedSplitView()
     let sidesSplit = ThemedSplitView()
 

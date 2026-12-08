@@ -50,9 +50,9 @@ public final class GitDiffViewController: NSViewController {
     let wordHighlightButton = NSButton(checkboxWithTitle: "Word Highlighting", target: nil, action: nil)
     let blameButton = NSButton(title: "Blame", target: nil, action: nil)
     let historyButton = NSButton(title: "History", target: nil, action: nil)
-    let inlineViewer = LineViewerViewController(identifier: "git.diff.inline")
-    let leftViewer = LineViewerViewController(identifier: "git.diff.left")
-    let rightViewer = LineViewerViewController(identifier: "git.diff.right")
+    let inlineViewer = LineViewerViewController(identifier: "git.diff.inline", label: "Diff")
+    let leftViewer = LineViewerViewController(identifier: "git.diff.left", label: "Diff, Old")
+    let rightViewer = LineViewerViewController(identifier: "git.diff.right", label: "Diff, New")
     let splitView = ThemedSplitView()
     /// The failed diff's description, over the empty viewer; hidden otherwise.
     let errorLabel = ThemedLabel.wrapping("", width: 400, role: .danger, textRole: .body)

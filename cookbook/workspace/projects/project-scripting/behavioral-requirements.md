@@ -156,3 +156,64 @@ interface and are used throughout as such.
   MUST be built under the `panes` collection key, addressed by its
   `uniqueID`.
 
+### Read and write (applescript-read-write phase 3)
+
+The window, tab and pane collections are one shared feature,
+`ProjectWindowsScripting`, with its own dictionary fragment, constructed by
+every app whose windows are composable-tabs project windows (the Kitchen,
+ADTerminal, ADGit), so all three answer one dictionary. The project
+collection stays with the projects coordinator.
+
+- **rw-window-make-through-opener**: `make new project window with
+  properties {project: "<reference>"}` MUST open that project's window
+  quietly through the host's opener and answer with the window once it is on
+  screen; a host with no opener MUST refuse `make` by name, and a missing or
+  blank `project` MUST be refused before anything opens.
+- **rw-window-delete-closes**: deleting a project window MUST close it as
+  its close button does; the project stays listed.
+- **rw-window-tab-edges**: a window's `tab edges` MUST be read-write, any of
+  `top`, `right`, `bottom`, `left`; any other name MUST be refused with the
+  legal names and nothing changed.
+- **rw-window-shelf-panel**: a window's `shelf panel` MUST be read-write,
+  `browser`, `active projects` or `none`; any other name MUST be refused.
+- **rw-tab-make**: `make new project tab` MUST add a tab as the tab bar's
+  `+` does, in the window its `window` property names (the front window
+  when none is named), with the optional `name` and `working directory`; an
+  unknown window id MUST be refused naming it.
+- **rw-tab-rename**: a tab's `name` MUST be read-write on every edge it is
+  drawn on and saved; an empty name, or a tab whose bar shows its branch,
+  MUST be refused.
+- **rw-tab-move-and-delete**: `move` with an index MUST reorder a tab
+  inside its own window on every edge; `delete` MUST close it, refusing the
+  window's last tab.
+- **rw-tab-edges-are-the-windows**: a tab's `edges` MUST read and write its
+  window's tab edges, since a tab is drawn on every enabled edge.
+- **rw-window-elements**: a window's tabs and panes MUST be reachable
+  through the window (`project tabs of project window 1`), and an element
+  reached that way MUST accept the same writes, moves and deletes as one
+  reached through the application.
+- **rw-element-identity**: an element MUST be recognised by its class and
+  unique ID, not by object identity, so that a write to a tab or pane a
+  script resolved a moment earlier is applied, never rejected as unknown.
+- **rw-pane-make-split**: `make new pane` MUST split the pane its `split of`
+  names, showing `kind`, on its `direction` side (`right` by default); a
+  missing source or kind, an unknown source pane, an unknown direction, or a
+  tab with no room for the kind MUST be refused, the refusal listing the
+  kinds the window offers.
+- **rw-pane-minimized-and-zoomed**: a pane's `minimized` (an edge name or
+  `no`) and `zoomed` MUST be read-write; `kind` MUST be read-only once made.
+- **rw-make-only-properties**: a property only `make` reads (`project` of a
+  window, `working directory` and `window` of a tab, `kind`, `split of` and
+  `direction` of a pane) MUST be refused as read-only when set on an element
+  that already exists.
+- **rw-project-name-and-active**: a project's `name` MUST be read-write,
+  renaming it (a scan never overwrites it; an empty name is refused), and
+  its `active` MUST be read-write, opening the project quietly or closing
+  its window.
+- **rw-project-delete**: deleting a project MUST close its window and
+  remove it from the list, leaving its directory untouched.
+- **rw-project-commands**: `close project <reference>` MUST close that
+  project's window and answer whether it was open; `scan projects` MUST
+  scan without the progress window and answer whether a scan started.
+- **rw-no-activation**: every script command and property of this surface
+  MUST NOT bring the app forward.

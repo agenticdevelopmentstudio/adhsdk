@@ -90,7 +90,7 @@ public final class GitBlameViewController: NSViewController {
 
     public weak var delegate: GitBlameDelegate?
 
-    let viewer = LineViewerViewController(identifier: "git.blame.lines")
+    let viewer = LineViewerViewController(identifier: "git.blame.lines", label: "Blame")
     /// The failed blame's description, over the empty viewer; hidden otherwise.
     let errorLabel = ThemedLabel.wrapping("", width: 400, role: .danger, textRole: .body)
 

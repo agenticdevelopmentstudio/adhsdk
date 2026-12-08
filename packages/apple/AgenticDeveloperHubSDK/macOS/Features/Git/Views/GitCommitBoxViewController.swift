@@ -59,6 +59,7 @@ public final class GitCommitBoxViewController: NSViewController {
         headerLabel.accessibilityID("git.commitBox.header")
 
         messageView.accessibilityID("git.commitBox.message")
+        messageView.setAccessibilityLabel("Commit Message")
         messageView.isRichText = false
         messageView.importsGraphics = false
         messageView.allowsUndo = true

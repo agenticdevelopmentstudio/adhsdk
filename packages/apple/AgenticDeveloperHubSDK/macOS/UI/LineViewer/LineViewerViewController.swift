@@ -25,13 +25,18 @@ public final class LineViewerViewController: NSViewController {
     public var menuProvider: ((_ clickedRow: Int, _ selectedRows: IndexSet) -> NSMenu?)?
 
     private let accessibilityName: String
+    private let accessibilityText: String?
     private let scroll = NSScrollView()
     let documentView = LineViewerView(frame: .zero)
 
-    /// - Parameter identifier: the accessibility identifier of the scroll view;
-    ///   the document view gets `<identifier>.text`.
-    public init(identifier: String) {
+    /// - Parameters:
+    ///   - identifier: the accessibility identifier of the scroll view; the
+    ///     document view gets `<identifier>.text`.
+    ///   - label: what VoiceOver and a script call the lines ("Diff",
+    ///     "Blame"); an unnamed text area is a gap in every coverage walk.
+    public init(identifier: String, label: String? = nil) {
         self.accessibilityName = identifier
+        self.accessibilityText = label
         super.init(nibName: nil, bundle: nil)
     }
 
@@ -52,6 +57,7 @@ public final class LineViewerViewController: NSViewController {
         scroll.contentView.postsBoundsChangedNotifications = true
         documentView.owner = self
         documentView.setAccessibilityIdentifier(accessibilityName + ".text")
+        documentView.setAccessibilityLabel(accessibilityText)
         documentView.gutterView.setAccessibilityIdentifier(accessibilityName + ".gutter")
         scroll.documentView = documentView
         view = scroll

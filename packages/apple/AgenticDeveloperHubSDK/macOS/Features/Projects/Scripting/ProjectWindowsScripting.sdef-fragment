@@ -1,0 +1,175 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    Scripting dictionary fragment (feature="ProjectWindowsScripting"). Project windows, their tabs and panes, read and write.
+    Composed into each app's Scripting.sdef by
+    external/adhsdk/tools/apple/compose_sdef.py; never copied by a target.
+
+    The suite's code is still "Whpt", from when the app was called Whippet,
+    and the class codes still start "Wp"/"Wt"/"Wpt" for the same reason.
+    That mismatch with the name is deliberate and must stay: a four-character
+    code is the wire format every saved script was compiled against. Every
+    fragment of this suite uses the same suite name, code and description, and
+    every application class-extension the same description and cocoa class,
+    so they compose into one suite.
+-->
+<fragment feature="ProjectWindowsScripting">
+    <suite name="Agentic Developer Kitchen Suite" code="Whpt" description="Classes and commands for Agentic Developer Kitchen.">
+        <class-extension extends="application" description="Agentic Developer Kitchen application properties and elements.">
+            <cocoa class="NSApplication" />
+            <element type="project window" access="rw">
+                <cocoa key="projectWindows" />
+            </element>
+            <element type="project tab" access="rw">
+                <cocoa key="projectTabs" />
+            </element>
+            <element type="pane" access="rw">
+                <cocoa key="panes" />
+            </element>
+        </class-extension>
+        <class name="project window" code="WpPW" plural="project windows" description="An open project window. Make one to open a project in it; delete one to close it.">
+            <cocoa class="ScriptableProjectWindow" />
+            <element type="project tab" access="r" description="The window's tabs. Make one with 'make new project tab with properties {project window: id of w}'.">
+                <cocoa key="projectTabs" />
+            </element>
+            <element type="pane" access="r" description="The window's panes, in every tab.">
+                <cocoa key="panes" />
+            </element>
+            <property name="id" code="ID  " type="text" access="r" description="The project's unique identifier. Stable across relaunches.">
+                <cocoa key="uniqueID" />
+            </property>
+            <property name="name" code="pnam" type="text" access="r" description="The project's name.">
+                <cocoa key="name" />
+            </property>
+            <property name="help visible" code="WwHV" type="boolean" access="rw" description="Is the help drawer open?">
+                <cocoa key="helpVisible" />
+            </property>
+            <property name="drawer tab" code="WwDT" type="text" access="r" description="Which drawer tab is showing.">
+                <cocoa key="drawerTab" />
+            </property>
+            <property name="search query" code="WwSQ" type="text" access="rw" description="The titlebar search field's contents. Setting it searches the active pane.">
+                <cocoa key="searchQuery" />
+            </property>
+            <property name="selected tab" code="WwST" type="text" access="rw" description="The id of the selected tab. Setting it to an unknown id does nothing.">
+                <cocoa key="selectedTab" />
+            </property>
+            <property name="tab edges" code="WwTE" access="rw" description="Which edges of this window draw its tab bars: any of 'top', 'right', 'bottom', 'left'. Setting them enables those and disables the rest.">
+                <cocoa key="tabEdges" />
+                <type type="text" list="yes" />
+            </property>
+            <property name="shelf panel" code="WwSP" type="text" access="rw" description="What the project shelf shows: 'browser', 'active projects', or 'none' when it is put away or the window has none.">
+                <cocoa key="shelfPanel" />
+            </property>
+            <property name="project" code="WpPj" type="text" access="rw" description="The project's directory. Set only by make: 'make new project window with properties {project: &quot;~/src/app&quot;}' opens that project (its id, directory or name) in a window of its own, quietly.">
+                <cocoa key="windowProject" />
+            </property>
+        </class>
+        <class name="project tab" code="WpPT" plural="project tabs" description="A tab in a project window. One per tab, however many edges it is drawn on. Make one to open a tab, delete one to close it (never a window's last), move one to reorder its window's tabs.">
+            <cocoa class="ScriptableProjectTab" />
+            <property name="id" code="ID  " type="text" access="r" description="The tab's unique identifier. Stable across relaunches.">
+                <cocoa key="uniqueID" />
+            </property>
+            <property name="name" code="pnam" type="text" access="rw" description="The tab's title. Setting it renames the tab; a tab showing its branch is named by its branch and refuses.">
+                <cocoa key="name" />
+            </property>
+            <property name="edges" code="WpEd" access="rw" description="Which of the window's tab-bar edges this tab is drawn on (every enabled one; setting them sets the window's): any of 'top', 'right', 'bottom', 'left'. Not the same edges as a pane's 'minimized' — those are edges of the split a pane sits in.">
+                <cocoa key="tabEdges" />
+                <type type="text" list="yes" />
+            </property>
+            <property name="project" code="WpPj" type="text" access="r" description="The name of the project this tab belongs to.">
+                <cocoa key="tabProject" />
+            </property>
+            <property name="working directory" code="WpWd" type="text" access="rw" description="The folder the tab's panes work in: the repository for the main checkout, the worktree folder for a worktree tab. Set only by make.">
+                <cocoa key="tabWorkingDirectory" />
+            </property>
+            <property name="branch" code="WpBr" type="text" access="r" description="The git branch checked out in the tab's working directory. Empty when the checkout is detached or the folder is not a checkout.">
+                <cocoa key="tabBranch" />
+            </property>
+            <property name="project window" code="WpPW" type="text" access="rw" description="The id of the project window the tab is in. Set only by make, to choose the window a new tab opens in (the front one otherwise).">
+                <cocoa key="tabWindow" />
+            </property>
+        </class>
+        <class name="pane" code="WpPn" plural="panes" description="A pane inside a project window's tab. Make one with 'split of', 'kind' and 'direction' to split a pane; delete one to close it. Move it with 'move pane'.">
+            <cocoa class="ScriptablePane" />
+            <property name="id" code="ID  " type="text" access="r" description="The pane's unique identifier. Stable across relaunches.">
+                <cocoa key="uniqueID" />
+            </property>
+            <property name="name" code="pnam" type="text" access="r" description="The pane's title.">
+                <cocoa key="name" />
+            </property>
+            <property name="minimized" code="WpMz" type="text" access="rw" description="Which edge of the split this pane sits in it is minimized to: 'top', 'leading', 'bottom', 'trailing', or 'no'. Set it to minimize the pane, or to 'no' to restore it. Not the same edges as a tab's 'edges' — those are the window's tab-bar edges.">
+                <cocoa key="paneMinimized" />
+            </property>
+            <property name="zoomed" code="WpZm" type="boolean" access="rw" description="Does the pane fill its whole tab? Set it to zoom or unzoom.">
+                <cocoa key="paneZoomed" />
+            </property>
+            <property name="selection" code="WpSl" type="text" access="r" description="What is selected inside the pane, as a path. Empty when nothing is.">
+                <cocoa key="paneSelection" />
+            </property>
+            <property name="project" code="WpPj" type="text" access="r" description="The name of the project this pane belongs to.">
+                <cocoa key="paneProject" />
+            </property>
+            <property name="tab" code="WpTb" type="text" access="r" description="The title of the tab this pane is in.">
+                <cocoa key="paneTab" />
+            </property>
+            <property name="kind" code="WpKd" type="text" access="rw" description="What the pane shows: a pane type's id, such as 'terminal'. Chosen by make; a pane never changes kind.">
+                <cocoa key="paneKind" />
+            </property>
+            <property name="split of" code="WpSO" type="text" access="rw" description="Set only by make: the id of the pane a new pane is split off.">
+                <cocoa key="paneSplitOf" />
+            </property>
+            <property name="direction" code="WpDr" type="text" access="rw" description="Set only by make: which side of 'split of' a new pane goes, 'left', 'right' (the default), 'above' or 'below'.">
+                <cocoa key="paneDirection" />
+            </property>
+        </class>
+        <command name="close pane" code="WptClPne" description="Close the pane with the given id.">
+            <cocoa class="ClosePaneCommand" />
+            <direct-parameter type="text" description="The pane's id." />
+            <result type="boolean" description="Was there such a pane?" />
+        </command>
+        <command name="zoom pane" code="WptZmPne" description="Toggle whether the pane with the given id fills its tab.">
+            <cocoa class="ZoomPaneCommand" />
+            <direct-parameter type="text" description="The pane's id." />
+            <result type="boolean" description="Is the pane zoomed now?" />
+        </command>
+        <command name="minimize pane" code="WptMnPne" description="Minimize the pane with the given id to an edge, or restore it.">
+            <cocoa class="MinimizePaneCommand" />
+            <direct-parameter type="text" description="The pane's id." />
+            <parameter name="to" code="data" type="text" description="'top', 'leading', 'bottom', 'trailing', or 'none' to restore.">
+                <cocoa key="Edge" />
+            </parameter>
+            <result type="text" description="Which edge the pane ended up on, or 'no'." />
+        </command>
+        <command name="move pane" code="WptMvPne" description="Move the pane with the given id one step in its tab's split layout. Never brings the app forward.">
+            <cocoa class="MovePaneCommand" />
+            <direct-parameter type="text" description="The pane's id." />
+            <parameter name="to" code="data" type="text" description="'left', 'right', 'above' or 'below'.">
+                <cocoa key="Direction" />
+            </parameter>
+            <result type="boolean" description="Did the pane move?" />
+        </command>
+        <command name="restore pane" code="WptRsPne" description="Put a minimized or zoomed pane back in its place.">
+            <cocoa class="RestorePaneCommand" />
+            <direct-parameter type="text" description="The pane's id." />
+            <result type="boolean" description="Is the pane now neither minimized nor zoomed?" />
+        </command>
+        <command name="reopen closed tab" code="WptRoTab" description="Reopen the tab a project window closed last, as File &gt; Reopen Closed Tab does.">
+            <cocoa class="ReopenClosedTabCommand" />
+            <parameter name="in" code="Wpin" optional="yes" description="The project window (or its id); the front one when omitted.">
+                <cocoa key="Window" />
+                <type type="project window" />
+                <type type="text" />
+            </parameter>
+            <result type="project tab" description="The reopened tab." />
+        </command>
+        <command name="toggle shelf panel" code="WptTgShf" description="Show a panel in a project window's shelf, or put the shelf away when it already shows that panel, as the toolbar's buttons do.">
+            <cocoa class="ToggleShelfPanelCommand" />
+            <direct-parameter type="text" description="'browser' or 'active projects'." />
+            <parameter name="in" code="Wpin" optional="yes" description="The project window (or its id); the front one when omitted.">
+                <cocoa key="Window" />
+                <type type="project window" />
+                <type type="text" />
+            </parameter>
+            <result type="text" description="The panel the shelf shows now, or 'none'." />
+        </command>
+    </suite>
+</fragment>

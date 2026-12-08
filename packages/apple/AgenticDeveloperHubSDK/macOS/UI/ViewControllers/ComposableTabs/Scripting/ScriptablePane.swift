@@ -59,6 +59,30 @@ public final class ScriptablePane: NSObject {
 
     @objc var paneZoomed: Bool { self.pane.isZoomed }
 
+    /// What the pane shows: its view id (`terminal`, `editor`, …), the
+    /// same name `make new pane with properties {kind: …}` takes.
+    @objc var paneKind: String { self.pane.viewID.rawValue }
+
+    /// The window the pane is in, for the scripting operations that act
+    /// through it.
+    /// `split of` and `direction` say where `make` puts a new pane; an
+    /// existing pane has neither to report, so both read as empty text.
+    @objc var paneSplitOf: String { "" }
+    @objc var paneDirection: String { "" }
+
+    /// The split directions a script names, by their scripting names.
+    public static func direction(named name: String) -> ComposableTabsViewController.Direction? {
+        switch name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() {
+        case "left", "leading": .left
+        case "right", "trailing": .right
+        case "above", "top", "up": .above
+        case "below", "bottom", "down": .below
+        default: nil
+        }
+    }
+
+    public var containingWindow: ComposableTabsWindowController? { self.window }
+
     /// What the pane says is selected inside it, or empty. Empty rather than
     /// missing: AppleScript has no comfortable way to ask about a missing
     /// value, and "nothing is selected" is a real answer.
@@ -117,6 +141,17 @@ public final class ScriptablePane: NSObject {
     /// The host may refuse — a pane whose split has no such axis stays where it
     /// is — and that refusal is the host's to make. `minimized` is what the
     /// script should read back, not this call.
+    public func restorePane() {
+        self.pane.host?.paneDidRequestRestore(self.pane)
+    }
+
+    /// Moves the pane one step `direction` in its tab's layout; false when
+    /// the layout has no such move.
+    @discardableResult
+    public func movePane(_ direction: ComposableTabsViewController.Direction) -> Bool {
+        self.window?.movePane(self.pane, direction: direction) ?? false
+    }
+
     public func minimizePane(to edgeName: String) {
         guard let edge = PaneEdge(rawValue: edgeName) else {
             self.pane.host?.paneDidRequestRestore(self.pane)

@@ -909,6 +909,26 @@ final class LineViewerView: NSView {
         guard let source = dataSource, let rows = displayRows(in: visibleRect) else { return "" }
         return rows.map { source.row(at: dataRow(forDisplayRow: $0)).text }.joined(separator: "\n")
     }
+
+    /// AXShowMenu, as a text view has: the owner's context menu for the first
+    /// selected row, or the first visible one, at that row. Nothing to show
+    /// (no menu provider, no rows) declines the action.
+    override func accessibilityPerformShowMenu() -> Bool {
+        guard owner?.menuProvider != nil else { return false }
+        let point = menuAnchorPoint()
+        guard let menu = contextMenu(at: point) else { return false }
+        menu.popUp(positioning: nil, at: point, in: self)
+        return true
+    }
+
+    /// Where a menu shown without a click opens: the first selected row that
+    /// is on screen, otherwise the top of what is visible.
+    private func menuAnchorPoint() -> NSPoint {
+        let top = NSPoint(x: visibleRect.minX + 8, y: visibleRect.minY + rowHeight / 2)
+        guard let first = selectedRows.first, let display = displayRow(forDataRow: first) else { return top }
+        let rowPoint = NSPoint(x: top.x, y: CGFloat(display) * rowHeight + rowHeight / 2)
+        return visibleRect.contains(rowPoint) ? rowPoint : top
+    }
 }
 
 extension LineViewerView: NSMenuItemValidation {
