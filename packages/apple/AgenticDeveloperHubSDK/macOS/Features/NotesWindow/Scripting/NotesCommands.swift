@@ -6,7 +6,7 @@ private var coordinator: NotesCoordinator? {
 }
 
 @objc(ShowNotesCommand)
-public final class ShowNotesCommand: MainActorScriptCommand, @unchecked Sendable {
+public final class ShowNotesCommand: MainActorScriptCommand {
     public override func performMain() -> Any? {
         coordinator?.showNotesWindow()
         return nil
@@ -14,7 +14,7 @@ public final class ShowNotesCommand: MainActorScriptCommand, @unchecked Sendable
 }
 
 @objc(HideNotesCommand)
-public final class HideNotesCommand: MainActorScriptCommand, @unchecked Sendable {
+public final class HideNotesCommand: MainActorScriptCommand {
     public override func performMain() -> Any? {
         coordinator?.notesWindowController.dismiss()
         return nil
@@ -22,7 +22,7 @@ public final class HideNotesCommand: MainActorScriptCommand, @unchecked Sendable
 }
 
 @objc(ShowQuickNoteCommand)
-public final class ShowQuickNoteCommand: MainActorScriptCommand, @unchecked Sendable {
+public final class ShowQuickNoteCommand: MainActorScriptCommand {
     public override func performMain() -> Any? {
         coordinator?.showQuickNoteWindow()
         return nil

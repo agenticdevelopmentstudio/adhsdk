@@ -46,7 +46,7 @@ public final class ScriptableAppCommand: NSObject {
 /// AppleScript command: `perform command "<id or title>"` — exactly what the
 /// menu item, palette row or shortcut bound to that command does.
 @objc(PerformAppCommandCommand)
-public final class PerformAppCommandCommand: MainActorScriptCommand, @unchecked Sendable {
+public final class PerformAppCommandCommand: MainActorScriptCommand {
     public override func performMain() -> Any? {
         guard let registry = AppScripting.commandRegistry else {
             return fail("The app's commands are not available yet.")
@@ -131,7 +131,7 @@ public final class PerformAppCommandCommand: MainActorScriptCommand, @unchecked 
 /// `AppCommand` stands behind. Validated first, like a click: a disabled item
 /// answers an error instead of running.
 @objc(PerformMenuItemCommand)
-public final class PerformMenuItemCommand: MainActorScriptCommand, @unchecked Sendable {
+public final class PerformMenuItemCommand: MainActorScriptCommand {
     public override func performMain() -> Any? {
         let path = ((directParameter as? String) ?? "")
             .split(separator: ">")

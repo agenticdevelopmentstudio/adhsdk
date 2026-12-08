@@ -4,7 +4,7 @@ import AppKit
 /// Document window, as a tab or in a window of its own as Settings > General >
 /// Tab Behavior says, or brings forward the window already showing it.
 @objc(OpenDocumentCommand)
-public final class OpenDocumentCommand: MainActorScriptCommand, @unchecked Sendable {
+public final class OpenDocumentCommand: MainActorScriptCommand {
     public override func performMain() -> Any? {
         guard let path = directParameter as? String,
               !path.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {

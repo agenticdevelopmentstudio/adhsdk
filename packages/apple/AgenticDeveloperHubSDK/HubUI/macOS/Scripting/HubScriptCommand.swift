@@ -12,7 +12,7 @@ import Foundation
 /// preconditions on top of it: a signed-in root, a sign-in screen, and the
 /// hierarchical detail view underneath the root. It stays internal: nothing
 /// outside this module subclasses it.
-class HubScriptCommand: ScriptWindowCommand, @unchecked Sendable {
+class HubScriptCommand: ScriptWindowCommand {
 
     /// The signed-in shell, or `nil` with the error already set.
     @MainActor

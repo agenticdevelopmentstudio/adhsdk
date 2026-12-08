@@ -4,7 +4,7 @@ import AppKit
 /// Lives in the toolkit because it's pure app-shell behaviour with no
 /// feature coupling.
 @objc(ActivateAppCommand)
-public final class ActivateAppCommand: MainActorScriptCommand, @unchecked Sendable {
+public final class ActivateAppCommand: MainActorScriptCommand {
     public override func performMain() -> Any? {
         NSApp.activateUnlessQuiet()
         return nil
