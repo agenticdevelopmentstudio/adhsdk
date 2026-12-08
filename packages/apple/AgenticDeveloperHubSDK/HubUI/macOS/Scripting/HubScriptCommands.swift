@@ -10,7 +10,7 @@ import Foundation
 
 /// `ui state` — the whole window's content as one JSON snapshot.
 @objc(HubUIStateCommand)
-final class HubUIStateCommand: HubScriptCommand, @unchecked Sendable {
+final class HubUIStateCommand: HubScriptCommand {
     override func performMain() -> Any? {
         guard let state = HubFeature.current?.mainWindow?.captureUIState() else { return "{}" }
         return state.jsonString()
@@ -21,7 +21,7 @@ final class HubUIStateCommand: HubScriptCommand, @unchecked Sendable {
 
 /// `select workspace` — switch workspace by slug or by the popup's label.
 @objc(HubSelectWorkspaceCommand)
-final class HubSelectWorkspaceCommand: HubScriptCommand, @unchecked Sendable {
+final class HubSelectWorkspaceCommand: HubScriptCommand {
     override func performMain() -> Any? {
         guard let text = requireText() else { return nil }
         guard let coordinator = HubFeature.current?.composition?.coordinator else {
@@ -39,7 +39,7 @@ final class HubSelectWorkspaceCommand: HubScriptCommand, @unchecked Sendable {
 
 /// `choose account item` — pick from the account menu.
 @objc(HubChooseAccountItemCommand)
-final class HubChooseAccountItemCommand: HubScriptCommand, @unchecked Sendable {
+final class HubChooseAccountItemCommand: HubScriptCommand {
     override func performMain() -> Any? {
         guard let text = requireText() else { return nil }
         guard let item = AccountMenuModel.Item.parse(text) else {
@@ -54,7 +54,7 @@ final class HubChooseAccountItemCommand: HubScriptCommand, @unchecked Sendable {
 
 /// `select item` — select a row in the hierarchical detail view.
 @objc(HubSelectItemCommand)
-final class HubSelectItemCommand: HubScriptCommand, @unchecked Sendable {
+final class HubSelectItemCommand: HubScriptCommand {
     override func performMain() -> Any? {
         guard let itemID = requireText() else { return nil }
         let level = (evaluatedArguments?["atLevel"] as? NSNumber)?.intValue ?? 0
@@ -70,7 +70,7 @@ final class HubSelectItemCommand: HubScriptCommand, @unchecked Sendable {
 
 /// `pop to level` — drop every level to the right of the given one.
 @objc(HubPopToLevelCommand)
-final class HubPopToLevelCommand: HubScriptCommand, @unchecked Sendable {
+final class HubPopToLevelCommand: HubScriptCommand {
     override func performMain() -> Any? {
         guard let level = (directParameter as? NSNumber)?.intValue else {
             fail(NSArgumentsWrongScriptError, "This command takes an integer level index.")
@@ -88,7 +88,7 @@ final class HubPopToLevelCommand: HubScriptCommand, @unchecked Sendable {
 
 /// `reload` — reload the hierarchical detail view from its data source.
 @objc(HubReloadCommand)
-final class HubReloadCommand: HubScriptCommand, @unchecked Sendable {
+final class HubReloadCommand: HubScriptCommand {
     override func performMain() -> Any? {
         guard let controller = requireHTDV() else { return false }
         Task { await controller.load() }
@@ -100,7 +100,7 @@ final class HubReloadCommand: HubScriptCommand, @unchecked Sendable {
 
 /// `set sign in field` — type into one of the sign-in screen's fields.
 @objc(HubSetSignInFieldCommand)
-final class HubSetSignInFieldCommand: HubScriptCommand, @unchecked Sendable {
+final class HubSetSignInFieldCommand: HubScriptCommand {
     override func performMain() -> Any? {
         // Not `requireText()`: clearing a field is a thing a script does, and
         // the empty string is how it says so.
@@ -125,7 +125,7 @@ final class HubSetSignInFieldCommand: HubScriptCommand, @unchecked Sendable {
 
 /// `perform sign in action` — press one of the sign-in screen's buttons.
 @objc(HubPerformSignInActionCommand)
-final class HubPerformSignInActionCommand: HubScriptCommand, @unchecked Sendable {
+final class HubPerformSignInActionCommand: HubScriptCommand {
     override func performMain() -> Any? {
         guard let text = requireText() else { return nil }
         guard let action = HubScripting.Action.parse(text) else {
@@ -144,7 +144,7 @@ final class HubPerformSignInActionCommand: HubScriptCommand, @unchecked Sendable
 
 /// `select mfa method` — choose a two-factor method by its popup title.
 @objc(HubSelectMFAMethodCommand)
-final class HubSelectMFAMethodCommand: HubScriptCommand, @unchecked Sendable {
+final class HubSelectMFAMethodCommand: HubScriptCommand {
     override func performMain() -> Any? {
         guard let title = requireText() else { return nil }
         guard let signIn = requireSignIn() else { return false }
@@ -156,7 +156,7 @@ final class HubSelectMFAMethodCommand: HubScriptCommand, @unchecked Sendable {
 
 /// `run permission walkthrough` — show the alert whatever the flag says.
 @objc(HubRunPermissionWalkthroughCommand)
-final class HubRunPermissionWalkthroughCommand: HubScriptCommand, @unchecked Sendable {
+final class HubRunPermissionWalkthroughCommand: HubScriptCommand {
     override func performMain() -> Any? {
         guard let feature = HubFeature.current else {
             fail(NSInternalScriptError, "The permission walkthrough has not been built.")
@@ -169,7 +169,7 @@ final class HubRunPermissionWalkthroughCommand: HubScriptCommand, @unchecked Sen
 
 /// `reset permission walkthrough` — forget that it has run.
 @objc(HubResetPermissionWalkthroughCommand)
-final class HubResetPermissionWalkthroughCommand: HubScriptCommand, @unchecked Sendable {
+final class HubResetPermissionWalkthroughCommand: HubScriptCommand {
     override func performMain() -> Any? {
         guard let feature = HubFeature.current else {
             fail(NSInternalScriptError, "The hub has not been built.")

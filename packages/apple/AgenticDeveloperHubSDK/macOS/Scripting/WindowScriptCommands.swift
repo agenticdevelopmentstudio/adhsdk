@@ -11,7 +11,7 @@ import Foundation
 /// the window an automated session most needs to see; and asking AppKit for
 /// this process's own windows needs no Screen Recording grant.
 @objc(ScriptWindowListCommand)
-public final class ScriptWindowListCommand: ScriptWindowCommand, @unchecked Sendable {
+public final class ScriptWindowListCommand: ScriptWindowCommand {
     public override func performMain() -> Any? { Self.reply() }
 
     @MainActor
@@ -49,7 +49,7 @@ public final class ScriptWindowListCommand: ScriptWindowCommand, @unchecked Send
 /// The menu goes with the views because a menu item has no view and so appears
 /// in no view-tree walk, while being just as much a thing a script clicks.
 @objc(ScriptAccessibilityIDsCommand)
-public final class ScriptAccessibilityIDsCommand: ScriptWindowCommand, @unchecked Sendable {
+public final class ScriptAccessibilityIDsCommand: ScriptWindowCommand {
     public override func performMain() -> Any? {
         guard let entry = requireWindow(defaultingToFirst: true) else { return nil }
         guard let window = entry.window(), window.isVisible else { return "{}" }
@@ -154,7 +154,7 @@ public final class ScriptAccessibilityIDsCommand: ScriptWindowCommand, @unchecke
 /// revealed) is not photographed either: this command is how an agent driving
 /// the app sees it, and those windows are exactly what an agent may not see.
 @objc(ScriptScreenshotWindowCommand)
-public final class ScriptScreenshotWindowCommand: ScriptWindowCommand, @unchecked Sendable {
+public final class ScriptScreenshotWindowCommand: ScriptWindowCommand {
     public override func performMain() -> Any? {
         guard let entry = requireWindow() else { return nil }
         guard let window = entry.window(), window.isVisible else { return "" }
@@ -187,7 +187,7 @@ public final class ScriptScreenshotWindowCommand: ScriptWindowCommand, @unchecke
 
 /// `open window` — put a named window on screen.
 @objc(ScriptOpenWindowCommand)
-public final class ScriptOpenWindowCommand: ScriptWindowCommand, @unchecked Sendable {
+public final class ScriptOpenWindowCommand: ScriptWindowCommand {
     public override func performMain() -> Any? {
         guard let entry = requireWindow() else { return nil }
         entry.present()
@@ -205,7 +205,7 @@ public final class ScriptOpenWindowCommand: ScriptWindowCommand, @unchecked Send
 /// `applicationShouldTerminateAfterLastWindowClosed` says so. A script that
 /// wants the window gone but the app alive should open another window first.
 @objc(ScriptCloseWindowCommand)
-public final class ScriptCloseWindowCommand: ScriptWindowCommand, @unchecked Sendable {
+public final class ScriptCloseWindowCommand: ScriptWindowCommand {
     public override func performMain() -> Any? {
         guard let entry = requireWindow() else { return nil }
         entry.close()

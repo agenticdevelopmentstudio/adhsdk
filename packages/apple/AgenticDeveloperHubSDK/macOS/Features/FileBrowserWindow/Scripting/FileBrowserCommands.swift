@@ -3,7 +3,7 @@ import AppKit
 /// AppleScript command: `open file browser "<path>"` — opens a File Browser
 /// window on a directory, or brings forward the one already open on it.
 @objc(OpenFileBrowserCommand)
-public final class OpenFileBrowserCommand: MainActorScriptCommand, @unchecked Sendable {
+public final class OpenFileBrowserCommand: MainActorScriptCommand {
     public override func performMain() -> Any? {
         guard let path = directParameter as? String,
               !path.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {

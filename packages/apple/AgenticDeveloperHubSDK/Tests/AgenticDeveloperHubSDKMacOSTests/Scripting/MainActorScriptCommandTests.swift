@@ -63,7 +63,7 @@ struct MainActorScriptCommandTests {
 // MARK: - Fixtures
 
 /// Echoes a caller-supplied value back from `performMain`.
-private final class ReturningCommand: MainActorScriptCommand, @unchecked Sendable {
+private final class ReturningCommand: MainActorScriptCommand {
     let value: Any?
 
     init(description: NSScriptCommandDescription, value: Any?) {
@@ -77,7 +77,7 @@ private final class ReturningCommand: MainActorScriptCommand, @unchecked Sendabl
 }
 
 /// Records whether `performMain` saw the main thread at invocation time.
-private final class MainActorAssertingCommand: MainActorScriptCommand, @unchecked Sendable {
+private final class MainActorAssertingCommand: MainActorScriptCommand {
     nonisolated(unsafe) var sawMainThread = false
 
     override func performMain() -> Any? {

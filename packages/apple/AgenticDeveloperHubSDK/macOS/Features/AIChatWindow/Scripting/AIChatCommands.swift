@@ -7,7 +7,7 @@ private var coordinator: AIChatCoordinator? {
 }
 
 @objc(ShowAIChatCommand)
-public final class ShowAIChatCommand: MainActorScriptCommand, @unchecked Sendable {
+public final class ShowAIChatCommand: MainActorScriptCommand {
     public override func performMain() -> Any? {
         coordinator?.showWindow()
         return nil
@@ -15,7 +15,7 @@ public final class ShowAIChatCommand: MainActorScriptCommand, @unchecked Sendabl
 }
 
 @objc(HideAIChatCommand)
-public final class HideAIChatCommand: MainActorScriptCommand, @unchecked Sendable {
+public final class HideAIChatCommand: MainActorScriptCommand {
     public override func performMain() -> Any? {
         // Close, not order out: a chat that is only hidden keeps its session and
         // its ai-chat-N slot, and no command or menu can reach it again.
@@ -25,7 +25,7 @@ public final class HideAIChatCommand: MainActorScriptCommand, @unchecked Sendabl
 }
 
 @objc(SendChatMessageCommand)
-public final class SendChatMessageCommand: MainActorScriptCommand, @unchecked Sendable {
+public final class SendChatMessageCommand: MainActorScriptCommand {
     public override func performMain() -> Any? {
         guard let text = directParameter as? String,
               !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
@@ -59,7 +59,7 @@ public final class SendChatMessageCommand: MainActorScriptCommand, @unchecked Se
 }
 
 @objc(GetChatMessagesCommand)
-public final class GetChatMessagesCommand: MainActorScriptCommand, @unchecked Sendable {
+public final class GetChatMessagesCommand: MainActorScriptCommand {
     public override func performMain() -> Any? {
         guard let viewModel = coordinator?.viewModel else { return [] }
         return viewModel.messages.map { "\($0.role.scriptingLabel): \($0.text)" }
@@ -67,7 +67,7 @@ public final class GetChatMessagesCommand: MainActorScriptCommand, @unchecked Se
 }
 
 @objc(ClearChatCommand)
-public final class ClearChatCommand: MainActorScriptCommand, @unchecked Sendable {
+public final class ClearChatCommand: MainActorScriptCommand {
     public override func performMain() -> Any? {
         coordinator?.viewModel?.clearHistory()
         return nil
