@@ -609,6 +609,41 @@ final class ProjectScriptingTests: XCTestCase {
         XCTAssertNil(project.setting(ProjectWindowManager.openWindowKey))
     }
 
+    /// `make new project window` promises a window of its own: loading the
+    /// project into the front window instead would take that window's project
+    /// off screen, and a later `delete` of the returned window would close a
+    /// project inside the user's window (review finding 1).
+    func testMakingAProjectWindowNeverTakesOverTheFrontWindow() async throws {
+        let project = makeProject()
+        let manager = ProjectWindowManager()
+        let coordinator = try ProjectsCoordinator(
+            database: project.database,
+            commandRegistry: CommandRegistry()
+        )
+        manager.attach(to: coordinator)
+        let other = GitRepo(path: NSTemporaryDirectory(), name: "web-client")
+        try project.database.insert(other)
+
+        manager.openProject(project.repo)
+        await ProjectWindowTestSupport.awaitDeferredProjectBuild()
+        let front = try XCTUnwrap(manager.group(containing: project.id))
+
+        manager.openProjectInNewWindowForScripting(other)
+        await ProjectWindowTestSupport.awaitDeferredProjectBuild()
+
+        let made = try XCTUnwrap(manager.group(containing: other.id))
+        XCTAssertFalse(made === front, "the made project has a window of its own")
+        XCTAssertFalse(front.contains(other.id))
+        XCTAssertEqual(manager.group(containing: project.id).map { $0 === front }, true)
+
+        // Asked again, the project stays where it is: one project, one window.
+        manager.openProjectInNewWindowForScripting(other)
+        await ProjectWindowTestSupport.awaitDeferredProjectBuild()
+        XCTAssertEqual(manager.group(containing: other.id).map { $0 === made }, true)
+
+        for controller in manager.openWindowControllers { controller.close() }
+    }
+
     func testTheManagerFindsATabAndAWindowByID() throws {
         let project = makeProject()
         let controller = makeController(for: project)

@@ -471,6 +471,26 @@ public final class ProjectWindowManager: ProjectOpening, ObservableObject {
         }
     }
 
+    /// `make new project window` from a script: the project in a window of its
+    /// own, never swapped into the window in front, which would take that
+    /// window's project off screen under whoever is working in it. A project
+    /// already active in a window stays there (one project has one set of
+    /// panes) and is put on screen in it, as `open project` does. Never
+    /// activates the app.
+    public func openProjectInNewWindowForScripting(_ repo: GitRepo) {
+        guard group(containing: repo.id) == nil, controllers[repo.id] == nil else {
+            openProjectForScripting(repo)
+            return
+        }
+        guard !pendingLoads.contains(repo.id) else { return }
+        quietRequests.insert(repo.id)
+        defer {
+            if !pendingLoads.contains(repo.id) { quietRequests.remove(repo.id) }
+        }
+        coordinator?.recordOpened(repo)
+        load(repo, into: makeGroup())
+    }
+
     /// Opens a project window with no project in it, its shelf out on the
     /// Project Browser with the keyboard in the filter — File ▸ New Project
     /// Window.

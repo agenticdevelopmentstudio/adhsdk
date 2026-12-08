@@ -166,8 +166,9 @@ collection stays with the projects coordinator.
 
 - **rw-window-make-through-opener**: `make new project window with
   properties {project: "<reference>"}` MUST open that project's window
-  quietly through the host's opener and answer with the window once it is on
-  screen; a host with no opener MUST refuse `make` by name, and a missing or
+  quietly through the host's opener, in a window of its own and never in the
+  window in front (a project already in a window stays there), and answer
+  with the window once it is on screen; a host with no opener MUST refuse `make` by name, and a missing or
   blank `project` MUST be refused before anything opens.
 - **rw-window-delete-closes**: deleting a project window MUST close it as
   its close button does; the project stays listed.
@@ -213,7 +214,9 @@ collection stays with the projects coordinator.
 - **rw-project-delete**: deleting a project MUST close its window and
   remove it from the list, leaving its directory untouched.
 - **rw-project-commands**: `close project <reference>` MUST close that
-  project's window and answer whether it was open; `scan projects` MUST
+  project's window and answer whether it was open, a window outside any
+  window group counting as open; `scan projects` MUST
   scan without the progress window and answer whether a scan started.
 - **rw-no-activation**: every script command and property of this surface
   MUST NOT bring the app forward.
+

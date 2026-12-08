@@ -94,7 +94,10 @@ public final class CloseProjectCommand: MainActorScriptCommand, @unchecked Senda
             scriptErrorString = "No listed project matches “\(reference)”."
             return false
         }
-        let wasOpen = ProjectWindowManager.shared.group(containing: repo.id) != nil
+        // A window adopted for scripting belongs to no group but is closed too.
+        let manager = ProjectWindowManager.shared
+        let wasOpen = manager.group(containing: repo.id) != nil
+            || manager.openWindowControllers.contains { $0.project.id == repo.id }
         ProjectWindowManager.shared.closeProject(repoID: repo.id)
         return wasOpen
     }

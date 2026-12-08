@@ -230,8 +230,9 @@ collection stays with the projects coordinator.
 
 - **rw-window-make-through-opener**: `make new project window with
   properties {project: "<reference>"}` MUST open that project's window
-  quietly through the host's opener and answer with the window once it is on
-  screen; a host with no opener MUST refuse `make` by name, and a missing or
+  quietly through the host's opener, in a window of its own and never in the
+  window in front (a project already in a window stays there), and answer
+  with the window once it is on screen; a host with no opener MUST refuse `make` by name, and a missing or
   blank `project` MUST be refused before anything opens.
 - **rw-window-delete-closes**: deleting a project window MUST close it as
   its close button does; the project stays listed.
@@ -277,7 +278,8 @@ collection stays with the projects coordinator.
 - **rw-project-delete**: deleting a project MUST close its window and
   remove it from the list, leaving its directory untouched.
 - **rw-project-commands**: `close project <reference>` MUST close that
-  project's window and answer whether it was open; `scan projects` MUST
+  project's window and answer whether it was open, a window outside any
+  window group counting as open; `scan projects` MUST
   scan without the progress window and answer whether a scan started.
 - **rw-no-activation**: every script command and property of this surface
   MUST NOT bring the app forward.
@@ -323,6 +325,7 @@ neither of which this surface draws.
 | project-scripting-rw-005 | rw-pane-make-split | `make` a pane with no `split of`, with no `kind`, with direction `inside`, and splitting a random pane id. | All four refused — ProjectScriptingTests.swift › testAPaneNeedsASourceAndAKind |
 | project-scripting-rw-006 | rw-project-name-and-active, rw-project-delete | Rename a project `renamed`, then to blank; set its `path`; delete it. | Renamed; the blank name and the path are refused; after the delete it is neither listed nor found — ProjectScriptingTests.swift › testAProjectIsRenamedAndDeleted |
 | project-scripting-rw-007 | rw-window-elements, rw-element-identity | Adopt a controller; read the window's `project tabs` and `panes`; `make` a tab, reach it through the window, rename it `Server` and delete it. | The window lists the controller's tabs and panes; the tab reached through the window is renamed and deleted — ProjectScriptingTests.swift › testAWindowsTabsAndPanesAreReachableThroughIt |
+| project-scripting-rw-008 | rw-window-make-through-opener | With one project's window in front, open a second project for `make new project window`, then ask again. | The second project is in a window group of its own, the front window's group still holds only its project, and the repeat leaves it where it is — ProjectScriptingTests.swift › testMakingAProjectWindowNeverTakesOverTheFrontWindow |
 
 ## Edge Cases
 

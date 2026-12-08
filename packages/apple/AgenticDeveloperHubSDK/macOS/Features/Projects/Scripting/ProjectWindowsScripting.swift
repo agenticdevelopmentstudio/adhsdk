@@ -57,7 +57,7 @@ public final class ProjectWindowsScripting: AppFeature {
             guard let repo = windows.listedProject(matching: reference) else {
                 return .failure(.noSuchElement(class: "project", id: reference))
             }
-            windows.openProjectForScripting(repo)
+            windows.openProjectInNewWindowForScripting(repo)
             let clock = ContinuousClock()
             let deadline = clock.now.advanced(by: timeout)
             while clock.now < deadline {
