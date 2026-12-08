@@ -38,6 +38,7 @@ references:
   - packages/apple/AgenticDeveloperHubSDK/macOS/Features/Projects/ProjectController.swift (adhsdk)
   - packages/apple/AgenticDeveloperHubSDK/macOS/Features/Projects/BranchController.swift (adhsdk)
   - packages/apple/AgenticDeveloperHubSDK/macOS/Scripting/MainActorScriptCommand.swift (adhsdk)
+  - packages/apple/AgenticDeveloperHubSDK/macOS/UI/AppShell/Scripting/MainActorScriptCommandBase.swift (adhsdk)
   - packages/apple/AgenticDeveloperHubSDK/Tests/AgenticDeveloperHubSDKMacOSTests/ComposableTabs/ProjectScriptingTests.swift (adhsdk)
 approved-by: ""
 approved-date: ""
