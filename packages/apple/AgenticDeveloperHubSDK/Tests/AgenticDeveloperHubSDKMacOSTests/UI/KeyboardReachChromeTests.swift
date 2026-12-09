@@ -68,8 +68,8 @@ struct KeyboardReachChromeTests {
     }
 
     @Test("Tab reaches Amend and Commit in the commit box")
-    func commitBoxIsInTheLoop() throws {
-        try withAccess {
+    func commitBoxIsInTheLoop() {
+        withAccess {
             let box = GitCommitBoxViewController()
             box.loadViewIfNeeded()
             box.canAmend = true

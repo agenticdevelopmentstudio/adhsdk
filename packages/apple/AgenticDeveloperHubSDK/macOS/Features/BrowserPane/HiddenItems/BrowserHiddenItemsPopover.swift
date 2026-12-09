@@ -5,6 +5,7 @@
 
 import AgenticDeveloperHubSDKCore
 import AppKit
+import AgenticDeveloperHubSDKUI
 import OSLog
 import AgenticDeveloperHubSDKDatabase
 
@@ -35,10 +36,10 @@ final class BrowserHiddenItemsPopover: NSViewController, NSTableViewDataSource, 
     let site: String
 
     let popover = NSPopover()
-    let siteCheckbox = NSButton(
+    let siteCheckbox = KeyboardReachableButton(
         checkboxWithTitle: BrowserHiddenItemsPopover.siteSwitchTitle, target: nil, action: nil)
-    let selectButton = NSButton(title: "", target: nil, action: nil)
-    let removeButton = NSButton(title: "", target: nil, action: nil)
+    let selectButton = KeyboardReachableButton(title: "", target: nil, action: nil)
+    let removeButton = KeyboardReachableButton(title: "", target: nil, action: nil)
     let tableView = NSTableView()
     /// The entries shown, oldest first.
     private(set) var items: [BrowserHiddenItem] = []
@@ -63,10 +64,13 @@ final class BrowserHiddenItemsPopover: NSViewController, NSTableViewDataSource, 
         popover.behavior = .transient
         popover.contentViewController = self
         popover.delegate = self
+        // On the posting thread, then the main actor: `queue: .main` would
+        // make the store's post wait for a main thread a script may be
+        // holding in a bounded wait for that very write.
         changeObserver = NotificationCenter.default.addObserver(
-            forName: .browserHiddenItemsDidChange, object: store, queue: .main
+            forName: .browserHiddenItemsDidChange, object: store, queue: nil
         ) { [weak self] _ in
-            MainActor.assumeIsolated { self?.reload() }
+            Task { @MainActor in self?.reload() }
         }
     }
 
@@ -283,7 +287,8 @@ final class BrowserHiddenItemsPopover: NSViewController, NSTableViewDataSource, 
     func tableView(_ tableView: NSTableView, viewFor tableColumn: NSTableColumn?, row: Int) -> NSView? {
         guard items.indices.contains(row) else { return nil }
         let item = items[row]
-        let checkbox = NSButton(checkboxWithTitle: item.label, target: self, action: #selector(rowToggled(_:)))
+        let checkbox = KeyboardReachableButton(
+            checkboxWithTitle: item.label, target: self, action: #selector(rowToggled(_:)))
         checkbox.state = item.enabled ? .on : .off
         checkbox.lineBreakMode = .byTruncatingTail
         checkbox.toolTip = item.label

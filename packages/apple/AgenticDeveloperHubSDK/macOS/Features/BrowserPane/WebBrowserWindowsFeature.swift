@@ -103,6 +103,12 @@ public final class WebBrowserWindowsFeature: AppFeature {
         ] + browserMenu.contributions()
     }
 
+    /// `browser window`, `browser tab`, `history item`, `hidden item` and
+    /// `extension` (`BrowserScripting`); the commands are `BrowserCommands`.
+    public override func registerScripting(with router: ScriptingRouter) {
+        BrowserScripting.register(with: router)
+    }
+
     private static let logger = Logger(subsystem: "AgenticDeveloperHubSDK", category: "BrowserHiddenItems")
 
     /// Opens `BrowserHiddenItems.db` in the app home (following

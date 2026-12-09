@@ -6,6 +6,7 @@
 //
 
 import AppKit
+import AgenticDeveloperHubSDKUI
 import AgenticDeveloperHubSDKCore
 
 /// What the privacy toolbar shows and what its buttons change: every privacy
@@ -334,7 +335,7 @@ enum BrowserPrivacyStripStyle {
 /// One privacy toolbar item: a button that toggles its setting, or pops up
 /// its choices when it has several (`BrowserPrivacyStatus.Item.choices`).
 @MainActor
-final class BrowserPrivacyStripButton: NSButton {
+final class BrowserPrivacyStripButton: KeyboardReachableButton {
 
     let item: BrowserPrivacyStatus.Item
 

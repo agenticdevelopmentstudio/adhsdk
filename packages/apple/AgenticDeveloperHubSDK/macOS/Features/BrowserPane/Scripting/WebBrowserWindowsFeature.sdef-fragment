@@ -1,0 +1,231 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    Scripting dictionary fragment (feature="WebBrowserWindowsFeature"). Web browser windows
+    and their tabs, read and write: make a window (private or not) and close it; make,
+    close, select and load tabs; back, forward, reload and stop; the page commands
+    navigate, click element, type text and evaluate JavaScript, which go through the
+    browser tools (BrowserAutomation) under the same switches as an agent's calls. The
+    history (read, delete, clear history), the hidden items (make, delete, enabled) and
+    the global profile's extensions (read, delete, enabled). A private window's tabs are
+    scriptable, but its pages are never history: it answers none.
+    Composed into each app's Scripting.sdef by
+    external/adhsdk/tools/apple/compose_sdef.py; never copied by a target.
+
+    The suite's code is still "Whpt", from when the app was called Whippet,
+    and the class codes still start "Wp"/"Wt"/"Wpt" for the same reason.
+    That mismatch with the name is deliberate and must stay: a four-character
+    code is the wire format every saved script was compiled against. Every
+    fragment of this suite uses the same suite name, code and description, and
+    every application class-extension the same description and cocoa class,
+    so they compose into one suite.
+-->
+<fragment feature="WebBrowserWindowsFeature">
+    <suite name="Agentic Developer Kitchen Suite" code="Whpt" description="Classes and commands for Agentic Developer Kitchen.">
+        <class-extension extends="application" description="Agentic Developer Kitchen application properties and elements.">
+            <cocoa class="NSApplication" />
+            <element type="browser window" access="rw">
+                <cocoa key="browserWindows" />
+            </element>
+            <element type="browser tab" access="rw">
+                <cocoa key="browserTabs" />
+            </element>
+            <element type="history item" access="rw">
+                <cocoa key="historyItems" />
+            </element>
+            <element type="hidden item" access="rw">
+                <cocoa key="hiddenItems" />
+            </element>
+            <element type="extension" access="rw">
+                <cocoa key="browserExtensions" />
+            </element>
+        </class-extension>
+        <class name="browser window" code="WBwn" plural="browser windows" description="A web browser window. Make one with 'make new browser window', or 'make new browser window with properties {private:true}' for private browsing, and delete one to close it. Never brings the app forward.">
+            <cocoa class="ScriptableBrowserWindow" />
+            <property name="id" code="ID  " type="text" access="r" description="The window's unique identifier.">
+                <cocoa key="uniqueID" />
+            </property>
+            <property name="name" code="pnam" type="text" access="r" description="The window's name: its front page's title.">
+                <cocoa key="name" />
+            </property>
+            <property name="private" code="WtPv" type="boolean" access="rw" description="Does the window browse privately? Its pages are never filed in the history, and it answers no history items. Given only when the window is made.">
+                <cocoa key="windowPrivate" />
+            </property>
+            <element type="browser tab" access="r">
+                <cocoa key="browserTabs" />
+            </element>
+            <element type="history item" access="r">
+                <cocoa key="historyItems" />
+            </element>
+            <!-- Without these Cocoa refuses a tab command sent to this object with -1708;
+                 handleScriptCommand: runs the command's own class for this receiver. -->
+            <responds-to command="go back"><cocoa method="handleScriptCommand:" /></responds-to>
+            <responds-to command="go forward"><cocoa method="handleScriptCommand:" /></responds-to>
+            <responds-to command="reload"><cocoa method="handleScriptCommand:" /></responds-to>
+            <responds-to command="stop loading"><cocoa method="handleScriptCommand:" /></responds-to>
+            <responds-to command="navigate"><cocoa method="handleScriptCommand:" /></responds-to>
+        </class>
+        <class name="browser tab" code="WBtb" plural="browser tabs" description="One tab of a web browser window. Make one with 'make new browser tab at end of browser tabs of browser window 1 with properties {URL:...}'; delete one to close it.">
+            <cocoa class="ScriptableBrowserTab" />
+            <property name="id" code="ID  " type="text" access="r" description="The tab's unique identifier.">
+                <cocoa key="uniqueID" />
+            </property>
+            <property name="title" code="WtTl" type="text" access="r" description="The tab's title, as its window's tab bar shows it.">
+                <cocoa key="tabTitle" />
+            </property>
+            <property name="URL" code="pURL" type="text" access="rw" description="The address of the page the tab shows; empty for a blank tab. Set it to load another page.">
+                <cocoa key="tabURL" />
+            </property>
+            <property name="loading" code="WBld" type="boolean" access="r" description="Is the tab's page still loading?">
+                <cocoa key="tabLoading" />
+            </property>
+            <property name="selected" code="WtSL" type="boolean" access="rw" description="Is this its window's front tab? Set it to true to bring it to the front of its window; the window itself stays where it is.">
+                <cocoa key="tabSelected" />
+            </property>
+            <property name="private" code="WtPv" type="boolean" access="r" description="Is the tab in a private window, whose pages are never history?">
+                <cocoa key="tabPrivate" />
+            </property>
+            <!-- Without these Cocoa refuses a tab command sent to this object with -1708;
+                 handleScriptCommand: runs the command's own class for this receiver. -->
+            <responds-to command="go back"><cocoa method="handleScriptCommand:" /></responds-to>
+            <responds-to command="go forward"><cocoa method="handleScriptCommand:" /></responds-to>
+            <responds-to command="reload"><cocoa method="handleScriptCommand:" /></responds-to>
+            <responds-to command="stop loading"><cocoa method="handleScriptCommand:" /></responds-to>
+            <responds-to command="navigate"><cocoa method="handleScriptCommand:" /></responds-to>
+        </class>
+        <class name="history item" code="WBhi" plural="history items" description="One visit in the browser history, newest first (the newest 1000). Delete one to remove it, or use 'clear history'. A private window's pages are never visits.">
+            <cocoa class="ScriptableHistoryItem" />
+            <property name="id" code="ID  " type="text" access="r" description="The visit's unique identifier.">
+                <cocoa key="uniqueID" />
+            </property>
+            <property name="title" code="WtTl" type="text" access="r" description="The page's title when it was visited.">
+                <cocoa key="historyTitle" />
+            </property>
+            <property name="URL" code="pURL" type="text" access="r" description="The page's address.">
+                <cocoa key="historyURL" />
+            </property>
+            <property name="visit date" code="WBdt" type="date" access="r" description="When the page was visited.">
+                <cocoa key="visitDate" />
+            </property>
+        </class>
+        <class name="hidden item" code="WBhd" plural="hidden items" description="An element the browser hides on matching pages, from the person or from the agent. Make one with 'make new hidden item with properties {selector:..., site:...}'; delete one to stop hiding it.">
+            <cocoa class="ScriptableHiddenItem" />
+            <property name="id" code="ID  " type="text" access="r" description="The item's unique identifier.">
+                <cocoa key="uniqueID" />
+            </property>
+            <property name="site" code="WBst" type="text" access="rw" description="The pages it applies to: a host, a host and path, or * for every page. Given only when the item is made; * when omitted.">
+                <cocoa key="hiddenSite" />
+            </property>
+            <property name="selector" code="WBsl" type="text" access="rw" description="The CSS selector of the element to hide. Required when the item is made, and given only then.">
+                <cocoa key="hiddenSelector" />
+            </property>
+            <property name="label" code="WpLb" type="text" access="rw" description="What the hidden-items list calls it; its selector when omitted. Given only when the item is made.">
+                <cocoa key="hiddenLabel" />
+            </property>
+            <property name="for agent" code="WBag" type="boolean" access="rw" description="Is it hidden from the agent (true) or from the person (false)? Given only when the item is made; false when omitted.">
+                <cocoa key="hiddenForAgent" />
+            </property>
+            <property name="enabled" code="enbl" type="boolean" access="rw" description="Is the item hiding its element? Set it to turn the item on or off.">
+                <cocoa key="hiddenEnabled" />
+            </property>
+        </class>
+        <class name="extension" code="WBex" plural="extensions" description="A web extension installed in the browser's shared profile. Install one from the Extensions settings; delete one to remove it and its data. None before macOS 15.4.">
+            <cocoa class="ScriptableBrowserExtension" />
+            <property name="id" code="ID  " type="text" access="r" description="The extension's unique identifier.">
+                <cocoa key="uniqueID" />
+            </property>
+            <property name="name" code="pnam" type="text" access="r" description="The extension's name.">
+                <cocoa key="name" />
+            </property>
+            <property name="version" code="vers" type="text" access="r" description="The extension's version.">
+                <cocoa key="extensionVersion" />
+            </property>
+            <property name="summary" code="WBsm" type="text" access="r" description="What the extension says it does.">
+                <cocoa key="extensionSummary" />
+            </property>
+            <property name="from web store" code="WBws" type="boolean" access="r" description="Was it installed from the Chrome Web Store?">
+                <cocoa key="extensionFromWebStore" />
+            </property>
+            <property name="enabled" code="enbl" type="boolean" access="rw" description="Is the extension on? Set it to turn the extension on or off.">
+                <cocoa key="extensionEnabled" />
+            </property>
+        </class>
+        <command name="go back" code="WptGoBck" description="Go back one page in a browser tab. Nothing when it has no previous page.">
+            <cocoa class="BrowserGoBackCommand" />
+            <direct-parameter optional="yes" description="The browser tab, or its id. The front browser window's front tab when omitted.">
+                <type type="browser tab" />
+                <type type="text" />
+            </direct-parameter>
+        </command>
+        <command name="go forward" code="WptGoFwd" description="Go forward one page in a browser tab. Nothing when it has no next page.">
+            <cocoa class="BrowserGoForwardCommand" />
+            <direct-parameter optional="yes" description="The browser tab, or its id. The front browser window's front tab when omitted.">
+                <type type="browser tab" />
+                <type type="text" />
+            </direct-parameter>
+        </command>
+        <command name="reload" code="WptRload" description="Load a browser tab's page again.">
+            <cocoa class="BrowserReloadCommand" />
+            <direct-parameter optional="yes" description="The browser tab, or its id. The front browser window's front tab when omitted.">
+                <type type="browser tab" />
+                <type type="text" />
+            </direct-parameter>
+        </command>
+        <command name="stop loading" code="WptStpLd" description="Stop a browser tab's page loading.">
+            <cocoa class="BrowserStopLoadingCommand" />
+            <direct-parameter optional="yes" description="The browser tab, or its id. The front browser window's front tab when omitted.">
+                <type type="browser tab" />
+                <type type="text" />
+            </direct-parameter>
+        </command>
+        <command name="navigate" code="WptNavgt" description="Load an address in a browser tab and wait until the page has loaded, as the browser_navigate tool does. Answers the tool's report. Refused when Settings turns browser automation off.">
+            <cocoa class="BrowserNavigateCommand" />
+            <direct-parameter optional="yes" description="The browser tab, or its id. The front browser window's front tab when omitted.">
+                <type type="browser tab" />
+                <type type="text" />
+            </direct-parameter>
+            <parameter name="to" code="data" type="text" description="The address to load.">
+                <cocoa key="URL" />
+            </parameter>
+            <result type="text" description="The tool's report: the page's title and address." />
+        </command>
+        <command name="click element" code="WptClkEl" description="Click the first element on a browser tab's page whose name or text matches, as browser_find and browser_click do. Brings the tab to the front of its window. Refused when Settings turns browser automation off.">
+            <cocoa class="BrowserClickElementCommand" />
+            <direct-parameter type="text" description="The element's name or text." />
+            <parameter name="in" code="Wpin" optional="yes" description="The browser tab, or its id. The front browser window's front tab when omitted.">
+                <cocoa key="Tab" />
+                <type type="browser tab" />
+                <type type="text" />
+            </parameter>
+            <result type="text" description="The tool's report of what changed." />
+        </command>
+        <command name="type text" code="WptTypTx" description="Type text into the first element on a browser tab's page whose name or text matches, as browser_find and browser_type do. Refused when Settings turns browser automation off.">
+            <cocoa class="BrowserTypeTextCommand" />
+            <direct-parameter type="text" description="The text to type." />
+            <parameter name="into" code="WBin" optional="yes" description="The browser tab, or its id. The front browser window's front tab when omitted.">
+                <cocoa key="Tab" />
+                <type type="browser tab" />
+                <type type="text" />
+            </parameter>
+            <parameter name="matching" code="WBmt" type="text" description="The name or text of the field to type into.">
+                <cocoa key="Element" />
+            </parameter>
+            <parameter name="submitting" code="WBsb" type="boolean" optional="yes" description="Press Return afterwards? False when omitted.">
+                <cocoa key="Submit" />
+            </parameter>
+            <result type="text" description="The tool's report of what changed." />
+        </command>
+        <command name="evaluate JavaScript" code="WptEvlJS" description="Evaluate a JavaScript expression in a browser tab's page, as browser_evaluate does, and answer its value as text. Refused unless Settings allows JavaScript evaluation.">
+            <cocoa class="BrowserEvaluateJavaScriptCommand" />
+            <direct-parameter type="text" description="The expression." />
+            <parameter name="in" code="Wpin" optional="yes" description="The browser tab, or its id. The front browser window's front tab when omitted.">
+                <cocoa key="Tab" />
+                <type type="browser tab" />
+                <type type="text" />
+            </parameter>
+            <result type="text" description="The expression's value." />
+        </command>
+        <command name="clear history" code="WptClrHs" description="Remove every visit from the browser history, as Clear History does.">
+            <cocoa class="BrowserClearHistoryCommand" />
+        </command>
+    </suite>
+</fragment>

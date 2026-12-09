@@ -341,7 +341,7 @@ open class WebBrowserPaneViewController: NSViewController {
     /// The badges' `isHidden`, followed so a bar left with nothing to show
     /// gives its space back (`refreshBarInsets`).
     private var badgeObservations: [NSKeyValueObservation] = []
-    let newTabButton = NSButton()
+    let newTabButton = KeyboardReachableButton()
     /// The horizontal bar the + follows the last tab on, or `nil` while it
     /// sits in the address row because the tabs are down a side.
     private var newTabButtonEdge: Edge?
@@ -377,14 +377,14 @@ open class WebBrowserPaneViewController: NSViewController {
     /// opens the privacy settings from the address bar, where it sits while
     /// the toolbar is hidden; in the toolbar it only shows the state, and
     /// `privacySettingsButton` opens them.
-    let privacyButton = NSButton()
+    let privacyButton = KeyboardReachableButton()
     /// The gear at the privacy toolbar's trailing end: the privacy settings.
-    let privacySettingsButton = NSButton()
+    let privacySettingsButton = KeyboardReachableButton()
     /// Secrets in the privacy toolbar: the Secrets window, for the pane's
     /// privacy vault. Hidden while the pane has no vault.
-    let secretsButton = NSButton()
+    let secretsButton = KeyboardReachableButton()
     /// The browser menu at the row's trailing end (`makePaneMenuItems`).
-    let menuButton = NSButton()
+    let menuButton = KeyboardReachableButton()
     /// The privacy toolbar under the address row, while shown: the General,
     /// Events and Agents groups (`BrowserPrivacyStripGroupView`), each a row
     /// of item buttons (`BrowserPrivacyStatus.items`), with equal gaps
@@ -411,9 +411,9 @@ open class WebBrowserPaneViewController: NSViewController {
         stack.setAccessibilityIdentifier("browser.privacy-strip")
         return stack
     }()
-    let backButton = NSButton()
-    let forwardButton = NSButton()
-    let reloadButton = NSButton()
+    let backButton = KeyboardReachableButton()
+    let forwardButton = KeyboardReachableButton()
+    let reloadButton = KeyboardReachableButton()
 
     /// The window's first responder, followed while the pane is on screen.
     private var firstResponderObservation: NSKeyValueObservation?
@@ -2884,4 +2884,78 @@ protocol BrowserPaneTabObserver: AnyObject {
     func pane(_ pane: WebBrowserPaneViewController, tabDidChange engine: BrowserEngine)
     /// The pane is going away with every tab in it.
     func paneWillBeDiscarded(_ pane: WebBrowserPaneViewController)
+}
+
+// MARK: - Tabs by id (scripting)
+
+/// The pane's tabs named by their stored ids, the same UUIDs the strip's
+/// `tab-bar.select.<id>` uses: what AppleScript's `browser tab` holds on to,
+/// since an engine is replaced when a page closes itself and a tab's index
+/// moves as tabs open and close.
+extension WebBrowserPaneViewController {
+
+    /// Every tab's id, in bar order.
+    public var tabIDs: [UUID] { tabs.map(\.id) }
+
+    /// The id of the tab in front.
+    public var activeTabID: UUID { activeTab.id }
+
+    /// The engine the tab `id` shows, or nil for a tab the pane has closed.
+    public func engine(forTab id: UUID) -> BrowserEngine? {
+        tabs.first { $0.id == id }?.engine
+    }
+
+    /// The page the tab `id` shows or is about to: its engine's, else the
+    /// one it was last told to load, else the one waiting for it to come
+    /// forward. Nil for an unknown tab, or a tab with no page at all.
+    public func url(ofTab id: UUID) -> URL? {
+        guard let tab = tabs.first(where: { $0.id == id }) else { return nil }
+        return tab.engine.url ?? tab.requestedURL ?? tab.pendingURL
+    }
+
+    /// The tab's name in the bar, concealed as the bar conceals it.
+    public func title(ofTab id: UUID) -> String? {
+        guard let tab = tabs.first(where: { $0.id == id }) else { return nil }
+        return tabTitle(for: tab)
+    }
+
+    /// Brings the tab `id` forward, as a click on it would. False when the
+    /// pane has no such tab.
+    @discardableResult
+    public func activateTab(id: UUID) -> Bool {
+        guard let tab = tabs.first(where: { $0.id == id }) else { return false }
+        tabStrip.selectTab(id: tab.id, on: tabStrip.primaryEdge)
+        if activeTab !== tab { activate(tab) }
+        return true
+    }
+
+    /// Closes the tab `id`, as its close button would; the last tab goes back
+    /// to a blank page. False when the pane has no such tab.
+    @discardableResult
+    public func closeTab(id: UUID) -> Bool {
+        guard let tab = tabs.first(where: { $0.id == id }) else { return false }
+        closeTab(tab)
+        return true
+    }
+
+    /// Loads `url` in the tab `id`, in front or not, without moving the
+    /// keyboard focus. A tab still waiting to come forward loads now. False
+    /// when the pane has no such tab.
+    @discardableResult
+    public func load(_ url: URL, inTab id: UUID) -> Bool {
+        guard let tab = tabs.first(where: { $0.id == id }) else { return false }
+        tab.pendingURL = nil
+        startLoad(url, in: tab)
+        if tab === activeTab { showAddress(url) }
+        return true
+    }
+
+    /// The id of the tab whose engine is `engine`.
+    public func tabID(for engine: BrowserEngine) -> UUID? {
+        tab(for: engine)?.id
+    }
+
+    /// Whether this pane's pages are private: nothing it loads is filed in
+    /// the history, and scripting answers no history for it.
+    public var isPrivateBrowsing: Bool { resolvedJar.isPrivateBrowsing }
 }

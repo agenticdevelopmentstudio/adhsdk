@@ -1,4 +1,5 @@
 import AppKit
+import AgenticDeveloperHubSDKUI
 import AgenticDeveloperHubSDKCore
 
 /// The bordered box the address field sits in, as Chrome and Brave draw
@@ -69,7 +70,7 @@ final class BrowserAddressBox: NSView {
 /// The privacy toolbar's "Hide elements from agent" is the same button with
 /// its own idle symbol, tooltip and identifier (`BrowserHideFromAgentButton`).
 @MainActor
-class BrowserHideItemsButton: NSButton {
+class BrowserHideItemsButton: KeyboardReachableButton {
 
     static let idleSymbol = "eye.slash"
     static let idleToolTip = "Hide distracting items"

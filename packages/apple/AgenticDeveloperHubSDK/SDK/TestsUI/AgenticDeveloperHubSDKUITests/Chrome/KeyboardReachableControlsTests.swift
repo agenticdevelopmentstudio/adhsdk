@@ -105,7 +105,7 @@ struct KeyboardReachableControlsTests {
                 identifier: .init("toolbar.picker"), label: "Mode",
                 segments: [ToolbarSegment(symbol: "list.bullet", toolTip: "List"),
                            ToolbarSegment(symbol: "square.grid.2x2", toolTip: "Grid")],
-                target: nil, action: nil)
+                target: nil, action: #selector(NSResponder.cancelOperation(_:)))
             #expect(button is KeyboardReachableButton)
             #expect(control is KeyboardReachableSegmentedControl)
             let window = hosted([button, control])
