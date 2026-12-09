@@ -16,26 +16,88 @@
     <suite name="Agentic Developer Kitchen Suite" code="Whpt" description="Classes and commands for Agentic Developer Kitchen.">
         <class-extension extends="application" description="Agentic Developer Kitchen application properties and elements.">
             <cocoa class="NSApplication" />
-            <property name="chat visible" code="WpCV" type="boolean" access="rw" description="Is the AI Chat window visible?">
+            <property name="chat visible" code="WpCV" type="boolean" access="rw" description="Is an AI Chat window visible? Setting it to false closes every chat window.">
                 <cocoa key="scriptingAIChatVisible" />
             </property>
+            <element type="chat window" access="rw">
+                <cocoa key="chatWindows" />
+            </element>
         </class-extension>
+        <class name="chat window" code="WpCW" plural="chat windows" description="An AI Chat window: one conversation with one AI provider. make opens one (quietly, never activating the app); delete or close closes it.">
+            <cocoa class="ScriptableChatWindow" />
+            <property name="id" code="ID  " type="text" access="r" description="The chat's id, never reused by a later chat.">
+                <cocoa key="uniqueID" />
+            </property>
+            <property name="name" code="pnam" type="text" access="r" description="The window's title.">
+                <cocoa key="name" />
+            </property>
+            <property name="state" code="WNst" type="text" access="r" description="connecting, ready, responding, failed, closed, or unconfigured when there is no AI provider.">
+                <cocoa key="chatState" />
+            </property>
+            <property name="failure" code="WpFa" type="text" access="r" description="What went wrong when the state is failed; empty otherwise.">
+                <cocoa key="chatFailure" />
+            </property>
+            <property name="provider" code="WpPv" type="text" access="rw" description="The name of the AI provider the chat talks to. Another provider starts a fresh transcript; an unknown name is refused, naming the providers.">
+                <cocoa key="chatProvider" />
+            </property>
+            <property name="model" code="WpMd" type="text" access="rw" description="The model the next message goes to: an id, alias or display name from the provider's models. Stored against the provider, as the window's Model chooser does; an unknown model is refused, naming the models.">
+                <cocoa key="chatModel" />
+            </property>
+            <element type="chat message" access="r">
+                <cocoa key="chatMessages" />
+            </element>
+        </class>
+        <class name="chat message" code="WpCM" plural="chat messages" description="One message of a chat window's transcript.">
+            <cocoa class="ScriptableChatMessage" />
+            <property name="id" code="ID  " type="text" access="r" description="The message's id.">
+                <cocoa key="uniqueID" />
+            </property>
+            <property name="role" code="WpRl" type="text" access="r" description="Who said it: user, assistant, …">
+                <cocoa key="chatRole" />
+            </property>
+            <property name="text" code="ctxt" type="text" access="r" description="What was said.">
+                <cocoa key="text" />
+            </property>
+        </class>
         <command name="show chat" code="WptShCht" description="Open the AI Chat window.">
             <cocoa class="ShowAIChatCommand" />
         </command>
         <command name="send message" code="WptSdMsg" description="Send a message to the AI Chat window.">
             <cocoa class="SendChatMessageCommand" />
             <direct-parameter type="text" description="The message text to send." />
+            <parameter name="in" code="Wpin" optional="yes" description="The chat window, or its id. The front one when omitted.">
+                <cocoa key="Window" />
+                <type type="chat window" />
+                <type type="text" />
+            </parameter>
             <result type="integer" description="The number of messages in the chat after sending." />
         </command>
         <command name="get messages" code="WptGtMsg" description="Get all chat messages as a list of strings.">
             <cocoa class="GetChatMessagesCommand" />
+            <parameter name="in" code="Wpin" optional="yes" description="The chat window, or its id. The front one when omitted.">
+                <cocoa key="Window" />
+                <type type="chat window" />
+                <type type="text" />
+            </parameter>
             <result description="List of chat messages as role: text strings.">
                 <type type="text" list="yes" />
             </result>
         </command>
         <command name="clear messages" code="WptClCht" description="Clear the AI Chat message history.">
             <cocoa class="ClearChatCommand" />
+            <parameter name="in" code="Wpin" optional="yes" description="The chat window, or its id. The front one when omitted.">
+                <cocoa key="Window" />
+                <type type="chat window" />
+                <type type="text" />
+            </parameter>
+        </command>
+        <command name="interrupt chat" code="WptIrCht" description="Stop the reply under way in an AI Chat window, as its Stop button does. Nothing happens when no reply is.">
+            <cocoa class="InterruptChatCommand" />
+            <parameter name="in" code="Wpin" optional="yes" description="The chat window, or its id. The front one when omitted.">
+                <cocoa key="Window" />
+                <type type="chat window" />
+                <type type="text" />
+            </parameter>
         </command>
         <command name="hide chat" code="WptHdCht" description="Close the AI Chat window.">
             <cocoa class="HideAIChatCommand" />

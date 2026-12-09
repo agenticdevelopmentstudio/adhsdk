@@ -56,56 +56,25 @@ final class LLMProvidersListViewModel: ObservableObject {
     }
 
     func add(_ available: AIPluginManager.AvailableProviderTemplate) {
-        let template = available.template
-        let config = AIProviderConfiguration(
-            name: uniqueName(template.displayName),
-            pluginIdentifier: available.pluginIdentifier,
-            templateId: template.id
-        )
-        let fields = resolvedFields(pluginIdentifier: available.pluginIdentifier, template: template)
-        AIProviderConfigStore.seed(config: config, template: template, fields: fields)
-        configurations.append(config)
-        persist()
+        let config = AIProviderConfigEditing.add(available, pluginManager: pluginManager)
+        configurations = backing.configurations
         selectedId = config.id
     }
 
     func remove(_ id: UUID) {
-        guard let index = configurations.firstIndex(where: { $0.id == id }) else { return }
-        let config = configurations[index]
-        // Clear the config's stored fields/secrets/model even when its template no
-        // longer resolves (plugin uninstalled or template renamed): fall back to the
-        // descriptor's shared field list so the Keychain API key is still removed,
-        // honoring the delete confirmation's "including any API key" promise.
-        let fields: [AIPluginDescriptor.Field]
-        if let template = pluginManager.template(
-            pluginIdentifier: config.pluginIdentifier, templateId: config.templateId
-        ) {
-            fields = resolvedFields(pluginIdentifier: config.pluginIdentifier, template: template)
-        } else {
-            fields = pluginManager.descriptor(for: config.pluginIdentifier)?.fields ?? []
-        }
-        AIProviderConfigStore.clearStoredValues(config: config, fields: fields)
-        configurations.remove(at: index)
-        persist()
+        guard AIProviderConfigEditing.remove(id, pluginManager: pluginManager) else { return }
+        configurations = backing.configurations
         if selectedId == id { selectedId = configurations.first?.id }
-        if backing.selectedConfigurationId == id.uuidString {
-            backing.selectedConfigurationId = ""
-        }
     }
 
     func rename(_ id: UUID, to newName: String) {
-        guard let index = configurations.firstIndex(where: { $0.id == id }) else { return }
-        let trimmed = newName.trimmingCharacters(in: .whitespaces)
-        guard !trimmed.isEmpty, trimmed != configurations[index].name else { return }
-        configurations[index].name = uniqueName(trimmed, excluding: id)
-        persist()
+        guard AIProviderConfigEditing.rename(id, to: newName) != nil else { return }
+        configurations = backing.configurations
     }
 
     /// A name not already used by another configuration, appending " 2", " 3", ….
     func uniqueName(_ base: String, excluding id: UUID? = nil) -> String {
-        AIProviderConfiguration.uniqueName(
-            base, avoiding: Set(configurations.filter { $0.id != id }.map(\.name))
-        )
+        AIProviderConfigEditing.uniqueName(base, excluding: id)
     }
 
     /// Re-reads the list from the backing, after a change made elsewhere (the
@@ -123,17 +92,6 @@ final class LLMProvidersListViewModel: ObservableObject {
 
     func configuration(for id: UUID) -> AIProviderConfiguration? {
         configurations.first { $0.id == id }
-    }
-
-    private func resolvedFields(
-        pluginIdentifier: String,
-        template: AIPluginDescriptor.ProviderTemplate
-    ) -> [AIPluginDescriptor.Field] {
-        pluginManager.fields(pluginIdentifier: pluginIdentifier, template: template)
-    }
-
-    private func persist() {
-        backing.configurations = configurations
     }
 }
 

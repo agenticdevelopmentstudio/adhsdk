@@ -2,11 +2,11 @@
 id: e886e448-6aa5-4359-979d-49fba713ab2a
 title: "Plugin Runtime"
 type: ingredient
-version: 1.6.0
+version: 1.6.1
 status: review
 language: en
 created: 2026-09-23
-modified: 2026-12-06
+modified: 2026-12-08
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -699,7 +699,8 @@ but unused.
   Foundation/AppKit runtime layer, not a SwiftUI component, and it supplies
   every role name used above: the plugins coordinator is `AIPluginsCoordinator` (a `@MainActor`
   subclass of the app's own `AppFeature` base, registering with
-  `AppFeatureRegistry.shared`); the chat configuration provider interface is
+  `AppFeatureRegistry.shared`, and contributing the `AI provider` scripting
+  element and the `AI provider templates` property); the chat configuration provider interface is
   `ChatConfigProvider`; the chat-backend adapter is `AIPluginChatBackend`
   (`@unchecked Sendable`, guarded by its own `NSLock`, holding its provider
   `weak`); the provider chat session is `AIProviderChatSession`; the
@@ -904,3 +905,4 @@ under Localization are English literals with no localization mechanism.
 | 1.4.0 | 2026-11-29 | Mike Fullerton | local-session-idle-before-ready: the busy flag clears before the ready event, so a send answering ready is accepted |
 | 1.5.0 | 2026-12-02 | Mike Fullerton | config-store-backing and config-store-backing-changes: configurations are read and written through a replaceable backing |
 | 1.6.0 | 2026-12-06 | Mike Fullerton | Chat backend and local session drop thinking and usage events; withTools keeps the thinking budget; native tool specs reach the plugin as-is. AIPluginChatBackend, LocalChatSession and the provider config stack (incl. AIProviderConfigBacking) live in AgenticDeveloperHubSDKAgents (Agents/Providers/). |
+| 1.6.1 | 2026-12-08 | Mike Fullerton | Add, rename and remove go through AIProviderConfigEditing, shared with AI provider scripting; the plugins coordinator contributes the AI provider element (applescript-read-write phase 5) |

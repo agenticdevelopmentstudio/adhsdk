@@ -4,11 +4,11 @@
     "id": "d3863175-a089-426d-982c-d489965593ac",
     "title": "AI Providers Panel",
     "type": "ingredient",
-    "version": "1.1.0",
+    "version": "1.1.1",
     "status": "review",
     "language": "en",
     "created": "2026-11-19",
-    "modified": "2026-12-06",
+    "modified": "2026-12-08",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -37,7 +37,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "e1dc19f32f787021",
+  "synced": "6ef8814d15a7aaf2",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

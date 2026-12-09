@@ -607,6 +607,21 @@ public final class AIChatViewController: NSViewController, Themeable {
         noteModelChange()
     }
 
+    /// Chooses `model` for the chat's provider, as the Model row's chooser
+    /// does: stored against the configuration, so the next turn goes to it,
+    /// with "Model changed to …" posted when a conversation is under way. What
+    /// a script's `set model of chat window` does; the caller has checked the
+    /// model against the provider's list.
+    public func chooseModel(_ model: String) {
+        guard let config = selectedConfiguration, let template = selectedTemplate else { return }
+        guard isViewLoaded else {
+            AIProviderConfigStore.setModel(model, config: config.id)
+            overrideModel = ""
+            return
+        }
+        selectModel(model, template: template, config: config)
+    }
+
     @objc private func chooseAction() {
         guard let done = completion, let selection else { return }
         completion = nil

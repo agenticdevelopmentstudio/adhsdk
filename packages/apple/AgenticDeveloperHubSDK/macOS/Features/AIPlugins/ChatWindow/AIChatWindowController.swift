@@ -67,6 +67,22 @@ public final class AIChatWindowController: SingleWindowController, NSToolbarDele
     /// The provider + model the window is currently pointed at.
     public var selection: AIChatViewController.Selection? { content.selection }
 
+    /// The chat's id for scripts: its own for as long as it is open, never
+    /// reused by a later chat (its `ai-chat-N` window id is).
+    public let scriptingID = UUID().uuidString
+
+    /// Points the chat at `configuration`, as choosing it in the provider
+    /// pop-up does: a different provider starts a fresh transcript, the same
+    /// one keeps it.
+    public func select(configuration: AIProviderConfiguration) {
+        content.refresh(selecting: configuration)
+    }
+
+    /// Chooses `model` for the chat's provider (`AIChatViewController.chooseModel`).
+    public func chooseModel(_ model: String) {
+        content.chooseModel(model)
+    }
+
     /// Whether the provider/model configuration is showing — the gear's state.
     public var isConfigurationVisible: Bool {
         get { content.isConfigurationVisible }

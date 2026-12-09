@@ -7,7 +7,9 @@
   window, − confirms with an `NSAlert` (a sheet when the panel has a
   window), and each configuration's page is a private
   `ProviderConfigPanelViewController` reused by configuration id.
-  `LLMProvidersListViewModel` owns the list, add, rename and remove;
+  `LLMProvidersListViewModel` owns the list and calls `AIProviderConfigEditing`
+  for add, rename and remove, the same calls a script's `make`, `set name`
+  and `delete` of an `AI provider` make;
   `PluginLoadFailuresPanel` is the trailing failures page, fed by
   `AIPluginManager.loadAllPlugins().failures`. The editor is the AppKit view
   `LLMProviderEditorView` (`LLMProvidersView.swift`), built from
