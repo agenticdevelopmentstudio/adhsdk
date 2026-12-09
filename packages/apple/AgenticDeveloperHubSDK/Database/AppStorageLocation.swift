@@ -66,6 +66,15 @@ public enum AppStorageLocation {
     /// app keeps on disk moves under it, the support folder included.
     public static let testHomeVariable = "APP_TEST_HOME"
 
+    /// Whether this process runs under a test home (`APP_TEST_HOME` set to
+    /// something). A copy run so must never write the owner's defaults,
+    /// recent items or global hotkeys: every such write asks this first.
+    public static func isTestHome(
+        environment: [String: String] = ProcessInfo.processInfo.environment
+    ) -> Bool {
+        !(environment[testHomeVariable] ?? "").isEmpty
+    }
+
     /// The signed-in user's home, the default of this type's own home
     /// parameters (``home(environment:default:)`` and
     /// ``supportDirectory(environment:home:displayName:)``). Other stores

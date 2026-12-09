@@ -4,11 +4,11 @@
     "id": "1794948f-2bb2-4f25-b9b5-72b1e6306ea1",
     "title": "Inline Chat",
     "type": "ingredient",
-    "version": "1.1.1",
+    "version": "1.1.2",
     "status": "review",
     "language": "en",
     "created": "2026-09-22",
-    "modified": "2026-09-25",
+    "modified": "2026-12-09",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -35,7 +35,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "709fac7404aee67a",
+  "synced": "54c1579aeb4a8c3a",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

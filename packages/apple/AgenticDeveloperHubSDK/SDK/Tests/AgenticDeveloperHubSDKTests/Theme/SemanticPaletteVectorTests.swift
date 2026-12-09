@@ -5,7 +5,8 @@ import Foundation
 /// Conformance vectors for `SemanticPalette` that no neighbouring suite asserts:
 /// the exact blend table, the clear selection edge, the open-question chains,
 /// the all-collapsed chart fallback, the identity series' slot-5 exclusion and
-/// the project-window colours.
+/// the project-window colours. Built `.unadjusted`: the vectors specify the
+/// derivation; `ThemeContrastTests` holds the contrast pass that follows it.
 @Suite("SemanticPalette vectors")
 struct SemanticPaletteVectorTests {
 
@@ -54,7 +55,7 @@ struct SemanticPaletteVectorTests {
 
     @Test("semantic-palette-005: backgrounds and lines blend black toward white")
     func v005BackgroundsAndLines() {
-        let palette = SemanticPalette(theme: theme())
+        let palette = SemanticPalette(theme: theme(), contrast: .unadjusted)
         expectGrey(palette.windowBackground, 0)
         expectGrey(palette.surface, 0.06)
         expectGrey(palette.elevatedSurface, 0.12)
@@ -66,7 +67,7 @@ struct SemanticPaletteVectorTests {
 
     @Test("semantic-palette-006: selection edge derives to clear")
     func v006SelectionEdgeClear() {
-        let palette = SemanticPalette(theme: theme())
+        let palette = SemanticPalette(theme: theme(), contrast: .unadjusted)
         #expect(palette.color(.selectionEdge) == RGBAColor.clear)
         #expect(palette.color(.selectionEdge).alpha == 0)
     }
@@ -75,7 +76,7 @@ struct SemanticPaletteVectorTests {
     func v007ChainsUseDerivedParents() {
         let red = hex("#ff0000ff")
         let source = theme(overrides: [.accent: red])
-        let palette = SemanticPalette(theme: source)
+        let palette = SemanticPalette(theme: source, contrast: .unadjusted)
         let derivedAccent = source.ansi[4]
         #expect(palette.accent == red)
         #expect(palette.personaName == derivedAccent)
@@ -87,7 +88,7 @@ struct SemanticPaletteVectorTests {
     @Test("semantic-palette-008: card follows the derived elevated surface, not its override")
     func v008CardUsesDerivedElevatedSurface() {
         let override = hex("#aa5500ff")
-        let palette = SemanticPalette(theme: theme(overrides: [.elevatedSurface: override]))
+        let palette = SemanticPalette(theme: theme(overrides: [.elevatedSurface: override]), contrast: .unadjusted)
         #expect(palette.elevatedSurface == override)
         #expect(palette.card == palette.derived(.elevatedSurface))
         #expect(palette.card != override)
@@ -97,7 +98,7 @@ struct SemanticPaletteVectorTests {
     func v011ChartFallback() {
         let surface = RGBAColor.opaqueBlack.blended(withFraction: 0.06, of: .opaqueWhite)
         let source = theme(ansi: Array(repeating: surface, count: 16))
-        let palette = SemanticPalette(theme: source)
+        let palette = SemanticPalette(theme: source, contrast: .unadjusted)
         let semantic = [palette.accent, palette.success, palette.info, palette.warning, palette.danger]
         #expect(palette.chartSeriesColors.count == 5)
         #expect(palette.chartSeriesColors == semantic)
@@ -108,7 +109,7 @@ struct SemanticPaletteVectorTests {
         var ansi = distinctAnsi()
         ansi[5] = ansi[4]
         let source = theme(ansi: ansi)
-        let palette = SemanticPalette(theme: source)
+        let palette = SemanticPalette(theme: source, contrast: .unadjusted)
         #expect(palette.identitySeriesColors == [ansi[6], ansi[13], ansi[14]])
         #expect(!palette.identitySeriesColors.contains(palette.accent))
     }
@@ -118,19 +119,19 @@ struct SemanticPaletteVectorTests {
         let backdrop = hex("#112233ff")
         let outline = hex("#336699ff")
         let options = ThemeProjectOptions(paneOutline: outline, paneBackdrop: backdrop)
-        let palette = SemanticPalette(theme: theme(project: options))
+        let palette = SemanticPalette(theme: theme(project: options), contrast: .unadjusted)
         #expect(palette.projectPaneBackdrop == backdrop)
         #expect(palette.projectPaneOutline == outline)
-        let plain = SemanticPalette(theme: theme())
+        let plain = SemanticPalette(theme: theme(), contrast: .unadjusted)
         #expect(plain.projectPaneBackdrop == plain.elevatedSurface)
         #expect(plain.projectPaneOutline == plain.border)
     }
 
     @Test("semantic-palette-018: the active pane outline is the accent")
     func v018ActivePaneOutline() {
-        let palette = SemanticPalette(theme: theme())
+        let palette = SemanticPalette(theme: theme(), contrast: .unadjusted)
         #expect(palette.projectActivePaneOutline == palette.accent)
-        let overridden = SemanticPalette(theme: theme(overrides: [.accent: hex("#ff0000ff")]))
+        let overridden = SemanticPalette(theme: theme(overrides: [.accent: hex("#ff0000ff")]), contrast: .unadjusted)
         #expect(overridden.projectActivePaneOutline == overridden.accent)
     }
 }

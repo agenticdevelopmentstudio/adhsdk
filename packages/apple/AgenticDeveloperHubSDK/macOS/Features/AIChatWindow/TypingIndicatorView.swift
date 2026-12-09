@@ -70,9 +70,10 @@ public final class TypingIndicatorView: NSView {
 
     private func tick() {
         let active = step % 3
+        // Under Reduce Motion the dots step without fading: the busy state
+        // still shows, nothing pulses.
         for (index, dot) in dots.enumerated() {
-            NSAnimationContext.runAnimationGroup { ctx in
-                ctx.duration = 0.2
+            ReducedMotion.animate(duration: 0.2) { _ in
                 dot.animator().alphaValue = (index == active) ? 1.0 : 0.3
             }
         }

@@ -69,7 +69,13 @@ public final class KeyCommandRegistry {
         }
     }
 
-    public init() {}
+    /// Where global chords are registered and saved: `KeyboardShortcuts`,
+    /// or under a test home a store that touches nothing of the owner's.
+    public let hotkeys: GlobalHotkeyStore
+
+    public init(hotkeys: GlobalHotkeyStore = GlobalHotkeyStores.standard()) {
+        self.hotkeys = hotkeys
+    }
 
     deinit {
         if let appMonitor {
@@ -127,8 +133,10 @@ public final class KeyCommandRegistry {
 
     private func withdraw(_ command: KeyCommandDescriptor) {
         descriptorsByID[command.id] = nil
+        // Released, never cleared: the chord saved for it is the user's, and
+        // a section withdrawn at quit must leave it for the next launch.
         if command.scope == .global {
-            KeyboardShortcuts.setShortcut(nil, for: keyboardName(for: command.id))
+            hotkeys.release(keyboardName(for: command.id))
         }
     }
 
@@ -333,7 +341,7 @@ public final class KeyCommandRegistry {
             return .unavailable("taken by “\(clash.title)”")
         }
 
-        if let owner = externalOwners.first(where: { KeyboardShortcuts.getShortcut(for: $0.name) == shortcut }) {
+        if let owner = externalOwners.first(where: { hotkeys.shortcut(for: $0.name) == shortcut }) {
             return .unavailable("taken by \(owner.owner)")
         }
 
@@ -468,7 +476,7 @@ public final class KeyCommandRegistry {
         // Looked up at fire time rather than captured: a section can be
         // re-installed with a new closure, and a handler holding the old one
         // would keep running yesterday's action.
-        KeyboardShortcuts.onKeyDown(for: keyboardName(for: id)) { [weak self] in
+        hotkeys.onKeyDown(for: keyboardName(for: id)) { [weak self] in
             self?.descriptorsByID[id]?.run()
         }
     }
@@ -478,7 +486,7 @@ public final class KeyCommandRegistry {
     /// system-wide hotkey at all, rather than holding one that does nothing.
     private func apply(_ command: KeyCommandDescriptor) {
         guard command.scope == .global else { return }
-        KeyboardShortcuts.setShortcut(
+        hotkeys.setShortcut(
             binding(for: command.id).effectiveShortcut,
             for: keyboardName(for: command.id))
     }

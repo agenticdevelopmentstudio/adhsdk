@@ -907,7 +907,7 @@ final class GitWindowRightSplitViewController: ThemedSplitViewController {
         addSplitViewItem(topItem)
         addSplitViewItem(bottomItem)
         splitView.accessibilityID("git.window.right")
-        splitView.autosaveName = autosaveName
+        splitView.autosaveName = TestHomeAutosave.splitName(autosaveName)
     }
 }
 

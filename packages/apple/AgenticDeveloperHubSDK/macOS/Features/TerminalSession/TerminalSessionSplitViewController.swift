@@ -43,12 +43,12 @@ public final class TerminalSessionSplitViewController: ThemedSplitViewController
         addSplitViewItem(contentItem)
 
         splitView.dividerStyle = .thin
-        splitView.autosaveName = NSSplitView.AutosaveName(splitAutosaveName)
+        splitView.autosaveName = TestHomeAutosave.splitName(splitAutosaveName)
     }
 
     public func toggleSidebar() {
         if let sidebarItem = splitViewItems.first {
-            sidebarItem.animator().isCollapsed = !sidebarItem.isCollapsed
+            sidebarItem.setCollapsedRespectingReduceMotion(!sidebarItem.isCollapsed)
         }
     }
 }

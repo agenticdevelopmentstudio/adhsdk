@@ -372,9 +372,13 @@ private final class LocationAuthorizationCoordinator: NSObject, CLLocationManage
 /// kind a settings panel can redraw freely, which is what
 /// `PermissionsPanelView` does on every app activation.
 public enum KeychainPermissionLedger: Sendable {
+    /// Where the records are kept: the app's own defaults, or, under a test
+    /// home, a store that saves nothing (`PermissionRecords`).
+    static var defaults: UserDefaults { PermissionRecords.defaults }
+
     /// What this app last learned about its access to `service`.
     public static func status(service: String) -> PermissionStatus {
-        switch UserDefaults.standard.string(forKey: key(for: service)) {
+        switch defaults.string(forKey: key(for: service)) {
         case Self.granted: return .granted
         case Self.denied: return .denied
         default: return .undetermined
@@ -392,7 +396,6 @@ public enum KeychainPermissionLedger: Sendable {
     /// `.undetermined` erases the record rather than storing a third string,
     /// so "we no longer know" and "we never knew" stay the same state.
     public static func record(_ status: PermissionStatus, service: String) {
-        let defaults = UserDefaults.standard
         switch status {
         case .granted: defaults.set(Self.granted, forKey: key(for: service))
         case .denied: defaults.set(Self.denied, forKey: key(for: service))

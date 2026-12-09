@@ -90,10 +90,19 @@ public enum KeyViewNavigation {
     /// Every view in `window` that Tab stops at, in the order it visits them.
     public static func focusOrder(in window: NSWindow) -> [NSView] {
         guard let root = window.contentView?.superview ?? window.contentView else { return [] }
+        isWalkingKeyLoop = true
+        defer { isWalkingKeyLoop = false }
         var result: [NSView] = []
         collect(root, into: &result)
         return result
     }
+
+    /// True while `focusOrder` asks each view whether Tab reaches it. A view
+    /// that refuses the focus unless a key is being pressed (a tab, which a
+    /// click must not focus) answers as it would to Tab, whatever event is
+    /// current, so the order is the same from a key monitor, an AX request
+    /// or a test.
+    public private(set) static var isWalkingKeyLoop = false
 
     // MARK: - Order
 
@@ -117,8 +126,13 @@ public enum KeyViewNavigation {
         let tolerance: CGFloat = 4
         let placed = views.map { view in (view, view.convert(view.bounds, to: nil)) }
         return placed.sorted { lhs, rhs in
+            // One line when either's middle is inside the other's height: a
+            // row of controls centred on one line, a tall gear beside short
+            // pane buttons, reads left to right, though their tops differ.
+            let sameLine = (rhs.1.minY...rhs.1.maxY).contains(lhs.1.midY)
+                || (lhs.1.minY...lhs.1.maxY).contains(rhs.1.midY)
             let lhsTop = lhs.1.maxY, rhsTop = rhs.1.maxY
-            if abs(lhsTop - rhsTop) > tolerance { return lhsTop > rhsTop }
+            if !sameLine, abs(lhsTop - rhsTop) > tolerance { return lhsTop > rhsTop }
             if abs(lhs.1.minX - rhs.1.minX) > tolerance { return lhs.1.minX < rhs.1.minX }
             // Same corner: a full-size content view starts where the titlebar
             // does, and the titlebar, which ends higher, is read first.

@@ -157,7 +157,7 @@ public final class NotesSplitViewController: ThemedSplitViewController {
         // Set last, and only once the items exist: NSSplitView reads the
         // autosaved frames when the name is assigned, so a name given to an
         // empty split view restores nothing and never tries again.
-        splitView.autosaveName = NSSplitView.AutosaveName(splitAutosaveName)
+        splitView.autosaveName = TestHomeAutosave.splitName(splitAutosaveName)
 
         // Re-assert collapsed state now that the autosave name has restored
         // frames: that restore is the legacy, item-unaware mechanism — it
@@ -304,7 +304,9 @@ public final class NotesSplitViewController: ThemedSplitViewController {
     /// though the pane opens collapsed, so the frame it is restored to is
     /// already correct the moment someone expands it for the first time.
     private func seedDividerPositionIfUnset() {
-        guard !hasStoredDividerPosition else { return }
+        // A test home saves no position (`TestHomeAutosave`), so there is
+        // nothing to restore from and no default to write into the owner's.
+        guard TestHomeAutosave.name(splitAutosaveName) != nil, !hasStoredDividerPosition else { return }
         let height = splitView.bounds.height
         let thickness = splitView.dividerThickness
         let editorWidth = Self.defaultPaneWidth
@@ -344,7 +346,7 @@ public final class NotesSplitViewController: ThemedSplitViewController {
     public func toggleFolders() {
         guard let folderItem else { return }
         let collapsed = !folderItem.isCollapsed
-        folderItem.animator().isCollapsed = collapsed
+        folderItem.setCollapsedRespectingReduceMotion(collapsed)
         UserSettings.notesFoldersVisible.value = !collapsed
     }
 
@@ -354,7 +356,7 @@ public final class NotesSplitViewController: ThemedSplitViewController {
     public func toggleHelp() {
         guard let helpItem else { return }
         let collapsed = !helpItem.isCollapsed
-        helpItem.animator().isCollapsed = collapsed
+        helpItem.setCollapsedRespectingReduceMotion(collapsed)
         UserSettings.notesHelpVisible.value = !collapsed
         onToolbarRelevantStateChange?()
     }

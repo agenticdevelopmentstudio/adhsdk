@@ -179,7 +179,7 @@ final class ProjectWindowSplitViewController: NSSplitViewController {
             return
         }
         let overlay = ThemedBackgroundView(role: .windowBackground)
-        overlay.alphaValue = 0.6
+        overlay.alphaValue = CGFloat(ReducedTransparency.opacity(0.6))
         overlay.translatesAutoresizingMaskIntoConstraints = false
         overlay.setAccessibilityIdentifier("project-window.loading")
         let spinner = NSProgressIndicator()
@@ -363,7 +363,10 @@ final class ProjectWindowSplitViewController: NSSplitViewController {
             link.invalidate()
             return
         }
-        let elapsed = (link.targetTimestamp - slide.start) / Self.shelfSlideDuration
+        // Under Reduce Motion the first frame lands the shelf where it is
+        // going: no slide, the same path to the same end.
+        let duration = ReducedMotion.isOn ? 0.000_1 : Self.shelfSlideDuration
+        let elapsed = (link.targetTimestamp - slide.start) / duration
         let progress = CGFloat(min(max(elapsed, 0), 1))
         // Ease in and out, as the animation it replaces did.
         let eased = progress * progress * (3 - 2 * progress)

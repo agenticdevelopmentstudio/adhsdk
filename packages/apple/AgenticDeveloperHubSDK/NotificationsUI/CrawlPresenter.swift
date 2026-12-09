@@ -393,7 +393,8 @@ final class CrawlStripView: NSView {
         effectiveAppearance.performAsCurrentDrawingAppearance {
             let color = settings.background.resolved(
                 system: .windowBackgroundColor, themeRole: .elevatedSurface, palette: palette)
-            background.layer?.backgroundColor = color.withAlphaComponent(settings.backgroundOpacity).cgColor
+            background.layer?.backgroundColor = color.withAlphaComponent(
+                CGFloat(ReducedTransparency.opacity(settings.backgroundOpacity))).cgColor
         }
         row.alphaValue = settings.itemOpacity
         let base = palette.font(.body, weight: .semibold)

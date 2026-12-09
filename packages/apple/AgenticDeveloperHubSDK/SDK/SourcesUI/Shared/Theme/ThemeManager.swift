@@ -83,6 +83,21 @@ public final class ThemeManager {
         }
     }
 
+    /// The contrast the palette is held to: `.increased` while the system's
+    /// Increase Contrast setting is on, which the macOS `init(storage:)`
+    /// follows through `AccessibilityDisplay`; `.standard` (WCAG AA) else.
+    /// Not persisted: it is the system's setting, read again at launch.
+    public var contrast: ThemeContrast = .standard {
+        didSet {
+            guard contrast != oldValue else { return }
+            rebuildPalette()
+        }
+    }
+
+    /// What a platform's initializer keeps alive for as long as the manager
+    /// lives (the macOS one's accessibility display observation).
+    var platformObservations: [AnyObject] = []
+
     private let storage: any ThemeStorage
 
     private static let logger = Logger(subsystem: "com.mikefullerton.AgenticDeveloperHubSDKUI", category: "ThemeManager")
@@ -143,8 +158,16 @@ public final class ThemeManager {
     /// Re-resolves the palette from the active theme and the reader's
     /// `textScale`, then tells the app to repaint. The one path out of both a
     /// theme change and a scale change, so neither can forget the other.
+    /// Tells every themed view to paint again with the palette it has, for a
+    /// change outside the palette that views read as they paint (a platform's
+    /// accessibility display settings).
+    func repaint() {
+        applyApplicationAppearance()
+        NotificationCenter.default.post(name: Self.didChangeNotification, object: self)
+    }
+
     private func rebuildPalette() {
-        currentPalette = SemanticPalette(theme: currentTheme).scaled(by: textScale)
+        currentPalette = SemanticPalette(theme: currentTheme, contrast: contrast).scaled(by: textScale)
         applyApplicationAppearance()
         NotificationCenter.default.post(name: Self.didChangeNotification, object: self)
     }

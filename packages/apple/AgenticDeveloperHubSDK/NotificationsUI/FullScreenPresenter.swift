@@ -270,7 +270,10 @@ final class FullScreenNoticeView: NSView {
     /// Sets the blur and the tint from the appearance. The radius needs the
     /// panel's window-server window, which exists once it is ordered in.
     func paintBackdrop() {
-        let radius = WindowBackgroundBlur.radius(for: backdrop.blur)
+        // Under Reduce Transparency there is no blur and the tint is opaque:
+        // the notice stands on a solid backdrop.
+        let reduced = ReducedTransparency.isOn
+        let radius = reduced ? 0 : WindowBackgroundBlur.radius(for: backdrop.blur)
         if let window, window.windowNumber > 0, blur.apply(window, radius) {
             appliedBlurRadius = radius
             blurView.isHidden = true
@@ -281,7 +284,8 @@ final class FullScreenNoticeView: NSView {
             blurView.alphaValue = 1
         }
         let color = backdrop.color.resolved(system: .black, themeRole: .windowBackground, palette: palette)
-        tintView.layer?.backgroundColor = color.withAlphaComponent(backdrop.opacity).cgColor
+        tintView.layer?.backgroundColor = color.withAlphaComponent(
+            CGFloat(ReducedTransparency.opacity(backdrop.opacity))).cgColor
     }
 
     override var acceptsFirstResponder: Bool { true }

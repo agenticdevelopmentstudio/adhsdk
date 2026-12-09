@@ -1124,6 +1124,8 @@ extension ComposableSettings.EditableTableCard: NSTableViewDelegate {
         imageView.identifier = Self.imageIdentifier
         imageView.imageScaling = .scaleProportionallyUpOrDown
         imageView.isEditable = false
+        // The user's own picture: kept the right way round under Invert Colors.
+        InvertColorsExemption.exempt(imageView)
         return imageView
     }
 

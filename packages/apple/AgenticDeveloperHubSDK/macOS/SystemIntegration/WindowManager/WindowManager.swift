@@ -2,6 +2,7 @@ import AppKit
 import Combine
 import os
 import AgenticDeveloperHubSDKCore
+import AgenticDeveloperHubSDKDatabase
 
 /// Top-level coordinator for window infrastructure. Owns a
 /// `WindowFrameManager` (frame persistence + screen-change handling),
@@ -22,6 +23,22 @@ public protocol RecentDocumentsLimitWriting: AnyObject {
 }
 
 extension UserDefaults: RecentDocumentsLimitWriting {}
+
+/// A test home's limit writer: the value goes to the registration domain, which
+/// lives in memory and is never saved, so a copy run with `APP_TEST_HOME` never
+/// writes `NSRecentDocumentsLimit` into the owner's defaults. AppKit still reads
+/// it when the owner's domain holds no value of its own.
+public final class RegistrationDomainLimitWriter: RecentDocumentsLimitWriting {
+    private let defaults: UserDefaults
+
+    public init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+    }
+
+    public func set(_ value: Int, forKey defaultName: String) {
+        defaults.register(defaults: [defaultName: value])
+    }
+}
 
 @MainActor
 public final class WindowManager {
@@ -90,13 +107,21 @@ public final class WindowManager {
     /// is removed.
     private let recentDocumentsDefaults: RecentDocumentsLimitWriting
 
+    /// True under a test home: the copy neither adds to nor reopens the
+    /// owner's recent documents (AppKit keeps that list per bundle id, outside
+    /// the scratch home), and writes no recents limit to the owner's defaults.
+    private let isTestHome: Bool
+
     public init(
         screenProvider: ScreenProvider = RealScreenProvider(),
         storage: WindowStateStorage = SettingsStoreWindowStateStorage(settings: UserSettings.shared),
         screenManager: ScreenManager? = nil,
-        recentDocumentsDefaults: RecentDocumentsLimitWriting = UserDefaults.standard
+        recentDocumentsDefaults: RecentDocumentsLimitWriting? = nil,
+        isTestHome: Bool = AppStorageLocation.isTestHome()
     ) {
+        self.isTestHome = isTestHome
         self.recentDocumentsDefaults = recentDocumentsDefaults
+            ?? (isTestHome ? RegistrationDomainLimitWriter() : UserDefaults.standard)
         // Exactly one ScreenManager owns the persisted screen-set list and the
         // screen-change observer. Production shares `.shared`; tests inject an
         // isolated one. Never let this default to a fresh orphan — a second
@@ -138,7 +163,7 @@ public final class WindowManager {
         guard kind == .show else { return }
         guard let spec = controller.windowSpec, spec.behavior.contains(.includeInRecents) else { return }
 
-        if let url = controller.documentURL {
+        if let url = controller.documentURL, !isTestHome {
             NSDocumentController.shared.noteNewRecentDocumentURL(url)
         }
         // Single-window (non-document) tracking is intentionally a no-op
@@ -300,6 +325,8 @@ public final class WindowManager {
         // `NSApp` is an implicitly-unwrapped optional that's nil until NSApplication
         // is initialized, so guard it rather than crashing on `NSApp.windows`.
         guard let app = NSApp else { return }
+        // The owner's recent documents are not a test home's to open.
+        guard !isTestHome else { return }
 
         let policy = UserSettings.reopenOnLaunchPolicy.currentValue
         let shouldReopen = policy.shouldReopen(systemDefault: ReopenOnLaunchPolicy.systemDefault)

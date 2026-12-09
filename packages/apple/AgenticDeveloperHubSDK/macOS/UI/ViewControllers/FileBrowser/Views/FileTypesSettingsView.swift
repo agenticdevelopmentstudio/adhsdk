@@ -48,6 +48,10 @@ public enum CustomFileTypeMappings {
     /// Host apps override this at startup from their `FileTreeConfig`.
     nonisolated(unsafe) public static var activeDefaultsKey: String = FileTreeConfig.default.customMappingsDefaultsKey
 
+    /// Where the mappings are kept: the app's own defaults, or under a test
+    /// home a store that saves nothing (`TestHomeSettings`). Set once at launch.
+    nonisolated(unsafe) public static var defaults: UserDefaults = .standard
+
     /// Cached lookup dictionary keyed by lowercased extension.
     /// Invalidated when `save` is called.
     nonisolated(unsafe) private static var cache: [String: CustomFileTypeMapping]?
@@ -65,7 +69,7 @@ public enum CustomFileTypeMappings {
 
     /// Loads custom mappings from UserDefaults.
     public static func load() -> [CustomFileTypeMapping] {
-        guard let data = UserDefaults.standard.data(forKey: activeDefaultsKey) else {
+        guard let data = defaults.data(forKey: activeDefaultsKey) else {
             return []
         }
         return (try? JSONDecoder().decode([CustomFileTypeMapping].self, from: data)) ?? []
@@ -74,7 +78,7 @@ public enum CustomFileTypeMappings {
     /// Saves custom mappings to UserDefaults and invalidates the lookup cache.
     public static func save(_ mappings: [CustomFileTypeMapping]) {
         guard let data = try? JSONEncoder().encode(mappings) else { return }
-        UserDefaults.standard.set(data, forKey: activeDefaultsKey)
+        defaults.set(data, forKey: activeDefaultsKey)
         cache = nil
     }
 

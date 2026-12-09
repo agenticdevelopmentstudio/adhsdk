@@ -36,7 +36,9 @@ struct SemanticPaletteTests {
         let custom = RGBAColor(red: 0.5, green: 0.1, blue: 0.9, alpha: 1)
         var overridden = theme
         overridden.roleOverrides = [ThemeRole.accent.rawValue: custom]
-        let palette = SemanticPalette(theme: overridden)
+        // Unadjusted: this pins precedence; the contrast pass may then move
+        // a custom accent that fails 3:1 (`ThemeContrastTests`).
+        let palette = SemanticPalette(theme: overridden, contrast: .unadjusted)
 
         #expect(palette.color(.accent) == custom)
         #expect(palette.derived(.accent) == theme.ansi[4])  // derivation ignores overrides

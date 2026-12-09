@@ -39,10 +39,10 @@ public final class PermissionWalkthrough {
     nonisolated public static let walkthroughCompleteKey = "permission_walkthrough_complete"
 
     /// Whether the walkthrough has already been completed.
-    /// `nonisolated`: it only reads `UserDefaults.standard`, which is thread-safe,
+    /// `nonisolated`: it only reads `PermissionRecords.defaults`, which is thread-safe,
     /// so a launch-time assessment can ask without hopping to the main actor.
     nonisolated public static var isComplete: Bool {
-        UserDefaults.standard.bool(forKey: walkthroughCompleteKey)
+        PermissionRecords.defaults.bool(forKey: walkthroughCompleteKey)
     }
 
     /// Resets the walkthrough so it runs again on next launch.
@@ -53,7 +53,7 @@ public final class PermissionWalkthrough {
     /// again. The system permissions need no such clearing — they are read back
     /// from the OS every time.
     public static func reset(permissions: [AgenticDeveloperHubSDKPermissions.Permission] = defaultPermissions) {
-        UserDefaults.standard.removeObject(forKey: walkthroughCompleteKey)
+        PermissionRecords.defaults.removeObject(forKey: walkthroughCompleteKey)
         for case .keychain(let service) in permissions {
             KeychainPermissionLedger.forget(service: service)
         }
@@ -251,6 +251,6 @@ public final class PermissionWalkthrough {
     }
 
     private static func markComplete() {
-        UserDefaults.standard.set(true, forKey: walkthroughCompleteKey)
+        PermissionRecords.defaults.set(true, forKey: walkthroughCompleteKey)
     }
 }

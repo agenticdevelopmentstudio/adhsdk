@@ -2,11 +2,11 @@
 id: 1f80f43d-5aa4-42cf-bc3e-fb742662b615
 title: "SemanticPalette"
 type: ingredient
-version: 1.0.3
+version: 1.0.4
 status: review
 language: en
 created: 2026-11-14
-modified: 2026-11-14
+modified: 2026-12-09
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -220,6 +220,7 @@ Not applicable: the source makes no log calls; every failure mode is a documente
 | windows | (planned) | planned |
 | web | (planned) | planned |
 | apple | `packages/apple/AgenticDeveloperHubSDK/SDK/Sources/Theme/SemanticPalette.swift` | confirmed (1.0.3) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/SDK/Sources/Theme/ThemeContrast.swift` | unverified |
 
 ## Design Decisions
 
@@ -272,6 +273,7 @@ Separation of concerns is partial: the file keeps color math in `RGBAColor+Theme
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.0.4 | 2026-12-09 | Mike Fullerton | ThemeContrast holds every palette to WCAG AA (4.5 text, 3.0 graphics), raises text to 7.0 under Increase Contrast with text on fills at 4.5, and offers .unadjusted for the conformance vectors (Phase 10). |
 | 1.0.3 | 2026-11-14 | Mike Fullerton | Conformance tests added (SemanticPaletteVectorTests.swift, the 8 untested vectors; 21 of 21 covered with existing suites); unit-test-coverage now passed. Type check not run (NOMODULE). |
 | 1.0.2 | 2026-11-14 | Mike Fullerton | Set author and copyright, added depends-on, related and WCAG reference, marked chains-use-derived-parents and uncapped compounding as pending open questions, anchored rationales to declarations, rewrote three requirements as testable, added the accessibility contrast check, marked untested vectors, and split vector 014. |
 | 1.0.1 | 2026-11-14 | Mike Fullerton | Claims verified against source |

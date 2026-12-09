@@ -236,6 +236,18 @@ struct LSPEditorAnnotationTests {
         #expect(overlay.color(for: nil) == palette.nsColor(.danger))
     }
 
+    @Test("the severity is in the line's shape too, not in its colour alone")
+    func severityShapesDiffer() {
+        let error = DiagnosticOverlayView.dashPattern(for: .error)
+        let warning = DiagnosticOverlayView.dashPattern(for: .warning)
+        let information = DiagnosticOverlayView.dashPattern(for: .information)
+        #expect(error.isEmpty)
+        #expect(!warning.isEmpty)
+        #expect(!information.isEmpty)
+        #expect(warning != information)
+        #expect(DiagnosticOverlayView.dashPattern(for: nil) == error)
+    }
+
     // MARK: - 13. The generation guard
 
     /// What it catches: the whole-branch defect — state read before an `await`

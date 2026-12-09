@@ -171,12 +171,12 @@ public final class CommandPaletteCoordinator: AppFeature {
     /// make a fresh install look like a user who chose ⌃⌥C.
     private func adoptLegacyShortcut() {
         guard !keyCommands.hasAuthoredBinding(for: Self.shortcutCommandID),
-              let legacy = KeyboardShortcuts.getShortcut(for: .legacyShowCommandPalette)
+              let legacy = keyCommands.hotkeys.shortcut(for: .legacyShowCommandPalette)
         else { return }
         keyCommands.setBinding(
             KeyCommandBinding(shortcut: legacy, isEnabled: true),
             for: Self.shortcutCommandID)
-        KeyboardShortcuts.setShortcut(nil, for: .legacyShowCommandPalette)
+        keyCommands.hotkeys.setShortcut(nil, for: .legacyShowCommandPalette)
     }
 
     // MARK: - Showing

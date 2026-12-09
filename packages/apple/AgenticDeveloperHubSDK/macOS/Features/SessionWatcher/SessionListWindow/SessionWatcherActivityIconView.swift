@@ -214,6 +214,9 @@ extension SessionWatcher {
         }
 
         private func startAnimation() {
+            // Under Reduce Motion the glyph stands still: its shape already
+            // says which state the session is in.
+            guard !ReducedMotion.isOn else { return }
             if isSummarizing || activity == .waiting {
                 guard glyph.animation(forKey: Self.pulseKey) == nil else { return }
                 let pulse = CABasicAnimation(keyPath: "opacity")

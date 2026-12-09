@@ -4,11 +4,11 @@
     "id": "61c7b509-78d1-4407-9a4e-25b155f06fbb",
     "title": "Window Manager",
     "type": "ingredient",
-    "version": "1.2.1",
+    "version": "1.2.2",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
-    "modified": "2026-10-04",
+    "modified": "2026-12-09",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -34,7 +34,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "1406300344442958",
+  "synced": "233145790657f62f",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

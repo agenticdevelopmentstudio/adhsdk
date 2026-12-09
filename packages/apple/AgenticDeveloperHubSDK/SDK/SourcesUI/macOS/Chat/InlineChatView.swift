@@ -396,9 +396,12 @@ public final class InlineChatView: NSView, ChatStateObserver, Themeable, NSTextF
         // Multiplied rather than replaced: `old-school-terminal` already asks
         // for `rgba(5, 8, 5, 0.8)`, and a setting that overwrote that would
         // make 0% transparency *more* opaque than the theme designed.
+        // Under Reduce Transparency the surface is opaque, the theme's alpha
+        // and the setting both set aside.
         let surface = palette.nsColor(.chatSurface)
+        let requested = Double(surface.alphaComponent) * (1 - surfaceTransparency / 100)
         layer?.backgroundColor = surface
-            .withAlphaComponent(surface.alphaComponent * CGFloat(1 - surfaceTransparency / 100))
+            .withAlphaComponent(CGFloat(ReducedTransparency.opacity(requested)))
             .cgColor
         // Not `.windowBackground` (the AppKit default, which would hide the
         // surface behind an opaque system fill) and not `chatSurface` either
@@ -750,7 +753,7 @@ public final class InlineChatView: NSView, ChatStateObserver, Themeable, NSTextF
             hugConstraint?.isActive = true
             self.layoutSubtreeIfNeeded()
         }
-        if resolved.animates {
+        if resolved.animates, !ReducedMotion.isOn {
             NSAnimationContext.runAnimationGroup { context in
                 context.duration = 0.2
                 context.allowsImplicitAnimation = true

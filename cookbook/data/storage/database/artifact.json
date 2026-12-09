@@ -4,11 +4,11 @@
     "id": "ea580796-8b16-4832-b11d-ad3cae991ecd",
     "title": "Database",
     "type": "ingredient",
-    "version": "1.7.0",
+    "version": "1.7.1",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
-    "modified": "2026-12-08",
+    "modified": "2026-12-09",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -40,7 +40,7 @@
     "approved-date": ""
   },
   "names_hosts": "The account router's subject is Claude account credentials: the source's type names (`ClaudeCredentialDTO`, `ClaudeCredentialKind`) and the Claude Code traffic it routes are stated as the source names them.",
-  "synced": "e7b9d110880a66dd",
+  "synced": "d74bc70661c2b3b7",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

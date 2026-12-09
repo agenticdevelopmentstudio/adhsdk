@@ -2,11 +2,11 @@
 id: 1cecd319-1cc2-40a5-8ef0-56267eb78b89
 title: "Session Activity Icon View"
 type: ingredient
-version: 1.3.2
+version: 1.3.3
 status: review
 language: en
 created: 2026-09-23
-modified: 2026-11-23
+modified: 2026-12-09
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -533,3 +533,4 @@ literals with no localization key (see Localization).
 | 1.3.0 | 2026-10-04 | Mike Fullerton | Resolved the contrast NEEDS REVIEW marker as current behavior plus a pending Design Decision; added separation-of-concerns and unit-test-coverage compliance. |
 | 1.3.1 | 2026-11-15 | Mike Fullerton | Conformance tests added (SessionWatcherActivityIconViewTests.swift, 20 of 23 vectors); unit-test-coverage now partial. |
 | 1.3.2 | 2026-11-23 | Mike Fullerton | Repoint the Platform Design Languages guideline link to its surviving adc artifact after adc folded the duplicate copy. |
+| 1.3.3 | 2026-12-09 | Mike Fullerton | Reduce Motion: the activity icon holds still while the system asks for reduced motion (Phase 10). |

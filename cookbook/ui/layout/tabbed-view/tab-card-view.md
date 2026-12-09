@@ -2,11 +2,11 @@
 id: d906afe1-a621-42f1-87c5-c71ec9d43c1e
 title: "Tab Pane View"
 type: ingredient
-version: 1.3.1
+version: 1.3.2
 status: review
 language: en
 created: 2026-09-23
-modified: 2026-11-23
+modified: 2026-12-09
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -639,3 +639,4 @@ Separation-of-concerns is passed: `TabPaneView` only draws the card (background,
 | 1.2.2 | 2026-10-04 | Mike Fullerton | UI-thread confinement restated as the shared confines-to-ui-thread requirement, with a test vector; the @MainActor mechanism is in Platform Notes. |
 | 1.3.0 | 2026-11-15 | Mike Fullerton | The close button has the tooltip Close Tab, and its accessibility description is Close Tab to match |
 | 1.3.1 | 2026-11-23 | Mike Fullerton | Repoint the Platform Design Languages guideline link to its surviving adc artifact after adc folded the duplicate copy. |
+| 1.3.2 | 2026-12-09 | Mike Fullerton | Reduce Motion: pane transitions are not animated while the system asks for reduced motion (Phase 10). |

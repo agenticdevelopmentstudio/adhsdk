@@ -2,11 +2,11 @@
 id: 5c0cc9f5-bc89-4e06-8d24-3db6424ff075
 title: "Tab Bar View"
 type: ingredient
-version: 1.5.0
+version: 1.5.1
 status: review
 language: en
 created: 2026-09-23
-modified: 2026-12-08
+modified: 2026-12-09
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -667,3 +667,4 @@ Separation-of-concerns is passed: `TabBarView` only lays out and styles tab butt
 | 1.3.1 | 2026-10-04 | Mike Fullerton | UI-thread confinement restated as the shared confines-to-ui-thread requirement, with a test vector; the @MainActor mechanism is in Platform Notes. |
 | 1.4.0 | 2026-11-15 | Mike Fullerton | The close button has the tooltip Close Tab |
 | 1.5.0 | 2026-12-08 | Mike Fullerton | Every tab, hosted items too, is an accessibility button (tab-bar.select.<scope>) that takes the keyboard focus from Tab whatever the full keyboard access setting, never from a click, and is selected by Space or Return |
+| 1.5.1 | 2026-12-09 | Mike Fullerton | A tab accepts first responder while the key loop is walked, so Tab reaches the tabs and their close buttons (Phase 10). |
