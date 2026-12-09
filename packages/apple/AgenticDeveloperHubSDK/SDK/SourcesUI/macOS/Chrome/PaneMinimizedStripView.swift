@@ -29,7 +29,7 @@ public final class PaneMinimizedStripView: NSView {
     /// under the Swift 6 language mode.
     public static nonisolated let defaultSymbolName = "square.dashed"
 
-    public let restoreButton = NSButton()
+    public let restoreButton: NSButton = KeyboardReachableButton()
     public let glyphView = NSImageView()
 
     public var onRestore: (() -> Void)?

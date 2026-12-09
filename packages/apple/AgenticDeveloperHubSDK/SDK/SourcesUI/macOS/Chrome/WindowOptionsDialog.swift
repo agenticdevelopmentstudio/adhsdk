@@ -89,7 +89,7 @@ public final class WindowOptionsDialog: NSObject {
     /// the tint changes (`dry`). The caller supplies target and action;
     /// everything about how it looks comes from here.
     public static func makeGearButton(tooltip: String) -> NSButton {
-        let button = NSButton()
+        let button = KeyboardReachableButton()
         button.translatesAutoresizingMaskIntoConstraints = false
         button.bezelStyle = .accessoryBarAction
         button.isBordered = false

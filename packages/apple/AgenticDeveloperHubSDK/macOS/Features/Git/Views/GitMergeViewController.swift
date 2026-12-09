@@ -2,6 +2,7 @@ import AppKit
 import AgenticDeveloperHubSDKCore
 import AgenticDeveloperHubSDKCoreUI
 import AgenticDeveloperHubSDKLanguage
+import AgenticDeveloperHubSDKCoreMacOS
 
 /// What the merge view asks for: the resolved text written to `path`, or the view closed.
 /// The view writes nothing; its delegate does.
@@ -40,15 +41,15 @@ public final class GitMergeViewController: NSViewController {
     public private(set) var document: GitConflictDocument?
 
     let controlsRow = NSStackView()
-    let previousButton = NSButton(title: "Previous", target: nil, action: nil)
-    let nextButton = NSButton(title: "Next", target: nil, action: nil)
-    let oursButton = NSButton(title: "Ours", target: nil, action: nil)
-    let theirsButton = NSButton(title: "Theirs", target: nil, action: nil)
-    let bothButton = NSButton(title: "Both", target: nil, action: nil)
-    let baseButton = NSButton(title: "Base", target: nil, action: nil)
+    let previousButton: NSButton = KeyboardReachableButton(title: "Previous", target: nil, action: nil)
+    let nextButton: NSButton = KeyboardReachableButton(title: "Next", target: nil, action: nil)
+    let oursButton: NSButton = KeyboardReachableButton(title: "Ours", target: nil, action: nil)
+    let theirsButton: NSButton = KeyboardReachableButton(title: "Theirs", target: nil, action: nil)
+    let bothButton: NSButton = KeyboardReachableButton(title: "Both", target: nil, action: nil)
+    let baseButton: NSButton = KeyboardReachableButton(title: "Base", target: nil, action: nil)
     let positionLabel = ThemedLabel(role: .secondaryText, textRole: .caption)
-    let cancelButton = NSButton(title: "Cancel", target: nil, action: nil)
-    let saveButton = NSButton(title: "Save", target: nil, action: nil)
+    let cancelButton: NSButton = KeyboardReachableButton(title: "Cancel", target: nil, action: nil)
+    let saveButton: NSButton = KeyboardReachableButton(title: "Save", target: nil, action: nil)
 
     let oursLabel = ThemedLabel(role: .secondaryText, textRole: .caption, weight: .semibold)
     let theirsLabel = ThemedLabel(role: .secondaryText, textRole: .caption, weight: .semibold)

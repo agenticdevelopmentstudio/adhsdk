@@ -1,5 +1,6 @@
 import AppKit
 import AgenticDeveloperHubSDKCore
+import AgenticDeveloperHubSDKCoreMacOS
 
 /// The git window's interactive rebase editor (recipe `workspace/git/git-rebase-editor`):
 /// a plan's entries, oldest at the top, each with its action, short sha and subject. Rows
@@ -17,10 +18,10 @@ public final class GitRebaseEditorViewController: NSViewController {
     public var onFinish: ((GitRebasePlan?) -> Void)?
 
     let tableView = ThemedTableView()
-    let cancelButton = NSButton(title: "Cancel", target: nil, action: nil)
-    let startButton = NSButton(title: "Start Rebase", target: nil, action: nil)
-    let moveUpButton = NSButton(title: "Move Up", target: nil, action: nil)
-    let moveDownButton = NSButton(title: "Move Down", target: nil, action: nil)
+    let cancelButton: NSButton = KeyboardReachableButton(title: "Cancel", target: nil, action: nil)
+    let startButton: NSButton = KeyboardReachableButton(title: "Start Rebase", target: nil, action: nil)
+    let moveUpButton: NSButton = KeyboardReachableButton(title: "Move Up", target: nil, action: nil)
+    let moveDownButton: NSButton = KeyboardReachableButton(title: "Move Down", target: nil, action: nil)
     private let scrollView = ThemedScrollView()
     private lazy var measuringField = GitRebaseMessageField()
 

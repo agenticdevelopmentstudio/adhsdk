@@ -1,5 +1,6 @@
 import AppKit
 import AgenticDeveloperHubSDKCore
+import AgenticDeveloperHubSDKCoreMacOS
 
 /// What the user asked of a pull request, from the sidebar's section or the detail's
 /// buttons. The views run none of it; the session does.
@@ -98,8 +99,8 @@ public final class GitPullRequestViewController: NSViewController {
     let reviewLabel = ThemedLabel(role: .primaryText, textRole: .body)
     let checksLabel = ThemedLabel(role: .primaryText, textRole: .body)
     let updatedLabel = ThemedLabel(role: .primaryText, textRole: .body)
-    let openButton = NSButton(title: "Open in Browser", target: nil, action: nil)
-    let checkoutButton = NSButton(title: "Check Out", target: nil, action: nil)
+    let openButton: NSButton = KeyboardReachableButton(title: "Open in Browser", target: nil, action: nil)
+    let checkoutButton: NSButton = KeyboardReachableButton(title: "Check Out", target: nil, action: nil)
 
     /// The updated date as the detail shows it.
     static let dateFormatter: DateFormatter = {

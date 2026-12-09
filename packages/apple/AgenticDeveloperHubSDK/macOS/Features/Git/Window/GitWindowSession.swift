@@ -2,6 +2,7 @@ import AppKit
 import AgenticDeveloperHubSDKCore
 import AgenticDeveloperHubSDKUI
 import os
+import AgenticDeveloperHubSDKCoreMacOS
 
 /// One Git window's state and routing (recipe `workspace/git/git-window`, "Layout"):
 /// the repository model, every Git view, and the three panes the window's
@@ -776,7 +777,7 @@ final class GitWindowOverviewPaneViewController: GitWindowContainerViewControlle
     private func makeRefreshButton() -> NSView {
         let title = "Refresh"
         let image = NSImage(systemSymbolName: "arrow.clockwise", accessibilityDescription: title) ?? NSImage()
-        let button = NSButton(image: image, target: self, action: #selector(refresh(_:)))
+        let button: NSButton = KeyboardReachableButton(image: image, target: self, action: #selector(refresh(_:)))
         button.isBordered = false
         button.bezelStyle = .accessoryBarAction
         button.toolTip = title

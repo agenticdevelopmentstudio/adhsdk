@@ -712,7 +712,7 @@ private final class TabButton: TabSelectableView {
     var onClose: ((UUID) -> Void)?
 
     private let titleLabel = ThemedLabel(role: .secondaryText, textRole: .caption)
-    private let closeButton = NSButton()
+    private let closeButton = KeyboardReachableButton()
     private let backgroundView = NSView()
 
     private let showsCloseButton: Bool

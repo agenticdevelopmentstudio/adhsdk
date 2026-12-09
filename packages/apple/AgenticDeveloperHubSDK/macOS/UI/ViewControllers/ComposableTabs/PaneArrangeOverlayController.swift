@@ -247,7 +247,7 @@ public enum WindowTitlebarAccessory {
     ) -> NSButton {
         let symbol = NSImage(systemSymbolName: symbolName, accessibilityDescription: description)?
             .withSymbolConfiguration(.init(pointSize: 14, weight: .regular))
-        let button = NSButton(image: symbol ?? NSImage(), target: target, action: action)
+        let button = KeyboardReachableButton(image: symbol ?? NSImage(), target: target, action: action)
         button.bezelStyle = .texturedRounded
         button.imagePosition = .imageOnly
         button.toolTip = toolTip

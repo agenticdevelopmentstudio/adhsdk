@@ -1,0 +1,187 @@
+import Testing
+import AppKit
+import AgenticDeveloperHubSDK
+@testable import AgenticDeveloperHubSDKUI
+
+/// With full keyboard access on, Tab reaches the pane chrome's buttons and the
+/// toolbar's, Space presses them, and a click still leaves the keyboard where
+/// it was (applescript-read-write 3.9).
+@MainActor
+@Suite("KeyboardReachableControls", .serialized)
+struct KeyboardReachableControlsTests {
+
+    /// A window that is never ordered front (`quiet-development`), holding
+    /// `views` in a row, laid out so each has a visible rect.
+    private func hosted(_ views: [NSView]) -> NSWindow {
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 600, height: 80),
+                              styleMask: [.titled], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        let row = NSStackView(views: views)
+        row.orientation = .horizontal
+        row.translatesAutoresizingMaskIntoConstraints = false
+        window.contentView?.addSubview(row)
+        NSLayoutConstraint.activate([
+            row.leadingAnchor.constraint(equalTo: window.contentView!.leadingAnchor, constant: 8),
+            row.topAnchor.constraint(equalTo: window.contentView!.topAnchor, constant: 8),
+        ])
+        window.contentView?.layoutSubtreeIfNeeded()
+        return window
+    }
+
+    private func withAccess<T>(_ on: Bool, _ body: () throws -> T) rethrows -> T {
+        let old = FullKeyboardAccess.override
+        FullKeyboardAccess.override = on
+        defer { FullKeyboardAccess.override = old }
+        return try body()
+    }
+
+    @Test("with full keyboard access a button takes the focus and is a key view")
+    func buttonJoinsTheKeyLoop() {
+        withAccess(true) {
+            let button = KeyboardReachableButton(title: "Commit", target: nil, action: nil)
+            let window = hosted([button])
+            defer { withExtendedLifetime(window) {} }
+            #expect(button.acceptsFirstResponder)
+            #expect(button.canBecomeKeyView)
+            #expect(window.makeFirstResponder(button))
+            #expect(window.firstResponder === button)
+        }
+    }
+
+    @Test("a disabled button stays out of the key loop")
+    func disabledButtonIsSkipped() {
+        withAccess(true) {
+            let button = KeyboardReachableButton(title: "Commit", target: nil, action: nil)
+            button.isEnabled = false
+            let window = hosted([button])
+            defer { withExtendedLifetime(window) {} }
+            #expect(!button.canBecomeKeyView)
+            #expect(!KeyViewNavigation.focusOrder(in: window).contains { $0 === button })
+        }
+    }
+
+    @Test("Tab's order reaches every pane chrome button, left to right")
+    func focusOrderReachesThePaneChrome() {
+        withAccess(true) {
+            let cluster = PaneControlCluster()
+            let gear = WindowOptionsDialog.makeGearButton(tooltip: "Pane options")
+            let window = hosted([cluster, gear])
+            defer { withExtendedLifetime(window) {} }
+            let order = KeyViewNavigation.focusOrder(in: window)
+            let wanted: [NSView] = [cluster.closeButton, cluster.minimizeButton, cluster.zoomButton, gear]
+            let indices = wanted.map { view in order.firstIndex { $0 === view } }
+            #expect(indices.allSatisfy { $0 != nil })
+            #expect(indices.compactMap { $0 } == indices.compactMap { $0 }.sorted())
+        }
+    }
+
+    @Test("Tab walks from one pane button to the next and wraps round")
+    func moveFocusWalksTheButtons() {
+        withAccess(true) {
+            let cluster = PaneControlCluster()
+            let window = hosted([cluster])
+            defer { withExtendedLifetime(window) {} }
+            #expect(KeyViewNavigation.moveFocus(in: window, from: nil, forward: true))
+            var visited: [NSResponder?] = [window.firstResponder]
+            for _ in 0..<3 {
+                KeyViewNavigation.moveFocus(in: window, from: window.firstResponder as? NSView, forward: true)
+                visited.append(window.firstResponder)
+            }
+            #expect(visited.contains { $0 === cluster.closeButton })
+            #expect(visited.contains { $0 === cluster.minimizeButton })
+            #expect(visited.contains { $0 === cluster.zoomButton })
+            // Three stops: the fourth Tab is back at the first.
+            #expect(visited.first! === visited.last!)
+        }
+    }
+
+    @Test("toolbar buttons and pickers are keyboard reachable")
+    func toolbarControlsAreReachable() {
+        withAccess(true) {
+            let (_, button) = WindowToolbarBuilder.iconButtonItem(
+                identifier: .init("toolbar.test"), symbol: "sidebar.left", label: "Sidebar",
+                target: nil, action: #selector(NSResponder.cancelOperation(_:)))
+            let (_, control) = WindowToolbarBuilder.segmentedItem(
+                identifier: .init("toolbar.picker"), label: "Mode",
+                segments: [ToolbarSegment(symbol: "list.bullet", toolTip: "List"),
+                           ToolbarSegment(symbol: "square.grid.2x2", toolTip: "Grid")],
+                target: nil, action: nil)
+            #expect(button is KeyboardReachableButton)
+            #expect(control is KeyboardReachableSegmentedControl)
+            let window = hosted([button, control])
+            defer { withExtendedLifetime(window) {} }
+            let order = KeyViewNavigation.focusOrder(in: window)
+            #expect(order.contains { $0 === button })
+            #expect(order.contains { $0 === control })
+        }
+    }
+
+    @Test("Space presses a focused button")
+    func spacePresses() throws {
+        try withAccess(true) {
+            let target = PressCounter()
+            let button = KeyboardReachableButton(
+                title: "Amend", target: target, action: #selector(PressCounter.press(_:)))
+            let window = hosted([button])
+            defer { withExtendedLifetime(window) {} }
+            window.makeFirstResponder(button)
+            let space = try #require(NSEvent.keyEvent(
+                with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0,
+                windowNumber: window.windowNumber, context: nil, characters: " ",
+                charactersIgnoringModifiers: " ", isARepeat: false, keyCode: 49))
+            button.keyDown(with: space)
+            #expect(target.count == 1)
+        }
+    }
+
+    @Test("the arrows and Space pick a segment and send the action")
+    func segmentKeys() throws {
+        try withAccess(true) {
+            let target = PressCounter()
+            let control = KeyboardReachableSegmentedControl(
+                labels: ["Inline", "Side by Side"], trackingMode: .selectOne,
+                target: target, action: #selector(PressCounter.press(_:)))
+            control.selectedSegment = 0
+            let window = hosted([control])
+            defer { withExtendedLifetime(window) {} }
+            func key(_ chars: String, _ code: UInt16) throws -> NSEvent {
+                try #require(NSEvent.keyEvent(
+                    with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0,
+                    windowNumber: window.windowNumber, context: nil, characters: chars,
+                    charactersIgnoringModifiers: chars, isARepeat: false, keyCode: code))
+            }
+            control.keyDown(with: try key(" ", 49))
+            #expect(control.selectedSegment == 1)
+            control.keyDown(with: try key(String(Character(UnicodeScalar(NSLeftArrowFunctionKey)!)), 123))
+            #expect(control.selectedSegment == 0)
+            #expect(target.count == 2)
+        }
+    }
+
+    @Test("with the setting off and no override, a button answers as AppKit's does")
+    func offLeavesAppKitsAnswer() {
+        withAccess(false) {
+            let mine = KeyboardReachableButton(title: "A", target: nil, action: nil)
+            let plain = NSButton(title: "A", target: nil, action: nil)
+            #expect(mine.acceptsFirstResponder == plain.acceptsFirstResponder)
+        }
+    }
+
+    @Test("the app's own AppleKeyboardUIMode turns it on")
+    func argumentDomainCounts() {
+        let old = FullKeyboardAccess.override
+        FullKeyboardAccess.override = nil
+        defer { FullKeyboardAccess.override = old }
+        let defaults = UserDefaults.standard
+        let saved = defaults.object(forKey: "AppleKeyboardUIMode")
+        defaults.set(2, forKey: "AppleKeyboardUIMode")
+        defer { defaults.set(saved, forKey: "AppleKeyboardUIMode") }
+        #expect(FullKeyboardAccess.isEnabled)
+    }
+}
+
+@MainActor
+private final class PressCounter: NSObject {
+    var count = 0
+    @objc func press(_ sender: Any?) { count += 1 }
+}

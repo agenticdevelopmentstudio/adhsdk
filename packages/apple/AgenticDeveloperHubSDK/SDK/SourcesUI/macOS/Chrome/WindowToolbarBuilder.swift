@@ -37,7 +37,7 @@ public enum WindowToolbarBuilder {
         target: AnyObject?,
         action: Selector
     ) -> (item: NSToolbarItem, button: NSButton) {
-        let button = NSButton(
+        let button = KeyboardReachableButton(
             image: NSImage(systemSymbolName: symbol, accessibilityDescription: label) ?? NSImage(),
             target: target,
             action: action)
@@ -70,7 +70,7 @@ public enum WindowToolbarBuilder {
         target: AnyObject?,
         action: Selector
     ) -> (item: NSToolbarItem, control: NSSegmentedControl) {
-        let control = NSSegmentedControl()
+        let control = KeyboardReachableSegmentedControl()
         control.segmentCount = segments.count
         control.segmentStyle = .texturedRounded
         control.trackingMode = .selectOne

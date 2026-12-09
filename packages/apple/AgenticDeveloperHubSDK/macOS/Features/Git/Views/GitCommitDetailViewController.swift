@@ -2,6 +2,7 @@ import AppKit
 import AgenticDeveloperHubSDKCore
 import AgenticDeveloperHubSDKCoreUI
 import os
+import AgenticDeveloperHubSDKCoreMacOS
 
 /// Told which parent link and which changed file the commit detail chose.
 @MainActor public protocol GitCommitDetailDelegate: AnyObject {
@@ -36,7 +37,7 @@ public final class GitCommitDetailViewController: NSViewController {
     let authorRow = GitCommitDetailPersonRow(identifier: "git.detail.author")
     let committerRow = GitCommitDetailPersonRow(identifier: "git.detail.committer")
     let shaLabel = ThemedLabel(role: .secondaryText, textRole: .code)
-    let copyButton = NSButton()
+    let copyButton: NSButton = KeyboardReachableButton()
     let parentsRow = NSStackView()
     /// The failed diff's description, over the empty list; hidden otherwise.
     let errorLabel = ThemedLabel.wrapping("", width: 400, role: .danger, textRole: .body)
@@ -294,7 +295,8 @@ public final class GitCommitDetailViewController: NSViewController {
     private func setParents(_ parents: [String]) {
         for button in parentButtons { button.removeFromSuperview() }
         parentButtons = parents.enumerated().map { index, parent in
-            let button = NSButton(title: String(parent.prefix(8)), target: self, action: #selector(openParent(_:)))
+            let button: NSButton = KeyboardReachableButton(
+                title: String(parent.prefix(8)), target: self, action: #selector(openParent(_:)))
             button.isBordered = false
             button.bezelStyle = .regularSquare
             button.tag = index

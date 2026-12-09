@@ -1,5 +1,6 @@
 import AppKit
 import AgenticDeveloperHubSDKCore
+import AgenticDeveloperHubSDKCoreMacOS
 
 /// What the user asked the working copy to do. The view runs none of it; its delegate does.
 public enum GitWorkingCopyIntent: Equatable {
@@ -42,8 +43,8 @@ public final class GitWorkingCopyViewController: NSViewController {
     let conflictsHeader = ThemedLabel(role: .secondaryText, textRole: .caption, weight: .semibold)
     let stagedHeader = ThemedLabel(role: .secondaryText, textRole: .caption, weight: .semibold)
     let unstagedHeader = ThemedLabel(role: .secondaryText, textRole: .caption, weight: .semibold)
-    let stageAllButton = NSButton(title: "Stage All", target: nil, action: nil)
-    let unstageAllButton = NSButton(title: "Unstage All", target: nil, action: nil)
+    let stageAllButton: NSButton = KeyboardReachableButton(title: "Stage All", target: nil, action: nil)
+    let unstageAllButton: NSButton = KeyboardReachableButton(title: "Unstage All", target: nil, action: nil)
 
     /// The message, Amend and Commit, in the pane under the lists.
     public let commitBox = GitCommitBoxViewController()

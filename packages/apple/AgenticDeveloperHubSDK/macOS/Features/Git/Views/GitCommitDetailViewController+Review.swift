@@ -1,6 +1,7 @@
 import AppKit
 import AgenticDeveloperHubSDKCore
 import AgenticDeveloperHubSDKCoreUI
+import AgenticDeveloperHubSDKCoreMacOS
 
 /// The commit detail's "Review" section (recipe `workspace/git/git-views`, "Reviews"),
 /// below "Agent Sessions" (ruling R2): a caption, the history's review badge symbol and the
@@ -13,7 +14,7 @@ final class GitCommitReviewView: NSStackView {
     let symbolView = ThemedSymbolImageView(symbolName: nil, role: .secondaryText)
     let stateLabel = ThemedLabel(role: .primaryText, textRole: .body)
     let summaryLabel = ThemedLabel.wrapping("", width: 400, role: .primaryText, textRole: .body)
-    let openButton = NSButton()
+    let openButton: NSButton = KeyboardReachableButton()
     /// The review shown; nil while the section is hidden.
     private(set) var review: GitCommitReview?
 

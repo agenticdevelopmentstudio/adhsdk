@@ -1,5 +1,6 @@
 import AppKit
 import AgenticDeveloperHubSDKCore
+import AgenticDeveloperHubSDKCoreMacOS
 
 /// The working copy's commit box (recipe `workspace/git/git-views`, "Working copy"): a
 /// plain-text message, an Amend checkbox and a Commit button. It runs nothing: pressing
@@ -49,8 +50,8 @@ public final class GitCommitBoxViewController: NSViewController {
 
     let headerLabel = ThemedLabel(role: .secondaryText, textRole: .caption, weight: .semibold)
     let messageView = NSTextView()
-    let amendBox = NSButton(checkboxWithTitle: "Amend", target: nil, action: nil)
-    let commitButton = NSButton(title: "Commit", target: nil, action: nil)
+    let amendBox: NSButton = KeyboardReachableButton(checkboxWithTitle: "Amend", target: nil, action: nil)
+    let commitButton: NSButton = KeyboardReachableButton(title: "Commit", target: nil, action: nil)
     private let scrollView = ThemedScrollView()
 
     public init() {

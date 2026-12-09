@@ -21,15 +21,15 @@ import AgenticDeveloperHubSDK
 @MainActor
 public final class PaneControlCluster: NSStackView {
 
-    public let closeButton = NSButton()
-    public let minimizeButton = NSButton()
-    public let zoomButton = NSButton()
+    public let closeButton = KeyboardReachableButton()
+    public let minimizeButton = KeyboardReachableButton()
+    public let zoomButton = KeyboardReachableButton()
     /// Hidden until a host sets `onMove`: only a host that can rearrange its
     /// panes has anything to put in the menu it raises.
-    public let moveButton = NSButton()
+    public let moveButton = KeyboardReachableButton()
     /// Hidden until a host sets `onFit`: only content that knows its own best
     /// width can size its pane to it.
-    public let fitButton = NSButton()
+    public let fitButton = KeyboardReachableButton()
 
     public var onClose: (() -> Void)?
     /// Handed the minimize button, because that button is the anchor the
