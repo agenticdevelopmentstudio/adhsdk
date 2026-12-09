@@ -16,6 +16,8 @@ private final class ScriptedSession: ChatSession, @unchecked Sendable {
     private var _interrupts = 0
     private var _clears = 0
     private var _closes = 0
+    private var _emitted = 0
+    private var _pulls = 0
 
     init() {
         (stream, continuation) = AsyncStream.makeStream(of: ChatEvent.self, bufferingPolicy: .unbounded)
@@ -26,9 +28,34 @@ private final class ScriptedSession: ChatSession, @unchecked Sendable {
     var clears: Int { lock.withLock { _clears } }
     var closes: Int { lock.withLock { _closes } }
 
-    func emit(_ events: ChatEvent...) { for event in events { continuation.yield(event) } }
+    /// Whether the reader has folded every emitted event. It asks for event
+    /// n + 1 only once it has applied event n, so a pull beyond the last
+    /// emitted event means the fold of everything emitted is done.
+    var hasFoldedEverything: Bool { lock.withLock { _pulls > _emitted } }
 
-    func events() -> AsyncStream<ChatEvent> { stream }
+    func emit(_ events: ChatEvent...) {
+        for event in events {
+            lock.withLock { _emitted += 1 }
+            continuation.yield(event)
+        }
+    }
+
+    /// The buffered stream, read one pull at a time so each pull is counted.
+    func events() -> AsyncStream<ChatEvent> {
+        let reader = Reader(stream.makeAsyncIterator())
+        return AsyncStream(unfolding: { [self] in
+            lock.withLock { _pulls += 1 }
+            return await reader.next()
+        })
+    }
+
+    /// The one reader's iterator. Only the backend's pump pulls, one pull at
+    /// a time, so the iterator is never used from two places at once.
+    private final class Reader: @unchecked Sendable {
+        private var iterator: AsyncStream<ChatEvent>.Iterator
+        init(_ iterator: AsyncStream<ChatEvent>.Iterator) { self.iterator = iterator }
+        func next() async -> ChatEvent? { await iterator.next() }
+    }
     func send(_ text: String) { lock.withLock { _sent.append(text) } }
     func interrupt() { lock.withLock { _interrupts += 1 } }
     func clear() { lock.withLock { _clears += 1 } }
@@ -237,7 +264,7 @@ struct ChatSessionBackendTests {
         let dropped = try await backend.send(text: "B", attachments: [])
         session.emit(.userMessage(ChatMessage(id: "srv-a", role: .user, text: "A")))
         // A's turn has started before the stop; one that had not would be abandoned too.
-        await settle(backend)
+        await settle(session, backend)
         await backend.interrupt()
         session.emit(.stateChanged(.ready))
         let next = try await backend.send(text: "C", attachments: [])
@@ -273,7 +300,7 @@ struct ChatSessionBackendTests {
         let backend = makeBackend(session)
         let sent = try await backend.send(text: "one", attachments: [])
         session.emit(.userMessage(ChatMessage(id: "srv-1", role: .user, text: "one")))
-        await settle(backend)
+        await settle(session, backend)
         await backend.interrupt()
         _ = try await backend.send(text: "two", attachments: [])
         let lines = await drain(backend, session: session).map(summarize)
@@ -348,9 +375,9 @@ struct ChatSessionBackendTests {
         let failing = ScriptedSession()
         let failingBackend = makeBackend(failing)
         failing.emit(.stateChanged(.failed(ChatError(message: "down", isRetryable: true))))
-        await settle(failingBackend)
+        await settle(failing, failingBackend)
         let late = try await failingBackend.send(text: "late", attachments: [])
-        await settle(failingBackend)
+        await settle(failing, failingBackend)
         let failedLines = await drain(failingBackend, session: failing).map(summarize)
         #expect(failing.sent.isEmpty)
         #expect(failedLines == ["status nil", "transportError down", "failed \(late): Not sent: down"])
@@ -358,9 +385,9 @@ struct ChatSessionBackendTests {
         let closing = ScriptedSession()
         let closingBackend = makeBackend(closing)
         closing.emit(.stateChanged(.closed))
-        await settle(closingBackend)
+        await settle(closing, closingBackend)
         let afterClose = try await closingBackend.send(text: "late", attachments: [])
-        await settle(closingBackend)
+        await settle(closing, closingBackend)
         let closedLines = await drain(closingBackend, session: closing).map(summarize)
         #expect(closing.sent.isEmpty)
         #expect(closedLines == ["status nil", "failed \(afterClose): \(ChatSessionBackend.closedSendReason)"])
@@ -373,7 +400,7 @@ struct ChatSessionBackendTests {
         session.emit(
             .stateChanged(.failed(ChatError(message: "down", isRetryable: true))),
             .stateChanged(.ready))
-        await settle(backend)
+        await settle(session, backend)
         let again = try await backend.send(text: "again", attachments: [])
         session.emit(.userMessage(ChatMessage(id: "srv-again", role: .user, text: "again")))
         let lines = await drain(backend, session: session).map(summarize)
@@ -389,7 +416,7 @@ struct ChatSessionBackendTests {
         _ = try await backend.send(text: "one", attachments: [])
         // The initial `.ready` a session yields on subscription, folded late.
         session.emit(.stateChanged(.ready))
-        await settle(backend)
+        await settle(session, backend)
         _ = try await backend.send(text: "two", attachments: [])
         #expect(session.sent == ["one"])
         session.emit(.stateChanged(.responding), .stateChanged(.ready))
@@ -409,14 +436,20 @@ struct ChatSessionBackendTests {
         #expect(lines.contains("accepted \(localID)->srv-1"))
     }
 
-    /// Lets the pump fold everything already emitted: an actor call queues
-    /// behind the pump's pending work only once the pump has picked it up, so
-    /// a few round trips are enough for a handful of events.
-    private func settle(_ backend: ChatSessionBackend) async {
-        for _ in 0..<20 {
-            await Task.yield()
-            try? await backend.setLocalTyping(false)
+    /// Waits until the pump has folded everything `session` emitted, then
+    /// lets the work that fold queued on the backend run.
+    ///
+    /// A fixed number of actor round trips raced the pump: under load the
+    /// pump had not yet picked up the events, and a send went out before the
+    /// state it was meant to meet. The session counts the pump's pulls, so
+    /// this waits for the fold itself rather than guessing how long it takes.
+    private func settle(_ session: ScriptedSession, _ backend: ChatSessionBackend) async {
+        let deadline = ContinuousClock.now + .seconds(10)
+        while !session.hasFoldedEverything && ContinuousClock.now < deadline {
+            try? await Task.sleep(for: .milliseconds(1))
         }
+        #expect(session.hasFoldedEverything, "the pump never folded the emitted events")
+        try? await backend.setLocalTyping(false)
     }
 
     @Test("clear reaches the session")
