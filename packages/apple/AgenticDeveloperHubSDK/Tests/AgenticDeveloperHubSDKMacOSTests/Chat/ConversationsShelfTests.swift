@@ -342,6 +342,26 @@ final class ConversationsShelfTests: XCTestCase {
         XCTAssertNil(table?.headerView)
     }
 
+    /// Phase 5 (5.9): the AX audit found the sort header unidentified and
+    /// VoiceOver read the list with no name.
+    func testTheListAndItsSortHeaderAreNamedForAccessibility() throws {
+        let shelf = shelf([("a", "Alpha")])
+        let table = try XCTUnwrap(firstTable(in: shelf.view))
+        XCTAssertEqual(table.accessibilityIdentifier(), ConversationsShelfViewController.AXID.table)
+        XCTAssertEqual(table.accessibilityLabel(), "Sessions")
+        XCTAssertNotNil(
+            findView(in: shelf.view) { $0.accessibilityIdentifier() == "conversations.shelf.sort" },
+            "the sort header has no identifier")
+    }
+
+    private func findView(in view: NSView, where match: (NSView) -> Bool) -> NSView? {
+        if match(view) { return view }
+        for subview in view.subviews {
+            if let found = findView(in: subview, where: match) { return found }
+        }
+        return nil
+    }
+
     func testTheShelfOpensWideEnoughToReadASessionsPlace() {
         // A list of names cut off at the project is a list you cannot tell two
         // branches apart in, which is the whole job of the shelf.
