@@ -90,9 +90,11 @@ final class ScriptedAgentTransport: AgentTransport {
 
     func release(_ method: String, _ path: [String]) {
         let key = "\(method) \(path.joined(separator: "/"))"
-        // Before the request came in its hold is still in `holds`; after, in `waiting`.
+        // Before the request came in its hold is still in `holds`: its gate is
+        // opened but the hold stays, so the request still records `arrived`
+        // when it comes, then goes straight through. After, it is in `waiting`.
         state.withLock {
-            $0.holds.removeValue(forKey: key)?.open.finish()
+            $0.holds[key]?.open.finish()
             $0.waiting.removeValue(forKey: key)?.finish()
         }
     }
