@@ -21316,6 +21316,12 @@
       "path": "ui/blocks/user-card",
       "rdid": "adhsdk.ingredient.ui.blocks.user-card"
     },
+    "db77789c-9073-4ef4-b335-3ea0cc6287f8": {
+      "implementations": [],
+      "kind": "ingredient",
+      "path": "ai/chat/chat-window-scripting",
+      "rdid": "adhsdk.ingredient.ai.chat.chat-window-scripting"
+    },
     "dbe4b3b6-ac5b-4d45-ba2a-84aad1a8582e": {
       "implementations": [
         {
@@ -21365,6 +21371,48 @@
       "kind": "ingredient",
       "path": "foundation/stenographer/oversight-action-dt-os",
       "rdid": "adhsdk.ingredient.foundation.stenographer.oversight-action-dt-os"
+    },
+    "dc538674-9ebb-444f-a29c-17296857ac8f": {
+      "implementations": [
+        {
+          "conformance": {
+            "state": "unverified"
+          },
+          "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/BrowserPane/Scripting/BrowserScripting.swift",
+          "platform": "macos"
+        },
+        {
+          "conformance": {
+            "state": "unverified"
+          },
+          "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/BrowserPane/Scripting/BrowserCommands.swift",
+          "platform": "macos"
+        },
+        {
+          "conformance": {
+            "state": "unverified"
+          },
+          "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/BrowserPane/Scripting/ScriptableBrowserWindow.swift",
+          "platform": "macos"
+        },
+        {
+          "conformance": {
+            "state": "unverified"
+          },
+          "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/BrowserPane/Scripting/ScriptableBrowserStores.swift",
+          "platform": "macos"
+        },
+        {
+          "conformance": {
+            "state": "unverified"
+          },
+          "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/BrowserPane/Scripting/WebBrowserWindowsFeature.sdef-fragment",
+          "platform": "macos"
+        }
+      ],
+      "kind": "ingredient",
+      "path": "workspace/browser/browser-scripting",
+      "rdid": "adhsdk.ingredient.workspace.browser.browser-scripting"
     },
     "dc548100-af44-4d93-9cb9-93c35546e08c": {
       "implementations": [
@@ -23948,6 +23996,12 @@
       "kind": "ingredient",
       "path": "ui/components/layout/tabs",
       "rdid": "adhsdk.ingredient.ui.components.layout.tabs"
+    },
+    "fb5986ef-a077-4f78-9206-135aa27e012f": {
+      "implementations": [],
+      "kind": "ingredient",
+      "path": "ai/providers/ai-provider-scripting",
+      "rdid": "adhsdk.ingredient.ai.providers.ai-provider-scripting"
     },
     "fba584ed-a87c-4223-a4a9-de9c6dd342d3": {
       "implementations": [

@@ -7,6 +7,7 @@
 
 import AgenticDeveloperHubSDKCore
 import AppKit
+import AgenticDeveloperHubSDKUI
 import WebKit
 
 /// What a browser tab shows: the website itself, or the page the agent
@@ -80,7 +81,7 @@ extension NSSegmentedControl {
     /// tooltip, selecting exactly one.
     static func browserAgentViewControl(target: AnyObject?, action: Selector?) -> NSSegmentedControl {
         let modes = BrowserAgentViewMode.allCases
-        let control = NSSegmentedControl()
+        let control = KeyboardReachableSegmentedControl()
         control.segmentCount = modes.count
         control.trackingMode = .selectOne
         control.segmentStyle = .rounded

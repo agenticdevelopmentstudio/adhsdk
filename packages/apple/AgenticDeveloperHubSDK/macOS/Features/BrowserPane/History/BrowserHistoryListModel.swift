@@ -56,10 +56,14 @@ public final class BrowserHistoryListModel {
         self.pageSize = pageSize
         // A write from anywhere — a pane recording a visit, another list's
         // removal — rereads the list, which also brings its times up to date.
+        // Observed on the posting thread and hopped to the main actor, never
+        // `queue: .main`: that makes the store's post wait for the main
+        // thread, which deadlocks a writer the main thread is waiting for
+        // (a script's `delete history item`, through ScriptBoundedResult).
         storeObserver = NotificationCenter.default.addObserver(
-            forName: .browserHistoryDidChange, object: store, queue: .main
+            forName: .browserHistoryDidChange, object: store, queue: nil
         ) { [weak self] _ in
-            MainActor.assumeIsolated { self?.scheduleReload() }
+            Task { @MainActor in self?.scheduleReload() }
         }
     }
 

@@ -4,6 +4,7 @@
 //
 
 import AppKit
+import AgenticDeveloperHubSDKUI
 import WebKit
 
 /// A Safari pane's extension buttons, in its address bar: one per pinned
@@ -31,8 +32,8 @@ final class SafariExtensionToolbar: NSStackView {
     init(window: SafariExtensionWindow, host: SafariExtensionHost) {
         self.extensionWindow = window
         self.host = host
-        addButton = NSButton(title: "Add Extension", target: nil, action: nil)
-        overflowButton = NSButton(frame: NSRect(x: 0, y: 0, width: 24, height: 22))
+        addButton = KeyboardReachableButton(title: "Add Extension", target: nil, action: nil)
+        overflowButton = KeyboardReachableButton(frame: NSRect(x: 0, y: 0, width: 24, height: 22))
         super.init(frame: .zero)
         orientation = .horizontal
         spacing = 2
@@ -259,7 +260,7 @@ final class SafariExtensionToolbar: NSStackView {
 /// badge in the corner. A right click shows its menu.
 @available(macOS 15.4, *)
 @MainActor
-private final class ActionButton: NSButton {
+private final class ActionButton: KeyboardReachableButton {
 
     let context: WKWebExtensionContext
     private weak var toolbar: SafariExtensionToolbar?

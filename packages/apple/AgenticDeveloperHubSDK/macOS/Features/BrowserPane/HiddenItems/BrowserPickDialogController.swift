@@ -5,6 +5,7 @@
 
 import AgenticDeveloperHubSDKCoreMacOS
 import AppKit
+import AgenticDeveloperHubSDKUI
 import AgenticDeveloperHubSDKDatabase
 
 /// The dialog a pick opens (recipe `workspace/browser/element-picker`):
@@ -39,14 +40,14 @@ final class BrowserPickDialogController: NSObject, NSWindowDelegate {
     let candidate: BrowserPickCandidate
     let list: BrowserHiddenItemList
     let window: NSWindow
-    let scopeControl = NSSegmentedControl(
+    let scopeControl = KeyboardReachableSegmentedControl(
         labels: [BrowserPickDialogController.thisItemTitle, BrowserPickDialogController.allLikeItTitle],
         trackingMode: .selectOne, target: nil, action: nil)
-    let previewCheckbox = NSButton(
+    let previewCheckbox = KeyboardReachableButton(
         checkboxWithTitle: BrowserPickDialogController.previewTitle, target: nil, action: nil)
     let questionLabel: NSTextField
-    let cancelButton = NSButton(title: "Cancel", target: nil, action: nil)
-    let okButton = NSButton(title: "OK", target: nil, action: nil)
+    let cancelButton = KeyboardReachableButton(title: "Cancel", target: nil, action: nil)
+    let okButton = KeyboardReachableButton(title: "OK", target: nil, action: nil)
 
     /// Called with the selectors to preview, or nil to clear the preview.
     private let preview: ([String]?) -> Void

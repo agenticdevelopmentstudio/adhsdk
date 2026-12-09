@@ -1,0 +1,69 @@
+{
+  "format": 2,
+  "meta": {
+    "id": "dc538674-9ebb-444f-a29c-17296857ac8f",
+    "title": "Web Browser Scripting",
+    "type": "ingredient",
+    "version": "1.0.0",
+    "status": "review",
+    "language": "en",
+    "created": "2026-12-09",
+    "modified": "2026-12-09",
+    "author": "Mike Fullerton",
+    "copyright": "2026 Mike Fullerton",
+    "license": "MIT",
+    "summary": "The web browser's scripting surface, read and write: browser windows (private or not) and their tabs, with URL, selection, back, forward, reload and stop; the page commands navigate, click element, type text and evaluate JavaScript through the browser tools; the history, the hidden items and the extensions.",
+    "platforms": [
+      "swift",
+      "macos"
+    ],
+    "tags": [
+      "browser",
+      "scripting",
+      "cocoa-scripting",
+      "applescript"
+    ],
+    "depends-on": [
+      "ccb08e0d-f505-4195-adf8-d8ac9208b24c",
+      "497f5d5f-e95b-473e-8798-cbe62ebcc425",
+      "31c4c156-8f47-4ad1-9b40-e4ab2d7f4fb7",
+      "213f008f-6e11-4d6d-ba91-dbcd7e9330cc"
+    ],
+    "related": [
+      "9a93ce5c-a9db-43d6-b941-6a58cace9475"
+    ],
+    "references": [
+      "packages/apple/AgenticDeveloperHubSDK/macOS/Features/BrowserPane/WebBrowserWindowsFeature.swift (adhsdk)",
+      "packages/apple/AgenticDeveloperHubSDK/macOS/Features/BrowserPane/Scripting/BrowserScripting.swift (adhsdk)",
+      "packages/apple/AgenticDeveloperHubSDK/macOS/Features/BrowserPane/Scripting/ScriptableBrowserWindow.swift (adhsdk)",
+      "packages/apple/AgenticDeveloperHubSDK/macOS/Features/BrowserPane/Scripting/ScriptableBrowserStores.swift (adhsdk)",
+      "packages/apple/AgenticDeveloperHubSDK/macOS/Features/BrowserPane/Scripting/BrowserCommands.swift (adhsdk)",
+      "packages/apple/AgenticDeveloperHubSDK/macOS/Features/BrowserPane/Scripting/WebBrowserWindowsFeature.sdef-fragment (adhsdk)",
+      "packages/apple/AgenticDeveloperHubSDK/macOS/Features/BrowserPane/WebBrowserPaneViewController.swift (adhsdk)",
+      "packages/apple/AgenticDeveloperHubSDK/macOS/UI/AppShell/Scripting/ScriptBoundedResult.swift (adhsdk)"
+    ]
+  },
+  "synced": "af9f31a9baf5a96f",
+  "parts": [
+    {"part": "intro"},
+    {"part": "overview", "heading": "Overview"},
+    {"part": "behavioral-requirements", "heading": "Behavioral Requirements"},
+    {"part": "appearance", "heading": "Appearance"},
+    {"part": "states", "heading": "States"},
+    {"part": "accessibility", "heading": "Accessibility"},
+    {"part": "conformance-test-vectors", "heading": "Conformance Test Vectors"},
+    {"part": "edge-cases", "heading": "Edge Cases"},
+    {"part": "configuration", "heading": "Configuration"},
+    {"part": "deep-linking", "heading": "Deep Linking"},
+    {"part": "localization", "heading": "Localization"},
+    {"part": "accessibility-options", "heading": "Accessibility Options"},
+    {"part": "feature-flags", "heading": "Feature Flags"},
+    {"part": "analytics", "heading": "Analytics"},
+    {"part": "privacy", "heading": "Privacy"},
+    {"part": "logging", "heading": "Logging"},
+    {"part": "platform-notes", "heading": "Platform Notes"},
+    {"part": "design-decisions", "heading": "Design Decisions"},
+    {"part": "compliance", "heading": "Compliance"},
+    {"part": "history", "heading": "Change History"}
+  ]
+}

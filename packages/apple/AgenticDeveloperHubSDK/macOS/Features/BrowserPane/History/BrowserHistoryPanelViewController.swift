@@ -4,6 +4,7 @@
 //
 
 import AppKit
+import AgenticDeveloperHubSDKUI
 import AgenticDeveloperHubSDKCore
 import AgenticDeveloperHubSDKCoreUI
 import AgenticDeveloperHubSDKCoreMacOS
@@ -25,8 +26,8 @@ public final class BrowserHistoryPanelViewController: NSViewController {
     private let open: (URL) -> Void
 
     private let searchField = ThemedSearchField()
-    private let removeButton = NSButton()
-    private let clearButton = NSButton(title: "Clear History…", target: nil, action: nil)
+    private let removeButton = KeyboardReachableButton()
+    private let clearButton = KeyboardReachableButton(title: "Clear History…", target: nil, action: nil)
     private let tableView = HistoryTableView()
     private let scrollView = NSScrollView()
     private let relativeTime: RelativeDateTimeFormatter = {
