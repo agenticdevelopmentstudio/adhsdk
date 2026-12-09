@@ -862,6 +862,32 @@ private final class TopicListItemCell: NSTableCellView {
             titleAboveCenter?.isActive = true
         }
     }
+    /// The cell's elements without its icon. `setAccessibilityElement(false)`
+    /// on the image view alone did not keep `NSTableCellView` from listing it,
+    /// so VoiceOver still read "CPU chip" after the title it sits left of.
+    override func accessibilityChildren() -> [Any]? {
+        Self.childrenWithoutIcon(super.accessibilityChildren(), icon: imageView)
+    }
+
+    /// VoiceOver reads `AXChildrenInNavigationOrder`, which AppKit answers
+    /// apart from `AXChildren`, title first and icon after; the icon goes here too.
+    override func accessibilityChildrenInNavigationOrder() -> [any NSAccessibilityElementProtocol]? {
+        super.accessibilityChildrenInNavigationOrder()?.filter { child in
+            Self.childrenWithoutIcon([child], icon: imageView)?.isEmpty == false
+        }
+    }
+
+    /// `children` minus `icon`, and minus any element whose parent view is it
+    /// (AppKit can publish an image view through its cell).
+    static func childrenWithoutIcon(_ children: [Any]?, icon: NSView?) -> [Any]? {
+        guard let children, let icon else { return children }
+        return children.filter { child in
+            if let view = child as? NSView { return view !== icon }
+            if let cell = child as? NSCell { return cell.controlView !== icon }
+            return true
+        }
+    }
+
     /// Title trailing ≤ badge leading − gap. Active only while the badge shows,
     /// so a row without one lays out exactly as `preferredWidth` measures it.
     var titleToBadge: NSLayoutConstraint?
@@ -1086,6 +1112,7 @@ extension TopicListViewController: NSOutlineViewDelegate {
         // element of its own, VoiceOver read a symbol's built-in description
         // ("CPU chip") after the title it sits left of.
         imageView.setAccessibilityElement(false)
+        imageView.cell?.setAccessibilityElement(false)
 
         // `TopicListItemLabel` and not a bare `NSTextField`: the subclass exists
         // only to answer `AXPress`, which is what makes a row choosable by
