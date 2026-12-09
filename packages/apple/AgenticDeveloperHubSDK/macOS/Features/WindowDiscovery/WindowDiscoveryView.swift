@@ -230,6 +230,7 @@ public final class DiscoveredAppSectionView: NSView {
     private let onWindowSelected: (DiscoveredWindow) -> Void
     private var isExpanded = true
     private let windowsStack = NSStackView()
+    private weak var headerContainer: ClickableView?
 
     public init(app: DiscoveredApp, onWindowSelected: @escaping (DiscoveredWindow) -> Void) {
         self.app = app
@@ -259,13 +260,6 @@ public final class DiscoveredAppSectionView: NSView {
         outerStack.orientation = .vertical
         outerStack.spacing = 0
         outerStack.translatesAutoresizingMaskIntoConstraints = false
-
-        // App header button
-        let headerButton = NSButton()
-        headerButton.isBordered = false
-        headerButton.target = self
-        headerButton.action = #selector(toggleExpanded)
-        headerButton.translatesAutoresizingMaskIntoConstraints = false
 
         let headerStack = NSStackView()
         headerStack.orientation = .horizontal
@@ -301,9 +295,16 @@ public final class DiscoveredAppSectionView: NSView {
         }
         headerStack.addArrangedSubview(chevron)
 
-        // Use a clickable container instead of wrapping in a button
-        let headerContainer = ClickableView { [weak self] in self?.toggleExpanded() }
+        // The header is the section's disclosure control: Tab reaches it, Space
+        // or Return toggles it, and VoiceOver reads the app and its count.
+        let headerContainer = ClickableView(role: .disclosureTriangle) { [weak self] in
+            self?.toggleExpanded()
+        }
         headerContainer.translatesAutoresizingMaskIntoConstraints = false
+        headerContainer.setAccessibilityLabel(Self.headerLabel(for: app))
+        headerContainer.setAccessibilityIdentifier("window-discovery.app.\(app.id)")
+        headerContainer.setAccessibilityValue(NSNumber(value: isExpanded))
+        self.headerContainer = headerContainer
         headerContainer.addSubview(headerStack)
         NSLayoutConstraint.activate([
             headerStack.topAnchor.constraint(equalTo: headerContainer.topAnchor),
@@ -335,25 +336,41 @@ public final class DiscoveredAppSectionView: NSView {
         ])
     }
 
-    @objc private func toggleExpanded() {
+    private func toggleExpanded() {
         isExpanded.toggle()
         windowsStack.isHidden = !isExpanded
+        headerContainer?.setAccessibilityValue(NSNumber(value: isExpanded))
+    }
+
+    /// "Safari, 3 windows": what VoiceOver reads for a section's header. Pure + testable.
+    nonisolated static func headerLabel(for app: DiscoveredApp) -> String {
+        let count = app.windows.count
+        return "\(app.name), \(count) window\(count == 1 ? "" : "s")"
     }
 }
 
 // MARK: - Discovered Window Row
 
-public final class DiscoveredWindowRowView: NSView {
+/// One window of a section: a button (Tab reaches it, Space or Return brings
+/// the window forward, VoiceOver reads its title).
+public final class DiscoveredWindowRowView: ClickableView {
     private let discoveredWindow: DiscoveredWindow
-    private let onSelected: (DiscoveredWindow) -> Void
     private var trackingArea: NSTrackingArea?
     private var isHovered = false
 
     public init(window: DiscoveredWindow, onSelected: @escaping (DiscoveredWindow) -> Void) {
         self.discoveredWindow = window
-        self.onSelected = onSelected
-        super.init(frame: .zero)
+        super.init(role: .button) { onSelected(window) }
+        setAccessibilityLabel(Self.label(for: window))
+        setAccessibilityIdentifier("window-discovery.window.\(window.id)")
         setupViews()
+    }
+
+    /// The window's title, "Untitled window" for none, and ", match" when it
+    /// matches the session. Pure + testable.
+    nonisolated static func label(for window: DiscoveredWindow) -> String {
+        let title = window.title.isEmpty ? "Untitled window" : window.title
+        return window.isMatch ? "\(title), match" : title
     }
 
     @available(*, unavailable)
@@ -434,22 +451,23 @@ public final class DiscoveredWindowRowView: NSView {
         layer?.backgroundColor = NSColor.clear.cgColor
     }
 
-    public override func mouseUp(with event: NSEvent) {
-        let location = convert(event.locationInWindow, from: nil)
-        if bounds.contains(location) {
-            onSelected(discoveredWindow)
-        }
-    }
 }
 
 // MARK: - Clickable View Helper
 
-public final class ClickableView: NSView {
+/// A view that acts as one control: a click, Space or Return, or VoiceOver's
+/// press runs `onClick`. It is one accessibility element of `role` (its
+/// caller gives it a label and an identifier), takes keyboard focus, and
+/// draws the focus ring around itself.
+public class ClickableView: NSView {
     private let onClick: () -> Void
+    private let role: NSAccessibility.Role
 
-    public init(onClick: @escaping () -> Void) {
+    public init(role: NSAccessibility.Role = .button, onClick: @escaping () -> Void) {
         self.onClick = onClick
+        self.role = role
         super.init(frame: .zero)
+        focusRingType = .exterior
     }
 
     @available(*, unavailable)
@@ -460,5 +478,39 @@ public final class ClickableView: NSView {
         if bounds.contains(location) {
             onClick()
         }
+    }
+
+    // MARK: Keyboard
+
+    public override var acceptsFirstResponder: Bool { true }
+
+    public override func keyDown(with event: NSEvent) {
+        if Self.isPressKey(event.charactersIgnoringModifiers) {
+            onClick()
+        } else {
+            super.keyDown(with: event)
+        }
+    }
+
+    /// Space, Return and Enter press the control. Pure + testable.
+    nonisolated static func isPressKey(_ characters: String?) -> Bool {
+        characters == " " || characters == "\r" || characters == "\u{3}"
+    }
+
+    public override var focusRingMaskBounds: NSRect { bounds }
+
+    public override func drawFocusRingMask() {
+        NSBezierPath(roundedRect: bounds, xRadius: 4, yRadius: 4).fill()
+    }
+
+    // MARK: Accessibility
+
+    public override func isAccessibilityElement() -> Bool { true }
+
+    public override func accessibilityRole() -> NSAccessibility.Role? { role }
+
+    public override func accessibilityPerformPress() -> Bool {
+        onClick()
+        return true
     }
 }
