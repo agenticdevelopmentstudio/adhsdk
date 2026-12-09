@@ -36,8 +36,10 @@ final class ScriptedAgentTransport: AgentTransport {
         var routes: [String: Answer] = [:]
         var queue: [Answer] = []
         var holds: [String: (gate: AsyncStream<Void>, open: AsyncStream<Void>.Continuation)] = [:]
-        /// The gates of held requests that came in, until `release` opens them.
-        var waiting: [String: AsyncStream<Void>.Continuation] = [:]
+        /// The gates of held requests that came in, until `release` opens them:
+        /// every request held on a key, so a second hold armed while the first
+        /// request still waits never strands it.
+        var waiting: [String: [AsyncStream<Void>.Continuation]] = [:]
         var arrived: Set<String> = []
     }
 
@@ -88,6 +90,8 @@ final class ScriptedAgentTransport: AgentTransport {
         state.withLock { $0.arrived.contains("\(method) \(path.joined(separator: "/"))") }
     }
 
+    /// Opens every hold on `method` and `path`: the one still armed and every
+    /// held request that came in.
     func release(_ method: String, _ path: [String]) {
         let key = "\(method) \(path.joined(separator: "/"))"
         // Before the request came in its hold is still in `holds`: its gate is
@@ -95,7 +99,7 @@ final class ScriptedAgentTransport: AgentTransport {
         // when it comes, then goes straight through. After, it is in `waiting`.
         state.withLock {
             $0.holds[key]?.open.finish()
-            $0.waiting.removeValue(forKey: key)?.finish()
+            for gate in $0.waiting.removeValue(forKey: key) ?? [] { gate.finish() }
         }
     }
 
@@ -107,7 +111,7 @@ final class ScriptedAgentTransport: AgentTransport {
         let key = "\(method) \(path.joined(separator: "/"))"
         let hold = state.withLock { state -> AsyncStream<Void>? in
             guard let hold = state.holds.removeValue(forKey: key) else { return nil }
-            state.waiting[key] = hold.open
+            state.waiting[key, default: []].append(hold.open)
             state.arrived.insert(key)
             return hold.gate
         }
