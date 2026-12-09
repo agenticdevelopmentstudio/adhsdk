@@ -134,6 +134,14 @@ final class FileTreeOutlineViewController: NSViewController {
     /// structural change pays for the scan and the rest are dictionary hits.
     private var rowIndexByPath: [String: Int]?
 
+    /// `rowIndexByPath` keyed by each row's canonical path (`canonicalFileURL`),
+    /// built only when a lookup misses the spelled path. A root is stored
+    /// canonical (`/tmp/x`) while `contentsOfDirectory` spells its children
+    /// the other way (`/private/tmp/x/sub`), so no one spelling finds every
+    /// row: a script asking for `/private/tmp/x/sub/deeper` had to find
+    /// the root under `/tmp`, and the reverse.
+    private var rowIndexByCanonicalPath: [String: Int]?
+
     init(
         roots: FileBrowserRootsModel,
         directories: FileBrowserDirectories,
@@ -597,8 +605,9 @@ final class FileTreeOutlineViewController: NSViewController {
                 return cached
             }
             rowIndexByPath = nil
+            rowIndexByCanonicalPath = nil
         } else if rowIndexByPath != nil {
-            return -1
+            return row(forCanonicalPath: path)
         }
 
         var index: [String: Int] = [:]
@@ -609,12 +618,28 @@ final class FileTreeOutlineViewController: NSViewController {
             if index[rowPath] == nil { index[rowPath] = row }
         }
         rowIndexByPath = index
-        return index[path] ?? -1
+        return index[path] ?? row(forCanonicalPath: path)
+    }
+
+    /// The row whose file is `path` under another spelling (a symlink, or
+    /// `/tmp` against `/private/tmp`), or `-1`. Only asked after the spelled
+    /// lookup misses; the canonical map is built once per structural change.
+    private func row(forCanonicalPath path: String) -> Int {
+        guard let rowIndexByPath else { return -1 }
+        let index = rowIndexByCanonicalPath ?? rowIndexByPath.reduce(into: [String: Int]()) { result, entry in
+            let key = URL(fileURLWithPath: entry.key).canonicalFileURL.path
+            result[key] = min(result[key] ?? entry.value, entry.value)
+        }
+        rowIndexByCanonicalPath = index
+        guard let row = index[URL(fileURLWithPath: path).canonicalFileURL.path],
+              row < outline.numberOfRows else { return -1 }
+        return row
     }
 
     /// Called wherever rows may have been inserted, removed or moved.
     private func invalidateRowIndex() {
         rowIndexByPath = nil
+        rowIndexByCanonicalPath = nil
     }
 
     /// Puts the outline on `node`, for a selection that was set from outside —
@@ -723,6 +748,37 @@ final class FileTreeOutlineViewController: NSViewController {
             outline.expandItem(item)
             invalidateRowIndex()
         }
+    }
+
+    // MARK: - Disclosure by path
+
+    /// Opens or closes the folder at `url`, as clicking its disclosure
+    /// triangle does, so the change is recorded as the user's disclosure and
+    /// comes back after a relaunch. Opening a folder first opens its
+    /// ancestors (`expandAncestors`, which records nothing, as a reveal does).
+    ///
+    /// - Returns: false, changing nothing, when `url` draws no row (it is not
+    ///   under a root, or its parent's contents have not loaded yet) or its
+    ///   row is not a folder.
+    @discardableResult
+    func setExpanded(_ url: URL, _ expanded: Bool) -> Bool {
+        if expanded { expandAncestors(of: url) }
+        let row = self.row(forPath: url.path)
+        guard row >= 0, let item = outline.item(atRow: row), outline.isExpandable(item) else { return false }
+        if expanded {
+            outline.expandItem(item)
+        } else {
+            outline.collapseItem(item)
+        }
+        invalidateRowIndex()
+        return true
+    }
+
+    /// Whether the folder at `url` is drawn open; false when it draws no row.
+    func isExpanded(_ url: URL) -> Bool {
+        let row = self.row(forPath: url.path)
+        guard row >= 0, let item = outline.item(atRow: row) else { return false }
+        return outline.isItemExpanded(item)
     }
 
     // MARK: - Testing

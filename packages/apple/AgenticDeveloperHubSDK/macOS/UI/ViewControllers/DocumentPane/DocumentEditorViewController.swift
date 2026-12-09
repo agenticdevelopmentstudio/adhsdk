@@ -7,6 +7,7 @@ import AgenticDeveloperHubSDKCore
 import AgenticDeveloperHubSDKCoreMacOS
 import AgenticDeveloperHubSDKLanguage
 import LanguageServerProtocol
+import CodeEditTextView
 
 /// One editor inside one pane of one tab.
 ///
@@ -370,6 +371,46 @@ public final class DocumentEditorViewController: NSViewController {
         // choice in the trail's menu instead of the checked, inert row.
         history.leave()
         show(nil, persist: true)
+    }
+
+    /// Replaces the shown document's whole text as an edit in this editor,
+    /// for a script's `set text of document`: one undoable step on the
+    /// editor's undo manager, the document marked modified and its autosave
+    /// scheduled exactly as typing would, and the file never written here.
+    /// A Markdown file goes through the Markdown source; any other through
+    /// the code editor's text view, whose storage is the document's
+    /// (`TextDocumentStorage`).
+    ///
+    /// - Returns: false, changing nothing, when no document is shown, its
+    ///   text view is not mounted yet (an editor whose view never loaded) or
+    ///   it is read-only.
+    @discardableResult
+    public func replaceText(_ text: String) -> Bool {
+        guard let url = displayedURL else { return false }
+        if Self.isMarkdown(url) {
+            guard let markdownEditor, markdownDocument != nil else { return false }
+            return markdownEditor.replaceAllText(with: text)
+        }
+        let uri = url.documentUri
+        guard let root = codeEditorView,
+              let textView = Self.firstTextView(in: root, where: {
+                  ($0.textStorage as? TextDocumentStorage)?.document.uri == uri
+              }),
+              textView.isEditable else { return false }
+        let whole = NSRange(location: 0, length: textView.textStorage.length)
+        textView.replaceCharacters(in: whole, with: text)
+        return true
+    }
+
+    private static func firstTextView(
+        in view: NSView,
+        where matches: (CodeEditTextView.TextView) -> Bool
+    ) -> CodeEditTextView.TextView? {
+        if let textView = view as? CodeEditTextView.TextView, matches(textView) { return textView }
+        for subview in view.subviews {
+            if let found = firstTextView(in: subview, where: matches) { return found }
+        }
+        return nil
     }
 
     public override func loadView() {

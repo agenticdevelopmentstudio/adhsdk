@@ -2,7 +2,8 @@ import AppKit
 
 /// AppleScript command: `open document "<path>"` — opens a file in a
 /// Document window, as a tab or in a window of its own as Settings > General >
-/// Tab Behavior says, or brings forward the window already showing it.
+/// Tab Behavior says, or brings forward the window already showing it,
+/// without making the app active.
 @objc(OpenDocumentCommand)
 public final class OpenDocumentCommand: MainActorScriptCommandBase {
     public override func performMain() -> Any? {
@@ -17,7 +18,8 @@ public final class OpenDocumentCommand: MainActorScriptCommandBase {
             return nil
         }
         let url = URL(fileURLWithPath: (path as NSString).expandingTildeInPath)
-        guard feature.open(file: url) != nil else {
+        // Quiet, like every script command: a script never takes the foreground.
+        guard feature.open(file: url, activates: false) != nil else {
             scriptErrorNumber = errOSACantAssign
             scriptErrorString = "Not a file: \(path)"
             return nil

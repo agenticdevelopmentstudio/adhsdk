@@ -31,6 +31,12 @@ public final class TextDocumentCoordinator: AppFeature {
     /// buffer, which is the same document twice.
     public let reloader: OpenDocumentReloader
 
+    /// The app's one coordinator, for the scripting wrappers
+    /// (`ScriptableDocument`), which Cocoa Scripting makes with no way to
+    /// hand them a reference. Set when it is made; weak, so it never outlives
+    /// the host that owns it.
+    public private(set) static weak var current: TextDocumentCoordinator?
+
     /// - Parameter write: Persists one document's current text to disk.
     ///   Callers should preserve their own prior save semantics (atomic
     ///   write, encoding, success/failure logging) — this coordinator does
@@ -51,6 +57,13 @@ public final class TextDocumentCoordinator: AppFeature {
         self.reloader = OpenDocumentReloader(store: store)
         super.init()
         reloader.start()
+        Self.current = self
+    }
+
+    /// The `document` element (`DocumentScripting`): every file open in a
+    /// Document pane, its text read and written through its editor.
+    public override func registerScripting(with router: ScriptingRouter) {
+        router.register(DocumentScripting.collection())
     }
 
     /// Wait for any debounced saves before the app exits, exactly like

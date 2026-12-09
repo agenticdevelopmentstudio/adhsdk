@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-    Scripting dictionary fragment (feature="DocumentWindowsFeature"). Document windows.
+    Scripting dictionary fragment (feature="DocumentWindowsFeature"). Document windows, read and write:
+    make one on a file, read its documents (its tabs), close it.
     Composed into each app's Scripting.sdef by
     external/adhsdk/tools/apple/compose_sdef.py; never copied by a target.
 
@@ -14,7 +15,28 @@
 -->
 <fragment feature="DocumentWindowsFeature">
     <suite name="Agentic Developer Kitchen Suite" code="Whpt" description="Classes and commands for Agentic Developer Kitchen.">
-        <command name="open document" code="WptOpDoc" description="Open a file in a Document window, as a tab or in a window of its own as Settings &gt; General &gt; Tab Behavior says, or bring forward the window already showing it.">
+        <class-extension extends="application" description="Agentic Developer Kitchen application properties and elements.">
+            <cocoa class="NSApplication" />
+            <element type="document window" access="rw">
+                <cocoa key="documentWindows" />
+            </element>
+        </class-extension>
+        <class name="document window" code="WpDW" plural="document windows" description="A Document window: the shared one, whose tabs hold many files, or one file's own. Make one with 'make new document window with properties {path:...}', which opens the file where 'open document' would, and delete one to close it. Never brings the app forward.">
+            <cocoa class="ScriptableDocumentWindow" />
+            <property name="id" code="ID  " type="text" access="r" description="The window's unique identifier, kept across a relaunch.">
+                <cocoa key="uniqueID" />
+            </property>
+            <property name="name" code="pnam" type="text" access="r" description="The window's title: the name of the file it shows in front.">
+                <cocoa key="name" />
+            </property>
+            <property name="path" code="WpPh" type="text" access="rw" description="The POSIX path of the file the window shows in front; empty when it shows none. Set only by make, to choose the file to open.">
+                <cocoa key="documentWindowPath" />
+            </property>
+            <element type="document" access="r" description="The files the window's tabs show.">
+                <cocoa key="documents" />
+            </element>
+        </class>
+        <command name="open document" code="WptOpDoc" description="Open a file in a Document window, as a tab or in a window of its own as Settings &gt; General &gt; Tab Behavior says, or bring forward the window already showing it. Never makes the app active.">
             <cocoa class="OpenDocumentCommand" />
             <direct-parameter type="text" description="The file's POSIX path; ~ is expanded." />
         </command>

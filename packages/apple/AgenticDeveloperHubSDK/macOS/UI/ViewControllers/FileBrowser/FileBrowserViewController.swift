@@ -421,6 +421,37 @@ public final class FileBrowserViewController: NSViewController {
         tree.setFilter(sender.stringValue)
     }
 
+    /// The filter field's text. Setting it fills the field and filters the
+    /// tree exactly as typing it would, without moving the keyboard focus
+    /// (a script's `set filter of file browser window`).
+    public var filterText: String {
+        get {
+            loadViewIfNeeded()
+            return filterField.stringValue
+        }
+        set {
+            loadViewIfNeeded()
+            filterField.stringValue = newValue
+            tree.setFilter(newValue)
+        }
+    }
+
+    /// Opens or closes the folder at `url` in the tree, as its disclosure
+    /// triangle does (a script's `expand folder` and `collapse folder`).
+    ///
+    /// - Returns: false when the tree draws no folder at `url`.
+    @discardableResult
+    public func setExpanded(_ url: URL, _ expanded: Bool) -> Bool {
+        loadViewIfNeeded()
+        return tree.setExpanded(url, expanded)
+    }
+
+    /// Whether the tree draws the folder at `url` open.
+    public func isExpanded(_ url: URL) -> Bool {
+        loadViewIfNeeded()
+        return tree.isExpanded(url)
+    }
+
     /// Puts the keyboard in the filter field. Internal so a test can drive it.
     func focusFilter() {
         // Already being typed in: `makeFirstResponder` would end that edit and

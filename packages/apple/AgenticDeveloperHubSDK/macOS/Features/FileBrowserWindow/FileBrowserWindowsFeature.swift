@@ -134,15 +134,125 @@ public final class FileBrowserWindowsFeature: AppFeature {
         return controller
     }
 
+    // MARK: - Scripting
+
+    public nonisolated static let scriptingKey = "fileBrowserWindows"
+
+    /// The open File Browser windows, in the order they opened.
+    public var scriptableWindows: [ScriptableFileBrowserWindow] {
+        windows.standaloneWindowControllers { $0 == .fileBrowser }
+            .map(ScriptableFileBrowserWindow.init(controller:))
+    }
+
+    func scriptableWindow(uniqueID: String) -> ScriptableFileBrowserWindow? {
+        scriptableWindows.first { $0.uniqueID.caseInsensitiveCompare(uniqueID) == .orderedSame }
+    }
+
+    /// The File Browser window a script means when it names none: the
+    /// frontmost on screen, else the one opened last.
+    var frontScriptableWindow: ScriptableFileBrowserWindow? {
+        let all = scriptableWindows
+        let stack = NSApp.orderedWindows
+        return all.min { lhs, rhs in
+            let left = lhs.controller?.window.flatMap { stack.firstIndex(of: $0) } ?? Int.max
+            let right = rhs.controller?.window.flatMap { stack.firstIndex(of: $0) } ?? Int.max
+            return left < right
+        } ?? all.last
+    }
+
+    /// The `file browser window` element: made on a folder, closed by
+    /// `delete`, with its root, selection, filter and Hide Excluded Content
+    /// read and written. Nothing here brings a window forward.
+    public override func registerScripting(with router: ScriptingRouter) {
+        let className = "file browser window"
+        func browser(_ element: AnyObject, _ key: String) throws -> FileBrowserViewController {
+            guard let browser = (element as? ScriptableFileBrowserWindow)?.browser else {
+                throw ScriptingError.failed(
+                    class: className, operation: "changed", reason: "its file browser has not been built yet.")
+            }
+            return browser
+        }
+        router.register(ScriptableElementCollection(
+            key: Self.scriptingKey, className: className,
+            elements: { [weak self] in self?.scriptableWindows ?? [] },
+            lookup: { [weak self] in self?.scriptableWindow(uniqueID: $0) },
+            make: { [weak self] properties in
+                guard let self else { throw ScriptingError.unsupported(class: className, operation: "make") }
+                guard let path = (properties["browserRoot"] as? String)?
+                        .trimmingCharacters(in: .whitespacesAndNewlines), !path.isEmpty else {
+                    throw ScriptingError.failed(
+                        class: className, operation: "made", reason: "give the folder to browse as “root”.")
+                }
+                let url = URL(fileURLWithPath: (path as NSString).expandingTildeInPath)
+                guard let controller = self.open(directory: url, activates: false) else {
+                    throw ScriptingError.failed(
+                        class: className, operation: "made", reason: "“\(path)” is not a folder.")
+                }
+                return ScriptableFileBrowserWindow(controller: controller)
+            },
+            delete: { [weak self] element in
+                guard let id = (element as? ScriptableFileBrowserWindow)?.controller?.project.id else {
+                    throw ScriptingError.unsupported(class: className, operation: "delete")
+                }
+                self?.windows.closeProject(repoID: id)
+            },
+            properties: ["uniqueID", "name"].map { ScriptableProperty.readOnly($0) } + [
+                // A window is on one folder: a new root is a new window where
+                // this one was, with its own id.
+                .readWrite("browserRoot", as: String.self, apply: { [weak self] element, value in
+                    guard let self, let window = element as? ScriptableFileBrowserWindow else { return }
+                    let path = (value as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+                    let url = URL(fileURLWithPath: (path as NSString).expandingTildeInPath)
+                    let replaced = window.controller?.window
+                    guard let controller = self.browse(url, replacing: replaced, activates: false) else {
+                        throw ScriptingError.failed(
+                            class: className, operation: "changed", reason: "“\(path)” is not a folder.")
+                    }
+                    window.controller = controller
+                }),
+                .readWrite("browserSelection", as: String.self, apply: { element, value in
+                    let browser = try browser(element, "selection")
+                    let path = (value as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+                    guard !path.isEmpty else {
+                        browser.revealNothing()
+                        return
+                    }
+                    let url = URL(fileURLWithPath: (path as NSString).expandingTildeInPath).canonicalFileURL
+                    guard FileManager.default.fileExists(atPath: url.path),
+                          browser.directories.root(containing: url) != nil else {
+                        throw ScriptingError.failed(
+                            class: className, operation: "changed",
+                            reason: "“\(path)” is not in the folder the window browses.")
+                    }
+                    browser.reveal(url)
+                }),
+                .readWrite("browserFilter", as: String.self, apply: { element, value in
+                    try browser(element, "filter").filterText = value as? String ?? ""
+                }),
+                .readWrite("hidesExcluded", as: Bool.self, apply: { element, value in
+                    try browser(element, "hides excluded").exclusionState.hidesExcludedContent = value as? Bool ?? true
+                })
+            ]))
+    }
+
     /// Switches a File Browser window to `directory`: the window on it opens
     /// (or comes forward) where `window` was, and `window` closes. What the
     /// breadcrumb's "Browse" item does in a File Browser window.
-    public func browse(_ directory: URL, replacing window: NSWindow?) {
+    ///
+    /// - Parameter activates: false for a script (`set root of file browser
+    ///   window`), which never takes the foreground.
+    /// - Returns: the window now on `directory`, or nil when it is not a
+    ///   directory.
+    @discardableResult
+    public func browse(
+        _ directory: URL, replacing window: NSWindow?, activates: Bool = true
+    ) -> ComposableTabsWindowController? {
         let frame = window?.frame
-        guard let controller = open(directory: directory),
-              let newWindow = controller.window, newWindow !== window else { return }
+        guard let controller = open(directory: directory, activates: activates) else { return nil }
+        guard let newWindow = controller.window, newWindow !== window else { return controller }
         if let frame { newWindow.setFrame(frame, display: true) }
         window?.close()
+        return controller
     }
 
     /// Reopens the File Browser windows that were open when the app last

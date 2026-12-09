@@ -2179,6 +2179,41 @@
       "path": "ui/settings/layout/divider-view",
       "rdid": "adhsdk.ingredient.ui.settings.layout.divider-view"
     },
+    "18c72391-603b-4980-acbe-37634ee684eb": {
+      "implementations": [
+        {
+          "conformance": {
+            "state": "unverified"
+          },
+          "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/Editor/Scripting/DocumentScripting.swift",
+          "platform": "macos"
+        },
+        {
+          "conformance": {
+            "state": "unverified"
+          },
+          "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/Editor/Scripting/TextDocumentCoordinator.sdef-fragment",
+          "platform": "macos"
+        },
+        {
+          "conformance": {
+            "state": "unverified"
+          },
+          "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/DocumentWindow/Scripting/ScriptableDocumentWindow.swift",
+          "platform": "macos"
+        },
+        {
+          "conformance": {
+            "state": "unverified"
+          },
+          "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/DocumentWindow/Scripting/DocumentWindowsFeature.sdef-fragment",
+          "platform": "macos"
+        }
+      ],
+      "kind": "ingredient",
+      "path": "workspace/documents/document-scripting",
+      "rdid": "adhsdk.ingredient.workspace.documents.document-scripting"
+    },
     "18ea2506-0cbc-4c6a-880b-e94abcdc55b2": {
       "implementations": [
         {
@@ -15057,6 +15092,34 @@
       "kind": "ingredient",
       "path": "agentic-developer-hub-sdk/sdk/text/html-text",
       "rdid": "adhsdk.ingredient.agentic-developer-hub-sdk.sdk.text.html-text"
+    },
+    "9a93ce5c-a9db-43d6-b941-6a58cace9475": {
+      "implementations": [
+        {
+          "conformance": {
+            "state": "unverified"
+          },
+          "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/FileBrowserWindow/Scripting/ScriptableFileBrowserWindow.swift",
+          "platform": "macos"
+        },
+        {
+          "conformance": {
+            "state": "unverified"
+          },
+          "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/FileBrowserWindow/Scripting/FileBrowserCommands.swift",
+          "platform": "macos"
+        },
+        {
+          "conformance": {
+            "state": "unverified"
+          },
+          "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/FileBrowserWindow/Scripting/FileBrowserWindowsFeature.sdef-fragment",
+          "platform": "macos"
+        }
+      ],
+      "kind": "ingredient",
+      "path": "workspace/files/file-browser-scripting",
+      "rdid": "adhsdk.ingredient.workspace.files.file-browser-scripting"
     },
     "9ab21212-c31d-4a4a-b563-2a2666eec03d": {
       "implementations": [

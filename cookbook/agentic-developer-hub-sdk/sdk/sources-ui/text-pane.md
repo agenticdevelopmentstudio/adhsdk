@@ -2,11 +2,11 @@
 id: 61f589a9-d32f-4e9b-85db-1f9aa0eee009
 title: "Markdown Text Pane"
 type: ingredient
-version: 1.2.3
+version: 1.3.0
 status: review
 language: en
 created: 2026-09-22
-modified: 2026-11-14
+modified: 2026-12-08
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -55,7 +55,7 @@ The Markdown Text Pane is a lightweight container that wraps platform-native tex
 - **selectable-when-read-only**: The text view MUST remain selectable (`isSelectable = true`) whether or not the pane is editable, so read-only content can be selected and copied.
 - **use-8pt-insets**: The component MUST apply 8pt insets (edges) around the text content, matching the document-surface intent rather than the tighter 6pt used by the toolkit's Quick Note field.
 - **enable-find-bar-macos**: On macOS, the component MUST enable the text view's built-in find bar (`usesFindBar = true`, `isIncrementalSearchingEnabled = true`) so Cmd+F opens in-pane search. The iOS variant exposes no equivalent — see the **Design Decisions** entry on this asymmetry.
-
+- **replace-all-text-as-an-edit**: On macOS, the component MUST offer replacing its whole text as one edit, made as a paste over everything would be: asked of the text view first (so an editor that refuses the change is not changed), registered with its undo manager as one undoable change, and announced as a text change so the owner records it; it MUST answer whether the text was replaced.
 ## Appearance
 
 - **Corner radius**: None; square edges
@@ -246,6 +246,7 @@ The component provides no accessible name. `textView` is private in both variant
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.3.0 | 2026-12-08 | Mike Fullerton | replace the whole text as one undoable edit (replaceAllText), for scripting |
 | 1.2.3 | 2026-11-14 | Mike Fullerton | Clarified that Markdown means editing source, split theme selection per platform, resolved the attributed-text contradiction, made the accessible-name gap and test coverage honest, and added vectors for read-only selection, the no-border clause and iOS autocorrect. |
 | 1.2.2 | 2026-09-25 | Mike Fullerton | Selection highlight is palette-driven, not platform-chosen; support-theme, Themed row, mtpane-012, and Differentiate Without Color corrected. Added best-practices compliance rows (separation-of-concerns: passed, unit-test-coverage: passed). |
 | 1.2.1 | 2026-09-24 | Mike Fullerton | Phase 6 lint: re-audited open-question markers against the marker rules; kept markers are one-line named bullets. |

@@ -104,5 +104,6 @@
 - **single-root-convenience-init**: The component MAY be constructed with a
   single-root convenience form, which builds the directories state with that
   location as the sole primary root and no additional roots.
+- **filter-text-settable**: The component MUST expose the filter field's text for reading and writing; setting it MUST put the text in the field and filter the tree as typing it would.
+- **expand-folder-by-path**: The component MUST expand or collapse a folder's row given its path, expanding its ancestors first when expanding, and MUST answer whether the row exists and is expandable; it MUST also answer whether a folder's row is expanded.
 - **confines-to-ui-thread**: The component MUST be usable only on the UI thread.
-

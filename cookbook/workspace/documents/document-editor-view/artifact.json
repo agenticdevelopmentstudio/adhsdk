@@ -4,11 +4,11 @@
     "id": "4205c688-865a-4d74-890d-f803ee66fdcb",
     "title": "Document Editor",
     "type": "ingredient",
-    "version": "2.1.1",
+    "version": "2.2.0",
     "status": "review",
     "language": "en",
     "created": "2026-09-23",
-    "modified": "2026-11-23",
+    "modified": "2026-12-08",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -35,7 +35,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "a8983c71c44baff6",
+  "synced": "24fffc89a9df99d1",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

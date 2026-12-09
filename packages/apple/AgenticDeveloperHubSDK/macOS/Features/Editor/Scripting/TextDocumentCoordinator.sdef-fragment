@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    Scripting dictionary fragment (feature="TextDocumentCoordinator"). Documents, read and write:
+    every file open in a Document pane, in a Document window or a project window.
+    Composed into each app's Scripting.sdef by
+    external/adhsdk/tools/apple/compose_sdef.py; never copied by a target.
+
+    The suite's code is still "Whpt", from when the app was called Whippet,
+    and the class codes still start "Wp"/"Wt"/"Wpt" for the same reason.
+    That mismatch with the name is deliberate and must stay: a four-character
+    code is the wire format every saved script was compiled against. Every
+    fragment of this suite uses the same suite name, code and description, and
+    every application class-extension the same description and cocoa class,
+    so they compose into one suite.
+-->
+<fragment feature="TextDocumentCoordinator">
+    <suite name="Agentic Developer Kitchen Suite" code="Whpt" description="Classes and commands for Agentic Developer Kitchen.">
+        <class-extension extends="application" description="Agentic Developer Kitchen application properties and elements.">
+            <cocoa class="NSApplication" />
+            <element type="document" access="rw">
+                <cocoa key="documents" />
+            </element>
+        </class-extension>
+        <class-extension extends="project window" description="A project window's documents.">
+            <element type="document" access="r" description="The files the window's Document panes show, in every tab.">
+                <cocoa key="documents" />
+            </element>
+        </class-extension>
+        <class name="document" code="WpDc" plural="documents" description="A file open in a Document pane: a tab of a document window or of a project window's Document pane. Make one with 'make new document with properties {path:..., text:...}' (at a project window or a document window to open it there as a tab; otherwise where 'open document' would) and delete one to close its tabs. Setting its text edits it as typing would: the change can be undone, the document is modified, and the app's autosave writes it a second later; 'save' writes it at once.">
+            <cocoa class="ScriptableDocument" />
+            <property name="id" code="ID  " type="text" access="r" description="The document's unique identifier: its file's full path.">
+                <cocoa key="uniqueID" />
+            </property>
+            <property name="name" code="pnam" type="text" access="r" description="The file's name.">
+                <cocoa key="name" />
+            </property>
+            <property name="path" code="WpPh" type="text" access="rw" description="The file's POSIX path. Set only by make, to choose the file to open.">
+                <cocoa key="path" />
+            </property>
+            <property name="text" code="ctxt" type="text" access="rw" description="The document's text, as its editors show it. Set it to replace the whole text, as a paste over everything would.">
+                <cocoa key="text" />
+            </property>
+            <property name="modified" code="imod" type="boolean" access="r" description="Does the document have changes not yet written to its file?">
+                <cocoa key="modified" />
+            </property>
+        </class>
+        <command name="save" code="WptSvDoc" description="Write a document's changes to its file now, and answer once they are written. Without a document, every modified document. Never brings the app forward.">
+            <cocoa class="SaveDocumentCommand" />
+            <direct-parameter type="any" optional="yes" description="The document, or its file's path." />
+            <result type="boolean" description="Were the changes written?" />
+        </command>
+    </suite>
+</fragment>

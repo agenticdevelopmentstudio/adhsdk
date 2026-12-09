@@ -203,5 +203,6 @@
   (`pendingSelectionPath == nil`).
 - **document-event-ignores-unparseable-uri**: A document event whose URI does
   not parse into a valid file location MUST be silently ignored.
+- **set-expanded-by-path**: The component MUST expand or collapse the row of a path (expanding its ancestors first when expanding) and answer false, changing nothing, when the path has no row or its row cannot expand; the row index MUST be rebuilt after the change.
+- **row-lookup-by-any-spelling**: A row lookup by path MUST find the row of the same file under another spelling (a symlink, or `/tmp` against `/private/tmp`) when the spelled path draws no row, because a root is stored canonical while its children keep the spelling the file system lists them under.
 - **confines-to-ui-thread**: The component MUST be usable only on the UI thread.
-

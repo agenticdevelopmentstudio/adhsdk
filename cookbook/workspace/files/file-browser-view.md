@@ -2,11 +2,11 @@
 id: ab6d7655-9476-4318-8c36-f431686e2d23
 title: "File Browser"
 type: ingredient
-version: 1.2.3
+version: 1.3.0
 status: review
 language: en
 created: 2026-09-23
-modified: 2026-11-23
+modified: 2026-12-08
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -148,8 +148,9 @@ what hosts it.
 - **single-root-convenience-init**: The component MAY be constructed with a
   single-root convenience form, which builds the directories state with that
   location as the sole primary root and no additional roots.
+- **filter-text-settable**: The component MUST expose the filter field's text for reading and writing; setting it MUST put the text in the field and filter the tree as typing it would.
+- **expand-folder-by-path**: The component MUST expand or collapse a folder's row given its path, expanding its ancestors first when expanding, and MUST answer whether the row exists and is expandable; it MUST also answer whether a folder's row is expanded.
 - **confines-to-ui-thread**: The component MUST be usable only on the UI thread.
-
 ## Appearance
 
 - **Corner radius**: None. The container, footer, and the add/remove
@@ -557,3 +558,4 @@ automatically for right-to-left locales. `data-minimization` passes because
 | 1.2.1 | 2026-10-04 | Mike Fullerton | Added compliance rows for the required checks judged from the source and test targets. |
 | 1.2.2 | 2026-10-04 | Mike Fullerton | UI-thread confinement restated as the shared confines-to-ui-thread requirement, with a test vector; the @MainActor mechanism is in Platform Notes. |
 | 1.2.3 | 2026-11-23 | Mike Fullerton | Repoint the Platform Design Languages guideline link to its surviving adc artifact after adc folded the duplicate copy. |
+| 1.3.0 | 2026-12-08 | Mike Fullerton | settable filter text and expand or collapse a folder by path (file browser scripting) |

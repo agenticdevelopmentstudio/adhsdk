@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-    Scripting dictionary fragment (feature="FileBrowserWindowsFeature"). File Browser windows.
+    Scripting dictionary fragment (feature="FileBrowserWindowsFeature"). File Browser windows,
+    read and write: make one on a folder, read and set its root, selection, filter and
+    Hide Excluded Content, expand and collapse folders, close it.
     Composed into each app's Scripting.sdef by
     external/adhsdk/tools/apple/compose_sdef.py; never copied by a target.
 
@@ -14,9 +16,56 @@
 -->
 <fragment feature="FileBrowserWindowsFeature">
     <suite name="Agentic Developer Kitchen Suite" code="Whpt" description="Classes and commands for Agentic Developer Kitchen.">
-        <command name="open file browser" code="WptOpFlB" description="Open a File Browser window on a directory, or bring forward the one already open on it.">
+        <class-extension extends="application" description="Agentic Developer Kitchen application properties and elements.">
+            <cocoa class="NSApplication" />
+            <element type="file browser window" access="rw">
+                <cocoa key="fileBrowserWindows" />
+            </element>
+        </class-extension>
+        <class name="file browser window" code="WpFW" plural="file browser windows" description="A File Browser window: one folder's tree. Make one with 'make new file browser window with properties {root:...}', which opens it where 'open file browser' would, and delete one to close it. Never brings the app forward.">
+            <cocoa class="ScriptableFileBrowserWindow" />
+            <property name="id" code="ID  " type="text" access="r" description="The window's unique identifier, kept across a relaunch.">
+                <cocoa key="uniqueID" />
+            </property>
+            <property name="name" code="pnam" type="text" access="r" description="The window's name: its folder's.">
+                <cocoa key="name" />
+            </property>
+            <property name="root" code="WbRt" type="text" access="rw" description="The POSIX path of the folder the window browses. Setting it browses another folder in the window's place, as the breadcrumb's Browse does; the window then has a new id.">
+                <cocoa key="browserRoot" />
+            </property>
+            <property name="selection" code="WpSl" type="text" access="rw" description="The POSIX path of what the tree has selected; empty when nothing is. Set it to a path inside the root to reveal and select it, or to empty to select nothing.">
+                <cocoa key="browserSelection" />
+            </property>
+            <property name="filter" code="WbFl" type="text" access="rw" description="The filter field's text: the tree shows only what matches it. Empty shows everything.">
+                <cocoa key="browserFilter" />
+            </property>
+            <property name="hides excluded" code="WbHx" type="boolean" access="rw" description="Does the tree hide what the folder's exclusions name (Hide Excluded Content)?">
+                <cocoa key="hidesExcluded" />
+            </property>
+        </class>
+        <command name="open file browser" code="WptOpFlB" description="Open a File Browser window on a directory, or bring forward the one already open on it. Never makes the app active.">
             <cocoa class="OpenFileBrowserCommand" />
             <direct-parameter type="text" description="The directory's POSIX path; ~ is expanded." />
+        </command>
+        <command name="expand folder" code="WptExFlB" description="Expand a folder's row in a File Browser window's tree, and its ancestors'. Answers whether it is expanded.">
+            <cocoa class="ExpandFolderCommand" />
+            <direct-parameter type="text" description="The folder's POSIX path, inside the window's root; ~ is expanded." />
+            <parameter name="in" code="Wpin" optional="yes" description="The file browser window, or its id. The front one when omitted.">
+                <cocoa key="Window" />
+                <type type="file browser window" />
+                <type type="text" />
+            </parameter>
+            <result type="boolean" description="Is the folder's row expanded?" />
+        </command>
+        <command name="collapse folder" code="WptCoFlB" description="Collapse a folder's row in a File Browser window's tree. Answers whether it is collapsed.">
+            <cocoa class="CollapseFolderCommand" />
+            <direct-parameter type="text" description="The folder's POSIX path, inside the window's root; ~ is expanded." />
+            <parameter name="in" code="Wpin" optional="yes" description="The file browser window, or its id. The front one when omitted.">
+                <cocoa key="Window" />
+                <type type="file browser window" />
+                <type type="text" />
+            </parameter>
+            <result type="boolean" description="Is the folder's row collapsed?" />
         </command>
     </suite>
 </fragment>

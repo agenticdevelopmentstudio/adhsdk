@@ -111,6 +111,24 @@ public final class MarkdownTextPane: NSView {
         }
     }
 
+    /// Replaces the whole text as an edit, unlike `text`'s setter: the change
+    /// is one undoable step on the text view's undo manager and is reported
+    /// through `onTextChange`, exactly as typing it would be. For a script's
+    /// `set text of document`, which must leave the document modified and
+    /// undoable rather than reloaded.
+    ///
+    /// - Returns: false, changing nothing, when the pane is not editable or
+    ///   the text view refuses the change.
+    @discardableResult
+    public func replaceAllText(with newText: String) -> Bool {
+        guard textView.isEditable, let storage = textView.textStorage else { return false }
+        let whole = NSRange(location: 0, length: storage.length)
+        guard textView.shouldChangeText(in: whole, replacementString: newText) else { return false }
+        storage.replaceCharacters(in: whole, with: newText)
+        textView.didChangeText()
+        return true
+    }
+
     public var attributedText: NSAttributedString {
         textView.attributedString()
     }
