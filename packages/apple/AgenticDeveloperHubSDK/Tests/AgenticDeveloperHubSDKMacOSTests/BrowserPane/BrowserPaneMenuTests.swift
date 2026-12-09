@@ -104,7 +104,7 @@ final class BrowserPaneMenuTests: XCTestCase {
     /// The order of a pause and a settings change does not matter: turning
     /// Hide Focus off while paused leaves the shield up and the gate closed,
     /// because both are recomputed from the settings *and* the pause.
-    func testHideFocusOffWhilePausedKeepsTheShieldAndTheGate() throws {
+    func testHideFocusOffWhilePausedKeepsTheShieldAndTheGate() async throws {
         let settings = makeSettings()
         settings.set(true, for: UserSettings.browserPrivacyHideActivation)
         let pane = makePane(settings: settings)
@@ -112,7 +112,7 @@ final class BrowserPaneMenuTests: XCTestCase {
 
         settings.set(false, for: UserSettings.browserPrivacyHideActivation)
         // Settings changes reach the pane through `receive(on: .main)`.
-        RunLoop.main.run(until: Date().addingTimeInterval(0.05))
+        await drainMainQueue()
 
         XCTAssertTrue(pane.activationShield.isActive)
         XCTAssertTrue(hasShieldScript(pane))
