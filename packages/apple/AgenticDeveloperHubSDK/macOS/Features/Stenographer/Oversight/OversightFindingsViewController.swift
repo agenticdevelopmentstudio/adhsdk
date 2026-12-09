@@ -186,6 +186,7 @@ final class OversightFindingsViewController: NSViewController {
         tableView.dataSource = self
         tableView.delegate = self
         tableView.setAccessibilityIdentifier("oversight.table")
+        tableView.setAccessibilityLabel("Findings")
         for col in Column.allCases {
             let column = NSTableColumn(identifier: NSUserInterfaceItemIdentifier(col.rawValue))
             column.title = col.title
