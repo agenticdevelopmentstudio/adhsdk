@@ -3,7 +3,8 @@
   Foundation/AppKit runtime layer, not a SwiftUI component, and it supplies
   every role name used above: the plugins coordinator is `AIPluginsCoordinator` (a `@MainActor`
   subclass of the app's own `AppFeature` base, registering with
-  `AppFeatureRegistry.shared`); the chat configuration provider interface is
+  `AppFeatureRegistry.shared`, and contributing the `AI provider` scripting
+  element and the `AI provider templates` property); the chat configuration provider interface is
   `ChatConfigProvider`; the chat-backend adapter is `AIPluginChatBackend`
   (`@unchecked Sendable`, guarded by its own `NSLock`, holding its provider
   `weak`); the provider chat session is `AIProviderChatSession`; the

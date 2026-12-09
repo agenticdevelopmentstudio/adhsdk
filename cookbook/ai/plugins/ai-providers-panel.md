@@ -2,11 +2,11 @@
 id: d3863175-a089-426d-982c-d489965593ac
 title: "AI Providers Panel"
 type: ingredient
-version: 1.1.0
+version: 1.1.1
 status: review
 language: en
 created: 2026-11-19
-modified: 2026-12-06
+modified: 2026-12-08
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -491,7 +491,9 @@ shown in the panel rather than logged by it.
   window, − confirms with an `NSAlert` (a sheet when the panel has a
   window), and each configuration's page is a private
   `ProviderConfigPanelViewController` reused by configuration id.
-  `LLMProvidersListViewModel` owns the list, add, rename and remove;
+  `LLMProvidersListViewModel` owns the list and calls `AIProviderConfigEditing`
+  for add, rename and remove, the same calls a script's `make`, `set name`
+  and `delete` of an `AI provider` make;
   `PluginLoadFailuresPanel` is the trailing failures page, fed by
   `AIPluginManager.loadAllPlugins().failures`. The editor is the AppKit view
   `LLMProviderEditorView` (`LLMProvidersView.swift`), built from
@@ -588,6 +590,7 @@ English literals.
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.1.1 | 2026-12-08 | Mike Fullerton | Add, rename and remove go through AIProviderConfigEditing, shared with AI provider scripting; the plugins coordinator contributes the AI provider element (applescript-read-write phase 5) |
 | 1.1.0 | 2026-12-06 | Mike Fullerton | Registry mode: ModelRegistryPanelOptions, Models header, Roles row and page, status dots, shared-with caption, Thinking and Connection groups, editor Roles row, empty state, the ModelRegistryAIProviderConfigBacking requirements, and selectConfiguration(id:) |
 | 1.0.1 | 2026-11-20 | Mike Fullerton | The default model row rebuilds its chooser context when a connection field changes. |
 | 1.0.0 | 2026-11-19 | Mike Fullerton | Initial creation: the AI Providers panel, moved out of the plugin runtime, with its list, add, rename and remove behavior |

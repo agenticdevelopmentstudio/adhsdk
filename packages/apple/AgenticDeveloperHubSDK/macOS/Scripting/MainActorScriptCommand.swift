@@ -127,3 +127,45 @@ public func applicationElementSpecifier(
     }
     return box.value
 }
+
+/// The specifier for an element held by another scriptable object (a chat
+/// window's messages, an AI provider's fields), built off the main actor as
+/// `applicationElementSpecifier` is.
+///
+/// - Parameters:
+///   - key: the container's element key the `.sdef` declares, e.g.
+///     `"chatMessages"`.
+///   - container: the object holding the element, whose own `objectSpecifier`
+///     and class description place it; nil (it has gone) answers nil.
+///   - uniqueID: the element's id among the container's, read on the main
+///     actor.
+public func containedElementSpecifier(
+    key: String,
+    container: @escaping @MainActor () -> NSObject?,
+    uniqueID: @escaping @MainActor () -> String
+) -> NSScriptObjectSpecifier? {
+    final class Box: @unchecked Sendable {
+        let key: String
+        let container: @MainActor () -> NSObject?
+        let uniqueID: @MainActor () -> String
+        var value: NSScriptObjectSpecifier?
+        init(key: String, container: @escaping @MainActor () -> NSObject?,
+             uniqueID: @escaping @MainActor () -> String) {
+            self.key = key
+            self.container = container
+            self.uniqueID = uniqueID
+        }
+    }
+    let box = Box(key: key, container: container, uniqueID: uniqueID)
+    MainActor.assumeIsolated {
+        guard let container = box.container(),
+              let containerSpecifier = container.objectSpecifier,
+              let description = NSScriptClassDescription(for: type(of: container)) else { return }
+        box.value = NSUniqueIDSpecifier(
+            containerClassDescription: description,
+            containerSpecifier: containerSpecifier,
+            key: box.key,
+            uniqueID: box.uniqueID())
+    }
+    return box.value
+}

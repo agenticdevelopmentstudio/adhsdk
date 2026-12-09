@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    Scripting dictionary fragment (feature="AIPluginsCoordinator"). The AI
+    providers of Settings > AI Providers. Composed into each app's
+    Scripting.sdef by external/adhsdk/tools/apple/compose_sdef.py; never copied
+    by a target.
+
+    The suite's code is still "Whpt", from when the app was called Whippet,
+    and the class codes still start "Wp"/"Wt"/"Wpt" for the same reason.
+    That mismatch with the name is deliberate and must stay: a four-character
+    code is the wire format every saved script was compiled against. Every
+    fragment of this suite uses the same suite name, code and description, and
+    every application class-extension the same description and cocoa class,
+    so they compose into one suite.
+-->
+<fragment feature="AIPluginsCoordinator">
+    <suite name="Agentic Developer Kitchen Suite" code="Whpt" description="Classes and commands for Agentic Developer Kitchen.">
+        <class-extension extends="application" description="Agentic Developer Kitchen application properties and elements.">
+            <cocoa class="NSApplication" />
+            <property name="AI provider templates" code="WpAT" access="r" description="What an AI provider can be made from, each as plugin/template id.">
+                <cocoa key="scriptingAIProviderTemplates" />
+                <type type="text" list="yes" />
+            </property>
+            <element type="AI provider" access="rw">
+                <cocoa key="aiProviders" />
+            </element>
+        </class-extension>
+        <class name="AI provider" code="WpAP" plural="AI providers" description="An AI provider configuration, as Settings > AI Providers lists it. make adds one from a template (with properties {template:…}); delete removes it with its stored values, API key included.">
+            <cocoa class="ScriptableAIProvider" />
+            <property name="id" code="ID  " type="text" access="r" description="The provider's id.">
+                <cocoa key="uniqueID" />
+            </property>
+            <property name="name" code="pnam" type="text" access="rw" description="Its name, unique among the providers (a taken one gets a number).">
+                <cocoa key="name" />
+            </property>
+            <property name="plugin" code="WpPg" type="text" access="r" description="The identifier of the plugin that serves it.">
+                <cocoa key="providerPlugin" />
+            </property>
+            <property name="template" code="WpTm" type="text" access="rw" description="The template it was made from, as AI provider templates lists it. Given to make: a template id or display name also answers. It never changes after.">
+                <cocoa key="providerTemplate" />
+            </property>
+            <property name="model" code="WpMd" type="text" access="rw" description="The model its chats use: an id, alias or display name from its models; an unknown one is refused, naming the models.">
+                <cocoa key="providerModel" />
+            </property>
+            <element type="provider field" access="r">
+                <cocoa key="providerFields" />
+            </element>
+        </class>
+        <class name="provider field" code="WpPF" plural="provider fields" description="One setting of an AI provider (its endpoint, its API key, …). A secret one is never read or written by a script.">
+            <cocoa class="ScriptableProviderField" />
+            <property name="id" code="ID  " type="text" access="r" description="The field's key.">
+                <cocoa key="uniqueID" />
+            </property>
+            <property name="name" code="pnam" type="text" access="r" description="The field's key, e.g. baseURL.">
+                <cocoa key="name" />
+            </property>
+            <property name="label" code="WpLb" type="text" access="r" description="What Settings calls it.">
+                <cocoa key="fieldLabel" />
+            </property>
+            <property name="secret" code="WpSc" type="boolean" access="r" description="Is it kept in the Keychain? Its value is then refused to scripts, on read and on write.">
+                <cocoa key="fieldSecret" />
+            </property>
+            <property name="value" code="WpVl" type="text" access="rw" description="The stored value; empty when none. Refused for a secret field.">
+                <cocoa key="fieldValue" />
+            </property>
+        </class>
+    </suite>
+</fragment>

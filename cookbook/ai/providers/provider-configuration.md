@@ -2,11 +2,11 @@
 id: a8054368-9885-4b83-90cf-5029728ab397
 title: "Provider Configuration"
 type: ingredient
-version: 1.1.2
+version: 1.1.3
 status: review
 language: en
 created: 2026-09-23
-modified: 2026-11-25
+modified: 2026-12-08
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -150,7 +150,7 @@ Not applicable: the record contains no logging call of any kind.
 ## Platform Notes
 
 - **Swift/Foundation**: implemented as a `Codable`, `Sendable`, `Identifiable`, `Equatable`, `Hashable` `struct` with `public let id: UUID = UUID()`, `public var name: String`, `public let pluginIdentifier: String`, `public let templateId: String`. Immutability of `id`, `pluginIdentifier`, and `templateId` is enforced by declaring them `let`, so an assignment attempt fails to compile. `Codable`, `Equatable`, and `Hashable` conformance are compiler-synthesized over the four stored properties with no custom coder. `Sendable` conformance needs no additional guard because every stored property is itself `Sendable` and the type is a value type with no reference-type storage. Deriving a unique name is implemented as a `static func uniqueName(_ base: String, avoiding taken: Set<String>) -> String`, using a `while taken.contains("\(base) \(suffix)") { suffix += 1 }` loop starting at `suffix = 2`.
-- **SwiftUI**: this is the source's primary consumer pattern. `LLMProvidersListViewModel` (`macOS/Features/AIPlugins/Settings/LLMProvidersListViewModel.swift`), an `@MainActor ObservableObject`, holds `@Published var configurations: [AIProviderConfiguration]` and feeds it straight to SwiftUI list views via the type's own `Identifiable` conformance — no separate `id:` closure is needed in a `ForEach`/`List`. Renaming a row calls `configurations[index].name = uniqueName(trimmed, avoiding: takenNames)`, relying on `display-name-mutability` and `value-semantics` so only that one array element's copy changes.
+- **SwiftUI**: this is the source's primary consumer pattern. `LLMProvidersListViewModel` (`macOS/Features/AIPlugins/Settings/LLMProvidersListViewModel.swift`), an `@MainActor ObservableObject`, holds `@Published var configurations: [AIProviderConfiguration]` and feeds it straight to SwiftUI list views via the type's own `Identifiable` conformance — no separate `id:` closure is needed in a `ForEach`/`List`. Renaming a row goes through `AIProviderConfigEditing.rename` (shared with a script's `set name of AI provider`), which sets `configurations[index].name = uniqueName(trimmed, avoiding: takenNames)`, relying on `display-name-mutability` and `value-semantics` so only that one array element's copy changes.
 - **AppKit / UIKit**: `AIPluginKit` (the framework target, `project.yml`) targets `platform: macOS` only — there is no iOS target for it today. The AppKit layer never touches `AIProviderConfiguration` directly; it hosts the SwiftUI settings screen and receives `onRequestAddProvider`/`onRequestChat` callbacks from the view model (because "SwiftUI can't present the AppKit sheet" or "reach the window manager itself," per that file's own comments) rather than reading or writing this type's properties.
 - **Compose**: model as a Kotlin `data class AIProviderConfiguration(val id: UUID = UUID.randomUUID(), var name: String, val pluginIdentifier: String, val templateId: String)`. A Kotlin `data class` synthesizes `equals`/`hashCode`/`copy` the same way Swift's compiler synthesizes `Equatable`/`Hashable` here, including `id` in the comparison; a `LazyColumn`'s `items(configurations, key = { it.id })` is the analog of the SwiftUI `Identifiable`-driven `ForEach`. Port `uniqueName(_:avoiding:)` as a companion-object function with the same `while` loop.
 - **React/Web**: model as a plain TypeScript type, `interface AIProviderConfiguration { id: string; name: string; pluginIdentifier: string; templateId: string }`, with `id` generated via `crypto.randomUUID()`. JavaScript objects have no synthesized structural equality, so port `value-equality`/`value-hashing` as an explicit `equalConfigs(a, b)` helper (or a library like a deep-equal check) comparing all four fields — omitting this is the most likely spot a web port silently diverges from `identifier-immutability`'s "different `id` means different configuration" rule. Port `uniqueName(base, taken)` as a pure exported function mirroring the same suffix loop.
@@ -195,6 +195,7 @@ Not applicable: the record contains no logging call of any kind.
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.1.3 | 2026-12-08 | Mike Fullerton | Add, rename and remove go through AIProviderConfigEditing, shared with AI provider scripting; the plugins coordinator contributes the AI provider element (applescript-read-write phase 5) |
 | 1.1.2 | 2026-11-25 | Mike Fullerton | Source paths follow the headless provider stack's move to AgenticDeveloperHubSDKAgents (Agents/Providers/). |
 | 1.1.1 | 2026-10-04 | Mike Fullerton | Cite unit-test-coverage in Compliance. |
 | 1.1.0 | 2026-09-27 | Mike Fullerton | Platform-neutral description; platform specifics in Platform Notes; moved to ai/providers/. |
