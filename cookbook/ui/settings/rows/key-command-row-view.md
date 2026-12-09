@@ -2,11 +2,11 @@
 id: 1d2f69b6-1156-4dfa-a390-a240925ba1bd
 title: "Key Command Row View"
 type: ingredient
-version: 1.2.3
+version: 1.2.4
 status: review
 language: en
 created: 2026-09-23
-modified: 2026-10-04
+modified: 2026-12-09
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -515,6 +515,7 @@ Not applicable: source contains no logging call anywhere in source.
 | Platform | Location | Conformance |
 |----------|----------|-------------|
 | apple | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/KeyCommands/KeyCommandRowView.swift` | confirmed (1.2.3) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/KeyCommands/GlobalHotkeyStore.swift` | unverified |
 
 ## Design Decisions
 
@@ -604,3 +605,4 @@ the Localization section states.
 | 1.2.1 | 2026-10-04 | Mike Fullerton | Added unit-test-coverage Compliance row, judged from the source and test targets. |
 | 1.2.2 | 2026-10-04 | Mike Fullerton | UI-thread confinement restated as the shared confines-to-ui-thread requirement, with a test vector; the @MainActor mechanism is in Platform Notes. |
 | 1.2.3 | 2026-10-04 | Mike Fullerton | Swift-only constructs in normative sections restated as platform-neutral behavior; the Apple mechanism is in Platform Notes. |
+| 1.2.4 | 2026-12-09 | Mike Fullerton | GlobalHotkeyStore: withdrawing a command at quit disables its hotkey and never deletes the saved shortcut; under a test home shortcuts never touch the owner's defaults (Phase 10). |

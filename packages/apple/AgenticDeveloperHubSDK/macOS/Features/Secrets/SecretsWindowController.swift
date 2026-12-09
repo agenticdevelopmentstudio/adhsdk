@@ -116,7 +116,7 @@ public final class SecretsWindowController: NSWindowController, NSWindowDelegate
         window.identifier = NSUserInterfaceItemIdentifier(Identifier.window)
         window.contentMinSize = NSSize(width: 620, height: 280)
         window.isReleasedWhenClosed = false
-        window.setFrameAutosaveName("SecretsWindow")
+        TestHomeAutosave.setFrameName("SecretsWindow", on: window)
         super.init(window: window)
         window.delegate = self
         window.contentView = makeContent()

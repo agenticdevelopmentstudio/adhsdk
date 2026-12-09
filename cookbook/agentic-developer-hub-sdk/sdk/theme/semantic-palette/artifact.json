@@ -4,11 +4,11 @@
     "id": "1f80f43d-5aa4-42cf-bc3e-fb742662b615",
     "title": "SemanticPalette",
     "type": "ingredient",
-    "version": "1.0.3",
+    "version": "1.0.4",
     "status": "review",
     "language": "en",
     "created": "2026-11-14",
-    "modified": "2026-11-14",
+    "modified": "2026-12-09",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -40,7 +40,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "2926e2a98faaf6e5",
+  "synced": "f6f5f3d1ec6bc496",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

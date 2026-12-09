@@ -2,11 +2,11 @@
 id: 1794948f-2bb2-4f25-b9b5-72b1e6306ea1
 title: "Inline Chat"
 type: ingredient
-version: 1.1.1
+version: 1.1.2
 status: review
 language: en
 created: 2026-09-22
-modified: 2026-09-25
+modified: 2026-12-09
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -332,6 +332,7 @@ Statuses rest on: the Apple send button's measured 18pt/>44×44pt hit area versu
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.1.2 | 2026-12-09 | Mike Fullerton | Reduce Transparency: the chat surface is opaque while the system asks for reduced transparency (Phase 10). |
 | 1.1.1 | 2026-09-25 | Mike Fullerton | Compliance best-practices rows added; noted Apple view mixes status logic vs web's hook split. |
 | 1.1.0 | 2026-09-22 | Mike Fullerton | Lint pass: renamed all requirements to subject-only kebab-case and merged duplicate scroll/collapse requirements; moved implementation internals (rebuildTranscript, isAtBottom, lastTranscriptWidth, etc.) to Platform Notes; corrected compliance links, check names and statuses and expanded category coverage; fixed the scroll and Default-state contradictions and the web-parity gaps in status-while-streaming/disable-input; specified whose isTyping drives the thinking indicator; reformatted Design Decisions to the Decision/Rationale/Approved template; added depends-on identifiers, Localization and Accessibility Options content, and the missing commandActivity/bubble-side/default-height configuration entries; deleted scratch arithmetic from Min content width |
 | 1.0.0 | 2026-09-22 | Mike Fullerton | Initial creation from web and Apple sources |

@@ -2,11 +2,11 @@
 id: 9016cb03-9682-404f-b787-c271039f25b3
 title: "Editable Table Card"
 type: ingredient
-version: 1.0.2
+version: 1.0.3
 status: review
 language: en
 created: 2026-10-04
-modified: 2026-11-15
+modified: 2026-12-09
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -215,6 +215,7 @@ Separation-of-concerns is partial: the card keeps storage, sorting and add/remov
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.0.3 | 2026-12-09 | Mike Fullerton | Invert Colors: colour swatches are exempt from inversion (Phase 10). |
 | 1.0.2 | 2026-11-15 | Mike Fullerton | hidesHeaderWhenEmpty lets an owner keep the header on an empty table; an untitled toggle column labels its cells from headerToolTip |
 | 1.0.1 | 2026-10-04 | Mike Fullerton | UI-thread confinement restated as the shared confines-to-ui-thread requirement, with a test vector; the @MainActor mechanism is in Platform Notes. |
 | 1.0.0 | 2026-10-04 | Mike Fullerton | Initial creation |

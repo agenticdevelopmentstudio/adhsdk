@@ -2,11 +2,11 @@
 id: ea580796-8b16-4832-b11d-ad3cae991ecd
 title: "Database"
 type: ingredient
-version: 1.7.0
+version: 1.7.1
 status: review
 language: en
 created: 2026-09-24
-modified: 2026-12-08
+modified: 2026-12-09
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -530,6 +530,7 @@ The module keeps storage mechanics (pool, deadlines, metrics) and storage naming
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.7.1 | 2026-12-09 | Mike Fullerton | AppStorageLocation.isTestHome tells the toolkit a copy runs under APP_TEST_HOME, so it writes none of the owner's defaults (Phase 10). |
 | 1.7.0 | 2026-12-08 | Mike Fullerton | Notations store: one active per branch, archive, restore, delete archived only, changes |
 | 1.6.0 | 2026-12-01 | Mike Fullerton | Read-only open: a `readOnly` flag opens every connection read-only, writes nothing at open, and both write operations raise the new read-only error; vectors sed-044 to sed-046 |
 | 1.5.0 | 2026-11-24 | Mike Fullerton | Pipeline quarantine heal: the drainer requeues transient quarantine after a clean drain, at most once per 15 minutes |

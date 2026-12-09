@@ -56,6 +56,8 @@ public final class AvatarView: NSView {
         initialsLabel.translatesAutoresizingMaskIntoConstraints = false
         circle.addSubview(initialsLabel)
         imageView.imageScaling = .scaleProportionallyUpOrDown
+        // A portrait, not a glyph: kept the right way round under Invert Colors.
+        InvertColorsExemption.exempt(imageView)
         NSLayoutConstraint.activate([
             widthAnchor.constraint(equalToConstant: side),
             heightAnchor.constraint(equalToConstant: side),

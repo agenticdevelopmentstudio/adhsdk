@@ -70,4 +70,29 @@ final class WindowManagerRecentsTests: XCTestCase {
         wait(for: [expectation], timeout: 1.0)
         withExtendedLifetime(manager) {}
     }
+
+    /// Under a test home the limit is registered (memory only, this process
+    /// alone) and never written to the owner's defaults domain.
+    func testATestHomeRegistersTheLimitInsteadOfSavingIt() {
+        let prior = UserSettings.recentWindowsCount.currentValue
+        defer { UserSettings.recentWindowsCount.value = prior }
+        UserSettings.recentWindowsCount.value = 9
+        let provider = MockScreenProvider(screens: [])
+        let manager = WindowManager(
+            screenProvider: provider,
+            storage: MockStorage(),
+            screenManager: ScreenManager(screenProvider: provider, storage: MockScreenSetStorage()),
+            isTestHome: true)
+        manager.applyRecentDocumentCountFromSettings()
+        let registered = UserDefaults.standard.volatileDomain(forName: UserDefaults.registrationDomain)
+        XCTAssertEqual(registered[Self.limitKey] as? Int, 9)
+    }
+
+    func testTheRegistrationWriterSavesNothing() throws {
+        let name = "WindowManagerRecentsTests.\(UUID().uuidString)"
+        let suite = try XCTUnwrap(UserDefaults(suiteName: name))
+        RegistrationDomainLimitWriter(defaults: suite).set(4, forKey: Self.limitKey)
+        XCTAssertEqual(suite.integer(forKey: Self.limitKey), 4)
+        XCTAssertNil(suite.persistentDomain(forName: name), "the limit was saved to disk")
+    }
 }

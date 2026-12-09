@@ -9,3 +9,4 @@
 | 1.3.0 | 2026-10-04 | Mike Fullerton | Resolved the low-alpha-contrast NEEDS REVIEW marker as current behavior plus a pending Design Decision; added separation-of-concerns and unit-test-coverage compliance. |
 | 1.3.1 | 2026-10-04 | Mike Fullerton | UI-thread confinement restated as the shared confines-to-ui-thread requirement, with a test vector; the @MainActor mechanism is in Platform Notes. |
 | 1.3.2 | 2026-11-15 | Mike Fullerton | Conformance tests added (TypingIndicatorViewConformanceTests.swift, 10 of 13 vectors); unit-test-coverage now partial. |
+| 1.3.3 | 2026-12-09 | Mike Fullerton | Reduce Motion: the typing dots hold still while the system asks for reduced motion (Phase 10). |

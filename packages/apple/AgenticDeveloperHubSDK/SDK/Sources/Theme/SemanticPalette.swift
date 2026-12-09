@@ -145,22 +145,35 @@ public struct SemanticPalette: Equatable, Sendable {
     /// the theme value this palette carries.
     private let readerScale: Double
 
-    public init(theme: ColorTheme) {
-        self.theme = theme
+    /// The contrast this palette guarantees (`ThemeContrast`).
+    public let contrast: ThemeContrast
+
+    /// Resolves every role of `theme` and holds the result to `contrast`: at
+    /// `.standard`, WCAG AA; at `.increased`, the theme's Increase Contrast
+    /// pair (`ColorTheme.increasingContrast()`), which `theme` then carries,
+    /// held to `ThemeContrast.increased`.
+    public init(theme: ColorTheme, contrast: ThemeContrast = .standard) {
+        let effective = contrast == .increased ? theme.increasingContrast() : theme
+        self.theme = effective
+        self.contrast = contrast
         self.readerScale = 1
         var map: [ThemeRole: RGBAColor] = [:]
         map.reserveCapacity(ThemeRole.allCases.count)
         for role in ThemeRole.allCases {
-            map[role] = Self.resolve(role, theme: theme)
+            map[role] = Self.resolve(role, theme: effective)
         }
+        Self.enforce(contrast.requirements, on: &map)
         self.resolved = map
     }
 
     /// Backing initializer for `scaled(by:)`: reuses the already-resolved
     /// colors (scaling never touches color) and layers a new `readerScale` on
     /// top without disturbing `theme`.
-    private init(theme: ColorTheme, resolved: [ThemeRole: RGBAColor], readerScale: Double) {
+    private init(
+        theme: ColorTheme, contrast: ThemeContrast, resolved: [ThemeRole: RGBAColor], readerScale: Double
+    ) {
         self.theme = theme
+        self.contrast = contrast
         self.resolved = resolved
         self.readerScale = readerScale
     }
@@ -426,7 +439,8 @@ extension SemanticPalette {
     public func scaled(by factor: Double) -> SemanticPalette {
         let clamped = ThemeTypography.clampedSizeScale(factor)
         guard clamped != 1 else { return self }
-        return SemanticPalette(theme: theme, resolved: resolved, readerScale: readerScale * clamped)
+        return SemanticPalette(
+            theme: theme, contrast: contrast, resolved: resolved, readerScale: readerScale * clamped)
     }
 }
 

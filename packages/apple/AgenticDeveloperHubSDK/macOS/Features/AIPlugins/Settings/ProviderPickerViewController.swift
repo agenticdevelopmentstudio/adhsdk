@@ -545,21 +545,21 @@ public final class ProviderPickerViewController: NSViewController, Themeable {
         providerSplit.isVertical = false          // horizontal divider → table over details
         providerSplit.dividerStyle = .thin
         providerSplit.delegate = self
-        providerSplit.autosaveName = Self.providerSplitAutosave
+        providerSplit.autosaveName = TestHomeAutosave.splitName(Self.providerSplitAutosave)
         providerSplit.addArrangedSubview(tableScroll)
         providerSplit.addArrangedSubview(infoScroll)
 
         modelSplit.isVertical = false
         modelSplit.dividerStyle = .thin
         modelSplit.delegate = self
-        modelSplit.autosaveName = Self.modelSplitAutosave
+        modelSplit.autosaveName = TestHomeAutosave.splitName(Self.modelSplitAutosave)
         modelSplit.addArrangedSubview(modelTableScroll)
         modelSplit.addArrangedSubview(modelInfoScroll)
 
         splitView.isVertical = true               // vertical divider → left/right halves
         splitView.dividerStyle = .thin
         splitView.delegate = self
-        splitView.autosaveName = Self.outerSplitAutosave
+        splitView.autosaveName = TestHomeAutosave.splitName(Self.outerSplitAutosave)
         splitView.addArrangedSubview(titled(providerTitle, over: providerSplit))
         splitView.addArrangedSubview(titled(modelTitle, over: modelSplit))
     }

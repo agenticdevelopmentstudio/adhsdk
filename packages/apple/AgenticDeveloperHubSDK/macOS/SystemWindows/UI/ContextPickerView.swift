@@ -108,7 +108,7 @@ public struct ContextPickerView: View {
             }
             .onChange(of: selectedIndex) { _, newIndex in
                 if newIndex < filteredContexts.count {
-                    withAnimation(.easeInOut(duration: 0.1)) {
+                    withAnimation(ReducedMotion.isOn ? nil : .easeInOut(duration: 0.1)) {
                         proxy.scrollTo(filteredContexts[newIndex].id, anchor: .center)
                     }
                 }

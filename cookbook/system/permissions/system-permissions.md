@@ -2,11 +2,11 @@
 id: b4cfbb31-cacc-4532-97c3-03e53852e8d3
 title: "System Permissions"
 type: ingredient
-version: 1.1.0
+version: 1.1.1
 status: review
 language: en
 created: 2026-09-24
-modified: 2026-09-27
+modified: 2026-12-09
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -525,6 +525,7 @@ reported only through the returned status value.
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.1.1 | 2026-12-09 | Mike Fullerton | Permission records go through PermissionRecords.defaults, kept in memory under a test home (Phase 10). |
 | 1.1.0 | 2026-09-27 | Mike Fullerton | Platform-neutral description; platform specifics in Platform Notes; moved to system/permissions/. |
 | 1.0.1 | 2026-09-25 | Mike Fullerton | Moved into the library cookbook; added Reference Implementations. |
 | 1.0.0 | 2026-09-24 | Mike Fullerton | Initial creation |

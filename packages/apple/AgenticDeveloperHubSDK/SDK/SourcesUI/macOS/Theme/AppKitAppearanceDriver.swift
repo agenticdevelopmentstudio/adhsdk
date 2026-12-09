@@ -56,6 +56,27 @@ extension ThemeManager {
     /// AppKit work lived inside the manager.
     public convenience init(storage: any ThemeStorage) {
         self.init(storage: storage, appearanceDriver: AppKitAppearanceDriver())
+        followsIncreaseContrast()
+    }
+
+    /// Holds `contrast` to the system's Increase Contrast setting from now
+    /// on (`AccessibilityDisplay`, so a test's override drives it too), and
+    /// repaints every themed view when any other display setting changes, so
+    /// a surface that reads Reduce Transparency or Differentiate Without
+    /// Color as it paints is painted again.
+    public func followsIncreaseContrast() {
+        var last = AccessibilityDisplay.current
+        let observation = AccessibilityDisplay.observe { [weak self] options in
+            guard let self else { return }
+            let wanted: ThemeContrast = options.increaseContrast ? .increased : .standard
+            if contrast != wanted {
+                contrast = wanted
+            } else if options != last {
+                repaint()
+            }
+            last = options
+        }
+        platformObservations.append(observation)
     }
 
     /// When true (the default on macOS), the manager drives

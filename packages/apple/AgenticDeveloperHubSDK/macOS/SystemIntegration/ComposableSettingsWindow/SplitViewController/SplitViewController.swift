@@ -345,7 +345,9 @@ extension ComposableSettings {
                 sidebarItem.maximumThickness = 360
                 // A hidden list has no width to remember, and a restored
                 // autosave would bring it back.
-                if showsSidebar { splitView.autosaveName = sidebarAutosaveName }
+                if showsSidebar {
+                    splitView.autosaveName = sidebarAutosaveName.flatMap { TestHomeAutosave.splitName($0) }
+                }
             }
 
             listViewController.onSelectPanel = { [weak self] panel in

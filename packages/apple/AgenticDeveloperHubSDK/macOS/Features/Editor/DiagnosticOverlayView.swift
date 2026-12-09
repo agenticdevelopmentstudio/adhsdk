@@ -289,7 +289,21 @@ final class DiagnosticOverlayView: NSView {
             // of a scrolled-in squiggle is clipped away.
             guard squiggle.rect.insetBy(dx: 0, dy: -Self.amplitude).intersects(dirtyRect) else { continue }
             color(for: squiggle.severity).setStroke()
-            path(under: squiggle.rect).stroke()
+            let wave = path(under: squiggle.rect)
+            let dashes = Self.dashPattern(for: squiggle.severity)
+            if !dashes.isEmpty { wave.setLineDash(dashes, count: dashes.count, phase: 0) }
+            wave.stroke()
+        }
+    }
+
+    /// The severity in the line's shape as well as its colour, so it does
+    /// not rest on colour alone (WCAG 1.4.1): an error's wave is solid, a
+    /// warning's dashed, information and a hint dotted.
+    static func dashPattern(for severity: DiagnosticSeverity?) -> [CGFloat] {
+        switch severity {
+        case .error, nil: []
+        case .warning: [3, 2]
+        case .information, .hint: [1, 2]
         }
     }
 

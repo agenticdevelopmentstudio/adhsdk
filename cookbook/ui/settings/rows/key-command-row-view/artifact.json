@@ -4,11 +4,11 @@
     "id": "1d2f69b6-1156-4dfa-a390-a240925ba1bd",
     "title": "Key Command Row View",
     "type": "ingredient",
-    "version": "1.2.3",
+    "version": "1.2.4",
     "status": "review",
     "language": "en",
     "created": "2026-09-23",
-    "modified": "2026-10-04",
+    "modified": "2026-12-09",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -29,7 +29,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "c85009dbd771eab0",
+  "synced": "56d5b4629b6d7c22",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

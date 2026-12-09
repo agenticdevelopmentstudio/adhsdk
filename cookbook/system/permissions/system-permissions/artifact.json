@@ -4,11 +4,11 @@
     "id": "b4cfbb31-cacc-4532-97c3-03e53852e8d3",
     "title": "System Permissions",
     "type": "ingredient",
-    "version": "1.1.0",
+    "version": "1.1.1",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
-    "modified": "2026-09-27",
+    "modified": "2026-12-09",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -33,7 +33,7 @@
     "approved-date": ""
   },
   "names_hosts": "The keychain grant ledger tracks the literal service `Claude Code-credentials`, a value the code handles.",
-  "synced": "acdafa59528ac7fa",
+  "synced": "150c980c69efa092",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

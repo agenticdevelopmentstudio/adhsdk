@@ -2,11 +2,11 @@
 id: 60c78e98-6078-4935-860b-c9fe9527b291
 title: "Notice Presentation Center"
 type: ingredient
-version: 1.0.0
+version: 1.0.1
 status: review
 language: en
 created: 2026-12-06
-modified: 2026-12-06
+modified: 2026-12-09
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -124,6 +124,8 @@ Not applicable: the commands make no log call.
 | Platform | Location | Conformance |
 |----------|----------|-------------|
 | apple | `packages/apple/AgenticDeveloperHubSDK/NotificationsUI/NoticePresentationCenter.swift` | confirmed (1.0.0) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/NotificationsUI/CrawlPresenter.swift` | unverified |
+| apple | `packages/apple/AgenticDeveloperHubSDK/NotificationsUI/FullScreenPresenter.swift` | unverified |
 
 ## Design Decisions
 
@@ -147,4 +149,5 @@ The commands only drive presenters, so separation of concerns passes. Tests are 
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.0.1 | 2026-12-09 | Mike Fullerton | Reduce Transparency: the crawl and full-screen notices stand on an opaque backdrop while the system asks (Phase 10). |
 | 1.0.0 | 2026-12-06 | Mike Fullerton | Initial creation (model-support Phase 3). |

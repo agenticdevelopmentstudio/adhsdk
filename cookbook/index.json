@@ -2690,6 +2690,13 @@
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/KeyCommands/KeyCommandRowView.swift",
           "platform": "apple"
+        },
+        {
+          "conformance": {
+            "state": "unverified"
+          },
+          "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/KeyCommands/GlobalHotkeyStore.swift",
+          "platform": "apple"
         }
       ],
       "kind": "ingredient",
@@ -3253,6 +3260,13 @@
             "version": "1.0.3"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/SDK/Sources/Theme/SemanticPalette.swift",
+          "platform": "apple"
+        },
+        {
+          "conformance": {
+            "state": "unverified"
+          },
+          "location": "packages/apple/AgenticDeveloperHubSDK/SDK/Sources/Theme/ThemeContrast.swift",
           "platform": "apple"
         }
       ],
@@ -8874,6 +8888,20 @@
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/NotificationsUI/NoticePresentationCenter.swift",
           "platform": "apple"
+        },
+        {
+          "conformance": {
+            "state": "unverified"
+          },
+          "location": "packages/apple/AgenticDeveloperHubSDK/NotificationsUI/CrawlPresenter.swift",
+          "platform": "apple"
+        },
+        {
+          "conformance": {
+            "state": "unverified"
+          },
+          "location": "packages/apple/AgenticDeveloperHubSDK/NotificationsUI/FullScreenPresenter.swift",
+          "platform": "apple"
         }
       ],
       "kind": "ingredient",
@@ -9424,6 +9452,13 @@
             "state": "unverified"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/Agents/Providers/AIProviderSharedSecrets.swift",
+          "platform": "apple"
+        },
+        {
+          "conformance": {
+            "state": "unverified"
+          },
+          "location": "packages/apple/AgenticDeveloperHubSDK/Core/SettingStorage/InMemoryUserDefaults.swift",
           "platform": "apple"
         }
       ],

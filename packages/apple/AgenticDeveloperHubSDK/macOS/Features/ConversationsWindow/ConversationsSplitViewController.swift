@@ -225,7 +225,7 @@ public final class ConversationsSplitViewController: NSSplitViewController {
         // NSRangeException that trapped the app on launch, three times, before
         // the subclass came back out. The shelf's panel is inset from its
         // trailing edge anyway, so there is no divider to hide.
-        splitView.autosaveName = splitAutosaveName.map { NSSplitView.AutosaveName($0) }
+        splitView.autosaveName = splitAutosaveName.flatMap { TestHomeAutosave.splitName($0) }
 
         // Both panes have loaded their views by now — `addSplitViewItem` does
         // it — so the two fields exist to be threaded together.
@@ -354,12 +354,13 @@ public final class ConversationsSplitViewController: NSSplitViewController {
         // the shelf's panel snapped to width while the pane was still sliding.
         // The group is also what gives the two halves one duration and one
         // curve instead of each finding its own.
-        NSAnimationContext.runAnimationGroup { context in
-            context.duration = 0.2
-            context.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
-            context.allowsImplicitAnimation = true
+        ReducedMotion.animate(
+            duration: 0.2,
+            timingFunction: CAMediaTimingFunction(name: .easeInEaseOut),
+            allowsImplicitAnimation: true
+        ) { _ in
             item.animator().isCollapsed = !visible
-        } completionHandler: { [weak self] in
+        } completion: { [weak self] in
             // The toggle reads as the state it *reached*, so it is repainted
             // when the animation lands rather than when it starts. The Tab
             // order settles then too: a collapsing pane's views are hidden at

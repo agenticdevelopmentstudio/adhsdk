@@ -443,7 +443,7 @@ final class TabPaneView: NSView {
                 cardSides.place(inset: recession, overhang: overhang)
             }
         }
-        guard animated else {
+        guard animated, !ReducedMotion.isOn else {
             apply()
             return
         }

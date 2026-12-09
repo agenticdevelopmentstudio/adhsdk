@@ -318,7 +318,7 @@ public final class ModelChooserViewController: NSViewController {
         splitView.isVertical = true           // vertical divider → left/right panes
         splitView.dividerStyle = .thin
         splitView.delegate = self             // min/max pane floors while dragging
-        splitView.autosaveName = "model-chooser.split"   // divider position persists
+        splitView.autosaveName = TestHomeAutosave.splitName("model-chooser.split")   // divider position persists
     }
 
     public override func viewDidLoad() {

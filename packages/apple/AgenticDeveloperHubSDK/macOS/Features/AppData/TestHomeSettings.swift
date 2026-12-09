@@ -1,5 +1,6 @@
 import AgenticDeveloperHubSDKCore
 import AgenticDeveloperHubSDKDatabase
+import AgenticDeveloperHubSDKPermissions
 import Foundation
 
 /// Keeps a test home's settings out of the owner's defaults.
@@ -33,6 +34,10 @@ public enum TestHomeSettings {
             (try? SqliteStorageProvider(path: url.path)) ?? InMemorySettingsStorageProvider()
         UserSettings.shared = UserSettings(
             with: provider, secureSettingsProvider: InMemorySecureSettingsStorageProvider())
+        // The flags kept outside `UserSettings` go to memory: the keychain
+        // grants and walkthrough flag, and the custom file-type list.
+        PermissionRecords.defaults = InMemoryUserDefaults()
+        CustomFileTypeMappings.defaults = InMemoryUserDefaults()
         return url
     }
 

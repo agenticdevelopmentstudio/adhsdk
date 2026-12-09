@@ -10,3 +10,4 @@
 | 1.3.1 | 2026-10-04 | Mike Fullerton | UI-thread confinement restated as the shared confines-to-ui-thread requirement, with a test vector; the @MainActor mechanism is in Platform Notes. |
 | 1.4.0 | 2026-11-15 | Mike Fullerton | The close button has the tooltip Close Tab |
 | 1.5.0 | 2026-12-08 | Mike Fullerton | Every tab, hosted items too, is an accessibility button (tab-bar.select.<scope>) that takes the keyboard focus from Tab whatever the full keyboard access setting, never from a click, and is selected by Space or Return |
+| 1.5.1 | 2026-12-09 | Mike Fullerton | A tab accepts first responder while the key loop is walked, so Tab reaches the tabs and their close buttons (Phase 10). |

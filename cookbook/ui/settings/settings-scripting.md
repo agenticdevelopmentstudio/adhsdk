@@ -118,6 +118,21 @@ transmission, except `check for updates`, which asks the app's update feed.
   `objectSpecifier` is a unique-id specifier on the application. The catalog
   is filled by `SettingsStore.readObserver` while it builds the panels with
   `capture`.
+## Reference Implementations
+
+| Platform | Location | Conformance |
+|----------|----------|-------------|
+| macos | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/Extensions/Scripting/ExtensionsCoordinator.sdef-fragment` | unverified |
+| macos | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/Extensions/Scripting/ExtensionsScripting.swift` | unverified |
+| macos | `packages/apple/AgenticDeveloperHubSDK/macOS/SystemIntegration/Appearance/Scripting/AppearanceManager.sdef-fragment` | unverified |
+| macos | `packages/apple/AgenticDeveloperHubSDK/macOS/SystemIntegration/ComposableSettingsWindow/Scripting/AppCoordinator.sdef-fragment` | unverified |
+| macos | `packages/apple/AgenticDeveloperHubSDK/macOS/SystemIntegration/ComposableSettingsWindow/Scripting/SettingsScripting.swift` | unverified |
+| macos | `packages/apple/AgenticDeveloperHubSDK/macOS/SystemIntegration/ComposableSettingsWindow/Scripting/SettingsScriptingCatalog.swift` | unverified |
+| macos | `packages/apple/AgenticDeveloperHubSDK/macOS/UI/ViewControllers/MultiTabbedViewController/Scripting/TabPositionMenuFeature.sdef-fragment` | unverified |
+| macos | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/AppUpdates/Scripting/AppUpdatesFeature.sdef-fragment` | unverified |
+| macos | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/CommandLineTool/Scripting/CommandLineToolFeature.sdef-fragment` | unverified |
+| macos | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/AppData/TestHomeSettings.swift` | unverified |
+
 ## Design Decisions
 - **Learn the settings by building the panels.** Panels name their settings
   in many shapes (view models, closures over a store, font pairs); hearing

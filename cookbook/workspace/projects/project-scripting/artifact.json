@@ -4,11 +4,11 @@
     "id": "ccb08e0d-f505-4195-adf8-d8ac9208b24c",
     "title": "Project Scripting",
     "type": "ingredient",
-    "version": "1.2.0",
+    "version": "1.2.1",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
-    "modified": "2026-12-08",
+    "modified": "2026-12-09",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -50,7 +50,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "8851643c5b3049c6",
+  "synced": "33f1e29405ee4c94",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

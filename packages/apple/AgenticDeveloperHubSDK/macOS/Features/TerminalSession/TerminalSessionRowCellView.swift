@@ -83,8 +83,14 @@ public final class TerminalSessionRowCellView: NSTableCellView {
                 // theme. Only the terminated state is ours to color, and it uses
                 // the theme's lowest-emphasis text role.
                 let palette = self?.resolvedThemeScope.palette ?? ThemePaletteObserver.currentPalette
+                // Terminated is a ring, not a disc, so the state is in the
+                // dot's shape as well as its colour (WCAG 1.4.1).
                 let terminatedColor = palette.nsColor(.tertiaryText)
-                self?.dotView.layer?.backgroundColor = (state == .terminated ? terminatedColor : dotColor).cgColor
+                let terminated = state == .terminated
+                self?.dotView.layer?.backgroundColor = terminated ? NSColor.clear.cgColor : dotColor.cgColor
+                self?.dotView.layer?.borderColor = terminatedColor.cgColor
+                self?.dotView.layer?.borderWidth = terminated ? 1.5 : 0
+                self?.dotView.setAccessibilityValue(terminated ? "Terminated" : "Running")
                 self?.titleLabel.stringValue = oscTitle ?? name
 
                 // The directory and branch are real; a private session shows

@@ -2,11 +2,11 @@
 id: a11f34ff-116c-47d6-bffa-edd0799cbcb2
 title: "Settings Split View"
 type: ingredient
-version: 1.4.1
+version: 1.4.2
 status: review
 language: en
 created: 2026-09-23
-modified: 2026-11-23
+modified: 2026-12-09
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -728,6 +728,7 @@ regardless of the app's language.
 
 | Version | Date | Author | Summary |
 |---|---|---|---|
+| 1.4.2 | 2026-12-09 | Mike Fullerton | Under a test home the split view's autosave name is cleared, so no frames go to the owner's defaults (Phase 10). |
 | 1.4.1 | 2026-11-23 | Mike Fullerton | Repoint the Platform Design Languages guideline link to its surviving adc artifact after adc folded the duplicate copy. |
 | 1.4.0 | 2026-11-18 | Mike Fullerton | The nested-detail floor counts every nested split at every depth (a split inside a split inside the window), and a nested split's layout change re-floors its enclosing split, so selecting a deeply nested section never pushes the root divider. |
 | 1.3.0 | 2026-11-15 | Mike Fullerton | Hosted panels get a settings.panel.<slug> accessibility identifier and group role; panels can be selected by title or slug. |

@@ -344,7 +344,9 @@ final class ChatActivityGlyphView: NSView {
     }
 
     private func applySpin() {
-        if isSpinning {
+        // Under Reduce Motion the glyph stands still; the row's text says
+        // the work is running.
+        if isSpinning, !ReducedMotion.isOn {
             guard textLayer.animation(forKey: Self.spinKey) == nil else { return }
             let spin = CABasicAnimation(keyPath: "transform.rotation.z")
             spin.fromValue = 0

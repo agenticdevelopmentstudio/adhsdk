@@ -59,6 +59,9 @@ open class SingleWindowController: NSWindowController, NSWindowDelegate {
     /// after the NSWindow is created.
     private var hudConfiguration: HUDConfiguration?
 
+    /// Keeps a HUD window opaque while Reduce Transparency is on.
+    private var hudTransparencyObservation: AccessibilityDisplayObservation?
+
     /// Initializes the controller and registers it with
     /// `WindowManager.shared.registry` under `windowID`. The framework restores
     /// it: the automatic launch restore re-shows every registered window whose
@@ -536,14 +539,19 @@ open class SingleWindowController: NSWindowController, NSWindowDelegate {
     }
 
     /// Sets the window's alpha (clamped 0.3...1.0 to avoid an
-    /// invisible-but-clickable HUD).
+    /// invisible-but-clickable HUD; 1 under Reduce Transparency).
     public func setTransparency(_ alpha: Double) {
         hudConfiguration?.transparency = alpha
         if let window = window {
-            let clamped = CGFloat(min(max(alpha, 0.3), 1.0))
+            let clamped = Self.hudAlpha(alpha)
             guard window.alphaValue != clamped else { return }
             window.alphaValue = clamped
         }
+    }
+
+    /// The alpha a HUD window asked for `requested` is drawn at.
+    static func hudAlpha(_ requested: Double) -> CGFloat {
+        CGFloat(ReducedTransparency.opacity(min(max(requested, 0.3), 1.0)))
     }
 
     // MARK: - NSWindowDelegate
@@ -590,8 +598,10 @@ open class SingleWindowController: NSWindowController, NSWindowDelegate {
         window.isOpaque = false
         window.collectionBehavior = [.canJoinAllSpaces, .stationary, .fullScreenAuxiliary]
         window.level = config.floating ? .floating : .normal
-        let clamped = CGFloat(min(max(config.transparency, 0.3), 1.0))
-        window.alphaValue = clamped
+        hudTransparencyObservation = AccessibilityDisplay.observe { [weak self, weak window] _ in
+            guard let self, let window else { return }
+            window.alphaValue = Self.hudAlpha(hudConfiguration?.transparency ?? 1)
+        }
     }
 }
 

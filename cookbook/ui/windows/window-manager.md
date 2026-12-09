@@ -2,11 +2,11 @@
 id: 61c7b509-78d1-4407-9a4e-25b155f06fbb
 title: "Window Manager"
 type: ingredient
-version: 1.2.1
+version: 1.2.2
 status: review
 language: en
 created: 2026-09-24
-modified: 2026-10-04
+modified: 2026-12-09
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -689,6 +689,7 @@ separation-of-concerns passes because frame persistence (`WindowFrameManager`), 
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.2.2 | 2026-12-09 | Mike Fullerton | NSRecentDocumentsLimit goes through a RecentDocumentsLimitWriting; under a test home it is set in the registration domain, never in the owner's defaults (Phase 10). |
 | 1.2.1 | 2026-10-04 | Mike Fullerton | Logging subsystem and example identifiers renamed off agentic-cookbook. |
 | 1.2.0 | 2026-10-04 | Mike Fullerton | Resolved the reopen-open-failure and storage-codec-failure markers as current behavior (empty open-recent handler, try?-absorbed codec failures) with two pending Design Decisions. |
 | 1.1.0 | 2026-09-27 | Mike Fullerton | Platform-neutral description; platform specifics in Platform Notes; moved to ui/windows/. |
