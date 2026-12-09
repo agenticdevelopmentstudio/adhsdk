@@ -35,10 +35,10 @@ public final class GitGlobalConfigTableView: NSView {
     let errorLabel = ThemedLabel(role: .secondaryText, textRole: .caption)
 
     private let scrollView = ThemedScrollView()
-    private let addButton = NSButton(
+    private let addButton: NSButton = KeyboardReachableButton(
         title: "", image: NSImage(systemSymbolName: "plus", accessibilityDescription: "Add")!,
         target: nil, action: nil)
-    let removeButton = NSButton(
+    let removeButton: NSButton = KeyboardReachableButton(
         title: "", image: NSImage(systemSymbolName: "minus", accessibilityDescription: "Remove")!,
         target: nil, action: nil)
 

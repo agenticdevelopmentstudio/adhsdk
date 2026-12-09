@@ -1,0 +1,5 @@
+- A branch, change or pull request gone between a script reading it and acting on it answers `errAEEventFailed` ("the branch is gone"), or `-1728` when the specifier no longer resolves.
+- A file staged and then changed again is two changes, one staged and one not, with different ids.
+- `make new git window` on a folder already open answers that window.
+- A branch made with a `start point` that names a remote branch starts from its commit.
+- `push` with no upstream sets it, as Push does.

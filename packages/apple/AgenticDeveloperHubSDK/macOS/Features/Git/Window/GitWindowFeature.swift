@@ -35,6 +35,23 @@ public final class GitWindowFeature: AppFeature {
                open: { [weak self] in self?.reopenForScripting() })]
     }
 
+    /// The `git window`, `git repository`, `git branch`, `git change`, `git commit`
+    /// and `pull request` elements and their commands (`GitScripting`).
+    public override func registerScripting(with router: ScriptingRouter) {
+        GitScripting.feature = self
+        GitScripting.register(with: router)
+    }
+
+    /// The open Git windows' controllers, oldest first, for scripting.
+    func scriptingControllers() -> [ComposableTabsWindowController] {
+        windows.standaloneWindowControllers { $0 == .gitWindow }
+    }
+
+    /// Closes the window with row id `id`, as its close button does.
+    func closeForScripting(_ id: UUID) {
+        windows.windowController(for: id)?.window?.close()
+    }
+
     /// The root of the Git window closed last, for `open window "git"`.
     private var lastClosedRoot: String?
 

@@ -70,7 +70,7 @@ extension GitAlertPresenter {
         basePopUp.setAccessibilityLabel("Base")
         basePopUp.setAccessibilityIdentifier("git.pullRequest.form.base")
 
-        let draftBox = NSButton(checkboxWithTitle: "Draft", target: nil, action: nil)
+        let draftBox: NSButton = KeyboardReachableButton(checkboxWithTitle: "Draft", target: nil, action: nil)
         draftBox.setAccessibilityIdentifier("git.pullRequest.form.draft")
 
         let captions = ["Title", "Body", "Base"].map { title in

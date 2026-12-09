@@ -122,6 +122,7 @@ public final class GitHistoryViewController: NSViewController {
         for column in Column.allCases {
             let tableColumn = NSTableColumn(identifier: column.identifier)
             tableColumn.title = column.title
+            tableColumn.headerCell.setAccessibilityIdentifier("git.history.header.\(column.rawValue)")
             tableColumn.width = column.width
             if column == .graph {
                 tableColumn.minWidth = CommitGraphCellView.columnWidth

@@ -69,6 +69,7 @@ public final class GitReflogViewController: NSViewController {
         for column in Column.allCases {
             let tableColumn = NSTableColumn(identifier: column.identifier)
             tableColumn.title = column.title
+            tableColumn.headerCell.setAccessibilityIdentifier("git.reflog.header.\(column.rawValue)")
             tableColumn.width = column.width
             tableColumn.minWidth = 40
             tableColumn.resizingMask = column == .message ? [.autoresizingMask, .userResizingMask] : .userResizingMask
@@ -220,7 +221,7 @@ extension GitReflogViewController: NSTableViewDelegate {
             cell = GitCommandLogCellView(showsSymbol: false)
             cell.identifier = column.identifier
             cell.accessibilityID("git.reflog.cell.\(column.rawValue)")
-            cell.label.accessibilityID("git.reflog.text")
+            cell.label.accessibilityID("git.reflog.text.\(column.rawValue)")
         }
         cell.configure(text: Self.text(of: entries[row], in: column), symbol: nil, toolTip: nil)
         return cell

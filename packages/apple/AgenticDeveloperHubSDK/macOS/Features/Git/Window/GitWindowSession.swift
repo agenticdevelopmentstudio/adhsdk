@@ -238,12 +238,16 @@ final class GitWindowSession {
 
     /// Reloads every part of the model, then every view, and shows the selection again.
     func refresh() {
-        Task { [weak self] in
-            guard let self else { return }
-            await self.model.refresh(Set(GitRepositoryChange.allCases))
-            self.reloadAll()
-            self.onRefsChange?()
-        }
+        Task { [weak self] in await self?.refreshNow() }
+    }
+
+    /// `refresh()`, answering once the model and the views are reloaded (the
+    /// scripting `refresh` command waits for it).
+    func refreshNow() async {
+        await model.refresh(Set(GitRepositoryChange.allCases))
+        await model.settled()
+        reloadAll()
+        onRefsChange?()
     }
 
     // MARK: - Model changes
