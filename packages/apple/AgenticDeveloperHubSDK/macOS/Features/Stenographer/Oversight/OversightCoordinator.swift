@@ -11,9 +11,18 @@ import AIPluginKit
 public final class OversightCoordinator: AppFeature {
 
     /// The windows scripts name (`open window`, `close window`, `list windows`).
+    /// The window's scripting name (`open window "ai-oversight"`).
+    public nonisolated static let scriptWindowName = "ai-oversight"
+
+    /// The application property `AI oversight visible` names
+    /// (the feature's fragment); `ScriptingRouter` serves it from the
+    /// window's `visibleKey`.
+    public nonisolated static let visibleScriptingKey = "scriptingAIOversightVisible"
+
     public override var scriptWindows: [ScriptWindow] {
-        [.single("ai-oversight", controller: { OversightFindingsWindowController.current },
-                 present: { [weak self] in self?.showWindow() })]
+        [.single(Self.scriptWindowName, controller: { OversightFindingsWindowController.current },
+                 present: { [weak self] in self?.showWindow() },
+                 visibleKey: Self.visibleScriptingKey)]
     }
 
     public enum CommandID {
@@ -88,4 +97,19 @@ public final class OversightCoordinator: AppFeature {
 
 extension OversightCoordinator: Loggable {
     public static nonisolated let logger = makeLogger()
+}
+
+/// `show AI oversight` (`WptShOvs`).
+@objc(ShowAIOversightCommand)
+public final class ShowAIOversightCommand: ScriptWindowVisibilityCommand {
+    public override static var scriptWindowName: String { OversightCoordinator.scriptWindowName }
+    public override static var windowTitle: String { "The AI Oversight window" }
+}
+
+/// `hide AI oversight` (`WptHdOvs`).
+@objc(HideAIOversightCommand)
+public final class HideAIOversightCommand: ScriptWindowVisibilityCommand {
+    public override static var scriptWindowName: String { OversightCoordinator.scriptWindowName }
+    public override static var showsWindow: Bool { false }
+    public override static var windowTitle: String { "The AI Oversight window" }
 }

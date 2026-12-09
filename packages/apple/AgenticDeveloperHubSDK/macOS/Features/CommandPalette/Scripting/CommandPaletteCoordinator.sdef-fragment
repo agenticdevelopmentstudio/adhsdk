@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    Scripting dictionary fragment (feature="CommandPaletteCoordinator"). The Command Palette: its visible property and its show and hide commands.
+    Composed into each app's Scripting.sdef by
+    external/adhsdk/tools/apple/compose_sdef.py; never copied by a target.
+
+    The suite's code is still "Whpt", from when the app was called Whippet,
+    and the class codes still start "Wp"/"Wt"/"Wpt" for the same reason.
+    That mismatch with the name is deliberate and must stay: a four-character
+    code is the wire format every saved script was compiled against. Every
+    fragment of this suite uses the same suite name, code and description, and
+    every application class-extension the same description and cocoa class,
+    so they compose into one suite.
+-->
+<fragment feature="CommandPaletteCoordinator">
+    <suite name="Agentic Developer Kitchen Suite" code="Whpt" description="Classes and commands for Agentic Developer Kitchen.">
+        <class-extension extends="application" description="Agentic Developer Kitchen application properties and elements.">
+            <cocoa class="NSApplication" />
+            <property name="command palette visible" code="WpPV" type="boolean" access="rw" description="Is the Command Palette visible? Setting it shows or hides it, as the show and hide commands do; showing never activates the app.">
+                <cocoa key="scriptingCommandPaletteVisible" />
+            </property>
+        </class-extension>
+        <command name="show command palette" code="WptShCPl" description="Open the Command Palette on its command list, without activating the app.">
+            <cocoa class="ShowCommandPaletteCommand" />
+        </command>
+        <command name="hide command palette" code="WptHdCPl" description="Close the Command Palette.">
+            <cocoa class="HideCommandPaletteCommand" />
+        </command>
+    </suite>
+</fragment>

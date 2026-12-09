@@ -16,12 +16,21 @@ public final class CommandPaletteCoordinator: AppFeature {
     /// The windows scripts name (`open window`, `close window`, `list windows`):
     /// the palette's panel, as `palette`. Its `palette visible` property is
     /// Phase 5's; this is the window alone.
+    /// The window's scripting name (`open window "palette"`).
+    public nonisolated static let scriptWindowName = "palette"
+
+    /// The application property `command palette visible` names
+    /// (the feature's fragment); `ScriptingRouter` serves it from the
+    /// window's `visibleKey`.
+    public nonisolated static let visibleScriptingKey = "scriptingCommandPaletteVisible"
+
     public override var scriptWindows: [ScriptWindow] {
         [ScriptWindow(
-            name: "palette",
+            name: Self.scriptWindowName,
             window: { [weak self] in self?.windowController?.window },
-            present: { [weak self] in self?.showPalette() },
-            close: { [weak self] in self?.windowController?.close() })]
+            present: { [weak self] in self?.paletteWindow().showWithoutActivating() },
+            close: { [weak self] in self?.windowController?.close() },
+            visibleKey: Self.visibleScriptingKey)]
     }
 
     // MARK: - Public API
@@ -220,4 +229,19 @@ extension KeyboardShortcuts.Name {
     /// default is written into `UserDefaults` on the name's first use, and
     /// would be adopted as if the user had chosen it.
     static let legacyShowCommandPalette = Self("showCommandPalette")
+}
+
+/// `show command palette` (`WptShCPl`).
+@objc(ShowCommandPaletteCommand)
+public final class ShowCommandPaletteCommand: ScriptWindowVisibilityCommand {
+    public override static var scriptWindowName: String { CommandPaletteCoordinator.scriptWindowName }
+    public override static var windowTitle: String { "Command Palette" }
+}
+
+/// `hide command palette` (`WptHdCPl`).
+@objc(HideCommandPaletteCommand)
+public final class HideCommandPaletteCommand: ScriptWindowVisibilityCommand {
+    public override static var scriptWindowName: String { CommandPaletteCoordinator.scriptWindowName }
+    public override static var showsWindow: Bool { false }
+    public override static var windowTitle: String { "Command Palette" }
 }

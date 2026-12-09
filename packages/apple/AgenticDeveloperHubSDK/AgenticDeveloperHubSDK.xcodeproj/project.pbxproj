@@ -2569,6 +2569,7 @@
 		8361AC62CB82A02E00CF22B5 /* NoticeFilterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C025622C3E10236FBEBBFDBB /* NoticeFilterTests.swift */; };
 		83697ECC053502CC0E960184 /* ProjectDatabase+Layout.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5A88BC37AB72BD08ACC39D3 /* ProjectDatabase+Layout.swift */; };
 		8371053A901F59615230F15D /* ComposableSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2891085AAD4FF4A5E68A61E /* ComposableSettings.swift */; };
+		839BF9DB714BE5C65B7EBE25 /* ScriptWindowVisibilityCommand.swift in Sources */ = {isa = PBXBuildFile; fileRef = A80D4639FC9118663E95887A /* ScriptWindowVisibilityCommand.swift */; };
 		83A52B0293DB60D1E116A8BF /* SettingsSnapshotPush.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9D8B0E6B47E2BE0C3A81E10F /* SettingsSnapshotPush.swift */; };
 		83B3AEDCD6AF95B44FDF7F8D /* NotesManagerMarkdownStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B30D7D9E38C9C57C1FE05A3 /* NotesManagerMarkdownStoreTests.swift */; };
 		83C44D12332596DDFD2AA7D4 /* StenographerSummarizing.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1F88756D7E830D2103FE31B /* StenographerSummarizing.swift */; };
@@ -10393,6 +10394,7 @@
 		A7E82F852D42DD0E733111FA /* GrammarContributionPoint.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GrammarContributionPoint.swift; sourceTree = "<group>"; };
 		A7F9D41DAAC7881AAC6354F0 /* ThemeTypography.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThemeTypography.swift; sourceTree = "<group>"; };
 		A7FD7981CA525866A01745C6 /* AgenticDeveloperHubSDKSyncGRDBTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = AgenticDeveloperHubSDKSyncGRDBTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		A80D4639FC9118663E95887A /* ScriptWindowVisibilityCommand.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScriptWindowVisibilityCommand.swift; sourceTree = "<group>"; };
 		A819E2697A6D1081BE3904BC /* AgentPermissionsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgentPermissionsTests.swift; sourceTree = "<group>"; };
 		A8215CEC1B8E08CA576FF7A2 /* ClaudeKeychain.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClaudeKeychain.swift; sourceTree = "<group>"; };
 		A825C8BC7BC1F9E588CAC859 /* ClaudeAccountsTransport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClaudeAccountsTransport.swift; sourceTree = "<group>"; };
@@ -13595,6 +13597,7 @@
 				47A09724EAA169823D9371C2 /* ScriptingHost.swift */,
 				39560BE9E2CA48E343B720E0 /* ScriptingRouter.swift */,
 				D1A0C69AD942AD449F1E9448 /* ScriptWindow+Controllers.swift */,
+				A80D4639FC9118663E95887A /* ScriptWindowVisibilityCommand.swift */,
 				C87F206DE2A060103B158E88 /* SettingsWindowCommands.swift */,
 				E7E3256E924D471DD8A5A939 /* StandardScriptCommands.swift */,
 			);
@@ -27337,6 +27340,7 @@
 				B2E44E4278CCDA540C449A66 /* ScriptDescriptorValue.swift in Sources */,
 				B182DE4F0C08ADEA093A868D /* ScriptEditorViewController.swift in Sources */,
 				437142DF72EDE28F622FC2B1 /* ScriptWindow+Controllers.swift in Sources */,
+				839BF9DB714BE5C65B7EBE25 /* ScriptWindowVisibilityCommand.swift in Sources */,
 				E396CBBEB3D9628ABA29EC23 /* ScriptableAIProvider.swift in Sources */,
 				C5C1822DCC8962C05CD642BA /* ScriptableAppCommand.swift in Sources */,
 				791AAEC8C353EA94B72FC0F7 /* ScriptableChatWindow.swift in Sources */,

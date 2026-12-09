@@ -42,6 +42,9 @@
 | scripting-040 | ax-audit-secure-value | A window holding a secure text field with a value typed into it | The field is audited for role, label and identifier; its value is neither read nor present anywhere in the output |
 | scripting-041 | ax-audit-system-items | An app whose menu bar includes the system's own menu | No findings for the system's menu or its items |
 | scripting-042 | ax-menu-identifiers | A main menu item "New Window" under the "File" menu, and an item added to that menu after it was built | Identifiers `menu.file.new-window` and the added item's path identifier |
+| scripting-043 | window-visible-property | A registered window with visible key `sessionsVisible`, hidden; the script reads the property, sets it to true, reads it, sets it to false and reads it | false, then true with the window on screen, then false with the window ordered out |
+| scripting-044 | window-show-hide-commands | The show command, then the hide command, for a registered window; then the show command for a window no feature registered | The window shown, then hidden; then an error whose message names the window as not available, with nothing shown |
+| scripting-045 | window-show-never-activates | Another app frontmost; the script runs the show command for a registered window | The window is on screen and the other app is still frontmost |
 
 A prior vector verified that a command-base instance handed to the scripting
 bridge's arbitrary-thread event dispatch compiles with no concurrency-safety

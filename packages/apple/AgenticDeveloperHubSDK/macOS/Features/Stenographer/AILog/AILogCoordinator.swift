@@ -9,9 +9,18 @@ import AgenticDeveloperHubSDKCore
 public final class AILogCoordinator: AppFeature {
 
     /// The windows scripts name (`open window`, `close window`, `list windows`).
+    /// The window's scripting name (`open window "ai-log"`).
+    public nonisolated static let scriptWindowName = "ai-log"
+
+    /// The application property `AI log visible` names
+    /// (the feature's fragment); `ScriptingRouter` serves it from the
+    /// window's `visibleKey`.
+    public nonisolated static let visibleScriptingKey = "scriptingAILogVisible"
+
     public override var scriptWindows: [ScriptWindow] {
-        [.single("ai-log", controller: { AILogWindowController.current },
-                 present: { [weak self] in self?.showWindow() })]
+        [.single(Self.scriptWindowName, controller: { AILogWindowController.current },
+                 present: { [weak self] in self?.showWindow() },
+                 visibleKey: Self.visibleScriptingKey)]
     }
 
     public enum CommandID {
@@ -60,4 +69,19 @@ public final class AILogCoordinator: AppFeature {
 
 extension AILogCoordinator: Loggable {
     public static nonisolated let logger = makeLogger()
+}
+
+/// `show AI log` (`WptShAIL`).
+@objc(ShowAILogCommand)
+public final class ShowAILogCommand: ScriptWindowVisibilityCommand {
+    public override static var scriptWindowName: String { AILogCoordinator.scriptWindowName }
+    public override static var windowTitle: String { "The AI Log window" }
+}
+
+/// `hide AI log` (`WptHdAIL`).
+@objc(HideAILogCommand)
+public final class HideAILogCommand: ScriptWindowVisibilityCommand {
+    public override static var scriptWindowName: String { AILogCoordinator.scriptWindowName }
+    public override static var showsWindow: Bool { false }
+    public override static var windowTitle: String { "The AI Log window" }
 }
