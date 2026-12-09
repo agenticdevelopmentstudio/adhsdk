@@ -78,7 +78,7 @@ final class TabPositionSettingTests: XCTestCase {
 
     // MARK: - Following the setting
 
-    func test_controllerFollowsGlobalUntilExplicit() {
+    func test_controllerFollowsGlobalUntilExplicit() async {
         UserSettings.tabsPositions.value = TabPositions([.left])
         let controller = MultiTabbedViewController()
         controller.loadViewIfNeeded()
@@ -90,7 +90,7 @@ final class TabPositionSettingTests: XCTestCase {
         XCTAssertFalse(controller.followsGlobalTabPositions)
         UserSettings.tabsPositions.value = TabPositions([.right])
         // The observer delivers on the next main-queue turn; drain it.
-        RunLoop.main.run(until: Date().addingTimeInterval(0.05))
+        await drainMainQueue()
         XCTAssertEqual(enabledEdges(of: controller), [.left, .bottom])
 
         controller.overrideTabPositions(nil)
@@ -98,12 +98,13 @@ final class TabPositionSettingTests: XCTestCase {
         XCTAssertEqual(enabledEdges(of: controller), [.right])
     }
 
-    func test_overrideWinsOverTheSetting() {
+    func test_overrideWinsOverTheSetting() async {
         let controller = MultiTabbedViewController()
         controller.overrideTabPositions(TabPositions([.bottom]))
         controller.loadViewIfNeeded()
         UserSettings.tabsPositions.value = TabPositions([.left])
-        RunLoop.main.run(until: Date().addingTimeInterval(0.05))
+        // Anything the setting's delivery would do on the main queue is done.
+        await drainMainQueue()
         XCTAssertFalse(controller.followsGlobalTabPositions)
         XCTAssertEqual(enabledEdges(of: controller), [.bottom])
     }
