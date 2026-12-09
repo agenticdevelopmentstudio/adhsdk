@@ -100,6 +100,52 @@ public final class DocumentWindowsFeature: AppFeature {
         super.init()
     }
 
+    // MARK: - Scripting
+
+    public nonisolated static let scriptingKey = "documentWindows"
+
+    /// The open Document windows, of either sort, in the order they opened.
+    public var scriptableWindows: [ScriptableDocumentWindow] {
+        windows.standaloneWindowControllers { $0.isDocument }.map(ScriptableDocumentWindow.init(controller:))
+    }
+
+    /// The `document window` element: made on a file (`make new document
+    /// window with properties {path:…}`, which opens it where `open
+    /// document` would, without bringing it forward) and closed by `delete`.
+    /// Its documents are its tabs (`DocumentScripting`).
+    public override func registerScripting(with router: ScriptingRouter) {
+        let className = "document window"
+        router.register(ScriptableElementCollection(
+            key: Self.scriptingKey, className: className,
+            elements: { [weak self] in self?.scriptableWindows ?? [] },
+            lookup: { [weak self] id in self?.scriptableWindows.first { $0.uniqueID == id.uppercased() } },
+            make: { [weak self] properties in
+                guard let self else { throw ScriptingError.unsupported(class: className, operation: "make") }
+                guard let path = (properties["documentWindowPath"] as? String)?
+                        .trimmingCharacters(in: .whitespacesAndNewlines), !path.isEmpty else {
+                    throw ScriptingError.failed(
+                        class: className, operation: "made", reason: "give the file to open as “path”.")
+                }
+                let url = URL(fileURLWithPath: (path as NSString).expandingTildeInPath)
+                guard let controller = self.open(file: url, activates: false) else {
+                    throw ScriptingError.failed(class: className, operation: "made", reason: "“\(path)” is not a file.")
+                }
+                return ScriptableDocumentWindow(controller: controller)
+            },
+            delete: { [weak self] element in
+                guard let id = (element as? ScriptableDocumentWindow)?.controller?.project.id else {
+                    throw ScriptingError.unsupported(class: className, operation: "delete")
+                }
+                self?.windows.closeProject(repoID: id)
+            },
+            properties: ["uniqueID", "name"].map { ScriptableProperty.readOnly($0) } + [
+                // The file is chosen when the window is made.
+                .readWrite("documentWindowPath", as: String.self, apply: { _, _ in
+                    throw ScriptingError.readOnlyProperty(class: className, key: "documentWindowPath")
+                })
+            ]))
+    }
+
     // MARK: - Opening
 
     /// Opens `file` where `UserSettings.singleDocumentsOpenIn` says, or

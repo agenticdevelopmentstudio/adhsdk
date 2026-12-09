@@ -386,6 +386,40 @@ public final class DocumentTabsViewController: MultiTabbedViewController {
         return focusedEditor(in: root)
     }
 
+    /// Every editor in every tab, tabs in order and each tab's panes in tree
+    /// order: what a script lists as the window's documents.
+    public var allEditors: [DocumentEditorViewController] {
+        tabs(on: primaryEdge).flatMap { tab in splitsByTabID[tab.id].map(editors(in:)) ?? [] }
+    }
+
+    /// Closes `url` wherever this window shows it, for a script's `delete
+    /// document`: a tab whose every editor shows `url` (or nothing) closes,
+    /// under the floor rule (`closeTab`); in any other tab only the editors
+    /// showing it empty, so a file beside it is never closed with it.
+    ///
+    /// - Returns: whether any editor showed `url`.
+    @discardableResult
+    public func closeDocument(_ url: URL) -> Bool {
+        let target = url.canonicalFileURL
+        var found = false
+        for tab in tabs(on: primaryEdge) {
+            guard let root = splitsByTabID[tab.id] else { continue }
+            let tabEditors = editors(in: root)
+            let showing = tabEditors.filter { $0.fileURL?.canonicalFileURL == target }
+            guard !showing.isEmpty else { continue }
+            found = true
+            let onlyThis = tabEditors.allSatisfy { $0.fileURL == nil || $0.fileURL?.canonicalFileURL == target }
+            if onlyThis, tabs(on: primaryEdge).count > 1 {
+                closeTab(tab.id)
+            } else {
+                showing.forEach { $0.clearDocument() }
+                retitle(tab.id)
+            }
+        }
+        if found { persistTabs() }
+        return found
+    }
+
     public func editors(inTabAt index: Int) -> [DocumentEditorViewController] {
         let all = tabs(on: primaryEdge)
         guard index >= 0, index < all.count, let root = splitsByTabID[all[index].id] else { return [] }

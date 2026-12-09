@@ -2,11 +2,11 @@
 id: 4205c688-865a-4d74-890d-f803ee66fdcb
 title: "Document Editor"
 type: ingredient
-version: 2.1.1
+version: 2.2.0
 status: review
 language: en
 created: 2026-09-23
-modified: 2026-11-23
+modified: 2026-12-08
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -108,6 +108,8 @@ This component is one editor inside one pane of one tab. It hosts a breadcrumb a
 - **back-forward-is-outlined**: The back/forward control MUST carry a one-point outline in the theme's outline color with a `6`-point corner radius round all of its segments, marking it as one enclosed tool in the bar, and MUST follow theme changes.
 - **markdown-opens-on-single-preview**: When its owner asks for it, the component MUST put its Markdown editor in the single-pane layout on the preview, whatever layout and pane were last chosen anywhere else, and MUST NOT record that as the user's choice; a layout or pane the user then chooses in the editor MUST be recorded as usual. The Document tabs container MUST pass the request to every editor it holds or later creates.
 - **markdown-tabs-follow-tab-position**: The Markdown editor's Markdown and Preview tabs MUST sit on the primary edge of the app-wide tab position setting, in every layout, and MUST move to the new primary edge, in order and with the selection kept, when that setting changes.
+- **replace-text-through-the-editor**: The component MUST offer replacing the whole text of the document it shows through its editor, never through the store or the file: the Markdown editor's replace-all edit, or the code editor's text view replacing its whole range, so the change can be undone, marks the document modified and is saved by the app's autosave as typing would be; it MUST answer false, changing nothing, when no document is loaded.
+- **tabs-enumerate-and-close-by-file**: The Document tabs container MUST list every editor it holds, in tab order, and MUST close every tab showing a given file, answering whether it closed any.
 ## Appearance
 
 - **Corner radius**: None set by this file.
@@ -323,3 +325,4 @@ The `screen-reader-support` status is partial: the reset button's and each toggl
 | 2.0.0 | 2026-11-15 | Mike Fullerton | Recent-documents menu between back and forward; navigation-bar-spans-the-pane, navigation-row-height, back-forward-is-outlined and markdown-opens-on-single-preview; the breadcrumb takes the 28-point navigation row's height inside the navigation bar (breadcrumb-fixed-height, breadcrumb-above-content, content-spans-container-width, devc-028 and devc-029 updated). |
 | 2.1.0 | 2026-11-16 | Mike Fullerton | The Markdown editor's tabs follow the global tab position's primary edge. |
 | 2.1.1 | 2026-11-23 | Mike Fullerton | Repoint the Platform Design Languages guideline link to its surviving adc artifact after adc folded the duplicate copy. |
+| 2.2.0 | 2026-12-08 | Mike Fullerton | replace the whole text through the editor; the tabs container lists its editors and closes a file's tabs (document scripting) |

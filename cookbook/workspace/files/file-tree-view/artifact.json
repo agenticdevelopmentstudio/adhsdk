@@ -4,11 +4,11 @@
     "id": "b307116d-3ab8-422a-b031-885710e11e70",
     "title": "File Tree View",
     "type": "ingredient",
-    "version": "1.2.4",
+    "version": "1.3.0",
     "status": "review",
     "language": "en",
     "created": "2026-09-23",
-    "modified": "2026-11-23",
+    "modified": "2026-12-08",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -34,7 +34,7 @@
     "approved-date": ""
   },
   "names_hosts": "`.claude` is a literal directory name the view gives a dedicated icon.",
-  "synced": "f3884c7720f3b772",
+  "synced": "e59bb1e6b5d4726f",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

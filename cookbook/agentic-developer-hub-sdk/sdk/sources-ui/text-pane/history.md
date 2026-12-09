@@ -1,6 +1,7 @@
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.3.0 | 2026-12-08 | Mike Fullerton | replace the whole text as one undoable edit (replaceAllText), for scripting |
 | 1.2.3 | 2026-11-14 | Mike Fullerton | Clarified that Markdown means editing source, split theme selection per platform, resolved the attributed-text contradiction, made the accessible-name gap and test coverage honest, and added vectors for read-only selection, the no-border clause and iOS autocorrect. |
 | 1.2.2 | 2026-09-25 | Mike Fullerton | Selection highlight is palette-driven, not platform-chosen; support-theme, Themed row, mtpane-012, and Differentiate Without Color corrected. Added best-practices compliance rows (separation-of-concerns: passed, unit-test-coverage: passed). |
 | 1.2.1 | 2026-09-24 | Mike Fullerton | Phase 6 lint: re-audited open-question markers against the marker rules; kept markers are one-line named bullets. |

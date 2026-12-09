@@ -68,6 +68,13 @@ public final class MarkdownPaneViewController: NSViewController {
         }
     }
 
+    /// Replaces the source as one undoable edit, reported through
+    /// `onTextChange` as typing would be (`MarkdownTextPane.replaceAllText`).
+    @discardableResult
+    public func replaceAllText(with newText: String) -> Bool {
+        source.pane.replaceAllText(with: newText)
+    }
+
     public var isEditable: Bool {
         get { source.pane.isEditable }
         set { source.pane.isEditable = newValue }

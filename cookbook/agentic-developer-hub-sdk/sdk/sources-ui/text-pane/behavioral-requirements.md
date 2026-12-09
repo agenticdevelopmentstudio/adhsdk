@@ -18,4 +18,4 @@
 - **selectable-when-read-only**: The text view MUST remain selectable (`isSelectable = true`) whether or not the pane is editable, so read-only content can be selected and copied.
 - **use-8pt-insets**: The component MUST apply 8pt insets (edges) around the text content, matching the document-surface intent rather than the tighter 6pt used by the toolkit's Quick Note field.
 - **enable-find-bar-macos**: On macOS, the component MUST enable the text view's built-in find bar (`usesFindBar = true`, `isIncrementalSearchingEnabled = true`) so Cmd+F opens in-pane search. The iOS variant exposes no equivalent — see the **Design Decisions** entry on this asymmetry.
-
+- **replace-all-text-as-an-edit**: On macOS, the component MUST offer replacing its whole text as one edit, made as a paste over everything would be: asked of the text view first (so an editor that refuses the change is not changed), registered with its undo manager as one undoable change, and announced as a text change so the owner records it; it MUST answer whether the text was replaced.

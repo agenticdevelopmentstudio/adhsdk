@@ -2,11 +2,11 @@
 id: b307116d-3ab8-422a-b031-885710e11e70
 title: "File Tree View"
 type: ingredient
-version: 1.2.4
+version: 1.3.0
 status: review
 language: en
 created: 2026-09-23
-modified: 2026-11-23
+modified: 2026-12-08
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -251,8 +251,9 @@ revealing, and copying a path.
   (`pendingSelectionPath == nil`).
 - **document-event-ignores-unparseable-uri**: A document event whose URI does
   not parse into a valid file location MUST be silently ignored.
+- **set-expanded-by-path**: The component MUST expand or collapse the row of a path (expanding its ancestors first when expanding) and answer false, changing nothing, when the path has no row or its row cannot expand; the row index MUST be rebuilt after the change.
+- **row-lookup-by-any-spelling**: A row lookup by path MUST find the row of the same file under another spelling (a symlink, or `/tmp` against `/private/tmp`) when the spelled path draws no row, because a root is stored canonical while its children keep the spelling the file system lists them under.
 - **confines-to-ui-thread**: The component MUST be usable only on the UI thread.
-
 ## Appearance
 
 - **Corner radius**: None specified for the tree, its rows, or any
@@ -791,3 +792,4 @@ Localization above).
 | 1.2.2 | 2026-10-04 | Mike Fullerton | UI-thread confinement restated as the shared confines-to-ui-thread requirement, with a test vector; the @MainActor mechanism is in Platform Notes. |
 | 1.2.3 | 2026-10-04 | Mike Fullerton | Inverted prohibitions (none/neither/no X MUST) restated as MUST NOT. |
 | 1.2.4 | 2026-11-23 | Mike Fullerton | Repoint the Platform Design Languages guideline link to its surviving adc artifact after adc folded the duplicate copy. |
+| 1.3.0 | 2026-12-08 | Mike Fullerton | expand or collapse a row by path (file browser scripting) |
