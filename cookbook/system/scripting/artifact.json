@@ -4,7 +4,7 @@
     "id": "d5812249-f235-43df-9cd7-504220da1a7d",
     "title": "Scripting Support",
     "type": "ingredient",
-    "version": "1.3.1",
+    "version": "1.3.2",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
@@ -37,7 +37,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "4e5c10509ab52ce9",
+  "synced": "6a2fc3c36fc702a7",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},
