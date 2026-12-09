@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    Scripting dictionary fragment (feature="ExtensionsCoordinator"). The installed VS Code
+    extensions the Extensions settings panel lists: enabled is its switch, delete its Uninstall
+    button (without the confirmation alert). The element is read-write so delete reaches it;
+    make is refused (installing goes through the panel's Browse sheet).
+    Composed into each app's Scripting.sdef by
+    external/adhsdk/tools/apple/compose_sdef.py; never copied by a target.
+
+    The suite's code is still "Whpt", from when the app was called Whippet, and every fragment of
+    this suite uses the same suite name, code and description, and every application
+    class-extension the same description and cocoa class, so they compose into one suite.
+-->
+<fragment feature="ExtensionsCoordinator">
+    <suite name="Agentic Developer Kitchen Suite" code="Whpt" description="Classes and commands for Agentic Developer Kitchen.">
+        <class-extension extends="application" description="Agentic Developer Kitchen application properties and elements.">
+            <cocoa class="NSApplication" />
+            <element type="VSC extension" access="rw">
+                <cocoa key="scriptingVSCExtensions" />
+            </element>
+        </class-extension>
+        <class name="VSC extension" code="WVxE" plural="VSC extensions" description="An installed VS Code extension. Delete one to uninstall it.">
+            <cocoa class="ScriptableVSCExtension" />
+            <property name="id" code="ID  " type="text" access="r" description="publisher.name, in lower case.">
+                <cocoa key="uniqueID" />
+            </property>
+            <property name="name" code="pnam" type="text" access="r" description="The extension's package name.">
+                <cocoa key="name" />
+            </property>
+            <property name="display name" code="WVxN" type="text" access="r" description="The name the Extensions panel shows.">
+                <cocoa key="displayName" />
+            </property>
+            <property name="publisher" code="WVxP" type="text" access="r" description="The publisher, empty when the manifest names none.">
+                <cocoa key="publisher" />
+            </property>
+            <property name="version" code="vers" type="text" access="r" description="The installed version.">
+                <cocoa key="version" />
+            </property>
+            <property name="enabled" code="enbl" type="boolean" access="rw" description="Whether its contributions are applied, as the panel's switch.">
+                <cocoa key="enabled" />
+            </property>
+        </class>
+    </suite>
+</fragment>

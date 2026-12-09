@@ -1,0 +1,3 @@
+- A setting a panel reads only when a row is expanded or a mode is on is still learned, since the catalog builds each panel whole.
+- A setting the policy refuses that no panel shows is still refused by name, not answered as missing.
+- Text given for a number or boolean setting is read as the JSON it spells (`"15"`, `"true"`).

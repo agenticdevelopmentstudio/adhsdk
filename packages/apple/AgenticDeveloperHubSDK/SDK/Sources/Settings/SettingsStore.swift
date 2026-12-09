@@ -66,8 +66,14 @@ open class SettingsStore: SettingsStorageProvider {
     }
 
     public func get<Value: Codable & Sendable>(_ key: any StorableSetting<Value>) -> Value {
-        storageProvider(for: key).get(key)
+        Self.readObserver?.didRead(key, from: self)
+        return storageProvider(for: key).get(key)
     }
+
+    /// Told of every read from every store, so a caller can learn which
+    /// settings a piece of UI reads while it builds (the settings window's
+    /// scripting catalog does). Nil, the default, costs one load per read.
+    public static weak var readObserver: (any SettingsReadObserving)?
 
     public func set<Value>(_ value: Value, for key: any StorableSetting<Value>)
     where Value: Decodable, Value: Encodable, Value: Sendable {
@@ -108,4 +114,10 @@ private final class ChangeRelay {
         let subject = subject
         return publisher.sink { name in subject.send(name) }
     }
+}
+
+/// Hears every `SettingsStore.get`: see `SettingsStore.readObserver`.
+@MainActor
+public protocol SettingsReadObserving: AnyObject {
+    func didRead<Value: Codable & Sendable>(_ key: any StorableSetting<Value>, from store: SettingsStore)
 }

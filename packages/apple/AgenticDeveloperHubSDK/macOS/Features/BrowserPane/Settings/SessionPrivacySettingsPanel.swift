@@ -29,7 +29,7 @@ import AgenticDeveloperHubSDKCore
 /// anyway — screenshots — rather than a switch that would protect nothing
 /// (`principle-of-least-astonishment`).
 @MainActor
-final class BrowserPrivacySettingsPanel: BrowserTopicPanel {
+final class BrowserPrivacySettingsPanel: BrowserTopicPanel, UnscriptableSettingsPanel {
 
     /// Builds the Agent Privacy group, whose Open Secrets… opens the Secrets
     /// window.

@@ -89,9 +89,34 @@ extension ComposableSettings {
                 )
             ]
 
-            self.scriptingKeys = [
-                "scriptingSettingsVisible"
-            ]
+            self.scriptingKeys = [ScriptingKey.settingsVisible, ScriptingKey.currentTheme]
+        }
+
+        open override func registerScripting(with router: ScriptingRouter) {
+            registerSettingsScripting(with: router)
+        }
+
+        /// Builds every panel a script may see, with the scripting catalog
+        /// listening, so its settings become `setting` elements. A privacy
+        /// panel (`UnscriptableSettingsPanel`) is never built here.
+        func loadPanelsForScripting() {
+            for panel in panels { loadForScripting(panel) }
+        }
+
+        private func loadForScripting(_ panel: any ComposableSettingsPanel) {
+            guard !(panel is UnscriptableSettingsPanel) else { return }
+            SettingsScriptingCatalog.shared.capture {
+                // A section's panels are handed over before its view exists.
+                if let container = panel as? any SettingsPanelContainer {
+                    container.containedPanels.forEach(loadForScripting)
+                    return
+                }
+                _ = panel.view
+                // A nested split fills `panels` as its view loads.
+                if let split = panel as? SplitViewController {
+                    split.panels.forEach(loadForScripting)
+                }
+            }
         }
 
         public func showWindow() {
@@ -105,6 +130,7 @@ extension ComposableSettings {
         public func addPanel(_ panel: any ComposableSettingsPanel) {
             panels.append(panel)
             publishTopics()
+            SettingsScriptingCatalog.shared.needsLoad = true
         }
 
         /// Hands the window its sidebar: each unsectioned panel as a topic of
@@ -185,14 +211,17 @@ extension ComposableSettings {
 
         public override func value(forScriptingKey key: String) -> Any? {
             switch key {
-            case "scriptingSettingsVisible": return settingsWindow.isVisible
+            case ScriptingKey.settingsVisible: return settingsWindow.isVisible
+            case ScriptingKey.currentTheme: return scriptingCurrentTheme
             default: return nil
             }
         }
 
         public override func setValue(_ value: Any?, forScriptingKey key: String) {
             switch key {
-            case "scriptingSettingsVisible":
+            case ScriptingKey.currentTheme:
+                setScriptingCurrentTheme(value)
+            case ScriptingKey.settingsVisible:
                 if (value as? Bool) == true {
                     settingsWindow.showWindow()
                 } else {

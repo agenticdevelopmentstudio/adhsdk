@@ -4,7 +4,8 @@ import AgenticDeveloperHubSDKCore
 
 /// Permissions: the permission mode, and the tools the partner may use without asking.
 @MainActor
-public final class PartnerPermissionsSettingsViewController: ComposableSettings.SettingsPanelViewController {
+public final class PartnerPermissionsSettingsViewController: ComposableSettings.SettingsPanelViewController,
+    UnscriptableSettingsPanel {
 
     private static let toolColumn = "tool"
     private static let newToolName = "NewTool"

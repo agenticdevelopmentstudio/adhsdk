@@ -7,7 +7,8 @@ import AgenticDeveloperHubSDKCoreUI
 /// account's sign-in detail beside it. `+`/`−` are shown but disabled until
 /// adding account types is supported.
 @MainActor
-open class AccountsSettingsPanelViewController: ComposableSettings.SettingsPanelSplitViewController {
+open class AccountsSettingsPanelViewController: ComposableSettings.SettingsPanelSplitViewController,
+    UnscriptableSettingsPanel {
     public let registry: AccountRegistry
     let footer = ComposableSettings.AddRemoveFooterView(
         accessibilityPrefix: "accounts.add-remove", separatorAbove: true)

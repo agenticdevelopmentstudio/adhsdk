@@ -1,0 +1,45 @@
+import AgenticDeveloperHubSDKCore
+import AgenticDeveloperHubSDKDatabase
+import Foundation
+
+/// Keeps a test home's settings out of the owner's defaults.
+///
+/// Every `UserSetting` reads and writes `UserSettings.shared`, which goes to
+/// `UserDefaults.standard` (the app's own domain) and the Keychain. A copy run
+/// with `APP_TEST_HOME` set — the one scripts and checks drive — would change
+/// the owner's real settings with every write. Under a test home this points
+/// `UserSettings.shared` at `TestHomeSettings.db` in the scratch home's support
+/// folder and secure settings at memory, before any feature is built, so the
+/// owner's domain and Keychain are never touched. Replacing `shared` refreshes
+/// every setting's mirror (`UserSettings.sharedChanges`).
+@MainActor
+public enum TestHomeSettings {
+
+    /// The settings file beside the scratch home's `<Name>.db`.
+    public static let fileName = "TestHomeSettings.db"
+
+    /// Installs the test home's store when `APP_TEST_HOME` is set; returns the
+    /// file it uses, or nil when there is no test home (nothing changes).
+    @discardableResult
+    public static func installIfNeeded(
+        environment: [String: String] = ProcessInfo.processInfo.environment
+    ) -> URL? {
+        guard let url = settingsURL(environment: environment) else { return nil }
+        try? FileManager.default.createDirectory(
+            at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        // A file that cannot open still never falls back to the owner's
+        // defaults: memory is the answer then, empty each launch.
+        let provider: SettingsStorageProvider =
+            (try? SqliteStorageProvider(path: url.path)) ?? InMemorySettingsStorageProvider()
+        UserSettings.shared = UserSettings(
+            with: provider, secureSettingsProvider: InMemorySecureSettingsStorageProvider())
+        return url
+    }
+
+    /// Where a test home's settings go, or nil outside a test home.
+    public static func settingsURL(environment: [String: String]) -> URL? {
+        guard let home = environment[AppStorageLocation.testHomeVariable], !home.isEmpty else { return nil }
+        return AppStorageLocation.supportDirectory(environment: environment)
+            .appendingPathComponent(fileName, isDirectory: false)
+    }
+}

@@ -31,6 +31,14 @@ open class ScriptingAppDelegate: NSObject, ScriptingHost {
     /// the Standard Suite commands find it through.
     public let scriptingRouter = ScriptingRouter()
 
+    /// Under `APP_TEST_HOME`, moves settings to the scratch home before any
+    /// feature reads one (`TestHomeSettings`), so a scripted or checked copy
+    /// never writes the owner's defaults.
+    public override init() {
+        super.init()
+        TestHomeSettings.installIfNeeded()
+    }
+
     /// Where a registry refusal goes. The running script command by default;
     /// tests replace it to see the error.
     var reportScriptingError: (ScriptingError) -> Void = { error in

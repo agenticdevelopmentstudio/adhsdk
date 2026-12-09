@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    Scripting dictionary fragment (feature="AppUpdatesFeature"). Check for Updates and Install
+    Updates Automatically. Only a build with an update feed has the feature; in any other the
+    command answers an error and the properties are missing.
+    Composed into each app's Scripting.sdef by
+    external/adhsdk/tools/apple/compose_sdef.py; never copied by a target.
+
+    The suite's code is still "Whpt", from when the app was called Whippet, and every fragment of
+    this suite uses the same suite name, code and description, and every application
+    class-extension the same description and cocoa class, so they compose into one suite.
+-->
+<fragment feature="AppUpdatesFeature">
+    <suite name="Agentic Developer Kitchen Suite" code="Whpt" description="Classes and commands for Agentic Developer Kitchen.">
+        <class-extension extends="application" description="Agentic Developer Kitchen application properties and elements.">
+            <cocoa class="NSApplication" />
+            <property name="installs updates automatically" code="WUpA" type="boolean" access="rw" description="Whether updates found in the background are installed without asking. Refused in a build that never checks unasked.">
+                <cocoa key="scriptingInstallsUpdatesAutomatically" />
+            </property>
+            <property name="can check for updates" code="WUpC" type="boolean" access="r" description="Whether a check can start now (false while one runs).">
+                <cocoa key="scriptingCanCheckForUpdates" />
+            </property>
+        </class-extension>
+        <command name="check for updates" code="WptUpChk" description="Start a background check for an update: nothing shows unless one is found. Answers whether a check started.">
+            <cocoa class="CheckForUpdatesCommand" />
+            <result type="boolean" description="Whether a check started." />
+        </command>
+    </suite>
+</fragment>

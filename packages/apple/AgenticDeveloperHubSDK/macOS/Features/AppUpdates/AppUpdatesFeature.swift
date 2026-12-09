@@ -19,6 +19,8 @@ public final class AppUpdatesFeature: AppFeature {
     private let canCheckForUpdates: () -> Bool
     private let installsUpdatesAutomatically: () -> Bool
     private let setInstallsUpdatesAutomatically: (Bool) -> Void
+    private let checkQuietly: () -> Void
+    private let offersAutomaticInstall: Bool
 
     public convenience init?(updater: AppUpdater?) {
         guard let updater else { return nil }
@@ -27,7 +29,8 @@ public final class AppUpdatesFeature: AppFeature {
             canCheckForUpdates: { updater.canCheckForUpdates },
             installsUpdatesAutomatically: { updater.installsUpdatesAutomatically },
             setInstallsUpdatesAutomatically: { updater.installsUpdatesAutomatically = $0 },
-            offersAutomaticInstall: updater.configuration.checksInBackground)
+            offersAutomaticInstall: updater.configuration.checksInBackground,
+            checkQuietly: { updater.checkForUpdatesInBackground() })
     }
 
     /// The updater's four operations as closures, so a test drives the menu
@@ -37,13 +40,17 @@ public final class AppUpdatesFeature: AppFeature {
         canCheckForUpdates: @escaping () -> Bool,
         installsUpdatesAutomatically: @escaping () -> Bool,
         setInstallsUpdatesAutomatically: @escaping (Bool) -> Void,
-        offersAutomaticInstall: Bool
+        offersAutomaticInstall: Bool,
+        checkQuietly: (() -> Void)? = nil
     ) {
         self.checkForUpdates = checkForUpdates
         self.canCheckForUpdates = canCheckForUpdates
         self.installsUpdatesAutomatically = installsUpdatesAutomatically
         self.setInstallsUpdatesAutomatically = setInstallsUpdatesAutomatically
+        self.checkQuietly = checkQuietly ?? checkForUpdates
+        self.offersAutomaticInstall = offersAutomaticInstall
         super.init()
+        scriptingKeys = [ScriptingKey.installsAutomatically, ScriptingKey.canCheck]
 
         // Section 2: after the sections other features fill (Notes 0, AI Chat and
         // Terminal 1), so these two form their own group above Quit.
@@ -67,5 +74,59 @@ public final class AppUpdatesFeature: AppFeature {
                 identifier: "install-automatically",
                 action: { setInstallsUpdatesAutomatically(!installsUpdatesAutomatically()) }))
         }
+    }
+
+    // MARK: - Scripting
+
+    /// The application properties `installs updates automatically` and `can
+    /// check for updates`, and the command `check for updates`.
+    public enum ScriptingKey {
+        public static let installsAutomatically = "scriptingInstallsUpdatesAutomatically"
+        public static let canCheck = "scriptingCanCheckForUpdates"
+    }
+
+    public override func value(forScriptingKey key: String) -> Any? {
+        switch key {
+        case ScriptingKey.installsAutomatically: return installsUpdatesAutomatically()
+        case ScriptingKey.canCheck: return canCheckForUpdates()
+        default: return nil
+        }
+    }
+
+    public override func setValue(_ value: Any?, forScriptingKey key: String) {
+        guard key == ScriptingKey.installsAutomatically else { return }
+        guard offersAutomaticInstall else {
+            ScriptingError.unsupported(
+                class: "application",
+                operation: "installing updates automatically in a build that never checks unasked")
+                .report(to: NSScriptCommand.current())
+            return
+        }
+        guard let isOn = ScriptDescriptorValue.decode(value) as? Bool else {
+            ScriptingError.wrongType(class: "application", key: "installs updates automatically")
+                .report(to: NSScriptCommand.current())
+            return
+        }
+        setInstallsUpdatesAutomatically(isOn)
+    }
+
+    /// Starts a check that shows nothing unless an update is found; false
+    /// when the updater cannot check now (one is already running).
+    func scriptCheckForUpdates() -> Bool {
+        guard canCheckForUpdates() else { return false }
+        checkQuietly()
+        return true
+    }
+}
+
+/// AppleScript: `check for updates` — starts a background check, as the
+/// updater's own schedule does: nothing shows unless an update is found.
+/// Answers whether a check started.
+@objc(CheckForUpdatesCommand)
+public final class CheckForUpdatesCommand: MainActorScriptCommandBase {
+    public override func performMain() -> Any? {
+        guard let feature = requireFeature(
+            AppUpdatesFeature.self, unavailable: "This build has no update feed.") else { return nil }
+        return feature.scriptCheckForUpdates()
     }
 }

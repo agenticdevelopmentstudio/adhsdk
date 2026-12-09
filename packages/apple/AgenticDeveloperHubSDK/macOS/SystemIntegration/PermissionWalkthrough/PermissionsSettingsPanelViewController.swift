@@ -10,7 +10,8 @@ import AgenticDeveloperHubSDKPermissionsUI
 /// This panel doesn't bind any `UserSetting`s — it's a status/action surface,
 /// not a preferences surface.
 @MainActor
-public final class PermissionsSettingsPanelViewController: ComposableSettings.SettingsPanelViewController {
+public final class PermissionsSettingsPanelViewController: ComposableSettings.SettingsPanelViewController,
+    UnscriptableSettingsPanel {
 
     /// Permissions the panel surfaces. Automation is per target app; the default
     /// uses iTerm2, the common terminal for Claude Code sessions.

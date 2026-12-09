@@ -42,6 +42,11 @@ public struct ScriptableElementCollection {
     /// per pane in every window). `nil` searches `elements()`.
     public let lookup: ((String) -> AnyObject?)?
 
+    /// Finds an element by name when `elements()` is not every name the class
+    /// answers to (a refused setting is named, but never listed). Nil: the
+    /// elements are searched by their `name`.
+    public let nameLookup: ((String) -> AnyObject?)?
+
     /// Makes a new element from properties the router has already validated
     /// against `properties` (every key declared, writable and of the right
     /// type). The closure owns setting them, because a model usually needs
@@ -76,6 +81,7 @@ public struct ScriptableElementCollection {
         className: String,
         elements: @escaping () -> [AnyObject],
         lookup: ((String) -> AnyObject?)? = nil,
+        nameLookup: ((String) -> AnyObject?)? = nil,
         make: (([String: Any]) throws -> AnyObject)? = nil,
         delete: ((AnyObject) throws -> Void)? = nil,
         duplicate: ((AnyObject) throws -> AnyObject)? = nil,
@@ -87,6 +93,7 @@ public struct ScriptableElementCollection {
         self.className = className
         self.elements = elements
         self.lookup = lookup
+        self.nameLookup = nameLookup
         self.make = make
         self.delete = delete
         self.duplicate = duplicate
@@ -114,6 +121,7 @@ public struct ScriptableElementCollection {
     /// string.
     public func element(named name: Any) -> AnyObject? {
         guard let wanted = name as? String else { return nil }
+        if let nameLookup { return nameLookup(wanted) }
         return elements().first { Self.string(forKey: "name", of: $0) == wanted }
     }
 

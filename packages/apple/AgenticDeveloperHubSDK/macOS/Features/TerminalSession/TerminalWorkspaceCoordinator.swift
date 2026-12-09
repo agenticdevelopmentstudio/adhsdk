@@ -26,7 +26,8 @@ public final class TerminalWorkspaceCoordinator: AppFeature {
             name: "terminal",
             window: { [weak self] in self?.workspaceWindowController?.window },
             present: { [weak self] in self?.showWindow() },
-            close: { [weak self] in self?.workspaceWindowController?.close() })]
+            close: { [weak self] in self?.workspaceWindowController?.close() },
+            visibleKey: TerminalCoordinator.visibleScriptingKey)]
     }
 
     /// The workspace window's controller while it is open.

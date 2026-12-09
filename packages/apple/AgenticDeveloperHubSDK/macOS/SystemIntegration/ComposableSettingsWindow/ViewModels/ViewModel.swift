@@ -16,6 +16,10 @@ extension ComposableSettings {
         ) {
             self.settingObserver = UserSettingObserver(setting)
             super.init(title: title, explanation: explanation)
+            let catalog = SettingsScriptingCatalog.shared
+            if catalog.isCapturing {
+                catalog.withTitle(title) { catalog.record(setting) }
+            }
         }
 
         /// A row bound to something other than `UserDefaults`.
@@ -27,6 +31,12 @@ extension ComposableSettings {
         ) {
             self.settingObserver = ClosureSettingObserver(get: get, set: set)
             super.init(title: title, explanation: explanation)
+            // A scripting catalog building this panel learns the setting the
+            // getter reads, and the row's title for it.
+            let catalog = SettingsScriptingCatalog.shared
+            if catalog.isCapturing {
+                catalog.withTitle(title) { _ = get() }
+            }
         }
 
         public var onChange: ((_ newValue: Value) -> Void)? {
