@@ -326,7 +326,7 @@ struct LLMProvidersRegistryTests {
     }
 
     @Test("016: a probe answering after its row was removed, or after a newer probe, is ignored")
-    func staleProbes() async {
+    func staleProbes() async throws {
         let row = entry("R")
         let registry = FakeRegistry([row])
         let (registryModel, _) = model(registry)
@@ -335,9 +335,15 @@ struct LLMProvidersRegistryTests {
         let newer = Gate()
         registry.gateProbe(1, at: older, answer: .unreachable("old"))
         registry.gateProbe(2, at: newer, answer: .reachable)
+        // The registry calls run on the concurrent pool, in no set order: the
+        // second probe could take call 1 and park at the gate opened last, so
+        // the older probe makes its call before the newer one begins.
         let first = registryModel.probe(row.id)
+        await waitUntil { registry.probeCount == 1 }
+        try #require(registry.probeCount == 1, "the older probe never called the registry")
         let second = registryModel.probe(row.id)
         await waitUntil { registry.probeCount == 2 }
+        try #require(registry.probeCount == 2, "the newer probe never called the registry")
         newer.open()
         await second.value
         older.open()
