@@ -113,6 +113,7 @@ public enum StandardMainMenu {
     @discardableResult
     public static func install(_ configuration: Configuration) -> NSMenu {
         let built = build(configuration)
+        KeyViewNavigation.install()
         NSApp.mainMenu = built.menu
         NSApp.servicesMenu = built.services
         NSApp.windowsMenu = built.windows

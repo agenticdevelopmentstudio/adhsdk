@@ -132,6 +132,14 @@ open class SingleWindowController: NSWindowController, NSWindowDelegate {
     /// geometry has to read it later than this.
     open func configureWindow(_ window: NSWindow) {}
 
+    /// Whether the window rebuilds its Tab order as views come and go. On by
+    /// default: a window whose panes are swapped in after it is first shown (a
+    /// settings panel, a tab's content) otherwise keeps the loop it had at that
+    /// moment, and Tab stops dead in a field the loop never heard of — a window
+    /// a keyboard or VoiceOver user cannot leave. Turn it off only in a window
+    /// that wires its own `nextKeyView` chain, which a recalculation would undo.
+    open var recalculatesKeyViewLoop: Bool { true }
+
     /// Called during `loadWindow()` when there was no saved frame to restore,
     /// after the spec's default position has been applied and before the
     /// delegate is wired — so a frame set here is never saved as though the
@@ -192,6 +200,7 @@ open class SingleWindowController: NSWindowController, NSWindowDelegate {
         if let hudConfiguration {
             applyHUDChrome(hudConfiguration, to: newWindow)
         }
+        newWindow.autorecalculatesKeyViewLoop = recalculatesKeyViewLoop
         configureWindow(newWindow)
         installTitleSymbolIfNeeded(in: newWindow)
         if let accessibilityIdentifier {

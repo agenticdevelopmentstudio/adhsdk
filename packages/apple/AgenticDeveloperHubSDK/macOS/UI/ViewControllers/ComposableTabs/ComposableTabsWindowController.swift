@@ -576,6 +576,12 @@ public final class ComposableTabsWindowController: WindowController<NSViewContro
         // the same line as the toolbar's controls in every window.
         window.titleVisibility = .hidden
         toolbarDelegate.titleWindow = window
+        // A window built in code has no key-view loop of its own, so Tab
+        // stopped at the first list it reached and never left it: the file
+        // tree kept the focus however many times Tab was pressed. The panes
+        // come and go, so AppKit recomputes the loop from the view tree each
+        // time it changes, and Tab walks every pane in reading order.
+        window.autorecalculatesKeyViewLoop = true
 
         // The window, not `self.window`: this runs *during* `loadWindow()`, so
         // the controller's own property is not pointing at it yet.

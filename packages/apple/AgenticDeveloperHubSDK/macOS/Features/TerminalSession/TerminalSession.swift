@@ -171,6 +171,8 @@ public final class TerminalSession: ObservableObject, Identifiable {
         let frame = CGRect(x: 0, y: 0, width: 800, height: 600)
         let view = isPrivate ? PrivateTerminalView(frame: frame) : ThemedTerminalView(frame: frame)
         view.processDelegate = processHandler
+        // One id per session, so two terminal panes in one window stay apart.
+        view.setAccessibilityIdentifier("terminal.\(id.uuidString)")
         view.onDataReceived = { [weak self] in self?.outputActivity.send() }
         // `sendInput` types through the view, so this covers it too.
         view.onDataSent = { [weak self] in self?.inputActivity.send() }

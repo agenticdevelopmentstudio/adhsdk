@@ -85,8 +85,54 @@ class ThemedTerminalView: LocalProcessTerminalView {
         super.send(source: source, data: data)
     }
 
+    /// Tab is the shell's (completion), so the way out of a terminal from the
+    /// keyboard is AppKit's own: Control-Tab moves to the next key view,
+    /// Control-Shift-Tab to the previous one, as in any view that takes Tab.
+    /// SwiftTerm sent Control-Tab to the shell as a plain Tab, so nothing is
+    /// lost that a shell could tell apart.
+    ///
+    /// A local event monitor rather than `keyDown`, which SwiftTerm does not
+    /// open to subclasses, or `performKeyEquivalent`, which AppKit offers
+    /// only while the app is active: a model driving a quietly presented
+    /// window posts keys to an app that never is. Installed while the view is
+    /// in a window; it acts only for the terminal that has that window's focus.
+    private var keyViewMonitor: Any?
+
+    private func installKeyViewMonitor() {
+        removeKeyViewMonitor()
+        guard window != nil else { return }
+        keyViewMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+            guard let self else { return event }
+            // Only the Bool crosses back out: NSEvent is not `Sendable`.
+            let moved = MainActor.assumeIsolated { self.movesFocus(for: event) }
+            return moved ? nil : event
+        }
+    }
+
+    private func removeKeyViewMonitor() {
+        if let keyViewMonitor { NSEvent.removeMonitor(keyViewMonitor) }
+        keyViewMonitor = nil
+    }
+
+    /// Moves the focus on Control-Tab or Control-Shift-Tab sent to this
+    /// terminal while it has its window's focus; true when it did.
+    private func movesFocus(for event: NSEvent) -> Bool {
+        let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
+        guard event.keyCode == Self.tabKeyCode, flags.contains(.control),
+              let window, event.window === window, window.firstResponder === self else { return false }
+        if flags.contains(.shift) {
+            window.selectPreviousKeyView(self)
+        } else {
+            window.selectNextKeyView(self)
+        }
+        return true
+    }
+
+    private static let tabKeyCode: UInt16 = 48
+
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
+        installKeyViewMonitor()
         // Until it is in a window there is no pane to be active in, so this is
         // the first moment the question has an honest answer.
         updateCaret()
@@ -148,4 +194,42 @@ class ThemedTerminalView: LocalProcessTerminalView {
     }
 
     private static let outlineWidth: CGFloat = 1
+
+    // MARK: - Accessibility
+
+    // SwiftTerm's macOS view implements none of NSAccessibility, so a terminal
+    // pane was an empty space to a screen reader and to a model driving the app
+    // by AX: the focus fell through to the split view around it and its text
+    // could not be read. It is a text area whose value is the screen as it
+    // stands now: the last `rows` lines of the buffer, escape sequences and
+    // cursor moves already applied. `PrivateTerminalView` overrides all of this
+    // back to nothing, on purpose.
+
+    override func isAccessibilityElement() -> Bool { true }
+    override func accessibilityRole() -> NSAccessibility.Role? { .textArea }
+    override func accessibilityRoleDescription() -> String? { "terminal" }
+    override func accessibilityLabel() -> String? { super.accessibilityLabel() ?? "Terminal" }
+    override func accessibilityValue() -> Any? { visibleScreenText }
+    override func accessibilityNumberOfCharacters() -> Int { visibleScreenText.count }
+    override func isAccessibilityFocused() -> Bool { window?.firstResponder === self }
+
+    /// Pressing the terminal focuses it, so an assistive client or a model
+    /// can put its typing there in one call; the window is not brought forward.
+    override func accessibilityPerformPress() -> Bool {
+        guard let window else { return false }
+        return window.makeFirstResponder(self)
+    }
+
+    /// The rows on screen, joined by newlines, trailing blanks trimmed.
+    var visibleScreenText: String {
+        let terminal = getTerminal()
+        let text = String(bytes: terminal.getBufferAsData(), encoding: .utf8) ?? ""
+        var lines = text.components(separatedBy: "\n")
+        if lines.last == "" { lines.removeLast() }
+        let screen = lines.suffix(terminal.getDims().rows)
+        return screen
+            .map { String($0.reversed().drop { $0 == " " }.reversed()) }
+            .joined(separator: "\n")
+            .trimmingCharacters(in: .newlines)
+    }
 }

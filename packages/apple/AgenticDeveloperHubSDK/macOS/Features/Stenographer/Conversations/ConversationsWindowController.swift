@@ -64,6 +64,10 @@ public final class ConversationsWindowController: SingleWindowController {
         window?.performClose(nil)
     }
 
+    /// The split wires its own Tab order (`KeyViewLoop`), which a
+    /// recalculating window would undo.
+    public override var recalculatesKeyViewLoop: Bool { false }
+
     /// Applies the floating preference when the window is built and keeps it
     /// live, and puts the gear in the title bar where every other window's is.
     public override func configureWindow(_ window: NSWindow) {
