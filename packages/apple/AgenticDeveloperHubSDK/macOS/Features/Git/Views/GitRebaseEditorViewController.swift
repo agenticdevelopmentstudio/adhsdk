@@ -398,7 +398,7 @@ extension GitRebaseEditorViewController: NSTableViewDelegate {
 @MainActor
 final class GitRebaseActionCellView: NSTableCellView {
     static let reuseIdentifier = NSUserInterfaceItemIdentifier("git.rebase.actionCell")
-    let popUp = NSPopUpButton(frame: .zero, pullsDown: false)
+    let popUp: NSPopUpButton = KeyboardReachablePopUpButton(frame: .zero, pullsDown: false)
     private var onChange: ((GitRebaseEntry.Action) -> Void)?
 
     init() {

@@ -25,6 +25,7 @@ struct GitScriptingTests {
 
     /// A repository with one commit on `main`, its window's session, and the
     /// scripting sources pointed at it alone.
+    @MainActor
     private final class Fixture {
         let repository: GitTestRepository
         let model: GitRepositoryModel
@@ -122,7 +123,9 @@ struct GitScriptingTests {
             (key, ["Type": arguments[key] is Bool ? "NSNumber<Bool>" : "NSString",
                    "AppleEventCode": "Ar\(String(format: "%02d", index))", "Optional": "YES"])
         })
-        let command = C(commandDescription: Self.commandDescription(NSStringFromClass(type), declared))
+        // A generic metatype cannot call a non-required init; the description builds its own class.
+        // swiftlint:disable:next force_cast
+        let command = Self.commandDescription(NSStringFromClass(type), declared).createCommandInstance() as! C
         command.arguments = arguments
         return command
     }
@@ -437,16 +440,18 @@ struct GitScriptingTests {
 
         let stash = command(GitStashCommand.self, arguments: ["Message": "kept"])
         let (stashRequest, stashAnswers) = try #require(stash.request(in: fixture.entry))
-        #expect(await GitScriptRunner.run(stashRequest, in: fixture.session, className: "git repository",
-                                          operation: stash.operation, answers: stashAnswers).value == nil)
+        let stashTask = try GitScriptRunner.run(stashRequest, in: fixture.session, className: "git repository",
+                                                operation: stash.operation, answers: stashAnswers)
+        #expect(await stashTask.value == nil)
         let list = try await fixture.repository.run(["stash", "list"])
         #expect(list.contains("kept"))
         #expect(fixture.model.unstaged.isEmpty)
 
         let pop = command(GitPopStashCommand.self)
         let (popRequest, popAnswers) = try #require(pop.request(in: fixture.entry))
-        #expect(await GitScriptRunner.run(popRequest, in: fixture.session, className: "git repository",
-                                          operation: pop.operation, answers: popAnswers).value == nil)
+        let popTask = try GitScriptRunner.run(popRequest, in: fixture.session, className: "git repository",
+                                              operation: pop.operation, answers: popAnswers)
+        #expect(await popTask.value == nil)
         #expect(fixture.model.unstaged.map(\.path) == ["a.txt"])
     }
 

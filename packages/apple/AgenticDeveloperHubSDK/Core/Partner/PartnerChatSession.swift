@@ -49,6 +49,13 @@ public final class PartnerChatSession: ChatSession, @unchecked Sendable {
         emit(.userMessage(message))
     }
 
+    /// Empties the transcript and tells the chat view, which shows the empty transcript at once. The
+    /// partner's conversation is untouched: only what the window shows is forgotten.
+    public func clearTranscript() {
+        withLock { transcript.removeAll(); currentAssistantID = nil }
+        emit(.transcriptLoaded([]))
+    }
+
     public func setState(_ state: ChatSessionState) { emit(.stateChanged(state)) }
 
     public func apply(_ message: ClaudeStreamMessage) -> [ChatMessage] {

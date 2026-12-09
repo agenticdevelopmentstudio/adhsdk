@@ -158,6 +158,44 @@ struct KeyboardReachableControlsTests {
         }
     }
 
+    @Test("with full keyboard access a pop-up button joins the key loop")
+    func popUpJoinsTheKeyLoop() {
+        withAccess(true) {
+            let popUp = KeyboardReachablePopUpButton(frame: .zero, pullsDown: false)
+            popUp.addItems(withTitles: ["main", "develop"])
+            let window = hosted([popUp])
+            defer { withExtendedLifetime(window) {} }
+            #expect(popUp.acceptsFirstResponder)
+            #expect(popUp.canBecomeKeyView)
+            #expect(KeyViewNavigation.focusOrder(in: window).contains { $0 === popUp })
+            popUp.isEnabled = false
+            #expect(!popUp.canBecomeKeyView)
+        }
+    }
+
+    @Test("Space and the down arrow open a focused pop-up, other keys do not")
+    func popUpOpensWithSpace() throws {
+        try withAccess(true) {
+            let popUp = OpenCountingPopUp(frame: .zero, pullsDown: false)
+            popUp.addItems(withTitles: ["pick", "squash"])
+            let window = hosted([popUp])
+            defer { withExtendedLifetime(window) {} }
+            func key(_ chars: String, _ code: UInt16) throws -> NSEvent {
+                try #require(NSEvent.keyEvent(
+                    with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0,
+                    windowNumber: window.windowNumber, context: nil, characters: chars,
+                    charactersIgnoringModifiers: chars, isARepeat: false, keyCode: code))
+            }
+            popUp.keyDown(with: try key(" ", 49))
+            #expect(popUp.opened == 1)
+            popUp.keyDown(with: try key(String(Character(UnicodeScalar(NSDownArrowFunctionKey)!)), 125))
+            #expect(popUp.opened == 2)
+            popUp.isEnabled = false
+            popUp.keyDown(with: try key(" ", 49))
+            #expect(popUp.opened == 2)
+        }
+    }
+
     @Test("with the setting off and no override, a button answers as AppKit's does")
     func offLeavesAppKitsAnswer() {
         withAccess(false) {
@@ -178,6 +216,13 @@ struct KeyboardReachableControlsTests {
         defer { defaults.set(saved, forKey: "AppleKeyboardUIMode") }
         #expect(FullKeyboardAccess.isEnabled)
     }
+}
+
+/// Counts the opens instead of tracking the menu, which would block the test.
+@MainActor
+private final class OpenCountingPopUp: KeyboardReachablePopUpButton {
+    var opened = 0
+    override func openMenu() { opened += 1 }
 }
 
 @MainActor

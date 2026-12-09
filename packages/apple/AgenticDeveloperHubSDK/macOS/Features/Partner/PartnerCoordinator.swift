@@ -45,7 +45,7 @@ public final class PartnerCoordinator: AppFeature {
     public let controller: PartnerController
 
     private let status: AutomationServerStatus
-    private let settings: SettingsStore
+    let settings: SettingsStore
     private let registerTools: @MainActor (any ChatToolSource) -> Void
     private let projects: @MainActor () -> [PartnerToolSource.Project]
     private let pluginManager: AIPluginManager?
@@ -71,20 +71,31 @@ public final class PartnerCoordinator: AppFeature {
 
     /// - Parameter detector: How the partner learns a session went idle or exited. `nil` uses
     ///   ``QuietPeriodDetector`` alone, settling after ``UserSettings/partnerIdleSettleSeconds``.
+    /// - Parameter settings: Where the partner's settings live, the coordinator's and the controller's alike.
+    ///   A test home passes a layer over ``UserSettings/shared`` so a script turning the partner on there
+    ///   never writes the owner's defaults (which an installed copy of the app shares).
     public convenience init(store: PartnerStore, paths: PartnerPaths, status: AutomationServerStatus,
                             terminalEnvironment: @escaping @MainActor () -> [String: String],
                             registerTools: @escaping @MainActor (any ChatToolSource) -> Void,
                             projects: @escaping @MainActor () -> [PartnerToolSource.Project],
                             commandRegistry: CommandRegistry, detector: (any PartnerSessionEventDetecting)? = nil,
-                            pluginManager: AIPluginManager? = nil) {
+                            pluginManager: AIPluginManager? = nil, settings: SettingsStore = UserSettings.shared) {
         self.init(store: store, paths: paths, status: status, terminalEnvironment: terminalEnvironment,
                   registerTools: registerTools, projects: projects, commandRegistry: commandRegistry,
-                  detector: detector, pluginManager: pluginManager, settings: UserSettings.shared,
+                  detector: detector, pluginManager: pluginManager, settings: settings,
                   quitLimit: Self.quitTurnLimit,
                   makeController: { store, sessions, notifier, paths, endpoint in
                       PartnerController(store: store, sessions: sessions, notifier: notifier, paths: paths,
-                                        endpoint: endpoint)
+                                        endpoint: endpoint, settings: settings)
                   })
+    }
+
+    /// The settings a coordinator should use: the owner's own, or under a test home a layer over them
+    /// that keeps every write in memory, so turning the partner on there (Settings, a script) never
+    /// reaches the defaults domain an installed copy of the app reads.
+    public static func settingsStore(isTestHome: Bool) -> SettingsStore {
+        guard isTestHome else { return UserSettings.shared }
+        return LayeredSettingsStore(overrides: InMemorySettingsStorageProvider(), fallback: UserSettings.shared)
     }
 
     init(store: PartnerStore, paths: PartnerPaths, status: AutomationServerStatus,
@@ -122,6 +133,7 @@ public final class PartnerCoordinator: AppFeature {
                                        projects: projects, notifier: notifier, reviews: reviews)
         super.init()
         featureName = "Coding Partner"
+        scriptingKeys.insert(ScriptingKey.partner)
         // Before anything reads the allowed tools (Settings, or a start): the partner is off by default, so
         // migrating only in `start()` showed the defaults in Settings and later overwrote edits made there.
         UserSettings.migratePartnerAllowedToolsToList(in: settings)
@@ -214,6 +226,16 @@ public final class PartnerCoordinator: AppFeature {
 
     public override func stop() {
         subscriptions.removeAll()
+    }
+
+    // MARK: - Scripting (Scripting/ScriptablePartner.swift)
+
+    public override func value(forScriptingKey key: String) -> Any? {
+        scriptingValue(forKey: key)
+    }
+
+    public override func registerScripting(with router: ScriptingRouter) {
+        registerPartnerScripting(with: router)
     }
 
     /// Sends the quit turn, waits at most ``quitTurnLimit`` for it, then stops the partner either way, and

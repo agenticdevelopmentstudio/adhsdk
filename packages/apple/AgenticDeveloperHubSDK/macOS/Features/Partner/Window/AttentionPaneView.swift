@@ -29,6 +29,7 @@ public struct AttentionPaneView: View {
         Text(title)
             .font(.headline)
             .padding(.top, 4)
+            .accessibilityAddTraits(.isHeader)
         if items.isEmpty, let empty {
             Text(empty)
                 .font(.callout)
@@ -64,6 +65,7 @@ struct AttentionCard: View {
                 Button("Show session") { model.onOpenReference?(item.reference) }
                     .buttonStyle(.link)
                     .font(.caption)
+                    .accessibilityIdentifier("partner.attention.\(item.id).show-session")
             }
             if let label = Self.referenceTextLabel(item.reference) {
                 Button(label) { model.onOpenReference?(item.reference) }
@@ -71,6 +73,8 @@ struct AttentionCard: View {
                     .font(.caption)
                     .lineLimit(1)
                     .truncationMode(.middle)
+                    .accessibilityLabel("Open \(label)")
+                    .accessibilityIdentifier("partner.attention.\(item.id).reference")
             }
             HStack {
                 Spacer()
@@ -98,17 +102,22 @@ struct AttentionCard: View {
         case .discuss: button("Discuss", action)
         case .resolved: button("Resolved", action)
         case .confirm: button("Confirm", action)
-        case .sending: ProgressView().controlSize(.small)
+        case .sending:
+            ProgressView().controlSize(.small)
+                .accessibilityLabel("Sending")
+                .accessibilityIdentifier("partner.attention.\(item.id).sending")
         case .done:
             Image(systemName: "checkmark.circle.fill")
                 .foregroundStyle(.green)
                 .accessibilityLabel("Done")
+                .accessibilityIdentifier("partner.attention.\(item.id).done")
         }
     }
 
     private func button(_ title: String, _ action: AttentionPaneModel.CardAction) -> some View {
         Button(title) { model.perform(action, on: item) }
             .controlSize(.small)
+            .accessibilityIdentifier("partner.attention.\(item.id).\(title.lowercased())")
     }
 
     static func color(for kind: AttentionKind) -> Color {

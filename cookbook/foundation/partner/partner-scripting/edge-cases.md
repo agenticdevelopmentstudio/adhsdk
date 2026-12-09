@@ -1,0 +1,4 @@
+- An item, review or job gone between a script reading it and acting on it answers `-1728`.
+- `restart partner` with the partner disabled answers `Stopped`.
+- `new partner session` while a turn runs stops it first, as Restart does.
+- A job made disabled is saved and not run.

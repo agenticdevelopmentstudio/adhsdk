@@ -64,7 +64,7 @@ extension GitAlertPresenter {
         bodyScroll.widthAnchor.constraint(greaterThanOrEqualToConstant: 360).isActive = true
         bodyScroll.heightAnchor.constraint(equalToConstant: 140).isActive = true
 
-        let basePopUp = NSPopUpButton(frame: .zero, pullsDown: false)
+        let basePopUp = KeyboardReachablePopUpButton(frame: .zero, pullsDown: false)
         basePopUp.addItems(withTitles: bases)
         basePopUp.isEnabled = !bases.isEmpty
         basePopUp.setAccessibilityLabel("Base")

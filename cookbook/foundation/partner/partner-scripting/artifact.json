@@ -1,0 +1,71 @@
+{
+  "format": 2,
+  "meta": {
+    "id": "a02f2d97-70b9-4447-afdf-61b684fe48a2",
+    "title": "Partner Scripting",
+    "type": "ingredient",
+    "version": "1.0.0",
+    "status": "review",
+    "language": "en",
+    "created": "2026-12-09",
+    "modified": "2026-12-09",
+    "author": "Mike Fullerton",
+    "copyright": "2026 Mike Fullerton",
+    "license": "MIT",
+    "summary": "The Coding Partner's scripting surface, read and write: the application's partner (enabled, state, queued count; show, restart, new session, clear transcript, purge done), its attention items with their buttons as commands, its code reviews with show review, and its jobs (make, delete, set, run job); its permission settings are named only to be refused.",
+    "platforms": [
+      "swift",
+      "macos"
+    ],
+    "tags": [
+      "partner",
+      "scripting",
+      "cocoa-scripting",
+      "applescript"
+    ],
+    "depends-on": [
+      "d5812249-f235-43df-9cd7-504220da1a7d",
+      "d6ff4cf9-05b9-43f0-96d2-b4c8454dd6d1",
+      "2a298bb0-d8af-40aa-8fec-42dd3b1d8f43",
+      "79810488-c613-4f9b-af2a-4ba9d8ee1c26",
+      "29db699c-56f4-40da-a8f7-b96a0cf820b0"
+    ],
+    "related": [
+      "3bf96b84-7a8c-49ae-a8f7-32d0e53a5a49",
+      "db77789c-9073-4ef4-b335-3ea0cc6287f8"
+    ],
+    "references": [
+      "packages/apple/AgenticDeveloperHubSDK/macOS/Features/Partner/PartnerCoordinator.swift (adhsdk)",
+      "packages/apple/AgenticDeveloperHubSDK/macOS/Features/Partner/PartnerController.swift (adhsdk)",
+      "packages/apple/AgenticDeveloperHubSDK/macOS/Features/Partner/Window/PartnerSplitViewController.swift (adhsdk)",
+      "packages/apple/AgenticDeveloperHubSDK/macOS/Features/Partner/Scripting/ScriptablePartner.swift (adhsdk)",
+      "packages/apple/AgenticDeveloperHubSDK/macOS/Features/Partner/Scripting/PartnerScriptCommands.swift (adhsdk)",
+      "packages/apple/AgenticDeveloperHubSDK/macOS/Features/Partner/Scripting/PartnerCoordinator.sdef-fragment (adhsdk)",
+      "packages/apple/AgenticDeveloperHubSDK/macOS/Scripting/MainActorScriptCommand.swift (adhsdk)"
+    ]
+  },
+  "names_hosts": "The partner is a Claude Code process the app keeps running; restarting it starts claude, the host is its subject.",
+  "synced": "b165ab2f69789b15",
+  "parts": [
+    {"part": "intro"},
+    {"part": "overview", "heading": "Overview"},
+    {"part": "behavioral-requirements", "heading": "Behavioral Requirements"},
+    {"part": "appearance", "heading": "Appearance"},
+    {"part": "states", "heading": "States"},
+    {"part": "accessibility", "heading": "Accessibility"},
+    {"part": "conformance-test-vectors", "heading": "Conformance Test Vectors"},
+    {"part": "edge-cases", "heading": "Edge Cases"},
+    {"part": "configuration", "heading": "Configuration"},
+    {"part": "deep-linking", "heading": "Deep Linking"},
+    {"part": "localization", "heading": "Localization"},
+    {"part": "accessibility-options", "heading": "Accessibility Options"},
+    {"part": "feature-flags", "heading": "Feature Flags"},
+    {"part": "analytics", "heading": "Analytics"},
+    {"part": "privacy", "heading": "Privacy"},
+    {"part": "logging", "heading": "Logging"},
+    {"part": "platform-notes", "heading": "Platform Notes"},
+    {"part": "design-decisions", "heading": "Design Decisions"},
+    {"part": "compliance", "heading": "Compliance"},
+    {"part": "history", "heading": "Change History"}
+  ]
+}

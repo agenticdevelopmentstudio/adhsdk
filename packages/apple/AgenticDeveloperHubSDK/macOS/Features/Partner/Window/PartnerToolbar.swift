@@ -1,6 +1,7 @@
 import AppKit
 import Combine
 import AgenticDeveloperHubSDKCore
+import AgenticDeveloperHubSDKUI
 import os
 
 extension PartnerController.State {
@@ -124,7 +125,7 @@ public final class PartnerToolbar: NSObject, NSToolbarDelegate {
     private let controller: PartnerController
     private let commands: PartnerCommands
     /// Internal for tests.
-    let startStopButton = NSButton()
+    let startStopButton: NSButton = KeyboardReachableButton()
     private var subscriptions: Set<AnyCancellable> = []
 
     init(controller: PartnerController, commands: PartnerCommands) {

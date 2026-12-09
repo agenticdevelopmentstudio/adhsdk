@@ -321,11 +321,13 @@ public final class PartnerCodeReviewJobSettingsViewController: ComposableSetting
                 set: { settings.set($0, for: UserSettings.partnerReviewsCrawlIntervalMinutes) },
                 explanation: "The job's schedule.")),
             "settings.partner.reviews.crawl-interval"))
-        crawl.addSettingSubview(ComposableSettings.CheckboxView(with: ComposableSettings.ViewModel<Bool>(
+        let otherBranches = ComposableSettings.CheckboxView(with: ComposableSettings.ViewModel<Bool>(
             title: "Include other local branches",
             get: { settings.get(UserSettings.partnerReviewsIncludeOtherBranches) },
             set: { settings.set($0, for: UserSettings.partnerReviewsIncludeOtherBranches) },
-            explanation: "Off, only each project's default branch is crawled.")))
+            explanation: "Off, only each project's default branch is crawled."))
+        _ = otherBranches.toggle.accessibilityID("settings.partner.reviews.other-branches")
+        crawl.addSettingSubview(otherBranches)
         return crawl
     }
 
@@ -339,16 +341,20 @@ public final class PartnerCodeReviewJobSettingsViewController: ComposableSetting
                 set: { settings.set($0, for: UserSettings.partnerReviewsConcurrency) },
                 explanation: "Never more than one per project.")),
             "settings.partner.reviews.concurrency"))
-        review.addSettingSubview(ComposableSettings.TextEditView(with: ComposableSettings.ViewModel<String>(
+        let reviewer = ComposableSettings.TextEditView(with: ComposableSettings.ViewModel<String>(
             title: "Reviewer model",
             get: { settings.get(UserSettings.partnerReviewsReviewerModel) },
             set: { settings.set($0, for: UserSettings.partnerReviewsReviewerModel) },
-            explanation: "Passed to the reviewer's claude --model. Empty uses Claude Code's own default.")))
-        review.addSettingSubview(ComposableSettings.TextEditView(with: ComposableSettings.ViewModel<String>(
+            explanation: "Passed to the reviewer's claude --model. Empty uses Claude Code's own default."))
+        _ = reviewer.textField.accessibilityID("settings.partner.reviews.reviewer-model")
+        review.addSettingSubview(reviewer)
+        let fixBranch = ComposableSettings.TextEditView(with: ComposableSettings.ViewModel<String>(
             title: "Fix branch",
             get: { settings.get(UserSettings.partnerReviewsFixBranch) },
             set: { settings.set($0, for: UserSettings.partnerReviewsFixBranch) },
-            explanation: "Fixes are committed here; other branches get this name plus their own.")))
+            explanation: "Fixes are committed here; other branches get this name plus their own."))
+        _ = fixBranch.textField.accessibilityID("settings.partner.reviews.fix-branch")
+        review.addSettingSubview(fixBranch)
         return review
     }
 
