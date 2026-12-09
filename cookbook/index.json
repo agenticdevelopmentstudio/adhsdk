@@ -3260,6 +3260,83 @@
       "path": "agentic-developer-hub-sdk/sdk/theme/semantic-palette",
       "rdid": "adhsdk.ingredient.agentic-developer-hub-sdk.sdk.theme.semantic-palette"
     },
+    "1fc1e0a7-97e8-4d94-b834-10fa750e1f21": {
+      "implementations": [
+        {
+          "conformance": {
+            "state": "unverified"
+          },
+          "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/Extensions/Scripting/ExtensionsCoordinator.sdef-fragment",
+          "platform": "macos"
+        },
+        {
+          "conformance": {
+            "state": "unverified"
+          },
+          "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/Extensions/Scripting/ExtensionsScripting.swift",
+          "platform": "macos"
+        },
+        {
+          "conformance": {
+            "state": "unverified"
+          },
+          "location": "packages/apple/AgenticDeveloperHubSDK/macOS/SystemIntegration/Appearance/Scripting/AppearanceManager.sdef-fragment",
+          "platform": "macos"
+        },
+        {
+          "conformance": {
+            "state": "unverified"
+          },
+          "location": "packages/apple/AgenticDeveloperHubSDK/macOS/SystemIntegration/ComposableSettingsWindow/Scripting/AppCoordinator.sdef-fragment",
+          "platform": "macos"
+        },
+        {
+          "conformance": {
+            "state": "unverified"
+          },
+          "location": "packages/apple/AgenticDeveloperHubSDK/macOS/SystemIntegration/ComposableSettingsWindow/Scripting/SettingsScripting.swift",
+          "platform": "macos"
+        },
+        {
+          "conformance": {
+            "state": "unverified"
+          },
+          "location": "packages/apple/AgenticDeveloperHubSDK/macOS/SystemIntegration/ComposableSettingsWindow/Scripting/SettingsScriptingCatalog.swift",
+          "platform": "macos"
+        },
+        {
+          "conformance": {
+            "state": "unverified"
+          },
+          "location": "packages/apple/AgenticDeveloperHubSDK/macOS/UI/ViewControllers/MultiTabbedViewController/Scripting/TabPositionMenuFeature.sdef-fragment",
+          "platform": "macos"
+        },
+        {
+          "conformance": {
+            "state": "unverified"
+          },
+          "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/AppUpdates/Scripting/AppUpdatesFeature.sdef-fragment",
+          "platform": "macos"
+        },
+        {
+          "conformance": {
+            "state": "unverified"
+          },
+          "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/CommandLineTool/Scripting/CommandLineToolFeature.sdef-fragment",
+          "platform": "macos"
+        },
+        {
+          "conformance": {
+            "state": "unverified"
+          },
+          "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/AppData/TestHomeSettings.swift",
+          "platform": "macos"
+        }
+      ],
+      "kind": "ingredient",
+      "path": "ui/settings/settings-scripting",
+      "rdid": "adhsdk.ingredient.ui.settings.settings-scripting"
+    },
     "201572ee-2e0f-4839-94f5-252f8044c4bf": {
       "implementations": [
         {
@@ -5655,6 +5732,12 @@
       "kind": "ingredient",
       "path": "workspace/projects/git-repo-scanner",
       "rdid": "adhsdk.ingredient.workspace.projects.git-repo-scanner"
+    },
+    "3bf96b84-7a8c-49ae-a8f7-32d0e53a5a49": {
+      "implementations": [],
+      "kind": "ingredient",
+      "path": "workspace/git/git-scripting",
+      "rdid": "adhsdk.ingredient.workspace.git.git-scripting"
     },
     "3bff70de-bfca-4bfd-b112-2a6044416ddc": {
       "implementations": [
@@ -15709,6 +15792,12 @@
       "kind": "ingredient",
       "path": "status/dashboard/state/telemetry",
       "rdid": "adhsdk.ingredient.status.dashboard.state.telemetry"
+    },
+    "a02f2d97-70b9-4447-afdf-61b684fe48a2": {
+      "implementations": [],
+      "kind": "ingredient",
+      "path": "foundation/partner/partner-scripting",
+      "rdid": "adhsdk.ingredient.foundation.partner.partner-scripting"
     },
     "a05c5131-d626-4e2a-9832-9ba517535971": {
       "implementations": [
