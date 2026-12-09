@@ -137,7 +137,10 @@ address directly.
   change.
 - **tab-activation-focus**: Activating a project tab MUST restore keyboard
   focus to that tab's last-focused leaf pane, deferred until after the
-  tab's view hierarchy is mounted.
+  tab's view hierarchy is mounted; a tab none of whose panes has had the
+  keyboard yet gives it to its first leaf pane. Either way the focus goes to
+  the first view in that pane's content that accepts it, never to the pane's
+  container or a bare split view.
 - **pane-teardown-on-close**: Closing the window MUST tear down every pane
   in every tab (releasing per-pane resources such as shells or file
   watchers) and MUST stop persisting the tab set from that point on.
@@ -336,6 +339,7 @@ address directly.
 | composable-tabs-window-controller-039 | confines-to-ui-thread | Use the component from a thread other than the UI thread | The use is rejected, at build time or by a runtime check; the component's state is unchanged |
 | composable-tabs-window-controller-040 | extra-toolbar-items | A window with no shelf made with two targeted buttons `first`, `second` aimed at a receiver | Item order is `first`, `second`, flexible space, search, help; `first`'s button targets the receiver. |
 | composable-tabs-window-controller-044 | use-global-tab-positions | A project whose stored edge choice is Top and Left, with the app-wide tab position Bottom; call `useGlobalTabPositions()` | The stored edge choice is cleared (loads as absent), the window shows the Bottom edge, and a later change of the app-wide position is followed |
+| composable-tabs-window-controller-045 | tab-activation-focus | Tab T has two leaf panes, neither ever focused; the first holds a text view; activate T | Keyboard focus becomes the first pane's text view, not a split view or the pane container |
 
 ## Edge Cases
 
@@ -532,7 +536,7 @@ Not applicable: no logging calls appear anywhere in this component.
 | Platform | Location | Conformance |
 |----------|----------|-------------|
 | apple | `packages/apple/AgenticDeveloperHubSDK/macOS/UI/ViewControllers/ComposableTabs/ComposableTabsWindowController.swift` | confirmed (1.3.0) |
-| macos | `packages/apple/AgenticDeveloperHubSDK/macOS/UI/ViewControllers/ComposableTabs/ComposableTabsWindowController.swift` | confirmed (1.3.0) |
+| macos | `packages/apple/AgenticDeveloperHubSDK/macOS/UI/ViewControllers/ComposableTabs/ComposableTabsWindowController.swift` | confirmed (1.5.2) |
 
 ## Design Decisions
 

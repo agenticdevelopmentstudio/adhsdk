@@ -28,8 +28,24 @@ extension ComposableTabsViewController: ComposableTabsFocusable {
     }
 
     public func makeLeafFirstResponder(nodeID: UUID) {
-        guard let leaf = findLeaf(under: self, nodeID: nodeID) else { return }
-        view.window?.makeFirstResponder(leaf.view)
+        guard let leaf = findLeaf(under: self, nodeID: nodeID), let window = view.window else { return }
+        // The pane's own view is a container that refuses the keyboard, so
+        // asking for it leaves the focus on the window (a bare split view to
+        // a screen reader). The keyboard goes to the first view in the
+        // pane's content that takes it: the text view, the outline, the field.
+        let content = leaf.contentViewController?.view ?? leaf.view
+        let target = Self.firstFocusableView(in: content) ?? leaf.view
+        window.makeFirstResponder(target)
+    }
+
+    /// Depth first, the first view that accepts the keyboard, in the order
+    /// its subviews were added. Hidden views are skipped.
+    private static func firstFocusableView(in root: NSView) -> NSView? {
+        if !root.isHiddenOrHasHiddenAncestor, root.acceptsFirstResponder { return root }
+        for sub in root.subviews where !sub.isHidden {
+            if let found = firstFocusableView(in: sub) { return found }
+        }
+        return nil
     }
 
     /// Recursive walk: tries each child split's tree, then checks if a

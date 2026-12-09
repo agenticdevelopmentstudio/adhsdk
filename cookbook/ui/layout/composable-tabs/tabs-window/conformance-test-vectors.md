@@ -45,4 +45,5 @@
 | composable-tabs-window-controller-039 | confines-to-ui-thread | Use the component from a thread other than the UI thread | The use is rejected, at build time or by a runtime check; the component's state is unchanged |
 | composable-tabs-window-controller-040 | extra-toolbar-items | A window with no shelf made with two targeted buttons `first`, `second` aimed at a receiver | Item order is `first`, `second`, flexible space, search, help; `first`'s button targets the receiver. |
 | composable-tabs-window-controller-044 | use-global-tab-positions | A project whose stored edge choice is Top and Left, with the app-wide tab position Bottom; call `useGlobalTabPositions()` | The stored edge choice is cleared (loads as absent), the window shows the Bottom edge, and a later change of the app-wide position is followed |
+| composable-tabs-window-controller-045 | tab-activation-focus | Tab T has two leaf panes, neither ever focused; the first holds a text view; activate T | Keyboard focus becomes the first pane's text view, not a split view or the pane container |
 

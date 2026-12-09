@@ -1128,9 +1128,9 @@
       "implementations": [
         {
           "conformance": {
-            "hash": "sha256:3069822095ad241b4fabd373e5125f12dc9f8bef1af812e57e87ccb457e99ac6",
+            "hash": "sha256:6ed74e96f2fe5f7f634f02819fd3fe4461d0150e09bead3e9e62b99f64774c94",
             "state": "confirmed",
-            "version": "2.0.0"
+            "version": "2.1.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/TerminalSession/PrivateTerminalViewController.swift",
           "platform": "macos"
@@ -8041,6 +8041,40 @@
       "path": "controls/logging-panel/log-panel",
       "rdid": "adhsdk.ingredient.controls.logging-panel.log-panel"
     },
+    "58181fcf-db64-4a9a-801c-bb93268cf76b": {
+      "implementations": [
+        {
+          "conformance": {
+            "hash": "sha256:474af1b8387e904dc5b74f4a3194830ca164ebd2c1177fd93c41e81c996df321",
+            "state": "confirmed",
+            "version": "1.0.0"
+          },
+          "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/TerminalSession/Scripting/TerminalSessionsScripting.swift",
+          "platform": "macos"
+        },
+        {
+          "conformance": {
+            "hash": "sha256:16715340853793c108df53aca37e808fef80b8b7c3601bd7c057dc36978b2f5f",
+            "state": "confirmed",
+            "version": "1.0.0"
+          },
+          "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/TerminalSession/Scripting/TerminalSessionsScripting.sdef-fragment",
+          "platform": "macos"
+        },
+        {
+          "conformance": {
+            "hash": "sha256:6e3dad28fce192b471204e663a263733978b21890bc7f4a8b0f0b9132eaff0a4",
+            "state": "confirmed",
+            "version": "1.0.0"
+          },
+          "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/TerminalSession/ScriptableTerminalSession.swift",
+          "platform": "macos"
+        }
+      ],
+      "kind": "ingredient",
+      "path": "workspace/terminal/terminal-sessions-scripting",
+      "rdid": "adhsdk.ingredient.workspace.terminal.terminal-sessions-scripting"
+    },
     "581dbca7-c086-48ee-a6e9-e4b80536aa1f": {
       "implementations": [
         {
@@ -8393,9 +8427,9 @@
       "implementations": [
         {
           "conformance": {
-            "hash": "sha256:5ff52bca93f925e28b329168dcc71a1eabbbb2c7662dde398de1dc123f73d8f8",
+            "hash": "sha256:cf0271116cad2bf1e265e5652db5813e216bb3c4dbb755bcaa1116f29b5c0290",
             "state": "confirmed",
-            "version": "1.3.1"
+            "version": "1.5.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/macOS/UI/ViewControllers/MultiTabbedViewController/TabBarView.swift",
           "platform": "apple"

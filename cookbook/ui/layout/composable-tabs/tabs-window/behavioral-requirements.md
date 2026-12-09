@@ -90,7 +90,10 @@
   change.
 - **tab-activation-focus**: Activating a project tab MUST restore keyboard
   focus to that tab's last-focused leaf pane, deferred until after the
-  tab's view hierarchy is mounted.
+  tab's view hierarchy is mounted; a tab none of whose panes has had the
+  keyboard yet gives it to its first leaf pane. Either way the focus goes to
+  the first view in that pane's content that accepts it, never to the pane's
+  container or a bare split view.
 - **pane-teardown-on-close**: Closing the window MUST tear down every pane
   in every tab (releasing per-pane resources such as shells or file
   watchers) and MUST stop persisting the tab set from that point on.

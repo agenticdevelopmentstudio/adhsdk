@@ -1593,7 +1593,11 @@ public final class ComposableTabsWindowController: WindowController<NSViewContro
     private func restoreFocusedLeafForActiveTab(unlessShelfHasFocus: Bool = false) {
         guard let activeTabID = tabbed.activeTabID,
               let activeSplit = splitControllersByTabID[activeTabID],
-              let focusedNodeID = focusedLeafByTabID[activeTabID] else { return }
+              // A tab whose panes have never had the keyboard has no record;
+              // its first pane takes it, rather than leaving the focus on a
+              // bare split view where no key does anything.
+              let focusedNodeID = focusedLeafByTabID[activeTabID] ?? activeSplit.firstLeaf()?.nodeID
+        else { return }
         // Defer one runloop tick so the tab's view hierarchy is fully
         // mounted before we try to make a leaf first responder.
         DispatchQueue.main.async { [weak self] in

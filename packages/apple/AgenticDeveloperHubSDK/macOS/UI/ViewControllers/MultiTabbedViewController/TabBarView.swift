@@ -234,6 +234,9 @@ final class TabBarView: NSView {
         for (itemID, controller) in hostedControllers {
             (controller as? TabBarHostedItem)?.isHighlighted = (itemID == id)
         }
+        for (itemID, host) in hostViews {
+            host.isSelected = (itemID == id)
+        }
         applyStackOrder()
     }
 
@@ -278,6 +281,18 @@ final class TabBarView: NSView {
             items[idx].item = .title(title)
             buttons[id]?.title = title
         }
+    }
+
+    /// A tab chosen from the keyboard: select it, then put the focus back
+    /// on that tab. Selecting rebuilds the bar's tab views and swaps the
+    /// content below, and the content taken away can take the focus with
+    /// it, leaving it on a bare split view; a keyboard user who chose a tab
+    /// is still on the tab bar.
+    private func selectKeepingFocus(_ id: UUID) {
+        onSelect?(id)
+        guard let window, let tab: NSView = buttons[id] ?? hostViews[id],
+              tab.window === window, window.firstResponder !== tab else { return }
+        window.makeFirstResponder(tab)
     }
 
     // MARK: - Building
@@ -337,6 +352,7 @@ final class TabBarView: NSView {
                                        accessibilityScope: item.accessibilityScope)
                 button.isHighlighted = (item.id == selectedID)
                 button.onSelect = { [weak self] id in self?.onSelect?(id) }
+                button.onKeyboardSelect = { [weak self] id in self?.selectKeepingFocus(id) }
                 button.onClose = { [weak self] id in self?.onClose?(id) }
                 buttons[item.id] = button
                 view = button
@@ -353,8 +369,11 @@ final class TabBarView: NSView {
                     hosted.isHighlighted = (item.id == selectedID)
                     hosted.onClose = { [weak self, id = item.id] in self?.onClose?(id) }
                 }
-                let host = TabItemHostView(id: item.id, content: controller.view)
+                let host = TabItemHostView(id: item.id, content: controller.view,
+                                           accessibilityScope: item.accessibilityScope)
+                host.isSelected = (item.id == selectedID)
                 host.onSelect = { [weak self] id in self?.onSelect?(id) }
+                host.onKeyboardSelect = { [weak self] id in self?.selectKeepingFocus(id) }
                 hostViews[item.id] = host
                 view = host
                 stack.addArrangedSubview(view)
@@ -508,19 +527,109 @@ final class TabBarView: NSView {
     }
 }
 
+// MARK: - TabSelectableView
+
+/// What every tab is to the keyboard and to assistive technology, whatever
+/// draws it: a button (`AXButton`, `tab-bar.select.<scope>`) whose press and
+/// whose Space or Return select the tab, whose value says whether it is the
+/// selected one, and which Tab reaches.
+///
+/// A tab takes the keyboard focus from Tab and Shift-Tab, with or without
+/// Full Keyboard Access, because a tab bar nothing can reach is a set of
+/// windows a keyboard user and a model driving the app with keys cannot
+/// choose between. It never takes it from a click: the window offers the
+/// focus to a clicked view before its `mouseDown`, and a click on a tab must
+/// leave the focus in the pane the user is typing into.
+@MainActor
+private class TabSelectableView: NSView {
+    let id: UUID
+    var onSelect: ((UUID) -> Void)?
+    /// Space or Return while focused. The bar sets it to select and keep the
+    /// focus on the tab; without it the key selects as a click does.
+    var onKeyboardSelect: ((UUID) -> Void)?
+
+    init(id: UUID, accessibilityScope: String?) {
+        self.id = id
+        super.init(frame: .zero)
+        setAccessibilityElement(true)
+        setAccessibilityRole(.button)
+        // `isSelected`'s didSet cannot fire for its own initial value, so an
+        // unselected tab would report no value rather than `false`.
+        setAccessibilityValue(false)
+        accessibilityID("tab-bar.select.\(accessibilityScope ?? id.uuidString)")
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+    /// The selected tab is the one fact about a tab bar that cannot be read
+    /// off a title, and it is how a driven check knows its press landed
+    /// rather than merely returned.
+    var isSelected: Bool = false {
+        didSet { setAccessibilityValue(isSelected) }
+    }
+
+    override var acceptsFirstResponder: Bool {
+        switch NSApp.currentEvent?.type {
+        case .leftMouseDown?, .rightMouseDown?, .otherMouseDown?: false
+        default: true
+        }
+    }
+
+    override func becomeFirstResponder() -> Bool {
+        noteFocusRingMaskChanged()
+        return super.becomeFirstResponder()
+    }
+
+    override func resignFirstResponder() -> Bool {
+        noteFocusRingMaskChanged()
+        return super.resignFirstResponder()
+    }
+
+    override var focusRingMaskBounds: NSRect { bounds }
+
+    override func drawFocusRingMask() {
+        NSBezierPath(roundedRect: bounds.insetBy(dx: 1, dy: 2), xRadius: 4, yRadius: 4).fill()
+    }
+
+    /// Space and Return select, as they press a focused button.
+    override func keyDown(with event: NSEvent) {
+        switch event.charactersIgnoringModifiers {
+        case " ", "\r", "\u{3}":
+            // The bar rebuilds its tab views on a selection, so this view is
+            // gone by the time the select returns; the bar puts the focus on
+            // its replacement.
+            (onKeyboardSelect ?? onSelect)?(id)
+        default:
+            super.keyDown(with: event)
+        }
+    }
+
+    /// `AXPress` selects the tab, the same call `mouseDown` makes — so a driven
+    /// press and a click are the same event as far as anything downstream knows.
+    override func accessibilityPerformPress() -> Bool {
+        onSelect?(id)
+        return true
+    }
+}
+
 // MARK: - TabItemHostView
 
 /// Wraps a hosted item's view so a click anywhere on it selects the tab.
 /// The close button inside a hosted item receives its own `mouseDown` first
 /// (it is a subview), so a close click does not also select.
+///
+/// The item draws itself (a branch tab is a card of labels), so before this
+/// view was a button the tab was only its labels to assistive technology:
+/// static text with no press, which VoiceOver and a model could read and
+/// never choose. The labels stay, as this button's children, and its title is
+/// the first of them that says anything.
 @MainActor
-private final class TabItemHostView: NSView {
-    let id: UUID
-    var onSelect: ((UUID) -> Void)?
+private final class TabItemHostView: TabSelectableView {
+    private let content: NSView
 
-    init(id: UUID, content: NSView) {
-        self.id = id
-        super.init(frame: .zero)
+    init(id: UUID, content: NSView, accessibilityScope: String?) {
+        self.content = content
+        super.init(id: id, accessibilityScope: accessibilityScope)
         translatesAutoresizingMaskIntoConstraints = false
         content.translatesAutoresizingMaskIntoConstraints = false
         addSubview(content)
@@ -532,21 +641,39 @@ private final class TabItemHostView: NSView {
         ])
     }
 
-    @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
     override func mouseDown(with event: NSEvent) {
         onSelect?(id)
     }
 
+    override func accessibilityTitle() -> String? {
+        Self.firstText(in: content)
+    }
+
+    /// Becoming an element means AppKit stops hoisting the content's subviews
+    /// into the tree in its place, so they are republished as this element's
+    /// children: the labels a reader reads and the close button a model presses.
+    override func accessibilityChildren() -> [Any]? {
+        NSAccessibility.unignoredChildren(from: content.subviews)
+    }
+
+    private static func firstText(in view: NSView) -> String? {
+        if let field = view as? NSTextField, !field.isHidden {
+            let text = field.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !text.isEmpty { return text }
+        }
+        for subview in view.subviews where !subview.isHidden {
+            if let text = firstText(in: subview) { return text }
+        }
+        return nil
+    }
 }
 
 // MARK: - TabButton
 
 @MainActor
-private final class TabButton: NSView {
-
-    let id: UUID
+private final class TabButton: TabSelectableView {
 
     var title: String {
         didSet {
@@ -558,14 +685,10 @@ private final class TabButton: NSView {
     var isHighlighted: Bool = false {
         didSet {
             updateAppearance()
-            // The selected tab is the one fact about a tab bar that cannot be
-            // read off a title, and it is how a driven check knows its press
-            // landed rather than merely returned.
-            setAccessibilityValue(isHighlighted)
+            isSelected = isHighlighted
         }
     }
 
-    var onSelect: ((UUID) -> Void)?
     var onClose: ((UUID) -> Void)?
 
     private let titleLabel = ThemedLabel(role: .secondaryText, textRole: .caption)
@@ -585,10 +708,9 @@ private final class TabButton: NSView {
     /// (`tab-bar.select.<scope>`); the id's string when the caller has no
     /// fixed key.
     init(id: UUID, title: String, showsCloseButton: Bool = true, accessibilityScope: String? = nil) {
-        self.id = id
         self.showsCloseButton = showsCloseButton
         self.title = title
-        super.init(frame: .zero)
+        super.init(id: id, accessibilityScope: accessibilityScope)
 
         translatesAutoresizingMaskIntoConstraints = false
         wantsLayer = true
@@ -606,21 +728,14 @@ private final class TabButton: NSView {
         titleLabel.lineBreakMode = .byTruncatingTail
         titleLabel.maximumNumberOfLines = 1
 
-        // A tab is a button, and not only for a screen reader: selecting one is
-        // the gesture that has to be driven to see whether anything moves that
-        // should not. Only the close button was addressable before, so the tree
-        // offered a way to destroy a tab and no way to choose one.
+        // A tab is a button (`TabSelectableView`), and not only for a screen
+        // reader: selecting one is the gesture that has to be driven to see
+        // whether anything moves that should not.
         //
         // Becoming an element means AppKit stops hoisting this view's subviews
         // into the tree in its place, so the close button is republished as this
         // element's one child — see `accessibilityChildren()` below.
-        setAccessibilityElement(true)
-        setAccessibilityRole(.button)
         setAccessibilityTitle(title)
-        // `isHighlighted`'s didSet cannot fire for its own initial value, so an
-        // unselected tab would report no value rather than `false`.
-        setAccessibilityValue(isHighlighted)
-        accessibilityID("tab-bar.select.\(accessibilityScope ?? id.uuidString)")
 
         closeButton.bezelStyle = .inline
         closeButton.isBordered = false
@@ -676,13 +791,6 @@ private final class TabButton: NSView {
             return
         }
         onSelect?(id)
-    }
-
-    /// `AXPress` selects the tab, the same call `mouseDown` makes — so a driven
-    /// press and a click are the same event as far as anything downstream knows.
-    override func accessibilityPerformPress() -> Bool {
-        onSelect?(id)
-        return true
     }
 
     /// The close button, which would otherwise vanish from the tree the moment

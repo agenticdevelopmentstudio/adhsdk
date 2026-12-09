@@ -1,18 +1,19 @@
 
-- **Role/trait**: A tab button exposes itself as a single accessibility
-  element with a button role, which stops its subviews from being
-  separately exposed (**tab-button-is-accessible-element**). The
-  hosted-item wrapper and the bar itself set no accessibility role of their
-  own — they are plain layout/click-forwarding containers, not controls; a
-  content-hosting item's own accessible content is entirely the hosted
-  content's concern.
+- **Role/trait**: Every tab, a title tab or a hosted item, exposes itself
+  as a single accessibility element with a button role and the identifier
+  `tab-bar.select.<scope>`, which stops its subviews from being separately
+  exposed (**tab-button-is-accessible-element**,
+  **hosted-item-is-a-tab-button**). The bar itself sets no role of its own.
 - **Label requirements**: A title tab exposes its title text via its
   accessibility title (**tab-button-title-updates-accessibility**); its
   close button carries its own identifier (`tab-bar.close.<uuid>`, distinct
   per tab since several bars can be on screen at once) and the description
   "Close Tab", and is the sole entry the tab button republishes as its
   accessibility children once it becomes its own element
-  (**close-button-republished-as-sole-child**).
+  (**close-button-republished-as-sole-child**). A hosted item's title is
+  the first non-empty visible label in its content, and every subview of the
+  content is republished as its children, so its labels are still read and
+  its own close button still pressed (**hosted-item-is-a-tab-button**).
 - **Announce state changes**: A tab button's highlighted-state change
   updates that button's own accessibility value on every change, whether it
   originates from a click or from a caller setting the selection
@@ -24,16 +25,14 @@
   tab became selected — the update relies entirely on the moved focus
   element's own accessibility value being read if and when the cursor lands
   there.
-- **Keyboard / assistive-technology navigation**: The tab button and
-  hosted-item wrapper are plain view types with no keyboard-focus
-  acceptance, key-handling, or key-view-loop wiring; a tab is reachable
-  only by a pointer click or an existing assistive-technology cursor's
-  activation gesture. The close button is a real button control and so
-  remains independently reachable through the platform's own
-  keyboard-navigation loop, meaning a keyboard-only user may be able to
-  close a tab yet has no way at all to select one — there is no
-  keyboard-only path to move focus onto a tab and activate it without a
-  pointer or assistive cursor already positioned there.
+- **Keyboard / assistive-technology navigation**: Every tab takes the
+  keyboard focus from the key-view loop, with or without the platform's full
+  keyboard access setting, draws a focus ring while it has it, and is
+  selected by Space or Return as a focused button is pressed, the focus
+  on that tab afterwards unless the host moves it into the chosen content; an
+  assistive-technology press selects it as a click does. A click never
+  gives a tab the focus, so selecting a tab with the pointer leaves the
+  focus in the pane the user was typing into (**tab-takes-keyboard-focus**).
 - **Minimum tap target**: The close button's hit area is a fixed
   `14×14pt`; the rest of the tab button (background, label) is clickable
   everywhere outside that frame. This is a pointer-driven desktop concept;

@@ -44,3 +44,5 @@
 | tab-bar-view-043 | confines-to-ui-thread | Use the component from a thread other than the UI thread | The use is rejected, at build time or by a runtime check; the component's state is unchanged |
 | tab-bar-view-044 | close-button-has-tooltip | A tab button is constructed for a given id | The close button's tooltip reads "Close Tab" |
 
+| tab-bar-view-045 | hosted-item-is-a-tab-button | A hosted item whose content shows the label "main" is placed in a bar with scope "s1" and is not selected; then it is pressed through accessibility | It is one element with a button role, identifier `tab-bar.select.s1`, title "main" and value `false`, the label among its children; the press fires the select notification with its id |
+| tab-bar-view-046 | tab-takes-keyboard-focus | Full keyboard access is off; the key-view loop moves to a tab, Space is pressed; then another tab is clicked | The tab takes the focus and Space fires the select notification with its id, the focus on that tab once the bar has rebuilt; the click fires the select notification and leaves the focus where it was |

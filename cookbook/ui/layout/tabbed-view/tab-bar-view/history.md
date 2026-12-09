@@ -9,3 +9,4 @@
 | 1.3.0 | 2026-10-04 | Mike Fullerton | Restated onReorder behavior as current (bar never fires reorder) with a pending decision; added Compliance rows for separation-of-concerns and unit-test-coverage |
 | 1.3.1 | 2026-10-04 | Mike Fullerton | UI-thread confinement restated as the shared confines-to-ui-thread requirement, with a test vector; the @MainActor mechanism is in Platform Notes. |
 | 1.4.0 | 2026-11-15 | Mike Fullerton | The close button has the tooltip Close Tab |
+| 1.5.0 | 2026-12-08 | Mike Fullerton | Every tab, hosted items too, is an accessibility button (tab-bar.select.<scope>) that takes the keyboard focus from Tab whatever the full keyboard access setting, never from a click, and is selected by Space or Return |
