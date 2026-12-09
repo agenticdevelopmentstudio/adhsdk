@@ -357,7 +357,7 @@ Not applicable: the source contains no logging calls.
 
 | Platform | Location | Conformance |
 |----------|----------|-------------|
-| apple | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/TerminalSession/ThemedTerminalView.swift` | confirmed (1.3.1) |
+| apple | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/TerminalSession/ThemedTerminalView.swift` | confirmed (1.4.0) |
 
 ## Design Decisions
 

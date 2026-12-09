@@ -2,11 +2,11 @@
 id: 0ca47bff-576f-4e2a-b3f0-5fc0c73ff859
 title: "Private Terminal View Controller"
 type: ingredient
-version: 2.0.0
+version: 2.1.0
 status: review
 language: en
 created: 2026-11-14
-modified: 2026-11-18
+modified: 2026-12-08
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -74,7 +74,7 @@ Nothing outside the app can read the terminal. The terminal sits inside a concea
 - **appearance-apply**: The controller MUST apply the theme palette to the terminal view on load and again when the theme changes, and MUST re-apply on a change to any setting in the terminal appearance setting keys.
 - **padding-from-theme**: The gap between the pane and the terminal view MUST be set on all four edges from the terminal appearance's resolved padding for the theme: the theme's own terminal padding override where it has one, otherwise the pane content spacing setting.
 - **pane-spacing-ignored**: Applying pane spacing MUST only re-apply appearance, because the terminal insets its own grid; the passed spacing value MUST NOT be used (the resolved padding still falls back to the global pane content spacing setting).
-- **no-scripting-surface**: The controller MUST NOT provide an AppleScript object or a URL that opens the pane.
+- **no-scripting-surface**: The controller MUST NOT provide an AppleScript object of its own or a URL that opens the pane. The shared terminal session scripting MAY list its one session, marked private, but MUST refuse its contents, screen, title, summary, directory, branch and process, and every command that would type into, close or reveal it.
 - **no-coder-init**: The coder initializer MUST be unavailable.
 - **main-actor**: The controller MUST be used only from the main actor.
 - **auto-hide**: NEEDS REVIEW: Not implemented in source. Nothing puts the privacy screen back up on its own when the window loses focus, goes to the background, the Mac sleeps or a time passes; evidence that settles it is a product decision on whether an idle or lock event should lower the screen.
@@ -143,7 +143,7 @@ The repository has no test that names `PrivateTerminalViewController`. The vecto
 | private-terminal-view-controller-021 | teardown-terminates, removal-confirmation | A running session; discard the pane content; read the message | The process is terminated; before that the message is "This pane has a running private terminal session. Removing the pane ends it."; with no running session it is nil. |
 | private-terminal-view-controller-022 | conceal-container, eye-accessible | Walk the accessibility tree of the pane | The terminal view is not exposed; the eye is, with the label "Show the private terminal" and identifier `privateTerminal.reveal`. |
 | private-terminal-view-controller-023 | appearance-apply, padding-from-theme, pane-spacing-ignored | Change a terminal appearance setting, then apply pane spacing | Padding constants equal the resolved padding; spacing is not read; appearance is applied again each time. |
-| private-terminal-view-controller-024 | no-scripting-surface, no-coder-init | Search the pane for an AppleScript object and a URL route; call the coder initializer | None exists; the coder initializer is unavailable. |
+| private-terminal-view-controller-024 | no-scripting-surface, no-coder-init | Search the pane for an AppleScript object of its own and a URL route; read `contents` of its session and `send text` to it through the shared terminal session scripting; call the coder initializer | No object or route of its own; both scripting calls fail with NSOperationNotSupportedForKeyScriptError; the coder initializer is unavailable. |
 
 ## Edge Cases
 
@@ -203,7 +203,7 @@ Not applicable: the controller contains no analytics call.
 
 - **Data collected**: The shell's keystrokes and output, the privacy words and the authentication result; the words are the real text and the alias, which can be secrets.
 - **Storage**: The controller stores nothing on disk. The words are kept by the vault in the keychain; the controller holds the loaded filter only through the vault and the session.
-- **Transmission**: None by the controller; the window is excluded from screen capture while revealed, and there is no scripting or URL surface.
+- **Transmission**: None by the controller; the window is excluded from screen capture while revealed, there is no URL surface, and the shared terminal session scripting lists the session as private but refuses its words and every command.
 - **Retention**: The filter lives as long as the vault and the session; the process ends when the pane content is discarded.
 - **Purpose**: Keeping a terminal's contents unreadable by anything outside the app and by anyone at the screen until the Mac owner authenticates, with output shown under aliases.
 
@@ -223,7 +223,7 @@ Not applicable: the controller calls no logging API, so words and stream content
 
 | Platform | Location | Conformance |
 |----------|----------|-------------|
-| macos | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/TerminalSession/PrivateTerminalViewController.swift` | confirmed (2.0.0) |
+| macos | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/TerminalSession/PrivateTerminalViewController.swift` | confirmed (2.1.0) |
 | apple | (planned) | planned |
 | web | (planned) | planned |
 | android | (planned) | planned |
@@ -275,4 +275,5 @@ Separation of concerns is partial: authentication and word storage live in the v
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 2.1.0 | 2026-12-08 | Mike Fullerton | Private session listed by the shared terminal session scripting, its words and every command refused (applescript-read-write phase 4). |
 | 2.0.0 | 2026-11-18 | Mike Fullerton | Hides when the vault revokes its grants (store replaced) |

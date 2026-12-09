@@ -1,0 +1,65 @@
+{
+  "format": 2,
+  "meta": {
+    "id": "58181fcf-db64-4a9a-801c-bb93268cf76b",
+    "title": "Terminal Sessions Scripting",
+    "type": "ingredient",
+    "version": "1.0.0",
+    "status": "review",
+    "language": "en",
+    "created": "2026-12-08",
+    "modified": "2026-12-08",
+    "author": "Mike Fullerton",
+    "copyright": "2026 Mike Fullerton",
+    "license": "MIT",
+    "summary": "The terminal session scripting element, read and write, shared by every app with terminals: enumerating, making, renaming, selecting, reading and deleting sessions, typing into them, and refusing every private terminal's words.",
+    "platforms": [
+      "swift",
+      "macos"
+    ],
+    "tags": [
+      "terminal",
+      "scripting",
+      "cocoa-scripting",
+      "applescript",
+      "privacy"
+    ],
+    "depends-on": [
+      "ccb08e0d-f505-4195-adf8-d8ac9208b24c",
+      "0ca47bff-576f-4e2a-b3f0-5fc0c73ff859"
+    ],
+    "related": [
+      "b33dfe6a-991e-4262-9e79-0f29c733beb0"
+    ],
+    "references": [
+      "packages/apple/AgenticDeveloperHubSDK/macOS/Features/TerminalSession/Scripting/TerminalSessionsScripting.swift (adhsdk)",
+      "packages/apple/AgenticDeveloperHubSDK/macOS/Features/TerminalSession/Scripting/TerminalSessionsScripting.sdef-fragment (adhsdk)",
+      "packages/apple/AgenticDeveloperHubSDK/macOS/Features/TerminalSession/ScriptableTerminalSession.swift (adhsdk)",
+      "packages/apple/AgenticDeveloperHubSDK/macOS/Features/TerminalSession/PrivateTerminalViewController.swift (adhsdk)",
+      "packages/apple/AgenticDeveloperHubSDK/macOS/UI/AppShell/Scripting/ScriptableElementCollection.swift (adhsdk)"
+    ]
+  },
+  "synced": "15d058876a67ec4e",
+  "parts": [
+    {"part": "intro"},
+    {"part": "overview", "heading": "Overview"},
+    {"part": "behavioral-requirements", "heading": "Behavioral Requirements"},
+    {"part": "appearance", "heading": "Appearance"},
+    {"part": "states", "heading": "States"},
+    {"part": "accessibility", "heading": "Accessibility"},
+    {"part": "conformance-test-vectors", "heading": "Conformance Test Vectors"},
+    {"part": "edge-cases", "heading": "Edge Cases"},
+    {"part": "configuration", "heading": "Configuration"},
+    {"part": "deep-linking", "heading": "Deep Linking"},
+    {"part": "localization", "heading": "Localization"},
+    {"part": "accessibility-options", "heading": "Accessibility Options"},
+    {"part": "feature-flags", "heading": "Feature Flags"},
+    {"part": "analytics", "heading": "Analytics"},
+    {"part": "privacy", "heading": "Privacy"},
+    {"part": "logging", "heading": "Logging"},
+    {"part": "platform-notes", "heading": "Platform Notes"},
+    {"part": "design-decisions", "heading": "Design Decisions"},
+    {"part": "compliance", "heading": "Compliance"},
+    {"part": "history", "heading": "Change History"}
+  ]
+}

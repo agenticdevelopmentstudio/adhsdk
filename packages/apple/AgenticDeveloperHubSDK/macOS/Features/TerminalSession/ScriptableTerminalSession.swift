@@ -39,36 +39,75 @@ public class ScriptableTerminalSession: NSObject {
         set { terminalSession.name = newValue }
     }
 
-    @objc var title: String { terminalSession.title ?? "" }
-    @objc var workingDirectory: String { terminalSession.presentable(terminalSession.currentDirectory ?? "") }
-    @objc var termGitBranch: String { terminalSession.presentable(terminalSession.gitBranch ?? "") }
-    @objc var foregroundProcess: String { terminalSession.foregroundProcess ?? "" }
-    @objc var termSummary: String { terminalSession.summary ?? "" }
+    /// The terminal's title (OSC 2). Refused for a private session: a shell
+    /// can put anything it prints into its title.
+    @objc var title: String? {
+        guard !terminalSession.isPrivate else { return Self.refusePrivate("title") }
+        return terminalSession.title ?? ""
+    }
+    /// The directory, branch and process are refused for a private session
+    /// too: each names what the privacy screen keeps covered.
+    @objc var workingDirectory: String? {
+        guard !terminalSession.isPrivate else { return Self.refusePrivate("current directory") }
+        return terminalSession.presentable(terminalSession.currentDirectory ?? "")
+    }
+    @objc var termGitBranch: String? {
+        guard !terminalSession.isPrivate else { return Self.refusePrivate("current branch") }
+        return terminalSession.presentable(terminalSession.gitBranch ?? "")
+    }
+    @objc var foregroundProcess: String? {
+        guard !terminalSession.isPrivate else { return Self.refusePrivate("foreground process") }
+        return terminalSession.foregroundProcess ?? ""
+    }
+    /// The AI summary of the output. Refused for a private session.
+    @objc var termSummary: String? {
+        guard !terminalSession.isPrivate else { return Self.refusePrivate("terminal summary") }
+        return terminalSession.summary ?? ""
+    }
+
+    /// Whether this is a private terminal's session, whose words scripts
+    /// never read.
+    @objc var sessionPrivate: Bool { terminalSession.isPrivate }
 
     /// Whether there is a shell to type into.
     @objc var sessionRunning: Bool { terminalSession.isRunning }
 
     /// Whether this is the session its window or pane shows. Setting it to
     /// true shows it; false is refused by the collection, since a place
-    /// always shows one of its sessions.
-    @objc var sessionSelected: Bool { manager?.selectedSessionID == terminalSession.id }
+    /// always shows one of its sessions. A private pane's one session is
+    /// always the one it shows.
+    @objc var sessionSelected: Bool {
+        guard let manager else { return terminalSession.isPrivate }
+        return manager.selectedSessionID == terminalSession.id
+    }
 
     /// The pane the session runs in, by id; empty in a terminal window.
     @objc var sessionPane: String { paneID }
 
-    /// The most recent lines of output, scrollback included. Empty for a
+    /// The most recent lines of output, scrollback included. Refused for a
     /// private session: its words are never handed to a script.
-    @objc var sessionScrollback: String {
-        terminalSession.isPrivate ? "" : terminalSession.recentScrollbackText()
+    @objc var sessionScrollback: String? {
+        guard !terminalSession.isPrivate else { return Self.refusePrivate("contents") }
+        return terminalSession.recentScrollbackText()
     }
 
-    /// The lines on the terminal's screen now, top to bottom. Empty for a
+    /// The lines on the terminal's screen now, top to bottom. Refused for a
     /// private session.
-    @objc var sessionScreen: String {
-        guard !terminalSession.isPrivate else { return "" }
+    @objc var sessionScreen: String? {
+        guard !terminalSession.isPrivate else { return Self.refusePrivate("screen") }
         let snapshot = terminalSession.screenSnapshot()
         let rows = terminalSession.terminalView.getTerminal().getDims().rows
         return snapshot.lines.suffix(rows).joined(separator: "\n")
+    }
+
+    /// Fails the script command reading `property` of a private session with
+    /// `NSOperationNotSupportedForKeyScriptError`, and answers nothing.
+    static func refusePrivate(_ property: String) -> String? {
+        if let command = NSScriptCommand.current() {
+            command.scriptErrorNumber = NSOperationNotSupportedForKeyScriptError
+            command.scriptErrorString = "The \(property) of a private terminal session is never read by a script."
+        }
+        return nil
     }
 
     // MARK: - Actions

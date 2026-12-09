@@ -36,7 +36,7 @@
 - **appearance-apply**: The controller MUST apply the theme palette to the terminal view on load and again when the theme changes, and MUST re-apply on a change to any setting in the terminal appearance setting keys.
 - **padding-from-theme**: The gap between the pane and the terminal view MUST be set on all four edges from the terminal appearance's resolved padding for the theme: the theme's own terminal padding override where it has one, otherwise the pane content spacing setting.
 - **pane-spacing-ignored**: Applying pane spacing MUST only re-apply appearance, because the terminal insets its own grid; the passed spacing value MUST NOT be used (the resolved padding still falls back to the global pane content spacing setting).
-- **no-scripting-surface**: The controller MUST NOT provide an AppleScript object or a URL that opens the pane.
+- **no-scripting-surface**: The controller MUST NOT provide an AppleScript object of its own or a URL that opens the pane. The shared terminal session scripting MAY list its one session, marked private, but MUST refuse its contents, screen, title, summary, directory, branch and process, and every command that would type into, close or reveal it.
 - **no-coder-init**: The coder initializer MUST be unavailable.
 - **main-actor**: The controller MUST be used only from the main actor.
 - **auto-hide**: NEEDS REVIEW: Not implemented in source. Nothing puts the privacy screen back up on its own when the window loses focus, goes to the background, the Mac sleeps or a time passes; evidence that settles it is a product decision on whether an idle or lock event should lower the screen.

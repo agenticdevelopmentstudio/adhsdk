@@ -8,9 +8,13 @@ import AppKit
 ///
 /// A script can read a session's directory, branch, process, scrollback and
 /// screen, rename it, show it, type into it (`send text`), open a new one
-/// (`make new terminal session`, in a pane it names or the front terminal
-/// window) and close one (`delete`). Private terminal panes are the privacy
-/// UI, which scripting leaves out on purpose: their sessions are never listed.
+/// (`make new (terminal session)`, in a pane it names or the front terminal
+/// window) and close one (`delete`). A private terminal pane's session is
+/// listed, with `private` true, but its words are the privacy UI, which
+/// scripting leaves out on purpose: its `contents`, `screen`, `title`,
+/// `terminal summary`, `current directory`, `current branch` and
+/// `foreground process` answer `NSOperationNotSupportedForKeyScriptError`,
+/// and no command reveals the pane.
 @MainActor
 public final class TerminalSessionsScripting: AppFeature {
 
@@ -56,10 +60,16 @@ public final class TerminalSessionsScripting: AppFeature {
     }
 
     /// The sessions of `pane`, when it is a terminal pane whose view has
-    /// loaded (a pane on a tab never shown has no shell yet).
+    /// loaded (a pane on a tab never shown has no shell yet). A private
+    /// terminal pane has one session, which is listed but never read.
     static func sessions(in pane: ComposableTabsPaneViewController) -> [ScriptableTerminalSession] {
-        guard let manager = terminalManager(of: pane) else { return [] }
-        return sessions(of: manager, paneID: pane.nodeID.uuidString)
+        if let manager = terminalManager(of: pane) {
+            return sessions(of: manager, paneID: pane.nodeID.uuidString)
+        }
+        if let privatePane = pane.contentViewController as? PrivateTerminalViewController {
+            return [ScriptableTerminalSession(terminalSession: privatePane.session, paneID: pane.nodeID.uuidString)]
+        }
+        return []
     }
 
     static func terminalManager(of pane: ComposableTabsPaneViewController) -> TerminalSessionManager? {
@@ -96,7 +106,8 @@ public final class TerminalSessionsScripting: AppFeature {
             },
             delete: { element in
                 guard let session = element as? ScriptableTerminalSession, let manager = session.manager else {
-                    throw ScriptingError.unsupported(class: className, operation: "delete")
+                    // A private pane's one session: closing it is closing the pane.
+                    throw ScriptingError.unsupported(class: className, operation: "delete of a private pane's session")
                 }
                 guard manager.sessions.count > 1 else {
                     throw ScriptingError.failed(
@@ -106,7 +117,7 @@ public final class TerminalSessionsScripting: AppFeature {
                 manager.removeSession(id: session.terminalSession.id)
             },
             properties: ["uniqueID", "title", "workingDirectory", "termGitBranch", "foregroundProcess",
-                         "termSummary", "sessionRunning", "sessionScrollback", "sessionScreen"]
+                         "termSummary", "sessionRunning", "sessionPrivate", "sessionScrollback", "sessionScreen"]
                 .map { ScriptableProperty.readOnly($0) } + [
                 .readWrite("name", as: String.self, apply: { element, value in
                     let name = (value as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
@@ -207,11 +218,16 @@ public final class SendTerminalTextCommand: MainActorScriptCommandBase {
             target = feature.session(uniqueID: string)
             id = string
         default:
-            target = feature.scriptableSessions.first { $0.sessionSelected }
+            target = feature.scriptableSessions.first { $0.sessionSelected && !$0.terminalSession.isPrivate }
             id = nil
         }
         guard let target else {
             ScriptingError.noSuchElement(class: "terminal session", id: id ?? "").report(to: self)
+            return false
+        }
+        guard !target.terminalSession.isPrivate else {
+            scriptErrorNumber = NSOperationNotSupportedForKeyScriptError
+            scriptErrorString = "A script never types into a private terminal session."
             return false
         }
         guard target.terminalSession.isRunning else {

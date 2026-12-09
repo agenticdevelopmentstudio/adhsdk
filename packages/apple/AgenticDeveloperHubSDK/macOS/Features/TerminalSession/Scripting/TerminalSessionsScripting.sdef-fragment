@@ -31,7 +31,7 @@
                 <cocoa key="terminalSessions" />
             </element>
         </class-extension>
-        <class name="terminal session" code="WpTS" plural="terminal sessions" description="A shell session in a terminal window or a terminal pane. Make one (in the pane 'pane id' names, or the front terminal) and delete one to close it. Private terminals are never listed.">
+        <class name="terminal session" code="WpTS" plural="terminal sessions" description="A shell session in a terminal window or a terminal pane. Make one with 'make new (terminal session) with properties {pane id:..., name:...}' (the parentheses keep the older 'new terminal session' command from taking the words) in the pane 'pane id' names, or the front terminal, and delete one to close it. A private terminal's session is listed, but its contents, screen, title, summary, directory, branch and process answer an error, and no command types into it or reveals it.">
             <cocoa class="ScriptableTerminalSession" />
             <property name="id" code="ID  " type="text" access="r" description="The unique session identifier.">
                 <cocoa key="uniqueID" />
@@ -57,13 +57,16 @@
             <property name="running" code="WtRn" type="boolean" access="r" description="Is the session's shell running, so text can be sent to it?">
                 <cocoa key="sessionRunning" />
             </property>
+            <property name="private" code="WtPv" type="boolean" access="r" description="Is this a private terminal's session? Its contents, screen, title, summary, directory, branch and process answer an error.">
+                <cocoa key="sessionPrivate" />
+            </property>
             <property name="selected" code="WtSL" type="boolean" access="rw" description="Is this the session its window or pane shows? Set it to true to show it.">
                 <cocoa key="sessionSelected" />
             </property>
             <property name="pane id" code="WtPN" type="text" access="rw" description="The id of the terminal pane the session runs in; empty in a terminal window. Set only by make, to choose the pane a new session opens in.">
                 <cocoa key="sessionPane" />
             </property>
-            <property name="output" code="WtCt" type="text" access="r" description="The most recent output, scrollback included (up to 200 lines).">
+            <property name="contents" code="pcnt" type="text" access="r" description="The most recent output, scrollback included (up to 200 lines).">
                 <cocoa key="sessionScrollback" />
             </property>
             <property name="screen" code="WtSc" type="text" access="r" description="The lines on the terminal's screen now, top to bottom.">

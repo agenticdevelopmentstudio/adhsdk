@@ -30,6 +30,7 @@
     "approved-by": "",
     "approved-date": ""
   },
+  "names_hosts": "The decoders named (ClaudeSSEDecoder, ClaudeStreamJSONDecoder and the `claude -p` stream they read) are the AI plugins' own provider integrations, the subject of this artifact, not host wording.",
   "synced": "9bd9d9dd5305ef7c",
   "parts": [
     {"part": "intro"},

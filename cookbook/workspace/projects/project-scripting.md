@@ -512,6 +512,12 @@ second time by this surface.
 | Platform | Location | Conformance |
 |----------|----------|-------------|
 | apple | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/Projects/Scripting/ProjectWindowManager+Scripting.swift` | confirmed (1.1.1) |
+| macos | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/Projects/Scripting/ProjectWindowCommands.swift` | unverified |
+| macos | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/Projects/Scripting/ProjectWindowsScripting.sdef-fragment` | unverified |
+| macos | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/Projects/Scripting/ProjectWindowsScripting.swift` | unverified |
+| macos | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/Projects/Scripting/ProjectsCoordinator.sdef-fragment` | unverified |
+| macos | `packages/apple/AgenticDeveloperHubSDK/macOS/Features/Projects/Scripting/ScriptableProject.swift` | unverified |
+| macos | `packages/apple/AgenticDeveloperHubSDK/macOS/UI/ViewControllers/ComposableTabs/ProjectWindowSplitViewController.swift` | unverified |
 
 ## Design Decisions
 

@@ -20,8 +20,9 @@ import AgenticDeveloperHubSDKCoreUI
 /// - **Nothing outside the app can read it.** The terminal sits inside a
 ///   ``ConcealedContainerView``, so accessibility clients and screen readers
 ///   find no element there, a scripted view dump stops at it, and while it is
-///   revealed the window is excluded from screen capture. There is no
-///   AppleScript object for it and no URL that opens it.
+///   revealed the window is excluded from screen capture. AppleScript lists
+///   its session (`terminal session`, `private` true) but never reads its
+///   text, and nothing reveals it; no URL opens it.
 ///
 /// The words are edited in the Secrets window, which the pane's options
 /// open (``SecretsWindowController``); a word's Terminal column says which
