@@ -13,5 +13,7 @@
 - **Unregistered key** (invalid input): a key on the application object that no feature registered MUST fall through to the platform's default undefined-key handling, an unknown-key error for the script, and MUST NOT crash the app.
 - **A composition that constructs a feature with no fragment** (missing input): the composed dictionary simply lacks that feature's terms and the coverage check reports the feature as missing a fragment; the composer itself fails only on a fragment it was asked to read and could not.
 - **A secure text field in the audit** (privacy boundary): the audit MUST still check the field's role, label and identifier, and MUST NOT read its value, even to report the value as missing.
+- **A window shown by script whose content cannot load** (unavailable backing service): showing it MUST still succeed and the window MUST show its own empty or unreachable state; its visible property answers true.
+- **Setting a window's visible property to a non-boolean** (invalid input): the bridge coerces or refuses the value before the router sees it; the router MUST NOT change the window for anything but a boolean.
 - **Offline / disconnected state**: Not applicable — none of the three primitives perform network I/O. An AppleScript run through the script-running operation may itself address another application or a network resource, but any such failure surfaces through that script's own error/return value and is reported through the ordinary runtime-failed/success path, not through a distinct offline case in this component.
 

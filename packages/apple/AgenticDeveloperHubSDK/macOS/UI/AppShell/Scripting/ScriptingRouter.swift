@@ -27,6 +27,12 @@ public final class ScriptingRouter: NSObject {
 
     private var keyToContributor: [String: AppFeature] = [:]
 
+    /// The `<window> visible` application properties, by Cocoa key: each a
+    /// feature's `ScriptWindow` that names a `visibleKey`. Served here from
+    /// the window's own closures, so every feature's property reads and
+    /// writes the same way and none writes an accessor.
+    private var visibleWindows: [String: ScriptWindow] = [:]
+
     /// Registered collections, in registration order. A collection registered
     /// again under the same key replaces the earlier one in place.
     private var collections: [ScriptableElementCollection] = []
@@ -41,7 +47,8 @@ public final class ScriptingRouter: NSObject {
     /// Maps the feature's `scriptingKeys`, lets it register its element
     /// collections (`AppFeature.registerScripting(with:)`), and adds the
     /// windows it owns (`AppFeature.scriptWindows`) to `ScriptWindows`, for
-    /// `list windows`, `open window` and `close window`.
+    /// `list windows`, `open window` and `close window`, and the
+    /// `<window> visible` property of each that names a `visibleKey`.
     public func register(_ feature: AppFeature) {
         for key in feature.scriptingKeys {
             keyToContributor[key] = feature
@@ -49,6 +56,9 @@ public final class ScriptingRouter: NSObject {
         feature.registerScripting(with: self)
         for window in feature.scriptWindows {
             ScriptWindows.register(window)
+            if let key = window.visibleKey {
+                visibleWindows[key] = window
+            }
         }
     }
 
@@ -212,13 +222,16 @@ public final class ScriptingRouter: NSObject {
 
     /// Whether a feature or a registered collection answers the key.
     @objc public func handles(key: String) -> Bool {
-        keyToContributor[key] != nil || collection(forKey: key) != nil
+        keyToContributor[key] != nil || visibleWindows[key] != nil || collection(forKey: key) != nil
     }
 
     /// A registered collection's elements, else the owning feature's value.
     @objc public func value(forScriptingKey key: String) -> Any? {
         if let collection = collection(forKey: key) {
             return collection.elements()
+        }
+        if let window = visibleWindows[key] {
+            return window.isVisible
         }
         return keyToContributor[key]?.value(forScriptingKey: key)
     }
@@ -227,6 +240,14 @@ public final class ScriptingRouter: NSObject {
     /// (a collection is never set as a whole).
     @discardableResult
     public func setValue(_ value: Any?, forScriptingKey key: String) -> Bool {
+        if let window = visibleWindows[key] {
+            // The dictionary types the property boolean, so Cocoa Scripting
+            // has already coerced the value; anything else changes nothing.
+            if let visible = value as? Bool {
+                window.setVisible(visible)
+            }
+            return true
+        }
         guard let contributor = keyToContributor[key] else { return false }
         contributor.setValue(value, forScriptingKey: key)
         return true

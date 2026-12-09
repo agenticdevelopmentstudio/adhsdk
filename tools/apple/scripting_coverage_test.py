@@ -154,6 +154,22 @@ class ScriptingCoverageTests(Fixture):
         _, result = self.result("--app", "notes")
         self.assertEqual(self.missing(result, "notes"), {})
 
+    def test_visible_key_window_counts_as_registration(self):
+        # A feature whose `ScriptWindow` names a `visibleKey:` registers its
+        # `<window> visible` property through `ScriptingRouter`.
+        write(self.sdk / "macOS/Features/NoReg/NoRegistrationFeature.swift",
+              "public final class NoRegistrationFeature: AppFeature {\n"
+              "    override var scriptWindows: [ScriptWindow] {\n"
+              "        [.single(\"w\", controller: { nil }, present: {}, visibleKey: Self.key)]\n    }\n}\n")
+        _, result = self.result("--app", "git")
+        self.assertEqual(self.missing(result, "git"), {})
+        # One in a comment is not.
+        write(self.sdk / "macOS/Features/NoReg/NoRegistrationFeature.swift",
+              "public final class NoRegistrationFeature: AppFeature {\n"
+              "    // .single(\"w\", visibleKey: Self.key)\n}\n")
+        _, result = self.result("--app", "git")
+        self.assertEqual(self.missing(result, "git"), {"NoRegistrationFeature": ["no_registration"]})
+
     def test_both_gaps_named_once(self):
         _, result = self.result()
         missing = result["apps"]["terminal"]["missing"]

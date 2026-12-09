@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-    Scripting dictionary fragment (feature="WindowDiscoveryFeature"). The Window Discovery window (its show/hide wiring lands in a later phase).
+    Scripting dictionary fragment (feature="WindowDiscoveryFeature"). The Window Discovery window: its visible property and its show and hide commands.
     Composed into each app's Scripting.sdef by
     external/adhsdk/tools/apple/compose_sdef.py; never copied by a target.
 

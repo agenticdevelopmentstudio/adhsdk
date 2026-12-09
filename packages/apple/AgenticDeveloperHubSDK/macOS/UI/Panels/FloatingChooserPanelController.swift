@@ -67,6 +67,9 @@ open class FloatingChooserPanelController: NSWindowController {
     /// not finished updating.
     private var isDismissing = false
 
+    /// False only inside `showWithoutActivating()`.
+    private var activatesOnShow = true
+
     // MARK: - Subclass hooks
 
     /// Whether losing the keyboard dismisses this panel.
@@ -170,10 +173,20 @@ open class FloatingChooserPanelController: NSWindowController {
         // `activate(ignoringOtherApps:)`: every activation site in this app
         // goes through it, and it is what keeps an automated run — which drives
         // these panels — from taking the screen away from whoever is typing.
-        NSApp.activateUnlessQuiet()
+        if activatesOnShow { NSApp.activateUnlessQuiet() }
         showWindow(nil)
         window.makeKeyAndOrderFront(nil)
         takeInitialFocus()
+    }
+
+    /// `show()` without activating the app: the path a script takes, which
+    /// must never take the screen from whoever is typing. The panel is still
+    /// positioned, ordered in and focused within the app, and a subclass's
+    /// `show()` override (the palette's reset) still runs.
+    public func showWithoutActivating() {
+        activatesOnShow = false
+        defer { activatesOnShow = true }
+        show()
     }
 
     // MARK: - Dismiss

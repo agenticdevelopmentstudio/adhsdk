@@ -10,9 +10,18 @@ import AIPluginKit
 public final class SessionsCoordinator: AppFeature {
 
     /// The windows scripts name (`open window`, `close window`, `list windows`).
+    /// The window's scripting name (`open window "sessions"`).
+    public nonisolated static let scriptWindowName = "sessions"
+
+    /// The application property `sessions visible` names
+    /// (the feature's fragment); `ScriptingRouter` serves it from the
+    /// window's `visibleKey`.
+    public nonisolated static let visibleScriptingKey = "scriptingSessionsVisible"
+
     public override var scriptWindows: [ScriptWindow] {
-        [.single("sessions", controller: { SessionsWindowController.current },
-                 present: { [weak self] in self?.showWindow() })]
+        [.single(Self.scriptWindowName, controller: { SessionsWindowController.current },
+                 present: { [weak self] in self?.showWindow() },
+                 visibleKey: Self.visibleScriptingKey)]
     }
 
     public enum CommandID {
@@ -83,4 +92,19 @@ public final class SessionsCoordinator: AppFeature {
 
 extension SessionsCoordinator: Loggable {
     public static nonisolated let logger = makeLogger()
+}
+
+/// `show sessions` (`WptShSes`).
+@objc(ShowSessionsCommand)
+public final class ShowSessionsCommand: ScriptWindowVisibilityCommand {
+    public override static var scriptWindowName: String { SessionsCoordinator.scriptWindowName }
+    public override static var windowTitle: String { "The Sessions window" }
+}
+
+/// `hide sessions` (`WptHdSes`).
+@objc(HideSessionsCommand)
+public final class HideSessionsCommand: ScriptWindowVisibilityCommand {
+    public override static var scriptWindowName: String { SessionsCoordinator.scriptWindowName }
+    public override static var showsWindow: Bool { false }
+    public override static var windowTitle: String { "The Sessions window" }
 }

@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    Scripting dictionary fragment (feature="SessionsCoordinator"). The Sessions window: its visible property and its show and hide commands.
+    Composed into each app's Scripting.sdef by
+    external/adhsdk/tools/apple/compose_sdef.py; never copied by a target.
+
+    The suite's code is still "Whpt", from when the app was called Whippet,
+    and the class codes still start "Wp"/"Wt"/"Wpt" for the same reason.
+    That mismatch with the name is deliberate and must stay: a four-character
+    code is the wire format every saved script was compiled against. Every
+    fragment of this suite uses the same suite name, code and description, and
+    every application class-extension the same description and cocoa class,
+    so they compose into one suite.
+-->
+<fragment feature="SessionsCoordinator">
+    <suite name="Agentic Developer Kitchen Suite" code="Whpt" description="Classes and commands for Agentic Developer Kitchen.">
+        <class-extension extends="application" description="Agentic Developer Kitchen application properties and elements.">
+            <cocoa class="NSApplication" />
+            <property name="sessions visible" code="WpSV" type="boolean" access="rw" description="Is the Sessions window visible? Setting it shows or hides it, as the show and hide commands do; showing never activates the app.">
+                <cocoa key="scriptingSessionsVisible" />
+            </property>
+        </class-extension>
+        <command name="show sessions" code="WptShSes" description="Open the Sessions window, without activating the app.">
+            <cocoa class="ShowSessionsCommand" />
+        </command>
+        <command name="hide sessions" code="WptHdSes" description="Close the Sessions window.">
+            <cocoa class="HideSessionsCommand" />
+        </command>
+    </suite>
+</fragment>

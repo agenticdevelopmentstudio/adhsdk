@@ -18,19 +18,40 @@ public struct ScriptWindow {
     /// (every project window, every chat) closes all of them, so `close
     /// window` leaves none of that kind visible.
     public let close: @MainActor () -> Void
+    /// The application property (its Cocoa key) that answers whether this
+    /// window is visible and shows or hides it when set: `sessions visible`
+    /// is `scriptingSessionsVisible`. `nil` for a window with no such
+    /// property. `ScriptingRouter` serves the key from `window`, `present`
+    /// and `close`, so a feature declares the property here and writes no
+    /// accessor of its own.
+    public let visibleKey: String?
 
-    /// - Parameter close: How to take the window away; `nil` closes
-    ///   `window()`, when there is one.
+    /// - Parameters:
+    ///   - close: How to take the window away; `nil` closes `window()`, when
+    ///     there is one.
+    ///   - visibleKey: The `<window> visible` property's Cocoa key, if the
+    ///     feature's fragment declares one.
     public init(
         name: String,
         window: @escaping @MainActor () -> NSWindow?,
         present: @escaping @MainActor () -> Void,
-        close: (@MainActor () -> Void)? = nil
+        close: (@MainActor () -> Void)? = nil,
+        visibleKey: String? = nil
     ) {
         self.name = name
         self.window = window
         self.present = present
         self.close = close ?? { window()?.close() }
+        self.visibleKey = visibleKey
+    }
+
+    /// Whether the window is on screen; `false` while it has never been built.
+    public var isVisible: Bool { window()?.isVisible ?? false }
+
+    /// Shows the window (`true`) or takes it away (`false`), as `open window`
+    /// and `close window` do.
+    public func setVisible(_ visible: Bool) {
+        if visible { present() } else { close() }
     }
 }
 

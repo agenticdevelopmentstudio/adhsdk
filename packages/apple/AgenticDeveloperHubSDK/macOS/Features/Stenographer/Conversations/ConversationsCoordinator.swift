@@ -10,9 +10,18 @@ import AIPluginKit
 public final class ConversationsCoordinator: AppFeature {
 
     /// The windows scripts name (`open window`, `close window`, `list windows`).
+    /// The window's scripting name (`open window "conversations"`).
+    public nonisolated static let scriptWindowName = "conversations"
+
+    /// The application property `conversations visible` names
+    /// (the feature's fragment); `ScriptingRouter` serves it from the
+    /// window's `visibleKey`.
+    public nonisolated static let visibleScriptingKey = "scriptingConversationsVisible"
+
     public override var scriptWindows: [ScriptWindow] {
-        [.single("conversations", controller: { ConversationsWindowController.current },
-                 present: { [weak self] in self?.showWindow() })]
+        [.single(Self.scriptWindowName, controller: { ConversationsWindowController.current },
+                 present: { [weak self] in self?.showWindow() },
+                 visibleKey: Self.visibleScriptingKey)]
     }
 
     public enum CommandID {
@@ -68,4 +77,19 @@ public final class ConversationsCoordinator: AppFeature {
 
 extension ConversationsCoordinator: Loggable {
     public static nonisolated let logger = makeLogger()
+}
+
+/// `show conversations` (`WptShCnv`).
+@objc(ShowConversationsCommand)
+public final class ShowConversationsCommand: ScriptWindowVisibilityCommand {
+    public override static var scriptWindowName: String { ConversationsCoordinator.scriptWindowName }
+    public override static var windowTitle: String { "The Conversations window" }
+}
+
+/// `hide conversations` (`WptHdCnv`).
+@objc(HideConversationsCommand)
+public final class HideConversationsCommand: ScriptWindowVisibilityCommand {
+    public override static var scriptWindowName: String { ConversationsCoordinator.scriptWindowName }
+    public override static var showsWindow: Bool { false }
+    public override static var windowTitle: String { "The Conversations window" }
 }

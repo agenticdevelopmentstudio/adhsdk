@@ -49,7 +49,11 @@ public final class WindowDiscoveryWindowController: WindowController<WindowConte
         view.translatesAutoresizingMaskIntoConstraints = false
 
         showWindow()
-        window?.title = "Window Discovery — \(session.projectName)"
+        // A session with no folder (none was frontmost) matches nothing, and
+        // its project name is the placeholder "Unknown", never a title.
+        window?.title = session.cwd.isEmpty
+            ? "Window Discovery"
+            : "Window Discovery — \(session.projectName)"
 
         let host = container
         host.subviews.forEach { $0.removeFromSuperview() }

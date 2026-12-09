@@ -16,6 +16,8 @@ public extension ScriptWindow {
     ///     built it. Its window is `nil` until it is first shown.
     ///   - present: How the feature shows it — its own "Show" path, so a
     ///     scripted open is the menu's open, quiet presentation included.
+    ///   - visibleKey: The Cocoa key of the window's `<name> visible`
+    ///     application property, when the feature's fragment declares one.
     ///
     /// Closing dismisses the window (ordered out, its visibility saved as
     /// hidden) rather than closing it, so the controller and its state stay
@@ -24,13 +26,15 @@ public extension ScriptWindow {
     static func single(
         _ name: String,
         controller: @escaping @MainActor () -> SingleWindowController?,
-        present: @escaping @MainActor () -> Void
+        present: @escaping @MainActor () -> Void,
+        visibleKey: String? = nil
     ) -> ScriptWindow {
         ScriptWindow(
             name: name,
             window: { controller()?.window },
             present: present,
-            close: { controller()?.dismiss() })
+            close: { controller()?.dismiss() },
+            visibleKey: visibleKey)
     }
 
     /// A kind of window the feature opens any number of: every project

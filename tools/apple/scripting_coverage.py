@@ -52,6 +52,9 @@ _REGISTER_OVERRIDE = re.compile(r"\boverride\b[^\n{]*\bfunc\s+registerScripting\
 _SCRIPTING_KEYS_INSERT = re.compile(r"\bscriptingKeys\s*(?:\.\s*(?:insert|formUnion|update)\s*\(|\+=)")
 _SCRIPTING_KEYS_ASSIGN = re.compile(r"\bscriptingKeys\s*=\s*\[\s*([^\]\s])")
 _SCRIPTING_KEYS_SET_LITERAL = re.compile(r"\bscriptingKeys\s*=\s*Set\s*(?:<[^>]*>)?\s*\(\s*\[\s*([^\]\s])")
+# A `ScriptWindow` that names a `visibleKey:` registers its `<window> visible`
+# application property: `ScriptingRouter` serves it for the feature.
+_VISIBLE_KEY_ARGUMENT = re.compile(r"\bvisibleKey\s*:\s*[^\s,)]")
 
 SCRIPT_COMMAND_BASES = (
     "NSScriptCommand", "NSCreateCommand", "NSDeleteCommand", "NSCloneCommand", "NSMoveCommand",
@@ -141,6 +144,7 @@ def _registers_in(text: str) -> bool:
         or _SCRIPTING_KEYS_INSERT.search(code)
         or _SCRIPTING_KEYS_ASSIGN.search(code)
         or _SCRIPTING_KEYS_SET_LITERAL.search(code)
+        or _VISIBLE_KEY_ARGUMENT.search(code)
     )
 
 
