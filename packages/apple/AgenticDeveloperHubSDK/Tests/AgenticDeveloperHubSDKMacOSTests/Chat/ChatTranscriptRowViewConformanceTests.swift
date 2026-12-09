@@ -512,9 +512,7 @@ final class ChatTranscriptRowViewConformanceTests: XCTestCase {
         let fixture = laidOut(message, width: 220, maxBubbleWidth: 300)
         fixture.host.layoutSubtreeIfNeeded()
         // The wrapping width is applied on the turn after the pass (WrappingLabelWidths).
-        // Suspend, so the main queue drains the next-turn block: a run loop spun
-        // while this test runs inside a main-queue job would not drain it.
-        try await Task.sleep(for: .milliseconds(50))
+        await drainMainQueue()
         fixture.host.layoutSubtreeIfNeeded()
         let label = try failureLabel(in: fixture.row, reason: reason)
 
@@ -533,9 +531,8 @@ final class ChatTranscriptRowViewConformanceTests: XCTestCase {
         let label = try failureLabel(in: fixture.row, reason: reason)
 
         XCTAssertEqual(label.preferredMaxLayoutWidth, 300, "the width changed inside the layout pass")
-        // Suspend, so the main queue drains the next-turn block: a run loop spun
-        // while this test runs inside a main-queue job would not drain it.
-        try await Task.sleep(for: .milliseconds(50))
+        // The next-turn block.
+        await drainMainQueue()
         XCTAssertEqual(label.preferredMaxLayoutWidth, label.frame.width, accuracy: 1)
     }
 

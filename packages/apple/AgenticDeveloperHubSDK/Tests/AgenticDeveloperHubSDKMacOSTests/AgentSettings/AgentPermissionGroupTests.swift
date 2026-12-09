@@ -157,9 +157,7 @@ struct AgentPermissionsTableViewTests {
         let width = names.frame.width
         #expect(width > 100)
         // The wrapping widths are applied on the next turn, after the pass.
-        // Suspend, so the main queue drains the widths' next-turn block
-        // (a run loop spun inside this main-queue job would not).
-        try await Task.sleep(for: .milliseconds(50))
+        await drainMainQueue()
         window.layoutIfNeeded()
         #expect(names.frame.width == width)
         #expect(abs(names.preferredMaxLayoutWidth - width.rounded(.down)) < 1)
@@ -181,9 +179,8 @@ struct AgentPermissionsTableViewTests {
             view.topAnchor.constraint(equalTo: content.topAnchor)
         ])
         window.layoutIfNeeded()
-        // Suspend, so the main queue drains the widths' next-turn block
-        // (a run loop spun inside this main-queue job would not).
-        try await Task.sleep(for: .milliseconds(50))
+        // The widths' next-turn block.
+        await drainMainQueue()
         window.layoutIfNeeded()
         for set in sets {
             let read = try #require(view.popUp(set: set.id, group: readNotices.title))
