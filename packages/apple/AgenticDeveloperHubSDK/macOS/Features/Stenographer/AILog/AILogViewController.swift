@@ -93,6 +93,7 @@ final class AILogViewController: NSViewController {
         refreshButton.target = self
         refreshButton.action = #selector(refreshTapped)
         refreshButton.translatesAutoresizingMaskIntoConstraints = false
+        refreshButton.setAccessibilityIdentifier("ai-log.refresh")
 
         configureFeaturePopup()
         configureTable()
@@ -175,6 +176,10 @@ final class AILogViewController: NSViewController {
         featurePopup.translatesAutoresizingMaskIntoConstraints = false
         featurePopup.target = self
         featurePopup.action = #selector(featureChanged(_:))
+        // A bare popup has no title of its own; VoiceOver reads this before
+        // the selected item.
+        featurePopup.setAccessibilityLabel("Feature")
+        featurePopup.setAccessibilityIdentifier("ai-log.feature-filter")
         featurePopup.addItem(withTitle: "All features")
         featurePopup.item(at: 0)?.representedObject = nil
         // Friendly label → the raw `feature` discriminator stored on each row.
@@ -192,11 +197,13 @@ final class AILogViewController: NSViewController {
         tableView.columnAutoresizingStyle = .lastColumnOnlyAutoresizingStyle
         tableView.dataSource = self
         tableView.delegate = self
+        tableView.setAccessibilityIdentifier("ai-log.table")
         for col in Column.allCases {
             let column = NSTableColumn(identifier: NSUserInterfaceItemIdentifier(col.rawValue))
             column.title = col.title
             column.width = col.width
             column.minWidth = 50
+            column.headerCell.setAccessibilityIdentifier("ai-log.table.header.\(col.rawValue)")
             tableView.addTableColumn(column)
         }
     }

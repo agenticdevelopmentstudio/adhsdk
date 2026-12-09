@@ -89,6 +89,39 @@ public final class BackForwardControl: NSSegmentedControl {
 
     public override func accessibilityChildren() -> [Any]? { segmentElements }
 
+    /// The segment the keyboard is on, while the control is first responder.
+    /// AppKit answers with its own segment element, which is no longer among
+    /// the children, so an assistive app asking where focus is got nothing
+    /// once Tab reached the control (full keyboard access): this answers with
+    /// the matching `AccessibilitySegment` instead.
+    public override var accessibilityFocusedUIElement: Any? {
+        accessibilityAnswer(else: self) {
+            guard let index = self.keyboardSegment else { return self }
+            return self.segmentElements[index]
+        }
+    }
+
+    /// Which segment the keyboard is on: AppKit's focused segment element's
+    /// index, or the first enabled segment when AppKit does not say. Nil
+    /// while the control is not first responder.
+    var keyboardSegment: Int? {
+        guard window?.firstResponder === self, !segmentElements.isEmpty else { return nil }
+        let native = super.accessibilityChildren() ?? []
+        if let index = native.firstIndex(where: { ($0 as? NSAccessibilityElement)?.isAccessibilityFocused() == true }),
+           index < segmentElements.count {
+            return index
+        }
+        return (0..<segmentCount).first { isEnabled(forSegment: $0) } ?? 0
+    }
+
+    /// Focus for an assistive app: the control becomes first responder, as
+    /// Tab makes it, and the keyboard then moves between segments with the
+    /// arrow keys.
+    func focusForAccessibility() -> Bool {
+        guard let window, canBecomeKeyView else { return false }
+        return window.makeFirstResponder(self)
+    }
+
     /// A point over a segment is that segment, so a hit test agrees with the
     /// children rather than reaching AppKit's own untagged ones.
     public override func accessibilityHitTest(_ point: NSPoint) -> Any? {
@@ -243,6 +276,24 @@ public final class AccessibilitySegment: NSAccessibilityElement {
         let owner = control
         let segment = segment
         return MainActor.assumeIsolated { owner.screenFrame(ofSegment: segment) }
+    }
+
+    /// Focused while the keyboard is on this segment (`keyboardSegment`).
+    public override func isAccessibilityFocused() -> Bool {
+        guard let control else { return false }
+        let segment = segment
+        return accessibilityAnswer(else: false) { control.keyboardSegment == segment }
+    }
+
+    /// Settable focus: the control takes the keyboard, as Tab gives it.
+    public override func setAccessibilityFocused(_ focused: Bool) {
+        guard focused, let control else { return }
+        _ = accessibilityAnswer(else: false) { control.focusForAccessibility() }
+    }
+
+    public override func isAccessibilitySelectorAllowed(_ selector: Selector) -> Bool {
+        if selector == #selector(setAccessibilityFocused(_:)) { return true }
+        return super.isAccessibilitySelectorAllowed(selector)
     }
 
     public override func accessibilityPerformPress() -> Bool {

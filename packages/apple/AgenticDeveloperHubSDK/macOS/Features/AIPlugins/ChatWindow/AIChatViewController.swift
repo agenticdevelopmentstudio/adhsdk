@@ -356,6 +356,7 @@ public final class AIChatViewController: NSViewController, Themeable {
         providerPopUp.target = self
         providerPopUp.action = #selector(providerChanged)
         providerPopUp.setAccessibilityIdentifier("ai-chat.provider")
+        providerPopUp.setAccessibilityLabel("Provider")
 
         chooseModelButton.title = "Choose Model…"
         chooseModelButton.bezelStyle = .rounded
