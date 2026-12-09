@@ -33,8 +33,9 @@ extension NSStepper {
     /// Tags a stepper and both of its arrows: the stepper and its cell (the
     /// `AXIncrementor`) `<identifier>`, the arrows `<identifier>.increment`
     /// and `<identifier>.decrement`, labelled "Increase <subject>" and
-    /// "Decrease <subject>". The stepper and its cell are labelled with the
-    /// subject, capitalized ("Top padding"), unless already labelled.
+    /// "Decrease <subject>". The stepper and its cell share one label: a
+    /// caller's, set on either before the call, or else the subject,
+    /// capitalized ("Top padding").
     ///
     /// The arrows are not views. AppKit's own (`NSAccessibilityStepperArrowButton`)
     /// are older faux elements whose attribute list has no `AXIdentifier`: an
@@ -62,6 +63,10 @@ extension NSStepper {
                 identified.autorepeat = old.autorepeat
                 identified.controlSize = old.controlSize
                 identified.doubleValue = old.doubleValue
+                // A label or help a caller put on the old cell is the
+                // caller's, and must outlive the swap.
+                identified.setAccessibilityLabel(old.accessibilityLabel())
+                identified.setAccessibilityHelp(old.accessibilityHelp())
             }
             cell = identified
             target = savedTarget
@@ -72,12 +77,26 @@ extension NSStepper {
         identified.identifyArrows(of: self, identifier: identifier, subject: subject)
         setAccessibilityIdentifier(identifier)
         identified.setAccessibilityIdentifier(identifier)
-        // The stepper itself is icon-only too: the AXIncrementor (its cell)
-        // is labelled with the subject, unless a caller labelled it already.
-        let label = subject.prefix(1).uppercased() + subject.dropFirst()
-        if (accessibilityLabel() ?? "").isEmpty { setAccessibilityLabel(label) }
-        if (identified.accessibilityLabel() ?? "").isEmpty { identified.setAccessibilityLabel(label) }
+        // The stepper itself is icon-only too. It and the AXIncrementor (its
+        // cell) take one label: a caller's, on either of them, wins; otherwise
+        // the subject. A label this helper set earlier is not a caller's, so a
+        // second call with a new subject relabels both.
+        let current = accessibilityLabel() ?? ""
+        let callerLabel = current.isEmpty || current == identified.subjectLabel ? nil : current
+        let label = callerLabel ?? Self.displayLabel(subject)
+        identified.subjectLabel = callerLabel == nil ? label : nil
+        setAccessibilityLabel(label)
+        identified.setAccessibilityLabel(label)
         return self
+    }
+
+    /// The subject as a label: its first letter upper-cased ("top padding" →
+    /// "Top padding"), unless its first word is already mixed case ("iCloud",
+    /// "iOS"), which is left as written.
+    static func displayLabel(_ subject: String) -> String {
+        let firstWord = subject.prefix { !$0.isWhitespace }
+        if firstWord.dropFirst().contains(where: \.isUppercase) { return subject }
+        return subject.prefix(1).uppercased() + subject.dropFirst()
     }
 }
 
@@ -88,6 +107,10 @@ open class AccessibilityIdentifiedStepperCell: NSStepperCell {
     /// The increment arrow, then the decrement arrow; empty until
     /// `identifyArrows` runs, when the cell answers as AppKit's does.
     public private(set) var arrows: [AccessibilityStepperArrow] = []
+
+    /// The label `accessibilityID(_:arrowsFor:)` made from its subject, or
+    /// nil when the label in place is a caller's.
+    var subjectLabel: String?
 
     func identifyArrows(of stepper: NSStepper, identifier: String, subject: String) {
         arrows = [

@@ -37,6 +37,39 @@ struct AccessibilityIDTests {
         #expect(window.accessibilityIdentifier() == "project-chooser.window")
     }
 
+    @Test("a label a caller set on the stepper or its cell wins on both")
+    func stepperKeepsCallerLabel() {
+        let onStepper = NSStepper()
+        onStepper.setAccessibilityLabel("Custom")
+        onStepper.accessibilityID("padding.top", arrowsFor: "top padding")
+        #expect(onStepper.accessibilityLabel() == "Custom")
+        #expect(onStepper.cell?.accessibilityLabel() == "Custom")
+
+        let onCell = NSStepper()
+        onCell.cell?.setAccessibilityLabel("Font size")
+        onCell.accessibilityID("typography.code", arrowsFor: "code size")
+        #expect(onCell.accessibilityLabel() == "Font size")
+        #expect(onCell.cell?.accessibilityLabel() == "Font size")
+
+        // A caller's label also survives a second call.
+        onStepper.accessibilityID("padding.left", arrowsFor: "left padding")
+        #expect(onStepper.cell?.accessibilityLabel() == "Custom")
+    }
+
+    @Test("a second call relabels a stepper the helper labelled")
+    func stepperRelabels() {
+        let stepper = NSStepper().accessibilityID("padding.top", arrowsFor: "top padding")
+        stepper.accessibilityID("padding.bottom", arrowsFor: "bottom padding")
+        #expect(stepper.accessibilityLabel() == "Bottom padding")
+        #expect(stepper.cell?.accessibilityLabel() == "Bottom padding")
+    }
+
+    @Test("a mixed-case first word is left as written")
+    func stepperLabelKeepsMixedCase() {
+        #expect(NSStepper.displayLabel("iOS simulator scale") == "iOS simulator scale")
+        #expect(NSStepper.displayLabel("top padding") == "Top padding")
+    }
+
     @Test("a stepper's identifier reaches its cell and both arrows, which get labels")
     func stepperArrowsAreTagged() {
         let stepper = NSStepper().accessibilityID("padding.top", arrowsFor: "top padding")
