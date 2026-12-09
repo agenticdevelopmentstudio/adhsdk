@@ -1161,6 +1161,7 @@ targets:
       - SwiftLint
     sources:
       - Tests/AgenticDeveloperHubSDKCoreMacOSTests
+      - path: Tests/SharedTestSupport
     dependencies:
       - target: AgenticDeveloperHubSDKCoreMacOS
         embed: true

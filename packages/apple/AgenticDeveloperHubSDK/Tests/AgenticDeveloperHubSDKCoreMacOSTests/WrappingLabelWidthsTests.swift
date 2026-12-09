@@ -14,10 +14,9 @@ struct WrappingLabelWidthsTests {
         return (host, label)
     }
 
-    // A main-actor test runs inside a main-queue job, and the main queue never
-    // drains re-entrantly: spinning the run loop here would not run the widths'
-    // `DispatchQueue.main.async`. Suspending ends the job, so the queue drains.
-    private func turn() async throws { try await Task.sleep(for: .milliseconds(50)) }
+    // The next turn: a main-actor test runs inside a main-queue job, so this
+    // suspends (`drainMainQueue`) rather than spinning the run loop.
+    private func turn() async { await drainMainQueue() }
 
     @Test("A width is never applied inside the pass, only on the next turn")
     func appliedNextTurn() async throws {
@@ -25,7 +24,7 @@ struct WrappingLabelWidthsTests {
         let widths = WrappingLabelWidths()
         widths.hostDidLayout(host, labels: [label])
         #expect(label.preferredMaxLayoutWidth == 0)
-        try await turn()
+        await turn()
         #expect(label.preferredMaxLayoutWidth == 279)
     }
 
@@ -37,7 +36,7 @@ struct WrappingLabelWidthsTests {
         shown.frame = NSRect(x: 0, y: 0, width: 100.6, height: 20)
         shown.preferredMaxLayoutWidth = 100
         WrappingLabelWidths().hostDidLayout(host, labels: [label, shown])
-        try await turn()
+        await turn()
         #expect(label.preferredMaxLayoutWidth == 0)
         #expect(shown.preferredMaxLayoutWidth == 100)
     }
@@ -51,7 +50,7 @@ struct WrappingLabelWidthsTests {
             label.frame.size.width = step.isMultiple(of: 2) ? 200 : 150  // never settles
             let before = label.preferredMaxLayoutWidth
             widths.hostDidLayout(host, labels: [label])
-            try await turn()
+            await turn()
             if label.preferredMaxLayoutWidth != before { applied += 1 }
         }
         #expect(applied == WrappingLabelWidths.maxSettlingPasses)
@@ -64,12 +63,12 @@ struct WrappingLabelWidthsTests {
         for step in 0..<WrappingLabelWidths.maxSettlingPasses {
             label.frame.size.width = step.isMultiple(of: 2) ? 200 : 150
             widths.hostDidLayout(host, labels: [label])
-            try await turn()
+            await turn()
         }
         host.frame.size.width = 400
         label.frame.size.width = 380
         widths.hostDidLayout(host, labels: [label])
-        try await turn()
+        await turn()
         #expect(label.preferredMaxLayoutWidth == 380)
     }
 }
