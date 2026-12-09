@@ -14,14 +14,36 @@ public final class AIPluginsCoordinator: AppFeature {
 
     public let pluginManager: AIPluginManager
 
-    public init(appName: String, additionalSearchPaths: [URL] = []) {
+    /// - Parameter providerStorage: where the AI provider configurations are
+    ///   kept. The default, ``AIProviderStorage/forLaunch(environment:)``,
+    ///   is the app's own settings and Keychain, or under `APP_TEST_HOME` a
+    ///   file in the scratch home's support folder.
+    public init(
+        appName: String,
+        additionalSearchPaths: [URL] = [],
+        providerStorage: AIProviderStorage = .forLaunch()
+    ) {
         self.pluginManager = .init(appName: appName, additionalSearchPaths: additionalSearchPaths)
         self.pluginManager.discoverPlugins()
-        AIProviderMigration.runIfNeeded(pluginManager: self.pluginManager)
-        AIProviderMigration.renameRetiredPluginIdentifiers()
-        // Seed a default provider when nothing migrated, so every coordinator-based
-        // host opens the AI Connections panel populated (not empty). Idempotent.
-        AIProviderDefaults.seedIfNeeded(pluginManager: self.pluginManager)
+        switch providerStorage {
+        case .appSettings:
+            AIProviderMigration.runIfNeeded(pluginManager: self.pluginManager)
+            AIProviderMigration.renameRetiredPluginIdentifiers()
+            // Seed a default provider when nothing migrated, so every coordinator-based
+            // host opens the AI Connections panel populated (not empty). Idempotent.
+            AIProviderDefaults.seedIfNeeded(pluginManager: self.pluginManager)
+        case .file(let url):
+            // Installed before anything reads a configuration. No migration:
+            // the retired per-plugin settings it reads are the app's real
+            // defaults, not the scratch home's. The seeding flag is the file's.
+            let backing = FileAIProviderConfigBacking(fileURL: url)
+            AIProviderConfigStore.backing = backing
+            AIProviderMigration.renameRetiredPluginIdentifiers()
+            AIProviderDefaults.seedIfNeeded(
+                pluginManager: self.pluginManager,
+                isSeeded: backing.defaultConfigSeeded,
+                markSeeded: { backing.defaultConfigSeeded = true })
+        }
         super.init()
         self.scriptingKeys.insert(Self.templatesKey)
     }

@@ -19,8 +19,24 @@ public enum AIProviderDefaults {
     /// the first run, and never clobbers user- or migration-created rows.
     @MainActor
     public static func seedIfNeeded(pluginManager: AIPluginManager) {
-        guard !UserSettings.aiDefaultConfigSeeded.value else { return }
-        defer { UserSettings.aiDefaultConfigSeeded.value = true }
+        seedIfNeeded(
+            pluginManager: pluginManager,
+            isSeeded: UserSettings.aiDefaultConfigSeeded.value,
+            markSeeded: { UserSettings.aiDefaultConfigSeeded.value = true })
+    }
+
+    /// ``seedIfNeeded(pluginManager:)`` with the once-only flag kept by the
+    /// caller: a backing that keeps everything itself
+    /// (`FileAIProviderConfigBacking`, a scratch home's) keeps the flag too,
+    /// so seeding writes nothing to the app's own defaults.
+    @MainActor
+    public static func seedIfNeeded(
+        pluginManager: AIPluginManager,
+        isSeeded: Bool,
+        markSeeded: () -> Void
+    ) {
+        guard !isSeeded else { return }
+        defer { markSeeded() }
 
         guard AIProviderConfigStore.backing.configurations.isEmpty else { return }
 

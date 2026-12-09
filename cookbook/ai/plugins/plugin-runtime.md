@@ -2,7 +2,7 @@
 id: e886e448-6aa5-4359-979d-49fba713ab2a
 title: "Plugin Runtime"
 type: ingredient
-version: 1.6.1
+version: 1.7.0
 status: review
 language: en
 created: 2026-09-23
@@ -276,6 +276,12 @@ Settings panel: [adhsdk.ingredient.ai.plugins.ai-providers-panel](cookbook:d3863
   immediately without side effects once the default-seeded guard is true;
   otherwise it MUST set that guard to true before returning, regardless of
   whether seeding actually produced a configuration.
+- **defaults-guard-injectable**: Seeding defaults MUST also be callable with
+  the default-seeded guard supplied by the caller (a read of it and a way to
+  set it), with the same once-only behaviour; the guard-less form MUST read
+  and set the `"aiplugin.defaultConfigSeeded"` setting, so a backing that
+  keeps its own guard (a scratch home's provider file) never touches the
+  app's settings.
 - **defaults-only-when-empty**: Seeding defaults when needed MUST NOT write
   to the provider-configurations list when that list is already non-empty —
   an existing user- or migration-created list MUST be left untouched.
@@ -905,4 +911,4 @@ under Localization are English literals with no localization mechanism.
 | 1.4.0 | 2026-11-29 | Mike Fullerton | local-session-idle-before-ready: the busy flag clears before the ready event, so a send answering ready is accepted |
 | 1.5.0 | 2026-12-02 | Mike Fullerton | config-store-backing and config-store-backing-changes: configurations are read and written through a replaceable backing |
 | 1.6.0 | 2026-12-06 | Mike Fullerton | Chat backend and local session drop thinking and usage events; withTools keeps the thinking budget; native tool specs reach the plugin as-is. AIPluginChatBackend, LocalChatSession and the provider config stack (incl. AIProviderConfigBacking) live in AgenticDeveloperHubSDKAgents (Agents/Providers/). |
-| 1.6.1 | 2026-12-08 | Mike Fullerton | Add, rename and remove go through AIProviderConfigEditing, shared with AI provider scripting; the plugins coordinator contributes the AI provider element (applescript-read-write phase 5) |
+| 1.7.0 | 2026-12-08 | Mike Fullerton | Default seeding takes a caller-supplied seeded guard (defaults-guard-injectable), so a scratch home's provider file keeps its own. |

@@ -16,5 +16,6 @@ vocabulary this surface implements, its external interface.
 - **secret-refused**: reading or writing `value` of a secret field MUST fail with `NSOperationNotSupportedForKeyScriptError` and a message naming the field, and MUST NOT read or change the Keychain.
 - **field-value**: setting a non-secret field's `value` MUST store it as Settings does; the same value MUST change nothing.
 - **delete-clears**: `delete` MUST remove the provider and its stored fields, secrets and model, and clear the selected provider when it was this one.
+- **test-home-isolated**: under a scratch home (`APP_TEST_HOME`) every provider configuration, field value, secret, model and the first-run seeding flag MUST be kept inside that home (`<home>/Library/Application Support/<Name>/AIProviders.json`), and nothing this surface or Settings does there MUST read or write the app's real defaults domain or Keychain; outside a scratch home the storage MUST be unchanged.
 - **never-foreground**: no read, write or command of this surface MUST bring the app forward or make it active.
 - **main-actor**: every read, write and command MUST run on the main actor.

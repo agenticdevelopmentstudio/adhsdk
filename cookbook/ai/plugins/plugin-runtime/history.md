@@ -12,4 +12,4 @@
 | 1.4.0 | 2026-11-29 | Mike Fullerton | local-session-idle-before-ready: the busy flag clears before the ready event, so a send answering ready is accepted |
 | 1.5.0 | 2026-12-02 | Mike Fullerton | config-store-backing and config-store-backing-changes: configurations are read and written through a replaceable backing |
 | 1.6.0 | 2026-12-06 | Mike Fullerton | Chat backend and local session drop thinking and usage events; withTools keeps the thinking budget; native tool specs reach the plugin as-is. AIPluginChatBackend, LocalChatSession and the provider config stack (incl. AIProviderConfigBacking) live in AgenticDeveloperHubSDKAgents (Agents/Providers/). |
-| 1.6.1 | 2026-12-08 | Mike Fullerton | Add, rename and remove go through AIProviderConfigEditing, shared with AI provider scripting; the plugins coordinator contributes the AI provider element (applescript-read-write phase 5) |
+| 1.7.0 | 2026-12-08 | Mike Fullerton | Default seeding takes a caller-supplied seeded guard (defaults-guard-injectable), so a scratch home's provider file keeps its own. |

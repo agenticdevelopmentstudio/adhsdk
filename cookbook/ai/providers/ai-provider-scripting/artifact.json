@@ -4,7 +4,7 @@
     "id": "fb5986ef-a077-4f78-9206-135aa27e012f",
     "title": "AI Provider Scripting",
     "type": "ingredient",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "status": "review",
     "language": "en",
     "created": "2026-12-08",
@@ -34,13 +34,15 @@
     "references": [
       "packages/apple/AgenticDeveloperHubSDK/macOS/Features/AIPlugins/AIPluginsCoordinator.swift (adhsdk)",
       "packages/apple/AgenticDeveloperHubSDK/macOS/Features/AIPlugins/AIProviderConfigEditing.swift (adhsdk)",
+      "packages/apple/AgenticDeveloperHubSDK/macOS/Features/AIPlugins/AIProviderStorage.swift (adhsdk)",
+      "packages/apple/AgenticDeveloperHubSDK/Agents/Providers/FileAIProviderConfigBacking.swift (adhsdk)",
       "packages/apple/AgenticDeveloperHubSDK/macOS/Features/AIPlugins/Scripting/AIProviderScripting.swift (adhsdk)",
       "packages/apple/AgenticDeveloperHubSDK/macOS/Features/AIPlugins/Scripting/ScriptableAIProvider.swift (adhsdk)",
       "packages/apple/AgenticDeveloperHubSDK/macOS/Features/AIPlugins/Scripting/AIPluginsCoordinator.sdef-fragment (adhsdk)",
       "packages/apple/AgenticDeveloperHubSDK/macOS/Features/AIPlugins/Settings/LLMProvidersListViewModel.swift (adhsdk)"
     ]
   },
-  "synced": "730104ad5e80f53c",
+  "synced": "78a97d2bbb394b69",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},
