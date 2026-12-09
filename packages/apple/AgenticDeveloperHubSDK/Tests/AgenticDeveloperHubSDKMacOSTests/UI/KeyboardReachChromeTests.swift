@@ -106,4 +106,23 @@ struct KeyboardReachChromeTests {
             }
         }
     }
+
+    /// applescript-read-write 7.9: the Git settings' + and - buttons.
+    @Test("Tab reaches the Git settings' add and remove buttons")
+    func gitConfigButtonsAreInTheLoop() throws {
+        try withAccess {
+            let table = GitGlobalConfigTableView()
+            table.setEntries([GitConfigEntry(key: "alias.st", value: "status")])
+            table.tableView.selectRowIndexes(IndexSet(integer: 0), byExtendingSelection: false)
+            let window = hosted(table, size: NSSize(width: 500, height: 300))
+            defer { withExtendedLifetime(window) {} }
+            let order = KeyViewNavigation.focusOrder(in: window)
+            for id in ["settings.git.add-config", "settings.git.remove-config"] {
+                let button = try #require(identified(id, in: table) as? NSButton)
+                #expect(button is KeyboardReachableButton, "\(id)")
+                #expect(button.acceptsFirstResponder, "\(id)")
+                #expect(order.contains { $0 === button }, "\(id)")
+            }
+        }
+    }
 }

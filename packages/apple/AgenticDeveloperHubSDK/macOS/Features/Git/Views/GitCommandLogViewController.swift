@@ -92,6 +92,7 @@ public final class GitCommandLogViewController: NSViewController {
         for column in Column.allCases {
             let tableColumn = NSTableColumn(identifier: column.identifier)
             tableColumn.title = column.title
+            tableColumn.headerCell.setAccessibilityIdentifier("git.commandLog.header.\(column.rawValue)")
             tableColumn.width = column.width
             tableColumn.minWidth = 40
             tableColumn.resizingMask = column == .command ? [.autoresizingMask, .userResizingMask] : .userResizingMask
@@ -292,6 +293,7 @@ extension GitCommandLogViewController: NSTableViewDelegate {
             cell = GitCommandLogCellView(showsSymbol: column == .status)
             cell.identifier = column.identifier
             cell.accessibilityID("git.commandLog.cell.\(column.rawValue)")
+            cell.label.accessibilityID("git.commandLog.text.\(column.rawValue)")
         }
         let entry = shown[row]
         let symbol = column == .status ? Self.statusSymbol(of: entry) : nil

@@ -825,6 +825,7 @@
 		213BA54E7FF9E4193E45574B /* CardStackPresenterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C1E0F8BAFD39F1B596365B8 /* CardStackPresenterTests.swift */; };
 		213EDCA6D2C3D1D7CE2EB4D2 /* DebugLaunchSwitchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3660C3FB514672F486AC0B6 /* DebugLaunchSwitchTests.swift */; };
 		215A0AB06FFB69FE2A9D648D /* ThemeEditorContext.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5ED47FB25C69B013C8C29325 /* ThemeEditorContext.swift */; };
+		2176ABC227F4729E6F092337 /* GitCommands.swift in Sources */ = {isa = PBXBuildFile; fileRef = 790C4EC126EA7CC43268EE64 /* GitCommands.swift */; };
 		217F55082524BB475DC05D0A /* FocusTracker.swift in Sources */ = {isa = PBXBuildFile; fileRef = E85456AF7586A5144ABD8389 /* FocusTracker.swift */; };
 		219BFD942F00AFDDEAE6D356 /* MachineDescriptor.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC505A774D27F659EF3F3699 /* MachineDescriptor.swift */; };
 		21A4093ABA031175AB5AE0F2 /* StenographerFeaturePermissions.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA5CE7F7171F07B930C4C048 /* StenographerFeaturePermissions.swift */; };
@@ -1308,6 +1309,7 @@
 		3DAF112C802672313A79117C /* NotificationCrawlSettingsPanelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3742A88ECAA9CDA040A5E4B9 /* NotificationCrawlSettingsPanelTests.swift */; };
 		3DC3D489553F219351C873CF /* FormValue.swift in Sources */ = {isa = PBXBuildFile; fileRef = E4B9C458F0D55723A3F6CADB /* FormValue.swift */; };
 		3DC5226B59080E29CCF09C1A /* FakeLanguageServerSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5529E868A25D126BCB07A96F /* FakeLanguageServerSession.swift */; };
+		3DD069D34460063B7DF298A4 /* GitScriptRunner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 29B31400D687E799F788FC62 /* GitScriptRunner.swift */; };
 		3DD4DBDE40208617E7BE942A /* TerminalSessionWindowController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 76B542AD2BA1D10F11CE8DE6 /* TerminalSessionWindowController.swift */; };
 		3E312DD69B86B1B07F9EA82F /* PendingTeardownsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1DF56EDABADD84ADDABF8CF5 /* PendingTeardownsTests.swift */; };
 		3E457A7E06F0EAECD6B25E34 /* HTDVStatusViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD9713407B3C6C161E6FCCC0 /* HTDVStatusViews.swift */; };
@@ -1826,6 +1828,7 @@
 		59B5582D763D4C1404BE6EFF /* ProjectWindowManager+Scripting.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02300A0BD89ECB94BCE1B43A /* ProjectWindowManager+Scripting.swift */; };
 		59B6A5C3CFBD29BA172C4D51 /* PasskeyAssertionProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5E1B46A86529DB8179E3022 /* PasskeyAssertionProvider.swift */; };
 		59C1FC97CFB8C8908DFBD60A /* PartnerStore+Jobs.swift in Sources */ = {isa = PBXBuildFile; fileRef = C229AE322E94EA1024B0F58A /* PartnerStore+Jobs.swift */; };
+		59D637BC138917FB1B062E32 /* ScriptableGitWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 215954AAA63F007A053EBC1C /* ScriptableGitWindow.swift */; };
 		59E9CB89A1391BCC02971C7E /* SigninAppsTopic.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4C12F79CBE6F9B689BF8456 /* SigninAppsTopic.swift */; };
 		59F625C21B9638330CBBCFEB /* WindowFooterBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = B971686B9961D0EFEFCEE32E /* WindowFooterBar.swift */; };
 		59F991BA8AAEEEEDE1975D82 /* GitFileListItem.swift in Sources */ = {isa = PBXBuildFile; fileRef = 181D624019AD15FCF70E3D96 /* GitFileListItem.swift */; };
@@ -1873,6 +1876,7 @@
 		5C40F75F92F3AFB4E27BEA1B /* AgenticDeveloperHubSDKCoreUI.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = D6CA84EE811DF56FF84BAB0E /* AgenticDeveloperHubSDKCoreUI.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		5C46B901770D41E5EB2A08B5 /* ChromeNavigationPolicyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D646121C129E494519CECC96 /* ChromeNavigationPolicyTests.swift */; };
 		5C4C40D23333F3AE5E8C1FBA /* OptionsDialogViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3AD29EB886C0C3C3EA600715 /* OptionsDialogViewController.swift */; };
+		5C4EF186CAFD62971387935D /* GitScripting.swift in Sources */ = {isa = PBXBuildFile; fileRef = 895D37C208322719B7704F2A /* GitScripting.swift */; };
 		5C55B5036B95560D0B06A5C5 /* Permission.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8BF29FB151EB6C03AF272685 /* Permission.swift */; };
 		5C65C4B217AED3B36943D8FC /* KeychainHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1479C8F5A4B8F5D19178D90 /* KeychainHelper.swift */; };
 		5C70B959CB01C9A5B7E889C9 /* ClaudeAccountsPresentation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6DA1B8E927AE8008BC49B2F1 /* ClaudeAccountsPresentation.swift */; };
@@ -2282,6 +2286,7 @@
 		731A32448E750D2B3943E076 /* ThemeReExports.swift in Sources */ = {isa = PBXBuildFile; fileRef = D3C1BD5282389672A00069AB /* ThemeReExports.swift */; };
 		731EEA136F807500A9B55AD9 /* PartnerSessionRegistry.swift in Sources */ = {isa = PBXBuildFile; fileRef = C580BBE48C6FE125370F24C5 /* PartnerSessionRegistry.swift */; };
 		73266DDC3C8400115DC3AF3F /* ToolkitFonts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8001AE0FBA6BCE90F0B904AB /* ToolkitFonts.swift */; };
+		732E6BE50A41F1C1D56ED63F /* GitWorkingCopyScripting.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2FFD983885D775332A1DD29 /* GitWorkingCopyScripting.swift */; };
 		734FCAF2348604FDE5456736 /* MarkdownDocumentTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 121D6340D1E7EFC5CCC7D74C /* MarkdownDocumentTests.swift */; };
 		735D825C7AFF407A655A39D9 /* TextDocumentStorage.swift in Sources */ = {isa = PBXBuildFile; fileRef = C8CC216199AE6D814724073E /* TextDocumentStorage.swift */; };
 		736479404FE6E530019C0468 /* Message.swift in Sources */ = {isa = PBXBuildFile; fileRef = 464AACD2FAD156146C05D88A /* Message.swift */; };
@@ -4454,6 +4459,7 @@
 		EE97742182DBBCEC00144695 /* LoopbackAuthServer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5603A5CDED4DCC236DDB1EFB /* LoopbackAuthServer.swift */; };
 		EEA97A7A82E95C614A04CF13 /* AccountRouterListenerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDC27C17F6DEA3C62D0FCBE1 /* AccountRouterListenerTests.swift */; };
 		EEB6C740922F62E567B9D6EF /* InMemorySecureSettingsStorageProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = F6CA94CE0F793658C33E0FDD /* InMemorySecureSettingsStorageProvider.swift */; };
+		EEC0620292D700F4579B77BC /* GitScriptingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 06359458F25B6F08073680D1 /* GitScriptingTests.swift */; };
 		EEDE51BDAA0F3233A06AA59C /* FakeBillingClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 596CCE84C1BA45E6840559DF /* FakeBillingClient.swift */; };
 		EEDF4378BFD2A667D47F9792 /* GRDB in Frameworks */ = {isa = PBXBuildFile; productRef = 1B12C94E81E1078220D81059 /* GRDB */; };
 		EEE3EC764216F2AC19BE779F /* BillingDTOsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = ECC609B174C4736A89B26E11 /* BillingDTOsTests.swift */; };
@@ -8137,6 +8143,7 @@
 		061EAB71415046EFE3209F0B /* FormSheetTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FormSheetTests.swift; sourceTree = "<group>"; };
 		0620753AB7337024F73174DC /* HubScriptCommands.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HubScriptCommands.swift; sourceTree = "<group>"; };
 		0628B063FD23BCF629968DFC /* EditableTableCardTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditableTableCardTests.swift; sourceTree = "<group>"; };
+		06359458F25B6F08073680D1 /* GitScriptingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GitScriptingTests.swift; sourceTree = "<group>"; };
 		0638833D5A762854E8CB43BF /* SecureStoredSettingsStorageProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SecureStoredSettingsStorageProvider.swift; sourceTree = "<group>"; };
 		065CF22F6849F6D26CB3E778 /* SnippetStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SnippetStoreTests.swift; sourceTree = "<group>"; };
 		0664777AFE852CE56894DAFA /* GrammarRegistry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GrammarRegistry.swift; sourceTree = "<group>"; };
@@ -8509,6 +8516,7 @@
 		21071B407C418D55C273AB7B /* AccountRouterRoutes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountRouterRoutes.swift; sourceTree = "<group>"; };
 		211CCC76C1C9218014624D97 /* ClaudePipelineHandles.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClaudePipelineHandles.swift; sourceTree = "<group>"; };
 		214C88A7F5E47C8B6CECEEED /* IngestionRetryTask.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IngestionRetryTask.swift; sourceTree = "<group>"; };
+		215954AAA63F007A053EBC1C /* ScriptableGitWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScriptableGitWindow.swift; sourceTree = "<group>"; };
 		2161DBF9870B8E827BCDD6BE /* HoverCardPopoverController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HoverCardPopoverController.swift; sourceTree = "<group>"; };
 		217D2CB3313095D5730A3C21 /* UniversalControlLogTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UniversalControlLogTests.swift; sourceTree = "<group>"; };
 		21825C61CCA7A8D88B1EE1C7 /* InMemoryBillingPersistence.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InMemoryBillingPersistence.swift; sourceTree = "<group>"; };
@@ -8625,6 +8633,7 @@
 		2983BE597ABFD5C91A4A0806 /* RawArchiveTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RawArchiveTests.swift; sourceTree = "<group>"; };
 		29A309D724F2F68C3421EE3D /* PartnerSplitViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PartnerSplitViewController.swift; sourceTree = "<group>"; };
 		29A4BAB6595D92ECDED63388 /* LoggableConformanceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoggableConformanceTests.swift; sourceTree = "<group>"; };
+		29B31400D687E799F788FC62 /* GitScriptRunner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GitScriptRunner.swift; sourceTree = "<group>"; };
 		29B6F475351306EBC8AB3EAA /* AgenticDeveloperHubSDKAgents.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = AgenticDeveloperHubSDKAgents.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		29C62942BCD217572B227694 /* AgentPageAllowlist.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgentPageAllowlist.swift; sourceTree = "<group>"; };
 		29C9318D206620F649293E8B /* IntegerFieldView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IntegerFieldView.swift; sourceTree = "<group>"; };
@@ -9736,6 +9745,7 @@
 		7905564E6A8A9731F07F0229 /* PlatformAppearance.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlatformAppearance.swift; sourceTree = "<group>"; };
 		790770985427322DCF3383A7 /* SessionListSourceFilterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionListSourceFilterTests.swift; sourceTree = "<group>"; };
 		79079F8E0DFDD199B4EB1F62 /* EcosystemTopic.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EcosystemTopic.swift; sourceTree = "<group>"; };
+		790C4EC126EA7CC43268EE64 /* GitCommands.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GitCommands.swift; sourceTree = "<group>"; };
 		79103CFDE3FA25A413E21FD5 /* ExtensionHost.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExtensionHost.swift; sourceTree = "<group>"; };
 		79328B5AD40FE312412A4EDA /* NotationsStoringConformanceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotationsStoringConformanceTests.swift; sourceTree = "<group>"; };
 		7971DD5473CD72078886A376 /* AIModelPickerControl.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AIModelPickerControl.swift; sourceTree = "<group>"; };
@@ -9981,6 +9991,7 @@
 		890FF3DE42AD7D5E512A60A9 /* GitDiffViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GitDiffViewController.swift; sourceTree = "<group>"; };
 		8914CAEA8561B28A7B523F03 /* ActivitySchema.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActivitySchema.swift; sourceTree = "<group>"; };
 		891C67C34171C1DA275F5468 /* ExtensionTreePaneLoadingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExtensionTreePaneLoadingTests.swift; sourceTree = "<group>"; };
+		895D37C208322719B7704F2A /* GitScripting.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GitScripting.swift; sourceTree = "<group>"; };
 		89616EF508AEAB263E0E1749 /* SettingsCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsCoordinator.swift; sourceTree = "<group>"; };
 		8975A64DDD7D9797FEF9B502 /* AIProviderChatSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AIProviderChatSession.swift; sourceTree = "<group>"; };
 		898700C439DD16D620AF92EA /* CommandActivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CommandActivity.swift; sourceTree = "<group>"; };
@@ -11418,6 +11429,7 @@
 		F2A70EBAFFDF83F4B9E3DC4E /* ClaudeMainDBSinkTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClaudeMainDBSinkTests.swift; sourceTree = "<group>"; };
 		F2B8636DADE4DC067C99A5DA /* QuickLookPreview.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuickLookPreview.swift; sourceTree = "<group>"; };
 		F2FDDAA7E759323CAE5E2EBA /* KeyCommandCaptureField.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyCommandCaptureField.swift; sourceTree = "<group>"; };
+		F2FFD983885D775332A1DD29 /* GitWorkingCopyScripting.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GitWorkingCopyScripting.swift; sourceTree = "<group>"; };
 		F30B437EFFBA2F8C1A9CCF2C /* RateLimitQueries.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RateLimitQueries.swift; sourceTree = "<group>"; };
 		F32453AF15FCF14E90145B09 /* SystemAuthenticationPromptTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SystemAuthenticationPromptTests.swift; sourceTree = "<group>"; };
 		F3311C742F6C95899AEF07E2 /* PlatformAppearanceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlatformAppearanceTests.swift; sourceTree = "<group>"; };
@@ -15118,6 +15130,7 @@
 				752D2148927E356114EDDF91 /* GitRepositoryModelActionTests.swift */,
 				16C36BA21576FC151D13F16E /* GitRepositoryModelTests.swift */,
 				C19C0F218DA63647CFCC5D17 /* GitReviewsTests.swift */,
+				06359458F25B6F08073680D1 /* GitScriptingTests.swift */,
 				E605FFBF0C6E62F529C4CE20 /* GitSettingsPanelViewControllerTests.swift */,
 				98860368DC6FF64C7696F918 /* GitShaBatchLoaderInvalidateTests.swift */,
 				7885E967BDC51B3313059DD7 /* GitShaBatchLoaderTests.swift */,
@@ -15185,6 +15198,18 @@
 			children = (
 				03E1523B13885FEC66C9680F /* AIProviderScripting.swift */,
 				E2750CC0DD7ACDC7485424B2 /* ScriptableAIProvider.swift */,
+			);
+			path = Scripting;
+			sourceTree = "<group>";
+		};
+		5CC32128A6569CC8598E5930 /* Scripting */ = {
+			isa = PBXGroup;
+			children = (
+				790C4EC126EA7CC43268EE64 /* GitCommands.swift */,
+				895D37C208322719B7704F2A /* GitScripting.swift */,
+				29B31400D687E799F788FC62 /* GitScriptRunner.swift */,
+				F2FFD983885D775332A1DD29 /* GitWorkingCopyScripting.swift */,
+				215954AAA63F007A053EBC1C /* ScriptableGitWindow.swift */,
 			);
 			path = Scripting;
 			sourceTree = "<group>";
@@ -16614,6 +16639,7 @@
 			isa = PBXGroup;
 			children = (
 				C88E2317ACAA2A9F4E656144 /* Model */,
+				5CC32128A6569CC8598E5930 /* Scripting */,
 				9E5F6AE9EFA5291D7182E632 /* Settings */,
 				2F9716DF536AB7A9A7EF736B /* Views */,
 				801E08520B565674F87C6BDD /* Window */,
@@ -24469,6 +24495,7 @@
 				0E78EE3AC55684F2ECE6E638 /* GitRepositoryModelActionTests.swift in Sources */,
 				3D9E10B760A0E2EA22ADC276 /* GitRepositoryModelTests.swift in Sources */,
 				04572B2E365DE16C6F1E3871 /* GitReviewsTests.swift in Sources */,
+				EEC0620292D700F4579B77BC /* GitScriptingTests.swift in Sources */,
 				308700A789E59E08A45BB5A9 /* GitSettingsPanelViewControllerTests.swift in Sources */,
 				58B519A1A2B093E0DB9FD6E3 /* GitShaBatchLoaderInvalidateTests.swift in Sources */,
 				F0152F349BBC23539C0D6F59 /* GitShaBatchLoaderTests.swift in Sources */,
@@ -27068,6 +27095,7 @@
 				80E36C993E30052B7DA04451 /* GitAlertPresenter+PullRequest.swift in Sources */,
 				00CAEA019EFE0838DB92C6E1 /* GitBlameViewController.swift in Sources */,
 				6F526938640233A1CD5F9512 /* GitCommandLogViewController.swift in Sources */,
+				2176ABC227F4729E6F092337 /* GitCommands.swift in Sources */,
 				A0E84C190C5EA1E294CF1B7A /* GitCommitBoxViewController.swift in Sources */,
 				EC1A2B05CF56EF983151CD0D /* GitCommitDetailViewController+Review.swift in Sources */,
 				D7C3BACDE9C100696195B4CB /* GitCommitDetailViewController+Signature.swift in Sources */,
@@ -27105,6 +27133,8 @@
 				540F6677403FC84A176D4C9A /* GitRepositoryModel+Signatures.swift in Sources */,
 				A0938CDDF115CEC6E93A9849 /* GitRepositoryModel.swift in Sources */,
 				D356FC439AA3F39D9FED0DFA /* GitRepositoryWatcher.swift in Sources */,
+				3DD069D34460063B7DF298A4 /* GitScriptRunner.swift in Sources */,
+				5C4EF186CAFD62971387935D /* GitScripting.swift in Sources */,
 				A9936EBC3030926A62788D6A /* GitSettingsPanelViewController.swift in Sources */,
 				66B7BED9EF6ADB9317EC38EC /* GitShaBatchLoader.swift in Sources */,
 				08E1273F329530804DDC40D7 /* GitStatusProvider.swift in Sources */,
@@ -27122,6 +27152,7 @@
 				FD3D9A2CBA6EAE17F2BA454C /* GitWindowToolbar+LFS.swift in Sources */,
 				FF102B8AE689B36BEE3F8F41 /* GitWindowToolbar+Undo.swift in Sources */,
 				6234EE20BD3891D333F5426D /* GitWindowToolbar.swift in Sources */,
+				732E6BE50A41F1C1D56ED63F /* GitWorkingCopyScripting.swift in Sources */,
 				B4C151459941D8E0EDA74A17 /* GitWorkingCopyViewController+LFS.swift in Sources */,
 				7BA28B45EF7275F365B30658 /* GitWorkingCopyViewController.swift in Sources */,
 				48BC00CC9E10C9746DEA51D3 /* GrammarContributionPoint.swift in Sources */,
@@ -27394,6 +27425,7 @@
 				457119591063A333803E62F8 /* ScriptableDocumentWindow.swift in Sources */,
 				0B2AF0B9325CA1BF6DED8D2B /* ScriptableElementCollection.swift in Sources */,
 				58CBFC06D4593B3AE7EB5C73 /* ScriptableFileBrowserWindow.swift in Sources */,
+				59D637BC138917FB1B062E32 /* ScriptableGitWindow.swift in Sources */,
 				E5354CC6F4D4443D3471FEA6 /* ScriptableNotation.swift in Sources */,
 				EF7AA1CE91E0F74F0FBB9A3F /* ScriptableNote.swift in Sources */,
 				2E7FF87B65029F43E524B64B /* ScriptablePane.swift in Sources */,

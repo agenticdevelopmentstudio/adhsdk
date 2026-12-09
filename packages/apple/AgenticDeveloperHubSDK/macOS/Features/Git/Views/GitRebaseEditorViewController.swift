@@ -65,6 +65,7 @@ public final class GitRebaseEditorViewController: NSViewController {
         for column in Column.allCases {
             let tableColumn = NSTableColumn(identifier: column.identifier)
             tableColumn.title = column.title
+            tableColumn.headerCell.setAccessibilityIdentifier("git.rebase.header.\(column.rawValue)")
             tableColumn.width = column.width
             tableView.addTableColumn(tableColumn)
         }

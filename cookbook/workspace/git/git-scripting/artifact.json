@@ -1,0 +1,71 @@
+{
+  "format": 2,
+  "meta": {
+    "id": "3bf96b84-7a8c-49ae-a8f7-32d0e53a5a49",
+    "title": "Git Scripting",
+    "type": "ingredient",
+    "version": "1.0.0",
+    "status": "review",
+    "language": "en",
+    "created": "2026-12-09",
+    "modified": "2026-12-09",
+    "author": "Mike Fullerton",
+    "copyright": "2026 Mike Fullerton",
+    "license": "MIT",
+    "summary": "The Git windows' scripting surface, read and write: git windows (open a repository, close it), their repositories' branches (make, delete, rename, check out, merge), working-copy changes (stage, unstage, discard) and commits; the commands commit, fetch, pull, push, stash, pop stash, undo and refresh; and pull requests, readable, with check out, show, open in browser and create.",
+    "platforms": [
+      "swift",
+      "macos"
+    ],
+    "tags": [
+      "git",
+      "scripting",
+      "cocoa-scripting",
+      "applescript"
+    ],
+    "depends-on": [
+      "6a830cf8-0b95-4ffd-b175-f5cf481490c4",
+      "bdd3a72d-8810-439b-bad7-ec16233cb2a3",
+      "a2394ca0-3988-410b-9fc8-e0c9e253fc94",
+      "ccb08e0d-f505-4195-adf8-d8ac9208b24c"
+    ],
+    "related": [
+      "dc538674-9ebb-444f-a29c-17296857ac8f"
+    ],
+    "references": [
+      "packages/apple/AgenticDeveloperHubSDK/macOS/Features/Git/Window/GitWindowFeature.swift (adhsdk)",
+      "packages/apple/AgenticDeveloperHubSDK/macOS/Features/Git/Window/GitWindowSession.swift (adhsdk)",
+      "packages/apple/AgenticDeveloperHubSDK/macOS/Features/Git/Window/GitWindowSession+Actions.swift (adhsdk)",
+      "packages/apple/AgenticDeveloperHubSDK/macOS/Features/Git/Scripting/GitScripting.swift (adhsdk)",
+      "packages/apple/AgenticDeveloperHubSDK/macOS/Features/Git/Scripting/GitWorkingCopyScripting.swift (adhsdk)",
+      "packages/apple/AgenticDeveloperHubSDK/macOS/Features/Git/Scripting/GitScriptRunner.swift (adhsdk)",
+      "packages/apple/AgenticDeveloperHubSDK/macOS/Features/Git/Scripting/ScriptableGitWindow.swift (adhsdk)",
+      "packages/apple/AgenticDeveloperHubSDK/macOS/Features/Git/Scripting/GitCommands.swift (adhsdk)",
+      "packages/apple/AgenticDeveloperHubSDK/macOS/Features/Git/Scripting/GitWindowFeature.sdef-fragment (adhsdk)",
+      "packages/apple/AgenticDeveloperHubSDK/macOS/UI/AppShell/Scripting/StandardScriptCommands.swift (adhsdk)"
+    ]
+  },
+  "synced": "a1d5fe52471dc533",
+  "parts": [
+    {"part": "intro"},
+    {"part": "overview", "heading": "Overview"},
+    {"part": "behavioral-requirements", "heading": "Behavioral Requirements"},
+    {"part": "appearance", "heading": "Appearance"},
+    {"part": "states", "heading": "States"},
+    {"part": "accessibility", "heading": "Accessibility"},
+    {"part": "conformance-test-vectors", "heading": "Conformance Test Vectors"},
+    {"part": "edge-cases", "heading": "Edge Cases"},
+    {"part": "configuration", "heading": "Configuration"},
+    {"part": "deep-linking", "heading": "Deep Linking"},
+    {"part": "localization", "heading": "Localization"},
+    {"part": "accessibility-options", "heading": "Accessibility Options"},
+    {"part": "feature-flags", "heading": "Feature Flags"},
+    {"part": "analytics", "heading": "Analytics"},
+    {"part": "privacy", "heading": "Privacy"},
+    {"part": "logging", "heading": "Logging"},
+    {"part": "platform-notes", "heading": "Platform Notes"},
+    {"part": "design-decisions", "heading": "Design Decisions"},
+    {"part": "compliance", "heading": "Compliance"},
+    {"part": "history", "heading": "Change History"}
+  ]
+}

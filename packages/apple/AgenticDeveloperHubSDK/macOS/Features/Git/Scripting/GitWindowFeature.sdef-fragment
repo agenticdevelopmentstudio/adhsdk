@@ -1,0 +1,342 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    Scripting dictionary fragment (feature="GitWindowFeature"). Git windows and their
+    repositories, read and write: make a window (open a repository's folder) and close it;
+    branches (make, delete, rename, check out by setting current, merge); working-copy
+    changes (stage and unstage by setting staged, discard by deleting); commits (read
+    only); and the repository commands commit, fetch, pull, push, stash, pop stash, undo
+    and refresh. Pull requests are readable, with check out, show pull request, open in
+    browser and create pull request. Every write runs the window's own action through
+    GitWindowSession.perform, with the script answering the questions the window would
+    ask, and nothing brings a window or the app forward.
+    Composed into each app's Scripting.sdef by
+    external/adhsdk/tools/apple/compose_sdef.py; never copied by a target.
+
+    The suite's code is still "Whpt", from when the app was called Whippet,
+    and the class codes still start "Wp"/"Wt"/"Wpt" for the same reason.
+    That mismatch with the name is deliberate and must stay: a four-character
+    code is the wire format every saved script was compiled against. Every
+    fragment of this suite uses the same suite name, code and description, and
+    every application class-extension the same description and cocoa class,
+    so they compose into one suite.
+-->
+<fragment feature="GitWindowFeature">
+    <suite name="Agentic Developer Kitchen Suite" code="Whpt" description="Classes and commands for Agentic Developer Kitchen.">
+        <class-extension extends="application" description="Agentic Developer Kitchen application properties and elements.">
+            <cocoa class="NSApplication" />
+            <element type="git window" access="rw">
+                <cocoa key="gitWindows" />
+            </element>
+            <element type="git repository" access="r">
+                <cocoa key="gitRepositories" />
+            </element>
+            <element type="git branch" access="rw">
+                <cocoa key="gitBranches" />
+            </element>
+            <element type="git change" access="rw">
+                <cocoa key="gitChanges" />
+            </element>
+            <element type="git commit" access="r">
+                <cocoa key="gitCommits" />
+            </element>
+            <element type="pull request" access="r">
+                <cocoa key="pullRequests" />
+            </element>
+        </class-extension>
+        <class name="git window" code="WgWn" plural="git windows" description="A Git window, on one repository. Make one with 'make new git window with properties {path:&quot;~/src/repo&quot;}' (any folder inside the repository opens its window, or finds the open one), and delete one to close it. Never brings the app forward.">
+            <cocoa class="ScriptableGitWindow" />
+            <property name="id" code="ID  " type="text" access="r" description="The window's unique identifier, which is also its repository's.">
+                <cocoa key="uniqueID" />
+            </property>
+            <property name="name" code="pnam" type="text" access="r" description="The window's title.">
+                <cocoa key="name" />
+            </property>
+            <property name="path" code="WpPh" type="text" access="rw" description="The repository's root folder. Given only when the window is made.">
+                <cocoa key="gitPath" />
+            </property>
+            <property name="repository" code="WgRo" type="git repository" access="r" description="The window's repository.">
+                <cocoa key="repository" />
+            </property>
+            <!-- Without these Cocoa refuses a repository command sent to this object with -1708;
+                 handleScriptCommand: runs the command's own class for this receiver. -->
+            <responds-to command="commit"><cocoa method="handleScriptCommand:" /></responds-to>
+            <responds-to command="fetch"><cocoa method="handleScriptCommand:" /></responds-to>
+            <responds-to command="pull"><cocoa method="handleScriptCommand:" /></responds-to>
+            <responds-to command="push"><cocoa method="handleScriptCommand:" /></responds-to>
+            <responds-to command="stash"><cocoa method="handleScriptCommand:" /></responds-to>
+            <responds-to command="pop stash"><cocoa method="handleScriptCommand:" /></responds-to>
+            <responds-to command="undo"><cocoa method="handleScriptCommand:" /></responds-to>
+            <responds-to command="refresh"><cocoa method="handleScriptCommand:" /></responds-to>
+            <responds-to command="create pull request"><cocoa method="handleScriptCommand:" /></responds-to>
+        </class>
+        <class name="git repository" code="WgRp" plural="git repositories" description="The repository a Git window shows, as the window shows it: its branches, working-copy changes, history and pull requests.">
+            <cocoa class="ScriptableGitRepository" />
+            <property name="id" code="ID  " type="text" access="r" description="The repository's unique identifier: its window's.">
+                <cocoa key="uniqueID" />
+            </property>
+            <property name="name" code="pnam" type="text" access="r" description="The repository's folder name.">
+                <cocoa key="name" />
+            </property>
+            <property name="path" code="WpPh" type="text" access="r" description="The repository's root folder.">
+                <cocoa key="gitPath" />
+            </property>
+            <property name="current branch" code="WtGB" type="text" access="r" description="The checked-out branch's name; empty on a detached HEAD. Set current of a git branch to check one out.">
+                <cocoa key="currentBranch" />
+            </property>
+            <property name="operation" code="WgOp" type="text" access="r" description="The operation in progress: merge, rebase, cherry-pick, revert, or none.">
+                <cocoa key="operation" />
+            </property>
+            <property name="busy" code="WgBy" type="boolean" access="r" description="Is the window running an action? A command sent meanwhile is refused.">
+                <cocoa key="busy" />
+            </property>
+            <element type="git branch" access="rw">
+                <cocoa key="gitBranches" />
+            </element>
+            <element type="git change" access="rw">
+                <cocoa key="gitChanges" />
+            </element>
+            <element type="git commit" access="r">
+                <cocoa key="gitCommits" />
+            </element>
+            <element type="pull request" access="r">
+                <cocoa key="pullRequests" />
+            </element>
+            <!-- Without these Cocoa refuses a repository command sent to this object with -1708;
+                 handleScriptCommand: runs the command's own class for this receiver. -->
+            <responds-to command="commit"><cocoa method="handleScriptCommand:" /></responds-to>
+            <responds-to command="fetch"><cocoa method="handleScriptCommand:" /></responds-to>
+            <responds-to command="pull"><cocoa method="handleScriptCommand:" /></responds-to>
+            <responds-to command="push"><cocoa method="handleScriptCommand:" /></responds-to>
+            <responds-to command="stash"><cocoa method="handleScriptCommand:" /></responds-to>
+            <responds-to command="pop stash"><cocoa method="handleScriptCommand:" /></responds-to>
+            <responds-to command="undo"><cocoa method="handleScriptCommand:" /></responds-to>
+            <responds-to command="refresh"><cocoa method="handleScriptCommand:" /></responds-to>
+            <responds-to command="create pull request"><cocoa method="handleScriptCommand:" /></responds-to>
+        </class>
+        <class name="git branch" code="WgBr" plural="git branches" description="A local or remote branch (tags are not listed). Make one with 'make new git branch at end of git branches of git repository 1 with properties {name:&quot;topic&quot;}', which creates it at HEAD (or at its start point) and checks it out, as New Branch does. Delete one to delete it (a remote one on its remote; an unmerged local one is refused). Set current to true to check it out, and set name to rename a local one.">
+            <cocoa class="ScriptableGitBranch" />
+            <property name="id" code="ID  " type="text" access="r" description="The branch's unique identifier: its repository's and its full name.">
+                <cocoa key="uniqueID" />
+            </property>
+            <property name="name" code="pnam" type="text" access="rw" description="The branch's name: main, or origin/main for a remote branch. Set it to rename a local branch.">
+                <cocoa key="name" />
+            </property>
+            <property name="full name" code="WgFN" type="text" access="r" description="The full ref name: refs/heads/main or refs/remotes/origin/main.">
+                <cocoa key="fullName" />
+            </property>
+            <property name="kind" code="WpKd" type="text" access="r" description="local or remote.">
+                <cocoa key="kind" />
+            </property>
+            <property name="current" code="WgCu" type="boolean" access="rw" description="Is the branch checked out? Set it to true to check the branch out (a remote branch checks out its local tracking branch).">
+                <cocoa key="current" />
+            </property>
+            <property name="upstream" code="WgUp" type="text" access="r" description="The upstream a local branch tracks, such as origin/main; empty for none.">
+                <cocoa key="upstream" />
+            </property>
+            <property name="ahead" code="WgAh" type="integer" access="r" description="The commits the branch has that its upstream does not.">
+                <cocoa key="ahead" />
+            </property>
+            <property name="behind" code="WgBh" type="integer" access="r" description="The commits its upstream has that the branch does not.">
+                <cocoa key="behind" />
+            </property>
+            <property name="remote" code="WpRm" type="text" access="r" description="The remote a remote branch belongs to; empty for a local branch.">
+                <cocoa key="remote" />
+            </property>
+            <property name="target" code="WgTg" type="text" access="r" description="The sha of the commit the branch points at.">
+                <cocoa key="target" />
+            </property>
+            <property name="start point" code="WgSP" type="text" access="rw" description="The branch or tag a new branch starts at; HEAD when omitted. Given only when the branch is made.">
+                <cocoa key="startPoint" />
+            </property>
+            <responds-to command="merge"><cocoa method="handleScriptCommand:" /></responds-to>
+        </class>
+        <class name="git change" code="WgCh" plural="git changes" description="One changed file in the working copy, staged or not: a file staged and changed again is two changes. Set staged to stage or unstage it; delete an unstaged change to discard it, as Discard does.">
+            <cocoa class="ScriptableGitChange" />
+            <property name="id" code="ID  " type="text" access="r" description="The change's unique identifier: its repository's, whether it is staged, and its path.">
+                <cocoa key="uniqueID" />
+            </property>
+            <property name="path" code="WpPh" type="text" access="r" description="The file's path, relative to the repository's root.">
+                <cocoa key="gitPath" />
+            </property>
+            <property name="status" code="WgSt" type="text" access="r" description="modified, added, deleted, renamed, copied, untracked, conflicted or ignored.">
+                <cocoa key="status" />
+            </property>
+            <property name="staged" code="WgSg" type="boolean" access="rw" description="Is the change in the index? Set it to stage or unstage the file.">
+                <cocoa key="staged" />
+            </property>
+            <property name="conflicted" code="WgCf" type="boolean" access="r" description="Is the file in conflict?">
+                <cocoa key="conflicted" />
+            </property>
+        </class>
+        <class name="git commit" code="WgCm" plural="git commits" description="One commit of the history the window shows, newest first. Read only: the commit command makes one.">
+            <cocoa class="ScriptableGitCommit" />
+            <property name="id" code="ID  " type="text" access="r" description="The commit's unique identifier: its repository's and its sha.">
+                <cocoa key="uniqueID" />
+            </property>
+            <property name="sha" code="WgSh" type="text" access="r" description="The commit's full sha.">
+                <cocoa key="sha" />
+            </property>
+            <property name="subject" code="WgSj" type="text" access="r" description="The message's first line.">
+                <cocoa key="subject" />
+            </property>
+            <property name="message" code="WgMs" type="text" access="r" description="The whole message.">
+                <cocoa key="commitMessage" />
+            </property>
+            <property name="author name" code="WgAu" type="text" access="r" description="The author's name.">
+                <cocoa key="authorName" />
+            </property>
+            <property name="commit date" code="WgDt" type="date" access="r" description="When it was authored.">
+                <cocoa key="commitDate" />
+            </property>
+        </class>
+        <class name="pull request" code="WgPR" plural="pull requests" description="One pull request of the repository's GitHub remote, as the window's Pull Requests section lists it. None when the repository has no GitHub remote or the gh command is missing.">
+            <cocoa class="ScriptablePullRequest" />
+            <property name="id" code="ID  " type="text" access="r" description="The pull request's unique identifier: its repository's and its number.">
+                <cocoa key="uniqueID" />
+            </property>
+            <property name="number" code="WgNm" type="integer" access="r" description="Its number on GitHub.">
+                <cocoa key="number" />
+            </property>
+            <property name="title" code="WtTl" type="text" access="r" description="Its title.">
+                <cocoa key="title" />
+            </property>
+            <property name="state" code="WNst" type="text" access="r" description="open, closed or merged.">
+                <cocoa key="state" />
+            </property>
+            <property name="draft" code="WgDr" type="boolean" access="r" description="Is it a draft?">
+                <cocoa key="draft" />
+            </property>
+            <property name="author name" code="WgAu" type="text" access="r" description="Its author's login.">
+                <cocoa key="authorName" />
+            </property>
+            <property name="head branch" code="WgHd" type="text" access="r" description="The branch it merges from.">
+                <cocoa key="headBranch" />
+            </property>
+            <property name="base branch" code="WgBs" type="text" access="r" description="The branch it merges into.">
+                <cocoa key="baseBranch" />
+            </property>
+            <property name="URL" code="pURL" type="text" access="r" description="Its page on GitHub.">
+                <cocoa key="URL" />
+            </property>
+            <property name="checks" code="WgCk" type="text" access="r" description="Its checks: 3 passing, 1 failing, 0 pending, or None.">
+                <cocoa key="checks" />
+            </property>
+            <property name="review" code="WgRv" type="text" access="r" description="Its review decision: Approved, Changes requested, Review required, or None.">
+                <cocoa key="review" />
+            </property>
+            <responds-to command="check out"><cocoa method="handleScriptCommand:" /></responds-to>
+            <responds-to command="show pull request"><cocoa method="handleScriptCommand:" /></responds-to>
+            <responds-to command="open in browser"><cocoa method="handleScriptCommand:" /></responds-to>
+        </class>
+        <command name="commit" code="WptGCmit" description="Commit what is staged in a repository, as the working copy's Commit button does. Answers the new commit. Refused when nothing is staged (unless amending).">
+            <cocoa class="GitCommitCommand" />
+            <direct-parameter optional="yes" description="The git repository or git window, or its id. The front Git window's repository when omitted.">
+                <type type="git repository" />
+                <type type="text" />
+            </direct-parameter>
+            <parameter name="with message" code="WgWM" type="text" description="The commit message.">
+                <cocoa key="Message" />
+            </parameter>
+            <parameter name="amending" code="WgAm" type="boolean" optional="yes" description="Amend the last commit instead of making a new one.">
+                <cocoa key="Amend" />
+            </parameter>
+            <result type="git commit" description="The new commit." />
+        </command>
+        <command name="fetch" code="WptGFtch" description="Fetch every remote of a repository, as Fetch does.">
+            <cocoa class="GitFetchCommand" />
+            <direct-parameter optional="yes" description="The git repository or git window, or its id. The front Git window's repository when omitted.">
+                <type type="git repository" />
+                <type type="text" />
+            </direct-parameter>
+        </command>
+        <command name="pull" code="WptGPull" description="Pull the checked-out branch, as Pull does.">
+            <cocoa class="GitPullCommand" />
+            <direct-parameter optional="yes" description="The git repository or git window, or its id. The front Git window's repository when omitted.">
+                <type type="git repository" />
+                <type type="text" />
+            </direct-parameter>
+        </command>
+        <command name="push" code="WptGPush" description="Push the checked-out branch, setting its upstream the first time, as Push does.">
+            <cocoa class="GitPushCommand" />
+            <direct-parameter optional="yes" description="The git repository or git window, or its id. The front Git window's repository when omitted.">
+                <type type="git repository" />
+                <type type="text" />
+            </direct-parameter>
+        </command>
+        <command name="stash" code="WptGStsh" description="Stash the working copy's changes, as Stash does. Refused when there are none.">
+            <cocoa class="GitStashCommand" />
+            <direct-parameter optional="yes" description="The git repository or git window, or its id. The front Git window's repository when omitted.">
+                <type type="git repository" />
+                <type type="text" />
+            </direct-parameter>
+            <parameter name="with message" code="WgWM" type="text" optional="yes" description="The stash's message.">
+                <cocoa key="Message" />
+            </parameter>
+        </command>
+        <command name="pop stash" code="WptGPopS" description="Apply and drop the newest stash, as Pop Stash does. Refused when there is none.">
+            <cocoa class="GitPopStashCommand" />
+            <direct-parameter optional="yes" description="The git repository or git window, or its id. The front Git window's repository when omitted.">
+                <type type="git repository" />
+                <type type="text" />
+            </direct-parameter>
+        </command>
+        <command name="undo" code="WptGUndo" description="Move the branch back past its last action, as Undo does. The command is the confirmation a working copy with changes asks for. Refused when there is nothing to undo.">
+            <cocoa class="GitUndoCommand" />
+            <direct-parameter optional="yes" description="The git repository or git window, or its id. The front Git window's repository when omitted.">
+                <type type="git repository" />
+                <type type="text" />
+            </direct-parameter>
+        </command>
+        <command name="refresh" code="WptGRfsh" description="Read a repository again (its branches, working copy, history and operation) and answer once the window shows it.">
+            <cocoa class="GitRefreshCommand" />
+            <direct-parameter optional="yes" description="The git repository or git window, or its id. The front Git window's repository when omitted.">
+                <type type="git repository" />
+                <type type="text" />
+            </direct-parameter>
+        </command>
+        <command name="merge" code="WptGMrge" description="Merge a branch into the checked-out branch, fast forward allowed, as its Merge menu item does. Conflicts stop the merge for the window's conflict tools, and the repository's operation reads merge.">
+            <cocoa class="GitMergeCommand" />
+            <direct-parameter description="The git branch to merge.">
+                <type type="git branch" />
+            </direct-parameter>
+        </command>
+        <command name="create pull request" code="WptGCrPR" description="Open a pull request for the checked-out branch through gh, pushing the branch first when it has no upstream or is ahead, as the Create Pull Request form does. Answers the new pull request.">
+            <cocoa class="GitCreatePullRequestCommand" />
+            <direct-parameter optional="yes" description="The git repository or git window, or its id. The front Git window's repository when omitted.">
+                <type type="git repository" />
+                <type type="text" />
+            </direct-parameter>
+            <parameter name="titled" code="WgTi" type="text" optional="yes" description="Its title; the branch's last commit subject when omitted.">
+                <cocoa key="Title" />
+            </parameter>
+            <parameter name="with body" code="WgWB" type="text" optional="yes" description="Its description; the branch's commit subjects when omitted.">
+                <cocoa key="Body" />
+            </parameter>
+            <parameter name="targeting" code="WgTB" type="text" optional="yes" description="The branch to merge into; the repository's default branch when omitted.">
+                <cocoa key="Base" />
+            </parameter>
+            <parameter name="drafting" code="WgDf" type="boolean" optional="yes" description="Open it as a draft.">
+                <cocoa key="Draft" />
+            </parameter>
+            <result type="pull request" description="The new pull request." />
+        </command>
+        <command name="check out" code="WptGChkO" description="Check out a pull request's branch through gh pr checkout, as its Check Out button does.">
+            <cocoa class="GitCheckOutCommand" />
+            <direct-parameter description="The pull request.">
+                <type type="pull request" />
+            </direct-parameter>
+        </command>
+        <command name="show pull request" code="WptGShPR" description="Show a pull request in its window's centre pane, as selecting its row does. Never brings the window forward.">
+            <cocoa class="GitShowPullRequestCommand" />
+            <direct-parameter description="The pull request.">
+                <type type="pull request" />
+            </direct-parameter>
+        </command>
+        <command name="open in browser" code="WptGOpBr" description="Open a pull request's page in the default browser, without bringing the browser forward.">
+            <cocoa class="GitOpenInBrowserCommand" />
+            <direct-parameter description="The pull request.">
+                <type type="pull request" />
+            </direct-parameter>
+        </command>
+    </suite>
+</fragment>

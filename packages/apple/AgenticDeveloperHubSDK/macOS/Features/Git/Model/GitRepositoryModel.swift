@@ -59,6 +59,9 @@ public final class GitRepositoryModel: GitRefsDataSource, GitHistoryDataSource, 
     private var historyGeneration = 0
     private var statusGeneration = 0
     private var operationGeneration = 0
+    /// Refreshes running now, and who waits for none to be (`settled()`).
+    private var refreshesInFlight = 0
+    private var settledWaiters: [CheckedContinuation<Void, Never>] = []
 
     private var observers: [WeakObserver] = []
 
@@ -127,6 +130,8 @@ public final class GitRepositoryModel: GitRefsDataSource, GitHistoryDataSource, 
     /// operation state that changed is reported as `.operation` even when only
     /// `.workingCopy` was named (an operation started outside the app).
     public func refresh(_ changes: Set<GitRepositoryChange>) async {
+        refreshesInFlight += 1
+        defer { refreshEnded() }
         async let refsLoaded = changes.contains(.refs) ? reloadRefs() : false
         async let historyLoaded = changes.contains(.history) ? reloadHistory() : false
         let wantsStatus = changes.contains(.workingCopy) || changes.contains(.operation)
@@ -142,6 +147,22 @@ public final class GitRepositoryModel: GitRefsDataSource, GitHistoryDataSource, 
         }
         if operationReload.changed { applied.insert(.operation) }
         notify(applied)
+    }
+
+    /// Returns once no refresh is running. A refresh another overtook (the watcher's,
+    /// started while `perform` reloaded) applies nothing, so `perform` alone can answer
+    /// before the model shows what the action did; this waits for the one that overtook it.
+    func settled() async {
+        guard refreshesInFlight > 0 else { return }
+        await withCheckedContinuation { settledWaiters.append($0) }
+    }
+
+    private func refreshEnded() {
+        refreshesInFlight -= 1
+        guard refreshesInFlight == 0 else { return }
+        let waiters = settledWaiters
+        settledWaiters = []
+        for waiter in waiters { waiter.resume() }
     }
 
     // MARK: Observation

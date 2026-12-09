@@ -185,4 +185,21 @@ struct GitCommandLogViewControllerTests {
         #expect(GitCommandLogViewController.text(of: controller.shown[1], in: .directory) == "repo")
         controller.stop()
     }
+
+    @Test("each column header has an id, and a row's labels have one id per column, never one twice")
+    func headersAndLabelsHaveTheirOwnIDs() throws {
+        let book = GitCommandLogBook(capacity: 50)
+        record(book, ["status"], in: Self.root.path)
+        let controller = makeController(book)
+        let table = controller.tableView
+        let headers = table.tableColumns.map { $0.headerCell.accessibilityIdentifier() }
+        #expect(headers == GitCommandLogViewController.Column.allCases.map { "git.commandLog.header.\($0.rawValue)" })
+        let labels = try (0..<table.numberOfColumns).map { column in
+            let view = table.view(atColumn: column, row: 0, makeIfNecessary: true)
+            let cell = try #require(view as? GitCommandLogCellView)
+            return cell.label.accessibilityIdentifier()
+        }
+        #expect(labels == GitCommandLogViewController.Column.allCases.map { "git.commandLog.text.\($0.rawValue)" })
+        controller.stop()
+    }
 }

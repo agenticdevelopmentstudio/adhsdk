@@ -273,11 +273,25 @@ public final class ScriptDeleteCommand: NSDeleteCommand {
         let box = StandardCommandBox(self)
         MainActor.assumeIsolated {
             let command = box.command
+            let receivers = StandardScriptOperations.targets(of: command.keySpecifier)
             let outcome = StandardScriptOperations.delete(
                 router: NSApp.scriptingHost?.scriptingRouter,
                 key: command.keySpecifier.key,
-                receivers: StandardScriptOperations.targets(of: command.keySpecifier))
+                receivers: receivers)
             box.finish(outcome)
+            let pending = StandardScriptOperations.pendingElements(of: receivers)
+            guard !pending.isEmpty, case .handled = outcome else { return }
+            // A model that removes the element later (a branch git deletes)
+            // answers once it is gone, with the refusal if it was kept.
+            command.suspendExecution()
+            Task { @MainActor in
+                var failure: ScriptingError?
+                for element in pending {
+                    if let error = await element.whenStored(), failure == nil { failure = error }
+                }
+                failure?.report(to: box.command)
+                box.command.resumeExecution(withResult: failure == nil ? box.result : nil)
+            }
         }
         return box.claimed ? box.result : super.performDefaultImplementation()
     }

@@ -152,4 +152,19 @@ struct GitReflogViewControllerTests {
         reflog.show(Self.entries)
         #expect(delegate.selections.count == 2)
     }
+
+    @Test("each column header has an id, and a row's labels have one id per column, never one twice")
+    func headersAndLabelsHaveTheirOwnIDs() throws {
+        let (reflog, _) = makeReflog()
+        let table = reflog.tableView
+        let headers = table.tableColumns.map { $0.headerCell.accessibilityIdentifier() }
+        #expect(headers == GitReflogViewController.Column.allCases.map { "git.reflog.header.\($0.rawValue)" })
+        let labels = try (0..<table.numberOfColumns).map { column in
+            let view = table.view(atColumn: column, row: 0, makeIfNecessary: true)
+            let cell = try #require(view as? GitCommandLogCellView)
+            return cell.label.accessibilityIdentifier()
+        }
+        #expect(labels == GitReflogViewController.Column.allCases.map { "git.reflog.text.\($0.rawValue)" })
+        #expect(Set(labels).count == labels.count)
+    }
 }

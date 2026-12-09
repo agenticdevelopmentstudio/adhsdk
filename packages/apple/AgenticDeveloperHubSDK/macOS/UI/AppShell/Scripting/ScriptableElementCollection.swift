@@ -203,7 +203,7 @@ public struct ScriptableProperty {
 }
 
 /// An element whose model stores it, or a write to it, after the command
-/// that made or set it has run. `make` and `set` wait for `whenStored()` and
+/// that made or set it has run. `make`, `set` and `delete` wait for `whenStored()` and
 /// report its error, so a script never gets a reference to an element, or a
 /// success for a write, the store then refused.
 @MainActor
