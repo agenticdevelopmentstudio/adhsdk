@@ -42,6 +42,12 @@ final class OversightScriptsViewController: NSViewController {
             }
         }
 
+        /// What VoiceOver reads for the column's header: the enabled column's
+        /// is a checkbox column with no visible title.
+        var accessibilityTitle: String {
+            self == .enabled ? "Enabled" : title
+        }
+
         var width: CGFloat {
             switch self {
             case .enabled: return 24
@@ -103,10 +109,11 @@ final class OversightScriptsViewController: NSViewController {
 
         statusLabel.translatesAutoresizingMaskIntoConstraints = false
 
-        for (button, action): (NSButton, Selector) in [
-            (newButton, #selector(newTapped)), (editButton, #selector(editTapped)),
-            (deleteButton, #selector(deleteTapped)), (resetButton, #selector(resetTapped))
+        for (button, action, slug): (NSButton, Selector, String) in [
+            (newButton, #selector(newTapped), "new"), (editButton, #selector(editTapped), "edit"),
+            (deleteButton, #selector(deleteTapped), "delete"), (resetButton, #selector(resetTapped), "reset")
         ] {
+            button.setAccessibilityIdentifier("oversight.scripts.\(slug)")
             button.bezelStyle = .rounded
             button.target = self
             button.action = action
@@ -117,9 +124,13 @@ final class OversightScriptsViewController: NSViewController {
         tableView.allowsColumnResizing = true
         tableView.dataSource = self
         tableView.delegate = self
+        tableView.setAccessibilityIdentifier("oversight.scripts.table")
+        tableView.setAccessibilityLabel("Scripts")
         for col in Column.allCases {
             let column = NSTableColumn(identifier: NSUserInterfaceItemIdentifier(col.rawValue))
             column.title = col.title
+            column.headerCell.setAccessibilityIdentifier("oversight.scripts.table.header.\(col.rawValue)")
+            column.headerCell.setAccessibilityLabel(col.accessibilityTitle)
             column.width = col.width
             column.minWidth = 24
             tableView.addTableColumn(column)
@@ -292,6 +303,8 @@ extension OversightScriptsViewController: NSTableViewDelegate {
                     return new
                 }()
             checkbox.state = script.enabled ? .on : .off
+            checkbox.setAccessibilityLabel("Enable \(script.name)")
+            checkbox.setAccessibilityIdentifier("oversight.scripts.enabled.\(script.id)")
             return checkbox
         }
         let text: String

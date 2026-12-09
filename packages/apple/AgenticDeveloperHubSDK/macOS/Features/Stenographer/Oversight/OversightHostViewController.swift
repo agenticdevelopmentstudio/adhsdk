@@ -42,6 +42,10 @@ final class OversightHostViewController: NSViewController {
         segmented.target = self
         segmented.action = #selector(segmentChanged)
         segmented.selectedSegment = 0
+        // A segmented control is a radio group to VoiceOver: name it, and the
+        // keyboard walk and scripts address it as `oversight.mode`.
+        segmented.setAccessibilityIdentifier("oversight.mode")
+        segmented.setAccessibilityLabel("View")
 
         container.translatesAutoresizingMaskIntoConstraints = false
 
