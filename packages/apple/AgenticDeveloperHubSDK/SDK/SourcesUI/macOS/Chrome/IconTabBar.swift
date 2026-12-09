@@ -8,8 +8,10 @@ import AgenticDeveloperHubSDK
 ///
 /// The bar shows a choice and reports a click; what is chosen lives with the
 /// caller, which sets `selectedID` back. A click does not move the keyboard —
-/// the control does not take it — so a caller whose panel has a list to type
-/// into moves the keyboard there itself.
+/// the control gives it back to whatever had it — so a caller whose panel has
+/// a list to type into moves the keyboard there itself. Tab does reach it
+/// (with full keyboard access, as for every button), and then the arrow keys
+/// move between its icons and Space picks one.
 @MainActor
 public final class IconTabBar: NSView, Themeable {
 
@@ -52,19 +54,20 @@ public final class IconTabBar: NSView, Themeable {
     ///   radio buttons described by their items' titles.
     public init(items: [Item], accessibilityID: String) {
         self.items = items
-        control = NSSegmentedControl(
-            images: items.map { NSImage(systemSymbolName: $0.symbol, accessibilityDescription: $0.title) ?? NSImage() },
-            trackingMode: .selectOne,
-            target: nil,
-            action: nil)
+        let control = ClickKeepsKeyboardSegmentedControl()
+        control.segmentCount = items.count
+        control.trackingMode = .selectOne
+        for (index, item) in items.enumerated() {
+            control.setImage(NSImage(systemSymbolName: item.symbol, accessibilityDescription: item.title) ?? NSImage(),
+                             forSegment: index)
+        }
+        self.control = control
         super.init(frame: .zero)
         translatesAutoresizingMaskIntoConstraints = false
 
         control.target = self
         control.action = #selector(changed(_:))
         control.segmentDistribution = .fillEqually
-        control.focusRingType = .none
-        control.refusesFirstResponder = true
         control.translatesAutoresizingMaskIntoConstraints = false
         for (index, item) in items.enumerated() {
             control.setToolTip(item.title, forSegment: index)
@@ -115,5 +118,19 @@ public final class IconTabBar: NSView, Themeable {
         // answers, so a refused pick does not stay drawn.
         showSelection()
         onSelect?(items[index].id)
+    }
+}
+
+/// A segmented control that Tab reaches but a click does not focus: after a
+/// click, the keyboard goes back to whatever had it, so picking a panel with
+/// the mouse leaves the typing where it was.
+@MainActor
+private final class ClickKeepsKeyboardSegmentedControl: NSSegmentedControl {
+    override func mouseDown(with event: NSEvent) {
+        let before = window?.firstResponder
+        super.mouseDown(with: event)
+        if let window, window.firstResponder === self, before !== self {
+            window.makeFirstResponder(before)
+        }
     }
 }
