@@ -199,7 +199,7 @@ extension AgentHost {
     private static func expired(_ request: ApprovalRequest) -> ApprovalRequest {
         var copy = request
         copy.status = .expired
-        copy.resolvedAt = Date()
+        copy.resolvedAt = AgentsJSON.now()
         return copy
     }
 

@@ -51,7 +51,7 @@ extension AgentHost {
             summary: outcome.summary,
             inverse: outcome.inverse,
             undoOf: original.id)
-        let undoneAt = Date()
+        let undoneAt = AgentsJSON.now()
         let marked: Bool
         do {
             marked = try activityLog.recordUndo(undo, of: original.id, at: undoneAt)
