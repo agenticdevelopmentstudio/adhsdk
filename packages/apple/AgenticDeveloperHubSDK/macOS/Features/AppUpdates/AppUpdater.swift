@@ -20,6 +20,9 @@ public final class AppUpdater {
     }
 
     public func checkForUpdates() { controller.checkForUpdates(nil) }
+    /// A check that shows nothing unless it finds an update: what a script's
+    /// `check for updates` runs, so a script never opens the progress window.
+    public func checkForUpdatesInBackground() { controller.updater.checkForUpdatesInBackground() }
     public var canCheckForUpdates: Bool { controller.updater.canCheckForUpdates }
 
     /// Whether a found update is downloaded and installed without asking

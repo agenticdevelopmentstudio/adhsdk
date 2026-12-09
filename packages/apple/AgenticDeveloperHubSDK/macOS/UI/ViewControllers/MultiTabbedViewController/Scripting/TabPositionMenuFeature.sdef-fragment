@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    Scripting dictionary fragment (feature="TabPositionMenuFeature"). View > Tab Position as an
+    application property: the edges every tabbed view shows its tab bars on.
+    Composed into each app's Scripting.sdef by
+    external/adhsdk/tools/apple/compose_sdef.py; never copied by a target.
+
+    The suite's code is still "Whpt", from when the app was called Whippet, and every fragment of
+    this suite uses the same suite name, code and description, and every application
+    class-extension the same description and cocoa class, so they compose into one suite.
+-->
+<fragment feature="TabPositionMenuFeature">
+    <suite name="Agentic Developer Kitchen Suite" code="Whpt" description="Classes and commands for Agentic Developer Kitchen.">
+        <class-extension extends="application" description="Agentic Developer Kitchen application properties and elements.">
+            <cocoa class="NSApplication" />
+            <property name="tab positions" code="WTps" access="rw" description="The edges tab bars show on: top, left, right and bottom, in that order. Setting no edge is refused, as View > Tab Position refuses the last one.">
+                <cocoa key="scriptingTabPositions" />
+                <type type="text" list="yes" />
+            </property>
+        </class-extension>
+    </suite>
+</fragment>

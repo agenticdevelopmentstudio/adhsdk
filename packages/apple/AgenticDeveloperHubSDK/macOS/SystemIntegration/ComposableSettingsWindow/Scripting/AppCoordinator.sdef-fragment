@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-    Scripting dictionary fragment (feature="AppCoordinator"). The settings window.
+    Scripting dictionary fragment (feature="AppCoordinator"). The settings window: whether it shows,
+    every setting its panels show (read and set by name; privacy settings and isSecure ones are
+    refused by name), and the color themes (make, delete, duplicate, rename) with the current one.
     Composed into each app's Scripting.sdef by
     external/adhsdk/tools/apple/compose_sdef.py; never copied by a target.
 
@@ -14,6 +16,58 @@
 -->
 <fragment feature="AppCoordinator">
     <suite name="Agentic Developer Kitchen Suite" code="Whpt" description="Classes and commands for Agentic Developer Kitchen.">
+        <class-extension extends="application" description="Agentic Developer Kitchen application properties and elements.">
+            <cocoa class="NSApplication" />
+            <property name="settings visible" code="WSvs" type="boolean" access="rw" description="Whether the settings window shows. Set it to show or close the window, without bringing the app forward.">
+                <cocoa key="scriptingSettingsVisible" />
+            </property>
+            <property name="current theme" code="WTcu" type="theme" access="rw" description="The color theme in use. Set it to a theme (set current theme to theme &quot;Nord&quot;).">
+                <cocoa key="scriptingCurrentTheme" />
+            </property>
+            <element type="setting" access="r">
+                <cocoa key="scriptingSettings" />
+            </element>
+            <element type="theme" access="rw">
+                <cocoa key="scriptingThemes" />
+            </element>
+        </class-extension>
+        <class name="setting" code="WStg" plural="settings" description="One setting a settings panel shows, by its key (setting &quot;terminal_font_size&quot;). Privacy settings and secret ones are refused by name and are never among every setting.">
+            <cocoa class="ScriptableSetting" />
+            <property name="id" code="ID  " type="text" access="r" description="The setting's key.">
+                <cocoa key="uniqueID" />
+            </property>
+            <property name="name" code="pnam" type="text" access="r" description="The setting's key.">
+                <cocoa key="name" />
+            </property>
+            <property name="title" code="WtTl" type="text" access="r" description="The label the settings panel shows for it; the key when it has none.">
+                <cocoa key="title" />
+            </property>
+            <property name="value" code="WpVl" type="any" access="rw" description="The stored value: a boolean, number, text or list, an option as its name. Setting a value of the wrong kind, or an option the setting does not take, fails naming the setting.">
+                <cocoa key="settingValue" />
+            </property>
+            <property name="default value" code="WStd" type="any" access="r" description="The value the setting has until it is changed.">
+                <cocoa key="defaultValue" />
+            </property>
+            <property name="choices" code="WStc" access="r" description="Every value an option setting takes; empty for any other.">
+                <cocoa key="choices" />
+                <type type="any" list="yes" />
+            </property>
+        </class>
+        <class name="theme" code="WThm" plural="themes" description="A color theme. Built-in and imported themes are locked: they cannot be renamed, and a built-in one cannot be deleted; duplicate one to edit it. make new theme starts from the theme in use.">
+            <cocoa class="ScriptableTheme" />
+            <property name="id" code="ID  " type="text" access="r" description="The theme's unique identifier.">
+                <cocoa key="uniqueID" />
+            </property>
+            <property name="name" code="pnam" type="text" access="rw" description="The theme's name. Refused for a locked theme.">
+                <cocoa key="name" />
+            </property>
+            <property name="built in" code="WcBi" type="boolean" access="r" description="Whether the theme ships with the app.">
+                <cocoa key="isBuiltIn" />
+            </property>
+            <property name="imported" code="WThi" type="boolean" access="r" description="Whether the theme was imported from a file.">
+                <cocoa key="isImported" />
+            </property>
+        </class>
         <command name="show settings" code="WptShStg" description="Open the settings window.">
             <cocoa class="ShowSettingsCommand" />
         </command>

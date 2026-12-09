@@ -38,6 +38,31 @@ public final class AppearanceManager: AppFeature {
 
         applyAppearance(UserSettings.appearanceMode.currentValue)
         applyTextSize(UserSettings.textSize.currentValue)
+        scriptingKeys = [ScriptingKey.appearanceMode, ScriptingKey.textSize]
+    }
+
+    /// The application properties `appearance mode` and `text size`.
+    public enum ScriptingKey {
+        public static let appearanceMode = "scriptingAppearanceMode"
+        public static let textSize = "scriptingTextSize"
+    }
+
+    public override func value(forScriptingKey key: String) -> Any? {
+        switch key {
+        case ScriptingKey.appearanceMode: return ScriptableOptionSetting.value(of: UserSettings.appearanceMode)
+        case ScriptingKey.textSize: return ScriptableOptionSetting.value(of: UserSettings.textSize)
+        default: return nil
+        }
+    }
+
+    public override func setValue(_ value: Any?, forScriptingKey key: String) {
+        switch key {
+        case ScriptingKey.appearanceMode:
+            ScriptableOptionSetting.assign(value, to: UserSettings.appearanceMode, term: "appearance mode")
+        case ScriptingKey.textSize:
+            ScriptableOptionSetting.assign(value, to: UserSettings.textSize, term: "text size")
+        default: break
+        }
     }
 
     private func applyAppearance(_ mode: AppearanceMode) {

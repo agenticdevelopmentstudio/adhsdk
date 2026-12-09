@@ -7,7 +7,8 @@ import os
 /// entirely from `account`; keeps no copy of its state. What the account is for
 /// (its `summary`) is explanation, so it is the help drawer's, not the body's.
 @MainActor
-final class AccountDetailPanelViewController: ComposableSettings.SettingsPanelViewController {
+final class AccountDetailPanelViewController: ComposableSettings.SettingsPanelViewController,
+    UnscriptableSettingsPanel {
     static let restoringText = AccountDisplay.restoringText
 
     private static let wrapWidth: CGFloat = 360

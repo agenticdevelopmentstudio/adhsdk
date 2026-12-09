@@ -167,6 +167,11 @@ public final class ExtensionsCoordinator: AppFeature {
         ExtensionsSettingsPanelViewController(coordinator: self)
     }
 
+    /// The `VSC extension` elements (`Scripting/ExtensionsScripting.swift`).
+    public override func registerScripting(with router: ScriptingRouter) {
+        registerExtensionScripting(with: router)
+    }
+
     // MARK: - Installing from a registry
 
     /// Where an extension installed from inside the app lands.

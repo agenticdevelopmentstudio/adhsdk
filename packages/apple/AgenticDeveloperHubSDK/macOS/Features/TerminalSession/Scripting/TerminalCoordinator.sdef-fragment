@@ -14,6 +14,12 @@
 -->
 <fragment feature="TerminalCoordinator">
     <suite name="Agentic Developer Kitchen Suite" code="Whpt" description="Classes and commands for Agentic Developer Kitchen.">
+        <class-extension extends="application" description="Agentic Developer Kitchen application properties and elements.">
+            <cocoa class="NSApplication" />
+            <property name="terminal visible" code="WTvs" type="boolean" access="rw" description="Is a terminal window visible? Setting it to true shows one (opening a new one when none is), to false closes every terminal window; showing never activates the app.">
+                <cocoa key="scriptingTerminalVisible" />
+            </property>
+        </class-extension>
         <command name="new terminal" code="WptNwTrm" description="Open a new terminal window.">
             <cocoa class="NewTerminalCommand" />
         </command>

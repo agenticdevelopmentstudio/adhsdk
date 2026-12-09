@@ -42,8 +42,52 @@ public enum TabPositionMenu {
 @MainActor
 public final class TabPositionMenuFeature: AppFeature {
 
+    private let settings: UserSettings
+
     public init(settings: UserSettings = .shared) {
+        self.settings = settings
         super.init()
         menuContributions = TabPositionMenu.contributions(settings: settings)
+        scriptingKeys = [Self.scriptingKey]
+    }
+
+    /// The application property `tab positions`: the edges, as names, in
+    /// top, left, right, bottom order.
+    public static let scriptingKey = "scriptingTabPositions"
+
+    public override func value(forScriptingKey key: String) -> Any? {
+        guard key == Self.scriptingKey else { return nil }
+        return settings.get(UserSettings.tabsPositions).orderedEdges.map(\.rawValue)
+    }
+
+    public override func setValue(_ value: Any?, forScriptingKey key: String) {
+        guard key == Self.scriptingKey else { return }
+        do {
+            settings.set(try Self.positions(from: value), for: UserSettings.tabsPositions)
+        } catch let error as ScriptingError {
+            error.report(to: NSScriptCommand.current())
+        } catch {}
+    }
+
+    /// The edges a script named: a list of edge names, or one name. An empty
+    /// list or an unknown name is refused, as the menu refuses the last edge.
+    static func positions(from value: Any?) throws -> TabPositions {
+        let decoded = ScriptDescriptorValue.decode(value)
+        let names: [Any] = (decoded as? [Any]) ?? (decoded.map { [$0] } ?? [])
+        let allowed = TabPositions.primaryOrder.map(\.rawValue).joined(separator: ", ")
+        var edges = Set<Edge>()
+        for name in names {
+            guard let text = name as? String,
+                  let edge = Edge(rawValue: text.trimmingCharacters(in: .whitespaces).lowercased()) else {
+                throw ScriptingError.failed(class: "application", operation: "set the tab positions",
+                                            reason: "Each edge is one of: \(allowed).")
+            }
+            edges.insert(edge)
+        }
+        guard !edges.isEmpty else {
+            throw ScriptingError.failed(class: "application", operation: "set the tab positions",
+                                        reason: "Tabs need at least one edge.")
+        }
+        return TabPositions(edges)
     }
 }

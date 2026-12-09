@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    Scripting dictionary fragment (feature="CommandLineToolFeature"). The app menu's Install and
+    Uninstall '<tool>' Command items: the tool's name, whether its link is on the PATH, and the two
+    commands, which answer with an error instead of the menu's alert.
+    Composed into each app's Scripting.sdef by
+    external/adhsdk/tools/apple/compose_sdef.py; never copied by a target.
+
+    The suite's code is still "Whpt", from when the app was called Whippet, and every fragment of
+    this suite uses the same suite name, code and description, and every application
+    class-extension the same description and cocoa class, so they compose into one suite.
+-->
+<fragment feature="CommandLineToolFeature">
+    <suite name="Agentic Developer Kitchen Suite" code="Whpt" description="Classes and commands for Agentic Developer Kitchen.">
+        <class-extension extends="application" description="Agentic Developer Kitchen application properties and elements.">
+            <cocoa class="NSApplication" />
+            <property name="command line tool" code="WClT" type="text" access="r" description="The name of the command-line tool the app ships.">
+                <cocoa key="scriptingCommandLineTool" />
+            </property>
+            <property name="command line tool state" code="WClS" type="text" access="r" description="installed, not installed, linked elsewhere (a link to another copy) or occupied (a file that is not a link, which is never replaced).">
+                <cocoa key="scriptingCommandLineToolState" />
+            </property>
+        </class-extension>
+        <command name="install command line tool" code="WptClIns" description="Link the app's command-line tool into ~/.local/bin, replacing a link to another copy. Answers the new state.">
+            <cocoa class="InstallCommandLineToolCommand" />
+            <result type="text" description="The command line tool state afterwards." />
+        </command>
+        <command name="uninstall command line tool" code="WptClUns" description="Remove the tool's link from ~/.local/bin. Answers the new state.">
+            <cocoa class="UninstallCommandLineToolCommand" />
+            <result type="text" description="The command line tool state afterwards." />
+        </command>
+    </suite>
+</fragment>

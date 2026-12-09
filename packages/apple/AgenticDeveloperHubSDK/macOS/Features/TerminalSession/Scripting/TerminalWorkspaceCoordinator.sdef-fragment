@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    Scripting dictionary fragment (feature="TerminalWorkspaceCoordinator"). ADTerminal's one
+    workspace window: its visible property, the same term and code as the Kitchen's terminal
+    windows (TerminalCoordinator), since an app has one or the other.
+    Composed into each app's Scripting.sdef by
+    external/adhsdk/tools/apple/compose_sdef.py; never copied by a target.
+
+    The suite's code is still "Whpt", from when the app was called Whippet, and every fragment of
+    this suite uses the same suite name, code and description, and every application
+    class-extension the same description and cocoa class, so they compose into one suite.
+-->
+<fragment feature="TerminalWorkspaceCoordinator">
+    <suite name="Agentic Developer Kitchen Suite" code="Whpt" description="Classes and commands for Agentic Developer Kitchen.">
+        <class-extension extends="application" description="Agentic Developer Kitchen application properties and elements.">
+            <cocoa class="NSApplication" />
+            <property name="terminal visible" code="WTvs" type="boolean" access="rw" description="Is the terminal workspace window visible? Setting it shows or closes the window; showing never activates the app.">
+                <cocoa key="scriptingTerminalVisible" />
+            </property>
+        </class-extension>
+    </suite>
+</fragment>

@@ -16,8 +16,13 @@ public final class TerminalCoordinator: AppFeature, TerminalSessionWindowLifecyc
     public override var scriptWindows: [ScriptWindow] {
         [.kind("terminal",
                windows: { [weak self] in self?.windowControllers.compactMap(\.window) ?? [] },
-               open: { [weak self] in self?.openNewTerminalWindow() })]
+               open: { [weak self] in self?.openNewTerminalWindow() },
+               visibleKey: Self.visibleScriptingKey)]
     }
+
+    /// The application property `terminal visible` (the feature's fragment);
+    /// `ScriptingRouter` serves it from the window's `visibleKey`.
+    public nonisolated static let visibleScriptingKey = "scriptingTerminalVisible"
 
     public private(set) var windowControllers: [TerminalSessionWindowController] = []
 

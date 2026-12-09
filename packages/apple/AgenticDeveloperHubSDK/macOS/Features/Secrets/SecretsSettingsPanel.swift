@@ -8,7 +8,7 @@ import AgenticDeveloperHubSDKCore
 ///
 /// The Secrets window's gear shows the same panel in a popover.
 @MainActor
-public final class SecretsSettingsPanel: ComposableSettings.SettingsPanelViewController {
+public final class SecretsSettingsPanel: ComposableSettings.SettingsPanelViewController, UnscriptableSettingsPanel {
 
     static let lockInactiveIdentifier = "settings.secrets.lock.app-inactive"
     static let lockSleepIdentifier = "settings.secrets.lock.sleep"

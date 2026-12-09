@@ -60,9 +60,19 @@ public struct CommandLineToolLink: Sendable, Equatable {
         return CommandLineToolLink(name: name, tool: tool, directory: directory)
     }
 
-    /// `~/.local/bin`.
+    /// `~/.local/bin`, or under a test home (`APP_TEST_HOME=H`) `H/.local/bin`,
+    /// where `./install`'s rehearsal links the tools too: a copy run against
+    /// a scratch home never links into the owner's PATH.
     public static var userBinDirectory: URL {
-        FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".local/bin", isDirectory: true)
+        userBinDirectory(environment: ProcessInfo.processInfo.environment)
+    }
+
+    public static func userBinDirectory(environment: [String: String]) -> URL {
+        let home = environment["APP_TEST_HOME"].flatMap {
+            $0.isEmpty ? nil : URL(fileURLWithPath: $0, isDirectory: true)
+        }
+            ?? FileManager.default.homeDirectoryForCurrentUser
+        return home.appendingPathComponent(".local/bin", isDirectory: true)
     }
 
     public var linkURL: URL { directory.appendingPathComponent(name) }

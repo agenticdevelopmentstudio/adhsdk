@@ -55,7 +55,8 @@ public extension ScriptWindow {
     static func kind(
         _ name: String,
         windows: @escaping @MainActor () -> [NSWindow],
-        open: @escaping @MainActor () -> Void
+        open: @escaping @MainActor () -> Void,
+        visibleKey: String? = nil
     ) -> ScriptWindow {
         ScriptWindow(
             name: name,
@@ -78,6 +79,7 @@ public extension ScriptWindow {
                 for window in windows() where window.isVisible {
                     window.close()
                 }
-            })
+            },
+            visibleKey: visibleKey)
     }
 }
