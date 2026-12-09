@@ -126,6 +126,14 @@ final class TopicListViewControllerTests: XCTestCase {
         let icon = try XCTUnwrap(row.imageView)
         XCTAssertFalse(icon.isAccessibilityElement())
         XCTAssertEqual(row.textField?.stringValue, "Claude")
+        let children = row.accessibilityChildren() ?? []
+        XCTAssertFalse(children.contains { ($0 as? NSView) === icon },
+                       "the cell still lists its icon as an element")
+        XCTAssertFalse(children.contains { ($0 as? NSCell)?.controlView === icon },
+                       "the cell still lists its icon's cell as an element")
+        let navigation = row.accessibilityChildrenInNavigationOrder() ?? []
+        XCTAssertFalse(navigation.contains { ($0 as? NSView) === icon },
+                       "VoiceOver's navigation order still reaches the icon")
     }
 
     /// 1.9: no two rows of one list share an identifier. A repeated title is
