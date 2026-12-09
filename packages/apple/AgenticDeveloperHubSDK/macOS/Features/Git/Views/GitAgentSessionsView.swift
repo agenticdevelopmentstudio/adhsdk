@@ -1,6 +1,7 @@
 import AppKit
 import AgenticDeveloperHubSDKCore
 import AgenticDeveloperHubSDKCoreUI
+import AgenticDeveloperHubSDKCoreMacOS
 
 /// The commit detail's "Agent Sessions" section (recipe `workspace/git/git-views`,
 /// "Agent sessions"): a caption over one row per session, each showing its title (or the
@@ -47,7 +48,8 @@ final class GitAgentSessionsView: NSStackView {
         self.sessions = sessions
         for button in rowButtons { button.removeFromSuperview() }
         rowButtons = sessions.enumerated().map { index, session in
-            let button = NSButton(title: Self.rowTitle(session), target: self, action: #selector(open(_:)))
+            let button: NSButton = KeyboardReachableButton(
+                title: Self.rowTitle(session), target: self, action: #selector(open(_:)))
             button.isBordered = false
             button.bezelStyle = .regularSquare
             button.alignment = .left

@@ -79,7 +79,7 @@ public final class PaneMinimizeCrossView: NSView {
     }
 
     private func makeButton(for edge: PaneEdge) -> NSButton {
-        let button = NSButton()
+        let button = KeyboardReachableButton()
         button.translatesAutoresizingMaskIntoConstraints = false
         button.bezelStyle = .accessoryBarAction
         button.isBordered = false

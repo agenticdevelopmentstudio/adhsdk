@@ -1,0 +1,109 @@
+import AppKit
+import Foundation
+import Testing
+@testable import AgenticDeveloperHubSDKCore
+@testable import AgenticDeveloperHubSDKCoreMacOS
+@testable import AgenticDeveloperHubSDKMacOS
+
+/// applescript-read-write 3.9: with full keyboard access on, Tab reaches the
+/// tab strips' close buttons and the git window's Commit, Amend and diff
+/// controls, which a keyboard walk in the Kitchen, ADTerminal and ADGit never
+/// reached while they were plain buttons.
+@MainActor
+@Suite("Keyboard reach of the chrome", .serialized)
+struct KeyboardReachChromeTests {
+
+    private func withAccess<T>(_ body: () throws -> T) rethrows -> T {
+        let old = FullKeyboardAccess.override
+        FullKeyboardAccess.override = true
+        defer { FullKeyboardAccess.override = old }
+        return try body()
+    }
+
+    /// `view` filling a window that is never ordered front.
+    private func hosted(_ view: NSView, size: NSSize = NSSize(width: 900, height: 600)) -> NSWindow {
+        let window = NSWindow(contentRect: NSRect(origin: .zero, size: size),
+                              styleMask: [.titled], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        view.frame = NSRect(origin: .zero, size: size)
+        view.autoresizingMask = [.width, .height]
+        window.contentView?.addSubview(view)
+        window.contentView?.layoutSubtreeIfNeeded()
+        return window
+    }
+
+    private func identified(_ id: String, in root: NSView) -> NSView? {
+        if root.accessibilityIdentifier() == id { return root }
+        for sub in root.subviews {
+            if let hit = identified(id, in: sub) { return hit }
+        }
+        return nil
+    }
+
+    @Test("Tab reaches each tab's close button, after the tab it closes")
+    func tabCloseButtonsAreInTheLoop() throws {
+        try withAccess {
+            let controller = MultiTabbedViewController()
+            controller.loadViewIfNeeded()
+            var ids: [UUID] = []
+            for title in ["One", "Two"] {
+                let content = NSViewController()
+                content.view = NSView()
+                let id = UUID()
+                ids.append(id)
+                controller.addTab(.init(id: id, item: .title(title), viewController: content), on: .top)
+            }
+            let window = hosted(controller.view)
+            defer { withExtendedLifetime(window) {} }
+            let order = KeyViewNavigation.focusOrder(in: window)
+            for id in ids {
+                let close = try #require(identified("tab-bar.close.\(id.uuidString)", in: controller.view))
+                let select = try #require(identified("tab-bar.select.\(id.uuidString)", in: controller.view))
+                #expect(close is KeyboardReachableButton)
+                let closeIndex = try #require(order.firstIndex { $0 === close })
+                let selectIndex = try #require(order.firstIndex { $0 === select })
+                #expect(selectIndex < closeIndex)
+            }
+        }
+    }
+
+    @Test("Tab reaches Amend and Commit in the commit box")
+    func commitBoxIsInTheLoop() throws {
+        try withAccess {
+            let box = GitCommitBoxViewController()
+            box.loadViewIfNeeded()
+            box.canAmend = true
+            box.hasStagedChanges = true
+            box.messageView.string = "Fix"
+            box.messageView.didChangeText()
+            let window = hosted(box.view, size: NSSize(width: 400, height: 200))
+            defer { withExtendedLifetime(window) {} }
+            #expect(box.amendBox is KeyboardReachableButton)
+            #expect(box.commitButton is KeyboardReachableButton)
+            let order = KeyViewNavigation.focusOrder(in: window)
+            #expect(order.contains { $0 === box.amendBox })
+            #expect(order.contains { $0 === box.commitButton })
+            #expect(window.makeFirstResponder(box.commitButton))
+        }
+    }
+
+    @Test("the diff's controls take the focus with full keyboard access")
+    func diffControlsAreReachable() {
+        withAccess {
+            let controller = GitDiffViewController(source: GitViewsFakeContentSource(), coloring: nil,
+                                                   settings: UserSettings(with: InMemorySettingsStorageProvider()))
+            controller.loadViewIfNeeded()
+            #expect(controller.layoutControl is KeyboardReachableSegmentedControl)
+            let controls: [NSControl] = [controller.layoutControl, controller.ignoreWhitespaceButton,
+                                         controller.wordHighlightButton, controller.blameButton,
+                                         controller.historyButton]
+            for control in controls where control.isEnabled {
+                #expect(control.acceptsFirstResponder, "\(control.accessibilityIdentifier())")
+            }
+            for button in [controller.ignoreWhitespaceButton, controller.wordHighlightButton,
+                           controller.blameButton, controller.historyButton] {
+                #expect(button is KeyboardReachableButton)
+            }
+        }
+    }
+}

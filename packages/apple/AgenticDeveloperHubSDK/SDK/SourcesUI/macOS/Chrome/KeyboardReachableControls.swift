@@ -1,0 +1,140 @@
+import AppKit
+
+/// Whether the keyboard should reach every control, buttons included: the
+/// system's Full Keyboard Access (Keyboard navigation, `AppleKeyboardUIMode`
+/// with bit 2 set).
+///
+/// `NSApp.isFullKeyboardAccessEnabled` answers for the global setting. The
+/// same key in the app's own defaults (an argument such as
+/// `-AppleKeyboardUIMode 2`, which a driven check passes at launch so it need
+/// not change the machine's setting) turns it on for this app too: AppKit's
+/// own buttons ignore that, which is why the chrome's buttons ask here.
+@MainActor
+public enum FullKeyboardAccess {
+    /// A test's answer in place of the system's; `nil` asks the system.
+    public static var override: Bool?
+
+    public static var isEnabled: Bool {
+        if let override { return override }
+        if let app = NSApp, app.isFullKeyboardAccessEnabled { return true }
+        return UserDefaults.standard.integer(forKey: modeKey) & 2 != 0
+    }
+
+    /// Whether `event` is a click, which must not move the keyboard: a click
+    /// on a pane's Close button leaves the typing where it was, as a click on
+    /// a tab does.
+    static func isClick(_ event: NSEvent?) -> Bool {
+        switch event?.type {
+        case .leftMouseDown?, .rightMouseDown?, .otherMouseDown?: return true
+        default: return false
+        }
+    }
+
+    /// Whether a control that is `enabled` and in the window should take the
+    /// focus now: with full keyboard access, unless a click is asking.
+    static func reaches(_ control: NSControl) -> Bool {
+        isEnabled && control.isEnabled && !control.refusesFirstResponder && !isClick(NSApp?.currentEvent)
+    }
+
+    private static let modeKey = "AppleKeyboardUIMode"
+}
+
+/// A button that Tab reaches whenever full keyboard access is on (system wide
+/// or for this app, `FullKeyboardAccess`), and that Space presses once it has
+/// the focus. A click presses it without taking the keyboard. The pane chrome,
+/// the toolbars, the tab strips' close buttons and the git window's commit and
+/// diff controls are these, so a keyboard walk reaches every one of them.
+@MainActor
+open class KeyboardReachableButton: NSButton {
+    open override var acceptsFirstResponder: Bool {
+        FullKeyboardAccess.reaches(self)
+            || (super.acceptsFirstResponder && !FullKeyboardAccess.isClick(NSApp?.currentEvent))
+    }
+
+    open override var canBecomeKeyView: Bool {
+        if FullKeyboardAccess.reaches(self), !isHiddenOrHasHiddenAncestor { return true }
+        return super.canBecomeKeyView
+    }
+
+    /// Space presses, as it does a focused button with the system setting on.
+    open override func keyDown(with event: NSEvent) {
+        if event.charactersIgnoringModifiers == " ",
+           event.modifierFlags.intersection([.command, .control, .option]).isEmpty, isEnabled {
+            performClick(nil)
+            return
+        }
+        super.keyDown(with: event)
+    }
+
+    open override func becomeFirstResponder() -> Bool {
+        noteFocusRingMaskChanged()
+        return super.becomeFirstResponder()
+    }
+
+    open override func resignFirstResponder() -> Bool {
+        noteFocusRingMaskChanged()
+        return super.resignFirstResponder()
+    }
+}
+
+/// A segmented control that Tab reaches whenever full keyboard access is on,
+/// where the left and right arrows pick the previous or next segment and
+/// Space picks the next one (a one-of-many control) or presses the selected
+/// one (a momentary one). A click picks without taking the keyboard.
+@MainActor
+open class KeyboardReachableSegmentedControl: NSSegmentedControl {
+    open override var acceptsFirstResponder: Bool {
+        FullKeyboardAccess.reaches(self)
+            || (super.acceptsFirstResponder && !FullKeyboardAccess.isClick(NSApp?.currentEvent))
+    }
+
+    open override var canBecomeKeyView: Bool {
+        if FullKeyboardAccess.reaches(self), !isHiddenOrHasHiddenAncestor { return true }
+        return super.canBecomeKeyView
+    }
+
+    open override func keyDown(with event: NSEvent) {
+        guard isEnabled, segmentCount > 0,
+              event.modifierFlags.intersection([.command, .control, .option]).isEmpty else {
+            return super.keyDown(with: event)
+        }
+        switch event.specialKey {
+        case .leftArrow?: return step(by: -1)
+        case .rightArrow?: return step(by: 1)
+        default: break
+        }
+        if event.charactersIgnoringModifiers == " " {
+            if trackingMode == .momentary || trackingMode == .momentaryAccelerator {
+                sendAction(action, to: target)
+            } else {
+                step(by: 1)
+            }
+            return
+        }
+        super.keyDown(with: event)
+    }
+
+    /// Selects the enabled segment `delta` places from the selected one,
+    /// wrapping, and sends the action as a click would.
+    public func step(by delta: Int) {
+        guard segmentCount > 0 else { return }
+        var index = selectedSegment < 0 ? (delta > 0 ? -1 : segmentCount) : selectedSegment
+        for _ in 0..<segmentCount {
+            index = (index + delta + segmentCount) % segmentCount
+            if isEnabled(forSegment: index) { break }
+        }
+        guard isEnabled(forSegment: index) else { return }
+        selectedSegment = index
+        sendAction(action, to: target)
+    }
+
+    open override func becomeFirstResponder() -> Bool {
+        noteFocusRingMaskChanged()
+        return super.becomeFirstResponder()
+    }
+
+    open override func resignFirstResponder() -> Bool {
+        noteFocusRingMaskChanged()
+        return super.resignFirstResponder()
+    }
+}

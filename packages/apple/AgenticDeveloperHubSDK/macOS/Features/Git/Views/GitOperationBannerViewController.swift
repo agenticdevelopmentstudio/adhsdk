@@ -1,5 +1,6 @@
 import AppKit
 import AgenticDeveloperHubSDKCore
+import AgenticDeveloperHubSDKCoreMacOS
 
 /// What the user asked the operation banner to do with the operation in progress.
 public enum GitOperationIntent: Equatable {
@@ -29,9 +30,9 @@ public final class GitOperationBannerViewController: NSViewController {
     }
 
     let statusLabel = ThemedLabel(role: .primaryText, textRole: .body, weight: .semibold)
-    let continueButton = NSButton(title: "Continue", target: nil, action: nil)
-    let skipButton = NSButton(title: "Skip", target: nil, action: nil)
-    let abortButton = NSButton(title: "Abort", target: nil, action: nil)
+    let continueButton: NSButton = KeyboardReachableButton(title: "Continue", target: nil, action: nil)
+    let skipButton: NSButton = KeyboardReachableButton(title: "Skip", target: nil, action: nil)
+    let abortButton: NSButton = KeyboardReachableButton(title: "Abort", target: nil, action: nil)
 
     public init() {
         super.init(nibName: nil, bundle: nil)

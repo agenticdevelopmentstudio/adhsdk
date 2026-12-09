@@ -1,6 +1,7 @@
 import AppKit
 import AgenticDeveloperHubSDKCore
 import AgenticDeveloperHubSDKCoreUI
+import AgenticDeveloperHubSDKCoreMacOS
 import AgenticDeveloperHubSDKLanguage
 import os
 
@@ -44,12 +45,14 @@ public final class GitDiffViewController: NSViewController {
     public weak var delegate: GitDiffDelegate?
 
     let controlsRow = NSStackView()
-    let layoutControl = NSSegmentedControl(labels: ["Inline", "Side by Side"], trackingMode: .selectOne,
-                                           target: nil, action: nil)
-    let ignoreWhitespaceButton = NSButton(checkboxWithTitle: "Ignore Whitespace", target: nil, action: nil)
-    let wordHighlightButton = NSButton(checkboxWithTitle: "Word Highlighting", target: nil, action: nil)
-    let blameButton = NSButton(title: "Blame", target: nil, action: nil)
-    let historyButton = NSButton(title: "History", target: nil, action: nil)
+    let layoutControl: NSSegmentedControl = KeyboardReachableSegmentedControl(
+        labels: ["Inline", "Side by Side"], trackingMode: .selectOne, target: nil, action: nil)
+    let ignoreWhitespaceButton: NSButton = KeyboardReachableButton(
+        checkboxWithTitle: "Ignore Whitespace", target: nil, action: nil)
+    let wordHighlightButton: NSButton = KeyboardReachableButton(
+        checkboxWithTitle: "Word Highlighting", target: nil, action: nil)
+    let blameButton: NSButton = KeyboardReachableButton(title: "Blame", target: nil, action: nil)
+    let historyButton: NSButton = KeyboardReachableButton(title: "History", target: nil, action: nil)
     let inlineViewer = LineViewerViewController(identifier: "git.diff.inline", label: "Diff")
     let leftViewer = LineViewerViewController(identifier: "git.diff.left", label: "Diff, Old")
     let rightViewer = LineViewerViewController(identifier: "git.diff.right", label: "Diff, New")

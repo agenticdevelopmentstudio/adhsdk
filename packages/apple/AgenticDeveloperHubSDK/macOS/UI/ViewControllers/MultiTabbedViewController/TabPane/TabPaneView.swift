@@ -81,7 +81,7 @@ final class TabPaneView: NSView {
     let directoryLabel = ThemedLabel(role: .tertiaryText, textRole: .caption)
     let branchLabel = ThemedLabel(role: .secondaryText, textRole: .caption)
     let summaryLabel = ThemedLabel(role: .secondaryText, textRole: .caption)
-    let closeButton = NSButton()
+    let closeButton: NSButton = KeyboardReachableButton()
     let statusStack = NSStackView()
     let activityView = NSImageView()
 
