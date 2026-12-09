@@ -33,7 +33,8 @@ extension NSStepper {
     /// Tags a stepper and both of its arrows: the stepper and its cell (the
     /// `AXIncrementor`) `<identifier>`, the arrows `<identifier>.increment`
     /// and `<identifier>.decrement`, labelled "Increase <subject>" and
-    /// "Decrease <subject>".
+    /// "Decrease <subject>". The stepper and its cell are labelled with the
+    /// subject, capitalized ("Top padding"), unless already labelled.
     ///
     /// The arrows are not views. AppKit's own (`NSAccessibilityStepperArrowButton`)
     /// are older faux elements whose attribute list has no `AXIdentifier`: an
@@ -71,6 +72,11 @@ extension NSStepper {
         identified.identifyArrows(of: self, identifier: identifier, subject: subject)
         setAccessibilityIdentifier(identifier)
         identified.setAccessibilityIdentifier(identifier)
+        // The stepper itself is icon-only too: the AXIncrementor (its cell)
+        // is labelled with the subject, unless a caller labelled it already.
+        let label = subject.prefix(1).uppercased() + subject.dropFirst()
+        if (accessibilityLabel() ?? "").isEmpty { setAccessibilityLabel(label) }
+        if (identified.accessibilityLabel() ?? "").isEmpty { identified.setAccessibilityLabel(label) }
         return self
     }
 }

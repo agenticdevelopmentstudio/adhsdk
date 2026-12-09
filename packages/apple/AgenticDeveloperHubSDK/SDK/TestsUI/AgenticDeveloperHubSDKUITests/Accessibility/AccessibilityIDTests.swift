@@ -42,6 +42,10 @@ struct AccessibilityIDTests {
         let stepper = NSStepper().accessibilityID("padding.top", arrowsFor: "top padding")
         #expect(stepper.accessibilityIdentifier() == "padding.top")
         #expect(stepper.cell?.accessibilityIdentifier() == "padding.top")
+        // The stepper is icon-only, so it and its cell (the AXIncrementor)
+        // carry the subject as their label.
+        #expect(stepper.accessibilityLabel() == "Top padding")
+        #expect(stepper.cell?.accessibilityLabel() == "Top padding")
         let arrows = (stepper.cell?.accessibilityChildren() ?? []).compactMap { $0 as? NSAccessibilityProtocol }
         #expect(Set(arrows.map { $0.accessibilityIdentifier() })
                 == ["padding.top.increment", "padding.top.decrement"])
