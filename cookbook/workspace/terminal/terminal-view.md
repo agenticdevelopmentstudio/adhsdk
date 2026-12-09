@@ -115,7 +115,11 @@ as active for its window.
   subview through a weak reference, and SHOULD re-search its subviews
   for a replacement whenever the cached reference's superview is no
   longer the component itself.
-
+- **visible-screen-text**: The component MUST answer the text of the
+  rows the screen shows, one line per row with trailing blanks removed
+  and leading and trailing empty lines dropped.
+- **key-view-monitor-removed**: The component MUST remove its key-view
+  event monitor when it leaves its window and when it is deallocated.
 ## Appearance
 
 - **Corner radius**: Not set — no rounding is applied; only a plain

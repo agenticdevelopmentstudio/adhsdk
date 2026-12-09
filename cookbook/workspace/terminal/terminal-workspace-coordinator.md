@@ -2,11 +2,11 @@
 id: b33dfe6a-991e-4262-9e79-0f29c733beb0
 title: "Terminal Workspace Coordinator"
 type: ingredient
-version: 1.0.0
+version: 1.0.1
 status: review
 language: en
 created: 2026-11-14
-modified: 2026-11-14
+modified: 2026-12-08
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -56,7 +56,7 @@ An app feature for a host that is a terminal and nothing else: no registry, no b
 - **window-title**: The supplied name MUST be the name of the workspace row the window is keyed on, which is documented as the window's title.
 - **main-actor**: The component MUST be used on the main actor.
 - **error-surface**: NEEDS REVIEW: Not implemented in source. A failure to open the window is only logged; the user is shown nothing, and a decision whether the host should show a message would settle whether this is intended.
-
+- **script-window-opener**: The script window opener MUST open a workspace for a folder resolved through its symlinks, reusing the row for that path or inserting one named after the folder (the workspace's own folder keeping the supplied window name), and WHEN the open fails it MUST delete the row that open inserted (logging a failure to delete) and leave a reused row in place.
 ## Appearance
 
 Not applicable: the component draws nothing; the window, tabs and panes it opens are drawn by the project window manager and the pane components. The only visible elements it adds are two File menu items.
@@ -225,3 +225,4 @@ The coordinator leaves window opening, tabs and layout persistence to the window
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.0.1 | 2026-12-08 | Mike Fullerton | script window opener resolves symlinks and takes back a row a failed open inserted |

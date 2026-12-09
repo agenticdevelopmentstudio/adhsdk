@@ -4,11 +4,11 @@
     "id": "b33dfe6a-991e-4262-9e79-0f29c733beb0",
     "title": "Terminal Workspace Coordinator",
     "type": "ingredient",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "status": "review",
     "language": "en",
     "created": "2026-11-14",
-    "modified": "2026-11-14",
+    "modified": "2026-12-08",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -28,7 +28,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "bf7783a1c17ec2e0",
+  "synced": "c2f405eba6cef4eb",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

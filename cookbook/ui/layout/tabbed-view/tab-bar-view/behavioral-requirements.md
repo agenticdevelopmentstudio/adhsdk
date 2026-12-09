@@ -156,8 +156,9 @@
   as its title, the selected state as its value, and its content's subviews
   as its children; pressing it MUST select the tab.
 - **tab-takes-keyboard-focus**: Every tab MUST accept the keyboard focus
-  from the key-view loop whatever the full keyboard access setting, MUST NOT
-  take it from a pointer click, and MUST select its tab on Space or Return
+  from the key-view loop whatever the full keyboard access setting and from
+  an accessibility client's request to focus it, MUST NOT take it from a
+  pointer click, and MUST select its tab on Space or Return
   while focused, the focus then on that tab (the bar rebuilds its tab views on a
   selection, so it focuses the new one); a host MAY move it on from there.
 - **confines-to-ui-thread**: The component MUST be usable only on the UI thread.

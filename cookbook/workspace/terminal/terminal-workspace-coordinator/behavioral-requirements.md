@@ -22,4 +22,4 @@
 - **window-title**: The supplied name MUST be the name of the workspace row the window is keyed on, which is documented as the window's title.
 - **main-actor**: The component MUST be used on the main actor.
 - **error-surface**: NEEDS REVIEW: Not implemented in source. A failure to open the window is only logged; the user is shown nothing, and a decision whether the host should show a message would settle whether this is intended.
-
+- **script-window-opener**: The script window opener MUST open a workspace for a folder resolved through its symlinks, reusing the row for that path or inserting one named after the folder (the workspace's own folder keeping the supplied window name), and WHEN the open fails it MUST delete the row that open inserted (logging a failure to delete) and leave a reused row in place.
