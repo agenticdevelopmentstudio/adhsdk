@@ -192,11 +192,16 @@ public actor ApprovalBroker {
     }
 
     /// Opens a `pending` request that expires `timeout` from now, and presents it.
+    ///
+    /// Its times are whole seconds, as the wire carries them
+    /// (`AgentsJSON.wholeSecond`): created rounds down, the deadline rounds up,
+    /// so a request never expires before `timeout` has passed.
     @discardableResult
     public func open(_ draft: ApprovalDraft, timeout: Duration) -> ApprovalRequest {
         let now = clock.now()
         let request = ApprovalRequest(
-            draft: draft, id: UUID(), createdAt: now, expiresAt: now.addingTimeInterval(timeout.timeInterval))
+            draft: draft, id: UUID(), createdAt: AgentsJSON.wholeSecond(now),
+            expiresAt: AgentsJSON.wholeSecond(now.addingTimeInterval(timeout.timeInterval), .up))
         pendingByID[request.id] = request
         pendingOrder.append(request.id)
         let clock = clock
@@ -227,7 +232,7 @@ public actor ApprovalBroker {
                     }
                     finish(id, status: .expired, by: nil)
                 }
-                continuation.resume(returning: resolvedByID[id] ?? Self.expired(opened, at: clock.now()))
+                continuation.resume(returning: resolvedByID[id] ?? Self.expired(opened, at: AgentsJSON.wholeSecond(clock.now())))
             }
         } onCancel: {
             Task { await self.finish(id, status: .expired, by: nil) }
@@ -270,7 +275,7 @@ public actor ApprovalBroker {
         guard var request = pendingByID.removeValue(forKey: id) else { return nil }
         pendingOrder.removeAll { $0 == id }
         request.status = status
-        request.resolvedAt = clock.now()
+        request.resolvedAt = AgentsJSON.wholeSecond(clock.now())
         request.resolvedBy = resolver
         retain(request)
         deadlines.removeValue(forKey: id)?.cancel()
