@@ -259,7 +259,7 @@ public final class SessionsWindowController: SingleWindowController {
     /// The time-filter popup, bound to `stenographerSessionsFilterHours` so the
     /// selection persists and any other editor of the pref stays in sync.
     private static func makeFilterPopup() -> NSView {
-        ComposableSettings.PopupMenuChoiceView(
+        let view = ComposableSettings.PopupMenuChoiceView(
             viewModel: ComposableSettings.ChoiceViewModel<Int>(
                 title: "Show",
                 setting: UserSettings.stenographerSessionsFilterHours,
@@ -273,6 +273,8 @@ public final class SessionsWindowController: SingleWindowController {
                 ]
             )
         )
+        view.popUpButton.setAccessibilityIdentifier("sessions.filter")
+        return view
     }
 
     /// Lays out the header row: the time filter on the left, padded and full-width

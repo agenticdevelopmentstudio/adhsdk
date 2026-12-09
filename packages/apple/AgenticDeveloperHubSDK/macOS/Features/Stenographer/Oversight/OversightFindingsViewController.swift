@@ -109,6 +109,7 @@ final class OversightFindingsViewController: NSViewController {
         spinner.translatesAutoresizingMaskIntoConstraints = false
 
         configureButton(refreshButton, action: #selector(refreshTapped))
+        refreshButton.setAccessibilityIdentifier("oversight.refresh")
         configureTable()
 
         scrollView.documentView = tableView
@@ -184,11 +185,15 @@ final class OversightFindingsViewController: NSViewController {
         tableView.allowsColumnResizing = true
         tableView.dataSource = self
         tableView.delegate = self
+        tableView.setAccessibilityIdentifier("oversight.table")
         for col in Column.allCases {
             let column = NSTableColumn(identifier: NSUserInterfaceItemIdentifier(col.rawValue))
             column.title = col.title
             column.width = col.width
             column.minWidth = 50
+            // The header is a button in the accessibility tree, addressed like
+            // every other control of the window.
+            column.headerCell.setAccessibilityIdentifier("oversight.table.header.\(col.rawValue)")
             tableView.addTableColumn(column)
         }
     }
