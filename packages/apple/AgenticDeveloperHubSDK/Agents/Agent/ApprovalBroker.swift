@@ -232,7 +232,8 @@ public actor ApprovalBroker {
                     }
                     finish(id, status: .expired, by: nil)
                 }
-                continuation.resume(returning: resolvedByID[id] ?? Self.expired(opened, at: AgentsJSON.wholeSecond(clock.now())))
+                let expiredNow = Self.expired(opened, at: AgentsJSON.wholeSecond(clock.now()))
+                continuation.resume(returning: resolvedByID[id] ?? expiredNow)
             }
         } onCancel: {
             Task { await self.finish(id, status: .expired, by: nil) }
