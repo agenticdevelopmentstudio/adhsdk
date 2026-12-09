@@ -114,6 +114,20 @@ final class TopicListViewControllerTests: XCTestCase {
         XCTAssertFalse(isBold(dev.textField))
     }
 
+    /// Phase 5 (5.9): a row's icon is decoration; VoiceOver read its symbol
+    /// description ("CPU chip") after the title it sits left of.
+    func testARowsIconIsNotAnAccessibilityElement() throws {
+        let controller = makeLoaded()
+        controller.setItems([
+            TopicListItem(id: "1", title: "Claude",
+                          icon: NSImage(systemSymbolName: "cpu", accessibilityDescription: nil))
+        ])
+        let row = try cell(controller, row: 0)
+        let icon = try XCTUnwrap(row.imageView)
+        XCTAssertFalse(icon.isAccessibilityElement())
+        XCTAssertEqual(row.textField?.stringValue, "Claude")
+    }
+
     /// 1.9: no two rows of one list share an identifier. A repeated title is
     /// qualified by its section; a unique one keeps its plain id.
     func testRepeatedTitlesGetDistinctIdentifiers() throws {

@@ -1082,6 +1082,10 @@ extension TopicListViewController: NSOutlineViewDelegate {
 
         let imageView = NSImageView()
         imageView.translatesAutoresizingMaskIntoConstraints = false
+        // The icon decorates the label beside it, which names the topic. As an
+        // element of its own, VoiceOver read a symbol's built-in description
+        // ("CPU chip") after the title it sits left of.
+        imageView.setAccessibilityElement(false)
 
         // `TopicListItemLabel` and not a bare `NSTextField`: the subclass exists
         // only to answer `AXPress`, which is what makes a row choosable by

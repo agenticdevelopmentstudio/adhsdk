@@ -31,7 +31,11 @@ public final class ConversationsShelfViewController: NSViewController,
         public static let table = "conversations.shelf.table"
         public static let filterField = "conversations.shelf.filter"
         public static let selectionMenu = "conversations.shelf.selection-menu"
+        public static let sort = "conversations.shelf.sort"
     }
+
+    /// What VoiceOver calls the list, which shows no header of its own.
+    static let tableAccessibilityLabel = "Sessions"
 
     /// Column identifiers. The sort is driven off the name column's prototype,
     /// so the identifier is the sort key too.
@@ -552,6 +556,7 @@ public final class ConversationsShelfViewController: NSViewController,
             self?.paintSortHeader(button, palette: palette)
         }
         updateSortHeader()
+        _ = sortButton.accessibilityID(AXID.sort)
         return sortButton
     }
 
@@ -671,6 +676,7 @@ public final class ConversationsShelfViewController: NSViewController,
         table.target = self
         table.action = #selector(rowClicked)
         _ = table.accessibilityID(AXID.table)
+        table.setAccessibilityLabel(Self.tableAccessibilityLabel)
     }
 
     /// Wide enough for a checkmark and the air around it, and no wider: this
