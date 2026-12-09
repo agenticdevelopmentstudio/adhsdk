@@ -1,4 +1,5 @@
 import AppKit
+import AgenticDeveloperHubSDKUI
 import Combine
 import SwiftTerm
 
@@ -86,7 +87,7 @@ class ThemedTerminalView: LocalProcessTerminalView {
     }
 
     /// Tab is the shell's (completion), so the way out of a terminal from the
-    /// keyboard is AppKit's own: Control-Tab moves to the next key view,
+    /// keyboard is `KeyViewNavigation`'s: Control-Tab moves to the next control,
     /// Control-Shift-Tab to the previous one, as in any view that takes Tab.
     /// SwiftTerm sent Control-Tab to the shell as a plain Tab, so nothing is
     /// lost that a shell could tell apart.
@@ -120,11 +121,9 @@ class ThemedTerminalView: LocalProcessTerminalView {
         let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
         guard event.keyCode == Self.tabKeyCode, flags.contains(.control),
               let window, event.window === window, window.firstResponder === self else { return false }
-        if flags.contains(.shift) {
-            window.selectPreviousKeyView(self)
-        } else {
-            window.selectNextKeyView(self)
-        }
+        // The app-wide order, buttons included, so Control-Tab out of a
+        // terminal reaches what Tab reaches everywhere else.
+        KeyViewNavigation.moveFocus(in: window, from: self, forward: !flags.contains(.shift))
         return true
     }
 

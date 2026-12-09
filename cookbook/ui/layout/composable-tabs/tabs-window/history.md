@@ -10,4 +10,4 @@
 | 1.4.0 | 2026-11-16 | Mike Fullerton | Extra toolbar items: the window's own items after the shelf's and before the flexible space, a targeted button sending to the object its WindowToolbarTarget names |
 | 1.5.0 | 2026-11-17 | Mike Fullerton | Tab edges are an explicit per-project Tab Bars choice: no stored edges means follow the app-wide tab positions live, an empty enabled_edges value means no choice, and the shared tab configuration carries only the pane arrangement. |
 | 1.5.1 | 2026-11-23 | Mike Fullerton | Repoint the Platform Design Languages guideline link to its surviving adc artifact after adc folded the duplicate copy. |
-| 1.5.2 | 2026-12-08 | Mike Fullerton | key-view loop follows panes as they change |
+| 1.6.0 | 2026-12-08 | Mike Fullerton | Tab follows reading order over every control, buttons included |

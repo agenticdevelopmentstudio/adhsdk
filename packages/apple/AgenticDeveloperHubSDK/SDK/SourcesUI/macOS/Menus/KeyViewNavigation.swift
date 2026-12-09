@@ -1,18 +1,27 @@
 import AppKit
 
-/// Tab and Shift-Tab (with or without Control) leave a focused view that does
-/// not take typed text for the window's next or previous key view, as they
-/// leave a text field.
+/// Tab and Shift-Tab (with or without Control) move the focus through every
+/// control in the window that can take it, buttons included, in reading order.
+///
+/// AppKit's own key-view loop asks each view `canBecomeKeyView`, and a button,
+/// a segmented control or a pop-up button answers yes only while the system's
+/// Full Keyboard Access setting is on. It is off by default, so a keyboard
+/// user, and a model driving an app with key events, could reach text fields
+/// and tables but never a pane's Close button, a toolbar button or a commit
+/// button. These apps are meant to be driven from the keyboard whatever that
+/// setting says, so the order is computed here: every view in the window that
+/// takes the focus (`canBecomeKeyView`, or an enabled, visible control that
+/// accepts first responder), ordered top to bottom and then left to right
+/// within each container, so a pane's controls stay together.
 ///
 /// `NSTableView` keeps the focus on Tab when it has no editable cell, and a
 /// custom view that never passes the key on (a read-only diff, say) does the
-/// same, so a keyboard user, and a model driving an app with key events, could
-/// never leave it. One local monitor for the whole app covers every such view,
-/// in every window, panel and settings pane.
+/// same; Tab leaves those too. One local monitor for the whole app covers
+/// every view, in every window, panel and settings pane.
 ///
-/// A view that takes text (`NSTextInputClient`: a text view, the field editor
-/// while a field or a cell is being edited, a terminal) keeps Tab, which is a
-/// character there; Control-Tab leaves those by their own handling.
+/// A view that takes typed text (a text view, a terminal) keeps a plain Tab,
+/// which is a character there; Control-Tab leaves it. A single-line field's
+/// editor gives Tab up, so Tab leaves a text field as it always has.
 ///
 /// A monitor rather than a `keyDown` override because AppKit offers key events
 /// to the monitor whether or not the app is active: a quietly presented window
@@ -31,25 +40,113 @@ public enum KeyViewNavigation {
         }
     }
 
-    /// Moves the key view when `event` is a (Control-)Tab or Shift-Tab in a
-    /// focused view that does not take typed text.
+    /// Moves the focus when `event` is a Tab the focused view does not keep:
+    /// any (Shift-)Tab outside a text view, Control-(Shift-)Tab anywhere.
     @discardableResult
     public static func moveKeyView(for event: NSEvent) -> Bool {
         let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
             .subtracting([.capsLock, .numericPad, .function])
-        // Control-Tab is the system's "move focus" in every view, so it leaves
-        // as plain Tab does; Shift reverses either.
         let direction = flags.subtracting(.control)
         guard event.keyCode == tabKeyCode, direction.isEmpty || direction == .shift,
-              let window = event.window,
-              let view = window.firstResponder as? NSView,
-              !(view is NSTextInputClient) else { return false }
-        if direction == .shift {
-            window.selectPreviousKeyView(view)
-        } else {
-            window.selectNextKeyView(view)
+              let window = event.window else { return false }
+        let responder = window.firstResponder
+        if !flags.contains(.control), keepsTab(responder) { return false }
+        return moveFocus(in: window, from: focusedView(responder), forward: direction != .shift)
+    }
+
+    /// Moves `window`'s focus to the next (or previous) focusable view after
+    /// `view`, wrapping at the ends; from no view, to the first (or last).
+    /// True when the focus moved.
+    @discardableResult
+    public static func moveFocus(in window: NSWindow, from view: NSView?, forward: Bool) -> Bool {
+        let order = focusOrder(in: window)
+        guard !order.isEmpty else { return false }
+        // The view itself, else the nearest stop that contains it (a cell's
+        // field inside its table): a tab's close button is inside the tab,
+        // and must not be taken for it.
+        let start = view.flatMap { current in
+            order.firstIndex { $0 === current }
+                ?? order.lastIndex { current.isDescendant(of: $0) }
         }
-        return true
+        let index: Int
+        if let start {
+            index = (start + (forward ? 1 : -1) + order.count) % order.count
+        } else {
+            index = forward ? 0 : order.count - 1
+        }
+        let target = order[index]
+        guard target !== view else { return false }
+        return window.makeFirstResponder(target)
+    }
+
+    /// Every view in `window` that Tab stops at, in the order it visits them.
+    public static func focusOrder(in window: NSWindow) -> [NSView] {
+        guard let root = window.contentView?.superview ?? window.contentView else { return [] }
+        var result: [NSView] = []
+        collect(root, into: &result)
+        return result
+    }
+
+    // MARK: - Order
+
+    private static func collect(_ view: NSView, into result: inout [NSView]) {
+        if view.isHidden { return }
+        if takesFocus(view) {
+            result.append(view)
+            // A table's rows, a text view's attachments and a control's own
+            // parts are reached by the arrow keys once it has the focus.
+            if view is NSTableView || view is NSTextView || view is NSControl { return }
+        }
+        for subview in readingOrder(view.subviews) {
+            collect(subview, into: &result)
+        }
+    }
+
+    /// Top to bottom, then left to right, measured in the window so flipped
+    /// and unflipped containers sort alike. Tops within a few points are one
+    /// row, so a header's buttons are taken left to right.
+    private static func readingOrder(_ views: [NSView]) -> [NSView] {
+        let tolerance: CGFloat = 4
+        let placed = views.map { view in (view, view.convert(view.bounds, to: nil)) }
+        return placed.sorted { lhs, rhs in
+            let lhsTop = lhs.1.maxY, rhsTop = rhs.1.maxY
+            if abs(lhsTop - rhsTop) > tolerance { return lhsTop > rhsTop }
+            if abs(lhs.1.minX - rhs.1.minX) > tolerance { return lhs.1.minX < rhs.1.minX }
+            // Same corner: a full-size content view starts where the titlebar
+            // does, and the titlebar, which ends higher, is read first.
+            return lhs.1.minY > rhs.1.minY
+        }.map(\.0)
+    }
+
+    /// Whether Tab should stop at `view` now.
+    private static func takesFocus(_ view: NSView) -> Bool {
+        guard !view.isHiddenOrHasHiddenAncestor, !view.visibleRect.isEmpty else { return false }
+        // A stop nothing can describe is a dead end for a screen reader and
+        // for a model reading the focus back: it reports only the window. A
+        // control is described through its cell, so it answers for itself.
+        guard view is NSControl || view.isAccessibilityElement() else { return false }
+        if view.canBecomeKeyView { return true }
+        // What Full Keyboard Access would add: an enabled control that takes
+        // the focus when asked. A label answers no to `acceptsFirstResponder`.
+        guard let control = view as? NSControl, control.isEnabled else { return false }
+        return control.acceptsFirstResponder
+    }
+
+    // MARK: - The focused view
+
+    /// The view the focus is in: a field, not its field editor.
+    private static func focusedView(_ responder: NSResponder?) -> NSView? {
+        if let editor = responder as? NSTextView, editor.isFieldEditor {
+            return editor.delegate as? NSView ?? editor
+        }
+        return responder as? NSView
+    }
+
+    /// Whether the focused view takes a plain Tab as typing: a text view or a
+    /// terminal, but not a single-line field's editor, which gives it up.
+    private static func keepsTab(_ responder: NSResponder?) -> Bool {
+        if let editor = responder as? NSTextView { return !editor.isFieldEditor }
+        return responder is NSTextInputClient
     }
 
     private static let tabKeyCode: UInt16 = 48

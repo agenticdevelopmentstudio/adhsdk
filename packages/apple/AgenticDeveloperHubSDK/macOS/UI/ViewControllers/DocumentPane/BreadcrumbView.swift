@@ -177,6 +177,13 @@ public final class BreadcrumbView: NSView {
             index == path.count - 1 ? path[index].url.deletingLastPathComponent() : path[index].url
         }
 
+        // A crumb with the keyboard focus keeps it: the strip is rebuilt
+        // whenever the focus moves between panes, and removing the focused
+        // button would hand the focus to the window, leaving a keyboard user
+        // (and a model reading the focus back) nowhere.
+        let focusedIndex = window.flatMap { window in
+            crumbButtons.firstIndex { $0 === window.firstResponder }
+        }
         for view in stack.arrangedSubviews {
             stack.removeArrangedSubview(view)
             view.removeFromSuperview()
@@ -190,6 +197,9 @@ public final class BreadcrumbView: NSView {
             let button = crumbButton(index: index, isLast: index == path.count - 1)
             crumbButtons.append(button)
             stack.addArrangedSubview(button)
+        }
+        if let focusedIndex, !crumbButtons.isEmpty {
+            window?.makeFirstResponder(crumbButtons[min(focusedIndex, crumbButtons.count - 1)])
         }
         needsLayout = true
     }

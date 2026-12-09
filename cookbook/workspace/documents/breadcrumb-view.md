@@ -2,11 +2,11 @@
 id: c2417a5c-953b-458e-856b-2c4f7e3a6fde
 title: "Breadcrumb View"
 type: ingredient
-version: 1.2.2
+version: 1.2.3
 status: review
 language: en
 created: 2026-09-23
-modified: 2026-10-04
+modified: 2026-12-08
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -91,7 +91,7 @@ This component is a VS Code-style breadcrumb strip shown above a document editor
 - **Identifier**: Each crumb button carries the accessibility identifier `breadcrumb.<scope>.crumb.<index>`, set from the strip's owner-given scope (`file-browser`, `editor`, `project`; a file browser pane in a project window adds its node id) and the crumb's zero-based position, so two strips in one window never share an identifier; a strip with no scope uses `breadcrumb.crumb.<index>` — an identifier for automation, not the label a screen reader announces.
 - **Label**: The crumb button's accessibility label derives from its full title text. Middle-truncation changes only the rendered glyphs, not the underlying title, so a screen reader announces the complete crumb title even when the visible text is truncated.
 - **Role**: Crumb buttons keep the platform's default "button" accessibility role; no custom role or trait is set. The chevron separators are images created with no accessibility description — a deliberate decorative marking, so a screen reader does not present them as a separate stop.
-- **Assistive technology**: Rebuilding the strip replaces every crumb view whenever the open file changes, without posting an accessibility notification (such as a layout-changed or announcement notification) around that replacement. A screen-reader user tracking the strip is told the path changed only if the platform's own automatic detection of the view-tree change surfaces it; the source itself makes no explicit announcement.
+- **Assistive technology**: Rebuilding the strip replaces every crumb view whenever the open file changes, without posting an accessibility notification (such as a layout-changed or announcement notification) around that replacement. A screen-reader user tracking the strip is told the path changed only if the platform's own automatic detection of the view-tree change surfaces it; the source itself makes no explicit announcement. A crumb that holds the keyboard focus when the strip rebuilds MUST hand it to the new crumb at the same position (the last one when the path is shorter), so the focus never falls to the window.
 - **Minimum tap target**: Not applicable: this component targets pointer and trackpad input, not touch. The source sets no minimum width or height on a crumb button — each button sizes to its (possibly truncated) title — and the source platform's design guidance does not mandate a minimum click-target dimension for inline chrome controls the way a touch platform mandates a touch-target minimum.
 
 ## Conformance Test Vectors
@@ -240,6 +240,7 @@ The accessibility statuses are partial because the source sets only an accessibi
 
 | Version | Date | Author | Summary |
 |---|---|---|---|
+| 1.2.3 | 2026-12-08 | Mike Fullerton | a focused crumb keeps the focus when the strip rebuilds |
 | 1.2.2 | 2026-10-04 | Mike Fullerton | UI-thread confinement restated as the shared confines-to-ui-thread requirement, with a test vector; the @MainActor mechanism is in Platform Notes. |
 | 1.2.1 | 2026-10-04 | Mike Fullerton | Added separation-of-concerns (passed) and unit-test-coverage (partial) compliance rows. |
 | 1.2.0 | 2026-09-27 | Mike Fullerton | Platform-neutral description; platform specifics in Platform Notes; moved to workspace/documents/. |

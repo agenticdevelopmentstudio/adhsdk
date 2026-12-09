@@ -4,11 +4,11 @@
     "id": "c2417a5c-953b-458e-856b-2c4f7e3a6fde",
     "title": "Breadcrumb View",
     "type": "ingredient",
-    "version": "1.2.2",
+    "version": "1.2.3",
     "status": "review",
     "language": "en",
     "created": "2026-09-23",
-    "modified": "2026-10-04",
+    "modified": "2026-12-08",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -31,7 +31,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "4ce4228ea7c70e73",
+  "synced": "f83e80f64136e570",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

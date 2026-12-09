@@ -27,7 +27,7 @@
   normal text-field key handling; the arrange action is additionally
   reachable through any menu item bound to the arrange-mode action,
   validated by the platform's own menu-validation mechanism.
-- Focus order: the window MUST rebuild its key-view loop as panes are added, removed and swapped, so Tab reaches every pane's focusable views and never stops in one the loop has not seen.
+- Focus order: the window MUST rebuild its key-view loop as panes are added, removed and swapped, so Tab reaches every pane's focusable views and never stops in one the loop has not seen. Tab and Shift-Tab MUST follow reading order (top to bottom, then left to right, the titlebar before the content it overlaps) over every enabled, visible control and every view that describes itself to accessibility, buttons included whatever the system's Full Keyboard Access setting, so a keyboard user and a model reading the focus back reach the pane header buttons, tab buttons, breadcrumbs and toolbar buttons; a stop that nothing can describe is never in the order.
 - Color/contrast: chrome colors are read from the shared theme palette;
   contrast is a design-system-level concern outside this window's own
   decisions, per
