@@ -2,7 +2,7 @@
 id: 58181fcf-db64-4a9a-801c-bb93268cf76b
 title: "Terminal Sessions Scripting"
 type: ingredient
-version: 1.0.0
+version: 1.0.1
 status: review
 language: en
 created: 2026-12-08
@@ -65,7 +65,7 @@ dictionary vocabulary this surface implements, its external interface.
 - **select**: setting `selected` to true MUST show the session in its window or pane; setting it to false MUST fail with `errAEEventFailed`, since a place always shows one session.
 - **pane-id-read-only-after-make**: setting `pane id` on an existing session MUST fail with the read-only error `-10006`.
 - **delete-closes**: `delete` MUST close the session, and MUST fail with `errAEEventFailed` when it is its window's or pane's last session.
-- **send-text**: `send text T to S` MUST type T into S exactly as if typed; without `to`, the session the front terminal shows that is not private; an unknown id MUST fail with `-1728` and a session whose shell is not running with `errAEEventFailed`.
+- **send-text**: `send text T to S` MUST type T into S exactly as if typed, S being a session, a reference to one or its id; without `to`, the session the front terminal shows that is not private; an unknown id MUST fail with `-1728` and a session whose shell is not running with `errAEEventFailed`.
 - **never-foreground**: no read, write or command of this surface MUST bring the app forward.
 - **private-listed**: a private terminal pane's one session MUST be listed in every enumeration, with `private` true and `selected` true.
 - **private-words-refused**: a private session's `contents`, `screen`, `title`, `terminal summary`, `current directory`, `current branch` and `foreground process` MUST answer `NSOperationNotSupportedForKeyScriptError` and no value.
@@ -92,6 +92,7 @@ Not applicable: this surface renders nothing. The terminal's own accessibility e
 - A pane on a tab never shown has no shell and lists no session until it loads.
 - A session id may be given in any case and with surrounding whitespace.
 - `send text` with no `to` skips a private session even when it is the one shown.
+- `send text … to session s`, where `s` holds a session, and `to session (id of s)` reach the command as unevaluated references; each names that session, and one that names no session fails with `-1728`, never typing into the session shown.
 ## Configuration
 
 | Option | Type | Default | Description |
@@ -155,4 +156,5 @@ coverage is pending the Test phase.
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.0.1 | 2026-12-08 | Mike Fullerton | send text resolves a reference or its id to the session it names |
 | 1.0.0 | 2026-12-08 | Mike Fullerton | First version (applescript-read-write phase 4): terminal sessions read and write in every app, private sessions listed and refused. |

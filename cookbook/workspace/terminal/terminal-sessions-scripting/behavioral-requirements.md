@@ -14,7 +14,7 @@ dictionary vocabulary this surface implements, its external interface.
 - **select**: setting `selected` to true MUST show the session in its window or pane; setting it to false MUST fail with `errAEEventFailed`, since a place always shows one session.
 - **pane-id-read-only-after-make**: setting `pane id` on an existing session MUST fail with the read-only error `-10006`.
 - **delete-closes**: `delete` MUST close the session, and MUST fail with `errAEEventFailed` when it is its window's or pane's last session.
-- **send-text**: `send text T to S` MUST type T into S exactly as if typed; without `to`, the session the front terminal shows that is not private; an unknown id MUST fail with `-1728` and a session whose shell is not running with `errAEEventFailed`.
+- **send-text**: `send text T to S` MUST type T into S exactly as if typed, S being a session, a reference to one or its id; without `to`, the session the front terminal shows that is not private; an unknown id MUST fail with `-1728` and a session whose shell is not running with `errAEEventFailed`.
 - **never-foreground**: no read, write or command of this surface MUST bring the app forward.
 - **private-listed**: a private terminal pane's one session MUST be listed in every enumeration, with `private` true and `selected` true.
 - **private-words-refused**: a private session's `contents`, `screen`, `title`, `terminal summary`, `current directory`, `current branch` and `foreground process` MUST answer `NSOperationNotSupportedForKeyScriptError` and no value.

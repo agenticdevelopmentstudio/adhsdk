@@ -210,15 +210,29 @@ public final class SendTerminalTextCommand: MainActorScriptCommandBase {
         }
         let target: ScriptableTerminalSession?
         let id: String?
-        switch evaluatedArguments?["Target"] {
+        // The parameter is `any`, so it arrives as an undecoded descriptor,
+        // and a reference (`to session s`, `to session (id of s)`) as an
+        // unevaluated specifier. Whatever it names, it names one session:
+        // only a missing argument means the front one, so a reference that
+        // names nothing is an error, never text typed into another session.
+        var argument = ScriptDescriptorValue.decode(evaluatedArguments?["Target"])
+        if let specifier = argument as? NSScriptObjectSpecifier {
+            argument = specifier.objectsByEvaluatingSpecifier
+                ?? (specifier as? NSUniqueIDSpecifier)?.uniqueID
+                ?? NSNull()
+        }
+        switch argument {
         case let session as ScriptableTerminalSession:
             target = session
             id = session.uniqueID
         case let string as String:
             target = feature.session(uniqueID: string)
             id = string
-        default:
+        case nil:
             target = feature.scriptableSessions.first { $0.sessionSelected && !$0.terminalSession.isPrivate }
+            id = nil
+        default:
+            target = nil
             id = nil
         }
         guard let target else {
