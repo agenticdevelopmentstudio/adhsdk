@@ -202,4 +202,5 @@
   current instance exists, and otherwise MUST return the current instance's
   visibility flag.
 - **confines-to-ui-thread**: The component MUST be usable only on the UI thread.
+- **recalculates-key-view-loop**: The window MUST rebuild its keyboard focus order as views are added and removed, so focus can leave content swapped in after the window was first shown; a subclass that wires its own focus order MUST be able to turn this off.
 

@@ -1,15 +1,10 @@
 
-- **Role**: Not set by this view — no accessibility role/trait assignment
-  appears in source; whatever role the underlying terminal engine
-  establishes is inherited unmodified.
-- **Label**: Not set by this view — no accessibility label assignment
-  appears in source; labeling is entirely the underlying terminal
-  engine's own responsibility.
+- **Role**: The view MUST be one accessibility element with the text-area role, the role description "terminal", the label "Terminal" unless one was set, and as its value the screen as it stands now (the last rows of the buffer, trailing blanks trimmed), so a screen reader or a model can read what the terminal shows.
+- **Label**: "Terminal" by default; each terminal session also gives its view the identifier `terminal.<session id>`.
+- **Press**: Pressing the element MUST make the view the window's first responder without bringing the window forward.
 - **Announce state changes**: Not applicable: this view defines no
   disabled or loading state of its own to announce (see States).
-- **Keyboard navigation**: Not set by this view — no key-handling
-  override appears in source; keyboard input and focus traversal are
-  entirely the underlying terminal engine's own, inherited unmodified.
+- **Keyboard navigation**: Tab is the terminal's own key; Control-Tab and Control-Shift-Tab MUST move the focus to the window's next and previous key view, so a keyboard user can leave the terminal.
 - **Minimum tap target**: Not applicable — this view defines no
   tap/click target of its own; it inherits the underlying terminal
   engine's full-bounds hit area unmodified and sets no separate frame or

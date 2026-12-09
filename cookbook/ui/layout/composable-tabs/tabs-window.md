@@ -2,11 +2,11 @@
 id: 55a394e6-9934-404b-941d-25bebbf71378
 title: "Composable Tabs Window"
 type: ingredient
-version: 1.5.1
+version: 1.5.2
 status: review
 language: en
 created: 2026-09-23
-modified: 2026-11-23
+modified: 2026-12-08
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -282,6 +282,7 @@ address directly.
   normal text-field key handling; the arrange action is additionally
   reachable through any menu item bound to the arrange-mode action,
   validated by the platform's own menu-validation mechanism.
+- Focus order: the window MUST rebuild its key-view loop as panes are added, removed and swapped, so Tab reaches every pane's focusable views and never stops in one the loop has not seen.
 - Color/contrast: chrome colors are read from the shared theme palette;
   contrast is a design-system-level concern outside this window's own
   decisions, per
@@ -652,3 +653,4 @@ hardcoded-literal inventory in Localization.
 | 1.4.0 | 2026-11-16 | Mike Fullerton | Extra toolbar items: the window's own items after the shelf's and before the flexible space, a targeted button sending to the object its WindowToolbarTarget names |
 | 1.5.0 | 2026-11-17 | Mike Fullerton | Tab edges are an explicit per-project Tab Bars choice: no stored edges means follow the app-wide tab positions live, an empty enabled_edges value means no choice, and the shared tab configuration carries only the pane arrangement. |
 | 1.5.1 | 2026-11-23 | Mike Fullerton | Repoint the Platform Design Languages guideline link to its surviving adc artifact after adc folded the duplicate copy. |
+| 1.5.2 | 2026-12-08 | Mike Fullerton | key-view loop follows panes as they change |

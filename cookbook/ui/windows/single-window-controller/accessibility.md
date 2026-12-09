@@ -11,9 +11,10 @@
   accessibility-announcement calls of its own; window appearance/disappearance
   announcements are handled by the platform's standard window-server
   behavior, not by this class.
-- **Keyboard navigation**: Not applicable at this layer — key-view loops and
-  first-responder handling belong to the hosted content, not to this class,
-  which never overrides key handling.
+- **Keyboard navigation**: The window recalculates its key-view loop as
+  views come and go (see **recalculates-key-view-loop**); the order within
+  the loop and first-responder handling belong to the hosted content, and
+  this class never overrides key handling.
 - **Touch target size**: Not applicable — this class manages a window, not a
   tappable control; standard title-bar buttons keep the platform's own
   built-in target sizes, which this class does not adjust (it only

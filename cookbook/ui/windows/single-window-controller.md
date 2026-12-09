@@ -2,11 +2,11 @@
 id: 3f6268b8-410d-4d3c-979c-2a9f9f1534f3
 title: "Single-Instance Window"
 type: ingredient
-version: 1.2.3
+version: 1.3.0
 status: review
 language: en
 created: 2026-09-23
-modified: 2026-11-23
+modified: 2026-12-08
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -264,6 +264,7 @@ Decisions for how this recipe treats the mismatch).
   current instance exists, and otherwise MUST return the current instance's
   visibility flag.
 - **confines-to-ui-thread**: The component MUST be usable only on the UI thread.
+- **recalculates-key-view-loop**: The window MUST rebuild its keyboard focus order as views are added and removed, so focus can leave content swapped in after the window was first shown; a subclass that wires its own focus order MUST be able to turn this off.
 
 ## Appearance
 
@@ -305,9 +306,10 @@ Decisions for how this recipe treats the mismatch).
   accessibility-announcement calls of its own; window appearance/disappearance
   announcements are handled by the platform's standard window-server
   behavior, not by this class.
-- **Keyboard navigation**: Not applicable at this layer — key-view loops and
-  first-responder handling belong to the hosted content, not to this class,
-  which never overrides key handling.
+- **Keyboard navigation**: The window recalculates its key-view loop as
+  views come and go (see **recalculates-key-view-loop**); the order within
+  the loop and first-responder handling belong to the hosted content, and
+  this class never overrides key handling.
 - **Touch target size**: Not applicable — this class manages a window, not a
   tappable control; standard title-bar buttons keep the platform's own
   built-in target sizes, which this class does not adjust (it only
@@ -660,3 +662,4 @@ from `windowID` (screen-reader-support), and no-op repeats of
 | 1.2.1 | 2026-10-04 | Mike Fullerton | Added separation-of-concerns (partial) and unit-test-coverage (partial) compliance rows. |
 | 1.2.2 | 2026-10-04 | Mike Fullerton | UI-thread confinement restated as the shared confines-to-ui-thread requirement, with a test vector; the @MainActor mechanism is in Platform Notes. |
 | 1.2.3 | 2026-11-23 | Mike Fullerton | Repoint the Platform Design Languages guideline link to its surviving adc artifact after adc folded the duplicate copy. |
+| 1.3.0 | 2026-12-08 | Mike Fullerton | recalculates-key-view-loop: Tab order follows views swapped in after the window opens |

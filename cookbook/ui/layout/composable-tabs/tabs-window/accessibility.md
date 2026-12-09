@@ -27,6 +27,7 @@
   normal text-field key handling; the arrange action is additionally
   reachable through any menu item bound to the arrange-mode action,
   validated by the platform's own menu-validation mechanism.
+- Focus order: the window MUST rebuild its key-view loop as panes are added, removed and swapped, so Tab reaches every pane's focusable views and never stops in one the loop has not seen.
 - Color/contrast: chrome colors are read from the shared theme palette;
   contrast is a design-system-level concern outside this window's own
   decisions, per

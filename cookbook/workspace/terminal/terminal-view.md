@@ -2,11 +2,11 @@
 id: 2cd6ffc0-e9db-425b-99ba-eb826ffff118
 title: "Themed Terminal View (Hollow Caret)"
 type: ingredient
-version: 1.3.1
+version: 1.4.0
 status: review
 language: en
 created: 2026-09-23
-modified: 2026-10-04
+modified: 2026-12-08
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -156,17 +156,12 @@ as active for its window.
 
 ## Accessibility
 
-- **Role**: Not set by this view — no accessibility role/trait assignment
-  appears in source; whatever role the underlying terminal engine
-  establishes is inherited unmodified.
-- **Label**: Not set by this view — no accessibility label assignment
-  appears in source; labeling is entirely the underlying terminal
-  engine's own responsibility.
+- **Role**: The view MUST be one accessibility element with the text-area role, the role description "terminal", the label "Terminal" unless one was set, and as its value the screen as it stands now (the last rows of the buffer, trailing blanks trimmed), so a screen reader or a model can read what the terminal shows.
+- **Label**: "Terminal" by default; each terminal session also gives its view the identifier `terminal.<session id>`.
+- **Press**: Pressing the element MUST make the view the window's first responder without bringing the window forward.
 - **Announce state changes**: Not applicable: this view defines no
   disabled or loading state of its own to announce (see States).
-- **Keyboard navigation**: Not set by this view — no key-handling
-  override appears in source; keyboard input and focus traversal are
-  entirely the underlying terminal engine's own, inherited unmodified.
+- **Keyboard navigation**: Tab is the terminal's own key; Control-Tab and Control-Shift-Tab MUST move the focus to the window's next and previous key view, so a keyboard user can leave the terminal.
 - **Minimum tap target**: Not applicable — this view defines no
   tap/click target of its own; it inherits the underlying terminal
   engine's full-bounds hit area unmodified and sets no separate frame or
@@ -417,3 +412,4 @@ Not applicable: the source contains no logging calls.
 | 1.2.0 | 2026-09-27 | Mike Fullerton | Platform-neutral description; platform specifics in Platform Notes; moved to workspace/terminal/. |
 | 1.3.0 | 2026-10-04 | Mike Fullerton | Resolved the contrast-ratio NEEDS REVIEW marker against source: no contrast computation exists, restated as current behavior with a pending decision; added separation-of-concerns (passed) and unit-test-coverage (failed, no tests). |
 | 1.3.1 | 2026-10-04 | Mike Fullerton | UI-thread confinement restated as the shared confines-to-ui-thread requirement, with a test vector; the @MainActor mechanism is in Platform Notes. |
+| 1.4.0 | 2026-12-08 | Mike Fullerton | terminal is an AX text area with its screen as value, pressable to focus |

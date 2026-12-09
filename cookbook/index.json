@@ -4419,9 +4419,9 @@
       "implementations": [
         {
           "conformance": {
-            "hash": "sha256:4ed43d59e3748a9d1bb96763c33f9857e21f9a0577c815f867cc3517dd0144a6",
+            "hash": "sha256:45879641c7f3d83a6922979afd666cb1b6e21753659c6020da0d4cf7573ad36e",
             "state": "confirmed",
-            "version": "1.3.1"
+            "version": "1.4.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/TerminalSession/ThemedTerminalView.swift",
           "platform": "apple"
@@ -6127,9 +6127,9 @@
       "implementations": [
         {
           "conformance": {
-            "hash": "sha256:ff290ac7a88394c8000b99395450a90cc19d3fe46e31395b5c7fe54de3b76cca",
+            "hash": "sha256:b7849c97c61fc2bac24eae68cab94df978d093b2d0e619891a013275c2f0eb19",
             "state": "confirmed",
-            "version": "1.2.2"
+            "version": "1.3.0"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/macOS/SystemIntegration/WindowManager/Windows/SingleWindowController.swift",
           "platform": "apple"
@@ -7924,9 +7924,9 @@
         },
         {
           "conformance": {
-            "hash": "sha256:0b9274eb436e05b86f786854613c4bd79488b7f0053df0d2657ae368257c3c28",
+            "hash": "sha256:d2d29e38bd4c65779b8719b77f61f14724aa7c9e2270820062628ab70148f38c",
             "state": "confirmed",
-            "version": "1.3.0"
+            "version": "1.5.2"
           },
           "location": "packages/apple/AgenticDeveloperHubSDK/macOS/UI/ViewControllers/ComposableTabs/ComposableTabsWindowController.swift",
           "platform": "macos"
