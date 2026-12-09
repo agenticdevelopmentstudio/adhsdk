@@ -138,3 +138,46 @@ open class KeyboardReachableSegmentedControl: NSSegmentedControl {
         return super.resignFirstResponder()
     }
 }
+
+/// A pop-up button that Tab reaches whenever full keyboard access is on, and
+/// that Space (or the down arrow) opens once it has the focus, as AppKit's own
+/// pop-up does with the system setting on. A click opens it without taking
+/// the keyboard. The Git pull request form's base branch and the rebase
+/// editor's action column are these.
+@MainActor
+open class KeyboardReachablePopUpButton: NSPopUpButton {
+    open override var acceptsFirstResponder: Bool {
+        FullKeyboardAccess.reaches(self)
+            || (super.acceptsFirstResponder && !FullKeyboardAccess.isClick(NSApp?.currentEvent))
+    }
+
+    open override var canBecomeKeyView: Bool {
+        if FullKeyboardAccess.reaches(self), !isHiddenOrHasHiddenAncestor { return true }
+        return super.canBecomeKeyView
+    }
+
+    /// Space and the down arrow open the menu; everything else is AppKit's.
+    open override func keyDown(with event: NSEvent) {
+        if isEnabled, event.modifierFlags.intersection([.command, .control, .option]).isEmpty,
+           event.charactersIgnoringModifiers == " " || event.specialKey == .downArrow {
+            openMenu()
+            return
+        }
+        super.keyDown(with: event)
+    }
+
+    /// Opens the menu as a click does. A seam for tests, which must never track a menu.
+    open func openMenu() {
+        performClick(nil)
+    }
+
+    open override func becomeFirstResponder() -> Bool {
+        noteFocusRingMaskChanged()
+        return super.becomeFirstResponder()
+    }
+
+    open override func resignFirstResponder() -> Bool {
+        noteFocusRingMaskChanged()
+        return super.resignFirstResponder()
+    }
+}

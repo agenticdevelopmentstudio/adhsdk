@@ -344,6 +344,8 @@ final class PartnerCoordinatorTests: XCTestCase {
         XCTAssertEqual(toolbar.startStopButton.title, "Start")
         XCTAssertFalse(toolbar.startStopButton.isEnabled)
         XCTAssertEqual(toolbar.startStopButton.toolTip, "Turn on the Coding Partner in Settings to start it")
+        // applescript-read-write 8.9: Tab reaches it with full keyboard access.
+        XCTAssertTrue(toolbar.startStopButton is KeyboardReachableButton)
     }
 
     func testThePartnerPaneGearMenuOffersThePartnerCommands() {

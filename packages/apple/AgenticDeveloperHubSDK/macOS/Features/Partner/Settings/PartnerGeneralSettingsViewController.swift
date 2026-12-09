@@ -68,25 +68,31 @@ public final class PartnerGeneralSettingsViewController: ComposableSettings.Sett
         addModelGroup()
 
         let session = ComposableSettings.GroupView(withTitle: "Timing")
-        session.addSettingSubview(ComposableSettings.IntegerFieldView(
+        let idle = ComposableSettings.IntegerFieldView(
             viewModel: ComposableSettings.RangeViewModel<Int>(
                 title: "Idle settle (seconds)", minValue: 5, maxValue: 3_600,
                 get: { settings.get(UserSettings.partnerIdleSettleSeconds) },
                 set: { settings.set($0, for: UserSettings.partnerIdleSettleSeconds) },
-                explanation: "How long a session must be quiet before the partner is told it went idle.")))
-        session.addSettingSubview(ComposableSettings.IntegerFieldView(
+                explanation: "How long a session must be quiet before the partner is told it went idle."))
+        _ = idle.textField.accessibilityID("settings.partner.idle-settle")
+        session.addSettingSubview(idle)
+        let timeout = ComposableSettings.IntegerFieldView(
             viewModel: ComposableSettings.RangeViewModel<Int>(
                 title: "Turn timeout (minutes)", minValue: 1, maxValue: 240,
                 get: { settings.get(UserSettings.partnerTurnTimeoutMinutes) },
                 set: { settings.set($0, for: UserSettings.partnerTurnTimeoutMinutes) },
-                explanation: "How long one partner turn may run before it is abandoned.")))
+                explanation: "How long one partner turn may run before it is abandoned."))
+        _ = timeout.textField.accessibilityID("settings.partner.turn-timeout")
+        session.addSettingSubview(timeout)
         addGroup(session)
 
         let window = ComposableSettings.GroupView(withTitle: "Window")
-        window.addSettingSubview(ComposableSettings.CheckboxView(with: ComposableSettings.ViewModel<Bool>(
+        let onTop = ComposableSettings.CheckboxView(with: ComposableSettings.ViewModel<Bool>(
             title: "Keep the partner window on top",
             get: { settings.get(UserSettings.partnerAlwaysOnTop) },
-            set: { settings.set($0, for: UserSettings.partnerAlwaysOnTop) })))
+            set: { settings.set($0, for: UserSettings.partnerAlwaysOnTop) }))
+        _ = onTop.toggle.accessibilityID("settings.partner.always-on-top")
+        window.addSettingSubview(onTop)
         addGroup(window)
 
         addNotificationGroups()
@@ -158,11 +164,13 @@ public final class PartnerGeneralSettingsViewController: ComposableSettings.Sett
     private func addNotificationGroups() {
         let settings = self.settings
         let keep = ComposableSettings.GroupView(withTitle: "Notifications")
-        keep.addSettingSubview(ComposableSettings.IntegerFieldView(
+        let retention = ComposableSettings.IntegerFieldView(
             viewModel: ComposableSettings.RangeViewModel<Int>(
                 title: "Keep done items (days)", minValue: 1, maxValue: 365,
                 get: { settings.get(UserSettings.partnerAttentionRetentionDays) },
-                set: { settings.set($0, for: UserSettings.partnerAttentionRetentionDays) })))
+                set: { settings.set($0, for: UserSettings.partnerAttentionRetentionDays) }))
+        _ = retention.textField.accessibilityID("settings.partner.retention-days")
+        keep.addSettingSubview(retention)
         addGroup(keep)
 
         let notify = ComposableSettings.GroupView(withTitle: "System Notifications")

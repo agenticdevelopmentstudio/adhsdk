@@ -45,13 +45,15 @@ public final class PartnerPermissionsSettingsViewController: ComposableSettings.
 
         let mode = ComposableSettings.GroupView(withTitle: "Permission Mode")
         let modes = ["default", "acceptEdits", "dontAsk", "bypassPermissions"]
-        mode.addSettingSubview(ComposableSettings.PopupMenuChoiceView(
+        let modeChoice = ComposableSettings.PopupMenuChoiceView(
             viewModel: ComposableSettings.ChoiceViewModel<String>(
                 title: "Permission mode",
                 choices: modes.map { .init(label: $0, value: $0) },
                 get: { settings.get(UserSettings.partnerPermissionMode) },
                 set: { settings.set($0, for: UserSettings.partnerPermissionMode) },
-                explanation: "dontAsk refuses anything not in the allowed tools instead of asking.")))
+                explanation: "dontAsk refuses anything not in the allowed tools instead of asking."))
+        _ = modeChoice.popUpButton.accessibilityID("settings.partner.permission-mode")
+        mode.addSettingSubview(modeChoice)
         addGroup(mode)
 
         toolsCard.onAdd = { [weak self] in self?.addTool() }

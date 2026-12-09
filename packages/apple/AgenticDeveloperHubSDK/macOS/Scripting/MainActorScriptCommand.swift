@@ -169,3 +169,26 @@ public func containedElementSpecifier(
     }
     return box.value
 }
+
+/// The specifier for a scriptable object the application holds as a
+/// property, not an element (`coding partner`), built off the main actor as
+/// `applicationElementSpecifier` is.
+///
+/// - Parameter key: the `application` property key the `.sdef` declares,
+///   e.g. `"codingPartner"`.
+public func applicationPropertySpecifier(key: String) -> NSScriptObjectSpecifier? {
+    final class Box: @unchecked Sendable {
+        let key: String
+        var value: NSScriptObjectSpecifier?
+        init(key: String) { self.key = key }
+    }
+    let box = Box(key: key)
+    MainActor.assumeIsolated {
+        // The class-side lookup, for the reason `applicationElementSpecifier` gives.
+        guard let app = NSApp,
+              let appDescription = NSScriptClassDescription(for: type(of: app)) else { return }
+        box.value = NSPropertySpecifier(
+            containerClassDescription: appDescription, containerSpecifier: nil, key: box.key)
+    }
+    return box.value
+}

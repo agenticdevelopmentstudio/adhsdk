@@ -48,6 +48,18 @@ import Testing
         #expect(first == .transcriptLoaded([note]))
     }
 
+    @Test func clearTranscriptEmptiesWhatTheChatViewShows() async {
+        let chat = session([ChatMessage(role: .user, text: "earlier")])
+        let stream = chat.events()
+        chat.clearTranscript()
+        var events: [ChatEvent] = []
+        for await event in stream.prefix(2) { events.append(event) }
+        #expect(events[1] == .transcriptLoaded([]))
+        var replay: ChatEvent?
+        for await event in chat.events() { replay = event; break }
+        #expect(replay == .transcriptLoaded([]))
+    }
+
     @Test func ownerEchoProducesNothingAndUserNoteEmits() async {
         let chat = session()
         let stream = chat.events()

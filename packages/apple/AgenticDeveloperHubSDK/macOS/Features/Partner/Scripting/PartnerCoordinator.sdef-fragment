@@ -1,0 +1,247 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    Scripting dictionary fragment (feature="PartnerCoordinator"). The Coding Partner: the application's
+    partner (enabled, state, show, restart, new session, clear transcript), its attention items and their
+    buttons, its code reviews, and its jobs (make, delete, run). Its permission settings are named only to
+    be refused. Composed into each app's Scripting.sdef by
+    external/adhsdk/tools/apple/compose_sdef.py; never copied by a target.
+
+    The suite's code is still "Whpt", from when the app was called Whippet,
+    and the class codes still start "Wp"/"Wt"/"Wpt" for the same reason.
+    That mismatch with the name is deliberate and must stay: a four-character
+    code is the wire format every saved script was compiled against. Every
+    fragment of this suite uses the same suite name, code and description, and
+    every application class-extension the same description and cocoa class,
+    so they compose into one suite.
+
+    The class is "code review", not "review": "review" is already a git
+    commit's property (WgRv), and one name has one code.
+-->
+<fragment feature="PartnerCoordinator">
+    <suite name="Agentic Developer Kitchen Suite" code="Whpt" description="Classes and commands for Agentic Developer Kitchen.">
+        <class-extension extends="application" description="Agentic Developer Kitchen application properties and elements.">
+            <cocoa class="NSApplication" />
+            <property name="partner" code="WcPa" type="coding partner" access="r" description="The Coding Partner.">
+                <cocoa key="codingPartner" />
+            </property>
+            <element type="attention item" access="r">
+                <cocoa key="partnerAttentionItems" />
+            </element>
+            <element type="code review" access="r">
+                <cocoa key="partnerReviews" />
+            </element>
+            <element type="job" access="rw">
+                <cocoa key="partnerJobs" />
+            </element>
+        </class-extension>
+        <class name="coding partner" code="WcCP" description="The Coding Partner: one headless Claude Code process the app keeps running while it is enabled.">
+            <cocoa class="ScriptablePartner" />
+            <property name="enabled" code="enbl" type="boolean" access="rw" description="Settings > Coding Partner > Enabled. Set it to start or stop the partner.">
+                <cocoa key="isEnabled" />
+            </property>
+            <property name="state" code="WNst" type="text" access="r" description="Stopped, Starting…, Idle, Thinking… or Failed: and the reason.">
+                <cocoa key="partnerState" />
+            </property>
+            <property name="queued count" code="WcQc" type="integer" access="r" description="How many turns wait for the partner.">
+                <cocoa key="queuedCount" />
+            </property>
+            <property name="permission mode" code="WcPm" type="text" access="rw" description="Not scriptable: what the partner may do unasked is set in Settings alone. Reading or setting it is refused.">
+                <cocoa key="permissionMode" />
+            </property>
+            <property name="allowed tools" code="WcAt" access="rw" description="Not scriptable: what the partner may do unasked is set in Settings alone. Reading or setting it is refused.">
+                <cocoa key="allowedTools" />
+                <type type="text" list="yes" />
+            </property>
+            <!-- Without these Cocoa refuses a partner command sent to the partner with -1708. -->
+            <responds-to command="show partner"><cocoa method="handleScriptCommand:" /></responds-to>
+            <responds-to command="restart partner"><cocoa method="handleScriptCommand:" /></responds-to>
+            <responds-to command="new partner session"><cocoa method="handleScriptCommand:" /></responds-to>
+            <responds-to command="clear partner transcript"><cocoa method="handleScriptCommand:" /></responds-to>
+            <responds-to command="purge done"><cocoa method="handleScriptCommand:" /></responds-to>
+        </class>
+        <class name="attention item" code="WcAi" plural="attention items" description="Something the partner needs the owner for, as the Notifications tab shows it. Read-only; its buttons are commands.">
+            <cocoa class="ScriptableAttentionItem" />
+            <property name="id" code="ID  " type="text" access="r" description="The item's unique identifier.">
+                <cocoa key="uniqueID" />
+            </property>
+            <property name="kind" code="WpKd" type="text" access="r" description="question, blocked or notification.">
+                <cocoa key="attentionKind" />
+            </property>
+            <property name="text" code="ctxt" type="text" access="r" description="What the partner wrote.">
+                <cocoa key="text" />
+            </property>
+            <property name="reference" code="WcRf" type="text" access="r" description="What the item points at, as its card labels it (a url, a path or a session); empty for none.">
+                <cocoa key="reference" />
+            </property>
+            <property name="state" code="WNst" type="text" access="r" description="open, discussing, sent or done.">
+                <cocoa key="attentionState" />
+            </property>
+            <property name="created by" code="WcCb" type="text" access="r" description="Who raised it: the partner or a job.">
+                <cocoa key="createdBy" />
+            </property>
+            <property name="creation date" code="WNcr" type="date" access="r" description="When it was raised.">
+                <cocoa key="createdAt" />
+            </property>
+            <property name="modification date" code="WNmd" type="date" access="r" description="When it last changed.">
+                <cocoa key="modifiedAt" />
+            </property>
+            <property name="completion date" code="WcCd" type="date" access="r" description="When it was done, if it is.">
+                <cocoa key="completedAt" />
+            </property>
+            <property name="button" code="WcBt" type="text" access="r" description="Its card's button now: discuss, resolved, confirm, sending or done.">
+                <cocoa key="button" />
+            </property>
+            <!-- Without these Cocoa refuses an attention command sent to the item with -1708. -->
+            <responds-to command="begin discussion"><cocoa method="handleScriptCommand:" /></responds-to>
+            <responds-to command="resolve"><cocoa method="handleScriptCommand:" /></responds-to>
+            <responds-to command="confirm"><cocoa method="handleScriptCommand:" /></responds-to>
+            <responds-to command="show session"><cocoa method="handleScriptCommand:" /></responds-to>
+            <responds-to command="open reference"><cocoa method="handleScriptCommand:" /></responds-to>
+        </class>
+        <class name="code review" code="WcRv" plural="code reviews" description="A landed commit the partner reviewed, will review or declined to. Read-only.">
+            <cocoa class="ScriptableCodeReview" />
+            <property name="id" code="ID  " type="text" access="r" description="The review's unique identifier.">
+                <cocoa key="uniqueID" />
+            </property>
+            <property name="project name" code="WNpn" type="text" access="r" description="The repository's name.">
+                <cocoa key="projectName" />
+            </property>
+            <property name="project path" code="WNpp" type="text" access="r" description="The repository's directory.">
+                <cocoa key="projectPath" />
+            </property>
+            <property name="sha" code="WgSh" type="text" access="r" description="The commit's sha.">
+                <cocoa key="sha" />
+            </property>
+            <property name="branch" code="WpBr" type="text" access="r" description="The branch the commit landed on.">
+                <cocoa key="branch" />
+            </property>
+            <property name="subject" code="WgSj" type="text" access="r" description="The commit's subject line.">
+                <cocoa key="subject" />
+            </property>
+            <property name="author name" code="WgAu" type="text" access="r" description="The commit's author.">
+                <cocoa key="authorName" />
+            </property>
+            <property name="commit date" code="WgDt" type="date" access="r" description="When the commit was made.">
+                <cocoa key="commitDate" />
+            </property>
+            <property name="state" code="WNst" type="text" access="r" description="queued, running, done, failed or skipped.">
+                <cocoa key="reviewState" />
+            </property>
+            <property name="summary" code="WBsm" type="text" access="r" description="The review's summary, once done.">
+                <cocoa key="summary" />
+            </property>
+            <property name="skip reason" code="WcSr" type="text" access="r" description="Why it was skipped, if it was.">
+                <cocoa key="skipReason" />
+            </property>
+            <property name="start date" code="WcSd" type="date" access="r" description="When the review began, if it has.">
+                <cocoa key="startedAt" />
+            </property>
+            <property name="finish date" code="WcFd" type="date" access="r" description="When the review ended, if it has.">
+                <cocoa key="finishedAt" />
+            </property>
+            <property name="session id" code="WcSi" type="text" access="r" description="The id of the session that ran it; empty for none.">
+                <cocoa key="sessionID" />
+            </property>
+            <responds-to command="show review"><cocoa method="handleScriptCommand:" /></responds-to>
+        </class>
+        <class name="job" code="WcJb" plural="jobs" description="Work the partner does on a schedule or when asked, as Settings > Coding Partner > Jobs lists it. make adds a job of your own (with properties {name:…}), which runs once at once when it is enabled with no schedule; delete removes one, never a built-in job.">
+            <cocoa class="ScriptablePartnerJob" />
+            <property name="id" code="ID  " type="text" access="r" description="The job's unique identifier.">
+                <cocoa key="uniqueID" />
+            </property>
+            <property name="name" code="pnam" type="text" access="rw" description="The job's name. A built-in job's cannot be changed.">
+                <cocoa key="name" />
+            </property>
+            <property name="enabled" code="enbl" type="boolean" access="rw" description="Does the job run?">
+                <cocoa key="isEnabled" />
+            </property>
+            <property name="schedule" code="WcSc" type="integer" access="rw" description="Seconds between runs, at least 60; 0 when it runs only when asked.">
+                <cocoa key="schedule" />
+            </property>
+            <property name="guidelines" code="WcGl" type="text" access="rw" description="What the partner is told about the job.">
+                <cocoa key="guidelines" />
+            </property>
+            <property name="built in" code="WcBi" type="boolean" access="r" description="Does the job ship with the app?">
+                <cocoa key="isBuiltIn" />
+            </property>
+            <property name="step count" code="WcSn" type="integer" access="r" description="How many steps the job has.">
+                <cocoa key="stepCount" />
+            </property>
+            <responds-to command="run job"><cocoa method="handleScriptCommand:" /></responds-to>
+        </class>
+        <command name="show partner" code="WcPtShow" description="Show the Coding Partner window, without bringing the app forward.">
+            <cocoa class="ShowPartnerCommand" />
+            <direct-parameter type="coding partner" optional="yes" description="The partner." />
+        </command>
+        <command name="restart partner" code="WcPtRstr" description="Stop and start the partner again, applying changed guidelines, as Restart does. Answers its state after.">
+            <cocoa class="RestartPartnerCommand" />
+            <direct-parameter type="coding partner" optional="yes" description="The partner." />
+            <result type="text" description="The partner's state after the restart." />
+        </command>
+        <command name="new partner session" code="WcPtNwSs" description="Start a new conversation: the partner forgets this one, as New Conversation does (without asking). Answers its state after.">
+            <cocoa class="NewPartnerSessionCommand" />
+            <direct-parameter type="coding partner" optional="yes" description="The partner." />
+            <result type="text" description="The partner's state after the restart." />
+        </command>
+        <command name="clear partner transcript" code="WcPtClTr" description="Empty the partner's chat transcript. Its conversation is kept; new partner session forgets it.">
+            <cocoa class="ClearPartnerTranscriptCommand" />
+            <direct-parameter type="coding partner" optional="yes" description="The partner." />
+        </command>
+        <command name="purge done" code="WcPtPrgD" description="Delete every done attention item now. Answers how many went.">
+            <cocoa class="PurgeDoneAttentionCommand" />
+            <direct-parameter type="coding partner" optional="yes" description="The partner." />
+            <result type="integer" description="How many done items were deleted." />
+        </command>
+        <command name="begin discussion" code="WcPtDisc" description="An open question's Discuss: show the window with the quoted item in the composer, so the next message sent is the reply to it. Answers the quoted text.">
+            <cocoa class="BeginDiscussionCommand" />
+            <direct-parameter description="The attention item, or its id.">
+                <type type="attention item" />
+                <type type="text" />
+            </direct-parameter>
+            <result type="text" description="The quoted item put in the composer." />
+        </command>
+        <command name="resolve" code="WcPtRslv" description="An attention item's Resolved: tell the partner it is settled.">
+            <cocoa class="ResolveAttentionCommand" />
+            <direct-parameter description="The attention item, or its id.">
+                <type type="attention item" />
+                <type type="text" />
+            </direct-parameter>
+        </command>
+        <command name="confirm" code="WcPtCnfm" description="A notification's Confirm: tell the partner it was seen.">
+            <cocoa class="ConfirmAttentionCommand" />
+            <direct-parameter description="The attention item, or its id.">
+                <type type="attention item" />
+                <type type="text" />
+            </direct-parameter>
+        </command>
+        <command name="show session" code="WcPtShSs" description="An attention item's Show session: show the window on the session it names.">
+            <cocoa class="ShowAttentionSessionCommand" />
+            <direct-parameter description="The attention item, or its id.">
+                <type type="attention item" />
+                <type type="text" />
+            </direct-parameter>
+        </command>
+        <command name="open reference" code="WcPtOpRf" description="Click an attention item's reference: a session's tab, an http(s) page or a document opened in its own app, any other path revealed in Finder.">
+            <cocoa class="OpenAttentionReferenceCommand" />
+            <direct-parameter description="The attention item, or its id.">
+                <type type="attention item" />
+                <type type="text" />
+            </direct-parameter>
+        </command>
+        <command name="show review" code="WcPtShRv" description="Show the Coding Partner window on the session that ran a code review, or on the partner.">
+            <cocoa class="ShowCodeReviewCommand" />
+            <direct-parameter description="The code review, or its id.">
+                <type type="code review" />
+                <type type="text" />
+            </direct-parameter>
+        </command>
+        <command name="run job" code="WcPtRnJb" description="Queue one run of an enabled job, as its schedule would; it runs once the partner is idle. Answers how many turns wait.">
+            <cocoa class="RunPartnerJobCommand" />
+            <direct-parameter description="The job, or its id.">
+                <type type="job" />
+                <type type="text" />
+            </direct-parameter>
+            <result type="integer" description="How many turns wait for the partner." />
+        </command>
+    </suite>
+</fragment>

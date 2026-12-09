@@ -323,20 +323,39 @@ public final class PartnerSplitViewController: ThemedSplitViewController {
 
     private func discuss(itemID: String) {
         do {
-            let quoted = try controller.beginDiscussion(itemID: itemID)
-            discussionItemID = itemID
-            prefillComposer(quoted)
+            _ = try beginDiscussion(itemID: itemID)
         } catch {
             Self.logger.error("Discuss on \(itemID) failed: \(error.localizedDescription)")
             NSSound.beep()
         }
     }
 
+    /// Discuss on `itemID`, for its button and for a script's `begin discussion`: marks the item discussing,
+    /// puts its quoted text in the composer and makes the composer's next line the reply to it. Answers the
+    /// quoted text; throws, having changed nothing, for an unknown item. Never beeps: the button's caller does.
+    func beginDiscussion(itemID: String) throws -> String {
+        let quoted = try controller.beginDiscussion(itemID: itemID)
+        discussionItemID = itemID
+        prefillComposer(quoted)
+        return quoted
+    }
+
+    /// Resolved or Confirm on `itemID`, for its button and for a script's `resolve` and `confirm`; throws
+    /// the controller's refusal, having written nothing.
+    func pressButton(_ action: AttentionActionKind, itemID: String) throws {
+        try controller.performButton(action, itemID: itemID)
+        // A Resolved on the item being discussed settles it: the next composer line is ordinary again.
+        if discussionItemID == itemID { discussionItemID = nil }
+    }
+
+    /// A reference opened as clicking it would: a session's tab or final screen, else `onOpenReference`.
+    func openReference(_ reference: [String: String]) {
+        open(reference: reference)
+    }
+
     private func press(_ action: AttentionActionKind, itemID: String) {
         do {
-            try controller.performButton(action, itemID: itemID)
-            // A Resolved on the item being discussed settles it: the next composer line is ordinary again.
-            if discussionItemID == itemID { discussionItemID = nil }
+            try pressButton(action, itemID: itemID)
         } catch {
             Self.logger.error("\(action.rawValue) on \(itemID) failed: \(error.localizedDescription)")
             // Nothing was written, so no reload is coming: redraw the card from the store now.

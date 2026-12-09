@@ -2,11 +2,11 @@
 id: 29db699c-56f4-40da-a8f7-b96a0cf820b0
 title: "Partner Chat Session"
 type: ingredient
-version: 1.0.2
+version: 1.1.0
 status: review
 language: en
 created: 2026-11-14
-modified: 2026-11-14
+modified: 2026-12-09
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -89,7 +89,7 @@ Concurrency
 - **lock-guarded-state**: The session MUST guard its transcript, attached stream, tool-name registry and current assistant message id with one lock so that any thread may call any operation. The type is `@unchecked Sendable` for this reason, and the send and interrupt closures are `@Sendable`.
 - **yield-outside-lock**: The session MUST deliver events to the stream after releasing the lock, so a consumer's work never runs while the lock is held.
 - **cross-thread-event-order**: Callers MUST NOT rely on the order of events across threads: the session does not make a state change and its matching event one atomic step, so when two threads call it at once, the order of their events on the stream is the order in which each call reaches its yield, not necessarily the order in which their changes were applied to the transcript. The partner controller, which is `@MainActor`, is the only caller of `apply`, `noteUserMessage` and `setState` in the source, so in practice those calls are serialised by the main actor.
-
+- **clear-transcript**: `clearTranscript()` MUST empty the transcript and forget the current assistant message, then emit `transcriptLoaded([])` so the chat view shows the empty transcript at once; it MUST NOT touch the partner's conversation, only what the window shows.
 ## Appearance
 
 Not applicable — this is a headless session object that turns messages into events, not a visual component.
@@ -257,6 +257,7 @@ The session separates concerns well: it owns no process, no persistence and no v
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.1.0 | 2026-12-09 | Mike Fullerton | clear-transcript: clearTranscript() empties what the chat view shows (applescript-read-write phase 8). |
 | 1.0.2 | 2026-11-14 | Mike Fullerton | Conformance tests added (PartnerChatSessionTests.swift, 24 of 25 vectors; 022 skipped, needs Thread Sanitizer); unit-test-coverage now partial. |
 | 1.0.1 | 2026-11-14 | Mike Fullerton | Moved the lossy errors rule out of the requirements, added event payloads and use-after-close, renamed the close requirement, linked claude-stream-json and partner-process, accepted registry growth and the hardcoded fallbacks as decisions, and made the Compose note and event-order wording single-answer. |
 | 1.0.0 | 2026-11-14 | Mike Fullerton | Initial creation |
