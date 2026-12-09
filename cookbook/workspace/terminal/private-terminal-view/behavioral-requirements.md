@@ -19,7 +19,7 @@
 - **replace-words-new-streams**: A change of words MUST replace both streams with fresh ones built from the new words, with the input revealing and the output concealing.
 - **equal-words-ignored**: Setting `substitutions` to a value equal to the current one MUST do nothing: no flush and no new streams.
 - **timer-lifetime**: The flush timer MUST hold the view for at most 0.15 seconds.
-- **accessibility-hidden**: The view MUST NOT be an accessibility element, MUST report no accessibility children, no role, no value and no selected text, so a screen reader and an accessibility client see an empty space where the terminal is.
+- **accessibility-hidden**: The view MUST NOT be an accessibility element, MUST report no accessibility children, no role, role description, label, value or selected text, an empty identifier (the session never tags it), zero characters, empty selected and visible character ranges, never focused, and MUST refuse press, so a screen reader and an accessibility client see an empty space where the terminal is.
 - **inherits-themed**: The view MUST keep the themed terminal view's caret behavior and terminal-engine behavior it does not override, including the `onDataSent` and `onDataReceived` callbacks, which fire only when the view forwards bytes through the themed view.
 - **no-errors**: No operation of the view throws or returns an error.
 - **main-actor**: The view and both streams MUST be used only from the main actor.

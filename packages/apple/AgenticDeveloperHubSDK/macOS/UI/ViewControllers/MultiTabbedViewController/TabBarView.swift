@@ -568,11 +568,31 @@ private class TabSelectableView: NSView {
         didSet { setAccessibilityValue(isSelected) }
     }
 
+    /// A click selects without taking the focus, as a tab does elsewhere in
+    /// macOS. And the tab is never the window's own first pick: a window
+    /// whose first responder is still itself, with no key being pressed, is
+    /// choosing its initial key view, and that belongs to the pane's
+    /// content, so typing into a new window never lands on a tab. Tab, a key
+    /// command and an AX focus request (`setAccessibilityFocused`) still
+    /// reach it.
     override var acceptsFirstResponder: Bool {
         switch NSApp.currentEvent?.type {
-        case .leftMouseDown?, .rightMouseDown?, .otherMouseDown?: false
-        default: true
+        case .leftMouseDown?, .rightMouseDown?, .otherMouseDown?: return false
+        case .keyDown?: return true
+        default:
+            if focusRequested { return true }
+            guard let window else { return true }
+            return window.firstResponder !== window
         }
+    }
+
+    private var focusRequested = false
+
+    override func setAccessibilityFocused(_ focused: Bool) {
+        guard focused, let window else { return super.setAccessibilityFocused(focused) }
+        focusRequested = true
+        defer { focusRequested = false }
+        window.makeFirstResponder(self)
     }
 
     override func becomeFirstResponder() -> Bool {

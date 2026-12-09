@@ -4,7 +4,7 @@
     "id": "58181fcf-db64-4a9a-801c-bb93268cf76b",
     "title": "Terminal Sessions Scripting",
     "type": "ingredient",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "status": "review",
     "language": "en",
     "created": "2026-12-08",
@@ -39,7 +39,7 @@
       "packages/apple/AgenticDeveloperHubSDK/macOS/UI/AppShell/Scripting/ScriptableElementCollection.swift (adhsdk)"
     ]
   },
-  "synced": "c10507ee928fb25a",
+  "synced": "f0822e53aa953528",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

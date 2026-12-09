@@ -21,7 +21,10 @@ import AppKit
 ///
 /// A view that takes typed text (a text view, a terminal) keeps a plain Tab,
 /// which is a character there; Control-Tab leaves it. A single-line field's
-/// editor gives Tab up, so Tab leaves a text field as it always has.
+/// editor gives Tab up, so Tab leaves a text field as it always has. A web
+/// page and a table cell being edited keep every Tab (each runs its own
+/// order), and Control-Tab is left alone where it already means something: a
+/// focused tab view, or a menu item bound to it.
 ///
 /// A monitor rather than a `keyDown` override because AppKit offers key events
 /// to the monitor whether or not the app is active: a quietly presented window
@@ -50,7 +53,12 @@ public enum KeyViewNavigation {
         guard event.keyCode == tabKeyCode, direction.isEmpty || direction == .shift,
               let window = event.window else { return false }
         let responder = window.firstResponder
-        if !flags.contains(.control), keepsTab(responder) { return false }
+        if ownsTab(responder) { return false }
+        if flags.contains(.control) {
+            if bindsControlTab(responder, shift: direction == .shift) { return false }
+        } else if keepsTab(responder) {
+            return false
+        }
         return moveFocus(in: window, from: focusedView(responder), forward: direction != .shift)
     }
 
@@ -147,6 +155,47 @@ public enum KeyViewNavigation {
     private static func keepsTab(_ responder: NSResponder?) -> Bool {
         if let editor = responder as? NSTextView { return !editor.isFieldEditor }
         return responder is NSTextInputClient
+    }
+
+    /// Whether the focused view handles every Tab itself, plain or Control:
+    /// a web page, which runs its own focus order through its elements, and a
+    /// cell being edited in a table or outline view, where Tab moves to the
+    /// next editable cell.
+    private static func ownsTab(_ responder: NSResponder?) -> Bool {
+        guard let view = focusedView(responder) else { return false }
+        let ancestors = sequence(first: view, next: \.superview)
+        // By name: this tier does not link WebKit.
+        if let webView = NSClassFromString("WKWebView"), ancestors.contains(where: { $0.isKind(of: webView) }) {
+            return true
+        }
+        if let editor = responder as? NSTextView, editor.isFieldEditor,
+           ancestors.contains(where: { $0 is NSTableView }) {
+            return true
+        }
+        return false
+    }
+
+    /// Whether Control-Tab (with Shift when `shift`) already means something
+    /// here: a tab view with the focus switches tabs on it, and a menu item
+    /// may be bound to it (the Window menu's Show Next Tab and Show Previous
+    /// Tab are, in AppKit's window tabbing).
+    private static func bindsControlTab(_ responder: NSResponder?, shift: Bool) -> Bool {
+        if responder is NSTabView { return true }
+        guard let menu = NSApp.mainMenu else { return false }
+        return menuBinds(menu, wanted: shift ? [.control, .shift] : [.control])
+    }
+
+    private static func menuBinds(_ menu: NSMenu, wanted: NSEvent.ModifierFlags) -> Bool {
+        menu.items.contains { item in
+            if let submenu = item.submenu { return menuBinds(submenu, wanted: wanted) }
+            guard !item.isHidden, item.isEnabled else { return false }
+            // Shift-Tab is spelled Back Tab (U+0019) or Tab with Shift.
+            let key = item.keyEquivalent
+            guard key == "\t" || key == "\u{19}" else { return false }
+            var mask = item.keyEquivalentModifierMask.intersection([.control, .shift, .option, .command])
+            if key == "\u{19}" { mask.insert(.shift) }
+            return mask == wanted
+        }
     }
 
     private static let tabKeyCode: UInt16 = 48

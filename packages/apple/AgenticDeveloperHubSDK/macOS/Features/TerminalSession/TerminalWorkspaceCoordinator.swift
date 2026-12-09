@@ -138,7 +138,12 @@ public final class TerminalWorkspaceCoordinator: AppFeature {
     /// opens: a workspace window of its own over that folder, its shells
     /// starting there, kept as window state like the home one.
     public func scriptWindowOpener() -> ProjectWindowOpener {
-        ProjectWindowsScripting.repoOpener(windows: windowManager) { [weak self] reference in
+        // The row a window is keyed on must exist before the window can open,
+        // so it is written first; one this open wrote is taken back when the
+        // window does not open, so a failed `make` leaves nothing behind.
+        var inserted: UUID?
+        let open = ProjectWindowsScripting.repoOpener(windows: windowManager) { [weak self] reference in
+            inserted = nil
             let path = (reference as NSString).expandingTildeInPath
             var isDirectory: ObjCBool = false
             guard let self, path.hasPrefix("/"),
@@ -148,16 +153,34 @@ public final class TerminalWorkspaceCoordinator: AppFeature {
                     class: "project window", operation: "made",
                     reason: "“project” is the full path of a folder to open a terminal window in, not “\(reference)”."))
             }
-            let folder = URL(fileURLWithPath: path).standardizedFileURL
+            // Standardized and resolved, so `/tmp/x` and `/private/tmp/x`, or
+            // a link and its target, are one folder and one row.
+            let folder = Self.canonical(URL(fileURLWithPath: path))
             do {
-                return .success(try self.workspaceRepo(
-                    at: folder, name: folder == self.directory.standardizedFileURL
-                        ? self.name : folder.lastPathComponent))
+                let (repo, isNew) = try self.workspaceRepo(
+                    at: folder, name: folder == Self.canonical(self.directory)
+                        ? self.name : folder.lastPathComponent)
+                if isNew { inserted = repo.id }
+                return .success(repo)
             } catch {
                 return .failure(.failed(
                     class: "project window", operation: "made", reason: error.localizedDescription))
             }
         }
+        return { [weak self] reference in
+            let result = await open(reference)
+            if case .failure = result, let id = inserted {
+                do { try self?.database.deleteRow(id: id) } catch {
+                    Self.logger.error("Could not remove the row of a window that did not open: \(error)")
+                }
+            }
+            inserted = nil
+            return result
+        }
+    }
+
+    private static func canonical(_ url: URL) -> URL {
+        url.standardizedFileURL.resolvingSymlinksInPath()
     }
 
     /// The row the window is keyed on. Found by path rather than by a stored
@@ -167,16 +190,17 @@ public final class TerminalWorkspaceCoordinator: AppFeature {
     /// the row is written with `insertRow` and never announced — a terminal
     /// over the home directory is not a project any other app should list.
     private func workspaceRepo() throws -> GitRepo {
-        try workspaceRepo(at: directory, name: name)
+        try workspaceRepo(at: directory, name: name).repo
     }
 
-    private func workspaceRepo(at folder: URL, name: String) throws -> GitRepo {
+    /// The row for `folder`, and whether this call wrote it.
+    private func workspaceRepo(at folder: URL, name: String) throws -> (repo: GitRepo, isNew: Bool) {
         if let existing = try database.repo(path: folder.path) {
-            return existing
+            return (existing, false)
         }
         let repo = GitRepo(path: folder.path, name: name)
         try database.insertRow(repo)
-        return repo
+        return (repo, true)
     }
 }
 

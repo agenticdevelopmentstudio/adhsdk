@@ -47,6 +47,36 @@ public final class TerminalSessionsScripting: AppFeature {
         return fromWindows + windows.openWindowControllers.flatMap(Self.sessions(in:))
     }
 
+    /// The terminals a script means when it names none, front first: each
+    /// terminal window and the front project window, in the order the window
+    /// server stacks them (a window it does not list, as during a test, after
+    /// those it does, terminal windows first), each with its sessions.
+    private var frontTerminals: [(sessions: [ScriptableTerminalSession], manager: () -> TerminalSessionManager?)] {
+        let stack = NSApp.orderedWindows
+        func depth(_ window: NSWindow?) -> Int { window.flatMap { stack.firstIndex(of: $0) } ?? Int.max }
+        var ranked: [(depth: Int, sessions: [ScriptableTerminalSession], manager: () -> TerminalSessionManager?)] =
+            terminalWindows().map { controller in
+                (depth(controller.window), Self.sessions(of: controller.sessionManager, paneID: ""),
+                 { controller.sessionManager })
+            }
+        if let front = windows.frontWindowController {
+            ranked.append((depth(front.window), Self.sessions(in: front),
+                           { front.allPanes().lazy.compactMap(Self.terminalManager(of:)).first }))
+        }
+        // A stable sort: equal depths keep terminal windows first.
+        return ranked.enumerated()
+            .sorted { ($0.element.depth, $0.offset) < ($1.element.depth, $1.offset) }
+            .map { ($0.element.sessions, $0.element.manager) }
+    }
+
+    /// The session `send text` types into without `to`: the session the
+    /// front terminal shows that is not private.
+    public var frontSession: ScriptableTerminalSession? {
+        frontTerminals.lazy
+            .compactMap { $0.sessions.first { $0.sessionSelected && !$0.terminalSession.isPrivate } }
+            .first
+    }
+
     public func session(uniqueID: String) -> ScriptableTerminalSession? {
         let wanted = uniqueID.trimmingCharacters(in: .whitespacesAndNewlines)
         return scriptableSessions.first {
@@ -92,12 +122,18 @@ public final class TerminalSessionsScripting: AppFeature {
             lookup: { [weak self] in self?.session(uniqueID: $0) },
             make: { [weak self] properties in
                 guard let self else { throw ScriptingError.unsupported(class: className, operation: "make") }
-                let manager = try self.managerForNewSession(paneID: properties["sessionPane"] as? String)
-                let session = manager.addSession()
-                if let name = (properties["name"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines),
-                   !name.isEmpty {
-                    session.name = name
+                // Everything is checked before the shell starts, so a refused
+                // make leaves no session behind.
+                let name = (properties["name"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines)
+                if name?.isEmpty == true {
+                    throw ScriptingError.failed(
+                        class: className, operation: "made", reason: "a session needs a name.")
                 }
+                let manager = try self.managerForNewSession(
+                    paneID: properties["sessionPane"] as? String,
+                    container: properties[ScriptingRouter.makeContainerKey])
+                let session = manager.addSession()
+                if let name { session.name = name }
                 guard let made = self.session(uniqueID: session.id.uuidString) else {
                     throw ScriptingError.failed(
                         class: className, operation: "made", reason: "the session did not open.")
@@ -109,7 +145,9 @@ public final class TerminalSessionsScripting: AppFeature {
                     // A private pane's one session: closing it is closing the pane.
                     throw ScriptingError.unsupported(class: className, operation: "delete of a private pane's session")
                 }
-                guard manager.sessions.count > 1 else {
+                // Count what scripts and the session list show: a private
+                // session left alone is no session to keep the pane open on.
+                guard manager.sessions.filter({ !$0.isPrivate }).count > 1 else {
                     throw ScriptingError.failed(
                         class: className, operation: "deleted",
                         reason: "it is its window's or pane's last session; close the window or pane instead.")
@@ -143,9 +181,11 @@ public final class TerminalSessionsScripting: AppFeature {
     }
 
     /// Where `make new terminal session` opens its session: the terminal
-    /// pane `paneID` names; without one, the front terminal window, then the
-    /// front project window's first terminal pane.
-    private func managerForNewSession(paneID: String?) throws -> TerminalSessionManager {
+    /// pane `paneID` names, else the pane or project window its `at`
+    /// location names (`at end of terminal sessions of pane 2 of project
+    /// window 1`), else the front terminal: the frontmost of the terminal
+    /// windows and the front project window's first terminal pane.
+    private func managerForNewSession(paneID: String?, container: Any?) throws -> TerminalSessionManager {
         let className = "terminal session"
         if let paneID = paneID?.trimmingCharacters(in: .whitespacesAndNewlines), !paneID.isEmpty {
             guard let pane = windows.scriptablePane(uniqueID: paneID.uppercased())?.pane
@@ -159,11 +199,28 @@ public final class TerminalSessionsScripting: AppFeature {
             }
             return manager
         }
-        if let window = terminalWindows().first {
-            return window.sessionManager
+        switch container {
+        case let pane as ScriptablePane:
+            guard let manager = Self.terminalManager(of: pane.pane) else {
+                throw ScriptingError.failed(
+                    class: className, operation: "made",
+                    reason: "that pane is not a terminal pane, or has not been shown yet.")
+            }
+            return manager
+        case let window as ScriptableProjectWindow:
+            guard let manager = window.controller?.allPanes().lazy.compactMap(Self.terminalManager(of:)).first else {
+                throw ScriptingError.failed(
+                    class: className, operation: "made", reason: "that window has no terminal pane open.")
+            }
+            return manager
+        case nil:
+            break
+        default:
+            throw ScriptingError.failed(
+                class: className, operation: "made",
+                reason: "a terminal session is made in a pane or a project window.")
         }
-        if let front = windows.frontWindowController,
-           let manager = front.allPanes().lazy.compactMap(Self.terminalManager(of:)).first {
+        if let manager = frontTerminals.lazy.compactMap({ $0.manager() }).first {
             return manager
         }
         throw ScriptingError.failed(
@@ -196,7 +253,8 @@ extension ScriptablePane {
 
 /// `send text "ls" & return to "<session id>"`: types `text` into the session
 /// exactly as if it had been typed. Without `to`, the session the front
-/// terminal window shows. Never brings the app forward.
+/// terminal shows (`TerminalSessionsScripting.frontSession`). Never brings
+/// the app forward.
 @objc(SendTerminalTextCommand)
 public final class SendTerminalTextCommand: MainActorScriptCommandBase {
 
@@ -229,7 +287,7 @@ public final class SendTerminalTextCommand: MainActorScriptCommandBase {
             target = feature.session(uniqueID: string)
             id = string
         case nil:
-            target = feature.scriptableSessions.first { $0.sessionSelected && !$0.terminalSession.isPrivate }
+            target = feature.frontSession
             id = nil
         default:
             target = nil

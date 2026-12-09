@@ -2,11 +2,11 @@
 id: 89df0861-df4c-4839-9da2-bf65910ad5dd
 title: "Private Terminal View"
 type: ingredient
-version: 1.0.0
+version: 1.0.1
 status: review
 language: en
 created: 2026-11-14
-modified: 2026-11-14
+modified: 2026-12-08
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -59,7 +59,7 @@ The class is internal, `@MainActor` and `final`. `TerminalSession` creates it in
 - **replace-words-new-streams**: A change of words MUST replace both streams with fresh ones built from the new words, with the input revealing and the output concealing.
 - **equal-words-ignored**: Setting `substitutions` to a value equal to the current one MUST do nothing: no flush and no new streams.
 - **timer-lifetime**: The flush timer MUST hold the view for at most 0.15 seconds.
-- **accessibility-hidden**: The view MUST NOT be an accessibility element, MUST report no accessibility children, no role, no value and no selected text, so a screen reader and an accessibility client see an empty space where the terminal is.
+- **accessibility-hidden**: The view MUST NOT be an accessibility element, MUST report no accessibility children, no role, role description, label, value or selected text, an empty identifier (the session never tags it), zero characters, empty selected and visible character ranges, never focused, and MUST refuse press, so a screen reader and an accessibility client see an empty space where the terminal is.
 - **inherits-themed**: The view MUST keep the themed terminal view's caret behavior and terminal-engine behavior it does not override, including the `onDataSent` and `onDataReceived` callbacks, which fire only when the view forwards bytes through the themed view.
 - **no-errors**: No operation of the view throws or returns an error.
 - **main-actor**: The view and both streams MUST be used only from the main actor.
@@ -87,7 +87,7 @@ Not applicable beyond what the themed terminal view draws: `PrivateTerminalView`
 
 ## Accessibility
 
-- **Role/trait**: None. The view returns false for being an accessibility element and nil for its role, value and selected text.
+- **Role/trait**: None. The view returns false for being an accessibility element; nil for its role, role description, label, value and selected text; an empty identifier; zero characters; empty selected and visible character ranges; false for being focused; and refuses press.
 - **Children**: The view returns an empty list of accessibility children.
 - **Label requirements**: None are provided; the source offers no label or description to a screen reader.
 - **Announce state changes**: Not applicable: nothing is exposed, so nothing is announced.
@@ -114,7 +114,7 @@ The repository has no test that names `PrivateTerminalView`. The vectors are der
 | private-terminal-view-012 | replace-words-flush, replace-words-show-pending | Words set; receive `mik`; set `substitutions` to a different filter | The parser gets `mik`. |
 | private-terminal-view-013 | equal-words-ignored | Words set; send `rob`; set `substitutions` to an equal filter | Nothing is flushed; the input stream is still holding `rob`. |
 | private-terminal-view-014 | replace-words-new-streams | Words set to pair one; then set to a filter with alias `sam` and real `lee`; send `sam` | The shell gets `lee`; the first pair no longer applies. |
-| private-terminal-view-015 | accessibility-hidden | Query the view's accessibility element flag, role, value, selected text and children | False, nil, nil, nil and an empty list. |
+| private-terminal-view-015 | accessibility-hidden | Query the view's accessibility element flag, role, label, value, selected text, identifier, number of characters and children | False, nil, nil, nil, nil, empty, 0 and an empty list. |
 | private-terminal-view-016 | output-flush-does-not-rearm | After the quiet flush in vector 007 | No timer is pending and a further read starts the cycle again. |
 | private-terminal-view-017 | no-errors | Receive bytes 0xFF 0x6D with words set | No error; 0xFF reaches the parser and `m` is held. |
 
@@ -236,3 +236,4 @@ Separation of concerns passes: matching and holding live in the streaming substi
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.0.1 | 2026-12-08 | Mike Fullerton | label, identifier, ranges, focus and press hidden too |

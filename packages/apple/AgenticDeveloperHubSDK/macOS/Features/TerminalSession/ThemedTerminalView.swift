@@ -115,6 +115,12 @@ class ThemedTerminalView: LocalProcessTerminalView {
         keyViewMonitor = nil
     }
 
+    // A view released while still in a window never hears
+    // `viewDidMoveToWindow` again, so the monitor goes with the view.
+    isolated deinit {
+        removeKeyViewMonitor()
+    }
+
     /// Moves the focus on Control-Tab or Control-Shift-Tab sent to this
     /// terminal while it has its window's focus; true when it did.
     private func movesFocus(for event: NSEvent) -> Bool {
@@ -219,14 +225,18 @@ class ThemedTerminalView: LocalProcessTerminalView {
         return window.makeFirstResponder(self)
     }
 
-    /// The rows on screen, joined by newlines, trailing blanks trimmed.
+    /// The rows on screen, joined by newlines, trailing blanks trimmed. Only
+    /// the displayed rows are decoded (`getLine(row:)` counts from the top of
+    /// the view, scrolled back or not), never the whole scrollback: AX asks
+    /// for the value and its length on every focus change.
     var visibleScreenText: String {
         let terminal = getTerminal()
-        let text = String(bytes: terminal.getBufferAsData(), encoding: .utf8) ?? ""
-        var lines = text.components(separatedBy: "\n")
-        if lines.last == "" { lines.removeLast() }
-        let screen = lines.suffix(terminal.getDims().rows)
-        return screen
+        return (0..<terminal.getDims().rows)
+            .compactMap { row in
+                terminal.getLine(row: row)?.translateToString(
+                    trimRight: true, skipNullCellsFollowingWide: true,
+                    characterProvider: terminal.getCharacter(for:))
+            }
             .map { String($0.reversed().drop { $0 == " " }.reversed()) }
             .joined(separator: "\n")
             .trimmingCharacters(in: .newlines)

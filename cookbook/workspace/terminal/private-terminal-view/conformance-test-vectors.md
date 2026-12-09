@@ -17,7 +17,7 @@ The repository has no test that names `PrivateTerminalView`. The vectors are der
 | private-terminal-view-012 | replace-words-flush, replace-words-show-pending | Words set; receive `mik`; set `substitutions` to a different filter | The parser gets `mik`. |
 | private-terminal-view-013 | equal-words-ignored | Words set; send `rob`; set `substitutions` to an equal filter | Nothing is flushed; the input stream is still holding `rob`. |
 | private-terminal-view-014 | replace-words-new-streams | Words set to pair one; then set to a filter with alias `sam` and real `lee`; send `sam` | The shell gets `lee`; the first pair no longer applies. |
-| private-terminal-view-015 | accessibility-hidden | Query the view's accessibility element flag, role, value, selected text and children | False, nil, nil, nil and an empty list. |
+| private-terminal-view-015 | accessibility-hidden | Query the view's accessibility element flag, role, label, value, selected text, identifier, number of characters and children | False, nil, nil, nil, nil, empty, 0 and an empty list. |
 | private-terminal-view-016 | output-flush-does-not-rearm | After the quiet flush in vector 007 | No timer is pending and a further read starts the cycle again. |
 | private-terminal-view-017 | no-errors | Receive bytes 0xFF 0x6D with words set | No error; 0xFF reaches the parser and `m` is held. |
 

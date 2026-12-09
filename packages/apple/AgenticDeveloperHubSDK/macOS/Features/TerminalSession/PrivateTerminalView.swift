@@ -81,4 +81,12 @@ final class PrivateTerminalView: ThemedTerminalView {
     override func accessibilityRole() -> NSAccessibility.Role? { nil }
     override func accessibilityValue() -> Any? { nil }
     override func accessibilitySelectedText() -> String? { nil }
+    override func accessibilityNumberOfCharacters() -> Int { 0 }
+    override func accessibilityLabel() -> String? { nil }
+    override func accessibilityRoleDescription() -> String? { nil }
+    override func accessibilityIdentifier() -> String { "" }
+    override func accessibilitySelectedTextRange() -> NSRange { NSRange(location: 0, length: 0) }
+    override func accessibilityVisibleCharacterRange() -> NSRange { NSRange(location: 0, length: 0) }
+    override func isAccessibilityFocused() -> Bool { false }
+    override func accessibilityPerformPress() -> Bool { false }
 }
