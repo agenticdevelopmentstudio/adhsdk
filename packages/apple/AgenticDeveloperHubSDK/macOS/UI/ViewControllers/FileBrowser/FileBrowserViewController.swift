@@ -319,6 +319,13 @@ public final class FileBrowserViewController: NSViewController {
         }
         NSLayoutConstraint.activate(constraints)
 
+        // One AX group, so the filter under the tree is read with the tree
+        // and not after the pane beside the browser: a plain view's children
+        // are flattened into its parent's.
+        container.setAccessibilityElement(true)
+        container.setAccessibilityRole(.group)
+        container.setAccessibilityLabel("File Browser")
+        container.setAccessibilityIdentifier("file-browser.browser")
         view = container
     }
 

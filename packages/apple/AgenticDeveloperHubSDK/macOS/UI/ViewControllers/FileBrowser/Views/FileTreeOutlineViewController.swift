@@ -182,6 +182,7 @@ final class FileTreeOutlineViewController: NSViewController {
         outline.onActivate = { [weak self] inNewTab in self?.activateSelectedRow(inNewTab: inNewTab) }
         outline.autoresizesOutlineColumn = false
         outline.accessibilityID("file-browser.tree")
+        outline.setAccessibilityLabel("Files")
 
         let contextMenu = NSMenu()
         contextMenu.delegate = self

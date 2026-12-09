@@ -116,6 +116,7 @@ open class TopicListViewController: NSViewController {
         didSet {
             guard oldValue != itemAccessibilityPrefix else { return }
             outlineView.accessibilityID(outlineAccessibilityIdentifierForList)
+            if isViewLoaded { applyGroupAccessibility() }
             setSections(sections)
         }
     }
@@ -218,6 +219,7 @@ open class TopicListViewController: NSViewController {
         // names is a gap in every accessibility coverage walk, and every topic
         // list is the same kind of control wherever it is placed.
         outlineView.accessibilityID(outlineAccessibilityIdentifierForList)
+        outlineView.setAccessibilityLabel(outlineAccessibilityLabel)
         // Use .automatic (not .sourceList) so no internal NSVisualEffectView
         // forces a dark sidebar material regardless of NSApp.appearance.
         outlineView.style = .automatic
@@ -300,6 +302,7 @@ open class TopicListViewController: NSViewController {
             contentStack.bottomAnchor.constraint(equalTo: root.bottomAnchor)
         ])
         self.view = root
+        applyGroupAccessibility()
 
         themeObserver = ThemePaletteObserver(host: view) { [weak self] palette in
             self?.applyTheme(palette)
@@ -346,7 +349,32 @@ open class TopicListViewController: NSViewController {
     /// title hides the header entirely.
     open func setTitle(_ title: String?) {
         listTitle = title
-        if isViewLoaded { updateHeaderVisibility() }
+        outlineView.setAccessibilityLabel(outlineAccessibilityLabel)
+        if isViewLoaded {
+            applyGroupAccessibility()
+            updateHeaderVisibility()
+        }
+    }
+
+    /// The whole sidebar (title, list and footer) is one AX group,
+    /// `<list id>.sidebar`, so VoiceOver reads its footer's buttons with the
+    /// list rather than after whatever sits beside the sidebar: a plain view
+    /// is flattened, and its children become siblings of the detail pane.
+    private func applyGroupAccessibility() {
+        view.setAccessibilityElement(true)
+        view.setAccessibilityRole(.group)
+        view.setAccessibilityLabel(outlineAccessibilityLabel)
+        // An identifier the owner gave the view (Accounts' `accounts.list`) stays.
+        let current = view.accessibilityIdentifier()
+        if current.isEmpty || current.hasSuffix(".sidebar") {
+            view.setAccessibilityIdentifier(outlineAccessibilityIdentifierForList + ".sidebar")
+        }
+    }
+
+    /// What VoiceOver calls the list: its title, or "Topics" for an untitled one.
+    var outlineAccessibilityLabel: String {
+        guard let listTitle, !listTitle.isEmpty else { return "Topics" }
+        return listTitle
     }
 
     /// Installs (or, with nil, clears) a client footer pinned below the list —

@@ -134,6 +134,7 @@ public final class CommandPaletteViewController: NSViewController {
 
     private func configureTable() {
         tableView.accessibilityID("command-palette.table")
+        tableView.setAccessibilityLabel("Commands")
         tableView.headerView = nil
         tableView.rowHeight = 24
         // Empty selection is reachable and real: a query that matches nothing
