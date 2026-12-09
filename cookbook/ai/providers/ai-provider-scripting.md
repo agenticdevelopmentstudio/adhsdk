@@ -2,7 +2,7 @@
 id: fb5986ef-a077-4f78-9206-135aa27e012f
 title: "AI Provider Scripting"
 type: ingredient
-version: 1.0.0
+version: 1.1.0
 status: review
 language: en
 created: 2026-12-08
@@ -28,6 +28,8 @@ related:
 references:
   - packages/apple/AgenticDeveloperHubSDK/macOS/Features/AIPlugins/AIPluginsCoordinator.swift (adhsdk)
   - packages/apple/AgenticDeveloperHubSDK/macOS/Features/AIPlugins/AIProviderConfigEditing.swift (adhsdk)
+  - packages/apple/AgenticDeveloperHubSDK/macOS/Features/AIPlugins/AIProviderStorage.swift (adhsdk)
+  - packages/apple/AgenticDeveloperHubSDK/Agents/Providers/FileAIProviderConfigBacking.swift (adhsdk)
   - packages/apple/AgenticDeveloperHubSDK/macOS/Features/AIPlugins/Scripting/AIProviderScripting.swift (adhsdk)
   - packages/apple/AgenticDeveloperHubSDK/macOS/Features/AIPlugins/Scripting/ScriptableAIProvider.swift (adhsdk)
   - packages/apple/AgenticDeveloperHubSDK/macOS/Features/AIPlugins/Scripting/AIPluginsCoordinator.sdef-fragment (adhsdk)
@@ -64,6 +66,7 @@ vocabulary this surface implements, its external interface.
 - **secret-refused**: reading or writing `value` of a secret field MUST fail with `NSOperationNotSupportedForKeyScriptError` and a message naming the field, and MUST NOT read or change the Keychain.
 - **field-value**: setting a non-secret field's `value` MUST store it as Settings does; the same value MUST change nothing.
 - **delete-clears**: `delete` MUST remove the provider and its stored fields, secrets and model, and clear the selected provider when it was this one.
+- **test-home-isolated**: under a scratch home (`APP_TEST_HOME`) every provider configuration, field value, secret, model and the first-run seeding flag MUST be kept inside that home (`<home>/Library/Application Support/<Name>/AIProviders.json`), and nothing this surface or Settings does there MUST read or write the app's real defaults domain or Keychain; outside a scratch home the storage MUST be unchanged.
 - **never-foreground**: no read, write or command of this surface MUST bring the app forward or make it active.
 - **main-actor**: every read, write and command MUST run on the main actor.
 ## Appearance
@@ -82,16 +85,19 @@ Not applicable: this surface renders nothing. The windows it drives keep their o
 | ai-provider-scripting-004 | model-checked | Set `model of AI provider 1` to "no-such-model" | `errAEEventFailed`, naming the provider's models; the model is unchanged. |
 | ai-provider-scripting-005 | make-from-template, delete-clears | `make new AI provider with properties {template:T}`, then `delete` it | A provider named after T appears in Settings, then goes with its stored values. |
 | ai-provider-scripting-006 | template-make-only | Set `template of AI provider 1` to another template | `NSOperationNotSupportedForKeyScriptError`. |
+| ai-provider-scripting-007 | test-home-isolated | Under `APP_TEST_HOME`, make, edit and delete a provider | The scratch home's `AIProviders.json` changes; the app's real defaults domain and Keychain do not. |
 ## Edge Cases
 
 - A provider whose plugin is no longer installed is still listed; its model reads empty, its fields are the plugin's shared list or none, and setting its model is refused naming the missing plugin.
 - A name another provider already has gets " 2", " 3", … as Settings does.
-- Provider configuration lives in the app's preferences and the Keychain, which a test home (`APP_TEST_HOME`) does not move: a rehearsal that makes or deletes providers changes the real ones.
+- Under a test home (`APP_TEST_HOME`) the providers are the scratch home's own file, so a rehearsal that makes, edits or deletes providers leaves the real ones alone; the retired per-plugin settings are not migrated there, and the default provider is seeded once into the file.
+- A scratch home's provider file that does not decode is moved aside (`AIProviders.json.unreadable-<stamp>`) and the providers start empty.
 ## Configuration
 
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
 | `AIProviderConfigStore.backing` | provider backing | the user-settings backing | Where the configurations and their values are kept; the registry backing when the host installs it. |
+| `AIProviderStorage` | `.appSettings` or `.file(URL)` | `.forLaunch()`: `.appSettings`, or `.file(<APP_TEST_HOME>/Library/Application Support/<Name>/AIProviders.json)` under a scratch home | Passed to the AI plugins coordinator when the app composes it; `.file` installs `FileAIProviderConfigBacking`, which keeps everything, secrets included, in that one file. |
 ## Deep Linking
 Not applicable: no URL reaches this surface.
 ## Localization
@@ -107,7 +113,7 @@ Not applicable: this surface makes no analytics call.
 A script reads the provider names, models and non-secret settings the user can
 see in Settings. Secret fields (API keys and tokens, kept in the Keychain) are
 refused on read and write, so no script can take a credential out of the app
-or put one in. Nothing is transmitted.
+or put one in. Nothing is transmitted. Under a scratch home (`APP_TEST_HOME`) the providers, secrets included, are a file in that home, so a rehearsal never sees or changes the user's keys.
 ## Logging
 
 | Event | Level | Message |
@@ -128,6 +134,7 @@ or put one in. Nothing is transmitted.
   field and says why.
 - **One editing type for Settings and scripts** (`AIProviderConfigEditing`),
   so adding, renaming and removing cannot drift between the two.
+- **A scratch home keeps its own providers** in one JSON file, secrets included, rather than a defaults suite and the Keychain: the real defaults domain and Keychain follow no test home, and a scratch file holding a test key is safer than a rehearsal editing the user's. The choice is made once, when the app composes its AI plugins coordinator (`AIProviderStorage.forLaunch()`), and every reader goes through the one installed backing.
 - **The template is make-only**: a provider's stored fields and model belong
   to its template, so another template is another provider.
 ## Compliance
@@ -140,4 +147,5 @@ sentence. Unit-test coverage is pending the Test phase.
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
+| 1.1.0 | 2026-12-08 | Mike Fullerton | AI providers follow APP_TEST_HOME: under a scratch home they are one file in its support folder, secrets included, never the real defaults or Keychain (test-home-isolated). |
 | 1.0.0 | 2026-12-08 | Mike Fullerton | First version (applescript-read-write phase 5): AI providers read and write, secret fields refused. |

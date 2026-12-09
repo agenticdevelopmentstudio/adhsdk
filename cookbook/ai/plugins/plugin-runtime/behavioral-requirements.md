@@ -222,6 +222,12 @@
   immediately without side effects once the default-seeded guard is true;
   otherwise it MUST set that guard to true before returning, regardless of
   whether seeding actually produced a configuration.
+- **defaults-guard-injectable**: Seeding defaults MUST also be callable with
+  the default-seeded guard supplied by the caller (a read of it and a way to
+  set it), with the same once-only behaviour; the guard-less form MUST read
+  and set the `"aiplugin.defaultConfigSeeded"` setting, so a backing that
+  keeps its own guard (a scratch home's provider file) never touches the
+  app's settings.
 - **defaults-only-when-empty**: Seeding defaults when needed MUST NOT write
   to the provider-configurations list when that list is already non-empty —
   an existing user- or migration-created list MUST be left untouched.

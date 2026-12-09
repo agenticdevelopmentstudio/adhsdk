@@ -949,6 +949,7 @@
 		28276A25F7C0BBE4DF74D5CD /* AgenticDeveloperHubSDKDatabase.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 978D961A54851BA0015BC41C /* AgenticDeveloperHubSDKDatabase.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		282ABF2AF6A91634995996A3 /* ClaudeSavedAccount.swift in Sources */ = {isa = PBXBuildFile; fileRef = C056CF1799D6AAF932D0CE6F /* ClaudeSavedAccount.swift */; };
 		283916958546657DAECD2D15 /* ApiTokensAdapter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0F132876CF60A1B72DCED927 /* ApiTokensAdapter.swift */; };
+		283F86B2215905536282A60C /* FileAIProviderConfigBacking.swift in Sources */ = {isa = PBXBuildFile; fileRef = D599C11C1F17B5602BD8FE66 /* FileAIProviderConfigBacking.swift */; };
 		2842C681E80B666A8DC1473A /* UsageRoutesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBE245B84C345692F0A67BF2 /* UsageRoutesTests.swift */; };
 		284F4F3CB5A6B9A343BF85C0 /* ThinkingIndicatorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B203C94658384EA88878274 /* ThinkingIndicatorView.swift */; };
 		2857730F1546EF9743266248 /* AgenticDeveloperHubSDKClaudeAccounts.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 1A4C431AE339342F5E871CC5 /* AgenticDeveloperHubSDKClaudeAccounts.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
@@ -1296,6 +1297,7 @@
 		3D612C68031A4EC2885BCFED /* AgenticDeveloperHubSDKUI-macOS.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 32A2D6DCF1DCC4BC4671793A /* AgenticDeveloperHubSDKUI-macOS.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		3D7869ACDAAF532273DF860C /* UserDefaultsSettingsStorageProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE131D18173F00EDA8663017 /* UserDefaultsSettingsStorageProvider.swift */; };
 		3D7AFB466C47C8696B2CFEE9 /* AgenticDeveloperHubSDK-iOS.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 7D68D73AE76AF93E84D1BE83 /* AgenticDeveloperHubSDK-iOS.framework */; };
+		3D89DA9249BDA9D315FCAA7E /* AIProviderStorage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 31D244E056BF9B260A5C87EE /* AIProviderStorage.swift */; };
 		3D8A8B05BB0A3951355C0855 /* CrawlModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 90423BD2FC5729A3E953325F /* CrawlModel.swift */; };
 		3D99405A896645238BBAA625 /* BillingPrefs.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8317CB1410D0B8DC29CBD88F /* BillingPrefs.swift */; };
 		3D9A37883374CF857A945981 /* WarpHeuristic.swift in Sources */ = {isa = PBXBuildFile; fileRef = BEFC24C942C1BBF115D561A5 /* WarpHeuristic.swift */; };
@@ -8723,6 +8725,7 @@
 		31A61AF7D13276875E072CAC /* RequestsTopic.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RequestsTopic.swift; sourceTree = "<group>"; };
 		31AABD09FD6167C31459046E /* AppFocusTrigger.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppFocusTrigger.swift; sourceTree = "<group>"; };
 		31BBA4274DEA195B3B811EF5 /* AuthSettingsTopic.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthSettingsTopic.swift; sourceTree = "<group>"; };
+		31D244E056BF9B260A5C87EE /* AIProviderStorage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AIProviderStorage.swift; sourceTree = "<group>"; };
 		31D285548B820B10E58EC00C /* PluginTransportFramingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PluginTransportFramingTests.swift; sourceTree = "<group>"; };
 		31FA5E7F0D1CC2DF33B7B461 /* MainThreadWindowTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainThreadWindowTests.swift; sourceTree = "<group>"; };
 		3200E5E633951736AB3D5E45 /* UsageTypesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UsageTypesTests.swift; sourceTree = "<group>"; };
@@ -10990,6 +10993,7 @@
 		D57C67DBB51991FF0F6681F4 /* LineViewerRunIndex.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LineViewerRunIndex.swift; sourceTree = "<group>"; };
 		D580C2D8B2604E58D4BFECF0 /* Color+Hex.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Color+Hex.swift"; sourceTree = "<group>"; };
 		D581AE61470B4BD26E7F74CB /* NSWindowFitWidthTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NSWindowFitWidthTests.swift; sourceTree = "<group>"; };
+		D599C11C1F17B5602BD8FE66 /* FileAIProviderConfigBacking.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileAIProviderConfigBacking.swift; sourceTree = "<group>"; };
 		D5A7179B2F26F98D06D36A10 /* AgenticDeveloperHubSDKPermissionsUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = AgenticDeveloperHubSDKPermissionsUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		D5A88BC37AB72BD08ACC39D3 /* ProjectDatabase+Layout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ProjectDatabase+Layout.swift"; sourceTree = "<group>"; };
 		D5AA0DA683F1D248619E24E6 /* LSPCompletionDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LSPCompletionDelegate.swift; sourceTree = "<group>"; };
@@ -14974,6 +14978,7 @@
 				867494B8581456FA8A9BC308 /* AIPluginsCoordinator.swift */,
 				8975A64DDD7D9797FEF9B502 /* AIProviderChatSession.swift */,
 				5DA8F9E69C7724D7CC8B4A98 /* AIProviderConfigEditing.swift */,
+				31D244E056BF9B260A5C87EE /* AIProviderStorage.swift */,
 			);
 			path = AIPlugins;
 			sourceTree = "<group>";
@@ -20474,6 +20479,7 @@
 				4617EC1BDC5286A74502381A /* AIProviderMigration.swift */,
 				5F0A011BD51E2C7A46C1200E /* AIProviderResolver.swift */,
 				480CB7FFA5C707DADE58ED7A /* AIProviderSharedSecrets.swift */,
+				D599C11C1F17B5602BD8FE66 /* FileAIProviderConfigBacking.swift */,
 				2538A4454BE55F2E2EF1C3D2 /* LocalChatSession.swift */,
 				1221302D1CBCF51931FC27C0 /* MCPChatToolSource.swift */,
 				1C92235620BE2E85D9A6F153 /* ModelRegistryAIProviderConfigBacking.swift */,
@@ -25425,6 +25431,7 @@
 				DA3A7B870C3FAE07A69DF6B6 /* AgentTriggers.swift in Sources */,
 				5E6B775F821B4E0E7AC78E4D /* AgentsJSON.swift in Sources */,
 				AA3F33065A34F3C72FEFFE02 /* ApprovalBroker.swift in Sources */,
+				283F86B2215905536282A60C /* FileAIProviderConfigBacking.swift in Sources */,
 				FF2B8CBE69B80C165792ADA7 /* HandlerRequest.swift in Sources */,
 				96800330AE5D06ED42F7A884 /* LazyAgentChatSession.swift in Sources */,
 				BD7A6803C0B4A9A791113AB7 /* LocalChatSession.swift in Sources */,
@@ -26750,6 +26757,7 @@
 				D6B8E8156DBE4C060DBED119 /* AIProviderChatSession.swift in Sources */,
 				DA1B470EC86F8F0BD11003DC /* AIProviderConfigEditing.swift in Sources */,
 				855295B4185C65C29C66AF85 /* AIProviderScripting.swift in Sources */,
+				3D89DA9249BDA9D315FCAA7E /* AIProviderStorage.swift in Sources */,
 				307F97818CE69AD1937517B6 /* AISettingsViewPanelController.swift in Sources */,
 				46F62C9B81AB1F4833D60FF8 /* AISummariesPluginControls.swift in Sources */,
 				8047995EAB343B32C838E873 /* AISummariesSettingsPanel.swift in Sources */,
