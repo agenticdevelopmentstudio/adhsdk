@@ -158,13 +158,14 @@ final class AgentStore: Sendable {
                 arguments: [sessionId.uuidString]) ?? 0
             let stored = AgentMessage(seq: next, message: message)
             let json = try AgentsJSON.encodeString(stored)
-            let now = stored.createdAt.timeIntervalSince1970
             try conn.execute(
                 sql: "INSERT INTO agent_messages (session_id, seq, json, created_at) VALUES (?, ?, ?, ?)",
-                arguments: [sessionId.uuidString, next, json, now])
+                arguments: [sessionId.uuidString, next, json, stored.createdAt.timeIntervalSince1970])
+            // The session's own clock keeps its fraction: the message's time is
+            // whole seconds, and sessions updated in one second still order.
             try conn.execute(
                 sql: "UPDATE agent_sessions SET updated_at = ? WHERE id = ?",
-                arguments: [now, sessionId.uuidString])
+                arguments: [Date().timeIntervalSince1970, sessionId.uuidString])
             return stored
         }
     }

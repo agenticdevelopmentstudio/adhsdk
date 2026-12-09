@@ -7,6 +7,24 @@ import Foundation
 /// `JSONDecoder` are not `Sendable`.
 public enum AgentsJSON {
 
+    /// Now, to the whole second: the precision of the ISO-8601 dates this
+    /// dialect writes. A whole number of seconds is also exact through a
+    /// store's `timeIntervalSince1970`. Every time the host stamps on something
+    /// it serves (an activity entry, an undo, a message, an approval) comes
+    /// from here, so the value the host holds, the row read back and the value
+    /// a client decodes are equal, and times sorted together (a transcript's
+    /// messages, activity and approvals) share one precision in process as
+    /// they do on the wire.
+    public static func now() -> Date {
+        wholeSecond(Date())
+    }
+
+    /// `date` to the whole second, down unless `rule` says otherwise: a
+    /// deadline rounds up, so it never comes early.
+    public static func wholeSecond(_ date: Date, _ rule: FloatingPointRoundingRule = .down) -> Date {
+        Date(timeIntervalSince1970: date.timeIntervalSince1970.rounded(rule))
+    }
+
     public static func encoder() -> JSONEncoder {
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .iso8601
