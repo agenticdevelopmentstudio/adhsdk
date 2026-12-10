@@ -28,6 +28,26 @@ Appearance › Min/Max size and Edge Cases › Oversized hosted content
 entries, which point back here rather than repeating this rationale.)
 **Approved**: pending
 
+**Decision**: Host content the detail pane scrolls (the default) in a
+`WidthFittingHostingView`, whose intrinsic height is the SwiftUI content's
+height at the view's current width, measured with its
+`NSHostingController`'s `sizeThatFits(in:)`; content that scrolls itself
+(`hostingView(for:scrollsItself: true)`, a `hostsOwnScroll` panel's `List`)
+keeps the plain `NSHostingView`.
+**Rationale**: An `NSHostingView`'s intrinsic size is the content's ideal
+size, every line unwrapped, so in a narrow pane or at a large text size
+wrapped text was taller than the view and SwiftUI spilled it past the top
+edge: the Gmail panel's first heading was cut off where no scrolling could
+reach it. Measuring at the real width lets `PanelScrollView`'s document grow
+to the wrapped height and scroll to the last line. The view still carries
+no size constraints, only an intrinsic size, so the window still sizes the
+panel. The controller has no sizing options: `.preferredContentSize` adds
+width and height constraints at priority 501, above a window's 500 hold on
+its size, so the unwrapped ideal width could widen the window. A change in
+the content's own size, reported by `onGeometryChange` inside the root, is
+the signal to measure again.
+**Approved**: pending
+
 **Decision**: Carry the sidebar subtitle as an observable optional field on
 the descriptor, beside its title, rather than as a computed property on the
 panel.

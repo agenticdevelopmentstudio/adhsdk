@@ -69,6 +69,23 @@ struct ThemedControlsTests {
         #expect(field.font?.pointSize == palette.font(.body).pointSize)
     }
 
+    /// The stock bezel is a tint of what is behind it, which the palette
+    /// never sees; the placeholder's contrast is measured on the control
+    /// background, so that is what the field is filled with.
+    @Test("ThemedSearchField fills its bezel with the control background")
+    func searchFieldFillsFromPalette() throws {
+        let field = ThemedSearchField(placeholder: "Search")
+        field.applyTheme(palette)
+        let cell = try #require(field.cell as? ThemedSearchFieldCell)
+        #expect(cell.fill == palette.controlBackgroundColor)
+        #expect(cell.edge == palette.borderColor)
+        let color = field.placeholderAttributedString?
+            .attribute(.foregroundColor, at: 0, effectiveRange: nil) as? NSColor
+        #expect(color == palette.placeholderTextColor)
+        field.applyTheme(lightPalette)
+        #expect(cell.fill == lightPalette.controlBackgroundColor)
+    }
+
     @Test("ThemedTextField uses the control background and body font")
     func textField() {
         let field = ThemedTextField(string: "x")

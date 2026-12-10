@@ -10,3 +10,4 @@
 | 1.2.3 | 2026-10-04 | Mike Fullerton | Swift-only constructs in normative sections restated as platform-neutral behavior; the Apple mechanism is in Platform Notes. |
 | 1.3.0 | 2026-11-19 | Mike Fullerton | Descriptor carries an observable optional subtitle |
 | 1.3.1 | 2026-11-23 | Mike Fullerton | Repoint the Platform Design Languages guideline link to its surviving adc artifact after adc folded the duplicate copy. |
+| 1.4.0 | 2026-12-10 | Mike Fullerton | Content the detail pane scrolls is hosted in WidthFittingHostingView, measured at its width, so wrapped text is never cut off at the top; hostingView(for:scrollsItself:) keeps the plain NSHostingView for a List. |

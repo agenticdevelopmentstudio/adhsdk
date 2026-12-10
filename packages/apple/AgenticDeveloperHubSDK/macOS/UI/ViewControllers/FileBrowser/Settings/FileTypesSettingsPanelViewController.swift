@@ -60,6 +60,6 @@ public final class FileTypesSettingsPanelViewController: ComposableSettings.Sett
     }
 
     public override func loadView() {
-        self.view = Self.hostingView(for: FileTypesSettingsView().themedRoot())
+        self.view = Self.hostingView(for: FileTypesSettingsView().themedRoot(), scrollsItself: true)
     }
 }

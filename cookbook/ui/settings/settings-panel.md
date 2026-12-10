@@ -2,11 +2,11 @@
 id: 432e8d4b-43c3-49fd-b481-036a759e7c55
 title: "Settings Panel"
 type: ingredient
-version: 1.3.1
+version: 1.4.0
 status: review
 language: en
 created: 2026-09-23
-modified: 2026-11-23
+modified: 2026-12-10
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -408,6 +408,26 @@ Appearance › Min/Max size and Edge Cases › Oversized hosted content
 entries, which point back here rather than repeating this rationale.)
 **Approved**: pending
 
+**Decision**: Host content the detail pane scrolls (the default) in a
+`WidthFittingHostingView`, whose intrinsic height is the SwiftUI content's
+height at the view's current width, measured with its
+`NSHostingController`'s `sizeThatFits(in:)`; content that scrolls itself
+(`hostingView(for:scrollsItself: true)`, a `hostsOwnScroll` panel's `List`)
+keeps the plain `NSHostingView`.
+**Rationale**: An `NSHostingView`'s intrinsic size is the content's ideal
+size, every line unwrapped, so in a narrow pane or at a large text size
+wrapped text was taller than the view and SwiftUI spilled it past the top
+edge: the Gmail panel's first heading was cut off where no scrolling could
+reach it. Measuring at the real width lets `PanelScrollView`'s document grow
+to the wrapped height and scroll to the last line. The view still carries
+no size constraints, only an intrinsic size, so the window still sizes the
+panel. The controller has no sizing options: `.preferredContentSize` adds
+width and height constraints at priority 501, above a window's 500 hold on
+its size, so the unwrapped ideal width could widen the window. A change in
+the content's own size, reported by `onGeometryChange` inside the root, is
+the signal to measure again.
+**Approved**: pending
+
 **Decision**: Carry the sidebar subtitle as an observable optional field on
 the descriptor, beside its title, rather than as a computed property on the
 panel.
@@ -449,3 +469,4 @@ does not apply to this file and is omitted.
 | 1.2.3 | 2026-10-04 | Mike Fullerton | Swift-only constructs in normative sections restated as platform-neutral behavior; the Apple mechanism is in Platform Notes. |
 | 1.3.0 | 2026-11-19 | Mike Fullerton | Descriptor carries an observable optional subtitle |
 | 1.3.1 | 2026-11-23 | Mike Fullerton | Repoint the Platform Design Languages guideline link to its surviving adc artifact after adc folded the duplicate copy. |
+| 1.4.0 | 2026-12-10 | Mike Fullerton | Content the detail pane scrolls is hosted in WidthFittingHostingView, measured at its width, so wrapped text is never cut off at the top; hostingView(for:scrollsItself:) keeps the plain NSHostingView for a List. |
