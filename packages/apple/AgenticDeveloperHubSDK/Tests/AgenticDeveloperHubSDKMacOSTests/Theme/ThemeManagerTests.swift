@@ -103,4 +103,34 @@ struct ThemeManagerTests {
         #expect(!ThemeManager.shouldThemeBackground(of: NSColorPanel.shared))
         #expect(!ThemeManager.shouldThemeBackground(of: NSFontPanel.shared))
     }
+
+    @Test("text size scales the palette's type, from medium as designed to xxxLarge the largest")
+    func textSizeScales() {
+        #expect(TextSize.medium.scale == 1)
+        let scales = TextSize.allCases.map(\.scale)
+        #expect(scales == scales.sorted())
+        #expect(TextSize.xxxLarge.scale == scales.max())
+    }
+
+    @Test("the manager reads the saved text size at init, and the appearance manager pushes a change")
+    func textSizeReachesThePalette() {
+        UserSettings.textSize.value = .xxxLarge
+        defer { UserSettings.textSize.value = .medium }
+        let manager = ThemeManager()
+        #expect(manager.textScale == TextSize.xxxLarge.scale)
+        let designed = SemanticPalette(theme: manager.currentTheme).size(.body)
+        #expect(manager.currentPalette.size(.body) > designed)
+
+        UserSettings.textSize.value = .small
+        _ = AppearanceManager()
+        #expect(manager.textScale == TextSize.small.scale)
+    }
+
+    @Test("the app's ThemeManager() follows Increase Contrast")
+    func followsIncreaseContrast() {
+        AccessibilityDisplay.override = AccessibilityDisplayOptions(increaseContrast: true)
+        defer { AccessibilityDisplay.override = nil }
+        let manager = ThemeManager()
+        #expect(manager.contrast == .increased)
+    }
 }

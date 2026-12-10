@@ -384,6 +384,14 @@ Not applicable: none of the three given primitives call a logger or any other di
 
 **Approved**: pending
 
+### `quit` names its own command class, and stops a modal first
+
+**Decision**: the Standard Suite's `quit` names `ScriptQuitCommand`, an `NSQuitCommand` subclass whose implementation calls `NSApp.terminate(nil)`, so the delegate's `applicationShouldTerminate` runs as for the Quit menu item; the `application` class has no `responds-to quit`. When a modal session is running, the command stops it with `.abort` and terminates from the default run-loop mode, which runs only after every modal session has ended; a modal that reads `.abort` treats it as not completed.
+
+**Rationale**: `NSQuitCommand` has no implementation of its own, so once a script command had loaded the dictionary a later `quit` reached `NSScriptCommand`'s do-nothing default and was dropped; a `responds-to` would hand the command to `NSApplication`'s undeclared handler instead. AppKit refuses to terminate inside `runModal` ("User canceled", -128), so a launch-time alert would otherwise make every scripted quit fail.
+
+**Approved**: pending
+
 ### Coverage and accessibility are checked by scripts, not by review
 
 **Decision**: `tools/apple/scripting_coverage.py` reports per app the features missing a fragment or a registration and the app-target files carrying scripting code, and exits 1 while anything is missing; `tools/apple/ax_audit.py --pid N` audits a running app's accessibility by pid and prints JSON findings, never reading a secure field's value.
@@ -435,7 +443,7 @@ deliberate fail-fast choice (see Design Decisions) that satisfies
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
-| 1.4.0 | 2026-12-08 | Mike Fullerton | Window visibility: a registered window that names a visible key gets a read-write <window> visible application property served by the router, and show/hide commands share one base over the window's own present and close; showing never activates the app; containedElementSpecifier for elements held by another scriptable object (applescript-read-write phase 5) |
+| 1.4.0 | 2026-12-08 | Mike Fullerton | Window visibility: a registered window that names a visible key gets a read-write <window> visible application property served by the router, and show/hide commands share one base over the window's own present and close; showing never activates the app; containedElementSpecifier for elements held by another scriptable object (applescript-read-write phase 5); quit names ScriptQuitCommand, which terminates as the Quit menu item does and stops a running modal session with .abort first (phase 10) |
 | 1.3.1 | 2026-12-08 | Mike Fullerton | The macOS framework's commands moved to MainActorScriptCommandBase, which declares no Sendable; MainActorScriptCommand and its subclasses are unchanged, and the two share one main-actor bridge (a restated @unchecked Sendable had failed Release builds depending on file order). A command whose feature the host has not registered reports an error |
 | 1.3.0 | 2026-12-06 | Mike Fullerton | Composed dictionary from per-feature fragments (compose_sdef.py, scripting_features.py, ComposedScriptingDictionary), ScriptingAppDelegate routing, the element registry and Standard Suite commands, the coverage check and the AX audit with the identifier and menu-identifier rules; vectors scripting-018..042 and new edge cases |
 | 1.2.0 | 2026-11-18 | Mike Fullerton | screenshot window refuses a window excluded from screen capture |

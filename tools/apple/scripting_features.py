@@ -257,7 +257,9 @@ def fragments(sdk_dir: Path, features: dict[str, str] | None = None) -> dict:
 
 def _suite_apps_keys(kitchen_root: Path) -> list[str] | None:
     """The keys `Scripts/suite_apps.py` declares (`SuiteApp("key", ...)`), read
-    without importing it, or None when the file is absent."""
+    without importing it, or None when the file is absent. An app declared
+    with `composes_scripting=False` (ADEmail, which ships its own hand-written
+    dictionary) composes nothing from the fragments, so it is left out."""
     table = Path(kitchen_root) / "Scripts" / "suite_apps.py"
     if not table.is_file():
         return None
@@ -265,6 +267,9 @@ def _suite_apps_keys(kitchen_root: Path) -> list[str] | None:
     for node in ast.walk(ast.parse(table.read_text(encoding="utf-8"))):
         if (isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "SuiteApp"
                 and node.args and isinstance(node.args[0], ast.Constant) and isinstance(node.args[0].value, str)):
+            if any(kw.arg == "composes_scripting" and isinstance(kw.value, ast.Constant) and kw.value.value is False
+                   for kw in node.keywords):
+                continue
             keys.append(node.args[0].value)
     return keys
 

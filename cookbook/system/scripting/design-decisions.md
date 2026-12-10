@@ -63,6 +63,14 @@
 
 **Approved**: pending
 
+### `quit` names its own command class, and stops a modal first
+
+**Decision**: the Standard Suite's `quit` names `ScriptQuitCommand`, an `NSQuitCommand` subclass whose implementation calls `NSApp.terminate(nil)`, so the delegate's `applicationShouldTerminate` runs as for the Quit menu item; the `application` class has no `responds-to quit`. When a modal session is running, the command stops it with `.abort` and terminates from the default run-loop mode, which runs only after every modal session has ended; a modal that reads `.abort` treats it as not completed.
+
+**Rationale**: `NSQuitCommand` has no implementation of its own, so once a script command had loaded the dictionary a later `quit` reached `NSScriptCommand`'s do-nothing default and was dropped; a `responds-to` would hand the command to `NSApplication`'s undeclared handler instead. AppKit refuses to terminate inside `runModal` ("User canceled", -128), so a launch-time alert would otherwise make every scripted quit fail.
+
+**Approved**: pending
+
 ### Coverage and accessibility are checked by scripts, not by review
 
 **Decision**: `tools/apple/scripting_coverage.py` reports per app the features missing a fragment or a registration and the app-target files carrying scripting code, and exits 1 while anything is missing; `tools/apple/ax_audit.py --pid N` audits a running app's accessibility by pid and prints JSON findings, never reading a secure field's value.

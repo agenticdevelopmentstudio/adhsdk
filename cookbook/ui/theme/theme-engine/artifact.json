@@ -4,11 +4,11 @@
     "id": "0e35ddf2-3e87-4a5a-9fd9-24bafc7325b6",
     "title": "Theme Engine",
     "type": "ingredient",
-    "version": "1.2.1",
+    "version": "1.2.2",
     "status": "review",
     "language": "en",
     "created": "2026-09-24",
-    "modified": "2026-11-13",
+    "modified": "2026-12-09",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -39,7 +39,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "9fa734f6ee7ac30a",
+  "synced": "7465b438b8016b2b",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

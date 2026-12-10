@@ -26,5 +26,20 @@ extension ThemeManager {
             storage: UserSettingsThemeStorage(),
             appearanceDriver: AppKitAppearanceDriver(
                 autoAppearance: { UserSettings.appearanceMode.currentValue.nsAppearance }))
+        // The Appearance panel's (and the script's) `text size`; later
+        // changes arrive through `AppearanceManager`. Set through a method,
+        // not assigned here: an assignment inside an initializer skips
+        // `textScale`'s `didSet`, so the palette kept the designed sizes
+        // while `textScale` read the saved one.
+        Self.restoreTextScale(UserSettings.textSize.currentValue.scale, to: self)
+        // Increase Contrast, as `init(storage:)` does: every app makes its
+        // manager here, so without it no app's palette ever followed it.
+        followsIncreaseContrast()
+    }
+
+    /// Writes `scale` through `textScale`'s setter, so its `didSet` rebuilds
+    /// the palette.
+    private static func restoreTextScale(_ scale: Double, to manager: ThemeManager) {
+        manager.textScale = scale
     }
 }

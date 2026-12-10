@@ -1,7 +1,7 @@
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
-| 1.5.1 | 2026-12-09 | Mike Fullerton | InMemoryUserDefaults, the stand-in a test home gives code that would otherwise write UserDefaults.standard (Phase 10). |
+| 1.5.1 | 2026-12-09 | Mike Fullerton | InMemoryUserDefaults, the stand-in a test home gives code that would otherwise write UserDefaults.standard; AppearanceManager pushes a text size change to ThemeManager.textScale (Phase 10). |
 | 1.5.0 | 2026-12-06 | Mike Fullerton | NoticeSettings.install(backing:) as a second routed-provider installer; routed-install-stacks. |
 | 1.4.1 | 2026-11-25 | Mike Fullerton | LocalChatSession and AIProviderSharedSecretsProvider moved to AgenticDeveloperHubSDKAgents (Agents/Providers/); changeNotificationName is nonisolated. No behavior change. |
 | 1.4.0 | 2026-11-23 | Mike Fullerton | Apps suite Phase 4: shared settings: SharedSettingKeys, RoutedSettingsStorageProvider, SharedSettingsStore and AI provider secrets in the shared Keychain group. |

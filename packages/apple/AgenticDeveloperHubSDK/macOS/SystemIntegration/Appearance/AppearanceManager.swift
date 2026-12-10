@@ -78,10 +78,11 @@ public final class AppearanceManager: AppFeature {
         Self.logger.info("Appearance mode: \(mode.rawValue, privacy: .public)")
     }
 
+    /// Scales every theme's type through the theme manager, the one source
+    /// every themed view takes its palette from. A manager made after this
+    /// one reads the setting itself (`ThemeManager()`).
     private func applyTextSize(_ size: TextSize) {
-        // No host-side consumer yet — observed and logged so the wiring is in
-        // place for the day a font scaler wants to react. Future: post a
-        // Notification or expose a publisher.
+        ThemeManager.shared?.textScale = size.scale
         Self.logger.info("Text size: \(size.rawValue, privacy: .public)")
     }
 }
