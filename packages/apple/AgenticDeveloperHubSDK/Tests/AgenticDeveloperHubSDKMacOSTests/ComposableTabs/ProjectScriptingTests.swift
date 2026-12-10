@@ -621,6 +621,7 @@ final class ProjectScriptingTests: XCTestCase {
             commandRegistry: CommandRegistry()
         )
         manager.attach(to: coordinator)
+        // temp-leak-check: ok — an existing folder for the project's path; nothing is written there
         let other = GitRepo(path: NSTemporaryDirectory(), name: "web-client")
         try project.database.insert(other)
 
