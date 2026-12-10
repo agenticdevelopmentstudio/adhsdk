@@ -217,27 +217,6 @@ extension ComposableSettings {
             palette.nsColor(.warning).withAlphaComponent(0.18).setFill()
             dirtyRect.fill(using: .sourceOver)
         }
-
-        /// The row's own actions, then its pop-up cells' choices. Tab never
-        /// enters a table's cells, and an `NSPopUpButton` in a cell does not
-        /// list the custom actions set on it among its accessibility actions
-        /// (the Coding Partner's steps table showed none), so the row offers them:
-        /// VoiceOver's actions rotor on the row, a script's AX action.
-        public override func accessibilityCustomActions() -> [NSAccessibilityCustomAction]? {
-            let own = super.accessibilityCustomActions() ?? []
-            let choices = (0..<numberOfColumns).flatMap { column -> [NSAccessibilityCustomAction] in
-                guard let cell = view(atColumn: column) as? NSView else { return [] }
-                return Self.popUps(in: cell).flatMap { $0.accessibilityCustomActions() ?? [] }
-            }
-            let all = own + choices
-            return all.isEmpty ? nil : all
-        }
-
-        /// The pop-up a cell is, or the one its fitted host holds.
-        static func popUps(in cell: NSView) -> [EditableTablePopUp] {
-            if let popUp = cell as? EditableTablePopUp { return [popUp] }
-            return cell.subviews.compactMap { $0 as? EditableTablePopUp }
-        }
     }
 
     /// A settings card whose single row is a table: sortable headers, cells
@@ -926,6 +905,17 @@ extension ComposableSettings.EditableTableCard: NSTableViewDelegate {
         return view
     }
 
+    /// Sets a cell control's custom actions where an accessibility client
+    /// finds them. AppKit answers for an `NSPopUpButton` or `NSButton` through
+    /// its cell, so actions set only on the control show on the table cell
+    /// around it, and only while the control is that cell's view, never on the
+    /// control (the Coding Partner's steps table showed none). A row view's
+    /// own custom actions are not asked for at all, so the control carries them.
+    static func offer(_ actions: [NSAccessibilityCustomAction], on control: NSControl) {
+        control.setAccessibilityCustomActions(actions)
+        control.cell?.setAccessibilityCustomActions(actions)
+    }
+
     /// One action per enabled choice of a pop-up cell, `<title>: <choice>`,
     /// which chooses it as a click would. Tab never enters a table's cells,
     /// so the row offers its choices as actions instead.
@@ -996,7 +986,7 @@ extension ComposableSettings.EditableTableCard: NSTableViewDelegate {
                 }
             }
             button.setAccessibilityLabel(column.title)
-            button.setAccessibilityCustomActions(Self.choiceActions(for: button, title: column.title))
+            Self.offer(Self.choiceActions(for: button, title: column.title), on: button)
             return host ?? button
 
         case .indicator:
@@ -1028,13 +1018,13 @@ extension ComposableSettings.EditableTableCard: NSTableViewDelegate {
             button.setAccessibilityLabel(label)
             // Tab never enters a table's cells, so the row offers the button
             // as an action (VoiceOver's actions rotor, a script's AX action).
-            button.setAccessibilityCustomActions([
+            Self.offer([
                 NSAccessibilityCustomAction(name: label) { [weak button] in
                     guard let button, button.isEnabled else { return false }
                     button.performClick(nil)
                     return true
                 }
-            ])
+            ], on: button)
             return button
 
         case .text, .day, .time, .duration, .money:

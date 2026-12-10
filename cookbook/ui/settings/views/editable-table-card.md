@@ -2,11 +2,11 @@
 id: 9016cb03-9682-404f-b787-c271039f25b3
 title: "Editable Table Card"
 type: ingredient
-version: 1.0.3
+version: 1.0.5
 status: review
 language: en
 created: 2026-10-04
-modified: 2026-12-09
+modified: 2026-12-10
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
