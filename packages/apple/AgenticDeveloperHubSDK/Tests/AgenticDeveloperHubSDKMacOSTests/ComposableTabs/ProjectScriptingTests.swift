@@ -674,7 +674,12 @@ final class ProjectScriptingTests: XCTestCase {
     /// holds it. The coordinator has no opener, so it reads the shared
     /// manager, which is where `adoptForScripting` puts a test's window.
     private func makeRouter(for project: ProjectWorkspace) throws -> (ScriptingRouter, [AppFeature]) {
-        let coordinator = try ProjectsCoordinator(database: project.database, commandRegistry: CommandRegistry())
+        // Scanning the project's own folder, so the Project Browser lists it
+        // (the `project` elements are what it lists) whatever folders the
+        // machine running the tests has set in its project settings.
+        let scanner = GitRepoScanner(roots: [URL(fileURLWithPath: project.repo.path)])
+        let coordinator = try ProjectsCoordinator(
+            database: project.database, scanner: scanner, commandRegistry: CommandRegistry())
         let windows = ProjectWindowsScripting()
         let router = ScriptingRouter()
         router.register(coordinator)
