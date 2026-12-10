@@ -45,13 +45,20 @@ public enum KeyViewNavigation {
 
     /// Moves the focus when `event` is a Tab the focused view does not keep:
     /// any (Shift-)Tab outside a text view, Control-(Shift-)Tab anywhere.
+    ///
+    /// The window is the key window, where AppKit sends a key event, and the
+    /// event's own window only when there is none (a quietly presented window
+    /// in an app that is not active). They differ under a popover: its window
+    /// is key, but a key event posted to the app names the window the
+    /// popover opened from, and Tab went round that window instead of the
+    /// popover's controls.
     @discardableResult
-    public static func moveKeyView(for event: NSEvent) -> Bool {
+    public static func moveKeyView(for event: NSEvent, keyWindow: NSWindow? = NSApp?.keyWindow) -> Bool {
         let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
             .subtracting([.capsLock, .numericPad, .function])
         let direction = flags.subtracting(.control)
         guard event.keyCode == tabKeyCode, direction.isEmpty || direction == .shift,
-              let window = event.window else { return false }
+              let window = keyWindow ?? event.window else { return false }
         let responder = window.firstResponder
         if ownsTab(responder) { return false }
         if flags.contains(.control) {

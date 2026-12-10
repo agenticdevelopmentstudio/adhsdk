@@ -95,6 +95,48 @@ struct KeyboardReachableControlsTests {
         }
     }
 
+    /// A Tab key event as one posted to the app arrives, naming `window`.
+    private func tabEvent(in window: NSWindow) -> NSEvent? {
+        NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0,
+                         windowNumber: window.windowNumber, context: nil, characters: "\t",
+                         charactersIgnoringModifiers: "\t", isARepeat: false, keyCode: 48)
+    }
+
+    @Test("Tab moves the focus in the key window, not the window the event names")
+    func tabFollowsTheKeyWindow() throws {
+        try withAccess(true) {
+            // A popover's window is key while a key event posted to the app
+            // names the window it opened from: Tab goes round the popover.
+            let under = KeyboardReachableButton(title: "Under", target: nil, action: nil)
+            let first = KeyboardReachableButton(title: "First", target: nil, action: nil)
+            let second = KeyboardReachableButton(title: "Second", target: nil, action: nil)
+            let parent = hosted([under])
+            let popover = hosted([first, second])
+            defer { withExtendedLifetime((parent, popover)) {} }
+            #expect(parent.makeFirstResponder(under))
+            #expect(popover.makeFirstResponder(first))
+            let event = try #require(tabEvent(in: parent))
+            #expect(KeyViewNavigation.moveKeyView(for: event, keyWindow: popover))
+            #expect(popover.firstResponder === second)
+            #expect(parent.firstResponder === under)
+        }
+    }
+
+    @Test("with no key window, Tab moves the focus in the window the event names")
+    func tabWithoutAKeyWindowUsesTheEventWindow() throws {
+        try withAccess(true) {
+            // A quietly presented window in an app that is not active.
+            let first = KeyboardReachableButton(title: "First", target: nil, action: nil)
+            let second = KeyboardReachableButton(title: "Second", target: nil, action: nil)
+            let window = hosted([first, second])
+            defer { withExtendedLifetime(window) {} }
+            #expect(window.makeFirstResponder(first))
+            let event = try #require(tabEvent(in: window))
+            #expect(KeyViewNavigation.moveKeyView(for: event, keyWindow: nil))
+            #expect(window.firstResponder === second)
+        }
+    }
+
     @Test("toolbar buttons and pickers are keyboard reachable")
     func toolbarControlsAreReachable() {
         withAccess(true) {
