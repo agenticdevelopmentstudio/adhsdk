@@ -214,13 +214,13 @@ struct KeyboardReachableControlsTests {
             scroll.documentView = document
             window.contentView = scroll
             window.contentView?.layoutSubtreeIfNeeded()
-            #expect(bottom.visibleRect.isEmpty)
+            #expect(bottom.visibleRect.intersection(bottom.bounds).isEmpty)
             let order = KeyViewNavigation.focusOrder(in: window)
             #expect(order.contains { $0 === top })
             #expect(order.contains { $0 === bottom })
             #expect(KeyViewNavigation.moveFocus(in: window, from: top, forward: true))
             #expect(window.firstResponder === bottom)
-            #expect(!bottom.visibleRect.isEmpty)
+            #expect(!bottom.visibleRect.intersection(bottom.bounds).isEmpty)
         }
     }
 
@@ -228,6 +228,8 @@ struct KeyboardReachableControlsTests {
     func clippedOutsideScrollViewIsSkipped() {
         withAccess(true) {
             let collapsed = NSView(frame: NSRect(x: 0, y: 0, width: 0, height: 0))
+            // A collapsed pane clips: one that does not still draws what it holds.
+            collapsed.clipsToBounds = true
             let button = KeyboardReachableButton(title: "Hidden", target: nil, action: nil)
             button.frame = NSRect(x: 0, y: 0, width: 80, height: 24)
             collapsed.addSubview(button)

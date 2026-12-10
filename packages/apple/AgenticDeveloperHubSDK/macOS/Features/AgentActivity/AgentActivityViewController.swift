@@ -320,6 +320,8 @@ public final class AgentActivityViewController: NSViewController {
         tableView.usesAutomaticRowHeights = true
         tableView.columnAutoresizingStyle = .uniformColumnAutoresizingStyle
         tableView.accessibilityID("agent-activity.table")
+        // VoiceOver reads the table as a stop of its own, so it needs a name.
+        tableView.setAccessibilityLabel("Agent Activity")
         tableView.dataSource = self
         tableView.delegate = self
         let widths: [Column: CGFloat] = [.time: 64, .actor: 80, .change: 460, .action: 170]

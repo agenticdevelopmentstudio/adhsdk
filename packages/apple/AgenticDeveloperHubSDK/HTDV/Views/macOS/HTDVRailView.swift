@@ -70,6 +70,8 @@ public final class HTDVRailView: NSView, NSTableViewDataSource, NSTableViewDeleg
         tableView.delegate = self
         tableView.columnAutoresizingStyle = .firstColumnOnlyAutoresizingStyle
         tableView.setAccessibilityIdentifier("htdv.rail.\(levelIndex)")
+        // VoiceOver reads the table as a stop of its own, so it needs a name.
+        tableView.setAccessibilityLabel("Topics")
         scrollView.documentView = tableView
         scrollView.hasVerticalScroller = true
         scrollView.drawsBackground = false

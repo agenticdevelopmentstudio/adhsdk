@@ -249,6 +249,8 @@ final class ExtensionsBrowsePanel: ComposableSettings.SettingsPanelViewControlle
         // rather than growing without limit as results arrive.
         resultsScroll.heightAnchor.constraint(equalToConstant: 220).isActive = true
         resultsTable.accessibilityID("extensions.browse.results")
+        // VoiceOver reads the table as a stop of its own, so it needs a name.
+        resultsTable.setAccessibilityLabel("Search Results")
         resultsStatus.label.accessibilityID("extensions.browse.results.status")
 
         group.addSettingSubview(resultsScroll)

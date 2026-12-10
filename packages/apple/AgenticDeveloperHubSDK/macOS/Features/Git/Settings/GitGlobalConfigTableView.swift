@@ -213,6 +213,8 @@ public final class GitGlobalConfigTableView: NSView {
         tableView.usesAlternatingRowBackgroundColors = false
         tableView.allowsMultipleSelection = false
         tableView.accessibilityID("settings.git.config-table")
+        // VoiceOver reads the table as a stop of its own, so it needs a name.
+        tableView.setAccessibilityLabel("Git Configuration")
         scrollView.documentView = tableView
         scrollView.hasVerticalScroller = true
         scrollView.translatesAutoresizingMaskIntoConstraints = false

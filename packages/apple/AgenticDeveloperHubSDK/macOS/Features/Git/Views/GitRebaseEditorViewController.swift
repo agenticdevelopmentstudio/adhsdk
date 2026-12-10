@@ -77,6 +77,8 @@ public final class GitRebaseEditorViewController: NSViewController {
         tableView.dataSource = self
         tableView.delegate = self
         tableView.accessibilityID("git.rebase.table")
+        // VoiceOver reads the table as a stop of its own, so it needs a name.
+        tableView.setAccessibilityLabel("Rebase Steps")
         tableView.registerForDraggedTypes([Self.rowPasteboardType])
         tableView.setDraggingSourceOperationMask(.move, forLocal: true)
         tableView.draggingDestinationFeedbackStyle = .gap

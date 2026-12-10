@@ -61,6 +61,17 @@ public final class GitFileListViewController: NSViewController {
     /// Set while the list changes the selection itself, which reports on its own terms.
     private var isApplyingSelection = false
 
+    /// What VoiceOver calls the list for `context`: "Staged Changes" and so on.
+    static func tableLabel(for context: String) -> String {
+        switch context {
+        case "staged": "Staged Changes"
+        case "unstaged": "Unstaged Changes"
+        case "conflicts": "Conflicts"
+        case "commit": "Changed Files"
+        default: "Files"
+        }
+    }
+
     public init(identifier: String) {
         self.context = identifier
         super.init(nibName: nil, bundle: nil)
@@ -85,6 +96,8 @@ public final class GitFileListViewController: NSViewController {
         tableView.dataSource = self
         tableView.delegate = self
         tableView.accessibilityID("git.fileList.\(context).table")
+        // VoiceOver reads the table as a stop of its own, so it needs a name.
+        tableView.setAccessibilityLabel(Self.tableLabel(for: context))
         tableView.target = self
         tableView.doubleAction = #selector(tableDoubleClicked(_:))
         rowMenu.delegate = self

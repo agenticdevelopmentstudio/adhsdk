@@ -43,6 +43,17 @@ struct GitFileListViewControllerTests {
         #expect(list.numberOfRows(in: list.tableView) == 0)
     }
 
+    @Test("the table has a name VoiceOver reads, one per list")
+    func tableLabels() {
+        let expected = ["staged": "Staged Changes", "unstaged": "Unstaged Changes",
+                        "conflicts": "Conflicts", "commit": "Changed Files"]
+        for (context, label) in expected {
+            let list = GitFileListViewController(identifier: context)
+            list.loadViewIfNeeded()
+            #expect(list.tableView.accessibilityLabel() == label)
+        }
+    }
+
     @Test("each row shows the status letter in its colour, the file type's icon and the title")
     func rows() throws {
         let list = GitFileListViewController(identifier: "staged")

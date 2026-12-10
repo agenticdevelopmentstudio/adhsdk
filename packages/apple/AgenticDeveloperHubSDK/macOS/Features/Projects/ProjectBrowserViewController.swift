@@ -135,6 +135,8 @@ public final class ProjectBrowserViewController: NSViewController {
         outline.menu = menu
         outline.autoresizesOutlineColumn = false
         outline.accessibilityID("project-browser.table")
+        // VoiceOver reads the table as a stop of its own, so it needs a name.
+        outline.setAccessibilityLabel("Projects")
 
         scrollView.documentView = outline
         scrollView.hasVerticalScroller = true

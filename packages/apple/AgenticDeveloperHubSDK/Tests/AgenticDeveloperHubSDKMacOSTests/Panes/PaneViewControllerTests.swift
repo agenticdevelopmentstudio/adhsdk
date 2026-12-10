@@ -100,7 +100,18 @@ final class PaneViewControllerTests: XCTestCase {
         let (pane, _) = loadedPane(content: RichContent())
         XCTAssertTrue(pane.children.contains { $0 === pane.contentViewController })
         XCTAssertTrue(pane.view.subviews.contains { $0 === pane.titleBar })
-        XCTAssertEqual(pane.view.accessibilityIdentifier(), "pane")
+        XCTAssertEqual(pane.view.accessibilityIdentifier(), "pane.\(pane.paneChromeID)")
+    }
+
+    /// Each pane is its own group, named by its title, so VoiceOver reads one
+    /// pane through before the next instead of sorting both panes' controls
+    /// together by position.
+    func testThePaneIsAGroupNamedByItsTitle() {
+        let (pane, _) = loadedPane(content: RichContent())
+        XCTAssertTrue(pane.view.isAccessibilityElement())
+        XCTAssertEqual(pane.view.accessibilityRole(), .group)
+        XCTAssertEqual(pane.view.accessibilityLabel(), pane.titleBar.title)
+        XCTAssertFalse(pane.titleBar.title.isEmpty)
     }
 
     // MARK: - Clamped to the container
