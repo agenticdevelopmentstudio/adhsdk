@@ -1,4 +1,5 @@
 import AppKit
+import os
 
 /// Tab and Shift-Tab (with or without Control) move the focus through every
 /// control in the window that can take it, buttons included, in reading order.
@@ -58,15 +59,55 @@ public enum KeyViewNavigation {
             .subtracting([.capsLock, .numericPad, .function])
         let direction = flags.subtracting(.control)
         guard event.keyCode == tabKeyCode, direction.isEmpty || direction == .shift,
-              let window = keyWindow ?? event.window else { return false }
-        let responder = window.firstResponder
-        if ownsTab(responder) { return false }
-        if flags.contains(.control) {
-            if bindsControlTab(responder, shift: direction == .shift) { return false }
-        } else if keepsTab(responder) {
-            return false
+              let outer = keyWindow ?? event.window else { return false }
+        let window = focusedChild(of: outer) ?? outer
+        if window !== outer, window.canBecomeKey, !window.isKeyWindow {
+            // The focus is in a popover (or another attached window) the
+            // window under it kept the keyboard from: it takes the keyboard
+            // back, so the field it moves to is the one typing reaches.
+            window.makeKey()
         }
-        return moveFocus(in: window, from: focusedView(responder), forward: direction != .shift)
+        let responder = window.firstResponder
+        let moved: Bool
+        if ownsTab(responder) {
+            moved = false
+        } else if flags.contains(.control), bindsControlTab(responder, shift: direction == .shift) {
+            moved = false
+        } else if !flags.contains(.control), keepsTab(responder) {
+            moved = false
+        } else {
+            moved = moveFocus(in: window, from: focusedView(responder), forward: direction != .shift)
+        }
+        // Where a Tab went, so a walk that leaves the window it should go
+        // round can be read back (`log stream --level debug`).
+        let into = describe(window), key = describe(keyWindow), from = describe(event.window)
+        let responderName = responder.map { String(describing: type(of: $0)) } ?? "nil"
+        logger.debug("Tab in \(into, privacy: .public) (key \(key, privacy: .public), event \(from, privacy: .public)) from \(responderName, privacy: .public): \(moved ? "moved" : "left to AppKit", privacy: .public)")
+        return moved
+    }
+
+    private static let logger = Logger(subsystem: "com.mikefullerton.AgenticDeveloperHubSDKUI", category: "KeyViewNavigation")
+
+    /// The visible window attached to `window` (a popover's, nested ones
+    /// innermost first) whose focus is on one of its own views, or `nil`.
+    /// A popover holds the focus a keyboard user gave it even when the window
+    /// under it is key again (an accessibility client focusing one of its
+    /// fields, the app being activated after it opened), and AppKit's own
+    /// loop then left it for the window under it; Tab goes round the popover.
+    static func focusedChild(of window: NSWindow) -> NSWindow? {
+        for child in (window.childWindows ?? []).reversed() where child.isVisible {
+            if let inner = focusedChild(of: child) { return inner }
+            if let view = child.firstResponder as? NSView, view.window === child,
+               view !== child.contentView?.superview {
+                return child
+            }
+        }
+        return nil
+    }
+
+    private static func describe(_ window: NSWindow?) -> String {
+        guard let window else { return "none" }
+        return "\(type(of: window)) \(window.windowNumber)\(window.isKeyWindow ? " key" : "")"
     }
 
     /// Moves `window`'s focus to the next (or previous) focusable view after
