@@ -150,15 +150,14 @@ struct EditableTableCardTests {
         #expect(docker.handler?() == true)
         #expect(chosen?.0 == "s1" && chosen?.1 == "env" && chosen?.2 == "docker")
 
-        // The row offers its pop-up's choices too, and not the button's,
-        // which reports its own.
-        let rowView = try #require(card.tableView.rowView(atRow: 0, makeIfNecessary: true))
-        #expect((rowView.accessibilityCustomActions() ?? []).map(\.name)
+        // The cell, which is what AppKit answers through, carries them too.
+        #expect((popUp.cell?.accessibilityCustomActions() ?? []).map(\.name)
                 == ["Environment: Local", "Environment: Docker"])
 
         let gear = try #require(card.tableView.view(atColumn: 1, row: 0, makeIfNecessary: true) as? NSButton)
         let gearActions = gear.accessibilityCustomActions() ?? []
         #expect(gearActions.map(\.name) == ["Details"])
+        #expect((gear.cell?.accessibilityCustomActions() ?? []).map(\.name) == ["Details"])
         #expect(gearActions.first?.handler?() == true)
         #expect(pressed?.0 == "s1" && pressed?.1 == "gear")
     }
