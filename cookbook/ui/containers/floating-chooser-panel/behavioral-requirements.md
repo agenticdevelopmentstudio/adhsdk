@@ -45,6 +45,13 @@
   a quiet-aware activation path that skips forcibly activating the app
   (bringing it to the front over other apps) when quiet-window presentation
   is enabled.
+- **visible-without-activation**: A show that does not activate the
+  application (a show that skips activation, or any show under quiet-window
+  presentation) MUST leave the panel visible while the application is
+  inactive, so it does not hide on deactivation; only a show that activates
+  keeps the platform's hide-while-inactive behaviour. Under quiet-window
+  presentation the panel MUST be sunk behind the desktop as every other
+  window is.
 - **shows-and-takes-key-before-initial-focus**: Showing the panel MUST make
   the window key and bring it to the front before calling the initial-focus
   hook, so the window MUST already have keyboard focus when that hook runs.

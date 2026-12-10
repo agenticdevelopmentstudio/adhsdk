@@ -53,6 +53,7 @@ public final class TerminalSessionListViewController: NSViewController, NSTableV
         addButton.bezelStyle = .accessoryBarAction
         addButton.isBordered = false
         addButton.toolTip = "New Session"
+        addButton.setAccessibilityIdentifier("terminal-sessions.add")
         addButton.translatesAutoresizingMaskIntoConstraints = false
         addButton.observeTheme { button, palette in
             button.contentTintColor = palette.nsColor(.accent)

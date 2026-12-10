@@ -171,6 +171,7 @@ public final class WindowDiscoveryView: NSView {
         let button = NSButton(title: "Open System Settings", target: self, action: #selector(openAccessibilitySettings))
         button.bezelStyle = .rounded
         button.controlSize = .small
+        button.setAccessibilityIdentifier("window-discovery.open-accessibility-settings")
 
         stack.addArrangedSubview(icon)
         stack.addArrangedSubview(title)

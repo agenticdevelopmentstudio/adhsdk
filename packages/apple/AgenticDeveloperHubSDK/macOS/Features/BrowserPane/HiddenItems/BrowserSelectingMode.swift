@@ -136,7 +136,7 @@ final class BrowserSelectingMode {
     func begin() {
         guard state == .idle, let webView = pickWebView else { return }
         guard Self.canSelect(on: engine?.url) else {
-            NSSound.beep()
+            RefusalFeedback.refuse()
             return
         }
         state = .selecting
@@ -154,7 +154,7 @@ final class BrowserSelectingMode {
     /// or not, ends the mode. A pick the dialog cannot take beeps and ends it.
     func pickOnce(_ candidate: BrowserPickCandidate) {
         guard state == .idle, pickWebView != nil, Self.canSelect(on: engine?.url) else {
-            NSSound.beep()
+            RefusalFeedback.refuse()
             return
         }
         isSinglePick = true
@@ -162,7 +162,7 @@ final class BrowserSelectingMode {
         handlePick(candidate)
         guard state == .selecting else { return }
         // Refused: no selector for it, or the page's root.
-        if candidate.thisItemAccepted == false { NSSound.beep() }
+        if candidate.thisItemAccepted == false { RefusalFeedback.refuse() }
         end(.failure)
     }
 
@@ -192,7 +192,7 @@ final class BrowserSelectingMode {
                 // The picker could not run (in the preview, a world WebKit
                 // would not run with page JavaScript off): say so.
                 if self.picker === picker {
-                    NSSound.beep()
+                    RefusalFeedback.refuse()
                     self.end(.failure)
                 }
                 return
@@ -249,7 +249,7 @@ final class BrowserSelectingMode {
             guard let mapped = Self.mapPreviewPick(candidate, in: page) else {
                 let place = logPlace
                 Self.logger.info("element pick refused on \(place, privacy: .public)")
-                NSSound.beep()
+                RefusalFeedback.refuse()
                 return
             }
             accepted = mapped
@@ -313,7 +313,7 @@ final class BrowserSelectingMode {
         // an entry for every site.
         guard Self.canSelect(on: pickURL) else {
             Self.logger.error("hidden item not saved: the page has no site")
-            NSSound.beep()
+            RefusalFeedback.refuse()
             return
         }
         let item = BrowserHiddenItem(
@@ -325,7 +325,7 @@ final class BrowserSelectingMode {
                 _ = try await store.add(item)
             } catch {
                 Self.logger.error("hidden item could not be saved: \(error.localizedDescription, privacy: .public)")
-                NSSound.beep()
+                RefusalFeedback.refuse()
             }
         }
     }

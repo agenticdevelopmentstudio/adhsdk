@@ -98,7 +98,7 @@ final class PartnerCommands: NSObject {
             Task { @MainActor in
                 do { try await controller.startNewSession() } catch {
                     PartnerToolbar.logger.error("Starting a new session failed: \(error.localizedDescription)")
-                    NSSound.beep()
+                    RefusalFeedback.refuse()
                 }
             }
         }

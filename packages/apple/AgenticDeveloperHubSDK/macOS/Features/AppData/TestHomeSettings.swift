@@ -1,6 +1,7 @@
 import AgenticDeveloperHubSDKCore
 import AgenticDeveloperHubSDKDatabase
 import AgenticDeveloperHubSDKPermissions
+import AgenticDeveloperHubSDKPermissionsUI
 import Foundation
 
 /// Keeps a test home's settings out of the owner's defaults.
@@ -36,9 +37,27 @@ public enum TestHomeSettings {
             with: provider, secureSettingsProvider: InMemorySecureSettingsStorageProvider())
         // The flags kept outside `UserSettings` go to memory: the keychain
         // grants and walkthrough flag, and the custom file-type list.
-        PermissionRecords.defaults = InMemoryUserDefaults()
+        PermissionRecords.defaults = permissionRecords()
         CustomFileTypeMappings.defaults = InMemoryUserDefaults()
         return url
+    }
+
+    /// A test home's permission records: memory, with the first-launch
+    /// walkthrough already done.
+    ///
+    /// Memory is empty at every launch, so an empty store would put the
+    /// walkthrough's app-modal alert up at every launch of a test home — the
+    /// copy scripts and checks drive. While it is up AppKit refuses every
+    /// action aimed at another window and beeps for each one
+    /// (`-[NSControl sendAction:to:]` beeps when the send fails inside a modal
+    /// session), so a script's presses, closes and picks did nothing but beep.
+    /// Before test homes kept to memory they read the owner's flag, which is
+    /// set, and saw no walkthrough; this keeps that. The walkthrough still runs
+    /// when asked for (`PermissionWalkthrough.run`, Settings ▸ Permissions).
+    public static func permissionRecords() -> UserDefaults {
+        let defaults = InMemoryUserDefaults()
+        defaults.set(true, forKey: PermissionWalkthrough.walkthroughCompleteKey)
+        return defaults
     }
 
     /// Where a test home's settings go, or nil outside a test home.

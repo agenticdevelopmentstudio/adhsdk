@@ -1355,7 +1355,7 @@ open class WebBrowserPaneViewController: NSViewController {
     func openHiddenItemsStore() async -> (any BrowserHiddenItemsStoring)? {
         guard let store = await BrowserHiddenItemsStore.currentStore() else {
             Self.logger.error("hidden items: no store is open")
-            NSSound.beep()
+            RefusalFeedback.refuse()
             return nil
         }
         return store
@@ -1369,13 +1369,13 @@ open class WebBrowserPaneViewController: NSViewController {
     /// list or view ends before the new one begins.
     func beginSelectingItems(store: any BrowserHiddenItemsStoring, list: BrowserHiddenItemList = .user) {
         guard let webKit = engine as? WebKitBrowserEngine, BrowserSelectingMode.canSelect(on: engine.url) else {
-            NSSound.beep()
+            RefusalFeedback.refuse()
             return
         }
         var preview: BrowserAgentPreviewViewController?
         // The user list picks on the live page, which an agent view covers.
         if list == .user, agentViewMode != .website {
-            NSSound.beep()
+            RefusalFeedback.refuse()
             return
         }
         if list == .agent {
@@ -1383,7 +1383,7 @@ open class WebBrowserPaneViewController: NSViewController {
             case .website: break
             case .agentPreview: preview = activeAgentViews?.preview
             case .agentSource:
-                NSSound.beep()
+                RefusalFeedback.refuse()
                 return
             }
         }
@@ -1408,7 +1408,7 @@ open class WebBrowserPaneViewController: NSViewController {
         preview: BrowserAgentPreviewViewController?
     ) {
         guard let webKit = engine as? WebKitBrowserEngine else {
-            NSSound.beep()
+            RefusalFeedback.refuse()
             return
         }
         let button: BrowserHideItemsButton = list == .agent ? hideFromAgentButton : addressBox.hideItemsButton

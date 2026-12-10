@@ -326,7 +326,7 @@ public final class PartnerSplitViewController: ThemedSplitViewController {
             _ = try beginDiscussion(itemID: itemID)
         } catch {
             Self.logger.error("Discuss on \(itemID) failed: \(error.localizedDescription)")
-            NSSound.beep()
+            RefusalFeedback.refuse()
         }
     }
 
@@ -360,7 +360,7 @@ public final class PartnerSplitViewController: ThemedSplitViewController {
             Self.logger.error("\(action.rawValue) on \(itemID) failed: \(error.localizedDescription)")
             // Nothing was written, so no reload is coming: redraw the card from the store now.
             attention.model.reload()
-            NSSound.beep()
+            RefusalFeedback.refuse()
         }
     }
 }

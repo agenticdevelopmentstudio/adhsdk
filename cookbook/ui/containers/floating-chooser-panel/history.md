@@ -7,3 +7,4 @@
 | 1.1.2 | 2026-09-25 | Mike Fullerton | Moved into the library cookbook; added Reference Implementations. |
 | 1.2.0 | 2026-09-27 | Mike Fullerton | Platform-neutral description; platform specifics in Platform Notes; moved to ui/containers/. |
 | 1.3.0 | 2026-10-04 | Mike Fullerton | Wrote rejects-coder-initialization as a platform-neutral requirement with vector 033; resolved the position-clamping NEEDS REVIEW marker as current behavior (no clamp) with vector 034 and a pending decision; added separation-of-concerns and unit-test-coverage compliance rows. Corrected unit-test-coverage to partial: the dismissal path and sizing are tested through subclasses; added the confines-to-ui-thread requirement and vector. |
+| 1.4.0 | 2026-12-10 | Mike Fullerton | Phase 10: a show that does not activate the app (a script's show, or quiet presentation) no longer hides on deactivation, and is sunk under quiet presentation; requirement visible-without-activation, vector 036. |

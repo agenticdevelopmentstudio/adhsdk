@@ -76,3 +76,10 @@
   hazard this file's `isDismissing` comment describes.
 - **UI-thread confinement**: `confines-to-ui-thread` — the class is declared `@MainActor` and is an `NSWindowController` subclass, so construction or use from off the main actor fails to compile.
 
+- **Hidden on deactivation (macOS)**: `NSPanel.hidesOnDeactivate` defaults to
+  `true`. `show()` sets it to
+  `FloatingChooserPanelController.hidesOnDeactivate(activates:quiet:)`, true
+  only for an activating show outside quiet presentation, and orders the panel
+  in with `makeKeyAndOrderFrontQuietly()`, which sinks it behind the desktop
+  under quiet presentation. `FloatingChooserPanelVisibilityTests` pins the
+  rule (vector 036).

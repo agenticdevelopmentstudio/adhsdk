@@ -367,7 +367,7 @@ final class SafariExtensionsTopicPanel: BrowserTopicPanel {
             _ = pane.openTab(url, inBackground: false)
         } else if !WebBrowserWindowController.showExtensions(
             url, store: WebStoreExtension.storeURL, purpose: .safariExtensions) {
-            NSSound.beep()
+            RefusalFeedback.refuse()
         }
     }
 
@@ -532,7 +532,7 @@ final class SafariExtensionsTopicPanel: BrowserTopicPanel {
 
     /// One change at a time; a failure is shown as a sheet.
     private func run(_ work: @escaping @MainActor (SafariExtensionHost) async throws -> Void) {
-        guard changeTask == nil else { return NSSound.beep() }
+        guard changeTask == nil else { return RefusalFeedback.refuse() }
         let host = host
         changeTask = Task { [weak self] in
             do {

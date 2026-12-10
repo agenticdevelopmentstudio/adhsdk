@@ -28,4 +28,18 @@ public enum RefusalFeedback {
     /// Replaced rather than wrapped: a caller that wants to keep the beep and
     /// add to it can capture the old value first.
     public static var announce: () -> Void = { NSSound.beep() }
+
+    /// Told the call site of every refusal before it is announced, whatever
+    /// `announce` does: `BeepWitness` logs it, so a checked copy's refusal is
+    /// on record with where it came from even when the sound is silent or
+    /// `announce` was replaced. `nil` (the default) in an unchecked copy.
+    public static var observer: ((_ site: String) -> Void)?
+
+    /// Says "no": tells `observer` where from, then `announce`s. Every
+    /// refusal in the toolkit and the apps goes through here, never
+    /// `NSSound.beep()` directly, so one seam covers them all.
+    public static func refuse(fileID: StaticString = #fileID, line: UInt = #line) {
+        observer?("\(fileID):\(line)")
+        announce()
+    }
 }

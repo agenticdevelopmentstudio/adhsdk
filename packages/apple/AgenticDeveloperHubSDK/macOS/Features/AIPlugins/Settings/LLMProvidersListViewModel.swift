@@ -124,7 +124,7 @@ final class ModelRegistryPanelModel: ObservableObject {
     let roleNotes: [String: String]
     let emptyMessage: String
     /// Called when a write is refused: an out-of-range budget, a registry that throws.
-    var onRefusal: @MainActor () -> Void = { RefusalFeedback.announce() }
+    var onRefusal: @MainActor () -> Void = { RefusalFeedback.refuse() }
 
     private let source: any ModelRegistryPanelSource
     /// The newest probe begun for each entry; an older one's answer is dropped.

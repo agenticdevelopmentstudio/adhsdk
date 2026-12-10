@@ -18,8 +18,9 @@
 - **Border**: None; the component and its label draw no border of their own.
 - **Shadow**: None; no shadow property is set anywhere.
 - **Min/Max size**: The component sets no explicit size constraint of its
-  own. Its effective size is the label's intrinsic content size: the label
-  does not wrap, uses single-line mode, and clips rather than truncates
-  when it exceeds the width its container allows, so the component (whose
-  bounds equal the label's) sizes to a single, non-wrapping, clipped line.
+  own. Its effective size is the label's: the label word-wraps onto as many
+  lines as the width its container allows needs, and asks for no width of
+  its own (it yields horizontally to that width), so the component (whose
+  bounds equal the label's) is as wide as its container gives it and as
+  tall as the wrapped title.
 

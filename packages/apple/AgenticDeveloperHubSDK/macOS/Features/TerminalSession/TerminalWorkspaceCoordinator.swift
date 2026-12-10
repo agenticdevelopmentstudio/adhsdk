@@ -124,7 +124,7 @@ public final class TerminalWorkspaceCoordinator: AppFeature {
             return
         }
         if !controller.addPaneBesideActivePane(showing: .terminal) {
-            RefusalFeedback.announce()
+            RefusalFeedback.refuse()
         }
     }
 

@@ -44,3 +44,6 @@ avoids automatic-localization resolution).
 **Rationale**: Checked `SettingsCardViews.swift`: `SettingsCardDivider` draws `theme.divider` at the divider thickness with a leading inset and nothing measures the result. Closing the gap would take a floor on the divider role's derivation or a per-theme measurement of divider-to-surface ratio, or a decision that the divider is decorative and exempt from the 3:1 guidance.
 **Approved**: pending
 
+**Decision**: The themed search field picks its control size from its font: the caller's choice (`.regular`, or `.small` in a shelf) while a regular bezel holds the text, then `.large`, then `.extraLarge` where the platform has it, never smaller than the caller's.
+**Rationale**: AppKit draws a search field's bezel, and places its text, for its control size, never its font. At the larger text sizes the body font outgrew the regular bezel and the placeholder was clipped top and bottom; a taller frame alone only moved the text below the bezel. Growing the control size is public API and keeps a shelf's small field small at the default text size.
+**Approved**: pending

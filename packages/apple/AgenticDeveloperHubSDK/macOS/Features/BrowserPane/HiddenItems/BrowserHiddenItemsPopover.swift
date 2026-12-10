@@ -275,7 +275,7 @@ final class BrowserHiddenItemsPopover: NSViewController, NSTableViewDataSource, 
                 try await change(store)
             } catch {
                 Self.logger.error("hidden items could not be changed: \(error.localizedDescription, privacy: .public)")
-                await MainActor.run { NSSound.beep() }
+                await MainActor.run { RefusalFeedback.refuse() }
             }
         }
     }

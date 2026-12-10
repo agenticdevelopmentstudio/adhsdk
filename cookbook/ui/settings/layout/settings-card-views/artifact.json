@@ -4,11 +4,11 @@
     "id": "afa90dd0-0ee6-435b-8cac-f5c6065e7496",
     "title": "Settings Card Views",
     "type": "ingredient",
-    "version": "1.3.2",
+    "version": "1.3.3",
     "status": "review",
     "language": "en",
     "created": "2026-09-23",
-    "modified": "2026-11-23",
+    "modified": "2026-12-10",
     "author": "Mike Fullerton",
     "copyright": "2026 Mike Fullerton",
     "license": "MIT",
@@ -31,7 +31,7 @@
     "approved-by": "",
     "approved-date": ""
   },
-  "synced": "8fe34b7e8437a301",
+  "synced": "7481619289d76baf",
   "parts": [
     {"part": "intro"},
     {"part": "overview", "heading": "Overview"},

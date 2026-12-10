@@ -9,3 +9,4 @@
 | 1.3.0 | 2026-10-04 | Mike Fullerton | Restated contrast requirement as current behavior (no contrast check) with a pending decision; added Compliance rows |
 | 1.3.1 | 2026-10-04 | Mike Fullerton | UI-thread confinement restated as the shared confines-to-ui-thread requirement, with a test vector; the @MainActor mechanism is in Platform Notes. |
 | 1.3.2 | 2026-10-04 | Mike Fullerton | Swift-only constructs in normative sections restated as platform-neutral behavior; the Apple mechanism is in Platform Notes. |
+| 1.4.0 | 2026-12-10 | Mike Fullerton | The title word-wraps and yields horizontally instead of drawing as one clipped line, so a long help topic title at a large text size no longer widens the help drawer. |

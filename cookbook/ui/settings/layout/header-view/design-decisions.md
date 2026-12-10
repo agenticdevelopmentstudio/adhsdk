@@ -21,3 +21,6 @@ bounds are exactly `titleLabel`'s bounds.
 **Rationale**: Checked `HeaderView.swift`: its title is a `ThemedLabel` created with the `.secondaryText` role and `.caption` text role, and nothing in the view measures or raises contrast. Closing the gap would take a 4.5:1 floor in the secondary-text derivation or a per-theme audit of the running UI.
 **Approved**: pending
 
+**Decision**: The title word-wraps and yields horizontally (low horizontal compression resistance and hugging, required vertical compression resistance) instead of drawing as one clipped line.
+**Rationale**: As one line the label reported its whole length as its width, and a Help drawer topic is a Group View whose caption is this view: at the larger text sizes one long topic title ("“New” menu item prefers tabs to windows") pushed the help drawer wider than its window and into horizontal scrolling, with every topic body wrapped to the wider width. Wrapping keeps the caption inside the width its container gives it at every text size.
+**Approved**: pending

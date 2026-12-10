@@ -35,6 +35,7 @@
 | floating-chooser-panel-controller-033 | rejects-coder-initialization | Attempt to construct the controller from a serialized or archived representation | Construction is refused as a programmer error and terminates; no instance is produced. Verified by inspection only, since the refusal cannot be caught. |
 | floating-chooser-panel-controller-034 | position-clamping | Content rect 600pt tall; resolved screen's visible area 500pt tall; show the panel | The panel's top edge sits 100pt below the top of the visible area (20% of 500pt) and its bottom edge is 200pt below the bottom of the visible area; no clamp is applied. |
 | floating-chooser-panel-controller-035 | confines-to-ui-thread | Use the component from a thread other than the UI thread | The use is rejected, at build time or by a runtime check; the component's state is unchanged |
+| floating-chooser-panel-controller-036 | visible-without-activation | Ask whether the panel hides on deactivation for each of: activating show, non-activating show, quiet activating show, quiet non-activating show | Only the activating, non-quiet show hides on deactivation; the other three stay visible while the app is inactive |
 
 `rejects-coder-initialization` is vector 033; because the refusal terminates the process, it is verified by inspection rather than by an automated test (see Platform Notes).
 

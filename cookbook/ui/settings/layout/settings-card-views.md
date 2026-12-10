@@ -2,11 +2,11 @@
 id: afa90dd0-0ee6-435b-8cac-f5c6065e7496
 title: "Settings Card Views"
 type: ingredient
-version: 1.3.2
+version: 1.3.3
 status: review
 language: en
 created: 2026-09-23
-modified: 2026-11-23
+modified: 2026-12-10
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -218,10 +218,11 @@ with no user-visible effect; see Design Decisions and Platform Notes.
   field's text value starting empty is valid and shows the placeholder.
 - **Boundary values**: The group container's caption sets no line limit
   or truncation mode, so a very long title wraps across multiple lines
-  within the leading-aligned stack rather than clipping to one line the
-  way the sibling header component's single-line label does — a real
-  behavioral difference between the two rendering paths, not an
-  idealization. The search field imposes no maximum length on its text.
+  within the leading-aligned stack rather than clipping to one line, as
+  the sibling header component's label also does. The search field imposes
+  no maximum length on its text, and at a large text size its bezel grows
+  with its font (from the control size the caller chose, never below it),
+  so the text and placeholder are never clipped top and bottom.
 - **Concurrent access**: Not applicable for the four pure layout pieces —
   each is confined to the UI thread by the declarative framework's own
   rendering model. The search field's write-back path is likewise
@@ -440,6 +441,9 @@ avoids automatic-localization resolution).
 **Rationale**: Checked `SettingsCardViews.swift`: `SettingsCardDivider` draws `theme.divider` at the divider thickness with a leading inset and nothing measures the result. Closing the gap would take a floor on the divider role's derivation or a per-theme measurement of divider-to-surface ratio, or a decision that the divider is decorative and exempt from the 3:1 guidance.
 **Approved**: pending
 
+**Decision**: The themed search field picks its control size from its font: the caller's choice (`.regular`, or `.small` in a shelf) while a regular bezel holds the text, then `.large`, then `.extraLarge` where the platform has it, never smaller than the caller's.
+**Rationale**: AppKit draws a search field's bezel, and places its text, for its control size, never its font. At the larger text sizes the body font outgrew the regular bezel and the placeholder was clipped top and bottom; a taller frame alone only moved the text below the bezel. Growing the control size is public API and keeps a shelf's small field small at the default text size.
+**Approved**: pending
 ## Compliance
 
 | Check | Status | Category |
@@ -468,3 +472,4 @@ Separation-of-concerns is passed: the group container, card, card row, card divi
 | 1.3.0 | 2026-10-04 | Mike Fullerton | Restated divider contrast requirement as current behavior with a pending decision; added Compliance rows |
 | 1.3.1 | 2026-10-04 | Mike Fullerton | UI-thread confinement restated as the shared confines-to-ui-thread requirement, with a test vector; the @MainActor mechanism is in Platform Notes. |
 | 1.3.2 | 2026-11-23 | Mike Fullerton | Repoint the Platform Design Languages guideline link to its surviving adc artifact after adc folded the duplicate copy. |
+| 1.3.3 | 2026-12-10 | Mike Fullerton | The search field's bezel grows with its font at large text sizes, from the caller's control size; the header caption now wraps too. |

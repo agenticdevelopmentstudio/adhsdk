@@ -296,9 +296,60 @@ public final class ThemedSearchField: NSSearchField, Themeable {
         cell.cancelButtonCell?.setAccessibilityIdentifier(id.isEmpty ? nil : "\(id).clear")
     }
 
+    /// The control size the caller chose (`.small` in a shelf), which the
+    /// text size only ever raises.
+    private var chosenControlSize: NSControl.ControlSize = .regular
+    private var isScalingControlSize = false
+
+    public override var controlSize: NSControl.ControlSize {
+        get { super.controlSize }
+        set {
+            super.controlSize = newValue
+            guard !isScalingControlSize else { return }
+            chosenControlSize = newValue
+            scaleControlSize()
+        }
+    }
+
+    /// AppKit draws a search field's bezel, and places its text, for its
+    /// control size, never its font: at the larger text sizes a regular field
+    /// kept its regular bezel and clipped the text and placeholder top and
+    /// bottom, and a taller frame only moved the text below the bezel. So the
+    /// bezel grows with the font, from whatever size the caller chose.
+    private func scaleControlSize() {
+        guard let font else { return }
+        let scaled = Self.controlSize(forPointSize: font.pointSize, chosen: chosenControlSize)
+        guard scaled != super.controlSize else { return }
+        isScalingControlSize = true
+        super.controlSize = scaled
+        isScalingControlSize = false
+        invalidateIntrinsicContentSize()
+    }
+
+    /// The control size whose bezel holds a line of `pointSize` text: the
+    /// chosen one while a regular field would still hold it, then the next
+    /// size up that does.
+    static func controlSize(
+        forPointSize pointSize: CGFloat, chosen: NSControl.ControlSize
+    ) -> NSControl.ControlSize {
+        if pointSize <= NSFont.systemFontSize(for: .regular) + 1 { return chosen }
+        let needed: NSControl.ControlSize
+        if pointSize <= NSFont.systemFontSize(for: .large) + 2 {
+            needed = .large
+        } else if #available(macOS 26.0, *) {
+            needed = .extraLarge
+        } else {
+            needed = .large
+        }
+        // `needed` is `.large` (3) or `.extraLarge` (4), above `.regular` (0),
+        // `.small` (1) and `.mini` (2), so the raw values order these cases.
+        return needed.rawValue > chosen.rawValue ? needed : chosen
+    }
+
     public func applyTheme(_ palette: SemanticPalette) {
         textColor = palette.primaryTextColor
         font = palette.font(.body)
+        scaleControlSize()
         // Setting the attributed placeholder clears `placeholderString`, so a
         // second pass reads the text back from the attributed one.
         if let placeholder = placeholderString ?? placeholderAttributedString?.string {
