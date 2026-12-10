@@ -174,8 +174,18 @@ open class FloatingChooserPanelController: NSWindowController {
         // goes through it, and it is what keeps an automated run — which drives
         // these panels — from taking the screen away from whoever is typing.
         if activatesOnShow { NSApp.activateUnlessQuiet() }
+        // An `NSPanel` hides while its app is inactive, and a show that does
+        // not activate leaves the app inactive: a script's `show command
+        // palette` with another app in front, or any show under quiet
+        // presentation, ordered the panel in hidden, so nobody could see it
+        // and accessibility listed no window. Only a show that activates keeps
+        // the default; dismissal on focus loss is `windowDidResignKey`'s
+        // either way. `makeKeyAndOrderFrontQuietly` sinks the panel behind the
+        // desktop under quiet presentation, as every other window is.
+        window.hidesOnDeactivate = Self.hidesOnDeactivate(
+            activates: activatesOnShow, quiet: QuietWindowPresentation.isEnabled)
         showWindow(nil)
-        window.makeKeyAndOrderFront(nil)
+        window.makeKeyAndOrderFrontQuietly()
         takeInitialFocus()
     }
 
@@ -183,6 +193,12 @@ open class FloatingChooserPanelController: NSWindowController {
     /// must never take the screen from whoever is typing. The panel is still
     /// positioned, ordered in and focused within the app, and a subclass's
     /// `show()` override (the palette's reset) still runs.
+    /// Whether the panel hides while the app is inactive: only when this show
+    /// activated the app, so a panel shown without activating is seen at all.
+    nonisolated static func hidesOnDeactivate(activates: Bool, quiet: Bool) -> Bool {
+        activates && !quiet
+    }
+
     public func showWithoutActivating() {
         activatesOnShow = false
         defer { activatesOnShow = true }

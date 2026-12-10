@@ -408,7 +408,7 @@ public final class PartnerCodeReviewJobSettingsViewController: ComposableSetting
             try store.setReviewSetting(repoID: projectID, key: Self.optedOutKey, value: reviewed ? nil : "1")
         } catch {
             Self.logger.error("Saving a review opt-out failed: \(error.localizedDescription)")
-            NSSound.beep()
+            RefusalFeedback.refuse()
         }
     }
 }

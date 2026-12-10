@@ -14,6 +14,17 @@ extension ComposableSettings {
             self.translatesAutoresizingMaskIntoConstraints = false
 
             self.titleLabel.translatesAutoresizingMaskIntoConstraints = false
+            // A long caption wraps rather than setting its own width: as a
+            // single line it reported its whole length as its width, so at the
+            // larger text sizes one long help topic title pushed the help
+            // drawer wider than its window and into horizontal scrolling.
+            self.titleLabel.cell?.wraps = true
+            self.titleLabel.cell?.usesSingleLineMode = false
+            self.titleLabel.lineBreakMode = .byWordWrapping
+            self.titleLabel.maximumNumberOfLines = 0
+            self.titleLabel.setContentCompressionResistancePriority(.required, for: .vertical)
+            self.titleLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+            self.titleLabel.setContentHuggingPriority(.defaultLow, for: .horizontal)
             self.addSubview(self.titleLabel)
 
             NSLayoutConstraint.activate([

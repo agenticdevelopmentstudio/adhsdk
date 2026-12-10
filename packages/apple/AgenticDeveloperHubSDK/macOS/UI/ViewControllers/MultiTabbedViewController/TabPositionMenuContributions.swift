@@ -31,7 +31,7 @@ public enum TabPositionMenu {
     private static func toggle(_ edge: Edge, in settings: UserSettings) {
         let current = settings.get(UserSettings.tabsPositions)
         guard let next = current.setting(edge, enabled: !current.edges.contains(edge)) else {
-            NSSound.beep()
+            RefusalFeedback.refuse()
             return
         }
         settings.set(next, for: UserSettings.tabsPositions)

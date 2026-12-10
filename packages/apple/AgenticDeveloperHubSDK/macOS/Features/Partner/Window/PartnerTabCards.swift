@@ -244,7 +244,7 @@ final class PartnerPaneViewController: PaneViewController {
 
     private func move(_ direction: ComposableTabsViewController.Direction) {
         guard let host = arrangeHost, host.move(self, direction) else {
-            RefusalFeedback.announce()
+            RefusalFeedback.refuse()
             return
         }
     }

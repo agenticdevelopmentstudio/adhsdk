@@ -188,7 +188,7 @@ public final class ConversationsWindowController: SingleWindowController {
             Task { @MainActor in
                 guard let reason = await feed.activateSession(id: sessionID) else { return }
                 guard let window = conversations?.view.window else {
-                    NSSound.beep()
+                    RefusalFeedback.refuse()
                     return
                 }
                 let alert = NSAlert()

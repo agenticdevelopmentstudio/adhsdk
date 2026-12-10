@@ -8,5 +8,5 @@ card" — the label naming a settings group, sitting above the group's card
 rather than inside it as a row. It is also constructed directly elsewhere in
 the app to caption a settings subview. The Header View itself draws nothing
 and holds no theming logic of its own; all appearance (color, font,
-single-line clipping) comes from the label it wraps.
+word wrapping) comes from the label it wraps.
 

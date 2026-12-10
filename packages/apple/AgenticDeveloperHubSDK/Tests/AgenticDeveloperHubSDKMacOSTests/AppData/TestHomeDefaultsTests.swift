@@ -64,11 +64,22 @@ struct TestHomeDefaultsTests {
         #expect(url.path.hasPrefix(home.path))
         #expect(PermissionRecords.defaults is InMemoryUserDefaults)
         #expect(CustomFileTypeMappings.defaults is InMemoryUserDefaults)
+        // No first-launch walkthrough: its app-modal alert refuses (and beeps
+        // for) every action a script sends to another window.
+        #expect(PermissionWalkthrough.isComplete)
 
         let service = "testHomeDefaultsTests.\(UUID().uuidString)"
         KeychainPermissionLedger.record(.granted, service: service)
         #expect(KeychainPermissionLedger.status(service: service) == .granted)
         #expect(UserDefaults.standard.dictionaryRepresentation().keys.allSatisfy { !$0.contains(service) })
+    }
+
+    @Test("a test home's permission records start with the walkthrough done, and only in memory")
+    func testHomeRecordsSkipTheWalkthrough() {
+        let records = TestHomeSettings.permissionRecords()
+        #expect(records is InMemoryUserDefaults)
+        #expect(records.bool(forKey: PermissionWalkthrough.walkthroughCompleteKey))
+        #expect(TestHomeSettings.permissionRecords() !== records)
     }
 
     @Test("without a test home nothing moves")

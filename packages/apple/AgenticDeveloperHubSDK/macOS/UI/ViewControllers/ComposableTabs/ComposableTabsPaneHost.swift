@@ -54,7 +54,7 @@ extension ComposableTabsViewController: PaneHost {
         // it would not be closing the tab's content.
         guard layoutChildren.contains(where: { $0.viewController === leaf }),
               !root.isManagedSibling(leaf) else {
-            RefusalFeedback.announce()
+            RefusalFeedback.refuse()
             return
         }
         if !root.canRemoveLeaf(leaf) {
@@ -63,7 +63,7 @@ extension ComposableTabsViewController: PaneHost {
             // A primary whose sibling is the only other pane counts as the
             // last pane: closing it would remove both.
             guard let handler = root.onLastPaneCloseRequest, root.closingEmptiesTab(leaf) else {
-                RefusalFeedback.announce()
+                RefusalFeedback.refuse()
                 return
             }
             handler(leaf)
@@ -202,7 +202,7 @@ extension ComposableTabsViewController: PaneHost {
         // its primary. Unzooming one that somehow is zoomed stays allowed, so
         // nothing can be left stuck.
         if !leaf.isZoomed, !canZoom(leaf) {
-            RefusalFeedback.announce()
+            RefusalFeedback.refuse()
             return
         }
         // Before the zoom goes up, for the same reason `paneDidRequestMinimize`

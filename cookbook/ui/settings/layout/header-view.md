@@ -2,11 +2,11 @@
 id: d908b337-53ba-4a29-8288-4601b12a4bb7
 title: "Header View"
 type: ingredient
-version: 1.3.2
+version: 1.4.0
 status: review
 language: en
 created: 2026-09-23
-modified: 2026-10-04
+modified: 2026-12-10
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -39,7 +39,7 @@ card" — the label naming a settings group, sitting above the group's card
 rather than inside it as a row. It is also constructed directly elsewhere in
 the app to caption a settings subview. The Header View itself draws nothing
 and holds no theming logic of its own; all appearance (color, font,
-single-line clipping) comes from the label it wraps.
+word wrapping) comes from the label it wraps.
 
 ## Behavioral Requirements
 
@@ -83,10 +83,11 @@ single-line clipping) comes from the label it wraps.
 - **Border**: None; the component and its label draw no border of their own.
 - **Shadow**: None; no shadow property is set anywhere.
 - **Min/Max size**: The component sets no explicit size constraint of its
-  own. Its effective size is the label's intrinsic content size: the label
-  does not wrap, uses single-line mode, and clips rather than truncates
-  when it exceeds the width its container allows, so the component (whose
-  bounds equal the label's) sizes to a single, non-wrapping, clipped line.
+  own. Its effective size is the label's: the label word-wraps onto as many
+  lines as the width its container allows needs, and asks for no width of
+  its own (it yields horizontally to that width), so the component (whose
+  bounds equal the label's) is as wide as its container gives it and as
+  tall as the wrapped title.
 
 ## States
 
@@ -139,12 +140,12 @@ single-line clipping) comes from the label it wraps.
   empty-but-present label with a near-zero intrinsic width. No guard exists
   against this and none is needed, since a required string value cannot be
   missing.
-- **Boundary values**: Very long `title` strings. Because the label uses
-  single-line mode with clipping rather than wrapping or truncation, a
-  title too wide for its container is drawn clipped at the edge, not
-  wrapped or truncated with an ellipsis; the component activates no width
-  constraint of its own, so the label's actual display width is bounded
-  only by whatever ancestor view constrains the component's width.
+- **Boundary values**: Very long `title` strings, or a long title at a
+  large text size. The label word-wraps rather than clipping or truncating,
+  and yields horizontally, so a title too wide for its container wraps onto
+  further lines and never widens the container: the component activates no
+  width constraint of its own, and its width is whatever ancestor view
+  constrains it.
 - **Concurrent access**: Not applicable — the component is confined to the
   UI thread, so construction and every property mutation are serialized to
   that thread.
@@ -221,11 +222,11 @@ Not applicable: the source contains no logging calls.
 
 ## Platform Notes
 
-- **SwiftUI**: Use `Text(title)` with `.font(.caption)` and `.foregroundStyle(.secondary)` (or the app's own semantic secondary-text color token), stretched to fill its container with `.frame(maxWidth: .infinity, alignment: .leading)` and no padding, reproducing the zero-padding, edge-pinned layout this component builds with Auto Layout. SwiftUI's environment-based theming (`@Environment`) replaces this source's manual `ThemedLabel` construction. `.lineLimit(1)` alone applies SwiftUI's default truncation mode, which adds a tail ellipsis and does not match the source's `.byClipping` behavior; use `.lineLimit(1).fixedSize(horizontal: true, vertical: false)` inside a frame with `.clipped()` to reproduce the source's clip-without-ellipsis behavior instead.
-- **Compose**: Use `Text(title, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Clip)` inside a `Box`/`Column` with no padding of its own, reading the type scale and color from a `CompositionLocal`-backed theme so Compose recomposes automatically on theme change, the way this source's `ThemePaletteObserver` (on `ThemedLabel`, not the component itself) drives repaint.
-- **React/Web**: A `<span>` or `<div>` styled `font-size: 11px` (or the app's caption-scale CSS variable), `color: var(--secondary-text-color)`, `white-space: nowrap`, and `overflow: hidden` (matching the source's clip-without-ellipsis behavior — omit `text-overflow: ellipsis`), filling its parent with no margin or padding of its own. A CSS custom property already repaints on a theme-class change with no JS callback required, standing in for `ThemedLabel`'s notification-driven repaint.
-- **AppKit / UIKit (source)**: `HeaderView.swift` (`packages/apple/AgenticDeveloperHubSDK/macOS/SystemIntegration/ComposableSettingsWindow/Views/HeaderView.swift`) is macOS-only (`import AppKit`) — there is no iOS/UIKit counterpart in this file. It is nested in the `ComposableSettings` namespace and conforms to `SettingsViewProtocol`, a marker protocol with no requirements of its own that every settings-row view in this system adopts. It is a plain `NSView` with no layer or drawing code of its own, sets `translatesAutoresizingMaskIntoConstraints = false` on itself during initialization, and wraps a single `ThemedLabel` (`titleLabel`) added as a subview and pinned to all four edges via four activated `NSLayoutConstraint`s (top, leading, trailing, and bottom anchors, each with a zero constant), satisfying `pins-title-label-to-all-four-edges`. `requires-title-at-construction` is satisfied by blocking both frame-based and `NSCoder` construction: the designated `init(frame frameRect: NSRect)` initializer fatal-errors unconditionally regardless of the supplied frame (the diagnostic message text is malformed — see Design Decisions — and is not itself part of the contract), and `required init?(coder: NSCoder)` fatal-errors with the message `init(coder:) has not been implemented`. A UIKit port would use `UILabel` with `numberOfLines = 1` and `lineBreakMode = .byClipping`, pinned to its container's edges via `NSLayoutConstraint` or an equivalent Auto Layout API; unlike this AppKit source (which relies on `ThemeTypography`'s own `sizeScale` rather than the OS text-size setting), a `UILabel` would additionally need `adjustsFontForContentSizeCategory` decided explicitly if Dynamic Type support is wanted.
-- **WinUI 3**: Use a `TextBlock` styled `Style="{StaticResource CaptionTextBlockStyle}"` (or a custom style matching the port's caption type ramp) with `Foreground` bound to a `ThemeResource` brush equivalent to `secondaryText` — Fluent 2's built-in `TextFillColorSecondaryBrush` is the closest stock token — and `TextWrapping="NoWrap"` with `TextTrimming="Clip"` (not `CharacterEllipsis`, since the source never shows an ellipsis) to match `.byClipping`. Stretch the `TextBlock` to fill its container (`HorizontalAlignment="Stretch"`, `VerticalAlignment="Stretch"`, `Margin="0"`) to reproduce the zero-padding, edge-pinned layout this component builds with `NSLayoutConstraint`. Repaint on theme change by binding to a `ThemeResource` (which WinUI re-resolves automatically on `FrameworkElement.ActualThemeChanged`) rather than porting a manual observer. Neither of the source's two blocked initializers (`init(frame:)`, `init(coder:)`) needs a WinUI analog; a `UserControl`/custom-control constructor that takes the title `string` directly is the equivalent of `init(title:)`.
+- **SwiftUI**: Use `Text(title)` with `.font(.caption)` and `.foregroundStyle(.secondary)` (or the app's own semantic secondary-text color token), stretched to fill its container with `.frame(maxWidth: .infinity, alignment: .leading)` and no padding, reproducing the zero-padding, edge-pinned layout this component builds with Auto Layout. SwiftUI's environment-based theming (`@Environment`) replaces this source's manual `ThemedLabel` construction. Leave the line limit unset (and add `.fixedSize(horizontal: false, vertical: true)`) so a long title word-wraps within the width it is given, as the source's label does, rather than truncating or widening its container.
+- **Compose**: Use `Text(title, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, softWrap = true)` inside a `Box`/`Column` with no padding of its own, reading the type scale and color from a `CompositionLocal`-backed theme so Compose recomposes automatically on theme change, the way this source's `ThemePaletteObserver` (on `ThemedLabel`, not the component itself) drives repaint.
+- **React/Web**: A `<span>` or `<div>` styled `font-size: 11px` (or the app's caption-scale CSS variable), `color: var(--secondary-text-color)`, `white-space: normal` and `overflow-wrap: break-word` (matching the source's word-wrapping label), filling its parent with no margin or padding of its own. A CSS custom property already repaints on a theme-class change with no JS callback required, standing in for `ThemedLabel`'s notification-driven repaint.
+- **AppKit / UIKit (source)**: `HeaderView.swift` (`packages/apple/AgenticDeveloperHubSDK/macOS/SystemIntegration/ComposableSettingsWindow/Views/HeaderView.swift`) is macOS-only (`import AppKit`) — there is no iOS/UIKit counterpart in this file. It is nested in the `ComposableSettings` namespace and conforms to `SettingsViewProtocol`, a marker protocol with no requirements of its own that every settings-row view in this system adopts. It is a plain `NSView` with no layer or drawing code of its own, sets `translatesAutoresizingMaskIntoConstraints = false` on itself during initialization, and wraps a single `ThemedLabel` (`titleLabel`) added as a subview and pinned to all four edges via four activated `NSLayoutConstraint`s (top, leading, trailing, and bottom anchors, each with a zero constant), satisfying `pins-title-label-to-all-four-edges`. `requires-title-at-construction` is satisfied by blocking both frame-based and `NSCoder` construction: the designated `init(frame frameRect: NSRect)` initializer fatal-errors unconditionally regardless of the supplied frame (the diagnostic message text is malformed — see Design Decisions — and is not itself part of the contract), and `required init?(coder: NSCoder)` fatal-errors with the message `init(coder:) has not been implemented`. Its label word-wraps (`cell.wraps = true`, `usesSingleLineMode = false`, `.byWordWrapping`, `maximumNumberOfLines = 0`) and yields horizontally (`.defaultLow` horizontal compression resistance and hugging, `.required` vertical compression resistance), as `ExplanationView`'s does. A UIKit port would use `UILabel` with `numberOfLines = 0` and `lineBreakMode = .byWordWrapping`, pinned to its container's edges via `NSLayoutConstraint` or an equivalent Auto Layout API; unlike this AppKit source (which relies on `ThemeTypography`'s own `sizeScale` rather than the OS text-size setting), a `UILabel` would additionally need `adjustsFontForContentSizeCategory` decided explicitly if Dynamic Type support is wanted.
+- **WinUI 3**: Use a `TextBlock` styled `Style="{StaticResource CaptionTextBlockStyle}"` (or a custom style matching the port's caption type ramp) with `Foreground` bound to a `ThemeResource` brush equivalent to `secondaryText` — Fluent 2's built-in `TextFillColorSecondaryBrush` is the closest stock token — and `TextWrapping="Wrap"` to match the source's word wrapping. Stretch the `TextBlock` to fill its container (`HorizontalAlignment="Stretch"`, `VerticalAlignment="Stretch"`, `Margin="0"`) to reproduce the zero-padding, edge-pinned layout this component builds with `NSLayoutConstraint`. Repaint on theme change by binding to a `ThemeResource` (which WinUI re-resolves automatically on `FrameworkElement.ActualThemeChanged`) rather than porting a manual observer. Neither of the source's two blocked initializers (`init(frame:)`, `init(coder:)`) needs a WinUI analog; a `UserControl`/custom-control constructor that takes the title `string` directly is the equivalent of `init(title:)`.
 - **confines-to-ui-thread**: On Apple platforms the type is `@MainActor`-isolated, so the compiler enforces the rule.
 
 ## Reference Implementations
@@ -258,6 +259,9 @@ bounds are exactly `titleLabel`'s bounds.
 **Rationale**: Checked `HeaderView.swift`: its title is a `ThemedLabel` created with the `.secondaryText` role and `.caption` text role, and nothing in the view measures or raises contrast. Closing the gap would take a 4.5:1 floor in the secondary-text derivation or a per-theme audit of the running UI.
 **Approved**: pending
 
+**Decision**: The title word-wraps and yields horizontally (low horizontal compression resistance and hugging, required vertical compression resistance) instead of drawing as one clipped line.
+**Rationale**: As one line the label reported its whole length as its width, and a Help drawer topic is a Group View whose caption is this view: at the larger text sizes one long topic title ("“New” menu item prefers tabs to windows") pushed the help drawer wider than its window and into horizontal scrolling, with every topic body wrapped to the wider width. Wrapping keeps the caption inside the width its container gives it at every text size.
+**Approved**: pending
 ## Compliance
 
 | Check | Status | Category |
@@ -282,3 +286,4 @@ Separation-of-concerns is passed: `HeaderView` only pins one themed caption labe
 | 1.3.0 | 2026-10-04 | Mike Fullerton | Restated contrast requirement as current behavior (no contrast check) with a pending decision; added Compliance rows |
 | 1.3.1 | 2026-10-04 | Mike Fullerton | UI-thread confinement restated as the shared confines-to-ui-thread requirement, with a test vector; the @MainActor mechanism is in Platform Notes. |
 | 1.3.2 | 2026-10-04 | Mike Fullerton | Swift-only constructs in normative sections restated as platform-neutral behavior; the Apple mechanism is in Platform Notes. |
+| 1.4.0 | 2026-12-10 | Mike Fullerton | The title word-wraps and yields horizontally instead of drawing as one clipped line, so a long help topic title at a large text size no longer widens the help drawer. |

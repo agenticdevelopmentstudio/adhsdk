@@ -84,7 +84,7 @@ extension WebBrowserPaneViewController {
             guard let self else { return }
             guard let target = await BrowserElementPicker.contextTarget(at: point, in: webView),
                   let store = await self.openHiddenItemsStore() else {
-                NSSound.beep()
+                RefusalFeedback.refuse()
                 return
             }
             self.pickOnceForHiding(target.candidate, list: list, store: store, preview: preview)
@@ -99,7 +99,7 @@ extension WebBrowserPaneViewController {
             guard let self, let vault = self.privacyVault else { return }
             let word = await BrowserElementPicker.contextTarget(at: point, in: webView)?.selectedText ?? ""
             guard !word.isEmpty else {
-                NSSound.beep()
+                RefusalFeedback.refuse()
                 return
             }
             SecretsWindowController.show(

@@ -33,10 +33,12 @@ open class ScriptingAppDelegate: NSObject, ScriptingHost {
 
     /// Under `APP_TEST_HOME`, moves settings to the scratch home before any
     /// feature reads one (`TestHomeSettings`), so a scripted or checked copy
-    /// never writes the owner's defaults.
+    /// never writes the owner's defaults, and in a Debug build starts the
+    /// `BeepWitness` there, so a check can fail on a beep.
     public override init() {
         super.init()
         TestHomeSettings.installIfNeeded()
+        BeepWitness.installIfNeeded()
     }
 
     /// Where a registry refusal goes. The running script command by default;

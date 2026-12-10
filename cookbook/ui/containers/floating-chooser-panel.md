@@ -2,11 +2,11 @@
 id: ba1406b3-bcf8-4580-9d65-daed2311cccf
 title: "Floating Chooser Panel"
 type: ingredient
-version: 1.3.0
+version: 1.4.0
 status: review
 language: en
 created: 2026-09-23
-modified: 2026-10-04
+modified: 2026-12-10
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -94,6 +94,13 @@ own recipe.
   a quiet-aware activation path that skips forcibly activating the app
   (bringing it to the front over other apps) when quiet-window presentation
   is enabled.
+- **visible-without-activation**: A show that does not activate the
+  application (a show that skips activation, or any show under quiet-window
+  presentation) MUST leave the panel visible while the application is
+  inactive, so it does not hide on deactivation; only a show that activates
+  keeps the platform's hide-while-inactive behaviour. Under quiet-window
+  presentation the panel MUST be sunk behind the desktop as every other
+  window is.
 - **shows-and-takes-key-before-initial-focus**: Showing the panel MUST make
   the window key and bring it to the front before calling the initial-focus
   hook, so the window MUST already have keyboard focus when that hook runs.
@@ -231,6 +238,7 @@ own recipe.
 | floating-chooser-panel-controller-033 | rejects-coder-initialization | Attempt to construct the controller from a serialized or archived representation | Construction is refused as a programmer error and terminates; no instance is produced. Verified by inspection only, since the refusal cannot be caught. |
 | floating-chooser-panel-controller-034 | position-clamping | Content rect 600pt tall; resolved screen's visible area 500pt tall; show the panel | The panel's top edge sits 100pt below the top of the visible area (20% of 500pt) and its bottom edge is 200pt below the bottom of the visible area; no clamp is applied. |
 | floating-chooser-panel-controller-035 | confines-to-ui-thread | Use the component from a thread other than the UI thread | The use is rejected, at build time or by a runtime check; the component's state is unchanged |
+| floating-chooser-panel-controller-036 | visible-without-activation | Ask whether the panel hides on deactivation for each of: activating show, non-activating show, quiet activating show, quiet non-activating show | Only the activating, non-quiet show hides on deactivation; the other three stay visible while the app is inactive |
 
 `rejects-coder-initialization` is vector 033; because the refusal terminates the process, it is verified by inspection rather than by an automated test (see Platform Notes).
 
@@ -392,6 +400,13 @@ source.
   hazard this file's `isDismissing` comment describes.
 - **UI-thread confinement**: `confines-to-ui-thread` — the class is declared `@MainActor` and is an `NSWindowController` subclass, so construction or use from off the main actor fails to compile.
 
+- **Hidden on deactivation (macOS)**: `NSPanel.hidesOnDeactivate` defaults to
+  `true`. `show()` sets it to
+  `FloatingChooserPanelController.hidesOnDeactivate(activates:quiet:)`, true
+  only for an activating show outside quiet presentation, and orders the panel
+  in with `makeKeyAndOrderFrontQuietly()`, which sinks it behind the desktop
+  under quiet presentation. `FloatingChooserPanelVisibilityTests` pins the
+  rule (vector 036).
 ## Reference Implementations
 
 | Platform | Location | Conformance |
@@ -452,6 +467,13 @@ any platform's port.)
 **Rationale**: The origin is computed from the window's frame and the visible frame with no bounds check, and every current extending component sizes itself well inside a normal screen. Closing the gap requires deciding whether the clamp belongs in this base class or in each extending component's sizing.
 **Approved**: pending
 
+**Decision**: Turn off hide-on-deactivation for any show that does not activate the app.
+
+**Why**: A panel hides while its app is inactive by default. A script's
+`show command palette` with another app in front, and every show under quiet
+presentation, leave the app inactive, so the panel was ordered in hidden:
+nobody saw it and accessibility listed no window. Dismissal on focus loss is
+the resign-key path either way, so nothing else depends on hiding.
 ## Compliance
 
 | Check | Status | Category |
@@ -482,3 +504,4 @@ internationalization to check.
 | 1.1.2 | 2026-09-25 | Mike Fullerton | Moved into the library cookbook; added Reference Implementations. |
 | 1.2.0 | 2026-09-27 | Mike Fullerton | Platform-neutral description; platform specifics in Platform Notes; moved to ui/containers/. |
 | 1.3.0 | 2026-10-04 | Mike Fullerton | Wrote rejects-coder-initialization as a platform-neutral requirement with vector 033; resolved the position-clamping NEEDS REVIEW marker as current behavior (no clamp) with vector 034 and a pending decision; added separation-of-concerns and unit-test-coverage compliance rows. Corrected unit-test-coverage to partial: the dismissal path and sizing are tested through subclasses; added the confines-to-ui-thread requirement and vector. |
+| 1.4.0 | 2026-12-10 | Mike Fullerton | Phase 10: a show that does not activate the app (a script's show, or quiet presentation) no longer hides on deactivation, and is sunk under quiet presentation; requirement visible-without-activation, vector 036. |

@@ -265,7 +265,7 @@ public final class BrowserElementPicker: NSObject, WKScriptMessageHandler {
             guard candidate.thisItemAccepted else {
                 let host = webView?.url?.host ?? "no address"
                 Self.logger.info("element pick refused on \(host, privacy: .public)")
-                NSSound.beep()
+                RefusalFeedback.refuse()
                 return
             }
             onPick(candidate)

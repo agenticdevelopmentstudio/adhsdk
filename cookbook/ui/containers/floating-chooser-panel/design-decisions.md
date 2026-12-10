@@ -51,3 +51,10 @@ any platform's port.)
 **Rationale**: The origin is computed from the window's frame and the visible frame with no bounds check, and every current extending component sizes itself well inside a normal screen. Closing the gap requires deciding whether the clamp belongs in this base class or in each extending component's sizing.
 **Approved**: pending
 
+**Decision**: Turn off hide-on-deactivation for any show that does not activate the app.
+
+**Why**: A panel hides while its app is inactive by default. A script's
+`show command palette` with another app in front, and every show under quiet
+presentation, leave the app inactive, so the panel was ordered in hidden:
+nobody saw it and accessibility listed no window. Dismissal on focus loss is
+the resign-key path either way, so nothing else depends on hiding.

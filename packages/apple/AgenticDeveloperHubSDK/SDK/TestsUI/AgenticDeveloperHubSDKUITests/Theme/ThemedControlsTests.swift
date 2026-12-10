@@ -34,6 +34,41 @@ struct ThemedControlsTests {
         #expect((attrs[.font] as? NSFont)?.pointSize == palette.font(.button).pointSize)
     }
 
+    @Test("ThemedSearchField keeps the caller's control size while a regular bezel holds the text")
+    func searchFieldKeepsChosenControlSize() {
+        let regular = NSFont.systemFontSize(for: .regular)
+        #expect(ThemedSearchField.controlSize(forPointSize: regular, chosen: .regular) == .regular)
+        #expect(ThemedSearchField.controlSize(forPointSize: regular, chosen: .small) == .small)
+        #expect(ThemedSearchField.controlSize(forPointSize: regular + 1, chosen: .mini) == .mini)
+    }
+
+    @Test("ThemedSearchField grows its bezel with large text, never shrinking a chosen size")
+    func searchFieldGrowsWithText() {
+        // Just past what a regular bezel holds, and well past what a large one does.
+        let bigger = NSFont.systemFontSize(for: .regular) + 2
+        #expect(ThemedSearchField.controlSize(forPointSize: bigger, chosen: .regular) == .large)
+        #expect(ThemedSearchField.controlSize(forPointSize: bigger, chosen: .small) == .large)
+        let huge = ThemedSearchField.controlSize(
+            forPointSize: NSFont.systemFontSize(for: .large) + 6, chosen: .regular)
+        if #available(macOS 26.0, *) {
+            #expect(huge == .extraLarge)
+            #expect(ThemedSearchField.controlSize(forPointSize: bigger, chosen: .extraLarge) == .extraLarge)
+        } else {
+            #expect(huge == .large)
+        }
+    }
+
+    @Test("ThemedSearchField at the default text size keeps a caller's small control size")
+    func searchFieldKeepsSmallAtDefaultText() {
+        let field = ThemedSearchField(placeholder: "Find")
+        field.controlSize = .small
+        field.applyTheme(palette)
+        if palette.font(.body).pointSize <= NSFont.systemFontSize(for: .regular) + 1 {
+            #expect(field.controlSize == .small)
+        }
+        #expect(field.font?.pointSize == palette.font(.body).pointSize)
+    }
+
     @Test("ThemedTextField uses the control background and body font")
     func textField() {
         let field = ThemedTextField(string: "x")

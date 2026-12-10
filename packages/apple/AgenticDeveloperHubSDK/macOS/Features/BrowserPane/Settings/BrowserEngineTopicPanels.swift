@@ -502,7 +502,7 @@ final class ChromeExtensionsTopicPanel: BrowserTopicPanel {
             opened = false
         }
         guard opened else {
-            NSSound.beep()
+            RefusalFeedback.refuse()
             updateButtons()
             return
         }
