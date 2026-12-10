@@ -150,6 +150,12 @@ struct EditableTableCardTests {
         #expect(docker.handler?() == true)
         #expect(chosen?.0 == "s1" && chosen?.1 == "env" && chosen?.2 == "docker")
 
+        // The row offers its pop-up's choices too, and not the button's,
+        // which reports its own.
+        let rowView = try #require(card.tableView.rowView(atRow: 0, makeIfNecessary: true))
+        #expect((rowView.accessibilityCustomActions() ?? []).map(\.name)
+                == ["Environment: Local", "Environment: Docker"])
+
         let gear = try #require(card.tableView.view(atColumn: 1, row: 0, makeIfNecessary: true) as? NSButton)
         let gearActions = gear.accessibilityCustomActions() ?? []
         #expect(gearActions.map(\.name) == ["Details"])

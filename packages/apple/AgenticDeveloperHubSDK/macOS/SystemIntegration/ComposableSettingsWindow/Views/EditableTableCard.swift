@@ -217,6 +217,27 @@ extension ComposableSettings {
             palette.nsColor(.warning).withAlphaComponent(0.18).setFill()
             dirtyRect.fill(using: .sourceOver)
         }
+
+        /// The row's own actions, then its pop-up cells' choices. Tab never
+        /// enters a table's cells, and an `NSPopUpButton` in a cell does not
+        /// list the custom actions set on it among its accessibility actions
+        /// (the Coding Partner's steps table showed none), so the row offers them:
+        /// VoiceOver's actions rotor on the row, a script's AX action.
+        public override func accessibilityCustomActions() -> [NSAccessibilityCustomAction]? {
+            let own = super.accessibilityCustomActions() ?? []
+            let choices = (0..<numberOfColumns).flatMap { column -> [NSAccessibilityCustomAction] in
+                guard let cell = view(atColumn: column) as? NSView else { return [] }
+                return Self.popUps(in: cell).flatMap { $0.accessibilityCustomActions() ?? [] }
+            }
+            let all = own + choices
+            return all.isEmpty ? nil : all
+        }
+
+        /// The pop-up a cell is, or the one its fitted host holds.
+        static func popUps(in cell: NSView) -> [EditableTablePopUp] {
+            if let popUp = cell as? EditableTablePopUp { return [popUp] }
+            return cell.subviews.compactMap { $0 as? EditableTablePopUp }
+        }
     }
 
     /// A settings card whose single row is a table: sortable headers, cells
