@@ -550,6 +550,13 @@ final class BrowserPaneTabIDTests: XCTestCase {
         FullKeyboardAccess.override = true
         defer { FullKeyboardAccess.override = old }
         let pane = makePane()
+        // A fresh pane has no history, so Back and Forward start disabled, and
+        // a disabled control is skipped by the key loop as AppKit's own are.
+        XCTAssertFalse(pane.backButton.isEnabled)
+        XCTAssertFalse(pane.backButton.acceptsFirstResponder, "a disabled Back is not a stop")
+        // With history they are enabled, and then Tab reaches them like the rest.
+        pane.backButton.isEnabled = true
+        pane.forwardButton.isEnabled = true
         for button in [pane.backButton, pane.forwardButton, pane.reloadButton, pane.newTabButton,
                        pane.menuButton, pane.privacyButton, pane.privacySettingsButton, pane.secretsButton] {
             // Each is declared a KeyboardReachableButton, so the type is the compiler's check.

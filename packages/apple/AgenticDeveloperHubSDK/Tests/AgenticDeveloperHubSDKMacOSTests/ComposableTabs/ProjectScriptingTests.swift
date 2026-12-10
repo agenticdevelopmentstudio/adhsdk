@@ -229,15 +229,19 @@ final class ProjectScriptingTests: XCTestCase {
     }
 
     /// Starting from a pane that really is minimized, so "unchanged" and
-    /// "restored" are answers this can tell apart.
-    func testAnUnknownEdgeNameRestoresRatherThanGuessing() throws {
+    /// "restored" are answers this can tell apart. Since read-write scripting
+    /// a value the property does not take is refused, naming the values it
+    /// does, and nothing changes (docs/designs/scripting.md): the pane is
+    /// neither restored nor moved.
+    func testAnUnknownEdgeNameIsRefusedAndChangesNothing() throws {
         let (controller, _, _) = makeTwoPaneController()
         let scriptable = ScriptablePane(pane: try XCTUnwrap(controller.allPanes().first), in: controller)
         scriptable.minimizePane(to: "leading")
         XCTAssertEqual(scriptable.paneMinimized, "leading")
 
-        scriptable.minimizePane(to: "sideways")
-        XCTAssertEqual(scriptable.paneMinimized, "no")
+        let refusal = scriptable.minimizePane(to: "sideways")
+        XCTAssertEqual(refusal, "minimized is “top”, “leading”, “bottom”, “trailing” or “no”, not “sideways”.")
+        XCTAssertEqual(scriptable.paneMinimized, "leading")
     }
 
     /// A root leaf has no edges available, so the host refuses and the pane
@@ -621,8 +625,10 @@ final class ProjectScriptingTests: XCTestCase {
             commandRegistry: CommandRegistry()
         )
         manager.attach(to: coordinator)
-        // temp-leak-check: ok — an existing folder for the project's path; nothing is written there
-        let other = GitRepo(path: NSTemporaryDirectory(), name: "web-client")
+        // A folder of its own: a project's path is unique in the registry, and
+        // the first project already has the temp folder.
+        let other = GitRepo(path: TestTempDirectory.make(label: "ProjectScriptingTests-other").path,
+                            name: "web-client")
         try project.database.insert(other)
 
         manager.openProject(project.repo)

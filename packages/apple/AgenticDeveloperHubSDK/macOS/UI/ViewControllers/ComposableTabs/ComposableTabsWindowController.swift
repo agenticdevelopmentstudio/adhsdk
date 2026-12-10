@@ -1931,7 +1931,20 @@ public final class ComposableTabsWindowController: WindowController<NSViewContro
         // A fresh set is saved for the same reason as a top-up: a window opened
         // for the first time that nothing else writes down would be rebuilt in
         // new ids next launch.
-        if toppedUp || !wasStored { persistAllTabs() }
+        //
+        // Held, though, while a project's first reconcile is still to come:
+        // until it settles the live set is the placeholder, and writing it
+        // here stored the placeholder before the reconcile could write the
+        // checkouts' tabs (`awaitsFirstReconcile`). Held like a focus write,
+        // it is dropped when the reconcile writes and written when it settles
+        // having written nothing.
+        if toppedUp || !wasStored {
+            if awaitsFirstReconcile {
+                hasHeldFocusPersist = true
+            } else {
+                persistAllTabs()
+            }
+        }
     }
 
     /// Tears down every tab and re-installs from the workspace's stored tabs.

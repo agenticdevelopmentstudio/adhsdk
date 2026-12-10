@@ -84,7 +84,11 @@ public enum KeyViewNavigation {
         }
         let target = order[index]
         guard target !== view else { return false }
-        return window.makeFirstResponder(target)
+        guard window.makeFirstResponder(target) else { return false }
+        // A stop scrolled out of sight is brought into view, as the reader
+        // reaches it (every enclosing scroll view, innermost first).
+        target.scrollToVisible(target.bounds)
+        return true
     }
 
     /// Every view in `window` that Tab stops at, in the order it visits them.
@@ -142,7 +146,7 @@ public enum KeyViewNavigation {
 
     /// Whether Tab should stop at `view` now.
     private static func takesFocus(_ view: NSView) -> Bool {
-        guard !view.isHiddenOrHasHiddenAncestor, !view.visibleRect.isEmpty else { return false }
+        guard !view.isHiddenOrHasHiddenAncestor, isOnScreenOrScrolledAway(view) else { return false }
         // A stop nothing can describe is a dead end for a screen reader and
         // for a model reading the focus back: it reports only the window. A
         // control is described through its cell, so it answers for itself.
@@ -152,6 +156,30 @@ public enum KeyViewNavigation {
         // the focus when asked. A label answers no to `acceptsFirstResponder`.
         guard let control = view as? NSControl, control.isEnabled else { return false }
         return control.acceptsFirstResponder
+    }
+
+    /// Whether `view` is on screen, or would be once the scroll views around
+    /// it scrolled to it. A settings panel taller than its pane, or a form
+    /// below the fold, has controls whose visible rect is empty only because
+    /// they are scrolled away: Tab must reach them (and scroll them into
+    /// view), or a keyboard user can never get to the end of the panel. A
+    /// view cut off by anything other than a scroll view's clip view (a
+    /// collapsed split pane, a zero-height container) stays out.
+    static func isOnScreenOrScrolledAway(_ view: NSView) -> Bool {
+        if !view.visibleRect.isEmpty { return true }
+        var rect = view.bounds
+        var current = view
+        while let parent = current.superview {
+            if parent is NSClipView, let scroll = parent.superview as? NSScrollView,
+               scroll.contentView === parent {
+                // The rest of the way is the scroll view's own.
+                return !rect.isEmpty && isOnScreenOrScrolledAway(scroll)
+            }
+            rect = current.convert(rect, to: parent).intersection(parent.bounds)
+            if rect.isEmpty { return false }
+            current = parent
+        }
+        return false
     }
 
     // MARK: - The focused view

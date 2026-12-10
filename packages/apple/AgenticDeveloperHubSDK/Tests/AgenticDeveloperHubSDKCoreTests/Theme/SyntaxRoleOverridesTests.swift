@@ -107,8 +107,10 @@ struct SyntaxRoleOverridesTests {
 
         let restyled = subject.withSyntaxStyles([.keywords: SyntaxStyle(color: color(1), bold: true)])
         #expect(restyled.roleOverrides[ThemeRole.accent.rawValue] == color(9))
-        #expect(SemanticPalette(theme: restyled).declares(.accent))
-        #expect(SemanticPalette(theme: restyled).color(.accent) == color(9))
+        // Unadjusted: this pins precedence; the contrast pass may then move
+        // an accent that fails 3:1 (`ThemeContrastTests`).
+        #expect(SemanticPalette(theme: restyled, contrast: .unadjusted).declares(.accent))
+        #expect(SemanticPalette(theme: restyled, contrast: .unadjusted).color(.accent) == color(9))
     }
 
     /// The no-collision pin. `ThemeRole` rawValues are camelCase identifiers
@@ -124,7 +126,9 @@ struct SyntaxRoleOverridesTests {
         let subject = theme([:]).withSyntaxStyles(styles)
         #expect(subject.roleOverrides.count == SyntaxRole.allCases.count)
 
-        let palette = SemanticPalette(theme: subject)
+        // Unadjusted, so `color` and `derived` differ only by a declaration;
+        // the contrast pass moves derived roles too (`ThemeContrastTests`).
+        let palette = SemanticPalette(theme: subject, contrast: .unadjusted)
         for role in ThemeRole.allCases {
             #expect(palette.declares(role) == false, "syntax keys leaked into ThemeRole.\(role.rawValue)")
             #expect(palette.color(role) == palette.derived(role))

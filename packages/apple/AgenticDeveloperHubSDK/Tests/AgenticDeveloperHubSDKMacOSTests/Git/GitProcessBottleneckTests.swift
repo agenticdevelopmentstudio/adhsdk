@@ -50,6 +50,13 @@ final class GitProcessBottleneckTests: XCTestCase {
         if relativePath == "macOS/Features/Git/Settings/GitSettingsPanelViewController.swift" {
             return spelling == "gitExecutablePath"
         }
+        // The Git window's name in scripts (`open window "git"`) is a bare
+        // "git" literal that spawns nothing. The allowance is that one
+        // spelling: an executable path, the setting or a git verb in the same
+        // file is still caught.
+        if relativePath == "macOS/Features/Git/Window/GitWindowFeature.swift" {
+            return spelling == "\"git\""
+        }
         return false
     }
 
@@ -243,6 +250,11 @@ final class GitProcessBottleneckTests: XCTestCase {
         XCTAssertFalse(Self.isAllowed("Core/SettingStorage/UserSettings.swift", "/usr/bin/git"))
         XCTAssertFalse(Self.isAllowed("macOS/Features/TerminalSession/TerminalSession.swift", "/usr/bin/git"))
         XCTAssertFalse(Self.isAllowed("CoreMacOS/Git/SomethingNew.swift", "/usr/bin/git"))
+        let gitWindow = "macOS/Features/Git/Window/GitWindowFeature.swift"
+        XCTAssertTrue(Self.isAllowed(gitWindow, "\"git\""))
+        for spelling in Self.forbiddenSpellings where spelling != "\"git\"" {
+            XCTAssertFalse(Self.isAllowed(gitWindow, spelling), "the Git window may not name \(spelling)")
+        }
     }
 
     /// The settings panel's allowance is one spelling wide, and the half that

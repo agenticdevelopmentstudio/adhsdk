@@ -28,15 +28,6 @@ public final class ScriptableProject: NSObject {
 
 extension ProjectWindowManager {
 
-    /// Every project the Project Browser lists.
-    public var scriptableProjects: [ScriptableProject] {
-        listedProjects.map(ScriptableProject.init(repo:))
-    }
-
-    public func scriptableProject(uniqueID: String) -> ScriptableProject? {
-        listedProjects.first { $0.id.uuidString == uniqueID }.map(ScriptableProject.init(repo:))
-    }
-
     private var listedProjects: [GitRepo] {
         (coordinator?.listedRepos ?? []).filter { $0.kind == .project }
     }
