@@ -1262,8 +1262,15 @@ open class WebBrowserPaneViewController: NSViewController {
 
     @objc func showPrivacyDialog() {
         let fromToolbar = settings.get(UserSettings.browserPrivacyShowToolbar)
-        BrowserPrivacySettingsDialog.present(
-            for: self, from: fromToolbar ? privacySettingsButton : privacyButton)
+        // Built on the next turn of the run loop: the dialog builds a whole
+        // settings panel, which outlasted an accessibility client's AXPress
+        // (it answered -25205, cannot complete, though the popover opened).
+        // The press returns at once and the popover follows.
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            BrowserPrivacySettingsDialog.present(
+                for: self, from: fromToolbar ? self.privacySettingsButton : self.privacyButton)
+        }
     }
 
     @objc func showSecretsWindow() {

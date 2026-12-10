@@ -61,6 +61,8 @@ public final class GitFileHistoryViewController: NSViewController {
         tableView.dataSource = self
         tableView.delegate = self
         tableView.accessibilityID("git.fileHistory.table")
+        // VoiceOver reads the table as a stop of its own, so it needs a name.
+        tableView.setAccessibilityLabel("File History")
         scrollView.documentView = tableView
         scrollView.hasVerticalScroller = true
         scrollView.accessibilityID("git.fileHistory.scroll")

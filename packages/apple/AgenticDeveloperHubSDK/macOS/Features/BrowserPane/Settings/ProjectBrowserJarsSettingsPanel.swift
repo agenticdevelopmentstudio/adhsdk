@@ -254,6 +254,8 @@ final class ProjectBrowserJarsSettingsPanel: ComposableSettings.SettingsPanelVie
         outlineView.dataSource = self
         outlineView.delegate = self
         outlineView.accessibilityID("project-settings.browser-jars.outline")
+        // VoiceOver reads the table as a stop of its own, so it needs a name.
+        outlineView.setAccessibilityLabel("Browser Jars")
 
         scrollView.documentView = outlineView
         scrollView.backgroundRole = .card

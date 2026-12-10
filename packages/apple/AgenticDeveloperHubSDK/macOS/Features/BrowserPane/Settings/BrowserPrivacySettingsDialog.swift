@@ -91,6 +91,12 @@ final class BrowserPrivacySettingsDialog: NSObject, NSPopoverDelegate {
         popover.delegate = self
     }
 
+    /// The popover takes the keyboard as it opens, so Tab goes round its
+    /// controls, not round the window under it; it never activates the app.
+    func popoverDidShow(_ notification: Notification) {
+        popover.contentViewController?.view.window?.makeKey()
+    }
+
     func popoverDidClose(_ notification: Notification) {
         Self.open[key] = nil
         session.finish()

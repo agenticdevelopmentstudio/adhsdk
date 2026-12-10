@@ -173,7 +173,7 @@ open class PaneViewController: NSViewController {
     /// The identifier on the pane's container view. Subclasses that know what
     /// kind of content they hold make it specific, so a UI test can address one
     /// pane among several.
-    open var paneAccessibilityIdentifier: String { "pane" }
+    open var paneAccessibilityIdentifier: String { "pane.\(paneChromeID)" }
 
     /// The id that qualifies this pane's chrome identifiers —
     /// `pane.<id>.close`, `pane.<id>.title`, `pane.<id>.options` and the rest
@@ -263,7 +263,12 @@ open class PaneViewController: NSViewController {
     open override func loadView() {
         let container = makeContainerView()
         container.frame = NSRect(x: 0, y: 0, width: 300, height: 200)
-        container.accessibilityID(paneAccessibilityIdentifier)
+        // Each pane is a group of its own, named by its title. Ignored, its
+        // controls were flattened into the split view around it, and the
+        // navigation order sorted them by position across the panes: a chat
+        // pane's input was read after the pane beside it.
+        container.setAccessibilityElement(true)
+        container.setAccessibilityRole(.group)
 
         contentContainer.translatesAutoresizingMaskIntoConstraints = false
         titleBar.translatesAutoresizingMaskIntoConstraints = false
@@ -318,6 +323,9 @@ open class PaneViewController: NSViewController {
         assert(paneChromeID == paneChromeID,
                "paneChromeID must be deterministic; \(type(of: self)) answers a new id on each read")
         titleBar.chromeID = paneChromeID
+        // Set once the content is mounted: the default id is the content's,
+        // which `loadView` has not made when it builds the container.
+        view.accessibilityID(paneAccessibilityIdentifier)
         wireControls()
         wireContentCallbacks()
         spacingObservation = UserSettings.shared.changes
@@ -541,6 +549,7 @@ open class PaneViewController: NSViewController {
     public func refreshTitle() {
         titleBar.title = resolvedTitle
         titleBar.icon = resolvedIcon
+        viewIfLoaded?.setAccessibilityLabel(resolvedTitle)
         optionsSheet?.heading = resolvedTitle
         onTitleChange?()
     }

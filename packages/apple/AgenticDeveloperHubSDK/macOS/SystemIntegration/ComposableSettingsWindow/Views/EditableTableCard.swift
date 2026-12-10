@@ -423,6 +423,9 @@ extension ComposableSettings {
             }
             footer.trailingView = emptyLabel
             setUpTable(visibleRows: visibleRows, accessibilityPrefix: accessibilityPrefix)
+            // VoiceOver names the table by the card's title, as the reader
+            // sees it above the rows; untitled, it read as just "table".
+            if !title.isEmpty { tableView.setAccessibilityLabel(title) }
         }
 
         @available(*, unavailable)
@@ -902,6 +905,21 @@ extension ComposableSettings.EditableTableCard: NSTableViewDelegate {
         return view
     }
 
+    /// One action per enabled choice of a pop-up cell, `<title>: <choice>`,
+    /// which chooses it as a click would. Tab never enters a table's cells,
+    /// so the row offers its choices as actions instead.
+    static func choiceActions(for button: NSPopUpButton, title: String) -> [NSAccessibilityCustomAction] {
+        button.itemArray.enumerated().compactMap { index, item in
+            guard !item.isSeparatorItem, item.isEnabled, button.isEnabled else { return nil }
+            let name = title.isEmpty ? item.title : "\(title): \(item.title)"
+            return NSAccessibilityCustomAction(name: name) { [weak button] in
+                guard let button, button.isEnabled, index < button.numberOfItems else { return false }
+                button.selectItem(at: index)
+                return button.sendAction(button.action, to: button.target)
+            }
+        }
+    }
+
     /// A cell's accessibility identifier: `<prefix>.table.row-<n>.<column id>`.
     static func cellAccessibilityIdentifier(prefix: String, row: Int, columnID: String) -> String {
         "\(prefix).table.row-\(row).\(columnID)"
@@ -957,6 +975,7 @@ extension ComposableSettings.EditableTableCard: NSTableViewDelegate {
                 }
             }
             button.setAccessibilityLabel(column.title)
+            button.setAccessibilityCustomActions(Self.choiceActions(for: button, title: column.title))
             return host ?? button
 
         case .indicator:
@@ -986,6 +1005,15 @@ extension ComposableSettings.EditableTableCard: NSTableViewDelegate {
             button.image = NSImage(systemSymbolName: symbol, accessibilityDescription: label)
             button.toolTip = label
             button.setAccessibilityLabel(label)
+            // Tab never enters a table's cells, so the row offers the button
+            // as an action (VoiceOver's actions rotor, a script's AX action).
+            button.setAccessibilityCustomActions([
+                NSAccessibilityCustomAction(name: label) { [weak button] in
+                    guard let button, button.isEnabled else { return false }
+                    button.performClick(nil)
+                    return true
+                }
+            ])
             return button
 
         case .text, .day, .time, .duration, .money:

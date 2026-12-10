@@ -110,6 +110,12 @@ final class BrowserHiddenItemsPopover: NSViewController, NSTableViewDataSource, 
         return event.eventNumber == pressNumber
     }
 
+    /// The popover takes the keyboard as it opens, so Tab goes round its
+    /// controls, not round the window under it; it never activates the app.
+    func popoverDidShow(_ notification: Notification) {
+        popover.contentViewController?.view.window?.makeKey()
+    }
+
     func popoverWillClose(_ notification: Notification) {
         noteClosing(by: NSApp.currentEvent)
     }
@@ -170,6 +176,8 @@ final class BrowserHiddenItemsPopover: NSViewController, NSTableViewDataSource, 
         tableView.dataSource = self
         tableView.delegate = self
         tableView.setAccessibilityIdentifier("browser.hide-items.list")
+        // VoiceOver reads the table as a stop of its own, so it needs a name.
+        tableView.setAccessibilityLabel("Hidden Items")
         let scroll = NSScrollView()
         scroll.documentView = tableView
         scroll.hasVerticalScroller = true

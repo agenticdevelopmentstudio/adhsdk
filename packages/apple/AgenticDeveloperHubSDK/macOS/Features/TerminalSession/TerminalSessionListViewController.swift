@@ -42,6 +42,8 @@ public final class TerminalSessionListViewController: NSViewController, NSTableV
         let menu = NSMenu()
         menu.addItem(withTitle: "Remove Session", action: #selector(closeSessionFromMenu(_:)), keyEquivalent: "")
         tableView.menu = menu
+        tableView.setAccessibilityIdentifier("terminal-sessions.list")
+        tableView.setAccessibilityLabel("Sessions")
 
         scrollView.documentView = tableView
         scrollView.hasVerticalScroller = true
@@ -88,6 +90,15 @@ public final class TerminalSessionListViewController: NSViewController, NSTableV
             addButton.leadingAnchor.constraint(equalTo: bottomBar.leadingAnchor, constant: 8),
             addButton.centerYAnchor.constraint(equalTo: bottomBar.centerYAnchor)
         ])
+
+        // The sidebar is one group, named, so VoiceOver reads the list and its
+        // New Session button before the terminal beside it. Ignored, its
+        // controls were sorted in with the terminal's by position, and the
+        // button at the bottom came after the terminal.
+        container.setAccessibilityElement(true)
+        container.setAccessibilityRole(.group)
+        container.setAccessibilityLabel("Sessions")
+        container.setAccessibilityIdentifier("terminal-sessions.sidebar")
 
         self.view = container
     }

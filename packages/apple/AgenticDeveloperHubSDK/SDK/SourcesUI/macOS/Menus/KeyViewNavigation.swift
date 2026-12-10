@@ -166,7 +166,10 @@ public enum KeyViewNavigation {
     /// view cut off by anything other than a scroll view's clip view (a
     /// collapsed split pane, a zero-height container) stays out.
     static func isOnScreenOrScrolledAway(_ view: NSView) -> Bool {
-        if !view.visibleRect.isEmpty { return true }
+        // `visibleRect` is clipped only by views that clip (since macOS 14 a
+        // view need not clip to its bounds), not to the view's own bounds, so
+        // a control scrolled far out of view still answered a non-empty rect.
+        if !view.visibleRect.intersection(view.bounds).isEmpty { return true }
         var rect = view.bounds
         var current = view
         while let parent = current.superview {

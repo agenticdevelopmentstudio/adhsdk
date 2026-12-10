@@ -373,10 +373,19 @@ struct ChatSessionBackendTests {
         session.emit(
             .stateChanged(.failed(ChatError(message: "down", isRetryable: true))),
             .stateChanged(.ready))
-        await settle(backend)
+        // Waits for the ready to be folded — its status line follows the
+        // failure's status and transport error — rather than yielding a fixed
+        // number of times, which a loaded machine outran: the send arrived
+        // while the session was still failed and was refused.
+        var events = backend.inboundEvents.makeAsyncIterator()
+        var folded: [String] = []
+        while folded.count < 3, let event = await events.next() { folded.append(summarize(event)) }
+        #expect(folded == ["status nil", "transportError down", "status nil"])
         let again = try await backend.send(text: "again", attachments: [])
         session.emit(.userMessage(ChatMessage(id: "srv-again", role: .user, text: "again")))
-        let lines = await drain(backend, session: session).map(summarize)
+        session.close()
+        var lines: [String] = []
+        while let event = await events.next() { lines.append(summarize(event)) }
         #expect(session.sent == ["again"])
         #expect(lines.contains("accepted \(again)->srv-again"))
         #expect(!lines.contains { $0.hasPrefix("failed \(again)") })

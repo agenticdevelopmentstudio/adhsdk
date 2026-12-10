@@ -266,16 +266,27 @@ open class ThemedTextField: NSTextField, Themeable {
 
 /// A search field whose text, placeholder and fill follow the palette.
 /// AppKit still lays it out and draws its magnifier, clear button, text and
-/// focus ring (`native-controls`); only the bezel's fill and edge are the
-/// palette's (`ThemedSearchFieldCell`).
+/// focus ring with its own cell (`native-controls`); only the bezel's fill
+/// and edge are the palette's, drawn by the field's layer.
+///
+/// The stock bezel is a translucent tint of whatever is behind it, a colour
+/// the palette never sees: on Solarized Dark it was lighter than every
+/// surface, and the placeholder read at 1.1:1 on it. Over the palette's own
+/// fill, the placeholder's `ThemeContrast` requirement (4.5:1 on the control
+/// background) is what the reader gets.
+///
+/// The bezel is a layer, not a cell subclass or a `draw` override, because
+/// either of those leaves AppKit's accessibility element for the search and
+/// clear buttons answering with the field's own identifier (two elements
+/// with one identifier) instead of the button cell's.
 @MainActor
 public final class ThemedSearchField: NSSearchField, Themeable {
     private var observer: ThemePaletteObserver?
 
-    public override class var cellClass: AnyClass? {
-        get { ThemedSearchFieldCell.self }
-        set {}
-    }
+    /// The bezel's fill; nil (before a palette arrives) leaves the stock bezel.
+    public private(set) var fill: NSColor?
+    /// The bezel's edge.
+    public private(set) var edge: NSColor?
 
     public init(placeholder: String = "") {
         super.init(frame: .zero)
@@ -302,7 +313,27 @@ public final class ThemedSearchField: NSSearchField, Themeable {
     /// the field's own identifier and no label: two elements with one
     /// identifier. So every change that can reset them names them again.
     private func nameButtonCells() {
-        (cell as? ThemedSearchFieldCell)?.nameButtonCells()
+        guard let cell = cell as? NSSearchFieldCell else { return }
+        let id = accessibilityIdentifier()
+        cell.searchButtonCell?.setAccessibilityLabel("Search")
+        cell.cancelButtonCell?.setAccessibilityLabel("Clear")
+        cell.searchButtonCell?.setAccessibilityIdentifier(id.isEmpty ? nil : "\(id).search")
+        cell.cancelButtonCell?.setAccessibilityIdentifier(id.isEmpty ? nil : "\(id).clear")
+        // Until AppKit has worked out where a button goes, the element it
+        // publishes for it answers with the field's identifier, so a field
+        // not yet drawn (a pane still waiting for its first display) showed
+        // two elements with one identifier. Asking for both rects settles
+        // them, drawn or not.
+        _ = cell.searchButtonRect(forBounds: bounds)
+        _ = cell.cancelButtonRect(forBounds: bounds)
+    }
+
+    public override var font: NSFont? {
+        get { super.font }
+        set {
+            super.font = newValue
+            nameButtonCells()
+        }
     }
 
     /// The control size the caller chose (`.small` in a shelf), which the
@@ -333,6 +364,7 @@ public final class ThemedSearchField: NSSearchField, Themeable {
         isScalingControlSize = true
         super.controlSize = scaled
         isScalingControlSize = false
+        nameButtonCells()
         invalidateIntrinsicContentSize()
     }
 
@@ -356,16 +388,31 @@ public final class ThemedSearchField: NSSearchField, Themeable {
         return needed.rawValue > chosen.rawValue ? needed : chosen
     }
 
+    public override func layout() {
+        super.layout()
+        layer?.cornerRadius = bounds.height / 2
+    }
+
+    /// Draws the bezel with the palette's fill and edge on the field's layer.
+    private func paintBezel() {
+        guard let fill else { return }
+        isBezeled = false
+        drawsBackground = false
+        wantsLayer = true
+        layer?.backgroundColor = fill.cgColor
+        layer?.borderColor = edge?.cgColor
+        layer?.borderWidth = edge == nil ? 0 : 1
+        layer?.cornerRadius = bounds.height / 2
+    }
+
     public func applyTheme(_ palette: SemanticPalette) {
         textColor = palette.primaryTextColor
         font = palette.font(.body)
         scaleControlSize()
         nameButtonCells()
-        if let cell = cell as? ThemedSearchFieldCell {
-            cell.fill = palette.controlBackgroundColor
-            cell.edge = palette.borderColor
-            needsDisplay = true
-        }
+        fill = palette.controlBackgroundColor
+        edge = palette.borderColor
+        paintBezel()
         // Setting the attributed placeholder clears `placeholderString`, so a
         // second pass reads the text back from the attributed one.
         if let placeholder = placeholderString ?? placeholderAttributedString?.string {
@@ -374,63 +421,6 @@ public final class ThemedSearchField: NSSearchField, Themeable {
                 .font: palette.font(.body)
             ])
         }
-    }
-}
-
-/// The cell behind `ThemedSearchField`: it fills the bezel with the palette's
-/// control background and strokes it with the border, then lets AppKit draw
-/// everything inside it.
-///
-/// The stock bezel is a translucent tint of whatever is behind it, a colour
-/// the palette never sees: on Solarized Dark it was lighter than every
-/// surface, and the placeholder read at 1.1:1 on it. Over the palette's own
-/// fill, the placeholder's `ThemeContrast` requirement (4.5:1 on the control
-/// background) is what the reader gets.
-public final class ThemedSearchFieldCell: NSSearchFieldCell {
-    /// The bezel's fill; nil (before a palette arrives) draws the stock bezel.
-    public var fill: NSColor?
-    /// The bezel's edge.
-    public var edge: NSColor?
-
-    /// A reset button cell is a new one, which answers with the field's own
-    /// identifier: named again here, whatever reset it.
-    public override func resetSearchButtonCell() {
-        super.resetSearchButtonCell()
-        nameButtonCells()
-    }
-
-    public override func resetCancelButtonCell() {
-        super.resetCancelButtonCell()
-        nameButtonCells()
-    }
-
-    /// The search and clear button cells, labelled Search and Clear and
-    /// identified `<field identifier>.search` and `.clear` (nothing while the
-    /// field has no identifier).
-    func nameButtonCells() {
-        let id = controlView?.accessibilityIdentifier() ?? ""
-        searchButtonCell?.setAccessibilityLabel("Search")
-        cancelButtonCell?.setAccessibilityLabel("Clear")
-        searchButtonCell?.setAccessibilityIdentifier(id.isEmpty ? nil : "\(id).search")
-        cancelButtonCell?.setAccessibilityIdentifier(id.isEmpty ? nil : "\(id).clear")
-    }
-
-    public override func draw(withFrame cellFrame: NSRect, in controlView: NSView) {
-        guard let fill else {
-            super.draw(withFrame: cellFrame, in: controlView)
-            return
-        }
-        let bezel = cellFrame.insetBy(dx: 0.5, dy: 0.5)
-        let radius = bezel.height / 2
-        let path = NSBezierPath(roundedRect: bezel, xRadius: radius, yRadius: radius)
-        fill.setFill()
-        path.fill()
-        if let edge {
-            edge.setStroke()
-            path.lineWidth = 1
-            path.stroke()
-        }
-        drawInterior(withFrame: cellFrame, in: controlView)
     }
 }
 

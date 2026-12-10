@@ -80,6 +80,8 @@ public final class ActiveProjectsViewController: NSViewController {
         table.onHover = { [weak self] row in self?.hover(row: row) }
         table.onReturn = { [weak self] in self?.chooseHighlighted() }
         table.accessibilityID("active-projects.table")
+        // VoiceOver reads the table as a stop of its own, so it needs a name.
+        table.setAccessibilityLabel("Active Projects")
 
         scrollView.documentView = table
         scrollView.hasVerticalScroller = true

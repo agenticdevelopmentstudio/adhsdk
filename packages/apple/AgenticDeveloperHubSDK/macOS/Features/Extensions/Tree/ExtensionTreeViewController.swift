@@ -333,6 +333,8 @@ final class ExtensionTreeOutlineViewController: NSViewController {
         outline.doubleAction = #selector(rowDoubleClicked(_:))
         outline.autoresizesOutlineColumn = false
         _ = outline.accessibilityID("\(accessibilityPrefix).tree")
+        // VoiceOver reads the table as a stop of its own, so it needs a name.
+        outline.setAccessibilityLabel("Extensions")
 
         scrollView.documentView = outline
         scrollView.hasVerticalScroller = true

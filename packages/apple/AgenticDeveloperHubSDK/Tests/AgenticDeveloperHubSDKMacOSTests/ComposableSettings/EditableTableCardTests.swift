@@ -39,6 +39,13 @@ struct EditableTableCardTests {
 
     // MARK: - Columns
 
+    @Test("the table is labelled with the card's title, so VoiceOver names it")
+    func tableIsLabelledByTitle() {
+        let card = makeCard()
+        #expect(card.tableView.accessibilityLabel() == "Repos")
+        #expect(card.tableView.accessibilityIdentifier() == "billing.repos.table")
+    }
+
     @Test("declared columns become table columns, in order")
     func columnsAreBuilt() {
         let card = makeCard()
@@ -112,6 +119,42 @@ struct EditableTableCardTests {
 
         card.setRows(rows())
         #expect(card.emptyLabel.isHidden, "the message is for an empty table only")
+    }
+
+    @Test("a pop-up cell offers each enabled choice, and a button cell itself, as an action")
+    func popUpAndButtonCellsOfferActions() throws {
+        let card = Card(
+            title: "Steps",
+            columns: [
+                Column(id: "env", title: "Environment", width: 120, kind: .popUp),
+                Column(id: "gear", title: "", width: 28, kind: .button(symbol: "gearshape", label: "Details"))
+            ],
+            accessibilityPrefix: "steps"
+        )
+        card.frame = NSRect(x: 0, y: 0, width: 480, height: 320)
+        card.layoutSubtreeIfNeeded()
+        card.setRows([Row(id: "s1", cells: ["env": .choice(selected: "local", choices: [
+            .init(id: "local", title: "Local"),
+            .init(id: "docker", title: "Docker"),
+            .init(id: "cloud", title: "Cloud", isEnabled: false)
+        ])])])
+        var chosen: (String, String, String)?
+        card.onChoose = { chosen = ($0, $1, $2) }
+        var pressed: (String, String)?
+        card.onButton = { pressed = ($0, $1) }
+
+        let popUp = try #require(card.tableView.view(atColumn: 0, row: 0, makeIfNecessary: true) as? NSPopUpButton)
+        let actions = popUp.accessibilityCustomActions() ?? []
+        #expect(actions.map(\.name) == ["Environment: Local", "Environment: Docker"])
+        let docker = try #require(actions.last)
+        #expect(docker.handler?() == true)
+        #expect(chosen?.0 == "s1" && chosen?.1 == "env" && chosen?.2 == "docker")
+
+        let gear = try #require(card.tableView.view(atColumn: 1, row: 0, makeIfNecessary: true) as? NSButton)
+        let gearActions = gear.accessibilityCustomActions() ?? []
+        #expect(gearActions.map(\.name) == ["Details"])
+        #expect(gearActions.first?.handler?() == true)
+        #expect(pressed?.0 == "s1" && pressed?.1 == "gear")
     }
 
     @Test("a toggle cell is a switch, and reports its new state")

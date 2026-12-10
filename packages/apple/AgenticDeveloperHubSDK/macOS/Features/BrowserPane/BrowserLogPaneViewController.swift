@@ -153,6 +153,8 @@ public final class BrowserLogPaneViewController: NSViewController {
         tableView.dataSource = self
         tableView.delegate = self
         tableView.setAccessibilityIdentifier("browser-log.table")
+        // VoiceOver reads the table as a stop of its own, so it needs a name.
+        tableView.setAccessibilityLabel("Browser Log")
 
         scrollView.documentView = tableView
         scrollView.hasVerticalScroller = true

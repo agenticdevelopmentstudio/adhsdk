@@ -159,6 +159,28 @@ struct AccessibilityIDTests {
         #expect(cell?.cancelButtonCell?.accessibilityIdentifier() ?? "" == "")
     }
 
+    @Test("a search field never laid out publishes its search button under the button's identifier")
+    func unlaidSearchFieldPublishesButtonIdentifier() throws {
+        let window = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 300, height: 100),
+            styleMask: [.titled], backing: .buffered, defer: true
+        )
+        window.isReleasedWhenClosed = false
+        let field = ThemedSearchField(placeholder: "Filter")
+        field.frame = NSRect(x: 10, y: 10, width: 200, height: 22)
+        window.contentView?.addSubview(field)
+        field.controlSize = .small
+        field.accessibilityID("file-browser.filter")
+        let cell = try #require(field.cell as? NSSearchFieldCell)
+        // What an assistive client reads: the elements AppKit publishes for
+        // the cell's buttons, not the button cells themselves.
+        let published = (cell.accessibilityChildren() ?? []).compactMap { element in
+            (element as? NSObject)?.accessibilityAttributeValue(.identifier) as? String
+        }
+        #expect(published.contains("file-browser.filter.search"), "published: \(published), cell: \(String(describing: cell.searchButtonCell?.accessibilityIdentifier()))")
+        #expect(!published.contains("file-browser.filter"))
+    }
+
     @Test("an untagged search field's buttons are labelled but carry no identifier")
     func untaggedSearchFieldButtonsAreLabelled() {
         let cell = ThemedSearchField().cell as? NSSearchFieldCell

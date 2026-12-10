@@ -206,7 +206,7 @@ final class PartnerPaneViewController: PaneViewController {
         return own.isEmpty ? [move] : own + [.separator(), move]
     }
     override var fallbackTitle: String { paneTitle }
-    override var paneAccessibilityIdentifier: String { "partner.pane" }
+    override var paneAccessibilityIdentifier: String { "partner.pane.\(paneChromeID)" }
 
     override func viewDidLoad() {
         super.viewDidLoad()

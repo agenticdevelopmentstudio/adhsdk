@@ -412,6 +412,8 @@ private final class SecretsTopicList: NSView, NSTableViewDataSource, NSTableView
         table.dataSource = self
         table.delegate = self
         table.setAccessibilityIdentifier(SecretsWindowController.Identifier.topics)
+        // VoiceOver reads the table as a stop of its own, so it needs a name.
+        table.setAccessibilityLabel("Topics")
         let scroll = NSScrollView()
         scroll.documentView = table
         scroll.hasVerticalScroller = true

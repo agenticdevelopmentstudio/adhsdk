@@ -84,6 +84,8 @@ public final class GitReflogViewController: NSViewController {
         tableView.dataSource = self
         tableView.delegate = self
         tableView.accessibilityID("git.reflog.table")
+        // VoiceOver reads the table as a stop of its own, so it needs a name.
+        tableView.setAccessibilityLabel("Reflog")
         rowMenu.delegate = self
         tableView.menu = rowMenu
 

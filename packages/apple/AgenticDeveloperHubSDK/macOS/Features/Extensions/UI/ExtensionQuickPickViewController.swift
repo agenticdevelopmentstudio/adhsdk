@@ -165,6 +165,8 @@ final class ExtensionQuickPickViewController: NSViewController {
 
     private func configureTable() {
         tableView.accessibilityID("extension-quick-pick.table")
+        // VoiceOver reads the table as a stop of its own, so it needs a name.
+        tableView.setAccessibilityLabel("Choices")
         tableView.headerView = nil
         tableView.rowHeight = 24
         tableView.allowsEmptySelection = true

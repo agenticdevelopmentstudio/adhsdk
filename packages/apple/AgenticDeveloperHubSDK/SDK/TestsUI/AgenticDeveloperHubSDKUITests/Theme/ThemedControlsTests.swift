@@ -76,14 +76,17 @@ struct ThemedControlsTests {
     func searchFieldFillsFromPalette() throws {
         let field = ThemedSearchField(placeholder: "Search")
         field.applyTheme(palette)
-        let cell = try #require(field.cell as? ThemedSearchFieldCell)
-        #expect(cell.fill == palette.controlBackgroundColor)
-        #expect(cell.edge == palette.borderColor)
+        #expect(field.fill == palette.controlBackgroundColor)
+        #expect(field.edge == palette.borderColor)
+        #expect(field.layer?.backgroundColor == palette.controlBackgroundColor.cgColor)
+        #expect(field.layer?.borderColor == palette.borderColor.cgColor)
+        #expect(!field.isBezeled)
         let color = field.placeholderAttributedString?
             .attribute(.foregroundColor, at: 0, effectiveRange: nil) as? NSColor
         #expect(color == palette.placeholderTextColor)
         field.applyTheme(lightPalette)
-        #expect(cell.fill == lightPalette.controlBackgroundColor)
+        #expect(field.fill == lightPalette.controlBackgroundColor)
+        #expect(field.layer?.backgroundColor == lightPalette.controlBackgroundColor.cgColor)
     }
 
     @Test("ThemedTextField uses the control background and body font")

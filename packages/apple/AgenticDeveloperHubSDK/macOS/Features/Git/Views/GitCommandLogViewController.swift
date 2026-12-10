@@ -105,6 +105,8 @@ public final class GitCommandLogViewController: NSViewController {
         tableView.dataSource = self
         tableView.delegate = self
         tableView.accessibilityID("git.commandLog.table")
+        // VoiceOver reads the table as a stop of its own, so it needs a name.
+        tableView.setAccessibilityLabel("Command Log")
         let menu = NSMenu()
         menu.addItem(NSMenuItem(title: "Copy Command", action: #selector(copyCommand(_:)), keyEquivalent: "")
             .accessibilityID("git.commandLog.menu.copy"))

@@ -138,6 +138,8 @@ public final class GitHistoryViewController: NSViewController {
         tableView.dataSource = self
         tableView.delegate = self
         tableView.accessibilityID("git.history.table")
+        // VoiceOver reads the table as a stop of its own, so it needs a name.
+        tableView.setAccessibilityLabel("History")
         tableView.registerForDraggedTypes([TopicListViewController.itemPasteboardType])
         rowMenu.delegate = self
         tableView.menu = rowMenu
