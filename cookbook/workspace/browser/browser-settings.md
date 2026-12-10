@@ -2,11 +2,11 @@
 id: 5a246e6c-2125-4427-a8ab-2f43f2fecba5
 title: "Web Browser Settings Topics"
 type: ingredient
-version: 0.2.0
+version: 0.2.1
 status: draft
 language: en
 created: 2026-11-15
-modified: 2026-11-18
+modified: 2026-12-10
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
