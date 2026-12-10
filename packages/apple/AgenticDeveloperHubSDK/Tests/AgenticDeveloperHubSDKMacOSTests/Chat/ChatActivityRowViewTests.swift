@@ -113,6 +113,6 @@ final class ChatActivityRowViewTests: XCTestCase {
 
     func test017UndoIdentifier() throws {
         let undo = try XCTUnwrap(row(message(.undoable)).visibleUndoButton)
-        XCTAssertEqual(undo.identifier?.rawValue, "chat-activity.undo")
+        XCTAssertEqual(undo.accessibilityIdentifier(), "chat-activity.undo")
     }
 }

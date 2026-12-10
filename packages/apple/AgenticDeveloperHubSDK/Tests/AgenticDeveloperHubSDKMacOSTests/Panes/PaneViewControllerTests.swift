@@ -639,7 +639,11 @@ final class PaneViewControllerTests: XCTestCase {
         XCTAssertEqual(PaneViewController.contentChromeID(for: nil, fallbackTitle: ""), "pane")
         let pane = TestPane(content: RichContent())
         pane.paneChromeRole = ""
+        // The content exists once the view loads, which is when the chrome
+        // reads the id; before that the pane has only its fallback title.
+        pane.loadViewIfNeeded()
         XCTAssertEqual(pane.paneChromeID, "rich-content")
+        XCTAssertEqual(pane.titleBar.controls.closeButton.accessibilityIdentifier(), "pane.rich-content.close")
     }
 
     /// A subclass with an id of its own (a layout pane's node) names its chrome by it.

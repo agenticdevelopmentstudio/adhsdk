@@ -37,9 +37,15 @@ public final class WrappingLabelWidths {
               labels.contains(where: Self.needsWidth) else { return }
         scheduled = true
         passesAtWidth += 1
-        DispatchQueue.main.async { [weak self] in
-            self?.scheduled = false
-            Self.apply(labels)
+        // A run-loop block, not the main dispatch queue: the main queue is not
+        // drained by a run loop spun from inside a main-queue block (a nested
+        // run loop under the main actor's executor), so the widths would wait
+        // for that block to return. The common modes include live resize.
+        RunLoop.main.perform(inModes: [.common]) { [weak self] in
+            MainActor.assumeIsolated {
+                self?.scheduled = false
+                Self.apply(labels)
+            }
         }
     }
 

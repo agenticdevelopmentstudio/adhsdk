@@ -196,6 +196,50 @@ struct KeyboardReachableControlsTests {
         }
     }
 
+    @Test("Tab reaches a control scrolled out of view, and scrolls it into view")
+    func scrolledAwayControlIsReached() {
+        withAccess(true) {
+            let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 300, height: 200),
+                                  styleMask: [.titled], backing: .buffered, defer: false)
+            window.isReleasedWhenClosed = false
+            defer { withExtendedLifetime(window) {} }
+            let scroll = NSScrollView(frame: NSRect(x: 0, y: 0, width: 300, height: 200))
+            let document = FlippedDocument(frame: NSRect(x: 0, y: 0, width: 300, height: 1000))
+            let top = KeyboardReachableButton(title: "Top", target: nil, action: nil)
+            top.frame = NSRect(x: 10, y: 10, width: 100, height: 24)
+            let bottom = KeyboardReachableButton(title: "Bottom", target: nil, action: nil)
+            bottom.frame = NSRect(x: 10, y: 900, width: 100, height: 24)
+            document.addSubview(top)
+            document.addSubview(bottom)
+            scroll.documentView = document
+            window.contentView = scroll
+            window.contentView?.layoutSubtreeIfNeeded()
+            #expect(bottom.visibleRect.isEmpty)
+            let order = KeyViewNavigation.focusOrder(in: window)
+            #expect(order.contains { $0 === top })
+            #expect(order.contains { $0 === bottom })
+            #expect(KeyViewNavigation.moveFocus(in: window, from: top, forward: true))
+            #expect(window.firstResponder === bottom)
+            #expect(!bottom.visibleRect.isEmpty)
+        }
+    }
+
+    @Test("a control cut off outside any scroll view stays out of the order")
+    func clippedOutsideScrollViewIsSkipped() {
+        withAccess(true) {
+            let collapsed = NSView(frame: NSRect(x: 0, y: 0, width: 0, height: 0))
+            let button = KeyboardReachableButton(title: "Hidden", target: nil, action: nil)
+            button.frame = NSRect(x: 0, y: 0, width: 80, height: 24)
+            collapsed.addSubview(button)
+            let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 300, height: 200),
+                                  styleMask: [.titled], backing: .buffered, defer: false)
+            window.isReleasedWhenClosed = false
+            defer { withExtendedLifetime(window) {} }
+            window.contentView?.addSubview(collapsed)
+            #expect(!KeyViewNavigation.focusOrder(in: window).contains { $0 === button })
+        }
+    }
+
     @Test("with the setting off and no override, a button answers as AppKit's does")
     func offLeavesAppKitsAnswer() {
         withAccess(false) {
@@ -229,4 +273,8 @@ private final class OpenCountingPopUp: KeyboardReachablePopUpButton {
 private final class PressCounter: NSObject {
     var count = 0
     @objc func press(_ sender: Any?) { count += 1 }
+}
+
+private final class FlippedDocument: NSView {
+    override var isFlipped: Bool { true }
 }

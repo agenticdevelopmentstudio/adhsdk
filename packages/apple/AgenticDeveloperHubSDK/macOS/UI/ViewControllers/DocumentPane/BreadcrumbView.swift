@@ -171,6 +171,16 @@ public final class BreadcrumbView: NSView {
     private func rebuild() {
         var path = Self.path(for: fileURL, rootURL: rootURL, style: style, homeURL: homeURL)
         path.removeAll { isOutsideConfiningRoot($0.url) }
+        // The same path keeps its buttons. The strip is asked again whenever
+        // the focus moves between panes or the window becomes key, and new
+        // buttons for an unchanged path are new accessibility elements: an
+        // assistive client holding a crumb (VoiceOver's cursor, a Tab walk
+        // that tells controls apart) would lose it for nothing.
+        if !crumbButtons.isEmpty, crumbButtons.count == path.count,
+           crumbURLs == path.map(\.url), crumbTitles == path.map(\.title) {
+            needsLayout = true
+            return
+        }
         crumbTitles = path.map(\.title)
         crumbURLs = path.map(\.url)
         crumbDirectories = path.indices.map { index in

@@ -142,9 +142,15 @@ public final class MenuAccessibility {
     /// The segment an item's identifier is made from: its title, else its
     /// submenu's, attributed or accessibility title, in kebab case; else its
     /// place, counted from 1.
+    /// The title `NSMenuItem()` gives an item made without one.
+    private static let untitledPlaceholder = "NSMenuItem"
+
     public static func segment(for item: NSMenuItem, at index: Int) -> String {
+        // `NSMenuItem()` titles itself with its class name (macOS 27.2), which
+        // names nothing the user sees, so that title counts as none.
+        let title = item.title == untitledPlaceholder ? "" : item.title
         let candidates = [
-            item.title,
+            title,
             item.submenu?.title ?? "",
             item.attributedTitle?.string ?? "",
             item.accessibilityLabel() ?? ""

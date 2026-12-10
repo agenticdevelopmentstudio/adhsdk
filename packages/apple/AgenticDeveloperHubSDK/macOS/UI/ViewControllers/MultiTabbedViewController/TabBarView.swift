@@ -766,6 +766,11 @@ private final class TabButton: TabSelectableView {
         // Per tab: several bars can be on screen at once, so "the close button"
         // is only an address if it names which tab it closes.
         closeButton.accessibilityID("tab-bar.close.\(accessibilityScope ?? id.uuidString)")
+        // The tab publishes the button's cell as its child when the button
+        // view is ignored (`accessibilityChildren()` below), and a cell does
+        // not answer its control's identifier (macOS 27.2), so the cell
+        // carries it too. Both are the one close element.
+        closeButton.cell?.setAccessibilityIdentifier(closeButton.accessibilityIdentifier())
         closeButton.imagePosition = .imageOnly
         closeButton.symbolConfiguration = .init(pointSize: 10, weight: .regular)
         closeButton.target = self

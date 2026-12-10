@@ -152,12 +152,16 @@ final class TabBarAccessibilityTests: XCTestCase {
     }
 
     /// A hosted tab's bar content is a view controller the host supplied, with
-    /// identifiers of its own that callers already address. It is deliberately
-    /// left as a container, so nothing inside it is hidden.
-    func testAHostedTabIsNotTurnedIntoAnOpaqueButton() throws {
+    /// identifiers of its own that callers already address. The tab is a tab
+    /// button like any other (tab-bar-view **hosted-item-is-a-tab-button**),
+    /// and what the host put inside it is republished as the button's
+    /// children, so its identifiers still reach the tree.
+    func testAHostedTabIsATabButtonThatKeepsTheHostsContent() throws {
         let controller = makeController()
         let hosted = NSViewController()
+        let label = NSTextField(labelWithString: "feature/branch").accessibilityID("hosted.label")
         hosted.view = NSView().accessibilityID("hosted.content")
+        hosted.view.addSubview(label)
         let id = UUID()
         controller.addTab(
             .init(id: id, item: .viewController(hosted), viewController: makeContent()),
@@ -165,13 +169,15 @@ final class TabBarAccessibilityTests: XCTestCase {
 
         let views = identified(in: controller)
 
-        XCTAssertNil(views["tab-bar.select.\(id.uuidString)"],
-                     "a hosted tab is not republished as one opaque button")
-        let content = try XCTUnwrap(views["hosted.content"], "the host's own identifier survives")
-        // A container, so what the host put inside it still reaches the tree.
-        // The wrapper's own `mouseDown` is what selects a hosted tab; there is
-        // nothing for a press to land on, and that is the trade being pinned.
-        XCTAssertFalse(try XCTUnwrap(content.superview).isAccessibilityElement())
+        let tab = try XCTUnwrap(views["tab-bar.select.\(id.uuidString)"],
+                                "a hosted tab is addressable as a tab button")
+        XCTAssertTrue(tab.isAccessibilityElement())
+        XCTAssertEqual(tab.accessibilityRole(), .button)
+        XCTAssertEqual(tab.accessibilityTitle(), "feature/branch", "titled by its first text")
+        XCTAssertNotNil(views["hosted.content"], "the host's own identifier survives")
+        let children = tab.accessibilityChildren() ?? []
+        XCTAssertTrue(children.contains { ($0 as? NSView) === label || ($0 as? NSCell)?.controlView === label },
+                      "the host's labels are the button's children")
     }
     // MARK: - Stable across launches (applescript-read-write 1.9)
 

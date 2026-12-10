@@ -333,8 +333,11 @@ public final class ProjectsCoordinator: AppFeature {
         let className = "project"
         router.register(ScriptableElementCollection(
             key: ScriptingKey.projects, className: className,
-            elements: { [weak self] in self?.scriptingWindows.scriptableProjects ?? [] },
-            lookup: { [weak self] in self?.scriptingWindows.scriptableProject(uniqueID: $0) },
+            // This coordinator's own list: the collection is registered by
+            // it, and the window manager's coordinator is whichever attached
+            // last (none at all in a host that attached no manager).
+            elements: { [weak self] in self?.scriptableProjects ?? [] },
+            lookup: { [weak self] id in self?.scriptableProjects.first { $0.uniqueID == id } },
             delete: { [weak self] element in
                 guard let project = element as? ScriptableProject,
                       self?.removeProject(repoID: project.repo.id) == true else {
@@ -362,6 +365,11 @@ public final class ProjectsCoordinator: AppFeature {
                     }
                 }
             ]))
+    }
+
+    /// The listed projects, as the `project` elements.
+    private var scriptableProjects: [ScriptableProject] {
+        listedRepos.filter { $0.kind == .project }.map(ScriptableProject.init(repo:))
     }
 
     /// `document tab edges`: the enabled tab edges of the front project

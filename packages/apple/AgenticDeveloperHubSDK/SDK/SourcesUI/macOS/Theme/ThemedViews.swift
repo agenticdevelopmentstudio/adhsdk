@@ -281,10 +281,7 @@ public final class ThemedSearchField: NSSearchField, Themeable {
         super.init(frame: .zero)
         self.placeholderString = placeholder
         self.observer = ThemePaletteObserver(host: self) { [weak self] palette in self?.applyTheme(palette) }
-        if let cell = cell as? NSSearchFieldCell {
-            cell.searchButtonCell?.setAccessibilityLabel("Search")
-            cell.cancelButtonCell?.setAccessibilityLabel("Clear")
-        }
+        nameButtonCells()
     }
 
     @available(*, unavailable)
@@ -296,10 +293,16 @@ public final class ThemedSearchField: NSSearchField, Themeable {
     /// field's identifier is taken away.
     public override func setAccessibilityIdentifier(_ accessibilityIdentifier: String?) {
         super.setAccessibilityIdentifier(accessibilityIdentifier)
-        guard let cell = cell as? NSSearchFieldCell else { return }
-        let id = accessibilityIdentifier ?? ""
-        cell.searchButtonCell?.setAccessibilityIdentifier(id.isEmpty ? nil : "\(id).search")
-        cell.cancelButtonCell?.setAccessibilityIdentifier(id.isEmpty ? nil : "\(id).clear")
+        nameButtonCells()
+    }
+
+    /// Labels and identifies the search and clear button cells. AppKit
+    /// resets both cells when the control size or the font changes (the text
+    /// size scaling the bezel, a theme's font), and a reset cell answers with
+    /// the field's own identifier and no label: two elements with one
+    /// identifier. So every change that can reset them names them again.
+    private func nameButtonCells() {
+        (cell as? ThemedSearchFieldCell)?.nameButtonCells()
     }
 
     /// The control size the caller chose (`.small` in a shelf), which the
@@ -311,6 +314,7 @@ public final class ThemedSearchField: NSSearchField, Themeable {
         get { super.controlSize }
         set {
             super.controlSize = newValue
+            nameButtonCells()
             guard !isScalingControlSize else { return }
             chosenControlSize = newValue
             scaleControlSize()
@@ -356,6 +360,7 @@ public final class ThemedSearchField: NSSearchField, Themeable {
         textColor = palette.primaryTextColor
         font = palette.font(.body)
         scaleControlSize()
+        nameButtonCells()
         if let cell = cell as? ThemedSearchFieldCell {
             cell.fill = palette.controlBackgroundColor
             cell.edge = palette.borderColor
@@ -386,6 +391,29 @@ public final class ThemedSearchFieldCell: NSSearchFieldCell {
     public var fill: NSColor?
     /// The bezel's edge.
     public var edge: NSColor?
+
+    /// A reset button cell is a new one, which answers with the field's own
+    /// identifier: named again here, whatever reset it.
+    public override func resetSearchButtonCell() {
+        super.resetSearchButtonCell()
+        nameButtonCells()
+    }
+
+    public override func resetCancelButtonCell() {
+        super.resetCancelButtonCell()
+        nameButtonCells()
+    }
+
+    /// The search and clear button cells, labelled Search and Clear and
+    /// identified `<field identifier>.search` and `.clear` (nothing while the
+    /// field has no identifier).
+    func nameButtonCells() {
+        let id = controlView?.accessibilityIdentifier() ?? ""
+        searchButtonCell?.setAccessibilityLabel("Search")
+        cancelButtonCell?.setAccessibilityLabel("Clear")
+        searchButtonCell?.setAccessibilityIdentifier(id.isEmpty ? nil : "\(id).search")
+        cancelButtonCell?.setAccessibilityIdentifier(id.isEmpty ? nil : "\(id).clear")
+    }
 
     public override func draw(withFrame cellFrame: NSRect, in controlView: NSView) {
         guard let fill else {

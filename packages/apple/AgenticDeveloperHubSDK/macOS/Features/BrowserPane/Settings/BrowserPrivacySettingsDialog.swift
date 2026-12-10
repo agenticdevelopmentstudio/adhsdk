@@ -70,6 +70,11 @@ final class BrowserPrivacySettingsDialog: NSObject, NSPopoverDelegate {
             panelView.trailingAnchor.constraint(equalTo: container.view.trailingAnchor),
             panelView.bottomAnchor.constraint(equalTo: container.view.bottomAnchor)
         ])
+        // A plain view is no accessibility element, so its identifier would
+        // reach nobody: the popover's content is one labelled group.
+        container.view.setAccessibilityElement(true)
+        container.view.setAccessibilityRole(.group)
+        container.view.setAccessibilityLabel("Privacy and Security")
         container.view.setAccessibilityIdentifier("browser.privacy-settings.popover")
         dialog.popover.contentViewController = container
         dialog.popover.contentSize = container.view.frame.size

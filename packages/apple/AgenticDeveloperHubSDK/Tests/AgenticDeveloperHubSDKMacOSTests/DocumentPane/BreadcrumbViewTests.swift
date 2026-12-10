@@ -98,6 +98,35 @@ final class BreadcrumbViewTests: XCTestCase {
         return out
     }
 
+    private func crumbButtons(in view: NSView) -> [NSButton] {
+        var out: [NSButton] = []
+        func visit(_ node: NSView) {
+            if let button = node as? NSButton { out.append(button) }
+            node.subviews.forEach(visit)
+        }
+        visit(view)
+        return out
+    }
+
+    /// Asked again for the same path (the focus moving between panes, the
+    /// window becoming key), the strip keeps its buttons, so an assistive
+    /// client holding a crumb's element still holds it; a new path makes new ones.
+    func testTheSamePathKeepsItsButtons() {
+        let view = BreadcrumbView(rootURL: root)
+        let file = URL(fileURLWithPath: "/tmp/project/Sources/Main.swift")
+        view.fileURL = file
+        let before = crumbButtons(in: view)
+        view.fileURL = file
+        view.confiningRoots = []
+        let after = crumbButtons(in: view)
+        XCTAssertEqual(before.count, 2)
+        XCTAssertTrue(zip(before, after).allSatisfy { $0 === $1 } && before.count == after.count)
+
+        view.fileURL = URL(fileURLWithPath: "/tmp/project/Sources/Other.swift")
+        XCTAssertEqual(view.crumbTitles, ["Sources", "Other.swift"])
+        XCTAssertFalse(crumbButtons(in: view).last === before.last)
+    }
+
     func testUnscopedCrumbsKeepThePlainIdentifier() {
         let view = BreadcrumbView(rootURL: root)
         view.fileURL = URL(fileURLWithPath: "/tmp/project/Sources/Main.swift")
