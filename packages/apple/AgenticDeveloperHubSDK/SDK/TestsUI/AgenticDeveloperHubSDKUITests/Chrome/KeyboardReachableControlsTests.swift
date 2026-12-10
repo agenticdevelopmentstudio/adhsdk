@@ -122,6 +122,84 @@ struct KeyboardReachableControlsTests {
         }
     }
 
+    @Test("Tab goes round an attached window that holds the focus, though the window under it is key")
+    func tabFollowsTheFocusIntoAnAttachedWindow() throws {
+        try withAccess(true) {
+            // A popover's field focused by an accessibility client while the
+            // window it opened from stayed key: Tab stays in the popover.
+            let under = KeyboardReachableButton(title: "Under", target: nil, action: nil)
+            let first = KeyboardReachableButton(title: "First", target: nil, action: nil)
+            let second = KeyboardReachableButton(title: "Second", target: nil, action: nil)
+            let parent = hosted([under])
+            let popover = hosted([first, second])
+            // On screen, out of sight and never in front: only a shown
+            // window's attached windows are walked.
+            parent.setFrameOrigin(NSPoint(x: -20_000, y: -20_000))
+            parent.orderBack(nil)
+            parent.addChildWindow(popover, ordered: .above)
+            defer {
+                parent.removeChildWindow(popover)
+                popover.orderOut(nil)
+                parent.orderOut(nil)
+                withExtendedLifetime((parent, popover)) {}
+            }
+            #expect(parent.makeFirstResponder(under))
+            #expect(popover.makeFirstResponder(first))
+            #expect(KeyViewNavigation.focusedChild(of: parent) === popover)
+            let event = try #require(tabEvent(in: parent))
+            #expect(KeyViewNavigation.moveKeyView(for: event, keyWindow: parent))
+            #expect(popover.firstResponder === second)
+            #expect(parent.firstResponder === under)
+        }
+    }
+
+    @Test("an attached window whose focus is on no view of its own leaves Tab in the window under it")
+    func attachedWindowWithoutFocusIsPassedOver() throws {
+        try withAccess(true) {
+            let first = KeyboardReachableButton(title: "First", target: nil, action: nil)
+            let second = KeyboardReachableButton(title: "Second", target: nil, action: nil)
+            let parent = hosted([first, second])
+            let attached = hosted([])
+            // On screen, out of sight and never in front: only a shown
+            // window's attached windows are walked.
+            parent.setFrameOrigin(NSPoint(x: -20_000, y: -20_000))
+            parent.orderBack(nil)
+            parent.addChildWindow(attached, ordered: .above)
+            defer {
+                parent.removeChildWindow(attached)
+                attached.orderOut(nil)
+                parent.orderOut(nil)
+                withExtendedLifetime((parent, attached)) {}
+            }
+            #expect(attached.makeFirstResponder(nil))
+            #expect(KeyViewNavigation.focusedChild(of: parent) == nil)
+            #expect(parent.makeFirstResponder(first))
+            let event = try #require(tabEvent(in: parent))
+            #expect(KeyViewNavigation.moveKeyView(for: event, keyWindow: parent))
+            #expect(parent.firstResponder === second)
+        }
+    }
+
+    @Test("a button that answers an accessibility press first clicks on the next turn")
+    func accessibilityPressAnsweredBeforeTheClick() {
+        let target = PressCounter()
+        let button = KeyboardReachableButton(title: "Open", target: target, action: #selector(PressCounter.press(_:)))
+        let window = hosted([button])
+        defer { withExtendedLifetime(window) {} }
+        #expect(button.cell is KeyboardReachableButtonCell)
+        _ = button.cell?.accessibilityPerformPress()
+        #expect(target.count == 1)
+        button.answersAccessibilityPressFirst = true
+        #expect(button.cell?.accessibilityPerformPress() == true)
+        #expect(target.count == 1)
+        for _ in 0..<20 where target.count == 1 {
+            RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.05))
+        }
+        #expect(target.count == 2)
+        button.isEnabled = false
+        #expect(button.cell?.accessibilityPerformPress() == false)
+    }
+
     @Test("with no key window, Tab moves the focus in the window the event names")
     func tabWithoutAKeyWindowUsesTheEventWindow() throws {
         try withAccess(true) {

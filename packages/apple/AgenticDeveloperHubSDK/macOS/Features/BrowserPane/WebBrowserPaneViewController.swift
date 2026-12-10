@@ -1138,6 +1138,10 @@ open class WebBrowserPaneViewController: NSViewController {
             privacySettingsButton, symbol: "gearshape", label: "Privacy Settings",
             toolTip: "Show This Tab's Privacy Settings", action: #selector(showPrivacyDialog))
         privacySettingsButton.setAccessibilityIdentifier("browser.privacy-settings")
+        // Both open the privacy popover, which builds a whole settings panel:
+        // an accessibility press is answered before it is built.
+        privacyButton.answersAccessibilityPressFirst = true
+        privacySettingsButton.answersAccessibilityPressFirst = true
         configureButton(
             secretsButton, symbol: "key", label: "Secrets", toolTip: "Show the Secrets Window",
             action: #selector(showSecretsWindow))
@@ -1262,10 +1266,12 @@ open class WebBrowserPaneViewController: NSViewController {
 
     @objc func showPrivacyDialog() {
         let fromToolbar = settings.get(UserSettings.browserPrivacyShowToolbar)
-        // Built on the next turn of the run loop: the dialog builds a whole
-        // settings panel, which outlasted an accessibility client's AXPress
-        // (it answered -25205, cannot complete, though the popover opened).
-        // The press returns at once and the popover follows.
+        // Built on the next turn of the run loop, after the click that sent
+        // this has finished. An accessibility press is answered before the
+        // click (`answersAccessibilityPressFirst`): deferring here alone was
+        // not enough, because the click's own highlight loop ran this block
+        // inside the request, and the client was answered -25205 (cannot
+        // complete) though the popover opened.
         DispatchQueue.main.async { [weak self] in
             guard let self else { return }
             BrowserPrivacySettingsDialog.present(

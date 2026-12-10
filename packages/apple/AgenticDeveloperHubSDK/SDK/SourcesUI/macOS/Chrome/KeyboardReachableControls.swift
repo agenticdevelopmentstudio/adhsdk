@@ -46,6 +46,22 @@ public enum FullKeyboardAccess {
 /// diff controls are these, so a keyboard walk reaches every one of them.
 @MainActor
 open class KeyboardReachableButton: NSButton {
+    /// Whether an accessibility press (AXPress) is answered before the button
+    /// is clicked, the click following on the next turn of the run loop.
+    ///
+    /// `performClick` keeps the button lit by running the event loop for a
+    /// moment in an active app, and that loop runs every block already on the
+    /// main queue, so an action that defers its work (a popover built on the
+    /// next turn) still did that work inside the accessibility request. A
+    /// button whose action opens something slow to build sets this, and the
+    /// client's press returns at once.
+    public var answersAccessibilityPressFirst = false
+
+    open override class var cellClass: AnyClass? {
+        get { KeyboardReachableButtonCell.self }
+        set { super.cellClass = newValue }
+    }
+
     open override var acceptsFirstResponder: Bool {
         FullKeyboardAccess.reaches(self)
             || (super.acceptsFirstResponder && !FullKeyboardAccess.isClick(NSApp?.currentEvent))
@@ -74,6 +90,24 @@ open class KeyboardReachableButton: NSButton {
     open override func resignFirstResponder() -> Bool {
         noteFocusRingMaskChanged()
         return super.resignFirstResponder()
+    }
+}
+
+/// `KeyboardReachableButton`'s cell: an accessibility press reaches the cell,
+/// not the button, so the cell answers it first when the button asks
+/// (`answersAccessibilityPressFirst`).
+@MainActor
+final class KeyboardReachableButtonCell: NSButtonCell {
+    override func accessibilityPerformPress() -> Bool {
+        guard let button = controlView as? KeyboardReachableButton,
+              button.answersAccessibilityPressFirst else { return super.accessibilityPerformPress() }
+        guard button.isEnabled, !button.isHiddenOrHasHiddenAncestor, button.window != nil else { return false }
+        // The run loop's own queue, not the main dispatch queue: a caller
+        // already running on that queue would hold it back.
+        RunLoop.main.perform { [weak button] in
+            MainActor.assumeIsolated { button?.performClick(nil) }
+        }
+        return true
     }
 }
 
