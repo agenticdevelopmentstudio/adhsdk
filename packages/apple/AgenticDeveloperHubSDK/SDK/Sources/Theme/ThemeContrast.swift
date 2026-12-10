@@ -11,9 +11,11 @@ import Foundation
 /// than refused.
 public enum ThemeContrast: String, CaseIterable, Sendable {
     /// WCAG 2.2 level AA: 4.5:1 for text (1.4.3), 3:1 for the accent and
-    /// status colours and the focus outline (1.4.11). Tertiary and
-    /// placeholder text are an inactive control's and a hint's, which 1.4.3
-    /// exempts.
+    /// status colours and the focus outline (1.4.11). Placeholder text is
+    /// held to 4.5:1 on the control background, the fill of every themed
+    /// field: a search field's placeholder is its only label on screen
+    /// (Search), so it is read, not merely hinted. Tertiary text is an
+    /// inactive control's, which 1.4.3 exempts.
     case standard
     /// The Increase Contrast pair of every theme, used while the system's
     /// Increase Contrast setting is on: the backdrop and the ink are each
@@ -69,6 +71,7 @@ public enum ThemeContrast: String, CaseIterable, Sendable {
 
     private static let standardRequirements: [ContrastRequirement] =
         graphics(3.0) + text(4.5, onFills: 4.5)
+        + [ContrastRequirement(.placeholderText, on: [.controlBackground], minimum: 4.5)]
 
     private static let increasedRequirements: [ContrastRequirement] =
         graphics(4.5)

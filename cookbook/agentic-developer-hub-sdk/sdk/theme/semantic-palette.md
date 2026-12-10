@@ -2,11 +2,11 @@
 id: 1f80f43d-5aa4-42cf-bc3e-fb742662b615
 title: "SemanticPalette"
 type: ingredient
-version: 1.0.4
+version: 1.1.0
 status: review
 language: en
 created: 2026-11-14
-modified: 2026-12-09
+modified: 2026-12-10
 author: Mike Fullerton
 copyright: 2026 Mike Fullerton
 license: MIT
@@ -122,7 +122,7 @@ Not applicable — this is a color-resolution engine, not a visual component; it
 Not applicable — this is an immutable value, not a visual component. It has no runtime state machine; the only variation is the reader scale, which `scaled(by:)` bakes into a new value.
 
 ## Accessibility
-This ingredient sets the app's text contrast floors, so accessibility applies to its output even though it draws nothing. The floors (minimum contrast 3.0 for `secondaryText` and `userName`, 2.0 for `tertiaryText` and `timestampText`, 1.6 for `placeholderText`) are recorded under Behavioral Requirements. They intentionally fall below WCAG AA's 4.5 for normal text, because those roles are de-emphasised text; only `primaryText`, `onAccentText` and `selectionText` are chosen for strong contrast. The Compliance table records the matching contrast-ratio check as partial.
+This ingredient sets the app's text contrast floors, so accessibility applies to its output even though it draws nothing. The derivation floors (minimum contrast 3.0 for `secondaryText` and `userName`, 2.0 for `tertiaryText` and `timestampText`, 1.6 for `placeholderText`) are recorded under Behavioral Requirements. After the roles resolve, the palette's contrast pass (`ThemeContrast`) moves any role that falls short of its level's table toward black or white until it meets it: at `standard`, text and the secondary and chat text roles to WCAG AA's 4.5:1 on their surfaces, and `placeholderText` to 4.5:1 on `controlBackground`, because a field's placeholder is often its only visible label (a search field's Search); at `increased` (the system's Increase Contrast), text to 7:1 and `tertiaryText` and `placeholderText` to 4.5:1. Only `tertiaryText` stays below AA at `standard`, as an inactive control's text, which WCAG 1.4.3 exempts. The Compliance table records the matching contrast-ratio check as partial.
 ## Conformance Test Vectors
 
 Tests beside the source are `SemanticPaletteTests`, `SemanticPaletteRolesTests`, `SemanticPaletteScaleTests`, `ChatRoleDerivationTests` and `IdleStatusInkTests` in `SDK/Tests/AgenticDeveloperHubSDKTests/Theme/`. The `declares` assertions are in `VSCodeThemeImporterTests` and `SyntaxRoleOverridesTests`, and palette-fed editor colors are in `SemanticPaletteEditorThemeTests`. Vectors name the test where one exists; a vector marked "(untested)" has no backing test and follows from the source's formulas, and opaque `bg` black and `fg` white make the blends easy to check by hand.
@@ -267,13 +267,13 @@ Not applicable: the source makes no log calls; every failure mode is a documente
 | [adc.check.accessibility.contrast-ratio](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/a344a531-d87a-5c07-9e1d-747f8105bafa) | partial | accessibility |
 | [adc.check.internationalization.no-hardcoded-strings](cookbook:00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0/c8f9f270-e8cb-57b9-a48f-296d6f260b3a) | passed | internationalization |
 
-Separation of concerns is partial: the file keeps color math in `RGBAColor+Theme.swift` and the palette is a pure value, but it also carries chart hue lists, the reader text scale and three project-window colors beside the role table. Unit-test coverage is partial: `SemanticPaletteTests`, `SemanticPaletteRolesTests`, `SemanticPaletteScaleTests`, `ChatRoleDerivationTests` and `IdleStatusInkTests` cover overrides, ANSI mapping, text contrast floors, chart and identity lists, scaling and the thinking inks, but no test asserts the exact blend fractions, the `card` and `selectionEdge` derivations, the `chartSeriesColors` fallback to the five semantic colors, `projectPaneBackdrop` or `projectPaneOutline` in this suite, or compounding of repeated `scaled(by:)` calls. Explicit error handling passes because nothing can fail; each gap has a documented fallback. Caching strategy passes because roles are resolved once per instance, with the reason stated in the source. Contrast ratio is partial: the secondary, tertiary and placeholder text floors (3.0, 2.0 and 1.6) are deliberately below WCAG AA's 4.5 for de-emphasised text, while `onAccentText` and `selectionText` are chosen for best contrast and the tests assert 4.5 for them. No-hardcoded-strings passes because the file has no user-facing string.
+Separation of concerns is partial: the file keeps color math in `RGBAColor+Theme.swift` and the palette is a pure value, but it also carries chart hue lists, the reader text scale and three project-window colors beside the role table. Unit-test coverage is partial: `SemanticPaletteTests`, `SemanticPaletteRolesTests`, `SemanticPaletteScaleTests`, `ChatRoleDerivationTests` and `IdleStatusInkTests` cover overrides, ANSI mapping, text contrast floors, chart and identity lists, scaling and the thinking inks, but no test asserts the exact blend fractions, the `card` and `selectionEdge` derivations, the `chartSeriesColors` fallback to the five semantic colors, `projectPaneBackdrop` or `projectPaneOutline` in this suite, or compounding of repeated `scaled(by:)` calls. Explicit error handling passes because nothing can fail; each gap has a documented fallback. Caching strategy passes because roles are resolved once per instance, with the reason stated in the source. Contrast ratio is partial: the derivation floors for secondary, tertiary and placeholder text (3.0, 2.0 and 1.6) are below WCAG AA's 4.5, and the contrast pass then raises secondary text to 4.5 on every text surface and placeholder text to 4.5 on the control background (`ThemeContrastTests` holds every built-in theme to it, with and without Increase Contrast), leaving only tertiary text below AA, while `onAccentText` and `selectionText` are chosen for best contrast and the tests assert 4.5 for them. No-hardcoded-strings passes because the file has no user-facing string.
 
 ## Change History
 
 | Version | Date | Author | Summary |
 |---------|------|--------|---------|
-| 1.0.4 | 2026-12-09 | Mike Fullerton | ThemeContrast holds every palette to WCAG AA (4.5 text, 3.0 graphics), raises text to 7.0 under Increase Contrast with text on fills at 4.5, and offers .unadjusted for the conformance vectors (Phase 10). |
+| 1.1.0 | 2026-12-10 | Mike Fullerton | ThemeContrast holds every palette to WCAG AA (4.5 text, 3.0 graphics), raises text to 7.0 under Increase Contrast with text on fills at 4.5, and offers .unadjusted for the conformance vectors (Phase 10). The contrast pass holds placeholderText to 4.5:1 on controlBackground at the standard level too, so a field's placeholder meets WCAG AA in every theme. |
 | 1.0.3 | 2026-11-14 | Mike Fullerton | Conformance tests added (SemanticPaletteVectorTests.swift, the 8 untested vectors; 21 of 21 covered with existing suites); unit-test-coverage now passed. Type check not run (NOMODULE). |
 | 1.0.2 | 2026-11-14 | Mike Fullerton | Set author and copyright, added depends-on, related and WCAG reference, marked chains-use-derived-parents and uncapped compounding as pending open questions, anchored rationales to declarations, rewrote three requirements as testable, added the accessibility contrast check, marked untested vectors, and split vector 014. |
 | 1.0.1 | 2026-11-14 | Mike Fullerton | Claims verified against source |

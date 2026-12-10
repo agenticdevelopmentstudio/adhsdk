@@ -265,11 +265,17 @@ open class ThemedTextField: NSTextField, Themeable {
 }
 
 /// A search field whose text, placeholder and fill follow the palette.
-/// `NSSearchField` draws its own bezel and magnifier, so only the parts the
-/// theme actually owns are overridden (`native-controls`).
+/// AppKit still lays it out and draws its magnifier, clear button, text and
+/// focus ring (`native-controls`); only the bezel's fill and edge are the
+/// palette's (`ThemedSearchFieldCell`).
 @MainActor
 public final class ThemedSearchField: NSSearchField, Themeable {
     private var observer: ThemePaletteObserver?
+
+    public override class var cellClass: AnyClass? {
+        get { ThemedSearchFieldCell.self }
+        set {}
+    }
 
     public init(placeholder: String = "") {
         super.init(frame: .zero)
@@ -350,6 +356,11 @@ public final class ThemedSearchField: NSSearchField, Themeable {
         textColor = palette.primaryTextColor
         font = palette.font(.body)
         scaleControlSize()
+        if let cell = cell as? ThemedSearchFieldCell {
+            cell.fill = palette.controlBackgroundColor
+            cell.edge = palette.borderColor
+            needsDisplay = true
+        }
         // Setting the attributed placeholder clears `placeholderString`, so a
         // second pass reads the text back from the attributed one.
         if let placeholder = placeholderString ?? placeholderAttributedString?.string {
@@ -358,6 +369,40 @@ public final class ThemedSearchField: NSSearchField, Themeable {
                 .font: palette.font(.body)
             ])
         }
+    }
+}
+
+/// The cell behind `ThemedSearchField`: it fills the bezel with the palette's
+/// control background and strokes it with the border, then lets AppKit draw
+/// everything inside it.
+///
+/// The stock bezel is a translucent tint of whatever is behind it, a colour
+/// the palette never sees: on Solarized Dark it was lighter than every
+/// surface, and the placeholder read at 1.1:1 on it. Over the palette's own
+/// fill, the placeholder's `ThemeContrast` requirement (4.5:1 on the control
+/// background) is what the reader gets.
+public final class ThemedSearchFieldCell: NSSearchFieldCell {
+    /// The bezel's fill; nil (before a palette arrives) draws the stock bezel.
+    public var fill: NSColor?
+    /// The bezel's edge.
+    public var edge: NSColor?
+
+    public override func draw(withFrame cellFrame: NSRect, in controlView: NSView) {
+        guard let fill else {
+            super.draw(withFrame: cellFrame, in: controlView)
+            return
+        }
+        let bezel = cellFrame.insetBy(dx: 0.5, dy: 0.5)
+        let radius = bezel.height / 2
+        let path = NSBezierPath(roundedRect: bezel, xRadius: radius, yRadius: radius)
+        fill.setFill()
+        path.fill()
+        if let edge {
+            edge.setStroke()
+            path.lineWidth = 1
+            path.stroke()
+        }
+        drawInterior(withFrame: cellFrame, in: controlView)
     }
 }
 

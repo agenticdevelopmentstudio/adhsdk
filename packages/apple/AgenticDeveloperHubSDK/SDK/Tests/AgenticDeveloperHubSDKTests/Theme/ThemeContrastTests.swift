@@ -36,6 +36,22 @@ struct ThemeContrastTests {
         #expect(after + 0.005 >= before, "\(theme.name): \(before) → \(after)")
     }
 
+    /// The placeholder is a field's only label (a search field's Search), so
+    /// it is held to AA on the field's fill in every theme, with and without
+    /// Increase Contrast.
+    @Test("every built-in theme's placeholder meets 4.5:1 on the control background",
+          arguments: BuiltInThemes.all, [ThemeContrast.standard, .increased])
+    func placeholderMeetsAA(theme: ColorTheme, level: ThemeContrast) {
+        let palette = SemanticPalette(theme: theme, contrast: level)
+        let window = palette.color(.windowBackground)
+        let fill = palette.color(.controlBackground).composited(over: window)
+        let ratio = palette.color(.placeholderText).composited(over: fill).contrastRatio(against: fill)
+        #expect(ratio + 0.005 >= 4.5, "\(theme.name) \(level): \(ratio)")
+        #expect(level.requirements.contains {
+            $0.role == .placeholderText && $0.backdrops.contains(.controlBackground) && $0.minimum >= 4.5
+        })
+    }
+
     @Test("the increased table asks for more than the standard one")
     func tablesAreOrdered() {
         func minimum(_ level: ThemeContrast, _ role: ThemeRole) -> Double? {

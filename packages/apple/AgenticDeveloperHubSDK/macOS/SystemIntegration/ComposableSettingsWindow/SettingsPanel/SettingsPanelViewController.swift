@@ -113,11 +113,119 @@ extension ComposableSettings {
         /// clipped — but an intrinsic size is a hugging-priority preference, not a
         /// limit the window has to obey. Panel content never sizes this window;
         /// the window sizes the panel.
-        public static func hostingView(for content: some View) -> NSView {
+        ///
+        /// Content the detail pane scrolls (the default) is measured at the
+        /// width it is given (`WidthFittingHostingView`): an `NSHostingView`
+        /// reports its content's *ideal* height, every line unwrapped, so in a
+        /// narrow pane or at a large text size wrapped text was taller than
+        /// the view, and SwiftUI spilled it past the top and bottom edges,
+        /// cutting off the first heading where no scrolling could reach it.
+        /// `scrollsItself` content (a `List`, for a `hostsOwnScroll` panel)
+        /// fills the pane instead and keeps a plain hosting view.
+        public static func hostingView(for content: some View, scrollsItself: Bool = false) -> NSView {
+            if !scrollsItself { return WidthFittingHostingView(content: content) }
             let hosting = NSHostingView(rootView: content)
             hosting.sizingOptions = [.intrinsicContentSize]
             hosting.translatesAutoresizingMaskIntoConstraints = false
             return hosting
+        }
+    }
+
+    /// Hosts SwiftUI content whose height follows its width: its intrinsic
+    /// height is the content's height at the view's current width, every
+    /// wrapping label wrapped, so the scroll view around it scrolls to the
+    /// last line and the first is never cut off. It carries no size
+    /// constraints (only an intrinsic size), so it never sizes the window.
+    ///
+    /// One `NSHostingController` both draws and measures, so the content is
+    /// built once (a panel's `onChange` runs once). The root is fixed to its
+    /// ideal height at the proposed width, inside a frame that fills the view
+    /// top-leading: proposed a height of 0 it measures the content, proposed
+    /// the view's own height it fills it.
+    @MainActor
+    final class WidthFittingHostingView<Content: View>: NSView {
+
+        /// Tells the view its content's laid-out size changed. A reference,
+        /// so the root can be built before the view it reports to exists.
+        @MainActor
+        final class ChangeSignal {
+            var fire: (() -> Void)?
+        }
+
+        /// The content fixed to its ideal height at the proposed width, in a
+        /// frame that fills the view from the top-leading corner. A change in
+        /// the content's own size (new rows, a longer label, a new text size)
+        /// is the signal to measure again.
+        struct Root: View {
+            let content: Content
+            let signal: ChangeSignal
+            var body: some View {
+                content
+                    .fixedSize(horizontal: false, vertical: true)
+                    .onGeometryChange(for: CGSize.self) { $0.size } action: { _ in signal.fire?() }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            }
+        }
+
+        let controller: NSHostingController<Root>
+        private let signal: ChangeSignal
+        private var measuredWidth: CGFloat = -1
+        private var measured = NSSize(width: NSView.noIntrinsicMetric, height: NSView.noIntrinsicMetric)
+
+        init(content: Content) {
+            let signal = ChangeSignal()
+            self.signal = signal
+            controller = NSHostingController(rootView: Root(content: content, signal: signal))
+            super.init(frame: .zero)
+            translatesAutoresizingMaskIntoConstraints = false
+            // No sizing options: `.preferredContentSize` adds width and height
+            // constraints at priority 501 to the hosting view, above a
+            // window's 500 hold on its size, so the content's unwrapped ideal
+            // width could widen the window. The content's own size change,
+            // reported by `Root`, is the signal to measure again.
+            controller.sizingOptions = []
+            let hosted = controller.view
+            hosted.translatesAutoresizingMaskIntoConstraints = false
+            addSubview(hosted)
+            NSLayoutConstraint.activate([
+                hosted.topAnchor.constraint(equalTo: topAnchor),
+                hosted.leadingAnchor.constraint(equalTo: leadingAnchor),
+                hosted.trailingAnchor.constraint(equalTo: trailingAnchor),
+                hosted.bottomAnchor.constraint(equalTo: bottomAnchor)
+            ])
+            signal.fire = { [weak self] in self?.contentChanged() }
+        }
+
+        @available(*, unavailable)
+        required init?(coder: NSCoder) { fatalError() }
+
+        /// The content's size at `width`: the narrowest it can be laid out
+        /// (anything narrower scrolls sideways) and its height there.
+        func fittingSize(atWidth width: CGFloat) -> NSSize {
+            let minimum = controller.sizeThatFits(in: .zero).width
+            let height = controller.sizeThatFits(in: CGSize(width: max(width, minimum), height: 0)).height
+            return NSSize(width: ceil(minimum), height: ceil(height))
+        }
+
+        override var intrinsicContentSize: NSSize {
+            let width = bounds.width
+            guard width > 0 else { return measured }
+            if width != measuredWidth {
+                measured = fittingSize(atWidth: width)
+                measuredWidth = width
+            }
+            return measured
+        }
+
+        override func setFrameSize(_ newSize: NSSize) {
+            let widthChanged = newSize.width != frame.width
+            super.setFrameSize(newSize)
+            if widthChanged { invalidateIntrinsicContentSize() }
+        }
+
+        private func contentChanged() {
+            measuredWidth = -1
+            invalidateIntrinsicContentSize()
         }
     }
 }
