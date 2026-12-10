@@ -158,7 +158,7 @@ public final class PermissionWalkthrough {
     private func presentFromRunLoop() {
         RunLoop.main.perform(inModes: [.common]) {
             MainActor.assumeIsolated {
-                self.present(self.permissions)
+                let response = self.present(self.permissions)
                 // Done retires the walkthrough, whatever the user granted —
                 // including nothing. Gating it on every permission reading
                 // `.granted` looked stricter and was in fact unsatisfiable: an
@@ -171,7 +171,11 @@ public final class PermissionWalkthrough {
                 // the user could do to stop it. Onboarding asks once; Settings ▸
                 // Permissions is where the state lives afterwards, and "Start
                 // Permissions Walkthrough" there brings this back.
-                Self.markComplete()
+                //
+                // A session stopped with `.abort` was not Done: a script's
+                // `quit` ends it that way (ScriptQuitCommand), and the app is
+                // going away, so the walkthrough is left to come back.
+                if response != .abort { Self.markComplete() }
                 self.isPresenting = false
                 self.finish()
             }
@@ -212,7 +216,8 @@ public final class PermissionWalkthrough {
     /// width of its own to offer it, so one is named here.
     private static let accessoryWidth: CGFloat = 420
 
-    private func present(_ permissions: [AgenticDeveloperHubSDKPermissions.Permission]) {
+    @discardableResult
+    private func present(_ permissions: [AgenticDeveloperHubSDKPermissions.Permission]) -> NSApplication.ModalResponse {
         let alert = NSAlert()
         alert.messageText = "Grant Permissions"
         alert.informativeText = Self.explanation
@@ -229,7 +234,7 @@ public final class PermissionWalkthrough {
         // frontmost, and the user meets an app that has stopped answering its
         // status item with nothing on screen to say why.
         NSApp.activateUnlessQuiet()
-        alert.runModal()
+        return alert.runModal()
     }
 
     /// Wraps a constraint-driven view in a frame-based one of a known size,

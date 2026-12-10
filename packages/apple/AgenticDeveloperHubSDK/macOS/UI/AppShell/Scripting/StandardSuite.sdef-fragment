@@ -27,7 +27,19 @@
             </direct-parameter>
         </command>
 
-        <command name="quit" code="aevtquit" description="Quit the application."/>
+        <!-- ScriptQuitCommand (toolkit, ScriptQuitCommand.swift), an
+             NSQuitCommand that does its own quitting: NSQuitCommand has no
+             implementation of its own, and once the dictionary was loaded (a
+             script command such as `show settings` loads it) a quit event
+             fell through to NSScriptCommand's do-nothing default and was
+             dropped, so the app kept running. The application class has no
+             `responds-to quit` on purpose: with one, Cocoa would send the
+             command to NSApplication instead of running this class. It also
+             ends a running modal session first, which AppKit would otherwise
+             answer with "User canceled" (-128). -->
+        <command name="quit" code="aevtquit" description="Quit the application.">
+            <cocoa class="ScriptQuitCommand"/>
+        </command>
 
         <command name="count" code="corecnte" description="Return the number of elements of a particular class within an object.">
             <cocoa class="NSCountCommand"/>

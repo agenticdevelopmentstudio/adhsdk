@@ -155,6 +155,21 @@ public enum TextSize: String, CaseIterable, Sendable, Codable, Equatable {
         case .xxxLarge: return "XXX Large"
         }
     }
+
+    /// The multiplier this choice puts on every theme's type, through
+    /// `ThemeManager.textScale`: `medium` leaves each theme as designed, and
+    /// `xxxLarge` is the largest text size a layout has to hold.
+    public var scale: Double {
+        switch self {
+        case .xSmall:   return 0.85
+        case .small:    return 0.92
+        case .medium:   return 1
+        case .large:    return 1.12
+        case .xLarge:   return 1.25
+        case .xxLarge:  return 1.4
+        case .xxxLarge: return 1.6
+        }
+    }
 }
 
 extension UserSettings {

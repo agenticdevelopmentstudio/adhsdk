@@ -152,6 +152,35 @@ class FragmentsTests(Fixture):
         result = sf.fragments(REAL_SDK, features)
         self.assertTrue(set(result["by_feature"]) <= set(features))
 
+    def test_real_quit_command_is_script_quit_command(self):
+        """`quit` names the toolkit's ScriptQuitCommand and the `application`
+        class has no `responds-to quit`. NSQuitCommand has no implementation
+        of its own, so once a script command had loaded the dictionary a quit
+        event fell to NSScriptCommand's do-nothing default and the app kept
+        running; a responds-to would send the command to NSApplication rather
+        than run ScriptQuitCommand, which also ends a modal session first."""
+        import xml.etree.ElementTree as ET
+        result = sf.fragments(REAL_SDK, sf.toolkit_features(REAL_SDK))
+        paths = list(result["base"]) + list(result["by_feature"].values())
+        quits = []
+        for path in paths:
+            for command in ET.parse(path).getroot().iter("command"):
+                if command.get("code") == "aevtquit":
+                    cocoa = command.find("cocoa")
+                    quits.append((path, None if cocoa is None else cocoa.get("class")))
+        self.assertTrue(quits, "no fragment declares quit")
+        for path, cls in quits:
+            self.assertEqual(cls, "ScriptQuitCommand", path)
+        handlers = []
+        for path in paths:
+            for cls in ET.parse(path).getroot().iter("class"):
+                if cls.get("name") == "application":
+                    for responds in cls.iter("responds-to"):
+                        if responds.get("command") == "quit":
+                            cocoa = responds.find("cocoa")
+                            handlers.append(None if cocoa is None else cocoa.get("method"))
+        self.assertEqual(handlers, [])
+
 
 class SuiteAppsTests(unittest.TestCase):
     PINNED = {
@@ -174,6 +203,11 @@ class SuiteAppsTests(unittest.TestCase):
                   "APPS = (\n" + "".join(f'    SuiteApp("{k}", "S", "P", "id", "cli"),\n'
                                         for k in ("notes", "kitchen", "terminal", "git", "browser")) + ")\n")
             self.assertEqual(list(sf.suite_apps(Path(temp))), ["notes", "kitchen", "terminal", "git", "browser"])
+            write(Path(temp) / "Scripts/suite_apps.py",
+                  "APPS = (\n" + "".join(f'    SuiteApp("{k}", "S", "P", "id", "cli"),\n'
+                                        for k in ("kitchen", "notes", "terminal", "git", "browser"))
+                  + '    SuiteApp("email", "S", "P", "id", "cli",\n             composes_scripting=False),\n)\n')
+            self.assertEqual(list(sf.suite_apps(Path(temp))), ["kitchen", "notes", "terminal", "git", "browser"])
             write(Path(temp) / "Scripts/suite_apps.py", 'APPS = (SuiteApp("kitchen", "S", "P", "id", "cli"),\n'
                                                        '        SuiteApp("mail", "S", "P", "id", "cli"))\n')
             with self.assertRaises(sf.ScriptingFeaturesError):
