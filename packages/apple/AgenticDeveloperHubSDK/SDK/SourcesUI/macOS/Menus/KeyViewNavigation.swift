@@ -44,6 +44,9 @@ public enum KeyViewNavigation {
 
     /// Moves the focus when `event` is a Tab the focused view does not keep:
     /// any (Shift-)Tab outside a text view, Control-(Shift-)Tab anywhere.
+    /// True when it took the Tab: it moved the focus, or the focus stays on
+    /// the window's one stop (or the window has none), so AppKit's loop
+    /// does not go where this walk does not.
     ///
     /// The window is the key window, where AppKit sends a key event, and the
     /// event's own window only when there is none (a quietly presented window
@@ -74,7 +77,14 @@ public enum KeyViewNavigation {
         } else if !flags.contains(.control), keepsTab(responder) {
             moved = false
         } else {
-            moved = moveFocus(in: window, from: focusedView(responder), forward: direction != .shift)
+            let from = focusedView(responder)
+            // Handled when the focus stays because there is nowhere else to
+            // go (the window's one stop already has it, or it has none):
+            // AppKit's own loop would otherwise take the Tab and, asking
+            // during a key press, stop at a tab or a custom control that Full
+            // Keyboard Access off keeps Tab away from.
+            moved = moveFocus(in: window, from: from, forward: direction != .shift)
+                || hasNoOtherStop(in: window, than: from)
         }
         // Where a Tab went, so a walk that leaves the window it should go
         // round can be read back (`log stream --level debug`).
@@ -135,6 +145,15 @@ public enum KeyViewNavigation {
         // reaches it (every enclosing scroll view, innermost first).
         target.scrollToVisible(target.bounds)
         return true
+    }
+
+    /// Whether Tab has nowhere to go in `window` but `view`: no stop at all,
+    /// or only the one `view` is (or is inside).
+    static func hasNoOtherStop(in window: NSWindow, than view: NSView?) -> Bool {
+        focusOrder(in: window).allSatisfy { stop in
+            guard let view else { return false }
+            return stop === view || view.isDescendant(of: stop)
+        }
     }
 
     /// Every view in `window` that Tab stops at, in the order it visits them.

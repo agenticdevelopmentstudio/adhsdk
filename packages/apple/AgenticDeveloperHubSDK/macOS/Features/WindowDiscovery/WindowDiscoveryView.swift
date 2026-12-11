@@ -458,8 +458,8 @@ public final class DiscoveredWindowRowView: ClickableView {
 
 /// A view that acts as one control: a click, Space or Return, or VoiceOver's
 /// press runs `onClick`. It is one accessibility element of `role` (its
-/// caller gives it a label and an identifier), takes keyboard focus, and
-/// draws the focus ring around itself.
+/// caller gives it a label and an identifier), takes keyboard focus (Tab's,
+/// with Full Keyboard Access on), and draws the focus ring around itself.
 public class ClickableView: NSView {
     private let onClick: () -> Void
     private let role: NSAccessibility.Role
@@ -484,6 +484,13 @@ public class ClickableView: NSView {
     // MARK: Keyboard
 
     public override var acceptsFirstResponder: Bool { true }
+
+    /// Tab stops here only while Full Keyboard Access is on, as it does at a
+    /// button: with it off Tab visits text and lists, and this is neither.
+    /// A click, an AX focus request and VoiceOver still reach it.
+    public override var canBecomeKeyView: Bool {
+        FullKeyboardAccess.isEnabled && super.canBecomeKeyView
+    }
 
     public override func keyDown(with event: NSEvent) {
         if Self.isPressKey(event.charactersIgnoringModifiers) {
