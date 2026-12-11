@@ -91,11 +91,6 @@ public final class GitFileListViewController: NSViewController {
         tableView.addTableColumn(column)
         tableView.headerView = nil
         tableView.columnAutoresizingStyle = .uniformColumnAutoresizingStyle
-        // The row grows with the theme's text size, so the largest sizes do not
-        // cut off its text; at the default size it is the height it always was.
-        rowHeightObserver = ThemePaletteObserver(host: tableView) { [weak self] palette in
-            self?.tableView.rowHeight = palette.stackedRowHeight([.body], padding: 2, minimum: 22)
-        }
         tableView.intercellSpacing = NSSize(width: 0, height: 0)
         tableView.allowsMultipleSelection = false
         tableView.allowsEmptySelection = true
@@ -121,6 +116,18 @@ public final class GitFileListViewController: NSViewController {
             scrollView.topAnchor.constraint(equalTo: root.topAnchor),
             scrollView.bottomAnchor.constraint(equalTo: root.bottomAnchor)
         ])
+        // The list is never shorter than one row, so a pane sized for a small text
+        // size still shows its first row whole at the largest.
+        let oneRow = root.heightAnchor.constraint(greaterThanOrEqualToConstant: 22)
+        oneRow.priority = .defaultHigh
+        oneRow.isActive = true
+        // The row grows with the theme's text size, so the largest sizes do not
+        // cut off its text; at the default size it is the height it always was.
+        rowHeightObserver = ThemePaletteObserver(host: tableView) { [weak self] palette in
+            let height = palette.stackedRowHeight([.body], padding: 2, minimum: 22)
+            self?.tableView.rowHeight = height
+            oneRow.constant = height
+        }
         view = root
         tableView.reloadData()
     }
