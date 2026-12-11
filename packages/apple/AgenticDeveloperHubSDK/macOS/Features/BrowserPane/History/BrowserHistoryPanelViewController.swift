@@ -159,6 +159,8 @@ public final class BrowserHistoryPanelViewController: NSViewController {
         view.layer?.backgroundColor = background.cgColor
         scrollView.backgroundColor = background
         tableView.backgroundColor = background
+        // A visit's title over its address, each one line, in the theme's size.
+        tableView.rowHeight = palette.stackedRowHeight([.body, .caption], minimum: 38)
         searchField.applyTheme(palette)
         reloadKeepingSelection(Set(selectedVisitIDs))
     }

@@ -84,3 +84,25 @@ extension SemanticPalette {
         return style.nsFont(scaledSize: CGFloat(size(role)))
     }
 }
+
+extension SemanticPalette {
+    /// The height of one line of `role`'s text: what a single-line label in
+    /// that font needs, rounded up to whole points.
+    public func lineHeight(_ role: TextRole) -> CGFloat {
+        let font = font(role)
+        return ceil(font.ascender - font.descender + font.leading)
+    }
+
+    /// The height of a list row that stacks one line of each role in `roles`,
+    /// top to bottom, `spacing` apart, with `padding` above the first and below
+    /// the last, never under `minimum`. A row height spelled as a number fits
+    /// one text size; this one grows with the theme's, so the larger sizes do
+    /// not cut off the row's last line.
+    public func stackedRowHeight(
+        _ roles: [TextRole], spacing: CGFloat = 1, padding: CGFloat = 3, minimum: CGFloat = 0
+    ) -> CGFloat {
+        let lines = roles.reduce(CGFloat(0)) { $0 + lineHeight($1) }
+        let gaps = spacing * CGFloat(max(0, roles.count - 1))
+        return max(minimum, ceil(lines + gaps + 2 * padding))
+    }
+}
