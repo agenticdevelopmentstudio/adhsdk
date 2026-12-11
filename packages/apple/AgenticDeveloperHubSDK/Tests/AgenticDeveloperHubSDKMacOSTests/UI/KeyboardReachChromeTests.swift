@@ -13,9 +13,9 @@ import Testing
 @Suite("Keyboard reach of the chrome", .serialized)
 struct KeyboardReachChromeTests {
 
-    private func withAccess<T>(_ body: () throws -> T) rethrows -> T {
+    private func withAccess<T>(_ on: Bool = true, _ body: () throws -> T) rethrows -> T {
         let old = FullKeyboardAccess.override
-        FullKeyboardAccess.override = true
+        FullKeyboardAccess.override = on
         defer { FullKeyboardAccess.override = old }
         return try body()
     }
@@ -64,6 +64,30 @@ struct KeyboardReachChromeTests {
                 let selectIndex = try #require(order.firstIndex { $0 === select })
                 #expect(selectIndex < closeIndex)
             }
+        }
+    }
+
+    /// tab-bar-view-047: with full keyboard access off, Tab passes over the
+    /// tabs and their close buttons, as it does any button.
+    @Test("Without full keyboard access, Tab passes over the tabs")
+    func tabsAreOutOfTheLoopWithoutAccess() throws {
+        try withAccess(false) {
+            let controller = MultiTabbedViewController()
+            controller.loadViewIfNeeded()
+            let content = NSViewController()
+            let field = NSTextField(frame: NSRect(x: 20, y: 20, width: 200, height: 22))
+            content.view = NSView()
+            content.view.addSubview(field)
+            let id = UUID()
+            controller.addTab(.init(id: id, item: .title("One"), viewController: content), on: .top)
+            let window = hosted(controller.view)
+            defer { withExtendedLifetime(window) {} }
+            let order = KeyViewNavigation.focusOrder(in: window)
+            let select = try #require(identified("tab-bar.select.\(id.uuidString)", in: controller.view))
+            let close = try #require(identified("tab-bar.close.\(id.uuidString)", in: controller.view))
+            #expect(!order.contains { $0 === select })
+            #expect(!order.contains { $0 === close })
+            #expect(order.contains { $0 === field })
         }
     }
 

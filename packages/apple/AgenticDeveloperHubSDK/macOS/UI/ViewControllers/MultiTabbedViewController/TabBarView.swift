@@ -576,8 +576,10 @@ private class TabSelectableView: NSView {
     /// command and an AX focus request (`setAccessibilityFocused`) still
     /// reach it.
     override var acceptsFirstResponder: Bool {
-        // Asked by Tab's own walk: Tab reaches a tab.
-        if KeyViewNavigation.isWalkingKeyLoop { return true }
+        // Asked by Tab's own walk: Tab reaches a tab while full keyboard
+        // access is on, as it does a tab view's tabs; with it off a tab is a
+        // control Tab passes over, and Control-Tab switches tabs.
+        if KeyViewNavigation.isWalkingKeyLoop { return FullKeyboardAccess.isEnabled }
         switch NSApp.currentEvent?.type {
         case .leftMouseDown?, .rightMouseDown?, .otherMouseDown?: return false
         case .keyDown?: return true

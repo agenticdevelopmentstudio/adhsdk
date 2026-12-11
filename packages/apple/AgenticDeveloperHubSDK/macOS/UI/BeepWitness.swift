@@ -1,3 +1,4 @@
+import AgenticDeveloperHubSDKCore
 import AgenticDeveloperHubSDKDatabase
 import AppKit
 import AudioToolbox
@@ -34,6 +35,12 @@ public enum BeepWitness {
 
     /// Logged once the callback is registered (not a beep: no `prefix`).
     public static let installedLine = "beep witness: installed"
+
+    /// The prefix of the line, logged once beside `installedLine`, saying
+    /// whether full keyboard access is on for this copy and why
+    /// (`FullKeyboardAccess.summary`), so a check records the keyboard mode
+    /// the app ran under rather than the one it asked for.
+    public static let keyboardPrefix = "keyboard:"
 
     /// The prefix of a refusal's line: `RefusalFeedback.refuse()` was called,
     /// and where from. Logged whether or not a sound follows (an alert volume
@@ -80,6 +87,8 @@ public enum BeepWitness {
             // The audit requires this line, so a copy without the witness
             // cannot pass as one that never beeped.
             logger.notice("\(installedLine, privacy: .public)")
+            let keyboard = "\(keyboardPrefix) \(FullKeyboardAccess.summary)"
+            logger.notice("\(keyboard, privacy: .public)")
         } else {
             logger.error("beep witness: could not register (\(status, privacy: .public))")
         }
