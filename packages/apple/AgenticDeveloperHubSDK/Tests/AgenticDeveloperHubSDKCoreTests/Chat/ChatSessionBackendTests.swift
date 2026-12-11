@@ -413,6 +413,10 @@ struct ChatSessionBackendTests {
 
     @Test("a send after a terminal state is refused with a failure, not dropped")
     func sendAfterTerminalStateIsRefused() async throws {
+        // Each send waits for the terminal state to be folded (its lines read
+        // off the stream) rather than yielding a fixed number of times, which
+        // a loaded machine outran: the send arrived while the session was
+        // still open and was sent.
         let failing = ScriptedSession()
         let failingBackend = makeBackend(failing)
         var failingReader = InboundReader(failingBackend)

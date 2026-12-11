@@ -52,6 +52,8 @@ struct KeyboardReachableControlsTests {
     func offKeepsTabToTextAndLists() {
         withAccess(false) {
             let field = NSTextField(string: "name")
+            // An editable field has no width of its own: a zero-width one is off screen.
+            field.widthAnchor.constraint(equalToConstant: 120).isActive = true
             let button = NSButton(title: "OK", target: nil, action: nil)
             let mine = KeyboardReachableButton(title: "Close", target: nil, action: nil)
             let popUp = NSPopUpButton(frame: .zero, pullsDown: false)
@@ -71,6 +73,8 @@ struct KeyboardReachableControlsTests {
     func onAddsTheControls() {
         withAccess(true) {
             let field = NSTextField(string: "name")
+            // An editable field has no width of its own: a zero-width one is off screen.
+            field.widthAnchor.constraint(equalToConstant: 120).isActive = true
             let button = NSButton(title: "OK", target: nil, action: nil)
             let popUp = NSPopUpButton(frame: .zero, pullsDown: false)
             popUp.addItems(withTitles: ["One", "Two"])

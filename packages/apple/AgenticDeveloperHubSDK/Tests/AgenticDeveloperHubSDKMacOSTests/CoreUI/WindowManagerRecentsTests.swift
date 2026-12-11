@@ -67,7 +67,8 @@ final class WindowManagerRecentsTests: XCTestCase {
             XCTAssertEqual(self.recorder.values[Self.limitKey], 12)
             expectation.fulfill()
         }
-        wait(for: [expectation], timeout: 1.0)
+        // One main-queue turn; generous because a loaded machine delays it.
+        wait(for: [expectation], timeout: 10.0)
         withExtendedLifetime(manager) {}
     }
 
