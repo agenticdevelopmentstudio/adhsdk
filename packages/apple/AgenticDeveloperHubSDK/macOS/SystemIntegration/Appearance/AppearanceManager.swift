@@ -81,7 +81,9 @@ public final class AppearanceManager: AppFeature {
     /// Scales every theme's type through the theme manager, the one source
     /// every themed view takes its palette from. A manager made after this
     /// one reads the setting itself (`ThemeManager()`).
-    private func applyTextSize(_ size: TextSize) {
+    /// A launch argument (`TextSize.argumentKey`) wins for that launch.
+    private func applyTextSize(_ saved: TextSize) {
+        let size = TextSize.effective(saved: saved)
         ThemeManager.shared?.textScale = size.scale
         Self.logger.info("Text size: \(size.rawValue, privacy: .public)")
     }

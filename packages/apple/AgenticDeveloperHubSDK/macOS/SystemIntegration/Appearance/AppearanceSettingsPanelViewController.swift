@@ -170,6 +170,25 @@ public enum TextSize: String, CaseIterable, Sendable, Codable, Equatable {
         case .xxxLarge: return 1.6
         }
     }
+
+    /// The launch argument (`-ADHTextSize xxxLarge`) that sets the text size
+    /// for one launch, read from the argument domain only and never saved,
+    /// so a driven check can photograph an app at a size without a script
+    /// (an app whose Automation grant is missing) and without writing any
+    /// settings. The same shape as `AccessibilityDisplay`'s arguments.
+    public static let argumentKey = "ADHTextSize"
+
+    /// The size in effect: the launch argument's, when it names a size,
+    /// otherwise `saved`.
+    public static func effective(
+        saved: TextSize,
+        arguments: [String: Any] = UserDefaults.standard.volatileDomain(forName: UserDefaults.argumentDomain)
+    ) -> TextSize {
+        guard let raw = arguments[argumentKey] as? String, let size = TextSize(rawValue: raw) else {
+            return saved
+        }
+        return size
+    }
 }
 
 extension UserSettings {
