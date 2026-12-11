@@ -164,18 +164,61 @@ public struct SemanticPalette: Equatable, Sendable {
         }
         Self.enforce(contrast.requirements, on: &map)
         self.resolved = map
+        let backdrops = Self.inkBackdrops(in: map)
+        self.resolvedANSI = effective.ansi.map {
+            Self.legible($0, minimum: contrast.inkMinimum, backdrops: backdrops)
+        }
     }
 
     /// Backing initializer for `scaled(by:)`: reuses the already-resolved
     /// colors (scaling never touches color) and layers a new `readerScale` on
     /// top without disturbing `theme`.
     private init(
-        theme: ColorTheme, contrast: ThemeContrast, resolved: [ThemeRole: RGBAColor], readerScale: Double
+        theme: ColorTheme, contrast: ThemeContrast, resolved: [ThemeRole: RGBAColor],
+        resolvedANSI: [RGBAColor], readerScale: Double
     ) {
         self.theme = theme
         self.contrast = contrast
         self.resolved = resolved
+        self.resolvedANSI = resolvedANSI
         self.readerScale = readerScale
+    }
+
+    /// The theme's sixteen ANSI colours as they are drawn as text, resolved
+    /// once at construction: each held to `contrast.inkMinimum` against the
+    /// ink backdrops by `legibleText(_:)`, so its hue is kept and only its
+    /// lightness moves. Solarized Dark's bright black is its own background
+    /// colour (1:1) in the theme; here it is a legible slate.
+    private let resolvedANSI: [RGBAColor]
+
+    /// The sixteen ANSI colours the terminal draws with (`resolvedANSI`).
+    /// `theme.ansi` stays the theme as its designer wrote it, which the theme
+    /// editor shows and edits.
+    public var ansi: [RGBAColor] { resolvedANSI }
+
+    /// `color` as it is drawn as text on this palette's code and terminal
+    /// backdrops (the window background, and the surface a source editor's
+    /// caret line is painted with): moved in lightness only, hue and
+    /// saturation kept, until it meets `contrast.inkMinimum` against both.
+    /// A colour that already meets it is returned unchanged. Every ink colour
+    /// a theme does not run through the role table goes through here: the
+    /// ANSI table, the syntax colours and a VS Code theme's kept token
+    /// colours.
+    public func legibleText(_ color: RGBAColor) -> RGBAColor {
+        Self.legible(color, minimum: contrast.inkMinimum, backdrops: Self.inkBackdrops(in: resolved))
+    }
+
+    /// The backdrops ink is drawn on, each composited over the window.
+    private static func inkBackdrops(in map: [ThemeRole: RGBAColor]) -> [RGBAColor] {
+        guard let window = map[.windowBackground] else { return [] }
+        var backdrops = [window]
+        if let surface = map[.surface] { backdrops.append(surface.composited(over: window)) }
+        return backdrops
+    }
+
+    private static func legible(_ color: RGBAColor, minimum: Double?, backdrops: [RGBAColor]) -> RGBAColor {
+        guard let minimum else { return color }
+        return color.ensuringContrastByLightness(minimum, against: backdrops)
     }
 
     /// The resolved color for `role` (override if present, else derived).
@@ -440,7 +483,8 @@ extension SemanticPalette {
         let clamped = ThemeTypography.clampedSizeScale(factor)
         guard clamped != 1 else { return self }
         return SemanticPalette(
-            theme: theme, contrast: contrast, resolved: resolved, readerScale: readerScale * clamped)
+            theme: theme, contrast: contrast, resolved: resolved,
+            resolvedANSI: resolvedANSI, readerScale: readerScale * clamped)
     }
 }
 

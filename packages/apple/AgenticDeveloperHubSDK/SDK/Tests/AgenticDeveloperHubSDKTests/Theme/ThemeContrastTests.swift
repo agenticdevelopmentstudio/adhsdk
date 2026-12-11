@@ -93,3 +93,127 @@ struct ThemeContrastTests {
         #expect(SemanticPalette(theme: theme, contrast: .increased).contrastShortfalls(for: .increased).isEmpty)
     }
 }
+
+/// Every colour drawn as text but chosen by the theme rather than by the role
+/// table (the sixteen ANSI colours, and through `legibleText(_:)` the syntax
+/// colours) meets 4.5:1 on the backdrops it is drawn on, in every built-in
+/// theme, with and without Increase Contrast, its hue kept (contract 10.1).
+@Suite("Ink contrast")
+struct InkContrastTests {
+
+    /// The backdrops code and terminal text sit on: the window, and the
+    /// surface a source editor's caret line is painted with.
+    static func backdrops(_ palette: SemanticPalette) -> [RGBAColor] {
+        let window = palette.color(.windowBackground)
+        return [window, palette.color(.surface).composited(over: window)]
+    }
+
+    /// The worst ratio `ink` has on any of `backdrops`.
+    static func worst(_ ink: RGBAColor, on backdrops: [RGBAColor]) -> Double {
+        backdrops.map { ink.composited(over: $0).contrastRatio(against: $0) }.min() ?? 0
+    }
+
+    @Test("every ANSI colour, as drawn, meets 4.5:1 on the window and the surface",
+          arguments: BuiltInThemes.all, [ThemeContrast.standard, .increased])
+    func ansiMeetsAA(theme: ColorTheme, level: ThemeContrast) {
+        let palette = SemanticPalette(theme: theme, contrast: level)
+        let backdrops = Self.backdrops(palette)
+        #expect(palette.ansi.count == palette.theme.ansi.count)
+        for (slot, ink) in palette.ansi.enumerated() {
+            let ratio = Self.worst(ink, on: backdrops)
+            #expect(ratio + 0.005 >= 4.5, "\(theme.name) \(level) ansi \(slot) \(ink.hexString): \(ratio)")
+        }
+    }
+
+    @Test("an ANSI colour keeps its hue and saturation: only its lightness moves",
+          arguments: BuiltInThemes.all, [ThemeContrast.standard, .increased])
+    func ansiKeepsHue(theme: ColorTheme, level: ThemeContrast) {
+        let palette = SemanticPalette(theme: theme, contrast: level)
+        for (slot, pair) in zip(palette.theme.ansi, palette.ansi).enumerated() where pair.0 != pair.1 {
+            let (written, drawn) = pair
+            // Alpha is kept, unless no shade reaches the minimum at it: then
+            // the colour is made opaque (a theme's transparent black).
+            #expect(drawn.alpha == written.alpha || drawn.alpha == 1)
+            // A colour pushed to the very end of the lightness range is white
+            // or black, which has no hue left to compare.
+            guard drawn.hslLightness > 0.01, drawn.hslLightness < 0.99, written.hslSaturation > 0.05 else { continue }
+            let shift = abs(drawn.hslHue - written.hslHue)
+            #expect(min(shift, 360 - shift) < 3,
+                    "\(theme.name) \(level) ansi \(slot): \(written.hexString) → \(drawn.hexString)")
+            #expect(abs(drawn.hslSaturation - written.hslSaturation) < 0.05,
+                    "\(theme.name) \(level) ansi \(slot): \(written.hexString) → \(drawn.hexString)")
+        }
+    }
+
+    @Test("an ANSI colour that already passes is drawn exactly as the theme wrote it",
+          arguments: BuiltInThemes.all)
+    func passingANSIUntouched(theme: ColorTheme) {
+        let palette = SemanticPalette(theme: theme)
+        let backdrops = Self.backdrops(palette)
+        for (written, drawn) in zip(palette.theme.ansi, palette.ansi) where Self.worst(written, on: backdrops) >= 4.5 {
+            #expect(drawn == written, "\(theme.name): \(written.hexString)")
+        }
+    }
+
+    @Test("Solarized Dark's bright black, its own background, becomes a legible slate")
+    func solarizedBrightBlack() {
+        let palette = SemanticPalette(theme: BuiltInThemes.solarizedDark)
+        let written = palette.theme.ansi[8]
+        let window = palette.color(.windowBackground)
+        #expect(written.contrastRatio(against: window) < 1.5)
+        let drawn = palette.ansi[8]
+        #expect(drawn.contrastRatio(against: window) + 0.005 >= 4.5)
+        #expect(drawn.hslLightness > written.hslLightness)
+    }
+
+    @Test("an unadjusted palette draws the theme's ANSI colours as written")
+    func unadjustedKeepsANSI() {
+        let palette = SemanticPalette(theme: BuiltInThemes.solarizedDark, contrast: .unadjusted)
+        #expect(palette.ansi == palette.theme.ansi)
+        #expect(ThemeContrast.unadjusted.inkMinimum == nil)
+        #expect(ThemeContrast.standard.inkMinimum == 4.5)
+        #expect(ThemeContrast.increased.inkMinimum == 4.5)
+    }
+
+    @Test("legibleText holds any ink to the minimum on both backdrops",
+          arguments: BuiltInThemes.all, [ThemeContrast.standard, .increased])
+    func legibleTextMeetsAA(theme: ColorTheme, level: ThemeContrast) {
+        let palette = SemanticPalette(theme: theme, contrast: level)
+        let backdrops = Self.backdrops(palette)
+        // The backdrop itself, the worst ink there is, and a mid grey.
+        for ink in [palette.color(.windowBackground), palette.color(.surface),
+                    RGBAColor(red: 0.5, green: 0.5, blue: 0.5, alpha: 1)] {
+            let ratio = Self.worst(palette.legibleText(ink), on: backdrops)
+            #expect(ratio + 0.005 >= 4.5, "\(theme.name) \(level) \(ink.hexString): \(ratio)")
+        }
+    }
+
+    @Test("lightness round-trips: setting a colour's own lightness gives the colour back")
+    func lightnessRoundTrips() throws {
+        for hex in ["DC322FFF", "859900FF", "268BD2FF", "6C71C4FF", "002B36FF", "FDF6E3FF", "808080FF"] {
+            let color = try #require(RGBAColor(hexString: hex))
+            let back = color.withHSLLightness(color.hslLightness)
+            #expect(abs(back.red - color.red) < 1e-9 && abs(back.green - color.green) < 1e-9
+                && abs(back.blue - color.blue) < 1e-9, "\(hex)")
+        }
+    }
+
+    @Test("ensuringContrastByLightness lightens on a dark backdrop and darkens on a light one, hue kept")
+    func lightnessDirection() throws {
+        let blue = try #require(RGBAColor(hexString: "1E3A8AFF"))
+        let dark = try #require(RGBAColor(hexString: "101010FF"))
+        let lighter = blue.ensuringContrastByLightness(4.5, against: [dark])
+        #expect(lighter.contrastRatio(against: dark) + 0.005 >= 4.5)
+        #expect(lighter.hslLightness > blue.hslLightness)
+        #expect(abs(lighter.hslHue - blue.hslHue) < 1)
+
+        let yellow = try #require(RGBAColor(hexString: "FDE68AFF"))
+        let darker = yellow.ensuringContrastByLightness(4.5, against: [.opaqueWhite])
+        #expect(darker.contrastRatio(against: .opaqueWhite) + 0.005 >= 4.5)
+        #expect(darker.hslLightness < yellow.hslLightness)
+        #expect(abs(darker.hslHue - yellow.hslHue) < 1)
+
+        // Already passing: untouched.
+        #expect(RGBAColor.opaqueWhite.ensuringContrastByLightness(4.5, against: [dark]) == .opaqueWhite)
+    }
+}

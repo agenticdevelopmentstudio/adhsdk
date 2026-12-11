@@ -424,7 +424,7 @@ final class LineViewerView: NSView {
                                 context: context)
         }
         let styled = clippedRuns(of: row, length: length)
-        let line = CTLineCreateWithAttributedString(attributedText(row.text, runs: styled))
+        let line = CTLineCreateWithAttributedString(attributedText(row.text, runs: styled, row: row))
         var extents: [RunExtent] = []
         for (range, run) in styled {
             let start = CTLineGetOffsetForStringIndex(line, range.location, nil)
@@ -493,7 +493,7 @@ final class LineViewerView: NSView {
                                      maxX: origin.x + CGFloat(NSMaxRange(range)) * charWidth))
         }
         let text = (row.text as NSString).substring(with: slice)
-        let line = CTLineCreateWithAttributedString(attributedText(text, runs: local))
+        let line = CTLineCreateWithAttributedString(attributedText(text, runs: local, row: row))
         let laidOut = CGFloat(CTLineGetTypographicBounds(line, nil, nil, nil))
         guard abs(laidOut - CGFloat(slice.length) * charWidth) < 0.01 else {
             sliceableRows[index] = false
@@ -583,7 +583,7 @@ final class LineViewerView: NSView {
 
         longLayoutBuildCount += 1
         let styled = clippedRuns(of: row, length: length)
-        let line = CTLineCreateWithAttributedString(attributedText(row.text, runs: styled))
+        let line = CTLineCreateWithAttributedString(attributedText(row.text, runs: styled, row: row))
         let runs = (CTLineGetGlyphRuns(line) as? [CTRun]) ?? []
         var runMinX: [CGFloat] = []
         var runMaxX: [CGFloat] = []
@@ -735,13 +735,20 @@ final class LineViewerView: NSView {
         }
     }
 
-    /// `string` styled by `runs`, whose ranges are relative to it.
-    private func attributedText(_ string: String, runs: [(range: NSRange, run: LineViewerRun)]) -> NSAttributedString {
+    /// `string` styled by `runs`, whose ranges are relative to it. Every ink
+    /// colour is held to the palette's ink contrast against what it is drawn
+    /// on (`legible(_:on:highlight:)`): a diff row's tint, and a run's own
+    /// highlight over it, darken or lighten the backdrop the syntax colours
+    /// were chosen for.
+    private func attributedText(_ string: String, runs: [(range: NSRange, run: LineViewerRun)],
+                                row: LineViewerRow) -> NSAttributedString {
+        let base = legible(palette.color(.primaryText), on: row, highlight: nil)
         let text = NSMutableAttributedString(string: string,
-                                             attributes: [.font: font, .foregroundColor: palette.primaryTextColor])
+                                             attributes: [.font: font, .foregroundColor: NSColor(base)])
         for (range, run) in runs {
-            if let foreground = run.foreground {
-                text.addAttribute(.foregroundColor, value: NSColor(foreground), range: range)
+            if let foreground = run.foreground ?? (run.highlight == nil ? nil : palette.color(.primaryText)) {
+                let ink = legible(foreground, on: row, highlight: run.highlight)
+                text.addAttribute(.foregroundColor, value: NSColor(ink), range: range)
             }
             let traits = Self.traits(of: run.fontStyle)
             if !traits.isEmpty {
@@ -766,22 +773,64 @@ final class LineViewerView: NSView {
         context.restoreGState()
     }
 
+    /// `ink` as drawn on `row`'s background with `highlight` over it: the
+    /// window, the row's fill and the run's fill composited in that order,
+    /// and `ink` moved in lightness only until it meets the palette's ink
+    /// contrast (`ThemeContrast.inkMinimum`) against the result.
+    private func legible(_ ink: RGBAColor, on row: LineViewerRow, highlight: LineViewerBackground?) -> RGBAColor {
+        Self.legible(ink, rowBackground: row.background, highlight: highlight, palette: palette)
+    }
+
+    /// `legible(_:on:highlight:)` over any palette, for the contrast tests.
+    static func legible(_ ink: RGBAColor, rowBackground: LineViewerBackground, highlight: LineViewerBackground?,
+                        palette: SemanticPalette) -> RGBAColor {
+        guard let minimum = palette.contrast.inkMinimum else { return ink }
+        return ink.ensuringContrastByLightness(minimum, against: [
+            backdrop(rowBackground: rowBackground, highlight: highlight, palette: palette)
+        ])
+    }
+
+    /// The colour a run's glyphs land on: the window, the row's fill and the
+    /// run's highlight, composited in that order.
+    static func backdrop(rowBackground: LineViewerBackground, highlight: LineViewerBackground?,
+                         palette: SemanticPalette) -> RGBAColor {
+        var backdrop = palette.color(.windowBackground)
+        for role in [rowBackground, highlight ?? .none] {
+            if let fill = fillColor(for: role, rowTone: rowBackground, palette: palette) {
+                backdrop = fill.composited(over: backdrop)
+            }
+        }
+        return backdrop
+    }
+
+    private func fillColor(for role: LineViewerBackground, rowTone: LineViewerBackground) -> RGBAColor? {
+        Self.fillColor(for: role, rowTone: rowTone, palette: palette)
+    }
+
     /// The fill for a background role; `emphasis` takes the row's tone.
-    private func color(for role: LineViewerBackground, rowTone: LineViewerBackground) -> NSColor? {
+    static func fillColor(for role: LineViewerBackground, rowTone: LineViewerBackground,
+                          palette: SemanticPalette) -> RGBAColor? {
+        func tinted(_ base: ThemeRole, _ alpha: CGFloat) -> RGBAColor {
+            let color = palette.color(base)
+            return RGBAColor(red: color.red, green: color.green, blue: color.blue, alpha: Double(alpha))
+        }
         switch role {
         case .none: return nil
-        case .added: return palette.successColor.withAlphaComponent(Self.diffAlpha)
-        case .removed: return palette.dangerColor.withAlphaComponent(Self.diffAlpha)
-        case .header, .filler: return palette.surfaceColor
+        case .added: return tinted(.success, Self.diffAlpha)
+        case .removed: return tinted(.danger, Self.diffAlpha)
+        case .header, .filler: return palette.color(.surface)
         case .emphasis:
-            let tone: NSColor
             switch rowTone {
-            case .added: tone = palette.successColor
-            case .removed: tone = palette.dangerColor
-            default: tone = palette.accentColor
+            case .added: return tinted(.success, Self.emphasisAlpha)
+            case .removed: return tinted(.danger, Self.emphasisAlpha)
+            default: return tinted(.accent, Self.emphasisAlpha)
             }
-            return tone.withAlphaComponent(Self.emphasisAlpha)
         }
+    }
+
+    /// `fillColor(for:rowTone:)` as the `NSColor` the row is painted with.
+    private func color(for role: LineViewerBackground, rowTone: LineViewerBackground) -> NSColor? {
+        fillColor(for: role, rowTone: rowTone).map { NSColor($0) }
     }
 
     // MARK: - Mouse and selection

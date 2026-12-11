@@ -34,7 +34,7 @@ extension SemanticPalette {
 
     /// The 16 ANSI colors as `UIColor`s (for chart series, terminal previews, etc.).
     public var ansiColors: [UIColor] {
-        theme.ansi.map { UIColor($0) }
+        ansi.map { UIColor($0) }
     }
 
     /// Maps a server-supplied color *name* onto a themed semantic color.

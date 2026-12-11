@@ -42,6 +42,21 @@ public enum ThemeContrast: String, CaseIterable, Sendable {
         }
     }
 
+    /// The ratio every *ink* colour is held to against the backdrops it is
+    /// drawn on: the sixteen ANSI colours as the terminal draws them, and the
+    /// syntax colours as the source editor and the code highlighter draw
+    /// them (`SemanticPalette.legibleText(_:)`). WCAG 1.4.3's 4.5:1 at both
+    /// levels: these colours carry meaning by hue (a string is green, an
+    /// error red), so they are moved in lightness only, and the 7:1 the
+    /// Increase Contrast pair asks of body text would wash most of them out
+    /// to near white or black. `nil` at `.unadjusted`, which moves nothing.
+    public var inkMinimum: Double? {
+        switch self {
+        case .standard, .increased: return 4.5
+        case .unadjusted: return nil
+        }
+    }
+
     /// The surfaces body text is drawn on.
     static let textBackdrops: [ThemeRole] =
         [.windowBackground, .surface, .elevatedSurface, .controlBackground, .card]
@@ -127,6 +142,92 @@ extension RGBAColor {
             amount += 0.05
         }
         return target
+    }
+}
+
+extension RGBAColor {
+    /// The colour's HSL lightness (0 = black, 1 = white).
+    public var hslLightness: Double {
+        (Swift.max(red, green, blue) + Swift.min(red, green, blue)) / 2
+    }
+
+    /// The colour's HSL hue in degrees (0 ..< 360), 0 for a grey.
+    public var hslHue: Double {
+        let maxC = Swift.max(red, green, blue)
+        let delta = maxC - Swift.min(red, green, blue)
+        guard delta > 0 else { return 0 }
+        var hue: Double
+        switch maxC {
+        case red: hue = ((green - blue) / delta).truncatingRemainder(dividingBy: 6)
+        case green: hue = (blue - red) / delta + 2
+        default: hue = (red - green) / delta + 4
+        }
+        hue *= 60
+        return hue < 0 ? hue + 360 : hue
+    }
+
+    /// The colour's HSL saturation (0 = grey).
+    public var hslSaturation: Double {
+        let maxC = Swift.max(red, green, blue)
+        let delta = maxC - Swift.min(red, green, blue)
+        guard delta > 0 else { return 0 }
+        return Swift.min(1, delta / (1 - abs(2 * hslLightness - 1)))
+    }
+
+    /// `self` with its HSL lightness set to `lightness` (clamped 0…1), its hue,
+    /// saturation and alpha kept: the same colour, lighter or darker.
+    public func withHSLLightness(_ lightness: Double) -> RGBAColor {
+        let hue = hslHue
+        let lightness = Swift.min(1, Swift.max(0, lightness))
+        let chroma = (1 - abs(2 * lightness - 1)) * hslSaturation
+        let second = chroma * (1 - abs((hue / 60).truncatingRemainder(dividingBy: 2) - 1))
+        let base = lightness - chroma / 2
+        let (red, green, blue): (Double, Double, Double)
+        switch hue {
+        case ..<60: (red, green, blue) = (chroma, second, 0)
+        case ..<120: (red, green, blue) = (second, chroma, 0)
+        case ..<180: (red, green, blue) = (0, chroma, second)
+        case ..<240: (red, green, blue) = (0, second, chroma)
+        case ..<300: (red, green, blue) = (second, 0, chroma)
+        default: (red, green, blue) = (chroma, 0, second)
+        }
+        return RGBAColor(red: red + base, green: green + base, blue: blue + base, alpha: alpha)
+    }
+
+    /// `self`, or `self` made lighter or darker, its hue and saturation kept,
+    /// just far enough to reach `minimum` against every one of `backdrops`.
+    ///
+    /// It moves toward white on a dark first backdrop and toward black on a
+    /// light one, in steps of 0.005 of lightness, so the answer is the
+    /// nearest passing shade of the same colour. When even the extreme falls
+    /// short, the extreme is the answer: as close as the backdrops allow. A
+    /// translucent `self` is measured composited over each backdrop; when no
+    /// lightness reaches `minimum` at its own alpha (a theme's transparent
+    /// "black", which is only ever the backdrop showing through), the colour
+    /// is made opaque and searched again, because ink nobody can see is no
+    /// colour to keep.
+    public func ensuringContrastByLightness(_ minimum: Double, against backdrops: [RGBAColor]) -> RGBAColor {
+        guard let first = backdrops.first else { return self }
+        func worst(_ color: RGBAColor) -> Double {
+            backdrops.map { color.composited(over: $0).contrastRatio(against: $0) }.min() ?? .infinity
+        }
+        if worst(self) >= minimum { return self }
+        let lighter = first.bestTextColor() == .opaqueWhite
+        func nearestPassing(_ start: RGBAColor) -> RGBAColor? {
+            let step = 0.005
+            var lightness = start.hslLightness
+            while lighter ? lightness < 1 : lightness > 0 {
+                lightness = lighter ? Swift.min(1, lightness + step) : Swift.max(0, lightness - step)
+                let candidate = start.withHSLLightness(lightness)
+                if worst(candidate) >= minimum { return candidate }
+            }
+            return nil
+        }
+        if let passing = nearestPassing(self) { return passing }
+        let opaque = RGBAColor(red: red, green: green, blue: blue, alpha: 1)
+        if alpha < 1, worst(opaque) >= minimum { return opaque }
+        if alpha < 1, let passing = nearestPassing(opaque) { return passing }
+        return opaque.withHSLLightness(lighter ? 1 : 0)
     }
 }
 

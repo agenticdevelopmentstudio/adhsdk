@@ -36,7 +36,7 @@ extension SemanticPalette {
 
     /// The 16 ANSI colors as `NSColor`s (for chart series, terminal previews, etc.).
     public var ansiColors: [NSColor] {
-        theme.ansi.map { NSColor($0) }
+        ansi.map { NSColor($0) }
     }
 
     /// The standard `NSAppearance` this palette reads as.

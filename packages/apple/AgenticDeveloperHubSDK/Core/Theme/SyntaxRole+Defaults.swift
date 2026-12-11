@@ -127,10 +127,18 @@ extension SemanticPalette {
     /// semantic role when the slot is absent or the theme is short of colours —
     /// a hand-authored or partially imported scheme is not guaranteed all 16,
     /// and a missing slot must not blank out a whole syntax class.
+    ///
+    /// Either way the colour is the one drawn: held to the palette's ink
+    /// contrast on the code backdrops by `legibleText(_:)`, lightness only, so
+    /// a scheme's own green stays green and a comment in tertiary text is
+    /// still read at 4.5:1.
     public func syntaxStyle(for role: SyntaxRole) -> SyntaxStyle {
-        if let declared = theme.syntaxStyles[role] { return declared }
+        if var declared = theme.syntaxStyles[role] {
+            declared.color = legibleText(declared.color)
+            return declared
+        }
         let defaults = role.defaultStyle
         let color = defaults.ansiIndex.flatMap(theme.ansiColor(at:)) ?? color(defaults.fallback)
-        return SyntaxStyle(color: color, bold: defaults.bold, italic: defaults.italic)
+        return SyntaxStyle(color: legibleText(color), bold: defaults.bold, italic: defaults.italic)
     }
 }

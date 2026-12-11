@@ -102,7 +102,7 @@ public enum TerminalAppearance {
         terminalView.nativeBackgroundColor = palette.nsColor(.windowBackground)
         terminalView.selectedTextBackgroundColor = palette.nsColor(.selection)
 
-        let ansi = palette.theme.ansi.map(Self.swiftTermColor)
+        let ansi = palette.ansi.map(Self.swiftTermColor)
         if ansi.count == ColorTheme.ansiColorCount {
             terminalView.installColors(ansi)
         }

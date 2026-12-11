@@ -6,6 +6,8 @@ import CodeEditSourceEditor
 @testable import AgenticDeveloperHubSDKCore
 @testable import AgenticDeveloperHubSDKCoreMacOS
 @testable import AgenticDeveloperHubSDKMacOS
+import AgenticDeveloperHubSDKLanguage
+import Foundation
 
 /// The source editor is themed by the app's theme, not by a palette of its own.
 /// These pin the two halves of that: chrome comes from the semantic roles, and
@@ -29,16 +31,18 @@ struct SemanticPaletteEditorThemeTests {
         #expect(editor.lineHighlight == palette.nsColor(.surface))
     }
 
-    @Test("syntax colors come from the theme's own ANSI palette")
-    func syntax() throws {
+    @Test("syntax colors come from the theme's own ANSI palette, as drawn")
+    func syntax() {
         let theme = BuiltInThemes.dracula
-        let editor = palette(theme).editorTheme
+        let resolved = palette(theme)
+        let editor = resolved.editorTheme
+        let ansi = resolved.ansi
 
-        #expect(editor.keywords.color == NSColor(try #require(theme.ansiColor(at: 5))))
-        #expect(editor.strings.color == NSColor(try #require(theme.ansiColor(at: 2))))
+        #expect(editor.keywords.color == NSColor(ansi[5]))
+        #expect(editor.strings.color == NSColor(ansi[2]))
         #expect(editor.characters.color == editor.strings.color)
-        #expect(editor.types.color == NSColor(try #require(theme.ansiColor(at: 6))))
-        #expect(editor.numbers.color == NSColor(try #require(theme.ansiColor(at: 9))))
+        #expect(editor.types.color == NSColor(ansi[6]))
+        #expect(editor.numbers.color == NSColor(ansi[9]))
     }
 
     @Test("keywords are bold and comments italic, so weight survives a theme swap")
@@ -91,9 +95,10 @@ struct SemanticPaletteEditorThemeTests {
     @Test("a declared style beats the hardcoded emphasis, absences included")
     func declaredStyleBeatsHardcodedBold() throws {
         let declared = try color("C792EAFF")
-        let editor = palette(declaring([.keywords: SyntaxStyle(color: declared, italic: true)])).editorTheme
+        let resolved = palette(declaring([.keywords: SyntaxStyle(color: declared, italic: true)]))
+        let editor = resolved.editorTheme
 
-        #expect(editor.keywords.color == NSColor(declared))
+        #expect(editor.keywords.color == NSColor(resolved.legibleText(declared)))
         #expect(editor.keywords.italic)
         #expect(editor.keywords.bold == false)
     }
@@ -109,7 +114,7 @@ struct SemanticPaletteEditorThemeTests {
         let italics = declaring([.comments: SyntaxStyle(color: declared, italic: true)])
         let noItalics = declaring([.comments: SyntaxStyle(color: declared)])
 
-        #expect(palette(noItalics).editorTheme.comments.color == NSColor(declared))
+        #expect(palette(noItalics).editorTheme.comments.color == NSColor(palette(noItalics).legibleText(declared)))
         #expect(palette(noItalics).editorTheme.comments.italic == false)
         #expect(palette(italics).editorTheme.comments.italic)
         #expect(palette(italics).editorTheme != palette(noItalics).editorTheme)
@@ -122,10 +127,11 @@ struct SemanticPaletteEditorThemeTests {
     func undeclaredRolesStillDerive() throws {
         let declared = try color("ADDB67FF")
         let theme = declaring([.strings: SyntaxStyle(color: declared, bold: true)])
-        let editor = palette(theme).editorTheme
+        let resolved = palette(theme)
+        let editor = resolved.editorTheme
         let derived = palette(BuiltInThemes.dracula).editorTheme
 
-        #expect(editor.strings.color == NSColor(declared))
+        #expect(editor.strings.color == NSColor(resolved.legibleText(declared)))
         #expect(editor.strings.bold)
 
         // `characters` shares `strings`' ANSI slot but was not declared, so it
@@ -153,7 +159,8 @@ struct SemanticPaletteEditorThemeTests {
         for (index, role) in SyntaxRole.allCases.enumerated() {
             styles[role] = SyntaxStyle(color: try color(String(format: "%02X00FFFF", index)))
         }
-        let editor = palette(declaring(styles)).editorTheme
+        let resolved = palette(declaring(styles))
+        let editor = resolved.editorTheme
 
         let painted: [SyntaxRole: EditorTheme.Attribute] = [
             .keywords: editor.keywords, .commands: editor.commands, .types: editor.types,
@@ -162,9 +169,107 @@ struct SemanticPaletteEditorThemeTests {
             .comments: editor.comments
         ]
         for (role, style) in styles {
-            #expect(painted[role]?.color == NSColor(style.color), "\(role.rawValue) did not take its declared colour")
+            #expect(painted[role]?.color == NSColor(resolved.legibleText(style.color)),
+                    "\(role.rawValue) did not take its declared colour, as drawn")
             #expect(painted[role]?.bold == false)
             #expect(painted[role]?.italic == false)
+        }
+    }
+}
+
+/// Every colour the source editor, the TextMate highlighter and the Git line
+/// viewer draw text in meets 4.5:1 against what it is drawn on, in every
+/// built-in theme, with and without Increase Contrast (contract 10.1). The
+/// terminal's sixteen ANSI colours are walked in the SDK's `InkContrastTests`.
+@MainActor
+@Suite("Ink contrast in the editors")
+struct EditorInkContrastTests {
+
+    nonisolated static let levels: [ThemeContrast] = [.standard, .increased]
+
+    /// The window, and the surface the caret line is painted with.
+    private func backdrops(_ palette: SemanticPalette) -> [RGBAColor] {
+        let window = palette.color(.windowBackground)
+        return [window, palette.color(.surface).composited(over: window)]
+    }
+
+    private func worst(_ ink: RGBAColor, on backdrops: [RGBAColor]) -> Double {
+        backdrops.map { ink.composited(over: $0).contrastRatio(against: $0) }.min() ?? 0
+    }
+
+    private func rgba(_ color: NSColor) throws -> RGBAColor {
+        let srgb = try #require(color.usingColorSpace(.sRGB))
+        return RGBAColor(red: Double(srgb.redComponent), green: Double(srgb.greenComponent),
+                         blue: Double(srgb.blueComponent), alpha: Double(srgb.alphaComponent))
+    }
+
+    @Test("every syntax role's colour meets 4.5:1 on the window and the caret line",
+          arguments: BuiltInThemes.all, levels)
+    func syntaxRolesMeetAA(theme: ColorTheme, level: ThemeContrast) {
+        let palette = SemanticPalette(theme: theme, contrast: level)
+        let backdrops = backdrops(palette)
+        for role in SyntaxRole.allCases {
+            let ratio = worst(palette.syntaxStyle(for: role).color, on: backdrops)
+            #expect(ratio + 0.005 >= 4.5, "\(theme.name) \(level) \(role.rawValue): \(ratio)")
+        }
+    }
+
+    @Test("every text colour of the source editor's theme meets 4.5:1 on its background and caret line",
+          arguments: BuiltInThemes.all, levels)
+    func editorThemeMeetsAA(theme: ColorTheme, level: ThemeContrast) throws {
+        let editor = SemanticPalette(theme: theme, contrast: level).editorTheme
+        let background = try rgba(editor.background)
+        let backdrops = [background, try rgba(editor.lineHighlight).composited(over: background)]
+        let inks: [(String, EditorTheme.Attribute)] = [
+            ("text", editor.text), ("keywords", editor.keywords), ("commands", editor.commands),
+            ("types", editor.types), ("attributes", editor.attributes), ("variables", editor.variables),
+            ("values", editor.values), ("numbers", editor.numbers), ("strings", editor.strings),
+            ("characters", editor.characters), ("comments", editor.comments)
+        ]
+        for (name, attribute) in inks {
+            let ratio = worst(try rgba(attribute.color), on: backdrops)
+            #expect(ratio + 0.01 >= 4.5, "\(theme.name) \(level) \(name): \(ratio)")
+        }
+    }
+
+    @Test("every foreground of the TextMate code theme meets 4.5:1 on the window and the surface",
+          arguments: BuiltInThemes.all, levels)
+    func codeThemeMeetsAA(theme: ColorTheme, level: ThemeContrast) throws {
+        let palette = SemanticPalette(theme: theme, contrast: level)
+        let code = CodeTheme(palette: palette)
+        let backdrops = backdrops(palette)
+        #expect(worst(code.foreground, on: backdrops) + 0.005 >= 4.5, "\(theme.name) \(level) foreground")
+        let rules = try #require(
+            try JSONSerialization.jsonObject(with: Data(code.tokenColorsJSON.utf8)) as? [[String: Any]])
+        for rule in rules {
+            guard let settings = rule["settings"] as? [String: Any],
+                  let hex = settings["foreground"] as? String else { continue }
+            let ink = try #require(VSCodeThemeImporter.color(fromHex: hex), "\(hex)")
+            let ratio = worst(ink, on: backdrops)
+            #expect(ratio + 0.005 >= 4.5, "\(theme.name) \(level) \(rule["scope"] ?? "") \(hex): \(ratio)")
+        }
+    }
+
+    /// The diff, blame and merge views draw syntax runs over a tinted row (an
+    /// added line's green, a removed line's red) and a changed word's
+    /// stronger tint over that. Each ink is held to 4.5:1 on that composite.
+    @Test("every syntax colour meets 4.5:1 on every Git line-viewer row and highlight",
+          arguments: BuiltInThemes.all, levels)
+    func lineViewerRowsMeetAA(theme: ColorTheme, level: ThemeContrast) {
+        let palette = SemanticPalette(theme: theme, contrast: level)
+        let rows: [LineViewerBackground] = [.none, .added, .removed, .header, .filler]
+        let inks = [palette.color(.primaryText)] + SyntaxRole.allCases.map { palette.syntaxStyle(for: $0).color }
+        for row in rows {
+            for highlight in [nil, LineViewerBackground.emphasis] {
+                let backdrop = LineViewerView.backdrop(rowBackground: row, highlight: highlight, palette: palette)
+                for ink in inks {
+                    let drawn = LineViewerView.legible(ink, rowBackground: row, highlight: highlight,
+                                                       palette: palette)
+                    let ratio = drawn.composited(over: backdrop).contrastRatio(against: backdrop)
+                    let place = "\(theme.name) \(level) row \(row) highlight \(String(describing: highlight))"
+                    #expect(ratio + 0.005 >= 4.5, "\(place) \(ink.hexString) → \(drawn.hexString): \(ratio)")
+                }
+            }
         }
     }
 }

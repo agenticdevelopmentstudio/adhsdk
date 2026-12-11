@@ -102,7 +102,7 @@ public struct CodeTheme: Sendable, Hashable {
     /// highlighter handed anything else would paint nothing at all.
     public init(palette: SemanticPalette) {
         let kept = palette.theme.vscodeTokenColors.flatMap { text in
-            Self.isJSONArray(text) ? text : nil
+            Self.legibleTokenColors(text, palette: palette)
         }
         self.init(
             foreground: palette.color(.primaryText),
@@ -111,8 +111,45 @@ public struct CodeTheme: Sendable, Hashable {
         )
     }
 
-    private static func isJSONArray(_ text: String) -> Bool {
-        (try? JSONSerialization.jsonObject(with: Data(text.utf8))) is [Any]
+    /// `text` with every rule's `foreground` held to the palette's ink
+    /// contrast (`SemanticPalette.legibleText(_:)`, lightness only), or `nil`
+    /// when `text` is not a JSON array. Unchanged text when every colour
+    /// already passes, so a legible theme's rules reach the highlighter as
+    /// they were kept; anything a rule carries besides a parseable colour is
+    /// left as it was.
+    static func legibleTokenColors(_ text: String, palette: SemanticPalette) -> String? {
+        guard let rules = (try? JSONSerialization.jsonObject(with: Data(text.utf8))) as? [Any] else {
+            return nil
+        }
+        var changed = false
+        let adjusted: [Any] = rules.map { rule in
+            guard var object = rule as? [String: Any],
+                  var settings = object["settings"] as? [String: Any],
+                  let raw = settings["foreground"] as? String,
+                  let color = VSCodeThemeImporter.color(fromHex: raw) else { return rule }
+            guard palette.legibleText(color) != color else { return rule }
+            settings["foreground"] = legibleHex(color, palette: palette)
+            object["settings"] = settings
+            changed = true
+            return object
+        }
+        return changed ? json(adjusted) : text
+    }
+
+    /// `color` held to the palette's ink contrast as the hex the highlighter
+    /// reads. Writing a colour as hex rounds each channel to 8 bits, which can
+    /// take a colour that just meets the minimum a hundredth under it, so the
+    /// written value is checked again and nudged until it passes as written.
+    static func legibleHex(_ color: RGBAColor, palette: SemanticPalette) -> String {
+        var candidate = palette.legibleText(color)
+        for _ in 0..<8 {
+            let text = hex(candidate)
+            guard let written = VSCodeThemeImporter.color(fromHex: text) else { return text }
+            let held = palette.legibleText(written)
+            if held == written { return text }
+            candidate = held
+        }
+        return hex(candidate)
     }
 
     /// One rule per `SyntaxRole`, in declaration order, over the role's broad
@@ -123,7 +160,7 @@ public struct CodeTheme: Sendable, Hashable {
             return [
                 "scope": role.textMateRuleScopes.joined(separator: ","),
                 "settings": [
-                    "foreground": hex(style.color),
+                    "foreground": legibleHex(style.color, palette: palette),
                     "fontStyle": fontStyle(bold: style.bold, italic: style.italic)
                 ]
             ]
