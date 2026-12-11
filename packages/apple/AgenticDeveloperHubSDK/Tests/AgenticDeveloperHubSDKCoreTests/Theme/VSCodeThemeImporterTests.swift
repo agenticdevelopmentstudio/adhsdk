@@ -1059,23 +1059,30 @@ struct VSCodeThemeImporterTests {
         #expect(Set(all).count == all.count)
     }
 
-    @Test("a palette's syntax style is the declared one, else the ANSI slot, else the fallback role")
+    @Test("a palette's syntax style is the declared one, else the ANSI slot, else the fallback role, each as drawn")
     func paletteSyntaxStyleResolution() throws {
         let declared = SyntaxStyle(color: RGBAColor(hexString: "123456FF")!, italic: true)
         var theme = try parse(Self.minimalJSON).withSyntaxStyles([.keywords: declared])
-        // Declared wins, including its absent bold.
-        #expect(SemanticPalette(theme: theme).syntaxStyle(for: .keywords) == declared)
-        // Undeclared: ANSI slot 4, no emphasis.
-        #expect(SemanticPalette(theme: theme).syntaxStyle(for: .commands)
-            == SyntaxStyle(color: theme.ansi[4]))
-        // No slot: the fallback role, with the default's italic.
         let palette = SemanticPalette(theme: theme)
+        // Declared wins, including its absent bold; its colour is the one
+        // drawn, held to the ink contrast on the theme's dark window.
+        var drawn = declared
+        drawn.color = palette.legibleText(declared.color)
+        #expect(palette.syntaxStyle(for: .keywords) == drawn)
+        #expect(drawn.color != declared.color)
+        // Undeclared: ANSI slot 4 as the terminal draws it, no emphasis.
+        #expect(palette.syntaxStyle(for: .commands) == SyntaxStyle(color: palette.ansi[4]))
+        // No slot: the fallback role, with the default's italic.
         #expect(palette.syntaxStyle(for: .comments)
-            == SyntaxStyle(color: palette.color(.tertiaryText), italic: true))
+            == SyntaxStyle(color: palette.legibleText(palette.color(.tertiaryText)), italic: true))
         // A short palette falls back to the semantic role.
         theme.ansi = Array(theme.ansi.prefix(4))
         let short = SemanticPalette(theme: theme)
-        #expect(short.syntaxStyle(for: .commands) == SyntaxStyle(color: short.color(.accent)))
+        #expect(short.syntaxStyle(for: .commands) == SyntaxStyle(color: short.legibleText(short.color(.accent))))
+        // Unadjusted, every colour is the theme's own.
+        let raw = SemanticPalette(theme: try parse(Self.minimalJSON).withSyntaxStyles([.keywords: declared]),
+                                  contrast: .unadjusted)
+        #expect(raw.syntaxStyle(for: .keywords) == declared)
     }
 
     // MARK: - ThemeStore wiring

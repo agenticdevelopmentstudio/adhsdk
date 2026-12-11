@@ -64,15 +64,16 @@ struct CodeThemeTests {
         #expect(scopes[2] == "entity.name.type,entity.name.class,support.type,support.class")
 
         let keywords = try #require(synthesized.first?["settings"] as? [String: String])
-        #expect(keywords["foreground"] == rgb(theme.ansi[5]))
+        #expect(keywords["foreground"] == rgb(palette.ansi[5]))
         #expect(keywords["fontStyle"] == "bold")
 
         let commands = try #require(synthesized[1]["settings"] as? [String: String])
-        #expect(commands["foreground"] == rgb(theme.ansi[4]))
+        #expect(commands["foreground"] == rgb(palette.ansi[4]))
         #expect(commands["fontStyle"] == "")
 
         let comments = try #require(synthesized.last?["settings"] as? [String: String])
-        #expect(comments["foreground"] == rgb(palette.color(.tertiaryText)))
+        // Held to 4.5:1 as written: hex rounding can move it a step past the palette's colour.
+        #expect(comments["foreground"] == CodeTheme.legibleHex(palette.color(.tertiaryText), palette: palette))
         #expect(comments["fontStyle"] == "italic")
     }
 
@@ -138,13 +139,47 @@ struct CodeThemeTests {
 
     @Test("a declared syntax style wins over the default, emphasis included")
     func synthesizedThemeUsesDeclaredStyles() throws {
+        let declared = RGBAColor(hexString: "11223344")!
         let theme = BuiltInThemes.dracula.withSyntaxStyles([
-            .keywords: SyntaxStyle(color: RGBAColor(hexString: "11223344")!, italic: true)
+            .keywords: SyntaxStyle(color: declared, italic: true)
         ])
+        let palette = SemanticPalette(theme: theme)
         let keywords = try #require(
-            try rules(CodeTheme(palette: SemanticPalette(theme: theme))).first?["settings"] as? [String: String])
-        #expect(keywords["foreground"] == "#11223344")
+            try rules(CodeTheme(palette: palette)).first?["settings"] as? [String: String])
+        // The declared colour, as drawn: lightened on Dracula's dark window.
+        #expect(keywords["foreground"] == CodeTheme.legibleHex(declared, palette: palette))
+        #expect(keywords["foreground"] != "#11223344")
         #expect(keywords["fontStyle"] == "italic")
+    }
+
+    @Test("a kept tokenColors foreground too faint for the window is lightened, hue kept, the rest left as written")
+    func keptTokenColorsAreHeldToInkContrast() throws {
+        var theme = BuiltInThemes.dracula
+        theme.vscodeTokenColors = ##"""
+        [{"scope":"comment","settings":{"foreground":"#303446","fontStyle":"italic"}},
+         {"scope":"keyword","settings":{"foreground":"#ABCDEF"}},
+         {"scope":"string","settings":{"fontStyle":"bold"}}]
+        """##
+        let palette = SemanticPalette(theme: theme)
+        let tokens = try rules(CodeTheme(palette: palette))
+
+        let faint = try #require(tokens[0]["settings"] as? [String: String])
+        let written = try #require(RGBAColor(hexString: "303446FF"))
+        let foreground = try #require(faint["foreground"])
+        let drawn = try #require(RGBAColor(hexString: foreground + "FF"))
+        #expect(drawn.contrastRatio(against: palette.color(.windowBackground)) >= 4.5)
+        #expect(abs(drawn.hslHue - written.hslHue) < 3)
+        #expect(faint["fontStyle"] == "italic")
+        #expect((tokens[1]["settings"] as? [String: String])?["foreground"] == "#ABCDEF")
+        #expect((tokens[2]["settings"] as? [String: String]) == ["fontStyle": "bold"])
+    }
+
+    @Test("an unadjusted palette keeps the theme's tokenColors byte for byte")
+    func unadjustedPaletteKeepsTokenColors() {
+        var theme = BuiltInThemes.dracula
+        let kept = ##"[{"scope":"comment","settings":{"foreground":"#303446"}}]"##
+        theme.vscodeTokenColors = kept
+        #expect(CodeTheme(palette: SemanticPalette(theme: theme, contrast: .unadjusted)).tokenColorsJSON == kept)
     }
 
     // MARK: - From a VS Code theme file

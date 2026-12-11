@@ -58,7 +58,7 @@ public struct SwiftUIPalette: Equatable, Sendable {
 
     /// The 16 ANSI colors, for previews and series palettes.
     public var ansi: [Color] {
-        palette.theme.ansi.map { Color(.sRGB, red: $0.red, green: $0.green, blue: $0.blue, opacity: $0.alpha) }
+        palette.ansi.map { Color(.sRGB, red: $0.red, green: $0.green, blue: $0.blue, opacity: $0.alpha) }
     }
 
     /// Visually distinct series colors that all clear `surface` — the SwiftUI
