@@ -2,17 +2,15 @@ import AppKit
 import os
 
 /// Tab and Shift-Tab (with or without Control) move the focus through every
-/// control in the window that can take it, buttons included, in reading order.
+/// view in the window that can take it, in reading order.
 ///
 /// AppKit's own key-view loop asks each view `canBecomeKeyView`, and a button,
-/// a segmented control or a pop-up button answers yes only while the system's
-/// Full Keyboard Access setting is on. It is off by default, so a keyboard
-/// user, and a model driving an app with key events, could reach text fields
-/// and tables but never a pane's Close button, a toolbar button or a commit
-/// button. These apps are meant to be driven from the keyboard whatever that
-/// setting says, so the order is computed here: every view in the window that
-/// takes the focus (`canBecomeKeyView`, or an enabled, visible control that
-/// accepts first responder), ordered top to bottom and then left to right
+/// a segmented control or a pop-up button answers yes only while Full
+/// Keyboard Access is on. This walk keeps that rule: with it off, Tab visits
+/// text fields, text views, lists and tables, as it does in any Mac app; with
+/// it on (`FullKeyboardAccess`, the system setting or this app's launch
+/// argument), every enabled control that accepts first responder too. What it
+/// adds is the order, computed here: top to bottom and then left to right
 /// within each container, so a pane's controls stay together.
 ///
 /// `NSTableView` keeps the focus on Tab when it has no editable cell, and a
@@ -200,9 +198,11 @@ public enum KeyViewNavigation {
         // control is described through its cell, so it answers for itself.
         guard view is NSControl || view.isAccessibilityElement() else { return false }
         if view.canBecomeKeyView { return true }
-        // What Full Keyboard Access would add: an enabled control that takes
-        // the focus when asked. A label answers no to `acceptsFirstResponder`.
-        guard let control = view as? NSControl, control.isEnabled else { return false }
+        // What Full Keyboard Access adds, and only while it is on: an enabled
+        // control that takes the focus when asked. A label answers no to
+        // `acceptsFirstResponder`.
+        guard FullKeyboardAccess.isEnabled,
+              let control = view as? NSControl, control.isEnabled else { return false }
         return control.acceptsFirstResponder
     }
 

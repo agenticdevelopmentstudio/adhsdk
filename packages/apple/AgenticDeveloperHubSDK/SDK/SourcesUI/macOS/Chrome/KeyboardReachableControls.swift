@@ -5,10 +5,11 @@ import AppKit
 /// with bit 2 set).
 ///
 /// `NSApp.isFullKeyboardAccessEnabled` answers for the global setting. The
-/// same key in the app's own defaults (an argument such as
-/// `-AppleKeyboardUIMode 2`, which a driven check passes at launch so it need
-/// not change the machine's setting) turns it on for this app too: AppKit's
-/// own buttons ignore that, which is why the chrome's buttons ask here.
+/// same key given as a launch argument (`-AppleKeyboardUIMode 2` or `0`,
+/// which a driven check passes so it need not change the machine's setting)
+/// decides for this app alone, on or off, whatever the global setting says:
+/// AppKit's own buttons ignore the argument, which is why the chrome's
+/// buttons and Tab's own walk (`KeyViewNavigation`) ask here.
 @MainActor
 public enum FullKeyboardAccess {
     /// A test's answer in place of the system's; `nil` asks the system.
@@ -16,8 +17,32 @@ public enum FullKeyboardAccess {
 
     public static var isEnabled: Bool {
         if let override { return override }
+        if let mode = launchArgumentMode { return mode & 2 != 0 }
         if let app = NSApp, app.isFullKeyboardAccessEnabled { return true }
         return UserDefaults.standard.integer(forKey: modeKey) & 2 != 0
+    }
+
+    /// The mode given as a launch argument, or `nil` when there is none.
+    public static var launchArgumentMode: Int? {
+        mode(in: UserDefaults.standard.volatileDomain(forName: UserDefaults.argumentDomain))
+    }
+
+    /// The mode in a defaults domain (`-AppleKeyboardUIMode 0` arrives as the
+    /// text "0"), or `nil` when the domain does not set it.
+    static func mode(in domain: [String: Any]) -> Int? {
+        switch domain[modeKey] {
+        case let mode as Int: return mode
+        case let mode as NSNumber: return mode.intValue
+        case let mode as String: return Int(mode.trimmingCharacters(in: .whitespaces))
+        default: return nil
+        }
+    }
+
+    /// One line for the log saying what the app sees and where it came from,
+    /// so a driven check can record the mode a launch actually ran under.
+    public static var summary: String {
+        let source = launchArgumentMode.map { "argument \($0)" } ?? "system"
+        return "full keyboard access \(isEnabled ? "on" : "off") (\(source))"
     }
 
     /// Whether `event` is a click, which must not move the keyboard: a click

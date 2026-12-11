@@ -48,6 +48,49 @@ struct KeyboardReachableControlsTests {
         }
     }
 
+    @Test("with full keyboard access off, Tab passes over buttons and pop-ups and stops at text fields")
+    func offKeepsTabToTextAndLists() {
+        withAccess(false) {
+            let field = NSTextField(string: "name")
+            let button = NSButton(title: "OK", target: nil, action: nil)
+            let mine = KeyboardReachableButton(title: "Close", target: nil, action: nil)
+            let popUp = NSPopUpButton(frame: .zero, pullsDown: false)
+            popUp.addItems(withTitles: ["One", "Two"])
+            let check = NSButton(checkboxWithTitle: "On", target: nil, action: nil)
+            let window = hosted([field, button, mine, popUp, check])
+            defer { withExtendedLifetime(window) {} }
+            let order = KeyViewNavigation.focusOrder(in: window)
+            #expect(order.contains { $0 === field })
+            for control in [button, mine, popUp, check] as [NSView] {
+                #expect(!order.contains { $0 === control }, "\(type(of: control)) is a Tab stop")
+            }
+        }
+    }
+
+    @Test("with full keyboard access on, Tab stops at the buttons and pop-ups too")
+    func onAddsTheControls() {
+        withAccess(true) {
+            let field = NSTextField(string: "name")
+            let button = NSButton(title: "OK", target: nil, action: nil)
+            let popUp = NSPopUpButton(frame: .zero, pullsDown: false)
+            popUp.addItems(withTitles: ["One", "Two"])
+            let window = hosted([field, button, popUp])
+            defer { withExtendedLifetime(window) {} }
+            let order = KeyViewNavigation.focusOrder(in: window)
+            for control in [field, button, popUp] as [NSView] {
+                #expect(order.contains { $0 === control }, "\(type(of: control)) is not a Tab stop")
+            }
+        }
+    }
+
+    @Test("a launch argument's mode is read as text or a number, and absent is nil")
+    func launchArgumentMode() {
+        #expect(FullKeyboardAccess.mode(in: ["AppleKeyboardUIMode": "0"]) == 0)
+        #expect(FullKeyboardAccess.mode(in: ["AppleKeyboardUIMode": "2"]) == 2)
+        #expect(FullKeyboardAccess.mode(in: ["AppleKeyboardUIMode": 2]) == 2)
+        #expect(FullKeyboardAccess.mode(in: ["Other": "2"]) == nil)
+    }
+
     @Test("a disabled button stays out of the key loop")
     func disabledButtonIsSkipped() {
         withAccess(true) {

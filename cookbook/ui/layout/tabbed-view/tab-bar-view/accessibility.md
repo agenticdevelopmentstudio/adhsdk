@@ -26,8 +26,9 @@
   element's own accessibility value being read if and when the cursor lands
   there.
 - **Keyboard / assistive-technology navigation**: Every tab takes the
-  keyboard focus from the key-view loop, with or without the platform's full
-  keyboard access setting, draws a focus ring while it has it, and is
+  keyboard focus from the key-view loop while the platform's full keyboard
+  access setting is on, and Tab passes over it while that setting is off,
+  as it passes over any other button; it draws a focus ring while it has it, and is
   selected by Space or Return as a focused button is pressed, the focus
   on that tab afterwards unless the host moves it into the chosen content; an
   assistive-technology press selects it as a click does. A click never

@@ -156,8 +156,11 @@
   as its title, the selected state as its value, and its content's subviews
   as its children; pressing it MUST select the tab.
 - **tab-takes-keyboard-focus**: Every tab MUST accept the keyboard focus
-  from the key-view loop whatever the full keyboard access setting and from
-  an accessibility client's request to focus it, MUST NOT take it from a
+  from the key-view loop while the platform's full keyboard access setting is
+  on, MUST NOT take it from the key-view loop while that setting is off (Tab
+  then stops only at text fields, text views, lists and tables, and the host's
+  own key command switches tabs), MUST accept it from an accessibility
+  client's request to focus it, MUST NOT take it from a
   pointer click, and MUST select its tab on Space or Return
   while focused, the focus then on that tab (the bar rebuilds its tab views on a
   selection, so it focuses the new one); a host MAY move it on from there.
