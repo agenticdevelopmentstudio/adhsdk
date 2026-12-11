@@ -39,6 +39,8 @@ public final class GitHistoryViewController: NSViewController {
     public var refDropValidator: ((_ refFullName: String) -> Bool)?
 
     let tableView = ThemedTableView()
+    /// Keeps `tableView.rowHeight` in step with the theme's text size.
+    private var rowHeightObserver: ThemePaletteObserver?
     /// The table's menu, refilled for the clicked row each time it opens.
     private let rowMenu = NSMenu()
     /// Where Copy SHA puts the sha.
@@ -131,7 +133,11 @@ public final class GitHistoryViewController: NSViewController {
             tableView.addTableColumn(tableColumn)
         }
         tableView.headerView = ThemedTableHeaderView()
-        tableView.rowHeight = 24
+        // The row grows with the theme's text size, so the largest sizes do not
+        // cut off its text; at the default size it is the height it always was.
+        rowHeightObserver = ThemePaletteObserver(host: tableView) { [weak self] palette in
+            self?.tableView.rowHeight = palette.stackedRowHeight([.body], padding: 3, minimum: 24)
+        }
         tableView.intercellSpacing = NSSize(width: 4, height: 0)
         tableView.allowsMultipleSelection = false
         tableView.allowsEmptySelection = true

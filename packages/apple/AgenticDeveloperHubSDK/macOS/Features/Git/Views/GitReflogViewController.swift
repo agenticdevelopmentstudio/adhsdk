@@ -18,6 +18,8 @@ public final class GitReflogViewController: NSViewController {
 
     let scrollView = ThemedScrollView()
     let tableView = ThemedTableView()
+    /// Keeps `tableView.rowHeight` in step with the theme's text size.
+    private var rowHeightObserver: ThemePaletteObserver?
 
     public weak var delegate: GitReflogDelegate?
 
@@ -77,7 +79,11 @@ public final class GitReflogViewController: NSViewController {
         }
         // Only Message has `.autoresizingMask`, so it alone takes up extra width.
         tableView.columnAutoresizingStyle = .uniformColumnAutoresizingStyle
-        tableView.rowHeight = 20
+        // The row grows with the theme's text size, so the largest sizes do not
+        // cut off its text; at the default size it is the height it always was.
+        rowHeightObserver = ThemePaletteObserver(host: tableView) { [weak self] palette in
+            self?.tableView.rowHeight = palette.stackedRowHeight([.caption], padding: 2, minimum: 20)
+        }
         tableView.allowsMultipleSelection = false
         tableView.allowsEmptySelection = true
         tableView.usesAlternatingRowBackgroundColors = false

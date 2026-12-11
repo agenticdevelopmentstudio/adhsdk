@@ -52,6 +52,8 @@ public final class GitFileListViewController: NSViewController {
     }
 
     let tableView = ThemedTableView()
+    /// Keeps `tableView.rowHeight` in step with the theme's text size.
+    private var rowHeightObserver: ThemePaletteObserver?
     /// The table's menu, refilled from `menuProvider` each time it opens.
     private let rowMenu = NSMenu()
     private let scrollView = ThemedScrollView()
@@ -89,7 +91,11 @@ public final class GitFileListViewController: NSViewController {
         tableView.addTableColumn(column)
         tableView.headerView = nil
         tableView.columnAutoresizingStyle = .uniformColumnAutoresizingStyle
-        tableView.rowHeight = 22
+        // The row grows with the theme's text size, so the largest sizes do not
+        // cut off its text; at the default size it is the height it always was.
+        rowHeightObserver = ThemePaletteObserver(host: tableView) { [weak self] palette in
+            self?.tableView.rowHeight = palette.stackedRowHeight([.body], padding: 2, minimum: 22)
+        }
         tableView.intercellSpacing = NSSize(width: 0, height: 0)
         tableView.allowsMultipleSelection = false
         tableView.allowsEmptySelection = true

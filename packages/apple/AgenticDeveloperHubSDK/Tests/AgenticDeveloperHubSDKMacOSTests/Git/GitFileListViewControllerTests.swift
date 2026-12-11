@@ -2,6 +2,7 @@ import AppKit
 import Foundation
 import Testing
 @testable import AgenticDeveloperHubSDKCore
+import AgenticDeveloperHubSDKUI
 @testable import AgenticDeveloperHubSDKMacOS
 
 /// Records every delegate call in order: the selected item's path, or nil.
@@ -177,5 +178,28 @@ struct GitFileListViewControllerTests {
         list.files = [Self.item("a", .untracked)]
         list.loadViewIfNeeded()
         #expect(list.numberOfRows(in: list.tableView) == 1)
+    }
+
+    /// Theme storage that touches no defaults, for a `ThemeManager` of the test's own.
+    private final class StubThemeStorage: ThemeStorage {
+        var customThemes: [ColorTheme] = []
+        var activeThemeID: String?
+        var onExternalChange: (() -> Void)?
+    }
+
+    @Test("a row is 22pt at the default text size and grows to fit a line of body text at a larger one")
+    func rowHeightFollowsTextSize() {
+        let list = GitFileListViewController(identifier: "unstaged")
+        list.loadViewIfNeeded()
+        #expect(list.tableView.rowHeight == 22)
+
+        // ThemeManager.shared is weak, so it reverts when `manager` goes at the end of the test.
+        let manager = ThemeManager(storage: StubThemeStorage(), appearanceDriver: nil)
+        manager.textScale = 2
+        let larger = GitFileListViewController(identifier: "unstaged")
+        larger.loadViewIfNeeded()
+        let body = manager.currentPalette.lineHeight(.body)
+        #expect(body > 22)
+        #expect(larger.tableView.rowHeight >= body)
     }
 }
