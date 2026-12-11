@@ -1,5 +1,6 @@
 import AppKit
 import Foundation
+import AgenticDeveloperHubSDKCore
 
 extension ComposableSettings {
 
@@ -71,7 +72,11 @@ extension ComposableSettings {
         /// A modest floor so the nested detail (the sub-panel content) can't be
         /// squeezed to a sliver. It stays below the outer detail's own floor, so it
         /// caps the inner content rather than compounding the window's minimum width.
-        open override var detailMinimumThickness: CGFloat { 200 }
+        /// It grows with the text size, or at the largest sizes a sub-panel's
+        /// form (a label, a field and a button to a row) is cut short at 200.
+        open override var detailMinimumThickness: CGFloat {
+            (200 * max(1, ThemeManager.shared?.textScale ?? 1)).rounded()
+        }
 
         /// Nested topic lists are content-sized and unified to one width by the
         /// parent split, so switching between sibling panels never shifts the inner
