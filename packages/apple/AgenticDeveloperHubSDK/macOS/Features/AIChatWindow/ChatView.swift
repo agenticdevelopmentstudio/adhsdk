@@ -378,7 +378,9 @@ public final class ChatView: NSView, NSTextFieldDelegate {
         // largest text sizes) used to break the composer's own constraints
         // instead, cutting "Type a message…" off at the bottom.
         let preferredTranscriptHeight = transcriptScroll.heightAnchor.constraint(greaterThanOrEqualToConstant: 200)
-        preferredTranscriptHeight.priority = .defaultHigh
+        // Under the text field's own vertical compression resistance (750), or
+        // the tie is broken by squeezing the field.
+        preferredTranscriptHeight.priority = .defaultHigh - 10
 
         NSLayoutConstraint.activate([
             transcriptScroll.topAnchor.constraint(equalTo: topAnchorView.topAnchor),
