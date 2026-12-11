@@ -54,6 +54,8 @@ public final class GitFileListViewController: NSViewController {
     let tableView = ThemedTableView()
     /// Keeps `tableView.rowHeight` in step with the theme's text size.
     private var rowHeightObserver: ThemePaletteObserver?
+    /// The list's minimum height: room for its first row (`keepRoomForOneRow`).
+    private var oneRowHeight: NSLayoutConstraint?
     /// The table's menu, refilled from `menuProvider` each time it opens.
     private let rowMenu = NSMenu()
     private let scrollView = ThemedScrollView()
@@ -116,20 +118,28 @@ public final class GitFileListViewController: NSViewController {
             scrollView.topAnchor.constraint(equalTo: root.topAnchor),
             scrollView.bottomAnchor.constraint(equalTo: root.bottomAnchor)
         ])
-        // The list is never shorter than one row, so a pane sized for a small text
-        // size still shows its first row whole at the largest.
-        let oneRow = root.heightAnchor.constraint(greaterThanOrEqualToConstant: 22)
-        oneRow.priority = .defaultHigh
-        oneRow.isActive = true
+        // Required: the split view the list sits in sets its panes' heights and
+        // gives way only to required constraints, as it does to the pane's own 60pt.
+        oneRowHeight = root.heightAnchor.constraint(greaterThanOrEqualToConstant: 22)
+        oneRowHeight?.isActive = true
         // The row grows with the theme's text size, so the largest sizes do not
         // cut off its text; at the default size it is the height it always was.
         rowHeightObserver = ThemePaletteObserver(host: tableView) { [weak self] palette in
-            let height = palette.stackedRowHeight([.body], padding: 2, minimum: 22)
-            self?.tableView.rowHeight = height
-            oneRow.constant = height
+            self?.tableView.rowHeight = palette.stackedRowHeight([.body], padding: 2, minimum: 22)
+            self?.keepRoomForOneRow()
         }
         view = root
         tableView.reloadData()
+        keepRoomForOneRow()
+    }
+
+    /// Keeps the list at least as tall as the bottom of its first row, so a pane sized
+    /// for a small text size still shows that row whole at the largest. The table's
+    /// style pads above the first row, which `rect(ofRow:)` includes; an empty list
+    /// keeps room for one row's height.
+    private func keepRoomForOneRow() {
+        guard let oneRowHeight else { return }
+        oneRowHeight.constant = tableView.numberOfRows > 0 ? tableView.rect(ofRow: 0).maxY : tableView.rowHeight
     }
 
     /// Deselects without telling the delegate; the next selection, even of the same
@@ -170,6 +180,7 @@ public final class GitFileListViewController: NSViewController {
         let selectedPath = oldFiles.indices.contains(row) ? oldFiles[row].path : nil
         isApplyingSelection = true
         tableView.reloadData()
+        keepRoomForOneRow()
         let survivor = selectedPath.flatMap { path in files.firstIndex { $0.path == path } }
         if let survivor {
             tableView.selectRowIndexes(IndexSet(integer: survivor), byExtendingSelection: false)
