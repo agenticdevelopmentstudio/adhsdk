@@ -590,6 +590,14 @@ private class TabSelectableView: NSView {
         }
     }
 
+    /// AppKit's own loop asks this, during the key press: from a web page
+    /// that hands Tab on at its end, or a view that passes it to the next key
+    /// view. With full keyboard access off it passes over a tab, as this
+    /// walk's order does.
+    override var canBecomeKeyView: Bool {
+        FullKeyboardAccess.isEnabled && super.canBecomeKeyView
+    }
+
     private var focusRequested = false
 
     override func setAccessibilityFocused(_ focused: Bool) {

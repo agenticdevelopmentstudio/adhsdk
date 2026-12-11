@@ -91,6 +91,29 @@ struct KeyboardReachChromeTests {
         }
     }
 
+    /// tab-bar-view-048: with full keyboard access off a tab is no valid key
+    /// view, so AppKit's own loop (a web page handing Tab on at its end,
+    /// asked during the key press) never lands on it either; on, it is one.
+    @Test("Without full keyboard access, a tab is no valid key view")
+    func tabIsNoKeyViewWithoutAccess() throws {
+        let controller = MultiTabbedViewController()
+        controller.loadViewIfNeeded()
+        let content = NSViewController()
+        let field = NSTextField(frame: NSRect(x: 20, y: 20, width: 200, height: 22))
+        content.view = NSView()
+        content.view.addSubview(field)
+        let id = UUID()
+        controller.addTab(.init(id: id, item: .title("One"), viewController: content), on: .top)
+        let window = hosted(controller.view)
+        defer { withExtendedLifetime(window) {} }
+        // Focus in the pane, as when Tab is pressed: a window still choosing
+        // its initial key view never picks a tab, with access or without.
+        #expect(window.makeFirstResponder(field))
+        let select = try #require(identified("tab-bar.select.\(id.uuidString)", in: controller.view))
+        withAccess(false) { #expect(!select.canBecomeKeyView) }
+        withAccess(true) { #expect(select.canBecomeKeyView) }
+    }
+
     @Test("Tab reaches Amend and Commit in the commit box")
     func commitBoxIsInTheLoop() {
         withAccess {

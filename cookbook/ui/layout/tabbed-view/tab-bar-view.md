@@ -2,7 +2,7 @@
 id: 5c0cc9f5-bc89-4e06-8d24-3db6424ff075
 title: "Tab Bar View"
 type: ingredient
-version: 1.5.2
+version: 1.5.3
 status: review
 language: en
 created: 2026-09-23
@@ -357,6 +357,7 @@ icon.
 | tab-bar-view-045 | hosted-item-is-a-tab-button | A hosted item whose content shows the label "main" is placed in a bar with scope "s1" and is not selected; then it is pressed through accessibility | It is one element with a button role, identifier `tab-bar.select.s1`, title "main" and value `false`, the label among its children; the press fires the select notification with its id |
 | tab-bar-view-046 | tab-takes-keyboard-focus | Full keyboard access is on; the key-view loop moves to a tab, Space is pressed; then another tab is clicked | The tab takes the focus and Space fires the select notification with its id, the focus on that tab once the bar has rebuilt; the click fires the select notification and leaves the focus where it was |
 | tab-bar-view-047 | tab-takes-keyboard-focus | Full keyboard access is off; the key-view loop is walked from a text field beside the bar | No tab is in the loop: Tab goes from the text field to the next text field, list or table, and an accessibility focus request still focuses a tab |
+| tab-bar-view-048 | tab-takes-keyboard-focus | Full keyboard access is off; the platform's own key-view loop, asked during a key press, looks for the next key view after content beside the bar (a web page handing Tab on at its end) | No tab is a valid key view, so the focus never lands on a tab |
 ## Edge Cases
 
 - Null/empty input (MUST): Setting the bar's items to an empty list with no
@@ -674,3 +675,4 @@ Separation-of-concerns is passed: `TabBarView` only lays out and styles tab butt
 | 1.5.0 | 2026-12-08 | Mike Fullerton | Every tab, hosted items too, is an accessibility button (tab-bar.select.<scope>) that takes the keyboard focus from Tab whatever the full keyboard access setting, never from a click, and is selected by Space or Return |
 | 1.5.1 | 2026-12-09 | Mike Fullerton | A tab accepts first responder while the key loop is walked, so Tab reaches the tabs and their close buttons (Phase 10). |
 | 1.5.2 | 2026-12-11 | Mike Fullerton | A tab takes the focus from Tab only while full keyboard access is on; with it off Tab passes over the tabs, as it does any button (Phase 11). |
+| 1.5.3 | 2026-12-11 | Mike Fullerton | With full keyboard access off a tab is no valid key view, so the platform's own loop (a web page handing Tab on) passes over it too (Phase 11). |

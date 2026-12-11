@@ -169,6 +169,25 @@ struct KeyboardReachableControlsTests {
         }
     }
 
+    @Test("with full keyboard access off, Tab from a window's one stop stays there and AppKit never takes it")
+    func tabFromTheOnlyStopIsKept() throws {
+        try withAccess(false) {
+            // AppKit's loop, asked during a key press, would stop at a custom
+            // control that takes the focus on a key: this walk keeps the Tab.
+            let field = NSTextField(string: "name")
+            field.widthAnchor.constraint(equalToConstant: 120).isActive = true
+            let button = NSButton(title: "OK", target: nil, action: nil)
+            let window = hosted([field, button])
+            defer { withExtendedLifetime(window) {} }
+            #expect(window.makeFirstResponder(field))
+            #expect(KeyViewNavigation.hasNoOtherStop(in: window, than: field))
+            let event = try #require(tabEvent(in: window))
+            #expect(KeyViewNavigation.moveKeyView(for: event, keyWindow: window))
+            let editor = window.firstResponder as? NSTextView
+            #expect(editor?.delegate as? NSTextField === field)
+        }
+    }
+
     @Test("Tab goes round an attached window that holds the focus, though the window under it is key")
     func tabFollowsTheFocusIntoAnAttachedWindow() throws {
         try withAccess(true) {
