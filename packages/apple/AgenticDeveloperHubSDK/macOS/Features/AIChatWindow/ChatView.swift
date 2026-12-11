@@ -373,11 +373,19 @@ public final class ChatView: NSView, NSTextFieldDelegate {
         addSubview(transcriptScroll)
         addSubview(footer)
 
+        // The transcript asks for 200 points but gives way before the composer
+        // does: a host that has less room (the AI Providers test chat, at the
+        // largest text sizes) used to break the composer's own constraints
+        // instead, cutting "Type a message…" off at the bottom.
+        let preferredTranscriptHeight = transcriptScroll.heightAnchor.constraint(greaterThanOrEqualToConstant: 200)
+        preferredTranscriptHeight.priority = .defaultHigh
+
         NSLayoutConstraint.activate([
             transcriptScroll.topAnchor.constraint(equalTo: topAnchorView.topAnchor),
             transcriptScroll.leadingAnchor.constraint(equalTo: leadingAnchor),
             transcriptScroll.trailingAnchor.constraint(equalTo: trailingAnchor),
-            transcriptScroll.heightAnchor.constraint(greaterThanOrEqualToConstant: 200),
+            transcriptScroll.heightAnchor.constraint(greaterThanOrEqualToConstant: 60),
+            preferredTranscriptHeight,
             transcriptWidthConstraint,
             footer.topAnchor.constraint(equalTo: transcriptScroll.bottomAnchor),
             footer.leadingAnchor.constraint(equalTo: leadingAnchor),

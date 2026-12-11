@@ -55,6 +55,9 @@ public final class PartnerSplitViewController: ThemedSplitViewController {
     private var backdropObserver: ThemePaletteObserver?
     /// The window's title, drawn in the title bar over the panes as a project window draws its own.
     private let titleLabel = ThemedLabel(string: "Coding Partner", role: .primaryText, textRole: .heading)
+    /// Keeps the title right of the close, minimise and zoom buttons. The title follows the panes'
+    /// leading edge, which is the window's own edge whenever the tab cards are not on the left.
+    private var titleClearance: NSLayoutConstraint?
 
     public init(controller: PartnerController) {
         self.controller = controller
@@ -141,6 +144,23 @@ public final class PartnerSplitViewController: ThemedSplitViewController {
             titleLabel.leadingAnchor.constraint(equalTo: tabbed.centerLeadingAnchor, constant: 12),
             titleLabel.trailingAnchor.constraint(lessThanOrEqualTo: container.trailingAnchor, constant: -200)
         ])
+        let clearance = titleLabel.leadingAnchor.constraint(greaterThanOrEqualTo: container.leadingAnchor)
+        clearance.isActive = true
+        titleClearance = clearance
+    }
+
+    public override func viewDidLayout() {
+        super.viewDidLayout()
+        updateTitleClearance()
+    }
+
+    /// The zoom button's trailing edge in the tab view's coordinates, plus a gap; zero with no window.
+    private func updateTitleClearance() {
+        guard let clearance = titleClearance,
+              let zoom = view.window?.standardWindowButton(.zoomButton), let buttons = zoom.superview else { return }
+        let edge = tabbed.view.convert(zoom.frame, from: buttons).maxX
+        let wanted = zoom.isHidden ? 0 : ceil(edge) + 12
+        if clearance.constant != wanted { clearance.constant = wanted }
     }
 
     /// The app-wide pane spacing around the window's one pane.

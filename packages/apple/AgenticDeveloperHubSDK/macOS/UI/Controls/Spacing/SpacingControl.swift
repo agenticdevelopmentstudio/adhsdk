@@ -842,7 +842,11 @@ public final class SpacingControl: NSView, NSTextFieldDelegate {
     /// when the control is given less room than it asked for.
     private func layoutReset(_ plan: SpacingControlLayout) {
         guard let resetButton else { return }
-        let size = Metrics.resetSize
+        // Never smaller than the title needs: at the largest text sizes the
+        // fixed size cut "Reset" down to "Re…".
+        let fitting = resetButton.fittingSize
+        let size = CGSize(width: max(Metrics.resetSize.width, ceil(fitting.width)),
+                          height: max(Metrics.resetSize.height, ceil(fitting.height)))
         let row = plan.fieldPosition(of: .bottom).y
         resetButton.frame = CGRect(
             x: (plan.outerFrame.maxX - size.width).rounded(),

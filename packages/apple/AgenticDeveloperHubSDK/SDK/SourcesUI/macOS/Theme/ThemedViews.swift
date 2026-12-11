@@ -275,13 +275,19 @@ open class ThemedTextField: NSTextField, Themeable {
 /// fill, the placeholder's `ThemeContrast` requirement (4.5:1 on the control
 /// background) is what the reader gets.
 ///
-/// The bezel is a layer, not a cell subclass or a `draw` override, because
-/// either of those leaves AppKit's accessibility element for the search and
-/// clear buttons answering with the field's own identifier (two elements
-/// with one identifier) instead of the button cell's.
+/// The bezel is a layer, not a `draw` override or a cell that moves the
+/// buttons, because either of those leaves AppKit's accessibility element
+/// for the search and clear buttons answering with the field's own
+/// identifier (two elements with one identifier) instead of the button
+/// cell's. The cell (`ThemedSearchFieldCell`) only places the text.
 @MainActor
 public final class ThemedSearchField: NSSearchField, Themeable {
     private var observer: ThemePaletteObserver?
+
+    public override class var cellClass: AnyClass? {
+        get { ThemedSearchFieldCell.self }
+        set {}
+    }
 
     /// The bezel's fill; nil (before a palette arrives) leaves the stock bezel.
     public private(set) var fill: NSColor?
@@ -333,6 +339,7 @@ public final class ThemedSearchField: NSSearchField, Themeable {
         set {
             super.font = newValue
             nameButtonCells()
+            invalidateIntrinsicContentSize()
         }
     }
 
@@ -396,6 +403,8 @@ public final class ThemedSearchField: NSSearchField, Themeable {
     /// Draws the bezel with the palette's fill and edge on the field's layer.
     private func paintBezel() {
         guard let fill else { return }
+        (cell as? ThemedSearchFieldCell)?.placesTextForLayerBezel = true
+        invalidateIntrinsicContentSize()
         isBezeled = false
         drawsBackground = false
         wantsLayer = true
@@ -421,6 +430,88 @@ public final class ThemedSearchField: NSSearchField, Themeable {
                 .font: palette.font(.body)
             ])
         }
+    }
+}
+
+/// `ThemedSearchField`'s cell. Once the field draws its own layer bezel it is
+/// unbezeled, and an unbezeled search field cell lays its text out as a
+/// plain text field's: the text and placeholder ran edge to edge, top to
+/// bottom, so the larger text sizes touched the rounded edge, and the field
+/// editor (the text while the field has focus) started at the left edge,
+/// over the magnifier, at every size. This cell gives the text a line's
+/// height plus padding, centred, between the two buttons, while drawing and
+/// while editing. It never moves the buttons (see `ThemedSearchField`).
+@MainActor
+final class ThemedSearchFieldCell: NSSearchFieldCell {
+    /// Padding above and below the line of text.
+    static let verticalPadding: CGFloat = 4
+    /// Space between a button and the text.
+    static let buttonGap: CGFloat = 4
+
+    /// Set once the field paints its layer bezel; before that the stock
+    /// bezel places everything.
+    var placesTextForLayerBezel = false
+
+    private var lineHeight: CGFloat {
+        guard let font else { return NSFont.systemFontSize }
+        return ceil(font.ascender - font.descender + font.leading)
+    }
+
+    override func searchTextRect(forBounds rect: NSRect) -> NSRect {
+        guard placesTextForLayerBezel else { return super.searchTextRect(forBounds: rect) }
+        return Self.textRect(
+            bounds: rect, lineHeight: lineHeight,
+            searchButton: searchButtonRect(forBounds: rect),
+            cancelButton: cancelButtonRect(forBounds: rect))
+    }
+
+    /// The text's rect in `bounds`: right of the search button, left of the
+    /// clear button, one line tall and centred.
+    static func textRect(
+        bounds: NSRect, lineHeight: CGFloat, searchButton: NSRect, cancelButton: NSRect
+    ) -> NSRect {
+        let left = searchButton.maxX + buttonGap
+        let right = cancelButton.minX - buttonGap
+        let height = min(bounds.height, lineHeight)
+        return NSRect(
+            x: left, y: bounds.minY + floor((bounds.height - height) / 2),
+            width: max(0, right - left), height: height)
+    }
+
+    override func drawingRect(forBounds rect: NSRect) -> NSRect {
+        guard placesTextForLayerBezel else { return super.drawingRect(forBounds: rect) }
+        return searchTextRect(forBounds: rect)
+    }
+
+    override func titleRect(forBounds rect: NSRect) -> NSRect {
+        guard placesTextForLayerBezel else { return super.titleRect(forBounds: rect) }
+        return searchTextRect(forBounds: rect)
+    }
+
+    override func edit(
+        withFrame rect: NSRect, in controlView: NSView, editor textObj: NSText, delegate: Any?, event: NSEvent?
+    ) {
+        let frame = placesTextForLayerBezel ? searchTextRect(forBounds: rect) : rect
+        super.edit(withFrame: frame, in: controlView, editor: textObj, delegate: delegate, event: event)
+    }
+
+    // swiftlint:disable:next function_parameter_count
+    override func select(
+        withFrame rect: NSRect, in controlView: NSView, editor textObj: NSText, delegate: Any?,
+        start selStart: Int, length selLength: Int
+    ) {
+        let frame = placesTextForLayerBezel ? searchTextRect(forBounds: rect) : rect
+        super.select(
+            withFrame: frame, in: controlView, editor: textObj, delegate: delegate,
+            start: selStart, length: selLength)
+    }
+
+    override var cellSize: NSSize {
+        var size = super.cellSize
+        if placesTextForLayerBezel {
+            size.height = lineHeight + 2 * Self.verticalPadding
+        }
+        return size
     }
 }
 

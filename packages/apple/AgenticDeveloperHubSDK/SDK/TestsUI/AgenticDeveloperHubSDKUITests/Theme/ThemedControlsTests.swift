@@ -89,6 +89,48 @@ struct ThemedControlsTests {
         #expect(field.layer?.backgroundColor == lightPalette.controlBackgroundColor.cgColor)
     }
 
+    /// Unbezeled, a search field cell put the text edge to edge and the field
+    /// editor over the magnifier; the themed cell keeps both between the
+    /// buttons, a padded line tall, at the largest text size too.
+    @Test("ThemedSearchField keeps its text, drawn or edited, between the buttons and inside the bezel")
+    func searchFieldPlacesTextBetweenButtons() throws {
+        let field = ThemedSearchField(placeholder: "Search")
+        field.applyTheme(palette)
+        // xxxLarge's body size; set after the theme, which sets the font.
+        field.font = NSFont.systemFont(ofSize: 13 * 1.6)
+        let cell = try #require(field.cell as? ThemedSearchFieldCell)
+        #expect(cell.placesTextForLayerBezel)
+        let font = try #require(field.font)
+        let line = ceil(font.ascender - font.descender + font.leading)
+        #expect(field.intrinsicContentSize.height >= line + 2 * ThemedSearchFieldCell.verticalPadding)
+
+        field.frame = NSRect(x: 0, y: 0, width: 240, height: field.intrinsicContentSize.height)
+        let text = cell.searchTextRect(forBounds: field.bounds)
+        #expect(text.minX >= cell.searchButtonRect(forBounds: field.bounds).maxX)
+        #expect(text.maxX <= cell.cancelButtonRect(forBounds: field.bounds).minX)
+        #expect(text.minY > field.bounds.minY && text.maxY < field.bounds.maxY)
+        #expect(cell.drawingRect(forBounds: field.bounds) == text)
+
+        let window = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 260, height: 80),
+            styleMask: [.borderless], backing: .buffered, defer: true)
+        window.contentView?.addSubview(field)
+        #expect(window.makeFirstResponder(field))
+        let editor = try #require(field.currentEditor())
+        let editedFrame = try #require(editor.superview).frame
+        #expect(editedFrame.minX >= text.minX - 1)
+        #expect(editedFrame.maxX <= text.maxX + 1)
+    }
+
+    @Test("ThemedSearchFieldCell's text rect is one centred line between the buttons")
+    func searchFieldCellTextRect() {
+        let rect = ThemedSearchFieldCell.textRect(
+            bounds: NSRect(x: 0, y: 0, width: 200, height: 34), lineHeight: 26,
+            searchButton: NSRect(x: 2, y: 4, width: 26, height: 26),
+            cancelButton: NSRect(x: 172, y: 4, width: 26, height: 26))
+        #expect(rect == NSRect(x: 32, y: 4, width: 136, height: 26))
+    }
+
     @Test("ThemedTextField uses the control background and body font")
     func textField() {
         let field = ThemedTextField(string: "x")

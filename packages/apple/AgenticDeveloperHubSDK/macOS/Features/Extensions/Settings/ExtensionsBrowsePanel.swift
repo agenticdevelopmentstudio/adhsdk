@@ -52,6 +52,7 @@ final class ExtensionsBrowsePanel: ComposableSettings.SettingsPanelViewControlle
         withText: ExtensionsBrowsePanel.idleSearchPrompt)
 
     private var results: [OpenVSXSearchEntry] = []
+    private var resultsRowHeightObserver: ThemePaletteObserver?
 
     /// The in-flight search, kept so the next keystroke can cancel it. Without
     /// this a fast typist has six searches racing, and the answer on screen is
@@ -227,7 +228,10 @@ final class ExtensionsBrowsePanel: ComposableSettings.SettingsPanelViewControlle
         let group = ComposableSettings.GroupView(withTitle: "Results")
 
         resultsTable.headerView = nil
-        resultsTable.rowHeight = 38
+        // The name over the identifier line, each one line, in the theme's size.
+        resultsRowHeightObserver = ThemePaletteObserver(host: resultsTable) { [weak self] palette in
+            self?.resultsTable.rowHeight = palette.stackedRowHeight([.body, .caption], minimum: 38)
+        }
         resultsTable.allowsEmptySelection = true
         resultsTable.allowsMultipleSelection = false
         resultsTable.selectionHighlightStyle = .regular
