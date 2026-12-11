@@ -16,6 +16,8 @@ public final class GitCommandLogViewController: NSViewController {
 
     let scrollView = ThemedScrollView()
     let tableView = ThemedTableView()
+    /// Keeps `tableView.rowHeight` in step with the theme's text size.
+    private var rowHeightObserver: ThemePaletteObserver?
 
     /// The entries shown, oldest first: the book's entries in one of `roots`.
     private(set) var shown: [GitCommandLogEntry] = []
@@ -99,7 +101,11 @@ public final class GitCommandLogViewController: NSViewController {
             tableView.addTableColumn(tableColumn)
         }
         tableView.columnAutoresizingStyle = .firstColumnOnlyAutoresizingStyle
-        tableView.rowHeight = 20
+        // The row grows with the theme's text size, so the largest sizes do not
+        // cut off its text; at the default size it is the height it always was.
+        rowHeightObserver = ThemePaletteObserver(host: tableView) { [weak self] palette in
+            self?.tableView.rowHeight = palette.stackedRowHeight([.caption], padding: 2, minimum: 20)
+        }
         tableView.allowsMultipleSelection = false
         tableView.usesAlternatingRowBackgroundColors = false
         tableView.dataSource = self

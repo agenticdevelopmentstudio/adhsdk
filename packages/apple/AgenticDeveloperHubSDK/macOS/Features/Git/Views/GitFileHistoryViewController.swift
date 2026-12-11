@@ -18,6 +18,8 @@ public final class GitFileHistoryViewController: NSViewController {
     let splitView = ThemedSplitView()
     let scrollView = ThemedScrollView()
     let tableView = ThemedTableView()
+    /// Keeps `tableView.rowHeight` in step with the theme's text size.
+    private var rowHeightObserver: ThemePaletteObserver?
     /// The failed history's description, over the empty list; hidden otherwise.
     let errorLabel = ThemedLabel.wrapping("", width: 400, role: .danger, textRole: .body)
     public let diffViewController: GitDiffViewController
@@ -55,7 +57,11 @@ public final class GitFileHistoryViewController: NSViewController {
         column.resizingMask = .autoresizingMask
         tableView.addTableColumn(column)
         tableView.headerView = nil
-        tableView.rowHeight = 40
+        // The row grows with the theme's text size, so the largest sizes do not
+        // cut off its text; at the default size it is the height it always was.
+        rowHeightObserver = ThemePaletteObserver(host: tableView) { [weak self] palette in
+            self?.tableView.rowHeight = palette.stackedRowHeight([.body, .caption], minimum: 40)
+        }
         tableView.allowsEmptySelection = true
         tableView.allowsMultipleSelection = false
         tableView.dataSource = self
