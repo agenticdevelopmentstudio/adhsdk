@@ -345,23 +345,31 @@ struct ChatSessionBackendTests {
 
     @Test("a send after a terminal state is refused with a failure, not dropped")
     func sendAfterTerminalStateIsRefused() async throws {
+        // Each send waits for the terminal state to be folded (its lines read
+        // off the stream) rather than yielding a fixed number of times, which
+        // a loaded machine outran: the send arrived while the session was
+        // still open and was sent.
         let failing = ScriptedSession()
         let failingBackend = makeBackend(failing)
         failing.emit(.stateChanged(.failed(ChatError(message: "down", isRetryable: true))))
-        await settle(failingBackend)
+        var failingEvents = failingBackend.inboundEvents.makeAsyncIterator()
+        var failedLines: [String] = []
+        while failedLines.count < 2, let event = await failingEvents.next() { failedLines.append(summarize(event)) }
         let late = try await failingBackend.send(text: "late", attachments: [])
-        await settle(failingBackend)
-        let failedLines = await drain(failingBackend, session: failing).map(summarize)
+        failing.close()
+        while let event = await failingEvents.next() { failedLines.append(summarize(event)) }
         #expect(failing.sent.isEmpty)
         #expect(failedLines == ["status nil", "transportError down", "failed \(late): Not sent: down"])
 
         let closing = ScriptedSession()
         let closingBackend = makeBackend(closing)
         closing.emit(.stateChanged(.closed))
-        await settle(closingBackend)
+        var closingEvents = closingBackend.inboundEvents.makeAsyncIterator()
+        var closedLines: [String] = []
+        while closedLines.isEmpty, let event = await closingEvents.next() { closedLines.append(summarize(event)) }
         let afterClose = try await closingBackend.send(text: "late", attachments: [])
-        await settle(closingBackend)
-        let closedLines = await drain(closingBackend, session: closing).map(summarize)
+        closing.close()
+        while let event = await closingEvents.next() { closedLines.append(summarize(event)) }
         #expect(closing.sent.isEmpty)
         #expect(closedLines == ["status nil", "failed \(afterClose): \(ChatSessionBackend.closedSendReason)"])
     }

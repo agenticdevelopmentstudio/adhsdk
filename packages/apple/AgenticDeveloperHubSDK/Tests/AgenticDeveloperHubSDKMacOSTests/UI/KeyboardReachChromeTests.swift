@@ -13,9 +13,9 @@ import Testing
 @Suite("Keyboard reach of the chrome", .serialized)
 struct KeyboardReachChromeTests {
 
-    private func withAccess<T>(_ on: Bool = true, _ body: () throws -> T) rethrows -> T {
+    private func withAccess<T>(_ enabled: Bool = true, _ body: () throws -> T) rethrows -> T {
         let old = FullKeyboardAccess.override
-        FullKeyboardAccess.override = on
+        FullKeyboardAccess.override = enabled
         defer { FullKeyboardAccess.override = old }
         return try body()
     }
