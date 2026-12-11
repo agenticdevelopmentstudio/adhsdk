@@ -201,7 +201,10 @@ struct GitFileListViewControllerTests {
         let body = manager.currentPalette.lineHeight(.body)
         #expect(body > 22)
         #expect(larger.tableView.rowHeight >= body)
-        // The list keeps room for that row, so the pane around it cannot squeeze it.
+        // The list keeps room for that row, padding above it included, so the pane
+        // around it cannot squeeze it.
         #expect(larger.view.fittingSize.height >= larger.tableView.rowHeight)
+        larger.files = [Self.item("notes.txt", .modified)]
+        #expect(larger.view.fittingSize.height >= larger.tableView.rect(ofRow: 0).maxY)
     }
 }
