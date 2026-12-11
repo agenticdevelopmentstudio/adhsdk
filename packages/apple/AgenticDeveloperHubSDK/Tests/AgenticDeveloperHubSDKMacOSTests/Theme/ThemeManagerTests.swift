@@ -126,6 +126,14 @@ struct ThemeManagerTests {
         #expect(manager.textScale == TextSize.small.scale)
     }
 
+    @Test("a -ADHTextSize launch argument names the size for that launch; anything else leaves the saved one")
+    func textSizeLaunchArgument() {
+        #expect(TextSize.effective(saved: .medium, arguments: [TextSize.argumentKey: "xxxLarge"]) == .xxxLarge)
+        #expect(TextSize.effective(saved: .small, arguments: [:]) == .small)
+        #expect(TextSize.effective(saved: .small, arguments: [TextSize.argumentKey: "huge"]) == .small)
+        #expect(TextSize.effective(saved: .small, arguments: [TextSize.argumentKey: 3]) == .small)
+    }
+
     @Test("the app's ThemeManager() follows Increase Contrast")
     func followsIncreaseContrast() {
         AccessibilityDisplay.override = AccessibilityDisplayOptions(increaseContrast: true)

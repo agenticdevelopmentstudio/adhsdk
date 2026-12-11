@@ -31,7 +31,8 @@ extension ThemeManager {
         // not assigned here: an assignment inside an initializer skips
         // `textScale`'s `didSet`, so the palette kept the designed sizes
         // while `textScale` read the saved one.
-        Self.restoreTextScale(UserSettings.textSize.currentValue.scale, to: self)
+        // A launch argument (`TextSize.argumentKey`) wins for that launch.
+        Self.restoreTextScale(TextSize.effective(saved: UserSettings.textSize.currentValue).scale, to: self)
         // Increase Contrast, as `init(storage:)` does: every app makes its
         // manager here, so without it no app's palette ever followed it.
         followsIncreaseContrast()
