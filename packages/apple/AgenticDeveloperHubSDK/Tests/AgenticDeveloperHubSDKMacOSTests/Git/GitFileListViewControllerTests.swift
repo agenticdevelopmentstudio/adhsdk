@@ -187,7 +187,7 @@ struct GitFileListViewControllerTests {
         var onExternalChange: (() -> Void)?
     }
 
-    @Test("a row is 22pt at the default text size and grows to fit a line of body text at a larger one")
+    @Test("a row is 22pt by default and grows with the text size, and the list keeps room for one")
     func rowHeightFollowsTextSize() {
         let list = GitFileListViewController(identifier: "unstaged")
         list.loadViewIfNeeded()
@@ -201,5 +201,7 @@ struct GitFileListViewControllerTests {
         let body = manager.currentPalette.lineHeight(.body)
         #expect(body > 22)
         #expect(larger.tableView.rowHeight >= body)
+        // The list keeps room for that row, so the pane around it cannot squeeze it.
+        #expect(larger.view.fittingSize.height >= larger.tableView.rowHeight)
     }
 }
