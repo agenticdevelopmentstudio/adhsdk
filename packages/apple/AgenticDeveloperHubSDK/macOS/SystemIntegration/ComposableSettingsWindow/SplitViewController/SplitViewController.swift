@@ -502,6 +502,8 @@ extension ComposableSettings {
             let background = palette.windowBackgroundColor
             view.window?.backgroundColor = background
             detailContainer.view.layer?.backgroundColor = background.cgColor
+            // A floor that follows the text size follows a change to it.
+            applyDetailMinimumThickness()
         }
 
         // MARK: - Panel management
