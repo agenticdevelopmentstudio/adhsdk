@@ -52,6 +52,10 @@ extension ComposableSettings {
             // associate them, so VoiceOver would announce the popup with no name.
             // Tie the label to the control as its accessibility title element.
             self.popUpButton.setAccessibilityTitleUIElement(self.label)
+            // VoiceOver reads that label as a stop of its own and then names the
+            // popup by its value alone ("Last 24 hours pop up button" in the
+            // Sessions window), so the popup carries the title as its label too.
+            self.popUpButton.setAccessibilityLabel(viewModel.title)
 
             viewModel.onChange = { [weak self] _ in
                 self?.syncSelection()

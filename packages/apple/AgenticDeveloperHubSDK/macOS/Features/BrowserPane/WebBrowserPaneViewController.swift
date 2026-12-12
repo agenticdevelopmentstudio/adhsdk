@@ -1040,6 +1040,9 @@ open class WebBrowserPaneViewController: NSViewController {
         addressField.lineBreakMode = .byTruncatingTail
         addressField.usesSingleLineMode = true
         addressField.setAccessibilityIdentifier("browser.address")
+        // The placeholder is not spoken once the field holds a URL, so
+        // VoiceOver read the address with no name for the field.
+        addressField.setAccessibilityLabel("Address")
         addressField.setContentHuggingPriority(.defaultLow, for: .horizontal)
         addressField.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
 
