@@ -71,7 +71,7 @@ struct SemanticPaletteRolesTests {
         let secondary = palette.color(.secondaryText).contrastRatio(against: background)
         let tertiary = palette.color(.tertiaryText).contrastRatio(against: background)
         #expect(secondary >= 3.0)
-        #expect(tertiary >= 2.0)
+        #expect(tertiary + 0.005 >= 4.5)
         #expect(secondary <= primary)
         #expect(tertiary <= secondary)
     }
