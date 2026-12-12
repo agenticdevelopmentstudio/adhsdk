@@ -186,7 +186,11 @@ struct AgentPhase4HostTests {
         #expect(wire["inverse"] != nil)
 
         let decoded = try AgentsJSON.decode(AgentEvent.self, from: try AgentsJSON.encode(AgentEvent.activity(entry)))
-        #expect(decoded == .activity(entry))
+        // The wire's ISO 8601 `at` carries whole seconds, so the entry comes
+        // back with its time truncated to the second.
+        var sent = entry
+        sent.occurredAt = Date(timeIntervalSince1970: entry.occurredAt.timeIntervalSince1970.rounded(.down))
+        #expect(decoded == .activity(sent))
         #expect(try host.activityLog.entry(entry.id)?.callId == nil)
     }
 }

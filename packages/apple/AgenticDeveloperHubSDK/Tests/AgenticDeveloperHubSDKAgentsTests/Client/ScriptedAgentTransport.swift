@@ -97,13 +97,16 @@ final class ScriptedAgentTransport: AgentTransport {
     func request(method: String, path: [String], query: [String: String], body: Data?) async throws
         -> AgentTransportReply {
         let key = "\(method) \(path.joined(separator: "/"))"
+        // The hold stays in `holds` while its request waits, so `release`
+        // still finds its continuation; it goes once the gate opens.
         let hold = state.withLock { state -> AsyncStream<Void>? in
-            guard let hold = state.holds.removeValue(forKey: key) else { return nil }
+            guard let hold = state.holds[key], !state.arrived.contains(key) else { return nil }
             state.arrived.insert(key)
             return hold.gate
         }
         if let hold {
             for await _ in hold {}
+            state.withLock { _ = $0.holds.removeValue(forKey: key) }
         }
         let answer = state.withLock { state -> Answer in
             state.requests.append(RecordedRequest(method: method, path: path, query: query, body: body))

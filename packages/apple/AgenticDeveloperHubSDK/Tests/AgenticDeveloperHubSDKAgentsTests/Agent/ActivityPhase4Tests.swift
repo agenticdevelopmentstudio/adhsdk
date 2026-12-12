@@ -162,8 +162,11 @@ struct ActivityApprovalTests {
 
     @Test("activity-log-031: approval and trigger are optional on decode and snake_case on encode")
     func entryWire() throws {
+        // A whole-second time: the wire's ISO 8601 dates carry no fractional
+        // seconds, so `Date()` would never survive the round trip below.
         let bare = ActivityEntry(
-            agentId: "a", sessionId: nil, tool: "archive", argumentsJSON: "{}", reason: nil, summary: "Archived")
+            occurredAt: Date(timeIntervalSince1970: 1_800_000_000), agentId: "a", sessionId: nil,
+            tool: "archive", argumentsJSON: "{}", reason: nil, summary: "Archived")
         let bareJSON = try jsonObject(bare)
         #expect(bareJSON["approval"] == nil)
         #expect(bareJSON["trigger"] == nil)

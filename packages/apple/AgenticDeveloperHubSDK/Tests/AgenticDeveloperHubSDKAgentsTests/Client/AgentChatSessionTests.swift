@@ -551,6 +551,10 @@ struct AgentChatSessionObjectTests {
         #expect(message.text == "hi")
         #expect(sent.last == .stateChanged(.responding))
         await reader.untilStatus { $0.isWorking }
+        // Each send posts from its own task: let the first take the 202
+        // before the failure is queued, or "x" could take the 202 and "hi"
+        // the failure.
+        while !transport.requests.contains(where: { $0.path == Self.messagesPath() }) { await Task.yield() }
 
         transport.enqueue(.fail(TransportDown()))
         session.send("x")
