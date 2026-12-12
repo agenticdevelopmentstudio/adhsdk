@@ -69,6 +69,8 @@ public final class KeyCommandRowView: NSView {
         toggle.target = self
         toggle.action = #selector(toggleChanged)
         toggle.setAccessibilityTitleUIElement(titleLabel)
+        // VoiceOver reads a switch by its label, not its title element.
+        toggle.setAccessibilityLabel(command.title)
 
         clearButton.image = NSImage(systemSymbolName: "xmark.circle.fill",
                                     accessibilityDescription: "Clear \(command.title) shortcut")

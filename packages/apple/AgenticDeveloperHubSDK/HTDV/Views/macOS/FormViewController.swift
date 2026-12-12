@@ -158,6 +158,8 @@ public final class FormViewController: NSViewController, HTDVDetailHosting, NSTe
         let label = ThemedLabel(string: field.label, role: .secondaryText, textRole: .caption, weight: .medium)
         let control = buildControl(for: field)
         controls[field.key] = control
+        // A switch has no text of its own; VoiceOver would say only "off, switch".
+        if let toggle = control as? NSSwitch { toggle.setAccessibilityLabel(field.label) }
         // Wrapping, so it stays an `NSTextField` — the one thing `ThemedLabel`
         // is not — and takes its colour and font from the palette directly.
         let error = NSTextField(wrappingLabelWithString: "")

@@ -43,6 +43,9 @@ extension ComposableSettings {
             // AppKit gives a bare switch no name, so VoiceOver would announce it
             // as an unlabelled control; the visible label is its title element.
             self.toggle.setAccessibilityTitleUIElement(self.label)
+            // VoiceOver reads a switch by its label, never its title element:
+            // with only the element it says "off, switch" (r24 on the mini).
+            self.toggle.setAccessibilityLabel(viewModel.title)
             // Named after the setting, so automation can find the switch.
             if let observer = viewModel.settingObserver as? UserSettingObserver<Bool> {
                 self.toggle.setAccessibilityIdentifier("setting.\(observer.setting.name)")
@@ -67,6 +70,7 @@ extension ComposableSettings {
 
         private func update() {
             self.label.stringValue = viewModel.title
+            self.toggle.setAccessibilityLabel(viewModel.title)
             self.toggle.state = viewModel.value ? .on : .off
         }
 
