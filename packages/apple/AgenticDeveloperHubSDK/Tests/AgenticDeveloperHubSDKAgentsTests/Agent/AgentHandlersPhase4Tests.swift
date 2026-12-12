@@ -108,7 +108,13 @@ struct AgentHandlersPhase4Tests {
         #expect(recorded.map(\.kind) == [.recorded])
         let entry = try #require(recorded.first?.entry)
         #expect(entry.agentId == "late")
-        #expect(try host.activityLog.entry(entry.id) == entry)
+        // The table keeps the time as seconds since 1970, a Double, and a
+        // `Date` keeps seconds since 2001, so the read can differ from the
+        // fed entry in the last bit; everything else is the same.
+        var stored = try #require(try host.activityLog.entry(entry.id))
+        #expect(abs(stored.occurredAt.timeIntervalSince(entry.occurredAt)) < 0.000_001)
+        stored.occurredAt = entry.occurredAt
+        #expect(stored == entry)
 
         let undo = await handlers.handle(HandlerRequest(
             method: "POST", path: "activity/\(entry.id.uuidString)/undo", body: try jsonBody(["caller": "user"])))
