@@ -7,8 +7,10 @@
   name with the visible label — per the design rationale, "the visible
   title label sits beside the popup but the platform doesn't associate
   them, so a screen reader would announce the popup with no name"; the
-  visible label supplies the accessible name instead of a separate
-  accessibility label string. Each menu item's own accessible name comes
+  visible label is linked as the popup's title element, and the popup
+  also carries the same title as its own accessibility label, because
+  VoiceOver reads the linked label as a stop of its own and then named
+  the popup by its current value alone. Each menu item's own accessible name comes
   from its title (the choice's label); an attached symbol image is given
   no separate accessibility description, so the image itself contributes
   no separate spoken description beyond the item's title.
