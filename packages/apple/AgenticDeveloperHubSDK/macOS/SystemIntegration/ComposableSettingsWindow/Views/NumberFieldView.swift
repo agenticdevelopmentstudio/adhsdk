@@ -267,6 +267,9 @@ extension ComposableSettings {
                 field.textColor = palette.primaryTextColor
             }
             self.textField.setAccessibilityTitleUIElement(self.label)
+            // Its own label as well: VoiceOver drops a title element once the
+            // field holds text, and a number field always does.
+            self.textField.setAccessibilityLabel(viewModel.title)
 
             let row = Self.makeRow([self.label, self.textField])
             self.addSubview(row)
@@ -315,6 +318,7 @@ extension ComposableSettings {
 
         private func sync() {
             label.stringValue = viewModel.title
+            textField.setAccessibilityLabel(viewModel.title)
             textField.stringValue = viewModel.value.settingsFieldString
         }
 

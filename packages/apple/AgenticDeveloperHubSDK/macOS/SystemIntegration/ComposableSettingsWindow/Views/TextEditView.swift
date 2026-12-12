@@ -47,17 +47,21 @@ extension ComposableSettings {
             // takes the theme here rather than by returning a `ThemedTextField`
             // from the factory, since subclasses substitute their own field
             // (`SecureTextEditView` returns an `NSSecureTextField`). Each is
-            // titled by the row's label, so a screen reader names the field.
+            // titled by the row's label and carries the title as its own
+            // label too: VoiceOver drops a title element once the field holds
+            // text, so a filled field was read as its value alone.
             for field in editableFields {
                 field.target = self
                 field.action = #selector(textFieldChanged(_:))
                 field.setAccessibilityTitleUIElement(label)
+                field.setAccessibilityLabel(viewModel.title)
                 field.observeTheme { field, palette in Self.applyTheme(to: field, palette: palette) }
             }
 
             viewModel.onChange = { [weak self] _ in
                 guard let self else { return }
                 self.label.stringValue = viewModel.title
+                for field in self.editableFields { field.setAccessibilityLabel(viewModel.title) }
                 self.storedValueDidChange(viewModel.value)
             }
             viewModel.refreshHandler = { [weak self] force in
