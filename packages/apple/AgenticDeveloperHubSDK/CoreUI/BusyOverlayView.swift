@@ -91,7 +91,7 @@ public final class BusyOverlayView: NSView {
         }
         spinner.startAnimation(nil)
         NSAnimationContext.runAnimationGroup { context in
-            context.duration = DismissibleOverlayView.fadeDuration
+            context.duration = DismissibleOverlayView.effectiveFadeDuration
             animator().alphaValue = 1
         }
     }
@@ -101,7 +101,7 @@ public final class BusyOverlayView: NSView {
         guard superview != nil, !isHiding else { return }
         isHiding = true
         NSAnimationContext.runAnimationGroup { context in
-            context.duration = DismissibleOverlayView.fadeDuration
+            context.duration = DismissibleOverlayView.effectiveFadeDuration
             animator().alphaValue = 0
         } completionHandler: { [weak self] in
             MainActor.assumeIsolated {

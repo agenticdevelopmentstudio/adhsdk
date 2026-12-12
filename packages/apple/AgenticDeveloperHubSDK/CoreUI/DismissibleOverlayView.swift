@@ -23,6 +23,14 @@ open class DismissibleOverlayView: NSView {
     /// wait for it twice.
     public static let fadeDuration: TimeInterval = 0.2
 
+    /// `fadeDuration`, or none under Reduce Motion, when the overlay appears
+    /// and goes at once. Read from the system here rather than through
+    /// `ReducedMotion`, which lives in a framework above this one.
+    @MainActor
+    public static var effectiveFadeDuration: TimeInterval {
+        NSWorkspace.shared.accessibilityDisplayShouldReduceMotion ? 0 : fadeDuration
+    }
+
     /// Escape, Return, and the keypad's Enter. Escape is the cancel every macOS
     /// sheet answers to; Return is what a reader who came here by pressing
     /// something presses again.
@@ -89,7 +97,7 @@ open class DismissibleOverlayView: NSView {
         displayIfNeeded()
 
         NSAnimationContext.runAnimationGroup { context in
-            context.duration = Self.fadeDuration
+            context.duration = Self.effectiveFadeDuration
             animator().alphaValue = 1
         }
     }
@@ -103,7 +111,7 @@ open class DismissibleOverlayView: NSView {
         onDismissed?()
 
         NSAnimationContext.runAnimationGroup { context in
-            context.duration = Self.fadeDuration
+            context.duration = Self.effectiveFadeDuration
             animator().alphaValue = 0
         } completionHandler: { [weak self] in
             // The handler is declared non-isolated but AppKit runs it on the

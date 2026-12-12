@@ -309,10 +309,10 @@ final class ToastStackChromeView: NSView {
             isHidden = !visible
             return
         }
-        NSAnimationContext.runAnimationGroup({ context in
-            context.duration = 0.15
+        // Under Reduce Motion the bar appears and goes at once.
+        ReducedMotion.animate(duration: 0.15, { _ in
             animator().alphaValue = visible ? 1 : 0
-        }, completionHandler: { [weak self] in
+        }, completion: { [weak self] in
             MainActor.assumeIsolated {
                 guard let self, !self.wantsVisible else { return }
                 self.isHidden = true

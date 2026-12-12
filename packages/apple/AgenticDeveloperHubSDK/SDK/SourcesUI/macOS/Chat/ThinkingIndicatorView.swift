@@ -223,9 +223,10 @@ public final class ThinkingIndicatorView: NSView, Themeable {
 
     private func tick() {
         let active = step % dots.count
+        // Under Reduce Motion the dots step without fading, as
+        // `TypingIndicatorView`'s do: the busy state still shows, nothing pulses.
         for (index, dot) in dots.enumerated() {
-            NSAnimationContext.runAnimationGroup { context in
-                context.duration = 0.2
+            ReducedMotion.animate(duration: 0.2) { _ in
                 dot.animator().alphaValue = (index == active) ? 1.0 : 0.3
             }
         }
