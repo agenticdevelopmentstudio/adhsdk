@@ -52,6 +52,21 @@ struct ThemeContrastTests {
         })
     }
 
+    /// Tertiary text carries information (a note's preview line, a card's
+    /// subtitle, a caption), so it is held to AA on every text surface in
+    /// every theme, with and without Increase Contrast.
+    @Test("every built-in theme's tertiary text meets 4.5:1 on every text surface",
+          arguments: BuiltInThemes.all, [ThemeContrast.standard, .increased])
+    func tertiaryTextMeetsAA(theme: ColorTheme, level: ThemeContrast) {
+        let palette = SemanticPalette(theme: theme, contrast: level)
+        let window = palette.color(.windowBackground)
+        for backdrop in ThemeContrast.textBackdrops {
+            let fill = palette.color(backdrop).composited(over: window)
+            let ratio = palette.color(.tertiaryText).composited(over: fill).contrastRatio(against: fill)
+            #expect(ratio + 0.005 >= 4.5, "\(theme.name) \(level) on \(backdrop): \(ratio)")
+        }
+    }
+
     @Test("the increased table asks for more than the standard one")
     func tablesAreOrdered() {
         func minimum(_ level: ThemeContrast, _ role: ThemeRole) -> Double? {
