@@ -940,9 +940,11 @@ extension WebKitBrowserEngine: WKNavigationDelegate {
             }
             return (.cancel, preferences)
         }
-        if let frame = navigationAction.targetFrame, !frame.isMainFrame,
-           navigationAction.navigationType == .linkActivated, !navigationAction.shouldPerformDownload,
-           let url = navigationAction.request.url {
+        let action = BrowserActionPolicy.decide(
+            isMainFrame: navigationAction.targetFrame?.isMainFrame,
+            isLinkActivated: navigationAction.navigationType == .linkActivated,
+            shouldPerformDownload: navigationAction.shouldPerformDownload)
+        if action.isUserFrameRequest, let url = navigationAction.request.url {
             // A link the user activated inside a frame: its response may be
             // saved as a download (`BrowserResponsePolicy`).
             userFrameRequests.note(url)
@@ -962,7 +964,7 @@ extension WebKitBrowserEngine: WKNavigationDelegate {
                 await prepareHiddenItems(for: navigationAction.request.url)
             }
         }
-        return (navigationAction.shouldPerformDownload ? .download : .allow, preferences)
+        return (action.load == .download ? .download : .allow, preferences)
     }
 
     /// A response the web view cannot show — a zip, a disk image — or one

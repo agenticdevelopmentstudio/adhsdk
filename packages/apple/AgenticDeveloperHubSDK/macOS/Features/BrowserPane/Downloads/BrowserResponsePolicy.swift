@@ -55,6 +55,58 @@ public enum BrowserResponsePolicy: Equatable, Sendable {
     }
 }
 
+/// What the browser does with a navigation action before any response:
+/// download it at once, or let it load, and whether the user asked for a
+/// frame's load (so the response policy may save what it brings).
+///
+/// Pure, like `BrowserResponsePolicy`: `WebKitBrowserEngine`'s action
+/// decision reads its answer, so every case is a unit test.
+public struct BrowserActionPolicy: Equatable, Sendable {
+    public enum Load: Equatable, Sendable {
+        case allow
+        case download
+    }
+
+    /// Whether the action loads or downloads.
+    public let load: Load
+    /// Whether the action is a link the user activated in a frame (not the
+    /// main frame) that WebKit did not already mark a download: its address
+    /// is remembered so the response it brings may be saved.
+    public let isUserFrameRequest: Bool
+
+    public init(load: Load, isUserFrameRequest: Bool) {
+        self.load = load
+        self.isUserFrameRequest = isUserFrameRequest
+    }
+
+    /// Decides one action.
+    ///
+    /// - An action WebKit marks `shouldPerformDownload` (a clicked
+    ///   `<a download>`, in the main frame or in any frame) is a download.
+    /// - A link the user activated in a frame is allowed and remembered as
+    ///   asked for (`BrowserUserFrameRequests`), so its response is a
+    ///   download if it cannot be shown or is an attachment.
+    /// - Anything else is allowed, and a frame load nobody clicked is not
+    ///   remembered: its undisplayable response starts nothing.
+    ///
+    /// - Parameters:
+    ///   - isMainFrame: The target frame's `isMainFrame`, or nil when the
+    ///     action has no target frame (a new window).
+    ///   - isLinkActivated: Whether the navigation type is `.linkActivated`.
+    ///   - shouldPerformDownload: WebKit's `shouldPerformDownload`.
+    public static func decide(
+        isMainFrame: Bool?,
+        isLinkActivated: Bool,
+        shouldPerformDownload: Bool
+    ) -> BrowserActionPolicy {
+        if shouldPerformDownload {
+            return BrowserActionPolicy(load: .download, isUserFrameRequest: false)
+        }
+        let inFrame = isMainFrame == false
+        return BrowserActionPolicy(load: .allow, isUserFrameRequest: inFrame && isLinkActivated)
+    }
+}
+
 /// The frame navigations the user started by activating a link, remembered
 /// from the action decision until the response for that address arrives, so
 /// the response policy can tell a clicked link in an iframe from a page that

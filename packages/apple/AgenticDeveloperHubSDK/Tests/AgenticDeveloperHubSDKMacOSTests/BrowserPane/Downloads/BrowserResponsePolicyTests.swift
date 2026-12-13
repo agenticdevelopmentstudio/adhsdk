@@ -70,10 +70,62 @@ final class BrowserResponsePolicyTests: XCTestCase {
         XCTAssertEqual(decide(main: false, canShow: false, user: true), .download)
     }
 
+    // MARK: - 1.6 (c) a clicked link in a frame, through the action policy
+
     /// `<a download>` never reaches the response policy: WebKit marks its
-    /// action `shouldPerformDownload`, which the action policy answers with a
-    /// download before any response (see `WebKitBrowserEngine`). What the
-    /// response policy does see for a clicked link is remembered by address.
+    /// action `shouldPerformDownload`, which the action policy
+    /// (`BrowserActionPolicy`, read by `WebKitBrowserEngine`'s action
+    /// decision) answers with a download before any response.
+    func testAClickedDownloadLinkInAFrameDownloadsThroughTheActionPolicy() {
+        let action = BrowserActionPolicy.decide(
+            isMainFrame: false, isLinkActivated: true, shouldPerformDownload: true)
+        XCTAssertEqual(action.load, .download)
+        XCTAssertFalse(action.isUserFrameRequest, "already a download; no response to wait for")
+    }
+
+    func testADownloadActionDownloadsInTheMainFrameAndANewWindowToo() {
+        XCTAssertEqual(BrowserActionPolicy.decide(
+            isMainFrame: true, isLinkActivated: true, shouldPerformDownload: true).load, .download)
+        XCTAssertEqual(BrowserActionPolicy.decide(
+            isMainFrame: nil, isLinkActivated: true, shouldPerformDownload: true).load, .download)
+        XCTAssertEqual(BrowserActionPolicy.decide(
+            isMainFrame: false, isLinkActivated: false, shouldPerformDownload: true).load, .download)
+    }
+
+    /// A plain link clicked in a frame: the action loads it and remembers it
+    /// as asked for, and its undisplayable response is then saved.
+    func testAPlainLinkClickedInAFrameDownloadsItsUndisplayableResponse() {
+        let action = BrowserActionPolicy.decide(
+            isMainFrame: false, isLinkActivated: true, shouldPerformDownload: false)
+        XCTAssertEqual(action, BrowserActionPolicy(load: .allow, isUserFrameRequest: true))
+        let requests = BrowserUserFrameRequests()
+        let file = URL(string: "https://example.com/archive.zip")!
+        if action.isUserFrameRequest { requests.note(file) }
+        XCTAssertEqual(decide(main: false, canShow: false, user: requests.take(file)), .download)
+    }
+
+    /// 1.6 (a) through the action policy: an iframe the page pointed at a
+    /// file is no click, so nothing is remembered and nothing is saved.
+    func testAFrameLoadNobodyClickedIsNotRememberedAndSavesNothing() {
+        let action = BrowserActionPolicy.decide(
+            isMainFrame: false, isLinkActivated: false, shouldPerformDownload: false)
+        XCTAssertEqual(action, BrowserActionPolicy(load: .allow, isUserFrameRequest: false))
+        let requests = BrowserUserFrameRequests()
+        let file = URL(string: "https://example.com/archive.zip")!
+        if action.isUserFrameRequest { requests.note(file) }
+        XCTAssertEqual(decide(main: false, canShow: false, user: requests.take(file)), .ignore)
+    }
+
+    func testAMainFrameLinkIsNotRememberedAsAFrameRequest() {
+        let loads = BrowserActionPolicy(load: .allow, isUserFrameRequest: false)
+        XCTAssertEqual(BrowserActionPolicy.decide(
+            isMainFrame: true, isLinkActivated: true, shouldPerformDownload: false), loads)
+        XCTAssertEqual(BrowserActionPolicy.decide(
+            isMainFrame: nil, isLinkActivated: true, shouldPerformDownload: false), loads)
+    }
+
+    /// What the response policy does see for a clicked link is remembered by
+    /// address.
     func testTheUserFrameRequestsAnswerOnceByAddress() {
         let requests = BrowserUserFrameRequests()
         let file = URL(string: "https://example.com/file.zip")!
