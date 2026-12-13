@@ -10,8 +10,8 @@ import os
 ///
 /// Every store an app opens keeps its tables in that one file
 /// (`AppDatabase`): the project registry and the window state (one
-/// `ProjectDatabase`), the notes, the notations, the browser history and
-/// hidden items, and the Coding Partner's attention items. The GRDB stores
+/// `ProjectDatabase`), the notes, the notations, the browser history,
+/// downloads and hidden items, and the Coding Partner's attention items. The GRDB stores
 /// share the database's pool; the raw-sqlite ones open their own connection
 /// to the same path. Each store's schema history is its own, so none reads
 /// another's version, and a store's tables are made only when the app first
@@ -73,6 +73,13 @@ public struct AppDataStores: Sendable, Loggable {
     /// The pages browser panes have shown.
     public func browserHistory() throws -> any BrowserHistoryStoring {
         try BrowserHistoryStore(database: database.pool)
+    }
+
+    /// The downloads browser panes have made: the history the Downloads
+    /// window lists. Its table is made the first time an app asks for it,
+    /// so an app that keeps no download history (the Kitchen) never has one.
+    public func browserDownloads() throws -> any BrowserDownloadsStoring {
+        try BrowserDownloadsStore(database: database.pool)
     }
 
     /// The notes. The tenancy is empty, stated rather than defaulted: no adh

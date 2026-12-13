@@ -197,6 +197,14 @@ open class WebBrowserPaneViewController: NSViewController {
     public var isPausedForAgent: Bool {
         isEventsPaused && settings.get(UserSettings.browserPrivacyAgentWhilePaused) == .paused
     }
+    /// Where this pane's downloads are recorded, set by a host that keeps a
+    /// download history (ADWeb, `AppDataStores.browserDownloads()`); `nil`
+    /// records nothing (the Kitchen). Either way the downloads themselves
+    /// belong to the download manager, not to the pane.
+    public var downloadHistory: (any BrowserDownloadsStoring)?
+    /// Who owns the pane's downloads: the process-wide manager, which a test
+    /// swaps for its own.
+    var downloadManager: BrowserDownloadManager = .shared
     /// The privacy words, shared with the private terminals. The host sets
     /// it; a pane without one that turns Agent Privacy on is closed to models
     /// (`BrowserAgentPrivacy.unavailable`) rather than left unconcealed.
@@ -877,11 +885,11 @@ open class WebBrowserPaneViewController: NSViewController {
     /// torn down exactly as a discarded pane's is, so it lets go of its store
     /// — WebKit will not remove a store a web view still holds.
     ///
-    /// Downloads in flight in the old engine are cancelled with it, as are
-    /// its back and forward history and any form a page had half filled in.
-    /// That is accepted rather than worked around: changing a pane's jar is
-    /// rare and deliberate, and carrying a download across two stores would
-    /// hand one jar's session to another.
+    /// The old engine's back and forward history and any form a page had
+    /// half filled in go with it. That is accepted rather than worked around:
+    /// changing a pane's jar is rare and deliberate. Its downloads do not:
+    /// the download manager owns them, and each finishes in the session it
+    /// started in, so no jar's session is handed to another.
     public func rebuildEngine() {
         endSelectingItems(.close)
         selectingMode = nil
@@ -2351,8 +2359,38 @@ extension WebBrowserPaneViewController: BrowserEngineDelegate {
         automation.dialogRaised(kind: dialog.kind, message: dialog.message)
     }
 
+    /// Hands the engine's download to the download manager, which owns it
+    /// from here on: the destination is this pane's choice while the pane is
+    /// there, and the Download Folder setting's once it is gone (a popup tab
+    /// that became the download and closed); it is recorded in
+    /// ``downloadHistory`` when the host gave one.
+    public func browserEngine(_ engine: BrowserEngine, didStartDownload transfer: BrowserDownloadTransfer) -> Bool {
+        let settings = self.settings
+        downloadManager.adopt(
+            transfer, history: downloadHistory,
+            destination: { [weak self, weak engine] name in
+                if let self {
+                    return await self.downloadDestination(named: name, from: engine)
+                }
+                return Self.folderDestination(named: name, settings: settings)
+            },
+            onEnd: { [weak self] entry in
+                let event = entry.state == .finished ? "finish" : entry.state == .failed ? "fail" : "cancel"
+                self?.eventLog.record(
+                    channel: "download", event: event, decision: .info, detail: entry.sourceURL?.host ?? "")
+            })
+        return true
+    }
+
     public func browserEngine(_ engine: BrowserEngine, destinationForDownloadNamed name: String) async -> URL? {
-        navigationBecameDownload(in: engine)
+        await downloadDestination(named: name, from: engine)
+    }
+
+    /// Where a download named `name` is saved: asked on the pane's window
+    /// when the settings say to ask, otherwise a fresh name in the Download
+    /// Folder. `nil` refuses it.
+    private func downloadDestination(named name: String, from engine: BrowserEngine?) async -> URL? {
+        if let engine { navigationBecameDownload(in: engine) }
         if settings.get(UserSettings.browserAsksDownloadLocation) {
             // Asking needs a window to ask on. A pane with none is not a
             // reason to save somewhere the user was never shown
@@ -2382,6 +2420,15 @@ extension WebBrowserPaneViewController: BrowserEngineDelegate {
             }
             return chosen
         }
+        return Self.folderDestination(named: name, settings: settings)
+    }
+
+    /// A fresh name for `name` in the Download Folder, which is made if
+    /// missing; `nil` when it cannot be. With nowhere to ask (the pane is
+    /// gone) a download that would have been asked about is refused, as one
+    /// asked about with no window is.
+    static func folderDestination(named name: String, settings: SettingsStore) -> URL? {
+        guard !settings.get(UserSettings.browserAsksDownloadLocation) else { return nil }
         let directory = BrowserSettings.downloadDirectory(in: settings)
         do {
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
@@ -2389,7 +2436,7 @@ extension WebBrowserPaneViewController: BrowserEngineDelegate {
             logger.error("browser download folder unavailable: \(error.localizedDescription, privacy: .public)")
             return nil
         }
-        return Self.uniqueDestination(for: name, in: directory)
+        return uniqueDestination(for: name, in: directory)
     }
 
     /// Camera and microphone, decided by the Media setting: granted or refused

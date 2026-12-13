@@ -155,7 +155,9 @@ public final class WebKitBrowserEngine: WebKitPageDriver, BrowserEngine {
     private let logger = Logger(subsystem: "AgenticDeveloperHubSDK", category: "BrowserPane")
     private var observations: [NSKeyValueObservation] = []
     private var cancellables: Set<AnyCancellable> = []
-    private var downloads: [WKDownload] = []
+    /// The links the user activated inside a frame, so a frame's response
+    /// that would be a download is saved only when it was asked for.
+    private let userFrameRequests = BrowserUserFrameRequests()
     /// The theme's window background, for the area around a blank page and
     /// the backdrop under every page.
     private var themedUnderPageColor: NSColor?
@@ -885,15 +887,14 @@ public final class WebKitBrowserEngine: WebKitPageDriver, BrowserEngine {
 
     // MARK: - Teardown
 
-    /// Stops the page, cancels its downloads and drops the delegates: a
-    /// navigation or a transfer that completes into a discarded pane would
-    /// otherwise call back into it. A compile still in flight is dropped by
+    /// Stops the page and drops the delegates: a navigation that completes
+    /// into a discarded pane would otherwise call back into it. Its downloads
+    /// are not its own: the download manager holds them, so they run on
+    /// (`BrowserDownloadManager`). A compile still in flight is dropped by
     /// its generation.
     public func teardown() {
         observations.removeAll()
         cancellables.removeAll()
-        downloads.forEach { $0.cancel() }
-        downloads.removeAll()
         contentRulesGeneration += 1
         hiddenItemsGeneration += 1
         isTornDown = true
@@ -939,6 +940,13 @@ extension WebKitBrowserEngine: WKNavigationDelegate {
             }
             return (.cancel, preferences)
         }
+        if let frame = navigationAction.targetFrame, !frame.isMainFrame,
+           navigationAction.navigationType == .linkActivated, !navigationAction.shouldPerformDownload,
+           let url = navigationAction.request.url {
+            // A link the user activated inside a frame: its response may be
+            // saved as a download (`BrowserResponsePolicy`).
+            userFrameRequests.note(url)
+        }
         if navigationAction.targetFrame?.isMainFrame == true {
             let type = navigationAction.navigationType
             if let reloading = pageWordReloadURL, navigationAction.request.url == reloading,
@@ -957,13 +965,33 @@ extension WebKitBrowserEngine: WKNavigationDelegate {
         return (navigationAction.shouldPerformDownload ? .download : .allow, preferences)
     }
 
-    /// A response the web view cannot show — a zip, a disk image — is a
-    /// download, which is what every browser does with one.
+    /// A response the web view cannot show — a zip, a disk image — or one
+    /// the server marks `Content-Disposition: attachment` is a download in
+    /// the main frame; in a frame it is a download only when the user
+    /// activated the link that loaded it, and otherwise nothing is saved
+    /// (`BrowserResponsePolicy`).
     public func webView(
         _ webView: WKWebView,
         decidePolicyFor navigationResponse: WKNavigationResponse
     ) async -> WKNavigationResponsePolicy {
-        navigationResponse.canShowMIMEType ? .allow : .download
+        let disposition = (navigationResponse.response as? HTTPURLResponse)?
+            .value(forHTTPHeaderField: "Content-Disposition")
+        let isMainFrame = navigationResponse.isForMainFrame
+        let userRequested = isMainFrame ? false : userFrameRequests.take(navigationResponse.response.url)
+        let policy = BrowserResponsePolicy.decide(
+            isMainFrame: isMainFrame, canShowMIMEType: navigationResponse.canShowMIMEType,
+            contentDisposition: disposition, userRequested: userRequested)
+        switch policy {
+        case .show:
+            return .allow
+        case .download:
+            return .download
+        case .ignore:
+            delegate?.browserEngine(
+                self, download: "ignored", host: navigationResponse.response.url?.host ?? "")
+            logger.info("browser frame response not saved: the user did not ask for it")
+            return .cancel
+        }
     }
 
     public func webView(_ webView: WKWebView, navigationAction: WKNavigationAction, didBecome download: WKDownload) {
@@ -1025,36 +1053,19 @@ extension WebKitBrowserEngine: WKNavigationDelegate {
 
 // MARK: - Downloads
 
-extension WebKitBrowserEngine: WKDownloadDelegate {
+extension WebKitBrowserEngine {
 
+    /// Hands a download to the pane, which hands it to the download manager:
+    /// the engine keeps no hold on it, so a tab closed or an engine rebuilt
+    /// ends nothing. With no pane to take it (torn down mid-decision) the
+    /// download is stopped rather than left with no owner.
     private func adopt(_ download: WKDownload) {
-        download.delegate = self
-        downloads.append(download)
         delegate?.browserEngine(self, download: "start", host: download.originalRequest?.url?.host ?? "")
-    }
-
-    public func download(
-        _ download: WKDownload,
-        decideDestinationUsing response: URLResponse,
-        suggestedFilename: String
-    ) async -> URL? {
-        await delegate?.browserEngine(self, destinationForDownloadNamed: suggestedFilename)
-    }
-
-    public func downloadDidFinish(_ download: WKDownload) {
-        downloads.removeAll { $0 === download }
-        // The host says which site it came from; the path and query can carry
-        // a token or a name, and stay out of the public log.
-        let host = download.originalRequest?.url?.host ?? ""
-        delegate?.browserEngine(self, download: "finish", host: host)
-        logger.info("browser download finished from \(host, privacy: .public)")
-    }
-
-    public func download(_ download: WKDownload, didFailWithError error: Error, resumeData: Data?) {
-        downloads.removeAll { $0 === download }
-        guard (error as NSError).code != NSURLErrorCancelled else { return }
-        delegate?.browserEngine(self, download: "fail", host: download.originalRequest?.url?.host ?? "")
-        logger.error("browser download failed: \(error.localizedDescription, privacy: .public)")
+        let transfer = WebKitDownloadTransfer(download: download)
+        guard let delegate, delegate.browserEngine(self, didStartDownload: transfer) else {
+            download.cancel(nil)
+            return
+        }
     }
 }
 

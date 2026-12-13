@@ -131,6 +131,10 @@ public protocol BrowserEngineDelegate: AnyObject {
     /// `extensionPageScope`); the engine cancelled it. The host loads `url`
     /// in the same tab on an engine that can, and answers `true`.
     func browserEngine(_ engine: BrowserEngine, needsEngineFor url: URL) -> Bool
+    /// The engine produced a download (`transfer`). The host hands it to the
+    /// download manager, which owns it from then on, apart from the tab and
+    /// the engine, and answers `true`; `false` and the engine stops it.
+    func browserEngine(_ engine: BrowserEngine, didStartDownload transfer: BrowserDownloadTransfer) -> Bool
 }
 
 extension BrowserEngineDelegate {
