@@ -281,8 +281,9 @@ private struct LanguageServersListView: View {
                 Text("Configured Servers")
                     .font(theme.font(.heading))
                 Spacer()
-                Button("Add Server…") { showingAdd = true }
-                    .accessibilityIdentifier("language-servers.add")
+                ComposableSettings.KeyboardReachableSettingsButton(
+                    "Add Server…", accessibilityIdentifier: "language-servers.add"
+                ) { showingAdd = true }
             }
 
             if viewModel.configurations.isEmpty {
@@ -353,35 +354,48 @@ private struct UpstreamDivergenceSection: View {
     /// Collapsed by default: this is a settings panel about configuring
     /// servers, and the divergences are a thing you go looking for.
     var body: some View {
-        DisclosureGroup(isExpanded: $isExpanded) {
-            VStack(alignment: .leading, spacing: 10) {
-                ForEach(UpstreamDivergence.known) { divergence in
-                    UpstreamDivergenceRow(
-                        divergence: divergence,
-                        count: counts[divergence.id]
-                    )
-                }
-
-                HStack {
-                    Spacer()
-                    Button("Reset Counts", action: onClear)
-                        .accessibilityIdentifier("language-servers.divergences.reset")
-                        .disabled(counts.isEmpty)
-                }
-            }
-            .padding(.top, 8)
-        } label: {
+        // A disclosure triangle of the toolkit's, not a `DisclosureGroup`,
+        // so Tab reaches it under full keyboard access as it does every
+        // AppKit control beside it (`KeyboardReachableSettingsButton`).
+        VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 6) {
+                ComposableSettings.KeyboardReachableSettingsButton(
+                    disclosing: "Known Differences from VS Code",
+                    isExpanded: $isExpanded,
+                    accessibilityIdentifier: "language-servers.divergences"
+                )
                 Text("Known Differences from VS Code")
                     .font(theme.font(.heading))
+                    .accessibilityHidden(true)
                 if observedCount > 0 {
                     Text("\(observedCount) seen")
                         .font(theme.font(.caption))
                         .foregroundStyle(theme.secondaryText)
                 }
             }
+            .contentShape(Rectangle())
+            .onTapGesture { isExpanded.toggle() }
+
+            if isExpanded {
+                VStack(alignment: .leading, spacing: 10) {
+                    ForEach(UpstreamDivergence.known) { divergence in
+                        UpstreamDivergenceRow(
+                            divergence: divergence,
+                            count: counts[divergence.id]
+                        )
+                    }
+
+                    HStack {
+                        Spacer()
+                        ComposableSettings.KeyboardReachableSettingsButton(
+                            "Reset Counts", accessibilityIdentifier: "language-servers.divergences.reset",
+                            isEnabled: !counts.isEmpty, action: onClear
+                        )
+                    }
+                }
+                .padding(.top, 8)
+            }
         }
-        .accessibilityIdentifier("language-servers.divergences")
     }
 
     /// How many *kinds* have been seen, not how many times — the count beside

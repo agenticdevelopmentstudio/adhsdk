@@ -1,5 +1,7 @@
+import AgenticDeveloperHubSDKCore
 import QuickLookUI
 import SwiftUI
+import UniformTypeIdentifiers
 
 /// Finder's own preview, for the files the source editor can't take: images,
 /// PDFs, movies, audio, archives, Keynote decks.
@@ -21,7 +23,18 @@ struct QuickLookPreview: NSViewRepresentable {
         let view = QLPreviewView(frame: .zero, style: .normal) ?? QLPreviewView()
         view.autostarts = true
         view.previewItem = url as NSURL
+        // A photograph or a movie is a picture of something real: under
+        // Invert Colors it is turned back the right way round. A PDF or a
+        // deck is a document, and inverts with the rest of the screen.
+        if Self.showsPicture(url) { InvertColorsExemption.exempt(view) }
         return view
+    }
+
+    /// Whether `url` is an image or a movie, by its type, the content the
+    /// system's own photo viewers keep un-inverted.
+    static func showsPicture(_ url: URL) -> Bool {
+        guard let type = UTType(filenameExtension: url.pathExtension) else { return false }
+        return type.conforms(to: .image) || type.conforms(to: .movie)
     }
 
     func updateNSView(_ view: QLPreviewView, context: Context) {

@@ -316,6 +316,7 @@
 		0723DDCCFF9C7E47F882772B /* PartnerController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8F662F32B827BE2BEF51D041 /* PartnerController.swift */; };
 		0724E700CD4F7EBCADAAC05F /* GitCommit.swift in Sources */ = {isa = PBXBuildFile; fileRef = 43B4BF4EAFB889ECDE87D78C /* GitCommit.swift */; };
 		0738D760663E0F44E12B05DA /* UTCTimestampTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 20F13B9B4326404E0F296CA8 /* UTCTimestampTests.swift */; };
+		073DDD3889AC9EB102384C8E /* KeyboardReachableSettingsButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = ACB336DC53A12F7C5034EF48 /* KeyboardReachableSettingsButton.swift */; };
 		0743108DCD5037CCFFF9AE9B /* SSEParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE9625D69500561DDAAA6551 /* SSEParser.swift */; };
 		075F24E3B6776490D97DE8FF /* AgenticDeveloperHubSDK-macOS.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 74A8C8CA2D090E5DA642E5A4 /* AgenticDeveloperHubSDK-macOS.framework */; };
 		0773366F617CE29F4188DE4F /* TerminalSessionSummarizationCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 03D4189DDECCC4149F87B867 /* TerminalSessionSummarizationCoordinator.swift */; };
@@ -10587,6 +10588,7 @@
 		AC8EBC9267DE6BD12D3FC993 /* ComposableTabsPaneViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ComposableTabsPaneViewController.swift; sourceTree = "<group>"; };
 		AC92FA738EC910D390BBC99C /* BubbleTruncationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BubbleTruncationTests.swift; sourceTree = "<group>"; };
 		ACAE8339128B4EB16CF75711 /* ExtensionsCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExtensionsCoordinator.swift; sourceTree = "<group>"; };
+		ACB336DC53A12F7C5034EF48 /* KeyboardReachableSettingsButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyboardReachableSettingsButton.swift; sourceTree = "<group>"; };
 		ACE583472523741EB98B3BF8 /* HubUserTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HubUserTests.swift; sourceTree = "<group>"; };
 		ACFEA2B967795AD840D6DDF5 /* ExtensionsSettingsPanelViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExtensionsSettingsPanelViewController.swift; sourceTree = "<group>"; };
 		AD07BA95F9933168003F9DA1 /* PaneTitleBarViewTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaneTitleBarViewTests.swift; sourceTree = "<group>"; };
@@ -17204,6 +17206,7 @@
 				33356C3CADC8ADE5D246F583 /* HeaderView.swift */,
 				BC5016D6BCF4343FC56B9271 /* HorizontalStackView.swift */,
 				29C9318D206620F649293E8B /* IntegerFieldView.swift */,
+				ACB336DC53A12F7C5034EF48 /* KeyboardReachableSettingsButton.swift */,
 				4C1DF10D596EC2E21C360F3D /* LiveTimerListView.swift */,
 				FC232050F56C21248DFF6E31 /* LiveTimerRowView.swift */,
 				4EACEB1F9DC48B16FB858F4F /* MoneyFieldView.swift */,
@@ -27466,6 +27469,7 @@
 				6538BE17DABA523D8C96B254 /* KeyCommandRegistry.swift in Sources */,
 				983F7B5F1D6F55504C45178B /* KeyCommandRowView.swift in Sources */,
 				F1EB73CFA0EEED81DFFCB10F /* KeyCommandsSettingsPanelViewController.swift in Sources */,
+				073DDD3889AC9EB102384C8E /* KeyboardReachableSettingsButton.swift in Sources */,
 				B4AFE06BD23F4971E029765A /* LLMChatPicker.swift in Sources */,
 				F3D21DF5A77EDDD3647776B0 /* LLMProvidersListViewModel.swift in Sources */,
 				1AF8784AD3AAD2964C1F0148 /* LLMProvidersView.swift in Sources */,

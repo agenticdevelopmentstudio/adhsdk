@@ -759,9 +759,11 @@ final class SpacingControlConformanceTests: XCTestCase {
 
         for edge in SpacingEdge.allCases {
             let stepper = try XCTUnwrap(find("spacing.\(edge.rawValue).stepper", in: control) as? NSControl)
-            XCTAssertTrue(stepper.refusesFirstResponder)
-            XCTAssertTrue(try edgeArrow(edge, more: true, in: control).refusesFirstResponder)
-            XCTAssertTrue(try edgeArrow(edge, more: false, in: control).refusesFirstResponder)
+            // Full Keyboard Access must be able to reach them; with it off,
+            // KeyViewNavigation leaves them out of the walk.
+            XCTAssertFalse(stepper.refusesFirstResponder)
+            XCTAssertFalse(try edgeArrow(edge, more: true, in: control).refusesFirstResponder)
+            XCTAssertFalse(try edgeArrow(edge, more: false, in: control).refusesFirstResponder)
         }
     }
 

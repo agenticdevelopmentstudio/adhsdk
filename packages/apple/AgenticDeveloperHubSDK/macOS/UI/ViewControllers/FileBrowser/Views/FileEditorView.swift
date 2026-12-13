@@ -190,6 +190,9 @@ private struct FileEditorContentView: View {
 
             case .quickLook(let url):
                 QuickLookPreview(url: url)
+                    // A new view per file: whether it counter-inverts under
+                    // Invert Colors is decided when it is made.
+                    .id(url)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
 
             case .unavailable:

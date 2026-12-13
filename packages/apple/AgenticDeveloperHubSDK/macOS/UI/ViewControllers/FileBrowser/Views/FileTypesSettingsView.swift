@@ -312,13 +312,10 @@ public struct FileTypesSettingsView: View {
             // The card's own action row, where System Settings puts its "+".
             ComposableSettings.SettingsCardDivider()
             ComposableSettings.SettingsCardRow {
-                Button {
-                    showingAddSheet = true
-                } label: {
-                    Label("Add Custom Type", systemImage: "plus")
-                }
-                .buttonStyle(.borderless)
-                .accessibilityIdentifier(AccessibilityID.addCustomType)
+                ComposableSettings.KeyboardReachableSettingsButton(
+                    "Add Custom Type", style: .borderless(systemImage: "plus"),
+                    accessibilityIdentifier: AccessibilityID.addCustomType
+                ) { showingAddSheet = true }
             }
         }
     }

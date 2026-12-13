@@ -469,8 +469,9 @@ public final class SpacingControl: NSView, NSTextFieldDelegate {
         stepper.target = self
         stepper.action = #selector(stepperChanged(_:))
         stepper.translatesAutoresizingMaskIntoConstraints = true
-        // Tab is for the numbers. A stepper in the loop would double every stop.
-        stepper.refusesFirstResponder = true
+        // Not refused: with Full Keyboard Access on, a stepper is a Tab stop
+        // like any control (the only way a keyboard reaches it); with it off,
+        // KeyViewNavigation already walks the numbers alone.
         return named(stepper, accessibility)
     }
 
@@ -497,9 +498,8 @@ public final class SpacingControl: NSView, NSTextFieldDelegate {
         // otherwise a click per point.
         button.isContinuous = true
         button.setPeriodicDelay(0.45, interval: 0.06)
-        // Tab is for the numbers; an arrow in the loop would put four stops
-        // between two fields.
-        button.refusesFirstResponder = true
+        // Not refused, for the stepper's reason: Full Keyboard Access makes
+        // every control a stop, and with it off Tab visits only the numbers.
         button.observeTheme { button, palette in
             button.contentTintColor = palette.nsColor(.accent)
         }
