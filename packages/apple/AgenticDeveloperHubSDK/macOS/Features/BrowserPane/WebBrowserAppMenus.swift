@@ -4,13 +4,15 @@
 //
 
 import AppKit
+import AgenticDeveloperHubSDKCore
 import AgenticDeveloperHubSDKUI
 
 /// A web browser's own main-menu items. `file` is its whole File menu, with
 /// the keys every browser has:
 /// New Tab ⌘T, New Window ⌘N, New Private Window ⇧⌘N, Reopen Closed Tab ⇧⌘T,
 /// Open File… ⌘O, Open Location… ⌘L, then Close Window ⇧⌘W, Close Tab ⌘W and
-/// Save Page As… ⌘S.
+/// Save Page As… ⌘S. `view` is Refresh Page ⌘R and Always Show Privacy Bar,
+/// for the top of View.
 ///
 /// For an app that is a browser (ADWeb): it takes the File menu over, so
 /// ⌘W closes a tab and ⇧⌘W the window (`StandardMainMenu.Configuration.file`).
@@ -38,15 +40,35 @@ public final class WebBrowserAppMenus: NSObject, NSMenuItemValidation {
         public static let closeWindow = "close"
         public static let closeTab = "close-tab"
         public static let savePageAs = "save-page-as"
+        public static let refreshPage = "refresh-page"
+        public static let alwaysShowPrivacyBar = "always-show-privacy-bar"
     }
 
     private let keyPane: () -> WebBrowserPaneViewController?
+    private let globalSettings: SettingsStore
 
-    public init(keyPane: @escaping () -> WebBrowserPaneViewController? = {
-        WebBrowserPaneViewController.keyPane()
-    }) {
+    /// - Parameters:
+    ///   - keyPane: The pane the tab and page commands act on, asked each
+    ///     time an item is validated or chosen.
+    ///   - globalSettings: Where Always Show Privacy Bar is kept: the global
+    ///     value every pane without its own follows.
+    public init(
+        keyPane: @escaping () -> WebBrowserPaneViewController? = { WebBrowserPaneViewController.keyPane() },
+        globalSettings: SettingsStore = UserSettings.shared
+    ) {
         self.keyPane = keyPane
+        self.globalSettings = globalSettings
         super.init()
+    }
+
+    /// The browser's View items, in order, for the top of View.
+    public var view: [MainMenuCommand] {
+        [
+            MainMenuCommand("Refresh Page", action: #selector(refreshPage(_:)), target: self,
+                            key: "r", identifier: ItemID.refreshPage),
+            MainMenuCommand("Always Show Privacy Bar", action: #selector(toggleAlwaysShowPrivacyBar(_:)),
+                            target: self, identifier: ItemID.alwaysShowPrivacyBar)
+        ]
     }
 
     /// The File menu, in order, for `StandardMainMenu.Configuration.file`.
@@ -132,6 +154,18 @@ public final class WebBrowserAppMenus: NSObject, NSMenuItemValidation {
         keyPane()?.savePageAs()
     }
 
+    @objc func refreshPage(_ sender: Any?) {
+        keyPane()?.engine.reload()
+    }
+
+    /// Flips the global privacy toolbar setting, the default every pane
+    /// shows; a pane whose own toolbar toggle (Browser ▸ Show / Hide Privacy
+    /// Toolbar) was used keeps its own value.
+    @objc func toggleAlwaysShowPrivacyBar(_ sender: Any?) {
+        let shown = globalSettings.get(UserSettings.browserPrivacyShowToolbar)
+        globalSettings.set(!shown, for: UserSettings.browserPrivacyShowToolbar)
+    }
+
     public func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
         switch menuItem.action {
         case #selector(newTab(_:)), #selector(newWindow(_:)), #selector(newPrivateWindow(_:)),
@@ -143,6 +177,11 @@ public final class WebBrowserAppMenus: NSObject, NSMenuItemValidation {
             return keyPane() != nil || NSApp.keyWindow != nil
         case #selector(savePageAs(_:)):
             return keyPane()?.canSavePage == true
+        case #selector(refreshPage(_:)):
+            return keyPane() != nil
+        case #selector(toggleAlwaysShowPrivacyBar(_:)):
+            menuItem.state = globalSettings.get(UserSettings.browserPrivacyShowToolbar) ? .on : .off
+            return true
         default:
             return true
         }
