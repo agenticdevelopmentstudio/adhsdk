@@ -72,6 +72,14 @@ public final class KeyCommandsSettingsPanelViewController: ComposableSettings.Se
 
     public override func viewDidLoad() {
         super.viewDidLoad()
+        // The registry reads the bindings through `currentValue`, a mirror
+        // that never asks the store, so a scripting catalog building this
+        // panel would not hear it: name the setting to it, titled as the
+        // panel is. It reads and sets as the JSON text of every binding.
+        let catalog = SettingsScriptingCatalog.shared
+        if catalog.isCapturing {
+            catalog.withTitle(descriptor.title) { catalog.record(UserSettings.keyCommandBindings) }
+        }
         rebuild()
         // Commands are installed as the app starts, and a panel built before
         // that — a section's first panel is built with the section — would

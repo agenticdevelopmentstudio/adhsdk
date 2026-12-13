@@ -123,7 +123,9 @@ public final class SettingsScriptingCatalog: SettingsReadObserving {
         record(key)
     }
 
-    /// Adds `key` when its value is plain; returns whether it is there now.
+    /// Adds `key` when its value encodes; returns whether it is there now. A
+    /// plain value reads as itself, anything else (a record, a list of
+    /// records) as its JSON text, and is set from JSON text.
     @discardableResult
     public func record<Value: Codable & Sendable>(_ key: any StorableSetting<Value>) -> Bool {
         let name = key.name
@@ -134,8 +136,7 @@ public final class SettingsScriptingCatalog: SettingsReadObserving {
             }
             return true
         }
-        guard let defaultJSON = SettingScriptValue.json(key.defaultValue),
-              SettingScriptValue.isPlain(defaultJSON) else { return false }
+        guard let defaultJSON = SettingScriptValue.json(key.defaultValue) else { return false }
         entries[name] = Entry(
             name: name,
             isSecure: key.isSecure,
@@ -197,13 +198,14 @@ public enum SettingScriptValue {
     }
 
     /// The JSON object as a script value: nothing becomes empty text, a
-    /// record its JSON text.
+    /// plain list a list, and a record, or a list holding a record or a list,
+    /// its whole JSON text, which is what setting it takes back.
     public static func scriptObject(_ json: Any) -> Any {
         switch json {
         case is NSNull: return ""
         case let number as NSNumber: return number
         case let text as String: return text
-        case let array as [Any]: return array.map(scriptObject)
+        case let array as [Any] where isPlain(array): return array.map(scriptObject)
         default:
             let data = try? JSONSerialization.data(withJSONObject: json, options: [.sortedKeys])
             return data.flatMap { String(data: $0, encoding: .utf8) } ?? ""
@@ -291,7 +293,8 @@ public enum SettingScriptValue {
         switch json {
         case let number as NSNumber: return isBoolean(number) ? "boolean" : "number"
         case is String: return "text"
-        case is [Any]: return "list"
+        case let array as [Any]: return isPlain(array) ? "list" : "JSON text of a list"
+        case is [String: Any]: return "JSON text of a record"
         default: return "value of this setting's kind"
         }
     }

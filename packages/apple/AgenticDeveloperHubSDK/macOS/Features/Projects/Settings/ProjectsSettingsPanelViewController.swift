@@ -90,6 +90,15 @@ public final class ProjectsSettingsPanelViewController: ComposableSettings.Setti
 
         addGroup(createOptionsGroup())
 
+        // The lists are read through `currentValue`, a mirror that never asks
+        // the store, so a scripting catalog building this panel would not hear
+        // the reads: name both settings to it, titled as their lists are.
+        let catalog = SettingsScriptingCatalog.shared
+        if catalog.isCapturing {
+            catalog.withTitle("Project Directories") { catalog.record(UserSettings.projectDirectories) }
+            catalog.withTitle("Skipped Directories") { catalog.record(UserSettings.projectSkippedDirectories) }
+        }
+
         observers = [
             UserSettingObserver(UserSettings.projectDirectories) { [weak self] _ in self?.reloadRows() },
             UserSettingObserver(UserSettings.projectSkippedDirectories) { [weak self] _ in self?.reloadRows() }

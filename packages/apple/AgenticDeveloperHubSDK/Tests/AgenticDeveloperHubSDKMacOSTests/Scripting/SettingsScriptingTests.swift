@@ -357,3 +357,67 @@ struct ExcludedFilesPanelScriptingTests {
         }
     }
 }
+
+// MARK: - Settings that are not plain, and panels that read through the mirror
+
+@Suite("Settings that read as JSON text")
+@MainActor
+struct JSONTextSettingScriptingTests {
+
+    @Test("a record setting is recorded, reads as its JSON text and is set from JSON text")
+    func recordSettingRoundTrips() throws {
+        try withInMemorySettings {
+            let catalog = SettingsScriptingCatalog.shared
+            let key = UserSetting<[String: Int]>("test.script_record", default: [:])
+            catalog.capture { #expect(catalog.record(key)) }
+            let entry = try #require(catalog.entry(named: "test.script_record"))
+            #expect(entry.defaultValue as? String == "{}")
+            try entry.write("{\"b\": 2, \"a\": 1}")
+            #expect(UserSettings.shared.get(key) == ["a": 1, "b": 2])
+            #expect(entry.read() as? String == "{\"a\":1,\"b\":2}")
+        }
+    }
+
+    @Test("a list holding records reads as one JSON text, not a list of them")
+    func listOfRecordsIsOneText() {
+        let json: Any = [["k": "v"]] as [Any]
+        #expect(SettingScriptValue.scriptObject(json) as? String == "[{\"k\":\"v\"}]")
+        #expect(SettingScriptValue.kind(of: ["k": "v"] as [String: Any]) == "JSON text of a record")
+    }
+
+    @Test("text that is not JSON of the record fails")
+    func refusesBadJSON() throws {
+        try withInMemorySettings {
+            let catalog = SettingsScriptingCatalog.shared
+            let key = UserSetting<[String: Int]>("test.script_record_bad", default: [:])
+            catalog.capture { catalog.record(key) }
+            let entry = try #require(catalog.entry(named: "test.script_record_bad"))
+            #expect(throws: ScriptingError.self) { try entry.write("not json") }
+        }
+    }
+
+    @Test("building the Projects panel under capture names both directory lists")
+    func projectsPanelNamesItsLists() throws {
+        try withInMemorySettings {
+            let catalog = SettingsScriptingCatalog.shared
+            let panel = ProjectsSettingsPanelViewController()
+            catalog.capture { _ = panel.view }
+            let directories = try #require(catalog.entry(named: UserSettings.projectDirectories.name))
+            #expect(directories.title == "Project Directories")
+            #expect(!directories.isRefused)
+            #expect(catalog.entry(named: UserSettings.projectSkippedDirectories.name) != nil)
+        }
+    }
+
+    @Test("building the Key Commands panel under capture names its bindings")
+    func keyCommandsPanelNamesItsBindings() throws {
+        try withInMemorySettings {
+            let catalog = SettingsScriptingCatalog.shared
+            let panel = KeyCommandsSettingsPanelViewController()
+            catalog.capture { _ = panel.view }
+            let entry = try #require(catalog.entry(named: UserSettings.keyCommandBindings.name))
+            #expect(entry.title == "Key Commands")
+            #expect(entry.read() is String)
+        }
+    }
+}
