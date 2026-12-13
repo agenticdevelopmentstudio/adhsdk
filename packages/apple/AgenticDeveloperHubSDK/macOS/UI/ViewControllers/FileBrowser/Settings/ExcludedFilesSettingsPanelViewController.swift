@@ -103,6 +103,14 @@ public final class ExcludedFilesSettingsPanelViewController: ComposableSettings.
         ])
         view = container
 
+        // The list is read in `init`, before a scripting catalog builds the
+        // view, so the catalog would never hear the read: name the setting to
+        // it here, titled as the panel is.
+        let catalog = SettingsScriptingCatalog.shared
+        if catalog.isCapturing {
+            catalog.withTitle("Excluded") { catalog.record(setting) }
+        }
+
         wireCard()
         reloadRows()
         // Another panel, a sync or a script can change the setting too; the

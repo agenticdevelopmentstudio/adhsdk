@@ -338,3 +338,22 @@ struct VSCExtensionScriptingTests {
         }
     }
 }
+
+// MARK: - A panel that reads its setting before the catalog builds it
+
+@Suite("Excluded files panel scripting")
+@MainActor
+struct ExcludedFilesPanelScriptingTests {
+
+    @Test("building the panel's view under capture names its one setting")
+    func catalogLearnsExcludedPatterns() throws {
+        try withInMemorySettings {
+            let catalog = SettingsScriptingCatalog.shared
+            let panel = ExcludedFilesSettingsPanelViewController()
+            catalog.capture { _ = panel.view }
+            let entry = try #require(catalog.entry(named: UserSettings.fileBrowserExcludedPatterns.name))
+            #expect(entry.title == "Excluded")
+            #expect(!entry.isRefused)
+        }
+    }
+}
