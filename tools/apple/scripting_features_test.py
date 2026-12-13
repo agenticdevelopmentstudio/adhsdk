@@ -159,7 +159,7 @@ class SuiteAppsTests(unittest.TestCase):
         "notes": ["ADNotes"],
         "terminal": ["ADTerminal"],
         "git": ["AD" "Git"],
-        "browser": ["ADBrowser"],
+        "browser": ["ADWeb"],
     }
 
     def test_mapping_pinned(self):

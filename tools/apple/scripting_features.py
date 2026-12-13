@@ -40,7 +40,7 @@ APP_COMPOSITION_DIRS: dict[str, tuple[str, ...]] = {
     "notes": ("ADNotes",),
     "terminal": ("ADTerminal",),
     "git": ("AD" "Git",),
-    "browser": ("ADBrowser",),
+    "browser": ("ADWeb",),
 }
 
 _SWIFT_KEYWORDS = {"func", "var", "let", "subscript", "init", "deinit", "static", "override", "final", "open", "public"}

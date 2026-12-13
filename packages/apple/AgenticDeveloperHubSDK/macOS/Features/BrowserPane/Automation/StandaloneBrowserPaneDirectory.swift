@@ -45,7 +45,7 @@ extension BrowserPaneHandle {
 
 /// The Browser panes of the standalone browser windows
 /// (`WebBrowserWindowController.openWindows`): the directory of an app whose
-/// browsers are windows of their own (ADBrowser), and the second half of the
+/// browsers are windows of their own (ADWeb), and the second half of the
 /// Kitchen's, behind its project windows' panes (`CompositeBrowserPaneDirectory`).
 ///
 /// A window is one pane, so a pane's id is its window's, its project is

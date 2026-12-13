@@ -7,7 +7,7 @@ import Foundation
 /// the AI providers' secrets move to the studio's shared Keychain group.
 ///
 /// Built the same way by the Kitchen, ADTerminal, ADNotes, ADGit and
-/// ADBrowser, so the five follow one theme. Which launches build one is the
+/// ADWeb, so the five follow one theme. Which launches build one is the
 /// caller's choice (adh-daemon's `SharedAppSettings.install(over:)`): Debug
 /// only, and never under `APP_TEST_HOME`, since a Release build keeps its
 /// own settings until the release cutover and a test run must not change the

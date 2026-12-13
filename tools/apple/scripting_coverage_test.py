@@ -32,7 +32,7 @@ APPS = (
     SuiteApp("notes", "ADNotes", "ADNotes", "id.notes", "adnotes"),
     SuiteApp("terminal", "ADTerminal", "ADTerminal", "id.terminal", "adterminal"),
     SuiteApp("git", "ADGit", "ADGit", "id.git", "adgit"),
-    SuiteApp("browser", "ADBrowser", "ADBrowser", "id.browser", "adbrowser"),
+    SuiteApp("browser", "ADWeb", "ADWeb", "id.browser", "adweb"),
 )
 '''
 
@@ -91,7 +91,7 @@ class Fixture(unittest.TestCase):
         write(self.kitchen / "ADNotes/ADNotesFeatures.swift", "let a = FullFeature()\n")
         write(self.kitchen / "ADTerminal/ADTerminalFeatures.swift", "let a = BareFeature()\n")
         write(self.kitchen / "ADGit/ADGitFeatures.swift", "let a = NoRegistrationFeature()\nlet b = KeysFeature()\n")
-        write(self.kitchen / "ADBrowser/ADBrowserFeatures.swift", "let a = KeysFeature()\n")
+        write(self.kitchen / "ADWeb/ADWebFeatures.swift", "let a = KeysFeature()\n")
 
     def tearDown(self):
         self._temp.cleanup()
