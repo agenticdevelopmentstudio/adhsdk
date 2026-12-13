@@ -199,7 +199,29 @@ struct GitCommandLogViewControllerTests {
             let cell = try #require(view as? GitCommandLogCellView)
             return cell.label.accessibilityIdentifier()
         }
-        #expect(labels == GitCommandLogViewController.Column.allCases.map { "git.commandLog.text.\($0.rawValue)" })
+        let id = try #require(book.entries().first?.id)
+        let expected = GitCommandLogViewController.Column.allCases.map { "git.commandLog.\(id).text.\($0.rawValue)" }
+        #expect(labels == expected)
+        controller.stop()
+    }
+
+    @Test("two rows' labels never share an identifier")
+    func rowsLabelsAreUnique() throws {
+        let book = GitCommandLogBook(capacity: 50)
+        record(book, ["status"], in: Self.root.path)
+        record(book, ["fetch"], in: Self.root.path)
+        let controller = makeController(book)
+        let table = controller.tableView
+        let ids = try (0..<table.numberOfRows).flatMap { row in
+            try (0..<table.numberOfColumns).flatMap { column -> [String] in
+                let view = table.view(atColumn: column, row: row, makeIfNecessary: true)
+                let cell = try #require(view as? GitCommandLogCellView)
+                return [cell.label.accessibilityIdentifier(), cell.symbolView?.accessibilityIdentifier()]
+                    .compactMap { $0 }
+            }
+        }
+        #expect(table.numberOfRows == 2)
+        #expect(Set(ids).count == ids.count)
         controller.stop()
     }
 }

@@ -1793,7 +1793,14 @@ public final class ComposableTabsWindowController: WindowController<NSViewContro
     /// shared surface depending on the answer.
     private func applySearchAvailability(to field: NSSearchField) {
         let pane = activePane
-        field.isEnabled = pane?.isSearchable ?? false
+        let enabled = pane?.isSearchable ?? false
+        if field.isEnabled != enabled {
+            field.isEnabled = enabled
+            // The loop AppKit recalculates leaves out a field that was disabled
+            // when it was built, and enabling it changes no view, so nothing
+            // recalculates it: Tab never reached the field over a searchable pane.
+            field.window?.recalculateKeyViewLoop()
+        }
         field.placeholderString = pane?.searchPlaceholder ?? "Search"
         guard pane?.nodeID != searchTargetNodeID else { return }
         searchTargetNodeID = pane?.nodeID

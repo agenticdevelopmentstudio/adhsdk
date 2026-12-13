@@ -301,9 +301,12 @@ extension GitCommandLogViewController: NSTableViewDelegate {
             cell = GitCommandLogCellView(showsSymbol: column == .status)
             cell.identifier = column.identifier
             cell.accessibilityID("git.commandLog.cell.\(column.rawValue)")
-            cell.label.accessibilityID("git.commandLog.text.\(column.rawValue)")
         }
         let entry = shown[row]
+        // Every row has the same columns, so a cell's text and symbol are named for
+        // their entry too: an identifier is a window-wide address, never one per column.
+        cell.label.accessibilityID("git.commandLog.\(entry.id).text.\(column.rawValue)")
+        cell.symbolView?.accessibilityID("git.commandLog.\(entry.id).symbol")
         let symbol = column == .status ? Self.statusSymbol(of: entry) : nil
         cell.configure(text: Self.text(of: entry, in: column), symbol: symbol, toolTip: entry.standardError)
         return cell
