@@ -99,6 +99,17 @@ public final class SafariExtensionHost: NSObject {
         return host(for: jar)
     }
 
+    /// The scheme of every extension page's address (WebKit's default).
+    public static let extensionPageScheme = "webkit-extension"
+
+    /// The extension, run for `jar`, whose page `url` is; `nil` for any other
+    /// address. WebKit loads that page only in a web view made from the
+    /// context's `webViewConfiguration`.
+    public static func extensionContext(forPage url: URL, jar: BrowserResolvedJar) -> WKWebExtensionContext? {
+        guard url.scheme?.lowercased() == extensionPageScheme else { return nil }
+        return runningHost(for: jar)?.controller.extensionContext(for: url)
+    }
+
     /// The host for `profile`, made on first use.
     public static func host(for profile: BrowserExtensionProfile) -> SafariExtensionHost? {
         guard let home = SafariExtensionSupport.homeDirectory else { return nil }

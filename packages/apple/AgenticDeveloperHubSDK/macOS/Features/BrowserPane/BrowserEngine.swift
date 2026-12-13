@@ -126,6 +126,11 @@ public protocol BrowserEngineDelegate: AnyObject {
     /// the host's to ignore (`BrowserEngine.isClosedByPage` says whether the
     /// engine is still usable then).
     func browserEngineDidRequestClose(_ engine: BrowserEngine)
+    /// The page asked to go to `url`, which this engine cannot show (a web
+    /// extension's page from a web page's engine, or the other way round:
+    /// `extensionPageScope`); the engine cancelled it. The host loads `url`
+    /// in the same tab on an engine that can, and answers `true`.
+    func browserEngine(_ engine: BrowserEngine, needsEngineFor url: URL) -> Bool
 }
 
 extension BrowserEngineDelegate {
@@ -136,6 +141,7 @@ extension BrowserEngineDelegate {
         false
     }
     public func browserEngineDidRequestClose(_ engine: BrowserEngine) {}
+    public func browserEngine(_ engine: BrowserEngine, needsEngineFor url: URL) -> Bool { false }
 }
 
 /// A browser engine under a pane: WebKit for Safari, Chromium for Chrome.
@@ -212,9 +218,16 @@ public protocol BrowserEngine: BrowserPageDriver {
     /// a host that ignores the close must put a new engine in its place.
     /// WebKit only stops the page, which stays usable; Chromium closes it.
     var isClosedByPage: Bool { get }
+    /// The base address of the web extension whose pages this engine was
+    /// built to show (`BrowserEngineConfiguration.extensionPageURL`), `nil`
+    /// for a web page's. WebKit loads an extension's pages only in a web view
+    /// made from that extension's configuration and refuses every other
+    /// address there, so a tab moving between the two needs a new engine.
+    var extensionPageScope: URL? { get }
 }
 
 extension BrowserEngine {
+    public var extensionPageScope: URL? { nil }
     public var pageWindow: NSWindow? { nil }
     public var providesOwnToolbar: Bool { false }
     public func focusOwnAddressBar() {}
@@ -328,15 +341,20 @@ public struct BrowserEngineConfiguration {
     /// Whether the page console is captured at all. Read once, where the
     /// engine is built: a change waits for a rebuild.
     public let capturesConsole: Bool
+    /// A web extension's page (`webkit-extension://…`) the engine is built
+    /// to show, so it is made from that extension's web view configuration
+    /// (`WKWebExtensionContext.webViewConfiguration`); `nil` for web pages.
+    public let extensionPageURL: URL?
 
     public init(
         settings: SettingsStore, consoleLog: BrowserConsoleLog,
-        jar: BrowserResolvedJar, capturesConsole: Bool
+        jar: BrowserResolvedJar, capturesConsole: Bool, extensionPageURL: URL? = nil
     ) {
         self.settings = settings
         self.consoleLog = consoleLog
         self.jar = jar
         self.capturesConsole = capturesConsole
+        self.extensionPageURL = extensionPageURL
     }
 }
 

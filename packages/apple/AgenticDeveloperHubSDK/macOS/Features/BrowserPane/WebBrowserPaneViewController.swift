@@ -978,9 +978,21 @@ open class WebBrowserPaneViewController: NSViewController {
         configuration(consoleLog: BrowserConsoleLog())
     }
 
-    private func configuration(consoleLog: BrowserConsoleLog) -> BrowserEngineConfiguration {
+    private func configuration(consoleLog: BrowserConsoleLog, extensionPageURL: URL? = nil)
+        -> BrowserEngineConfiguration {
         BrowserEngineConfiguration(
-            settings: settings, consoleLog: consoleLog, jar: resolvedJar, capturesConsole: capturesConsole)
+            settings: settings, consoleLog: consoleLog, jar: resolvedJar, capturesConsole: capturesConsole,
+            extensionPageURL: extensionPageURL)
+    }
+
+    /// The base address of the running web extension whose page `url` is,
+    /// `nil` for any other address, for a WebKit pane.
+    private func extensionPageScope(for url: URL, engine tabEngine: BrowserEngine) -> URL? {
+        guard tabEngine is WebKitBrowserEngine else { return nil }
+        if #available(macOS 15.4, *) {
+            return SafariExtensionHost.extensionContext(forPage: url, jar: resolvedJar)?.baseURL
+        }
+        return nil
     }
 
     /// Keeps the pane jar's row named after the page, so a list of jars says
@@ -1848,7 +1860,15 @@ open class WebBrowserPaneViewController: NSViewController {
 
     /// Loads `url` in `tab`, remembering it as the tab's page until the
     /// engine commits one of its own.
+    ///
+    /// The one place a tab's engine is swapped for an extension's page and
+    /// back: WebKit shows an extension's page only on an engine made from its
+    /// extension's configuration, and nothing else there.
     private func startLoad(_ url: URL, in tab: BrowserTab) {
+        let scope = extensionPageScope(for: url, engine: tab.engine)
+        if scope != tab.engine.extensionPageScope {
+            replaceEngine(of: tab, extensionPageURL: scope == nil ? nil : url)
+        }
         tab.requestedURL = url
         tab.engine.load(url)
     }
@@ -2047,14 +2067,15 @@ open class WebBrowserPaneViewController: NSViewController {
         persistTabs()
     }
 
-    /// A fresh engine in `tab`, made and wired as every other is.
-    private func replaceEngine(of tab: BrowserTab) {
+    /// A fresh engine in `tab`, made and wired as every other is; for an
+    /// extension's page when `extensionPageURL` names one.
+    private func replaceEngine(of tab: BrowserTab, extensionPageURL: URL? = nil) {
         let old = tab.engine
         endSelectingItems(.close, on: old)
         tab.engine.delegate = nil
         tab.engine.teardown()
         tab.engine.view.removeFromSuperview()
-        let made = makeEngine(currentConfiguration)
+        let made = makeEngine(configuration(consoleLog: BrowserConsoleLog(), extensionPageURL: extensionPageURL))
         tab.engine = made
         tabObserver?.pane(self, didReplaceTab: old, with: made)
         tab.resetVisit()
@@ -2246,6 +2267,14 @@ extension WebBrowserPaneViewController: BrowserEngineDelegate {
     /// A link the person opened in a new tab or window: a tab of its own
     /// beside the page's, on the pane's jar and privacy like the plus
     /// button's, with no opener (Chrome gives the page none).
+    /// A page in `engine`'s tab went to or from a web extension's page; the
+    /// tab gets an engine that can show it.
+    public func browserEngine(_ engine: BrowserEngine, needsEngineFor url: URL) -> Bool {
+        guard !isDiscarded, let tab = tab(for: engine) else { return false }
+        startLoad(url, in: tab)
+        return true
+    }
+
     public func browserEngine(_ engine: BrowserEngine, didRequestTabFor url: URL, inBackground: Bool) -> Bool {
         guard !isDiscarded, let opener = tab(for: engine) else { return false }
         addTab(engine: makeEngine(currentConfiguration), after: opener, pendingURL: url, inBackground: inBackground)

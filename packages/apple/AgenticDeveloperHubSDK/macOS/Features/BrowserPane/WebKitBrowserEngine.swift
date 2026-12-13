@@ -192,6 +192,19 @@ public final class WebKitBrowserEngine: WebKitPageDriver, BrowserEngine {
     /// come since. For tests.
     private(set) var droppedContentRules = 0
 
+    public let extensionPageScope: URL?
+
+    /// Whether `url` belongs elsewhere than this engine can show: an
+    /// extension's page from a web page's engine, a web page (or another
+    /// extension's page) from an extension page's.
+    func crossesExtensionPageScope(_ url: URL) -> Bool {
+        var target: URL?
+        if #available(macOS 15.4, *), url.scheme?.lowercased() == SafariExtensionHost.extensionPageScheme {
+            target = webView.configuration.webExtensionController?.extensionContext(for: url)?.baseURL
+        }
+        return target != extensionPageScope
+    }
+
     public convenience init(configuration: BrowserEngineConfiguration) {
         self.init(configuration: configuration, contentRuleListProvider: nil)
     }
@@ -203,14 +216,27 @@ public final class WebKitBrowserEngine: WebKitPageDriver, BrowserEngine {
         configuration: BrowserEngineConfiguration,
         contentRuleListProvider: (@MainActor (BrowserThirdPartyContent) async throws -> WKContentRuleList?)?
     ) {
+        // An extension's page is built on its extension's configuration, or
+        // WebKit cancels the load; an address no running extension owns is
+        // built as a web page's, and WebKit refuses it there.
+        var extensionContextConfiguration: WKWebViewConfiguration?
+        var extensionPageScope: URL?
+        if #available(macOS 15.4, *), let page = configuration.extensionPageURL,
+           let context = SafariExtensionHost.extensionContext(forPage: page, jar: configuration.jar),
+           let contextConfiguration = context.webViewConfiguration {
+            extensionContextConfiguration = contextConfiguration
+            extensionPageScope = context.baseURL
+        }
         let webConfiguration = Self.makeConfiguration(
             settings: configuration.settings, consoleLog: configuration.consoleLog,
-            jar: configuration.jar, capturesConsole: configuration.capturesConsole
+            jar: configuration.jar, capturesConsole: configuration.capturesConsole,
+            base: extensionContextConfiguration
         )
         self.init(
             webConfiguration: webConfiguration, settings: configuration.settings,
             consoleLog: configuration.consoleLog, capturesConsole: configuration.capturesConsole,
-            contentRuleListProvider: contentRuleListProvider, inheritedRules: nil
+            contentRuleListProvider: contentRuleListProvider, inheritedRules: nil,
+            extensionPageScope: extensionPageScope
         )
     }
 
@@ -231,8 +257,10 @@ public final class WebKitBrowserEngine: WebKitPageDriver, BrowserEngine {
         consoleLog: BrowserConsoleLog,
         capturesConsole: Bool,
         contentRuleListProvider: (@MainActor (BrowserThirdPartyContent) async throws -> WKContentRuleList?)?,
-        inheritedRules: InheritedRules?
+        inheritedRules: InheritedRules?,
+        extensionPageScope: URL? = nil
     ) {
+        self.extensionPageScope = extensionPageScope
         if let contentRuleListProvider { self.contentRuleListProvider = contentRuleListProvider }
         self.settings = settings
         self.consoleLog = consoleLog
@@ -649,23 +677,28 @@ public final class WebKitBrowserEngine: WebKitPageDriver, BrowserEngine {
     /// - Parameter capturesConsole: Whether to register the console message
     ///   handler. Off, a page has no `webkit.messageHandlers` entry to find
     ///   the hook by.
+    ///   - base: An extension context's web view configuration, for an
+    ///     extension's page: it keeps its own data store and controller.
     static func makeConfiguration(
         settings: SettingsStore,
         consoleLog: BrowserConsoleLog,
         jar: BrowserResolvedJar,
-        capturesConsole: Bool
+        capturesConsole: Bool,
+        base: WKWebViewConfiguration? = nil
     ) -> WKWebViewConfiguration {
-        let configuration = WKWebViewConfiguration()
+        let configuration = base ?? WKWebViewConfiguration()
         if capturesConsole {
             configuration.userContentController.add(consoleLog, name: BrowserConsoleLog.handlerName)
         }
-        configuration.websiteDataStore = jar.webKitDataStore
-        // The profile's web extensions run in every page on it. A web view
-        // cannot change controllers once made, so this is the one place.
-        // A private page gets the global profile's, which runs in it only
-        // the extensions allowed in private browsing.
-        if #available(macOS 15.4, *), let host = SafariExtensionHost.runningHost(for: jar) {
-            configuration.webExtensionController = host.controller
+        if base == nil {
+            configuration.websiteDataStore = jar.webKitDataStore
+            // The profile's web extensions run in every page on it. A web view
+            // cannot change controllers once made, so this is the one place.
+            // A private page gets the global profile's, which runs in it only
+            // the extensions allowed in private browsing.
+            if #available(macOS 15.4, *), let host = SafariExtensionHost.runningHost(for: jar) {
+                configuration.webExtensionController = host.controller
+            }
         }
         configuration.upgradeKnownHostsToHTTPS = settings.get(UserSettings.browserUpgradesToHTTPS)
         configuration.allowsAirPlayForMediaPlayback = settings.get(UserSettings.browserAllowsAirPlay)
@@ -896,6 +929,16 @@ extension WebKitBrowserEngine: WKNavigationDelegate {
     ) async -> (WKNavigationActionPolicy, WKWebpagePreferences) {
         preferences.allowsContentJavaScript = settings.get(UserSettings.browserJavaScriptEnabled)
         preferences.isLockdownModeEnabled = settings.get(UserSettings.browserLockdownMode)
+        if navigationAction.targetFrame?.isMainFrame == true, !navigationAction.shouldPerformDownload,
+           let url = navigationAction.request.url, crossesExtensionPageScope(url) {
+            // WebKit would cancel it anyway; the host loads it in this tab on
+            // an engine that can show it, once this decision has returned.
+            Task { @MainActor [weak self] in
+                guard let self else { return }
+                _ = self.delegate?.browserEngine(self, needsEngineFor: url)
+            }
+            return (.cancel, preferences)
+        }
         if navigationAction.targetFrame?.isMainFrame == true {
             let type = navigationAction.navigationType
             if let reloading = pageWordReloadURL, navigationAction.request.url == reloading,
