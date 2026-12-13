@@ -420,4 +420,38 @@ struct JSONTextSettingScriptingTests {
             #expect(entry.read() is String)
         }
     }
+
+    @Test("a provider picker under capture names a shared model setting with no provider configured")
+    func providerPickerNamesSharedModel() throws {
+        try withInMemorySettings {
+            let catalog = SettingsScriptingCatalog.shared
+            let selected = UserSetting<String>("test.scripting.picker.\(UUID().uuidString)", default: "")
+            catalog.capture {
+                _ = ProviderModelPickerView(
+                    source: DaemonProviderRegistrySource(service: StubDaemonService(configs: [])),
+                    selectedSetting: selected,
+                    leadingChoices: [.init(label: "Default (Claude CLI)", value: "")],
+                    modelSetting: { _ in UserSettings.stenographerAIOversightModel })
+            }
+            let entry = try #require(catalog.entry(named: UserSettings.stenographerAIOversightModel.name))
+            #expect(entry.title == "AI Model")
+            #expect(!entry.isRefused)
+        }
+    }
+
+    @Test("a provider picker whose model is per provider names no model for a sentinel")
+    func providerPickerLeavesPerProviderModel() {
+        withInMemorySettings {
+            let catalog = SettingsScriptingCatalog.shared
+            let selected = UserSetting<String>("test.scripting.picker.\(UUID().uuidString)", default: "")
+            let perProvider = UserSetting<String>("test.scripting.picker.model.\(UUID().uuidString)", default: "")
+            catalog.capture {
+                _ = ProviderModelPickerView(
+                    source: DaemonProviderRegistrySource(service: StubDaemonService(configs: [])),
+                    selectedSetting: selected,
+                    modelSetting: { id in id == nil ? nil : perProvider })
+            }
+            #expect(catalog.entry(named: perProvider.name) == nil)
+        }
+    }
 }

@@ -92,6 +92,14 @@ public final class ProviderModelPickerView: NSView, SettingsViewProtocol {
         // this list lacks, which needs its own entry.
         selectionObserver = UserSettingObserver(selectedSetting) { [weak self] _ in self?.rebuildMenu() }
         rebuildMenu()
+        // The model is read only once a configured provider is selected, so a
+        // catalog capture with none (a fresh home) would miss it: name a shared
+        // model setting (one that ignores the provider) to it directly. A
+        // per-provider setting answers nil here and stays the provider's.
+        let catalog = SettingsScriptingCatalog.shared
+        if catalog.isCapturing, let shared = modelSetting(nil) {
+            catalog.withTitle(modelLabel) { catalog.record(shared) }
+        }
     }
 
     deinit { NotificationCenter.default.removeObserver(self) }
