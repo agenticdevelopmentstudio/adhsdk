@@ -54,6 +54,13 @@ public final class WebBrowserWindowController: SingleWindowController {
     /// way of opening a window.
     public static var makePane: ((PaneStateStore, SettingsStore) -> WebBrowserPaneViewController)?
 
+    /// Builds the Safari browser a window asks for by engine (the browser
+    /// tools' `open`, which names Safari by default), when the host builds its
+    /// Safari panes with more than the bare pane: its history, its download
+    /// history, its vault. `makePane` cannot serve, since it may build
+    /// another engine. `nil`: such a window gets the bare Safari pane.
+    public static var makeSafariPane: ((PaneStateStore, SettingsStore) -> SafariBrowserPaneViewController)?
+
     /// Whether a window can be opened at all: a host has said how to build
     /// the browser.
     public static var canOpen: Bool { makePane != nil }
@@ -102,6 +109,21 @@ public final class WebBrowserWindowController: SingleWindowController {
 
     // MARK: - Opening
 
+    /// What builds the browser of a window opened for `purpose` on `engine`:
+    /// the bare Safari pane for the Safari extension store; the host's Safari
+    /// pane (`makeSafariPane`, else the bare one) when Safari is asked for by
+    /// name; otherwise the host's `makePane`, and nil when there is none.
+    static func paneBuilder(
+        purpose: Purpose, engine: BrowserEngineKind?
+    ) -> ((PaneStateStore, SettingsStore) -> WebBrowserPaneViewController)? {
+        let bareSafari: (PaneStateStore, SettingsStore) -> WebBrowserPaneViewController = {
+            SafariBrowserPaneViewController(store: $0, settings: $1)
+        }
+        if purpose == .safariExtensions { return bareSafari }
+        if engine == .safari { return makeSafariPane ?? bareSafari }
+        return makePane
+    }
+
     /// Opens a new window, on `url` when given, else on the Home Page, and
     /// brings it forward. `nil`, logged, when no host has set `makePane`.
     /// `configure` writes the window's own settings before the browser is
@@ -114,12 +136,7 @@ public final class WebBrowserWindowController: SingleWindowController {
         url: URL? = nil, purpose: Purpose = .browsing, engine: BrowserEngineKind? = nil,
         configure: ((SettingsStore) -> Void)? = nil
     ) -> WebBrowserWindowController? {
-        let build: (PaneStateStore, SettingsStore) -> WebBrowserPaneViewController
-        if purpose == .safariExtensions || engine == .safari {
-            build = { SafariBrowserPaneViewController(store: $0, settings: $1) }
-        } else if let makePane {
-            build = makePane
-        } else {
+        guard let build = paneBuilder(purpose: purpose, engine: engine) else {
             logger.info("web browser window not opened: no browser to put in it")
             return nil
         }
