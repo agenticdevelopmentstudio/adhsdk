@@ -934,7 +934,27 @@ public final class ComposableTabsWindowController: WindowController<NSViewContro
         if menuItem.action == #selector(toggleArrangeMode(_:)) {
             menuItem.state = ComposableTabsArrangeMode.shared.isEnabled(in: window) ? .on : .off
         }
+        if menuItem.action == #selector(performTextFinderAction(_:)) {
+            // Reached only when no text view below took the command: Find…
+            // is the window's search, Find Next and Previous are nothing here.
+            return menuItem.tag == NSTextFinder.Action.showFindInterface.rawValue
+                && searchField?.isEnabled == true
+        }
         return true
+    }
+
+    /// Edit > Find > Find… (⌘F) with no text view to take it: the window's
+    /// own search. `beginSearchInteraction()` expands an item the toolbar has
+    /// collapsed to its magnifier and focuses the field, which is the only
+    /// keyboard route to it then: Tab passes over a collapsed field.
+    public override func performTextFinderAction(_ sender: Any?) {
+        guard ((sender as? NSMenuItem)?.tag ?? (sender as? NSControl)?.tag)
+                == NSTextFinder.Action.showFindInterface.rawValue,
+              searchField?.isEnabled == true,
+              let item = window?.toolbar?.items.first(where: { $0.itemIdentifier == .projectSearch })
+                as? NSSearchToolbarItem
+        else { return super.performTextFinderAction(sender) }
+        item.beginSearchInteraction()
     }
 
     @objc

@@ -155,6 +155,26 @@ final class ProjectWindowSearchTests: XCTestCase {
         XCTAssertEqual(field.placeholderString, "Search")
     }
 
+    /// ⌘F with no text view to take it is the window's search, and only
+    /// while the field is enabled; Find Next and Previous are nothing here.
+    func testFindValidatesOnlyWhileTheFieldIsEnabled() {
+        let find = NSMenuItem(title: "Find…", action: #selector(NSResponder.performTextFinderAction(_:)),
+                              keyEquivalent: "f")
+        find.tag = NSTextFinder.Action.showFindInterface.rawValue
+        let next = NSMenuItem(title: "Find Next", action: #selector(NSResponder.performTextFinderAction(_:)),
+                              keyEquivalent: "g")
+        next.tag = NSTextFinder.Action.nextMatch.rawValue
+
+        let searchable = makeController(searchable: true)
+        ProjectWindowTestSupport.buildToolbarItems(searchable)
+        XCTAssertTrue(searchable.validateMenuItem(find))
+        XCTAssertFalse(searchable.validateMenuItem(next))
+
+        let unsearchable = makeController(searchable: false)
+        ProjectWindowTestSupport.buildToolbarItems(unsearchable)
+        XCTAssertFalse(unsearchable.validateMenuItem(find))
+    }
+
     func testTypingRoutesToTheActivePane() throws {
         let controller = makeController(searchable: true)
         ProjectWindowTestSupport.buildToolbarItems(controller)

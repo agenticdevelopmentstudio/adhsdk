@@ -24,6 +24,10 @@ public struct MainMenuCommand {
     /// pass an explicit id so the identifier survives a rename.
     public var identifier: String?
 
+    /// The item's `tag`, for an action that reads its sender's tag, as
+    /// `performTextFinderAction(_:)` reads it for the `NSTextFinder.Action`.
+    public var tag: Int = 0
+
     /// A command. Pass `target: nil` to send the action up the responder chain,
     /// which is what every editing and window command here wants.
     public init(
@@ -32,8 +36,10 @@ public struct MainMenuCommand {
         target: AnyObject? = nil,
         key: String = "",
         modifiers: NSEvent.ModifierFlags = .command,
-        identifier: String? = nil
+        identifier: String? = nil,
+        tag: Int = 0
     ) {
+        self.tag = tag
         self.title = title
         self.action = action
         self.target = target
@@ -80,6 +86,7 @@ public struct MainMenuCommand {
 
         let item = NSMenuItem(title: title, action: action, keyEquivalent: keyEquivalent)
         item.keyEquivalentModifierMask = modifiers
+        item.tag = tag
         if let target { item.target = target }
 
         if let children {

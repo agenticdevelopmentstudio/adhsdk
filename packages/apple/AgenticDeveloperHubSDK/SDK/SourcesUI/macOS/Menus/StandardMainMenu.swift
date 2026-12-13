@@ -302,10 +302,13 @@ public enum StandardMainMenu {
             let find = #selector(NSResponder.performTextFinderAction(_:))
             commands.append(.separator)
             commands.append(MainMenuCommand(submenu: "Find", [
-                MainMenuCommand("Find…", action: find, key: "f", identifier: "find"),
-                MainMenuCommand("Find Next", action: find, key: "g", identifier: "next"),
+                MainMenuCommand("Find…", action: find, key: "f", identifier: "find",
+                                tag: NSTextFinder.Action.showFindInterface.rawValue),
+                MainMenuCommand("Find Next", action: find, key: "g", identifier: "next",
+                                tag: NSTextFinder.Action.nextMatch.rawValue),
                 MainMenuCommand("Find Previous", action: find, key: "g",
-                                modifiers: [.command, .shift], identifier: "previous")
+                                modifiers: [.command, .shift], identifier: "previous",
+                                tag: NSTextFinder.Action.previousMatch.rawValue)
             ], identifier: "find"))
         }
 

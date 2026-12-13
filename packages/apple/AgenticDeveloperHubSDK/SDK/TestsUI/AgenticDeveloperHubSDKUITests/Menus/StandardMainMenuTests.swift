@@ -159,6 +159,16 @@ struct StandardMainMenuTests {
         #expect(!found.contains("menu.edit.find.find"))
     }
 
+    /// `performTextFinderAction(_:)` reads the action from its sender's tag;
+    /// all three at tag 0 told a text view nothing about which was chosen.
+    @Test("each Find command carries its text finder action")
+    func findTags() {
+        let menu = StandardMainMenu.make(minimal)
+        #expect(item("menu.edit.find.find", in: menu)?.tag == NSTextFinder.Action.showFindInterface.rawValue)
+        #expect(item("menu.edit.find.next", in: menu)?.tag == NSTextFinder.Action.nextMatch.rawValue)
+        #expect(item("menu.edit.find.previous", in: menu)?.tag == NSTextFinder.Action.previousMatch.rawValue)
+    }
+
     /// Editing and window commands have to reach whatever has focus, so their
     /// target stays nil and AppKit walks the responder chain.
     @Test("standard commands forward up the responder chain")
