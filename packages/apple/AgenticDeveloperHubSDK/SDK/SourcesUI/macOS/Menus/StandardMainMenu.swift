@@ -57,6 +57,11 @@ public enum StandardMainMenu {
         /// Appended to File, after Close Window.
         public var fileCommands: [MainMenuCommand]
 
+        /// The whole File menu, in place of the standard Close Window and
+        /// `fileCommands`: for an app whose File menu is its own, such as a
+        /// browser's, where ⌘W closes a tab and Close Window is ⇧⌘W.
+        public var file: [MainMenuCommand]?
+
         /// Appended to View, before Enter Full Screen.
         public var viewCommands: [MainMenuCommand]
 
@@ -86,6 +91,7 @@ public enum StandardMainMenu {
             settings: MainMenuCommand? = nil,
             appCommands: [MainMenuCommand] = [],
             fileCommands: [MainMenuCommand] = [],
+            file: [MainMenuCommand]? = nil,
             viewCommands: [MainMenuCommand] = [],
             sections: [Section] = [],
             windowCommands: [MainMenuCommand] = [],
@@ -98,6 +104,7 @@ public enum StandardMainMenu {
             self.settings = settings
             self.appCommands = appCommands
             self.fileCommands = fileCommands
+            self.file = file
             self.viewCommands = viewCommands
             self.sections = sections
             self.windowCommands = windowCommands
@@ -256,6 +263,9 @@ public enum StandardMainMenu {
     // MARK: - File
 
     private static func fileMenu(_ configuration: Configuration) -> NSMenu {
+        if let file = configuration.file {
+            return submenu(title: "File", prefix: "file", commands: file)
+        }
         var commands: [MainMenuCommand] = [
             MainMenuCommand("Close Window",
                             action: #selector(NSWindow.performClose(_:)),

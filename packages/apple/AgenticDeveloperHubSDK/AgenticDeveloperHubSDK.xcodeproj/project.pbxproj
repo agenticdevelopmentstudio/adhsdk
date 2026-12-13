@@ -4114,6 +4114,7 @@
 		DB1F1B6B8A5BCE513D1D8748 /* FontPickerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5F92CA43EE2F9A687662051E /* FontPickerView.swift */; };
 		DB230F8AECD7CBEB5FB209ED /* SearchFusion.swift in Sources */ = {isa = PBXBuildFile; fileRef = 38D9A113F5D4673AD95F0AB1 /* SearchFusion.swift */; };
 		DB2599290329B58FDA95CD69 /* BrowserEngineTopicPanels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9C00D9F941C203E1C6C16857 /* BrowserEngineTopicPanels.swift */; };
+		DB39392AAD7251A92F8F1734 /* WebBrowserAppMenus.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA220C3C0BBA871424BA5CA3 /* WebBrowserAppMenus.swift */; };
 		DB5D33CBFE252417AD0CAB14 /* AgentPageBuilder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0419B3C51C879126044782A6 /* AgentPageBuilder.swift */; };
 		DB650DD45013F9A649877FAE /* VSCodeEngineRangeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A5701E89294A622B05AE441 /* VSCodeEngineRangeTests.swift */; };
 		DB76A157DE37C6073EDD45DE /* HostMCPServerConformanceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 010F3BD1DD23F77C979F4AB9 /* HostMCPServerConformanceTests.swift */; };
@@ -10837,6 +10838,7 @@
 		C9E39F3D5CF6E5D931FD677F /* SharedSettingKeys.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedSettingKeys.swift; sourceTree = "<group>"; };
 		CA0EDAF2D0806790986B82FE /* AIProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AIProvider.swift; sourceTree = "<group>"; };
 		CA14D253712D151F3FA5CA7A /* FloodFolder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FloodFolder.swift; sourceTree = "<group>"; };
+		CA220C3C0BBA871424BA5CA3 /* WebBrowserAppMenus.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WebBrowserAppMenus.swift; sourceTree = "<group>"; };
 		CA229C82C77FF9E0C900DB8F /* ModelChooserContent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModelChooserContent.swift; sourceTree = "<group>"; };
 		CA22DB5D8F1D22E5B9B854B7 /* AIRequestBuilderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AIRequestBuilderTests.swift; sourceTree = "<group>"; };
 		CA283923195A7B382637B59D /* VSIXInstallerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VSIXInstallerTests.swift; sourceTree = "<group>"; };
@@ -15781,6 +15783,7 @@
 				AB5175EF251288CE237DD3F0 /* BrowserWebView.swift */,
 				70D2BEA6409DD9139D66E7F3 /* ChromeNavigationPolicy.swift */,
 				9EE33B9833A422A81DA38583 /* SafariBrowserPaneViewController.swift */,
+				CA220C3C0BBA871424BA5CA3 /* WebBrowserAppMenus.swift */,
 				BC4B0192474193DE80171534 /* WebBrowserPaneViewController.swift */,
 				B7211C7355A2603CE5CF3183 /* WebBrowserPaneViewController+ContextMenu.swift */,
 				90E9781D862C621F21D336D7 /* WebBrowserWindowController.swift */,
@@ -27456,6 +27459,7 @@
 				870D849863E35786D207018F /* ViewsContributionPoint.swift in Sources */,
 				416518867368F961E7C7A8AD /* WKWebView+PageBackground.swift in Sources */,
 				4D620DFA2216394CED285DE6 /* WKWebView+QuietPresentation.swift in Sources */,
+				DB39392AAD7251A92F8F1734 /* WebBrowserAppMenus.swift in Sources */,
 				9126EEFFD8B97B32CC9DFEE5 /* WebBrowserPaneViewController+ContextMenu.swift in Sources */,
 				0DB91D04371075895118C302 /* WebBrowserPaneViewController.swift in Sources */,
 				4A0C9BBA39AA21366791C432 /* WebBrowserWindowController.swift in Sources */,

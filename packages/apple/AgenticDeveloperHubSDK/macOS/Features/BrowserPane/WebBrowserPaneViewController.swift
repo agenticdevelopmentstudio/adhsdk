@@ -6,6 +6,7 @@
 import AppKit
 import Combine
 import os
+import UniformTypeIdentifiers
 import WebKit
 import AgenticDeveloperHubSDKUI
 import AgenticDeveloperHubSDKCore
@@ -1918,6 +1919,46 @@ open class WebBrowserPaneViewController: NSViewController {
     /// File ▸ Close Tab: closes the tab in front, as its close button would.
     public func closeActiveTab() {
         closeTab(activeTab)
+    }
+
+    /// File ▸ Open Location: the address field, ready to type over — the
+    /// pane's own, or the engine's when it draws its own toolbar.
+    public func focusAddressField() {
+        guard !isDiscarded else { return }
+        if engine.providesOwnToolbar {
+            engine.focusOwnAddressBar()
+        } else {
+            view.window?.makeFirstResponder(addressField)
+        }
+    }
+
+    /// Whether File ▸ Save Page As has a page to save: a WebKit page with an
+    /// address. Another engine's page has no web archive to write.
+    public var canSavePage: Bool {
+        engine is WebKitPageDriver && engine.url != nil
+    }
+
+    /// File ▸ Save Page As: the page in front as a web archive, where the
+    /// person picks in a save sheet. A failure is shown on the window.
+    public func savePageAs() {
+        guard canSavePage, let window = view.window,
+              let webView = (engine as? WebKitPageDriver)?.webView else { return }
+        let panel = NSSavePanel()
+        panel.allowedContentTypes = [.webArchive]
+        panel.canCreateDirectories = true
+        let title = engine.title?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        panel.nameFieldStringValue = title.isEmpty ? (engine.url?.host() ?? "Page") : title
+        Task { @MainActor in
+            guard await panel.beginSheetModal(for: window) == .OK, let destination = panel.url else { return }
+            do {
+                let data: Data = try await withCheckedThrowingContinuation { continuation in
+                    webView.createWebArchiveData { continuation.resume(with: $0) }
+                }
+                try await Task.detached { try data.write(to: destination, options: .atomic) }.value
+            } catch {
+                _ = await NSAlert(error: error).beginSheetModal(for: window)
+            }
+        }
     }
 
     /// The address of the last web tab closed in any browser pane, for
