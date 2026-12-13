@@ -1,8 +1,8 @@
 # The library cookbook — how it is organized, and why
 
 `cookbook/` holds one behavioral spec per component, window, service or model
-this repo implements (699 specs since the cookr format 2 upgrade, which moved
-the 256 legacy root `recipes/` specs in). Each spec is identified by its UUID
+this repo implements (699 specs since the cookbook's format 2 upgrade, which
+moved the 256 legacy root `recipes/` specs in). Each spec is identified by its UUID
 `id`; its readable rdid (`adhsdk.ingredient.<group>.<name>`) and path live in
 `cookbook/index.json`, and links are written `[<rdid>](cookbook:<uuid>)`. Each
 spec lists the code that implements it in its **Reference Implementations**
@@ -10,14 +10,18 @@ table.
 
 Every spec is a **source folder** (`<name>/artifact.json` plus one `.md` per
 section) with `<name>.md` compiled from it beside it. Edit `<name>.md`, then
-run `cookr convert --update <path>` to fold the edit into the folder. A spec
+run `cookbook-project ingredients convert --update <path>` (`recipes convert`
+for a recipe) to fold the edit into the folder. A spec
 that names a host or model as a literal value the code handles (a `claude`
 CLI call, a `.claude/` directory, a model id in a test vector) records why in
 `names_hosts` in its `artifact.json`. `cookbook/cookbook.json` is the
-manifest (format 2, rdid `adhsdk`, library structure). The code roots live
-in `.cookr.json` at the repo root: each entry in `roots` names a code
-`path`, its `platform` and `kind`, and the concept `group` its specs belong
-in; `ignore` lists the paths cookr skips.
+project file (format 3, rdid `adhsdk`, library structure). It also holds the
+project's settings: each entry in `dirs` names a code `path`, its `platform`
+and `kind`, and the concept `group` its specs belong in; `skip` lists the
+paths no walk of the code visits; `dependencies` lists the cookbook projects
+this one depends on. Change them with `cookbook-project dirs add`, `dirs skip`,
+`dirs remove` and `cookbook-project dependencies add`, and read them with
+`cookbook-project config show`.
 
 ## The rules
 
@@ -37,8 +41,8 @@ in; `ignore` lists the paths cookr skips.
 
    A spec's place is decided by what it *is*, not by where its code lives.
    `ui/components` holds the web component library's specs, sub-grouped by
-   component family so no group lists more than cookr's 50-entry skill-route
-   cap.
+   component family so no group lists more than the 50-entry skill-route cap of
+   the cookbook tools.
 2. **No loose specs at the root, and no platform directories.** The project is
    platform-agnostic, so there is no `macos/` or `web/` group: the AI chat
    window is `ai/chat/...`, whichever platform implements it.
@@ -61,16 +65,17 @@ in; `ignore` lists the paths cookr skips.
 
 All three of these pass on every spec:
 
-- `cookr coverage -p . --require complete`: every component's spec is
-  `complete` under cookr's completeness rules, and no spec is unmatched.
-- `cookr validate -p .`: frontmatter and links, compiled docs matching their
+- `cookbook-project code coverage -p . --require complete`: every component's
+  spec is `complete` under the tools' completeness rules, and no spec is
+  unmatched.
+- `cookbook-project check -p .`: frontmatter and links, compiled docs matching their
   folders, and host neutrality.
-- `cookr compile -p . --check`: every `<name>.md` is current with its folder.
-- `cookr arrangement --strict` (agenticcookbook `cookr` branch, commit
-  `c65f3d5`): a spec is **aligned** when it sits anywhere inside the
-  `recipes` group of a code root that its first platform's Reference
+- `cookbook-project docs -p . --check`: every `<name>.md` is current with its folder.
+- `cookbook-project code arrangement --strict` (the rule since commit
+  `c65f3d5` of the cookbook tools): a spec is **aligned** when it sits anywhere
+  inside the group of a code dir that its first platform's Reference
   Implementations rows fall under. It is **drifted** otherwise,
-  **unplaced** with no rows, and **outside** when a row is under no root.
+  **unplaced** with no rows, and **outside** when a row is under no dir.
   Before that change, arrangement compared spec paths with the code's
   directory layout, which is what produced platform directories in the
   first place.
@@ -139,19 +144,19 @@ Each item below names the commits that fixed it.
   - 47 specs decorate Design Decision labels.
   - 11 specs add a fourth line to the decision triple.
   - 25 specs split the one-line `NEEDS REVIEW` marker across lines.
-  - All of these break cookr's completeness rules.
+  - All of these break the tools' completeness rules.
   **Fixed:** `e70f7cab` fixed the labels and markers, `0e9d918d` fixed the
   fourth line, and `9c37b03f` fixed the em-dash requirement bullets.
   `7245b2be` made every spec match its type's section and field shape.
 - **Manifest and tools.**
   - The nested `FileBrowser` and `DocumentPane` roots lack their parent's
     ignore list, so 9 files report as missing.
-  - `structure.name` is not allowed by cookr's `cookbook.schema.json`.
+  - `structure.name` is not allowed by the tools' `cookbook.schema.json`.
   - Nested roots are walked twice.
   - `tools/classify_recipes.py` keys results by basename and loses 15 specs.
   **Fixed:** `e22f96d5` fixed the manifest and the inherited ignores, and
   `20f1dfa1` fixed the classifier. The double walk of nested roots is
-  harmless, because cookr dedups the results.
+  harmless, because the walk dedups the results.
 - **Grouping.** `data/services/resource-data.md` and `query-cache.md`
   hard-code ADH keys. `workspace/notes/notes-model.md` depends on
   `adh/hub/content/markdown-store`.
@@ -161,7 +166,7 @@ Each item below names the commits that fixed it.
 
 Pre-existing gaps, not introduced by the regroup: there were 107 `NEEDS REVIEW`
 markers, 124 missing compliance citations, and about 110 blank "Initial
-creation" history rows. Cookr's completeness rules now pass on every spec.
+creation" history rows. The tools' completeness rules now pass on every spec.
 The 58 `NEEDS REVIEW` markers left are one-line notes. Each one records
 behavior the source does not implement.
 
@@ -178,7 +183,7 @@ this order:
    `conversations-key-commands`, for sources a mock spec had misattributed.
 6. Conversion to source folders (`9673c4c1`).
 
-Converting surfaced a cookr bug, fixed in agenticcookbook PR #68: child specs
+Converting surfaced a bug in the cookbook tools, fixed in agenticcookbook PR #68: child specs
 grouped under a plain subdirectory of a parent spec's folder (for example
 `vscode-api/languages/`) had dropped out of the corpus.
 

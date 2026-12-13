@@ -2,8 +2,1074 @@
   "$schema": "https://github.com/agenticdevelopercookbook/cookbook/blob/main/cookbook/reference/cookbook.schema.json",
   "author": "Mike Fullerton",
   "created": "2026-09-25",
+  "dependencies": [
+    {
+      "id": "00bf1936-4bb6-4ba2-ba0a-6fc9a3697cd0",
+      "name": "adc",
+      "range": "0.*",
+      "source": "git@github.com:agenticdevelopmentstudio/agenticcookbook.git"
+    }
+  ],
   "description": "Specs for adhsdk's shared code, grouped by concept from general to specific; each spec names its code in Reference Implementations.",
-  "format": 2,
+  "dirs": [
+    {
+      "group": "adh/hub",
+      "kind": "ui",
+      "path": "packages/web/packages/adh-ui/src/components",
+      "platform": "web"
+    },
+    {
+      "group": "adh/hub",
+      "kind": "ui",
+      "path": "packages/web/packages/adh-ui/src/blocks",
+      "platform": "web"
+    },
+    {
+      "group": "ui",
+      "kind": "ui",
+      "path": "packages/apple/AgenticDeveloperHubSDK/CoreUI",
+      "platform": "apple"
+    },
+    {
+      "group": "system/permissions",
+      "kind": "ui",
+      "path": "packages/apple/AgenticDeveloperHubSDK/PermissionsUI",
+      "platform": "apple"
+    },
+    {
+      "group": "ai/chat/chat-window",
+      "kind": "ui",
+      "path": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/AIChatWindow",
+      "platform": "macos"
+    },
+    {
+      "group": "workspace/extensions",
+      "kind": "ui",
+      "path": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/Extensions",
+      "platform": "macos"
+    },
+    {
+      "group": "workspace/browser",
+      "kind": "ui",
+      "path": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/BrowserPane",
+      "platform": "macos"
+    },
+    {
+      "group": "ui",
+      "kind": "ui",
+      "path": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/KeyCommands",
+      "platform": "macos"
+    },
+    {
+      "group": "workspace/logs",
+      "kind": "ui",
+      "path": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/LoggingWindow",
+      "platform": "macos"
+    },
+    {
+      "group": "ai/agent-sessions",
+      "kind": "ui",
+      "path": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/SessionWatcher",
+      "platform": "macos"
+    },
+    {
+      "group": "workspace/terminal",
+      "kind": "ui",
+      "path": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/TerminalSession",
+      "platform": "macos"
+    },
+    {
+      "group": "ui/settings",
+      "kind": "ui",
+      "path": "packages/apple/AgenticDeveloperHubSDK/macOS/SystemIntegration/ComposableSettingsWindow",
+      "platform": "macos"
+    },
+    {
+      "group": "ui/windows",
+      "kind": "ui",
+      "path": "packages/apple/AgenticDeveloperHubSDK/macOS/SystemIntegration/WindowManager/Windows",
+      "platform": "macos"
+    },
+    {
+      "group": "system/system-windows",
+      "kind": "ui",
+      "path": "packages/apple/AgenticDeveloperHubSDK/macOS/SystemWindows/UI",
+      "platform": "macos"
+    },
+    {
+      "group": "ui/controls",
+      "kind": "ui",
+      "path": "packages/apple/AgenticDeveloperHubSDK/macOS/UI/Badge",
+      "platform": "macos"
+    },
+    {
+      "group": "ui/containers",
+      "kind": "ui",
+      "path": "packages/apple/AgenticDeveloperHubSDK/macOS/UI/Cards",
+      "platform": "macos"
+    },
+    {
+      "group": "ui/controls",
+      "kind": "ui",
+      "path": "packages/apple/AgenticDeveloperHubSDK/macOS/UI/Controls",
+      "platform": "macos"
+    },
+    {
+      "group": "ui/containers",
+      "kind": "ui",
+      "path": "packages/apple/AgenticDeveloperHubSDK/macOS/UI/Help",
+      "platform": "macos"
+    },
+    {
+      "group": "ui/containers",
+      "kind": "ui",
+      "path": "packages/apple/AgenticDeveloperHubSDK/macOS/UI/Panels",
+      "platform": "macos"
+    },
+    {
+      "group": "ui",
+      "kind": "ui",
+      "path": "packages/apple/AgenticDeveloperHubSDK/macOS/UI/ViewControllers",
+      "platform": "macos"
+    },
+    {
+      "group": "adh/hub",
+      "kind": "logic",
+      "path": "packages/apple/AgenticDeveloperHubSDK/Hub/Features/Applications",
+      "platform": "apple"
+    },
+    {
+      "group": "adh/hub",
+      "kind": "logic",
+      "path": "packages/apple/AgenticDeveloperHubSDK/Hub/Features/Buckets",
+      "platform": "apple"
+    },
+    {
+      "group": "adh/hub",
+      "kind": "logic",
+      "path": "packages/apple/AgenticDeveloperHubSDK/Hub/Features/Customers",
+      "platform": "apple"
+    },
+    {
+      "group": "adh/hub/ecosystems",
+      "kind": "logic",
+      "path": "packages/apple/AgenticDeveloperHubSDK/Hub/Features/EcosystemConfig",
+      "platform": "apple"
+    },
+    {
+      "group": "adh/hub/ecosystems",
+      "kind": "logic",
+      "path": "packages/apple/AgenticDeveloperHubSDK/Hub/Features/Ecosystems",
+      "platform": "apple"
+    },
+    {
+      "group": "adh/hub/invitations",
+      "kind": "logic",
+      "path": "packages/apple/AgenticDeveloperHubSDK/Hub/Features/Invitations",
+      "platform": "apple"
+    },
+    {
+      "group": "adh/hub/messaging",
+      "kind": "logic",
+      "path": "packages/apple/AgenticDeveloperHubSDK/Hub/Features/Messaging",
+      "platform": "apple"
+    },
+    {
+      "group": "adh/hub",
+      "kind": "logic",
+      "path": "packages/apple/AgenticDeveloperHubSDK/Hub/Features/Personas",
+      "platform": "apple"
+    },
+    {
+      "group": "adh/hub",
+      "kind": "logic",
+      "path": "packages/apple/AgenticDeveloperHubSDK/Hub/Features/Support",
+      "platform": "apple"
+    },
+    {
+      "group": "data/services",
+      "kind": "logic",
+      "path": "packages/web/packages/data/src",
+      "platform": "web"
+    },
+    {
+      "group": "adh/hub/messaging",
+      "kind": "logic",
+      "path": "packages/web/packages/messaging/src/hooks",
+      "platform": "web"
+    },
+    {
+      "group": "adh/hub/security",
+      "kind": "logic",
+      "path": "packages/apple/AgenticDeveloperHubSDK/Hub/Features/Authentication",
+      "platform": "apple"
+    },
+    {
+      "group": "data/services/auth",
+      "kind": "logic",
+      "path": "packages/web/packages/auth/src",
+      "platform": "web"
+    },
+    {
+      "group": "foundation",
+      "kind": "logic",
+      "path": "packages/apple/AgenticDeveloperHubSDK/Core",
+      "platform": "apple"
+    },
+    {
+      "group": "foundation",
+      "kind": "logic",
+      "path": "packages/apple/AgenticDeveloperHubSDK/CoreMacOS/DebugAutomation",
+      "platform": "apple"
+    },
+    {
+      "group": "system/scripting",
+      "kind": "logic",
+      "path": "packages/apple/AgenticDeveloperHubSDK/macOS/Scripting",
+      "platform": "macos"
+    },
+    {
+      "group": "foundation",
+      "kind": "logic",
+      "path": "packages/apple/AgenticDeveloperHubSDK/Core/FileSystem",
+      "platform": "apple"
+    },
+    {
+      "group": "workspace/files",
+      "kind": "logic",
+      "path": "packages/apple/AgenticDeveloperHubSDK/macOS/UI/ViewControllers/FileBrowser/Model",
+      "platform": "macos"
+    },
+    {
+      "group": "foundation/networking",
+      "kind": "logic",
+      "path": "packages/apple/AgenticDeveloperHubSDK/Core/Networking",
+      "platform": "apple"
+    },
+    {
+      "group": "foundation/networking",
+      "kind": "logic",
+      "path": "packages/apple/AgenticDeveloperHubSDK/Core/RPC",
+      "platform": "apple"
+    },
+    {
+      "group": "ai/mcp",
+      "kind": "logic",
+      "path": "packages/apple/AgenticDeveloperHubSDK/Core/MCP",
+      "platform": "apple"
+    },
+    {
+      "group": "ai/mcp",
+      "kind": "logic",
+      "path": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/MCP",
+      "platform": "macos"
+    },
+    {
+      "group": "foundation/git",
+      "kind": "logic",
+      "path": "packages/apple/AgenticDeveloperHubSDK/Core/Git",
+      "platform": "apple"
+    },
+    {
+      "group": "workspace/projects",
+      "kind": "logic",
+      "path": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/Projects",
+      "platform": "macos"
+    },
+    {
+      "group": "foundation",
+      "kind": "logic",
+      "path": "packages/apple/AgenticDeveloperHubSDK/Core/SettingStorage",
+      "platform": "apple"
+    },
+    {
+      "group": "system/appearance",
+      "kind": "logic",
+      "path": "packages/apple/AgenticDeveloperHubSDK/macOS/SystemIntegration/Appearance",
+      "platform": "macos"
+    },
+    {
+      "group": "system/launch-at-login",
+      "kind": "logic",
+      "path": "packages/apple/AgenticDeveloperHubSDK/macOS/SystemIntegration/LaunchAtLogin",
+      "platform": "macos"
+    },
+    {
+      "group": "ui/settings",
+      "kind": "logic",
+      "path": "packages/apple/AgenticDeveloperHubSDK/macOS/SystemIntegration/ComposableSettingsWindow/ViewModels",
+      "platform": "macos"
+    },
+    {
+      "group": "workspace/command-palette",
+      "kind": "logic",
+      "path": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/CommandPalette",
+      "platform": "macos"
+    },
+    {
+      "group": "ui/theme",
+      "kind": "logic",
+      "path": "packages/apple/AgenticDeveloperHubSDK/Core/Theme",
+      "platform": "apple"
+    },
+    {
+      "group": "ui/theme",
+      "kind": "logic",
+      "path": "packages/apple/AgenticDeveloperHubSDK/macOS/SystemIntegration/Theme",
+      "platform": "macos"
+    },
+    {
+      "group": "ai/providers",
+      "kind": "logic",
+      "path": "packages/apple/AgenticDeveloperHubSDK/Core/AI",
+      "platform": "apple"
+    },
+    {
+      "group": "ai/chat",
+      "kind": "logic",
+      "path": "packages/apple/AgenticDeveloperHubSDK/Core/AIPlugins",
+      "platform": "apple"
+    },
+    {
+      "group": "ai",
+      "kind": "logic",
+      "path": "packages/apple/AgenticDeveloperHubSDK/AIPluginKit",
+      "platform": "apple"
+    },
+    {
+      "group": "ai/plugins",
+      "kind": "logic",
+      "path": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/AIPlugins",
+      "platform": "macos"
+    },
+    {
+      "group": "ai/plugins",
+      "kind": "logic",
+      "path": "packages/apple/AgenticDeveloperHubSDK/Agents/Providers",
+      "platform": "apple"
+    },
+    {
+      "group": "ai/models",
+      "kind": "logic",
+      "path": "packages/apple/AgenticDeveloperHubSDK/Agents/Models",
+      "platform": "apple"
+    },
+    {
+      "group": "ai/agents",
+      "kind": "logic",
+      "path": "packages/apple/AgenticDeveloperHubSDK/Agents/Agent",
+      "platform": "apple"
+    },
+    {
+      "group": "ai/agents",
+      "kind": "logic",
+      "path": "packages/apple/AgenticDeveloperHubSDK/Agents/Handlers",
+      "platform": "apple"
+    },
+    {
+      "group": "ai/mcp",
+      "kind": "logic",
+      "path": "packages/apple/AgenticDeveloperHubSDK/Agents/MCP",
+      "platform": "apple"
+    },
+    {
+      "group": "workspace/extensions",
+      "kind": "logic",
+      "path": "packages/apple/AgenticDeveloperHubSDK/Core/Extensions",
+      "platform": "apple"
+    },
+    {
+      "group": "workspace/extensions/host",
+      "kind": "logic",
+      "path": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/Extensions/Host",
+      "platform": "macos"
+    },
+    {
+      "group": "workspace/extensions",
+      "kind": "logic",
+      "path": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/Extensions/VSCodeAPI",
+      "platform": "macos"
+    },
+    {
+      "group": "ai/chat",
+      "kind": "logic",
+      "path": "packages/apple/AgenticDeveloperHubSDK/Core/Chat",
+      "platform": "apple"
+    },
+    {
+      "group": "ai/chat",
+      "kind": "logic",
+      "path": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/ConversationsWindow",
+      "platform": "macos"
+    },
+    {
+      "group": "ai/agent-sessions",
+      "kind": "logic",
+      "path": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/SessionWatcher/SessionWatcherDataModel",
+      "platform": "macos"
+    },
+    {
+      "group": "system/system-windows",
+      "kind": "logic",
+      "path": "packages/apple/AgenticDeveloperHubSDK/Core/SystemWindows",
+      "platform": "apple"
+    },
+    {
+      "group": "system/system-windows",
+      "kind": "logic",
+      "path": "packages/apple/AgenticDeveloperHubSDK/CoreMacOS/SystemWindows",
+      "platform": "apple"
+    },
+    {
+      "group": "system/system-windows",
+      "kind": "logic",
+      "path": "packages/apple/AgenticDeveloperHubSDK/macOS/SystemWindows",
+      "platform": "macos"
+    },
+    {
+      "group": "system/system-windows",
+      "kind": "logic",
+      "path": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/WindowDiscovery",
+      "platform": "macos"
+    },
+    {
+      "group": "ui/windows",
+      "kind": "logic",
+      "path": "packages/apple/AgenticDeveloperHubSDK/macOS/SystemIntegration/WindowManager",
+      "platform": "macos"
+    },
+    {
+      "group": "workspace/language",
+      "kind": "logic",
+      "path": "packages/apple/AgenticDeveloperHubSDK/Language",
+      "platform": "apple"
+    },
+    {
+      "group": "workspace/language",
+      "kind": "logic",
+      "path": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/Editor",
+      "platform": "macos"
+    },
+    {
+      "group": "data/sync",
+      "kind": "logic",
+      "path": "packages/apple/AgenticDeveloperHubSDK/Sync",
+      "platform": "apple"
+    },
+    {
+      "group": "data/sync",
+      "kind": "logic",
+      "path": "packages/apple/AgenticDeveloperHubSDK/SyncGRDB",
+      "platform": "apple"
+    },
+    {
+      "group": "data/storage",
+      "kind": "logic",
+      "path": "packages/apple/AgenticDeveloperHubSDK/Database",
+      "platform": "apple"
+    },
+    {
+      "group": "adh/hub/content",
+      "kind": "logic",
+      "path": "packages/apple/AgenticDeveloperHubSDK/Markdown",
+      "platform": "apple"
+    },
+    {
+      "group": "system/permissions",
+      "kind": "logic",
+      "path": "packages/apple/AgenticDeveloperHubSDK/Permissions",
+      "platform": "apple"
+    },
+    {
+      "group": "system/permissions",
+      "kind": "logic",
+      "path": "packages/apple/AgenticDeveloperHubSDK/macOS/SystemIntegration/PermissionWalkthrough",
+      "platform": "macos"
+    },
+    {
+      "group": "workspace/notes",
+      "kind": "logic",
+      "path": "packages/apple/AgenticDeveloperHubSDK/macOS/Features/NotesWindow",
+      "platform": "macos"
+    },
+    {
+      "group": "ui/navigation",
+      "kind": "logic",
+      "path": "packages/apple/AgenticDeveloperHubSDK/HTDV",
+      "platform": "apple"
+    },
+    {
+      "group": "status/service",
+      "kind": "logic",
+      "path": "packages/web/packages/status-server/src",
+      "platform": "web"
+    },
+    {
+      "group": "status/dashboard",
+      "kind": "logic",
+      "path": "packages/web/packages/status-web/src",
+      "platform": "web"
+    },
+    {
+      "group": "ui/crud",
+      "kind": "logic",
+      "path": "packages/web/packages/crud/src",
+      "platform": "web"
+    },
+    {
+      "group": "data/services",
+      "kind": "logic",
+      "path": "packages/web/packages/api-explorer/src",
+      "platform": "web"
+    },
+    {
+      "group": "data/services",
+      "kind": "logic",
+      "path": "packages/web/packages/adh-api-types/src",
+      "platform": "web"
+    },
+    {
+      "group": "adh/sites",
+      "kind": "logic",
+      "path": "packages/web/packages/adh-registry/src",
+      "platform": "web"
+    },
+    {
+      "group": "status/deploy-engine",
+      "kind": "logic",
+      "path": "packages/web/packages/deploy-platform/src",
+      "platform": "web"
+    },
+    {
+      "group": "workspace/files",
+      "kind": "ui",
+      "path": "packages/apple/AgenticDeveloperHubSDK/macOS/UI/ViewControllers/FileBrowser",
+      "platform": "macos"
+    },
+    {
+      "group": "workspace/documents",
+      "kind": "ui",
+      "path": "packages/apple/AgenticDeveloperHubSDK/macOS/UI/ViewControllers/DocumentPane",
+      "platform": "macos"
+    },
+    {
+      "group": "system/system-windows",
+      "kind": "logic",
+      "path": "packages/apple/AgenticDeveloperHubSDK/macOS/SystemIntegration/WindowManager/WindowActivation",
+      "platform": "macos"
+    },
+    {
+      "group": "workspace/extensions/host",
+      "kind": "logic",
+      "path": "packages/apple/AgenticDeveloperHubSDK/Core/Diagnostics",
+      "platform": "apple"
+    },
+    {
+      "group": "data/services",
+      "kind": "logic",
+      "path": "packages/web/packages/data/src/query",
+      "platform": "web"
+    },
+    {
+      "group": "adh/hub",
+      "kind": "logic",
+      "path": "packages/web/packages/data/src/access",
+      "platform": "web"
+    },
+    {
+      "group": "adh/hub/content",
+      "kind": "logic",
+      "path": "packages/web/packages/data/src/docs",
+      "platform": "web"
+    },
+    {
+      "group": "adh/hub/ecosystems",
+      "kind": "logic",
+      "path": "packages/web/packages/data/src/ecosystem-config",
+      "platform": "web"
+    },
+    {
+      "group": "adh/hub/ecosystems",
+      "kind": "logic",
+      "path": "packages/web/packages/data/src/ecosystems",
+      "platform": "web"
+    },
+    {
+      "group": "adh/hub",
+      "kind": "logic",
+      "path": "packages/web/packages/data/src/games",
+      "platform": "web"
+    },
+    {
+      "group": "adh/hub",
+      "kind": "logic",
+      "path": "packages/web/packages/data/src/gamification",
+      "platform": "web"
+    },
+    {
+      "group": "adh/hub/invitations",
+      "kind": "logic",
+      "path": "packages/web/packages/data/src/invitations",
+      "platform": "web"
+    },
+    {
+      "group": "adh/hub/content",
+      "kind": "logic",
+      "path": "packages/web/packages/data/src/markdown",
+      "platform": "web"
+    },
+    {
+      "group": "adh/hub",
+      "kind": "logic",
+      "path": "packages/web/packages/data/src/monitored-sites",
+      "platform": "web"
+    },
+    {
+      "group": "adh/hub/content",
+      "kind": "logic",
+      "path": "packages/web/packages/data/src/notes",
+      "platform": "web"
+    },
+    {
+      "group": "adh/hub",
+      "kind": "logic",
+      "path": "packages/web/packages/data/src/organizations",
+      "platform": "web"
+    },
+    {
+      "group": "adh/hub",
+      "kind": "logic",
+      "path": "packages/web/packages/data/src/ownership",
+      "platform": "web"
+    },
+    {
+      "group": "adh/hub",
+      "kind": "logic",
+      "path": "packages/web/packages/data/src/personas",
+      "platform": "web"
+    },
+    {
+      "group": "adh/hub",
+      "kind": "logic",
+      "path": "packages/web/packages/data/src/profile",
+      "platform": "web"
+    },
+    {
+      "group": "adh/hub",
+      "kind": "logic",
+      "path": "packages/web/packages/data/src/projects",
+      "platform": "web"
+    },
+    {
+      "group": "adh/hub",
+      "kind": "logic",
+      "path": "packages/web/packages/data/src/reactions",
+      "platform": "web"
+    },
+    {
+      "group": "adh/hub/security",
+      "kind": "logic",
+      "path": "packages/web/packages/data/src/security",
+      "platform": "web"
+    },
+    {
+      "group": "adh/hub",
+      "kind": "logic",
+      "path": "packages/web/packages/data/src/stream",
+      "platform": "web"
+    },
+    {
+      "group": "adh/hub",
+      "kind": "logic",
+      "path": "packages/web/packages/data/src/teams",
+      "platform": "web"
+    },
+    {
+      "group": "ui/components",
+      "kind": "ui",
+      "path": "packages/web/packages/ui/src/components",
+      "platform": "web"
+    },
+    {
+      "group": "ui/blocks",
+      "kind": "ui",
+      "path": "packages/web/packages/ui/src/blocks",
+      "platform": "web"
+    },
+    {
+      "group": "controls",
+      "kind": "ui",
+      "path": "packages/web/packages/controls/src",
+      "platform": "web"
+    },
+    {
+      "group": "chat/components",
+      "kind": "ui",
+      "path": "packages/web/packages/chat/src/components",
+      "platform": "web"
+    },
+    {
+      "group": "chat/modes",
+      "kind": "ui",
+      "path": "packages/web/packages/chat/src/modes",
+      "platform": "web"
+    },
+    {
+      "group": "agentic-developer-hub-sdk/sdk/sources-ui/macos/chat",
+      "kind": "ui",
+      "path": "packages/apple/AgenticDeveloperHubSDK/SDK/SourcesUI/macOS/Chat",
+      "platform": "macos"
+    },
+    {
+      "group": "agentic-developer-hub-sdk/sdk/sources-ui/ios/chat",
+      "kind": "ui",
+      "path": "packages/apple/AgenticDeveloperHubSDK/SDK/SourcesUI/iOS/Chat",
+      "platform": "ios"
+    },
+    {
+      "group": "agentic-developer-hub-sdk/sdk/sources-ui/shared/chat",
+      "kind": "ui",
+      "path": "packages/apple/AgenticDeveloperHubSDK/SDK/SourcesUI/Shared/Chat",
+      "platform": "apple"
+    },
+    {
+      "group": "popover",
+      "kind": "ui",
+      "path": "packages/web/packages/popover/src",
+      "platform": "web"
+    },
+    {
+      "group": "chrome",
+      "kind": "ui",
+      "path": "packages/web/packages/chrome/src",
+      "platform": "web"
+    },
+    {
+      "group": "viewport",
+      "kind": "ui",
+      "path": "packages/web/packages/viewport/src",
+      "platform": "web"
+    },
+    {
+      "group": "agentic-developer-hub-sdk/sdk/sources-ui/macos/chrome",
+      "kind": "ui",
+      "path": "packages/apple/AgenticDeveloperHubSDK/SDK/SourcesUI/macOS/Chrome",
+      "platform": "macos"
+    },
+    {
+      "group": "markdown/components",
+      "kind": "ui",
+      "path": "packages/web/packages/markdown/src/components",
+      "platform": "web"
+    },
+    {
+      "group": "agentic-developer-hub-sdk/sdk/sources-ui/macos/markdown",
+      "kind": "ui",
+      "path": "packages/apple/AgenticDeveloperHubSDK/SDK/SourcesUI/macOS/Markdown",
+      "platform": "macos"
+    },
+    {
+      "group": "agentic-developer-hub-sdk/sdk/sources-ui/ios/markdown",
+      "kind": "ui",
+      "path": "packages/apple/AgenticDeveloperHubSDK/SDK/SourcesUI/iOS/Markdown",
+      "platform": "ios"
+    },
+    {
+      "group": "agentic-developer-hub-sdk/sdk/sources-ui/shared/markdown",
+      "kind": "ui",
+      "path": "packages/apple/AgenticDeveloperHubSDK/SDK/SourcesUI/Shared/Markdown",
+      "platform": "apple"
+    },
+    {
+      "group": "landing",
+      "kind": "ui",
+      "path": "packages/web/packages/landing/src",
+      "platform": "web"
+    },
+    {
+      "group": "search/components",
+      "kind": "ui",
+      "path": "packages/web/packages/search/src/components",
+      "platform": "web"
+    },
+    {
+      "group": "registry-profile",
+      "kind": "ui",
+      "path": "packages/web/packages/registry-profile/src",
+      "platform": "web"
+    },
+    {
+      "group": "site-renderer",
+      "kind": "ui",
+      "path": "packages/web/packages/site-renderer/src",
+      "platform": "web"
+    },
+    {
+      "group": "adh-sites",
+      "kind": "ui",
+      "path": "packages/web/packages/features/adh-sites/src",
+      "platform": "web"
+    },
+    {
+      "group": "agentic-developer-hub-sdk/sdk/attachments",
+      "kind": "logic",
+      "path": "packages/apple/AgenticDeveloperHubSDK/SDK/Sources/Attachments",
+      "platform": "apple"
+    },
+    {
+      "group": "agentic-developer-hub-sdk/sdk/backend",
+      "kind": "logic",
+      "path": "packages/apple/AgenticDeveloperHubSDK/SDK/Sources/Backend",
+      "platform": "apple"
+    },
+    {
+      "group": "agentic-developer-hub-sdk/sdk/chat",
+      "kind": "logic",
+      "path": "packages/apple/AgenticDeveloperHubSDK/SDK/Sources/Chat",
+      "platform": "apple"
+    },
+    {
+      "group": "agentic-developer-hub-sdk/sdk/commands",
+      "kind": "logic",
+      "path": "packages/apple/AgenticDeveloperHubSDK/SDK/Sources/Commands",
+      "platform": "apple"
+    },
+    {
+      "group": "agentic-developer-hub-sdk/sdk/configuration",
+      "kind": "logic",
+      "path": "packages/apple/AgenticDeveloperHubSDK/SDK/Sources/Configuration",
+      "platform": "apple"
+    },
+    {
+      "group": "agentic-developer-hub-sdk/sdk/hooks",
+      "kind": "logic",
+      "path": "packages/apple/AgenticDeveloperHubSDK/SDK/Sources/Hooks",
+      "platform": "apple"
+    },
+    {
+      "group": "agentic-developer-hub-sdk/sdk/media",
+      "kind": "logic",
+      "path": "packages/apple/AgenticDeveloperHubSDK/SDK/Sources/Media",
+      "platform": "apple"
+    },
+    {
+      "group": "agentic-developer-hub-sdk/sdk/messages",
+      "kind": "logic",
+      "path": "packages/apple/AgenticDeveloperHubSDK/SDK/Sources/Messages",
+      "platform": "apple"
+    },
+    {
+      "group": "agentic-developer-hub-sdk/sdk/orchestrator",
+      "kind": "logic",
+      "path": "packages/apple/AgenticDeveloperHubSDK/SDK/Sources/Orchestrator",
+      "platform": "apple"
+    },
+    {
+      "group": "agentic-developer-hub-sdk/sdk/participants",
+      "kind": "logic",
+      "path": "packages/apple/AgenticDeveloperHubSDK/SDK/Sources/Participants",
+      "platform": "apple"
+    },
+    {
+      "group": "agentic-developer-hub-sdk/sdk/permissions",
+      "kind": "logic",
+      "path": "packages/apple/AgenticDeveloperHubSDK/SDK/Sources/Permissions",
+      "platform": "apple"
+    },
+    {
+      "group": "chat/contract",
+      "kind": "logic",
+      "path": "packages/web/packages/chat/src/contract",
+      "platform": "web"
+    },
+    {
+      "group": "agentic-developer-hub-sdk/sdk/coordinator",
+      "kind": "logic",
+      "path": "packages/apple/AgenticDeveloperHubSDK/SDK/Sources/Coordinator",
+      "platform": "apple"
+    },
+    {
+      "group": "chat/runtime",
+      "kind": "logic",
+      "path": "packages/web/packages/chat/src/runtime",
+      "platform": "web"
+    },
+    {
+      "group": "chat/backends",
+      "kind": "logic",
+      "path": "packages/web/packages/chat/src/backends",
+      "platform": "web"
+    },
+    {
+      "group": "chat/projection",
+      "kind": "logic",
+      "path": "packages/web/packages/chat/src/projection",
+      "platform": "web"
+    },
+    {
+      "group": "chat/hooks",
+      "kind": "logic",
+      "path": "packages/web/packages/chat/src/hooks",
+      "platform": "web"
+    },
+    {
+      "group": "avatar-animation-engine",
+      "kind": "logic",
+      "path": "packages/apple/AvatarAnimationEngine/Sources",
+      "platform": "apple"
+    },
+    {
+      "group": "avatar-engine",
+      "kind": "logic",
+      "path": "packages/web/packages/avatar-engine/src",
+      "platform": "web"
+    },
+    {
+      "group": "avatar",
+      "kind": "logic",
+      "path": "packages/web/packages/avatar/src",
+      "platform": "web"
+    },
+    {
+      "group": "agentic-developer-hub-sdk/sdk/markdown",
+      "kind": "logic",
+      "path": "packages/apple/AgenticDeveloperHubSDK/SDK/Sources/Markdown",
+      "platform": "apple"
+    },
+    {
+      "group": "markdown/lib",
+      "kind": "logic",
+      "path": "packages/web/packages/markdown/src/lib",
+      "platform": "web"
+    },
+    {
+      "group": "markdown/hooks",
+      "kind": "logic",
+      "path": "packages/web/packages/markdown/src/hooks",
+      "platform": "web"
+    },
+    {
+      "group": "markdown/themes",
+      "kind": "logic",
+      "path": "packages/web/packages/markdown/src/themes",
+      "platform": "web"
+    },
+    {
+      "group": "agentic-developer-hub-sdk/sdk/theme",
+      "kind": "logic",
+      "path": "packages/apple/AgenticDeveloperHubSDK/SDK/Sources/Theme",
+      "platform": "apple"
+    },
+    {
+      "group": "agentic-developer-hub-sdk/sdk/text",
+      "kind": "logic",
+      "path": "packages/apple/AgenticDeveloperHubSDK/SDK/Sources/Text",
+      "platform": "apple"
+    },
+    {
+      "group": "foundation",
+      "kind": "logic",
+      "path": "packages/apple/AgenticDeveloperHubSDK/SDK/Sources/Settings",
+      "platform": "apple"
+    },
+    {
+      "group": "foundation",
+      "kind": "logic",
+      "path": "packages/apple/AgenticDeveloperHubSDK/SDK/Sources/Keychain",
+      "platform": "apple"
+    },
+    {
+      "group": "foundation",
+      "kind": "logic",
+      "path": "packages/apple/AgenticDeveloperHubSDK/SDK/Sources/Logging",
+      "platform": "apple"
+    },
+    {
+      "group": "themes",
+      "kind": "logic",
+      "path": "packages/web/packages/themes/src",
+      "platform": "web"
+    },
+    {
+      "group": "model/lib",
+      "kind": "logic",
+      "path": "packages/web/packages/model/src/lib",
+      "platform": "web"
+    },
+    {
+      "group": "model/hooks",
+      "kind": "logic",
+      "path": "packages/web/packages/model/src/hooks",
+      "platform": "web"
+    },
+    {
+      "group": "editing",
+      "kind": "logic",
+      "path": "packages/web/packages/editing/src",
+      "platform": "web"
+    },
+    {
+      "group": "registry-types",
+      "kind": "logic",
+      "path": "packages/web/packages/registry-types/src",
+      "platform": "web"
+    },
+    {
+      "group": "textlens",
+      "kind": "logic",
+      "path": "packages/web/packages/textlens/src",
+      "platform": "web"
+    },
+    {
+      "group": "agentic-developer-hub-client",
+      "kind": "logic",
+      "path": "packages/apple/AgenticDeveloperHubClient/Sources",
+      "platform": "apple"
+    },
+    {
+      "group": "apt-terminal",
+      "kind": "logic",
+      "path": "packages/terminal/src/apt_terminal",
+      "platform": "python"
+    },
+    {
+      "group": "auth/accounts",
+      "kind": "logic",
+      "path": "packages/apple/AgenticDeveloperHubSDK/SDK/Sources/Accounts",
+      "platform": "apple"
+    },
+    {
+      "group": "auth/accounts",
+      "kind": "ui",
+      "path": "packages/apple/AgenticDeveloperHubSDK/SDK/SourcesUI/iOS/Accounts",
+      "platform": "ios"
+    },
+    {
+      "group": "foundation/claude-accounts",
+      "kind": "logic",
+      "path": "packages/apple/AgenticDeveloperHubSDK/ClaudeAccounts",
+      "platform": "apple"
+    },
+    {
+      "group": "foundation/claude-accounts",
+      "kind": "logic",
+      "path": "packages/apple/AgenticDeveloperHubSDK/ClaudeAccountsCLI",
+      "platform": "apple"
+    },
+    {
+      "group": "notifications",
+      "kind": "logic",
+      "path": "packages/apple/AgenticDeveloperHubSDK/Notifications",
+      "platform": "apple"
+    },
+    {
+      "group": "notifications-ui",
+      "kind": "logic",
+      "path": "packages/apple/AgenticDeveloperHubSDK/NotificationsUI",
+      "platform": "apple"
+    }
+  ],
+  "format": 3,
   "id": "eb43aec5-c57d-48c2-acc5-f3ebae99aec1",
   "license": "MIT",
   "modified": "2026-09-26",
@@ -15,6 +1081,281 @@
     "windows"
   ],
   "rdid": "adhsdk",
+  "skip": [
+    "**/__tests__/**",
+    "**/*.test.ts",
+    "**/*.test.tsx",
+    "**/index.ts",
+    "**/Tests/**",
+    "**/Resources/**",
+    "**/*.xcodeproj/**",
+    "**/*.test-d.ts",
+    "**/*.d.ts",
+    "**/*.fixture.ts",
+    "**/generated/**",
+    "**/Generated/**",
+    "**/*ReExports.swift",
+    "packages/web/packages/adh-api-types/src/schema.ts",
+    "packages/web/packages/ui/src/components/*.ts",
+    "packages/web/packages/ui/src/blocks/*.ts",
+    "packages/web/packages/controls/src/**/*.ts",
+    "packages/web/packages/chat/src/components/*.ts",
+    "packages/web/packages/chat/src/modes/**/*.ts",
+    "packages/web/packages/popover/src/*.ts",
+    "packages/web/packages/chrome/src/*.ts",
+    "packages/web/packages/viewport/src/*.ts",
+    "packages/web/packages/markdown/src/components/*.ts",
+    "packages/web/packages/landing/src/**/*.ts",
+    "packages/web/packages/search/src/components/*.ts",
+    "packages/web/packages/registry-profile/src/*.ts",
+    "**/css/**",
+    "**/styles/**",
+    "**/internal/**",
+    "packages/apple/AgenticDeveloperHubSDK/SDK/SourcesUI/macOS/Chat/ChatWindowAppearanceController.swift",
+    "packages/apple/AgenticDeveloperHubSDK/SDK/SourcesUI/macOS/Chat/InlineChatChrome.swift",
+    "packages/apple/AgenticDeveloperHubSDK/SDK/SourcesUI/macOS/Chat/PromptGlyphAlignment.swift",
+    "packages/apple/AgenticDeveloperHubSDK/SDK/SourcesUI/Shared/Chat/InlineChatSizing.swift",
+    "packages/apple/AgenticDeveloperHubSDK/SDK/SourcesUI/Shared/Chat/PersonaChatMode.swift",
+    "packages/apple/AgenticDeveloperHubSDK/SDK/SourcesUI/Shared/Chat/ThinkingPhase.swift",
+    "packages/apple/AgenticDeveloperHubSDK/SDK/SourcesUI/macOS/Chrome/AnimatedBackdrop.swift",
+    "packages/apple/AgenticDeveloperHubSDK/SDK/SourcesUI/macOS/Chrome/PaneDisplayPath.swift",
+    "packages/apple/AgenticDeveloperHubSDK/SDK/SourcesUI/macOS/Chrome/PaneEdge.swift",
+    "packages/apple/AgenticDeveloperHubSDK/SDK/SourcesUI/macOS/Chrome/WindowAppearanceDefaults.swift",
+    "packages/apple/AgenticDeveloperHubSDK/SDK/SourcesUI/macOS/Chrome/WindowToolbarBuilder.swift",
+    "packages/apple/AgenticDeveloperHubSDK/SDK/SourcesUI/Shared/Markdown/MarkdownBlockMetrics.swift",
+    "packages/apple/AgenticDeveloperHubSDK/SDK/SourcesUI/Shared/Markdown/MarkdownEditorMode.swift",
+    "packages/apple/AgenticDeveloperHubSDK/SDK/SourcesUI/Shared/Markdown/MarkdownSyntaxReference.swift",
+    "packages/apple/AgenticDeveloperHubSDK/SDK/SourcesUI/Shared/Markdown/PlatformKit.swift",
+    "packages/apple/AgenticDeveloperHubSDK/SDK/SourcesUI/iOS/Markdown/MarkdownFileImporter.swift",
+    "packages/apple/AgenticDeveloperHubSDK/SDK/SourcesUI/macOS/Markdown/MarkdownFileImporter.swift",
+    "**/__fixtures__/**",
+    "**/golden/**",
+    "**/__init__.py",
+    "**/__main__.py",
+    "packages/apple/AvatarAnimationEngine/Sources/Render/AvatarLayerView.swift",
+    "packages/apple/AvatarAnimationEngine/Sources/Render/AvatarPlateView.swift",
+    "packages/apple/AgenticDeveloperHubSDK/CoreUI/KeyViewLoop.swift",
+    "packages/apple/AgenticDeveloperHubSDK/CoreUI/NSWindow+Center.swift",
+    "packages/apple/AgenticDeveloperHubSDK/CoreUI/NSWindow+FitHeight.swift",
+    "packages/apple/AgenticDeveloperHubSDK/CoreUI/NSWindow+FitWidth.swift",
+    "packages/apple/AgenticDeveloperHubSDK/CoreUI/Placeholder.swift",
+    "packages/apple/AgenticDeveloperHubSDK/PermissionsUI/PermissionPresenter.swift",
+    "packages/apple/AgenticDeveloperHubSDK/PermissionsUI/Walkthrough/**",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/Features/AIChatWindow/AIChatCoordinator.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/Features/AIChatWindow/AIChatViewModel.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/Features/AIChatWindow/AIChatWindowController.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/Features/AIChatWindow/AIModelChatConfig.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/Features/AIChatWindow/ChatBackend.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/Features/AIChatWindow/ChatBackendSession.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/Features/AIChatWindow/WhippetChatBackend.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/Features/AIChatWindow/Scripting/**",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/Features/Extensions/ConfigurationContributionPoint.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/Features/Extensions/ExtensionsCoordinator.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/Features/Extensions/LanguageContributionPoint.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/Features/Extensions/OnceOnlyContinuation.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/Features/Extensions/ThemeContributionPoint.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/Features/Extensions/ViewsContributionPoint.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/Features/Extensions/Settings/**",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/Features/Extensions/Tree/ContributedTreeItem.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/Features/Extensions/Tree/ExtensionTreeRowTable.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/Features/Extensions/UI/ExtensionInputBoxModel.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/Features/Extensions/UI/ExtensionPickerPresenter.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/Features/Extensions/UI/ExtensionPickerWindowController.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/Features/Extensions/UI/ExtensionQuickPickModel.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/Features/Extensions/UI/WindowFooterStatusBarPresenter.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/Features/Extensions/Webview/ExtensionWebviewPanePlacer.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/Features/Extensions/Webview/PaneWebviewPresenter.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/Features/Extensions/Webview/WebviewPanelSerializer.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/Features/Extensions/Webview/WebviewSchemeHandler.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/Features/KeyCommands/KeyCommand.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/Features/KeyCommands/KeyCommandRegistry.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/Features/KeyCommands/KeyCommandsSettingsPanelViewController.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/Features/KeyCommands/UserSettings+KeyCommands.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/Features/LoggingWindow/LogBuffer.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/Features/LoggingWindow/LogCellValue.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/Features/LoggingWindow/LogColumn.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/Features/LoggingWindow/LogController.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/Features/LoggingWindow/LogLine.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/Features/LoggingWindow/LogProvider.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/Features/LoggingWindow/LogWindowController.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/Features/SessionWatcher/SessionWatcher.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/Features/SessionWatcher/SessionWatcherActionHandler.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/Features/SessionWatcher/SessionWatcherClickAction.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/Features/SessionWatcher/TerminalTextInjector.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/Features/SessionWatcher/UserSettings+SessionWatcher.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/Features/SessionWatcher/SessionListWindow/SessionListView.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/Features/SessionWatcher/SessionListWindow/SessionListViewController.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/Features/SessionWatcher/SessionListWindow/SessionWatcherListViewModel.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/Features/TerminalSession/NSColor+Hex.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/Features/TerminalSession/ScriptableTerminalSession.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/Features/TerminalSession/TerminalAppearance.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/Features/TerminalSession/TerminalCoordinator.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/Features/TerminalSession/TerminalSession.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/Features/TerminalSession/TerminalSessionContentViewController.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/Features/TerminalSession/TerminalSessionLayoutState.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/Features/TerminalSession/TerminalSessionListViewController.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/Features/TerminalSession/TerminalSessionManager.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/Features/TerminalSession/TerminalSessionRowCellView.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/Features/TerminalSession/TerminalSessionSplitViewController.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/Features/TerminalSession/TerminalSessionSummarizationCoordinator.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/Features/TerminalSession/TerminalSessionSummarizer.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/Features/TerminalSession/TerminalSessionWindowController.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/Features/TerminalSession/Scripting/**",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/Features/TerminalSession/Settings/**",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/SystemIntegration/ComposableSettingsWindow/ComposableSettings.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/SystemIntegration/ComposableSettingsWindow/SettingsCoordinator.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/SystemIntegration/ComposableSettingsWindow/UserSettings+ComposableSettings.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/SystemIntegration/ComposableSettingsWindow/ViewLayout.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/SystemIntegration/ComposableSettingsWindow/Help/**",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/SystemIntegration/ComposableSettingsWindow/SettingsPanel/ComposableSettingsPanel.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/SystemIntegration/ComposableSettingsWindow/SettingsPanel/SettingsPanelDescriptor.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/SystemIntegration/ComposableSettingsWindow/SplitViewController/SettingsNavigationHistory.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/SystemIntegration/ComposableSettingsWindow/SplitViewController/SettingsSearchIndex.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/SystemIntegration/ComposableSettingsWindow/Views/SettingsLabels.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/SystemIntegration/ComposableSettingsWindow/Views/SettingsViewProtocol.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/SystemIntegration/WindowManager/Windows/WindowSpec.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/SystemWindows/UI/Color+Hex.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/SystemWindows/UI/ContextPickerView.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/SystemWindows/UI/ContextVisualizationView.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/SystemWindows/UI/ContextsSettingsTab.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/SystemWindows/UI/DiscoveryView.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/SystemWindows/UI/GeneralSettingsTab.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/SystemWindows/UI/HeuristicsSettingsTab.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/SystemWindows/UI/ReconcileView.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/SystemWindows/UI/ShortcutsSettingsTab.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/SystemWindows/UI/SystemWindowContextNotifications.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/SystemWindows/UI/SystemWindowSettingsView.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/SystemWindows/UI/WorkGroupsView.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/UI/Cards/CardFoldMemory.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/UI/Cards/NSStackView+FullWidth.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/UI/Cards/PinnedEndsLine.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/UI/Controls/Spacing/Spacing.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/UI/Controls/Spacing/SpacingControlLayout.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/UI/Controls/Spacing/SpacingSettingsBinding.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/UI/Help/HelpContent.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/UI/Help/HelpPresenting.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/UI/ViewControllers/ComposableTabs/ComposableTabLayoutSpec.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/UI/ViewControllers/ComposableTabs/ComposableTabsArrangeMode.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/UI/ViewControllers/ComposableTabs/ComposableTabsFocusable.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/UI/ViewControllers/ComposableTabs/ComposableTabsLayout.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/UI/ViewControllers/ComposableTabs/ComposableTabsMove.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/UI/ViewControllers/ComposableTabs/ComposableTabsMoveMenu.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/UI/ViewControllers/ComposableTabs/ComposableTabsPaneHost.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/UI/ViewControllers/ComposableTabs/ComposableTabsTabItemDataSource.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/UI/ViewControllers/ComposableTabs/ComposableTabsViewID.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/UI/ViewControllers/ComposableTabs/LayoutNode.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/UI/ViewControllers/ComposableTabs/PaneArranger.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/UI/ViewControllers/ComposableTabs/PaneMinimizeGeometry.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/UI/ViewControllers/ComposableTabs/ProjectPaneStateStore.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/UI/ViewControllers/ComposableTabs/Scripting/**",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/UI/ViewControllers/DocumentPane/DocumentTabsViewController.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/UI/ViewControllers/DocumentPane/EditorOptionsOverride.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/UI/ViewControllers/DocumentPane/EditorPeripherals.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/UI/ViewControllers/FileBrowser/DocumentDestination.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/UI/ViewControllers/FileBrowser/FileBrowserSelection.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/UI/ViewControllers/FileBrowser/Settings/**",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/UI/ViewControllers/FileBrowser/Views/FileEditorState.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/UI/ViewControllers/FileBrowser/Views/FilePreviewLoader.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/UI/ViewControllers/FileBrowser/Views/FileTypesSettingsView.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/UI/ViewControllers/MultiTabbedViewController/Edge.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/UI/ViewControllers/MultiTabbedViewController/MultiTabbedViewControllerDelegate.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/UI/ViewControllers/MultiTabbedViewController/TabItem.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/UI/ViewControllers/MultiTabbedViewController/TabPane/TabPaneDataSource.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/UI/ViewControllers/MultiTabbedViewController/TabPane/TabPaneDelegate.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/UI/ViewControllers/MultiTabbedViewController/TabPane/TabPaneStatusSymbol.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/UI/ViewControllers/Panes/PaneCapabilities.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/UI/ViewControllers/Panes/PaneHost.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/UI/ViewControllers/Panes/PaneSpacingOverride.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/UI/ViewControllers/Panes/PaneStateStore.swift",
+    "packages/web/packages/auth/src/**/*.tsx",
+    "packages/web/packages/auth/src/ui/**",
+    "packages/web/packages/auth/src/styles/**",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/Features/MCP/**/*View.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/Features/MCP/**/*ViewController.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/Features/MCP/**/*WindowController.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/Features/MCP/**/*Cell.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/Features/MCP/**/*Panel.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/Features/MCP/**/*Hosting.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/Features/Projects/**/*View.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/Features/Projects/**/*ViewController.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/Features/Projects/**/*WindowController.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/Features/Projects/**/*Cell.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/Features/Projects/**/*Panel.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/Features/Projects/**/*Hosting.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/SystemIntegration/Appearance/**/*View.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/SystemIntegration/Appearance/**/*ViewController.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/SystemIntegration/Appearance/**/*WindowController.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/SystemIntegration/Appearance/**/*Cell.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/SystemIntegration/Appearance/**/*Panel.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/SystemIntegration/Appearance/**/*Hosting.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/SystemIntegration/LaunchAtLogin/**/*View.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/SystemIntegration/LaunchAtLogin/**/*ViewController.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/SystemIntegration/LaunchAtLogin/**/*WindowController.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/SystemIntegration/LaunchAtLogin/**/*Cell.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/SystemIntegration/LaunchAtLogin/**/*Panel.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/SystemIntegration/LaunchAtLogin/**/*Hosting.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/Features/CommandPalette/**/*View.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/Features/CommandPalette/**/*ViewController.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/Features/CommandPalette/**/*WindowController.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/Features/CommandPalette/**/*Cell.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/Features/CommandPalette/**/*Panel.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/Features/CommandPalette/**/*Hosting.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/Features/AIPlugins/**/*View.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/Features/AIPlugins/**/*ViewController.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/Features/AIPlugins/**/*WindowController.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/Features/AIPlugins/**/*Cell.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/Features/AIPlugins/**/*Panel.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/Features/AIPlugins/**/*Hosting.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/Features/AIPlugins/Settings/**",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/Features/AIPlugins/ChatWindow/**",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/Features/ConversationsWindow/**/*View.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/Features/ConversationsWindow/**/*ViewController.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/Features/ConversationsWindow/**/*WindowController.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/Features/ConversationsWindow/**/*Cell.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/Features/ConversationsWindow/**/*Panel.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/Features/ConversationsWindow/**/*Hosting.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/SystemWindows/**/*ViewController.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/SystemWindows/**/*WindowController.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/SystemWindows/**/*Cell.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/SystemWindows/**/*Panel.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/SystemWindows/**/*Hosting.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/Features/WindowDiscovery/**/*View.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/Features/WindowDiscovery/**/*ViewController.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/Features/WindowDiscovery/**/*WindowController.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/Features/WindowDiscovery/**/*Cell.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/Features/WindowDiscovery/**/*Panel.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/Features/WindowDiscovery/**/*Hosting.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/SystemIntegration/WindowManager/**/*View.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/SystemIntegration/WindowManager/**/*ViewController.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/SystemIntegration/WindowManager/**/*Cell.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/SystemIntegration/WindowManager/**/*Panel.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/SystemIntegration/WindowManager/**/*Hosting.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/Features/Editor/**/*View.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/Features/Editor/**/*ViewController.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/Features/Editor/**/*WindowController.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/Features/Editor/**/*Cell.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/Features/Editor/**/*Panel.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/Features/Editor/**/*Hosting.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/Features/Editor/Settings/**",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/SystemIntegration/PermissionWalkthrough/**/*View.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/SystemIntegration/PermissionWalkthrough/**/*ViewController.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/SystemIntegration/PermissionWalkthrough/**/*WindowController.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/SystemIntegration/PermissionWalkthrough/**/*Cell.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/SystemIntegration/PermissionWalkthrough/**/*Panel.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/SystemIntegration/PermissionWalkthrough/**/*Hosting.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/Features/NotesWindow/**/*View.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/Features/NotesWindow/**/*ViewController.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/Features/NotesWindow/**/*WindowController.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/Features/NotesWindow/**/*Cell.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/Features/NotesWindow/**/*Panel.swift",
+    "packages/apple/AgenticDeveloperHubSDK/macOS/Features/NotesWindow/**/*Hosting.swift",
+    "packages/apple/AgenticDeveloperHubSDK/HTDV/Views/**",
+    "packages/web/packages/status-web/src/**/*.tsx",
+    "packages/web/packages/status-web/src/components/**",
+    "packages/web/packages/status-web/src/styles/**",
+    "packages/web/packages/crud/src/**/*.tsx",
+    "packages/web/packages/api-explorer/src/**/*.tsx"
+  ],
   "structure": {
     "kind": "library"
   },

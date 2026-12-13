@@ -27,7 +27,7 @@ adhsdk/
 ├── websites/
 │   ├── demo/         # local demo / QA app
 │   └── site/         # reference consumer site
-├── cookbook/         # spec corpus: one source folder per spec (cookr format 2)
+├── cookbook/         # spec corpus: one source folder per spec (a format 3 cookbook project)
 ├── docs/
 └── tools/            # repo guards (Python)
 ```

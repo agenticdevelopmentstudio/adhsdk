@@ -90,8 +90,10 @@ use.
   [`docs/planning/planning.md`](docs/planning/planning.md)
 - Repo conventions, build commands, ground rules →
   [`.claude/CLAUDE.md`](.claude/CLAUDE.md)
-- The cookbook spec corpus (cookr format 2; the legacy `recipes/` specs now
-  live here too) → [`cookbook/`](cookbook/), indexed by
+- The cookbook spec corpus (a format 3 cookbook project, its settings in
+  `cookbook/cookbook.json`, read with `cookbook-project config show` and
+  checked with `cookbook-project check`; the legacy `recipes/` specs now live
+  here too) → [`cookbook/`](cookbook/), indexed by
   [`cookbook/index.json`](cookbook/index.json)
 - Repo layout pattern (this design) → [`docs/project/repo-pattern.md`](docs/project/repo-pattern.md)
 - Consumer flow (git submodule path, web and Apple) →

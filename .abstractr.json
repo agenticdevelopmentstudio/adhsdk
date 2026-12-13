@@ -1258,7 +1258,7 @@
       ],
       "depends_on": [],
       "shared": false,
-      "holds": "The library cookbook \u2014 cookbook/cookbook.json, cookbook/index.json and one versioned source-folder spec per shared component (button, dialog, data-table, crud-table\u2026) in cookr format 2, with the code roots mapped in .cookr.json, grouped by concept from general to specific and described without a platform in mind, each listing its code in a Reference Implementations table and its platform specifics in Platform Notes. Prose, and the human-readable index of what web-ui and its siblings already export: read it before proposing a new component."
+      "holds": "The library cookbook \u2014 cookbook/cookbook.json, cookbook/index.json and one versioned source-folder spec per shared component (button, dialog, data-table, crud-table\u2026) in a format 3 cookbook project, with the code dirs mapped in cookbook/cookbook.json, grouped by concept from general to specific and described without a platform in mind, each listing its code in a Reference Implementations table and its platform specifics in Platform Notes. Prose, and the human-readable index of what web-ui and its siblings already export: read it before proposing a new component."
     },
     {
       "name": "repo-tools",
