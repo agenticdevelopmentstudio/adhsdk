@@ -1042,6 +1042,12 @@ extension WebKitBrowserEngine: WKNavigationDelegate {
     }
 
     public func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
+        // The main frame leaves its page (a new address, a reload, back or
+        // forward): no frame of that page will answer a chain, and no input
+        // on it speaks for the next one (`BrowserUserFrameRequests`,
+        // invariant 7).
+        userFrameRequests.clear()
+        recentUserInput.clear()
         provisionalNavigation = (navigation, pageWordPreparations)
         delegate?.browserEngineDidStartNavigation(self)
         onNavigationStart?()
@@ -1050,6 +1056,10 @@ extension WebKitBrowserEngine: WKNavigationDelegate {
     /// The new document started with the words prepared for it; the pane's
     /// commit handler checks them against the committed address.
     public func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
+        // Again at commit: anything the old page's frames started between
+        // the navigation's start and now belongs to a page that is gone.
+        userFrameRequests.clear()
+        recentUserInput.clear()
         provisionalNavigation = nil
         pageWordFilter = preparedPageWordFilter
         refreshHiddenItems(live: true)

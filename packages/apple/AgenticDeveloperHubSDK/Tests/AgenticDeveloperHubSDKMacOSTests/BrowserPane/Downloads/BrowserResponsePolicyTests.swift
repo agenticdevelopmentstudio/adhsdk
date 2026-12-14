@@ -914,4 +914,85 @@ final class BrowserResponsePolicyTests: XCTestCase {
         requests.note(URL(string: "https://example.com/export?id=1")!, frame: inFrame)
         XCTAssertTrue(requests.hasChain(in: inFrame), "a chain on the default clock is fresh")
     }
+
+    // MARK: - f17 an orphaned chain grants no trust
+
+    /// A click whose load died (no response ever comes), then the page is
+    /// reloaded: the main frame's navigation clears every chain and every
+    /// grant, so a script's `anchor.click()` in the same frame afterwards,
+    /// with no input, continues nothing and its file is not saved, and the
+    /// orphaned click's address answers nothing either.
+    func testAnOrphanedChainAndAReloadGrantNothing() {
+        let input = BrowserRecentUserInput()
+        let requests = BrowserUserFrameRequests()
+        let inFrame = frame("https://example.com/frame.html")
+        let clicked = URL(string: "https://example.com/export?id=1")!
+        let scripted = URL(string: "https://evil.example/payload.zip")!
+        input.record(.mouse, "mouseUp", delivered: true, synthesized: false)
+        input.record(.mouse, "mouseUp", delivered: true, synthesized: false)
+        XCTAssertTrue(frameAction(input: input, chain: requests.hasChain(in: inFrame)).isUserFrameRequest)
+        requests.note(clicked, frame: inFrame)
+        requests.noteFrameAction(URL(string: "https://example.com/ad.html")!, frame: inFrame)
+
+        // The main frame reloads (WebKitBrowserEngine's navigation start
+        // and commit).
+        requests.clear()
+        input.clear()
+        XCTAssertFalse(input.hasGrant, "the second click's grant went with the page")
+        XCTAssertFalse(requests.hasChain(in: inFrame), "the orphaned chain went with the page")
+        let action = frameAction(input: input, chain: requests.hasChain(in: inFrame))
+        XCTAssertFalse(action.isUserFrameRequest)
+        if action.isUserFrameRequest {
+            requests.note(scripted, frame: inFrame)
+        } else {
+            requests.noteFrameAction(scripted, frame: inFrame)
+        }
+        XCTAssertEqual(decide(main: false, canShow: false, user: requests.take(scripted)), .ignore)
+        XCTAssertFalse(requests.take(clicked), "the orphaned click's address answers nothing")
+    }
+
+    /// A `.linkActivated` in the frame after the hop window has passed since
+    /// the chain was last touched is not continued: a dead chain makes no
+    /// later script's click the user's, though the chain still waits for its
+    /// own response by address within the memory window.
+    func testAHopAfterTheHopWindowIsNotContinued() {
+        var clock: TimeInterval = 1_000
+        let input = BrowserRecentUserInput(now: { clock })
+        let requests = BrowserUserFrameRequests(now: { clock })
+        let inFrame = frame("https://example.com/frame.html")
+        let clicked = URL(string: "https://example.com/export?id=1")!
+        requests.note(clicked, frame: inFrame)
+        clock += BrowserUserFrameRequests.defaultHopWindow
+        XCTAssertTrue(requests.hasChain(in: inFrame), "exactly the hop window still continues")
+        clock += 0.001
+        XCTAssertFalse(requests.hasChain(in: inFrame), "past the hop window")
+        XCTAssertFalse(frameAction(input: input, chain: requests.hasChain(in: inFrame)).isUserFrameRequest)
+        XCTAssertTrue(requests.take(clicked), "the click's own response still matches by address")
+
+        XCTAssertEqual(BrowserUserFrameRequests.defaultHopWindow, 60)
+        XCTAssertLessThan(BrowserUserFrameRequests.defaultHopWindow, BrowserUserFrameRequests.defaultWindow)
+        XCTAssertEqual(BrowserUserFrameRequests(window: 30).hopWindow, 30, "never longer than the memory window")
+    }
+
+    /// Each hop restarts the hop window: a redirect chain whose every hop
+    /// comes within a minute of the one before is continued to its end,
+    /// however long the whole chain takes.
+    func testEachHopRestartsTheHopWindow() {
+        var clock: TimeInterval = 1_000
+        let input = BrowserRecentUserInput(now: { clock })
+        let requests = BrowserUserFrameRequests(now: { clock })
+        let inFrame = frame("https://example.com/frame.html")
+        input.record(.mouse, "mouseUp", delivered: true, synthesized: false)
+        XCTAssertTrue(frameAction(input: input, chain: requests.hasChain(in: inFrame)).isUserFrameRequest)
+        requests.note(URL(string: "https://example.com/export?id=1")!, frame: inFrame)
+        var last = URL(string: "https://example.com/export?id=1")!
+        for hop in 1...3 {
+            clock += 50
+            XCTAssertTrue(frameAction(input: input, chain: requests.hasChain(in: inFrame)).isUserFrameRequest,
+                          "hop \(hop)")
+            last = URL(string: "https://cdn.example.net/step-\(hop)")!
+            requests.note(last, frame: inFrame)
+        }
+        XCTAssertEqual(decide(main: false, canShow: false, user: requests.take(last)), .download)
+    }
 }

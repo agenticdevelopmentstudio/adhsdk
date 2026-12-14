@@ -237,9 +237,16 @@ public struct BrowserFrameKey: Hashable, Sendable {
 ///    action that started the load (`DocumentLoader::willSendRequest` calls
 ///    `PolicyChecker::checkNavigationPolicy`, which reuses the loader's
 ///    `triggeringAction()`), so a clicked link's redirect hop is itself
-///    `.linkActivated` in the same frame, however long after the input it
-///    comes; a `.linkActivated` in a frame key that holds a chain
-///    (`hasChain(in:)`) is taken as such a hop and appended to that chain.
+///    `.linkActivated` in the same frame, long after the input when the
+///    server is slow; a `.linkActivated` in a frame key whose click chain
+///    was touched within the hop window (`hasChain(in:)`, `hopWindow`, a
+///    minute: a hop's policy check follows the previous hop's redirect
+///    response, which a server sends as soon as it knows where to send the
+///    browser, and `URLRequest`'s default timeout is 60 s) is taken as such
+///    a hop and appended to that chain. A chain older than that still waits
+///    for its response by address (2), but continues nothing, so a chain
+///    whose load died (a network failure, a block, Stop) cannot make a later
+///    script's `anchor.click()` in that frame pass for the user's.
 ///    A script's `anchor.click()` in that same frame while the click still
 ///    waits is appended too: it cannot be told from a hop, and like a
 ///    re-click it replaces the click's load. A click in a sibling with the
@@ -287,14 +294,21 @@ public struct BrowserFrameKey: Hashable, Sendable {
 ///    a chain of its own with each click or unclicked load, joined by
 ///    nothing (so an unclicked hop there leaves its earlier address until
 ///    the window, erring toward saving nothing).
-/// 7. **The window bounds memory, not safety.** The safety comes from 1–4;
+/// 7. **A chain never outlives its page.** When the main frame starts a
+///    new navigation or reloads, and again when that navigation commits,
+///    every chain, clicked or not, is dropped (`clear()`, called by
+///    `WebKitBrowserEngine`), and so is every unspent input grant: no frame of the page
+///    left behind can answer, and nothing it clicked speaks for the next
+///    page.
+/// 8. **The window bounds memory, not safety.** The safety comes from 1–4
+///    and 7, and a chain continues a click (1) only within the hop window;
 ///    the window (ten minutes by default, long enough for a slow server
 ///    such as a generated export to send its headers, since WebKit gives no
-///    public signal that a frame's load has ended and puts no bound on a
-///    load's wait for headers) and `limit` only bound how long an abandoned
+///    public signal that a frame's load has ended and documents no bound on
+///    a load's wait for headers) and `limit` only bound how long an abandoned
 ///    click or a canceled unclicked load is remembered. A canceled unclicked
-///    load of `X` (and any hop of it) left waiting makes a later click's response at `X` within
-///    the window answer "not the user's", again erring toward saving
+///    load of `X` (and any hop of it) left waiting makes a later click's
+///    response at `X` within the window answer "not the user's", again erring toward saving
 ///    nothing.
 @MainActor
 final class BrowserUserFrameRequests {
@@ -314,24 +328,47 @@ final class BrowserUserFrameRequests {
     private let limit = 16
     /// How long a chain, clicked or not, waits for its response after its
     /// last load or hop: ten minutes by default, for a server that takes
-    /// minutes to answer.
+    /// minutes to answer. It bounds memory only.
     let window: TimeInterval
+    /// How long after a click chain's last load or hop a `.linkActivated`
+    /// in its frame key still continues it (invariant 1): a minute by
+    /// default.
+    let hopWindow: TimeInterval
     private let now: () -> TimeInterval
 
     /// - Parameters:
     ///   - window: Seconds a chain, clicked or not, lives after its last
     ///     load or hop.
+    ///   - hopWindow: Seconds after its last load or hop a click chain is
+    ///     still continued by a `.linkActivated` in its frame key.
     ///   - now: The monotonic clock (`ProcessInfo.systemUptime`), a seam for
     ///     the tests: a step of the wall clock neither ages nor revives a
     ///     chain.
-    init(window: TimeInterval = defaultWindow, now: @escaping () -> TimeInterval = BrowserRecentUserInput.uptime) {
+    init(
+        window: TimeInterval = defaultWindow, hopWindow: TimeInterval = defaultHopWindow,
+        now: @escaping () -> TimeInterval = BrowserRecentUserInput.uptime
+    ) {
         self.window = window
+        self.hopWindow = min(hopWindow, window)
         self.now = now
     }
 
     /// Ten minutes: a slow server's headers still match; `limit` bounds
     /// what abandoned clicks cost in that time.
     nonisolated static let defaultWindow: TimeInterval = 600
+
+    /// One minute: a redirect hop's policy check follows the previous
+    /// request's redirect response, and a request waits at most
+    /// `URLRequest`'s default 60 s timeout for a response.
+    nonisolated static let defaultHopWindow: TimeInterval = 60
+
+    /// Drops every chain, clicked or not: the main frame started a new
+    /// navigation or reloaded, so no frame of the page it leaves can answer
+    /// (invariant 7).
+    func clear() {
+        pending.removeAll()
+        unclicked.removeAll()
+    }
 
     /// `url` with its fragment dropped, the form every address is kept and
     /// compared in.
@@ -408,14 +445,16 @@ final class BrowserUserFrameRequests {
         return pending.count != before
     }
 
-    /// Whether the frame key `frame` holds a click chain still waiting for
-    /// its response: a `.linkActivated` there with no recent input is that
-    /// click's redirect hop (invariant 1). A key that does not identify one
-    /// frame (`about:`, invariant 6) never does.
+    /// Whether the frame key `frame` holds a click chain touched within the
+    /// hop window: a `.linkActivated` there with no input grant is that
+    /// click's redirect hop (invariant 1). A chain older than that still
+    /// waits for its response by address, but continues nothing. A key that
+    /// does not identify one frame (`about:`, invariant 6) never does.
     func hasChain(in frame: BrowserFrameKey) -> Bool {
-        dropExpired(now())
+        let moment = now()
+        dropExpired(moment)
         guard frame.identifiesAFrame else { return false }
-        return pending.contains { $0.frame == frame }
+        return pending.contains { $0.frame == frame && moment - $0.lastActivity <= hopWindow }
     }
 
     /// Whether a response for `url` is one the user asked for. The first
