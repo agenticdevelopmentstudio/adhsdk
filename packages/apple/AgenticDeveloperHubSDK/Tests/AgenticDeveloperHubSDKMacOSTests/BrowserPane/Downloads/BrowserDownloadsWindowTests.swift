@@ -225,6 +225,57 @@ final class BrowserDownloadsWindowTests: XCTestCase {
         XCTAssertEqual(recorded.copied, [source])
     }
 
+    // MARK: - Card layout
+
+    /// Review f3: a card with no progress bar (here a canceled one) lays out
+    /// its name and `From` line across the space between the icon and the
+    /// buttons. The text column's width once came from the hidden bar alone,
+    /// so both labels collapsed to nothing.
+    func testANonRunningCardShowsItsNameAndFromLineAtTheWindowsWidth() async throws {
+        let entry = BrowserDownloadEntry(
+            fileName: "quarterly-report.pdf", sourceURL: URL(string: "https://downloads.example.com/r.pdf"),
+            state: .canceled)
+        try await store.save(entry)
+        let controller = makeView()
+        await settleRows(controller, count: 2)
+        let cell = try XCTUnwrap(controller.cardCell(id: entry.id))
+        controller.view.layoutSubtreeIfNeeded()
+        cell.layoutSubtreeIfNeeded()
+
+        XCTAssertGreaterThan(cell.frame.width, 600, "the card is laid out at the window's width")
+        XCTAssertFalse(cell.nameLabel.isHidden)
+        XCTAssertFalse(cell.fromLabel.isHidden)
+        for label in [cell.nameLabel, cell.fromLabel] {
+            XCTAssertGreaterThanOrEqual(
+                label.frame.width, label.intrinsicContentSize.width - 1,
+                "\(label.stringValue) shows its whole text, not a collapsed label")
+            XCTAssertGreaterThan(label.frame.width, 40)
+        }
+        let firstButton = try XCTUnwrap(cell.buttons[.copyLink])
+        let nameRight = cell.convert(cell.nameLabel.bounds, from: cell.nameLabel).maxX
+        let buttonsLeft = cell.convert(firstButton.bounds, from: firstButton).minX
+        XCTAssertLessThanOrEqual(nameRight, buttonsLeft, "the name stops short of the buttons")
+    }
+
+    /// Review f3: a name longer than the card truncates in the middle rather
+    /// than pushing the buttons out or collapsing.
+    func testALongNameOnANonRunningCardTruncatesBesideTheButtons() async throws {
+        let entry = BrowserDownloadEntry(
+            fileName: "a-very-long-file-name-\(String(repeating: "x", count: 300)).zip",
+            sourceURL: URL(string: "https://example.com/x.zip"), state: .failed)
+        try await store.save(entry)
+        let controller = makeView()
+        await settleRows(controller, count: 2)
+        let cell = try XCTUnwrap(controller.cardCell(id: entry.id))
+        cell.layoutSubtreeIfNeeded()
+
+        XCTAssertGreaterThan(cell.nameLabel.frame.width, 200, "the name fills the text column")
+        let firstButton = try XCTUnwrap(cell.buttons[.copyLink])
+        let nameRight = cell.convert(cell.nameLabel.bounds, from: cell.nameLabel).maxX
+        let buttonsLeft = cell.convert(firstButton.bounds, from: firstButton).minX
+        XCTAssertLessThanOrEqual(nameRight, buttonsLeft, "the buttons stay on the card")
+    }
+
     // MARK: - Retry and copy link, for real
 
     // 2.5.8, 2.5.9: a new entry, saved in the Download Folder.

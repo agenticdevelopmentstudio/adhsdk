@@ -481,6 +481,11 @@ final class BrowserDownloadCardCell: NSTableCellView {
         card.addSubview(iconView)
         card.addSubview(texts)
         card.addSubview(buttonStack)
+        // The bar's width gives way on a card narrower than it, so the labels
+        // beside it truncate rather than the bar pushing past the buttons.
+        let progressWidth = progressBar.widthAnchor.constraint(equalToConstant: 220)
+        progressWidth.priority = .defaultHigh
+        progressBar.widthAnchor.constraint(lessThanOrEqualTo: texts.widthAnchor).isActive = true
         NSLayoutConstraint.activate([
             card.topAnchor.constraint(equalTo: topAnchor, constant: 4),
             card.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -4),
@@ -492,10 +497,16 @@ final class BrowserDownloadCardCell: NSTableCellView {
             iconView.widthAnchor.constraint(equalToConstant: 32),
             iconView.heightAnchor.constraint(equalToConstant: 32),
 
+            // The text column is pinned to the buttons, not merely kept
+            // short of them: its width is then the space between the icon
+            // and the buttons on every card. Bounded only by `<=`, its width
+            // came from the 220pt progress bar alone, so on a card with no
+            // bar (finished, canceled, failed) the stack shrank to nothing
+            // and its low-resistance labels with it.
             texts.leadingAnchor.constraint(equalTo: iconView.trailingAnchor, constant: 12),
             texts.centerYAnchor.constraint(equalTo: card.centerYAnchor),
-            texts.trailingAnchor.constraint(lessThanOrEqualTo: buttonStack.leadingAnchor, constant: -12),
-            progressBar.widthAnchor.constraint(equalToConstant: 220),
+            texts.trailingAnchor.constraint(equalTo: buttonStack.leadingAnchor, constant: -12),
+            progressWidth,
 
             buttonStack.trailingAnchor.constraint(equalTo: card.trailingAnchor, constant: -10),
             buttonStack.centerYAnchor.constraint(equalTo: card.centerYAnchor)
