@@ -86,4 +86,12 @@ public final class BrowserDownloadsWindowController: SingleWindowController {
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
+
+    /// Kept out of AppKit's list of open windows: Window ▸ Downloads
+    /// (`menu.window.downloads`) already names it, and listed again it showed
+    /// a second Downloads item, `menu.window.downloads-2`.
+    public override func configureWindow(_ window: NSWindow) {
+        super.configureWindow(window)
+        window.isExcludedFromWindowsMenu = true
+    }
 }

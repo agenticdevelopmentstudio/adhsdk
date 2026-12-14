@@ -161,7 +161,7 @@ final class BrowserDownloadsWindowTests: XCTestCase {
         XCTAssertFalse(cell.nameLink.isHidden)
         XCTAssertEqual(cell.nameLink.accessibilityIdentifier(), "browser-downloads.open")
         XCTAssertEqual(cell.nameLink.accessibilityLabel(), entry.fileName)
-        XCTAssertEqual(cell.nameLink.cell?.lineBreakMode, .byTruncatingMiddle, "a long name ends in an ellipsis")
+        XCTAssertEqual(cell.nameLink.cell?.lineBreakMode, .byTruncatingTail, "a long name ends in an ellipsis")
         XCTAssertNotNil(cell.iconView.image)
         XCTAssertEqual(cell.fromLabel.stringValue, "From example.com")
         XCTAssertFalse(cell.fromLabel.isHidden)
@@ -261,7 +261,7 @@ final class BrowserDownloadsWindowTests: XCTestCase {
         XCTAssertLessThanOrEqual(nameRight, buttonsLeft, "the name stops short of the buttons")
     }
 
-    /// Review f3: a name longer than the card truncates in the middle rather
+    /// Review f3: a name longer than the card truncates at its tail rather
     /// than pushing the buttons out or collapsing.
     func testALongNameOnANonRunningCardTruncatesBesideTheButtons() async throws {
         let entry = BrowserDownloadEntry(

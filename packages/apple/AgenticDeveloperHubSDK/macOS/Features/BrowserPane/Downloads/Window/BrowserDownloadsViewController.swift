@@ -441,10 +441,10 @@ final class BrowserDownloadCardCell: NSTableCellView {
         nameLink.target = self
         nameLink.action = #selector(openFile(_:))
         nameLink.alignment = .left
-        nameLink.cell?.lineBreakMode = .byTruncatingMiddle
+        nameLink.cell?.lineBreakMode = .byTruncatingTail
         nameLink.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         _ = nameLink.accessibilityID("browser-downloads.open")
-        nameLabel.lineBreakMode = .byTruncatingMiddle
+        nameLabel.lineBreakMode = .byTruncatingTail
         nameLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         _ = nameLabel.accessibilityID("browser-downloads.name")
         fromLabel.lineBreakMode = .byTruncatingTail
@@ -485,6 +485,12 @@ final class BrowserDownloadCardCell: NSTableCellView {
 
         buttonStack.orientation = .horizontal
         buttonStack.spacing = 4
+        // The stack hugs its buttons, which sit in its trailing gravity area:
+        // left at the default low hugging, the stack took whatever width the
+        // text column left over and drew its buttons at its leading edge,
+        // ~220pt after a short name instead of at the card's right edge.
+        buttonStack.setHuggingPriority(.required, for: .horizontal)
+        buttonStack.setClippingResistancePriority(.required, for: .horizontal)
         buttonStack.translatesAutoresizingMaskIntoConstraints = false
         for kind in BrowserDownloadCardContent.Button.allCases {
             let control: NSView
@@ -508,7 +514,7 @@ final class BrowserDownloadCardCell: NSTableCellView {
                 control.heightAnchor.constraint(equalToConstant: 24)
             ])
             buttons[kind] = control
-            buttonStack.addArrangedSubview(control)
+            buttonStack.addView(control, in: .trailing)
         }
         buttonStack.setContentHuggingPriority(.required, for: .horizontal)
         buttonStack.setContentCompressionResistancePriority(.required, for: .horizontal)
@@ -626,7 +632,7 @@ final class BrowserDownloadCardCell: NSTableCellView {
 
     private static let truncating: NSParagraphStyle = {
         let style = NSMutableParagraphStyle()
-        style.lineBreakMode = .byTruncatingMiddle
+        style.lineBreakMode = .byTruncatingTail
         return style
     }()
 
