@@ -157,8 +157,13 @@ public struct BrowserFrameKey: Hashable, Sendable {
 /// reuses the loader's `triggeringAction()`), so a clicked link's redirect
 /// hop is itself `.linkActivated` in the same frame, and joins the chain the
 /// click in that frame started. A frame action that is not a click is never
-/// adopted; it is a new load of that frame, which replaces the click's, so
-/// it drops that frame's chain instead.
+/// adopted. It drops a chain only when its own address (without its
+/// fragment) is one of that chain's addresses, in whatever frame it runs:
+/// its response would arrive at an address the click is waiting for, and
+/// would otherwise be taken as the click's. Any other non-click load leaves
+/// every chain alone, so an unrelated reload or ad rotation in a sibling
+/// iframe that shows the same document (`WKFrameInfo` names no frame, so
+/// the two have one key) never drops the other frame's click.
 ///
 /// So that nothing the user did not ask for is ever saved:
 /// - a click to a `#fragment` of the frame's own document is a
@@ -178,13 +183,11 @@ public struct BrowserFrameKey: Hashable, Sendable {
 /// - any address of a chain answers one response and the whole chain goes
 ///   with it: one click answers one response.
 ///
-/// **Known limit**: `WKFrameInfo` gives no frame identity, only the frame's
-/// document address and origin, so two sibling iframes showing the same
-/// document have the same key. A non-click load in one of them (an
-/// auto-refresh, a script navigation) drops a click still waiting in the
-/// other, and that clicked download is lost (shown or ignored as any frame
-/// response nobody clicked). The other way round would adopt a load the
-/// user did not ask for, so the collision errs toward saving nothing.
+/// A click the frame's later load replaced, whose response never comes, is
+/// not dropped by that load (its address differs); it waits out the window
+/// or the limit, and answers only a response at one of its own addresses,
+/// which only another click or a hop of it could bring, since a non-click
+/// load of such an address drops it first.
 @MainActor
 final class BrowserUserFrameRequests {
     private struct Chain {
@@ -250,20 +253,23 @@ final class BrowserUserFrameRequests {
     }
 
     /// A frame action the user did not activate, to `url` in `frame`: never
-    /// adopted. It is a new load of that frame, which replaces any click's
-    /// load still waiting there, so that frame's chain is dropped (only
-    /// when the key identifies one frame). A `#fragment` of the frame's own
-    /// document (a script setting `location.hash`) is a same-document
-    /// navigation that replaces no load, so it drops nothing. A sibling
-    /// frame showing the same document has the same key and drops the
-    /// chain too: the known limit above. Returns whether a chain was
+    /// adopted. It drops every chain that holds its address (compared
+    /// without the fragment), in any frame, `about:` frames and frameless
+    /// clicks included, because its response would come back at that
+    /// address and `take` would match it as the click's. A load to any
+    /// other address drops nothing, so a sibling iframe with the same key
+    /// reloading or rotating never wipes the other frame's click. A
+    /// `#fragment` of the frame's own document (a script setting
+    /// `location.hash`) is a same-document navigation that brings no
+    /// response, so it drops nothing either. Returns whether a chain was
     /// dropped.
     @discardableResult
     func noteFrameAction(_ url: URL, frame: BrowserFrameKey) -> Bool {
         dropExpired(now())
-        guard frame.identifiesAFrame, !Self.isSameDocument(url, in: frame) else { return false }
+        guard !Self.isSameDocument(url, in: frame) else { return false }
+        let address = Self.withoutFragment(url)
         let before = pending.count
-        pending.removeAll { $0.frame == frame }
+        pending.removeAll { $0.urls.contains(address) }
         return pending.count != before
     }
 

@@ -225,16 +225,17 @@ final class BrowserResponsePolicyTests: XCTestCase {
 
     /// Reviewer scenario 1: a click waits (its response never came), and a
     /// later load the page starts in the same frame is not a hop of it: it
-    /// is never adopted, and it drops the click, whose load it replaced.
+    /// is never adopted. Its address is not the click's, so it drops
+    /// nothing; the click still answers only its own address.
     func testALaterNonClickLoadInTheSameFrameIsNeverAdopted() {
         let requests = BrowserUserFrameRequests()
         let inFrame = frame("https://example.com/frame.html")
         requests.note(URL(string: "https://example.com/page.html")!, frame: inFrame)
         let file = URL(string: "https://ads.example.org/payload.zip")!
-        XCTAssertTrue(requests.noteFrameAction(file, frame: inFrame), "the waiting click is dropped")
+        XCTAssertFalse(requests.noteFrameAction(file, frame: inFrame), "an unrelated address drops nothing")
         XCTAssertEqual(decide(main: false, canShow: false, user: requests.take(file)), .ignore)
-        XCTAssertFalse(requests.take(URL(string: "https://example.com/page.html")!),
-                       "the replaced click no longer answers either")
+        XCTAssertTrue(requests.take(URL(string: "https://example.com/page.html")!),
+                      "the click answers its own address alone")
     }
 
     /// Reviewer scenario 2: a click whose response never comes does not wait
@@ -354,21 +355,35 @@ final class BrowserResponsePolicyTests: XCTestCase {
     }
 
     /// A non-click load to a fragment of a *different* document is a real
-    /// load and still drops the click (round two's guarantee).
-    func testANonClickFragmentLoadOfAnotherDocumentStillDropsTheClick() {
+    /// load, but not of the click's address: it is never adopted and drops
+    /// nothing.
+    func testANonClickFragmentLoadOfAnotherDocumentKeepsAnUnrelatedClick() {
         let requests = BrowserUserFrameRequests()
         let inFrame = frame("https://example.com/frame.html")
         let file = URL(string: "https://example.com/file.zip")!
         requests.note(file, frame: inFrame)
-        XCTAssertTrue(requests.noteFrameAction(URL(string: "https://example.com/other.html#top")!, frame: inFrame))
-        XCTAssertFalse(requests.take(file))
+        let other = URL(string: "https://example.com/other.html#top")!
+        XCTAssertFalse(requests.noteFrameAction(other, frame: inFrame))
+        XCTAssertFalse(requests.take(other), "never adopted")
+        XCTAssertEqual(decide(main: false, canShow: false, user: requests.take(file)), .download)
     }
 
-    /// The known limit: `WKFrameInfo` names no frame, so a sibling iframe
-    /// showing the same document has the same key, and its non-click load
-    /// drops the other's click. The collision loses the clicked download;
-    /// it never adopts the sibling's load.
-    func testASiblingFrameWithTheSameDocumentSharesTheKeyAndDropsTheClick() {
+    /// A non-click load of one of the chain's addresses, with a fragment the
+    /// match ignores, would pass for the click's response: it drops the chain.
+    func testANonClickFragmentLoadOfAChainAddressDropsTheClick() {
+        let requests = BrowserUserFrameRequests()
+        let inFrame = frame("https://example.com/frame.html")
+        let file = URL(string: "https://example.com/file.zip")!
+        requests.note(file, frame: inFrame)
+        XCTAssertTrue(requests.noteFrameAction(URL(string: "https://example.com/file.zip#auto")!, frame: inFrame))
+        XCTAssertEqual(decide(main: false, canShow: false, user: requests.take(file)), .ignore)
+    }
+
+    /// `WKFrameInfo` names no frame, so a sibling iframe showing the same
+    /// document has the same key. Its unrelated non-click load (a refresh,
+    /// an ad rotation) drops nothing: the other frame's clicked download is
+    /// kept, and the sibling's load is never adopted.
+    func testASiblingFrameWithTheSameDocumentKeepsTheOtherFramesClickedDownload() {
         let requests = BrowserUserFrameRequests()
         let first = frame("https://example.com/widget.html")
         let sibling = frame("https://example.com/widget.html")
@@ -376,8 +391,81 @@ final class BrowserResponsePolicyTests: XCTestCase {
         let file = URL(string: "https://example.com/file.zip")!
         requests.note(file, frame: first)
         let refresh = URL(string: "https://example.com/widget.html?refresh=1")!
-        XCTAssertTrue(requests.noteFrameAction(refresh, frame: sibling))
-        XCTAssertFalse(requests.take(file), "the clicked download is lost")
-        XCTAssertFalse(requests.take(refresh), "and the sibling's load is never adopted")
+        XCTAssertFalse(requests.noteFrameAction(refresh, frame: sibling), "an unrelated load drops nothing")
+        XCTAssertFalse(requests.take(refresh), "the sibling's load is never adopted")
+        XCTAssertEqual(decide(main: false, canShow: false, user: requests.take(file)), .download,
+                       "the clicked download is kept")
+    }
+
+    /// A non-click load of an address a click waits for, in a sibling with
+    /// the same key, is not adopted: it drops the chain, so its response is
+    /// not taken as the click's.
+    func testANonClickLoadOfTheClickedAddressInASiblingDropsTheChain() {
+        let requests = BrowserUserFrameRequests()
+        let first = frame("https://example.com/widget.html")
+        let file = URL(string: "https://example.com/file.zip")!
+        requests.note(file, frame: first)
+        XCTAssertTrue(requests.noteFrameAction(file, frame: frame("https://example.com/widget.html")))
+        XCTAssertEqual(decide(main: false, canShow: false, user: requests.take(file)), .ignore)
+    }
+
+    /// The same holds in an unrelated frame (another document, another
+    /// origin) and against a redirect hop's address: any address of a chain
+    /// that a non-click load fetches drops the whole chain, since `take`
+    /// matches by address alone.
+    func testANonClickLoadOfAnyChainAddressInAnotherFrameDropsTheChain() {
+        let requests = BrowserUserFrameRequests()
+        let inFrame = frame("https://example.com/frame.html")
+        let clicked = URL(string: "https://example.com/get?id=7")!
+        let cdn = URL(string: "https://cdn.example.net/f7.zip")!
+        requests.note(clicked, frame: inFrame)
+        requests.note(cdn, frame: inFrame)
+        let adFrame = frame("https://ads.example.org/ad.html", host: "ads.example.org")
+        XCTAssertTrue(requests.noteFrameAction(cdn, frame: adFrame))
+        XCTAssertFalse(requests.take(cdn))
+        XCTAssertFalse(requests.take(clicked), "the whole chain went")
+    }
+
+    /// `about:` frames share no chain, but a non-click load of a waiting
+    /// click's address in one still drops it, and so does one against a
+    /// click noted with no frame: the response would match either.
+    func testANonClickLoadOfAChainAddressDropsAboutFrameAndFramelessClicks() {
+        for document in ["about:srcdoc", "about:blank"] {
+            let requests = BrowserUserFrameRequests()
+            let file = URL(string: "https://example.com/file.zip")!
+            requests.note(file, frame: frame(document))
+            XCTAssertTrue(requests.noteFrameAction(file, frame: frame(document)), document)
+            XCTAssertFalse(requests.take(file), document)
+        }
+        let requests = BrowserUserFrameRequests()
+        let file = URL(string: "https://example.com/file.zip")!
+        requests.note(file)
+        XCTAssertTrue(requests.noteFrameAction(file, frame: frame("https://example.com/frame.html")))
+        XCTAssertFalse(requests.take(file))
+    }
+
+    /// A non-click load drops only the chains holding its address: another
+    /// click waiting in the same frame's key for a different address stays.
+    func testANonClickLoadDropsOnlyTheChainsHoldingItsAddress() {
+        let requests = BrowserUserFrameRequests()
+        let first = URL(string: "https://example.com/first.zip")!
+        let second = URL(string: "https://example.com/second.zip")!
+        requests.note(first, frame: frame("about:srcdoc"))
+        requests.note(second, frame: frame("about:srcdoc"))
+        XCTAssertTrue(requests.noteFrameAction(first, frame: frame("about:srcdoc")))
+        XCTAssertFalse(requests.take(first))
+        XCTAssertTrue(requests.take(second))
+    }
+
+    /// A script setting `location.hash` to a fragment of the frame's own
+    /// document drops nothing, even when that document's address is a
+    /// waiting click's: a same-document navigation brings no response.
+    func testASameDocumentFragmentNeverDropsEvenAChainHoldingTheDocument() {
+        let requests = BrowserUserFrameRequests()
+        let page = URL(string: "https://example.com/frame.html")!
+        requests.note(page, frame: frame("https://example.com/list.html"))
+        XCTAssertFalse(requests.noteFrameAction(
+            URL(string: "https://example.com/frame.html#s2")!, frame: frame("https://example.com/frame.html")))
+        XCTAssertTrue(requests.take(page))
     }
 }

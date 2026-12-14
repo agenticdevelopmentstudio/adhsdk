@@ -955,9 +955,9 @@ extension WebKitBrowserEngine: WKNavigationDelegate {
                 // chain (`BrowserUserFrameRequests`).
                 userFrameRequests.note(url, frame: Self.frameKey(frame))
             } else {
-                // Not a click: never adopted. It replaces any click's load
-                // still waiting in this frame, so that chain is dropped
-                // (`BrowserUserFrameRequests`).
+                // Not a click: never adopted. It drops only a chain waiting
+                // for this same address, whose response it would otherwise
+                // pass for (`BrowserUserFrameRequests`).
                 userFrameRequests.noteFrameAction(url, frame: Self.frameKey(frame))
             }
         }
