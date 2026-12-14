@@ -11,8 +11,9 @@ import Foundation
 /// clears them is drawn exactly as its designer wrote it; an imported low-contrast scheme is made legible rather
 /// than refused.
 public enum ThemeContrast: String, CaseIterable, Sendable {
-    /// WCAG 2.2 level AA: 4.5:1 for text (1.4.3), 3:1 for the accent and
-    /// status colours and the focus outline (1.4.11). Placeholder text is
+    /// WCAG 2.2 level AA: 4.5:1 for text (1.4.3), the accent and status
+    /// colours included, since they are drawn as text too, and 3:1 for the
+    /// focus outline (1.4.11). Placeholder text is
     /// held to 4.5:1 on the control background, the fill of every themed
     /// field: a search field's placeholder is its only label on screen
     /// (Search), so it is read, not merely hinted. Tertiary text is held to
@@ -81,21 +82,29 @@ public enum ThemeContrast: String, CaseIterable, Sendable {
         ]
     }
 
-    private static func graphics(_ minimum: Double) -> [ContrastRequirement] {
-        [ThemeRole.accent, .success, .warning, .danger, .info, .outline].map {
-            ContrastRequirement($0, on: [.windowBackground], minimum: minimum)
+    /// The accent and status colours are drawn as text as well as graphics
+    /// (a link, a tinted button's title, a status label), so they are held
+    /// to the 4.5:1 text minimum (1.4.3) on every text surface, at both
+    /// levels; the 3:1 graphics minimum alone left Solarized Dark's accent
+    /// text at 4.08:1 on screen.
+    private static let colouredInk: [ContrastRequirement] =
+        [ThemeRole.accent, .success, .warning, .danger, .info].map {
+            ContrastRequirement($0, on: textBackdrops, minimum: 4.5)
         }
+
+    private static func outline(_ minimum: Double) -> [ContrastRequirement] {
+        [ContrastRequirement(.outline, on: [.windowBackground], minimum: minimum)]
     }
 
     private static let standardRequirements: [ContrastRequirement] =
-        graphics(3.0) + text(4.5, onFills: 4.5)
+        colouredInk + outline(3.0) + text(4.5, onFills: 4.5)
         + [
             ContrastRequirement(.tertiaryText, on: textBackdrops, minimum: 4.5),
             ContrastRequirement(.placeholderText, on: [.controlBackground], minimum: 4.5),
         ]
 
     private static let increasedRequirements: [ContrastRequirement] =
-        graphics(4.5)
+        colouredInk + outline(4.5)
         + [ContrastRequirement(.border, on: [.windowBackground], minimum: 3.0)]
         + text(7.0, onFills: 4.5)
         + [

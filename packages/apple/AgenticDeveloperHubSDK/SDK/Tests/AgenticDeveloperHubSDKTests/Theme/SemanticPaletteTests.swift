@@ -18,6 +18,9 @@ struct SemanticPaletteTests {
 
     @Test("maps ANSI slots onto semantic accent roles")
     func ansiMapping() {
+        // The derivation itself: the contrast pass may then move a slot that
+        // reads below 4.5:1 as text (Dracula's red and blue do).
+        let palette = SemanticPalette(theme: theme, contrast: .unadjusted)
         #expect(palette.danger == theme.ansi[1])
         #expect(palette.success == theme.ansi[2])
         #expect(palette.warning == theme.ansi[3])

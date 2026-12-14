@@ -74,8 +74,23 @@ struct ThemeContrastTests {
         }
         #expect(minimum(.standard, .primaryText) == 4.5)
         #expect(minimum(.increased, .primaryText) == 7.0)
-        #expect(minimum(.standard, .accent) == 3.0)
+        #expect(minimum(.standard, .accent) == 4.5)
+        #expect(minimum(.standard, .outline) == 3.0)
         #expect(minimum(.increased, .accent) == 4.5)
+        #expect(minimum(.increased, .outline) == 4.5)
+    }
+
+    @Test("accent and status colours read as text on every text surface", arguments: BuiltInThemes.all, [ThemeContrast.standard, .increased])
+    func colouredInkMeetsText(theme: ColorTheme, level: ThemeContrast) {
+        let palette = SemanticPalette(theme: theme, contrast: level)
+        let window = palette.color(.windowBackground)
+        for role in [ThemeRole.accent, .success, .warning, .danger, .info] {
+            for backdrop in ThemeContrast.textBackdrops {
+                let fill = palette.color(backdrop).composited(over: window)
+                let ratio = palette.color(role).composited(over: fill).contrastRatio(against: fill)
+                #expect(ratio + 0.005 >= 4.5, "\(theme.name) \(level) \(role) on \(backdrop): \(ratio)")
+            }
+        }
     }
 
     @Test("ensuringContrast leaves a colour that already passes alone")
