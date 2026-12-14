@@ -117,6 +117,19 @@ final class PartnerScriptingTests: XCTestCase {
         XCTAssertEqual(ScriptableAttentionItem.buttonName(.done), "done")
     }
 
+    func testResolveAndConfirmPressOnlyTheButtonTheCardShows() {
+        let question = AttentionItem(kind: .question, text: "why?", createdBy: "partner")
+        let notification = AttentionItem(kind: .notification, text: "fyi", createdBy: "partner")
+        let blocked = AttentionItem(kind: .blocked, text: "stuck", createdBy: "partner")
+        typealias Command = AttentionItemScriptCommand
+        XCTAssertThrowsError(try Command.requireButton(.confirm, of: question, operation: "confirm"))
+        XCTAssertThrowsError(try Command.requireButton(.resolved, of: question, operation: "resolve"))
+        XCTAssertThrowsError(try Command.requireButton(.resolved, of: notification, operation: "resolve"))
+        XCTAssertThrowsError(try Command.requireButton(.confirm, of: blocked, operation: "confirm"))
+        XCTAssertNoThrow(try Command.requireButton(.confirm, of: notification, operation: "confirm"))
+        XCTAssertNoThrow(try Command.requireButton(.resolved, of: blocked, operation: "resolve"))
+    }
+
     func testAnAttentionItemReadsFreshFromTheStore() throws {
         let item = AttentionItem(kind: .question, text: "why?", createdBy: "partner")
         try store.insert(item)

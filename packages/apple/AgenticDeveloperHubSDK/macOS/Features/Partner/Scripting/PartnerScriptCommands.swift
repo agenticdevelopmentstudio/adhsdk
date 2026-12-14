@@ -220,13 +220,33 @@ final class BeginDiscussionCommand: AttentionItemScriptCommand {
     }
 }
 
+extension AttentionItemScriptCommand {
+    /// Refuses unless the item's card shows `expected`, so a script presses only the button the owner sees:
+    /// a Confirm on an open question would answer it in the owner's voice.
+    @MainActor func requireButton(_ expected: AttentionPaneModel.CardAction, _ feature: PartnerCoordinator,
+                                  _ itemID: String) throws {
+        try Self.requireButton(expected, of: try item(feature, itemID), operation: operation)
+    }
+
+    @MainActor
+    static func requireButton(_ expected: AttentionPaneModel.CardAction, of item: AttentionItem,
+                              operation: String) throws {
+        let action = AttentionPaneModel.cardAction(for: item)
+        guard action == expected else {
+            throw ScriptingError.failed(class: ScriptableAttentionItem.className, operation: operation,
+                                        reason: "its button is \(ScriptableAttentionItem.buttonName(action)), "
+                                            + "not \(ScriptableAttentionItem.buttonName(expected)).")
+        }
+    }
+}
+
 /// `resolve <attention item>`: the card's Resolved.
 @objc(ResolveAttentionCommand)
 final class ResolveAttentionCommand: AttentionItemScriptCommand {
     override var operation: String { "resolve" }
 
     @MainActor override func perform(_ feature: PartnerCoordinator, itemID: String) throws -> Any? {
-        _ = try item(feature, itemID)
+        try requireButton(.resolved, feature, itemID)
         try split(feature).pressButton(.resolved, itemID: itemID)
         return nil
     }
@@ -238,7 +258,7 @@ final class ConfirmAttentionCommand: AttentionItemScriptCommand {
     override var operation: String { "confirm" }
 
     @MainActor override func perform(_ feature: PartnerCoordinator, itemID: String) throws -> Any? {
-        _ = try item(feature, itemID)
+        try requireButton(.confirm, feature, itemID)
         try split(feature).pressButton(.confirm, itemID: itemID)
         return nil
     }

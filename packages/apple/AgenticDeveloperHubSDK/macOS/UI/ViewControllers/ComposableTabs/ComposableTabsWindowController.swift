@@ -953,7 +953,8 @@ public final class ComposableTabsWindowController: WindowController<NSViewContro
               searchField?.isEnabled == true,
               let item = window?.toolbar?.items.first(where: { $0.itemIdentifier == .projectSearch })
                 as? NSSearchToolbarItem
-        else { return super.performTextFinderAction(sender) }
+        // NSResponder declares this action but does not implement it: there is no super to pass to.
+        else { return }
         item.beginSearchInteraction()
     }
 
