@@ -339,4 +339,45 @@ final class BrowserResponsePolicyTests: XCTestCase {
         clock += BrowserUserFrameRequests.defaultWindow + 1
         XCTAssertFalse(requests.take(file))
     }
+
+    // MARK: - f12 a non-click action drops only a load it replaces
+
+    /// A script setting `location.hash` in the frame is a same-document
+    /// navigation that replaces no load: the clicked download still lands.
+    func testAScriptFragmentNavigationKeepsTheFramesClick() {
+        let requests = BrowserUserFrameRequests()
+        let inFrame = frame("https://example.com/frame.html")
+        let file = URL(string: "https://example.com/file.zip")!
+        requests.note(file, frame: inFrame)
+        XCTAssertFalse(requests.noteFrameAction(URL(string: "https://example.com/frame.html#step2")!, frame: inFrame))
+        XCTAssertEqual(decide(main: false, canShow: false, user: requests.take(file)), .download)
+    }
+
+    /// A non-click load to a fragment of a *different* document is a real
+    /// load and still drops the click (round two's guarantee).
+    func testANonClickFragmentLoadOfAnotherDocumentStillDropsTheClick() {
+        let requests = BrowserUserFrameRequests()
+        let inFrame = frame("https://example.com/frame.html")
+        let file = URL(string: "https://example.com/file.zip")!
+        requests.note(file, frame: inFrame)
+        XCTAssertTrue(requests.noteFrameAction(URL(string: "https://example.com/other.html#top")!, frame: inFrame))
+        XCTAssertFalse(requests.take(file))
+    }
+
+    /// The known limit: `WKFrameInfo` names no frame, so a sibling iframe
+    /// showing the same document has the same key, and its non-click load
+    /// drops the other's click. The collision loses the clicked download;
+    /// it never adopts the sibling's load.
+    func testASiblingFrameWithTheSameDocumentSharesTheKeyAndDropsTheClick() {
+        let requests = BrowserUserFrameRequests()
+        let first = frame("https://example.com/widget.html")
+        let sibling = frame("https://example.com/widget.html")
+        XCTAssertEqual(first, sibling, "no public fact tells the two apart")
+        let file = URL(string: "https://example.com/file.zip")!
+        requests.note(file, frame: first)
+        let refresh = URL(string: "https://example.com/widget.html?refresh=1")!
+        XCTAssertTrue(requests.noteFrameAction(refresh, frame: sibling))
+        XCTAssertFalse(requests.take(file), "the clicked download is lost")
+        XCTAssertFalse(requests.take(refresh), "and the sibling's load is never adopted")
+    }
 }

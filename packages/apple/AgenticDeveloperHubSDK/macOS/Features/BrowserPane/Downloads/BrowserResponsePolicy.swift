@@ -177,6 +177,14 @@ public struct BrowserFrameKey: Hashable, Sendable {
 ///   its own, joined by nothing;
 /// - any address of a chain answers one response and the whole chain goes
 ///   with it: one click answers one response.
+///
+/// **Known limit**: `WKFrameInfo` gives no frame identity, only the frame's
+/// document address and origin, so two sibling iframes showing the same
+/// document have the same key. A non-click load in one of them (an
+/// auto-refresh, a script navigation) drops a click still waiting in the
+/// other, and that clicked download is lost (shown or ignored as any frame
+/// response nobody clicked). The other way round would adopt a load the
+/// user did not ask for, so the collision errs toward saving nothing.
 @MainActor
 final class BrowserUserFrameRequests {
     private struct Chain {
@@ -226,9 +234,7 @@ final class BrowserUserFrameRequests {
         let moment = now()
         dropExpired(moment)
         let address = Self.withoutFragment(url)
-        if url.fragment != nil, let document = frame?.documentURL, document == address {
-            return false
-        }
+        if Self.isSameDocument(url, in: frame) { return false }
         if let frame, frame.identifiesAFrame,
            let index = pending.lastIndex(where: { $0.frame == frame }) {
             if !pending[index].urls.contains(address) { pending[index].urls.append(address) }
@@ -246,12 +252,16 @@ final class BrowserUserFrameRequests {
     /// A frame action the user did not activate, to `url` in `frame`: never
     /// adopted. It is a new load of that frame, which replaces any click's
     /// load still waiting there, so that frame's chain is dropped (only
-    /// when the key identifies one frame). Returns whether a chain was
+    /// when the key identifies one frame). A `#fragment` of the frame's own
+    /// document (a script setting `location.hash`) is a same-document
+    /// navigation that replaces no load, so it drops nothing. A sibling
+    /// frame showing the same document has the same key and drops the
+    /// chain too: the known limit above. Returns whether a chain was
     /// dropped.
     @discardableResult
     func noteFrameAction(_ url: URL, frame: BrowserFrameKey) -> Bool {
         dropExpired(now())
-        guard frame.identifiesAFrame else { return false }
+        guard frame.identifiesAFrame, !Self.isSameDocument(url, in: frame) else { return false }
         let before = pending.count
         pending.removeAll { $0.frame == frame }
         return pending.count != before
@@ -266,6 +276,14 @@ final class BrowserUserFrameRequests {
         guard let index = pending.firstIndex(where: { $0.urls.contains(address) }) else { return false }
         pending.remove(at: index)
         return true
+    }
+
+    /// Whether `url` is a `#fragment` of `frame`'s own document: a
+    /// same-document navigation, which brings no response and replaces no
+    /// load.
+    private static func isSameDocument(_ url: URL, in frame: BrowserFrameKey?) -> Bool {
+        guard url.fragment != nil, let document = frame?.documentURL else { return false }
+        return document == withoutFragment(url)
     }
 
     private func dropExpired(_ moment: Date) {
