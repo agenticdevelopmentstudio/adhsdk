@@ -225,7 +225,8 @@ public struct SemanticPalette: Equatable, Sendable {
 
     private static func legible(_ color: RGBAColor, minimum: Double?, backdrops: [RGBAColor]) -> RGBAColor {
         guard let minimum else { return color }
-        return color.ensuringContrastByLightness(minimum, against: backdrops)
+        // Held `renderingHeadroom` above the line, as `enforce` holds a role.
+        return color.ensuringContrastByLightness(minimum + renderingHeadroom, against: backdrops)
     }
 
     /// The resolved color for `role` (override if present, else derived).

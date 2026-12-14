@@ -107,6 +107,28 @@ struct ThemeContrastTests {
         #expect(SemanticPalette(theme: theme).contrastShortfalls(for: .standard).isEmpty)
         #expect(SemanticPalette(theme: theme, contrast: .increased).contrastShortfalls(for: .increased).isEmpty)
     }
+
+    @Test("a role the pass moves lands clear of its minimum, so the screen's rounding keeps it there",
+          arguments: BuiltInThemes.all)
+    func movedRoleHasHeadroom(theme: ColorTheme) {
+        let adjusted = SemanticPalette(theme: theme)
+        let unadjusted = SemanticPalette(theme: theme, contrast: .unadjusted)
+        let window = adjusted.color(.windowBackground)
+        for requirement in ThemeContrast.standard.requirements
+        where adjusted.color(requirement.role) != unadjusted.color(requirement.role) {
+            let ink = adjusted.color(requirement.role)
+            for backdropRole in requirement.backdrops {
+                let backdrop = adjusted.color(backdropRole).composited(over: window)
+                let ratio = ink.composited(over: backdrop).contrastRatio(against: backdrop)
+                // Black or white may top out below the headroom on a mid-tone
+                // fill; the minimum itself still holds there.
+                let best = backdrop.bestTextColor().contrastRatio(against: backdrop)
+                let floor = Swift.min(requirement.minimum + SemanticPalette.renderingHeadroom, best)
+                #expect(ratio + 0.005 >= floor,
+                        "\(theme.name) \(requirement.role) on \(backdropRole): \(ratio)")
+            }
+        }
+    }
 }
 
 /// Every colour drawn as text but chosen by the theme rather than by the role
@@ -160,12 +182,12 @@ struct InkContrastTests {
         }
     }
 
-    @Test("an ANSI colour that already passes is drawn exactly as the theme wrote it",
+    @Test("an ANSI colour that already clears the line with headroom is drawn exactly as the theme wrote it",
           arguments: BuiltInThemes.all)
     func passingANSIUntouched(theme: ColorTheme) {
         let palette = SemanticPalette(theme: theme)
         let backdrops = Self.backdrops(palette)
-        for (written, drawn) in zip(palette.theme.ansi, palette.ansi) where Self.worst(written, on: backdrops) >= 4.5 {
+        for (written, drawn) in zip(palette.theme.ansi, palette.ansi) where Self.worst(written, on: backdrops) >= 4.5 + SemanticPalette.renderingHeadroom {
             #expect(drawn == written, "\(theme.name): \(written.hexString)")
         }
     }

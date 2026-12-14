@@ -6,8 +6,9 @@ import Foundation
 /// Every palette meets one of these by construction: after the roles resolve
 /// (override or derived), any role that falls short of its requirement is
 /// moved toward black or white, whichever reads better on its backdrop,
-/// until it meets it. A theme that already meets them is drawn exactly as its
-/// designer wrote it; an imported low-contrast scheme is made legible rather
+/// until it clears it by `SemanticPalette.renderingHeadroom`, the margin the
+/// screen's colour management and rounding take back. A theme that already
+/// clears them is drawn exactly as its designer wrote it; an imported low-contrast scheme is made legible rather
 /// than refused.
 public enum ThemeContrast: String, CaseIterable, Sendable {
     /// WCAG 2.2 level AA: 4.5:1 for text (1.4.3), 3:1 for the accent and
@@ -140,11 +141,13 @@ extension RGBAColor {
         }
         if ratio(self) >= minimum { return self }
         let target = backdrop.bestTextColor()
-        var amount = 0.05
+        // Steps of 0.01, so a colour moves only as far as it must: 0.05 could
+        // overshoot past a dimmer role the theme ranks above it.
+        var amount = 0.01
         while amount < 1 {
             let candidate = blended(withFraction: amount, of: target)
             if ratio(candidate) >= minimum { return candidate }
-            amount += 0.05
+            amount += 0.01
         }
         return target
     }
@@ -293,15 +296,19 @@ extension SemanticPalette {
         for requirement in requirements {
             guard var color = map[requirement.role] else { continue }
             let backdrops = requirement.backdrops.compactMap { map[$0]?.composited(over: window) }
+            func meets(_ minimum: Double) -> Bool {
+                backdrops.allSatisfy { color.composited(over: $0).contrastRatio(against: $0) >= minimum }
+            }
+            // Aimed `renderingHeadroom` above the minimum, and a role already
+            // there is the theme's own colour, kept exactly.
+            let target = requirement.minimum + renderingHeadroom
+            if meets(target) { continue }
             for _ in 0..<maximumEnforcePasses {
                 let before = color
                 for backdrop in backdrops {
-                    color = color.ensuringContrast(requirement.minimum, against: backdrop)
+                    color = color.ensuringContrast(target, against: backdrop)
                 }
-                let meetsAll = backdrops.allSatisfy {
-                    color.composited(over: $0).contrastRatio(against: $0) >= requirement.minimum
-                }
-                if meetsAll || color == before { break }
+                if meets(target) || color == before { break }
             }
             map[requirement.role] = color
         }
@@ -309,6 +316,17 @@ extension SemanticPalette {
 
     /// The most passes `enforce` makes over one role's backdrops.
     static let maximumEnforcePasses = 8
+
+    /// How far above its minimum `enforce` holds a role, and `legible` an ink:
+    /// a colour that clears minimum plus headroom is left as the theme wrote
+    /// it, and any other is moved just far enough to clear it. The ratio is
+    /// computed on the palette's sRGB values, but the screen shows them colour-managed and
+    /// rounded to 8 bits, which cost a role that sat exactly on 4.5:1 a
+    /// hundredth: Solarized Dark's primary text on its elevated surface, the
+    /// selected settings row, measured 4.49:1 on screen. The headroom keeps
+    /// the pixels, not only the model, at or above the WCAG line.
+    /// `contrastShortfalls` still judges against the minimum itself.
+    static let renderingHeadroom = 0.1
 
     /// Every requirement of `level` this palette does not meet; empty for
     /// every palette built at that level, which is what the theme tests hold
