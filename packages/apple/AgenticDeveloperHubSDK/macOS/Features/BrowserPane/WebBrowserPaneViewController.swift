@@ -1540,7 +1540,7 @@ open class WebBrowserPaneViewController: NSViewController {
     /// toggle), and otherwise opens it under the button.
     @objc func downloadsButtonClicked(_ sender: Any?) {
         if downloadsPopover?.closesOnAnchorClick(NSApp.currentEvent) == true { return }
-        let popover = downloadsPopover ?? BrowserDownloadsPopover(manager: downloadManager)
+        let popover = downloadsPopover ?? BrowserDownloadsPopover(manager: downloadManager, history: downloadHistory)
         downloadsPopover = popover
         popover.show(relativeTo: downloadsButton)
     }

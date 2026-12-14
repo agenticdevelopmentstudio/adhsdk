@@ -8,8 +8,16 @@ import AgenticDeveloperHubSDKDatabase
 /// progress bar and a cancel × at the right end, and `Show All Downloads`,
 /// which opens the host's Downloads window.
 ///
-/// The rows follow the download manager while the popover shows: a download
-/// that starts gets a row, one that finishes, fails or is canceled leaves.
+/// Below the running rows, each download that finished in the last 24 hours
+/// (``recentWindow``) and whose file is still there keeps a row, newest
+/// first, with an Open button where a running row has its cancel ×; a click
+/// anywhere else on that row shows the file in the Finder. They come from
+/// the pane's download history, so a popover given none lists running
+/// downloads only.
+///
+/// The rows follow the download manager and the history while the popover
+/// shows: a download that starts gets a row, one that finishes turns into a
+/// finished row in place, and one that fails or is canceled leaves.
 @MainActor
 public final class BrowserDownloadsPopover: NSViewController, NSPopoverDelegate {
 
@@ -21,11 +29,27 @@ public final class BrowserDownloadsPopover: NSViewController, NSPopoverDelegate 
     static let title = "Downloads"
     static let showAllTitle = "Show All Downloads"
     static let width: CGFloat = 380
+    /// How long a finished download stays in the popover after it ended.
+    static let recentWindow: TimeInterval = 24 * 60 * 60
+    /// How many history entries are read to find the recent finished ones.
+    static let recentScanLimit = 100
     private static let logger = Logger(subsystem: "AgenticDeveloperHubSDK", category: "BrowserDownloads")
 
     let popover = NSPopover()
     private let manager: BrowserDownloadManager
+    private let history: (any BrowserDownloadsStoring)?
+    private let now: () -> Date
+    private let fileExists: (String) -> Bool
     private var observation: BrowserDownloadManager.Observation?
+    /// Follows the history's changes while the popover shows.
+    private var historyTask: Task<Void, Never>?
+    /// The finished downloads of the last ``recentWindow``, newest first, as
+    /// last read from the history.
+    private(set) var recentFinished: [BrowserDownloadEntry] = []
+    /// What a click on a finished row does: shows the file in the Finder.
+    var revealFile: (URL) -> Void = { NSWorkspace.shared.activateFileViewerSelecting([$0]) }
+    /// What a finished row's Open button does: opens the file in its app.
+    var openFile: (URL) -> Void = { NSWorkspace.shared.open($0) }
     /// Makes a click on `anchor` close the popover rather than reopen it.
     private let toggle = BrowserPopoverAnchorToggle()
     /// The button the popover opened from.
@@ -36,8 +60,16 @@ public final class BrowserDownloadsPopover: NSViewController, NSPopoverDelegate 
     /// The rows showing, in the manager's order (oldest first).
     private(set) var rows: [BrowserDownloadsPopoverRow] = []
 
-    init(manager: BrowserDownloadManager) {
+    init(
+        manager: BrowserDownloadManager,
+        history: (any BrowserDownloadsStoring)? = nil,
+        now: @escaping () -> Date = Date.init,
+        fileExists: @escaping (String) -> Bool = { FileManager.default.fileExists(atPath: $0) }
+    ) {
         self.manager = manager
+        self.history = history
+        self.now = now
+        self.fileExists = fileExists
         super.init(nibName: nil, bundle: nil)
         popover.behavior = .transient
         popover.contentViewController = self
@@ -71,12 +103,58 @@ public final class BrowserDownloadsPopover: NSViewController, NSPopoverDelegate 
     public func popoverDidClose(_ notification: Notification) {
         Self.logger.info("downloads popover closed")
         observation = nil
+        historyTask?.cancel()
+        historyTask = nil
     }
 
-    /// Follows the manager from now until the popover closes.
+    /// Follows the manager and the history from now until the popover
+    /// closes.
     func startObserving() {
         observation = manager.addObserver { [weak self] _ in self?.reload() }
         reload()
+        historyTask?.cancel()
+        historyTask = nil
+        guard let history else { return }
+        historyTask = Task { [weak self] in
+            await self?.refreshRecent()
+            for await _ in history.changes {
+                guard !Task.isCancelled else { return }
+                await self?.refreshRecent()
+            }
+        }
+    }
+
+    /// Reads the history again for the finished downloads of the last
+    /// ``recentWindow``, then brings the rows in line.
+    func refreshRecent() async {
+        guard let history else { return }
+        let entries: [BrowserDownloadEntry]
+        do {
+            entries = try await history.recent(limit: Self.recentScanLimit)
+        } catch {
+            let reason = error.localizedDescription
+            Self.logger.error("downloads popover could not read the history: \(reason, privacy: .public)")
+            return
+        }
+        recentFinished = Self.recentFinished(in: entries, now: now(), fileExists: fileExists)
+        reload()
+    }
+
+    /// The entries that finished within ``recentWindow`` of `now` and whose
+    /// file is still at its destination, newest first.
+    static func recentFinished(
+        in entries: [BrowserDownloadEntry],
+        now: Date,
+        fileExists: (String) -> Bool
+    ) -> [BrowserDownloadEntry] {
+        let cutoff = now.addingTimeInterval(-recentWindow)
+        return entries
+            .filter { entry in
+                guard entry.state == .finished, let ended = entry.endedAt, ended >= cutoff,
+                      let path = entry.destinationPath else { return false }
+                return fileExists(path)
+            }
+            .sorted { ($0.endedAt ?? .distantPast) > ($1.endedAt ?? .distantPast) }
     }
 
     // MARK: - View
@@ -134,15 +212,19 @@ public final class BrowserDownloadsPopover: NSViewController, NSPopoverDelegate 
 
     // MARK: - Rows
 
-    /// Brings the rows in line with the running downloads: a row per
-    /// download, kept across updates so its progress bar moves rather than
-    /// being rebuilt, in the manager's order.
+    /// Brings the rows in line with the running downloads, in the
+    /// manager's order, then the recent finished ones, newest first: a row
+    /// per download, kept across updates so its progress bar moves (and a
+    /// finished download's row turns finished in place) rather than being
+    /// rebuilt.
     func reload() {
         _ = view
         let running = manager.running
+        let runningIDs = Set(running.map(\.id))
+        let finished = recentFinished.filter { !runningIDs.contains($0.id) }
         let byID = Dictionary(uniqueKeysWithValues: rows.map { ($0.id, $0) })
         let before = rows.count
-        rows = running.map { entry in
+        rows = (running + finished).map { entry in
             let row = byID[entry.id] ?? makeRow(for: entry)
             row.show(entry)
             return row
@@ -164,6 +246,9 @@ public final class BrowserDownloadsPopover: NSViewController, NSPopoverDelegate 
         let row = BrowserDownloadsPopoverRow(id: entry.id)
         row.cancelButton.target = self
         row.cancelButton.action = #selector(cancelDownload(_:))
+        row.openButton.target = self
+        row.openButton.action = #selector(openDownload(_:))
+        row.onReveal = { [weak self] path in self?.reveal(path) }
         return row
     }
 
@@ -175,6 +260,20 @@ public final class BrowserDownloadsPopover: NSViewController, NSPopoverDelegate 
         manager.cancel(id: row.id)
     }
 
+    @objc func openDownload(_ sender: NSButton) {
+        guard let row = rows.first(where: { $0.openButton === sender }), let path = row.finishedPath else { return }
+        Self.logger.info("downloads popover opened a finished download")
+        popover.performClose(nil)
+        openFile(URL(fileURLWithPath: path))
+    }
+
+    /// Shows a finished download's file in the Finder.
+    func reveal(_ path: String) {
+        Self.logger.info("downloads popover showed a finished download in the Finder")
+        popover.performClose(nil)
+        revealFile(URL(fileURLWithPath: path))
+    }
+
     @objc func showAllDownloads(_ sender: Any?) {
         guard let show = Self.showAllDownloads else { return }
         popover.performClose(nil)
@@ -182,8 +281,10 @@ public final class BrowserDownloadsPopover: NSViewController, NSPopoverDelegate 
     }
 }
 
-/// One running download in the popover: file icon, name, progress bar, bytes
-/// so far, and the cancel × at the row's right end.
+/// One download in the popover. Running: file icon, name, progress bar,
+/// bytes so far, and the cancel × at the row's right end. Finished: the
+/// icon, the name, its size and source, and an Open button where the × was;
+/// a click anywhere else on it shows the file in the Finder (``onReveal``).
 @MainActor
 final class BrowserDownloadsPopoverRow: NSView {
 
@@ -193,6 +294,11 @@ final class BrowserDownloadsPopoverRow: NSView {
     let progressBar = NSProgressIndicator()
     let detailLabel = NSTextField(labelWithString: "")
     let cancelButton = NSButton()
+    let openButton = NSButton(title: "Open", target: nil, action: nil)
+    /// The finished download's file, while the row shows a finished one.
+    private(set) var finishedPath: String?
+    /// What a click on a finished row does, given its file's path.
+    var onReveal: ((String) -> Void)?
     /// Its width tied to the rows stack's, made once it is in the stack.
     var fillsStack: NSLayoutConstraint?
 
@@ -236,6 +342,14 @@ final class BrowserDownloadsPopoverRow: NSView {
         cancelButton.setContentHuggingPriority(.required, for: .horizontal)
         cancelButton.setAccessibilityIdentifier("browser-downloads.cancel")
 
+        openButton.bezelStyle = .push
+        openButton.controlSize = .small
+        openButton.translatesAutoresizingMaskIntoConstraints = false
+        openButton.setContentHuggingPriority(.required, for: .horizontal)
+        openButton.setContentCompressionResistancePriority(.required, for: .horizontal)
+        openButton.setAccessibilityIdentifier("browser-downloads.open")
+        openButton.isHidden = true
+
         let texts = NSStackView(views: [nameLabel, progressBar, detailLabel])
         texts.orientation = .vertical
         texts.alignment = .leading
@@ -244,7 +358,13 @@ final class BrowserDownloadsPopoverRow: NSView {
 
         addSubview(iconView)
         addSubview(texts)
-        addSubview(cancelButton)
+        let trailing = NSStackView(views: [cancelButton, openButton])
+        trailing.orientation = .horizontal
+        trailing.spacing = 0
+        trailing.translatesAutoresizingMaskIntoConstraints = false
+        trailing.setContentHuggingPriority(.required, for: .horizontal)
+        trailing.detachesHiddenViews = true
+        addSubview(trailing)
         NSLayoutConstraint.activate([
             iconView.leadingAnchor.constraint(equalTo: leadingAnchor),
             iconView.centerYAnchor.constraint(equalTo: centerYAnchor),
@@ -253,9 +373,9 @@ final class BrowserDownloadsPopoverRow: NSView {
             texts.leadingAnchor.constraint(equalTo: iconView.trailingAnchor, constant: 10),
             texts.topAnchor.constraint(equalTo: topAnchor, constant: 7),
             texts.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -7),
-            cancelButton.leadingAnchor.constraint(equalTo: texts.trailingAnchor, constant: 10),
-            cancelButton.trailingAnchor.constraint(equalTo: trailingAnchor),
-            cancelButton.centerYAnchor.constraint(equalTo: centerYAnchor),
+            trailing.leadingAnchor.constraint(equalTo: texts.trailingAnchor, constant: 10),
+            trailing.trailingAnchor.constraint(equalTo: trailingAnchor),
+            trailing.centerYAnchor.constraint(equalTo: centerYAnchor),
             progressBar.widthAnchor.constraint(equalTo: texts.widthAnchor),
             nameLabel.widthAnchor.constraint(lessThanOrEqualTo: texts.widthAnchor),
             detailLabel.widthAnchor.constraint(lessThanOrEqualTo: texts.widthAnchor)
@@ -265,13 +385,24 @@ final class BrowserDownloadsPopoverRow: NSView {
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 
-    /// Shows `entry` as it stands now.
+    /// Shows `entry` as it stands now: a running download, or a finished
+    /// one.
     func show(_ entry: BrowserDownloadEntry) {
         if nameLabel.stringValue != entry.fileName || iconView.image == nil {
             iconView.image = Self.icon(forFileNamed: entry.fileName)
         }
         nameLabel.stringValue = entry.fileName
         setAccessibilityLabel(entry.fileName)
+        if entry.state == .finished, let path = entry.destinationPath {
+            showFinished(entry, path: path)
+            return
+        }
+        finishedPath = nil
+        toolTip = nil
+        setAccessibilityHelp(nil)
+        openButton.isHidden = true
+        cancelButton.isHidden = false
+        progressBar.isHidden = false
         cancelButton.toolTip = "Cancel Download"
         cancelButton.setAccessibilityLabel("Cancel download of \(entry.fileName)")
         if let fraction = entry.fractionCompleted {
@@ -285,6 +416,40 @@ final class BrowserDownloadsPopoverRow: NSView {
             progressBar.startAnimation(nil)
         }
         detailLabel.stringValue = Self.detail(for: entry)
+    }
+
+    private func showFinished(_ entry: BrowserDownloadEntry, path: String) {
+        finishedPath = path
+        if progressBar.isIndeterminate { progressBar.stopAnimation(nil) }
+        progressBar.isHidden = true
+        cancelButton.isHidden = true
+        openButton.isHidden = false
+        openButton.toolTip = "Open \(entry.fileName)"
+        openButton.setAccessibilityLabel("Open \(entry.fileName)")
+        toolTip = "Show in Finder"
+        setAccessibilityHelp("Shows the file in the Finder")
+        detailLabel.stringValue = Self.finishedDetail(for: entry)
+    }
+
+    /// "94.1 MB · from mullvad.net", for a finished download.
+    static func finishedDetail(for entry: BrowserDownloadEntry) -> String {
+        var parts = [ByteCountFormatter.string(fromByteCount: entry.receivedBytes, countStyle: .file)]
+        if let host = entry.sourceURL?.host, !host.isEmpty { parts.append("from \(host)") }
+        return parts.joined(separator: " · ")
+    }
+
+    /// A click on a finished row, outside its Open button, shows the file in
+    /// the Finder. The buttons take their own clicks, so this sees only the
+    /// rest of the row.
+    override func mouseDown(with event: NSEvent) {
+        guard let path = finishedPath else { return super.mouseDown(with: event) }
+        onReveal?(path)
+    }
+
+    override func accessibilityPerformPress() -> Bool {
+        guard let path = finishedPath else { return false }
+        onReveal?(path)
+        return true
     }
 
     /// "58.4 MB of 94.1 MB · from mullvad.net", or with no announced size
