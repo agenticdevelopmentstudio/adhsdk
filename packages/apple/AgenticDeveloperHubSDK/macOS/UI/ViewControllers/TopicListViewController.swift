@@ -1004,6 +1004,9 @@ extension TopicListViewController: NSOutlineViewDelegate {
             cell.textField?.stringValue = title
             // Set on every use, cleared when absent: header cells are pooled.
             cell.textField?.setAccessibilityIdentifier(node.headerAccessibilityID)
+            (cell.textField as? TopicListHeaderLabel)?.menuProvider = { [weak self] in
+                self?.headerMenuProvider?(title)
+            }
             cell.textField?.font = CellMetrics.headerFont
             cell.textField?.textColor = palette.secondaryTextColor
             return cell
@@ -1090,7 +1093,7 @@ extension TopicListViewController: NSOutlineViewDelegate {
     private static func makeHeaderCell(identifier: NSUserInterfaceItemIdentifier) -> NSTableCellView {
         let cell = NSTableCellView()
         cell.identifier = identifier
-        let textField = NSTextField(labelWithString: "")
+        let textField = TopicListHeaderLabel(labelWithString: "")
         textField.translatesAutoresizingMaskIntoConstraints = false
         cell.addSubview(textField)
         cell.textField = textField
@@ -1171,5 +1174,18 @@ extension TopicListViewController: NSOutlineViewDelegate {
             lessThanOrEqualTo: badgeLabel.leadingAnchor, constant: -CellMetrics.badgeGap)
 
         return cell
+    }
+}
+
+/// A section header's label. AppKit offers no AXShowMenu on a group row, so the
+/// header's own menu (`headerMenuProvider`'s), which a right-click opens, is
+/// offered here instead, for VoiceOver and scripts; no menu declines the action.
+final class TopicListHeaderLabel: NSTextField {
+    var menuProvider: (() -> NSMenu?)?
+
+    override func accessibilityPerformShowMenu() -> Bool {
+        guard let menu = menuProvider?() else { return false }
+        menu.popUp(positioning: nil, at: NSPoint(x: 0, y: bounds.maxY), in: self)
+        return true
     }
 }

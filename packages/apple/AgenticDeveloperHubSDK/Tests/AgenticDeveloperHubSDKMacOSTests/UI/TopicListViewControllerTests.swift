@@ -268,6 +268,23 @@ final class TopicListViewControllerTests: XCTestCase {
         XCTAssertEqual(askedHeaders, ["Branches", "Tags"])
     }
 
+    /// A header's label offers its header's menu to AXShowMenu, which AppKit's group row
+    /// does not: it asks headerMenuProvider for that header, and declines when it has none.
+    func testAHeaderLabelOffersItsHeadersMenuToAccessibility() throws {
+        let controller = loadedWithSections()
+        var asked: [String] = []
+        controller.headerMenuProvider = { title in
+            asked.append(title)
+            return nil
+        }
+        // Header cells are pooled, so each label is asked as soon as it is laid out.
+        let branches = try XCTUnwrap(cell(controller, row: 0).textField as? TopicListHeaderLabel)
+        XCTAssertFalse(branches.accessibilityPerformShowMenu())
+        let tags = try XCTUnwrap(cell(controller, row: 2).textField as? TopicListHeaderLabel)
+        XCTAssertNil(tags.menuProvider?())
+        XCTAssertEqual(asked, ["Branches", "Tags"])
+    }
+
     /// topic-list-033: with no providers set, no row has a menu.
     func testNoProvidersMeansNoMenus() {
         let controller = loadedWithSections()
