@@ -51,6 +51,9 @@ final class BrowserDownloadCardLayoutTests: XCTestCase {
         let cell = BrowserDownloadCardCell()
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: width, height: 90),
                               styleMask: [.titled], backing: .buffered, defer: false)
+        // tearDown closes it while `windows` still holds it: AppKit's
+        // release-on-close would be a second release under ARC.
+        window.isReleasedWhenClosed = false
         windows.append(window)
         let host = NSView(frame: NSRect(x: 0, y: 0, width: width, height: 90))
         window.contentView = host
