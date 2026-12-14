@@ -39,7 +39,7 @@ public protocol BrowserDownloadTransfer: AnyObject {
 /// A `WKDownload` as a ``BrowserDownloadTransfer``: it becomes the download's
 /// delegate and forwards what the manager needs.
 @MainActor
-public final class WebKitDownloadTransfer: NSObject, BrowserDownloadTransfer, WKDownloadDelegate {
+public class WebKitDownloadTransfer: NSObject, BrowserDownloadTransfer, WKDownloadDelegate {
     public let download: WKDownload
     public weak var delegate: BrowserDownloadTransferDelegate?
 

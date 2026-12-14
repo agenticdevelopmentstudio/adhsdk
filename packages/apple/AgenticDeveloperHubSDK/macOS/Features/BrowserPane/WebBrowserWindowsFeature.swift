@@ -18,6 +18,11 @@ import AgenticDeveloperHubSDKDatabase
 /// window manager so it comes back at launch as the other single windows do.
 /// The host sets `BrowserHistoryWindowController.store` before composing it.
 ///
+/// The Downloads window (`BrowserDownloadsWindowController`) is registered the
+/// same way, and given a Show Downloads command, only when the host set
+/// `BrowserDownloadsWindowController.store` first: a host that keeps no
+/// download history (the Kitchen) gets neither.
+///
 /// And it contributes the Browser menu (`BrowserMenuCommands`): Reload, Stop,
 /// Back, Forward, Show History and Show / Hide Privacy Toolbar, for the key
 /// window's browser pane, installing Back and Forward in the key command
@@ -42,6 +47,11 @@ public final class WebBrowserWindowsFeature: AppFeature {
                                    controller: { BrowserHistoryWindowController.existing },
                                    present: { BrowserHistoryWindowController.show() }))
         }
+        if BrowserDownloadsWindowController.canShow {
+            entries.append(.single(BrowserDownloadsWindowController.windowID,
+                                   controller: { BrowserDownloadsWindowController.existing },
+                                   present: { BrowserDownloadsWindowController.show() }))
+        }
         return entries
     }
 
@@ -49,6 +59,7 @@ public final class WebBrowserWindowsFeature: AppFeature {
         public static let newWindow = "browser.action.newWindow"
         public static let newPrivateWindow = "browser.action.newPrivateWindow"
         public static let showHistory = "browser.action.showHistory"
+        public static let showDownloads = "browser.action.showDownloads"
     }
 
     /// The Browser menu's items and Back / Forward's key commands.
@@ -86,6 +97,17 @@ public final class WebBrowserWindowsFeature: AppFeature {
         ))
         WindowManager.shared.register(id: BrowserHistoryWindowController.windowID) {
             _ = BrowserHistoryWindowController.shared()
+        }
+        if BrowserDownloadsWindowController.canShow {
+            registry.register(AppCommand(
+                id: CommandID.showDownloads,
+                title: "Show Downloads",
+                category: "Browser",
+                run: { BrowserDownloadsWindowController.show() }
+            ))
+            WindowManager.shared.register(id: BrowserDownloadsWindowController.windowID) {
+                _ = BrowserDownloadsWindowController.shared()
+            }
         }
         menuContributions = [
             MenuContribution(

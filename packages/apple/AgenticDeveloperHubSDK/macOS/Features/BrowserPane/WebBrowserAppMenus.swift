@@ -42,6 +42,8 @@ public final class WebBrowserAppMenus: NSObject, NSMenuItemValidation {
         public static let savePageAs = "save-page-as"
         public static let refreshPage = "refresh-page"
         public static let alwaysShowPrivacyBar = "always-show-privacy-bar"
+        /// Window ▸ Downloads, `menu.window.downloads`.
+        public static let downloads = "downloads"
     }
 
     private let keyPane: () -> WebBrowserPaneViewController?
@@ -68,6 +70,18 @@ public final class WebBrowserAppMenus: NSObject, NSMenuItemValidation {
                             key: "r", identifier: ItemID.refreshPage),
             MainMenuCommand("Always Show Privacy Bar", action: #selector(toggleAlwaysShowPrivacyBar(_:)),
                             target: self, identifier: ItemID.alwaysShowPrivacyBar)
+        ]
+    }
+
+    /// The browser's Window items, for `StandardMainMenu.Configuration.windowCommands`:
+    /// Downloads, which opens the one Downloads window
+    /// (`BrowserDownloadsWindowController`), when the host gave it a download
+    /// history; none otherwise.
+    public var window: [MainMenuCommand] {
+        guard BrowserDownloadsWindowController.canShow else { return [] }
+        return [
+            MainMenuCommand("Downloads", action: #selector(showDownloads(_:)), target: self,
+                            key: "l", modifiers: [.command, .option], identifier: ItemID.downloads)
         ]
     }
 
@@ -106,6 +120,10 @@ public final class WebBrowserAppMenus: NSObject, NSMenuItemValidation {
         } else {
             openWindow()?.pane.focusAddressField()
         }
+    }
+
+    @objc func showDownloads(_ sender: Any?) {
+        BrowserDownloadsWindowController.show()
     }
 
     @objc func newWindow(_ sender: Any?) {
