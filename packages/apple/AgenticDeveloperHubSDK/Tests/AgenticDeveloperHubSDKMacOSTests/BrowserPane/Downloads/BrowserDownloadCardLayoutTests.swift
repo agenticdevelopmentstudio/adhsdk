@@ -255,29 +255,62 @@ final class BrowserDownloadCardLayoutTests: XCTestCase {
 
     /// 6.2.8 (c), 6.2.3: the Downloads window is excluded from the Window
     /// menu's list of open windows, so Window ▸ Downloads is its only entry.
+    /// The window is loaded the way the app loads it, through `show()`:
+    /// `SingleWindowController.window` is nil until the first `showWindow`.
     func testTheDownloadsWindowIsExcludedFromTheWindowsMenu() throws {
-        let directory = FileManager.default.temporaryDirectory
-            .appendingPathComponent("BrowserDownloadCardLayoutTests-\(UUID().uuidString)", isDirectory: true)
-        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        defer { try? FileManager.default.removeItem(at: directory) }
-        BrowserDownloadsWindowController.store = try BrowserDownloadsStore(
-            path: directory.appendingPathComponent("History.db").path)
+        try installStore()
 
-        let controller = try XCTUnwrap(BrowserDownloadsWindowController.shared())
-        let window = try XCTUnwrap(controller.window)
+        BrowserDownloadsWindowController.show()
+        let controller = try XCTUnwrap(BrowserDownloadsWindowController.existing)
+        let window = try XCTUnwrap(controller.window, "show() loads the window")
         XCTAssertTrue(window.isExcludedFromWindowsMenu)
 
-        // Shown, closed and shown again (6.2.4, 6.2.7), still excluded.
-        BrowserDownloadsWindowController.show()
+        // Closed and shown again (6.2.4, 6.2.7): the same window, still excluded.
         window.close()
         BrowserDownloadsWindowController.show()
-        XCTAssertTrue(window.isExcludedFromWindowsMenu)
         XCTAssertTrue(BrowserDownloadsWindowController.existing === controller)
+        XCTAssertTrue(controller.window === window)
+        XCTAssertTrue(window.isExcludedFromWindowsMenu)
+    }
 
-        // 6.2.1, 6.2.2: the menu bar's Window menu has one Downloads item.
+    /// 6.2.1, 6.2.2: with the built Window menu handed to AppKit as
+    /// `NSApp.windowsMenu`, AppKit lists an ordinary open window below the
+    /// menu's commands but not the shown Downloads window, so the menu has
+    /// one Downloads item. The ordinary window's entry proves AppKit's list
+    /// is being observed; without the exclusion the Downloads window would
+    /// be listed as a second Downloads item.
+    func testTheWindowMenuListsOpenWindowsButNotTheDownloadsWindow() throws {
+        try installStore()
         let menus = WebBrowserAppMenus(keyPane: { nil })
         let bar = StandardMainMenu.make(.init(appName: "Test", windowCommands: menus.window))
         let windowMenu = try XCTUnwrap(bar.items.first { $0.accessibilityIdentifier() == "menu.window" }?.submenu)
+
+        let app = NSApplication.shared
+        let previous = app.windowsMenu
+        app.windowsMenu = windowMenu
+        defer { app.windowsMenu = previous }
+
+        BrowserDownloadsWindowController.show()
+        let downloads = try XCTUnwrap(BrowserDownloadsWindowController.existing?.window)
+        let ordinary = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 300, height: 200),
+                                styleMask: [.titled, .closable], backing: .buffered, defer: false)
+        ordinary.isReleasedWhenClosed = false
+        ordinary.title = "Ordinary"
+        windows.append(ordinary)
+        ordinary.orderFront(nil)
+
+        let listed = windowMenu.items.compactMap { $0.target as? NSWindow }
+        XCTAssertTrue(listed.contains { $0 === ordinary }, "AppKit lists the ordinary window")
+        XCTAssertFalse(listed.contains { $0 === downloads }, "AppKit does not list the Downloads window")
         XCTAssertEqual(windowMenu.items.filter { $0.title == "Downloads" }.count, 1)
+    }
+
+    private func installStore() throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("BrowserDownloadCardLayoutTests-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        addTeardownBlock { try? FileManager.default.removeItem(at: directory) }
+        BrowserDownloadsWindowController.store = try BrowserDownloadsStore(
+            path: directory.appendingPathComponent("History.db").path)
     }
 }
