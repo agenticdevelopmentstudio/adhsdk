@@ -180,8 +180,12 @@ public struct BrowserFrameKey: Hashable, Sendable {
 /// - a frame whose key does not identify one frame (`about:blank`,
 ///   `about:srcdoc`) never shares a chain: each of its clicks is a chain of
 ///   its own, joined by nothing;
-/// - any address of a chain answers one response and the whole chain goes
-///   with it: one click answers one response.
+/// - a click in a sibling with the same key joins the same chain, so a
+///   chain is ordered, and a response takes only the chain's addresses up
+///   to and including its own (the click and the hops that led to it),
+///   keeping later ones: a redirect chain answered at its last hop, or a
+///   re-click in the same frame answered at the later address, is cleared,
+///   while a sibling's later click waits for its own response.
 ///
 /// A click the frame's later load replaced, whose response never comes, is
 /// not dropped by that load (its address differs); it waits out the window
@@ -273,14 +277,17 @@ final class BrowserUserFrameRequests {
         return pending.count != before
     }
 
-    /// Whether a response for `url` is one the user asked for, forgetting
-    /// its whole chain: one click answers one response.
+    /// Whether a response for `url` is one the user asked for: the first
+    /// chain holding the address answers yes and loses that address and the
+    /// ones before it, keeping later ones.
     func take(_ url: URL?) -> Bool {
         dropExpired(now())
         guard let url else { return false }
         let address = Self.withoutFragment(url)
-        guard let index = pending.firstIndex(where: { $0.urls.contains(address) }) else { return false }
-        pending.remove(at: index)
+        guard let index = pending.firstIndex(where: { $0.urls.contains(address) }),
+              let position = pending[index].urls.firstIndex(of: address) else { return false }
+        pending[index].urls.removeFirst(position + 1)
+        if pending[index].urls.isEmpty { pending.remove(at: index) }
         return true
     }
 

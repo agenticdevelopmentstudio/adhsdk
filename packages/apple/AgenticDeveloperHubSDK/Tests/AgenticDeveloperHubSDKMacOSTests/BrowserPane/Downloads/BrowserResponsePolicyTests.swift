@@ -468,4 +468,63 @@ final class BrowserResponsePolicyTests: XCTestCase {
             URL(string: "https://example.com/frame.html#s2")!, frame: frame("https://example.com/frame.html")))
         XCTAssertTrue(requests.take(page))
     }
+
+    // MARK: - f13 a response takes only the addresses that led to it
+
+    /// Reviewer order: a click in one iframe and a click in a sibling with
+    /// the same key join one chain `[X, Y]`; the first frame's response at
+    /// `X` takes `X` alone, and the sibling's clicked download at `Y` still
+    /// lands.
+    func testASiblingsClickSurvivesTheFirstClicksResponse() {
+        let requests = BrowserUserFrameRequests()
+        let widget = frame("https://example.com/widget.html")
+        let first = URL(string: "https://example.com/first.zip")!
+        let second = URL(string: "https://example.com/second.zip")!
+        requests.note(first, frame: widget)
+        requests.note(second, frame: frame("https://example.com/widget.html"))
+        XCTAssertEqual(decide(main: false, canShow: false, user: requests.take(first)), .download)
+        XCTAssertEqual(decide(main: false, canShow: false, user: requests.take(second)), .download,
+                       "the sibling's click waits for its own response")
+        XCTAssertFalse(requests.take(first))
+        XCTAssertFalse(requests.take(second))
+    }
+
+    /// A redirect chain `[X, X']` answered at `X'` clears both addresses.
+    func testARedirectChainAnsweredAtItsLastHopClearsEveryAddress() {
+        let requests = BrowserUserFrameRequests()
+        let inFrame = frame("https://example.com/frame.html")
+        let clicked = URL(string: "https://example.com/get?id=1")!
+        let cdn = URL(string: "https://cdn.example.net/1.zip")!
+        requests.note(clicked, frame: inFrame)
+        requests.note(cdn, frame: inFrame)
+        XCTAssertTrue(requests.take(cdn))
+        XCTAssertFalse(requests.take(clicked), "the hop's click went with it")
+    }
+
+    /// A click replaced by a re-click in the same frame, `[X, Y]`, answered
+    /// at `Y`, clears both: the replaced click answers nothing later.
+    func testAReClickAnsweredAtTheLaterAddressClearsTheReplacedClick() {
+        let requests = BrowserUserFrameRequests()
+        let inFrame = frame("https://example.com/frame.html")
+        let replaced = URL(string: "https://example.com/a.zip")!
+        let reClick = URL(string: "https://example.com/b.zip")!
+        requests.note(replaced, frame: inFrame)
+        requests.note(reClick, frame: inFrame)
+        XCTAssertTrue(requests.take(reClick))
+        XCTAssertFalse(requests.take(replaced))
+    }
+
+    /// A middle hop's response takes the addresses before it and keeps the
+    /// later ones, which are still within the chain's cap and window.
+    func testTakingAMiddleAddressKeepsTheLaterOnesUntilTheWindow() {
+        var clock = Date(timeIntervalSince1970: 1_000)
+        let requests = BrowserUserFrameRequests(window: 30, now: { clock })
+        let inFrame = frame("https://example.com/frame.html")
+        let addresses = (0..<3).map { URL(string: "https://example.com/\($0).zip")! }
+        for address in addresses { requests.note(address, frame: inFrame) }
+        XCTAssertTrue(requests.take(addresses[1]))
+        XCTAssertFalse(requests.take(addresses[0]))
+        clock += 31
+        XCTAssertFalse(requests.take(addresses[2]), "what is kept still expires with the window")
+    }
 }
