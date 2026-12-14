@@ -87,13 +87,18 @@ final class BrowserDownloadRetrierTests: XCTestCase {
     func testAFailedRetryReleasesTheWebView() async {
         let fake = FakeDownloadTransfer()
         let released = expectation(description: "released")
-        _ = adoptRetained(fake, released: released, destination: { [directory] name in
+        // The manager is kept: it is what holds the wrapper (the app's is
+        // `.shared`), so a discarded one drops the wrapper before the
+        // download even responds and nothing reaches it.
+        let (manager, id) = adoptRetained(fake, released: released, destination: { [directory] name in
             directory!.appendingPathComponent(name)
         })
 
-        await fake.respond()
+        let answer = await fake.respond()
+        XCTAssertNotNil(answer, "the download got its destination")
         fake.fail()
 
+        XCTAssertNil(manager.entry(id: id), "the failure ended the download")
         await fulfillment(of: [released], timeout: 2)
     }
 
