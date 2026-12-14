@@ -92,41 +92,75 @@ public final class BrowserDownloadRetrier {
         configuration.websiteDataStore = .default()
         let webView = WKWebView(frame: .zero, configuration: configuration)
         let download = await webView.startDownload(using: URLRequest(url: url))
-        let transfer = RetainingTransfer(download: download)
-        let key = ObjectIdentifier(transfer)
+        let key = ObjectIdentifier(webView)
         Self.webViews[key] = webView
-        transfer.onRelease = { Self.webViews[key] = nil }
-        return transfer
+        return RetainingTransfer(wrapping: WebKitDownloadTransfer(download: download)) {
+            Self.webViews[key] = nil
+        }
+    }
+}
+
+/// A transfer that lets something go (the retry's webview) once its download
+/// is over, however it ends: finished, failed, canceled, or refused a
+/// destination.
+///
+/// A refusal is the case that is easy to miss. When the save sheet is
+/// dismissed, or asking is on with no window to ask on, the manager ends the
+/// download as canceled and lets the transfer go without canceling it, so no
+/// cancel and no failure ever reaches the transfer: the engine was simply
+/// told `nil`. Answering `nil` is therefore itself the end, and this is the
+/// one place every path goes through, a cancel while the destination was
+/// being chosen included (the manager answers `nil` then too).
+///
+/// It wraps any ``BrowserDownloadTransfer`` and sits between it and the
+/// manager, so a test drives it over a fake (`dependency-injection`).
+@MainActor
+final class RetainingTransfer: BrowserDownloadTransfer, BrowserDownloadTransferDelegate {
+    private let wrapped: BrowserDownloadTransfer
+    private var onRelease: (@MainActor () -> Void)?
+    /// Set by ``cancel(completion:)``: the release then waits for the
+    /// engine to let go, whatever the wrapped transfer reports meanwhile.
+    private var isCanceling = false
+    weak var delegate: BrowserDownloadTransferDelegate?
+
+    init(wrapping wrapped: BrowserDownloadTransfer, onRelease: @escaping @MainActor () -> Void) {
+        self.wrapped = wrapped
+        self.onRelease = onRelease
+        wrapped.delegate = self
     }
 
-    /// A `WKDownload` transfer that lets its webview go once the download
-    /// has ended or been canceled.
-    private final class RetainingTransfer: WebKitDownloadTransfer {
-        var onRelease: (() -> Void)?
+    var sourceURL: URL? { wrapped.sourceURL }
+    var progress: Progress { wrapped.progress }
 
-        private func release() {
-            let release = onRelease
-            onRelease = nil
-            // After the delegate call returns, so WebKit is done with it.
-            Task { @MainActor in release?() }
-        }
+    private func release() {
+        guard let release = onRelease else { return }
+        onRelease = nil
+        // After the delegate call returns, so the engine is done with it.
+        Task { @MainActor in release() }
+    }
 
-        override func cancel(completion: @escaping @MainActor () -> Void) {
-            // Held until the engine lets go, so the webview goes after it.
-            super.cancel {
-                completion()
-                self.release()
-            }
+    func cancel(completion: @escaping @MainActor () -> Void) {
+        isCanceling = true
+        // Held until the engine lets go, so the webview goes after it.
+        wrapped.cancel {
+            completion()
+            self.release()
         }
+    }
 
-        override func downloadDidFinish(_ download: WKDownload) {
-            super.downloadDidFinish(download)
-            release()
-        }
+    func transfer(_ transfer: BrowserDownloadTransfer, destinationFor suggestedFilename: String) async -> URL? {
+        let url = await delegate?.transfer(self, destinationFor: suggestedFilename)
+        if url == nil, !isCanceling { release() }
+        return url
+    }
 
-        override func download(_ download: WKDownload, didFailWithError error: Error, resumeData: Data?) {
-            super.download(download, didFailWithError: error, resumeData: resumeData)
-            release()
-        }
+    func transferDidFinish(_ transfer: BrowserDownloadTransfer) {
+        delegate?.transferDidFinish(self)
+        if !isCanceling { release() }
+    }
+
+    func transfer(_ transfer: BrowserDownloadTransfer, didFailWith error: Error) {
+        delegate?.transfer(self, didFailWith: error)
+        if !isCanceling { release() }
     }
 }
