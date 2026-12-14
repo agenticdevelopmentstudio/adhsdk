@@ -13,8 +13,11 @@ final class BrowserDownloadsWindowTests: XCTestCase {
 
     private var directory: URL!
     private var store: BrowserDownloadsStore!
+    /// The download folder these tests inject must win, scratch home or not.
+    private var testHome: AppTestHomeCleared!
 
     override func setUp() async throws {
+        testHome = AppTestHomeCleared()
         directory = FileManager.default.temporaryDirectory
             .appendingPathComponent("BrowserDownloadsWindowTests-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
@@ -22,6 +25,7 @@ final class BrowserDownloadsWindowTests: XCTestCase {
     }
 
     override func tearDown() async throws {
+        defer { testHome.restore() }
         BrowserDownloadsWindowController.resetForTesting()
         BrowserDownloadsWindowController.store = nil
         store = nil
@@ -295,24 +299,24 @@ final class BrowserDownloadsWindowTests: XCTestCase {
         let controller = makeView()
         await settleRows(controller, count: 2)
         let cell = try XCTUnwrap(controller.cardCell(id: entry.id))
-
-        let beforeChange = cell.menuCloses
-        try await store.save(BrowserDownloadEntry(fileName: "other.zip", sourceURL: nil, state: .failed))
-        await settleRows(controller, count: 3)
         // Opened the way AppKit tells the card: tracking a menu is modal,
         // so a test cannot pop it up.
         let menu = try XCTUnwrap(cell.moreButton.menu)
         XCTAssertTrue(menu.delegate === cell, "the card hears its menu open and close")
         cell.menuWillOpen(menu)
+
+        let beforeChange = cell.menuCloses
+        try await store.save(BrowserDownloadEntry(fileName: "other.zip", sourceURL: nil, state: .failed))
+        await settleRows(controller, count: 3)
         XCTAssertGreaterThan(cell.menuCloses, beforeChange, "a list change closes the menu")
 
         // The list's cells were made again by the reload: the card's cell now.
         let shown = try XCTUnwrap(controller.cardCell(id: entry.id))
+        shown.menuWillOpen(try XCTUnwrap(shown.moreButton.menu))
         let beforeClear = shown.menuCloses
         controller.clearAll(nil)
         let deadline = Date().addingTimeInterval(5)
         while !controller.rows.isEmpty, Date() < deadline {
-        shown.menuWillOpen(try XCTUnwrap(shown.moreButton.menu))
             try? await Task.sleep(nanoseconds: 5_000_000)
         }
         XCTAssertTrue(controller.rows.isEmpty)

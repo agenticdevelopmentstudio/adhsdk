@@ -16,8 +16,11 @@ final class BrowserPaneDownloadsTests: XCTestCase {
     private var directory: URL!
     private var manager: BrowserDownloadManager!
     private var history: RecordingDownloadsStore!
+    /// The download folder these tests inject must win, scratch home or not.
+    private var testHome: AppTestHomeCleared!
 
     override func setUp() async throws {
+        testHome = AppTestHomeCleared()
         directory = FileManager.default.temporaryDirectory
             .appendingPathComponent("BrowserPaneDownloadsTests-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
@@ -27,6 +30,7 @@ final class BrowserPaneDownloadsTests: XCTestCase {
     }
 
     override func tearDown() async throws {
+        defer { testHome.restore() }
         try? FileManager.default.removeItem(at: directory)
     }
 

@@ -79,3 +79,25 @@ final class RecordingDownloadsStore: BrowserDownloadsStoring, @unchecked Sendabl
         try await recent(limit: limit)
     }
 }
+
+/// Clears `APP_TEST_HOME` for one test and puts it back afterwards.
+///
+/// Under a scratch home ``BrowserSettings/downloadDirectory(in:environment:)``
+/// keeps every download inside it, on purpose, so a folder a test injects
+/// through the settings gives way to the scratch home's `Downloads`. A test
+/// that injects its own folder therefore runs with the variable cleared, so
+/// it passes the same with or without a scratch home around the run.
+struct AppTestHomeCleared {
+    private let saved: String?
+
+    init() {
+        let name = AppStorageLocation.testHomeVariable
+        saved = ProcessInfo.processInfo.environment[name]
+        unsetenv(name)
+    }
+
+    func restore() {
+        guard let saved else { return }
+        setenv(AppStorageLocation.testHomeVariable, saved, 1)
+    }
+}
