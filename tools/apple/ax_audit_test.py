@@ -55,7 +55,7 @@ def window(title, *children, subrole="AXStandardWindow", frame=None):
 
 class FakeApp:
     def __init__(self, windows=(), extra_children=(), menu_bar=None, extras=None,
-                 server=(), trusted=True, windows_error=0):
+                 server=(), trusted=True, windows_error=0, locked=False):
         self.element = FakeElement("AXApplication")
         self.windows = list(windows)
         self.extra_children = list(extra_children)
@@ -63,6 +63,7 @@ class FakeApp:
         self.extras = extras
         self.server = list(server)
         self.trusted = trusted
+        self.locked = locked
         self.windows_error = windows_error
 
 
@@ -72,6 +73,9 @@ class FakeBackend:
 
     def is_trusted(self):
         return self.app.trusted
+
+    def screen_locked(self):
+        return self.app.locked
 
     def application(self, pid):
         return self.app.element
@@ -162,6 +166,14 @@ class ScriptTests(unittest.TestCase):
                 self.assertRaises(ax_audit.AuditError) as refused:
             ax_audit.audit(FakeBackend(FakeApp(trusted=False)), PID)
         self.assertIn("AXIsProcessTrusted", str(refused.exception))
+
+    def test_locked_screen_errors(self):
+        app = FakeApp(windows=[window("Main", button())], locked=True)
+        with mock.patch.object(ax_audit, "pid_running", return_value=True), \
+                self.assertRaises(ax_audit.AuditError) as refused:
+            ax_audit.audit(FakeBackend(app), PID)
+        self.assertIn("screen is locked", str(refused.exception))
+        self.assertEqual(app.windows[0].reads, [], "nothing is walked while locked")
 
     def test_report_is_json(self):
         app = FakeApp(windows=[window("Main", button(identifier=None))],

@@ -153,6 +153,8 @@ class AXBackend(Protocol):
 
     def is_trusted(self) -> bool: ...
 
+    def screen_locked(self) -> bool: ...
+
     def application(self, pid: int) -> Any: ...
 
     def copy_attribute(self, element: Any, name: str) -> tuple[int, Any]: ...
@@ -212,6 +214,11 @@ class PyObjCBackend:
 
     def is_trusted(self) -> bool:
         return bool(self._ax["AXIsProcessTrusted"]())
+
+    def screen_locked(self) -> bool:
+        import Quartz  # noqa: PLC0415
+        session = Quartz.CGSessionCopyCurrentDictionary() or {}
+        return bool(session.get("CGSSessionScreenIsLocked", False))
 
     def application(self, pid: int) -> Any:
         app = self._ax["AXUIElementCreateApplication"](pid)
@@ -556,6 +563,13 @@ def audit(backend: AXBackend, pid: int, include_menus: bool = True) -> dict:
         raise AuditError("this process is not trusted for accessibility "
                          "(AXIsProcessTrusted is false): grant the terminal running it "
                          "Accessibility in System Settings > Privacy & Security")
+    if backend.screen_locked():
+        # A locked session answers AXWindows with one AXApplication stub per
+        # window (Finder's too), so the walk would reach no window and report
+        # an incomplete audit that reads like the app's fault.
+        raise AuditError("the screen is locked: the accessibility API lists no "
+                         "windows while it is, so nothing can be audited; unlock "
+                         "the Mac and run the audit again")
     return Auditor(backend, pid, include_menus).run()
 
 
