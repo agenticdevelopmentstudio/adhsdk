@@ -497,7 +497,7 @@ public enum BrowserSettings {
     }
 
     static func defaultDownloadDirectory(environment: [String: String]) -> URL {
-        if let home = testHome(in: environment) {
+        if let home = AppStorageLocation.testHome(environment: environment) {
             return home.appendingPathComponent("Downloads", isDirectory: true)
         }
         return FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask).first
@@ -520,7 +520,7 @@ public enum BrowserSettings {
         let path = store.get(UserSettings.browserDownloadDirectory)
         let fallback = defaultDownloadDirectory(environment: environment)
         guard !path.isEmpty else { return fallback }
-        guard let home = testHome(in: environment) else {
+        guard let home = AppStorageLocation.testHome(environment: environment) else {
             return URL(fileURLWithPath: (path as NSString).expandingTildeInPath, isDirectory: true)
         }
         let expanded: String
@@ -535,13 +535,6 @@ public enum BrowserSettings {
         let root = home.standardizedFileURL.path
         let inside = folder.path == root || folder.path.hasPrefix(root.hasSuffix("/") ? root : root + "/")
         return inside ? folder : fallback
-    }
-
-    /// `APP_TEST_HOME` when it names a folder (an empty value is unset, as
-    /// for every reader of the variable).
-    private static func testHome(in environment: [String: String]) -> URL? {
-        guard let path = environment[AppStorageLocation.testHomeVariable], !path.isEmpty else { return nil }
-        return URL(fileURLWithPath: path, isDirectory: true)
     }
 
     /// The page-zoom range the panel offers and the pane clamps to.
