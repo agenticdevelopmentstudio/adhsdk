@@ -118,12 +118,17 @@ public final class BrowserDownloadsQuitPrompt {
         response == .alertSecondButtonReturn ? .cancelDownloadsAndQuit : .finishDownloading
     }
 
-    /// A sheet on the app's main window, or on its first visible ordinary
-    /// window (a quiet app has no main window); app-modal when there is none.
+    /// A sheet on the frontmost browser window (the downloads are the
+    /// browser's), else on the app's main or first visible ordinary window
+    /// (a quiet app has no main window); app-modal when there is none.
     static func presentOnAWindow(_ alert: NSAlert, _ choose: @escaping @MainActor (Choice) -> Void) {
-        let window = NSApp.mainWindow ?? NSApp.keyWindow ?? NSApp.orderedWindows.first {
-            $0.isVisible && $0.attachedSheet == nil && !($0 is NSPanel) && $0.canBecomeMain
-        }
+        let browserWindows = Set(
+            WebBrowserWindowController.openWindows.compactMap { $0.window.map(ObjectIdentifier.init) })
+        let usable: (NSWindow) -> Bool = { $0.isVisible && $0.attachedSheet == nil }
+        let ordered = NSApp.orderedWindows
+        let window = ordered.first { usable($0) && browserWindows.contains(ObjectIdentifier($0)) }
+            ?? [NSApp.mainWindow, NSApp.keyWindow].compactMap { $0 }.first(where: usable)
+            ?? ordered.first { usable($0) && !($0 is NSPanel) && $0.canBecomeMain }
         if let window, window.attachedSheet == nil {
             alert.beginSheetModal(for: window) { response in
                 MainActor.assumeIsolated { choose(choice(for: response)) }
