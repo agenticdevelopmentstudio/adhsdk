@@ -164,7 +164,14 @@ public struct BrowserFrameKey: Hashable, Sendable {
 /// - a click to a `#fragment` of the frame's own document is a
 ///   same-document navigation, which brings no response, so it is not
 ///   remembered at all;
-/// - a chain expires `window` seconds after its last click or hop;
+/// - a chain expires `window` seconds after its last click or hop. The
+///   safety comes from "only a click joins", so the window only bounds how
+///   long an abandoned click is remembered (with `limit`); it is long enough
+///   for a slow server, such as a generated export, to send its headers,
+///   because WebKit gives no public signal that a frame's load has ended
+///   (`WKNavigationDelegate` reports the main frame's navigations only, and
+///   `WKFrameInfo` names no frame) and puts no bound of its own on a load's
+///   wait for headers;
 /// - a frame whose key does not identify one frame (`about:blank`,
 ///   `about:srcdoc`) never shares a chain: each of its clicks is a chain of
 ///   its own, joined by nothing;
@@ -182,17 +189,22 @@ final class BrowserUserFrameRequests {
     /// Enough for any burst of clicks, and for any redirect chain (WebKit
     /// itself gives up after 20 hops); the oldest goes first.
     private let limit = 16
-    /// How long a click waits for its response after its last click or hop.
+    /// How long a click waits for its response after its last click or hop:
+    /// ten minutes by default, for a server that takes minutes to answer.
     let window: TimeInterval
     private let now: () -> Date
 
     /// - Parameters:
     ///   - window: Seconds a chain lives after its last click or hop.
     ///   - now: The clock, a seam for the tests.
-    init(window: TimeInterval = 30, now: @escaping () -> Date = Date.init) {
+    init(window: TimeInterval = defaultWindow, now: @escaping () -> Date = Date.init) {
         self.window = window
         self.now = now
     }
+
+    /// Ten minutes: a slow server's headers still match; `limit` bounds
+    /// what abandoned clicks cost in that time.
+    nonisolated static let defaultWindow: TimeInterval = 600
 
     /// `url` with its fragment dropped, the form every address is kept and
     /// compared in.

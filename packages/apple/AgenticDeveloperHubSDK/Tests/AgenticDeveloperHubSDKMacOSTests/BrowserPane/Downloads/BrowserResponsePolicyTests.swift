@@ -315,4 +315,28 @@ final class BrowserResponsePolicyTests: XCTestCase {
         XCTAssertFalse(requests.noteFrameAction(URL(string: "https://example.com/next.zip")!, frame: inFrame))
         XCTAssertFalse(requests.take(URL(string: "https://example.com/next.zip")!))
     }
+
+    // MARK: - f11 a slow server's clicked download still matches
+
+    /// The default window is minutes, not seconds: a clicked export whose
+    /// server takes several minutes to send its headers is still the user's.
+    func testASlowServersClickedDownloadStillMatchesByDefault() {
+        var clock = Date(timeIntervalSince1970: 1_000)
+        let requests = BrowserUserFrameRequests(now: { clock })
+        XCTAssertGreaterThanOrEqual(requests.window, 300, "the window outlasts a generated export")
+        let export = URL(string: "https://example.com/export?format=csv")!
+        requests.note(export, frame: frame("https://example.com/frame.html"))
+        clock += 4 * 60
+        XCTAssertEqual(decide(main: false, canShow: false, user: requests.take(export)), .download)
+    }
+
+    /// Abandoned clicks are still bounded past the default window.
+    func testAnAbandonedClickStillExpiresPastTheDefaultWindow() {
+        var clock = Date(timeIntervalSince1970: 1_000)
+        let requests = BrowserUserFrameRequests(now: { clock })
+        let file = URL(string: "https://example.com/file.zip")!
+        requests.note(file, frame: frame("https://example.com/frame.html"))
+        clock += BrowserUserFrameRequests.defaultWindow + 1
+        XCTAssertFalse(requests.take(file))
+    }
 }
